@@ -4,7 +4,7 @@
 // shown instead of logging in again and again).
 import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
-import { fresh, justSignedIn, LoginError, signIn } from "./auth.ts";
+import { fresh, justAsked, justSignedIn, LoginError, signIn, signInAgain } from "./auth.ts";
 import { forget, read, remember } from "./memory.ts";
 import { untilStarted } from "./starts.ts";
 import { LANG } from "../languages.ts";
@@ -24,8 +24,21 @@ let ended: (e: ApiError) => void = () => {};
 /** Hears that the person's account signs in no more. */
 export const onEnded = (f: typeof ended) => (ended = f);
 
+// A step that does lasting harm wants a sign-in from a short while ago (E-1142).
+// The person makes it in place, and the same call goes out once more.
+let asksWho: (why: Problem, within: number, from: Element | null) => Promise<boolean> = async () => false;
+/** Hears that a step waits for the person to sign in once more; true once they did. */
+export const onWho = (f: typeof asksWho) => (asksWho = f);
+/** What a call is that waits for them, as it was before it went out, and what they pressed for it. */
+const again = new WeakMap<Request, { same: Request; from: Element | null }>();
+/** How old the sign-in may be at most, in seconds (RFC 9470). */
+const within = (r: Response) => Number(/max_age="?(\d+)/.exec(r.headers.get("WWW-Authenticate") ?? "")?.[1]) || 3600;
+/** The person did not sign in once more: nothing went wrong, and nothing happened. */
+export const isLeft = (e: unknown) => e instanceof ApiError && e.problem.code === "not-confirmed";
+
 const auth: Middleware = {
   async onRequest({ request }) {
+    const from = document.activeElement;
     const t = await fresh();
     if (!t) return signIn();
     request.headers.set("Authorization", `Bearer ${t}`);
@@ -33,21 +46,34 @@ const auth: Middleware = {
     // browser itself reads is how the platform learns the person's at their
     // first whoami (E-1130), so that one stays.
     if (!request.url.endsWith("/v0/whoami")) request.headers.set("Accept-Language", LANG);
+    if (request.method !== "GET") again.set(request, { same: request.clone(), from });
     return request;
   },
-  async onResponse({ request, response }) {
+  async onResponse({ request, response, options }) {
     if (request.method !== "GET") forget();
     const named = NAMED[new URL(request.url).pathname];
     if (named && request.method === "GET" && response.ok) names({ [named]: await response.clone().json() });
     if (response.status !== 401) return undefined;
     const body = (await response.clone().json().catch(() => ({}))) as Partial<Problem>;
-    const why = new ApiError({ ...body, error: body.error ?? "", code: body.code ?? "" });
+    const said: Problem = { ...body, error: body.error ?? "", code: body.code ?? "" }, why = new ApiError(said);
     if (isEnded(why)) {
       ended(why);
       throw why;
     }
-    // Signed in too long ago for what they may do (E-1141): that sign-in is over, and the identity asks for the password.
-    if (body.code === "sign-in-again") return signIn();
+    // Signed in too long ago for this. What a page only reads opens anew with
+    // the sign-in; what the person does waits for it right here.
+    if (body.code === "sign-in-again") {
+      const waits = again.get(request);
+      if (waits) {
+        const { same, from } = waits;
+        if (!(await asksWho(said, within(response), from))) throw new ApiError({ error: "Nothing has changed", code: "not-confirmed", detail: "You did not sign in once more, so I left everything as it was." });
+        same.headers.set("Authorization", `Bearer ${await fresh()}`);
+        const now = await options.fetch(same);
+        forget();
+        return now;
+      }
+      if (!justAsked()) return signInAgain(within(response));
+    }
     // A token from a login a moment ago: another login would loop.
     if (justSignedIn()) {
       throw new LoginError(`The cell does not accept your sign-in. You signed in, but the platform does not know the account yet. Ask an admin. Details: ${body.error ?? "HTTP 401"}`);

@@ -28,8 +28,23 @@ I have a question for you.
 That did not work. See what I tried.
   Das hat nicht geklappt. Sieh dir an, was ich versucht habe.
 
+Thanks, it is you. Now do it once more.
+  Danke, du bist es. Jetzt mach es bitte noch einmal.
+
 Signing you in …
   Du wirst angemeldet …
+
+You are signed in.
+  Du bist angemeldet.
+
+Close this window. What you started goes on in the other one.
+  Schließ dieses Fenster. Was du angefangen hast, geht im anderen weiter.
+
+The page you came from is not open any more, and nothing has changed there.
+  Die Seite, von der du kommst, ist nicht mehr offen, und dort hat sich nichts geändert.
+
+Open the console
+  Console öffnen
 
 I could not open the console.
   Die Console geht gerade nicht auf.

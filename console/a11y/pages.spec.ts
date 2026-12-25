@@ -4,10 +4,11 @@ import { calm, Found, look, visit } from "@cell/ui/a11y";
 import { LANG, PLACES } from "./places";
 
 for (const place of PLACES)
-  test(place.name, async ({ page }, info) => {
+  test(place.name, async ({ page, context, baseURL }, info) => {
     const phone = info.project.name === "phone";
     test.skip(!!place.only && place.only !== info.project.name, "it does not exist here");
     const found = new Found(place.name);
+    if (place.cookie) await context.addCookies([{ ...place.cookie, url: baseURL! }]);
     await visit(page, place);
     if (place.opener) {
       await place.opener(page).click();

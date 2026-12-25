@@ -55,6 +55,7 @@ const devices = {
 // what they know by heart and have on their phone.
 const kept = new URL("../../bin/world/people/", import.meta.url).pathname;
 const memory = (who: Person) => `${kept}${who.id}.json`;
+const signed = (who: Person) => `${kept}${who.id}.signed`;
 const ring = (who: Person) => `${kept}${who.id}.keys`;
 type Keys = {
   password: string;
@@ -101,7 +102,9 @@ export const forget = async (who: Person) => rmSync(memory(who), { force: true }
 
 /** A page of this person, signed in. Who has not come by yet does so now, over the mail that invited them. */
 export async function open(browser: Browser, who: Person, device?: Device): Promise<Page> {
-  const page = await fresh(browser, who, device);
+  // In a world that stands for longer they sign in anew: what does lasting harm asks everybody again after an hour (E-1142).
+  if (existsSync(signed(who)) && Date.now() - statSync(signed(who)).mtimeMs > 40 * 60_000) await forget(who);
+  const page = await fresh(browser, who, device), anew = !existsSync(memory(who));
   if (!isIn(who)) await comeIn(page, who);
   // A sign-in lasts half an hour without use.
   else if (!existsSync(memory(who)) || Date.now() - statSync(memory(who)).mtimeMs > 20 * 60_000) {
@@ -111,6 +114,7 @@ export async function open(browser: Browser, who: Person, device?: Device): Prom
     if (await name.isVisible()) await signIn(page, who);
     await page.waitForURL((u) => u.href.startsWith(who.home));
   }
+  if (anew) writeFileSync(signed(who), "");
   await remember(page, who);
   return page;
 }
@@ -185,6 +189,14 @@ async function knock(page: Page, who: Person) {
   await done(page);
 }
 
+/** They sign in once more in the small window (E-1142), with the code from their phone where the sign-in wants it too. */
+export async function confirms(small: Page, who: Person) {
+  await small.locator("#password").fill(keys(who).password);
+  await done(small);
+  const otp = small.locator("#otp"), wants = await Promise.race([small.waitForEvent("close").then(() => false), otp.waitFor().then(() => true, () => false)]);
+  // The last digit sends the form by itself.
+  if (wants) await otp.fill(await digits(who));
+}
 /** Signs in with name, password and, where the cell asks, the phone. */
 export async function signIn(page: Page, who: Person) {
   await knock(page, who);

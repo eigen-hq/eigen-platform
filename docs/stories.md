@@ -193,6 +193,14 @@ Lea ticks on the sign-in page that she stays signed in on this device: nobody el
 - She closes the browser for the night, and in the morning her start page opens without a password.
 - Anna signs her out everywhere, and the laptop asks for the password again.
 
+### B15 Anna makes Lea an admin, days after she signed in
+
+Anna goes on holiday, and Lea looks after the cell meanwhile.
+
+- Before Lea gets the rights, a small window asks Anna for her password, at the sign-in and nowhere else.
+- She leaves it, and nothing has changed.
+- Once she has typed it, the window closes and Lea is an admin, without another click.
+
 ## C. Months later
 
 ### C1 Tom leaves

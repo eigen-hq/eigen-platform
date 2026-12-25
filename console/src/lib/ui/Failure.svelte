@@ -6,13 +6,14 @@
   // a condition or any other error. An admin gets help on the spot: the
   // agent answers right here, with the failure as its context.
   import { getContext, type Component } from "svelte";
-  import { api, ApiError, must, signedIn } from "../api/client";
+  import { api, ApiError, isLeft, must, signedIn } from "../api/client";
   import { parse, said, type Problem } from "../failure";
   import { itemPath } from "../route";
   import { ask as agent } from "../../shell/ask.svelte";
   import { opens } from "../../shell/nav";
   import { failureAsk } from "../task";
   import Message from "./Message.svelte";
+  import Notice from "./Notice.svelte";
   import { lately } from "./tries";
 
   let {
@@ -101,6 +102,10 @@
   let open = $state(false);
 </script>
 
+{#if isLeft(error)}
+<!-- They would not sign in once more (E-1142): nothing failed. -->
+<Notice kind="note">{p.error}.</Notice>
+{:else}
 <Message title={s.title} {mood} broke={s.broke} {busy} mended={!!help} role="alert">
   {#snippet says()}
     {#if s.why}<p>{s.why}</p>{/if}
@@ -137,6 +142,7 @@
     {/if}
   {/snippet}
 </Message>
+{/if}
 
 <style>
   .do {

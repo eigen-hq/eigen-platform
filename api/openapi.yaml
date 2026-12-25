@@ -6877,6 +6877,7 @@ paths:
     post:
       operationId: purgeNote
       x-needs-yes: "deletes the note for good"
+      x-fresh: false
       description: "Deletes a forgotten or replaced note for good, for a note that must not stay even retired (a leaked password, say). A note that replaced it keeps its text. 409 for a live note: forget it first."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -10402,6 +10403,7 @@ paths:
       operationId: removeMyAssistant
       x-asked: delete my assistant
       x-needs-yes: "deletes the assistant's memory for good"
+      x-fresh: false
       description: >-
         Removes the caller's assistant with its memory, its schedules and its mailbox, and
         signs it out at once. Cannot be undone. Not for assistants.

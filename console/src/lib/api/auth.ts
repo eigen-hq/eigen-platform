@@ -10,7 +10,7 @@ import { signInAnswers } from "./starts.ts";
 
 type Login = components["schemas"]["Login"];
 type Tokens = { access: string; idToken: string; expires: number; obtained: number };
-type Pending = { verifier: string; state: string; back: string; change?: Change };
+type Pending = { verifier: string; state: string; back: string; change?: Change; /** They signed in once more for a step that wants it (E-1142). */ again?: true };
 /** What a person changes about their own sign-in at the identity (E-933). */
 export type Change = "password" | "phone";
 const ACTION: Record<Change, string> = { password: "UPDATE_PASSWORD", phone: "CONFIGURE_TOTP" };
@@ -80,22 +80,24 @@ function token(): string | undefined {
   return t && t.expires > Date.now() + 30_000 ? t.access : undefined;
 }
 
-// What renews the token. Only in this page's memory, never in the storage: it
-// outlives the token, and a page loaded again gets its own with its next login.
-/** The person's whole name, as the sign-in says; nothing where it does not. */
-export function fullName(): string {
+/** What the sign-in says about the person; nothing where it does not. */
+function claims(): { name?: string; sub?: string; auth_time?: number } {
   try {
-    const claims = load<Tokens>(TOKENS)!.idToken.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
-    const name = (JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(claims), (c) => c.charCodeAt(0)))) as { name?: string }).name ?? "";
-    return name.trim();
+    const part = load<Tokens>(TOKENS)!.idToken.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part), (c) => c.charCodeAt(0))));
   } catch {
-    return "";
+    return {};
   }
 }
+
+/** The person's whole name; nothing where the sign-in does not say. */
+export const fullName = (): string => claims().name?.trim() ?? "";
 
 /** What the person is called: their first name. */
 export const called = () => fullName().split(/\s+/)[0]!;
 
+// What renews the token. Only in this page's memory, never in the storage: it
+// outlives the token, and a page loaded again gets its own with its next login.
 let renewal: string | undefined;
 /**
  * Whether this page keeps its sign-in while somebody works on it. A page that
@@ -174,7 +176,7 @@ export function justSignedIn(): boolean {
  * back to the setup.
  */
 export async function signIn(newcomer?: { username: string; password: string }): Promise<never> {
-  return toIdentity(newcomer);
+  return toIdentity({ newcomer });
 }
 
 /**
@@ -183,7 +185,7 @@ export async function signIn(newcomer?: { username: string; password: string }):
  * and sends them back to Settings.
  */
 export async function change(what: Change): Promise<never> {
-  return toIdentity(undefined, what);
+  return toIdentity({ change: what });
 }
 
 /** The change a link asks for (getMySignIn): /me?change=password. */
@@ -200,30 +202,118 @@ export function justChanged(): Change | undefined {
   return c;
 }
 
-async function toIdentity(newcomer?: { username: string; password: string }, change?: Change): Promise<never> {
+async function toIdentity({ newcomer, change, within }: { newcomer?: { username: string; password: string }; change?: Change; within?: number }): Promise<never> {
   return depart(async () => {
     const l = await login();
-    const pending: Pending = { verifier: random(32), state: random(16), back: newcomer ? "/setup" : change ? "/me" : location.pathname + location.search + location.hash, change };
-    const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pending.verifier))));
-    const url = new URL(l.authorizationEndpoint);
-    url.search = new URLSearchParams({
-      response_type: "code", client_id: l.clientId, redirect_uri: l.redirectUri, scope: l.scope,
-      state: pending.state, code_challenge: challenge, code_challenge_method: "S256", ui_locales: LANG,
+    const pending: Pending = { verifier: random(32), state: random(16), back: newcomer ? "/setup" : change ? "/me" : location.pathname + location.search + location.hash, change, ...(within ? { again: true } : {}) };
+    const url = await authorization(l, pending, {
       ...(newcomer ? { login_hint: newcomer.username } : {}),
       ...(change ? { kc_action: ACTION[change] } : {}),
-    }).toString();
+      ...(within ? { max_age: maxAge(within) } : {}),
+    });
     if (newcomer) url.hash = `first=${newcomer.password}`;
     return { url, keep: () => sessionStorage.setItem(PENDING, JSON.stringify(pending)), named: !!newcomer };
   });
 }
 
+/** The address at the identity to sign in at, whose answer brings state back. */
+async function authorization(l: Login, { verifier, state }: Pick<Pending, "verifier" | "state">, more: Record<string, string>): Promise<URL> {
+  const challenge = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+  const url = new URL(l.authorizationEndpoint);
+  url.search = new URLSearchParams({
+    response_type: "code", client_id: l.clientId, redirect_uri: l.redirectUri, scope: l.scope,
+    state, code_challenge: challenge, code_challenge_method: "S256", ui_locales: LANG, ...more,
+  }).toString();
+  return url;
+}
+
+// What does lasting harm wants a sign-in from a short while ago (E-1142). The
+// person makes it at the identity, never here, in a small window: the page
+// they are on stays as it is. The window comes back to the console's address,
+// hands over what the identity said and closes. The code is good for nobody
+// else: what redeems it is only in this page's memory.
+const BACK = "again-";
+const HANDS = "cell.again";
+type Handed = { state: string; code?: string | null; error?: string | null; /** It arrived: the window may go. */ got?: true };
+
+/** How old a sign-in may be, in the identity's words. A little less than the platform allows: else it finds one just good enough that was just refused. */
+const maxAge = (within: number) => String(Math.max(within - 300, 1));
+
+/** Whether the person signed in a moment ago: asking them again would go round in circles. */
+export const justAsked = () => Date.now() / 1000 - (claims().auth_time ?? 0) < 60;
+
+/** Sends the whole page to sign in once more, where no small window opens; confirmed() says so when it is back. */
+export const signInAgain = (within: number): Promise<never> => toIdentity({ within });
+let again = false;
+/** Whether the page just came back from signing in once more; what they were about to do is not done yet. */
+export const confirmed = () => again;
+
+export type Once = {
+  /** Opens the small window, or brings it back to the front. Only right at a click: later the browser keeps it shut. */
+  open: () => Window | null;
+  /** They signed in, and this page has the new sign-in. False where somebody else did. */
+  done: Promise<boolean>;
+  stop: () => void;
+};
+
+/** Gets a sign-in no older than so many seconds ready for a click. */
+export async function once(within: number): Promise<Once> {
+  const l = await login(), mine = { verifier: random(32), state: BACK + random(16) };
+  const url = await authorization(l, mine, { max_age: maxAge(within) });
+  const hands = new BroadcastChannel(HANDS);
+  const done = new Promise<boolean>((yes, no) => {
+    hands.onmessage = ({ data }: MessageEvent<Handed>) => {
+      if (data.state !== mine.state || data.got) return;
+      hands.postMessage({ state: mine.state, got: true } satisfies Handed);
+      hands.close();
+      const who = claims().sub;
+      if (data.code) redeem(l, data.code, mine.verifier).then(() => yes(claims().sub === who), no);
+      else no(refusal(data.error));
+    };
+  });
+  const width = 480, height = 720;
+  const at = Object.entries({ popup: 1, width, height, left: Math.round(screenX + (outerWidth - width) / 2), top: Math.round(screenY + Math.max(0, (outerHeight - height) / 3)) });
+  return {
+    open: () => {
+      const small = window.open(url, "cell-again", at.map((x) => x.join("=")).join());
+      small?.focus();
+      return small;
+    },
+    done,
+    stop: () => hands.close(),
+  };
+}
+
+/**
+ * In the small window: hands what the identity said to the page that waits for
+ * it. False when this page is no such window. It closes by itself; stays()
+ * hears whether somebody waited, for a browser that keeps it open.
+ */
+export function handsOver(stays: (waited: boolean) => void): boolean {
+  const params = new URLSearchParams(location.search), state = params.get("state");
+  if (!state?.startsWith(BACK)) return false;
+  history.replaceState(null, "", "/");
+  const hands = new BroadcastChannel(HANDS);
+  const over = (waited: boolean) => (clearTimeout(alone), hands.close(), stays(waited));
+  const alone = setTimeout(over, 3000, false);
+  hands.onmessage = ({ data }: MessageEvent<Handed>) => {
+    if (data.state !== state || !data.got) return;
+    over(true);
+    window.close();
+  };
+  hands.postMessage({ state, code: params.get("code"), error: params.get("error") } satisfies Handed);
+  return true;
+}
+
+const refusal = (error?: string | null, said?: string | null) => new LoginError(said || `The sign-in did not work. The sign-in service said no. Try again. Details: ${error}`);
+
+/** Where the identity sends the browser back from signing in the person's own assistant (E-504): the code there is the assistant's, its page takes it. */
+const ASSISTANT_RETURN = "/assistant";
+
 /**
  * Finishes a login when the identity sent the browser back with a code.
  * Returns false when the page was not opened by a login.
  */
-/** Where the identity sends the browser back from signing in the person's own assistant (E-504): the code there is the assistant's, its page takes it. */
-const ASSISTANT_RETURN = "/assistant";
-
 export async function finishSignIn(): Promise<boolean> {
   const params = new URLSearchParams(location.search);
   const code = params.get("code"), error = params.get("error");
@@ -231,21 +321,24 @@ export async function finishSignIn(): Promise<boolean> {
   const pending = load<Pending>(PENDING);
   sessionStorage.removeItem(PENDING);
   history.replaceState(null, "", pending?.back ?? "/");
-  if (error) throw new LoginError(params.get("error_description") || `The sign-in did not work. The sign-in service said no. Try again. Details: ${error}`);
+  if (error) throw refusal(error, params.get("error_description"));
   if (!pending || params.get("state") !== pending.state) throw new LoginError("This sign-in is too old. It was started in another window, or a while ago. Sign in again.");
-  const l = await login();
+  await redeem(await login(), code!, pending.verifier);
+  again = !!pending.again;
+  // The identity says whether they went through with it or turned back.
+  if (pending.change && params.get("kc_action_status") === "success") changed = pending.change;
+  return true;
+}
+
+/** Turns the identity's code into this page's tokens. */
+async function redeem(l: Login, code: string, verifier: string): Promise<void> {
   const res = await fetch(l.tokenEndpoint, {
     method: "POST",
-    body: new URLSearchParams({
-      grant_type: "authorization_code", code: code!, redirect_uri: l.redirectUri, client_id: l.clientId, code_verifier: pending.verifier,
-    }),
+    body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: l.redirectUri, client_id: l.clientId, code_verifier: verifier }),
   });
   const body = (await res.json().catch(() => ({}))) as Answer;
   if (!res.ok || !body.access_token) throw new LoginError(body.error_description || `The sign-in did not work. The last step of it failed. Try again. Details: HTTP ${res.status} without a token`);
   keep(body);
-  // The identity says whether they went through with it or turned back.
-  if (pending.change && params.get("kc_action_status") === "success") changed = pending.change;
-  return true;
 }
 
 /**
