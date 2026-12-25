@@ -75,7 +75,7 @@
     const [p, mail, notes, promises] = await Promise.allSettled([prefs.load(), from.GET("/v0/me/mail-address").then(must), from.GET("/v0/me/notes").then(must), from.GET("/v0/me/promises").then(must)]);
     const r = await asked;
     const mine = got(p);
-    if (mine) draft ??= { length: mine.length, words: mine.words, quietFrom: mine.quietFrom, quietUntil: mine.quietUntil, emergency: mine.emergency };
+    if (mine) draft ??= { length: mine.length, words: mine.words, language: mine.language, quietFrom: mine.quietFrom, quietUntil: mine.quietUntil, emergency: mine.emergency };
     d = { mail: got(mail), notes: got(notes), promises: got(promises), ...r.got, lost: { prefs: why(p), mail: why(mail), notes: why(notes), promises: why(promises) } };
     missed = r.missed;
   }

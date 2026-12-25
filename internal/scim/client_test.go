@@ -103,11 +103,12 @@ func (f *fakeApp) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func TestSync(t *testing.T) {
 	ctx := context.Background()
 	app := &fakeApp{users: map[string]User{
-		"a1": Person("ann", "ann@old.example", "Ann", true),
-		"a2": Person("gone", "gone@example.com", "Gone", true),
+		"a1": Person("ann", "ann@old.example", "Ann", "", true),
+		"a2": Person("gone", "gone@example.com", "Gone", "", true),
 		"a3": {ExternalID: "", UserName: "local@example.com", Active: true},
-		"a4": Person("bob", "bob@example.com", "Bob", true),
-		"a5": Person("cy", "cy@example.com", "Cy", true),
+		"a4": Person("bob", "bob@example.com", "Bob", "", true),
+		"a5": Person("cy", "cy@example.com", "Cy", "", true),
+		"a6": Person("zoe", "zoe@example.com", "Zoe", "en", true),
 	}, next: 10}
 	for id, u := range app.users {
 		u.ID = id
@@ -117,23 +118,24 @@ func TestSync(t *testing.T) {
 	defer srv.Close()
 	c := &Client{Base: srv.URL + "/scim/v2", Token: "token"}
 
-	known := map[string]bool{"ann": true, "bob": true, "cy": true, "dee": true, "eve": true}
+	known := map[string]bool{"ann": true, "bob": true, "cy": true, "dee": true, "eve": true, "zoe": true}
 	want := []User{
-		Person("ann", "ann@example.com", "Ann", true),  // a new address
-		Person("bob", "bob@example.com", "Bob", false), // locked
-		Person("cy", "cy@example.com", "Cy", true),     // as it is
-		Person("dee", "dee@example.com", "Dee", true),  // new
-		Person("eve", "eve@example.com", "Eve", false), // locked and never there
+		Person("ann", "ann@example.com", "Ann", "", true),   // a new address
+		Person("bob", "bob@example.com", "Bob", "", false),  // locked
+		Person("cy", "cy@example.com", "Cy", "de", true),    // the app keeps no language
+		Person("zoe", "zoe@example.com", "Zoe", "de", true), // reads German now
+		Person("dee", "dee@example.com", "Dee", "", true),   // new
+		Person("eve", "eve@example.com", "Eve", "", false),  // locked and never there
 	}
 	if err := c.Sync(ctx, func(id string) bool { return known[id] }, want); err != nil {
 		t.Fatal(err)
 	}
 	got := map[string]string{}
 	for _, u := range app.users {
-		got[cmp.Or(u.ExternalID, "-")] = fmt.Sprintf("%s %v", u.Email(), u.Active)
+		got[cmp.Or(u.ExternalID, "-")] = strings.TrimSpace(fmt.Sprintf("%s %v %s", u.Email(), u.Active, u.Language))
 	}
 	wantGot := map[string]string{"ann": "ann@example.com true", "bob": "bob@example.com false", "cy": "cy@example.com true",
-		"dee": "dee@example.com true", "-": "local@example.com true"}
+		"dee": "dee@example.com true", "zoe": "zoe@example.com true de", "-": "local@example.com true"}
 	if fmt.Sprint(got) != fmt.Sprint(wantGot) {
 		t.Errorf("users\n got %v\nwant %v", got, wantGot)
 	}
@@ -165,7 +167,7 @@ func TestSync(t *testing.T) {
 
 	// One person the app refuses holds up nobody after them.
 	known["bad"], known["gus"] = true, true
-	err := c.Sync(ctx, func(id string) bool { return known[id] }, append(want, Person("bad", "bad", "", true), Person("gus", "gus@example.com", "Gus", true)))
+	err := c.Sync(ctx, func(id string) bool { return known[id] }, append(want, Person("bad", "bad", "", "", true), Person("gus", "gus@example.com", "Gus", "", true)))
 	if err == nil || !strings.Contains(err.Error(), "creating bad: HTTP 400: no address") {
 		t.Errorf("a refused person: %v", err)
 	}

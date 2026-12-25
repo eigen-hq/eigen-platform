@@ -58,6 +58,12 @@ data:
       "passwordPolicy": "length(12) and notUsername",
       "loginTheme": "cell",
       "emailTheme": "cell",
+      "internationalizationEnabled": true,
+      "supportedLocales": [
+        "en",
+        "de"
+      ],
+      "defaultLocale": "en",
       "accessTokenLifespan": 300,
       "ssoSessionIdleTimeout": 43200,
       "ssoSessionMaxLifespan": 604800,
@@ -669,15 +675,20 @@ spec:
               - {key: login.info.ftl, path: login/info.ftl}
               - {key: login.error.ftl, path: login/error.ftl}
               - {key: login.forgot.ftl, path: login/login-reset-password.ftl}
+              - {key: login.expired.ftl, path: login/login-page-expired.ftl}
               - {key: login.password-commons.ftl, path: login/password-commons.ftl}
               - {key: login.code.js, path: login/resources/js/code.js}
               - {key: login.light.js, path: login/resources/js/light.js}
               - {key: login.messages_en.properties, path: login/messages/messages_en.properties}
+              - {key: login.messages_de.properties, path: login/messages/messages_de.properties}
               - {key: cell.css, path: login/resources/css/cell.css}
               - {key: jakarta.woff2, path: login/resources/fonts/jakarta.woff2}
               - {key: mark.svg, path: login/resources/img/mark.svg}
               - {key: email.theme.properties, path: email/theme.properties}
               - {key: email.messages_en.properties, path: email/messages/messages_en.properties}
+              - {key: email.messages_de.properties, path: email/messages/messages_de.properties}
+              - {key: email.invite.ftl, path: email/invite.ftl}
+              - {key: email.template.html.ftl, path: email/html/template.ftl}
               - {key: email.executeActions.html.ftl, path: email/html/executeActions.ftl}
               - {key: email.executeActions.text.ftl, path: email/text/executeActions.ftl}
               - {key: email.passwordReset.html.ftl, path: email/html/password-reset.ftl}

@@ -318,7 +318,7 @@
       </Section>
     {/if}
 
-    <Company name={d.company?.name} zone={d.settings?.timeZone} {admin} onchanged={() => load()} />
+    <Company name={d.company?.name} language={d.company?.language} zone={d.settings?.timeZone} {admin} onchanged={() => load()} />
 
     {#if mine[0]}<Last text="Last here: {lastSaid(mine[0], d)}" href="/audit" label="the team" did={didOf(mine)} />{/if}
   </div>

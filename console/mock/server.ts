@@ -2239,7 +2239,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "PUT company": {
       const name = String((body as S["Company"]).name ?? "").trim();
       if ([...name].length > 100) throw new Refused(400, "the company's name has at most 100 characters");
-      c.company = { name };
+      c.company = { name, language: (body as S["Company"]).language ?? c.company.language };
       return c.company;
     }
     case "GET updates":

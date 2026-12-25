@@ -15,6 +15,7 @@ Before you start: everyone signed in has these settings. Warnings reach admins o
 
 1. In Settings, under **How I talk to you**, press the bubble as long as you like the answers: **Short**, **Normal** or **In detail**.
 2. Below it, choose the words: **Plain** (the agents explain technical terms) or **Technical** (versions, limits and logs, without explanations).
+3. And the language: **English** or **Deutsch** (Guide: Choose your language).
 
 Result: from your next conversation on, the agents answer and ask you that way. Beside the bubbles, an example shows how a short outage would read. A conversation that already runs keeps going as it started. Technical also opens the technical detail on every page of the console and drops the dotted explanations under technical words.
 

@@ -6161,7 +6161,7 @@ paths:
   /v0/me/preferences:
     get:
       operationId: getMyPreferences
-      description: "How the caller wants the platform to speak to them and when it may write them (E-554): the length and words of the agents' answers in their tasks, and their quiet hours in the cell's time zone, the defaults until they set their own. warned and mail say whether and where the cell's warnings reach them. Not for agents."
+      description: "How the caller wants the platform to speak to them and when it may write them (E-554): their language (E-1130), the length and words of the agents' answers in their tasks, and their quiet hours in the cell's time zone, the defaults until they set their own. warned and mail say whether and where the cell's warnings reach them. Not for agents."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -6171,7 +6171,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
     put:
       operationId: setMyPreferences
-      description: "Sets how the caller wants to be spoken to and when (E-554). The next task's agent answers so; in the quiet hours the platform mails an admin no warning that can wait and no staff request (an emergency, data at risk or nobody able to work, still comes); the console holds them. For people who get no warnings, quiet hours change nothing today. Not for agents or assistants."
+      description: "Sets how the caller wants to be spoken to and when (E-554), such as in German instead of English. The next task's agent answers so; in the quiet hours the platform mails an admin no warning that can wait and no staff request (an emergency, data at risk or nobody able to work, still comes); the console holds them. For people who get no warnings, quiet hours change nothing today."
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/Preferences"}}}
@@ -7994,7 +7994,7 @@ paths:
     get:
       operationId: getCompany
       x-assistant: true
-      description: "The company's name, which apps show for it (E-544): their shared space, organization or title, read as {{ .cell.company }}. Empty while nobody set one."
+      description: "The company's name, which apps show for it (E-544): their shared space, organization or title, read as {{ .cell.company }}; empty while nobody set one. And its language (E-1130), {{ .cell.language }}: of the mails to people who have not come by yet and so have none of their own, of what the agents write to nobody in particular, and of apps that ask for it. It is the first admin's until someone changes it."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -8003,7 +8003,7 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
     put:
       operationId: setCompany
-      description: "Names the company (admins, E-544); an empty name clears it. Every app that shows it gets the new name within a minute, restarting if its settings change."
+      description: "Names the company and says its language (admins, E-544, E-1130); an empty name clears it, a language left out stays. Every app that shows them gets the new ones within a minute, restarting if its settings change."
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/Company"}}}
@@ -10612,6 +10612,7 @@ components:
         username: {type: string}
         role: {type: string, enum: [admin, manager, auditor, agent, viewer, support-look, support-fix, none]}
         groups: {type: array, items: {type: string}}
+        language: {$ref: "#/components/schemas/Language"}
         via:
           type: string
           enum: [assistant, app]
@@ -13610,12 +13611,17 @@ components:
           type: string
           enum: [apply, wait]
           description: "Whether a company app's update from the commits or releases it follows applies itself when it takes only a new build (apply), or waits for an admin (wait); apply is the default (E-385, E-690). An app's own apply on its deploy wins. A new company app, more access, outbound ports or more storage always wait for an admin."
+    Language:
+      type: string
+      enum: [en, de]
+      description: "A language the platform speaks (E-1130), as a BCP 47 tag: English or German."
     Company:
       type: object
       additionalProperties: false
       required: [name]
       properties:
         name: {type: string, maxLength: 100, description: "The company's name as people know it, such as Mueller Bau GmbH; empty while unset."}
+        language: {$ref: "#/components/schemas/Language"}
     Setup:
       type: object
       additionalProperties: false
@@ -14546,6 +14552,9 @@ components:
               properties:
                 app: {type: string}
                 name: {type: string, description: What its person calls it.}
+        language:
+          allOf: [{$ref: "#/components/schemas/Language"}]
+          description: "Only in the answer to a claim: the language of who reads the task's answer (E-1130), its person or, for a task nobody asked for, the company."
         attempt: {type: integer, description: "How often a run of the task was taken up again after its agent restarted (E-184), over the task's life; its agent sends it in the header X-Cell-Attempt."}
     TaskStep:
       type: object
@@ -14847,6 +14856,9 @@ components:
       properties:
         length: {type: string, enum: [short, normal, long], description: "How long the agents' answers are."}
         words: {type: string, enum: [plain, technical], description: "plain explains technical terms; technical shows versions, limits and logs without explaining."}
+        language:
+          allOf: [{$ref: "#/components/schemas/Language"}]
+          description: "The language they read (E-1130): the pages, the sign-in, the mails and the agents speak it, and apps get it with the sign-in. Taken from their browser when they first come by; left out in a change, it stays."
         quietFrom: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet starts, in the cell's time zone; no quiet hours by default (E-568)."}
         quietUntil: {type: integer, minimum: 0, maximum: 23, description: "The hour quiet ends. The same as quietFrom: no quiet hours."}
         emergency: {type: string, enum: [mail, channels], description: "How an emergency reaches the person (E-568): data at risk (a backup or its target fails, the platform's data is not archived, storage fails, a disk fills) or nobody able to work (the cell is degraded). mail also goes to the cell's warning channels; channels leaves the person's mail out while the cell has a channel (an incident service there can call or text; the cell speaks no phone standard itself). Emergencies pass quiet hours."}
@@ -14904,6 +14916,7 @@ components:
       properties:
         length: {type: string, enum: [short, normal, long]}
         words: {type: string, enum: [plain, technical]}
+        language: {$ref: "#/components/schemas/Language"}
         quietFrom: {type: integer, minimum: 0, maximum: 23}
         quietUntil: {type: integer, minimum: 0, maximum: 23}
         emergency: {type: string, enum: [mail, channels]}

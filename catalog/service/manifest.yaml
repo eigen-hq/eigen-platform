@@ -25,6 +25,7 @@ spec:
       env:
         - { name: APP_URL, value: '{{ .access.url }}' }
         - { name: COMPANY_NAME, value: '{{ .cell.company }}' }
+        - { name: COMPANY_LANG, value: '{{ .cell.language }}' }
         # What locks the passwords of outside mailboxes and people's sign-ins on the disk.
         - name: SECRET_KEY
           valueFrom: { secretKeyRef: { name: '{{ .secrets.key }}', key: password } }

@@ -103,6 +103,9 @@ type task struct {
 	// Person is how the task's person wants to be answered (E-554); only
 	// the claim's answer of a person's task has it.
 	Person *person `json:"person"`
+	// Language is the one whoever reads the answer reads (E-1130); only the
+	// claim's answer has it.
+	Language string `json:"language"`
 	// Clock is what the clock shows where the company is (E-945); only the
 	// claim's answer has it.
 	Clock string `json:"clock"`
@@ -150,6 +153,20 @@ func personPrompt(p *person) string {
 	}
 	return fmt.Sprintf("\n\n## The person of this task\n\n%s set in their settings how they want answers: %s, %s. Write your answer and your questions so.%s\n",
 		strings.Join(strings.Fields(p.Name), " "), length, words, assistant)
+}
+
+// languagePrompt tells the model what the people who read its answer read
+// (E-1130): a press of a button and an alert show it no words of theirs.
+func languagePrompt(t task) string {
+	name := platform.LanguageName(t.Language)
+	if name == "" {
+		return ""
+	}
+	who := "The people of this company read"
+	if t.Person != nil {
+		who = "This person reads"
+	}
+	return fmt.Sprintf("\n\n## Language\n\n%s %s. Write everything they see in it: your answer, your questions, what you propose and why. Only where they write to you in another language themselves, answer in that one; what a button or the platform wrote is no sign of it.\n", who, name)
 }
 
 type note struct {
@@ -991,7 +1008,7 @@ func promptFor(t task, instructions string, tools []tool) (string, error) {
 	if instructions != "" {
 		parts = append(parts, "## Instructions of this cell\n\n"+instructions)
 	}
-	parts = append(parts, askedBy(t, tools), notesPrompt(t.Notes), personPrompt(t.Person))
+	parts = append(parts, askedBy(t, tools), notesPrompt(t.Notes), personPrompt(t.Person), languagePrompt(t))
 	var b strings.Builder
 	for _, p := range parts {
 		if p = strings.TrimSpace(p); p != "" {
