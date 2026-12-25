@@ -241,6 +241,50 @@ type operationCall struct {
 	Confirmed bool                       `json:"confirmed"`
 }
 
+// place puts each field of p that stands in the wrong part of the call into
+// the one that takes it (E-1219): an operation has no name twice, and where
+// an address ends and a body begins is nothing to know. A field no part takes
+// stays, and check says so.
+func (op *callable) place(p *planOperation) {
+	if p.Path == nil {
+		p.Path = strs{}
+	}
+	if p.Query == nil {
+		p.Query = strs{}
+	}
+	if p.Body == nil {
+		p.Body = map[string]json.RawMessage{}
+	}
+	moves := func(in, name string, v json.RawMessage) bool {
+		i := slices.IndexFunc([]string{"path", "query", "body"}, func(part string) bool {
+			schema, _ := op.takes[part].(map[string]any)
+			props, _ := schema["properties"].(map[string]any)
+			return props[name] != nil
+		})
+		text, err := asText(v)
+		switch {
+		case i == 0 && in != "path" && p.Path[name] == "" && err == nil:
+			p.Path[name] = text
+		case i == 1 && in != "query" && p.Query[name] == "" && err == nil:
+			p.Query[name] = text
+		case i == 2 && in != "body" && p.Body[name] == nil:
+			p.Body[name] = v
+		default:
+			return false
+		}
+		return true
+	}
+	text := func(in string) func(name, v string) bool {
+		return func(name, v string) bool {
+			raw, err := json.Marshal(v)
+			return err == nil && moves(in, name, raw)
+		}
+	}
+	maps.DeleteFunc(p.Path, text("path"))
+	maps.DeleteFunc(p.Query, text("query"))
+	maps.DeleteFunc(p.Body, func(name string, v json.RawMessage) bool { return moves("body", name, v) })
+}
+
 // check refuses a call that does not fit op, before anyone is asked for it.
 // enter are the fields the person enters later.
 func (op *callable) check(p planOperation, enter []string) error {
@@ -425,6 +469,10 @@ func (s *Server) callOperation(w http.ResponseWriter, r *http.Request, c *Caller
 		return errorf(http.StatusBadRequest, "%s is a tool of its own: call it directly", op.ID)
 	}
 	p := planOperation{Operation: op.ID, Path: in.Path, Query: in.Query, Body: in.Body, File: in.File}
+	op.place(&p)
+	if err := s.asSaid(r.Context(), c, op, &p); err != nil {
+		return err
+	}
 	if c.Role == RoleAgent {
 		return s.callForAgent(w, r, c, op, p, in.Enter)
 	}
@@ -681,6 +729,10 @@ func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation
 	var none deed
 	op, err := callableOf(p.Operation)
 	if err != nil {
+		return none, err
+	}
+	op.place(p)
+	if err := s.asSaid(ctx, c, op, p); err != nil {
 		return none, err
 	}
 	hand, err := s.byHand(ctx, op, *p, nil)

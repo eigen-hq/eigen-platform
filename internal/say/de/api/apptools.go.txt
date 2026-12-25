@@ -8,9 +8,6 @@ Take one it has: {names}. It has {#x} more, which listAppTools names.
 {titleOf} has no tool {tool}
   {titleOf} hat kein Werkzeug {tool}
 
-Nothing was done.
-  Getan wurde nichts.
-
 Tool {tool} of {name} reaches outside the cell, so a person says where to
   =
 

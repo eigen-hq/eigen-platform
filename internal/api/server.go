@@ -1147,6 +1147,10 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 // about an app reads and changes that app only. A person's conversation
 // reaches what they reach (E-880).
 func (s *Server) agentCall(r *http.Request, c *Caller, rt route) (*http.Request, *Caller, error) {
+	r, err := s.callAsSaid(r, c, rt)
+	if err != nil {
+		return r, c, err
+	}
 	a, task := agentOf(r.Context()), taskOf(r.Context())
 	op, err := operationOf(rt)
 	if err != nil {

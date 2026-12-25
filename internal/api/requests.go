@@ -446,7 +446,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 		}
 	case cellv1.RequestAccess:
 		if a == nil {
-			return errorf(http.StatusNotFound, "There is no such app | %q was renamed or removed. | See what runs under Apps (listApps)", req.App)
+			return errorf(http.StatusNotFound, "There is no such app | None here is called %q. It has another name, or was removed. | See what runs under Apps (listApps)", req.App)
 		}
 		ok, err := s.opens(ctx, c.Username, a)
 		if err != nil {
@@ -456,7 +456,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 			return errorf(http.StatusConflict, "You can open %s already | It is at %s. | Open it.", now.called(a), a.Status.URL)
 		}
 		if !mapped(a) || a.Status.URL == "" {
-			return errorf(http.StatusNotFound, "There is no such app | %q was renamed or removed. | See what runs under Apps (listApps)", req.App)
+			return errorf(http.StatusNotFound, "There is no such app | None here is called %q. It has another name, or was removed. | See what runs under Apps (listApps)", req.App)
 		}
 		spec.App, spec.AppUID = a.Name, string(a.UID)
 	case cellv1.RequestShare:
