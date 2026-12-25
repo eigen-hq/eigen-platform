@@ -19,7 +19,7 @@ The catalog has an app for the jobs most companies share. Everyone signs in with
 It reads the mail you write with customers and keeps everything about them by itself: companies, people, deals and what was promised. Each day it has the next step ready: an answer, a follow-up, a call with what to say.
 
 1. Open `https://crm.{{domain}}` and give it your website. It reads what you offer, and you correct what is not right.
-2. Connect your mailbox. If you have one in the cell, that is one press; one at another provider needs its password, and with Google or Apple an app password you make there. Newsletters, private mail and suppliers stay out.
+2. Connect your mailbox. If you have one in the cell, that is one press; one at another provider needs its password, and with Google or Apple an app password you make there. Newsletters, private mail and suppliers stay out. An address such as info@ belongs to everybody: whoever answers a customer from there writes as the company. You change that under Mailboxes in its settings.
 3. Read the step on top, change a word if you like and press Send. Nothing goes out before that. On a day with no time for it, put all of the day's steps off with one press.
 4. Ask in the line at the bottom, such as "Who is waiting for us?", or tell it what happened on the phone.
 5. On its page for new customers, say in your words who fits you. It searches the web and shows why each one fits. Where the law wants consent before a first mail, it prepares a call or a letter instead.
@@ -27,6 +27,8 @@ It reads the mail you write with customers and keeps everything about them by it
 7. Say "Write to all customers that we are closed from 24 December". You read the text and see who gets it and who does not, and each gets a mail of their own.
 
 In its settings you find a page where customers send you an enquiry and a link where they pick a free time. Both work without an account, so put them on your website. They work for people outside as long as the cell can be reached from the internet. If your website has a form of its own that sends you mails, keep it: what people write there counts as an enquiry too, once the mailbox it goes to is connected.
+
+If your phone system can open an address when somebody calls, give it the app's address with `/companies?phone=` and the caller's number at the end. The customer is then on the screen before you pick up.
 
 If you keep your days at Google, Outlook or Apple, connect that calendar in the settings under "Your calendar". Paste its secret address; where to find it stands right below the field. Then nobody books a time that is taken, and your meetings with customers are prepared as well. Of everything else it keeps only when you have no time. It looks there every 15 minutes; how soon a change shows at that address is up to the provider.
 
