@@ -31,6 +31,12 @@ type around struct {
 	kube client.Client
 	seen client.Reader
 	ca   *authority
+	// measures is when the machine next tells the metrics how it is, unless a
+	// test changed it since: knows is how many of the changes they know. told
+	// is whether they know its last days.
+	measures time.Time
+	knows    int
+	told     bool
 }
 
 // The kinds of theirs the platform uses.
@@ -50,6 +56,7 @@ func (a *around) run(ctx context.Context) {
 	for ; ctx.Err() == nil; sleep(ctx, 300*time.Millisecond) {
 		for what, do := range map[string]func(context.Context) error{
 			"webhooks": a.webhooks, "certificates": a.certificates, "databases": a.databases, "volumes": a.volumes, "addresses": a.addresses, "delivery": a.delivery,
+			"larger volumes": a.grown, "disks": a.disks, "database backups": a.copies, "metrics": a.measure,
 		} {
 			if err := do(ctx); err != nil && !apierrors.IsConflict(err) && !apierrors.IsNotFound(err) {
 				warn(ctx, "around the platform", "what", what, "error", err)
@@ -247,6 +254,8 @@ func (a *around) databases(ctx context.Context) error {
 		if err := a.keep(ctx, c, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name + "-1", Labels: labels}, Spec: corev1.PodSpec{
 			Volumes:         volumes,
 			SecurityContext: &corev1.PodSecurityContext{RunAsNonRoot: ptr(true), RunAsUser: ptr(int64(26)), SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault}},
+			// What would archive its changes (copies): the platform waits for it.
+			InitContainers: []corev1.Container{{Name: "plugin-barman-cloud", Image: image, Command: []string{"true"}}},
 			Containers: []corev1.Container{{Name: "postgres", Image: image, Command: []string{"bash", "-ec", postgresScript},
 				Env: []corev1.EnvVar{{Name: "DB", Value: db}, {Name: "DB_OWNER", ValueFrom: from("username")}, {Name: "DB_PASSWORD", ValueFrom: from("password")},
 					{Name: "CONTROLS", Value: controls}, {Name: "LIBRARIES", Value: libraries}},
