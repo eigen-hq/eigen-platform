@@ -10648,7 +10648,8 @@ paths:
       description: >-
         Registers an outside MCP server or changes it (E-163). Registering it approves
         that the listed agents call the tools in readOnly; the other tools an admin
-        calls. The token goes as a bearer token with each call and only to this URL:
+        calls. With tools in readOnly an agent's call waits for its person's yes: they
+        see which those are. The token goes as a bearer token with each call and only to this URL:
         omitted, it stays while the URL does; empty, it goes.
       requestBody:
         required: true

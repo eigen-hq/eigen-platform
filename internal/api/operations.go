@@ -933,11 +933,9 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 				walk(x)
 			}
 		case map[string]any:
+			all = all && q.gives(v)
 			for _, x := range v {
 				walk(x)
-			}
-			if ref, _ := v["ref"].(string); anyonesRef(ref) {
-				all = all && q.names(ref)
 			}
 		}
 	}

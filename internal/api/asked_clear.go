@@ -118,6 +118,15 @@ var (
 		"updateAgent": regexp.MustCompile(` (?:(?:asks?|asking) (?:\S+ ){0,4}first|asks? me|instructions?|paus\p{L}*|models?|tools?|works? again|` +
 			`mich (?:\S+ ){0,4}frag\p{L}*|anweisung\p{L}*|modelle?|werkzeuge?|weiterarbeiten) `),
 	}
+	// besides has the words for what a switch in a call opens or ends beside
+	// the names in it: everyone here signs in to an outside service (E-795),
+	// somebody writes as a shared address (E-573), mail from outside waits
+	// from the last export on (E-630).
+	besides = map[string]*regexp.Regexp{
+		"everyone": toAll,
+		"sends":    anyOf(`send\p{L}* sent answer\p{L}* repl\p{L}* writ\p{L}* sende\p{L}* schick\p{L}* schreib\p{L}* \p{L}*antwort\p{L}*`),
+		"final":    anyOf(`final last mov(?:e|es|ing) leav(?:e|es|ing) letzte\p{L}* final\p{L}* umzug\p{L}* umzieh\p{L}* zieh\p{L}* verlass\p{L}*`),
+	}
 	// takesOff asks for something to go, where deletes is too narrow: a
 	// connection, a computer on the list, somebody in a mailbox. Every
 	// operation called remove… wants it.

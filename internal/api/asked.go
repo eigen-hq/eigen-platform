@@ -340,6 +340,25 @@ func (q request) person() *Caller {
 	return &Caller{ID: q.By.UID, Username: q.By.Username, Role: q.Role, Groups: capped(q.By.Groups, q.Role)}
 }
 
+// gives tells whether the request asks for what v, a part of a call, brings
+// or gives beside the names and addresses in it.
+func (q request) gives(v map[string]any) bool {
+	for k, x := range v {
+		if on, _ := x.(bool); on && besides[k] != nil && !besides[k].MatchString(spoken(q.Words)) {
+			return false
+		}
+	}
+	if ref, _ := v["ref"].(string); anyonesRef(ref) && !q.names(ref) {
+		return false
+	}
+	// The tools an agent then calls without asking (E-163).
+	tools, _ := v["readOnly"].([]any)
+	return !slices.ContainsFunc(tools, func(x any) bool {
+		tool, _ := x.(string)
+		return !q.names(tool)
+	})
+}
+
 // anyonesRef tells whether version ref of a repository may be anyone's. A
 // branch or a release is the project's own. A path such as refs/pull/7/head
 // or a commit may be of whoever asked it to take theirs.
