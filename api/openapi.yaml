@@ -42,6 +42,13 @@ info:
     of the identity (people who only use apps) has the role `none`: it may
     ask `GET /v0/whoami` and gets 403 everywhere else.
 
+    What the platform says to a person (failures, reasons, states) comes in
+    the language of the header `Accept-Language`, German or English, and
+    `Content-Language` names it when it is not English (E-1134). A failure
+    of which not everything can be said in that language stays English.
+    Names, what people and apps wrote, `code` and `raw` stay as they are.
+    Agents and people's assistants always get English.
+
     Agents work in tasks (`/v0/tasks`). Except for finding, claiming and
     finishing tasks, every call of an agent names the task it belongs to in
     the header `X-Cell-Task`; the API records the call as a step of the
