@@ -962,6 +962,17 @@ mv "$pub/SHA256SUMS.sig" "$rel/sig"
 check "a release without signature is refused" "1:no" "$(installs v9.9.9)"
 mv "$rel/sig" "$pub/SHA256SUMS.sig"
 check "a release under another name is refused" "1:no" "$(cp -R "$pub" "$pub/../v9.9.10" && mv "$pub/../v9.9.10/cell-v9.9.9.tar.gz" "$pub/../v9.9.10/cell-v9.9.10.tar.gz" && installs v9.9.10)"
+# An update that did not finish goes on without the internet, with the release
+# it checked before; nothing else does.
+source <(sed -n '/^bring()/,/^}/p' "$here/../get.sh")
+brings() { (dir=$rel/cell; rm -rf "$rel/new"; mkdir "$rel/new"; bring "$1" "$(mktemp -d "$rel/dl.XXXXXX")" "$rel/new") >"$rel/out" 2>&1 && cat "$rel/new/README" || echo "exit $?"; }
+mkdir -p "$rel/cell"
+echo v9.9.6 >"$rel/cell/VERSION" && echo checked >"$rel/cell/README"
+check "without the internet nothing is installed" "exit 1" "$(brings v9.9.6)"
+mkdir "$rel/cell.old"
+check "but an update that did not finish goes on" checked "$(brings v9.9.6)"
+check "only with its own release" "exit 1" "$(brings v9.9.5)"
+unset -f bring brings
 signers=$(signer "$rel/other.pub")
 check "a release signed with another key is refused" "1:no:1" "$(installs v9.9.9):$(grep -c 'does not match the release key' "$rel/out")"
 
@@ -1002,6 +1013,7 @@ unset -f curl had_curl fail setting pick picks
 source <(sed -n '/^say()/,/^}/p; /^run_install()/p; /^update()/,/^}/p' "$here/../get.sh")
 on_terminal() { false; }
 upd=$(mktemp -d)
+sync() { echo "$* before $(cat "$upd/cell/VERSION" 2>/dev/null)" >"$upd/synced"; }
 settings=$upd/install.env
 result=$upd/install.json
 release() {
@@ -1025,6 +1037,7 @@ updates() {
 }
 release "$upd/cell" v1 0
 check "a healthy update keeps no release before it" "0:v2:v2:cell" "$(updates v2 0)"
+check "a release is on the disk before it takes its place" "-f cell.X before v1" "$(sed -E "s,$upd/,,; s,cell\..{6},cell.X," "$upd/synced")"
 check "a failed update goes back and installs the release before again" "1:v2:v3,v2:cell" "$(updates v3 1)"
 check "a failed update says where it went" "1:1:1" "$(grep -c 'the update to v3 failed: going back to v2' "$upd/out"):$(grep -c 'the cell runs v2 again' "$upd/out"):$(grep -c 'the cell runs v2 again' "$upd/log")"
 echo '{"state": "failed"}' >"$result"
@@ -1080,7 +1093,7 @@ echo CELL_DOMAIN=b >"$settings"
 check "the release before, installed by hand after an update that did not finish, comes back" "0:v1:v1:cell" "$(updates v1 0 "cat $settings >$upd/seen")"
 check "it comes back with the settings it ran with" CELL_DOMAIN=a "$(cat "$upd/seen")"
 rm -rf "$upd"
-unset -f on_terminal release say run_install update
+unset -f on_terminal release say run_install update sync
 
 # update.sh takes the release the operator picked (E-750), on a machine below
 # $UPDATE_ROOT whose get.sh does what $up/get says.
@@ -1150,7 +1163,20 @@ rm "$up/away"
 echo 1 >"$up/again"
 check "it tries again to go back" "again|v0.6.0|stuck:Sign-in: did not start" "$(upd8)"
 check "once an hour" "|v0.6.0|stuck:Sign-in: did not start" "$(upd8)"
+# A newer release may be the cure: it is taken at once, and one that cannot
+# be had leaves the cell as stuck as it was.
+asks v0.7.2
+echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "  error: could not download"; exit 1' >"$up/get"
+check "a stuck cell that cannot have the newer release stays stuck" "v0.7.2|v0.6.0|stuck:Sign-in: did not start" "$(upd8)"
 rm "$up/run/cell-update.tried"
+asks v0.7.3
+echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "$CELL_VERSION" >"$up/opt/cell/VERSION"' >"$up/get"
+check "a stuck cell takes the newer release the operator asks for" "again,v0.7.3|v0.7.3|updated:" "$(upd8)"
+echo v0.6.0 >"$up/opt/cell/VERSION"
+failed failed
+asks v0.7.4
+rm "$up/run/cell-update.tried"
+check "a way back that failed once more" "v0.7.4|v0.6.0|stuck:Sign-in: did not start" "$(upd8)"
 echo 0 >"$up/again"
 check "until the release before runs" "again|v0.6.0|wentBack:Sign-in: did not start" "$(upd8)"
 check "and the cell hears of it" 1 "$(grep -c wentBack "$up/told")"
@@ -1159,11 +1185,50 @@ echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "  error: could not download"; exi
 asks v0.7.2
 check "a release that cannot be had" "v0.7.2|v0.6.0|notLoaded:could not download" "$(upd8)"
 # The machine went down in the middle: it goes on with the same release.
-echo '{"state": "running", "version": "v0.7.2", "from": "v0.6.0", "run": "x"}' >"$up/var/lib/cell/update.json"
-mkdir "$up/opt/cell.old"
-echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "$CELL_VERSION" >"$up/opt/cell/VERSION"; rmdir "$up/opt/cell.old"' >"$up/get"
-asks ""
-check "an update a power cut stopped goes on" "v0.7.2|v0.7.2|updated:" "$(upd8)"
+halfway() { # <state> <release in cell, what the power cut left of it>
+  echo '{"state": "'"$1"'", "version": "v0.7.2", "from": "v0.6.0", "run": "x"}' >"$up/var/lib/cell/update.json"
+  mkdir -p "$up/opt/cell.old"
+  echo v0.6.0 >"$up/opt/cell.old/VERSION"
+  echo "$2" >"$up/opt/cell/VERSION"
+  echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "$CELL_VERSION" >"$up/opt/cell/VERSION"; rm -rf "$up/opt/cell.old"' >"$up/get"
+  asks ""
+}
+halfway running v0.7.2
+check "an update a power cut stopped goes on, on a full disk too" "v0.7.2|v0.7.2|updated:" "$(CELL_UPDATE_DISK=9999999 upd8)"
+check "a new one does not begin on a full disk" "|v0.7.2|notLoaded:this machine has only" "$(asks v0.7.3; CELL_UPDATE_DISK=9999999 upd8 | cut -d' ' -f1-4)"
+halfway running ""
+cp "$up/opt/cell/get.sh" "$up/opt/cell.old/get.sh"
+: >"$up/opt/cell/get.sh"
+check "also when the power cut emptied its files" "v0.7.2|v0.7.2|updated:" "$(upd8)"
+printf '#!/bin/sh\n. "%s/get"\n' "$up" >"$up/opt/cell/get.sh"
+halfway notLoaded v0.7.2
+check "one that was stopped leaves an hour to whoever stopped it" "|v0.7.2|notLoaded:" "$(upd8)"
+touch -t 202601010000 "$up/run/cell-update.stopped"
+check "then it goes on by itself" "v0.7.2|v0.7.2|updated:" "$(upd8)"
+halfway notLoaded v0.7.2
+touch -t 202601010000 "$up/run/cell-update.stopped"
+echo 'echo "$CELL_VERSION" >>"$up/runs"; exit 143' >"$up/get"
+check "stopped again, it says when it goes on" "v0.7.2|v0.7.2|notLoaded:it was stopped on the machine. It goes on by itself in an hour" "$(upd8)"
+# A run by hand of the release that runs already failed: a newer one still comes.
+echo v0.7.2 >"$up/opt/cell.old/VERSION"
+echo 'echo "$CELL_VERSION" >>"$up/runs"; echo "$CELL_VERSION" >"$up/opt/cell/VERSION"; rm -rf "$up/opt/cell.old"' >"$up/get"
+asks v0.7.3
+check "a run by hand that failed keeps no newer release away" "v0.7.3|v0.7.3|updated:" "$(upd8)"
+# What the unit runs: the release's own update.sh, or the one before's while
+# this one's is empty or broken.
+start=$(update_start "$up/opt/cell" | sed 's/^ExecStart=//')
+begins() { bash -c "$start" 2>/dev/null || echo "exit $?"; }
+mkdir -p "$up/opt/cell.old/deploy"
+echo 'echo new' >"$up/opt/cell/deploy/update.sh" && echo 'echo before' >"$up/opt/cell.old/deploy/update.sh"
+check "the unit runs the release's update.sh" new "$(begins)"
+echo 'exit 3' >"$up/opt/cell/deploy/update.sh"
+check "and no other one after it" "exit 3" "$(begins)"
+: >"$up/opt/cell/deploy/update.sh"
+check "an empty one gives way to the release before" before "$(begins)"
+echo 'if' >"$up/opt/cell/deploy/update.sh"
+check "a broken one too" before "$(begins)"
+rm -rf "$up/opt/cell.old"
+check "without either the unit fails" "exit 127" "$(begins)"
 # The operator is silent: the machine looks itself, after two days.
 echo v0.6.0 >"$up/opt/cell/VERSION"
 echo '{}' >"$up/var/lib/cell/update.json"
@@ -1175,7 +1240,7 @@ check "without the operator an admin's word still counts" "|v0.6.0|:" "$(upd8)"
 asks "" 0 3000
 check "without the operator for two days the machine takes the newest release" "v0.7.0|v0.7.0|updated:" "$(upd8)"
 rm -rf "$up"
-unset -f asks upd8 failed
+unset -f asks upd8 failed halfway begins
 unset up
 
 # What ran before an update runs after it (E-750).
@@ -1184,6 +1249,14 @@ sleep() { :; }
 kubectl() { printf '%s\n' "files Ready" "chat ${FAKE_CHAT:-Ready}" "wiki NeedsAttention" "old ${FAKE_OLD:-Paused}"; }
 printf '%s\n' files chat old gone >"$tmp/ran-before"
 check "apps that run well are noted" "chat,files" "$(apps_ready | paste -sd, -)"
+# An update that goes on after a power cut: the apps are not back yet.
+mkdir -p "$tmp/rel" "$tmp/rel.old" "$tmp/first"
+CELL_STEP_DIR=$tmp/first ran_before "$tmp/rel" >/dev/null
+check "an update that goes on keeps the apps its first run found" "chat,files" "$(paste -sd, "$(FAKE_CHAT=Installing CELL_STEP_DIR=$tmp/first ran_before "$tmp/rel")")"
+rm -rf "$tmp/rel" && mv "$tmp/rel.old" "$tmp/rel"
+check "the next update looks anew" "files" "$(mkdir "$tmp/rel.old"; paste -sd, "$(FAKE_CHAT=Installing CELL_STEP_DIR=$tmp/first ran_before "$tmp/rel")")"
+rmdir "$tmp/rel.old" 2>/dev/null || rm -rf "$tmp/rel.old"
+check "a first run or one by hand keeps its list to itself" "chat,files:no" "$(paste -sd, "$(CELL_STEP_DIR=$tmp/first ran_before "$tmp/rel")"):$([ -e "$tmp/rel/.ran" ] && echo yes || echo no)"
 check "a release under which everything runs again works" "0:" "$(CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 && echo 0:)"
 check "an app that ran before and does not now is named" "these apps ran before and do not now: chat:1" "$(FAKE_CHAT=NeedsAttention CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 | tr '\n' :; echo "${PIPESTATUS[0]}")"
 check "a sign-in that does not answer is named" "auth.c.x does not answer:1" "$(FAKE_DOWN=auth. CELL_DOMAIN=c.x CELL_INGRESS_IP=192.0.2.1 release_works "$tmp/ran-before" 0 | tr '\n' :; echo "${PIPESTATUS[0]}")"

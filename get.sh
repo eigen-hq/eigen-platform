@@ -102,8 +102,18 @@ release() {
       fail "$a does not match the signed checksums of release $v: refusing it"
   done
   tar xzf "$dl/$file" -C "$to" --strip-components=1 || fail "could not unpack release $v"
-  cp "$dl/$image" "$to/IMAGE"
+  cp "$dl/$image" "$to/IMAGE" || fail "could not unpack release $v"
   rm -rf "$dl"
+}
+
+# bring <version> <download dir> <dir> is release, but an update that did not
+# finish goes on without the internet, which a power cut takes along, with
+# what it checked before (E-1052).
+bring() {
+  if ! (release "$@"); then
+    [ -d "$dir.old" ] && [ "$(cat "$dir/VERSION" 2>/dev/null)" = "$1" ] || exit 1
+    rm -rf "$3" && cp -a "$dir" "$3" || fail "could not copy release $1"
+  fi
 }
 
 # update puts the release in $new in $dir and runs its installer, which ends
@@ -112,6 +122,9 @@ release() {
 # again (E-180).
 update() {
   local rc=0 back
+  # On the disk before it takes its place: a power cut right after the swap
+  # would else leave a release of empty files (E-1052).
+  sync -f "$new"
   # $dir is never gone for good: a failed step brings the release before back.
   trap 'rm -rf "$new" "$new.gone"; [ -d "$dir" ] || [ ! -d "$dir.old" ] || mv "$dir.old" "$dir"' EXIT
   # An update that did not finish left the release before it in $dir.old:
@@ -188,7 +201,7 @@ version=$(pick) || exit 1
 new=$(mktemp -d "$dir.XXXXXX")
 dl=$(mktemp -d)
 trap 'rm -rf "$new" "$dl"' EXIT
-release "$version" "$dl" "$new"
+bring "$version" "$dl" "$new"
 echo "$version" >"$new/VERSION"
 chmod 755 "$new"
 update

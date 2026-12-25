@@ -178,6 +178,32 @@ apps_ready() {
     awk '$2 == "Ready" {print $1}' | sort
 }
 
+# ran_before <release dir> notes the apps that run well before this run
+# changes anything and prints the file they are in. An update that goes on
+# after a power cut keeps the list of its first run, which waits with the
+# release before (E-1052): after a start of the machine the apps are not back
+# yet, and what the release broke would pass for what never ran.
+ran_before() {
+  local file=$CELL_STEP_DIR/ran
+  # The list of an update that went back is over.
+  rm -f "$1/.ran"
+  [ ! -d "$1.old" ] || file=$1.old/.ran
+  if [ ! -s "$file" ]; then
+    KUBECONFIG=/etc/rancher/k3s/k3s.yaml apps_ready >"$file.new" 2>/dev/null || : >"$file.new"
+    mv "$file.new" "$file"
+  fi
+  echo "$file"
+}
+
+# update_start <release dir> prints what cell-update.service runs: update.sh
+# of the release, or of the one before while that waits beside it and this
+# one's file is empty or broken (E-1052). Without either the unit fails, and
+# the cell says that its updates do not run.
+update_start() {
+  printf "ExecStart=/bin/bash -c '[ -s \"%s\" ] && bash -n \"%s\" && exec bash \"%s\"; exec bash \"%s\"'" \
+    "$1/deploy/update.sh" "$1/deploy/update.sh" "$1/deploy/update.sh" "$1.old/deploy/update.sh"
+}
+
 # release_works <file> [minutes] says whether the release that was just
 # installed does what people need (E-750): the console and the sign-in answer
 # at the cell's own address, and every app named in the file, which ran before
