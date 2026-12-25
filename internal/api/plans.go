@@ -548,12 +548,13 @@ func (s *Server) noInviteMail(ctx context.Context, username, email string) (stri
 	switch {
 	case err != nil:
 		return "", err
-	case m == nil:
-		return "the cell sends no mail yet", nil
-	case email == "":
-		return username + " has no mail address in the plan", nil
+	// What stays true when the cell sends mail comes first.
 	case kept:
 		return email + " is a mailbox in the cell, which opens only once " + username + " can sign in", nil
+	case email == "":
+		return "there is no mail address for " + username, nil
+	case m == nil:
+		return "the cell sends no mail yet", nil
 	}
 	return "", nil
 }

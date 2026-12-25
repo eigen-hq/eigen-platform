@@ -1,6 +1,7 @@
 // A setting, a call or a plan an agent proposed in its task (E-202, E-203,
 // E-531), in the platform's words.
 import type { Task } from "../../lib/task";
+import { word } from "../../lib/soul.ts";
 import { localTimes } from "../../lib/time.ts";
 
 export type Proposal = NonNullable<Task["proposal"]>;
@@ -58,8 +59,13 @@ const line = (says = "") => says.split("\n\n", 1)[0]!;
 export const stepSays = (st: { says?: string; means?: string }) => (st.means ? localTimes(line(st.says)) : line(st.says));
 /** All an app shows before a yes to its step, word for word, such as the mail that goes out. */
 export const stepText = (st: { says?: string }) => (st.says ?? "").slice(line(st.says).length).trim();
+/** What its card is called: several steps are things to do, not "a plan" (E-1216). */
+export const proposalName = (p: Proposal) => {
+  const n = planSteps(p).length;
+  return n > 1 ? `Do these ${word(n)} things` : proposalTitle[p.operation];
+};
 /** What a proposal does, in a line. */
-export const proposalSays = (p: Proposal) => line(onlyStep(p)?.says) || proposalTitle[p.operation];
+export const proposalSays = (p: Proposal) => line(onlyStep(p)?.says) || proposalName(p);
 export const stepKind = (st: PlanStep) => (st.group ? "Group" : st.members ? "Members" : st.person ? "Person" : st.access ? "Access" : st.command || st.call || st.tool ? "In the app" : st.operation ? "In the cell" : "");
 
 /** What of a task waits for a person, each by its title: a plan by its steps. */

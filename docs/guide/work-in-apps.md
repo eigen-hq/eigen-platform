@@ -15,7 +15,7 @@ Before you start: everyone who works here can ask the agent (Guide: Get help fro
 
 1. Ask Ops on Agents, `https://console.{{domain}}/agents`, in your own words. Name the app.
 2. Ops reads first, as you: what is there, and how the app does the job, from its tools, its own API or its command line.
-3. Everything that changes or deletes comes as one card that says what happens in which app; more than one thing stands there step by step, under **Carry out a plan**. Where the app can say it itself, you read the app's own words, such as "Send invoice 2026-041 to Bakery Sommer".
+3. Everything that changes or deletes comes as one card that says what happens in which app; more than one thing stands there step by step. Where the app can say it itself, you read the app's own words, such as "Send invoice 2026-041 to Bakery Sommer".
 4. Press **Yes, do it**.
 
 Result: the steps run as you. Ops answers with what the app made or changed (numbers, titles), taken from the app's own answer.

@@ -912,14 +912,14 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration) (
 // inviteNew mails the invite of an account just made, in the same step. An
 // account no mail reaches stays without one: its one-time password is made
 // when somebody is there to read it (inviteUser), and until then the account
-// shows that it has no invite.
-func (s *Server) inviteNew(ctx context.Context, u *keycloak.User, c *Caller) error {
-	if why, err := s.noInviteMail(ctx, u.Username, u.Email); err != nil || why != "" {
-		return err
+// shows that it has no invite; why says the reason.
+func (s *Server) inviteNew(ctx context.Context, u *keycloak.User, c *Caller) (why string, err error) {
+	if why, err = s.noInviteMail(ctx, u.Username, u.Email); err != nil || why != "" {
+		return why, err
 	}
 	company, err := cell.ReadCompany(ctx, s.Kube)
 	if err != nil {
-		return err
+		return "", err
 	}
 	send, cancel := detached(ctx)
 	defer cancel()
@@ -929,10 +929,10 @@ func (s *Server) inviteNew(ctx context.Context, u *keycloak.User, c *Caller) err
 		said.Detail += " There is no account yet either, so nothing is half done."
 	}
 	if err != nil || !inv.Mailed {
-		return err
+		return "", err
 	}
 	u.Invite = &keycloak.InviteNote{At: s.now(), Expires: inv.Expires, By: c.Username}
-	return nil
+	return "", nil
 }
 
 // inviteNotSent is the code of an invite the mail server did not take.

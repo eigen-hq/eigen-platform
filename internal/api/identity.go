@@ -63,6 +63,8 @@ type userView struct {
 	Groups    []string   `json:"groups"`
 	Active    bool       `json:"active"`
 	LastLogin *time.Time `json:"lastLogin,omitempty"`
+	// NotInvited is why the invitation asked for did not go out.
+	NotInvited string `json:"notInvited,omitempty" said:"platform"`
 	// Machine: an account for a script or an agent; it signs in with an
 	// app password and no second factor.
 	Machine bool `json:"machine,omitempty"`
@@ -273,8 +275,9 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	// All of it, or no account: half of it would keep someone out, or in for
 	// longer than was said.
 	err = s.finishUser(ctx, &u, apps, req.Until, c)
+	var uninvited string
 	if err == nil && req.Invite {
-		err = s.inviteNew(ctx, &u, c)
+		uninvited, err = s.inviteNew(ctx, &u, c)
 	}
 	if err != nil {
 		undo, cancel := detached(ctx)
@@ -287,6 +290,9 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	v, err := s.viewPerson(ctx, u)
 	if err != nil {
 		return err
+	}
+	if uninvited != "" {
+		v.NotInvited = "No invitation went out: " + uninvited + "."
 	}
 	// While nobody used it, it goes at once and its name is free again.
 	back := calling("removeUser", u.Username, nil)
