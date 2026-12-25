@@ -211,7 +211,13 @@ story("C9", async ({ must, as, undo }) => {
   });
   await must("Lea's question was not lost: she gets her answer without asking again.", async () => {
     await hers.goto(start("/"));
-    await hers.getByRole("button", { name: `Fertig: ${later}` }).click({ timeout: 60_000 });
+    // The page tells one thing at a time: what else is new, such as an app, stands before it until she puts it away.
+    const done = hers.getByRole("button", { name: `Fertig: ${later}` }), away = hers.getByRole("button", { name: "Ausblenden" });
+    await expect(async () => {
+      if (await done.isHidden()) await away.click({ timeout: 1000 });
+      await expect(done).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 60_000 });
+    await done.click();
     await expect(hers.locator("main").getByText("Fünf Tage, und nur bis Ende März.")).toBeVisible();
   });
 });
