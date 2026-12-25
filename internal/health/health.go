@@ -138,6 +138,10 @@ var diskFull = regexp.MustCompile(`^(?:\(combined from similar events\): )?Insuf
 // way in shows (the login through the public address). metrics, nil
 // outside the cell, asks the metrics store for the memory warning.
 func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, metrics Query) []Result {
+	asked := &store{query: metrics, left: storeTime}
+	if metrics != nil {
+		metrics = asked.ask
+	}
 	out := checkMachines(ctx, rd, now)
 	// ponytail: checkMachines lists the pods too; pass them down once two
 	// lists a minute weigh on a busy cell.
@@ -170,7 +174,15 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 		out = append(out, checkPressure(ctx, nodes.Items, metrics)...)
 		out = append(out, checkSystems(nodes.Items, now)...)
 		if cfg.Storage == "longhorn" {
-			out = mergeDisks(out, checkDisks(ctx, rd, nodes.Items, diskGrowth(ctx, metrics), diskImages(ctx, metrics)))
+			growth := diskGrowth(ctx, metrics)
+			disks := checkDisks(ctx, rd, nodes.Items, growth, diskImages(ctx, metrics))
+			for i := range disks {
+				// How fast it fills nobody can say now: a warning of that stays.
+				if d := &disks[i]; d.Severity == OK && growth == nil && metrics != nil {
+					d.Severity, d.Hold = Warn, true
+				}
+			}
+			out = mergeDisks(out, disks)
 		}
 	}
 	namespaces := []string{"kube-system", "cert-manager", "cnpg-system", "flux-system", cell.SystemNamespace, "cell-build"}
@@ -192,6 +204,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 			out = append(out, checkRoom(ctx, metrics)...)
 		}
 	}
+	out = append(out, asked.result()...)
 	if cfg.TLS == "names" {
 		out = append(out, checkNamesAddress(ctx, rd, now)...)
 	}

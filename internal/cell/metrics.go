@@ -170,7 +170,7 @@ func RecordUnusedImages(ctx context.Context, base string, nodes []corev1.Node, p
 	for i := range nodes {
 		fmt.Fprintf(&body, "%s{node=%q} %d\n", unusedImages, nodes[i].Name, UnusedImages(&nodes[i], pods))
 	}
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second) // the checks wait for it
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, cmp.Or(base, MetricsURL)+"/api/v1/import/prometheus", strings.NewReader(body.String()))
 	if err != nil {

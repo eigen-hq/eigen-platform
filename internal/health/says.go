@@ -217,6 +217,8 @@ func Headline(r Result) string {
 		return "Another server holds the cell's name"
 	case "platform-update":
 		return "The platform cannot update itself"
+	case "metrics":
+		return "The cell cannot read its measurements"
 	case "mail/paused":
 		return "Mail from outside waits at its senders"
 	case "admin-mail":
@@ -337,6 +339,8 @@ func Matters(id string) string {
 		return "Everything keeps running, but until this works again a new threat may go unnoticed."
 	case "names-address", "names/held", "dns-records":
 		return "People may not reach the cell or some of its apps."
+	case "metrics":
+		return "Everything keeps running. But until it works again the cell does not notice in time when an app or a machine runs short of memory or room, and the charts have a gap."
 	case "admin-mail":
 		return "If something breaks, this person does not hear of it. The other admins and the channels do."
 	case "mail/paused":

@@ -5,20 +5,25 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/runtime"
+	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/mailcheck"
 )
@@ -141,7 +146,7 @@ func TestMemoryWarning(t *testing.T) {
 		t.Errorf("between the levels: %+v", held)
 	}
 	down := checkMemory(context.Background(), pods, func(context.Context, string) ([]cell.Series, error) { return nil, errors.New("refused") }, now)
-	if len(down) != 1 || len(down[0].Keep) != 1 || down[0].Keep[0] != "memory/" || down[0].Severity != Warn {
+	if len(down) != 0 {
 		t.Errorf("store away: %+v", down)
 	}
 	gap = true
@@ -519,9 +524,51 @@ func TestRoomWarning(t *testing.T) {
 	if h := Headline(got["volume/cell-system"]); !strings.Contains(h, "mailboxes") {
 		t.Errorf("headline %q", h)
 	}
-	// While the store does not answer, an open warning stays.
-	rs := checkRoom(context.Background(), func(context.Context, string) ([]cell.Series, error) { return nil, errors.New("away") })
-	if len(rs) != 1 || rs[0].Severity != OK || !slices.Equal(rs[0].Keep, []string{"volume/"}) {
-		t.Errorf("without the store: %+v", rs)
-	}
+}
+
+// A store that hangs takes the checks half a minute in all, not once for each
+// question. It is a warning of its own, and what only it can show stays open
+// as it was (E-1054).
+func TestStoreHangs(t *testing.T) {
+	scheme := runtime.NewScheme()
+	_, _ = clientgoscheme.AddToScheme(scheme), cellv1.AddToScheme(scheme)
+	disk := &unstructured.Unstructured{Object: map[string]any{"apiVersion": "longhorn.io/v1beta2", "kind": "Node",
+		"metadata": map[string]any{"namespace": "longhorn-system", "name": "m1"},
+		"status":   map[string]any{"diskStatus": map[string]any{"d": map[string]any{"storageMaximum": int64(100 << 30), "storageAvailable": int64(50 << 30)}}}}}
+	pod := limited("app-n", "n-1", "app", "1Gi", corev1.ContainerStatus{Name: "app"})
+	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(disk, &pod, &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1"},
+		Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}}).Build()
+	synctest.Test(t, func(t *testing.T) {
+		now := time.Now()
+		asked := 0
+		hangs := func(ctx context.Context, _ string) ([]cell.Series, error) {
+			asked++
+			ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+			defer cancel()
+			<-ctx.Done()
+			return nil, &url.Error{Op: "Get", URL: "http://metrics/a-long-question", Err: ctx.Err()}
+		}
+		rs := Run(context.Background(), c, cell.Config{Domain: "example.com", Storage: "longhorn"}, now, hangs)
+		if took := time.Since(now); took > storeTime || asked != 2 {
+			t.Errorf("the checks waited %s for %d questions", took, asked)
+		}
+		r := byID(rs, "metrics")
+		if !r.Notify || r.Grace != storeGrace || r.Detail != "The store that keeps what the cell measures does not answer. Details: context deadline exceeded" {
+			t.Errorf("the store's own warning: %+v", r)
+		}
+		open := Status{Checked: now}
+		for _, id := range []string{"memory/app-n", "volume/app-n", "pressure/m1", "disk/m1", "vulns/n"} {
+			open.Findings = append(open.Findings, Finding{Result: Result{ID: id, Severity: Warn}, Since: now.Add(-time.Hour), Warned: "mailed"})
+		}
+		var kept []string
+		for _, f := range Track(open, rs, now.Add(time.Minute)).Findings {
+			if f.Warned == "mailed" {
+				kept = append(kept, f.ID)
+			}
+		}
+		slices.Sort(kept)
+		if got := strings.Join(kept, " "); got != "disk/m1 memory/app-n pressure/m1 volume/app-n" {
+			t.Errorf("kept: %s", got)
+		}
+	})
 }

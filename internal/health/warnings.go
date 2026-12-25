@@ -3,6 +3,7 @@ package health
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"net/url"
@@ -40,6 +41,52 @@ func StoreQuery(base string) Query {
 		defer cancel()
 		return cell.QueryMetrics(ctx, base, "/api/v1/query", url.Values{"query": {q}})
 	}
+}
+
+const (
+	// storeTime is how long everything one look over the cell asks the store
+	// may take together: past StaleAfter the whole cell reads as unwatched
+	// (E-1054).
+	storeTime = 30 * time.Second
+	// storeGrace: a store that starts anew after an update answers sooner.
+	storeGrace = 30 * time.Minute
+)
+
+// store shares storeTime among all that one look asks query.
+type store struct {
+	query Query
+	left  time.Duration
+	// failed is why it did not answer, nil while it does.
+	failed error
+}
+
+func (s *store) ask(ctx context.Context, q string) ([]cell.Series, error) {
+	if s.left <= 0 {
+		return nil, s.failed
+	}
+	began := time.Now()
+	ctx, cancel := context.WithTimeout(ctx, s.left)
+	defer cancel()
+	out, err := s.query(ctx, q)
+	s.left -= time.Since(began)
+	if err != nil {
+		s.failed = err
+	}
+	return out, err
+}
+
+// result says that the store did not answer, for a while only to the
+// console. What it alone shows stays as it is meanwhile.
+func (s *store) result() []Result {
+	if s.failed == nil {
+		return nil
+	}
+	why := s.failed
+	if u := (*url.Error)(nil); errors.As(why, &u) {
+		why = u.Err // without the question, which is long
+	}
+	return []Result{{ID: "metrics", Layer: Platform, Component: "metrics", Severity: Warn, Notify: true, Grace: storeGrace,
+		Detail: "The store that keeps what the cell measures does not answer." + cell.CauseDetails + why.Error(), Keep: []string{"memory/", "volume/", "pressure/"}}}
 }
 
 const (
@@ -237,8 +284,7 @@ func checkMemory(ctx context.Context, pods []corev1.Pod, query Query, now time.T
 		whole, err = query(ctx, memoryWhole)
 	}
 	if err != nil {
-		return []Result{{ID: "metrics", Layer: Platform, Component: "metrics", Severity: Warn,
-			Detail: "the metrics store does not answer, memory near its limit is not checked: " + err.Error(), Keep: []string{"memory/"}}}
+		return nil // the store's own warning keeps what is open
 	}
 	complete := map[string]bool{}
 	for _, s := range whole {
@@ -371,8 +417,7 @@ func days(d time.Duration) string {
 func checkRoom(ctx context.Context, query Query) []Result {
 	vols, err := cell.Volumes(ctx, query)
 	if err != nil {
-		// That the store does not answer says the check of the memory.
-		return []Result{{ID: "volume", Layer: Platform, Component: "metrics", Severity: OK, Keep: []string{"volume/"}}}
+		return nil // the store's own warning keeps what is open
 	}
 	full := newPerNamespace("volume")
 	for _, v := range vols {
