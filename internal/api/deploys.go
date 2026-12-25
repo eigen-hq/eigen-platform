@@ -592,6 +592,7 @@ func (s *Server) listDeploys(w http.ResponseWriter, r *http.Request, c *Caller) 
 			det.Scan = nil
 			v.Detected = &det
 		}
+		v.Manifest = specInList(v.Manifest)
 		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })

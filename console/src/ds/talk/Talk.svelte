@@ -12,7 +12,6 @@
   import type { components } from "../../lib/api/schema";
   import { accept, MAX_FILES, upload } from "../../lib/attach";
   import { boxOf, keep, recall } from "../../lib/draft";
-  import { trail } from "../../lib/looking";
   import { plain } from "../../lib/prose";
   import { headline } from "../../lib/change";
   import { itemPath } from "../../lib/route";
@@ -21,6 +20,7 @@
   import { clock24, dayMonth } from "../../lib/time";
   import { lasted, turns } from "../../lib/thread";
   import { ask } from "../../shell/ask.svelte";
+  import { renew, TALK } from "../../shell/code.svelte";
   import { give, inbox, type Answer as Yes } from "../../shell/inbox.svelte";
   import { voiceAway, voiceOff, type Extra } from "../../lib/extras";
   import { canSpeak, listen, type Listening } from "../../lib/voice";
@@ -35,8 +35,6 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import type { Mood } from "@cell/ui/mascot";
   import Ok from "../page/Ok.svelte";
-  import Answer from "./Answer.svelte";
-  import Changed from "./Changed.svelte";
   import { waiting } from "./proposal";
   import { Followed, running } from "./follow.svelte";
   import Trail from "./Trail.svelte";
@@ -100,6 +98,16 @@
   $effect(() => {
     followed = f;
   });
+  // What draws it comes with the first conversation.
+  const drawn = $derived(TALK.page);
+  let undrawn = $state(false);
+  async function bring() {
+    await TALK.bring();
+    undrawn = !TALK.page && !(await renew());
+  }
+  $effect(() => {
+    if (task && !drawn) void bring();
+  });
   const live = $derived(t && t.phase === "Running" && f?.entries ? t.name : "");
   $effect(() => {
     if (live && f) return f.listen();
@@ -125,7 +133,7 @@
   const asking = $derived(!!t && t.phase === "WaitingForInput" && !f?.toAgent);
   const choices = $derived(asking && !closed && current?.outcome?.kind === "ask" ? current.outcome.options : []);
   // What the agent does right now and what is behind it, in words.
-  const path = $derived(trail(current?.steps ?? [], f?.title));
+  const path = $derived(drawn?.trail(current?.steps ?? [], f?.title));
   const waits = $derived(t ? waiting(t) : []);
   // The yes that raises the used-up budget, unless several are and only their page tells which (E-1037).
   const broke = $derived(admin && t?.waits?.reason === "budget" ? inbox.items.filter((i) => i.kind === "budget") : []);
@@ -461,7 +469,8 @@
       {/if}
     {/if}
 
-    {#if f && t}
+    {#if f && t && drawn}
+      {@const { Answer, Changed } = drawn}
       {#each earlier as turn, i (i)}
         {#if turn.from}{@render opened(turn.from)}{/if}
         <div class="tk-a past">
@@ -496,7 +505,7 @@
           </div>
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
         {:else if running(t)}
-          <Trail trail={path} since={current?.start ?? t.reply?.at ?? t.createdAt} {stopping} onstop={closed ? undefined : stop} />
+          <Trail trail={path!} since={current?.start ?? t.reply?.at ?? t.createdAt} {stopping} onstop={closed ? undefined : stop} />
           {#if f.heard.text}<div class="tx streaming"><Prose text={f.heard.text} /></div>{/if}
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
         {:else if t.phase === "Failed" && !t.answer && t.result && !t.stopped}
@@ -521,6 +530,8 @@
       {#each queued as x, i (i)}{@render q(x.text, x.by, x.attachments ?? [], true)}{/each}
     {:else if f?.failed}
       <div class="tk-a"><Failure error={f.failed} doing="reading the conversation" onretry={() => f?.load()} /></div>
+    {:else if undrawn}
+      <div class="tk-a"><Failure error={new ApiError({ error: "I could not open our conversation.", code: "", detail: "Your cell did not send all of it. Nothing that was said is lost.", raw: TALK.why })} doing="opening the conversation" onretry={bring} /></div>
     {:else if task}
       <div class="tk-a">{@render dots("Reading the conversation")}</div>
     {/if}
@@ -612,7 +623,7 @@
       {/if}
       <form class="tk-in" class:rec={!!mic} onsubmit={(e) => (e.preventDefault(), send(), e.submitter?.matches(":focus-visible") && input?.focus())}>
         {#if face}<Mascot {mood} size={24} />{/if}
-        <textarea bind:this={input} bind:value={draft} rows="1" autocomplete="off" enterkeyhint="send" placeholder={placeholderNow} aria-label="Message to the agent" aria-invalid={long} onpaste={paste} onkeydown={(e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.preventDefault(), send())}></textarea>
+        <textarea bind:this={input} bind:value={draft} rows="1" autocomplete="off" enterkeyhint="send" placeholder={placeholderNow} aria-label="Message to the agent" aria-invalid={long} onfocus={() => TALK.bring()} onpaste={paste} onkeydown={(e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.preventDefault(), send())}></textarea>
         {#if canSpeak}
           <button type="button" class="tk-b mic" class:on={!!mic} aria-label={mic ? "Stop listening" : "Speak"} aria-pressed={!!mic} onclick={speak}>
             {#if mic}<span class="wavebar" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{:else}<Icon name="mic" />{/if}

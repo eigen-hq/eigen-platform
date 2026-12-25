@@ -89,7 +89,8 @@ export function follow<E = CellEvent>(
       };
       try {
         heard();
-        const r = await open(AbortSignal.any([ctrl.signal, silent.signal]));
+        const over = AbortSignal.any([ctrl.signal, silent.signal]);
+        const r = await open(over);
         if (!r.response.ok || !r.data) throw new Error(`The event stream answered HTTP ${r.response.status}.`);
         onState(true);
         // A stream tells what moves from now on and what moved seconds
@@ -103,7 +104,7 @@ export function follow<E = CellEvent>(
         tries = 0;
         const reader = r.data.getReader();
         // Also a stream that does not listen to its signal ends here.
-        silent.signal.addEventListener("abort", () => void reader.cancel().catch(() => {}));
+        over.addEventListener("abort", () => void reader.cancel().catch(() => {}));
         const text = new TextDecoder();
         let buffer = "";
         for (;;) {
@@ -118,6 +119,7 @@ export function follow<E = CellEvent>(
             if (tasks || (e as { kind?: string }).kind !== "Task") onEvent(e);
           }
         }
+        if (ctrl.signal.aborted) return;
         onState(false, "The stream ended; reconnecting.");
       } catch (e) {
         if (ctrl.signal.aborted) return;

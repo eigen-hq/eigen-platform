@@ -63,6 +63,10 @@
 .tk-a > * {
   max-width: 100%;
 }
+/* A message lays itself out by the width it is given, so it takes all there is. */
+.tk-a > .msg {
+  justify-self: stretch;
+}
 /* An answer that just arrived comes into focus rather than jumping in. */
 @media (prefers-reduced-motion: no-preference) {
   :root[data-lv] .tk-a.came > * {
