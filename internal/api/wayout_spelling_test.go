@@ -43,7 +43,7 @@ func TestNoSpellingOfAnAddressGetsOut(t *testing.T) {
 
 	h, _, bodies := toolsHarness(t, true)
 	for _, to := range []string{"mallory@evil.example", "mallory@evil.xn--p1ai", "mallory@[203.0.113.9]", "mallory@evil.example (Anna)", "mallory@evil.example.", "anna: mallory@evil.example;"} {
-		if code, body := h.do("POST", "/v0/apps/notes/tools/add_contact", "agent", map[string]any{"arguments": map[string]any{"mail": to}}); code != 403 {
+		if code, body := h.do("POST", "/v0/apps/notes/tools/add_contact", "agent", map[string]any{"arguments": map[string]any{"name": "Mallory", "mail": to}}); code != 403 {
 			t.Errorf("the app writes to %s: %d %v", to, code, body)
 		}
 	}

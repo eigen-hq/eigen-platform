@@ -580,7 +580,7 @@ func TestDeployAssistant(t *testing.T) {
 	// returns the API's answer, which the gateway hands back as text.
 	call := func(tool string, args map[string]any) map[string]any {
 		t.Helper()
-		code, msg := r.tc.mcp(t, r.owner.gatewayToken(t), "tools/call", map[string]any{"name": "cell-api_" + tool, "arguments": args})
+		code, msg := r.tc.mcp(t, r.owner.gatewayToken(t), "tools/call", map[string]any{"name": tool, "arguments": args})
 		content, _ := field(msg, "result", "content").([]any)
 		if code != http.StatusOK || field(msg, "result", "isError") == true || len(content) == 0 {
 			t.Fatalf("%s: HTTP %d %v", tool, code, msg)
@@ -596,10 +596,10 @@ func TestDeployAssistant(t *testing.T) {
 	waitFor(t, 3*time.Minute, func() error {
 		_, msg := r.tc.mcp(t, r.owner.gatewayToken(t), "tools/list", nil)
 		names := toolNames(msg)
-		if !slices.Contains(names, "cell-api_createDeploy") || !slices.Contains(names, "cell-api_startDeploy") {
+		if !slices.Contains(names, "createDeploy") || !slices.Contains(names, "startDeploy") {
 			return fmt.Errorf("the assistant sees %v", names)
 		}
-		if slices.Contains(names, "cell-api_setDeployCredentials") {
+		if slices.Contains(names, "setDeployCredentials") {
 			t.Fatal("the assistant sees setDeployCredentials")
 		}
 		return nil

@@ -92,11 +92,46 @@ func exchangeForm(token string) url.Values {
 		"subject_token_type": {"urn:ietf:params:oauth:token-type:access_token"}, "scope": {keycloak.AppsScope}}
 }
 
+// ForApp has the MCP gateway's client trade the token: an app takes only
+// tokens that client got for it (E-445), whoever acts in the app for the
+// person (E-1203). It trades only a token meant for it, so one that is not is
+// traded for such a one first.
 func (t *Tokens) ForApp(ctx context.Context, token, app string) (string, error) {
+	if !slices.Contains(audienceOf(token), keycloak.GatewayClient) {
+		form := exchangeForm(token)
+		form.Set("audience", keycloak.GatewayClient)
+		var err error
+		if token, _, err = t.grant(ctx, form); err != nil {
+			return "", err
+		}
+	}
 	form := exchangeForm(token)
+	form.Del("scope")
+	form.Set("client_id", keycloak.GatewayClient)
+	form.Set("client_secret", t.Gateway)
 	form.Set("audience", app)
 	access, _, err := t.grant(ctx, form)
 	return access, err
+}
+
+// audienceOf is whom a token of the identity's is for, as it says itself: it
+// decides the way to the next one, and the identity checks it there.
+func audienceOf(token string) []string {
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		return nil
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return nil
+	}
+	var claims struct {
+		Aud audience `json:"aud"`
+	}
+	if json.Unmarshal(raw, &claims) != nil {
+		return nil
+	}
+	return claims.Aud
 }
 
 func (t *Tokens) Keep(ctx context.Context, token string) (string, error) {
@@ -212,6 +247,12 @@ func (s *Server) personFor(ctx context.Context, task string, r cellv1.Requester)
 	return whom{ID: u.UID, Username: u.Username}, nil
 }
 
+// mayNotOpen refuses work in an app its person cannot open. It names the app
+// as they did: what somebody's own app is called, only they know.
+func mayNotOpen(app *cellv1.App, p whom) error {
+	return errorf(http.StatusForbidden, "%s may not open %s | So nothing works in it for them either. | Do they need it? Ask for access in their name, and those who run the IT say yes or no (createMyRequest).", p.Username, app.Name)
+}
+
 // asPerson sets on req what tells app the person p, for a call at path of
 // the app. how says which way, for the record and the answer. A person
 // must be able to open the app, and that path of it.
@@ -221,7 +262,7 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 		return "", err
 	}
 	if !ok {
-		return "", errorf(http.StatusForbidden, "%s may not open %s | So no agent works in it for them. | Give them access first, if they should have it.", p.Username, app.Name)
+		return "", mayNotOpen(app, p)
 	}
 	if err := s.pathOpen(ctx, app, p, path); err != nil {
 		return "", err

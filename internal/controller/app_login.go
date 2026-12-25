@@ -49,7 +49,7 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 			"clientId": clientID, "secretName": oidcSecret,
 			// The azp of the tokens the MCP gateway sends the app's tools
 			// (E-445): the app pins it.
-			"gatewayClientId": GatewayClient,
+			"gatewayClientId": keycloak.GatewayClient,
 		}
 		if len(app.Spec.Access.PlatformAPI) > 0 {
 			// What the app's client exchanges a person's token at and for,
@@ -63,7 +63,7 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 		// them on every cell; a grant fills them in (#606).
 		auth["appTools"] = map[string]any{"url": "", "scope": ""}
 		if len(app.Spec.Access.AppTools) > 0 {
-			auth["appTools"] = map[string]any{"url": "https://" + cfg.Host("mcp") + "/mcp", "scope": keycloak.AppToolsScope}
+			auth["appTools"] = map[string]any{"url": "https://" + cfg.Host("mcp") + appToolsWay, "scope": keycloak.AppToolsScope}
 		}
 		if app.Spec.Access.PlatformEvents != nil {
 			// The API reads the key from here at each event (E-495).
@@ -286,7 +286,7 @@ func appTools(app *cellv1.App) string {
 	if len(app.Spec.Access.AppTools) == 0 {
 		return ""
 	}
-	return GatewayClient
+	return keycloak.GatewayClient
 }
 
 // guestsOf is the app whose people from outside may sign in to it (E-939):

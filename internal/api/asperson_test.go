@@ -1,12 +1,15 @@
 package api
 
 import (
+	"cmp"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -45,6 +48,33 @@ func (fakeExchange) Renew(_ context.Context, refresh string) (string, string, er
 
 func (fakeExchange) Switch(_ context.Context, _, username, password, refresh string) (string, string, error) {
 	return "switch-" + username + ":" + password, "again", nil
+}
+
+// An app takes only the tokens the MCP gateway's client got for it, so the
+// platform acts there with those, whomever the person's own token is for
+// (E-1203).
+func TestTokensForApps(t *testing.T) {
+	var asked []string
+	idp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id, secret, _ := r.BasicAuth()
+		id, secret = cmp.Or(r.FormValue("client_id"), id), cmp.Or(r.FormValue("client_secret"), secret)
+		asked = append(asked, strings.Join([]string{id, secret, r.FormValue("audience"), r.FormValue("scope"), r.FormValue("subject_token")}, " "))
+		_ = json.NewEncoder(w).Encode(map[string]string{"access_token": "for-" + r.FormValue("audience")})
+	}))
+	defer idp.Close()
+	tokens := &Tokens{Introspect: idp.URL + "/token/introspect", Secret: "ours", Gateway: "theirs", HTTP: http.DefaultClient}
+	token := func(claims string) string { return "h." + base64.RawURLEncoding.EncodeToString([]byte(claims)) + ".s" }
+	assistant := token(`{"aud":["cell-platform","cell-mcp"]}`)
+	for subject, want := range map[string][]string{
+		assistant:                        {"cell-mcp theirs crm  " + assistant},
+		token(`{"aud":"cell-platform"}`): {"cell-platform ours cell-mcp cell-apps " + token(`{"aud":"cell-platform"}`), "cell-mcp theirs crm  for-cell-mcp"},
+		"opaque":                         {"cell-platform ours cell-mcp cell-apps opaque", "cell-mcp theirs crm  for-cell-mcp"},
+	} {
+		asked = nil
+		if got, err := tokens.ForApp(context.Background(), subject, "crm"); err != nil || got != "for-crm" || !slices.Equal(asked, want) {
+			t.Errorf("from %s: %q %v, asked %q", subject, got, err, asked)
+		}
+	}
 }
 
 // appHarness has app tasks (own sign-in) and app wiki (behind the cell's

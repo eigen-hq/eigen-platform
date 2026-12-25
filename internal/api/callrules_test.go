@@ -457,3 +457,23 @@ func TestPlanOfCallsFits(t *testing.T) {
 		t.Errorf("the view adds no openable: %s", v)
 	}
 }
+
+// A step inside an app says what it does in words somebody can say yes to:
+// no JSON, and what the app says of its tool.
+func TestCallsInWords(t *testing.T) {
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "erp"}, Spec: cellv1.AppSpec{Title: "Eigen ERP"}}
+	for _, c := range []struct {
+		call cellv1.AppCall
+		want string
+	}{
+		{cellv1.AppCall{Tool: "sendDocument"}, "In Eigen ERP, send document"},
+		{cellv1.AppCall{Tool: "create_document", Arguments: `{"vatId":null,"customer":{"name":"Bakery Sommer"},"lines":[{"title":"Oven","price":1000000}],"send":false}`},
+			`In Eigen ERP, create document: customer (name "Bakery Sommer"), lines (price 1000000, title "Oven"), send false, vat id empty`},
+		{cellv1.AppCall{Method: "PUT", Path: "/api/pages/7", Body: `{"title":"Holidays"}`}, `In Eigen ERP, call PUT /api/pages/7: title "Holidays"`},
+		{cellv1.AppCall{Method: "POST", Path: "/api/pages", Body: "not JSON"}, "In Eigen ERP, call POST /api/pages: not JSON"},
+	} {
+		if got := callSays(app, c.call); got != c.want {
+			t.Errorf("%+v: %s", c.call, got)
+		}
+	}
+}

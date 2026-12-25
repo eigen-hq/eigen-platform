@@ -301,7 +301,7 @@ func assistants(identity *keycloak.Client, secret string) manager.RunnableFunc {
 	return func(ctx context.Context) error {
 		for {
 			err := cell.Try(ctx, func(ctx context.Context) error {
-				return identity.EnsureAssistants(ctx, controller.GatewayClient, secret)
+				return identity.EnsureAssistants(ctx, secret)
 			})
 			if err == nil {
 				return nil

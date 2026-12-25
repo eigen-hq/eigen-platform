@@ -149,15 +149,15 @@ func IsAssistant(clientID string) bool {
 // The gateway's own client is their audience, and no one signs in with it:
 // it only exchanges a person's token for one of the app a tool belongs to
 // (E-445), so it is confidential with secret, and its tokens last as long
-// as an assistant's. They name the person's groups, as a sign-in to the app
-// itself does: an app reads there who may do what (E-1070).
-func (c *Client) EnsureAssistants(ctx context.Context, gateway, secret string) error {
+// as an assistant's. They name the person and their groups, as a sign-in to
+// the app itself does: an app reads there who may do what (E-1070).
+func (c *Client) EnsureAssistants(ctx context.Context, secret string) error {
 	if err := c.ensureClient(ctx, map[string]any{
-		"clientId": gateway, "name": "MCP gateway", "publicClient": false, "secret": secret, "consentRequired": false,
+		"clientId": GatewayClient, "name": "MCP gateway", "publicClient": false, "secret": secret, "consentRequired": false,
 		"standardFlowEnabled": false, "directAccessGrantsEnabled": false, "implicitFlowEnabled": false, "serviceAccountsEnabled": false,
 		"fullScopeAllowed": false, "redirectUris": []string{}, "webOrigins": []string{},
 		"attributes": map[string]string{exchangeAttr: "true", "access.token.lifespan": strconv.Itoa(int(AssistantTokenValidity.Seconds()))},
-	}, groupsMapper); err != nil {
+	}, personMappers...); err != nil {
 		return err
 	}
 	sid, err := c.ensureScope(ctx, assistantScope, map[string]string{"include.in.token.scope": "false",
@@ -171,7 +171,7 @@ func (c *Client) EnsureAssistants(ctx context.Context, gateway, secret string) e
 		return err
 	}
 	return c.ensureMappers(ctx, "client-scopes/"+sid, groupsMapper,
-		audienceMapper("platform audience", PlatformClient), audienceMapper("gateway audience", gateway))
+		audienceMapper("platform audience", PlatformClient), audienceMapper("gateway audience", GatewayClient))
 }
 
 // ensureScope returns the id of the client scope name, made with attrs
