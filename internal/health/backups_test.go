@@ -273,6 +273,35 @@ func TestPlatformUpdateWarning(t *testing.T) {
 	if got := checkPlatformUpdate(context.Background(), fake.NewClientBuilder().Build()); len(got) != 0 {
 		t.Errorf("without the ConfigMap: %+v", got)
 	}
+	// One that does not even begin, night after night, is one too, with what
+	// to do about it (E-1052); not while an admin holds the version.
+	disk, timer := "this machine has only 3 GB free on its disk, an update needs 6 GB", "the first machine did not take it up: "+cell.PlatformNoTimer
+	for _, c := range []struct {
+		errors []string
+		wish   string
+		want   string
+	}{
+		{[]string{disk, disk}, "", ""},
+		{[]string{disk, disk, timer}, "", "3 times in a row. The last one, to v0.7.0: " + disk + ". Everything runs on v0.6.0 as before, and it tries again every night. Free room"},
+		{[]string{timer, timer, timer, disk}, "", "4 times in a row. The last one, to v0.7.0: " + timer + ". Everything runs on v0.6.0 as before, and it tries again every night. Switch it on"},
+		{[]string{"could not download cell-v0.7.0.tar.gz of release v0.7.0", disk, disk}, "", "has to reach github.com"},
+		{[]string{disk, disk, disk}, `{"hold":true}`, ""},
+	} {
+		var st cell.PlatformUpdateState
+		for _, e := range c.errors {
+			st.History = append(st.History, cell.PlatformUpdateResult{Version: "v0.7.0", From: "v0.6.0", State: cell.PlatformNotLoaded, Error: e})
+		}
+		st.History = append(st.History, cell.PlatformUpdateResult{Version: "v0.6.0", From: "v0.5.0", State: cell.PlatformUpdated})
+		raw, err := json.Marshal(st)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.PlatformUpdates}, Data: map[string]string{"state": string(raw), "wish": c.wish}}
+		got := checkPlatformUpdate(context.Background(), fake.NewClientBuilder().WithObjects(cm).Build())
+		if c.want == "" && len(got) != 0 || c.want != "" && (len(got) != 1 || !got[0].Notify || !strings.Contains(got[0].Detail, c.want)) {
+			t.Errorf("%v %s: %+v", c.errors, c.wish, got)
+		}
+	}
 }
 
 // The archive of a platform database counts once the target holds a base

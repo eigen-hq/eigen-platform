@@ -120,7 +120,9 @@ Result: a new update puts back the settings the update replaced, with a backup f
 - The switch to a repository is refused because its release is older than what runs: take a newer release, or follow its commits. When the repository wants another kind of database, the data cannot move: ask whoever makes the app.
 
 - **The platform itself** says that it stayed on its version: the new one did not start here and went back. Nothing is lost, and the next version comes as usual. **Try it again now** takes the same one once more.
-- **The platform itself** says that the last update got stuck: going back failed too. The first machine tries again every hour; on it, `sudo journalctl -u cell-update` says why.
+- **The platform itself** says that the last update got stuck: going back failed too. The first machine tries again every hour; on it, `sudo journalctl -u cell-update` says why. A newer version may solve it: the cell takes one as soon as it is out, and **Update now** starts it at once.
+- A warning says that the platform cannot update itself: its update did not even begin three nights in a row. The warning names the reason and what to do: free room on the first machine or give it a larger disk, let it reach github.com and ghcr.io, or switch its updates on again (`sudo systemctl enable --now cell-update.timer`). Everything runs on the version before meanwhile.
+- The power went out in the middle of a platform update: nothing to do. It goes on by itself when the machine is back, and if it does not work, the version before returns.
 
 ## Details
 

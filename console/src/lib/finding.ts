@@ -27,6 +27,7 @@ const names: Record<string, string> = {
   duty: "The assistant that looks after the cell stays away",
   "names-address": "The naming service does not take the cell's address",
   "names/held": "Another server holds the cell's name",
+  "platform-update": "The platform cannot update itself",
   "mail/paused": "Mail from outside waits at its senders",
   "files/room": "The room for files is nearly used up",
   "backup/mail": "The mailboxes have no working backup",

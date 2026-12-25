@@ -303,7 +303,7 @@ Administrators and members of the group `cell-mesh` are allowed. You manage grou
 
 ## Updates
 
-A cell takes new releases by itself, at night in its update window, and goes back to the one before when the console, the sign-in or an app does not come back ([Guide: Keep apps up to date](guide/updates.md)). Joined machines follow. The timer `cell-update` on the first machine does it; `sudo journalctl -u cell-update` says what it did.
+A cell takes new releases by itself, at night in its update window, and goes back to the one before when the console, the sign-in or an app does not come back ([Guide: Keep apps up to date](guide/updates.md)). Joined machines follow. The timer `cell-update` on the first machine does it; `sudo journalctl -u cell-update` says what it did. An update that did not finish goes on by itself: at once after a power cut, an hour later when somebody stopped it.
 
 A cell on a release before this came (v0.5.0 and older) needs the command of the installation once more, which also takes a release at once on any other:
 

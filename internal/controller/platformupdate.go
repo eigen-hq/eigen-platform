@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"path"
+	"regexp"
 	"slices"
 	"time"
 
@@ -46,7 +47,16 @@ const (
 	platformHurt = 72 * time.Hour
 	// platformHistory is how many past updates the cell remembers.
 	platformHistory = 20
+	// platformAgain is when an update that got nowhere may start again: the
+	// next night, not every minute of this one.
+	platformAgain = 12 * time.Hour
+	// platformTries is how often a release goes in that went back only
+	// because a part of it could not be downloaded.
+	platformTries = 3
 )
+
+// notHad are the installer's and Kubernetes' words for a download that failed.
+var notHad = regexp.MustCompile(`could not (download|pull) |ImagePullBackOff|ErrImagePull`)
 
 func (p *PlatformUpdater) Start(ctx context.Context) error {
 	return again(ctx, time.Minute, "updating the platform", func(ctx context.Context) error { return p.Run(ctx, time.Now()) })
@@ -82,7 +92,7 @@ func (p *PlatformUpdater) step(ctx context.Context, cfg cell.Config, u *cell.Pla
 	}
 	if u.Run != nil {
 		remember(st, cell.PlatformUpdateResult{Version: u.Run.Version, From: cfg.Release, State: cell.PlatformNotLoaded, At: now.UTC(),
-			Error: "the first machine did not take it up: its timer cell-update does not run"}, now)
+			Error: "the first machine did not take it up: " + cell.PlatformNoTimer}, now)
 		u.Run, u.Wish.Now = nil, ""
 	}
 	st.Waits = ""
@@ -115,7 +125,9 @@ func (p *PlatformUpdater) step(ctx context.Context, cfg cell.Config, u *cell.Pla
 	case u.Wish.Hold, st.WentBack[st.Latest] != "", now.Before(st.RunsAt), now.Before(u.Wish.Until), !w.Open(now):
 		return nil
 	}
-	if st.Waits, err = p.busy(ctx, now, wished || now.Sub(st.RunsAt) > platformHurt); err != nil || st.Waits != "" {
+	// A cell stuck between two releases is not well for that very reason.
+	stuck := u.Result != nil && u.Result.State == cell.PlatformStuck
+	if st.Waits, err = p.busy(ctx, now, wished || stuck || now.Sub(st.RunsAt) > platformHurt); err != nil || st.Waits != "" {
 		return err
 	}
 	// Asked again right before it starts: a release taken back since then
@@ -137,11 +149,16 @@ func took(u *cell.PlatformUpdate, now time.Time) {
 	if len(st.History) > 0 && !st.History[0].At.Before(r.At) {
 		return
 	}
+	other := u.Run != nil && u.Run.Version != r.Version && r.State == cell.PlatformStuck
 	if u.Run != nil && !r.At.Before(u.Run.At) {
 		u.Run = nil
 	}
 	u.Wish.Now = ""
 	remember(st, *r, now)
+	if other {
+		// Still stuck on an earlier release, as it could not have this one.
+		st.RunsAt = now.Add(platformAgain).UTC()
+	}
 }
 
 // remember adds a result to the history and says what follows from it.
@@ -156,13 +173,24 @@ func remember(st *cell.PlatformUpdateState, r cell.PlatformUpdateResult, now tim
 		// What came before it no longer matters.
 		st.WentBack, st.Behind, st.RunsAt = nil, time.Time{}, time.Time{}
 	case cell.PlatformWentBack, cell.PlatformStuck:
+		// What could not be downloaded says nothing about the release: another
+		// night, but not every night (E-1052).
+		tries := 0
+		for _, h := range st.History {
+			if h.Version == r.Version && notHad.MatchString(h.Error) {
+				tries++
+			}
+		}
+		if notHad.MatchString(r.Error) && tries < platformTries {
+			st.RunsAt = now.Add(platformAgain).UTC()
+			return
+		}
 		if st.WentBack == nil {
 			st.WentBack = map[string]string{}
 		}
 		st.WentBack[r.Version] = cmp.Or(r.Error, "it did not come up")
 	case cell.PlatformNotLoaded:
-		// The next night, not every minute of this one.
-		st.RunsAt = now.Add(12 * time.Hour).UTC()
+		st.RunsAt = now.Add(platformAgain).UTC()
 	}
 }
 
