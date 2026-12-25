@@ -96,15 +96,15 @@ func (s *Server) searchEverything(w http.ResponseWriter, r *http.Request, c *Cal
 			return
 		},
 		func(ctx context.Context) error {
-			only, ok := s.searchesApps(ctx, c, q)
-			if !ok || only != "" && about != "" && only != about {
-				return nil
+			in, err := s.searchesIn(ctx, c, q)
+			if err != nil || in == nil {
+				return err
 			}
 			p, err := s.personOf(ctx, c)
 			if err != nil {
 				return err
 			}
-			out.Apps, out.Unreached, err = s.findInApps(ctx, p, q, cmp.Or(about, only), limit)
+			out.Apps, out.Unreached, err = s.findInApps(ctx, p, q, func(app string) bool { return (about == "" || app == about) && in(app) }, limit)
 			return err
 		},
 	); err != nil {
@@ -129,35 +129,56 @@ func (s *Server) searchEverything(w http.ResponseWriter, r *http.Request, c *Cal
 	case !model:
 	case len(out.Apps) > 0:
 		out.Next = []Step{{Text: "This is the beginning of each. Read on in the app with its own tools, by the id in data, before you say how things stand.", Operation: callTool}}
-	case len(out.Known) == 0:
-		out.Next = []Step{{Text: "Nothing holds these words. Search again with the name alone or written another way before you say that there is nothing.", Operation: "searchEverything"}}
+	default:
+		out.Next = []Step{{Text: "No app holds these words. If they are a name, search again with it alone or written another way before you say that there is nothing.", Operation: "searchEverything"},
+			{Text: "If they ask for a kind of thing, such as which invoices are open or who is on leave, no search has it: one of the app's own tools lists it.", Operation: callTool}}
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil
 }
 
-// searchesApps tells whether a search of c asks the apps too, and which one
-// alone: an agent works in them only for a person, in a task about one app
-// only in that; and the platform's own words are in none.
-func (s *Server) searchesApps(ctx context.Context, c *Caller, q string) (only string, ok bool) {
+// searchesIn tells in which apps a search of c looks, nil for none: an agent
+// works in them only for a person, in a task about one app only in that; an
+// app looks where it may use the tools for them (access.appTools); and the
+// platform's own words are in none.
+func (s *Server) searchesIn(ctx context.Context, c *Caller, q string) (func(app string) bool, error) {
 	first, _, _ := strings.Cut(strings.ToLower(q), " ")
 	if c.Support != "" || first == "guide" || first == "reference" {
-		return "", false
+		return nil, nil
 	}
-	if c.Role != RoleAgent {
-		return "", true
+	if c.Role == RoleAgent {
+		task := taskOf(ctx)
+		if task.Requester.Kind != "Human" {
+			return nil, nil
+		}
+		only := task.only()
+		return func(app string) bool { return only == "" || app == only }, nil
 	}
-	task := taskOf(ctx)
-	return task.only(), task.Requester.Kind == "Human"
+	if c.Via != ViaApp {
+		return func(string) bool { return true }, nil
+	}
+	as, err := s.app(ctx, c.App)
+	if err != nil {
+		return nil, err
+	}
+	readers, err := s.principals(ctx, c.ID, c.Groups)
+	if err != nil {
+		return nil, err
+	}
+	return func(app string) bool {
+		return slices.ContainsFunc(as.Spec.Access.AppTools, func(t cellv1.AppTools) bool {
+			return t.App == app && (len(t.Groups) == 0 || slices.ContainsFunc(t.Groups, func(g string) bool { return slices.Contains(readers, store.Group(g)) }))
+		})
+	}, nil
 }
 
 // untold marks calls of an app's tools whose answers their caller sorts
 // before an agent hears of them: only then is its task private (readsAs).
 type untold struct{}
 
-// findInApps is what the apps p may open find for q, or only one of them, in
-// the order of their titles, and those that did not say.
-func (s *Server) findInApps(ctx context.Context, p whom, q, only string, limit int) ([]appFound, []quietApp, error) {
+// findInApps is what the apps p may open find for q, of those that in names,
+// in the order of their titles, and those that did not say.
+func (s *Server) findInApps(ctx context.Context, p whom, q string, in func(app string) bool, limit int) ([]appFound, []quietApp, error) {
 	var list cellv1.AppList
 	if err := s.Kube.List(ctx, &list); err != nil {
 		return nil, nil, err
@@ -173,7 +194,7 @@ func (s *Server) findInApps(ctx context.Context, p whom, q, only string, limit i
 	all := context.WithValue(context.WithValue(context.WithoutCancel(ctx), actionKey{}, struct{}{}), untold{}, true)
 	for i := range list.Items {
 		a := &list.Items[i]
-		if !offersTools(a) || a.Spec.CopyOf != nil || only != "" && a.Name != only {
+		if !offersTools(a) || a.Spec.CopyOf != nil || !in(a.Name) {
 			continue
 		}
 		asked[a.Name] = a

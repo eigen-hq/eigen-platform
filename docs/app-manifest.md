@@ -234,6 +234,8 @@ mcp:
 
 Each only reads (`readOnlyHint`), answers as the person, takes the words as text under one of the usual names (`query`, `q`, `text`, `words`, `search`, `term`, `keywords`), needs nothing else, and is quick: whoever searches waits 3 seconds at most. It answers a list of objects as `structuredContent` (or as JSON in its text), alone or in a property such as `results`. Of each the platform takes a title (`title`, `name`), a line about it (`description`, `summary`, `text`) and the page that shows it (`url`, only on the app's own address), and hands an AI the rest in short, with the `id` your other tools take. An app that names none is asked with its tool called `search`, if it has one that fits: that is the name other assistants look for too.
 
+An app that searches for the person in front of it names `searchEverything` in `access.platformApi`. It gets what Knowledge holds for them and what those apps find whose tools it may use for them (`access.appTools`), no other app (E-1218).
+
 **Calls to the platform (`access.platformApi`).** The app's client exchanges the token of the person signed in to it (its own access token, or one the gateway sent it) for one of the platform, and calls the API with it:
 
 ```

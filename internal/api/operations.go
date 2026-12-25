@@ -1216,6 +1216,8 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 			}
 		}
 		switch {
+		case len(hits) == 0 && job != "":
+			out.Next = append(out.Next, Step{Text: "Nothing the platform does goes by these words. Ask again with a few English words of the job, or without words for the names of everything there is.", Operation: "findOperation"})
 		case len(hits) == 0:
 			out.Areas, theirs = areasOf(ops, can), theirs && who.Role == RoleAdmin
 		case sure:
