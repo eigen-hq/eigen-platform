@@ -534,9 +534,13 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 	} else if against != "" {
 		return false, leavesOut(q.By, against)
 	}
-	person := func(username, name string) (bool, error) {
-		ways, err := s.waysToSay(ctx, username)
-		return q.names(append(ways, name)...), err
+	known, err := s.known(ctx)
+	if err != nil {
+		return false, err
+	}
+	person := func(username, name string) bool {
+		ways, _ := known.of(username)
+		return q.names(append(ways, username, name)...)
 	}
 	added := map[string]string{}
 	// A group the plan makes goes by its title in the steps after; one that is
@@ -562,12 +566,8 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 		case st.Group != nil:
 			ok = !st.Group.Remove && q.names(st.Group.Name) && (st.Group.Title == "" || q.names(st.Group.Title))
 		case st.Members != nil:
-			ok = q.names(st.Members.Group)
-			for _, u := range slices.Concat(st.Members.Add, st.Members.Remove) {
-				if ok && err == nil {
-					ok, err = person(u, added[u])
-				}
-			}
+			ok = q.names(st.Members.Group) && q.changesMembers(st.Members.Group, st.Members.Add, known) &&
+				!slices.ContainsFunc(slices.Concat(st.Members.Add, st.Members.Remove), func(u string) bool { return !person(u, added[u]) })
 		case st.Operation != nil:
 			ok, err = s.operationAsked(ctx, q, st.Operation)
 			if op, e := callableOf(st.Operation.Operation); e == nil && op.changes {

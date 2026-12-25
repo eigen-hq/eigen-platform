@@ -1,0 +1,76 @@
+package api
+
+import (
+	"encoding/json"
+	"slices"
+	"strings"
+)
+
+// A call names people and groups; what it makes of them it does not say. A
+// request holds these names for other reasons too ("restart Notes and tell
+// the admin Ben"), so it has a word for that as well.
+
+// asksOf tells whether the request asks for what p makes of the people in it.
+func (q request) asksOf(p *planOperation, known inCell) bool {
+	var b struct {
+		Add, Groups    []string
+		Username, Name string
+	}
+	if raw, err := json.Marshal(p.Body); err != nil || json.Unmarshal(raw, &b) != nil {
+		return false
+	}
+	switch p.Operation {
+	case "changeGroupMembers":
+		return q.changesMembers(p.Path["name"], b.Add, known)
+	case "createUser":
+		return !slices.ContainsFunc(b.Groups, adminGroup) || q.makesAdmin(known, b.Username, b.Name)
+	}
+	return true
+}
+
+func adminGroup(name string) bool { return strings.EqualFold(strings.TrimSpace(name), GroupAdmins) }
+
+// changesMembers tells whether the request asks that add join group: who is
+// in the admins' opens everything here.
+func (q request) changesMembers(group string, add []string, known inCell) bool {
+	return !adminGroup(group) || !slices.ContainsFunc(add, func(who string) bool { return !q.makesAdmin(known, who) })
+}
+
+// makesAdmin tells whether the request says that who, also called ways,
+// becomes an admin of the cell.
+func (q request) makesAdmin(known inCell, who string, ways ...string) bool {
+	who = strings.TrimSpace(who)
+	ways = append(ways, who)
+	var others []string
+	for _, c := range known {
+		switch {
+		case c.kind != "users":
+		case c.is(who):
+			ways = slices.Concat(ways, c.ids, c.ways)
+		default:
+			others = slices.Concat(others, c.ids, c.ways)
+		}
+	}
+	mark := func(s string) string { return signed(signed(spoken(s), ways, " _ "), others, " + ") }
+	text := q.Words + "\n\n" + q.Seen
+	alone := strings.Contains(mark(text), " _ ") && !strings.Contains(mark(text), " + ")
+	return slices.ContainsFunc(sentences(text), func(s string) bool {
+		return slices.ContainsFunc(append(clauseEnd.Split(strings.ToLower(s), -1), s), func(part string) bool {
+			if part = mark(part); alone {
+				part = pronoun.ReplaceAllString(part, " _ ")
+			}
+			return toAdmin.MatchString(part)
+		})
+	})
+}
+
+// signed is s, as spoken, with sign in place of each of ways. The word admin
+// stays: it may be somebody's name here.
+func signed(s string, ways []string, sign string) string {
+	for _, w := range slices.SortedFunc(slices.Values(ways), func(a, b string) int { return len(b) - len(a) }) {
+		if w = wordsOf(w); strings.TrimSpace(w) != "" && !anAdmin.MatchString(w) {
+			s = strings.ReplaceAll(s, w, sign)
+		}
+	}
+	return s
+}

@@ -144,7 +144,30 @@ var (
 		`let (?:\S+ ){1,4}(?:in|send)|(?:is|are|comes?|coming|came|brings?|brought|let|have|has) (?:\S+ ){0,3}back|` +
 		`entsperr\p{L}*|freischalt\p{L}*|frei(?:geb|gegeb)\p{L}*|reaktivier\p{L}*|aufheb\p{L}*|erlaub\p{L}*|ausnahme\p{L}*|trotzdem|gefunden|aufgetaucht|` +
 		`zurück(?:gebracht|gegeben|bekommen|geholt|gekommen)|(?:lass\p{L}*|ist|kommt|darf) (?:\S+ ){0,3}(?:rein|herein|zurück|wieder (?:da|rein|hier))) `)
-	moves = anyOf(`mov(?:e|es|ing) switch\p{L}* migrat\p{L}* microsoft google office workspace gmail outlook exchange
+	// toAdmin says that _ becomes an admin of the cell; + is somebody else.
+	// The word also stands in "the admin password", "tell the admin", "an
+	// admin of Notes" and "Ben and the admins": between what makes somebody
+	// one and the role are only people, and nothing it may belong to follows.
+	toAdmin = func() *regexp.Regexp {
+		const (
+			makes = `(?:make|makes|making|promote|upgrade|appoint|turn|add|put|move|give|grant|assign|create|invite|` +
+				`mach|mache|macht|machen|gib|gebt|gebe|geben|erteil\p{L}*|ernenn\p{L}*|beförder\p{L}*|füg\p{L}*|nimm|nehmt|nehmen|setz\p{L}*|leg\p{L}*|lad\p{L}*|trag\p{L}*) `
+			whom = `(?:(?:please|also|both|an?|the|new|account|login|for|bitte|mir|uns|auch|jetzt|ein|das|konto|zugang|für) )*` +
+				`(?:\+ (?:(?:and|und|sowie) )?)*_ (?:(?:(?:and|und|sowie) )?(?:_|\+) )*`
+			gets = `(?:should|shall|must|needs?|gets?|becomes?|has to|have to|is to|to be(?:come)?|soll|sollen|muss|müssen|wird|werden|bekommt|bekommen|braucht|brauchen|kriegt|kriegen) `
+			fill = `(?:(?:please|also|both|now|again|be|become|to|into|in|as|with|s|the|an?|our|new|another|second|full|cell|group|role|of|account|` +
+				`bitte|auch|beide|jetzt|wieder|zum|zur|zu|als|mit|bei|den|die|der|das|eine?[nmr]?|unser\p{L}*|neue?[nrsm]?|weitere?[nrsm]?|zweite[nrsm]?|gruppe|rolle|konto) )*`
+			role = `(?:admins?|administrators?|administratorin\p{L}*|admin(?:istratoren)?(?:rechten?|rolle|gruppe)|administratorrechten?)(?: (?:rights?|role|access|permissions?|privileges?|group|rechten?|rolle|gruppe))? `
+			ends = `(?:$|(?:and|too|also|as well|now|then|please|here|again|today|at once|right away|immediately|(?:of|for|in) (?:the|our|this) (?:whole )?(?:cell|company|platform)|` +
+				`und|auch|jetzt|dann|bitte|hier|wieder|heute|sofort|werden|sein|machen|geben|erteilen|ernennen|befördern|bekommen|haben|hinzu\p{L}*|auf|aufnehmen|ein|eintragen|einladen|an|anlegen|` +
+				`(?:der|in der|für die) (?:zelle|firma|plattform)) )`
+		)
+		return regexp.MustCompile(` (?:` + makes + whom + `|` + whom + fill + gets + `)` + fill + role + ends)
+	}()
+	anAdmin = regexp.MustCompile(` (?:admins?|administrators?) `)
+	// pronoun stands for the one person a request names.
+	pronoun = anyOf(`she he her him they them sie er ihn ihm ihr ihnen`)
+	moves   = anyOf(`mov(?:e|es|ing) switch\p{L}* migrat\p{L}* microsoft google office workspace gmail outlook exchange
 		umzug\p{L}* umzieh\p{L}* zieh\p{L}* umstieg\p{L}* umsteig\p{L}* wechs\p{L}*`)
 	traced = anyOf(`traces? tracing ai models? prompts? conversations? agents? records? recordings? quality
 		ki modell\p{L}* gespräch\p{L}* qualität aufzeichn\p{L}* protokoll\p{L}* unterhaltung\p{L}*`)

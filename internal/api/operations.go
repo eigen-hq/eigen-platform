@@ -900,6 +900,9 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 	if err != nil {
 		return false, err
 	}
+	if !q.asksOf(p, known) {
+		return false, nil
+	}
 	named := 0
 	for _, v := range p.Path {
 		ways, _ := known.of(v)
@@ -960,17 +963,27 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 	return all && q.means(op.ID) && (named > 0 || !op.Opens), nil
 }
 
-// inCell are the cell's people, groups and apps by their names, each with
-// the other ways people say it.
-type inCell map[string][]string
+// inCell are the cell's people, groups, apps and computers, each with every
+// way people say it.
+type inCell []called
+
+type called struct {
+	kind string   // users, groups, apps or devices, as in the API's paths
+	ids  []string // what a call names it by
+	ways []string
+}
+
+func (c called) is(name string) bool {
+	return slices.ContainsFunc(c.ids, func(id string) bool { return strings.EqualFold(id, name) })
+}
 
 // of are the ways to say name, and whether the cell has it: in any case, as
 // the identity finds a person or group.
 func (k inCell) of(name string) (ways []string, ok bool) {
 	name = strings.TrimSpace(name)
-	for n, w := range k {
-		if strings.EqualFold(n, name) {
-			ways, ok = append(append(ways, n), w...), true
+	for _, c := range k {
+		if c.is(name) {
+			ways, ok = slices.Concat(ways, c.ids, c.ways), true
 		}
 	}
 	return ways, ok
@@ -989,26 +1002,26 @@ func (s *Server) known(ctx context.Context) (inCell, error) {
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, err
 	}
-	out := inCell{GroupAdmins: {"admin", "admins", "administrator", "administrators"}}
+	out := inCell{{"groups", []string{GroupAdmins}, []string{"admin", "admins", "administrator", "administrators", "administratoren", "adminrechte", "adminrolle"}}}
 	for _, a := range apps.Items {
-		out[a.Name] = append(out[a.Name], a.Spec.Title)
+		out = append(out, called{"apps", []string{a.Name}, []string{a.Spec.Title}})
 	}
 	for _, g := range groups {
-		out[g.Name] = append(out[g.Name], g.Name, g.Title)
+		out = append(out, called{"groups", []string{g.Name}, []string{g.Title}})
 	}
 	for _, u := range users {
-		ways := sayPerson(users, u)
-		out[u.Username] = append(out[u.Username], ways...)
+		c := called{"users", []string{u.Username}, sayPerson(users, u)}
 		if u.UID != "" {
-			out[u.UID] = ways
+			c.ids = append(c.ids, u.UID)
 		}
+		out = append(out, c)
 	}
 	computers, err := s.sayComputers(ctx, users)
 	if err != nil {
 		return nil, err
 	}
 	for id, ways := range computers {
-		out[id] = ways
+		out = append(out, called{"devices", []string{id}, ways})
 	}
 	return out, nil
 }
