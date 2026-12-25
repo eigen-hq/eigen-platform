@@ -1,0 +1,5 @@
+{label}: less
+  {label}: weniger
+
+{label}: more
+  {label}: mehr

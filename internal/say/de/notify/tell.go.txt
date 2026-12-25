@@ -1,0 +1,14 @@
+The rest was too long to keep. The console has it.
+  Der Rest war zu lang zum Aufheben. In der Console steht alles.
+
+This comes late: it is from {@at}, and nothing got through here until now. It may be over already.
+  Das kommt spät: Es ist vom {at}, und bis jetzt kam hier nichts durch. Vielleicht ist es schon vorbei.
+
+{#more} more before that
+  davor noch {more}
+
+{#missed} messages from your cell that you missed
+  {missed} Nachrichten deiner Plattform, die du verpasst hast
+
+Nothing got through here for a while, so this comes late. Some of it may be over already:
+  Eine Zeit lang kam hier nichts durch, deshalb kommt das spät. Manches davon ist vielleicht schon vorbei:

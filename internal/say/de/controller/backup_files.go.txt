@@ -1,0 +1,38 @@
+folder
+  Ordner
+
+// {backup}: none
+// {one}: file | folder
+A {~one} of backup {~backup}
+  {one|folder=Ein Ordner|Eine Datei} aus Backup {backup}
+
+// {what}: …
+{~what} is back, but the app is not healthy after {@timeout}
+  {what} ist zurück, aber die App läuft nach {timeout} noch nicht richtig
+
+Nothing else changed
+  Sonst hat sich nichts geändert
+
+// {one}: file | folder
+the {~one} overwrote nothing, which stops no app
+  {one|folder=der Ordner|die Datei} hat nichts überschrieben, und davon bleibt keine App stehen
+
+// {what}: …
+{~what} did not come back
+  {what} kam nicht zurück
+
+Try again, or ask an agent
+  Versuch es noch einmal oder frag einen Agenten
+
+the backup is gone
+  das Backup gibt es nicht mehr
+
+the backup holds no files of the app
+  in dem Backup sind keine Dateien der App
+
+Nothing was overwritten
+  Überschrieben wurde nichts
+
+// {one}: file | folder
+the {~one} is back, checking that everything works
+  {one|folder=der Ordner|die Datei} ist wieder da, gerade wird geprüft, ob alles läuft

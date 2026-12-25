@@ -1,0 +1,8 @@
+its database is not set up yet (no Secret {name})
+  die Datenbank der App ist noch nicht eingerichtet (Secret {name} fehlt)
+
+a read starts with {mysqlReads}, and holds no executable comment
+  ein lesender Zugriff beginnt mit {mysqlReads} und enthält keinen ausführbaren Kommentar
+
+it could not reach the database: {error}
+  die Datenbank ist nicht erreichbar: {error}

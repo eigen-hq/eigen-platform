@@ -1,0 +1,22 @@
+App {name} listed no tools
+  Die App {name} hat keine Werkzeuge genannt
+
+{name} is missing
+  {name} fehlt
+
+there is no {name}{meant}
+  {name} gibt es nicht{meant}
+
+// {takes}: any | object | …
+Call it again with arguments as it takes them: {~takes}
+  Ruf es noch einmal auf, mit Argumenten, wie es sie nimmt: {takes}
+
+Where … stands, something is left out: ask with operation "{name} {name2}" for all of it.
+  Wo … steht, fehlt etwas: Frag mit operation „{name} {name2}“ nach allem.
+
+{name} of {titleOf} takes other arguments
+  {name} von {titleOf} nimmt andere Argumente
+
+// {wrong}: …
+Nothing was done: {~wrong}.
+  Getan wurde nichts: {wrong}.

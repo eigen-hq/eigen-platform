@@ -1,0 +1,89 @@
+The computer's name, maker, model and serial number
+  Name, Hersteller, Modell und Seriennummer des Computers
+
+to tell which one it is
+  damit klar ist, welcher es ist
+
+The system and its version
+  Das System und seine Version
+
+to know what runs on it
+  um zu wissen, was darauf läuft
+
+Whether the disk is encrypted
+  Ob die Festplatte verschlüsselt ist
+
+so a lost computer gives nothing away
+  damit ein verlorener Computer nichts verrät
+
+When the system was last updated, and whether a restart waits
+  Wann das System zuletzt aktualisiert wurde und ob ein Neustart ansteht
+
+so known holes are closed
+  damit bekannte Lücken geschlossen sind
+
+How much room the disk has left
+  Wie viel Platz auf der Festplatte noch frei ist
+
+so updates still fit
+  damit Updates noch darauf passen
+
+Whether the company's own apps and settings are in place
+  Ob die Apps und Einstellungen der Firma schon da sind
+
+so you see what still comes
+  damit du siehst, was noch kommt
+
+Install the company's apps and the system's updates
+  Die Apps der Firma und die Updates des Systems installieren
+
+so everything is there and safe without anyone's work
+  damit alles da und sicher ist, ohne dass jemand etwas tun muss
+
+Lock the screen after a while and know the office Wi-Fi
+  Den Bildschirm nach einer Weile sperren und das WLAN im Büro einrichten
+
+so nobody has to set that up
+  damit das niemand selbst tun muss
+
+Keep company apps closed on it while it is not safe
+  Firmen-Apps darauf geschlossen halten, solange der Computer nicht sicher ist
+
+after fair warning; everything else on it works on
+  mit Vorwarnung, und alles andere darauf läuft weiter
+
+Lock it when it is reported lost or its person leaves, and erase it if it does not come back
+  Den Computer sperren, wenn er als verloren gemeldet ist oder die Person die Firma verlässt, und ihn löschen, wenn er nicht zurückkommt
+
+so nobody gets at what is on it
+  damit niemand an die Daten darauf kommt
+
+Everyone adds their own computer
+  Alle fügen ihren eigenen Computer hinzu
+
+So it is sure whose it is.
+  So ist klar, wem er gehört.
+
+Open Settings in the console on that computer.
+  Öffne dafür auf dem Computer deine Einstellungen.
+
+This computer is reported lost, so it stays on the list
+  Dieser Computer ist als verloren gemeldet und bleibt deshalb auf der Liste
+
+Off the list, nobody could unlock or erase it any more.
+  Ohne die Liste könnte ihn niemand mehr entsperren oder löschen.
+
+If it turned up, say so; then remove it.
+  Ist er wieder da, sag das zuerst und entferne ihn dann.
+
+If it will not come back, erase it; then remove it.
+  Kommt er nicht zurück, lösch zuerst alles darauf und entferne ihn dann.
+
+This computer is still locked, so it stays on the list
+  Dieser Computer ist noch gesperrt und bleibt deshalb auf der Liste
+
+{person} left, and nobody said yet that the computer is back. Off the list, nobody could unlock or erase it any more.
+  {person} hat die Firma verlassen, und noch hat niemand gesagt, dass der Computer zurück ist. Ohne die Liste könnte ihn niemand mehr entsperren oder löschen.
+
+If you have it back, say so: it unlocks and leaves the list by itself.
+  Hast du ihn zurück, sag Bescheid. Dann entsperrt er sich und verschwindet von selbst aus der Liste.

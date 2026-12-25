@@ -1,6 +1,12 @@
 All areas
   Alle Bereiche
 
+[AREAS] Access
+  Zugriff
+
+[AREAS] Storage
+  Speicher
+
 My mistake: I tried to ${lower(h)}, and it ${c.phase === "Failed" ? "failed" : c.phase === "RolledBack" ? "did not work" : "did not help"}
   Mein Fehler: „${h}“ ${c.phase === "Failed" ? "ist nicht fertig geworden" : c.phase === "RolledBack" ? "hat nicht geklappt" : "hat nicht geholfen"}
 
@@ -18,9 +24,3 @@ Then I tried to ${lower(headline(follow, title))} instead, and that worked.
 
 Now I propose to ${lower(headline(follow, title))} instead${follow.phase === "WaitingForApproval" ? "; it waits for your OK" : ""}.
   Jetzt schlage ich stattdessen vor: „${headline(follow, title)}“${follow.phase === "WaitingForApproval" ? ". Das wartet auf dein Ja" : ""}.
-
-[AREAS] Access
-  Zugriff
-
-[AREAS] Storage
-  Speicher

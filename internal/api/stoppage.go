@@ -2,7 +2,10 @@ package api
 
 import (
 	"html/template"
-	"io"
+	"net/http"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
 // stopped is a page for someone the cell had to stop in the browser, outside
@@ -11,13 +14,15 @@ type stopped struct {
 	Title string
 	Why   string
 	Text  []string
+	// Language is the page's, "" for English.
+	Language string
 }
 
 // The look of the sign-in pages (deploy/base/identity-theme, E-586) in one
 // file that loads nothing. The ingress's own page for a blocked address
 // (ban.html in deploy/base/ingress-address.yaml) is the same.
 var stoppedPage = template.Must(template.New("stopped").Parse(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="{{or .Language "en"}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>{{.Title}}</title>
 <style>
 *{box-sizing:border-box}
@@ -36,4 +41,23 @@ p{margin:0 0 0.875rem;color:var(--mute);overflow-wrap:anywhere}.why{color:var(--
 </main></body></html>
 `))
 
-func (p stopped) write(w io.Writer) error { return stoppedPage.Execute(w, p) }
+// answer sends the page in the language of the browser (E-1130).
+func (p stopped) answer(w http.ResponseWriter, r *http.Request, status int) error {
+	if l := cell.LanguageOf(r.Header.Get("Accept-Language")); say.Knows(l, p.Title) {
+		text := make([]string, 0, len(p.Text)+1)
+		for _, t := range p.Text {
+			text = append(text, say.In(l, t))
+		}
+		why := say.In(l, p.Why)
+		if p.Why != "" && !say.Knows(l, p.Why) {
+			text, why = append(text, say.In(l, "For technicians:")+" "+p.Why), ""
+		}
+		p = stopped{Title: say.In(l, p.Title), Why: why, Text: text, Language: l}
+	}
+	h := w.Header()
+	h.Set("Content-Type", "text/html; charset=utf-8")
+	h.Set("Cache-Control", "no-store")
+	saidIn(w, p.Language)
+	w.WriteHeader(status)
+	return stoppedPage.Execute(w, p)
+}

@@ -37,7 +37,7 @@ type localModelView struct {
 	Agents []string `json:"agents"`
 	// Room tells, while a copy waits, that no machine has the memory it
 	// needs (E-281).
-	Room string `json:"room,omitempty"`
+	Room string `json:"room,omitempty" said:"platform"`
 	// Embeddings: it turns texts into vectors and answers nothing (E-482).
 	// Search: the search of the knowledge uses it and keeps it.
 	Embeddings bool `json:"embeddings,omitempty"`

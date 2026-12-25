@@ -1,0 +1,41 @@
+{e.title} is yours.
+  {e.title} gehört jetzt dir.
+
+Who may open it
+  Wer sie öffnen darf
+
+It is noted and starts by itself once there is room.
+  Die App ist vorgemerkt und startet von selbst, sobald Platz ist.
+
+Everything that runs stays as it is.
+  Was schon läuft, bleibt, wie es ist.
+
+reading what it needs
+  das Laden der Angaben zur App
+
+How much room it takes shows once it runs. If it gets tight, I say so.
+  Wie viel Platz sie braucht, zeigt sich, wenn sie läuft. Wird es eng, sage ich Bescheid.
+
+It asks for {sizeOf(fit.memory)} of memory; {sizeOf(room.free.memory)} are free
+  Sie braucht {sizeOf(fit.memory)} Arbeitsspeicher, {sizeOf(room.free.memory)} sind frei
+
+<b>{sizeOf(fit.memory)}</b> of {sizeOf(room.free.memory)} free memory{fit.stops?.length ? `. ${fit.stops.map((x) => EXTRAS[x as keyof typeof EXTRAS]?.title ?? x).join(" and ")} makes room for it.` : fit.tight ? ". It fits, with little to spare." : ""}{fit.why ? `${fit.stops?.length || fit.tight ? "" : "."} ${fit.why}` : ""}
+  <b>{sizeOf(fit.memory)}</b> von {sizeOf(room.free.memory)} freiem Arbeitsspeicher{fit.stops?.length ? `. ${fit.stops.map((x) => EXTRAS[x as keyof typeof EXTRAS]?.title ?? x).join(" und ")} ${fit.stops.length === 1 ? "macht" : "machen"} dafür Platz.` : fit.tight ? ". Das passt, aber viel bleibt nicht übrig." : ""}{fit.why ? `${fit.stops?.length || fit.tight ? "" : "."} ${fit.why}` : ""}
+
+{x.app.title || x.app.name} does this already
+  {x.app.title || x.app.name} macht das schon
+
+You have this already
+  Das hast du schon
+
+Do we need ${e.title} beside ${same.map((x) => x.app.title || x.app.name).join(" and ")}?
+  Brauchen wir ${e.title} neben ${same.map((x) => x.app.title || x.app.name).join(" und ")}?
+
+installing {e.title}
+  die Installation von {e.title}
+
+Switch yours on
+  Für dich einschalten
+
+Open its page
+  Zur Seite der App

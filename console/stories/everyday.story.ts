@@ -109,7 +109,7 @@ story("B3", async ({ must, as, browser }) => {
   await must("Lea helps herself from the sign-in page.", async () => {
     await hers.goto(start("/"));
     await hers.getByRole("link", { name: "Passwort vergessen?" }).click();
-    await hers.getByLabel("Benutzername oder Mailadresse").fill(lea.mail);
+    await hers.getByLabel("Anmeldename oder Mailadresse").fill(lea.mail);
     await hers.getByRole("button", { name: "Link schicken" }).click();
     await expect(hers.getByText("Sieh in deine Mails.")).toBeVisible();
     await expect.poll(async () => (await linksTo(lea)).length).toBe(had.lea + 1);

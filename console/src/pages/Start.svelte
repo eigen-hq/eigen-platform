@@ -1093,6 +1093,7 @@
 
   /* In the sheet. */
   .says {
+    text-wrap: pretty;
     margin: 0 0 var(--s3);
     color: var(--t2);
   }
@@ -1173,6 +1174,13 @@
     }
   }
   /* A phone: the page's edges as the design draws them there. */
+  /* Narrow: a link after the text gets a line of its own, level with it. */
+  @container sheet (max-width: 520px) {
+    .hst .lk {
+      display: block;
+      margin: 4px 0 0;
+    }
+  }
   @media (max-width: 720px) {
     .head,
     .ctodos,

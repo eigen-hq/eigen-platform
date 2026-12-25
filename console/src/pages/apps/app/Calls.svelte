@@ -11,6 +11,7 @@
   const app = $derived(s.app!);
   const sfu = $derived(app.sfu);
   const ports = $derived(app.ports.filter((x) => x.name === "sfu-tcp" || x.name === "sfu-udp"));
+  const STATE = { open: "Open", wait: "Not yet" } as const;
 </script>
 
 {#if s.wantsCalls}
@@ -34,12 +35,12 @@
     {#if sfu}<Row icon="net" title="Where browsers join" note="With a token {s.title} signs">{#snippet trail()}<button class="lk" onclick={() => s.copy(sfu!.url)}>{s.copied === sfu!.url ? "Copied" : "Copy"}</button>{/snippet}</Row>{/if}
     {#each ports as x (x.name)}
       <Row icon="net" title={x.name === "sfu-udp" ? "Audio and video, the fast way" : "For networks that let no UDP through"} note={x.state === "Open" ? `${x.name === "sfu-udp" ? "UDP" : "TCP"} ${(x.name === "sfu-udp" ? sfu?.udpPort : sfu?.tcpPort) ?? ""}, open` : x.message || x.state}>
-        {#snippet trail()}<span class="zs {x.state === 'Open' ? 'ok' : 'wait'}"><i></i>{x.state === "Open" ? "Open" : "Not yet"}</span>{/snippet}
+        {#snippet trail()}<span class="zs {x.state === 'Open' ? 'ok' : 'wait'}"><i></i>{STATE[x.state === "Open" ? "open" : "wait"]}</span>{/snippet}
       </Row>
     {/each}
   </div>
   {#if sfu}
-    <Tech cells={[["API", `http://cell-sfu.app-${app.name}.svc.cluster.local:7880, inside the cell`], ["Key", `Secret cell-sfu in app-${app.name}, keys apiKey and apiSecret`], ["Events", sfu.webhook || "none: the manifest names no needs.sfu.webhookPath"], ...ports.map((x) => [x.name, `${x.address ?? ""}:${(x.name === "sfu-udp" ? sfu!.udpPort : sfu!.tcpPort) ?? ""}`] as [string, string]), ...(sfu.image ? [["Image", sfu.image] as [string, string]] : [])]} />
+    <Tech cells={[["API", `http://cell-sfu.app-${app.name}.svc.cluster.local:7880` + ", inside the cell"], ["Key", `Secret cell-sfu in app-${app.name}, keys apiKey and apiSecret`], ["Events", sfu.webhook || "none: the manifest names no needs.sfu.webhookPath"], ...ports.map((x) => [x.name, `${x.address ?? ""}:${(x.name === "sfu-udp" ? sfu!.udpPort : sfu!.tcpPort) ?? ""}`] as [string, string]), ...(sfu.image ? [["Image", sfu.image] as [string, string]] : [])]} />
   {/if}
 {/if}
 {#if s.needs.turn === true}

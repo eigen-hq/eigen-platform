@@ -1,0 +1,69 @@
+The rules make too many ways in
+  Die Regeln ergeben zu viele verschiedene Zugänge
+
+They take more than {#maxRoutes} routes: each limit, check and group that holds for part of the visitors doubles them.
+  Sie brauchen mehr als {maxRoutes} Routen. Jede Grenze, jede Prüfung und jede Gruppe, die nur für einen Teil der Besucher gilt, verdoppelt die Zahl.
+
+Join rules that say the same, or name fewer groups and limits per path.
+  Fasse Regeln zusammen, die dasselbe sagen, oder nenn pro Pfad weniger Gruppen und Grenzen.
+
+Too many sets of countries for one path
+  Zu viele Ländergruppen für einen Pfad
+
+// {pathWords}: the whole app | …
+The rules of {~pathWords} treat more than 5 sets of countries differently.
+  Es geht um {pathWords}. Die Regeln behandeln dort mehr als 5 Ländergruppen unterschiedlich.
+
+Name the same countries in the rules that go together.
+  Nenn in Regeln, die zusammengehören, dieselben Länder.
+
+A country can let visitors in or keep them out, not choose how
+  Ein Land entscheidet nur, ob jemand hereinkommt, nicht wie
+
+// {countryWords}: the rest of the world | …
+// {countryWords2}: the rest of the world | …
+// {pathWords}: the whole app | …
+At {~pathWords} visitors from the same place would get in one way from {~countryWords} and another way from {~countryWords2}: the cell tells the country only after it chose the way in.
+  Es geht um {pathWords}. Besucher vom selben Ort kämen dort auf verschiedenen Wegen hinein: {countryWords} anders als {countryWords2}. Das Land erkennt die Plattform aber erst, wenn der Weg schon gewählt ist.
+
+Let the countries in, or keep them out, the same way for each place; ask for the sign-in by where or by group instead.
+  Lass die Länder an jedem Ort gleich herein oder halte sie überall gleich draußen. Ob eine Anmeldung nötig ist, hängt besser vom Ort oder von der Gruppe ab.
+
+the rest of the world
+  der Rest der Welt
+
+addresses registered in {/countryNames}
+  Adressen aus {countryNames}
+
+Too many groups and people for one path
+  Zu viele Gruppen und Personen für einen Pfad
+
+// {pathWords}: the whole app | …
+{~pathWords} names more than 6 lists of groups or people.
+  Es geht um {pathWords}. Die Regeln nennen dort mehr als 6 Listen von Gruppen oder Personen.
+
+Name the groups in one rule, or make a group of them.
+  Nenn die Gruppen in einer einzigen Regel oder mach eine Gruppe daraus.
+
+The sign-in lets in groups or people, not either
+  Die Anmeldung prüft entweder Gruppen oder einzelne Personen, nicht beides
+
+// {pathWords}: the whole app | …
+At {~pathWords} some visitors would get in as members of {groups} or as {people}: the cell's sign-in checks one list of groups or one of people at a time.
+  Es geht um {pathWords}. Manche kämen dort als Mitglied von {groups} oder als {people} hinein. Die Anmeldung der Plattform prüft aber immer nur eine Liste, entweder Gruppen oder Personen.
+
+Put those people into a group and name the group.
+  Nimm diese Personen in eine Gruppe auf und nenn in der Regel die Gruppe.
+
+Too many limits for one path
+  Zu viele Grenzen für einen Pfad
+
+// {pathWords}: the whole app | …
+{~pathWords} has more than 4 limit and check rules.
+  Es geht um {pathWords}. Dort setzen mehr als 4 Regeln eine Grenze oder eine Prüfung.
+
+Join limits that hold for the same visitors.
+  Fasse Grenzen zusammen, die für dieselben Besucher gelten.
+
+no rule names the path
+  keine Regel nennt den Pfad

@@ -1,0 +1,2 @@
+It goes on by itself as soon as there is room, and nothing done so far is lost.{room.ways.length ? '' : ' An admin can make some.'}
+  Sobald Platz ist, geht es von selbst weiter. Was schon getan ist, bleibt.{room.ways.length ? '' : ' Ein Admin kann Platz schaffen.'}

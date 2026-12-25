@@ -15,6 +15,7 @@
   import { markRead } from "../../lib/rounds";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
+  import { lower } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -72,7 +73,8 @@
   // The item it is about (E-628), one tap away; the app itself has its own card.
   const about = $derived(t?.about && t.about.operation !== "getApp" ? { title: t.about.title, href: pathOf(t.about) } : undefined);
   const who = $derived(t ? agentName(t) : undefined);
-  const asker = $derived(!t ? "" : t.kind === "round" ? (t.askedBy ? `${personName(t.askedBy)} asked` : "Nobody had to ask,") : t.reportedBy ? `${tellers(t.reportedBy)} told me` : t.requester.kind === "Operator" ? "The platform asked for it" : t.requester.kind === "Human" ? `${personName(t.requester.name)} asked` : `${Whom(t.requester.name, t.requester.kind)} asked for it`);
+  // Who asked and when, as one sentence: the time does not stand last in every language.
+  const asker = (t: Task, at: string) => (t.kind === "round" ? (t.askedBy ? `${personName(t.askedBy)} asked ${at}` : `Nobody had to ask, ${at}`) : t.reportedBy ? `${tellers(t.reportedBy)} told me ${at}` : t.requester.kind === "Operator" ? `The platform asked for it ${at}` : t.requester.kind === "Human" ? `${personName(t.requester.name)} asked ${at}` : `${Whom(t.requester.name, t.requester.kind)} asked for it ${at}`);
   let mood = $state<Mood>("neutral");
   // The one the person just deleted here.
   let gone = $state("");
@@ -107,7 +109,7 @@
     const last = did.at(-1);
     if (waits) out.push({ key: "d", title: "Do", text: `${headline(waits, title(waits.app))}. Waits for your yes`, at: "now", need: true, href: `/changes/${encodeURIComponent(waits.name)}` });
     else if (on) out.push({ key: "d", title: "Do", text: headline(on, title(on.app)), at: "now", href: `/changes/${encodeURIComponent(on.name)}` });
-    else if (last) out.push({ key: "d", title: "Did", text: `${headline(last, title(last.app))}${did.length > 1 ? ` and ${did.length - 1} more` : ""}${ended(last) ? `: ${ended(last)!.label.toLowerCase()}` : ""}`, at: "done", href: `/changes/${encodeURIComponent(last.name)}` });
+    else if (last) out.push({ key: "d", title: "Did", text: `${headline(last, title(last.app))}${did.length > 1 ? ` and ${did.length - 1} more` : ""}${ended(last) ? `: ${lower(ended(last)!.label)}` : ""}`, at: "done", href: `/changes/${encodeURIComponent(last.name)}` });
     else if (looseChanges(t).length) out.push({ key: "d", title: "Did", text: plural(t.changes!.length, "change"), at: "done" });
     // The proof: its check after the change, or the line its cause rests on.
     const r = ans?.receipt;
@@ -130,7 +132,7 @@
 {:else if !t}
   <Head title="Opening the conversation …" />
 {:else}
-  <Head title={line(t, title(t.app), false)} sub="{asker} {ago(t.createdAt)}{t.desk && live ? `, and the assistant of ${t.desk.by} is on it` : ''}{about ? `, about ${about.title}` : t.app ? `, about ${title(t.app)}` : ''}." acting={live && !t.waits} dot={story.some((x) => x.need) ? "bad" : t.phase === "Failed" && !t.stopped ? "warn" : ""} about="the task {t.name}" />
+  <Head title={line(t, title(t.app), false)} sub="{asker(t, ago(t.createdAt))}{t.desk && live ? `, and the assistant of ${byWhom(t.desk.by)} is on it` : ''}{about ? `, about ${about.title}` : t.app ? `, about ${title(t.app)}` : ''}." acting={live && !t.waits} dot={story.some((x) => x.need) ? "bad" : t.phase === "Failed" && !t.stopped ? "warn" : ""} about="the task {t.name}" />
   <p class="back pad"><a class="lk" href="/agents">‹ The agents</a><TaskNumber value={t.name} /></p>
   <div class="dwrap tp">
     <section class="dsec talk">

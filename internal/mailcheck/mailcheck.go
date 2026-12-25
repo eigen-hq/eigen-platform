@@ -233,7 +233,7 @@ type Policy struct {
 	Mode  string `json:"mode,omitempty"`
 	// MX are the policy's mx lines.
 	MX     []string `json:"mx,omitempty"`
-	Detail string   `json:"detail,omitempty"`
+	Detail string   `json:"detail,omitempty" said:"platform"`
 }
 
 const (

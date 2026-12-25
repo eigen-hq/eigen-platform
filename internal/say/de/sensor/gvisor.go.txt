@@ -1,0 +1,8 @@
+miner
+  =
+
+shell
+  =
+
+secrets
+  =

@@ -1,0 +1,1235 @@
+"{name}" does not work as a name
+  „{name}“ geht nicht als Name
+
+"{name}" does not work as an address
+  „{name}“ geht nicht als Adresse
+
+"{name}" left, or was renamed.
+  „{name}“ ist nicht mehr hier oder heißt jetzt anders.
+
+"{name}" was removed already.
+  „{name}“ wurde schon entfernt.
+
+"{name}" was removed or renamed.
+  „{name}“ wurde entfernt oder umbenannt.
+
+"{name}" was renamed or removed.
+  „{name}“ wurde entfernt oder umbenannt.
+
+"{username}" does not work as a username
+  „{username}“ geht nicht als Anmeldename
+
+1 app
+  1 App
+
+1 day
+  1 Tag
+
+1 file
+  1 Datei
+
+1 file collides
+  1 Datei überschneidet sich
+
+1 person
+  1 Person
+
+100 characters are the most.
+  Höchstens 100 Zeichen sind möglich.
+
+Add a machine first.
+  Füg zuerst einen Server hinzu.
+
+All fields are empty.
+  Alle Felder sind leer.
+
+An admin can set up the cell's own under Mail.
+  Ein Admin kann unter „Mail“ einen eigenen Mailserver einrichten.
+
+An admin decides this one
+  Das entscheidet ein Admin
+
+An answer may be 1 MB at most.
+  Eine Antwort darf höchstens 1 MB groß sein.
+
+An app
+  Eine App
+
+An app asked for it in your name.
+  Eine App wollte das in deinem Namen tun.
+
+App {name} did not answer as it should
+  Die App {name} hat nicht so geantwortet, wie sie soll
+
+App {name} is gone.
+  Die App {name} gibt es nicht mehr.
+
+Approved
+  =
+
+Ask an admin for it.
+  Frag einen Admin danach.
+
+Ask an admin.
+  Frag einen Admin.
+
+Ask an agent why the app does not start
+  Frag einen Agenten, warum die App nicht startet
+
+Ask another admin.
+  Frag einen anderen Admin.
+
+Ask it for less at once.
+  Frag nach weniger auf einmal.
+
+Ask the Ops agent to check the installation.
+  Lass Ops die Installation prüfen.
+
+Ask them.
+  Frag die Person.
+
+Ask whoever sent you the link.
+  Frag die Person, von der du den Link hast.
+
+Ask whoever set up this cell: the storage its installer brings can do it.
+  Frag, wer die Plattform eingerichtet hat: Mit dem Speicher, den der Installer mitbringt, geht es.
+
+Attach it again.
+  Hänge sie noch einmal an.
+
+Backup
+  Backup
+
+Build
+  =
+
+Cancelled
+  Abgebrochen
+
+// {cause}: …
+Cause: {~cause}
+  Ursache: {cause}
+
+Certificate
+  =
+
+Change the original instead.
+  Ändere stattdessen das Original.
+
+Change {change} is gone.
+  Die Änderung {change} gibt es nicht mehr.
+
+// {does}: installs | updates
+Change {name} {~does} the app.
+  Die Änderung {name} {does|installs=installiert|updates=aktualisiert|{does}} die App.
+
+Check it for a typo.
+  Prüf die Schreibweise.
+
+Checking the packages again: {error}
+  Die Pakete werden noch einmal geprüft: {error}
+
+Choose another one.
+  Wähle etwas anderes.
+
+Choose one from the list.
+  Wähle etwas aus der Liste.
+
+Choose one of the two.
+  Wähle eine der beiden.
+
+Choose one.
+  Wähle etwas aus.
+
+Cluster
+  =
+
+Copy it again, all of it at once.
+  Kopier alles noch einmal, in einem Stück.
+
+Copy it from the page of the repository.
+  Kopier ihn von der Seite des Repositorys.
+
+Copy it from the project's page.
+  Kopier ihn von der Seite des Projekts.
+
+Copy it from your provider's page.
+  Kopier den Wert von der Seite deines Anbieters.
+
+// {detail}: no condition | no log | …
+// {detail}: the copy came up healthy | …
+Details: {~detail}
+  Details: {detail}
+
+Enter it as you got it.
+  Gib ihn so ein, wie du ihn bekommen hast.
+
+Everyone in the company
+  Alle in der Firma
+
+Export again, or ask Ops
+  Exportiere noch einmal oder frag Ops
+
+Failed
+  Nicht geklappt
+
+Fill in one, then save.
+  Fülle mindestens eins aus und speichere dann.
+
+For technicians:
+  Für die Technik:
+
+// {name}: Support | person
+Give {~name} another address first.
+  Gib {name} zuerst eine andere Adresse.
+
+Go back and start from the overview.
+  Geh zurück und fang beim Überblick an.
+
+HTTP {#code}
+  =
+
+I cannot tell whose mail passwords are still being switched off
+  Ich kann gerade nicht sagen, wessen Mail-Passwörter noch abgeschaltet werden
+
+I do not speak this language yet
+  Diese Sprache spreche ich noch nicht
+
+I need a few words.
+  Ich brauche ein paar Worte.
+
+I speak English and German.
+  Ich spreche Englisch und Deutsch.
+
+If it stays like this, let the Ops agent look into it.
+  Bleibt es so, lass Ops nachsehen.
+
+It came back from the backup of a cell that was lost, so it no longer goes on.
+  Das kam aus dem Backup einer verlorenen Plattform zurück und geht deshalb nicht weiter.
+
+It cannot be called back.
+  Zurückholen lässt es sich nicht mehr.
+
+It does not run again
+  Das wird nicht wiederholt
+
+It ended more than a month ago. You can still read all of it here, but it no longer goes on.
+  Es ist seit mehr als einem Monat zu Ende. Du kannst hier noch alles lesen, aber es geht nicht weiter.
+
+It has {#n} characters, and {#maxAsk} is the most.
+  Dein Text hat {n} Zeichen, und mehr als {maxAsk} gehen nicht.
+
+It is a number between 1 and 65535.
+  Ein Port ist eine Zahl zwischen 1 und 65535.
+
+It is called "{name}".
+  Er heißt „{name}“.
+
+It is empty, or has spaces or line breaks in it.
+  Das Feld ist leer, oder es sind Leerzeichen oder Zeilenumbrüche dabei.
+
+It is one fixed version, so there is nothing to follow.
+  Das ist eine feste Version, da kommt nichts Neues nach.
+
+It is still being installed
+  Die App wird noch installiert
+
+It is the name of a branch, a release or a change in the repository.
+  Gemeint ist der Name eines Branches, eines Releases oder einer Änderung im Repository.
+
+It keeps the company's computers.
+  Darin stehen die Computer der Firma.
+
+It keeps what agents and people note down.
+  Darin steht, was Agenten und Menschen notieren.
+
+It lets agents act in an app without asking.
+  Damit dürfen Agenten in einer App handeln, ohne zu fragen.
+
+It looks like example.com, without https:// and without a path.
+  Eine Domain sieht aus wie example.com, ohne https:// und ohne Pfad.
+
+It looks like ghcr.io/owner/app:1.2.
+  So ein Name sieht aus wie ghcr.io/owner/app:1.2.
+
+It may be deleted already.
+  Vielleicht wurde er schon gelöscht.
+
+It may be old or mistyped.
+  Vielleicht ist sie alt, oder ein Tippfehler steckt darin.
+
+It starts with https://.
+  Am Anfang steht https://.
+
+It takes small letters, digits and dashes, 40 at most, a letter first.
+  Möglich sind Kleinbuchstaben, Ziffern und Bindestriche, höchstens 40 Zeichen. Am Anfang steht ein Buchstabe.
+
+It takes small letters, digits and dashes, 40 at most.
+  Möglich sind Kleinbuchstaben, Ziffern und Bindestriche, höchstens 40 Zeichen.
+
+It takes {#maxCredential} characters at most.
+  Höchstens {maxCredential} Zeichen sind möglich.
+
+// {names}: critical | high | low | medium | unknown
+It takes {&~names}.
+  =
+
+It was older than you keep them, or deleted.
+  Es war älter, als du Backups aufbewahrst, oder wurde gelöscht.
+
+It was renamed, or there is a typo.
+  Vielleicht hat sich der Name geändert, oder ein Tippfehler steckt darin.
+
+It was set up that way, so no second one can join.
+  So wurde sie eingerichtet, deshalb kann kein zweiter dazukommen.
+
+It was taken back, or the link is old.
+  Sie wurde zurückgenommen, oder der Link ist alt.
+
+Load the page again.
+  Lade die Seite neu.
+
+Look at it again, then decide.
+  Sieh es dir noch einmal an und entscheide dann.
+
+Look at it again.
+  Sieh es dir noch einmal an.
+
+Look at the repository for its name.
+  Such im Repository nach dem richtigen Namen.
+
+Look at your open requests.
+  Sieh dir deine offenen Anfragen an.
+
+Mail
+  Mail
+
+Mail from outside waits at its senders
+  Mails von außen warten beim Absender
+
+Make it a company app first.
+  Mach sie zuerst zur Firmen-App.
+
+Make it a company app if its data matters.
+  Mach sie zur Firmen-App, wenn ihre Daten wichtig sind.
+
+Make it shorter.
+  Schreib es kürzer.
+
+Malware scan
+  Prüfung auf Schadsoftware
+
+No backup holds it, so nothing brings it back.
+  Davon gibt es kein Backup. Danach lässt sich also nichts mehr zurückholen.
+
+Nobody here has this name
+  So heißt hier niemand
+
+Nobody is chosen yet
+  Noch ist niemand ausgewählt
+
+Nobody opens it in a browser: the apps that use it reach it inside the cell.
+  Im Browser öffnet sie niemand. Die Apps, die sie nutzen, erreichen sie innerhalb der Plattform.
+
+Nothing changed
+  Geändert hat sich nichts
+
+Nothing is entered yet
+  Noch ist nichts eingetragen
+
+Nothing is written yet
+  Noch steht nichts da
+
+Nothing to change.
+  Es gibt nichts zu ändern.
+
+Nothing to do here.
+  Hier ist nichts zu tun.
+
+Nothing was changed.
+  Geändert hat sich nichts.
+
+Nothing was installed.
+  Installiert wurde nichts.
+
+One sentence is missing
+  Ein Satz fehlt noch
+
+Only admins start own apps in this cell. An admin can let everyone, on the Apps page under People's own apps.
+  Eigene Apps dürfen hier nur Admins starten. Ein Admin kann es allen erlauben, auf der Seite „Apps“ unter „Persönliche Apps“.
+
+Only those it is shared with can read it.
+  Lesen können ihn nur die, mit denen er geteilt ist.
+
+Open it again, then save.
+  Öffne die Seite neu und speichere dann.
+
+Or ask an admin for a mailbox of your own here.
+  Oder frag einen Admin nach einem eigenen Postfach hier.
+
+Personal apps get no backups
+  Persönliche Apps bekommen keine Backups
+
+Pick a person.
+  Wähle eine Person.
+
+Pick another name, or remove the old one first.
+  Wähle einen anderen Namen, oder entferne zuerst, was jetzt so heißt.
+
+Pick another name.
+  Wähle einen anderen Namen.
+
+Pick another night.
+  Wähle eine andere Nacht.
+
+Pick another one.
+  Wähle etwas anderes.
+
+Pick someone from Team.
+  Wähle jemanden aus „Team“.
+
+Propose it as a step of a plan, with the other changes of the job: {step}
+  =
+
+Read the app's state, or ask an agent to
+  Sieh dir den Zustand der App an oder lass einen Agenten nachsehen
+
+Reading
+  =
+
+Reading aloud
+  Vorlesen
+
+Ready
+  Fertig
+
+Rejected
+  =
+
+Reply to let it go on, or ask again
+  Antworte, dann macht er weiter, oder frag noch einmal neu
+
+Running
+  =
+
+Say it shorter.
+  Schreib es kürzer.
+
+Search for it under Knowledge.
+  Such unter „Wissen“ danach.
+
+See how your cell is now
+  Sehen, wie es deiner Plattform jetzt geht
+
+See what is there under AI.
+  Sieh unter „KI“ nach, was da ist.
+
+See what is there.
+  Sieh nach, was da ist.
+
+See what runs under Apps.
+  Sieh unter „Apps“ nach, was läuft.
+
+See who is there under AI.
+  Sieh unter „KI“ nach, wer da ist.
+
+See who is there.
+  Sieh nach, wer da ist.
+
+See yours under Your own apps.
+  Sieh unter „Eigene Apps“ nach, welche dir gehören.
+
+Send it again.
+  Schick sie noch einmal.
+
+Set that place again to use it.
+  Richte den Ort wieder ein, wenn du es nutzen willst.
+
+Sign out and in again.
+  Melde dich ab und wieder an.
+
+So there are no mailboxes here.
+  Deshalb gibt es hier keine Postfächer.
+
+Someone changed this agent at the same time
+  Jemand hat diesen Agenten gleichzeitig geändert
+
+Someone changed this at the same time
+  Jemand hat das gleichzeitig geändert
+
+Someone changed {name} meanwhile. This was made for how it was before. Make the change again.
+  Jemand hat {name} inzwischen geändert. Diese Änderung ging noch vom alten Stand aus. Mach sie noch einmal.
+
+Someone deleted it, or the link is old.
+  Jemand hat ihn gelöscht, oder der Link ist alt.
+
+Someone was faster.
+  Jemand war schneller.
+
+Start
+  =
+
+Start a new one.
+  Fang ein neues an.
+
+Start it again from its page.
+  Starte sie auf ihrer Seite neu.
+
+Support
+  =
+
+Take them off one of the two.
+  Streich die Person von einer der beiden.
+
+Tell the agent if something should be different.
+  Sag dem Agenten, wenn etwas anders sein soll.
+
+That is no address
+  Das ist keine Adresse
+
+That is no address or range
+  Das ist keine Adresse und kein Adressbereich
+
+That is no country's code
+  Das ist kein Länderkürzel
+
+That is no server's name
+  Das ist kein Servername
+
+That is the cell's own network
+  Das ist das eigene Netz der Plattform
+
+The admins who read your letter, with the button under it.
+  Die Admins, die deinen Brief lesen, mit dem Knopf darunter.
+
+The agent has a lot to read already
+  Der Agent hat schon viel zu lesen
+
+The agent is still at work
+  Der Agent arbeitet noch
+
+The agent stopped before an answer
+  Der Agent hat aufgehört, bevor er geantwortet hat
+
+The agent stopped before it finished
+  Der Agent hat aufgehört, bevor er fertig war
+
+The cell has no AI model yet: an admin adds one on the AI page.
+  Noch gibt es hier kein KI-Modell. Ein Admin fügt unter „KI“ eins hinzu.
+
+The cell runs no mail server of its own
+  Hier läuft kein eigener Mailserver
+
+The cell tried to cut the app off and could not, so it still runs. Please remove it now, or let someone who knows it look at it right away.
+  Die Plattform wollte die App vom Netz trennen, aber das hat nicht geklappt, sie läuft noch. Entferne sie bitte jetzt, oder lass sofort jemanden nachsehen, der sich mit ihr auskennt.
+
+The cell's own database does not answer
+  Die Datenbank der Plattform antwortet nicht
+
+The cell's own database is missing
+  Die Datenbank der Plattform fehlt
+
+// {reason}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. |  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Asked for under Installs | Cancelled. | …
+The change: {~reason}
+  Die Änderung: {reason}
+
+The file did not arrive whole
+  Die Datei kam nicht vollständig an
+
+The key is missing
+  Der Schlüssel fehlt
+
+The largest upload is more than 0
+  Die Grenze für einen Upload muss größer als 0 sein
+
+The link is missing
+  Der Link fehlt
+
+The mail server does not answer
+  Der Mailserver antwortet nicht
+
+The mail server needs {name}@ itself.
+  {name}@ braucht der Mailserver selbst.
+
+The measurements do not answer right now
+  Die Messwerte sind gerade nicht erreichbar
+
+The name is missing
+  Der Name fehlt
+
+The packer's task is gone.
+  Die Aufgabe von Agent Packer gibt es nicht mehr.
+
+The part that does it is missing.
+  Der Teil, der das macht, fehlt.
+
+The password is missing
+  Das Passwort fehlt
+
+The person you answer, right here: a yes from them is enough. Ask for it at the end of your answer (with answer, not with ask), without a change number. They decide this themselves: tell them that a clear yes here is enough, and name no approval, admin or other place it waits for. If they write something else first, propose it again before you ask again.
+  =
+
+The place your backups go to did not hand over this export
+  Der Ort deiner Backups hat diesen Export nicht herausgegeben
+
+The platform tries again by itself.
+  Die Plattform versucht es von selbst noch einmal.
+
+The program's documentation names it.
+  Er steht in der Anleitung des Programms.
+
+The record of what happened cannot be read right now
+  Das Protokoll lässt sich gerade nicht lesen
+
+The value for {name} is empty or too long
+  Der Wert für {name} ist leer oder zu lang
+
+There is already an app of this name
+  Eine App mit diesem Namen gibt es schon
+
+There is no group {name}
+  Die Gruppe {name} gibt es nicht
+
+There is no place "{name}"
+  Einen Ort „{name}“ gibt es nicht
+
+There is no such agent
+  Diesen Agenten gibt es nicht
+
+There is no such app
+  Diese App gibt es nicht
+
+There is no such export
+  Diesen Export gibt es nicht
+
+There is nothing at this address
+  Unter dieser Adresse ist nichts
+
+There is nothing to bring back
+  Es gibt nichts zurückzuholen
+
+These quiet hours do not work
+  Diese Ruhezeiten gehen nicht
+
+They cannot come in and go at once.
+  Niemand kann gleichzeitig dazukommen und gehen.
+
+This account belongs to a program
+  Dieses Konto gehört einem Programm
+
+This account cannot do this
+  Mit diesem Konto geht das nicht
+
+This address does not work
+  Diese Adresse geht nicht
+
+This address is reserved
+  Diese Adresse ist reserviert
+
+This address is taken
+  Diese Adresse ist schon vergeben
+
+This backup is not there any more
+  Dieses Backup gibt es nicht mehr
+
+This backup lies in the place you used before
+  Dieses Backup liegt noch am früheren Ort
+
+This backup was not finished
+  Dieses Backup ist nicht fertig geworden
+
+This belongs to one person alone
+  Das gehört nur einer Person
+
+This cell cannot build apps yet
+  Hier lassen sich noch keine Apps bauen
+
+This cell runs on one machine only
+  Diese Plattform läuft nur auf einem Server
+
+This cell sends its mail through another server
+  Die Plattform verschickt ihre Mails über einen anderen Server
+
+This conversation cannot go on
+  Dieses Gespräch lässt sich nicht fortsetzen
+
+This conversation is full
+  Dieses Gespräch ist voll
+
+This entry is not there any more
+  Diesen Eintrag gibt es nicht mehr
+
+This entry is not there, or not for you
+  Diesen Eintrag gibt es nicht, oder er ist nicht für dich
+
+This install is over already
+  Diese Installation ist schon zu Ende
+
+This is no app image
+  Das ist nicht der Name eines Images
+
+This is no domain
+  Das ist keine Domain
+
+This is no link to a repository
+  Das ist kein Link zu einem Repository
+
+This is no port
+  Das ist kein Port
+
+This is only a copy
+  Das ist nur eine Kopie
+
+This is someone's own app
+  Das ist die persönliche App von jemand anderem
+
+This is too long
+  Das ist zu lang
+
+This key does not work
+  Dieser Schlüssel geht nicht
+
+This limit does not work
+  Diese Grenze geht nicht
+
+This machine is not there any more
+  Diesen Server gibt es nicht mehr
+
+This moment has not come yet
+  Dieser Zeitpunkt liegt in der Zukunft
+
+This name does not work
+  Dieser Name geht nicht
+
+This name is too long
+  Dieser Name ist zu lang
+
+This needs an admin
+  Dafür braucht es einen Admin
+
+This needs an admin in person
+  Das entscheidet ein Admin persönlich
+
+This request is not there any more
+  Diese Anfrage gibt es nicht mehr
+
+This version does not exist there
+  Diese Version gibt es dort nicht
+
+This was decided already
+  Das ist schon entschieden
+
+This went out already
+  Das ist schon rausgegangen
+
+To grow, move it to a new server: Backups, Take it along.
+  Soll sie wachsen, zieh auf einen neuen Server um: „Backups“, „Alles mitnehmen“.
+
+Try again in a few minutes.
+  Versuch es in ein paar Minuten noch einmal.
+
+Try again in a minute.
+  Versuch es in einer Minute noch einmal.
+
+Try again later.
+  Versuch es später noch einmal.
+
+Try again, or ask Ops
+  Versuch es noch einmal oder frag Ops
+
+Try again.
+  Versuch es noch einmal.
+
+Try one like anna.weber.
+  Nimm zum Beispiel anna.weber.
+
+Try one like office-1.
+  Nimm zum Beispiel office-1.
+
+Two at once would get in each other's way.
+  Zwei Installationen gleichzeitig kämen sich in die Quere.
+
+Type a name.
+  Gib einen Namen ein.
+
+Type it again.
+  Gib es noch einmal ein.
+
+Understood
+  =
+
+Unlock it under Team first.
+  Entsperre es zuerst unter „Team“.
+
+Voice input
+  Spracheingabe
+
+Wait until it has answered or asks you.
+  Warte, bis er geantwortet hat oder dich etwas fragt.
+
+Wait until it is done; it shows here.
+  Warte, bis das fertig ist. Du siehst es dann hier.
+
+Waiting
+  =
+
+Whoever hosts the cell does not allow that
+  Dein Hosting lässt das nicht zu
+
+Whoever set up this cell runs its installer once more: it adds what is missing.
+  Wer die Plattform eingerichtet hat, startet den Installer noch einmal. Er ergänzt, was fehlt.
+
+Yes
+  Ja
+
+You cannot open this app
+  Du kannst diese App nicht öffnen
+
+You do not have to do anything.
+  Du musst nichts tun.
+
+You see an older state.
+  Du siehst einen älteren Stand.
+
+a lost cell's backups
+  die Backups einer verlorenen Plattform
+
+a machine
+  ein Server
+
+a machine in site {site}
+  ein Server am Standort {site}
+
+a trusted machine
+  ein Server, der für sensible Daten freigegeben ist
+
+a trusted machine in site {site}
+  ein Server am Standort {site}, der für sensible Daten freigegeben ist
+
+admin
+  =
+
+after hook {failed}
+  ein Schritt danach hat nicht geklappt: {failed}
+
+agent
+  =
+
+agents
+  Agenten
+
+any
+  =
+
+anyone who reaches the cell
+  alle, die die Adresse der Plattform erreichen
+
+app
+  =
+
+assistant
+  =
+
+at {doc}
+  unter {doc}
+
+backups
+  =
+
+before hook {failed}
+  ein Schritt vorab hat nicht geklappt: {failed}
+
+calls
+  =
+
+cell
+  =
+
+change
+  =
+
+checking that everything works
+  es wird geprüft, ob alles läuft
+
+copying
+  wird kopiert
+
+cut off from the network
+  vom Netz abgeschnitten
+
+database
+  =
+
+// {name}: backups
+export {~name}
+  Export {name}
+
+fail
+  =
+
+file
+  Datei
+
+files
+  =
+
+has
+  =
+
+have
+  =
+
+high
+  =
+
+// {count}: …
+in {/~count}
+  in {count}
+
+install
+  =
+
+isolate
+  =
+
+it changes where the app keeps its data
+  die Änderung legt neu fest, wo die App ihre Daten ablegt
+
+it lets commands run in the app without anyone deciding
+  die Änderung lässt in der App Befehle ohne Rückfrage laufen
+
+it ran longer than its limit of {@exportPartLimit}
+  es hat länger gedauert als erlaubt ({exportPartLimit})
+
+it rests: nothing of it runs, its memory stays
+  er ruht: Von ihm läuft nichts, sein Gedächtnis bleibt
+
+its database
+  ihre Datenbank
+
+its job did not run
+  der Auftrag dafür ist nicht gelaufen
+
+kubernetes
+  =
+
+listing the apps: {error}
+  die Apps ließen sich nicht auflisten: {error}
+
+lock
+  =
+
+longhorn
+  =
+
+low
+  =
+
+machine
+  =
+
+mail
+  =
+
+making a new admin password
+  ein neues Admin-Passwort wird angelegt
+
+medium
+  =
+
+mysql
+  =
+
+none
+  =
+
+nothing
+  nichts
+
+npm
+  =
+
+object
+  =
+
+off
+  =
+
+ok
+  =
+
+on
+  =
+
+on {@utc}
+  am {utc}
+
+people
+  =
+
+platform
+  =
+
+port {#port}
+  Port {port}
+
+postgres
+  =
+
+postgresql
+  =
+
+proxy
+  =
+
+reconnect
+  =
+
+remove
+  =
+
+removed
+  =
+
+// {deviceName}: …
+removed {~deviceName}
+  {deviceName} entfernt
+
+restart
+  =
+
+restore
+  =
+
+reuses the data (volumes, database, secrets) an earlier installation left in namespace app-{name}
+  übernimmt die Daten (Volumes, Datenbank, Geheimnisse), die eine frühere Installation im Namespace app-{name} hinterlassen hat
+
+rule "{name}" keeps it out
+  die Regel „{name}“ verbietet das
+
+// {says}: …
+running {~says}
+  läuft gerade: {says}
+
+settings
+  Einstellungen
+
+start
+  =
+
+storage
+  Speicher
+
+string
+  =
+
+switchover
+  =
+
+the app is not installed
+  die App ist nicht installiert
+
+the app's spec cannot be read
+  das Manifest der App lässt sich nicht lesen
+
+the cell cannot make a copy of it: {error}
+  die Plattform kann keine Kopie davon anlegen: {error}
+
+the cell has no backup target
+  die Plattform hat kein Ziel für Backups
+
+the cell's checks no longer find the problem
+  die Prüfungen der Plattform finden das Problem nicht mehr
+
+the cell's sign-in
+  Anmeldung der Plattform
+
+the company
+  die Firma
+
+the database
+  die Datenbank
+
+the default branch
+  der Standard-Branch
+
+the first one is being made
+  sie wird gerade geholt
+
+the internet
+  das Internet
+
+the machine does not say which image it runs
+  der Server sagt nicht, welches Image läuft
+
+the operator cannot run commands in apps
+  die Plattform kann in Apps gerade keine Befehle ausführen
+
+the operator restarted while it ran, so how it ended is not known
+  die Plattform ist währenddessen neu gestartet, deshalb ist nicht bekannt, wie es ausging
+
+the platform
+  der Plattform
+
+the spec it writes cannot be read
+  das neue Manifest lässt sich nicht lesen
+
+update
+  =
+
+updates
+  =
+
+version {ref}
+  Version {ref}
+
+volumes
+  =
+
+// {current}: a concurrent write
+waiting for {~current}
+  wartet auf {current|a concurrent write=eine andere Änderung|{current}}
+
+warn
+  =
+
+{#maxAbout} characters are the most.
+  Höchstens {maxAbout} Zeichen sind möglich.
+
+{#maxQueued} messages wait for it.
+  {maxQueued} Nachrichten warten schon auf ihn.
+
+{#n} a day
+  {n} pro Tag
+
+{#n} apps
+  {n} Apps
+
+{#n} days
+  {n} Tage
+
+{#n} files
+  {n} Dateien
+
+{#n} files collide
+  {n} Dateien überschneiden sich
+
+{#n} people
+  {n} Personen
+
+{#x} MB
+  {x} MB
+
+{#x} MB is the most.
+  Höchstens {x} MB sind möglich.
+
+{add} is on both lists
+  {add} steht auf beiden Listen
+
+{names} is from outside
+  {names} ist von außen
+
+{name} belongs to one person, who tries it alone.
+  {name} gehört einer Person, die sie für sich allein ausprobiert.
+
+{name} belongs to someone else or to everyone.
+  {name} gehört jemand anderem oder allen.
+
+{name} belongs to the system or a program.
+  {name} gehört zum System oder zu einem Programm.
+
+{name} belongs to {owner}, and only they change where it comes from.
+  {name} gehört {owner}. Nur diese Person kann ändern, woher die App kommt.
+
+{name} belongs to {owner}, and only they enter its keys.
+  {name} gehört {owner}. Nur diese Person gibt die Schlüssel dafür ein.
+
+{name} belongs to {owner}.
+  {name} gehört {owner}.
+
+{name} has no backup yet.
+  Von {name} gibt es noch kein Backup.
+
+{name} has no database
+  {name} hat keine Datenbank
+
+{name} is a copy of {app}, made to try things on.
+  {name} ist eine Kopie von {app}, zum Ausprobieren.
+
+{name} is locked
+  {name} ist gesperrt
+
+{name} is one of the platform's roles
+  {name} ist eine Rolle der Plattform
+
+{name} is there to try things on.
+  {name} ist zum Ausprobieren da.
+
+{name} looks different by now.
+  {name} sieht inzwischen anders aus.
+
+{name} of {person}
+  {name} von {person}
+
+{name} sent an answer nobody can read
+  Die Antwort von {name} lässt sich nicht lesen
+
+{name} was removed
+  {name} wurde entfernt
+
+{name} was removed or renamed.
+  {name} wurde entfernt oder umbenannt.
+
+{titleOf} did not answer
+  {titleOf} hat nicht geantwortet
+
+{title} has no web address
+  {title} hat keine Webadresse
+
+// {group}: agents | assistant | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | …
+{~group} was renamed or removed.
+  {group} wurde umbenannt oder entfernt.
+
+// {items}: …
+// {items}: the accounts | the platform itself | …
+{~items} and {#x} more
+  {items} und {x} weitere
+
+{~names} in {~name}
+  {names} in {name}
+
+// {ref}: the default branch
+{~ref} never changes
+  {ref|the default branch=Der Standard-Branch|{ref}} ändert sich nie
+
+// {size}: …
+{~size} of disk
+  {size} Speicherplatz
+
+// {size}: …
+{~size} of memory
+  {size} Arbeitsspeicher
+
+// {subject}: …
+{~subject} did not start
+  {subject} hat nicht begonnen
+
+// {username}: the installation
+{~username} has no access to {name}.
+  {username} hat keinen Zugriff auf {name}.
+
+// {username}: the installation
+{~username} was not made by the cell's sign-in.
+  {username|the installation=Die Installation|{username}} wurde nicht in der Anmeldung der Plattform angelegt.
+
+// {what}: …
+{~what} did not run
+  {what} wurde nicht ausgeführt
+
+// {what}: …
+{~what} failed
+  {what} hat nicht geklappt
+
+// {what}: …
+{~what} may have run
+  {what} wurde vielleicht schon ausgeführt

@@ -1,0 +1,41 @@
+Lowercase letters, digits and dashes, up to 40.
+  Kleinbuchstaben, Ziffern und Bindestriche, höchstens 40 Zeichen.
+
+Change what I prepared
+  Ändern, was ich vorbereitet habe
+
+is being set up right now.
+  wird gerade eingerichtet.
+
+has this name already.
+  gibt es hier schon.
+
+Use {taken!.free}
+  {taken!.free} nehmen
+
+Who it is for
+  Für wen sie ist
+
+Just me
+  Nur ich
+
+What it uses
+  Was sie nutzt
+
+{money(mine.spent, mine.currency)} of your {money(mine.limit, mine.currency)} for AI used this month
+  Diesen Monat {money(mine.spent, mine.currency)} von deinen {money(mine.limit, mine.currency)} für KI ausgegeben
+
+Keep it as it is
+  So lassen
+
+Prepare it again
+  Neu vorbereiten
+
+Install it for me
+  Für mich installieren
+
+Runs at once, only you open it
+  Läuft sofort und nur für dich
+
+You look at it before it runs
+  Du siehst sie dir an, bevor sie läuft

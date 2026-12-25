@@ -1,0 +1,65 @@
+[succeeded] Done
+  Erledigt
+
+Waits for an approval
+  Wartet auf ein Ja
+
+a person
+  eine Person
+
+an agent
+  ein Agent
+
+a machine
+  ein Server
+
+by itself
+  von selbst
+
+Ended without a result
+  Ohne Ergebnis beendet
+
+Still running
+  Läuft noch
+
+ended {full(a.endedAt)}
+  beendet am {full(a.endedAt)}
+
+What was done
+  Was gemacht wurde
+
+The task it acted in
+  Die Aufgabe dazu
+
+What it did to {word(charted)}
+  Auswirkungen auf {word(charted)}
+
+An action in the audit log did not go through: "${deedLine(a, word)}", by ${person}, ${full(a.startedAt)}. What it was on, and why it ended:
+  Eine Aktion im Protokoll hat nicht geklappt: „${deedLine(a, word)}“ (${person}, ${full(a.startedAt)}). Worum es ging und woran es lag:
+
+Why did it not go through, and what should we do?
+  Warum hat das nicht geklappt, und was sollen wir tun?
+
+Find out why
+  Herausfinden, warum
+
+Record
+  Eintrag
+
+Operation
+  =
+
+Actor
+  Ausgeführt von
+
+[cells] On
+  Betrifft
+
+[cells] Task
+  Aufgabe
+
+Started
+  Gestartet
+
+[cells] cell
+  Plattform

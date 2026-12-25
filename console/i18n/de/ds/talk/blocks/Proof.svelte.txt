@@ -1,8 +1,8 @@
-reading the proof since {since ? day(since) : 'then'}
-  das Laden der Nachweise seit {since ? day(since).replace(/^(Heute|Gestern)/, (x) => x.toLowerCase()) : 'damals'}
+reading the proof since {since ? dayIn(since) : 'then'}
+  das Laden der Nachweise seit {since ? dayIn(since) : 'damals'}
 
-the proof since {since ? day(since) : 'then'}
-  das Erstellen der Nachweise seit {since ? day(since).replace(/^(Heute|Gestern)/, (x) => x.toLowerCase()) : 'damals'}
+the proof since {since ? dayIn(since) : 'then'}
+  das Erstellen der Nachweise seit {since ? dayIn(since) : 'damals'}
 
 The evidence is gone.
   Die Nachweise gibt es nicht mehr.

@@ -59,6 +59,7 @@
   let pickGroups = $state<string[]>([]);
   const choices = $derived((picking?.apps ?? []).filter((a) => a.name !== app.name && !!obj(a.spec).mcp && !obj(a.spec).copyOf && !uses.some((u) => u.app === a.name)));
   const current = () => uses.map((u) => ({ app: u.app, groups: u.groups }));
+  const KIND: Record<Group["kind"], string> = { department: "department", team: "team", group: "group" };
 
   async function startGrant() {
     failed = null;
@@ -168,7 +169,7 @@
           <span class="ax-chips">
             {#each picking.groups as g (g.name)}
               {@const on = pickGroups.includes(g.name)}
-              <button type="button" class:on aria-pressed={on} title="{g.kind}{g.parent ? ` of ${groupName(g.parent)}` : ''}" onclick={() => (pickGroups = on ? pickGroups.filter((x) => x !== g.name) : [...pickGroups, g.name])}>{#if on}<Icon name="check" size={12} />{/if}{groupName(g.name)}</button>
+              <button type="button" class:on aria-pressed={on} title="{KIND[g.kind]}{g.parent ? ` of ${groupName(g.parent)}` : ''}" onclick={() => (pickGroups = on ? pickGroups.filter((x) => x !== g.name) : [...pickGroups, g.name])}>{#if on}<Icon name="check" size={12} />{/if}{groupName(g.name)}</button>
             {/each}
           </span>
         </span>

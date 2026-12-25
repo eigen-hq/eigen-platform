@@ -339,7 +339,8 @@ func (t *jsTask) answers(app *cellv1.App, tools *appTools) []inboxAction {
 		if i < 0 || label == "" || tools.tools[i].fits(app, a.Arguments) != nil || oneKeyEach(a.Arguments) != nil {
 			return []inboxAction{}
 		}
-		out = append(out, act("do", label, ref(callTool, "name", app.Name, "tool", a.Tool), map[string]any{"arguments": a.Arguments}))
+		// The label is the app's own, in whatever language it speaks to them.
+		out = append(out, inboxAction{Answer: "do", Label: label, inboxRef: ref(callTool, "name", app.Name, "tool", a.Tool), Body: map[string]any{"arguments": a.Arguments}})
 	}
 	return out
 }

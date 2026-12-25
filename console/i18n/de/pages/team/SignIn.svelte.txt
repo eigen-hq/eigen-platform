@@ -1,0 +1,44 @@
+From the next password on: ${now.passwordMinLength} characters.
+  Ab dem nächsten Passwort gilt: mindestens ${now.passwordMinLength} Zeichen.
+
+${without.map(firstName).join(", ")} set one up at the next sign-in.
+  ${without.map(firstName).join(", ")} ${without.length === 1 ? "richtet" : "richten"} den zweiten Faktor bei der nächsten Anmeldung ein.
+
+Everyone has one already.
+  Den zweiten Faktor haben schon alle.
+
+Up to each person now. Who has one keeps it.
+  Das entscheiden jetzt alle selbst. Wer einen zweiten Faktor hat, behält ihn.
+
+Signing in
+  Anmeldung
+
+Two locks, then every app is open
+  Zwei Schlösser, dann ist jede App offen
+
+One lock, then every app is open
+  Ein Schloss, dann ist jede App offen
+
+One account
+  Ein Konto
+
+A password of at least {minLen} characters
+  Ein Passwort mit mindestens {minLen} Zeichen
+
+{minLen} characters
+  {minLen} Zeichen
+
+New passwords
+  Neue Passwörter
+
+Required
+  Pflicht
+
+Recommended
+  Empfohlen
+
+{without.map(nameOf).join(', ')} have none yet
+  {without.map(nameOf).join(', ')} {without.length === 1 ? 'hat' : 'haben'} noch keinen
+
+without
+  ohne

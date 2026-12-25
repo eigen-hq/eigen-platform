@@ -1,0 +1,32 @@
+Others
+  Übrige
+
+Other models
+  Andere Modelle
+
+a guess
+  geschätzt
+
+all together so far
+  bisher insgesamt
+
+${money(total.now)} spent so far, about ${money(total.end)} by the end of ${month} at this pace
+  Bisher ${money(total.now)} ausgegeben, bei diesem Tempo bis Ende ${month} etwa ${money(total.end)}
+
+${money(total.now)} spent so far; too early to say where ${month} ends
+  Bisher ${money(total.now)} ausgegeben. Wie viel es im ${month} wird, lässt sich noch nicht sagen
+
+by the end of ${month}
+  bis Ende ${month}
+
+too early to say
+  noch nicht abzusehen
+
+Who asks which model
+  Wer welches Modell fragt
+
+Free so far. The bands show how much was asked.
+  Bisher kostenlos. Die Bänder zeigen, wie viel gefragt wurde.
+
+Nobody asked a model in {month} yet.
+  Im {month} hat noch niemand ein Modell gefragt.

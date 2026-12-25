@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -17,6 +18,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/device"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -167,32 +169,33 @@ func sameCare(a, b store.DeviceCare) bool { return a.Told == b.Told && maps.Equa
 
 // deviceNews is what a computer's person hears, on its screen and by mail.
 // It is empty while there is nothing to say.
-func deviceNews(d store.Device, issues []DeviceIssue, page string, now time.Time) (n *device.Notice, mail string) {
+func deviceNews(d store.Device, issues []DeviceIssue, page string) (*device.Notice, cell.Letter) {
 	at := closesAt(d.Care)
 	if at.IsZero() || d.Care.Told == 0 || d.Report == nil {
-		return nil, ""
+		return nil, cell.Letter{}
 	}
 	var what, do []string
 	for _, i := range issues {
 		if _, ok := deviceGrace[i.Key]; ok {
-			what = append(what, strings.ToLower(i.Say[:1])+i.Say[1:])
+			what = append(what, i.Say+".")
 			do = append(do, "- "+i.Say+". "+i.Do)
 		}
 	}
 	day := at.Format("Monday, 2 January")
-	n = &device.Notice{ID: fmt.Sprintf("%d %s", d.Care.Told, at.Format(time.DateOnly))}
-	why := strings.Join(what, " and ")
+	n := &device.Notice{ID: fmt.Sprintf("%d %s", d.Care.Told, at.Format(time.DateOnly))}
+	why, how, lead := strings.Join(what, " "), "What to do: "+page, ""
 	if d.Care.Told == toldShut {
 		n.Title = "Company apps are closed on this computer"
-		n.Text = "They open again by themselves once it is safe: " + why + ". What to do: " + page
-		mail = "company apps are closed on your computer " + d.Report.Name + ", because it is not safe for them right now.\n\nThey open again by themselves within a minute once this is done:"
+		n.Text = "They open again by themselves once it is safe. " + why + " " + how
+		lead = fmt.Sprintf("Company apps are closed on your computer %s, because it is not safe for them right now. They open again by themselves within a minute once this is done:", d.Report.Name)
 	} else {
 		n.Title = "This computer needs a hand by " + day
-		n.Text = "It is not safe yet: " + why + ". After that day company apps stay closed on it. What to do: " + page
-		mail = "your computer " + d.Report.Name + " is not safe for company apps yet. You have until " + day + "; after that they stay closed on it until this is done:"
+		n.Text = "It is not safe yet. " + why + " After that day company apps stay closed on it. " + how
+		lead = fmt.Sprintf("Your computer %s is not safe for company apps yet. You have until %s; after that they stay closed on it until this is done:", d.Report.Name, day)
 	}
-	mail += "\n\n" + strings.Join(do, "\n") + "\n\nOn every other computer and on your phone nothing changes.\n\nYour computer, and help with it: " + page + "\nIf you need more time, tell your admin: they can let the computer in with one click.\n"
-	return n, mail
+	return n, cell.Letter{Subject: n.Title, Say: []string{lead, strings.Join(do, "\n"), "On every other computer and on your phone nothing changes.",
+		"If you need more time, tell your admin: they can let the computer in with one click."},
+		See: "See your computer, and help with it", Link: page}
 }
 
 // deviceLocked is what a lost computer shows to whoever has it.
@@ -294,9 +297,30 @@ func (s *Server) deviceWants(ctx context.Context, d store.Device, set DeviceSett
 				return w, err
 			}
 		}
-		w.Tell, _ = deviceNews(d, deviceIssues(d.Report, s.now()), s.devicePage(groups, d.ID), s.now())
+		w.Tell, _ = deviceNews(d, deviceIssues(d.Report, s.now()), s.devicePage(groups, d.ID))
 	}
-	return w, nil
+	return w, s.inWords(ctx, &w, d.PersonID)
+}
+
+// inWords puts what a computer shows into the language of who reads it
+// (E-1134): its person's, and on a locked one the company's, since anyone may
+// have it in hand.
+func (s *Server) inWords(ctx context.Context, w *device.Wants, personID string) error {
+	if w.Lock == "" && w.Tell == nil {
+		return nil
+	}
+	company, err := cell.ReadCompanyLanguage(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	w.Lock = say.In(company, w.Lock)
+	if t := w.Tell; t != nil {
+		s.devices.mu.Lock()
+		reads := cmp.Or(s.devices.languages[personID], company)
+		s.devices.mu.Unlock()
+		t.Title, t.Text = say.In(reads, t.Title), say.In(reads, t.Text)
+	}
+	return nil
 }
 
 func (a DeviceApp) isFor(groups []string) bool {
@@ -333,9 +357,9 @@ func (s *Server) readPeople(ctx context.Context) error {
 	if err != nil {
 		return identityError(err)
 	}
-	s.devices.groups, s.devices.active = map[string][]string{}, map[string]bool{}
+	s.devices.groups, s.devices.active, s.devices.languages = map[string][]string{}, map[string]bool{}, map[string]string{}
 	for _, u := range users {
-		s.devices.groups[u.UID] = u.Groups
+		s.devices.groups[u.UID], s.devices.languages[u.UID] = u.Groups, u.Preferences.Language
 		s.devices.active[u.UID] = u.Active && u.Removed == nil
 	}
 	s.devices.read = s.now()

@@ -54,12 +54,14 @@ export function limitWords(l: { perMinute?: number; perDay?: number; maxBody?: s
 }
 const targetWords = (r: { path?: string; port?: string }) => (r.port ? `port ${r.port}` : r.path && r.path !== "/" ? r.path : "");
 
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** One rule as a sentence. */
 export function ruleWords(r: Rule, names: Names = {}): string {
   if (r.direction === "out") return `${r.effect === "deny" ? "It never connects to" : "It connects only to"} ${outWords(r.when ?? [])}${r.except?.length ? `, but not to ${outWords(r.except)}` : ""}`;
   const who = inWords(r.when ?? [], names);
   const but = r.except?.length ? `, but not ${either(r.except.map((m) => whereWords(m) || "anyone"))}` : "";
-  const say = r.effect === "deny" ? `Keeps out ${who}` : r.effect === "limit" ? `At most ${limitWords(r.limit)} for ${who === "everyone" ? "each visitor" : `each visitor ${who.replace(/^anyone /, "")}`}` : r.effect === "check" ? `Checks the browser of ${who} first` : `Lets in ${who}${r.effect === "signIn" ? ", after signing in" : ""}`;
+  const say = r.effect === "deny" ? `Keeps out ${who}` : r.effect === "limit" ? `${r.limit?.perMinute || r.limit?.perDay ? `At most ${limitWords(r.limit)}` : upper(limitWords(r.limit))} for ${who === "everyone" ? "each visitor" : `each visitor ${who.replace(/^anyone /, "")}`}` : r.effect === "check" ? `Checks the browser of ${who} first` : `Lets in ${who}${r.effect === "signIn" ? ", after signing in" : ""}`;
   const at = targetWords(r);
   return `${at ? `In ${at}: ${say[0]!.toLowerCase()}${say.slice(1)}` : say}${but}`;
 }

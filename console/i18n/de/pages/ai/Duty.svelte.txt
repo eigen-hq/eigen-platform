@@ -1,0 +1,29 @@
+Who does the agents' work
+  Wer die Arbeit der Agenten macht
+
+Its task ›
+  Seine Aufgabe ›
+
+Let mine do it ›
+  Meinen machen lassen ›
+
+Backups, updates and checks go on by themselves. But nobody looks into what goes wrong. {duty.yours ? "Look whether its task still runs in your assistant, and whether it is still connected here." : "Ask its owner whether its task still runs, or let yours do it."}
+  Backups, Updates und Prüfungen laufen von selbst weiter. Aber wenn etwas schiefgeht, sieht niemand nach. {duty.yours ? "Schau, ob die Aufgabe in deinem Assistenten noch läuft und ob er hier noch verbunden ist." : "Frag die Person, der er gehört, ob die Aufgabe noch läuft, oder lass es deinen machen."}
+
+It takes what waits for the agents and does it by their rules, on the subscription {duty.yours ? "you" : "its owner"} already {duty.yours ? "pay" : "pays"} for. What needs a person's yes waits here as always.
+  Er nimmt sich, was auf die Agenten wartet, und erledigt es nach ihren Regeln, mit dem Abo, das {duty.yours ? "du schon bezahlst" : "die Person dahinter schon bezahlt"}. Was das Ja eines Menschen braucht, wartet wie immer hier.
+
+ending this
+  das Beenden
+
+Show me its task
+  Zeig mir die Aufgabe
+
+Let mine do it
+  Meinen machen lassen
+
+Give the cell its own AI
+  Eigene KI einrichten
+
+Do not wait for it any more
+  Nicht mehr auf ihn warten

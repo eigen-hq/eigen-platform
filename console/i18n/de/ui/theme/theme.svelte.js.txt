@@ -11,7 +11,7 @@ oklch(${(a[0] + (b[0] - a[0]) * k).toFixed(3)} ${(a[1] + (b[1] - a[1]) * k).toFi
   =
 
 This is not a look: it is not JSON. Paste the text you copied with Copy look.
-  Das ist kein Stil, sondern anderer Text. Füge ein, was du mit „Stil kopieren“ kopiert hast.
+  Das ist kein Stil, sondern anderer Text. Füg ein, was du mit „Stil kopieren“ kopiert hast.
 
 This is not a look: it has no knobs. Paste the text you copied with Copy look.
-  In diesem Text steckt kein Stil. Füge ein, was du mit „Stil kopieren“ kopiert hast.
+  In diesem Text steckt kein Stil. Füg ein, was du mit „Stil kopieren“ kopiert hast.

@@ -6,7 +6,7 @@
   import { api, ApiError, must } from "../../lib/api/client";
   import { download } from "../../lib/csv";
   import { factsOf, FILES, hidden, jobOf, labelOf, long, type Fact, type Handoff } from "../../lib/finish";
-  import { ago } from "../../lib/time";
+  import { ago, exact } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -124,7 +124,7 @@
         {#if failed}<Failure error={failed} doing={job.title} />{/if}
         <div class="acts"><button class="b p" disabled={busy || !ready}>{busy ? "One moment …" : job.button}</button></div>
       </form>
-      <Tech cells={[["Operation", h.operation], ["Works until", new Date(h.until).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })]]} />
+      <Tech cells={[["Operation", h.operation], ["Works until", exact(h.until)]]} />
     </section>
   </div>
 {/if}

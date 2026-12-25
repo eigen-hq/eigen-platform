@@ -1,0 +1,104 @@
+This request moved on meanwhile
+  Mit dieser Anfrage ging es inzwischen schon weiter
+
+The account of who asked is locked or gone.
+  Das Konto, von dem sie kam, ist gesperrt oder gelöscht.
+
+The app {app} was removed.
+  Die App {app} wurde entfernt.
+
+The decision is not on record.
+  Die Entscheidung ist nirgends festgehalten.
+
+Change {change} did not go through.
+  Die Änderung {change} hat nicht geklappt.
+
+App {name} was removed.
+  Die App {name} wurde entfernt.
+
+{titleOf} runs now, but it is not open to you. Ask for access to it if you need it too.
+  {titleOf} läuft jetzt, ist aber nicht für dich offen. Frag nach Zugriff, wenn du es auch brauchst.
+
+What was read of it is gone.
+  Was davon schon gelesen war, ist weg.
+
+It could not be set up.
+  Das Einrichten hat nicht geklappt.
+
+{by}, who said yes, is no admin any more.
+  {by} hat Ja gesagt, ist aber kein Admin mehr.
+
+// {title}: An app | …
+About your request: {~title}
+  Zu deiner Anfrage: {title}
+
+// {title}: An app | …
+{~title} is ready for you
+  {title} ist für dich bereit
+
+// {title}: An app | …
+A question about your request: {~title}
+  Eine Frage zu deiner Anfrage: {title}
+
+Please answer where you asked for it. If you use your own assistant, tell it: "answer the question about my request".
+  Antworte bitte dort, wo du danach gefragt hast. Hast du einen eigenen Assistenten, sag ihm: „Beantworte die Frage zu meiner Anfrage.“
+
+Answer in {titleOf}
+  In {titleOf} antworten
+
+// {title}: An app | …
+{~title} is here, but not open to you yet
+  {title} ist da, aber noch nicht für dich offen
+
+// {title}: An app | …
+You can ask where you asked before. If you use your own assistant, tell it: "ask for access to {~title}".
+  Frag dort, wo du vorher gefragt hast. Hast du einen eigenen Assistenten, sag ihm: „Frag nach Zugriff auf {title}.“
+
+Ask for access in {titleOf}
+  In {titleOf} nach Zugriff fragen
+
+// {title}: An app | …
+Not this time: {~title}
+  Diesmal nicht: {title}
+
+// {why}: …
+An admin of your company looked at your request and said no. Their reason: {~why}
+  Ein Admin deiner Firma hat sich deine Anfrage angesehen und Nein gesagt. Der Grund: {why}
+
+You had written: {what}
+  Du hattest geschrieben: {what}
+
+If you still need it, ask again and say what you need it for. That helps them decide.
+  Brauchst du es trotzdem, frag noch einmal und sag, wofür. Das hilft bei der Entscheidung.
+
+You can ask where you asked before. If you use your own assistant, tell it: "ask again for my last request", and why it matters.
+  Frag dort, wo du vorher gefragt hast. Hast du einen eigenen Assistenten, sag ihm: „Stell meine letzte Anfrage noch einmal“, und warum sie wichtig ist.
+
+Ask again in {titleOf}
+  In {titleOf} noch einmal fragen
+
+Open it
+  Öffnen
+
+// {title}: An app | …
+{who} asks for: {~title}
+  {who} fragt nach: {title}
+
+// {title}: An app | …
+{who} asks for: {~title}.
+  {who} fragt nach: {title}.
+
+See what it is, what it may do and whether there is room, and decide
+  Ansehen, was es ist, was es darf und ob Platz da ist, und entscheiden
+
+In their own words: {what}
+  In eigenen Worten: {what}
+
+It was approved before, but setting it up did not work. It needs another look.
+  Freigegeben war es schon, aber das Einrichten hat nicht geklappt. Sieh es dir bitte noch einmal an.
+
+Hi {first},
+  Hallo {first}.
+
+Hi,
+  Hallo.

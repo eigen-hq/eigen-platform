@@ -7,7 +7,7 @@
   import { imageOf, logoKeysOf, mb, processor, status, tight, type Container, type Pod } from "../../../lib/container";
   import { mark } from "../../../lib/logos";
   import { plural } from "../../../lib/text";
-  import { ago } from "../../../lib/time";
+  import { ago, exact } from "../../../lib/time";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Row from "../../../ds/page/Row.svelte";
   import Seg from "../../../ds/page/Seg.svelte";
@@ -67,7 +67,7 @@
     ["State", `${c.state || "unknown"}${c.reason ? `, ${c.reason}` : ""}`],
     ["Restarts", String(c.restarts)],
     ...(c.message ? [["It says", c.message] as [string, string]] : []),
-    ...(c.lastExit ? [["Last exit", `${c.lastExit.reason}, code ${c.lastExit.exitCode}, ${new Date(c.lastExit.at).toLocaleString()}`] as [string, string]] : []),
+    ...(c.lastExit ? [["Last exit", `${c.lastExit.reason}, code ${c.lastExit.exitCode}, ${exact(c.lastExit.at)}`] as [string, string]] : []),
     ...(c.lastExit?.message ? [["Exit message", c.lastExit.message] as [string, string]] : []),
     ...(c.memoryRequest !== undefined ? [["Memory asked for", mb(c.memoryRequest)] as [string, string]] : []),
     ...(c.cpuRequest !== undefined ? [["Processor asked for", processor(c.cpuRequest)] as [string, string]] : []),

@@ -1,0 +1,41 @@
+Its size is not read
+  Größe noch nicht gemessen
+
+{engineOf(db.engine).name} database{app && app.title !== title ? ` of ${app.title || app.name}` : ""}{db.size === null ? "." : db.growth ? `, ${big(Math.abs(db.growth))} ${db.growth > 0 ? "more" : "less"} since ${dayIn(db.growthSince ?? "")}.` : ", hardly growing."}{app && app.phase !== "Ready" ? (app.phase === "Paused" ? " The app is paused." : " The app needs a look.") : ""}
+  {engineOf(db.engine).name}-Datenbank{app && app.title !== title ? ` von ${app.title || app.name}` : ""}{db.size === null ? "." : db.growth ? `, ${big(Math.abs(db.growth))} ${db.growth > 0 ? "mehr" : "weniger"} seit ${dayIn(db.growthSince ?? "")}.` : ", wächst kaum."}{app && app.phase !== "Ready" ? (app.phase === "Paused" ? " Die App ist pausiert." : " Die App braucht einen Blick.") : ""}
+
+Only whole backups
+  Nur ganze Backups
+
+It reaches no minute yet: that starts with the app's next backup.
+  Auf die Minute genau geht es erst ab dem nächsten Backup der App.
+
+${engineOf(db.engine).name} comes back only as a whole backup of the app.
+  ${engineOf(db.engine).name} kommt nur mit dem ganzen Backup der App zurück.
+
+Tools outside the cell
+  Programme von außen
+
+${reach(c)} · added by ${byWhom(c.by)} ${ago(c.created)}
+  ${reach(c)} · angelegt von ${byWhom(c.by)} ${ago(c.created)}
+
+waiting for the database's address
+  das Warten auf die Adresse der Datenbank
+
+What the tool is, such as power-bi
+  Welches Programm, etwa power-bi
+
+The tool's name
+  Name des Programms
+
+Give it a login
+  Zugang anlegen
+
+Room
+  Platz
+
+Size read
+  Größe gemessen
+
+[cells] never
+  nie

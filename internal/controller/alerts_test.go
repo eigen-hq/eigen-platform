@@ -46,7 +46,7 @@ func TestAlertReconciler(t *testing.T) {
 	).Build()
 	var mails []string
 	r := &AlertReconciler{Client: c, Reader: c, Now: func() time.Time { return now },
-		Recipients: func(context.Context) ([]string, error) { return []string{"it@example.com"}, nil },
+		Recipients: func(context.Context) ([]cell.Reader, error) { return []cell.Reader{{Address: "it@example.com"}}, nil },
 		Send: func(_ context.Context, _ cell.Mail, _ []string, subject, body string) error {
 			mails = append(mails, subject+"\n"+body)
 			return nil

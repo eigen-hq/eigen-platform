@@ -1,0 +1,14 @@
+The platform API
+  Die API der Plattform
+
+The platform's health checks
+  Die Prüfungen der Plattform
+
+The cell's usual model
+  Das übliche Modell der Plattform
+
+The cell's fast model
+  Das schnelle Modell der Plattform
+
+something else in the cell
+  etwas anderes auf der Plattform

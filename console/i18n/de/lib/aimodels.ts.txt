@@ -44,7 +44,7 @@ ${n(u.requests)} texts read aloud
   ${n(u.requests)} Texte vorgelesen
 
 ${n(u.inputTokens)} tokens embedded, ${calls}
-  ${n(u.inputTokens)} Token eingelesen, ${calls}
+  ${n(u.inputTokens)} Tokens eingelesen, ${calls}
 
 ${n(u.inputTokens)} in, ${n(u.outputTokens)} out, ${calls}
   ${n(u.inputTokens)} rein, ${n(u.outputTokens)} raus, ${calls}

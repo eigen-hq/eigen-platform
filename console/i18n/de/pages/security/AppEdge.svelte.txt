@@ -1,0 +1,143 @@
+who can open ${a.title} changed on In and out
+  Wer ${a.title} öffnen darf, wurde unter Rein und raus geändert
+
+${a.title}: ${reachLabel(to).toLowerCase()}, on In and out
+  ${a.title} unter Rein und raus: ${reachLabel(to)}
+
+${a.title}'s models move to ${target} on In and out
+  ${a.title} nutzt ab jetzt ${target}, unter Rein und raus umgestellt
+
+${h.host} is expected for ${a.title} from now on.
+  ${h.host} gilt für ${a.title} ab jetzt als gewollt.
+
+${h.host} is no longer marked expected.
+  ${h.host} gilt nicht mehr als gewollt.
+
+The app ${a.name} looked up a place on the internet ${plural(h.lookups + h.refused, "time")} in the last 7 days${h.new ? `, first on ${h.first.slice(0, 10)}, which is new for it` : ""}${h.refused ? ", and the cell refused it because the app reaches nothing outside" : ""}. Its name:
+  Die App ${a.name} hat in den letzten 7 Tagen ${h.lookups + h.refused === 1 ? "einmal" : `${h.lookups + h.refused}-mal`} eine Adresse im Internet aufgerufen.${h.new ? ` Zum ersten Mal war das am ${new Date(h.first).toLocaleDateString("de-DE")}, die Adresse ist also neu für sie.` : ""}${h.refused ? " Die Plattform hat das abgewiesen, weil die App draußen nichts erreichen darf." : ""} Der Name der Adresse:
+
+Why does it reach that place, is it expected for this app, and what should we do?
+  Warum ruft die App diese Adresse auf, ist das bei ihr so gewollt, und was sollen wir tun?
+
+the app ${a.name}, In and out
+  die App ${a.name}, Rein und raus
+
+{plural(a.waiting, "change")} of {a.title} {a.waiting === 1 ? "waits" : "wait"} for a decision. <a>Changes ›</a>
+  {a.waiting === 1 ? "Eine Änderung" : `${a.waiting} Änderungen`} an {a.title} {a.waiting === 1 ? "wartet" : "warten"} auf eine Entscheidung. <a>Änderungen ›</a>
+
+Who can open it
+  Wer sie öffnen darf
+
+People who may open it
+  Wer die App öffnen darf
+
+signed in within 30 days
+  in den letzten 30 Tagen angemeldet
+
+not signed in within 30 days
+  seit 30 Tagen nicht angemeldet
+
+All {people.length}
+  Alle {people.length}
+
+Also through {u.title}
+  Auch über {u.title}
+
+as the person signed in{u.groups.length ? `, for ${groupNames(u.groups).join(', ')}` : ''}
+  im Namen der angemeldeten Person{u.groups.length ? `, für ${groupNames(u.groups).join(', ')}` : ''}
+
+as the person signed in{u.groups.length ? `, for ${groupNames(u.groups).join(', ')}` : ''}{u.tools ? '' : u.here ? '; no tools now' : '; not in the cell yet'}
+  im Namen der angemeldeten Person{u.groups.length ? `, für ${groupNames(u.groups).join(', ')}` : ''}{u.tools ? '' : u.here ? ', gerade ohne Werkzeuge' : ', hier noch nicht installiert'}
+
+How it is reached
+  Wie man sie erreicht
+
+From where {a.title} opens
+  Von wo aus man {a.title} öffnen kann
+
+{[a.ports.length && plural(a.ports.length, 'port'), a.names.length && plural(a.names.length, 'extra name')].filter(Boolean).join(' and ')} without a sign-in
+  {[a.ports.length && plural(a.ports.length, 'Port|Ports'), a.names.length && plural(a.names.length, 'weiterer Name|weitere Namen')].filter(Boolean).join(' und ')} ohne Anmeldung
+
+Port {p.port}, {p.protocol}{p.name ? `, ${p.name}` : ''}
+  =
+
+Your own name
+  Eigene Adresse
+
+, also ${a.aliases.join(', ')}
+  , auch ${a.aliases.join(', ')}
+
+Where it goes
+  Wohin sie sich verbindet
+
+Reaches the internet
+  Kommt ins Internet
+
+Reaches nothing outside
+  Erreicht draußen nichts
+
+ports ${a.outbound.map((o) => (o.port ? `${o.port}/${o.protocol ?? "TCP"}` : "of every kind")).join(", ")}
+  ${a.outbound.some((o) => !o.port) ? "alle Ports" : `${a.outbound.length === 1 ? "Port" : "Ports"} ${a.outbound.map((o) => `${o.port}/${o.protocol ?? "TCP"}`).join(", ")}`}
+
+until ${nameOf(b, a.owner)} allows it
+  bis ${nameOf(b, a.owner)} es erlaubt
+
+Cut it
+  Trennen
+
+Allow it
+  Internet erlauben
+
+{a.title} loses {a.hosts.length ? `${a.hosts.slice(0, 3).map((h) => h.host).join(", ")}${a.hosts.length > 3 ? ` and ${a.hosts.length - 3} more` : ""}` : "every place on the internet"}.
+  {a.title} erreicht dann {a.hosts.length > 3 ? `${a.hosts.slice(0, 3).map((h) => h.host).join(", ")} und ${a.hosts.length === 4 ? "eine" : a.hosts.length - 3} weitere nicht` : a.hosts.length ? `${andList(a.hosts.map((h) => h.host))} nicht` : "im Internet nichts"} mehr.
+
+Keep it
+  Verbunden lassen
+
+Cut it off
+  Vom Internet trennen
+
+in your network, {dv.address}{dv.port ? `, port ${dv.port}` : ', every port'}
+  in deinem Netz, {dv.address}{dv.port ? `, Port ${dv.port}` : ', alle Ports'}
+
+No place looked up
+  Keine Adresse aufgerufen
+
+recorded from now on
+  wird ab jetzt festgehalten
+
+${u.data} · ${tokens(u.input + u.output)} tokens · ${p.inside ? "in your cell" : money(u.cost, b.models.currency)}
+  ${u.data} · ${tokens(u.input + u.output)} Tokens · ${p.inside ? "auf deiner Plattform" : money(u.cost, b.models.currency)}
+
+No model used this month
+  Diesen Monat kein Modell genutzt
+
+Asks no AI model
+  Nutzt kein KI-Modell
+
+Move its models to
+  Auf ein anderes Modell umstellen
+
+${t.title}, in your cell
+  ${t.title}, auf deiner Plattform
+
+Move them
+  Umstellen
+
+Way in
+  Zugang
+
+Opens from
+  Reichweite
+
+the cell's setting
+  wie für die ganze Plattform eingestellt
+
+Expected places
+  Gewollte Adressen
+
+[cells] everyone
+  alle
+
+[cells] none
+  keine

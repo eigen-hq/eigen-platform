@@ -50,6 +50,7 @@
   const r = $derived(check.replacement);
   const working = $derived(r?.state === "working" || r?.state === "asking");
   const built = $derived(open.some((f) => f.image));
+  const many = $derived(open.length > 1);
   let alarm = $state(false);
   let edits = $state(false);
   const stoppedAt = $derived(d.history.findLast((h) => h.stage === "WaitingForYou")?.at ?? check.at);
@@ -75,19 +76,19 @@
     {/each}
 
     {#if working}
-      <Row title={r!.state === "asking" ? "I have a question about it" : r!.edits.length ? "My changes go into the source" : "I look for a replacement"} note={r!.state === "asking" ? (r!.status ?? "") : ""}>
+      <Row title={r!.state === "asking" ? many ? "I have a question about them" : "I have a question about it" : r!.edits.length ? "My changes go into the source" : "I look for a replacement"} note={r!.state === "asking" ? (r!.status ?? "") : ""}>
         {#snippet lead()}<Mascot mood={r!.state === "asking" ? "ask" : "think"} size={32} ring />{/snippet}
         {#snippet trail()}<button class="b" class:p={r!.state === "asking"} onclick={onwork}>{r!.state === "asking" ? "Answer it" : "See my work"}</button>{/snippet}
       </Row>
     {:else}
       {#if r?.state === "failed"}
-        <Row icon="warn" title="I could not replace it" note={r.status ?? ""}>
+        <Row icon="warn" title={many ? "I could not replace them" : "I could not replace it"} note={r.status ?? ""}>
           {#snippet trail()}<button class="b" onclick={onwork}>See my work</button>{/snippet}
         </Row>
       {/if}
       <div class="ways">
-        {#if inSource && !r}<Choice pick icon="spark" title="I swap it" note="For one that does the same job. Your repository stays as it is." go="Replace it" disabled={busy} onclick={onreplace} />{/if}
-        <Choice icon="x" title={built && !inSource ? "Use another image" : "Take it out yourself"} note={built && !inSource ? "Build it without, or take an older version." : "From these files and the lock file, then deploy it again."} go="Cancel this deploy" disabled={busy} onclick={oncancel} />
+        {#if inSource && !r}<Choice pick icon="spark" title={many ? "I swap them" : "I swap it"} note="For {many ? 'others that do' : 'one that does'} the same job. Your repository stays as it is." go="Replace it" disabled={busy} onclick={onreplace} />{/if}
+        <Choice icon="x" title={built && !inSource ? "Use another image" : many ? "Take them out yourself" : "Take it out yourself"} note={built && !inSource ? `Build it without ${many ? "them" : "it"}, or take an older version.` : "From these files and the lock file, then deploy it again."} go="Cancel this deploy" disabled={busy} onclick={oncancel} />
         {#if !alarm}<Choice icon="shield" title="Go on with it" note="Only if you are sure the report is wrong." go="It is a false alarm" disabled={busy} onclick={() => (alarm = true)} />{/if}
       </div>
       {#if alarm}<Alarm finds={open} verb="Go on with it" {busy} {onaccept} oncancel={() => (alarm = false)} />{/if}
@@ -95,7 +96,7 @@
     {#snippet buttons()}<Limits {check} title="What was checked" /><a class="b q" href="/guide/malware">What to do, step by step</a>{/snippet}
   </Todo>
 {:else if r?.state === "made"}
-  <Todo label="Cleaned" when={ago(check.at)} mood="happy" done question="The malicious package is out." sub="Your repository still has it: make the same change there.">
+  <Todo label="Cleaned" when={ago(check.at)} mood="happy" done question={check.found.length > 1 ? "The malicious packages are out." : "The malicious package is out."} sub={check.found.length > 1 ? "Your repository still has them: make the same change there." : "Your repository still has it: make the same change there."}>
     {#if r.why}<div class="said"><Prose text={r.why} /></div>{/if}
     {#snippet buttons()}<button class="b" onclick={() => (edits = true)}>{r.edits.length === 1 ? "See the change" : `See the ${r.edits.length} changes`}</button>{/snippet}
   </Todo>

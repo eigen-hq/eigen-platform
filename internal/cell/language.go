@@ -3,6 +3,7 @@ package cell
 import (
 	"context"
 	"slices"
+	"time"
 
 	"golang.org/x/text/language"
 	corev1 "k8s.io/api/core/v1"
@@ -39,6 +40,15 @@ func LanguageOf(reads string) string {
 
 // languageKey keeps the company's language in Company.
 const languageKey = "language"
+
+// Reads is how the company reads what nobody in particular gets: its language
+// (E-1130), "" while nobody chose one, and its zone (E-426).
+func Reads(ctx context.Context, c client.Reader) (language string, zone *time.Location, err error) {
+	if language, err = ReadCompanyLanguage(ctx, c); err == nil {
+		zone, err = Zone(ctx, c)
+	}
+	return language, zone, err
+}
 
 // ReadCompanyLanguage is the language of a company's mails to people who
 // have none of their own yet, of what the agents write to nobody in

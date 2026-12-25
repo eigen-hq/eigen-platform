@@ -83,7 +83,7 @@ Why, optional{c.task && admin ? ": the agent that proposed it hears it" : ""}
   Dein Grund, wenn du magst{c.task && admin ? ". Der Agent, der es vorgeschlagen hat, erfährt ihn" : ""}
 
 e.g. Not during office hours; try after 18:00.
-  z. B. Nicht während der Bürozeit, versuch es nach 18 Uhr.
+  z. B. Nicht während der Bürozeit, versuch es nach 18 Uhr.
 
 Yes, decline
   Ja, ablehnen
@@ -107,7 +107,7 @@ Edit the change
   Änderung bearbeiten
 
 All right, it waits. I bring it up again {put.later ? when(put.later) : "soon"}. <button>Bring back</button>
-  Alles klar, es wartet. Ich komme {put.later ? `am ${when(put.later).replace(",", " um")} Uhr` : "bald"} darauf zurück. <button>Zurückholen</button>
+  Alles klar, es wartet. Ich komme {put.later ? `am ${when(put.later).replace(",", " um")} Uhr` : "bald"} darauf zurück. <button>Zurückholen</button>
 
 the decision on {title}, change {c.name}
   die Entscheidung über {title}, Änderung {c.name}

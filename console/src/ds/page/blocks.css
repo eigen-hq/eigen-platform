@@ -18,7 +18,7 @@
 .prow{--px:0px;display:grid;grid-template-columns:minmax(32px,auto) minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px var(--px);font-size:var(--t-cap);line-height:1.35}
 .prow+.prow,.pline+.prow,.pline0+.prow{border-top:1px solid var(--hl)}
 .prow:last-child{padding-bottom:1px}
-.prow .nm{font-weight:600;min-width:0;overflow-wrap:anywhere}.prow .nm small{display:block;font-weight:400;color:var(--mute);font-size:var(--t-cap);line-height:1.35}
+.prow .nm{font-weight:600;min-width:0;overflow-wrap:anywhere}.prow .nm small{display:block;font-weight:400;color:var(--mute);font-size:var(--t-cap);line-height:1.35;text-wrap:pretty}
 .prow>.fa{width:32px;height:32px;font-size:var(--t-mark);box-shadow:none;margin:0}
 .prow.off>.fa{opacity:.35}
 .prow .tile,.pline .tile{--ts:32px;position:relative;transform:none;flex:none}
@@ -56,13 +56,13 @@
 .dsec{background:var(--surface);border-radius:var(--r-lg);padding:var(--s5);min-width:0;position:relative}
 .dsec .ch .lk{font-size:var(--t-sm)}
 .ds-b{margin:var(--s4) 0 var(--s3)}
-.ds-b b{display:block;font-size:var(--t-title);font-weight:600;letter-spacing:var(--tr-t);line-height:1.2}
+.ds-b b{display:block;font-size:var(--t-title);font-weight:600;letter-spacing:var(--tr-t);line-height:1.2;text-wrap:balance}
 .ds-b span{display:block;font-size:var(--t-sm);color:var(--mute);margin-top:6px;line-height:1.35;max-width:52ch;text-wrap:pretty}
 .dsec button,.ap-a button{font:inherit;border:0;cursor:pointer;color:inherit}
 .dsec .b,.ap-a .b,.clear .tk .dsec .b{height:var(--h-b);padding:0 12px;font-size:var(--t-sm);font-weight:500;display:inline-flex;align-items:center;border-radius:var(--r-pill);box-shadow:none;white-space:nowrap;cursor:pointer;transition:background var(--d1) var(--ease),color var(--d1) var(--ease),opacity var(--d1) var(--ease)}
 .dsec.dask{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:var(--s4) var(--s8);align-items:center}
 .dsec.dask.open{grid-template-columns:minmax(0,1fr);align-items:start}
-.da-h h2{display:block;font-size:var(--t-title);font-weight:600;letter-spacing:var(--tr-t);line-height:1.2}
+.da-h h2{display:block;font-size:var(--t-title);font-weight:600;letter-spacing:var(--tr-t);line-height:1.2;text-wrap:balance}
 .da-h small{display:block;font-size:var(--t-sm);color:var(--mute);margin-top:6px;line-height:1.35;max-width:40ch;text-wrap:pretty}
 .dask .tk{gap:12px}
 .dask.open .tk{max-width:760px}.dask.open .da-h small{max-width:none}
@@ -93,7 +93,7 @@
 .st-ch{max-width:600px;justify-self:end;width:100%}
 .st-ch .lgl{font-size:var(--t-micro)}
 .tnav{display:flex;align-items:center;gap:var(--s4);min-width:0}
-.tnav .crumb{flex:none;height:40px}.tnav .crumb b{font-size:var(--t-body);letter-spacing:var(--tr-s)}
+.tnav .crumb{flex:0 1 auto;min-width:32px;height:40px}.tnav .crumb b{font-size:var(--t-body);letter-spacing:var(--tr-s)}
 .dlast{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:var(--s2) var(--s2) 0;font-size:var(--t-sm);color:var(--mute);overflow-wrap:anywhere}
 .dlast .lk{font-size:var(--t-sm);font-weight:500}
 .dsec.wide{grid-column:1 / -1}
@@ -171,3 +171,5 @@
 }
 /* A question beside the answers: on a phone the icon alone, so that it stays in their row. */
 @media (max-width:720px){.pact:has(.askq){gap:6px}.pact:has(.askq) .b{padding-inline:10px}.pact .b.askq,.askq{width:28px;padding:0;justify-content:center}.askq span{display:none}}
+/* 320 pixels, or 400 % zoom: a long word breaks and a choice takes a second row, instead of leaving the page. */
+@media (max-width:340px){h1{hyphens:auto;overflow-wrap:anywhere}.seg2{flex-wrap:wrap}}

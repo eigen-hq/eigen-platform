@@ -1,0 +1,79 @@
+mined a cryptocurrency
+  hat Kryptogeld erzeugt
+
+It ran a program that mines a cryptocurrency.
+  Die App hat ein Programm gestartet, das Kryptogeld erzeugt.
+
+Mining burns the company's machines to earn money for someone else. No app does it for its work; it is what attackers do first with an app they took over.
+  Das lastet die Server der Firma aus, und das Geld verdient jemand anderes. Keine App braucht das für ihre Arbeit. Es ist das Erste, was Angreifer mit einer übernommenen App tun.
+
+handed a command line to a connection
+  hat eine Befehlszeile an eine Verbindung übergeben
+
+It started a command line whose input and output go over a network connection.
+  Die App hat eine Befehlszeile gestartet, deren Ein- und Ausgaben über eine Netzwerkverbindung laufen.
+
+Whoever is at the other end can run any command in the app, read what it holds and reach on from there. Software does not do this for its work; attackers do.
+  Wer am anderen Ende sitzt, kann in der App jeden Befehl ausführen, alles darin lesen und sich von dort weiter vorarbeiten. Keine Software braucht das für ihre Arbeit, Angreifer schon.
+
+read the system's password file
+  hat die Passwortdatei des Systems gelesen
+
+It read the file that holds the system's passwords.
+  Die App hat die Datei gelesen, in der die Passwörter des Systems stehen.
+
+An app never needs it. Programs that steal passwords look there first.
+  Eine App braucht diese Datei nie. Programme, die Passwörter stehlen, sehen dort zuerst nach.
+
+started a command line
+  hat eine Befehlszeile gestartet
+
+Its own program started a command line (a shell).
+  Das Programm der App selbst hat eine Befehlszeile (eine Shell) gestartet.
+
+Many apps do this for their work, such as to convert a file. Someone who found a hole in the app does it too, to run commands of their own.
+  Viele Apps tun das bei ihrer Arbeit, zum Beispiel um eine Datei umzuwandeln. Wer eine Lücke in der App gefunden hat, tut es auch, um eigene Befehle auszuführen.
+
+reached very many servers on the internet
+  hat sehr viele Server im Internet angesprochen
+
+In one minute it opened connections to more servers on the internet than the cell allows an app.
+  Die App hat in einer Minute mehr Server im Internet angesprochen, als die Plattform einer App erlaubt.
+
+An app talks to a few known services. Reaching thousands of addresses is what a taken-over app does when it scans the internet or joins a flood against someone else.
+  Eine App spricht nur mit wenigen, bekannten Diensten. Tausende Adressen spricht eine gekaperte App an, wenn sie das Internet absucht oder mithilft, jemand anderen mit Daten zu überfluten.
+
+ran a program it did not bring
+  hat ein fremdes Programm gestartet
+
+It ran a program that was not part of the app when it was installed.
+  Die App hat ein Programm gestartet, das bei der Installation nicht dabei war.
+
+Apps run what they brought. A program added while the app runs is often one an attacker downloaded.
+  Apps starten, was sie mitbringen. Kommt im laufenden Betrieb ein Programm dazu, hat es oft ein Angreifer heruntergeladen.
+
+Program: "{program}"
+  Programm: „{program}“
+
+Command line: "{command}"
+  Befehlszeile: „{command}“
+
+Started by: "{parent}"
+  Gestartet von: „{parent}“
+
+File: "{file}"
+  Datei: „{file}“
+
+// {connection}: …
+Connection to: {~connection}
+  Verbindung zu: {connection}
+
+in the app's pod {pod}
+  in der App, Pod {pod}
+
+in the sandbox of own apps
+  in der Sandbox für eigene Apps
+
+// {where}: , in the sandbox of own apps | …
+Where: {~where}
+  Wo: {where}

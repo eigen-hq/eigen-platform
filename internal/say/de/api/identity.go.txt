@@ -1,0 +1,334 @@
+The sign-in service did not accept this
+  Der Anmeldedienst hat das nicht angenommen
+
+Something in it does not fit its rules.
+  Etwas davon passt nicht zu seinen Regeln.
+
+Check what you entered.
+  Prüf, was du eingegeben hast.
+
+This account or group is not there any more
+  Dieses Konto oder diese Gruppe gibt es nicht mehr
+
+It was renamed or removed.
+  Es wurde umbenannt oder entfernt.
+
+This account cannot be changed here
+  Dieses Konto lässt sich hier nicht ändern
+
+It holds the highest rights over the sign-in itself.
+  Es hat die höchsten Rechte im Anmeldedienst selbst.
+
+Change it in the sign-in service, under Apps.
+  Ändere es direkt im Anmeldedienst. Du findest ihn unter „Apps“.
+
+It has characters nobody can see.
+  Darin stecken unsichtbare Zeichen.
+
+Type it again instead of pasting it.
+  Tipp ihn noch einmal ein, statt ihn einzufügen.
+
+Only people can do this.
+  Das können nur Menschen.
+
+People have no app password for this
+  Menschen haben dafür kein App-Passwort
+
+They sign in with their own password and second factor.
+  Sie melden sich mit ihrem eigenen Passwort und dem zweiten Faktor an.
+
+Make an account for the program instead.
+  Leg stattdessen ein Konto für das Programm an.
+
+This password is too short
+  Dieses Passwort ist zu kurz
+
+Someone could guess it.
+  Jemand könnte es erraten.
+
+Take a longer one; three or four words are easy to remember.
+  Nimm ein längeres. Drei oder vier Wörter merkt man sich leicht.
+
+This name is reserved
+  Dieser Name ist reserviert
+
+The platform needs it itself.
+  Die Plattform braucht ihn selbst.
+
+This name is taken
+  Dieser Name ist schon vergeben
+
+There is one of this name already.
+  Er wird hier schon benutzt.
+
+This account is locked
+  Dieses Konto ist gesperrt
+
+So it cannot do this.
+  Deshalb geht das damit nicht.
+
+Teams and departments do not fit like this
+  So passen Teams und Abteilungen nicht zusammen
+
+A team belongs to one department, and a department stands by itself. A department with teams stays one.
+  Ein Team gehört zu einer Abteilung, und eine Abteilung steht für sich. Solange eine Abteilung Teams hat, bleibt sie eine.
+
+Move its teams first.
+  Verschiebe zuerst die Teams.
+
+Name or username is missing
+  Der Name oder der Anmeldename fehlt
+
+Both are needed for an account.
+  Ein Konto braucht beides.
+
+Fill in both.
+  Trag beides ein.
+
+Programs have no password of their own
+  Programme haben kein eigenes Passwort
+
+They sign in with an app password.
+  Sie melden sich mit einem App-Passwort an.
+
+Make one for it instead.
+  Erstell dafür stattdessen ein App-Passwort.
+
+A program gets no invitation
+  Ein Programm bekommt keine Einladung
+
+It signs in with an app password.
+  Es meldet sich mit einem App-Passwort an.
+
+A password and an invitation do not go together
+  Ein Passwort und eine Einladung gehen nicht zusammen
+
+With the invitation, people choose their own password.
+  Mit der Einladung wählt jede Person ihr Passwort selbst.
+
+Leave the password out.
+  Lass das Passwort weg.
+
+Small letters, digits, dots, dashes and underscores, 3 to 63 of them.
+  Er hat 3 bis 63 Zeichen: Kleinbuchstaben, Ziffern, Punkte, Bindestriche und Unterstriche.
+
+{username} was removed and is deleted on {@removeAfter}
+  {username} wurde entfernt und wird am {removeAfter} gelöscht
+
+Until then the name stays theirs, so they can be restored.
+  Bis dahin bleibt der Name belegt, damit du die Person zurückholen kannst.
+
+Restore them
+  Hol die Person zurück
+
+Delete them now to use the name again
+  Lösch die Person jetzt, dann ist der Name wieder frei
+
+The name {username} is still held by their own deploy {name}, which is under way
+  Unter dem Namen {username} wird gerade noch die eigene App {name} installiert
+
+A new person of the name would get the app it starts.
+  Eine neue Person mit diesem Namen bekäme die App, die dabei entsteht.
+
+Cancel the deploy, or add the person again once it has ended
+  Brich die Installation ab, oder füg die Person danach noch einmal hinzu
+
+Pick another username
+  Wähle einen anderen Anmeldenamen
+
+The name {username} is still held by their own app {titleOf}
+  Unter dem Namen {username} läuft noch die eigene App {titleOf}
+
+A new person of the name would own it and its data.
+  Eine neue Person mit diesem Namen bekäme die App mitsamt ihren Daten.
+
+Remove the app first; it goes with its data
+  Entferne zuerst die App. Ihre Daten verschwinden mit ihr
+
+Its removal, change {name}, is under way
+  Sie wird gerade entfernt (Änderung {name})
+
+waiting for ChangeRequest/
+  =
+
+// {before}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
+waits for change {~before} to end first
+  wartet noch auf das Ende der Änderung {before}
+
+Add the person again once that removal has ended
+  Füg die Person noch einmal hinzu, sobald die App entfernt ist
+
+This account belongs to an agent
+  Dieses Konto gehört einem Agenten
+
+It goes when the agent goes.
+  Es verschwindet zusammen mit dem Agenten.
+
+Remove the agent instead.
+  Entferne stattdessen den Agenten.
+
+a program's account, deleted at once
+  das Konto eines Programms, sofort gelöscht
+
+deleted at once
+  sofort gelöscht
+
+deleted at once, with the mailbox
+  sofort gelöscht, samt Postfach
+
+// {name}: Support | person
+{~name} is still here, because their computers could not be locked
+  {name} ist noch da, weil sich die Computer der Person nicht sperren ließen
+
+{name} is removed
+  {name} ist entfernt
+
+// {name}: Support | person
+{~name} is locked out, but their computers are not locked yet
+  {name} ist ausgesperrt, aber die Computer der Person sind noch nicht gesperrt
+
+locked
+  gesperrt
+
+deleted on {@deleteAt}
+  wird am {deleteAt} gelöscht
+
+with the mailbox
+  samt Postfach
+
+// {computers}: a new computer
+locks once it is on: {~computers}
+  beim nächsten Einschalten gesperrt: {computers|a new computer=ein neuer Computer|{computers}}
+
+{title} goes with {person}, who was removed: an own app is its owner's alone
+  {title} geht mit {person}: Das Konto wurde entfernt, und eine eigene App gehört nur dieser einen Person
+
+nothing is removed
+  es wurde nichts entfernt
+
+// {name}: Support | person
+{~name} is still here, because what the platform kept about them could not be deleted
+  {name|Support=Das Support-Konto|person=Die Person|{name}} ist noch da, denn was die Plattform darüber aufgehoben hat, ließ sich nicht löschen
+
+Nothing changed yet
+  Es hat sich noch nichts geändert
+
+Name and mail are as before.
+  Name und Mailadresse sind wie vorher.
+
+Change one of them, then save.
+  Ändere eins von beiden und speichere dann.
+
+This address belongs to an app
+  Diese Adresse gehört einer App
+
+{email} is where the app {name} sends from, and answers go back to it.
+  Von {email} verschickt die App {name} ihre Mails, und Antworten gehen dorthin zurück.
+
+Give the person another address.
+  Gib der Person eine andere Adresse.
+
+// {what}: cancel the leave of | lock | remove | replace the password of | reset the second factor of | set the leave of | sign out | unlock
+You cannot {~what} yourself
+  {what|lock=Dich selbst kannst du nicht sperren|unlock=Dich selbst kannst du nicht entsperren|remove=Dich selbst kannst du nicht entfernen|sign out=Dich selbst kannst du hier nicht abmelden|reset the second factor of=Deinen eigenen zweiten Faktor kannst du nicht zurücksetzen|replace the password of=Dein eigenes Passwort kannst du hier nicht ersetzen|set the leave of=Wann du gehst, kannst du nicht selbst festlegen|cancel the leave of=Dass du gehst, kannst du nicht selbst absagen|Bei dir selbst geht das nicht ({what})}
+
+So nobody locks themselves out.
+  So sperrt sich niemand selbst aus.
+
+unlock
+  entsperren
+
+{name} is a support account
+  {name} ist ein Support-Konto
+
+Support gets in for a while, not for good.
+  Der Support kommt für eine Weile herein, nicht auf Dauer.
+
+Let them in under Support, for as long as you need them.
+  Lass die Person unter „Support“ herein, solange du sie brauchst.
+
+// {name}: Support | person
+{~name} can sign in again, but their computers are still locked
+  {name} kann sich wieder anmelden, aber die Computer der Person sind noch gesperrt
+
+sign out
+  abmelden
+
+reset the second factor of
+  den zweiten Faktor zurücksetzen von
+
+the second factor is reset
+  der zweite Faktor ist zurückgesetzt
+
+replace the password of
+  das Passwort ersetzen von
+
+The old password of {name} opens nothing any more, but no way to a new one went out yet; send it again with inviteUser
+  Das alte Passwort von {name} gilt nicht mehr, aber der Link zu einem neuen ging noch nicht raus. Sende ihn noch einmal
+
+the password of {name} is replaced
+  das Passwort von {name} ist ersetzt
+
+This length does not work
+  Diese Länge geht nicht
+
+A password has 8 to 128 characters here.
+  Ein Passwort hat hier 8 bis 128 Zeichen.
+
+Pick a number in between.
+  Wähle eine Zahl dazwischen.
+
+{name} belongs to an agent
+  {name} gehört einem Agenten
+
+The platform keeps its password itself, so there is none to set.
+  Die Plattform verwaltet das Passwort selbst, du musst keins festlegen.
+
+Which department is this team part of?
+  Zu welcher Abteilung gehört dieses Team?
+
+A team belongs to a department.
+  Ein Team gehört immer zu einer Abteilung.
+
+Name its department, or make it a department or a group of its own.
+  Nenn die Abteilung, oder mach daraus eine eigene Abteilung oder Gruppe.
+
+Only teams belong to a department
+  Nur Teams gehören zu einer Abteilung
+
+This is not a team.
+  Das hier ist kein Team.
+
+Make it a team, or leave the department out.
+  Mach ein Team daraus, oder lass die Abteilung weg.
+
+Every group needs one.
+  Jede Gruppe braucht einen.
+
+Lists have room for 60 letters.
+  In den Listen ist Platz für 60 Buchstaben.
+
+Take a shorter one.
+  Nimm einen kürzeren.
+
+Nothing is chosen yet
+  Noch ist nichts ausgewählt
+
+The group would stay as it is.
+  Die Gruppe bliebe, wie sie ist.
+
+Give it a new name, or say what it is: a department, a team or a group.
+  Gib ihr einen neuen Namen, oder sag, was sie ist: eine Abteilung, ein Team oder eine Gruppe.
+
+// {title}: …
+called {~title}
+  heißt jetzt {title}
+
+Nothing would change.
+  Es würde sich nichts ändern.
+
+Choose who comes in or goes.
+  Wähle, wer dazukommt oder geht.
+
+added {add}
+  {add} hinzugefügt

@@ -6,7 +6,7 @@
   import { bytes } from "../../../lib/change";
   import { Doing } from "../../../lib/doing.svelte";
   import { initials, sharedUse } from "../../../lib/mailview";
-  import { day } from "../../../lib/time";
+  import { dayIn } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Sheet from "../../../ds/Sheet.svelte";
   import Row from "../../../ds/page/Row.svelte";
@@ -75,7 +75,7 @@
   <div class="ap-h">
     <div class="ap-s">
       <span class="ap-n">{sm.description}</span>
-      <span class="ap-z"><span class="zs {sharedUse(sm).reads ? '' : 'off'}"><i></i>{sharedUse(sm).reads ? "Shared" : "Nobody reads it"}</span><span>{bytes(sm.used)} of mail, since {day(sm.created)}</span></span>
+      <span class="ap-z"><span class="zs {sharedUse(sm).reads ? '' : 'off'}"><i></i>{sharedUse(sm).reads ? "Shared" : "Nobody reads it"}</span><span>{sm.used ? `${bytes(sm.used)} of mail` : "Empty"}, since {dayIn(sm.created)}</span></span>
     </div>
   </div>
   <h3 class="sh-h">Who reads it</h3>

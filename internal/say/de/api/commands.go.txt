@@ -1,0 +1,77 @@
+"{user}" is no user inside the app
+  =
+
+It looks like www-data.
+  =
+
+The app's documentation names it.
+  =
+
+{p} runs other commands
+  =
+
+A command in an app is one program with its arguments, which a person reads before it runs: no shell, and nothing that starts another program.
+  =
+
+Name the program itself in argv; run it as another user with user, not runuser or sudo.
+  =
+
+{p} runs code given inline
+  =
+
+An interpreter runs a script file of the app here (php occ, python manage.py), never code in the command.
+  =
+
+Name the app's script after the interpreter, or the app's own CLI.
+  =
+
+the help of {words} is not read on its own
+  =
+
+A help read runs with no person, so only a program that runs directly: no shell, wrapper or interpreter.
+  =
+
+Name the CLI's own file (it starts with #!), such as /var/www/html/occ.
+  =
+
+Or run the interpreter with the script and its help as a command, which an admin approves.
+  =
+
+// {says}: …
+In {app}, read {~says}
+  In {app} {says} lesen
+
+as {user}
+  als {user}
+
+// {as}: …
+// {effectWord}: changes | deletes | only adds | only reads
+In {app}, run `{run}`{~as} (an admin let commands like it run by themselves; it {~effectWord})
+  In {app} `{run}`{as} ausführen (ein Admin hat erlaubt, dass solche Befehle von selbst laufen, und dieser {effectWord|only reads=liest nur|only adds=fügt nur etwas hinzu|changes=ändert etwas|deletes=löscht etwas|{effectWord}})
+
+// {as}: …
+// {effect}: change | read
+In {app}, run `{run}`{~as} (the agent expects it to {~effect})
+  In {app} `{run}`{as} ausführen (der Agent rechnet damit, dass der Befehl {effect|read=nur liest|add=nur etwas hinzufügt|change=etwas ändert|delete=etwas löscht|{effect}})
+
+only reads
+  liest nur
+
+only adds
+  fügt nur hinzu
+
+changes
+  Änderungen
+
+deletes
+  löscht
+
+command
+  Befehl
+
+read
+  =
+
+// {like}: …
+Commands like `{~like}` wait for a person again in {name}
+  Befehle wie `{like}` brauchen in {name} wieder ein Ja

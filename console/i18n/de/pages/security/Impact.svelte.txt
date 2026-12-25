@@ -1,0 +1,17 @@
+${said(action.action)} by ${who(action)}: before and after
+  ${said(action.action)} von ${who(action)}: vorher und nachher
+
+Before and after
+  Vorher und nachher
+
+This action touched no app or machine with figures.
+  Für das, was hier geändert wurde, gibt es keine Kennzahlen.
+
+from {b === undefined ? "–" : r.format(b)}{#if m}<em>{m}</em>{/if}
+  vorher {b === undefined ? "–" : r.format(b)}{#if m}<em>{m}</em>{/if}
+
+Around it, a week before and after
+  Was sonst in der Woche davor und danach war
+
+Reading the figures …
+  Kennzahlen werden geladen …

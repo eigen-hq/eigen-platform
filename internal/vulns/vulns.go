@@ -55,7 +55,7 @@ type Report struct {
 	Scanned  time.Time `json:"scanned"`
 	OS       string    `json:"os,omitempty"`
 	// Unread says why the image was not scanned; empty when it was.
-	Unread string `json:"unread,omitempty"`
+	Unread string `json:"unread,omitempty" said:"platform"`
 	Found  []Find `json:"found"`
 }
 

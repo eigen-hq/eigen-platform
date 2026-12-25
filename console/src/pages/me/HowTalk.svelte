@@ -26,9 +26,9 @@
     },
     de: {
       plain: {
-        short: "Passwörter war kurz nicht erreichbar. Es läuft wieder.",
-        normal: "Passwörter war zwei Minuten lang nicht erreichbar. Ich habe es neu gestartet, jetzt läuft es wieder. Du musst nichts tun.",
-        long: "Passwörter war heute von 9:12 bis 9:14 Uhr nicht erreichbar, weil der App der Arbeitsspeicher ausging. Ich habe ihr mehr gegeben, sie neu gestartet und geprüft, dass das Anmelden klappt. Du musst nichts tun.",
+        short: "Die App „Passwörter“ war kurz nicht erreichbar. Sie läuft wieder.",
+        normal: "Die App „Passwörter“ war zwei Minuten lang nicht erreichbar. Ich habe sie neu gestartet, jetzt läuft sie wieder. Du musst nichts tun.",
+        long: "Die App „Passwörter“ war heute von 9:12 bis 9:14 Uhr nicht erreichbar, weil ihr der Arbeitsspeicher ausging. Ich habe ihr mehr gegeben, sie neu gestartet und geprüft, dass das Anmelden klappt. Du musst nichts tun.",
       },
       technical: {
         short: "Vaultwarden: OOM, Limit auf 512 MB erhöht, neu gestartet.",

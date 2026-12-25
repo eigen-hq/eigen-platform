@@ -1,0 +1,38 @@
+The cell's ${engine}
+  ${engine} der Plattform
+
+Ready-made
+  Fertiges Image
+
+Built from ${[d.input.path, s.build && s.build !== "." ? `${s.build}/Dockerfile` : "Dockerfile"].filter(Boolean).join("/")}
+  Gebaut aus ${[d.input.path, s.build && s.build !== "." ? `${s.build}/Dockerfile` : "Dockerfile"].filter(Boolean).join("/")}
+
+What does ${name} lose without this service of its Compose file, and ${s.blocked ? "what can I do about it" : "should I add it"}?
+  Was fehlt ${name} ohne diesen Dienst aus der Compose-Datei, und ${s.blocked ? "was kann ich dagegen tun" : "soll ich ihn hinzufügen"}?
+
+Read its files before you answer.
+  Lies die Dateien der App, bevor du antwortest.
+
+Services
+  Dienste
+
+I do not know yet what it does here.
+  Ich weiß noch nicht, was er hier tut.
+
+With ${andList(w.map((x) => x.name))}.
+  Zusammen mit ${andList(w.map((x) => x.name))}.
+
+Optional in its Compose file.
+  In der Compose-Datei ist er optional.
+
+In the app
+  In der App
+
+instead of {s.name}
+  statt {s.name}
+
+needs ${andList(s.dependsOn)}
+  braucht ${andList(s.dependsOn)}
+
+For technicians
+  Technische Details

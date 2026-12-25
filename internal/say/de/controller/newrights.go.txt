@@ -1,0 +1,19 @@
+// {moreRights}: …
+The version of {title} that runs now could do more if you allow it: {&~moreRights}.
+  Die Version von {title}, die jetzt läuft, könnte mehr, wenn du es erlaubst: {moreRights}.
+
+only a person lets an app do more than before. Until you say yes, {title} works on without it
+  nur ein Mensch darf einer App mehr erlauben als bisher. Bis du Ja sagst, läuft {title} ohne diese Rechte weiter
+
+it uses {&tools} in the name of the person who works with it
+  sie nutzt {tools} im Namen der Person, die mit ihr arbeitet
+
+// {purpose}: …
+it reaches {~purpose} outside the cell
+  sie erreicht {purpose} außerhalb der Plattform
+
+agents run more of its own commands without asking
+  Agenten führen mehr ihrer Befehle aus, ohne zu fragen
+
+it makes a new admin password in another way
+  sie legt ein neues Admin-Passwort auf andere Weise an

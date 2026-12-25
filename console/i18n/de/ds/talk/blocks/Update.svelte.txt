@@ -5,7 +5,7 @@ postponed${u.postponed?.by ? ` by ${byWhom(u.postponed.by)}` : ""}${u.postponed?
   verschoben${u.postponed?.by ? ` von ${byWhom(u.postponed.by)}` : ""}${u.postponed?.reason ? `, ${u.postponed.reason}` : ""}, kommt ${u.runsAt ? runsIn(u.runsAt) : "später"}
 
 held at its version: it waits for you
-  bleibt bei dieser Version und wartet auf dich
+  bleibt auf dieser Version und wartet auf dich
 
 rolled back once: it waits for you
   wurde schon einmal zurückgenommen und wartet auf dich
@@ -32,7 +32,7 @@ the update of {b.subject}
   das Update von {b.subject}
 
 ${a.runningVersion || a.version} · up to date
-  ${a.runningVersion || a.version}, aktuell
+  ${a.runningVersion || a.version} · aktuell
 
 Postpone
   Verschieben

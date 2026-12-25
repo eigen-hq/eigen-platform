@@ -1,0 +1,59 @@
+password only
+  nur Passwort
+
+Asked for at the next sign-in
+  Wird bei der nächsten Anmeldung eingerichtet
+
+Ask everyone for it
+  Von allen verlangen
+
+The gates
+  Zu den Toren
+
+${plural(t.banned, "address", "addresses")} kept out now
+  ${plural(t.banned, "Adresse|Adressen")} ausgesperrt
+
+Who is kept out
+  Wer ausgesperrt ist
+
+Who gets in and what leaves ›
+  Wer reinkommt und was rausgeht ›
+
+What it did
+  Was passiert ist
+
+All alerts ›
+  Alle Alarme ansehen ›
+
+The whole shelf ›
+  Alles Abgefangene ›
+
+Malware protection ›
+  Schutz vor Schadsoftware ›
+
+I could not fetch the list of known holes: {vulns.database.error}
+  Ich konnte die Liste bekannter Lücken nicht holen: {vulns.database.error}
+
+{a.title}: {countsSaid(a.check!.counts)} known, {countsSaid(a.check!.fixable)} with a fix
+  {a.title}, bekannte Lücken: {countsSaid(a.check!.counts)}. Mit Lösung: {countsSaid(a.check!.fixable)}
+
+The other app has no serious hole known
+  In der anderen App ist keine ernste Lücke bekannt
+
+The other ${scanned.length - holed.length} apps have no serious hole known
+  In den anderen ${scanned.length - holed.length} Apps ist keine ernste Lücke bekannt
+
+The one app has no serious hole known
+  In der einen App ist keine ernste Lücke bekannt
+
+None of the ${scanned.length} apps has a serious hole known
+  In keiner der ${scanned.length} Apps ist eine ernste Lücke bekannt
+
+more app
+  weitere App|weitere Apps
+
+next window
+  kommt von selbst
+
+Updates ›
+  =

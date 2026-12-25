@@ -1,0 +1,142 @@
+the app's description of the call names callbacks: it calls an address of the caller's, outside the cell
+  Laut der Beschreibung der App ruft sie dabei eine Adresse außerhalb der Plattform auf, die im Aufruf steht
+
+// {outsideFormats}: a host name | a link | a mail address
+the app's description says {name} is {~outsideFormats}, which reaches outside the cell
+  Laut der Beschreibung der App steht in {name} {outsideFormats|a host name=ein Servername|a link=ein Link|a mail address=eine Mailadresse|{outsideFormats}}, und das führt aus der Plattform hinaus
+
+a POST asks the app to act, and the app describes no API that says this one only makes something (201 Created)
+  Ein POST lässt die App etwas tun, und sie beschreibt nirgends, dass dabei nur etwas Neues entsteht (201 Created)
+
+a POST asks the app to act, and the app's description says this one makes nothing (no 201 Created), so only the app knows what it does
+  Ein POST lässt die App etwas tun, und laut ihrer Beschreibung entsteht dabei nichts Neues (kein 201 Created), also weiß nur sie, was genau passiert
+
+{titleOf} keeps no backups, so nothing would bring back what such a call changes
+  {titleOf} wird nicht gesichert, also ließe sich nicht zurückholen, was so ein Aufruf ändert
+
+the app itself wants a person's yes each time
+  die App selbst will jedes Mal das Ja eines Menschen
+
+the app marks the tool as one that may destroy data
+  Laut der App kann dieses Werkzeug Daten zerstören
+
+the app does not mark the tool as one that stays inside the cell (MCP's openWorldHint), so it may reach outside
+  Die App sagt nicht, dass dieses Werkzeug innerhalb der Plattform bleibt (openWorldHint in MCP), es könnte also nach außen gehen
+
+the app marks the tool as one that reaches outside the cell
+  Laut der App geht dieses Werkzeug aus der Plattform hinaus
+
+// {like}: …
+// {why}: …
+A rule of {titleOf} lets calls like {~like} run by themselves, but {~why}: a person approves this one.
+  =
+
+// {failureText}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+the platform could not read {titleOf}'s description of its API to check it ({~failureText})
+  =
+
+an admin set that {name}, or an agent above it, asks first before calls in apps (Agents, Ask first)
+  =
+
+call
+  =
+
+// {callSays}: …
+// {like}: …
+{~callSays} (an admin let calls like `{~like}` run by themselves)
+  {callSays} (ein Admin hat erlaubt, dass Aufrufe wie `{like}` von selbst laufen)
+
+this task has a change that failed, was declined or has not ended, or the task is not for an active admin, or came through an assistant
+  =
+
+// {like}: …
+by the rule "{~like}" of {name}, as change {name2}
+  nach der Regel „{like}“ von {name}, als Änderung {name2}
+
+A rule of {titleOf} covers this call: change {name} backs {titleOf2} up first, then sends it as {username} and checks the app. You hear how it went when the change ends; what {titleOf3} answers beyond its status is not kept, so read what you need from it afterwards.
+  =
+
+{titleOf}'s tool {tool} said it failed
+  das Werkzeug {tool} von {titleOf} meldet, dass es nicht geklappt hat
+
+{titleOf} answered {#status}
+  {titleOf} hat mit {status} geantwortet
+
+// {sent}: empty
+In {title}, {readableName}: {~sent}
+  In {title}, {readableName}: {sent}
+
+In {title}, {readableName}
+  =
+
+// {sent}: empty
+In {title}, call {method} {path}: {~sent}
+  In {title} {method} {path} aufrufen: {sent}
+
+In {title}, call {method} {path}
+  In {title} {method} {path} aufrufen
+
+// {quote}: …
+What that does, in the app's words: {~quote}
+  Was das tut, sagt die App so: {quote}
+
+empty
+  leer
+
+Step {#step} offers no such rule
+  Schritt {step} bietet so eine Regel nicht an
+
+Open only places of the step's offer, or approve the plan without the rule.
+  Öffne nur Stellen, die der Schritt anbietet, oder gib den Plan ohne die Regel frei.
+
+Only a plan's steps that call an app or use its tool offer a rule.
+  Eine Regel bieten in einem Plan nur die Schritte an, die eine App aufrufen oder ihr Werkzeug nutzen.
+
+The plan has steps 1 to {#steps}.
+  Der Plan hat die Schritte 1 bis {steps}.
+
+Only a step that calls an app or uses its tool offers a rule.
+  Eine Regel bietet nur ein Schritt an, der eine App aufruft oder ihr Werkzeug nutzt.
+
+// {never}: …
+Calls like it are never learned: {~never}.
+  Solche Aufrufe laufen nie von selbst: {never}.
+
+The rule step {#by} offers covers it.
+  Die Regel bei Schritt {by} gilt auch hier.
+
+Only places of the step's offer ({openable}) may take other values.
+  Andere Werte dürfen nur dort stehen, wo der Schritt es anbietet ({openable}).
+
+The rules did not go in: the plan's answer does not read
+  =
+
+approved in task {task}
+  freigegeben in Aufgabe {task}
+
+// {failureText}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+The rule for calls like {&likes} did not go in: {~failureText}.
+  =
+
+From now on calls like {&likes} run by themselves in {app}, each after a backup of the app: send them as they are, with callAppApi or callAppTool.
+  =
+
+No rule went in: the steps it was for did not go through
+  =
+
+That is one rule too many
+  Das ist eine Regel zu viel
+
+{titleOf} would have {#n}, and 32 is the most.
+  {titleOf} hätte dann {n} Regeln, und mehr als 32 gehen nicht.
+
+Take back one it no longer needs, on its page.
+  Nimm auf der Seite der App eine zurück, die sie nicht mehr braucht.
+
+commands
+  Befehle
+
+// {kind}: calls | commands
+// {with}: …
+Let {~kind} like {&likes} run by themselves in {name} ({~with})
+  {kind|calls=Aufrufe|commands=Befehle|{kind}} wie {likes} in {name} von selbst laufen lassen ({with})

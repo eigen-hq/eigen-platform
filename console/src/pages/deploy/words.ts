@@ -27,7 +27,7 @@ export const ic = (name: string): IconName => (ICON[name] ?? name) as IconName;
 /** How long from one time to another, as people say it. */
 export function span(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));
-  return s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.round(s / 360) / 10} h`;
+  return s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${(Math.round(s / 360) / 10).toLocaleString("en", { useGrouping: false })} h`;
 }
 
 /** A link without its scheme, as people read it. */

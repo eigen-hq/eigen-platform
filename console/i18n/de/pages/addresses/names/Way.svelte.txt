@@ -1,0 +1,11 @@
+Door
+  Zugang
+
+The way of {way.host} from the browser to {a.what}
+  {way.host}: der Weg vom Browser bis zu {a.what}
+
+opens
+  öffnet sich
+
+waits for it
+  wartet darauf

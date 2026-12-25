@@ -17,7 +17,7 @@ reading what fills the disks
   Geplante Arbeiten an {p.machine}<small>{p.line}</small>
 
 · found ${ago(f.since)}
-  (gefunden ${ago(f.since)})
+  · gefunden ${ago(f.since)}
 
 Why it is tight<small>{r}</small>
   Warum es eng ist<small>{r}</small>

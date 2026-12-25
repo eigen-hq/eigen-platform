@@ -1,0 +1,15 @@
+// {action}: call | command | direct | direct access | install | isolate | new admin password | password | reconnect | reconnection | removal | remove | …
+The {~action} of {title}
+  {action|install=Die Installation von|update=Die Änderung an|removal=Das Entfernen von|cut-off=Das Abschneiden von|reconnection=Das Wiederverbinden von|direct access=Der direkte Zugriff auf die Daten von|new admin password=Das neue Admin-Passwort für|restart=Der Neustart von|restore=Das Zurückholen von|command=Der Befehl in|call=Der Aufruf in|Die Änderung an} {title}
+
+removal
+  Entfernen
+
+reconnection
+  Wiederverbinden
+
+direct access
+  direkter Zugriff
+
+new admin password
+  neues Admin-Passwort

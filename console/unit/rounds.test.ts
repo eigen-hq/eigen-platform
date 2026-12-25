@@ -18,7 +18,7 @@ test("a letter is news until it is read, a week at most", () => {
 
 test("says when the next one comes, or why none does", () => {
   assert.equal(rhythm(r(), now).statement, "I look after everything each Monday");
-  assert.match(rhythm(r(), now).next, /^The next time Mon 28 Dec \d\d:00\. A warning never waits for it\.$/);
+  assert.match(rhythm(r(), now).next, /^The next time Mon 28\sDec \d\d:00\. A warning never waits for it\.$/);
   assert.equal(rhythm(r({ next: undefined, why: "No AI is connected yet, so nobody can make a round." }), now).next, "No AI is connected yet, so nobody can make a round.");
   assert.equal(rhythm(r({ every: "off", next: undefined, why: "The rounds are off." }), now).next, "Warnings I handle at once in any case.");
 });

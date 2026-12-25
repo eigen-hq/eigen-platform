@@ -1,0 +1,32 @@
+Challenge
+  =
+
+Pooler
+  =
+
+Middleware
+  =
+
+{address} cannot be found right now. The app keeps using the address it had last.
+  {address} ist gerade nicht zu finden. Die App nutzt weiter die Adresse, die zuletzt galt.
+
+The app reaches it where it was last until an admin gives its address or another name
+  Bis ein Admin die Adresse oder einen anderen Namen einträgt, erreicht die App das Gerät dort, wo es zuletzt war
+
+the cell could not read its config to ask public DNS about {address}: {error}
+  die Plattform konnte ihre Einstellungen nicht lesen, um im öffentlichen DNS nach {address} zu fragen: {error}
+
+the cell could not ask public DNS whether {address} is a public name ({error})
+  die Plattform konnte im öffentlichen DNS nicht nachfragen, ob {address} ein öffentlicher Name ist ({error})
+
+Resting
+  Ruht
+
+health check passed
+  Prüfung bestanden
+
+Healthy
+  =
+
+Unhealthy
+  =

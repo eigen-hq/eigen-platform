@@ -1,0 +1,11 @@
+its new version could not be downloaded
+  ihre neue Version ließ sich nicht herunterladen
+
+Nothing changed, and the app ran all the time
+  Geändert hat sich nichts, und die App lief die ganze Zeit
+
+Try it again later, or choose another version
+  Versuch es später noch einmal, oder wähle eine andere Version
+
+downloading the new version
+  die neue Version wird heruntergeladen

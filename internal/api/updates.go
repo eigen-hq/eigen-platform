@@ -242,7 +242,7 @@ type updateNotes struct {
 	App       string   `json:"app,omitempty"` // empty for the platform itself
 	Version   string   `json:"version"`
 	Available bool     `json:"available"`
-	Why       string   `json:"why,omitempty"`
+	Why       string   `json:"why,omitempty" said:"platform"`
 	Title     string   `json:"title,omitempty"`
 	URL       string   `json:"url,omitempty"`
 	Lines     []string `json:"lines"`

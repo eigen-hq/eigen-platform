@@ -25,18 +25,17 @@ on ${d}
 ${day} ${two(t.getHours())}:${two(t.getMinutes())} (${day === `${y}-${mo}-${d}` ? "" : `${y}-${mo}-${d} `}${h}:${mi} UTC)
   =
 
+[ago] never
+  nie
+
+[month] short
+  long
+
 [dayIn] today
   heute
 
 [dayIn] yesterday
   gestern
-
-// Written out: a short month ends with a full stop, and most of these end a sentence.
-[month] short
-  long
-
-[ago] never
-  nie
 
 [on] today
   heute

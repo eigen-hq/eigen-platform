@@ -1,0 +1,137 @@
+5 min
+  5 Min.
+
+10 min
+  10 Min.
+
+30 min
+  30 Min.
+
+Never
+  Nie
+
+${s.screen} min
+  ${s.screen} Min.
+
+Did not install on ${n.failed}
+  Auf ${n.failed} nicht geklappt
+
+On the next computer
+  Auf dem nächsten Computer
+
+Is there
+  Ist da
+
+On all ${n.of}
+  Auf allen ${n.of}
+
+On ${n.there} of ${n.of}
+  Auf ${n.there} von ${n.of}
+
+Every computer knows the Wi-Fi in a minute.
+  In einer Minute kennen alle Computer das WLAN.
+
+Its disk is not encrypted
+  Festplatte nicht verschlüsselt
+
+It had no update for 45 days
+  Seit 45 Tagen kein Update
+
+It is lost or stolen
+  Verloren oder gestohlen
+
+changing what computers get
+  das Ändern der Einstellungen
+
+On every computer
+  Auf jedem Computer
+
+Almost everyone has the apps they need.
+  Fast alle haben die Apps, die sie brauchen.
+
+Everyone has the apps they need.
+  Alle haben die Apps, die sie brauchen.
+
+Which apps does everyone need?
+  Welche Apps brauchen alle?
+
+They install by themselves, on new computers too.
+  Sie installieren sich von selbst, auch auf neuen Computern.
+
+Choose them once. They install by themselves, on new computers too.
+  Such sie einmal aus. Sie installieren sich dann von selbst, auch auf neuen Computern.
+
+Set up by itself
+  Richtet sich selbst ein
+
+Nobody has to look after their computer.
+  Niemand muss sich um den eigenen Computer kümmern.
+
+Each day, while people go on working
+  Jeden Tag, während alle weiterarbeiten
+
+Computers install their updates by themselves
+  Computer installieren ihre Updates von selbst
+
+The screen locks
+  Der Bildschirm sperrt sich
+
+When nobody has touched it for a while
+  Wenn eine Weile niemand etwas tut
+
+The screen locks after
+  Der Bildschirm sperrt sich nach
+
+Office Wi-Fi
+  WLAN im Büro
+
+Every computer knows “${s.wifi}”
+  Jeder Computer kennt „${s.wifi}“
+
+Computers know it, nobody types the password
+  Die Computer kennen es, niemand muss das Passwort eintippen
+
+When a computer is not safe
+  Wenn ein Computer nicht sicher ist
+
+Company apps close on it, after fair warning.
+  Firmen-Apps schließen sich darauf, aber nicht ohne Vorwarnung.
+
+Company apps stay open on it.
+  Firmen-Apps bleiben darauf offen.
+
+Its person sees a notice on the screen and gets a mail with what to do. Everything else on the computer works on, and the apps open again by themselves.
+  Auf dem Bildschirm erscheint ein Hinweis, und eine Mail sagt der Person, was zu tun ist. Alles andere auf dem Computer geht weiter, und die Apps öffnen sich danach von selbst wieder.
+
+Its person does not hear of it. Only a lost computer is shut out.
+  Die Person erfährt nichts davon. Nur ein verlorener Computer wird ausgesperrt.
+
+Close company apps on a computer that is not safe
+  Firmen-Apps auf einem unsicheren Computer schließen
+
+Nothing happens
+  Es passiert nichts
+
+${l.days} days to put it right
+  ${l.days} Tage Zeit
+
+Apps close
+  Apps schließen sich
+
+Locked at once, signed out everywhere
+  Sofort gesperrt, überall abgemeldet
+
+Name, as computers list it
+  Name, wie Computer ihn anzeigen
+
+Show the password
+  Passwort anzeigen
+
+It stays in the cell and on the company's computers.
+  Es bleibt auf der Plattform und auf den Firmencomputern.
+
+Give it to every computer
+  An alle Computer geben
+
+Take it off again
+  Wieder entfernen

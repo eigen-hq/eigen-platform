@@ -24,6 +24,7 @@
   const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
   const PART = { files: "its files", database: "its database", bucket: "its storage", keys: "its keys" } as const;
   const SIGN = { files: "files", database: "db", bucket: "server", keys: "key" } as const;
+  const PHASE: Record<string, string> = { Pending: "Pending", Running: "Running", Completed: "Completed", Failed: "Failed" };
   const holds = (b: Backup) => (b.holds?.length ? `Holds ${b.holds.map((h) => PART[h]).join(", ")}` : "Complete");
 </script>
 
@@ -58,7 +59,7 @@
         {#if s.admin && b.phase === "Completed"}
           {#if !incomplete(b)}<Sure {s} key="copy-row:{b.name}" label="Copy" run={() => s.openCopy(b)} />{/if}
           <Sure {s} key="restore-row:{b.name}" label="Bring back" run={() => s.restore(b)} />
-        {:else}<span class="okm">{incomplete(b) ? "Without its keys" : b.phase}</span>{/if}
+        {:else}<span class="okm">{incomplete(b) ? "Without its keys" : (PHASE[b.phase] ?? b.phase)}</span>{/if}
       {/snippet}
     </Row>
   {:else}<p class="ax-note none">{app.copyOf ? `It came from a backup of ${app.copyOf.app}.` : app.owner ? "It belongs to one person." : "The first comes tonight."}</p>{/each}

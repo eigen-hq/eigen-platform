@@ -1,24 +1,3 @@
-Eigen
-  =
-
-Website
-  =
-
-Quieter
-  Ruhiger
-
-Warm
-  =
-
-Cool
-  Kühl
-
-Contrast
-  Kontrast
-
-Monochrome
-  Monochrom
-
 like your device
   wie dein Gerät
 

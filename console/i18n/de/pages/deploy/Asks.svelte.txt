@@ -1,0 +1,14 @@
+You change it on its page at any time
+  Das kannst du jederzeit auf der Seite der App ändern
+
+${money(mine.spent, mine.currency)} of your ${money(mine.limit, mine.currency)} this month
+  Diesen Monat ${money(mine.spent, mine.currency)} von deinen ${money(mine.limit, mine.currency)}
+
+May {title} reach {andList(asks.map((a) => a.text.replace(/ \(.*\)$/, '')))}?
+  Darf {title} {andList(asks.map((a) => a.text.replace(/ \(.*\)$/, '')))} erreichen?
+
+Allow these
+  Diese erlauben
+
+Install without
+  Ohne das installieren

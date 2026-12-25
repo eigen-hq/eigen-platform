@@ -1,0 +1,2 @@
+Copy {label || 'it'}
+  {label || "Wert"} kopieren

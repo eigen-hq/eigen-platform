@@ -1,0 +1,29 @@
+The internet does not reach ${closed.length === 1 ? "one door" : `${closed.length} doors`}
+  ${closed.length === 1 ? "Ein Zugang ist" : `${closed.length} Zugänge sind`} aus dem Internet nicht erreichbar
+
+The internet reaches your cell
+  Aus dem Internet erreichbar
+
+gets through
+  erreichbar
+
+closed
+  nicht erreichbar
+
+Check now
+  Jetzt prüfen
+
+From outside, the internet does not reach ${closed.map((p) => `port ${p.port} (${p.for})`).join(", ")}:
+  Von außen ${closed.length === 1 ? "ist" : "sind"} ${closed.map((p) => `Port ${p.port} (${p.for})`).join(", ")} nicht erreichbar:
+
+Checked from
+  Geprüft von
+
+${ports.from}, at ${ports.address}
+  ${ports.from}, unter ${ports.address}
+
+Port ${p.port}, ${p.for}
+  =
+
+[cells] reached
+  erreicht

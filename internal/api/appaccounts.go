@@ -20,7 +20,7 @@ func appTakesIn(c *Caller, q *userRequest) error {
 	if c.Via != ViaApp || !q.Machine && !q.Guest && q.Password == "" && len(q.Groups)+len(q.Apps) == 0 {
 		return nil
 	}
-	return errorf(http.StatusForbidden, "An app only takes in people who work here | What they open beyond what everyone has, and accounts for guests and programs, are not an app's to give. | Add the rest on the People page of the console (changeGroupMembers)")
+	return errorf(http.StatusForbidden, "An app only takes in people who work here | What they open beyond what everyone has, and accounts for guests and programs, are not an app's to give. | Add the rest in the console, under Team (changeGroupMembers)")
 }
 
 // appInvites lets an app invite only who never came and holds no role in the
@@ -41,7 +41,7 @@ func (s *Server) appInvites(ctx context.Context, c *Caller, name string) error {
 	}
 	return &Error{Status: http.StatusConflict, Code: "has-a-way-in", Msg: cmp.Or(u.Name, u.Username) + " already has a way in",
 		Detail: "A new invitation would replace their password, and an app may not do that.",
-		Next:   []Step{{Text: "Did they lose it? Invite them again on the People page of the console.", Operation: "inviteUser"}}}
+		Next:   []Step{{Text: "Did they lose it? Invite them again in the console, under Team.", Operation: "inviteUser"}}}
 }
 
 // appSaysGoodbye lets an app set only the day. Who reads the mailbox on opens
@@ -51,7 +51,7 @@ func (s *Server) appSaysGoodbye(ctx context.Context, c *Caller, name string, q *
 		return nil
 	}
 	if q.Reader != "" || q.Mailbox != "" && q.Mailbox != keycloak.MailboxStays {
-		return errorf(http.StatusForbidden, "An app only says when someone leaves | What happens to their mail opens it to others, or deletes it. | Say it on the People page of the console (setLeave)")
+		return errorf(http.StatusForbidden, "An app only says when someone leaves | What happens to their mail opens it to others, or deletes it. | Say it in the console, under Team (setLeave)")
 	}
 	users, err := s.Identity.ListUsers(ctx)
 	if err != nil {

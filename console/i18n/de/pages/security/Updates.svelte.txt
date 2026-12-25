@@ -1,0 +1,257 @@
+in the update window
+  im nächsten Zeitfenster
+
+The platform updates itself.
+  Die Plattform aktualisiert sich gerade.
+
+Your apps keep running. The console may be away for a moment.
+  Deine Apps laufen weiter. Die Console ist vielleicht kurz nicht da.
+
+The platform's update got stuck.
+  Das Update der Plattform hängt fest.
+
+The machine tries again every hour. Your apps and data are there.
+  Der Server versucht es jede Stunde noch einmal. Deine Apps und Daten sind da.
+
+An update is running.
+  Gerade läuft ein Update.
+
+${Word(running.length)} updates are running.
+  ${Word(running.length)} Updates laufen gerade.
+
+${title(c.app)} gets ${versionOf(c)}.
+  ${title(c.app)} bekommt Version ${versionOf(c)}.
+
+An update waits for your OK.
+  Ein Update wartet auf dein Ja.
+
+${Word(mine.length)} updates wait for your OK.
+  ${Word(mine.length)} Updates warten auf dein Ja.
+
+${blocked[0]!.title} waits with its update.
+  ${blocked[0]!.title} wartet noch mit dem Update.
+
+${Word(blocked.length)} updates wait.
+  ${Word(blocked.length)} Updates warten noch.
+
+I copy an app before I update it, so that I can bring it back. Tell me where the copies go, and I start.
+  Vor jedem Update sichere ich die App, damit ich sie zurückholen kann. Sag mir, wohin die Kopien sollen, dann fange ich an.
+
+${title(f.app)} stayed on its version.
+  ${title(f.app)} ist auf der alten Version geblieben.
+
+${Word(failedOnes.length)} updates did not work.
+  ${Word(failedOnes.length)} Updates haben nicht geklappt.
+
+The update to ${versionOf(f)} did not start. Nothing changed${held.some((b) => b.app === f.app && b.auto) ? `, and I try again ${when}` : ""}.
+  Das Update auf ${versionOf(f)} ist nicht gestartet. Geändert hat sich nichts${held.some((b) => b.app === f.app && b.auto) ? `, und ich versuche es ${when} noch einmal` : ""}.
+
+${versionOf(f)} did not pass its check. Nothing is lost.
+  ${versionOf(f)} hat die Prüfung nicht bestanden. Verloren ist nichts.
+
+I could not check for updates.
+  Ich konnte nicht nach Updates suchen.
+
+Nothing is lost. What runs keeps running on its version.
+  Verloren ist nichts. Was läuft, läuft auf seiner Version weiter.
+
+Everything is up to date.
+  Alles ist aktuell.
+
+One update comes
+  Ein Update kommt
+
+${Word(due.length)} updates come
+  ${Word(due.length)} Updates kommen
+
+${holding[0]!.title} holds its version.
+  ${holding[0]!.title} bleibt auf dieser Version.
+
+${Word(holding.length)} apps hold their version.
+  ${Word(holding.length)} Apps bleiben auf ihrer Version.
+
+${holding[0]!.to} is out.
+  ${holding[0]!.to} ist erschienen.
+
+Newer ones are out.
+  Neuere sind erschienen.
+
+I look again ${when}.
+  Ich sehe ${when} wieder nach.
+
+Tonight
+  Heute Nacht
+
+Next window
+  Zeitfenster
+
+from ${shown.from}
+  ab ${shown.from} Uhr
+
+moved
+  verschoben
+
+update to ${b.version} from the console
+  Update auf ${b.version}, in der Console gestartet
+
+On its way.
+  Ist unterwegs.
+
+takes the catalog's new versions by itself, set in the console
+  bekommt neue Versionen aus dem Katalog von selbst, in der Console eingestellt
+
+held at its version in the console: new versions wait for a yes
+  bleibt auf dieser Version, in der Console eingestellt: Neue Versionen warten auf ein Ja
+
+${title(b.app)} holds its version.
+  ${title(b.app)} bleibt auf dieser Version.
+
+${title(i.app)} takes ${r.to} ${r.runsAt ? runsIn(r.runsAt) : "later"}.
+  ${title(i.app)} bekommt ${r.to} ${r.runsAt ? runsIn(r.runsAt) : "später"}.
+
+${title(i.app)} takes ${i.version} in the next window.
+  ${title(i.app)} bekommt ${i.version} im nächsten Zeitfenster.
+
+${title(c.app)} takes ${versionOf(c)} now.
+  ${title(c.app)} bekommt jetzt ${versionOf(c)}.
+
+${title(c.app)} stays on its version.
+  ${title(c.app)} bleibt auf dieser Version.
+
+${title(c.app)} goes back to the version before.
+  ${title(c.app)} geht zurück auf die vorige Version.
+
+${idle[0]!.title} is behind.
+  ${idle[0]!.title} ist nicht aktuell.
+
+${Word(idle.length)} apps are behind.
+  ${Word(idle.length)} Apps sind nicht aktuell.
+
+I take ${idle.length === 1 ? "it" : "them"} ${when}, and the next ones by myself.
+  Ich aktualisiere sie ${when} und danach immer von selbst.
+
+Take them tonight
+  Heute Nacht aktualisieren
+
+Take them in the next window
+  Im Zeitfenster aktualisieren
+
+It comes
+  Das Update kommt
+
+They come
+  Die Updates kommen
+
+updated to ${versionOf(c)}
+  wurde auf ${versionOf(c)} aktualisiert
+
+did not start on ${versionOf(c)}, nothing changed
+  hat das Update auf ${versionOf(c)} nicht begonnen, geändert hat sich nichts
+
+could not take ${versionOf(c)}, back as it was
+  kam mit ${versionOf(c)} nicht zurecht, alles ist wie vorher
+
+Looking at your updates
+  Ich sehe nach deinen Updates
+
+Asked by {c.requester.kind === 'Human' ? personName(c.requester.name) : 'an agent'}, {ago(c.createdAt)}
+  Angefragt von {c.requester.kind === 'Human' ? personName(c.requester.name) : 'einem Agenten'}, {ago(c.createdAt)}
+
+the update of the app ${c.app} that waits, change ${c.name}
+  das wartende Update der App ${c.app}, Änderung ${c.name}
+
+What do you want to know about this update?
+  Was möchtest du über dieses Update wissen?
+
+I could not read the updates
+  Ich konnte die Updates nicht laden
+
+reading which apps are behind the catalog
+  die Suche nach neuen Versionen im Katalog
+
+I could not read which version runs
+  Ich konnte nicht laden, welche Version läuft
+
+While everyone sleeps
+  Während alle schlafen
+
+In the hours you chose
+  In den Stunden, die du gewählt hast
+
+Apps update {shown.there}
+  Apps werden aktualisiert: {shown.there}
+
+Own builds<small>{win.sourceUpdates === "apply" ? "by themselves" : "ask first"}</small>
+  Eigene Apps<small>{win.sourceUpdates === "apply" ? "von selbst" : "erst nach einem Ja"}</small>
+
+I could not read when updates run
+  Ich konnte nicht laden, wann Updates laufen
+
+Lately
+  Zuletzt
+
+${back === 1 ? "One update" : `${Word(back)} updates`} did not work
+  ${back === 1 ? "Ein Update hat" : `${Word(back)} Updates haben`} nicht geklappt
+
+Every update went well
+  Alle Updates haben geklappt
+
+{plural(lately.length, 'update')} in the last 30 days, {back} did not work
+  {plural(lately.length, 'Update|Updates')} in den letzten 30 Tagen, {back ? `nicht geklappt: ${back}` : 'alles hat geklappt'}
+
+30 days ago
+  vor 30 Tagen
+
+did not start
+  nicht gestartet
+
+All {lately.length} in Changes ›
+  Alle {lately.length} unter Änderungen ›
+
+Bad time for an update?
+  Passt ein Update gerade nicht?
+
+What is going on?
+  Was ist los?
+
+No updates tonight, please
+  Heute Nacht bitte keine Updates
+
+An app is slow since its update
+  Eine App ist seit dem Update langsam
+
+What changes with the next update?
+  Was ändert sich mit dem nächsten Update?
+
+Last here: {title(latest.app)} {ended(latest)}, {ago(whenOf(latest))}
+  Zuletzt hier: {title(latest.app)} {ended(latest)}, {ago(whenOf(latest))}
+
+It did not pass its check
+  Hat die Prüfung nicht bestanden
+
+asked by ${c.requester.kind === "Human" ? c.requester.name : "an agent"}, ${ago(c.createdAt)}
+  angefragt von ${c.requester.kind === "Human" ? personName(c.requester.name) : "einem Agenten"}, ${ago(c.createdAt)}
+
+waits for a place for its copy
+  wartet auf einen Ort für die Kopie
+
+, moved by ${byWhom(post.postponed.by)}
+  , verschoben von ${byWhom(post.postponed.by)}
+
+holds its version
+  bleibt auf dieser Version
+
+Details ›
+  =
+
+Choose where copies go
+  Ort für Kopien wählen
+
+Update to {b.to}
+  Auf {b.to} aktualisieren
+
+When updates run
+  Wann Updates laufen
+
+[$derived] tonight
+  heute Nacht

@@ -35,7 +35,7 @@ Look
   Stil
 
 Your own look. Pick one above to start over from it.
-  Dein eigener Stil. Wähl oben einen aus, um von dort neu anzufangen.
+  Dein eigener Stil. Wähle oben einen aus, um von dort neu anzufangen.
 
 Fine-tune
   Feinheiten

@@ -7,7 +7,7 @@
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { logoKeys, mark } from "../../../lib/logos";
-  import { ago } from "../../../lib/time";
+  import { ago, exact } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -114,7 +114,7 @@
   {#each view.problems as p (p)}<p class="ax-note bad">{p}</p>{/each}
   <Tech
     cells={distinct([
-      ["Measured", `${new Date(view.since).toLocaleString()} to ${new Date(view.at).toLocaleString()}`],
+      ["Measured", `${exact(view.since)} to ${exact(view.at)}`],
       ...view.links.map((l) => [`${l.from} to ${l.to}, ${l.via}`, `${l.declared ? "declared" : "measured"}${l.used ? `, ${l.used.count} ${l.used.unit}${l.used.last ? `, last ${ago(l.used.last)}` : ""}` : l.via === "ownDatabase" ? ", not measured" : ", nothing measured"}`] as [string, string]),
     ])}
   />

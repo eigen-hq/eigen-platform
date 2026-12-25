@@ -1,0 +1,98 @@
+// {short}: handed a command line to a connection | mined a cryptocurrency | ran a program it did not bring | read the system's password file | started a command line | …
+// {why}: …
+The app {~short}: {~why}
+  Die App {short}: {why}
+
+The platform did nothing yet: your verdict decides. Malicious cuts the app off from the network, unsure asks an admin, harmless keeps the alert with your reason.
+  =
+
+The platform cut the app off from the network at once, as no app does this for its work. Your verdict and reason go to the admins, who decide whether it comes back.
+  =
+
+// {did}: …
+// {rule}: miner | secrets | shell
+Alert {name}, rule {~rule}: {~did}
+  =
+
+// {why}: …
+Why it matters: {~why}
+  =
+
+What the sensor saw (the app's own words, quoted):
+  =
+
+Look at it and decide
+  Ansehen und entscheiden
+
+The cell has done nothing yet: the app runs as before, and you decide.
+  Die Plattform hat noch nichts unternommen. Die App läuft weiter wie vorher, und du entscheidest.
+
+// {short}: handed a command line to a connection | mined a cryptocurrency | ran a program it did not bring | read the system's password file | started a command line | …
+{title} {~short} and still runs: please act now
+  {title} {short} und läuft noch: bitte jetzt handeln
+
+// {short}: handed a command line to a connection | mined a cryptocurrency | ran a program it did not bring | read the system's password file | started a command line | …
+{title} is cut off: it {~short}
+  {title} ist vom Netz abgeschnitten: Die App {short}
+
+The cell cut the app off at once: it sends nothing out, and nobody can open it.
+  Die Plattform hat die App sofort vom Netz getrennt. Sie sendet nichts mehr nach außen, und niemand kann sie öffnen.
+
+Its data stays as it is; the app has no backups.
+  Die Daten bleiben, wie sie sind. Backups hat die App keine.
+
+Its data is kept, and there is a backup of how it is now.
+  Die Daten bleiben erhalten, und vom jetzigen Stand gibt es ein Backup.
+
+Its data is kept, and a backup of how it is now is made.
+  Die Daten bleiben erhalten, und vom jetzigen Stand entsteht gerade ein Backup.
+
+// {short}: handed a command line to a connection | mined a cryptocurrency | ran a program it did not bring | read the system's password file | started a command line | …
+{title} {~short}: is that its work?
+  {title} {short}: Gehört das zu ihrer Arbeit?
+
+The cell saw it {#count} times since {@utc}.
+  Seit dem {utc} hat die Plattform das {count}-mal gesehen.
+
+// {reason}: An admin judged it harmless | An admin judged it malicious
+The agent could not tell whether this is an attack: {~reason}
+  Der Agent konnte nicht erkennen, ob das ein Angriff ist: {reason}
+
+The agent has not looked at it yet. What it thinks will be on the page below.
+  Der Agent hat es sich noch nicht angesehen. Was er davon hält, steht bald auf der Seite unten.
+
+// {reason}: An admin judged it harmless | An admin judged it malicious
+The agent thinks this is the app's normal work, not an attack: {~reason}
+  Der Agent hält das für normale Arbeit der App, nicht für einen Angriff: {reason}
+
+// {reason}: An admin judged it harmless | An admin judged it malicious
+The agent thinks this is an attack: {~reason}
+  Der Agent hält das für einen Angriff: {reason}
+
+What to do:
+  Was zu tun ist:
+
+The app does this for its work? Open the alert and press Let it run again, or Allow it for good, so it is not stopped for this again.
+  Gehört das zur Arbeit der App? Öffne den Alarm und klick auf „Wieder laufen lassen“. Mit „Dauerhaft erlauben“ wird sie dafür nicht noch einmal gestoppt.
+
+It does not, or you are not sure?
+  Nein, oder du bist nicht sicher?
+
+Bring back a backup from before it started, update the app, or remove it.
+  Hol ein Backup aus der Zeit davor zurück, aktualisiere die App oder entferne sie.
+
+Update the app or remove it.
+  Aktualisiere die App oder entferne sie.
+
+Then change what it could read:
+  Ändere danach alles, was sie lesen konnte:
+
+The app does this for its work? Open the alert and press It is harmless, or Allow it for good.
+  Gehört das zur Arbeit der App? Öffne den Alarm und klick auf „Das ist harmlos“ oder „Dauerhaft erlauben“.
+
+It does not, or you are not sure? Press Cut it off there. Nothing is lost by that, and you can put it back any time.
+  Nein, oder du bist nicht sicher? Klick dort auf „Vom Netz trennen“. Dabei geht nichts verloren, und du kannst die App jederzeit wieder verbinden.
+
+// {did}: …
+{title} did something apps rarely do. {~did}
+  {title} hat etwas getan, was Apps selten tun. {did}

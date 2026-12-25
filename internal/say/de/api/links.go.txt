@@ -1,0 +1,31 @@
+This entry refers to it
+  Dieser Eintrag verweist darauf
+
+This entry links to it
+  Dieser Eintrag enthält einen Link dorthin
+
+// {ours}: …
+This entry {~ours}
+  Dieser Eintrag {ours}
+
+It refers to this entry
+  Er verweist auf diesen Eintrag
+
+It links to this entry
+  Er enthält einen Link zu diesem Eintrag
+
+// {theirs}: …
+It {~theirs}
+  =
+
+names {key}
+  nennt {key}
+
+Both link to {key}
+  Beide enthalten einen Link zu {key}
+
+The same person, {key}
+  Dieselbe Person, {key}
+
+Connected by {author}
+  Verbunden von {author}

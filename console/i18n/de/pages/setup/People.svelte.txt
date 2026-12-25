@@ -1,0 +1,110 @@
+The invite is on its way.
+  Die Einladung ist unterwegs.
+
+The invites are on their way.
+  Die Einladungen sind unterwegs.
+
+The invite is ready.
+  Die Einladung liegt bereit.
+
+The invites are ready.
+  Die Einladungen liegen bereit.
+
+One person
+  Eine Person
+
+${all.length} people
+  ${all.length} Personen
+
+${g.name} is here already
+  ${g.name} ist schon hier
+
+Before the others come:
+  Bevor die anderen kommen:
+
+You are signed in with the account the installation made. Make one in your own name: it runs the cell too, and the record then says who did what.
+  Du bist mit dem Konto aus der Installation angemeldet. Leg dir eins auf deinen eigenen Namen an. Es darf genauso viel, und im Protokoll steht dann, wer was gemacht hat.
+
+Sign out here and come back with your own account. The setup goes on where you left it.
+  Melde dich hier ab und mit deinem eigenen Konto wieder an. Die Einrichtung geht dort weiter, wo du aufgehört hast.
+
+Sign out now
+  Jetzt abmelden
+
+Go on for now
+  Erst mal weiter
+
+Until then, nobody can tell later who changed what.
+  Bis dahin lässt sich nicht sagen, wer was geändert hat.
+
+Where you left off: {listed(on.named.map(called))} {on.named.length === 1 ? "has" : "have"} no invitation yet.
+  Hier warst du stehen geblieben: {listed(on.named.map(called))} {on.named.length === 1 ? "hat" : "haben"} noch keine Einladung.
+
+Now the people.
+  Jetzt noch dein Team.
+
+Nobody is in yet.
+  Noch ist niemand dabei.
+
+That did not go through.
+  Das hat nicht geklappt.
+
+${joined.length} people can come in.
+  ${joined.length} Personen sind dabei.
+
+${listed(joined.map(called))} can come in.
+  ${listed(joined.map(called))} ${joined.length === 1 ? "ist" : "sind"} dabei.
+
+Who works at ${company || "your company"}?
+  Wer arbeitet bei ${company || "euch"}?
+
+Name the next ones, or go on. You add people at any time.
+  Trag gleich die Nächsten ein oder mach weiter. Einladen kannst du jederzeit.
+
+Paste everyone at once, as they stand in a mail or a list. Each signs in once for every app.
+  Füg einfach alle auf einmal ein, so wie sie in einer Mail oder Liste stehen. Eine Anmeldung gilt für alle Apps.
+
+Names or mail addresses
+  Namen oder Mailadressen
+
+Someone else?
+  Noch jemand?
+
+Jana Mueller <jana@example.com>\ntom@example.com\nLea Brandt
+  Jana Müller <jana@example.com>\ntom@example.com\nLea Brandt
+
+signs in as ${g.username}
+  meldet sich als ${g.username} an
+
+Runs the cell too<span>: {g.name}</span>
+  Betreut alles mit dir<span>: {g.name}</span>
+
+Invite ${coming.length === 1 ? called(coming[0]!) : coming.length === 2 ? "both" : `all ${coming.length}`}
+  ${coming.length === 1 ? called(coming[0]!) : coming.length === 2 ? "Beide" : `Alle ${coming.length}`} einladen
+
+I recommend that one of them runs the cell with you. Then it never depends on you alone.
+  Ich empfehle, dass jemand aus dem Team alles mit dir betreut. Dann hängt es nie an dir allein.
+
+<b>{without.length > 3 ? `${without.length} people have` : `${listed(without.map(called))} ${without.length === 1 ? "has" : "have"}`} an account and no invitation.</b> Until it comes, they do not know of it.
+  <b>{without.length > 3 ? `${without.length} Menschen haben` : `${listed(without.map(called))} ${without.length === 1 ? "hat" : "haben"}`} ein Konto und keine Einladung.</b> Bis sie kommt, wissen sie nichts davon.
+
+Invite {without.length === 1 ? called(without[0]!) : without.length === 2 ? "both" : `all ${without.length}`}
+  {without.length === 1 ? called(without[0]!) : without.length === 2 ? "Beide" : `Alle ${without.length}`} einladen
+
+{byMail.length > 3 ? `${byMail.length} invites are in their mail and work` : `${listed(byMail.map(called))}: the invite is in their mail and works`} for seven days.
+  {byMail.length > 3 ? `${byMail.length} Einladungen sind per Mail verschickt und gelten` : `Die Einladung${byMail.length > 1 ? "en" : ""} an ${listed(byMail.map(called))} ${byMail.length > 1 ? "sind per Mail verschickt und gelten" : "ist per Mail verschickt und gilt"}`} sieben Tage.
+
+<b>Hand {hand.length === 1 ? "this" : "these"} over yourself.</b> {on.mailStarts ? "Your mail server is still starting." : `I cannot send mail to ${hand.length === 1 ? "this person" : "them"} yet.`} {hand.length === 1 ? "The" : "Each"} password works once and shows only now.
+  <b>{hand.length === 1 ? "Diese Einladung" : "Diese Einladungen"} gibst du selbst weiter.</b> {on.mailStarts ? "Dein Mailserver startet noch." : `Per Mail erreiche ich ${hand.length === 1 ? "diese Person" : "diese Personen"} noch nicht.`} {hand.length === 1 ? "Das" : "Jedes"} Passwort gilt einmal und ist nur jetzt zu sehen.
+
+Copy a message
+  Nachricht kopieren
+
+inviting {s.name}
+  die Einladung für {s.name}
+
+I work alone
+  Ich arbeite allein
+
+the first setup
+  dieser Schritt der Einrichtung

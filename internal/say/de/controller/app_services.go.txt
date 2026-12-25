@@ -1,0 +1,6 @@
+creating the database
+  die Datenbank wird angelegt
+
+// {why}: it is a copy | it is one person's own app
+it ran out of room and stopped, and gets no more by itself because {~why}; give its database more room and it starts again
+  der Platz war aufgebraucht, und sie blieb stehen; von selbst bekommt sie keinen mehr, denn {why}; gib der Datenbank mehr Platz, dann startet sie wieder

@@ -1,0 +1,21 @@
+deletes every file
+  löscht jede Datei
+
+moves every file to a slow archive
+  verschiebt jede Datei in ein langsames Archiv
+
+// {does}: deletes every file | moves every file to a slow archive
+{~does} on {@on}
+  {does|deletes every file=löscht jede Datei am {on}|moves every file to a slow archive=verschiebt jede Datei am {on} in ein langsames Archiv|{does} am {on}}
+
+// {does}: deletes every file | moves every file to a slow archive
+{~does} at once
+  {does|deletes every file=löscht jede Datei sofort|moves every file to a slow archive=verschiebt jede Datei sofort in ein langsames Archiv|{does} sofort}
+
+// {does}: deletes every file | moves every file to a slow archive
+{~does} a day after it was written
+  {does|deletes every file=löscht jede Datei nach einem Tag|moves every file to a slow archive=verschiebt jede Datei nach einem Tag in ein langsames Archiv|{does} nach einem Tag}
+
+// {does}: deletes every file | moves every file to a slow archive
+{~does} {#days} days after it was written
+  {does|deletes every file=löscht jede Datei nach {days} Tagen|moves every file to a slow archive=verschiebt jede Datei nach {days} Tagen in ein langsames Archiv|{does} nach {days} Tagen}

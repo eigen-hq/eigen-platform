@@ -1,0 +1,20 @@
+access changed in the console
+  Zugriff in der Console geändert
+
+${s.title}: ${reachLabel(r).toLowerCase()}, from the console
+  ${s.title}: „${reachLabel(r)}“, in der Console festgelegt
+
+changing who can use {s.title}
+  das Ändern des Zugriffs auf {s.title}
+
+Reading who is here …
+  Es wird geladen, wer hier arbeitet …
+
+It has no sign-in of the cell: everyone who reaches it may open it.
+  Vor der App steht keine Anmeldung der Plattform: Wer die Adresse erreicht, kommt hinein.
+
+From where it opens
+  Von wo sie sich öffnen lässt
+
+Finer: countries, places, parts of it ›
+  Genauer: Länder, Orte, Bereiche ›

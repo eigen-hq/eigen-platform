@@ -1,0 +1,8 @@
+My pick
+  Meine Empfehlung
+
+Risk {risk}
+  Risiko {risk === "low" ? "gering" : risk === "high" ? "hoch" : "mittel"}
+
+{risk} risk
+  {risk === "low" ? "geringes" : risk === "high" ? "hohes" : "mittleres"} Risiko

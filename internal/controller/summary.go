@@ -32,7 +32,7 @@ type Summary struct {
 	Client client.Client
 	// Reader reads Secrets uncached (E-70).
 	Reader     client.Reader
-	Recipients func(context.Context) ([]string, error)
+	Recipients recipientsFunc
 	// Send is cell.Mail.Send; tests replace it.
 	Send sendFunc
 }
@@ -103,16 +103,11 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 	if len(due) > 1 {
 		subject, happened = fmt.Sprintf("Your cell made %d changes for you", len(due)), fmt.Sprintf("%d changes ran by themselves since the last mail.", len(due))
 	}
-	body := cell.Letter{Say: []string{happened + " You do not have to do anything.", b.String(),
+	l := cell.Letter{Subject: subject, Say: []string{happened + " You do not have to do anything.", b.String(),
 		"Not happy with one? Open it and undo it. You also decide there what agents may do alone and where they ask you first."},
-		See: "See all changes", Link: "https://" + cfg.Host("console") + "/changes", Domain: cfg.Domain}.Text()
-	// IT reads the times in the cell's zone, UTC beside them (E-426).
-	loc, err := cell.Zone(ctx, s.Reader)
-	if err != nil {
-		return err
-	}
+		See: "See all changes", Link: "https://" + cfg.Host("console") + "/changes", Domain: cfg.Domain}
 	// Sent before it is marked: a mark that fails lists the change again.
-	if err := notify.Sender(s.Send).Mail(ctx, s.Client, *m, to, subject, cell.LocalTimes(body, loc)); err != nil {
+	if err := notify.Sender(s.Send).Mail(ctx, s.Client, *m, to, l); err != nil {
 		return fmt.Errorf("summary of what applied itself: %w", err)
 	}
 	at := now.UTC().Format(time.RFC3339)

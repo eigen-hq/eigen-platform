@@ -552,14 +552,14 @@ type RestoreTest struct {
 	Backup string      `json:"backup"`
 	// Passed: the copy came up healthy.
 	Passed  bool   `json:"passed"`
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"platform"`
 }
 
 // RestoreTestHeld is a restore test that could not run: what stood in its
 // way says nothing about the backup (E-476).
 type RestoreTestHeld struct {
 	At      metav1.Time `json:"at"`
-	Message string      `json:"message"`
+	Message string      `json:"message" said:"platform"`
 }
 
 // Archive is a WAL archive of an app's database in the backup target.
@@ -1363,7 +1363,7 @@ type OfficeName struct {
 	// before it when the lookup failed.
 	Addresses []string `json:"addresses,omitempty"`
 	// Message says why it reaches none, or old ones.
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"platform"`
 }
 
 // AppModel is one model an app calls (E-447): the app sends its gateway
@@ -1724,7 +1724,7 @@ type Port struct {
 	Name string `json:"name"`
 	// Description tells people what the port is for.
 	// +kubebuilder:validation:MaxLength=200
-	Description string `json:"description,omitempty"`
+	Description string `json:"description,omitempty" said:"mixed"`
 	// Port on the cell's address.
 	// +kubebuilder:validation:Minimum=1
 	// +kubebuilder:validation:Maximum=65535
@@ -1999,7 +1999,7 @@ type Without struct {
 	// Name is the credential's.
 	Name string `json:"name,omitempty"`
 	// Message says it in plain words: what people go without, and why.
-	Message string `json:"message"`
+	Message string `json:"message" said:"platform"`
 }
 
 // IsOptional says whether the app runs without need (mail, mailboxes or
@@ -2054,7 +2054,7 @@ type SFUStatus struct {
 	Address string `json:"address,omitempty"`
 	// Reach: Internet, Router, Network or Cell; Message says it for people.
 	Reach   string `json:"reach,omitempty"`
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"platform"`
 	// Webhook is where its events go; empty without needs.sfu.webhookPath.
 	Webhook string `json:"webhook,omitempty"`
 }
@@ -2088,7 +2088,7 @@ type PortStatus struct {
 	State string `json:"state"`
 	// Address the port is open on; empty unless Open.
 	Address string `json:"address,omitempty"`
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"platform"`
 }
 
 // OutsideStatus is where clients outside the cell reach the app's
@@ -2097,7 +2097,7 @@ type OutsideStatus struct {
 	// State: Open, Internal (a cell without an address: reached inside it
 	// only), Waiting or Blocked; Message says why.
 	State   string `json:"state"`
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"platform"`
 	// Port of the database on the mesh's router and the cell's address.
 	Port int32 `json:"port,omitempty"`
 	// Mesh is the host the mesh's devices connect to.
@@ -2125,7 +2125,7 @@ type CertificateStatus struct {
 	Names []string `json:"names"`
 	// Ready once its Secret holds a certificate for these names.
 	Ready   bool   `json:"ready"`
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"platform"`
 }
 
 // How far an app's own domain is (E-330).
@@ -2142,7 +2142,7 @@ type DomainStatus struct {
 	// +kubebuilder:validation:Enum=Waiting;Issuing;Live
 	State string `json:"state"`
 	// Message says in plain words what holds the name up and what to do.
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"platform"`
 	// Detail is the certificate authority's own words, while it fails.
 	Detail string `json:"detail,omitempty"`
 	// Answers are the addresses DNS answers for the name now, while it

@@ -568,15 +568,20 @@ func checkFaults(nodes []corev1.Node) []Result {
 			says = append(says, "A disk ("+cell.AndList(d)+") says of itself that it is about to fail")
 		}
 		if len(found["errors"]) > 0 {
-			var parts []string
+			var disks []string
+			last := int64(0)
 			for _, e := range found["errors"] {
 				disk, at, _ := strings.Cut(e, ":")
-				if s, err := strconv.ParseInt(at, 10, 64); err == nil && s > 0 {
-					disk += ", last on " + time.Unix(s, 0).UTC().Format(cell.Stamp)
+				if s, err := strconv.ParseInt(at, 10, 64); err == nil {
+					last = max(last, s)
 				}
-				parts = append(parts, disk)
+				disks = append(disks, disk)
 			}
-			says = append(says, "Files on a disk were damaged when they were read or written ("+strings.Join(parts, "; ")+")")
+			if last > 0 {
+				says = append(says, "Files on a disk ("+cell.AndList(disks)+") were damaged when they were read or written, the last time on "+time.Unix(last, 0).UTC().Format(cell.Stamp))
+			} else {
+				says = append(says, "Files on a disk ("+cell.AndList(disks)+") were damaged when they were read or written")
+			}
 		}
 		if d := found["raid"]; len(d) > 0 {
 			says = append(says, "One of the disks that hold the same data ("+cell.AndList(d)+") failed or is missing. Nothing is lost while the other one works")
@@ -711,7 +716,7 @@ func diskParts(ctx context.Context, rd client.Reader, machine string, nodes []co
 	if rest > 0 {
 		parts = append(parts, "the rest "+Bytes(rest)+" (unpacked images, logs, the system, files outside the cell)")
 	}
-	return strings.Join(parts, ", ")
+	return strings.Join(parts, "; ")
 }
 
 // Room is the most a new volume can take on one disk (Disks). ok is false on

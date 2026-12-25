@@ -17,6 +17,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/notify"
 )
 
 const (
@@ -44,7 +45,7 @@ type ExpiryReconciler struct {
 	// LastUse is when username last signed in to app; zero for never.
 	LastUse func(ctx context.Context, app, username string) (time.Time, error)
 	// Email is username's mail address, "" for none.
-	Email func(ctx context.Context, username string) (string, error)
+	Email func(ctx context.Context, username string) (cell.Reader, error)
 	// Send is cell.Mail.Send; tests replace it.
 	Send sendFunc
 	Now  func() time.Time
@@ -126,7 +127,7 @@ func (r *ExpiryReconciler) expire(ctx context.Context, app *cellv1.App, now time
 		Spec: cellv1.ChangeRequestSpec{
 			App: app.Name, Action: actionRemove, DeleteData: true, Risk: "low",
 			Requester: cellv1.Requester{Kind: "Operator", Name: operatorName},
-			Reason:    fmt.Sprintf("Personal app of %s, not opened for %d days (E-192).", app.Spec.Owner, int(expireAfter.Hours()/24)),
+			Reason:    fmt.Sprintf("Personal app of %s, not opened for %d days.", app.Spec.Owner, int(expireAfter.Hours()/24)),
 			Approval: cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyExpiry, At: ptr(metav1.NewTime(now)),
 				AppUID: string(app.UID)},
 		},
@@ -145,7 +146,7 @@ func (r *ExpiryReconciler) warn(ctx context.Context, app *cellv1.App, expires, n
 		return err
 	}
 	to, err := r.Email(ctx, app.Spec.Owner)
-	if err != nil || to == "" {
+	if err != nil || to.Address == "" {
 		return err
 	}
 	cfg, err := cell.LoadConfig(ctx, r.Reader)
@@ -163,12 +164,11 @@ func (r *ExpiryReconciler) warn(ctx context.Context, app *cellv1.App, expires, n
 	}
 	day := expires.In(loc).Format("Monday, 2 January 2006")
 	title := cmp.Or(app.Spec.Title, app.Name)
-	subject := fmt.Sprintf("Do you still need %s? It goes on %s", title, expires.In(loc).Format("Monday, 2 January"))
-	body := cell.Letter{Say: []string{
+	l := cell.Letter{Subject: fmt.Sprintf("Do you still need %s? It goes on %s", title, expires.In(loc).Format("Monday, 2 January")), Say: []string{
 		fmt.Sprintf("You have not opened your app %s for %d days. To keep things tidy, the cell removes it with its data on %s.", title, int(now.Sub(expires.Add(-expireAfter)).Hours()/24), day),
 		"Want to keep it? Just open it once before then. If you do not need it any more, you do not have to do anything."},
-		See: "Open it and keep it", Link: link, Domain: cfg.Domain}.Text()
-	if err := sender(r.Send)(ctx, *m, []string{to}, subject, body); err != nil {
+		See: "Open it and keep it", Link: link, Domain: cfg.Domain}
+	if err := notify.Sender(r.Send).Mail(ctx, r.Client, *m, []cell.Reader{to}, l); err != nil {
 		return fmt.Errorf("expiry warning for %s: %w", app.Name, err)
 	}
 	return nil
