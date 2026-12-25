@@ -13,12 +13,10 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
-	"html"
 	"net/http"
 	"net/url"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -27,6 +25,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/test/e2e/signin"
 )
 
 // An MCP client sees the tools of two installed apps through the one
@@ -299,13 +298,6 @@ func (tc *testCell) registerAssistant(t *testing.T, redirect string) string {
 	return reg.ClientID
 }
 
-// consentForm and consentCode find the identity's consent page and the code
-// it carries (Keycloak's login-oauth-grant.ftl).
-var (
-	consentForm = regexp.MustCompile(`<form class="form-actions" action="([^"]+)"`)
-	consentCode = regexp.MustCompile(`<input type="hidden" name="code" value="([^"]+)"`)
-)
-
 // gatewayToken signs the account in to the MCP gateway as a person's
 // assistant does (E-430): registration, code with PKCE at the identity, the
 // password form, the consent page, back to a loopback address. An
@@ -356,13 +348,6 @@ func (a *apiClient) gatewayTokenIn(t *testing.T, b *http.Client) string {
 	return tok.AccessToken
 }
 
-// totpForm and totpSecret find the page that sets up a second factor and the
-// secret it offers (Keycloak's login-config-totp.ftl).
-var (
-	totpForm   = regexp.MustCompile(`<form action="([^"]+)"[^>]*id="kc-totp-settings-form"`)
-	totpSecret = regexp.MustCompile(`id="totpSecret" name="totpSecret" value="([^"]+)"`)
-)
-
 // signIn goes through the identity's pages as the person does, from the one
 // resp shows until it leaves the identity: the password, a second factor to
 // set up where the cell asks for one, and the consent to an assistant.
@@ -373,31 +358,23 @@ func (a *apiClient) signIn(t *testing.T, b *http.Client, resp *http.Response) *h
 			return resp
 		}
 		page := readBody(t, resp)
-		var target string
-		fields := url.Values{}
-		if m := loginForm.FindStringSubmatch(page); m != nil {
-			target, fields = m[1], url.Values{"username": {a.username}, "password": {a.password}, "credentialId": {""}}
-		} else if m := totpForm.FindStringSubmatch(page); m != nil {
-			secret := totpSecret.FindStringSubmatch(page)
-			if secret == nil {
-				t.Fatalf("no secret on the second factor's page: %.300s", page)
-			}
-			raw := html.UnescapeString(secret[1])
-			target, fields = m[1], url.Values{"totp": {totp(raw, time.Now())}, "totpSecret": {raw}, "userLabel": {"e2e"}}
-		} else if m := consentForm.FindStringSubmatch(page); m != nil {
-			target = m[1]
-			fields.Set("accept", "Yes")
-			if c := consentCode.FindStringSubmatch(page); c != nil {
-				fields.Set("code", html.UnescapeString(c[1]))
-			}
+		var f *signin.Form
+		if f = signin.With(page, "password"); f != nil {
+			f.Fields.Set("username", a.username)
+			f.Fields.Set("password", a.password)
+		} else if f = signin.With(page, "totpSecret"); f != nil {
+			f.Fields.Set("totp", totp(f.Fields.Get("totpSecret"), time.Now()))
+			f.Fields.Set("userLabel", "e2e")
+		} else if f = signin.With(page, "accept"); f != nil {
+			f.Fields.Set("accept", "Yes")
 		} else {
 			t.Fatalf("signing %s in: no form at %s (HTTP %d): %.300s", a.username, resp.Request.URL.Path, resp.StatusCode, page)
 		}
-		action, err := resp.Request.URL.Parse(html.UnescapeString(target))
+		action, err := resp.Request.URL.Parse(f.Action)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if resp, err = b.PostForm(action.String(), fields); err != nil {
+		if resp, err = b.PostForm(action.String(), f.Fields); err != nil {
 			t.Fatal(err)
 		}
 	}
