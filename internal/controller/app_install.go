@@ -72,6 +72,19 @@ type installPass struct {
 	routes    []cellv1.WebRoute
 	checks    bool
 	published []*unstructured.Unstructured
+	// holds is what the app's pod waits for by itself while the rest of the
+	// app is made beside it (E-1236).
+	holds string
+}
+
+// fresh is whether the app comes up for the first time: nobody uses it yet,
+// so its parts start side by side instead of one after the other (E-1236).
+func (p *installPass) fresh() bool { return p.app.Status.Version == "" }
+
+// holdable is whether the app's pod waits for its database and cache by
+// itself: a chart's pods know no gate.
+func (p *installPass) holdable() bool {
+	return p.fresh() && p.app.Spec.Source.Image != nil && GateImage != ""
 }
 
 // install brings every part of the app to its desired state, in order, and
@@ -85,9 +98,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		return r.installBlock(ctx, app, p.cfg, target)
 	}
 	for _, step := range []func(context.Context) (string, error){
-		p.claim, p.network, p.domains, p.backups,
+		p.claim, p.network, p.images, p.domains, p.backups,
 		p.values, p.credentials, p.services, p.calls, p.certificate, p.mail, p.volumes, p.database, p.cache, p.bucket, p.login,
-		p.workload, p.ports, p.hosts, p.guard, p.publish, p.settle, p.answers,
+		p.workload, p.service, p.ports, p.hosts, p.guard, p.publish, p.settle, p.answers,
 	} {
 		wait, err := step(ctx)
 		if errors.Is(err, keycloak.ErrAway) {
@@ -266,7 +279,16 @@ func (p *installPass) fromCell(ctx context.Context) error {
 	st, set := &p.app.Status, cellv1.FromCell{Company: company, Language: language, Bandwidth: mbit}
 	has := st.FromCell
 	st.FromCell = &set
-	if has == nil || st.ObservedGeneration != p.app.Generation || !apimeta.IsStatusConditionTrue(st.Conditions, condReady) {
+	if has == nil || *has == set {
+		return nil
+	}
+	// Asked past the cache: what it holds may be from before the app got well
+	// a moment ago.
+	var now cellv1.App
+	if err := apiReader(p.Reader, p).Get(ctx, client.ObjectKeyFromObject(p.app), &now); client.IgnoreNotFound(err) != nil {
+		return err
+	}
+	if now.Status.ObservedGeneration != p.app.Generation || !apimeta.IsStatusConditionTrue(now.Status.Conditions, condReady) {
 		return nil
 	}
 	// What the app does not name restarts nothing.
@@ -488,14 +510,20 @@ func (p *installPass) database(ctx context.Context) (string, error) {
 		if p.app.Spec.Needs.Database.CopyOf != nil {
 			ready, msg, err = p.ensureDataCopy(ctx, p.app, p.target)
 		}
+		made := false
 		if err == nil && ready {
 			ready, msg, err = p.ensureDatabase(ctx, p.app, p.target)
+			made = err == nil
 		}
 		if err != nil || !ready {
 			p.condition(p.app, condDatabase, false, "Waiting", msg)
-			return "database: " + msg, err
+			if !made || !p.holdable() {
+				return "database: " + msg, err
+			}
+			p.holds = "database: " + msg
+		} else {
+			p.condition(p.app, condDatabase, true, "Ready", "")
 		}
-		p.condition(p.app, condDatabase, true, "Ready", "")
 		p.data["database"] = map[string]any{
 			"host": dbCluster + "-rw." + p.ns + ".svc.cluster.local", "port": "5432",
 			"name": dbName(p.app), "user": dbName(p.app), "secretName": dbCredentials, "scheme": "postgresql",
@@ -510,11 +538,18 @@ func (p *installPass) database(ctx context.Context) (string, error) {
 		p.condition(p.app, condDatabase, true, "Ready", "")
 		p.data["database"] = db
 	}
-	if db, wait, err := p.ensureMySQL(ctx, p.app); err != nil || wait != "" {
+	db, wait, err := p.ensureMySQL(ctx, p.app)
+	switch {
+	case err != nil || wait != "":
 		p.condition(p.app, condDatabase, false, "Waiting", wait)
-		return "database: " + wait, err
-	} else if db != nil {
+		if err != nil || db == nil || !p.holdable() {
+			return "database: " + wait, err
+		}
+		p.holds = "database: " + wait
+	case db != nil:
 		p.condition(p.app, condDatabase, true, "Ready", "")
+	}
+	if db != nil {
 		p.data["database"] = db
 	}
 	return "", nil
@@ -522,8 +557,10 @@ func (p *installPass) database(ctx context.Context) (string, error) {
 
 // cache brings the app its cache.
 func (p *installPass) cache(ctx context.Context) (string, error) {
-	if ready, msg, err := p.ensureCache(ctx, p.app); err != nil || !ready {
+	if ready, msg, err := p.ensureCache(ctx, p.app); err != nil || !ready && !p.holdable() {
 		return "cache: " + msg, err
+	} else if !ready {
+		p.holds = cmp.Or(p.holds, "cache: "+msg)
 	}
 	if p.app.Spec.Needs.Cache != nil {
 		p.data["cache"] = map[string]any{"host": cacheName + "." + p.ns + ".svc.cluster.local", "port": fmt.Sprint(cachePort), "secretName": cacheName}
@@ -589,7 +626,14 @@ func (p *installPass) workload(ctx context.Context) (string, error) {
 	}
 	ready, msg, err := p.ensureWorkload(ctx, p.app, p.cfg, p.data, p.relayDNS)
 	if err != nil || !ready {
-		return p.workloadWaits(ctx, msg, err)
+		wait, err := p.workloadWaits(ctx, msg, err)
+		if err == nil && p.fresh() {
+			err = p.beside(ctx)
+		}
+		return cmp.Or(p.holds, wait), err
+	}
+	if p.holds != "" {
+		return p.holds, nil
 	}
 	p.condition(p.app, condWorkload, true, "Ready", "")
 	if err := p.ensureReader(ctx, p.app, p.data, "https://"+p.addr); err != nil {
@@ -601,6 +645,20 @@ func (p *installPass) workload(ctx context.Context) (string, error) {
 		}
 	}
 	return "", nil
+}
+
+// beside makes what leads people to a new app while its program still comes
+// up: its certificate and the login in front of it take a while of their own
+// (E-1236). The steps run again once the program is up, and only then say
+// what the app waits for. Its other ports stay closed until then: nothing says
+// yet that the login stands before them.
+func (p *installPass) beside(ctx context.Context) error {
+	for _, step := range []func(context.Context) (string, error){p.service, p.hosts, p.guard, p.publish} {
+		if wait, err := step(ctx); err != nil || wait != "" {
+			return err
+		}
+	}
+	return nil
 }
 
 // workloadWaits says why the app does not run: the app's own reason where it
@@ -633,16 +691,26 @@ func (p *installPass) workloadWaits(ctx context.Context, msg string, err error) 
 	return "workload: " + msg, err
 }
 
-// ports opens the app beside the web: its call server, its ports, its clients
-// outside the cell.
-func (p *installPass) ports(ctx context.Context) (string, error) {
+// service names the service people are led to, and has an account ready for
+// the certificate of its address.
+func (p *installPass) service(ctx context.Context) (string, error) {
 	var err error
 	if p.svc, err = serviceName(p.app, p.data); err != nil {
 		return err.Error(), nil
 	}
+	if p.app.Hidden() {
+		return "", nil
+	}
+	return "", ensureACMEAccount(ctx, p.Client, p.cfg, p.host)
+}
+
+// ports opens the app beside the web: its call server, its ports, its clients
+// outside the cell.
+func (p *installPass) ports(ctx context.Context) (string, error) {
 	// A call server that does not answer yet holds up nothing else of the
 	// app: it waits once its address and ports stand.
 	if p.app.Spec.Needs.SFU != nil {
+		var err error
 		if p.callWait, err = p.ensureSFU(ctx, p.app, p.cfg, p.data, p.turnSecret); err != nil {
 			return "", err
 		}
@@ -650,15 +718,7 @@ func (p *installPass) ports(ctx context.Context) (string, error) {
 	if err := p.ensurePorts(ctx, p.app, p.cfg, p.svc, p.env); err != nil {
 		return "", err
 	}
-	if err := p.ensureOutside(ctx, p.app, p.cfg); err != nil {
-		return "", err
-	}
-	if !p.app.Hidden() {
-		if err := ensureACMEAccount(ctx, p.Client, p.cfg, p.host); err != nil {
-			return "", err
-		}
-	}
-	return "", nil
+	return "", p.ensureOutside(ctx, p.app, p.cfg)
 }
 
 // hosts checks that each further host of the app leads to something, and to

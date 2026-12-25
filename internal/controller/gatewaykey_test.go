@@ -349,4 +349,7 @@ func TestArchiveStores(t *testing.T) {
 	if p, _, _ := unstructured.NestedString(store, "spec", "retentionPolicy"); p != "14d" {
 		t.Errorf("store keeps %q", p)
 	}
+	if now, _, _ := unstructured.NestedBool(store, "spec", "configuration", "data", "immediateCheckpoint"); !now {
+		t.Error("a backup waits for PostgreSQL's slow checkpoint")
+	}
 }

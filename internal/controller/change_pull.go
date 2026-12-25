@@ -56,7 +56,7 @@ func (p *changePass) pull(ctx context.Context) (ctrl.Result, error) {
 	if at < 0 {
 		return ctrl.Result{}, errNext // it does not run: nothing stops
 	}
-	job := pullJob(p.cr, p.app, pods.Items[at].Spec.NodeName, images)
+	job := pullJob(p.app, p.cr.Name, pods.Items[at].Spec.NodeName, images)
 	if ok, err := ensureChild(ctx, p, job, string(p.cr.UID)); apierrors.IsInvalid(err) || apierrors.IsForbidden(err) {
 		ctrl.LoggerFrom(ctx).Error(err, "downloading the images ahead", "job", job.Name)
 		return ctrl.Result{}, errNext
@@ -114,9 +114,49 @@ func imagesOf(name string, spec cellv1.AppSpec) []string {
 	return slices.Compact(images)
 }
 
-// pullJob mounts the images as volumes: the kubelet downloads them as it does
-// for a container, and nothing in them runs.
-func pullJob(cr *cellv1.ChangeRequest, app *cellv1.App, node string, images []string) *batchv1.Job {
+// images has the machine download what a new app runs while its volumes are
+// made and attached, instead of after: a pod asks for its images only once it
+// has its volumes (E-1236). The database's come first, since the app waits for
+// it. Nothing waits for the Job, and an app that has none installs as well: it
+// downloads what is missing itself.
+func (p *installPass) images(ctx context.Context) (string, error) {
+	if GateImage == "" || !p.fresh() || p.app.Status.ObservedGeneration != 0 || p.app.Spec.CopyOf != nil {
+		return "", nil
+	}
+	images := []string{GateImage}
+	add := func(more ...string) {
+		for _, i := range more {
+			if i != "" && !slices.Contains(images, i) {
+				images = append(images, i)
+			}
+		}
+	}
+	if p.app.Postgres() {
+		add(PostgresImage)
+	}
+	if p.app.MySQL() {
+		add(engineOf(p.app).image)
+	}
+	if p.app.Spec.Needs.Cache != nil {
+		add(CacheImage)
+	}
+	add(imagesOf(p.app.Name, p.app.Spec)...)
+	if proxied(p.app) {
+		add(LoginProxyImage)
+	}
+	if len(images) == 1 {
+		return "", nil
+	}
+	if err := p.Create(ctx, pullJob(p.app, "install", "", images)); err != nil && !apierrors.IsAlreadyExists(err) {
+		ctrl.LoggerFrom(ctx).Error(err, "downloading a new app's images ahead", "app", p.app.Name)
+	}
+	return "", nil
+}
+
+// pullJob mounts the images as volumes, one after the other: the kubelet
+// downloads them as it does for a container, and nothing in them runs. On node,
+// or wherever there is room.
+func pullJob(app *cellv1.App, name, node string, images []string) *batchv1.Job {
 	c := corev1.Container{Name: "pull", Image: GateImage, Command: []string{"true"}, Resources: *ownWork.DeepCopy()}
 	c.Resources.Limits = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("32Mi")}
 	pod := corev1.PodSpec{RestartPolicy: corev1.RestartPolicyNever, NodeName: node, AutomountServiceAccountToken: ptr(false)}
@@ -127,7 +167,7 @@ func pullJob(cr *cellv1.ChangeRequest, app *cellv1.App, node string, images []st
 	}
 	pod.Containers = []corev1.Container{c}
 	return &batchv1.Job{
-		ObjectMeta: meta(app, jobName("pull", cr.Name)),
+		ObjectMeta: meta(app, jobName("pull", name)),
 		Spec: batchv1.JobSpec{
 			BackoffLimit:            ptr(int32(0)),
 			ActiveDeadlineSeconds:   ptr(int64(pullWait.Seconds())),
