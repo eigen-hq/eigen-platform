@@ -241,6 +241,7 @@ func TestGatewayConfig(t *testing.T) {
 	access := func(client string) map[string]any {
 		return map[string]any{client: map[string]any{"roles": []any{"access"}}}
 	}
+	realm := func(roles ...any) map[string]any { return map[string]any{"roles": roles} }
 	for _, c := range []struct {
 		target string
 		claims map[string]any
@@ -250,6 +251,12 @@ func TestGatewayConfig(t *testing.T) {
 		// No groups claim: an account without groups. An agent's token
 		// always names its group.
 		{"notes", map[string]any{}, true},
+		// Someone from outside: only the apps they were let in to (E-939), on
+		// whatever way they come.
+		{"notes", map[string]any{"groups": []any{cell.GuestGroup}}, false},
+		{"notes", map[string]any{"azp": "board", "scope": app, "groups": []any{cell.GuestGroup}, "realm_access": realm("cell-guest", "guest-of-board")}, false},
+		{"notes", map[string]any{"azp": "board", "scope": app, "groups": []any{cell.GuestGroup}, "realm_access": realm("cell-guest", "guest-of-board", "guest-of-notes")}, true},
+		{"notes", map[string]any{"azp": "board", "scope": app, "groups": []any{"team"}, "realm_access": realm("offline_access")}, true},
 		// An app open to some: their tokens carry its access role.
 		{"journal", map[string]any{"groups": []any{}, "resource_access": access("journal")}, true},
 		{"journal", map[string]any{"groups": []any{hostile}}, false},
