@@ -38,7 +38,7 @@ If the target stops answering, for example because a bill was not paid, the apps
 
 ## How long they stay
 
-Every copy stays 30 days, and the newest 3 of each app stay however old they are, so an app that keeps failing still has something to go back to. You can change both on Backups with **Change**. A copy you keep on purpose stays until you release it (Guide: Back up now, or keep a backup).
+Every copy stays 30 days, and the newest 3 of each app stay however old they are, so an app that keeps failing still has something to go back to. You can change both on Backups with **Change**. A copy you keep on purpose stays until you release it (Guide: Back up now, or keep a backup). What somebody deleted in an app goes from the backups with the last copy from before.
 
 ## The emergency sheet
 

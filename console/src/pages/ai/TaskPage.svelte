@@ -74,6 +74,8 @@
   const who = $derived(t ? agentName(t) : undefined);
   const asker = $derived(!t ? "" : t.kind === "round" ? (t.askedBy ? `${personName(t.askedBy)} asked` : "Nobody had to ask,") : t.reportedBy ? `${tellers(t.reportedBy)} told me` : t.requester.kind === "Operator" ? "The platform asked for it" : t.requester.kind === "Human" ? `${personName(t.requester.name)} asked` : `${Whom(t.requester.name, t.requester.kind)} asked for it`);
   let mood = $state<Mood>("neutral");
+  // The one the person just deleted here.
+  let gone = $state("");
 
   type Stop = { key: string; title: string; text: string; at: "done" | "now" | "next"; need?: boolean; href?: string };
   const did = $derived((t?.changes ?? []).flatMap((n) => together(changes, known).find((c) => c.name === n) ?? []));
@@ -119,7 +121,10 @@
   const before = $derived(t ? tasks.filter((x) => x.name !== name && (t.app ? x.app === t.app : !x.app && x.kind === t.kind)).sort((a, b) => when(b).localeCompare(when(a))) : []);
 </script>
 
-{#if lost && !t}
+{#if gone === name}
+  <Head title="This conversation is deleted." sub="Every word, every file and every step in it is gone. What came of it stays as it is." />
+  <p class="back pad"><a class="lk" href="/agents">‹ The agents</a></p>
+{:else if lost && !t}
   <Head title="I could not open this task." />
   <div class="dwrap top"><div class="dsec"><Failure error={lost} doing="reading the task" onretry={load} /><p class="small back"><a class="lk" href="/agents">‹ The agents</a></p></div></div>
 {:else if !t}
@@ -137,7 +142,7 @@
           <p>I opened something here that only {them} may read, such as a mail or a file. So what we wrote is for the two of us.</p>
           <p class="small">If they need you, they pass it on to you from the conversation. Then you get a mail and read all of it here.</p>
         </div>
-      {:else}{#key name}<Talk task={name} at="page" bind:mood />{/key}{/if}
+      {:else}{#key name}<Talk task={name} at="page" bind:mood ongone={() => (gone = name)} />{/key}{/if}
     </section>
     <aside class="dsec side">
       <button type="button" class="who" onclick={() => who && onagent(who)} disabled={!who}>
