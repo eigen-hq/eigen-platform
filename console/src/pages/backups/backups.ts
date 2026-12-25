@@ -131,7 +131,7 @@ export function nightSays(n: Night, d: { apps: App[]; backups: Backup[]; gaps?: 
 
 /** What the strip says above itself: every night fine, or which was not. */
 export function stripLines(ns: Night[]): { title: string; caption: string } {
-  if (!ns.length) return { title: "No backup yet", caption: "The first one runs tonight; then a night appears here each day." };
+  if (!ns.length) return { title: "No backup yet", caption: "The first one comes as soon as an app runs; then a night appears here each day." };
   const miss = ns.filter((n) => n.state === "miss"), part = ns.filter((n) => n.state === "part"), late = ns.filter((n) => n.state === "late");
   const list = (ns: Night[]) => {
     const w = ns.map((n, i) => (i ? dayIn : day)(new Date(n.at).toISOString()));
@@ -175,7 +175,7 @@ export function head(d: { apps: App[]; backups: Backup[]; target?: Target; gaps?
   if (late.length) return { title: late.length === 1 ? `The copy to ${placeTitle(late[0]!)} is behind.` : `${late.length} copies of the backups are behind.`, sub: late.length === 1 ? lateLine(late[0]!, now) : "Each one says why below.", dot: "bad", acting: false };
   const soft = gaps.filter((g) => g.state === "late" || g.state === "incomplete");
   const last = lastBackup(d.backups);
-  if (!last) return { title: "No backup yet.", sub: "The first one runs tonight.", dot: "", acting: false };
+  if (!last) return { title: "No backup yet.", sub: "The first one comes as soon as an app runs.", dot: "", acting: false };
   const fresh = gaps.filter((g) => g.state === "new" && !g.running);
   if (fresh.length && !soft.length) return { title: "Almost everything is backed up.", sub: fresh.length === 1 ? `${names(fresh)} is new, and its first backup comes as soon as it runs.` : `${names(fresh)} are new, and their first backups come as soon as they run.`, dot: "", acting: false };
   if (soft.length) return { title: "Almost everything is backed up.", sub: `${names(soft)}: ${soft.length === 1 ? gapLine(soft[0]!, now) : "a copy is late or lacks its keys."}`, dot: "warn", acting: false };

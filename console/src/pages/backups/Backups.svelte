@@ -286,7 +286,7 @@
         <div class="nh"><b>{lines.title}</b></div>
         <BackupNights {nights} bind:pick={() => pick, (v) => (picked = v)} />
         {#if night}<div class="nsi"><b>{full(night.at)}{new Date(night.at).toDateString() === new Date().toDateString() ? ", today" : ""}</b><span>{told.said}</span>{#if told.out.length}<span class="out" role="img" aria-label="Not backed up that night: {told.out.map((a) => a.title || a.name).join(', ')}">{#each told.out.slice(0, 6) as a (a.name)}<span title="{a.title || a.name}: not backed up that night"><AppIcon title={a.title || a.name} mark={logo(a)} size={20} /></span>{/each}</span>{/if}</div>{/if}
-      {:else}<p class="small pchk">{target && !target.configured ? "Each night shows here once the backups have a place." : "The first backup runs tonight."}</p>{/if}
+      {:else}<p class="small pchk">{target && !target.configured ? "Each night shows here once the backups have a place." : d.backups.some(running) ? "The first backup is being made right now." : "The first backup comes as soon as an app runs."}</p>{/if}
     </section>
 
     <AskBand title="Lost something?" placeholder="What should come back?" about="Backups" suggest={["Someone deleted something yesterday", "An app shows old data since today", "What happens if the cell is lost?"]} />
@@ -364,7 +364,7 @@
     {#snippet lead()}{@render appLead(oneApp)}{/snippet}
     {#if own.some(running)}<p class="says">It is being backed up right now.</p>
     {:else if g && g.state !== "incomplete" && g.state !== "new"}<div class="pchk"><Failure error={quoted(gapLine(g), g.message)} doing={`the backup of ${oneApp.title || oneApp.name}`} />{#if g.message}<p class="small why">{sentenceOf(plainOf(g.message))}</p>{/if}</div>
-    {:else}<p class="says">{newest ? `Last backed up ${when(newest.completedAt ?? newest.createdAt)}, ${plural(own.filter(restorable).length, "backup")} to go back to.` : g?.state === "new" ? "" : "The first backup runs tonight."}{g ? ` ${gapLine(g)}` : ""}</p>{/if}
+    {:else}<p class="says">{newest ? `Last backed up ${when(newest.completedAt ?? newest.createdAt)}, ${plural(own.filter(restorable).length, "backup")} to go back to.` : g?.state === "new" ? "" : "There is no backup of it yet."}{g ? ` ${gapLine(g)}` : ""}</p>{/if}
     {#if rt}<Row icon={rt.passed ? "check" : "warn"} title={rt.passed ? "A copy of it came up" : "Its copy did not come up"} note={`I tried it ${ago(rt.at)}${rt.passed ? "" : `: ${plainOf(rt.message)}`}`} />{/if}
     {#if admin}
       <div class="pact wrap">
