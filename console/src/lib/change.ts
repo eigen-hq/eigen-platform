@@ -89,7 +89,9 @@ export function headline(c: Change, title: string): string {
       const digests = Object.keys(obj(p.digests));
       const own = typeof p.version === "string" && digests.length === 1 && digests[0] === p.version;
       const keys = Object.keys(p).filter((k) => !(own && (k === "digests" || k === "architectures")));
-      if (keys.length === 1 && typeof p.version === "string") return `Update ${title} to ${p.version}`;
+      // The platform's question what an app may do more since its update (E-1170).
+      if (c.catalog === "rights") return `Let ${title} do more since its update`;
+      if ((keys.length === 1 || c.catalog === "update") && typeof p.version === "string") return `Update ${title} to ${p.version}`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "groups")) return `Change who can open ${title}`;
       // From where it opens (E-528); anyone may drop the groups with it.
       const reach = obj(p.access).reach;

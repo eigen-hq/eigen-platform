@@ -5,8 +5,10 @@ import (
 	"testing"
 
 	apiextv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // What waits for a yes names what it gives, not which setting it touches (E-589).
@@ -18,11 +20,16 @@ func TestChangeTitle(t *testing.T) {
 		`{"needs":{"outbound":[{"address":"192.168.1.20","port":445}]}}`:                                         "Let files reach 192.168.1.20",
 		`{"needs":{"outbound":[{"address":"192.168.1.20","port":445,"purpose":"Office file server"}]}}`:          "Let files reach Office file server (192.168.1.20)",
 		`{"needs":{"outbound":[]}}`: "Change what files reaches outside the cell",
+		`{"version":"2","digests":{"2":"sha256:x"},"access":{"groups":["all"]}}`: "Change the settings of files",
 	} {
 		cr := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "files", Action: "update", Patch: &apiextv1.JSON{Raw: []byte(patch)}}}
 		if got := changeTitle(cr, nil); got != want {
 			t.Errorf("%s: %q, want %q", patch, got, want)
 		}
+	}
+	asks := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Labels: map[string]string{cell.LabelNewRights: "true"}}, Spec: cellv1.ChangeRequestSpec{App: "hr", Action: "update"}}
+	if got := changeTitle(asks, nil); got != "Let hr do more since its update" {
+		t.Errorf("a question of its own: %q", got)
 	}
 }
 

@@ -13,6 +13,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -27,8 +28,10 @@ import (
 // controller checks again before it runs (byPolicy). The change backs the
 // app up first and changes nothing when that fails; it rolls back with the
 // backup when the app is not healthy. One try per app a night; a version
-// that rolled back is left to a person. A person's assistant takes with it,
-// or without a newer version, how the catalog runs it by now (E-944).
+// that rolled back is left to a person. The app takes with it, or without a
+// newer version, what else the catalog's entry brings it by now, as far as
+// that gives it nothing new (E-1170; a person's assistant E-944); for the
+// rest it asks an admin (newrights.go).
 type Updater struct {
 	Client client.Client
 	// Reader reads the window uncached.
@@ -41,7 +44,7 @@ type Updater struct {
 
 func (u *Updater) Start(ctx context.Context) error {
 	return again(ctx, 5*time.Minute, "updating apps from the catalog", func(ctx context.Context) error {
-		return errors.Join(u.look(ctx, time.Now()), u.Update(ctx, time.Now()))
+		return errors.Join(u.look(ctx, time.Now()), u.Update(ctx, time.Now()), u.askRights(ctx, time.Now()))
 	})
 }
 
@@ -96,26 +99,39 @@ func (u *Updater) Update(ctx context.Context, now time.Time) error {
 		if entry == nil {
 			continue
 		}
-		if err := u.record(ctx, app, entry, now, w.Night(now)); err != nil {
+		form, name := cell.Form(app, entry, deploys.Items, changes.Items)
+		if err := u.record(ctx, app, entry, form, name, now, w.Night(now)); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, now time.Time, night string) error {
+func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, form json.RawMessage, name string, now time.Time, night string) error {
 	v := entry.Spec.Version
 	what := map[string]any{}
 	labels := map[string]string{}
+	if form != nil {
+		fits, err := u.fits(ctx, app, form)
+		if err != nil {
+			return err
+		}
+		if fits {
+			labels[cell.LabelUpdateForm] = name
+			if err := json.Unmarshal(form, &what); err != nil {
+				return err
+			}
+		}
+	}
 	reason := fmt.Sprintf("Update %s from %s to %s, the newest version of its image the catalog lets it take, in the cell's update window (E-380). ", app.Name, app.Spec.Version, v)
 	if v == app.Spec.Version {
-		reason = fmt.Sprintf("Run %s the way the catalog runs it by now, in the cell's update window (E-944). What it knows and what its person set stay. ", app.Name)
+		if len(what) == 0 {
+			return nil
+		}
+		reason = fmt.Sprintf("Run %s the way the catalog runs it by now, in the cell's update window (E-944, E-1170). Its data and what people set stay. ", app.Name)
 	} else {
 		what["version"], what["digests"] = v, map[string]any{v: entry.Spec.Digests[v]}
 		labels[cell.LabelUpdateTo] = v
-	}
-	if form, name := cell.AssistantForm(app, entry); form != nil {
-		what["source"], labels[cell.LabelUpdateForm] = form, name
 	}
 	patch, err := json.Marshal(what)
 	if err != nil {
@@ -143,24 +159,32 @@ func (u *Updater) record(ctx context.Context, app, entry *cellv1.App, now time.T
 	return nil
 }
 
+// fits tells whether the cluster takes app with form: an update goes without
+// it otherwise.
+func (u *Updater) fits(ctx context.Context, app *cellv1.App, form json.RawMessage) (bool, error) {
+	next := app.DeepCopy()
+	var err error
+	if next.Spec, _, err = (cellv1.ChangeRequestSpec{Patch: &apiextensionsv1.JSON{Raw: form}}).Next(app); err != nil {
+		return false, err
+	}
+	err = u.Client.Update(ctx, next, client.DryRunAll)
+	if apierrors.IsInvalid(err) || apierrors.IsBadRequest(err) {
+		log.FromContext(ctx).Info("the catalog's form does not fit the app", "app", app.Name, "why", err.Error())
+		return false, nil
+	}
+	return err == nil, client.IgnoreNotFound(err)
+}
+
 // updatesFresh is how long an update by policy:updates holds: one that
 // waited longer runs another night.
 const updatesFresh = time.Hour
 
 // updatePolicy says why the operator's update cr may not run on app, ""
-// when it may: app still asks for it, and cr changes its version alone, on
-// a person's assistant also how it runs (E-944).
+// when it may: app still asks for it, and cr brings nothing beyond what an
+// update from the catalog does by itself (E-1170).
 func updatePolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Time) string {
 	by := cellv1.PolicyUpdates
-	var patch map[string]json.RawMessage
-	if cr.Spec.Patch != nil && json.Unmarshal(cr.Spec.Patch.Raw, &patch) != nil {
-		patch = nil
-	}
-	_, hasVersion := patch["version"]
-	_, hasForm := patch["source"]
-	for _, k := range []string{"version", "digests", "source"} {
-		delete(patch, k)
-	}
+	next, ok, err := cr.Spec.Next(app)
 	switch {
 	case cr.Spec.Requester.Kind != "Operator" || cr.Spec.Action != actionUpdate || gone:
 		return by + " only updates an installed app, for the operator"
@@ -168,8 +192,10 @@ func updatePolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time
 		return "app " + cr.Spec.App + " was installed again after " + by + " decided"
 	case !app.Spec.AutoUpdate || app.Spec.OwnTrial() || app.Spec.CopyOf != nil || app.Spec.Source.Image == nil:
 		return "app " + cr.Spec.App + " no longer updates itself: a person decides"
-	case !hasVersion && !hasForm || len(patch) > 0 || hasForm && !app.Spec.IsAssistant():
-		return by + " changes the version and its digest alone"
+	case !ok || err != nil:
+		return by + " cannot read what the update writes"
+	case app.BeyondCatalog(next) != "":
+		return by + " only brings what gives the app nothing new: " + app.BeyondCatalog(next)
 	case cr.Spec.Approval.At == nil || now.Sub(cr.Spec.Approval.At.Time) > updatesFresh:
 		return by + " decided too long ago; the update runs another night"
 	}

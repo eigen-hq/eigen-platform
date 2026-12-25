@@ -13,6 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // viewChangeFor is a change as the caller sees it. One of the kind the
@@ -74,6 +75,8 @@ type changeView struct {
 	// is why an agent's change waits for a person (E-690). Viewers get none.
 	AskedFor string `json:"askedFor,omitempty"`
 	WhyYou   string `json:"whyYou,omitempty"`
+	// Catalog is what the catalog's entry brings the app with it (E-1170).
+	Catalog string `json:"catalog,omitempty"`
 	// WhoDecides tells an agent who may say yes and where, for its answer
 	// (E-798).
 	WhoDecides string          `json:"whoDecides,omitempty"`
@@ -266,6 +269,12 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 		Checks: []checkView{}, CheckedFrom: timePtr(cr.Status.CheckedFrom),
 		AskedFor: cr.Spec.AskedFor, WhyYou: cr.Annotations[cellv1.AnnotationWhyPerson],
 		Command: cr.Spec.Command, Direct: cr.Spec.Direct, Call: cr.Spec.Call, Output: cr.Status.Output,
+	}
+	switch {
+	case cr.Labels[cell.LabelNewRights] != "":
+		v.Catalog = "rights"
+	case cr.Labels[cell.LabelUpdateForm] != "":
+		v.Catalog = "update"
 	}
 	// Approved, it no longer waits for a yes: the operator starts it in a
 	// moment and writes its next phase then.

@@ -13078,7 +13078,8 @@ components:
         app: {type: string}
         action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, password, command, direct, call]}
         askedFor: {type: string, description: "The words of the person who asked an agent for it, as they wrote them: their request was the yes (E-690)."}
-        whyYou: {type: string, description: "Why an agent's change waits for a person, as the rest of the sentence after because (E-690)."}
+        whyYou: {type: string, description: "Why an agent's change, or the platform's question, waits for a person, as the rest of the sentence after because (E-690)."}
+        catalog: {type: string, enum: [update, rights], description: "What the app's entry in the catalog brings it with this change (E-1170). update: what its version needs beside it, such as a setting or a volume. rights: the platform asks an admin whether the app may do what its version could do more; it works on without that until someone says yes."}
         whoDecides: {type: string, description: "Who may say yes to it and where, told an agent as it proposes or reads one that waits (E-798)."}
         call:
           type: object
