@@ -227,6 +227,10 @@ the naming service did not take the cell's address since {@utc}; it takes the ce
 reading how the platform's update went: {error}
   wie das Update der Plattform lief, ließ sich nicht lesen: {error}
 
+// {error}: …
+the platform's update did not finish, {#n} times in a row. The last one, to {version}: {~error}. It is stopped after 6 hours and goes on by itself from where it was. sudo tail /var/log/cell-install.log on the first machine shows what it waits for
+  das Update der Plattform ist {n}-mal nacheinander nicht fertig geworden. Das letzte, auf {version}: {error}. Nach 6 Stunden wird es angehalten und macht von selbst dort weiter, wo es war. Worauf es wartet, zeigt auf dem ersten Server sudo tail /var/log/cell-install.log
+
 The first machine has to reach github.com and ghcr.io: sudo journalctl -u cell-update on it says more
   Der erste Server muss github.com und ghcr.io erreichen: Mehr sagt dort sudo journalctl -u cell-update
 

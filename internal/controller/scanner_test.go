@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -125,6 +128,31 @@ func TestScanner(t *testing.T) {
 		}
 		if st = sync(); !st.Mail || len(st.Apps) != 0 || !runs(cell.Scan) {
 			t.Errorf("mail %s: %+v", data, st)
+		}
+	}
+}
+
+// The engine is started again once it says nothing for long, not while it
+// waits for its first signatures (E-1244). A stand-in says what clamd does.
+func TestScanEngineIsAsked(t *testing.T) {
+	dir := t.TempDir()
+	probe := scanEngineDeployment("clamav:1").Spec.Template.Spec.Containers[0].LivenessProbe
+	if long := time.Duration(probe.PeriodSeconds*probe.FailureThreshold) * time.Second; long < 5*time.Minute {
+		t.Errorf("it is started again after %s, in which it may be loading signatures", long)
+	}
+	for _, c := range []struct {
+		runs, says string
+		well       bool
+	}{{"sh", "", true}, {"clamd", "PONG", true}, {"clamd", "", false}} {
+		for name, text := range map[string]string{"comm": c.runs + "\n", "nc": "#!/bin/sh\nread -r asked && [ \"$asked\" = PING ] && echo " + c.says + "\n"} {
+			if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o700); err != nil { //nolint:gosec // the stand-in runs
+				t.Fatal(err)
+			}
+		}
+		ask := exec.Command(probe.Exec.Command[0], probe.Exec.Command[1], strings.ReplaceAll(probe.Exec.Command[2], "/proc/1/comm", filepath.Join(dir, "comm"))) //nolint:gosec // our own script
+		ask.Env = []string{"PATH=" + dir + ":" + os.Getenv("PATH")}
+		if err := ask.Run(); (err == nil) != c.well {
+			t.Errorf("%s runs and says %q: %v", c.runs, c.says, err)
 		}
 	}
 }

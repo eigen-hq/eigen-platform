@@ -1,6 +1,9 @@
 the first machine did not take it up: its timer cell-update does not run
   der erste Server hat das Update nicht angefangen, denn sein Timer cell-update läuft nicht
 
+the first machine was still at it after 3 hours
+  der erste Server war nach 3 Stunden noch nicht damit fertig
+
 it did not come up
   die neue Version ist nicht gestartet
 

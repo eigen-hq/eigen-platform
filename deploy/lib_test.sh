@@ -610,7 +610,6 @@ fetched_ahead() { # what ahead leaves; prints the file, the downloads and what s
   (
     CELL_STEP_DIR=$(mktemp -d "$tmp/ahead.XXXX") CELL_DOWNLOADS_LIST=$tmp/list
     export CELL_DOWNLOADS=${KEPT:-$tmp/none}
-    exec() { "$@"; }
     : >"$tmp/asked"
     ahead /m$
     ahead /m$
@@ -630,6 +629,35 @@ check "what get.sh had ahead needs no internet (E-1052)" "kind: List" "$(CELL_DO
 out=$(: >"$CELL_STEP_FILE"; TMPDIR=$tmp/fetch fetch https://example.invalid/m "$pin" 2>&1) && rc=0 || rc=$?
 check "fetch fails when the download fails" "1:1:" "$rc:$(grep -c 'could not download' <<<"$out"):$(ls "$tmp/fetch")"
 unset -f curl
+# A server that takes the call and stays silent, or sends a few bytes now and
+# then, ends a download; a slow line does not (E-1244). In the test after two
+# seconds of it instead of sixty.
+check "get.sh and the installer wait equally long" "$(functions "$here/ui.sh" web)" "$(functions "$here/../get.sh" web)"
+python3 -c 'import http.server, socketserver, sys, time
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        if self.path == "/silent": time.sleep(60)
+        self.send_response(200); self.end_headers()
+        for _ in range(8 if self.path == "/slow" else 120):
+            self.wfile.write(b"x" * (2048 if self.path == "/slow" else 50)); time.sleep(0.5)
+class S(socketserver.ThreadingMixIn, http.server.HTTPServer): daemon_threads = True
+s = S(("127.0.0.1", 0), H)
+open(sys.argv[1], "w").write(str(s.server_port) + "\n")
+s.serve_forever()' "$tmp/port" 2>/dev/null &
+silent=$!
+until [ -s "$tmp/port" ]; do sleep 0.1; done
+curl() { command curl --noproxy '*' "$@" --speed-time 2; }
+for path in silent trickle slow; do
+  (rc=0; web -o "$tmp/got.$path" "http://127.0.0.1:$(cat "$tmp/port")/$path" 2>/dev/null || rc=$?; echo "$rc" >"$tmp/ended.$path") &
+  waits+=($!)
+done
+wait "${waits[@]}"
+kill "$silent"
+check "a server that is silent or trickles ends a download, a slow line does not" "28 28 0:16384" \
+  "$(cat "$tmp/ended.silent") $(cat "$tmp/ended.trickle") $(cat "$tmp/ended.slow"):$(wc -c <"$tmp/got.slow" | tr -d ' ')"
+unset -f curl
+check "what runs the installer by itself is stopped when it hangs" 2 "$(grep -c 'Type=oneshot\\nTimeoutStartSec=6h\\n.*/etc/systemd/system/cell-\(update\|address\).service' "$here/install.sh")"
 check "the installer downloads from GitHub only through fetch" "" \
   "$(grep -nE 'https://(github\.com|raw\.githubusercontent\.com)' "$here"/{node,bootstrap,install,lib,ui}.sh | grep -vE ':[0-9]+:[[:space:]]*#|fetch "https|\?ref=\$EXTERNAL_SNAPSHOTTER_COMMIT"' || true)"
 # What they fetch, with the addresses downloads.sh names (E-1052).
@@ -1275,7 +1303,7 @@ check "the latest that went wrong is taken back for the one before" "7 false tru
 check "nothing before it: the latest stays" ":1" "$(promoted stop wait):$(grep -c 'no release before it' "$pro/out")"
 
 check "get.sh carries the key of deploy/release-signers" "$(grep -v '^#' "$here/release-signers")" "$(sed -n "s/^signers='\(.*\)'$/\1/p" "$here/../get.sh")"
-eval "$(functions "$here/../get.sh" fail sha256 release)"
+eval "$(functions "$here/../get.sh" fail web sha256 release)"
 export repo=test/cell
 # A fake GitHub: URLs below https://github.com/ are files below $rel/srv.
 curl() {
@@ -1463,7 +1491,7 @@ check "it comes back with the settings it ran with" CELL_DOMAIN=a "$(cat "$upd/s
 # the way back too (E-1052). aheads <file or program the new release names>...
 # runs it next to a release that names cm1, k3s1 and flux1.
 rm -rf "$upd"/cell* "$downloads"
-curl() { [ -e "$upd/net" ] && echo "${*: -1}" >>"$upd/asked" && basename "${*: -1}" >"$5"; }
+curl() { [ -e "$upd/net" ] && echo "${*: -1}" >>"$upd/asked" && basename "${*: -1}" >"${*: -2:1}"; }
 kubectl() { [ -e "$upd/net" ] && echo "kustomized $2"; }
 k3s() { case "$2" in version) [ ! -e "$upd/nok3s" ] ;; inspecti) false ;; pull) echo "${*: -1}" >>"$upd/asked"; [ -e "$upd/registry" ] ;; esac; }
 sum_of_name() { echo "$1" >"$upd/sum"; sha256 "$upd/sum"; }

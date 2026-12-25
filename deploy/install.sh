@@ -256,7 +256,7 @@ names=/etc/cell/names.env foundpublic=""
 names_at="\"address\":\"${CELL_PUBLIC_IP:-$CELL_INGRESS_IP}\"${CELL_INGRESS_IP6:+,\"address6\":\"$CELL_INGRESS_IP6\"}"
 if [ -z "$CELL_DOMAIN" ] && [ ! -f "$names" ]; then
   step "Cell address $CELL_NAME from $CELL_NAMES_URL"
-  reg=$(curl -sS -w '\n%{http_code}' -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_KEY") -H 'Content-Type: application/json' \
+  reg=$(curl -sS --max-time 60 -w '\n%{http_code}' -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_KEY") -H 'Content-Type: application/json' \
     -d "{\"name\":\"$CELL_NAME\",$names_at}" "$CELL_NAMES_URL/v0/cells") || die "the naming service $CELL_NAMES_URL did not answer"
   code=${reg##*$'\n'} reg=${reg%$'\n'*}
   case $code in
@@ -291,7 +291,7 @@ if [ -f "$names" ]; then
     told=$(KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n cell-system get configmap cell-names-address \
       --ignore-not-found --request-timeout=10s -o 'jsonpath={.data.at}') || told=unknown
   fi
-  [ -n "$told" ] || curl -fsS -o /dev/null -X PUT -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_TOKEN") -H 'Content-Type: application/json' \
+  [ -n "$told" ] || curl -fsS -o /dev/null --max-time 60 -X PUT -H @<(printf 'Authorization: Bearer %s\n' "$CELL_NAMES_TOKEN") -H 'Content-Type: application/json' \
     -d "{$names_at}" "$CELL_NAMES_URL/v0/cells/$CELL_NAMES_LABEL" || die "the naming service did not take this machine's address"
 fi
 # What runs well before the update has to run well after it (E-750).
@@ -459,11 +459,16 @@ systemctl enable --now -q cell-watchdog.timer || note "could not turn on the wat
 # run used, and what it found.
 printf '%s\n' "node=$CELL_NODE_IP" "ip4=$CELL_INGRESS_IP" "ip6=$CELL_INGRESS_IP6" "public=${CELL_PUBLIC_IP:-}" \
   "found4=$found4" "found6=$found6" "foundpublic=$foundpublic" >/etc/cell/addresses
-printf '[Unit]\nDescription=Takes a new address of the cell\n\n[Service]\nType=oneshot\nEnvironment=HOME=/root\nExecStart="%s/address.sh"\n' "$here" >/etc/systemd/system/cell-address.service
+# This one and the next run the installer. One that hangs for good would keep its
+# timer from ever starting it again, so systemd stops it (E-1244): after six
+# hours, more than an update and its way back take on a slow machine and a slow
+# line. For an update that is the power going out, wherever it was: the next
+# start goes on from there (E-1052).
+printf '[Unit]\nDescription=Takes a new address of the cell\n\n[Service]\nType=oneshot\nTimeoutStartSec=6h\nEnvironment=HOME=/root\nExecStart="%s/address.sh"\n' "$here" >/etc/systemd/system/cell-address.service
 printf '[Unit]\nDescription=Looks for a new address of the cell, every 3 minutes\n\n[Timer]\nOnBootSec=2min\nOnUnitInactiveSec=3min\n\n[Install]\nWantedBy=timers.target\n' >/etc/systemd/system/cell-address.timer
 { systemctl daemon-reload && systemctl enable --now -q cell-address.timer; } || note "could not turn on the look for a new address: the next update tries again"
 # The platform's next releases come by themselves (E-750).
-printf '[Unit]\nDescription=Installs the release of the platform whose time has come\n\n[Service]\nType=oneshot\nEnvironment=HOME=/root\n%s\n' "$(update_start "$repo")" >/etc/systemd/system/cell-update.service
+printf '[Unit]\nDescription=Installs the release of the platform whose time has come\n\n[Service]\nType=oneshot\nTimeoutStartSec=6h\nEnvironment=HOME=/root\n%s\n' "$(update_start "$repo")" >/etc/systemd/system/cell-update.service
 printf '[Unit]\nDescription=Looks whether a release of the platform is due, every 2 minutes\n\n[Timer]\nOnBootSec=3min\nOnUnitInactiveSec=2min\n\n[Install]\nWantedBy=timers.target\n' >/etc/systemd/system/cell-update.timer
 { systemctl daemon-reload && systemctl enable --now -q cell-update.timer; } || note "could not turn on the updates of the platform: run the installation again"
 step_end

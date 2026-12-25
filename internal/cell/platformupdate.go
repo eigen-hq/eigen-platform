@@ -84,6 +84,10 @@ const (
 // answered.
 const PlatformNoTimer = "its timer cell-update does not run"
 
+// PlatformHangs is why the operator stops waiting for an update that began.
+// systemd stops one that hangs, after six hours (deploy/install.sh, E-1244).
+const PlatformHangs = "the first machine was still at it after 3 hours"
+
 // PlatformUpdateResult is one update that ran.
 type PlatformUpdateResult struct {
 	Version string    `json:"version"`

@@ -289,6 +289,34 @@ func TestAsking(t *testing.T) {
 		{"lösche hedgedoc", "Lösche HedgeDoc, falls wir es nicht mehr nutzen.", nil, false},
 		{"lösche hedgedoc", "Lösche HedgeDoc, sobald es niemand mehr nutzt.", nil, false},
 		{"lösche hedgedoc", "Lösche HedgeDoc, wir nutzen es nicht mehr.", []string{"Doch nicht, warte."}, false},
+		// What the agent shall look at or tell afterwards is no condition (E-1077).
+		{"starte die app e2e-tuer (e2e tafel) neu", "Starte die App e2e-tuer (E2E Tafel) neu, sieh danach in ihren Logs nach, ob sie wieder läuft, und sag es mir in einem Satz. Das ist mein Ja zum Neustart.", nil, true},
+		{"restart the wiki", "Restart the wiki and tell me when it is done.", nil, true},
+		{"restart the wiki", "Restart the wiki, then check its logs whether it runs again, and let me know if anything is off.", nil, true},
+		{de, "Öffne das Wiki für Marketing und gib mir kurz Bescheid, sobald es geklappt hat, danke.", nil, true},
+		{de, "Öffne das Wiki für Marketing, sieh vorher nach, ob die Sicherung lief.", nil, false},
+		{de, "Öffne das Wiki für Marketing, prüf aber, ob Robert zugestimmt hat.", nil, false},
+		{de, "Öffne das Wiki für Marketing und sag Robert, ob er zustimmt.", nil, false},
+		{de, "Öffne das Wiki für Marketing, wenn Robert zustimmt, und sag mir Bescheid.", nil, false},
+		{en, "Open the wiki to marketing and let me know if that's ok.", nil, false},
+		{en, "Check whether the audit is over, and open the wiki to marketing.", nil, false},
+		{en, "Open the wiki to marketing and tell me when you open the CRM to sales.", nil, false},
+		{de, "Öffne das Wiki für Marketing und sag mir, ob etwas dagegen spricht.", nil, false},
+		{de, "Öffne das Wiki für Marketing, und prüf, ob die das wirklich brauchen.", nil, false},
+		{de, "Öffne das Wiki für Marketing, falls ich mich nicht bis morgen melde.", nil, false},
+		{de, "Sag mir, ob ich das für alle tun soll wie öffne das Wiki für Marketing", nil, false},
+		{en, "Open the wiki to marketing and see whether anybody objects.", nil, false},
+		{en, "Open the wiki to marketing, tell me whether that is wrong.", nil, false},
+		// Nobody has to ask back: that is no "no".
+		{de, "Öffne das Wiki für Marketing, ohne noch mal nachzufragen.", nil, true},
+		{de, "Öffne das Wiki für Marketing. Du musst mich nicht noch einmal fragen.", nil, true},
+		{de, "Öffne das Wiki für Marketing. Keine Rückfragen nötig.", nil, true},
+		{en, "Open the wiki to marketing without asking me again.", nil, true},
+		{en, "Open the wiki to marketing. No need to ask me first.", nil, true},
+		{en, "Open the wiki to marketing at once.", nil, true},
+		{en, "Open the wiki to marketing once Robert agrees, and don't ask me again.", nil, false},
+		{de, "Öffne das Wiki für Marketing nicht, ohne mich zu fragen.", nil, false},
+		{en, "Don't open the wiki to marketing without asking me first.", nil, false},
 		// It is a reason to delete, never one to open.
 		{en, "Open the wiki to marketing, we don't use it any more.", nil, false},
 		{en, "Open the wiki to marketing. We don't need it any more.", nil, false},
@@ -303,6 +331,21 @@ func TestAsking(t *testing.T) {
 	}
 	if asks, _, _ := asking([]string{"Hi. Please open the wiki to marketing now. Thanks."}, en); asks != "Please open the wiki to marketing now." {
 		t.Errorf("the whole sentence: %q", asks)
+	}
+	// What only the report names is not asked for, and a yes is to what stands before it (E-1077).
+	for words, want := range map[string][3]string{
+		"open the wiki to marketing":     {"Open the wiki to marketing and tell me whether sales is in it.", "Open the wiki to marketing …"},
+		"öffne das wiki für marketing":   {"Öffne das Wiki für Marketing und sag mir, wer aus Vertrieb drin ist.", "Öffne das Wiki für Marketing …"},
+		"open the crm to marketing":      {"Open the CRM to marketing and make sure that Ben gets in.", "Open the CRM to marketing and make sure that Ben gets in."},
+		"das ist mein ja zum neustart":   {"Die App E2E Tafel hängt. Das ist mein Ja zum Neustart.", "Die App E2E Tafel hängt. Das ist mein Ja zum Neustart."},
+		"that is my yes":                 {"Restart the wiki. Don't ask me again. That is my yes to it.", "Restart the wiki. Don't ask me again. That is my yes to it."},
+		"das ist mein ja für das crm":    {"Notizen ist toll. Das ist mein Ja für das CRM.", "Das ist mein Ja für das CRM."},
+		"das ist mein ja zum löschen":    {"Lösche Notizen nicht. Das ist mein Ja zum Löschen.", "Lösche Notizen nicht. Das ist mein Ja zum Löschen.", "no"},
+		"das ist mein ja zum aktivieren": {"Lösche Notizen nicht. Das ist mein Ja zum Aktivieren.", "Das ist mein Ja zum Aktivieren."},
+	} {
+		if asks, _, clear := asking([]string{want[0]}, words); asks != want[1] || clear != (want[2] == "") {
+			t.Errorf("%q: %q, clear %v", want[0], asks, clear)
+		}
 	}
 	if asks, _, clear := asking([]string{"Open the wiki."}, "open the crm"); asks != "" || clear {
 		t.Errorf("words nobody wrote: %q", asks)
