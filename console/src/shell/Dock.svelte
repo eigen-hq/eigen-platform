@@ -3,7 +3,7 @@
   // way. A click and the conversation grows out of it; it stays while the
   // person moves through the console, so a question asked on one page goes
   // on on the next. What an agent noticed comes first, once (E-557).
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { dialog } from "../ds/dialog";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
@@ -15,6 +15,7 @@
   import { called } from "../lib/api/auth";
   import { api, must, signedIn } from "../lib/api/client";
   import type { components } from "../lib/api/schema";
+  import { boxOf, keep, recall } from "../lib/draft";
   import { boundTo, type Bound } from "../lib/item";
   import type { Task } from "../lib/task";
   import { sentence } from "../lib/soul";
@@ -29,11 +30,14 @@
 
   let { admin = false }: { admin?: boolean } = $props();
 
-  let open = $state(false);
   // The conversation goes on after a reload, as it does from page to page.
   const KEPT = `cell.talk.${signedIn()?.username ?? ""}`;
   let task = $state(sessionStorage.getItem(KEPT) ?? "");
   $effect(() => (task ? sessionStorage.setItem(KEPT, task) : sessionStorage.removeItem(KEPT)));
+  // Open where someone was writing when the page loaded again (E-1056).
+  const OPEN = boxOf(signedIn()?.username, "dock", "open");
+  let open = $state(!!recall(OPEN) && !!untrack(() => recall(boxOf(signedIn()?.username, "dock", task))));
+  $effect(() => keep(OPEN, open ? "yes" : ""));
   let followed = $state.raw<Followed | null>(null);
   let about = $state<string>();
   let hello = $state<string>();

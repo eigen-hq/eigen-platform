@@ -1,12 +1,14 @@
 package api
 
 import (
+	"context"
 	"io/fs"
 	"mime"
 	"net/http"
 	"path"
 	"strings"
 
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -50,10 +52,17 @@ type StartPage struct {
 	Files fs.FS // index.html and assets/, built in its own repo
 }
 
-// getLogin answers each page with its own client.
+// getLogin answers each page with its own client. While the identity is away
+// it says so instead: a browser sent there now would end on an empty page
+// (E-1056).
 func (s *Server) getLogin(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	if s.Login == nil {
 		return errorf(http.StatusNotFound, "This cell has no sign-in yet | It was set up without one. | Whoever runs it finds the steps in the installation guide.")
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), awayPatience)
+	defer cancel()
+	if _, err := cell.Together(ctx, &s.asked, "identity", s.Identity.Discovery); err != nil {
+		return signInAway(err)
 	}
 	l := *s.Login
 	if p := s.start(); p != nil && onHost(r) == p.Host {

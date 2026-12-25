@@ -3237,6 +3237,11 @@ export function mock(): Plugin {
           res.writeHead(status, { "Content-Type": text ? "text/plain; charset=utf-8" : "application/json" });
           res.end(text ? body : JSON.stringify(body));
         };
+        // The cookie mock-signin=away: the sign-in restarts (E-1056), until the cookie is gone.
+        if (/(?:^|; )mock-signin=away/.test(req.headers.cookie ?? "")) {
+          res.setHeader("Retry-After", "2");
+          return send(503, { error: "The sign-in does not answer right now", code: "sign-in-away", detail: "Mostly it restarts, which takes a minute or two. You stay signed in, and nothing is lost.", next: [{ text: "Try again in a minute." }] });
+        }
         if (path === "/v0/events") {
           res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
           res.write(": connected\n\n");
@@ -3276,7 +3281,10 @@ export function mock(): Plugin {
           let n = 0;
           let queue: S["RunEvent"][] = [];
           // A question asked here plays its own scene (talk.ts): its steps say enough.
-          if (/^ask-mock-/.test(name)) return;
+          if (/^ask-mock-/.test(name)) {
+            const alive = setInterval(() => res.write(": keepalive\n\n"), 15_000);
+            return void req.on("close", () => clearInterval(alive));
+          }
           const beat = setInterval(() => {
             if (!queue.length) queue = turn(`${name}-m${n++}`);
             say(queue.shift()!);

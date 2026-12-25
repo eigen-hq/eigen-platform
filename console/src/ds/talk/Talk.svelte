@@ -7,10 +7,11 @@
   // works before its next step (E-218). The dock, the ask band of a page and
   // the Agents page all show it.
   import { byWhom, personName } from "../../lib/who";
-  import { setContext, type Snippet } from "svelte";
+  import { setContext, untrack, type Snippet } from "svelte";
   import { api, ApiError, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { accept, MAX_FILES, upload } from "../../lib/attach";
+  import { boxOf, keep, recall } from "../../lib/draft";
   import { trail } from "../../lib/looking";
   import { headline } from "../../lib/change";
   import { itemPath } from "../../lib/route";
@@ -137,7 +138,20 @@
   const byPerson = $derived(!!t && t.kind === "ask" && t.requester.kind === "Human");
 
   // The box: words, how thoroughly, which model, files, voice.
-  let draft = $state("");
+  // What is written stays with its conversation until it is sent, also while
+  // the box is closed or the page loads again (E-1056).
+  const box = $derived(boxOf(signedIn()?.username, at, task || (at === "dock" ? "" : `${location.pathname} ${about}`)));
+  let its = untrack(() => box);
+  let draft = $state(untrack(() => recall(box)));
+  let going = $state(""); // on its way, not there yet
+  $effect(() => {
+    if (box !== its) {
+      keep(its, "");
+      its = box;
+      draft ||= recall(box);
+    }
+    keep(box, draft || going);
+  });
   let input = $state<HTMLTextAreaElement>();
   let opt = $state(false);
   let depth = $state<"low" | "medium" | "high">("medium");
@@ -207,6 +221,7 @@
     const extra = attachments.length ? { attachments } : {};
     sending = true;
     sendFailed = null;
+    going = text;
     draft = "";
     try {
       if (task) {
@@ -223,6 +238,7 @@
       draft ||= text;
     } finally {
       sending = false;
+      going = "";
       pending = task ? "" : pending;
       opt = false;
     }

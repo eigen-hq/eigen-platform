@@ -52,6 +52,7 @@ import (
 // --- test doubles -----------------------------------------------------------
 
 type fakeIdentity struct {
+	away     error    // what an identity that is away answers
 	replaced []string // passwords ended by replacePassword
 	// docs are the clients made from assistants' documents (E-438).
 	docs   map[string]keycloak.Document

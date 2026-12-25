@@ -134,7 +134,9 @@ paths:
         How a first-party client (the console) logs its users in: an OpenID
         Connect authorization code login with PKCE at the cell's identity.
         The client exchanges the code at `tokenEndpoint` itself and calls
-        the API with the access token.
+        the API with the access token. 503 `sign-in-away` while the identity
+        does not answer: try again after Retry-After instead of sending the
+        person there.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}

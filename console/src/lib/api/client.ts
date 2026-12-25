@@ -37,16 +37,13 @@ const auth: Middleware = {
   onError: ({ error }) => noAnswer(error),
 };
 
-/** Hears while a call waits for the mail server to start; the shell says so. */
-let waits: (on: boolean) => void = () => {};
-export const onStarting = (f: typeof waits) => (waits = f);
 const signed = async (r: Request) => {
   const t = await fresh();
   if (t) r.headers.set("Authorization", `Bearer ${t}`);
 };
 
 const client = (ask: (r: Request) => Promise<Response>) => {
-  const c = createClient<paths>({ baseUrl: location.origin, fetch: (r) => untilStarted(r, ask, signed, (on) => waits(on)) });
+  const c = createClient<paths>({ baseUrl: location.origin, fetch: (r) => untilStarted(r, ask, signed) });
   c.use(auth);
   return c;
 };

@@ -3,8 +3,9 @@
   // the path picks.
   import { onMount } from "svelte";
   import { asked, change, finishSignIn, lasts, signIn, signOut } from "./lib/api/auth";
-  import { api, ApiError, must, noAnswer, onStarting, setCaller, type Caller } from "./lib/api/client";
+  import { api, ApiError, must, noAnswer, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
+  import { onAway } from "./lib/api/starts";
   import { newest, STALE } from "@cell/ui/newest";
   import { route } from "./lib/route";
   import { teach } from "./lib/api/memory";
@@ -29,8 +30,8 @@
   import type { PageProps } from "./pages/page";
   import { adoptZone } from "./lib/adoptzone";
 
-  let startsMail = $state(0);
-  onStarting((on) => (startsMail += on ? 1 : -1));
+  let waiting = $state({ mail: 0, signin: 0 });
+  onAway((on, what) => (waiting[what] += on ? 1 : -1));
 
   const cell = location.hostname.replace(/^console\./, "");
 
@@ -390,7 +391,7 @@
     {/if}
   </Shell>
 {/if}
-<Starting mail={startsMail} />
+<Starting {...waiting} />
 
 <style>
   .readonly.start {

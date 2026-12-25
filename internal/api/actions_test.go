@@ -377,7 +377,7 @@ func (f *fakeIdentity) EnsureDocument(_ context.Context, d keycloak.Document) er
 func (f *fakeIdentity) Discovery(context.Context) (map[string]any, error) {
 	realm := "https://auth.example.test/realms/cell"
 	return map[string]any{"issuer": realm, "authorization_endpoint": realm + "/protocol/openid-connect/auth",
-		"token_endpoint": realm + "/protocol/openid-connect/token", "code_challenge_methods_supported": []string{"S256"}}, nil
+		"token_endpoint": realm + "/protocol/openid-connect/token", "code_challenge_methods_supported": []string{"S256"}}, f.away
 }
 
 // Every account has two assistants: its own name's and ChatGPT; and its
