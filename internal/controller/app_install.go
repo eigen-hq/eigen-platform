@@ -855,6 +855,10 @@ func (p *installPass) settle(ctx context.Context) (string, error) {
 		if ok, msg, err := p.issued(ctx, p.app, c); err != nil || !ok {
 			return certPrefix + msg, err
 		}
+		if r := apimeta.FindStatusCondition(p.app.Status.Conditions, condReady); r == nil || r.Status != metav1.ConditionTrue || r.ObservedGeneration < p.app.Generation {
+			names, _, _ := unstructured.NestedStringSlice(c.Object, "spec", "dnsNames")
+			p.shown(ctx, names)
+		}
 	}
 	p.app.Status.Hosts = hostStates(p.open, p.served.hosts)
 	return "", nil

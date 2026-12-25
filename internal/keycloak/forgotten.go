@@ -3,6 +3,7 @@ package keycloak
 import (
 	"context"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"time"
@@ -118,9 +119,19 @@ func (c *Client) ensureStep(ctx context.Context, flow, provider, as string, conf
 	if err := c.require(ctx, flow, step, "REQUIRED"); err != nil {
 		return err
 	}
-	if cfg, _ := step["authenticationConfig"].(string); cfg != "" || config == nil {
+	if config == nil {
 		return nil
 	}
-	id, _ := step["id"].(string)
-	return c.do(ctx, http.MethodPost, "authentication/executions/"+id+"/config", map[string]any{"alias": alias, "config": config}, nil)
+	cfg, _ := step["authenticationConfig"].(string)
+	if cfg == "" {
+		id, _ := step["id"].(string)
+		return c.do(ctx, http.MethodPost, "authentication/executions/"+id+"/config", map[string]any{"alias": alias, "config": config}, nil)
+	}
+	var has struct {
+		Config map[string]string `json:"config"`
+	}
+	if err := c.do(ctx, http.MethodGet, "authentication/config/"+cfg, nil, &has); err != nil || maps.Equal(has.Config, config) {
+		return err
+	}
+	return c.do(ctx, http.MethodPut, "authentication/config/"+cfg, map[string]any{"id": cfg, "alias": alias, "config": config}, nil)
 }
