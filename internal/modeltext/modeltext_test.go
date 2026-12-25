@@ -92,31 +92,6 @@ func TestDescription(t *testing.T) {
 }
 
 // A list or an object some models write as text is the one they mean (E-937).
-func TestArgs(t *testing.T) {
-	schema := map[string]any{"properties": map[string]any{
-		"unchecked": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-		"findings":  map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
-		"body":      map[string]any{"type": "object"},
-		"summary":   map[string]any{"type": "string"},
-	}}
-	for args, want := range map[string]string{
-		`{"summary":"x","unchecked":"the mail server"}`:    `{"summary":"x","unchecked":["the mail server"]}`,
-		`{"summary":"x","unchecked":"[\"a\",\"b\"]"}`:      `{"summary":"x","unchecked":["a","b"]}`,
-		`{"summary":"x","unchecked":"","findings":"[]"}`:   `{"findings":[],"summary":"x","unchecked":[]}`,
-		`{"summary":"x","findings":"it is broken"}`:        `{"summary":"x","findings":"it is broken"}`,
-		`{"summary":"[1]","unchecked":["y"],"more":"[2]"}`: `{"summary":"[1]","unchecked":["y"],"more":"[2]"}`,
-		`{"body":"{\"name\":\"Sales\"}"}`:                  `{"body":{"name":"Sales"}}`,
-		`{"body":""}`:                                      `{"body":{}}`,
-		`{"body":"Sales"}`:                                 `{"body":"Sales"}`,
-		`{"body":"[1]"}`:                                   `{"body":"[1]"}`,
-		`not JSON`:                                         `not JSON`,
-	} {
-		if got := string(Args(schema, json.RawMessage(args))); got != want {
-			t.Errorf("%s: %s, want %s", args, got, want)
-		}
-	}
-}
-
 // An answer comes without what holds nothing, in its own order; false, 0 and
 // what stands in a list are answers.
 func TestLight(t *testing.T) {

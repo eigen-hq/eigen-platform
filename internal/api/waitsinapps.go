@@ -332,11 +332,15 @@ func (t *jsTask) answers(app *cellv1.App, tools *appTools) []inboxAction {
 		if a.Arguments == nil {
 			a.Arguments = map[string]json.RawMessage{}
 		}
-		if i < 0 || label == "" || tools.tools[i].fits(app, a.Arguments) != nil || oneKeyEach(a.Arguments) != nil {
+		if i < 0 || label == "" || oneKeyEach(a.Arguments) != nil {
+			return []inboxAction{}
+		}
+		args, err := tools.tools[i].fits(app, a.Arguments)
+		if err != nil {
 			return []inboxAction{}
 		}
 		// The label is the app's own, in whatever language it speaks to them.
-		out = append(out, inboxAction{Answer: "do", Label: label, inboxRef: ref(callTool, "name", app.Name, "tool", a.Tool), Body: map[string]any{"arguments": a.Arguments}})
+		out = append(out, inboxAction{Answer: "do", Label: label, inboxRef: ref(callTool, "name", app.Name, "tool", a.Tool), Body: map[string]any{"arguments": args}})
 	}
 	return out
 }
