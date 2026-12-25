@@ -36,8 +36,8 @@ func (w *World) Break(ctx context.Context, namespace, name string) error {
 		return err
 	}
 	for i := range pods.Items {
-		if p := &pods.Items[i]; runsReal(p) && w.is("broken", namespace, workload(p)) {
-			_, _ = docker(ctx, "kill", label+"-"+p.Name) // one that is down already is down
+		if p := &pods.Items[i]; w.runsReal(p) && w.is("broken", namespace, workload(p)) {
+			_, _ = docker(ctx, "kill", containerOf(p, "")) // one that is down already is down
 		}
 	}
 	return nil
@@ -55,6 +55,21 @@ func (w *World) Heal(namespace, workload string) {
 	maps.DeleteFunc(w.levers, func(at, _ string) bool {
 		return at == namespace+"/"+workload || workload == "" && strings.HasPrefix(at, namespace+"/")
 	})
+}
+
+// Real lets an app that somebody else made run for real from its next start
+// on, with its database, instead of being played: only then does a test see
+// what its own version does with its data.
+func (w *World) Real(namespace string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.real[namespace] = true
+}
+
+func (w *World) isReal(namespace string) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.real[namespace]
 }
 
 func (w *World) lever(namespace, workload, how string) {
@@ -116,6 +131,7 @@ func (w *World) serve(ctx context.Context) error {
 	mux.HandleFunc("POST /break", pull(w.Break))
 	mux.HandleFunc("POST /hold", quiet(w.Hold))
 	mux.HandleFunc("POST /heal", quiet(w.Heal))
+	mux.HandleFunc("POST /real", quiet(func(namespace, _ string) { w.Real(namespace) }))
 	mux.HandleFunc("POST /renew", func(rw http.ResponseWriter, r *http.Request) {
 		if err := w.Renew(r.Context()); err != nil {
 			http.Error(rw, err.Error(), http.StatusInternalServerError)

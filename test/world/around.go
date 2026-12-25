@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -195,7 +197,8 @@ func (a *around) keep(ctx context.Context, owner *unstructured.Unstructured, o c
 }
 
 // databases is CloudNativePG: for each Cluster a pod with its Services and
-// the Secret an app signs in with. The platform's two run for real.
+// the Secret an app signs in with. The platform's two run for real, and those
+// of the apps a test wants so (Real), which start from a backup if they are to.
 func (a *around) databases(ctx context.Context) error {
 	all, err := a.list(ctx, clusters)
 	if err != nil {
@@ -208,6 +211,19 @@ func (a *around) databases(ctx context.Context) error {
 		db, _, _ := unstructured.NestedString(c.Object, "spec", "bootstrap", "initdb", "database")
 		owner, _, _ := unstructured.NestedString(c.Object, "spec", "bootstrap", "initdb", "owner")
 		given, _, _ := unstructured.NestedString(c.Object, "spec", "bootstrap", "initdb", "secret", "name")
+		var from string // the backup it starts from, below the archive (copies)
+		if again, ok, _ := unstructured.NestedMap(c.Object, "spec", "bootstrap", "recovery"); ok {
+			db, _, _ = unstructured.NestedString(again, "database")
+			owner, _, _ = unstructured.NestedString(again, "owner")
+			given, _, _ = unstructured.NestedString(again, "secret", "name")
+			id, _, _ := unstructured.NestedString(again, "recoveryTarget", "backupID")
+			others, _, _ := unstructured.NestedSlice(c.Object, "spec", "externalClusters")
+			if a.w.isReal(ns) && len(others) > 0 {
+				of, _ := others[0].(map[string]any)
+				as, _, _ := unstructured.NestedString(of, "plugin", "parameters", "serverName")
+				from = filepath.Join(as, id)
+			}
+		}
 		if db == "" {
 			db = "app"
 		}
@@ -234,20 +250,36 @@ func (a *around) databases(ctx context.Context) error {
 				return err
 			}
 		}
-		from := func(key string) *corev1.EnvVarSource {
+		is := func(key string) *corev1.EnvVarSource {
 			return &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: secret}, Key: key}}
 		}
 		// An extension the image lacks comes from an image of its own.
 		var volumes []corev1.Volume
 		var mounts []corev1.VolumeMount
 		controls, libraries := "$system", "$libdir"
+		if a.w.isReal(ns) {
+			// Its certificate, which an app asks for, and the copies of the databases.
+			crt, key, err := a.ca.issue([]string{name + "-rw", name + "-rw." + ns})
+			if err == nil {
+				err = a.keep(ctx, c, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name + "-server"}, Type: corev1.SecretTypeTLS, Data: map[string][]byte{"tls.crt": crt, "tls.key": key}})
+			}
+			if err == nil {
+				err = os.MkdirAll(a.w.archive(), 0o755)
+			}
+			if err != nil {
+				return err
+			}
+			volumes = append(volumes, corev1.Volume{Name: "server", VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: name + "-server"}}},
+				corev1.Volume{Name: "archive", VolumeSource: corev1.VolumeSource{HostPath: &corev1.HostPathVolumeSource{Path: a.w.archive()}}})
+			mounts = append(mounts, corev1.VolumeMount{Name: "server", MountPath: "/server", ReadOnly: true}, corev1.VolumeMount{Name: "archive", MountPath: "/archive", ReadOnly: true})
+		}
 		extensions, _, _ := unstructured.NestedSlice(c.Object, "spec", "postgresql", "extensions")
 		for _, e := range extensions {
 			e, _ := e.(map[string]any)
 			extension, _, _ := unstructured.NestedString(e, "name")
-			from, _, _ := unstructured.NestedString(e, "image", "reference")
+			image, _, _ := unstructured.NestedString(e, "image", "reference")
 			at := "/extensions/" + extension
-			volumes = append(volumes, corev1.Volume{Name: extension, VolumeSource: corev1.VolumeSource{Image: &corev1.ImageVolumeSource{Reference: from}}})
+			volumes = append(volumes, corev1.Volume{Name: extension, VolumeSource: corev1.VolumeSource{Image: &corev1.ImageVolumeSource{Reference: image}}})
 			mounts = append(mounts, corev1.VolumeMount{Name: extension, MountPath: at, ReadOnly: true})
 			controls, libraries = controls+":"+at+"/share", libraries+":"+at+"/lib"
 		}
@@ -257,8 +289,8 @@ func (a *around) databases(ctx context.Context) error {
 			// What would archive its changes (copies): the platform waits for it.
 			InitContainers: []corev1.Container{{Name: "plugin-barman-cloud", Image: image, Command: []string{"true"}}},
 			Containers: []corev1.Container{{Name: "postgres", Image: image, Command: []string{"bash", "-ec", postgresScript},
-				Env: []corev1.EnvVar{{Name: "DB", Value: db}, {Name: "DB_OWNER", ValueFrom: from("username")}, {Name: "DB_PASSWORD", ValueFrom: from("password")},
-					{Name: "CONTROLS", Value: controls}, {Name: "LIBRARIES", Value: libraries}},
+				Env: []corev1.EnvVar{{Name: "DB", Value: db}, {Name: "DB_OWNER", ValueFrom: is("username")}, {Name: "DB_PASSWORD", ValueFrom: is("password")},
+					{Name: "CONTROLS", Value: controls}, {Name: "LIBRARIES", Value: libraries}, {Name: "BACKUP", Value: from}},
 				VolumeMounts:    mounts,
 				Ports:           []corev1.ContainerPort{{Name: "postgresql", ContainerPort: 5432}},
 				ReadinessProbe:  &corev1.Probe{ProbeHandler: corev1.ProbeHandler{TCPSocket: &corev1.TCPSocketAction{Port: intstr.FromInt32(5432)}}},
@@ -289,22 +321,39 @@ func (a *around) databases(ctx context.Context) error {
 	return nil
 }
 
-// postgresScript starts an empty database with its owner. Nothing in it is
+// postgresScript starts an empty database with its owner, or one from a
+// backup, whose owner has the password of today. Nothing in it is
 // kept, so nothing waits for the disk. The knowledge's vectors (E-482) are
 // there where the Cluster brings them.
 const postgresScript = `cd /usr/lib/postgresql/*/bin
-./initdb -D /tmp/data -U postgres -A trust -E UTF8 --locale=C.UTF-8 --no-sync >/dev/null
+serve() { exec ./postgres -D /tmp/data -c listen_addresses='*' -c unix_socket_directories=/tmp -c fsync=off -c max_connections=200; }
+if [ -s /tmp/data/PG_VERSION ]; then rm -f /tmp/data/postmaster.pid; serve; fi
+if [ -n "$BACKUP" ]; then
+  mkdir -m 700 /tmp/data
+  tar -xf "/archive/$BACKUP.tar" -C /tmp/data
+  ./pg_ctl -D /tmp/data -o "-c listen_addresses='' -c unix_socket_directories=/tmp" -w start >/dev/null
+  ./psql -h /tmp -U postgres -v ON_ERROR_STOP=1 -v owner="$DB_OWNER" -v password="$DB_PASSWORD" <<'EOF' >/dev/null
+alter role :"owner" login password :'password';
+EOF
+  ./pg_ctl -D /tmp/data -m fast -w stop >/dev/null
+  serve
+fi
+./initdb -D /tmp/data -U postgres -A trust -E UTF8 --locale=C --no-sync >/dev/null
 echo "host all all all scram-sha-256" >>/tmp/data/pg_hba.conf
+if [ -d /server ]; then
+  install -m 600 /server/tls.crt /server/tls.key /tmp/data/
+  printf "ssl = on\nssl_cert_file = 'tls.crt'\nssl_key_file = 'tls.key'\n" >>/tmp/data/postgresql.conf
+fi
 printf "%s = '%s'\n" extension_control_path "$CONTROLS" dynamic_library_path "$LIBRARIES" >>/tmp/data/postgresql.conf
 ./pg_ctl -D /tmp/data -o "-c listen_addresses='' -c unix_socket_directories=/tmp" -w start >/dev/null
 ./psql -h /tmp -U postgres -v ON_ERROR_STOP=1 -v db="$DB" -v owner="$DB_OWNER" -v password="$DB_PASSWORD" <<'EOF' >/dev/null
-create role :"owner" login password :'password';
+create role :"owner" login password :'password' in role pg_read_all_data;
 create database :"db" owner :"owner";
 \c :"db"
 select 'create extension vector' from pg_available_extensions where name = 'vector' \gexec
 EOF
 ./pg_ctl -D /tmp/data -m fast -w stop >/dev/null
-exec ./postgres -D /tmp/data -c listen_addresses='*' -c unix_socket_directories=/tmp -c fsync=off -c max_connections=200
+serve
 `
 
 // volumes is the storage: a claim gets its volume once a pod asks for it.

@@ -101,6 +101,8 @@ type World struct {
 	mu sync.Mutex
 	// levers are what tests have broken or held, by "namespace/workload".
 	levers map[string]string
+	// real are the namespaces of the apps that run for real (Real).
+	real map[string]bool
 	// memory and disk are the machine's, and written is what a test wrote into
 	// a claim's volume, by "namespace/claim" (storage.go).
 	memory, disk int64
@@ -120,7 +122,7 @@ type World struct {
 // It takes away what an earlier world left behind; one that is still up is
 // waited for. Down ends it, also after an error.
 func Up(ctx context.Context, root string) (*World, error) {
-	w := &World{root: root, dir: filepath.Join(root, "bin", "world"), levers: map[string]string{}, memory: usualMemory, disk: usualDisk, written: map[string]int64{}}
+	w := &World{root: root, dir: filepath.Join(root, "bin", "world"), levers: map[string]string{}, real: map[string]bool{}, memory: usualMemory, disk: usualDisk, written: map[string]int64{}}
 	ctx, w.stop = context.WithCancel(ctx)
 	if err := w.alone(ctx); err != nil {
 		return w, err
@@ -131,7 +133,7 @@ func Up(ctx context.Context, root string) (*World, error) {
 	if err := clean(ctx); err != nil {
 		return w, err
 	}
-	for _, old := range []string{"pods", "claims", "logs", "people"} {
+	for _, old := range []string{"pods", "claims", "logs", "people", "archive"} {
 		if err := os.RemoveAll(filepath.Join(w.dir, old)); err != nil {
 			return w, err
 		}

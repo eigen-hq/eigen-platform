@@ -345,14 +345,16 @@ func merge(into, from map[string]any) {
 
 // copies is what CloudNativePG and its plugin do for the backups of a
 // database: its changes reach the archive, and a copy that is asked for is
-// there at once. Nothing is kept of either.
+// there at once. Nothing is kept of either, but for the copies of an app that
+// runs for real (Real): they lie in the world's archive, and a database starts
+// from one (databases).
 func (a *around) copies(ctx context.Context) error {
 	dbs, err := a.list(ctx, clusters)
 	if err != nil {
 		return err
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
-	whose := map[string]string{}
+	whose, archives := map[string]string{}, map[string]string{}
 	for i := range dbs {
 		c := &dbs[i]
 		whose[c.GetNamespace()+"/"+c.GetName()] = string(c.GetUID())
@@ -363,6 +365,7 @@ func (a *around) copies(ctx context.Context) error {
 		plugin, _ := plugins[0].(map[string]any)
 		into, _, _ := unstructured.NestedString(plugin, "parameters", "barmanObjectName")
 		as, _, _ := unstructured.NestedString(plugin, "parameters", "serverName")
+		archives[c.GetNamespace()+"/"+c.GetName()] = as
 		store := &unstructured.Unstructured{}
 		store.SetGroupVersionKind(schema.GroupVersionKind{Group: "barmancloud.cnpg.io", Version: "v1", Kind: "ObjectStore"})
 		if err := a.seen.Get(ctx, client.ObjectKey{Namespace: c.GetNamespace(), Name: into}, store); apierrors.IsNotFound(err) {
@@ -399,12 +402,40 @@ func (a *around) copies(ctx context.Context) error {
 			continue
 		}
 		of, _, _ := unstructured.NestedString(b.Object, "spec", "cluster", "name")
-		was := b.DeepCopy()
-		b.Object["status"] = map[string]any{"phase": "completed", "backupId": time.Now().UTC().Format("20060102T150405"), "startedAt": now, "stoppedAt": now,
-			"pluginMetadata": map[string]any{"clusterUID": whose[b.GetNamespace()+"/"+of]}}
+		was, ns, id := b.DeepCopy(), b.GetNamespace(), time.Now().UTC().Format("20060102T150405")
+		b.Object["status"] = map[string]any{"phase": "completed", "backupId": id, "startedAt": now, "stoppedAt": now,
+			"pluginMetadata": map[string]any{"clusterUID": whose[ns+"/"+of]}}
+		if a.w.isReal(ns) {
+			db := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: of + "-1"}, Spec: corev1.PodSpec{Containers: []corev1.Container{{}}}}
+			if err := a.w.copyDatabase(ctx, containerOf(db, ""), filepath.Join(a.w.archive(), archives[ns+"/"+of], id+".tar")); err != nil {
+				b.Object["status"] = map[string]any{"phase": "failed", "error": err.Error()}
+			}
+		}
 		if err := a.kube.Status().Patch(ctx, b, client.MergeFrom(was)); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// archive is where the copies of databases lie.
+func (w *World) archive() string { return filepath.Join(w.dir, "archive") }
+
+// copyDatabase copies a running database as its base backup does.
+func (w *World) copyDatabase(ctx context.Context, container, to string) error {
+	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+		return err
+	}
+	f, err := os.Create(to)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	var said strings.Builder
+	cmd := exec.CommandContext(ctx, "docker", "exec", container, "bash", "-c", "exec /usr/lib/postgresql/*/bin/pg_basebackup -h /tmp -U postgres -c fast -X fetch -Ft -D -")
+	cmd.Stdout, cmd.Stderr = f, &said
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("copy the database: %w: %s", err, said.String())
 	}
 	return nil
 }

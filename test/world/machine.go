@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -83,9 +84,12 @@ func realImage(name string) bool {
 	return slices.ContainsFunc(realImages, func(of string) bool { return strings.HasPrefix(name, of+":") || strings.HasPrefix(name, of+"@") })
 }
 
-// runsReal is whether a pod runs as real containers.
-func runsReal(p *corev1.Pod) bool {
+// runsReal is whether a pod runs as real containers: also every one of an app
+// a test asked for (Real), but for what looks into the archive of a database,
+// which is the world's (copies).
+func (w *World) runsReal(p *corev1.Pod) bool {
 	return slices.Contains(runsForReal[p.Namespace], workload(p)) ||
+		w.isReal(p.Namespace) && !slices.ContainsFunc(p.Spec.Containers, func(c corev1.Container) bool { return c.Name == "barman" }) ||
 		!slices.ContainsFunc(slices.Concat(p.Spec.InitContainers, p.Spec.Containers), func(c corev1.Container) bool { return !realImage(c.Image) })
 }
 
@@ -183,7 +187,7 @@ func (m *machine) look(ctx context.Context) {
 			continue
 		}
 		if have == nil {
-			have = &pod{since: time.Now(), real: runsReal(p), done: make(chan struct{})}
+			have = &pod{since: time.Now(), real: m.w.runsReal(p), done: make(chan struct{})}
 			m.pods[p.UID] = have
 			if have.real {
 				var own context.Context
@@ -304,21 +308,43 @@ func setStatus(p *corev1.Pod, phase corev1.PodPhase, state corev1.ContainerState
 	}
 }
 
+// containerOf is the name in Docker of a pod's container. The first one's is
+// the pod's own; an app's has the app's name in it, since every app has a
+// database of the same name.
+func containerOf(p *corev1.Pod, container string) string {
+	name := label + "-" + p.Name
+	if strings.HasPrefix(p.Namespace, "app-") {
+		name = label + "-" + p.Namespace + "-" + p.Name
+	}
+	if container == "" || container == p.Spec.Containers[0].Name {
+		return name
+	}
+	return name + "-" + container
+}
+
 // start runs a pod for real until it ends or ctx does, and takes its
 // containers away then.
 func (m *machine) start(ctx context.Context, p *corev1.Pod) {
 	name := p.Namespace + "/" + p.Name
-	container := label + "-" + p.Name
+	container := containerOf(p, "")
+	// The containers of a pod share its address: with more than one, it is
+	// that of a container which only holds it.
+	holder := container
+	names := []string{container}
+	for _, c := range p.Spec.Containers[1:] {
+		holder = container + "-pod"
+		names = append(names, containerOf(p, c.Name))
+	}
 	dir := filepath.Join(m.w.dir, "pods", string(p.UID))
 	defer func() {
-		_, _ = docker(context.WithoutCancel(ctx), "rm", "-fv", container)
+		_, _ = docker(context.WithoutCancel(ctx), append([]string{"rm", "-fv", container + "-init", container + "-pod"}, names...)...)
 		_ = os.RemoveAll(dir)
 	}()
-	var args []string
+	var at, args []string
 	// Until every Secret and ConfigMap it names is there, a pod waits.
 	for tries := 1; ; tries++ {
 		var err error
-		if args, err = m.podArgs(ctx, p, dir); err == nil {
+		if at, args, err = m.podArgs(ctx, p, dir); err == nil {
 			break
 		}
 		if tries%100 == 0 {
@@ -333,7 +359,7 @@ func (m *machine) start(ctx context.Context, p *corev1.Pod) {
 		for {
 			run, err := m.containerArgs(ctx, p, &p.Spec.InitContainers[i], dir)
 			if err == nil {
-				_, err = docker(ctx, slices.Concat([]string{"run", "--rm", "--name", container + "-init"}, args, run)...)
+				_, err = docker(ctx, slices.Concat([]string{"run", "--rm", "--name", container + "-init"}, at, args, run)...)
 			}
 			if err == nil {
 				break
@@ -344,100 +370,111 @@ func (m *machine) start(ctx context.Context, p *corev1.Pod) {
 			}
 		}
 	}
-	main := &p.Spec.Containers[0] // ponytail: none of the pods that run for real has two
-	for {
-		run, err := m.containerArgs(ctx, p, main, dir)
-		if err == nil {
-			_, err = docker(ctx, slices.Concat([]string{"run", "-d", "--name", container}, args, run)...)
-		}
-		if err == nil {
-			break
-		}
-		warn(ctx, "start container", "pod", name, "error", err)
-		_, _ = docker(ctx, "rm", "-fv", container)
-		if !sleep(ctx, time.Second) {
-			return
+	up := func(container string, args func() ([]string, error)) bool {
+		for {
+			run, err := args()
+			if err == nil {
+				_, err = docker(ctx, slices.Concat([]string{"run", "-d", "--name", container}, run)...)
+			}
+			if err == nil {
+				return true
+			}
+			warn(ctx, "start container", "pod", name, "error", err)
+			_, _ = docker(ctx, "rm", "-fv", container)
+			if !sleep(ctx, time.Second) {
+				return false
+			}
 		}
 	}
-	m.watch(ctx, p, main, container, lastWords(dir, main))
+	if holder != container {
+		if !up(holder, func() ([]string, error) {
+			return append(slices.Clone(at), "busybox:"+m.w.version("BUSYBOX_VERSION"), "sleep", "infinity"), nil
+		}) {
+			return
+		}
+		at = []string{"--label", label, "--network", "container:" + holder}
+	}
+	all := make([]*running, len(p.Spec.Containers))
+	for i := range p.Spec.Containers {
+		c := &p.Spec.Containers[i]
+		if !up(names[i], func() ([]string, error) {
+			run, err := m.containerArgs(ctx, p, c, dir)
+			return slices.Concat(at, args, run), err
+		}) {
+			return
+		}
+		all[i] = &running{c: c, name: names[i], last: lastWords(dir, c)}
+		all[i].again()
+	}
+	m.watch(ctx, p, holder, all)
+}
+
+// running is a container of a pod that runs for real, and how it is.
+type running struct {
+	c    *corev1.Container
+	name string // in Docker
+	last string // the file with its last words
+	// restarts counts how often it had to be started again.
+	restarts int32
+	// A program that starts is asked often, one that is up as seldom as a
+	// kubelet asks: the mail server counts the questions and refuses more.
+	well  bool
+	every time.Duration
+	next  time.Time
+	// How often the liveness probe failed, and when it is due.
+	dead  int
+	alive time.Time
+	// state is what it is in, and ended whether it is through with its work.
+	state corev1.ContainerState
+	ended bool
+}
+
+// again is a container that begins.
+func (r *running) again() {
+	r.well, r.every, r.next, r.dead, r.alive = false, 250*time.Millisecond, time.Time{}, 0, time.Time{}
 }
 
 // watch keeps a real pod's status true: whether it is ready, how often it
 // had to be started again and, of a Job's, how it ended.
-func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container, container, last string) {
-	restarts, was := int32(0), ""
-	// A program that starts is asked often, one that is up as seldom as a
-	// kubelet asks: the mail server counts the questions and refuses more.
-	well, every, next := false, 250*time.Millisecond, time.Time{}
-	dead, alive := 0, time.Time{} // how often the liveness probe failed, and when it is due
+func (m *machine) watch(ctx context.Context, p *corev1.Pod, holder string, all []*running) {
+	was := ""
 	for ; ; sleep(ctx, 250*time.Millisecond) {
-		out, err := docker(ctx, "inspect", "-f", "{{.State.Running}} {{.State.ExitCode}} {{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", container)
-		if ctx.Err() != nil {
-			return
+		ip := ""
+		if holder != all[0].name {
+			var err error
+			if ip, err = docker(ctx, "inspect", "-f", address, holder); err != nil && ctx.Err() == nil {
+				warn(ctx, "inspect", "pod", p.Name, "error", err)
+				continue
+			}
 		}
-		if err != nil {
-			warn(ctx, "inspect", "pod", p.Name, "error", err)
+		seen := true
+		for _, r := range all {
+			at, err := m.check(ctx, p, r, ip)
+			if ctx.Err() != nil {
+				return
+			}
+			if err != nil {
+				warn(ctx, "inspect", "pod", p.Name, "error", err)
+				seen = false
+				break
+			}
+			ip = at
+		}
+		if !seen {
 			continue
 		}
-		f := append(strings.Fields(out), "", "")
-		running, ip := f[0] == "true", f[2]
-		if _, err := netip.ParseAddr(ip); err != nil {
-			ip = "" // an ended container has none
-		}
-		phase, state, isReady := corev1.PodRunning, corev1.ContainerState{Running: &corev1.ContainerStateRunning{StartedAt: metav1.Now()}}, false
-		switch code, _ := strconv.Atoi(f[1]); {
-		case m.w.is("broken", p.Namespace, workload(p)):
-			if running {
-				_, _ = docker(ctx, "kill", container)
-				restarts++
-			}
-			well, every, next, dead, alive = false, 250*time.Millisecond, time.Time{}, 0, time.Time{}
-			state = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}
-		case running:
-			if time.Now().After(next) {
-				if well = m.answers(ctx, p, c, ip, container, c.StartupProbe, c.ReadinessProbe); well {
-					every = 10 * time.Second
-				} else {
-					every = min(every*21/20, 10*time.Second)
-				}
-				next = time.Now().Add(every)
-			}
-			isReady = well
-			// A minute of a kubelet's patience is a few seconds here.
-			if l := c.LivenessProbe; l != nil && well && alive.IsZero() {
-				alive = time.Now().Add(time.Duration(l.InitialDelaySeconds) * time.Second / 4)
-			} else if l != nil && !alive.IsZero() && time.Now().After(alive) {
-				alive = time.Now().Add(time.Duration(cmp.Or(l.PeriodSeconds, 10)) * time.Second / 10)
-				if dead++; m.answers(ctx, p, c, ip, container, l) {
-					dead = 0
-				}
-				if dead >= int(cmp.Or(l.FailureThreshold, 3)) {
-					_, _ = docker(ctx, "kill", container) // the next look starts it again
-				}
-			}
-		case p.Spec.RestartPolicy != corev1.RestartPolicyAlways && (code == 0 || p.Spec.RestartPolicy == corev1.RestartPolicyNever):
+		phase, isReady, now := corev1.PodRunning, true, ip
+		if !slices.ContainsFunc(all, func(r *running) bool { return !r.ended }) {
 			phase = corev1.PodSucceeded
-			if code != 0 {
+		}
+		for _, r := range all {
+			if phase == corev1.PodSucceeded && r.state.Terminated.ExitCode != 0 {
 				phase = corev1.PodFailed
 			}
-			said, _ := os.ReadFile(last)
-			if len(said) == 0 && code != 0 && c.TerminationMessagePolicy == corev1.TerminationMessageFallbackToLogsOnError {
-				tail := logs(ctx, container, 80)
-				said = []byte(tail[max(0, len(tail)-2048):])
-			}
-			state = corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: int32(code), Message: string(said), //nolint:gosec // an exit code
-				Reason: map[bool]string{true: "Completed", false: "Error"}[code == 0], FinishedAt: metav1.Now()}}
-		default:
-			warn(ctx, "a container ended and starts again", "pod", p.Name, "code", code, "log", logs(ctx, container, 3))
-			m.w.keepLog(ctx, container, p.Name)
-			restarts++
-			well, every, next, dead, alive = false, 250*time.Millisecond, time.Time{}, 0, time.Time{}
-			state = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}
-			sleep(ctx, min(time.Duration(restarts-1)*200*time.Millisecond, 5*time.Second))
-			_, _ = docker(ctx, "start", container)
+			isReady = isReady && r.well
+			now += fmt.Sprint(" ", r.well, r.restarts, r.ended)
 		}
-		now := fmt.Sprint(phase, isReady, restarts, ip)
-		if now == was {
+		if now += string(phase); now == was {
 			continue
 		}
 		var cur corev1.Pod
@@ -449,7 +486,12 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container,
 		if ip == "" {
 			cur.Status.PodIP, cur.Status.PodIPs = old.Status.PodIP, old.Status.PodIPs
 		}
-		setStatus(&cur, phase, state, restarts, isReady)
+		setStatus(&cur, phase, all[0].state, all[0].restarts, isReady)
+		for i, r := range all {
+			one := corev1.Pod{Spec: corev1.PodSpec{Containers: []corev1.Container{*r.c}}}
+			setStatus(&one, phase, r.state, r.restarts, r.well)
+			cur.Status.ContainerStatuses[i] = one.Status.ContainerStatuses[0]
+		}
 		if err := m.kube.Status().Patch(ctx, &cur, client.MergeFrom(old)); err != nil {
 			if client.IgnoreNotFound(err) != nil {
 				warn(ctx, "say how a pod is", "pod", p.Name, "error", err)
@@ -458,11 +500,80 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container,
 		}
 		was = now
 		if phase != corev1.PodRunning {
-			m.w.keepLog(ctx, container, p.Name)
+			for _, r := range all {
+				m.w.keepLog(ctx, r.name, strings.TrimPrefix(r.name, label+"-"))
+			}
 			<-ctx.Done() // what it wrote can be read until its pod goes
 			return
 		}
 	}
+}
+
+// address is what docker inspect prints of a container's address.
+const address = "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}"
+
+// check brings what is known of a container up to date and starts one that
+// ended again, unless it was to end. ip is its pod's address where another
+// container holds it; it returns the address it has.
+func (m *machine) check(ctx context.Context, p *corev1.Pod, r *running, ip string) (string, error) {
+	out, err := docker(ctx, "inspect", "-f", "{{.State.Running}} {{.State.ExitCode}} "+address, r.name)
+	if err != nil {
+		return "", err
+	}
+	f := append(strings.Fields(out), "", "")
+	up := f[0] == "true"
+	if _, err := netip.ParseAddr(f[2]); err == nil { // an ended container has none
+		ip = f[2]
+	}
+	r.state, r.ended = corev1.ContainerState{Running: &corev1.ContainerStateRunning{StartedAt: metav1.Now()}}, false
+	switch code, _ := strconv.Atoi(f[1]); {
+	case m.w.is("broken", p.Namespace, workload(p)):
+		if up {
+			_, _ = docker(ctx, "kill", r.name)
+			r.restarts++
+		}
+		r.again()
+		r.state = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}
+	case up:
+		if time.Now().After(r.next) {
+			if r.well = m.answers(ctx, p, r.c, ip, r.name, r.c.StartupProbe, r.c.ReadinessProbe); r.well {
+				r.every = 10 * time.Second
+			} else {
+				r.every = min(r.every*21/20, 10*time.Second)
+			}
+			r.next = time.Now().Add(r.every)
+		}
+		// A minute of a kubelet's patience is a few seconds here.
+		if l := r.c.LivenessProbe; l != nil && r.well && r.alive.IsZero() {
+			r.alive = time.Now().Add(time.Duration(l.InitialDelaySeconds) * time.Second / 4)
+		} else if l != nil && !r.alive.IsZero() && time.Now().After(r.alive) {
+			r.alive = time.Now().Add(time.Duration(cmp.Or(l.PeriodSeconds, 10)) * time.Second / 10)
+			if r.dead++; m.answers(ctx, p, r.c, ip, r.name, l) {
+				r.dead = 0
+			}
+			if r.dead >= int(cmp.Or(l.FailureThreshold, 3)) {
+				_, _ = docker(ctx, "kill", r.name) // the next look starts it again
+			}
+		}
+	case p.Spec.RestartPolicy != corev1.RestartPolicyAlways && (code == 0 || p.Spec.RestartPolicy == corev1.RestartPolicyNever):
+		said, _ := os.ReadFile(r.last)
+		if len(said) == 0 && code != 0 && r.c.TerminationMessagePolicy == corev1.TerminationMessageFallbackToLogsOnError {
+			tail := logs(ctx, r.name, 80)
+			said = []byte(tail[max(0, len(tail)-2048):])
+		}
+		r.well, r.ended = false, true
+		r.state = corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: int32(code), Message: string(said), //nolint:gosec // an exit code
+			Reason: map[bool]string{true: "Completed", false: "Error"}[code == 0], FinishedAt: metav1.Now()}}
+	default:
+		warn(ctx, "a container ended and starts again", "pod", p.Name, "container", r.c.Name, "code", code, "log", logs(ctx, r.name, 3))
+		m.w.keepLog(ctx, r.name, strings.TrimPrefix(r.name, label+"-"))
+		r.restarts++
+		r.again()
+		r.state = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}
+		sleep(ctx, min(time.Duration(r.restarts-1)*200*time.Millisecond, 5*time.Second))
+		_, _ = docker(ctx, "start", r.name)
+	}
+	return ip, nil
 }
 
 // answers asks a container's own probes, as the kubelet does, and says
@@ -500,29 +611,32 @@ func (m *machine) answers(ctx context.Context, p *corev1.Pod, c *corev1.Containe
 }
 
 // podArgs writes a pod's volumes to disk and returns what docker needs to
-// run any of its containers.
-func (m *machine) podArgs(ctx context.Context, p *corev1.Pod, dir string) ([]string, error) {
+// give it its place in the network, and what to run any of its containers.
+func (m *machine) podArgs(ctx context.Context, p *corev1.Pod, dir string) (at, args []string, err error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := m.volumes(ctx, p, dir); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// The name server a pod asks: the cell's, as the kubelet sets it, and the
 	// one of the outside world for what asks outside by itself.
 	names := resolv(p.Namespace)
-	args := []string{"--label", label, "--network", label, "--hostname", p.Name}
+	at = []string{"--label", label, "--network", label, "--hostname", p.Name}
 	if p.Spec.DNSPolicy == corev1.DNSDefault {
 		names = "nameserver " + insideIP + "\n"
 	}
 	if workload(p) == "kube-dns" {
-		args = append(args, "--ip", dnsIP)
+		at = append(at, "--ip", dnsIP)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "resolv.conf"), []byte(names), 0o644); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return append(args, "-v", filepath.Join(dir, "resolv.conf")+":/etc/resolv.conf:ro",
-		"-e", "KUBERNETES_SERVICE_HOST=10.43.0.1", "-e", "KUBERNETES_SERVICE_PORT=443"), nil
+	args = []string{"-v", filepath.Join(dir, "resolv.conf") + ":/etc/resolv.conf:ro", "-e", "KUBERNETES_SERVICE_HOST=10.43.0.1", "-e", "KUBERNETES_SERVICE_PORT=443"}
+	if s := p.Spec.SecurityContext; s != nil && s.FSGroup != nil {
+		args = append(args, "--group-add", strconv.FormatInt(*s.FSGroup, 10))
+	}
+	return at, args, nil
 }
 
 // resolv is the resolv.conf of a pod.
@@ -604,9 +718,11 @@ func (m *machine) containerArgs(ctx context.Context, p *corev1.Pod, c *corev1.Co
 	}
 	args = append(args, image)
 	if len(command) > 1 {
-		args = append(args, command[1:]...)
+		command = command[1:]
+	} else {
+		command = nil
 	}
-	for _, a := range c.Args {
+	for _, a := range slices.Concat(command, c.Args) {
 		args = append(args, expand(a, env))
 	}
 	return args, nil
@@ -615,14 +731,21 @@ func (m *machine) containerArgs(ctx context.Context, p *corev1.Pod, c *corev1.Co
 // lastWords is the file of a container's termination message.
 func lastWords(dir string, c *corev1.Container) string { return filepath.Join(dir, "last-"+c.Name) }
 
-// expand replaces $(NAME) in an argument with the variable's value, as the
-// kubelet does.
+// expand replaces $(NAME) in an argument with the variable's value and $$
+// with a plain $, as the kubelet does.
 func expand(s string, env map[string]string) string {
-	for k, v := range env {
-		s = strings.ReplaceAll(s, "$("+k+")", v)
-	}
-	return s
+	return references.ReplaceAllStringFunc(s, func(r string) string {
+		if r == "$$" {
+			return "$"
+		}
+		if v, ok := env[r[2:len(r)-1]]; ok {
+			return v
+		}
+		return r
+	})
 }
+
+var references = regexp.MustCompile(`\$\$|\$\([^()]*\)`)
 
 // environment is a container's environment with every value it takes from a
 // Secret, a ConfigMap or its pod.
@@ -735,6 +858,9 @@ func (m *machine) volume(p *corev1.Pod, dir, name string) string {
 	for _, v := range p.Spec.Volumes {
 		if v.Name == name && v.PersistentVolumeClaim != nil {
 			return filepath.Join(m.w.dir, "claims", p.Namespace, v.PersistentVolumeClaim.ClaimName)
+		}
+		if v.Name == name && v.HostPath != nil && strings.HasPrefix(v.HostPath.Path, m.w.dir) {
+			return v.HostPath.Path // the world's own (databases)
 		}
 	}
 	return filepath.Join(dir, "volumes", name)
