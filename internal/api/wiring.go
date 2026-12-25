@@ -101,7 +101,7 @@ func (s *Server) getWiring(w http.ResponseWriter, r *http.Request, c *Caller) er
 	since := now.Add(-span).Truncate(time.Hour)
 	v := wiringView{At: now, Since: since, Range: rng, App: only, Nodes: []wiringNode{}, Links: []wiringLink{}, Problems: []string{}}
 	if only != "" && !slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Name == only }) {
-		return errorf(http.StatusNotFound, "There is no such app | %s was renamed or removed. | See what runs under Apps (listApps)", only)
+		return errorf(http.StatusNotFound, "There is no such app | None here is called %s. It has another name, or was removed. | See what runs under Apps (listApps)", only)
 	}
 
 	links := map[[3]string]*wiringLink{}

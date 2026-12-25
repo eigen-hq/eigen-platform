@@ -263,7 +263,7 @@ func (s *Server) app(ctx context.Context, name string) (*cellv1.App, error) {
 	var a cellv1.App
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &a); err != nil {
 		if apierrors.IsNotFound(err) {
-			return nil, errorf(http.StatusNotFound, "There is no such app | %q was renamed or removed. | See what runs under Apps (listApps)", name)
+			return nil, errorf(http.StatusNotFound, "There is no such app | None here is called %q. It has another name, or was removed. | See what runs under Apps (listApps)", name)
 		}
 		return nil, err
 	}

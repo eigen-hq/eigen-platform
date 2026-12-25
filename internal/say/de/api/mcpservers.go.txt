@@ -7,6 +7,9 @@ Look at it again, then save.
 This outside tool is not there any more
   Dieses System gibt es hier nicht mehr
 
+"{name}" was renamed or removed.
+  „{name}“ wurde entfernt oder umbenannt.
+
 {name} is being changed right now
   {name} wird gerade geändert
 

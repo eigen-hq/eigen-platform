@@ -2516,7 +2516,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     // The wiring (E-530): admins, auditors and agents.
     case "GET wiring":
       if (role !== "admin" && role !== "auditor") throw new Refused(403, "only admins and auditors read the wiring");
-      if (query.get("app") && !c.apps.some((x) => x.name === query.get("app"))) throw new Refused(404, `There is no such app | ${query.get("app")} was renamed or removed. | See what runs under Apps (listApps)`);
+      if (query.get("app") && !c.apps.some((x) => x.name === query.get("app"))) throw new Refused(404, `There is no such app | ${query.get("app")} is no app here. It has another name, or was removed. | See what runs under Apps (listApps)`);
       return wiring(c, Date.now(), query.get("app"), query.get("range") ?? "7d");
     case "PUT apps/:name/expected-hosts": {
       find(c.apps, b!, "app");
