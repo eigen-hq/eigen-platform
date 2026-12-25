@@ -8,6 +8,10 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"sigs.k8s.io/yaml"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
 // Tests that need no server of their own, such as what the API, the gateway
@@ -27,12 +31,20 @@ func init() {
 	}
 }
 
-// forReal lets what is installed as app run as it is; the world plays what
-// others made, unless a test needs it.
-func forReal(t *testing.T, app string) {
+// forReal lets the app an install request is for run as it is; the world plays
+// what others made, unless a test needs it.
+func forReal(t *testing.T, install any) {
 	t.Helper()
 	if !inWorld {
 		return
+	}
+	app, _ := field(install, "name").(string)
+	if text, _ := field(install, "manifestYaml").(string); app == "" {
+		var m cellv1.App
+		if err := yaml.Unmarshal([]byte(text), &m); err != nil {
+			t.Fatal(err)
+		}
+		app = m.Name
 	}
 	resp, err := http.Post(os.Getenv("WORLD_CONTROL")+"/real?namespace="+url.QueryEscape("app-"+app), "", nil)
 	if err != nil {
