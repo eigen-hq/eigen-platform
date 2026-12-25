@@ -521,6 +521,9 @@ func (p *installPass) workload(ctx context.Context) (string, error) {
 	if err := p.copyWithout(ctx, p.app, p.data); err != nil {
 		return "", err
 	}
+	if p.Gathered != nil {
+		p.Gathered(p.app, p.data)
+	}
 	if err := p.clearVolumes(ctx, p.app); err != nil {
 		return "", err
 	}

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -153,5 +154,23 @@ func TestUpdateBringsTheForm(t *testing.T) {
 		if cr := update(who, version); cr.Labels[cell.LabelUpdateForm] != "" || strings.Contains(string(cr.Spec.Patch.Raw), "TOOLS_URL") {
 			t.Errorf("%s to %s brings %s", who, version, cr.Spec.Patch.Raw)
 		}
+	}
+	// What the app could not run with is refused before anyone says yes, and
+	// an entry that asks for it brings the version alone (E-1171).
+	mail := []corev1.EnvVar{{Name: "SMTP", Value: "{{ .mail.host }}"}}
+	code, body := h.do("PATCH", "/v0/apps/notes", "admin", map[string]any{"reason": "mail",
+		"patch": map[string]any{"source": map[string]any{"image": map[string]any{"env": mail}}}})
+	if said := fmt.Sprint(body); code != 400 || !strings.Contains(said, "would stop with this change") || !strings.Contains(said, "needs mail. Notes does not have that.") {
+		t.Errorf("a setting nothing fills: %d %v", code, body)
+	}
+	entry.Spec.Access.Auth.AdminKey = &cellv1.AdminKey{}
+	entry.Spec.Source.Image.Env = append(entry.Spec.Source.Image.Env, corev1.EnvVar{Name: "KEY", Value: "{{ .adminKey.secretName }}"})
+	entry.Spec.Access.Auth.Mode = "proxy"
+	if manifest, err = yaml.Marshal(entry); err != nil {
+		t.Fatal(err)
+	}
+	h.server.Catalog = fstest.MapFS{"notes/manifest.yaml": {Data: manifest}}
+	if cr := update("admin", "1.1"); cr.Labels[cell.LabelUpdateForm] != "" || strings.Contains(string(cr.Spec.Patch.Raw), "KEY") {
+		t.Errorf("an entry for another sign-in brings %s", cr.Spec.Patch.Raw)
 	}
 }

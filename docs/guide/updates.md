@@ -60,6 +60,8 @@ An app installed from the catalog takes new versions by itself, one update a nig
 
 An update brings what the new version needs with it, such as a new setting or more space. What you set yourself stays. When the new version could do more than the app may do now, such as using another app in people's names or reaching something outside the cell, the app works on without that and an admin is asked: "Let Eigen HR do more since its update" stands under **Waits for you** on Start, with what is new. Press **Yes** or **No**. A no stands, and the question does not come back.
 
+An app you set up otherwise than the catalog does, such as one that keeps its own sign-in instead of the cell's, gets the new version alone and runs on the way you set it up. When a change asks for something the app does not have, the cell says so before it touches the app.
+
 Apps you brought yourself, personal apps and copies do not do this, and neither does an app that has left the catalog: it keeps running with its data and people, but takes no new versions by itself. **Update now** still works with a version you name, or move it to its repository (below). A version that rolled back is not tried again: you decide. Under **Who decides** an admin taps an app to move it between **By itself** and **Ask me first**, or sets all at once with **All by themselves** or **Ask me for all**. Once a day the admins get a mail of what applied itself.
 
 ## Hold an app at its version
