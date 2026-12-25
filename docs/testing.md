@@ -25,10 +25,10 @@ How a page looks in all its states is looked at, in `make console-mock`. The moc
 
 ## The world
 
-`make world` is a whole cell on your computer, in Docker, up in under two minutes and gone without a trace on Ctrl-C (`test/world`). `make smoke` and `make stories` run in it while it is up, so a story takes seconds; without one they bring up their own and take it down. A computer holds one world: a second waits until the first is gone.
+`make world` is a whole cell on your computer, in Docker, up in under two minutes and gone without a trace on Ctrl-C (`test/world`). `make smoke` and `make stories` run in it while it is up, so a story takes seconds; without one they bring up their own and take it down. Before each run they bring what you changed in the platform's programs and the console into it, so it stays up while you work; only a change of the installer, of `deploy/base` or of the world itself needs a new one. A computer holds one world: a second waits until the first is gone.
 
-- **Real:** the installer, Kubernetes, the operator, the API, the console, Eigen Start, Keycloak, the platform's databases, the mail server, the S3 store, the ingress, the cell's DNS. A person signs in, gets rights and mails exactly as in a customer's cell.
-- **Played:** the apps (each one signs people in with the cell's real identity and then says who it sees), their databases, volumes and snapshots, certificates, Flux, CrowdSec. The internet is played too: nothing leaves your computer, and every mail lands in one mailbox a test reads.
+- **Real:** the installer, Kubernetes, the operator, the API, the console, Eigen Start, the agents, the gateways for models and tools, Keycloak, the platform's databases, the mail server, the S3 store, the ingress, the cell's DNS. A person signs in, gets rights and mails exactly as in a customer's cell, and their own assistant connects as Claude does.
+- **Played:** the apps (each one signs people in with the cell's real identity and then says who it sees), their databases, volumes and snapshots, certificates, Flux, CrowdSec. The internet is played too: nothing leaves your computer, every mail lands in one mailbox a test reads, and the AI provider says what a test told it, so no test costs money.
 - So it cannot show what an app does, what a backup holds or how a disk behaves. That is a *(real cell)* line.
 
 A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
@@ -37,8 +37,9 @@ A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 |---|---|
 | `POST $WORLD_CONTROL/break?namespace=app-office` | everything in it falls over and stays down; with `&workload=` one of its programs, such as `cell-system` and `keycloak` |
 | `POST $WORLD_CONTROL/hold?namespace=…` | what starts in it goes on starting, so a test sees the time in between |
-| `POST $WORLD_CONTROL/heal?namespace=…` | ends either |
+| `POST $WORLD_CONTROL/heal?namespace=…` | ends either, without a workload for all of the namespace |
 | `GET $WORLD_CONTROL/mails?to=…` | the mails someone got |
+| `POST $WORLD_CONTROL/model` | what the AI says once somebody says something: `{"when": "a pattern", "turns": […]}`, in a story `modelSays`; `GET` answers what it was asked |
 | `$WORLD_OUTSIDE`, `$WORLD_INSIDE` | two HTTP proxies: as somebody on the internet, and as one of the cell's pods, for whom every address inside works |
 | `KUBECONFIG` | the cell's Kubernetes |
 
@@ -63,7 +64,7 @@ story("B6", async ({ must, as }) => {
 
 3. `make world` in one terminal, `make stories RUN=B6` in another until it passes. It writes a trace: `npx playwright show-trace` shows every step.
 
-It finds things as a person does, by role and visible name. It leaves the cell as it found it (`undo` does so also after a failure), or works with an app or a person of its own, so the others do not depend on it. Only the first day (`first-day.story.ts`) opens the cell for all.
+A story acts as Anna, who runs the cell, Jonas, who helps her, or as Lea and Mira, who work there (`people.ts`). What one of them may do through the API or with their own assistant it asks as them: `api(page, "GET", "/v0/me/apps")`, `connectAssistant(page)`. It finds things as a person does, by role and visible name. It leaves the cell as it found it (`undo` does so also after a failure), or works with an app or a person of its own, so the others do not depend on it. Only the first day (`first-day.story.ts`) opens the cell for all.
 
 ## Rules
 

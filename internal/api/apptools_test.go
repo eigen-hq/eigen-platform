@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -134,6 +135,28 @@ func TestMayUseWithoutLogin(t *testing.T) {
 	if ok, err := s.mayUse(context.Background(), "bob", app); ok || err == nil {
 		t.Errorf("app with groups: %v %v", ok, err)
 	}
+}
+
+// What the identity said about a person holds for half a minute, but not past
+// a change of who may open the app.
+func TestMayUseFollowsAccess(t *testing.T) {
+	id, now := &fakeIdentity{access: map[[2]string]bool{{"bob", "notes"}: true}}, time.Now()
+	s, app := &Server{Identity: id, Now: func() time.Time { return now }}, installed("notes", "oidc")
+	may := func(want bool, when string) {
+		t.Helper()
+		if ok, err := s.mayUse(context.Background(), "bob", app); ok != want || err != nil {
+			t.Errorf("%s: %v %v, want %v", when, ok, err, want)
+		}
+	}
+	may(true, "let in")
+	id.access = nil
+	may(true, "seconds later")
+	app.Status.ObservedGeneration++
+	may(false, "once the identity knows the new groups")
+	id.access = map[[2]string]bool{{"bob", "notes"}: true}
+	may(false, "seconds later")
+	now = now.Add(rightsTTL)
+	may(true, "let in elsewhere, half a minute later")
 }
 
 // After the agent restarts, a call of a tool that only reads runs again; one

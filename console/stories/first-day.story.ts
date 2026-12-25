@@ -1,7 +1,7 @@
 // The first day. These open the cell, in this order; every other test starts
 // in the cell they leave: Office is set up, mail goes out through a provider,
 // Jonas runs the cell with Anna, Lea and Mira work in it.
-import { anna, app, comeIn, connectPhone, consoleURL, expect, fresh, isIn, jonas, lea, mailsTo, mira, remember, setPassword } from "./people.ts";
+import { anna, api, app, comeIn, connectPhone, consoleURL, expect, fresh, isIn, jonas, lea, mailsTo, mira, remember, setPassword } from "./people.ts";
 import { story } from "./story.ts";
 
 const inEnglish = "We are a building company with 15 people. We share plans and files, need a calendar, a place for our passwords and signatures on contracts.";
@@ -70,11 +70,32 @@ story("A2", async ({ must, as, skip }) => {
   });
 });
 
+story("A4", async ({ must, as, skip }) => {
+  const page = await as(anna);
+  const ai = async () => (await (await api(page, "GET", "/v0/models")).json()) as { configured: boolean; providers: unknown[] };
+  skip((await ai()).configured, "the AI has its key already");
+  await page.goto("/setup#models");
+  await page.getByText("Another provider", { exact: true }).click();
+  const connect = async (key: string) => {
+    await page.getByLabel("Key").fill(key);
+    await page.getByRole("button", { name: "Connect" }).click();
+  };
+  await must("The wrong key is refused, with the reason in plain words, and nothing is saved.", async () => {
+    await connect("sk-wrong-one");
+    await expect(page.getByText("The AI provider does not take this key")).toBeVisible();
+    expect((await ai()).providers).toEqual([]);
+  });
+  await must("It gets a spending limit by itself.", async () => {
+    await connect("sk-the-right-one");
+    await expect(page.locator("main").getByText(/^Thank you\. I can think now.* I spend at most \$50 a month\.$/)).toBeVisible();
+  });
+});
+
 story("A6", async ({ must, as, skip }) => {
   skip(isIn(lea), "Lea is in this cell already");
   const page = await as(anna);
   await page.goto("/setup");
-  // The AI and the backups can wait; mail goes out through their provider.
+  // The backups can wait; mail goes out through their provider.
   const people = page.getByLabel(/^Names or mail/), later = page.getByRole("button", { name: /^Later/ });
   const server = page.getByLabel("Server"), other = page.getByText("Send through another server");
   for (;;) {
@@ -114,7 +135,7 @@ story("A6", async ({ must, as, skip }) => {
   // Everything is asked: the setup ends, and her cell begins.
   await page.getByRole("button", { name: "Go on" }).click();
   await page.getByRole("button", { name: "Open my cell" }).click();
-  // The apps are still being set up, on a busy computer for a minute.
+  // The first apps wait for the mail server, which starts with them.
   await expect(page.getByRole("heading", { name: /running\.$/ })).toBeVisible({ timeout: 60_000 });
 });
 
