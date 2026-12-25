@@ -2,6 +2,8 @@ package controller
 
 import (
 	"context"
+	"strconv"
+	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -66,5 +68,50 @@ func TestMachineRoom(t *testing.T) {
 	spec.CopyOf = &cellv1.CopyOf{App: "notes"}
 	if f, err := roomFor(t.Context(), c, "notes-copy", &spec); err != nil || f.Fits != room.No || f.Code != room.Memory {
 		t.Errorf("a copy on a full machine: %+v %v", f, err)
+	}
+}
+
+// Trying out a backup takes room from nobody (E-1043): the scheduler stops
+// that copy for an app, so an app fits as if it were not there, and so does
+// one where another app is just going. A copy has to wait.
+func TestTriedBackupMakesWay(t *testing.T) {
+	const gi = int64(1) << 30
+	n := corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "a", Labels: map[string]string{"node-role.kubernetes.io/control-plane": "true"}},
+		Status: corev1.NodeStatus{Allocatable: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("4Gi")},
+			Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}}
+	pod := func(app, memory string) *corev1.Pod {
+		return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-" + app, Name: app}, Spec: corev1.PodSpec{NodeName: "a",
+			Containers: []corev1.Container{{Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse(memory)}}}}}}
+	}
+	ready := cellv1.AppStatus{Phase: cellv1.PhaseReady}
+	tried := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki-rtest", Labels: map[string]string{cellv1.LabelRestoreTest: "wiki"}},
+		Spec: cellv1.AppSpec{CopyOf: &cellv1.CopyOf{App: "wiki"}}, Status: cellv1.AppStatus{Phase: cellv1.PhaseInstalling}}
+	c := fakeClient(healthScheme(), &n, tried, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Status: ready},
+		pod("wiki", "1Gi"), pod("wiki-rtest", "1Gi"), pod("gone", "1Gi"),
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, Data: map[string]string{cell.OwnMailAsleep: strconv.FormatInt(2*gi, 10)}})
+	wish := func(memory string, of *cellv1.CopyOf) room.Wish {
+		return room.Wish{Name: "notes", Spec: &cellv1.AppSpec{CopyOf: of, Source: cellv1.Source{Image: &cellv1.ImageSource{Resources: corev1.ResourceRequirements{
+			Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse(memory)}}}}}}
+	}
+	for _, x := range []struct {
+		what  string
+		wish  room.Wish
+		fits  string
+		left  int64
+		words string
+	}{
+		{"an app", wish("3Gi", nil), room.Yes, 0, ""},
+		{"a larger one", wish("3500Mi", nil), room.No, 3 * gi, "3 GB is free"},
+		{"a copy somebody opens", wish("1500Mi", &cellv1.CopyOf{App: "wiki"}), room.No, 3 * gi, "1 GB is free"},
+		{"a step of an install", room.Wish{Name: "crm", Step: 2 * gi}, room.No, 3 * gi, "1 GB free"},
+		{"the mail server", room.Wish{Mail: true}, room.Yes, gi, ""},
+	} {
+		m, err := roomNow(t.Context(), c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f := m.Judge(x.wish)[0]; f.Fits != x.fits || !strings.Contains(f.Why, x.words) || m.Free(nil) != x.left {
+			t.Errorf("%s: %+v, and %d bytes are left", x.what, f, m.Free(nil))
+		}
 	}
 }

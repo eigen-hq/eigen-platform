@@ -12,18 +12,14 @@ story("A3", async ({ must, as, undo }) => {
   const [small, large] = [{ name: "umami", does: "Visitor analytics" }, { name: "penpot", does: "Design" }];
   type Room = { size: { memory: number }; free: { memory: number }; wishes: { name: string; memory: number; fits: string }[] };
   const room = () => ask<Room>(page, "POST", "/v0/room", { apps: [{ catalog: small.name }, { catalog: large.name }] });
+  const before = await room();
   undo(async () => {
     await machine();
     await Promise.all([small, large].map(({ name }) => removeApp(page, name)));
   });
-  // Kubernetes and the system keep a gigabyte for themselves. A backup that is
-  // tried out just now takes room as well: then once more from what is free.
-  await expect(async () => {
-    await machine();
-    const { size, free, wishes } = await room();
-    await machine({ memory: size.memory + 2 ** 30 - free.memory + 2 * wishes[0]!.memory });
-    await expect.poll(async () => (await room()).wishes.map((w) => w.fits), { timeout: 10_000 }).toEqual(["yes", "no"]);
-  }).toPass({ timeout: 90_000 });
+  // Kubernetes and the system keep a gigabyte for themselves.
+  await machine({ memory: before.size.memory + 2 ** 30 - before.free.memory + 2 * before.wishes[0]!.memory });
+  await expect.poll(async () => (await room()).wishes.map((w) => w.fits), { timeout: 60_000 }).toEqual(["yes", "no"]);
   const main = page.locator("main");
   await must("It says so before anything starts, and names a way: add a machine, or leave one out.", async () => {
     await page.goto("/setup#apps");

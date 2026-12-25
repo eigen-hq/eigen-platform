@@ -29,7 +29,7 @@ export function read(): Map<string, Told> {
 }
 
 /** A test after which every browser is closed again: a page left open goes on asking the cell. With KEYS=1 nobody in it has a mouse. */
-export const test = base.extend<{ closing: void }>({
+export const test = base.extend<{ closing: void; undo: Hands["undo"] }>({
   closing: [
     async ({ browser }, use) => {
       if (process.env.KEYS) await byKeys(browser);
@@ -37,6 +37,18 @@ export const test = base.extend<{ closing: void }>({
       await Promise.all(browser.contexts().map((c) => c.close()));
     },
     { auto: true },
+  ],
+  // It has time of its own, also after a story that ran out of its, and one
+  // thing that does not go back keeps none of the others from it.
+  undo: [
+    async ({ closing: _ }, use) => {
+      const all: (() => Promise<unknown>)[] = [];
+      await use((what) => all.unshift(what));
+      const failed: unknown[] = [];
+      for (const what of all) await what().catch((e) => failed.push(e));
+      if (failed.length) throw failed[0];
+    },
+    { timeout: 180_000 },
   ],
 });
 
@@ -58,24 +70,19 @@ export type Hands = {
 export function story(id: string, tell: (hands: Hands) => Promise<void>) {
   const told = stories.get(id);
   if (!told) throw new Error(`docs/stories.md has no story ${id}`);
-  test(`${id} ${told.title}`, async ({ browser }) => {
+  test(`${id} ${told.title}`, async ({ browser, undo }) => {
     const left = new Set(told.must.filter((l) => !l.later).map((l) => l.text));
-    const undo: (() => Promise<unknown>)[] = [];
-    try {
-      await tell({
-        browser,
-        skip: (when, why) => test.skip(when, why),
-        undo: (what) => undo.unshift(what),
-        as: (who, device) => open(browser, who, device),
-        async must(line, see) {
-          if (!told.must.some((l) => l.text === line)) throw new Error(`story ${id} in docs/stories.md does not say: ${line}`);
-          await test.step(line, see);
-          left.delete(line);
-        },
-      });
-    } finally {
-      for (const what of undo) await what();
-    }
+    await tell({
+      browser,
+      skip: (when, why) => test.skip(when, why),
+      undo,
+      as: (who, device) => open(browser, who, device),
+      async must(line, see) {
+        if (!told.must.some((l) => l.text === line)) throw new Error(`story ${id} in docs/stories.md does not say: ${line}`);
+        await test.step(line, see);
+        left.delete(line);
+      },
+    });
     if (left.size) throw new Error(`story ${id} says more than its test proves:\n- ${[...left].join("\n- ")}`);
   });
 }

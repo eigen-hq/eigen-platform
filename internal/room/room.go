@@ -84,15 +84,28 @@ type machine struct {
 	cell.MachineRoom
 	node *corev1.Node
 	said cell.Machine
+	// passing is the memory of what makes way for an app without anyone's
+	// doing: the copy that tries out a backup, which the scheduler stops for it
+	// (E-601), and what still ends of an app that is gone.
+	passing int64
 }
 
 func (m *machine) free() int64 { return max(0, m.Memory-m.Requested) }
+
+// forApps is what an app or the mail server finds: a backup is tried out
+// again another day.
+func (m *machine) forApps() int64 { return max(0, m.Memory-m.Requested+m.passing) }
 
 // freeFor is what x has left for spec. A copy is something to try or to look
 // into, never worth an app: it takes no more than really lies idle, also
 // where what runs uses more than it asked for (E-909).
 func (m *machine) freeFor(spec *cellv1.AppSpec) int64 {
-	if spec == nil || spec.CopyOf == nil || m.Used == 0 {
+	switch {
+	case spec == nil:
+		return m.free()
+	case spec.CopyOf == nil:
+		return m.forApps()
+	case m.Used == 0:
 		return m.free()
 	}
 	return max(0, min(m.free(), m.node.Status.Capacity.Memory().Value()-m.Used))
@@ -123,7 +136,7 @@ func Of(nodes []corev1.Node, said map[string]cell.Machine, rooms []cell.MachineR
 			r.Extras = maps.Clone(r.Extras)
 		}
 		r.Open = cell.NodeReady(n) && !n.Spec.Unschedulable && said[n.Name].Leaving == ""
-		m.list = append(m.list, machine{r, n, said[n.Name]})
+		m.list = append(m.list, machine{MachineRoom: r, node: n, said: said[n.Name]})
 	}
 	slices.SortFunc(m.list, func(a, b machine) int { return cmp.Compare(a.Name, b.Name) })
 	return m
@@ -191,10 +204,21 @@ func Read(ctx context.Context, rd client.Reader, rooms []cell.MachineRoom) (*Mac
 		}
 	}
 	here := map[string]bool{}
-	for _, a := range apps.Items {
+	for i := range apps.Items {
+		a := &apps.Items[i]
+		if a.Hidden() {
+			continue
+		}
 		here[a.Name] = true
 		if a.DeletionTimestamp.IsZero() && (a.Status.Phase == "" || a.Status.Phase == cellv1.PhaseInstalling) {
 			m.hold(a.Name, &a.Spec)
+		}
+	}
+	for i := range m.list {
+		for name, n := range m.list[i].Apps {
+			if !here[name] {
+				m.list[i].passing += n
+			}
 		}
 	}
 	for _, c := range changes.Items {
@@ -224,9 +248,12 @@ func Waiting(changes []cellv1.ChangeRequest) []Wish {
 	return out
 }
 
-// Free is the memory the open machines have left for spec, nil for an app or
-// service in general.
+// Free is the memory the open machines have left for spec, nil for an app in
+// general.
 func (m *Machines) Free(spec *cellv1.AppSpec) (n int64) {
+	if spec == nil {
+		spec = &cellv1.AppSpec{}
+	}
 	for i := range m.list {
 		if m.list[i].Open {
 			n += m.list[i].freeFor(spec)
@@ -456,7 +483,7 @@ func (m *Machines) judge(w Wish) Fit {
 		}
 		x := &m.list[i]
 		for _, name := range slices.Sorted(maps.Keys(x.Extras)) {
-			if x.free() >= p || w.Spec.CopyOf != nil {
+			if x.freeFor(w.Spec) >= p || w.Spec.CopyOf != nil {
 				break
 			}
 			if !m.insist[name] {
@@ -548,14 +575,14 @@ func (m *Machines) startMail() (stops []string, why string) {
 	}
 	x := &m.list[i]
 	for _, name := range slices.Sorted(maps.Keys(x.Extras)) {
-		if x.free() < m.mail && !m.insist[name] {
+		if x.forApps() < m.mail && !m.insist[name] {
 			x.Requested -= x.Extras[name]
 			delete(x.Extras, name)
 			stops = append(stops, name)
 		}
 	}
-	if x.free() < m.mail {
-		return nil, fmt.Sprintf("The mail server starts when somebody needs it and takes %s of memory on the first machine, which has %s free.", health.Size(float64(m.mail)), health.Left(float64(x.free())))
+	if x.forApps() < m.mail {
+		return nil, fmt.Sprintf("The mail server starts when somebody needs it and takes %s of memory on the first machine, which has %s free.", health.Size(float64(m.mail)), health.Left(float64(x.forApps())))
 	}
 	x.Requested, m.mail = x.Requested+m.mail, 0
 	return stops, ""
@@ -595,7 +622,7 @@ func (m *Machines) spare() bool {
 	var size, asked int64
 	for i := range m.list {
 		if m.list[i].Open {
-			size, asked = size+m.list[i].Memory, asked+m.list[i].Requested
+			size, asked = size+m.list[i].Memory, asked+m.list[i].Requested-m.list[i].passing
 		}
 	}
 	return float64(asked) <= health.Busy*float64(size)
