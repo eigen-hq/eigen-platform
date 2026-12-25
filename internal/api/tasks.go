@@ -480,6 +480,9 @@ type replyView struct {
 	Change string `json:"change,omitempty"`
 	// Attachments are the files the person sent with the reply (E-209).
 	Attachments []cellv1.TaskAttachment `json:"attachments,omitempty"`
+	// Platform: the platform wrote it for the person, such as after they
+	// pressed a button; they are no words of theirs (E-1217).
+	Platform bool `json:"platform,omitempty"`
 }
 
 func viewTask(t *cellv1.Task) taskView {
@@ -492,11 +495,11 @@ func viewTask(t *cellv1.Task) taskView {
 		v.Phase = string(cellv1.RunPending)
 	}
 	if r := t.Status.Reply; r != nil {
-		v.Reply = &replyView{By: r.By, At: r.At.Time, Text: r.Text, Change: r.Change, Attachments: r.Attachments}
+		v.Reply = &replyView{By: r.By, At: r.At.Time, Text: r.Text, Change: r.Change, Attachments: r.Attachments, Platform: r.Via == ViaPlatform}
 	}
 	v.Queued = []replyView{}
 	for _, r := range t.Status.Queued {
-		v.Queued = append(v.Queued, replyView{By: r.By, At: r.At.Time, Text: r.Text, Attachments: r.Attachments})
+		v.Queued = append(v.Queued, replyView{By: r.By, At: r.At.Time, Text: r.Text, Attachments: r.Attachments, Platform: r.Via == ViaPlatform})
 	}
 	if st := t.Status.Stopped; st != nil {
 		v.Stopped = &stopView{By: st.By, Ours: st.By == "the platform", At: st.At.Time, Why: st.Why}

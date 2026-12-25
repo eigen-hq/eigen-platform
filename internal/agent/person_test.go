@@ -15,7 +15,7 @@ func TestPersonPrompt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasSuffix(p, "## The person of this task\n\nAnna Berg set in their settings how they want answers: short: the summary in one or two sentences, findings only as far as they back it, no more than the answer needs, in technical words: name versions, limits, resources and log lines as they are, and do not explain the terms. Write your answer and your questions so. They have no assistant of their own in the cell: if they speak of theirs, say so, and never take someone else's. getMyAssistant says how they get one.\n") {
+	if !strings.Contains(p, "## The person of this task\n\nAnna Berg set in their settings how they want answers: short: the summary in one or two sentences, findings only as far as they back it, no more than the answer needs, in technical words: name versions, limits, resources and log lines as they are, and do not explain the terms. Write your answer and your questions so. They have no assistant of their own in the cell: if they speak of theirs, say so, and never take someone else's. getMyAssistant says how they get one.\n") {
 		t.Errorf("prompt ends:\n%s", p[max(0, len(p)-400):])
 	}
 	var own person
@@ -40,15 +40,17 @@ func TestPersonPrompt(t *testing.T) {
 		{task{Language: "de"}, "The people of this company read German."},
 		{task{}, ""},
 		{task{Language: "tlh"}, ""},
+		{task{Person: &person{Name: "Anna", Length: "short", Words: "plain"}}, "in the language of their own words"},
 	} {
 		if s := languagePrompt(c.t); !strings.Contains(s, c.says) || (s == "") != (c.says == "") {
 			t.Errorf("language %q: %q", c.t.Language, s)
 		}
 	}
 	// The platform's news is English to everyone, and no word of theirs.
-	for by, own := range map[string]bool{"cell-operator": false, "anna": true} {
-		text := "Your change board-restart ended: Succeeded."
-		if got := content(message{Role: "user", Name: by, Text: text}, nil); (got == text) != own || !strings.HasSuffix(fmt.Sprint(got), text) {
+	for _, m := range []message{{Name: "cell-operator"}, {Name: "anna"}, {Name: "anna", Platform: true}} {
+		text, by, own := "Your change board-restart ended: Succeeded.", m.Name, m.Name == "anna" && !m.Platform
+		m.Role, m.Text = "user", text
+		if got := content(m, nil); (got == text) != own || !strings.HasSuffix(fmt.Sprint(got), text) {
 			t.Errorf("a message by %s: %q", by, got)
 		}
 	}

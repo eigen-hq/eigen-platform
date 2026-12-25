@@ -477,3 +477,27 @@ func TestCallsInWords(t *testing.T) {
 		}
 	}
 }
+
+// Before a yes to a tool that does not ask by itself stands one line about the
+// thing, and below it all that goes in: no field names in the headline (E-1216).
+func TestToolSays(t *testing.T) {
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "board"}, Spec: cellv1.AppSpec{Title: "Kaneo"}}
+	for _, c := range []struct {
+		tool      appTool
+		arguments string
+		asks      string
+		want      string
+	}{
+		{appTool{name: "create_task", says: "Creates a task on a board. It takes a while."}, `{"projectId":"p-8","title":"Fix the door","why":"Mia asked"}`, "",
+			"In Kaneo: Create task, \"Fix the door\"\n\nIt gets: project id \"p-8\", title \"Fix the door\", why \"Mia asked\". What that does, in the app's words: Creates a task on a board."},
+		{appTool{name: "sendDocument", title: "Send a document", says: "Sends it."}, `{"id":8,"customer":{"name":"Bakery Sommer"}}`, "",
+			"In Kaneo: Send a document, \"Bakery Sommer\"\n\nIt gets: customer (name \"Bakery Sommer\"), id 8. What that does, in the app's words: Sends it."},
+		{appTool{name: "archive", says: "Archives it."}, `{"id":8}`, "", "In Kaneo: Archive\n\nIt gets: id 8. What that does, in the app's words: Archives it."},
+		{appTool{name: "tidyUp", says: "Tidies up."}, `{}`, "", "In Kaneo: Tidy up\n\nWhat that does, in the app's words: Tidies up."},
+		{appTool{name: "sendDocument"}, `{"id":8}`, "Send invoice 41 to Weber?\n\nDear Ms Weber", "Kaneo: Send invoice 41 to Weber?\n\nDear Ms Weber"},
+	} {
+		if got := toolSays(app, &c.tool, cellv1.AppCall{Tool: c.tool.name, Arguments: c.arguments}, c.asks); got != c.want {
+			t.Errorf("%s:\n%s\nwant\n%s", c.tool.name, got, c.want)
+		}
+	}
+}
