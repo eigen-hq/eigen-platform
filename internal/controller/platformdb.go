@@ -155,6 +155,9 @@ func (p *PlatformDB) stepOf(ctx context.Context, rd client.Reader, db platformDa
 	if err := p.keep(ctx, db, cluster, t, machines); err != nil {
 		return err
 	}
+	if err := growClaims(ctx, rd, p, cluster); err != nil {
+		return err
+	}
 	if t == nil {
 		return nil
 	}

@@ -530,6 +530,9 @@ func checkReady(ctx context.Context, rd client.Reader, id string, gvk schema.Gro
 				return r
 			}
 			r.Severity, r.Detail = Fail, fmt.Sprintf("%s %s: %v", gvk.Kind, name, cond["message"])
+			if cell.RanFull(u) {
+				r.Detail = gvk.Kind + " " + name + ": " + StoppedFull(ctx, rd)
+			}
 			return r
 		}
 	}
@@ -551,6 +554,9 @@ func checkPlatformDB(ctx context.Context, rd client.Reader) []Result {
 	want, _, _ := unstructured.NestedInt64(u.Object, "spec", "instances")
 	ready, _, _ := unstructured.NestedInt64(u.Object, "status", "readyInstances")
 	_, why := condition(u, "Ready")
+	if cell.RanFull(u) {
+		why = StoppedFull(ctx, rd)
+	}
 	switch {
 	case ready < 1:
 		r.Severity, r.Detail = Fail, "no instance of the platform database serves: "+why

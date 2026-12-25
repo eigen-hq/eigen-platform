@@ -37,10 +37,10 @@ const (
 
 // RoomKeeper gives what runs full more room before it stops (E-942): the
 // volumes and the database of an app, the mailboxes, the images of own apps
-// and the platform's own data. A size in a manifest is a guess from the day of the install, and
-// nobody watches it afterwards. Longhorn takes from the disk only what is
-// written, so a larger volume costs nothing by itself; the machines' disks
-// are the limit, and health warns where they are reached.
+// and the platform's own data. A size in a manifest is a guess from the day of
+// the install, and nobody watches it afterwards. Longhorn takes from the disk
+// only what is written, so a larger volume costs nothing by itself; the
+// machines' disks are the limit, and health warns where they are reached.
 //
 // An app's room is a change like every other, decided policy:room. The
 // platform's own volumes grow in place, as the files' does (FileRoom).
@@ -61,9 +61,14 @@ func (k *RoomKeeper) Pass(ctx context.Context, now time.Time) error {
 	if err != nil || cfg.Storage != "longhorn" {
 		return err // a volume on a machine's own disk has no size of its own
 	}
+	var errs []error
 	vols, err := cell.Volumes(ctx, k.Metrics)
 	if err != nil {
-		return err
+		errs = append(errs, err)
+	}
+	// Also without the metrics: a database that stopped says so itself.
+	if vols, err = k.databases(ctx, vols); err != nil {
+		errs = append(errs, err)
 	}
 	apps := map[string][]cell.Volume{}
 	var own []cell.Volume
@@ -78,13 +83,12 @@ func (k *RoomKeeper) Pass(ctx context.Context, now time.Time) error {
 		}
 	}
 	if len(apps)+len(own) == 0 {
-		return nil
+		return errors.Join(errs...)
 	}
 	room, ok, err := health.Room(ctx, k.Reader)
 	if err != nil || !ok {
-		return err
+		return errors.Join(append(errs, err)...)
 	}
-	var errs []error
 	for _, v := range own {
 		more, err := k.growOwn(ctx, v, room)
 		room -= more
@@ -137,9 +141,7 @@ func (k *RoomKeeper) growOwn(ctx context.Context, v cell.Volume, room int64) (in
 	}
 	var obj client.Object = &claim
 	have := *claim.Spec.Resources.Requests.Storage()
-	patch := func(size string) any {
-		return map[string]any{"spec": map[string]any{"resources": map[string]any{"requests": map[string]any{"storage": size}}}}
-	}
+	patch := claimSize
 	if name := claim.Labels["cnpg.io/cluster"]; name != "" {
 		// CloudNativePG grows the volumes of its database, the standby's too.
 		u := &unstructured.Unstructured{}
@@ -153,7 +155,7 @@ func (k *RoomKeeper) growOwn(ctx context.Context, v cell.Volume, room int64) (in
 			return 0, fmt.Errorf("its size: %w", err)
 		}
 		obj, have = u, size
-		patch = func(size string) any {
+		patch = func(size string) map[string]any {
 			return map[string]any{"spec": map[string]any{"storage": map[string]any{"size": size}}}
 		}
 	}
@@ -237,7 +239,7 @@ func (k *RoomKeeper) growApp(ctx context.Context, app *cellv1.App, full []cell.V
 		Spec: cellv1.ChangeRequestSpec{
 			App: app.Name, Action: actionUpdate, Risk: "low", Patch: &apiextensionsv1.JSON{Raw: patch},
 			Requester: cellv1.Requester{Kind: "Operator", Name: operatorName},
-			Reason:    fmt.Sprintf("%s was running out of room, so it got more before it stopped: %s.", cmp.Or(app.Spec.Title, app.Name), strings.Join(said, ", ")),
+			Reason:    fmt.Sprintf("%s was running out of room, so it got more: %s.", cmp.Or(app.Spec.Title, app.Name), strings.Join(said, ", ")),
 			Approval: cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyRoom, At: ptr(metav1.NewTime(now)),
 				AppUID: string(app.UID)},
 		},

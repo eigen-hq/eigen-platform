@@ -14,6 +14,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
@@ -313,6 +314,22 @@ func TestCheckArchive(t *testing.T) {
 	} {
 		if c.got.Severity != c.sev || !strings.Contains(c.got.Detail, c.detail) {
 			t.Errorf("%s: %+v", name, c.got)
+		}
+	}
+}
+
+// The platform's databases say in plain words that they stopped full (E-1050).
+func TestStoppedFullIsSaid(t *testing.T) {
+	var objs []client.Object
+	for _, name := range []string{"cell-db", "identity-db"} {
+		objs = append(objs, &unstructured.Unstructured{Object: map[string]any{"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster", "metadata": map[string]any{"name": name, "namespace": cell.SystemNamespace},
+			"status": map[string]any{"phase": "Not enough disk space", "conditions": []any{map[string]any{"type": "Ready", "status": "False", "message": "Cluster Is Not Ready"}}}}})
+	}
+	c := fake.NewClientBuilder().WithObjects(objs...).Build()
+	for _, r := range []Result{checkPlatformDB(context.Background(), c)[0],
+		checkReady(context.Background(), c, "identity-db", schema.GroupVersionKind{Group: "postgresql.cnpg.io", Version: "v1", Kind: "Cluster"}, cell.SystemNamespace, "identity-db")} {
+		if r.Severity != Fail || !strings.HasSuffix(r.Detail, ": it ran out of room and stopped; it gets more and starts again by itself") {
+			t.Errorf("%+v", r)
 		}
 	}
 }

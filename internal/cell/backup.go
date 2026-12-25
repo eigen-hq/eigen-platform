@@ -423,3 +423,13 @@ func ArchiveHoldsBase(store *unstructured.Unstructured, archive string) bool {
 	at, _, _ := unstructured.NestedString(store.Object, "status", "serverRecoveryWindow", archive, "firstRecoverabilityPoint")
 	return archive != "" && at != ""
 }
+
+// DatabaseFull starts what the cell says of a database that stopped full.
+const DatabaseFull = "it ran out of room and stopped"
+
+// RanFull tells whether a database stopped because its volume ran full, as
+// CloudNativePG (1.30) calls it.
+func RanFull(cluster *unstructured.Unstructured) bool {
+	phase, _, _ := unstructured.NestedString(cluster.Object, "status", "phase")
+	return phase == "Not enough disk space"
+}

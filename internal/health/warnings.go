@@ -561,6 +561,15 @@ func Room(ctx context.Context, rd client.Reader) (room int64, ok bool, err error
 	return room, ok, err
 }
 
+// StoppedFull says how it goes on with a database that stopped full
+// (cell.RanFull), which the operator gives more room (E-1050).
+func StoppedFull(ctx context.Context, rd client.Reader) string {
+	if room, ok, err := Room(ctx, rd); err == nil && ok && room < 1<<30 {
+		return cell.DatabaseFull + ", and the machines' disks have none left to give; once one has room again, or a machine joins, it starts by itself"
+	}
+	return cell.DatabaseFull + "; it gets more and starts again by itself"
+}
+
 // Disk is what one disk takes in new volumes: each has to fit into Free, and
 // together they stay within Promise.
 type Disk struct{ Free, Promise int64 }

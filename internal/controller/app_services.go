@@ -20,6 +20,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 )
 
 // ensureDatabase creates the app's database cluster once. Afterwards only
@@ -82,6 +83,15 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 		if err := r.Patch(ctx, cluster, client.RawPatch(types.MergePatchType, raw)); err != nil {
 			return false, "", err
 		}
+	}
+	if err := growClaims(ctx, r, r, cluster); err != nil {
+		return false, "", err
+	}
+	if cell.RanFull(cluster) {
+		if why := roomNotOurs(app); why != "" {
+			return false, cell.DatabaseFull + ", and gets no more by itself because " + why + "; give its database more room and it starts again", nil
+		}
+		return false, health.StoppedFull(ctx, apiReader(r.Reader, r)), nil
 	}
 	return readyCondition(cluster)
 }
