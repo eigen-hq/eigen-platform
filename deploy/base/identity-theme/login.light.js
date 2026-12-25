@@ -7,6 +7,8 @@ const still = matchMedia("(prefers-reduced-motion: reduce)");
 // The code step on a phone (E-586): the face stands still there, so nothing
 // competes with the keyboard and the password manager's suggestion.
 const calm = !!document.querySelector("#otp") && matchMedia("(pointer: coarse)").matches;
+// The page's one column or two, as cell.css has it: it follows the letters' size.
+const beside = matchMedia("(min-width: 56.25em)");
 const dark = () => root.dataset.tone !== "light";
 
 const POSE = { face: 1, eyeW: 1, eyeH: 1, eyeY: 0, eyeL: 1, eyeR: 1, lx: 0, ly: 0, smile: 30, mouth: 0, tilt: 0 };
@@ -61,9 +63,9 @@ function paint() {
 }
 
 const R = Math.random, drift = (a, b, t) => Math.sin(a * 1.7 + t * 0.9) * 0.5 + Math.sin(b * 2.3 - t * 0.63 + a) * 0.3 + Math.sin((a + b) * 0.9 + t * 1.31) * 0.2;
-let ps = [], W = 0, H = 0;
+let ps = [], W = 0, H = 0, letters = 16;
 function born() {
-  const n = W < 900 ? 1100 : 4400, had = [0, 0, 0, 0];
+  const n = !beside.matches ? 1100 : 4400, had = [0, 0, 0, 0];
   ps = Array.from({ length: n }, (_, i) => {
     // Evenly spread over its part (the R2 sequence), so the shape is crisp.
     // One in six belongs to no part: it circles around the face.
@@ -92,6 +94,7 @@ function frame(now) {
   if (w !== W || h !== H || cv.width !== Math.round(w * dpr)) {
     const first = !ps.length;
     [W, H, cv.width, cv.height] = [w, h, Math.round(w * dpr), Math.round(h * dpr)];
+    letters = parseFloat(getComputedStyle(root).fontSize);
     if (first) born();
   }
   paint();
@@ -102,8 +105,8 @@ function frame(now) {
   }
 
   // Where the face stands: beside the form, on a narrow screen above it.
-  const wide = W >= 900, side = wide ? Math.min(W * 0.34, H * 0.56) : Math.min(W * 0.42, 190), box = cv.getBoundingClientRect();
-  const cx = wide ? W * 0.7 : W / 2, cy = wide ? H * 0.5 : 60 + side * 0.62, S = side / 160;
+  const wide = beside.matches, side = wide ? Math.min(W * 0.34, H * 0.56) : Math.min(W * 0.42, 190), box = cv.getBoundingClientRect();
+  const cx = wide ? W * 0.7 : W / 2, cy = wide ? H * 0.5 : 3.75 * letters + side * 0.62, S = side / 160;
 
   const to = { ...POSE, ...MOODS[mood] };
   // It looks at what is typed, else at the pointer.
@@ -197,7 +200,7 @@ function read(el) {
     return feel(el.type === "password" ? "shut" : "peek");
   }
   const r = el.getBoundingClientRect(), c = cv.getBoundingClientRect();
-  const wide = W >= 900, at = Math.min(1, el.value.length / 22), y = (r.top + r.height / 2 - c.top) / Math.max(1, innerHeight) - 0.5;
+  const wide = beside.matches, at = Math.min(1, el.value.length / 22), y = (r.top + r.height / 2 - c.top) / Math.max(1, innerHeight) - 0.5;
   look = el.value ? { x: wide ? -1.5 + at * 0.7 : -0.9 + at * 1.8, y: wide ? y * 2.4 : 1.3 } : null;
   feel("awake");
 }

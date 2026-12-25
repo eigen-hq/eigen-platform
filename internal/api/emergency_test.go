@@ -49,7 +49,7 @@ func TestEmergencySheet(t *testing.T) {
 		body, _ := io.ReadAll(r.Body)
 		return r.StatusCode, r.Header, string(body)
 	}
-	code := regexp.MustCompile(`(?s)<code id="code">(.*?)</code>`)
+	code := regexp.MustCompile(`(?s)<code id="code"[^>]*>(.*?)</code>`)
 	opened := func(page string) string {
 		m := code.FindStringSubmatch(page)
 		if m == nil {

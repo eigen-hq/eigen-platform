@@ -17,12 +17,20 @@ const resetFlow = "cell-reset"
 // (login.messages_en.properties).
 const resetValid = time.Hour
 
+// signInTime is how long each page of a sign-in waits for the person. They
+// may have to find and install an app for the second factor, or type slowly:
+// Keycloak's own five minutes for a new password or a second factor are too
+// short for that (E-1091).
+const signInTime = time.Hour
+
 // resetRealm is what the realm says about it.
 type resetRealm struct {
 	Flow    string `json:"resetCredentialsFlow"`
 	Allowed bool   `json:"resetPasswordAllowed"`
 	Valid   int    `json:"actionTokenGeneratedByUserLifespan"`
 	ByMail  bool   `json:"loginWithEmailAllowed"`
+	SignIn  int    `json:"accessCodeLifespanLogin"`
+	Action  int    `json:"accessCodeLifespanUserAction"`
 	SMTP    smtp   `json:"smtpServer"`
 }
 
@@ -68,8 +76,10 @@ func (c *Client) EnsureForgotten(ctx context.Context) error {
 	if err := c.do(ctx, http.MethodGet, "", nil, &r); err != nil {
 		return err
 	}
-	if valid := int(resetValid.Seconds()); r.Flow != resetFlow || !r.ByMail || r.Valid != valid {
-		if err := c.do(ctx, http.MethodPut, "", map[string]any{"resetCredentialsFlow": resetFlow, "loginWithEmailAllowed": true, "actionTokenGeneratedByUserLifespan": valid}, nil); err != nil {
+	valid, wait := int(resetValid.Seconds()), int(signInTime.Seconds())
+	if r.Flow != resetFlow || !r.ByMail || r.Valid != valid || r.SignIn != wait || r.Action != wait {
+		if err := c.do(ctx, http.MethodPut, "", map[string]any{"resetCredentialsFlow": resetFlow, "loginWithEmailAllowed": true, "actionTokenGeneratedByUserLifespan": valid,
+			"accessCodeLifespanLogin": wait, "accessCodeLifespanUserAction": wait}, nil); err != nil {
 			return err
 		}
 		// The operator may have set the mail meanwhile.
