@@ -9,7 +9,7 @@
 # installer's question, as a person does it, and the app they worked in comes
 # back by itself with its files, its database and its keys.
 #
-#   sudo test/restore.sh <image> [sftp]    on a fresh Ubuntu machine it may keep
+#   sudo CELL_TEST_MACHINE=throwaway test/restore.sh <image> [sftp]    on a fresh Ubuntu machine it may keep
 #
 # <image> is the platform image of this commit, by digest. The target is an
 # S3 server on this machine beside the cell, which outlives it, as a bucket

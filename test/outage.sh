@@ -19,7 +19,7 @@
 # After each, and with nobody touching the cell, the person signs in, the app
 # runs and holds what it held.
 #
-#   sudo test/outage.sh <image> [part...]    on a fresh Ubuntu machine it may keep
+#   sudo CELL_TEST_MACHINE=throwaway test/outage.sh <image> [part...]    on a fresh Ubuntu machine it may keep
 #
 # <image> is the platform image of this commit, by digest. Without parts it
 # runs them all but `second`, in this order.

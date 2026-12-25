@@ -42,7 +42,7 @@ jobs:
         env:
           IMAGE: ${{ steps.machine.outputs.image }}
           MODE: ${{ matrix.mode }}
-        run: sudo test/update.sh "$IMAGE" "$MODE"
+        run: sudo CELL_TEST_MACHINE=throwaway test/update.sh "$IMAGE" "$MODE"
       - name: The installer's log
         if: failure()
         run: sudo tail -n 200 /var/log/cell-install.log || true
