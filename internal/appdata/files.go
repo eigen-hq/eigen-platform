@@ -64,6 +64,11 @@ func (r *Reader) listFiles(ctx context.Context) ([]connector.Item, []connector.P
 	var items []connector.Item
 	var places []connector.Place
 	still, room := map[string]bool{}, int64(allLite)
+	type found struct {
+		name, title string
+		files       []fileAt
+	}
+	var volumesHave []found
 	if r.cfg.Volumes != "" {
 		volumes, err := os.ReadDir(r.cfg.Volumes)
 		if err != nil {
@@ -78,13 +83,12 @@ func (r *Reader) listFiles(ctx context.Context) ([]connector.Item, []connector.P
 			if !whole {
 				r.unsure = append(r.unsure, name)
 			}
-			is, p := r.place(name, title(v.Name()), files)
-			items = append(items, is...)
-			if p != nil {
-				places = append(places, *p)
-			}
+			volumesHave = append(volumesHave, found{name, title(v.Name()), files})
 			for _, f := range dbs {
 				f.name = v.Name() + "/" + f.name
+				if len(r.cfg.Shared) > 0 && len(r.rulesOf(f.name+liteMark)) == 0 {
+					continue
+				}
 				if room -= f.size; room < 0 {
 					r.cfg.Log.Warn("too many large SQLite files: this one is not read", "file", f.name)
 					continue
@@ -99,6 +103,15 @@ func (r *Reader) listFiles(ctx context.Context) ([]connector.Item, []connector.P
 		if !still[name] {
 			c.close()
 			delete(r.lite, name)
+		}
+	}
+	// After the databases: they say which files everyone in the app sees.
+	r.shared = r.sharedFiles(ctx)
+	for _, v := range volumesHave {
+		is, p := r.place(v.name, v.title, v.files)
+		items = append(items, is...)
+		if p != nil {
+			places = append(places, *p)
 		}
 	}
 	if r.cfg.Bucket != nil {
@@ -135,6 +148,9 @@ var errEnough = errors.New("enough")
 
 // place makes the files found in one place documents, the newest first.
 func (r *Reader) place(name, title string, files []fileAt) ([]connector.Item, *connector.Place) {
+	if len(r.cfg.Shared) > 0 {
+		files = slices.DeleteFunc(files, func(f fileAt) bool { return !r.shared[docID(f.place+"/"+f.name)] })
+	}
 	if len(files) == 0 {
 		return nil, nil
 	}
@@ -437,8 +453,12 @@ func (r *Reader) listLite(ctx context.Context, f fileAt) ([]connector.Item, []co
 // lookFiles finds files by their name, or answers one's text.
 func (r *Reader) lookFiles(ctx context.Context, l connector.Look) (*connector.Looked, error) {
 	var files []fileAt
-	for _, f := range r.files {
-		if f.place == l.Place {
+	var shared map[string]bool
+	if len(r.cfg.Shared) > 0 {
+		shared = r.sharedFiles(ctx)
+	}
+	for id, f := range r.files {
+		if f.place == l.Place && (shared == nil || shared[id]) {
 			files = append(files, f)
 		}
 	}

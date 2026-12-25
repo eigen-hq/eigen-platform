@@ -69,7 +69,7 @@ When someone starts, it makes their account and sends the invite; when they leav
 1. Open `https://archive.{{domain}}` and drop scans or photos anywhere on the page. After a few seconds each one is read, in German and English, and found by any word in it.
 2. With a model in the cell (Guide: Choose the AI models), it suggests titles and tags and answers questions about your papers.
 
-Everyone who opens Paperless sees new papers and can sort them; only the one who added a paper, or an admin, can delete it. To keep one to yourself, give it the tag "Private": the others no longer see it. For a paper nobody else should see even for a moment, such as an employment contract, let its file name start with the word private before you drop it in. Admins of the cell can still open private papers, and if Paperless was brought into Knowledge, a search there finds them too.
+Everyone who opens Paperless sees new papers and can sort them; only the one who added a paper, or an admin, can delete it. To keep one to yourself, give it the tag "Private": the others no longer see it. For a paper nobody else should see even for a moment, such as an employment contract, let its file name start with the word private before you drop it in. Admins of the cell can still open private papers. Knowledge never has them, also when Paperless was brought into it.
 
 A tag you take off again does not share the paper by itself: open it and choose under "Permissions" who sees it. Papers that were there before the company shared them stay with the person who added them; share those the same way. An admin who wants every paper to stay with its owner switches "Everyone sees new documents" off under "Workflows".
 
@@ -78,7 +78,7 @@ A tag you take off again does not share the paper by itself: open it and choose 
 1. Open `https://sign.{{domain}}`, upload the contract, add who signs and where, and send it.
 2. They get a mail, sign in the browser without an account, and you both get the signed copy.
 
-You stand in your company's area: everyone who opens Documenso sees the documents and templates in it, so a template made once is there for all. For a contract not everybody should read, such as an employment contract, press your company's name at the top right, choose "Personal Organisation" and then "Personal Team", and upload it there: only you see it.
+You stand in your company's area: everyone who opens Documenso sees the documents and templates in it, so a template made once is there for all. For a contract not everybody should read, such as an employment contract, press your company's name at the top right, choose "Personal Organisation" and then "Personal Team", and upload it there: only you see it, and Knowledge does not have it either.
 
 Each document is sealed with a certificate the cell made in your company's name. That is a simple electronic signature with proof of who opened and signed it when. A few contracts, such as some terminations or guarantees, need more by law: ask your lawyer for those.
 

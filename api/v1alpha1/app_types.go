@@ -434,6 +434,48 @@ type Knowledge struct {
 	// +kubebuilder:validation:items:MaxLength=300
 	// +listType=set
 	LeaveOut []string `json:"leaveOut,omitempty"`
+	// Shared says what everyone who opens the app sees in it (E-1194), for
+	// an app in which people also keep things to themselves: with it nothing
+	// else is read. Of a table not named here only the rows that belong to
+	// shared ones are, as a comment belongs to its document.
+	// +kubebuilder:validation:MaxItems=50
+	// +listType=map
+	// +listMapKey=table
+	Shared []SharedData `json:"shared,omitempty"`
+}
+
+// SharedData are the rows of one table that everyone in the app sees.
+type SharedData struct {
+	// Table is the table, as the platform names it: documents, or
+	// data/app.db|documents in an SQLite file on the volume data.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=300
+	Table string `json:"table"`
+	// Where is the condition they meet, in the SQL of the app's database. A
+	// row it says nothing of (null) is not shared.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=2000
+	Where string `json:"where"`
+	// Alone is for a table of labels: a shared row with a label that is not
+	// shared stays readable, only without that label.
+	Alone bool `json:"alone,omitempty"`
+	// Files are the files the rows name: of all the app's files only those
+	// are read.
+	// +kubebuilder:validation:MaxItems=10
+	Files []SharedFiles `json:"files,omitempty"`
+}
+
+// SharedFiles are files that rows of a table name.
+type SharedFiles struct {
+	// In is where the names start: a volume (files:media), a folder of one
+	// (files:media/originals), the bucket (bucket) or a folder of it.
+	// +kubebuilder:validation:Pattern=`^(files:|bucket)[^\x00]*$`
+	// +kubebuilder:validation:MaxLength=300
+	In string `json:"in"`
+	// Column holds the name.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=200
+	Column string `json:"column"`
 }
 
 // Reads tells whether the platform reads the app's data for the cell's

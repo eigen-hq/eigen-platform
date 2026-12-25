@@ -1065,6 +1065,70 @@ spec:
                   read:
                     description: Read turns it on; off, what was read goes.
                     type: boolean
+                  shared:
+                    description: |-
+                      Shared says what everyone who opens the app sees in it (E-1194), for
+                      an app in which people also keep things to themselves: with it nothing
+                      else is read. Of a table not named here only the rows that belong to
+                      shared ones are, as a comment belongs to its document.
+                    items:
+                      description: SharedData are the rows of one table that everyone
+                        in the app sees.
+                      properties:
+                        alone:
+                          description: |-
+                            Alone is for a table of labels: a shared row with a label that is not
+                            shared stays readable, only without that label.
+                          type: boolean
+                        files:
+                          description: |-
+                            Files are the files the rows name: of all the app's files only those
+                            are read.
+                          items:
+                            description: SharedFiles are files that rows of a table
+                              name.
+                            properties:
+                              column:
+                                description: Column holds the name.
+                                maxLength: 200
+                                minLength: 1
+                                type: string
+                              in:
+                                description: |-
+                                  In is where the names start: a volume (files:media), a folder of one
+                                  (files:media/originals), the bucket (bucket) or a folder of it.
+                                maxLength: 300
+                                pattern: ^(files:|bucket)[^\x00]*$
+                                type: string
+                            required:
+                            - column
+                            - in
+                            type: object
+                          maxItems: 10
+                          type: array
+                        table:
+                          description: |-
+                            Table is the table, as the platform names it: documents, or
+                            data/app.db|documents in an SQLite file on the volume data.
+                          maxLength: 300
+                          minLength: 1
+                          type: string
+                        where:
+                          description: |-
+                            Where is the condition they meet, in the SQL of the app's database. A
+                            row it says nothing of (null) is not shared.
+                          maxLength: 2000
+                          minLength: 1
+                          type: string
+                      required:
+                      - table
+                      - where
+                      type: object
+                    maxItems: 50
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - table
+                    x-kubernetes-list-type: map
                 type: object
               mcp:
                 description: |-

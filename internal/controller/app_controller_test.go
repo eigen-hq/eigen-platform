@@ -1328,7 +1328,7 @@ func TestReader(t *testing.T) {
 			Version: "1", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "x"}},
 			Access:    cellv1.Access{Subdomain: name, Port: 8080, Auth: cellv1.Auth{Mode: "none"}},
 			Needs:     cellv1.Needs{Volumes: []cellv1.Volume{{Name: "files", MountPath: "/files", Size: resource.MustParse("1Gi")}}},
-			Knowledge: &cellv1.Knowledge{Read: true, LeaveOut: []string{"files:files/hr", "salaries"}},
+			Knowledge: &cellv1.Knowledge{Read: true, LeaveOut: []string{"files:files/hr", "salaries"}, Shared: []cellv1.SharedData{{Table: "notes", Where: "private = false"}}},
 		}}
 		if f != nil {
 			f(&a.Spec)
@@ -1378,7 +1378,7 @@ func TestReader(t *testing.T) {
 		}
 	}
 	if want := map[string]string{"APP_URL": "https://shelf.cell.localhost", "DOCUMENTS_URL": "http://cell-api.cell-system.svc.cluster.local/v0/apps/shelf/documents",
-		"CONTEXT_KEY": "cell-context/key", "LEAVE_OUT": "files:files/hr\nsalaries", "VOLUMES": "/volumes"}; !maps.Equal(env, want) || !slices.Equal(c.Command, []string{"/connector", "data"}) {
+		"CONTEXT_KEY": "cell-context/key", "LEAVE_OUT": "files:files/hr\nsalaries", "SHARED": `[{"table":"notes","where":"private = false"}]`, "VOLUMES": "/volumes"}; !maps.Equal(env, want) || !slices.Equal(c.Command, []string{"/connector", "data"}) {
 		t.Errorf("%v with %v", c.Command, env)
 	}
 	if i := slices.IndexFunc(c.VolumeMounts, func(m corev1.VolumeMount) bool { return m.MountPath == "/volumes/files" }); i < 0 || !c.VolumeMounts[i].ReadOnly {

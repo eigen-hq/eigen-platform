@@ -17502,6 +17502,7 @@ components:
           description: "What the app's data is made of, with data; absent until it was read once."
           items: {$ref: "#/components/schemas/AppPlace"}
         leaveOut: {type: array, items: {type: string}, description: "The places, or folders in one, a person keeps out (knowledge.leaveOut)."}
+        shared: {type: boolean, description: "Only what everyone who opens the app sees in it goes into Knowledge (E-1194): what someone keeps to themselves there stays out, also once it became private later. Absent for an app all of which is read."}
     AppPlace:
       type: object
       additionalProperties: false
