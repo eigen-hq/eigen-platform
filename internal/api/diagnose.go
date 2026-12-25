@@ -120,15 +120,17 @@ func podUsage(pods []podView, cpu, mem map[string]float64) {
 	}
 }
 
-// appList lists in an app's namespace. The API may read there once the
-// operator has set the namespace up (E-70); before, the app has nothing to
-// list.
+// appList lists in an app's namespace. The API may read there from when the
+// operator has set the namespace up (E-70) until that goes with the app;
+// before and after, the app has nothing to list.
 func (s *Server) appList(ctx context.Context, list client.ObjectList, ns string) error {
 	err := s.Kube.List(ctx, list, client.InNamespace(ns))
 	if !apierrors.IsForbidden(err) {
 		return err
 	}
-	if nerr := s.Kube.Get(ctx, client.ObjectKey{Name: ns}, &corev1.Namespace{}); apierrors.IsNotFound(nerr) {
+	var of corev1.Namespace
+	if nerr := s.Kube.Get(ctx, client.ObjectKey{Name: ns}, &of); apierrors.IsNotFound(nerr) ||
+		nerr == nil && (of.DeletionTimestamp != nil || s.now().Sub(of.CreationTimestamp.Time) < time.Minute) {
 		return nil
 	}
 	return err
@@ -359,11 +361,11 @@ func (s *Server) appLogs(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	return s.live(ctx, w, r, stream)
 }
 
-// withholds tells whether c reads logs without their secrets: an agent,
-// whose reads reach the model provider (E-103), and support from outside
-// (E-392).
+// withholds tells whether c reads logs without their secrets: an agent and
+// a person's assistant, whose reads reach a model's provider (E-103), and
+// support from outside (E-392).
 func withholds(c *Caller) bool {
-	return c != nil && (c.Role == RoleAgent || c.Role == RoleSupportLook || c.Role == RoleSupportFix)
+	return c != nil && (c.toModel() || c.Role == RoleSupportLook || c.Role == RoleSupportFix)
 }
 
 // readLog is a log as its reader gets it: the lines that contain contains,

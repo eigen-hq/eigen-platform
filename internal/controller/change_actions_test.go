@@ -1304,10 +1304,17 @@ func TestAccessGroups(t *testing.T) {
 		return nil
 	})
 
-	err := k8s.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "cell-api"}, Spec: plainSpec("cellapi")})
-	if !apierrors.IsInvalid(err) || !strings.Contains(err.Error(), "belong to the platform") {
-		t.Errorf("app named like the platform's own clients: %v", err)
+	// The clients the identity ships with are the platform's too (E-1075).
+	for _, name := range []string{"cell-api", "account", "account-console", "admin-cli", "broker", "realm-management", "security-admin-console"} {
+		err := k8s.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: plainSpec("x" + name)})
+		if !apierrors.IsInvalid(err) || !strings.Contains(err.Error(), "belong to the platform") || !cellv1.PlatformName(name) {
+			t.Errorf("an app with the name of the platform's client %s: %v", name, err)
+		}
 	}
+	if cellv1.PlatformName("accounts") {
+		t.Error("accounts is no name of the platform")
+	}
+	var err error
 	for _, sub := range []string{"auth", "console", "start"} {
 		err = k8s.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "fake-" + sub}, Spec: plainSpec(sub)})
 		if !apierrors.IsInvalid(err) || !strings.Contains(err.Error(), "belong to the cell") {

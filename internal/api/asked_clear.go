@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
 // Whether a person's words are a yes (E-691). The rule reads only what they
@@ -58,10 +60,145 @@ var (
 	// toAll names all people of the cell.
 	toAll = anyOf(`everyone everybody anyone anybody all whole entire company staff employees
 		alle allen jede\p{L}* ganze\p{L}* firma unternehmen belegschaft mitarbeite\p{L}*`)
+	// saysKind has the words of a request that wants what a change opens
+	// without a name of its own (E-690), as toAll has them for everyone: who
+	// asks to restart an app has not asked that it reads people's mail.
+	saysKind = map[string]*regexp.Regexp{
+		cellv1.ToMorePlaces: anyOf(`internet web public\p{L}* reach\p{L}* anywhere everywhere outside home travel\p{L}* abroad worldwide vpn
+			places? offices? locations? countr\p{L}* network from
+			überall ueberall unterwegs öffentlich\p{L}* oeffentlich\p{L}* erreich\p{L}* draußen draussen außen aussen außerhalb ausserhalb
+			extern\p{L}* zuhause hause weltweit netz\p{L}* orte?n? büros? standort\p{L}* land länder\p{L}*`),
+		cellv1.ToComeIn: anyOf(`internet public\p{L}* publish\p{L}* ports? outside external\p{L}* share[sd]? sharing links? website
+			videos? audio calls? meetings? conferenc\p{L}*
+			öffentlich\p{L}* oeffentlich\p{L}* veröffentlich\p{L}* veroeffentlich\p{L}* draußen draussen außen aussen extern\p{L}*
+			teilen freigeb\p{L}* anruf\p{L}* telefon\p{L}* besprechung\p{L}* konferenz\p{L}* videokonferenz\p{L}*`),
+		cellv1.ToInternet: anyOf(`internet web online outside external\p{L}* draußen draussen außen aussen extern\p{L}* netz`),
+		cellv1.ToMail:     anyOf(`e?mail\p{L}* inbox\p{L}* postf\p{L}* posteing\p{L}*`),
+		cellv1.ToTraces:   traced, cellv1.ToModelTraces: traced,
+		cellv1.ToSearch: searched, cellv1.ToSearchShared: searched,
+		cellv1.ToPlatform: anyOf(`platform\p{L}* api cell behalf plattform\p{L}* zelle`),
+		cellv1.ToSignIn: regexp.MustCompile(` (?:sign\p{L}*|log ?ins?|log in|passwords?|sso|accounts?|authenticat\p{L}*|` +
+			`anmeld\p{L}*|(?:ein|aus)log\p{L}*|passw(?:o|ö|oe)rt\p{L}*|kennw(?:o|ö|oe)rt\p{L}*|kont(?:o|os|en)) `),
+		cellv1.ToCommand: regexp.MustCompile(` (?:commands?|arguments?|entrypoint|parameters?|flags?|options?|startup|probes?|health ?checks?|` +
+			`(?:start)?befehl\p{L}*|optionen|schalter|gesundheitsprüfung\p{L}*) `),
+	}
+	searched = anyOf(`search\p{L}* findable knowledge index\p{L}*
+		such(?:e|b)\p{L}* durchsuch\p{L}* auffindbar\p{L}* wissen\p{L}*`)
+	// saysOperation has the words of a request for an operation whose call
+	// names nothing, or where the name alone is no yes: a request about
+	// something else is none for it.
+	saysOperation = map[string]*regexp.Regexp{
+		"setPlatformUpdate": anyOf(`platform\p{L}* cell system release\p{L}* plattform\p{L}* zelle`),
+		"setUpdateSettings": anyOf(`updates window\p{L}* nights? hours? timezone zone automatic\p{L}* aktualisierungen \p{L}*fenster\p{L}* nachts? uhr\p{L}* zeitzone automatisch\p{L}*`),
+		"setRounds":         anyOf(`rounds? letters? checks? daily weekly monthly runden? rundgang\p{L}* briefe? täglich\p{L}* wöchentlich\p{L}* monatlich\p{L}*`),
+		"endDuty":           anyOf(`assistant\p{L}* duty duties looks? looking assistent\p{L}* dienst\p{L}* kümmer\p{L}*`),
+		"signOutAssistants": anyOf(`assistants? connections? connected assistent\p{L}* verbindung\p{L}* verbunden\p{L}*`),
+		"startSwitchover":   moves, "copySwitchover": moves, "finishSwitchover": moves, "stopSwitchover": moves,
+		"setExportSchedule": anyOf(`export\p{L}* cop(?:y|ies) kopien? \p{L}*export\p{L}*`),
+		"setFileRoom":       anyOf(`files? room space storage disks? limits? gb tb dateien speicher\p{L}* platz limit`),
+		"endMachineBudget":  anyOf(`budget\p{L}* machines? servers? money buy\p{L}* book\p{L}* maschinen? geld kauf\p{L}* buch\p{L}* ausgeb\p{L}*`),
+		"removeDeviceWiFi":  regexp.MustCompile(` (?:wifi|wi fi|wlan|wireless|networks?|netz|netzwerke?) `),
+		"takeMailAgain":     anyOf(`e?mail\p{L}*`),
+		"uploadDeploy":      installs,
+		// Who was shut out gets in again.
+		"unlockUser": backIn, "findDevice": backIn, "allowDevice": backIn, "releaseMailSender": backIn, "liftBan": backIn,
+		"cancelLeave": anyOf(`stays? staying keeps? cancel\p{L}* bleib\p{L}* stornier\p{L}* absag\p{L}* abgesagt rückgängig zurückgenommen`),
+		// They sign in no more until an admin sends them a link.
+		"resetSecondFactor": anyOf(`phones? codes? factors? 2fa mfa authenticat\p{L}* passkeys? handys? telefon\p{L}* smartphones? \p{L}*faktor\p{L}*`),
+		// They are out, and what their apps and mail signed in with is gone.
+		"lockUser": shutsOut, "endSessions": shutsOut, "loseDevice": shutsOut, "loseMyDevice": shutsOut,
+		// Beside it stands whom and what it is about, unless it happened in this
+		// very task (undoAsked).
+		"undoAction": asBefore,
+		// Back to the original, which takes nothing away.
+		"removeAdaptation": anyOf(`remove original unchanged undo back changes adaptation entfern\p{L}* original\p{L}* unverändert\p{L}* zurück rückgängig änderungen anpassung\p{L}*`),
+		// Nobody hears any more what goes wrong there.
+		"setSensorAllowed": anyOf(`alarms? alerts? sensor\p{L}* warnings? harmless warnung\p{L}* meldung\p{L}* harmlos\p{L}* fehlalarm\p{L}*`),
+		"planMachine":      anyOf(`maintenance planned upgrad\p{L}* replac\p{L}* swap\p{L}* reboot\p{L}* wartung\p{L}* geplant\p{L}* umbau\p{L}* \p{L}*tausch\p{L}* neustart\p{L}*`),
+		"snoozeInbox":      anyOf(`snooze postpone remind\p{L}* tomorrow week morgen woche erinner\p{L}* verschieb\p{L}*`),
+		"describeMachine":  anyOf(`trust\p{L}* sites? places? located stands office ours vertrau\p{L}* standort\p{L}* steht büro gehört`),
+		// How the agent itself works from then on.
+		"updateAgent": regexp.MustCompile(` (?:(?:asks?|asking) (?:\S+ ){0,4}first|asks? me|instructions?|paus\p{L}*|models?|tools?|works? again|` +
+			`mich (?:\S+ ){0,4}frag\p{L}*|anweisung\p{L}*|modelle?|werkzeuge?|weiterarbeiten) `),
+	}
+	// besides has the words for what a switch in a call opens or ends beside
+	// the names in it: everyone here signs in to an outside service (E-795),
+	// somebody writes as a shared address (E-573), mail from outside waits
+	// from the last export on (E-630).
+	besides = map[string]*regexp.Regexp{
+		"everyone": toAll,
+		"sends":    anyOf(`send\p{L}* sent answer\p{L}* repl\p{L}* writ\p{L}* sende\p{L}* schick\p{L}* schreib\p{L}* \p{L}*antwort\p{L}*`),
+		"final":    anyOf(`final last mov(?:e|es|ing) leav(?:e|es|ing) letzte\p{L}* final\p{L}* umzug\p{L}* umzieh\p{L}* zieh\p{L}* verlass\p{L}*`),
+	}
+	// takesOff asks for something to go, where deletes is too narrow: a
+	// connection, a computer on the list, somebody in a mailbox. Every
+	// operation called remove… wants it.
+	takesOff = regexp.MustCompile(` (?:delet\p{L}*|remov\p{L}*|uninstall\p{L}*|eras\p{L}*|wip(?:e|es|ed|ing)|disconnect\p{L}*|detach\p{L}*|unlink\p{L}*|drop|cut|revok\p{L}*|withdraw\p{L}*|retir\p{L}*|get rid|(?:can|should|must) go|` +
+		`(?:take|kick|throw|turn|switch|cut|shut) (?:\S+ ){0,6}(?:off|out|away|down)|` +
+		`l(?:ö|oe)sch\p{L}*|entfern\p{L}*|deinstallier\p{L}*|trenn\p{L}*|k(?:ü|ue)ndig\p{L}*|entzieh\p{L}*|abmeld\p{L}*|abschalt\p{L}*|abklemm\p{L}*|abbau\p{L}*|` +
+		`(?:nimm|nehmt|wirf|schmei(?:ß|ss)|mach|melde|schalte?|h(?:ä|ae)ng|klemm\p{L}*) (?:\S+ ){0,6}(?:raus|heraus|weg|ab|aus|runter|von)|(?:kann|k(?:ö|oe)nnen|soll|sollen|muss|m(?:ü|ue)ssen|darf) (?:\S+ ){0,4}(?:weg|raus)) `)
+	// shutsOut asks that somebody, or whoever has their computer now, gets
+	// in no more.
+	shutsOut = regexp.MustCompile(` (?:lock\p{L}*|block\p{L}*|ban(?:s|ned)?|suspend\p{L}*|disabl\p{L}*|deactivat\p{L}*|lost|lose|loses|losing|stolen|stole|theft|missing|gone|hack\p{L}*|phish\p{L}*|compromis\p{L}*|leak\p{L}*|left behind|` +
+		`(?:sign|log|kick|shut|throw|keep) (?:\S+ ){0,4}out|` +
+		`sperr\p{L}*|aussperr\p{L}*|gesperrt|blockier\p{L}*|deaktivier\p{L}*|abmeld\p{L}*|auslogg\p{L}*|gestohlen|geklaut|verloren|diebstahl|verschwunden|abhanden|vergessen|liegen\p{L}*|gehackt|kompromittiert|` +
+		`(?:melde?|logg?e?|wirf|schmei(?:ß|ss)) (?:\S+ ){0,4}(?:ab|aus|raus)) `)
+	// asBefore asks that what was done is taken back.
+	asBefore = regexp.MustCompile(` (?:undo\p{L}*|undid|revert\p{L}*|revers(?:e|es|ed|ing)|as (?:it|they|everything|things) w(?:as|ere)|as before|` +
+		`(?:take|put|turn|bring|roll|set|change|switch|move|go) (?:\S+ ){0,6}back|` +
+		`r(?:ü|ue)ckg(?:ä|ae)ngig\p{L}*|ungeschehen|widerruf\p{L}*|zur(?:ü|ue)ck(?:nehm|genommen|setz|gesetzt|roll|dreh)\p{L}*|wie (?:es )?(?:vorher|zuvor)|` +
+		`(?:nimm|nehmt|mach|macht|setz\p{L}*|dreh\p{L}*|roll\p{L}*|stell\p{L}*) (?:\S+ ){0,6}zur(?:ü|ue)ck) `)
+	backIn = regexp.MustCompile(` (?:unlock\p{L}*|unblock\p{L}*|unban\p{L}*|releas\p{L}*|reactivat\p{L}*|reinstat\p{L}*|allow\p{L}*|lift\p{L}*|found|turned up|returned|anyway|` +
+		`let (?:\S+ ){1,4}(?:in|send)|(?:is|are|comes?|coming|came|brings?|brought|let|have|has) (?:\S+ ){0,3}back|` +
+		`entsperr\p{L}*|freischalt\p{L}*|frei(?:geb|gegeb)\p{L}*|reaktivier\p{L}*|aufheb\p{L}*|erlaub\p{L}*|ausnahme\p{L}*|trotzdem|gefunden|aufgetaucht|` +
+		`zurück(?:gebracht|gegeben|bekommen|geholt|gekommen)|(?:lass\p{L}*|ist|kommt|darf) (?:\S+ ){0,3}(?:rein|herein|zurück|wieder (?:da|rein|hier))) `)
+	// fromOutside says that somebody does not work here.
+	fromOutside = anyOf(`guests? external\p{L}* outside outsiders? freelance\p{L}* contractors? gast gäste\p{L}* gast\p{L}*konto extern\p{L}* freiberuf\p{L}*`)
+	// toAdmin says that _ becomes an admin of the cell; + is somebody else.
+	// The word also stands in "the admin password", "tell the admin", "an
+	// admin of Notes" and "Ben and the admins": between what makes somebody
+	// one and the role are only people, and nothing it may belong to follows.
+	toAdmin = func() *regexp.Regexp {
+		const (
+			makes = `(?:make|makes|making|promote|upgrade|appoint|turn|add|put|move|give|grant|assign|create|invite|` +
+				`mach|mache|macht|machen|gib|gebt|gebe|geben|erteil\p{L}*|ernenn\p{L}*|beförder\p{L}*|füg\p{L}*|nimm|nehmt|nehmen|setz\p{L}*|leg\p{L}*|lad\p{L}*|trag\p{L}*) `
+			whom = `(?:(?:please|also|both|an?|the|new|account|login|for|bitte|mir|uns|auch|jetzt|ein|das|konto|zugang|für) )*` +
+				`(?:\+ (?:(?:and|und|sowie) )?)*_ (?:(?:(?:and|und|sowie) )?(?:_|\+) )*`
+			gets = `(?:should|shall|must|needs?|gets?|becomes?|has to|have to|is to|to be(?:come)?|soll|sollen|muss|müssen|wird|werden|bekommt|bekommen|braucht|brauchen|kriegt|kriegen) `
+			fill = `(?:(?:please|also|both|now|again|be|become|to|into|in|as|with|s|the|an?|our|new|another|second|full|cell|group|role|of|account|` +
+				`bitte|auch|beide|jetzt|wieder|zum|zur|zu|als|mit|bei|den|die|der|das|eine?[nmr]?|unser\p{L}*|neue?[nrsm]?|weitere?[nrsm]?|zweite[nrsm]?|gruppe|rolle|konto) )*`
+			role = `(?:admins?|administrators?|administratorin\p{L}*|admin(?:istratoren)?(?:rechten?|rolle|gruppe)|administratorrechten?)(?: (?:rights?|role|access|permissions?|privileges?|group|rechten?|rolle|gruppe))? `
+			ends = `(?:$|(?:and|too|also|as well|now|then|please|here|again|today|at once|right away|immediately|(?:of|for|in) (?:the|our|this) (?:whole )?(?:cell|company|platform)|` +
+				`und|auch|jetzt|dann|bitte|hier|wieder|heute|sofort|werden|sein|machen|geben|erteilen|ernennen|befördern|bekommen|haben|hinzu\p{L}*|auf|aufnehmen|ein|eintragen|einladen|an|anlegen|` +
+				`(?:der|in der|für die) (?:zelle|firma|plattform)) )`
+		)
+		return regexp.MustCompile(` (?:` + makes + whom + `|` + whom + fill + gets + `)` + fill + role + ends)
+	}()
+	anAdmin = regexp.MustCompile(` (?:admins?|administrators?) `)
+	// pronoun stands for the one person a request names.
+	pronoun = anyOf(`she he her him they them sie er ihn ihm ihr ihnen`)
+	moves   = anyOf(`mov(?:e|es|ing) switch\p{L}* migrat\p{L}* microsoft google office workspace gmail outlook exchange
+		umzug\p{L}* umzieh\p{L}* zieh\p{L}* umstieg\p{L}* umsteig\p{L}* wechs\p{L}*`)
+	traced = anyOf(`traces? tracing ai models? prompts? conversations? agents? records? recordings? quality
+		ki modell\p{L}* gespräch\p{L}* qualität aufzeichn\p{L}* protokoll\p{L}* unterhaltung\p{L}*`)
 	// deletes asks for something to go. Only there "we don't use it any
 	// more" is why, and no "no" (unused).
 	deletes = anyOf(`delete remove uninstall erase wipe
 		lösch\p{L}* loesch\p{L}* entfern\p{L}* deinstallier\p{L}*`)
+	// leaves says that somebody goes for good. "Leave" alone may be a
+	// holiday, or "leave Ben in Sales", and "geht" is in "es geht um Ben".
+	leaves = regexp.MustCompile(` (?:leaves|leaving|(?:will|would|wants to|has to|going to) leave|leave (?:us|the (?:company|firm|team))|` +
+		`quits?|quitting|resign\p{L}*|retir(?:e|es|ed|ing)|fired|dismissed|offboard\p{L}*|depart(?:s|ed|ing|ure)|last (?:working )?day|(?:stops|finishes) working|` +
+		`verlässt|verlaesst|(?:uns|firma|unternehmen) verlassen|(?:ge)?k(?:ü|ue)ndig\p{L}*|(?:h(?:ö|oe)rt|scheidet) (?:\S+ ){0,6}au[fs]|ausscheide\p{L}*|ausgeschieden|` +
+		`letzte[rn]? (?:arbeits)?tag|rente|ruhestand|entlass\p{L}*|geht (?:(?:am|zum|ab) (?:\p{N}|\p{L}+tag )|ende |heute |morgen |weg ))`)
+	// outOf says that somebody is in a group no more, or in another one.
+	outOf = regexp.MustCompile(takesOff.String() + "|" + leaves.String() + "|" +
+		` (?:mov(?:e|es|ed|ing)|transfer\p{L}*|switch\p{L}*|swap\p{L}*|left|out of|wechs\p{L}*|gewechselt|verlass\p{L}*|versetz\p{L}*|verschieb\p{L}*|tausch\p{L}*|` +
+		`(?:nimm|nehmt|nehmen|hol\p{L}*|streich\p{L}*) (?:\S+ ){1,6}aus) `)
+	// account is what is closed with them.
+	account = anyOf(`account accounts login konto benutzerkonto`)
+	// soon says that something comes within the day.
+	soon = anyOf(`today tonight now immediately tomorrow heute jetzt sofort gleich morgen umgehend`)
 )
 
 // unused is a whole clause that says nobody uses or needs a thing any more:

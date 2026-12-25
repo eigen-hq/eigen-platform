@@ -1,6 +1,6 @@
 # What a part of the platform holds or downloads without using it stays away
-# (E-1121). Two rules the cluster applies to a new pod, instead of a change to
-# each project's own manifests, some of whose pods Longhorn and CloudNativePG
+# (E-1121). Rules the cluster applies to what is made new, instead of a change
+# to each project's own manifests, some of whose pods Longhorn and CloudNativePG
 # make themselves. A pod that runs already takes them with its next start; if
 # a rule fails, the pod starts as its project ships it.
 #
@@ -75,3 +75,38 @@ metadata:
   name: cell-lean-longhorn
 spec:
   policyName: cell-lean-longhorn
+---
+# Longhorn makes four helpers for its volumes with one pod each (the cell asks
+# for no more), which still wrote to the cluster every five seconds that they
+# lead, and nobody else ever would (E-1127). Their Deployment comes without
+# that election, and an update stops the old pod before it starts the new one.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: cell-lean-elections
+spec:
+  failurePolicy: Ignore
+  reinvocationPolicy: Never
+  matchConstraints:
+    namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: longhorn-system}}
+    resourceRules:
+      - {apiGroups: [apps], apiVersions: [v1], operations: [CREATE, UPDATE], resources: [deployments]}
+  matchConditions:
+    - name: alone
+      expression: "has(object.spec.replicas) && object.spec.replicas == 1 && object.spec.template.spec.containers.size() == 1"
+    - name: elects
+      expression: "object.spec.template.spec.containers.all(c, has(c.args) && '--leader-election' in c.args)"
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          [JSONPatch{op: 'add', path: '/spec/strategy', value: Object.spec.strategy{type: 'Recreate'}},
+           JSONPatch{op: 'add', path: '/spec/template/spec/containers/0/args',
+             value: object.spec.template.spec.containers[0].args.filter(a, !a.startsWith('--leader-election'))}]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: cell-lean-elections
+spec:
+  policyName: cell-lean-elections

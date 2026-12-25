@@ -21,6 +21,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
 
 // Outside MCP servers (E-163): MCP servers outside the cell whose tools the
@@ -489,7 +490,7 @@ func mcpDone(_ context.Context, _ *Server, answer []byte) (string, error) {
 	if out.IsError {
 		what = "the tool ran and reported an error"
 	}
-	a := []rune(strings.TrimSpace(string(answer)))
+	a := []rune(strings.TrimSpace(string(modeltext.Tool(answer))))
 	if len(a) > toolAnswer {
 		a = append(a[:toolAnswer], []rune(" [cut]")...)
 	}

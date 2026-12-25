@@ -71,6 +71,10 @@ func TestWhyPerson(t *testing.T) {
 		"version and groups":     {app: image, patch: `{"version":"2.0","access":{"groups":[]}}`, want: asked},
 		"pause":                  {app: image, patch: `{"paused":true}`, want: asked},
 		"health":                 {app: image, patch: `{"health":{"path":"/x"}}`, want: asked},
+		"another check":          {app: image, patch: `{"source":{"image":{"probes":{"live":{"path":"/x"}}}}}`, want: alone},
+		"a check's command":      {app: image, patch: `{"source":{"image":{"probes":{"live":{"command":["sh"]}}}}}`, want: asked},
+		"its name":               {app: image, patch: `{"title":"Books"}`, want: asked},
+		"what it is for":         {app: image, patch: `{"usedFor":"bookkeeping"}`, want: asked},
 		"backups":                {app: image, patch: `{"backup":{"schedule":"weekly"}}`, want: yes},
 		"safe list":              {app: image, patch: `{"safeConfig":{"env":["ADMIN"]}}`, want: yes},
 		"owner":                  {app: image, patch: `{"owner":"bob"}`, want: yes},
@@ -149,7 +153,7 @@ func TestWidens(t *testing.T) {
 	next.Needs.Outbound, next.Needs.Internet = []Outbound{{Port: 445, Address: "nas.lan"}, {Port: 993}}, &yes
 	next.Source.Image.Repository = "ghcr.io/other/pad"
 	named, kinds := Widens("wiki", cur, next)
-	if want := []string{"marketing", "wiki.example.com", "nas.lan", "993", "pad"}; !slices.Equal(named, want) {
+	if want := []string{"marketing", "wiki.example.com", "nas.lan", "993", "ghcr.io/other/pad"}; !slices.Equal(named, want) {
 		t.Errorf("named %v, want %v", named, want)
 	}
 	if len(kinds) != 2 || !strings.Contains(kinds[0], "more places") || !strings.Contains(kinds[1], "internet") {

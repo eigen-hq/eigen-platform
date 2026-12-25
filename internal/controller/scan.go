@@ -16,6 +16,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/format"
 )
 
 // The scan (E-316) indexes a fetched source by rules before the packer
@@ -457,8 +458,9 @@ func (s *scanner) compose(rel, text string) {
 			Profiles    []string        `json:"profiles"`
 		} `json:"services"`
 	}
-	// A file that does not read is listed; the packer reads it itself.
-	if yaml.Unmarshal([]byte(text), &doc) != nil {
+	// A file that does not read, or is too large to parse safely, is
+	// listed; the packer reads it itself.
+	if format.TooLarge([]byte(text)) != nil || yaml.Unmarshal([]byte(text), &doc) != nil {
 		return
 	}
 	names := make([]string, 0, len(doc.Services))
@@ -621,7 +623,7 @@ func (s *scanner) render(rel, text string) {
 		} `json:"services"`
 		Databases []any `json:"databases"`
 	}
-	if yaml.Unmarshal([]byte(text), &doc) != nil {
+	if format.TooLarge([]byte(text)) != nil || yaml.Unmarshal([]byte(text), &doc) != nil {
 		return
 	}
 	if len(doc.Databases) > 0 {

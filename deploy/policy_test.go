@@ -76,7 +76,7 @@ func loadNamed(t *testing.T, k client.Client, file string, names ...string) {
 }
 
 // apiServer starts a test API server; as is a client of a service account
-// in cell-system.
+// in cell-system, or of another namespace's as "<namespace>:<name>".
 func apiServer(t *testing.T) (admin client.Client, as func(sa string) client.Client) {
 	t.Helper()
 	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
@@ -94,7 +94,10 @@ func apiServer(t *testing.T) (admin client.Client, as func(sa string) client.Cli
 	}
 	return admin, func(sa string) client.Client {
 		c := rest.CopyConfig(cfg)
-		c.Impersonate = rest.ImpersonationConfig{UserName: "system:serviceaccount:cell-system:" + sa,
+		if !strings.Contains(sa, ":") {
+			sa = "cell-system:" + sa
+		}
+		c.Impersonate = rest.ImpersonationConfig{UserName: "system:serviceaccount:" + sa,
 			Groups: []string{"system:serviceaccounts", "system:authenticated"}}
 		k, err := client.New(c, client.Options{Scheme: scheme.Scheme})
 		if err != nil {

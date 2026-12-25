@@ -200,6 +200,7 @@ export const DOES: Record<string, (a: Name) => [now: string, did: string]> = {
   createDeploy: () => ["Preparing the app", "Prepared the app"],
   setDeployManifest: () => ["Writing down what the app needs", "Wrote down what the app needs"],
   runPlan: () => ["Working through the plan", "Worked through the plan"],
+  undoAction: () => ["Taking it back", "Took it back"],
   runAppCommand: (a) => [`Working in ${it(a)}`, `Worked in ${it(a)}`],
   callAppTool: (a) => [`Working in ${it(a)}`, `Worked in ${it(a)}`],
   callAppApi: (a) => [`Working in ${it(a)}`, `Worked in ${it(a)}`],

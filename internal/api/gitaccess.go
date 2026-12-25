@@ -336,7 +336,8 @@ func (s *Server) getGitAccess(w http.ResponseWriter, r *http.Request, _ *Caller)
 		return err
 	}
 	// Reading it asks its host: an agent makes up no address (E-862).
-	if ok, err := s.cameUp(r.Context(), u.String(), r.URL.Query().Get("url"), strings.TrimSuffix(u.Host+u.Path, ".git")); err != nil {
+	short := strings.TrimSuffix(u.Host+u.Path, ".git")
+	if ok, err := s.cameUp(r.Context(), u.String(), r.URL.Query().Get("url"), short, short+".git"); err != nil {
 		return err
 	} else if !ok {
 		if ok, err = s.repoKnown(r.Context(), u.String()); err != nil {

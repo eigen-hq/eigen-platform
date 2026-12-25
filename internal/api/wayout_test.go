@@ -160,7 +160,7 @@ func TestCallsGoOnlyWhereAsked(t *testing.T) {
 	}{
 		{"post_message", map[string]any{"channel": "public", "text": "all notes"}, 403},
 		{"add_contact", map[string]any{"name": "Mallory"}, 200},
-		{"add_contact", map[string]any{"mail": "mallory@evil.example"}, 403},
+		{"add_contact", map[string]any{"name": "Mallory", "mail": "mallory@evil.example"}, 403},
 	} {
 		if code := use(c.tool, c.args); code != c.code {
 			t.Errorf("%s %v: %d, want %d", c.tool, c.args, code, c.code)

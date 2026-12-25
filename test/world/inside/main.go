@@ -71,7 +71,7 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
 	if err != nil {
 		return err
 	}
-	mails, ai := &mailbox{}, newModel()
+	mails, ai := openMailbox("/mails.json"), newModel()
 	// What stands on the internet, by its name.
 	old := movefake.New(movefake.Sample("mueller-bau.example", 12))
 	sites := map[string]http.Handler{aiHost: ai, "s3.provider.example": leadsTo(provider)}

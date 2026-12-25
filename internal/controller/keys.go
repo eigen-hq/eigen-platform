@@ -3,6 +3,7 @@ package controller
 import (
 	"archive/tar"
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/util/exec"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -39,7 +41,13 @@ const (
 	keysScript = `sleep 86400 & child=$!; wait "$child"`
 	// keysFailed starts a restore's message while the step is tried again.
 	keysFailed = "the app's keys, trying again: "
-	keysDump   = `exec restic dump --no-lock "$SNAPSHOT:` + keysPath + `" /`
+	// keysDump ends with what restic said last, in a line of its own, when it
+	// could not.
+	keysDump = `restic dump --no-lock "$SNAPSHOT:` + keysPath + `" / 2>/tmp/said || { ended=$?; echo; tail -n 1 /tmp/said; exit "$ended"; }`
+	// keysAgain is how long restic may end without the keys before that is a
+	// backup with a part missing: a target that does not answer is tried by
+	// restic itself for longer than the operator waits for it.
+	keysAgain = 3 * time.Minute
 )
 
 // holdsKeys tells whether a backup of app takes s along and a restore puts
@@ -182,6 +190,16 @@ func (r *RestoreReconciler) restoreKeys(ctx context.Context, rs *cellv1.Restore,
 	rctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	out, err := r.Run(rctx, ns, pods[at].Name, "restic", []string{"sh", "-c", keysDump}, keysMax)
+	var code exec.CodeExitError
+	if errors.As(err, &code) {
+		said := lastLine(string(out))
+		// 1 is what restic ends with when it cannot read the data; a wrong
+		// password or a repository that is not there has its own.
+		if since := pods[at].Status.StartTime; code.Code == 1 && since != nil && r.now().Sub(since.Time) > keysAgain {
+			return false, "a part of this backup is missing or damaged at the backup target" + cell.CauseDetails + said, nil
+		}
+		err = errors.New(cmp.Or(said, err.Error()))
+	}
 	if err != nil {
 		return false, "", fmt.Errorf("read the app's keys from backup %s: %w", rs.Status.Resolved.Backup, err)
 	}

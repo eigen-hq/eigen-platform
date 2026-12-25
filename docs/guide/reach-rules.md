@@ -60,7 +60,7 @@ When far too many visitors or crawlers come at once, press **Check every visitor
 
 ## How the rules decide
 
-1. A rule that keeps someone out always wins, also for every path below its own.
+1. A rule that keeps someone out always wins, also for every path below its own. A rule for /admin holds for /Admin and every other way to write it, too.
 2. Of the rules that let people in, only those of the most specific path or port count: the wiki's /public rule decides for /public, the rule for the whole wiki for the rest. One of them that fits lets the visitor in; if none fits, they stay out.
 3. Without rules that let people in, the app's reach decides, and outward what it needs.
 4. Limits and the visitor check add up.

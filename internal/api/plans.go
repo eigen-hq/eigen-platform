@@ -9,12 +9,15 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/modeltext"
+	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // A plan is the operations work of one job, carried out as one (E-531):
@@ -92,6 +95,9 @@ type planTool struct {
 	App       string                     `json:"app"`
 	Tool      string                     `json:"tool"`
 	Arguments map[string]json.RawMessage `json:"arguments,omitempty"`
+	// Asks is what the app asks before it does this, which the yes to the
+	// step answers (E-1205). The platform asks the app for it.
+	Asks string `json:"asks,omitempty"`
 }
 
 type planCall struct {
@@ -115,12 +121,15 @@ type stepResult struct {
 	Detail string `json:"detail,omitempty"`
 	// Change is the change a step started, which runs on after the plan.
 	Change string `json:"change,omitempty"`
-	// Output is what a command that ran at once printed.
+	// Output is what a command that ran at once printed, or an app answered.
 	Output string `json:"output,omitempty"`
 }
 
 type planResult struct {
 	Steps []stepResult `json:"steps"`
+	// Undo is the action undoAction takes back, all of the plan in one go
+	// (E-1033); "" when nothing of it has a way back.
+	Undo string `json:"undo,omitempty"`
 }
 
 // maxPlanSteps bounds a plan: a job, not a migration.
@@ -196,7 +205,7 @@ func (s *Server) checkPlan(ctx context.Context, c *Caller, p *plan) error {
 	if err != nil {
 		return identityError(err)
 	}
-	k := &planKnows{groups: groups, users: users}
+	k := &planKnows{groups: groups, users: users, acts: map[string]bool{}}
 	for i := range p.Steps {
 		st := &p.Steps[i]
 		st.Offer = nil
@@ -227,6 +236,8 @@ func stepError(i int, err error) error {
 type planKnows struct {
 	groups []keycloak.Group
 	users  []keycloak.User
+	// acts are the apps a step before this one does something in.
+	acts map[string]bool
 }
 
 func (k *planKnows) hasGroup(name string) bool {
@@ -239,6 +250,9 @@ func (k *planKnows) hasUser(name string) bool {
 
 // makes adds what a step makes, for the steps after it.
 func (k *planKnows) makes(st *planStep) {
+	if app, _, ok := st.appCall(); ok {
+		k.acts[app] = true
+	}
 	if st.Group != nil && st.Group.Remove {
 		k.groups = slices.DeleteFunc(k.groups, func(g keycloak.Group) bool { return g.Name == st.Group.Name })
 	} else if st.Group != nil && !k.hasGroup(st.Group.Name) {
@@ -270,7 +284,7 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, k *plan
 	case st.Access != nil:
 		return s.checkAccessStep(ctx, c, st.Access, k)
 	case st.Tool != nil:
-		return s.checkToolStep(ctx, c, st)
+		return s.checkToolStep(ctx, c, st, k.acts[st.Tool.App])
 	case st.Call != nil:
 		return s.checkCallStep(ctx, c, st)
 	case st.Operation != nil:
@@ -396,8 +410,14 @@ func (s *Server) checkAccessStep(ctx context.Context, c *Caller, a *planAccess, 
 	return accessSays(a, app.Spec.Access.Groups, k.groups), nil
 }
 
-func (s *Server) checkToolStep(ctx context.Context, c *Caller, st *planStep) (string, error) {
+// checkToolStep checks a step with an app's tool. after says that a step
+// before it does something in the same app, so what the app says to it now need
+// not hold then.
+func (s *Server) checkToolStep(ctx context.Context, c *Caller, st *planStep, after bool) (string, error) {
 	t := st.Tool
+	if c.Role == RoleAgent {
+		t.Asks = "" // only the app says what it asks
+	}
 	app, err := s.planApp(ctx, c, t.App)
 	if err != nil {
 		return "", err
@@ -416,14 +436,30 @@ func (s *Server) checkToolStep(ctx context.Context, c *Caller, st *planStep) (st
 		return "", err
 	}
 	call := toolCall(t.Tool, t.Arguments)
-	if c.Role == RoleAgent {
-		// What the app says of the tool decides whether calls like it
-		// may ever run by themselves; a list that does not come offers
-		// no rule.
-		if p, err := s.personOf(ctx, c); err == nil {
-			if m, err := s.markOf(ctx, app, p, call); err == nil {
-				st.Offer = s.offer(ctx, c, app, call, m)
+	if p, err := s.personOf(ctx, c); err == nil {
+		// A name or an argument the app does not have fails now, not after
+		// somebody's yes. While the app does not say what it has, nobody
+		// knows: then there is no rule to offer either.
+		tool, err := s.toolOf(ctx, app, p, t.Tool)
+		var e *Error
+		switch {
+		case err == nil:
+			t.Tool = tool.name
+			if err := tool.fits(app, t.Arguments); err != nil {
+				return "", err
 			}
+			call.Tool = tool.name
+			if c.Role == RoleAgent {
+				st.Offer = s.offer(ctx, c, app, call, tool.mark)
+			}
+			if c.Role == RoleAgent && tool.mark.Asks {
+				if t.Asks, err = s.wouldAsk(ctx, app, p, tool, argsOf(t.Arguments)); err != nil && !after {
+					return "", err
+				}
+			}
+			return toolSays(app, tool, call, t.Asks), nil
+		case errors.As(err, &e) && e.Code == "no-tool":
+			return "", err
 		}
 	}
 	return callSays(app, call), nil
@@ -621,6 +657,10 @@ func accessSays(a *planAccess, now []string, groups []keycloak.Group) string {
 // that fails: the steps before it stay done, the rest do not run.
 func (s *Server) runSteps(ctx context.Context, c *Caller, p plan) planResult {
 	res := planResult{Steps: make([]stepResult, len(p.Steps))}
+	note, _ := ctx.Value(actionKey{}).(*actionNote)
+	if note == nil {
+		note = &actionNote{}
+	}
 	failed := false
 	for i, st := range p.Steps {
 		r := &res.Steps[i]
@@ -629,12 +669,57 @@ func (s *Server) runSteps(ctx context.Context, c *Caller, p plan) planResult {
 			r.Outcome = stepSkipped
 			continue
 		}
+		parts, targets := len(note.parts), len(note.targets)
 		if err := s.runStep(ctx, c, st, r); err != nil {
 			failed = true
 			r.Outcome, r.Detail = stepFailed, failureText(err)
+			if e := (*Error)(nil); errors.As(err, &e) && e.Code == "app-said-no" {
+				r.Output = e.Raw // what the agent finds the cause in
+			}
+		} else if r.Outcome != stepUnchanged && len(note.parts) == parts {
+			// Nothing takes it back by itself: it stands in the record.
+			did(ctx, nil, st.action(), st.on(note.targets[targets:])...)
 		}
 	}
+	if slices.ContainsFunc(note.parts, func(p store.Part) bool { return len(p.Back) > 0 }) {
+		res.Undo = strconv.FormatInt(note.id, 10)
+	}
 	return res
+}
+
+// action is what a step did, as the record calls it.
+func (st *planStep) action() string {
+	switch {
+	case st.Operation != nil:
+		return st.Operation.Operation
+	case st.Command != nil:
+		return "command"
+	case st.Group != nil:
+		return "deleteGroup"
+	case st.Members != nil:
+		return "changeGroupMembers"
+	}
+	return "call"
+}
+
+// on is what a step acted on: the app it names, else what it noted.
+func (st *planStep) on(noted []string) []string {
+	app := ""
+	switch {
+	case st.Command != nil:
+		app = st.Command.App
+	case st.Tool != nil:
+		app = st.Tool.App
+	case st.Call != nil:
+		app = st.Call.App
+	}
+	if app != "" {
+		return []string{"app/" + app}
+	}
+	if len(noted) == 0 {
+		return []string{"cell"}
+	}
+	return slices.Clone(noted)
 }
 
 // failureText is an error as one line: its headline and its cause.
@@ -740,6 +825,7 @@ func (s *Server) runStep(ctx context.Context, c *Caller, st planStep, r *stepRes
 			return err
 		}
 		r.Outcome, r.Change = stepStarted, ch.Name
+		did(ctx, calling("undoChange", ch.Name, nil), "setAccess", "app/"+app.Name, "change/"+ch.Name)
 		return s.approveAs(ctx, c, ch.Name)
 	}
 	if st.Tool != nil || st.Call != nil {
@@ -760,21 +846,14 @@ func (s *Server) runAppStep(ctx context.Context, c *Caller, st planStep, r *step
 		if err != nil {
 			return err
 		}
-		args := st.Tool.Arguments
-		if args == nil {
-			args = map[string]json.RawMessage{}
-		}
-		res, err := s.mcpCall(ctx, app, p, "tools/call", map[string]any{"name": st.Tool.Tool, "arguments": args})
+		res, err := s.useAsked(ctx, app, p, st.Tool)
 		if err != nil {
 			return err
 		}
-		var out struct {
-			IsError bool `json:"isError"`
+		if toolFailed(res) {
+			return saidNo(app, modeltext.Tool(res))
 		}
-		if json.Unmarshal(res, &out) == nil && out.IsError {
-			return errorf(http.StatusBadGateway, "%[1]s could not do this step | The app itself said no: %[3]s | Let an agent adjust the plan. | raw: tool %[2]s", titleOf(app), st.Tool.Tool, excerpt(res, 500))
-		}
-		r.Output = excerpt(res, 2000)
+		r.Output = excerpt(modeltext.Tool(res), 2000)
 		return nil
 	}
 	app, err := s.app(ctx, st.Call.App)
@@ -786,7 +865,7 @@ func (s *Server) runAppStep(ctx context.Context, c *Caller, st planStep, r *step
 		return err
 	}
 	if ans.Status >= 400 {
-		return errorf(http.StatusBadGateway, "%[1]s could not do this step | The app itself said no: %[3]s | Let an agent adjust the plan. | raw: answered %[2]d", titleOf(app), ans.Status, excerpt(ans.Body, 500))
+		return saidNo(app, ans.Body)
 	}
 	r.Output = fmt.Sprintf("%d %s", ans.Status, excerpt(ans.Body, 2000))
 	return nil
@@ -865,6 +944,9 @@ func planText(res planResult) string {
 			line += "\n   output: " + r.Output
 		}
 		lines = append(lines, line)
+	}
+	if res.Undo != "" {
+		lines = append(lines, "undoAction with id "+res.Undo+" takes all of it back in one go, if they want that")
 	}
 	if slices.ContainsFunc(res.Steps, func(r stepResult) bool { return r.Outcome == stepFailed }) {
 		lines = append(lines, "The steps before the failed one stay done and the rest did not run: propose a plan for what is left once you know why it failed")

@@ -774,3 +774,67 @@ func TestAsleep(t *testing.T) {
 		t.Errorf("list long after it started: %v", err)
 	}
 }
+
+// The restart that ends the first setup cuts what is asked just then.
+func TestCutWhileItStarts(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, _, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		if r.Header.Get("reset") != "" {
+			_ = conn.(*net.TCPConn).SetLinger(0)
+		}
+		_ = conn.Close()
+	}))
+	defer srv.Close()
+	starts := true
+	c := &Client{HTTP: srv.Client(), Starting: func(context.Context) bool { return starts }}
+	for _, starts = range []bool{true, false} {
+		for _, reset := range []string{"", "yes"} {
+			req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, srv.URL, strings.NewReader("{}"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.Header.Set("reset", reset)
+			resp, err := c.do(req)
+			if err == nil {
+				_ = resp.Body.Close()
+			}
+			if err == nil || errors.Is(err, ErrDown) != starts || errors.Is(err, ErrSilent) {
+				t.Errorf("starting %v, reset %q: %v", starts, reset, err)
+			}
+		}
+	}
+}
+
+func TestAppsPortOpen(t *testing.T) {
+	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", AppsPort))
+	if err != nil {
+		t.Skip(err)
+	}
+	c := &Client{URL: "http://127.0.0.1:8080"}
+	for _, tt := range []struct {
+		what string
+		meet func(net.Conn)
+		want bool
+	}{
+		{"it greets", func(c net.Conn) { _, _ = c.Write([]byte("220 mail")) }, true},
+		{"it thinks first", func(net.Conn) {}, true},
+		{"a proxy with nobody behind it", func(c net.Conn) { _ = c.Close() }, false},
+	} {
+		go func() {
+			if conn, err := ln.Accept(); err == nil {
+				tt.meet(conn)
+			}
+		}()
+		if got := c.AppsPortOpen(context.Background()); got != tt.want {
+			t.Errorf("%s: open %v", tt.what, got)
+		}
+	}
+	_ = ln.Close()
+	if c.AppsPortOpen(context.Background()) {
+		t.Error("open with nobody there")
+	}
+}

@@ -228,6 +228,14 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+.tk-ch.one {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.tk-ch.one b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .tk-o .pick {
   font-size: var(--t-micro);
   font-weight: 600;
@@ -898,6 +906,10 @@
 /* In an area page's band and in a sheet, the cards sit on the page color. */
 :is(.tk-band, .tk-page) :is(.tk-o, .tk-card, .tk-why2) {
   background: var(--bg-page);
+}
+/* On it, a button that is not the main one still looks like a button. */
+:is(.tk-band, .tk-page) .tk-card .b:not(.p, .q) {
+  background: var(--surface);
 }
 /* A change inside an option is part of that option, not a card of its own. */
 .tk-o .tk-card {

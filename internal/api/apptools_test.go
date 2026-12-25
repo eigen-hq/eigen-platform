@@ -49,7 +49,10 @@ func toolsHarness(t *testing.T, access bool) (*harness, *[]*http.Request, *[]map
 				`{"name":"send_mail","inputSchema":{"type":"object"},"annotations":{"openWorldHint":true}},` +
 				`{"name":"post_message","inputSchema":{"type":"object"},"annotations":{"destructiveHint":false,"openWorldHint":true}},` +
 				`{"name":"fetch_page","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true,"openWorldHint":true}},` +
-				`{"name":"add_contact","inputSchema":{"type":"object"},"annotations":{"destructiveHint":false}}]}`
+				`{"name":"add_contact","inputSchema":{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]},"annotations":{"destructiveHint":false}}]}`
+		}
+		if msg["method"] == "initialize" {
+			result = `{"protocolVersion":"2025-06-18","capabilities":{"tools":{}},"serverInfo":{"name":"notes","version":"1"},"instructions":"A note has one topic."}`
 		}
 		if msg["method"] == "tools/call" {
 			result = `{"content":[{"type":"text","text":"admin-user"}],"isError":false}`
@@ -72,30 +75,31 @@ func TestAppToolsActForTheRequester(t *testing.T) {
 	h, reqs, bodies := toolsHarness(t, true)
 	mem := &store.Memory{}
 	h.server.Actions = mem
+	// All pages at once, a line each; one by its name with what it takes.
 	code, body := h.do("GET", "/v0/apps/notes/tools", "agent", nil)
-	if code != 200 || field(body, "tools") == nil || field(body, "nextCursor") != "p2" {
+	if list, _ := field(body, "tools").([]any); code != 200 || len(list) != 9 || field(list[0], "tool") != "whoami" || field(list[0], "reads") != true || field(list[8], "tool") != "add_contact" {
 		t.Fatalf("list: %d %v", code, body)
 	}
-	// The next page: the cursor reaches the app.
-	code, body = h.do("GET", "/v0/apps/notes/tools?cursor=p2", "agent", nil)
-	if code != 200 || field(nth(field(body, "tools"), 0), "name") != "fails" || field(body, "nextCursor") != nil {
-		t.Fatalf("second page: %d %v", code, body)
+	code, body = h.do("GET", "/v0/operations?operation=notes+add_contact", "agent", nil)
+	if list, _ := field(body, "inApps").([]any); code != 200 || len(list) != 1 || field(list[0], "takes") != "{name: string}" || field(list[0], "says") != "add contact" {
+		t.Fatalf("one tool: %d %v", code, body)
 	}
 	code, body = h.do("POST", "/v0/apps/notes/tools/whoami", "agent", map[string]any{"arguments": map[string]any{"verbose": true}})
 	if code != 200 || field(body, "isError") != false {
 		t.Fatalf("call: %d %v", code, body)
 	}
-	// Two pages, then the call after a look at the tool's marks.
-	if len(*reqs) != 4 {
-		t.Fatalf("%d requests reached the gateway, want 4", len(*reqs))
+	// Which MCP it speaks, two pages and what it says of itself, asked once,
+	// then the call.
+	if len(*reqs) != 5 {
+		t.Fatalf("%d requests reached the gateway, want 5", len(*reqs))
 	}
-	r := (*reqs)[3]
+	r := (*reqs)[4]
 	if r.URL.Path != "/apps/notes/mcp" || r.Header.Get(cell.UserHeader) != "admin-user" || r.Header.Get("Authorization") != "Bearer notes-token-of:access-of:r1" {
 		t.Errorf("gateway got %s user %q auth %q", r.URL.Path, r.Header.Get(cell.UserHeader), r.Header.Get("Authorization"))
 	}
-	params, _ := (*bodies)[3]["params"].(map[string]any)
-	if (*bodies)[3]["method"] != "tools/call" || params["name"] != "whoami" || field(params, "arguments", "verbose") != true {
-		t.Errorf("gateway got %v", (*bodies)[3])
+	params, _ := (*bodies)[4]["params"].(map[string]any)
+	if (*bodies)[4]["method"] != "tools/call" || params["name"] != "whoami" || field(params, "arguments", "verbose") != true {
+		t.Errorf("gateway got %v", (*bodies)[4])
 	}
 	if steps := h.steps(agentWork); len(steps) != 3 {
 		t.Errorf("task steps: %v", steps)

@@ -183,7 +183,7 @@ func finished(p cellv1.RunPhase) bool {
 func (r *AppReconciler) activity(ctx context.Context, app *cellv1.App) (activity, error) {
 	var a activity
 	var changes cellv1.ChangeRequestList
-	if err := r.List(ctx, &changes); err != nil {
+	if err := r.List(ctx, &changes, client.UnsafeDisableDeepCopy); err != nil {
 		return a, err
 	}
 	// Restores asked for by a change are rollbacks, unless the change's

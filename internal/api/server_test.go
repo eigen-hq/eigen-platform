@@ -192,7 +192,7 @@ func (f *fakeIdentity) ListGroups(context.Context) ([]keycloak.Group, error) {
 	defer f.mu.Unlock()
 	var out []keycloak.Group
 	for name, members := range f.groups {
-		out = append(out, keycloak.Group{Name: name, Title: f.structure[name].Title, Members: members, Kind: f.structure[name].Kind, Parent: f.structure[name].Parent})
+		out = append(out, keycloak.Group{Name: name, Title: f.structure[name].Title, Members: slices.Clone(members), Kind: f.structure[name].Kind, Parent: f.structure[name].Parent})
 	}
 	return out, nil
 }
@@ -783,7 +783,7 @@ func TestAuthentication(t *testing.T) {
 	if code, body := h.do("GET", "/v0/whoami", "none", nil); code != 200 || field(body, "role") != "none" {
 		t.Errorf("whoami without role: %d %v", code, body)
 	}
-	if code, body := h.do("GET", "/v0/apps", "none", nil); code != 403 || !strings.Contains(fmt.Sprint(body), "cell-viewers") {
+	if code, body := h.do("GET", "/v0/apps", "none", nil); code != 403 || !strings.Contains(fmt.Sprint(body), "takes the role viewer") || field(nth(field(body, "next"), 0), "operation") != "createTask" {
 		t.Errorf("no role lists apps: %d %v", code, body)
 	}
 }

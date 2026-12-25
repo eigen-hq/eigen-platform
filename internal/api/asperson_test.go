@@ -1,12 +1,16 @@
 package api
 
 import (
+	"cmp"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -45,6 +49,33 @@ func (fakeExchange) Renew(_ context.Context, refresh string) (string, string, er
 
 func (fakeExchange) Switch(_ context.Context, _, username, password, refresh string) (string, string, error) {
 	return "switch-" + username + ":" + password, "again", nil
+}
+
+// An app takes only the tokens the MCP gateway's client got for it, so the
+// platform acts there with those, whomever the person's own token is for
+// (E-1203).
+func TestTokensForApps(t *testing.T) {
+	var asked []string
+	idp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id, secret, _ := r.BasicAuth()
+		id, secret = cmp.Or(r.FormValue("client_id"), id), cmp.Or(r.FormValue("client_secret"), secret)
+		asked = append(asked, strings.Join([]string{id, secret, r.FormValue("audience"), r.FormValue("scope"), r.FormValue("subject_token")}, " "))
+		_ = json.NewEncoder(w).Encode(map[string]string{"access_token": "for-" + r.FormValue("audience")})
+	}))
+	defer idp.Close()
+	tokens := &Tokens{Introspect: idp.URL + "/token/introspect", Secret: "ours", Gateway: "theirs", HTTP: http.DefaultClient}
+	token := func(claims string) string { return "h." + base64.RawURLEncoding.EncodeToString([]byte(claims)) + ".s" }
+	assistant := token(`{"aud":["cell-platform","cell-mcp"]}`)
+	for subject, want := range map[string][]string{
+		assistant:                        {"cell-mcp theirs crm  " + assistant},
+		token(`{"aud":"cell-platform"}`): {"cell-platform ours cell-mcp cell-apps " + token(`{"aud":"cell-platform"}`), "cell-mcp theirs crm  for-cell-mcp"},
+		"opaque":                         {"cell-platform ours cell-mcp cell-apps opaque", "cell-mcp theirs crm  for-cell-mcp"},
+	} {
+		asked = nil
+		if got, err := tokens.ForApp(context.Background(), subject, "crm"); err != nil || got != "for-crm" || !slices.Equal(asked, want) {
+			t.Errorf("from %s: %q %v, asked %q", subject, got, err, asked)
+		}
+	}
 }
 
 // appHarness has app tasks (own sign-in) and app wiki (behind the cell's
@@ -278,7 +309,21 @@ func TestParseOpenAPI3(t *testing.T) {
 	}
 	if parseAPIDoc([]byte("<html>")) != nil || parseAPIDoc([]byte(`{"paths":{}}`)) != nil {
 		t.Errorf("not a description")
+	} // A long description is read, one that would fill the memory is not
+	// (E-1075): 2 MB of operations, and of tiny fields.
+	one := `"/repos/%d/comments":{"get":{"tags":["issue"],"summary":"List all comments on an issue in a repository of the company","operationId":"issueGetComments","parameters":[{"type":"string","description":"owner of the repository","name":"owner","in":"path","required":true}],"responses":{"200":{"$ref":"#/responses/CommentList"}}}}`
+	var long []string
+	for i := range 6000 {
+		long = append(long, strings.Replace(one, "%d", strconv.Itoa(i), 1))
 	}
+	if d := parseAPIDoc([]byte(`{"swagger":"2.0","paths":{` + strings.Join(long, ",") + `}}`)); d == nil || len(d.ops) != 6000 {
+		t.Errorf("a long description is not read: %v", d)
+	}
+	tiny := `{"swagger":"2.0","paths":{"/x":{"get":{}}},"x":[` + strings.Repeat(`{"a":1},`, 120_000) + `1]}`
+	if parseAPIDoc([]byte(tiny)) != nil || parseAPIDoc([]byte("# yaml\n"+tiny[:len(tiny)/2]+"1]}")) != nil {
+		t.Error("a description of tiny fields is read")
+	}
+
 }
 
 func toJSON(v any) string {

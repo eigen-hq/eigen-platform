@@ -122,6 +122,24 @@ spec:
             - {name: config, mountPath: /etc/headscale}
             - {name: cell-ca, mountPath: /cell-ca}
             - {name: certs, mountPath: /certs}
+        # Headscale ends when the sign-in does not answer at its start, and
+        # after each end it is started later: on a new cell and after a
+        # restart of the machine it came long after the sign-in (E-1128).
+        # Nothing secret is sent here, so no trust is needed. After ten
+        # minutes it tries by itself.
+        - name: sign-in
+          image: tailscale/tailscale:${TAILSCALE_VERSION}
+          command:
+            - sh
+            - -c
+            - |
+              for i in $(seq 600); do
+                wget -q -T 2 -O /dev/null --no-check-certificate https://auth.${CELL_DOMAIN}/realms/cell/.well-known/openid-configuration && exit 0
+                sleep 1
+              done
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
       containers:
         - name: headscale
           image: headscale/headscale:${HEADSCALE_VERSION}

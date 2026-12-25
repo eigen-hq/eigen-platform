@@ -2,7 +2,6 @@ package store
 
 import (
 	"context"
-	"os"
 	"slices"
 	"testing"
 	"time"
@@ -19,24 +18,7 @@ type usage interface {
 
 func TestMemoryUsage(t *testing.T) { testUsage(t, &Memory{}) }
 
-func TestDBUsage(t *testing.T) {
-	uri := os.Getenv("CELL_TEST_DATABASE")
-	if uri == "" {
-		t.Skip("CELL_TEST_DATABASE is not set")
-	}
-	ctx := context.Background()
-	db, err := Open(ctx, uri)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(db.Close)
-	// From scratch: another test leaves the schema at a version from the
-	// future.
-	if _, err := db.pool.Exec(ctx, "drop table if exists history, context_words, traces_sent, task_ratings, device_codes, devices, live_turns, rate_buckets, web_seen, shared_state, promises, database_sizes, traffic, dns_lookups, expected_hosts, context_vectors, quarantine_pieces, quarantine, task_steps, gateway_usage, attachments, model_usage, context_links, context_keys, context_apps, context_entries, actions, notes, task_items, task_headers, cell_identity, schema_version"); err != nil {
-		t.Fatal(err)
-	}
-	testUsage(t, db)
-}
+func TestDBUsage(t *testing.T) { testUsage(t, testDB(t)) }
 
 // A call recorded twice counts once, another call at the same position
 // counts; spend sums per agent and model.

@@ -149,6 +149,22 @@ without_pods() {
   kubectl kustomize "$d" && rm -rf "$d"
 }
 
+# keep_pods <namespace> <deployment>... gives these Deployments of the manifests
+# on stdin the pods they have, and none when they are new: the operator says
+# how many they need (E-1129).
+keep_pods() {
+  local ns=$1 d name pods
+  shift
+  d=$(mktemp -d)
+  cat >"$d/all.yaml"
+  printf 'resources: [all.yaml]\nreplicas:\n' >"$d/kustomization.yaml"
+  for name in "$@"; do
+    pods=$(kubectl -n "$ns" get deployment "$name" --ignore-not-found -o 'jsonpath={.spec.replicas}') || return
+    printf '  - {name: %s, count: %d}\n' "$name" "${pods:-0}" >>"$d/kustomization.yaml"
+  done
+  kubectl kustomize "$d" && rm -rf "$d"
+}
+
 # bring_format runs base/format.yaml to its end, takes away what the release
 # no longer runs, and the job with its rights again. The change policies let
 # the job through, so this release's come first; a new cell has none to pass.
@@ -174,12 +190,12 @@ bring_format() {
 }
 
 # retry covers webhooks and CRDs that need a moment after install: it tries
-# again after a second at first, then every five.
+# again every second in the first minute, then every five.
 retry() {
   local n=1
-  while [ "$n" -lt "${RETRY_ATTEMPTS:-64}" ]; do
+  while [ "$n" -lt "${RETRY_ATTEMPTS:-111}" ]; do
     "$@" 2>/dev/null && return 0
-    sleep "${RETRY_DELAY:-$((n > 5 ? 5 : 1))}"
+    sleep "${RETRY_DELAY:-$((n > 60 ? 5 : 1))}"
     n=$((n + 1))
   done
   "$@" && return 0 # the last attempt shows its errors
@@ -192,11 +208,18 @@ retry() {
 # database_serves <cluster> <what> waits for a database of the platform. The
 # operator makes it (E-537, E-871), from a lost cell's archive when the backup
 # target holds one, which takes a few minutes. A standby on another machine
-# may still be on its way: one instance serving is enough.
+# may still be on its way: one instance serving is enough. It serves from this
+# release's image: until the operator gets to it, an update's is the one from
+# before, and would say nothing about the new one (E-1220).
 database_serves() {
-  local why
-  one_serves() { [ "$(kubectl -n cell-system get cluster "$1" -o jsonpath='{.status.readyInstances}')" -ge 1 ]; }
-  ! RETRY_ATTEMPTS=180 retry one_serves "$1" || return 0
+  local why image
+  image=$(kubectl -n cell-system get deployment cell-operator -o 'jsonpath={.spec.template.spec.containers[0].env[?(@.name=="PLATFORM_POSTGRES_IMAGE")].value}')
+  one_serves() {
+    kubectl -n cell-system get pods -l "cnpg.io/cluster=$1,cnpg.io/podRole=instance" \
+      -o 'jsonpath={range .items[*]}{.spec.containers[?(@.name=="postgres")].image} {.status.containerStatuses[?(@.name=="postgres")].ready}{"\n"}{end}' |
+      grep -xF "$image true" >/dev/null
+  }
+  ! RETRY_ATTEMPTS=228 retry one_serves "$1" || return 0
   why=$(operator_error "$1: ")
   die "$2 did not start: ${why:-see kubectl -n cell-system get cluster $1}"
 }
@@ -240,6 +263,25 @@ Run the installation again: it keeps what is done and goes on here. If it stops 
 snapshotter() {
   cat "${CELL_DOWNLOADS:-/var/lib/cell/downloads}/$EXTERNAL_SNAPSHOTTER_COMMIT-${1##*/}" 2>/dev/null ||
     kubectl kustomize "https://github.com/kubernetes-csi/external-snapshotter/$1?ref=$EXTERNAL_SNAPSHOTTER_COMMIT"
+}
+
+# without_group <API group> takes the kinds of a group out of the manifests on
+# stdin.
+without_group() { group=$1 perl -0777 -ne 'print join "---\n", grep { !/^  group: \Q$ENV{group}\E$/m } split /^---\n/m'; }
+
+# drop_kinds <kind.group>... takes kinds away that a cell got with a part of
+# the platform and that nothing uses: Kubernetes holds the form and the rules
+# of every kind in memory for as long as it is there, about 3 MB each (E-1223).
+# One with anything of its kind in the cell stays, and so do the others: they
+# belong together.
+drop_kinds() {
+  local kinds used
+  kinds=$(kubectl get crd "$@" --ignore-not-found -o name) || return
+  [ -n "$kinds" ] || return 0
+  kinds=$(sed 's|.*/||' <<<"$kinds")
+  used=$(kubectl get "$(paste -sd , - <<<"$kinds")" -A -o name) || return
+  # shellcheck disable=SC2086  # one word per kind
+  [ -n "$used" ] || kubectl delete crd $kinds --wait=false >/dev/null
 }
 
 # longhorn_kept keeps the Longhorn that runs when this release names an older
@@ -682,6 +724,26 @@ config_manifest() {
   printf 'apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: %s\n  namespace: %s\ndata:\n' "$2" "$1"
   shift 2
   for kv in "$@"; do printf '  %s: %s\n' "${kv%%=*}" "$(json "${kv#*=}")"; done
+}
+
+# older <a> <b>: whether release a came before b.
+older() { [ "$1" != "$2" ] && [ "$(printf '%s\n' "$1" "$2" | sort -V | head -n 1)" = "$1" ]; }
+# way <releases> <version> <from> prints the release a cell that runs from
+# takes next on its way to version: that one, or an earlier one when its own is
+# too old for one step, since Longhorn and Kubernetes refuse to skip a version
+# (E-1067). The release says so itself, in cell-<version>.from: the oldest one
+# that may go there, and the one an older cell takes first. It fails without
+# an answer.
+way() {
+  local v=$2 c rc oldest first re='^v[0-9]+\.[0-9]+\.[0-9]+$'
+  while [[ $3 =~ $re && $v =~ $re ]] && older "$3" "$v"; do
+    rc=0 oldest="" first=""
+    c=$(curl -fsSL --max-time 30 "$1/download/$v/cell-$v.from" 2>/dev/null) || rc=$?
+    case $rc in 0) read -r oldest first <<<"$c" || true ;; 22) ;; *) return 1 ;; esac
+    [[ $oldest =~ $re && $first =~ $re ]] && older "$3" "$oldest" && older "$first" "$v" || break
+    v=$first
+  done
+  echo "$v"
 }
 
 # config_value prints one key of a ConfigMap; nothing without it.

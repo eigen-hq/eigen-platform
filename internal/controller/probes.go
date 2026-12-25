@@ -178,10 +178,10 @@ func (p *ProbeTargets) Sync(ctx context.Context) error {
 // ingressRouters are an ingress's routes as the ingress's metrics name
 // them: Traefik's <namespace>-<ingress>-<host><path>@kubernetes, with every
 // run of other characters than letters and digits one dash
-// (provider.Normalize, Traefik v3.7), once for the plain entrypoint and
-// once with the prefix websecure-: Traefik copies a route onto every
-// entrypoint with a TLS default, as k3s's chart sets on websecure, under
-// the entrypoint's name (seen on the test cell, k3s v1.37.2).
+// (provider.Normalize, Traefik v3.7). The name with the prefix websecure-
+// is how the figures from before port 80 only led to HTTPS call them:
+// Traefik puts the entrypoint's name in front of a route that several
+// entrypoints serve.
 func ingressRouters(ing *networkingv1.Ingress) []string {
 	var out []string
 	for _, r := range ing.Spec.Rules {

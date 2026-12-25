@@ -12,6 +12,7 @@ import (
 	"path"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -254,21 +255,49 @@ func (p *PlatformUpdater) look(ctx context.Context, cfg cell.Config, st *cell.Pl
 		st.Error = err.Error()
 		return fmt.Errorf("looking for a new release: %w", err)
 	}
+	last := v
+	if v, err = p.way(ctx, cfg.Releases, v, cfg.Release); err != nil {
+		st.Error = err.Error()
+		return fmt.Errorf("asking how to get to %s: %w", last, err)
+	}
 	if v == st.Latest {
 		return nil
 	}
 	// Known only once it is known whether it is urgent: a release is asked
-	// about once.
-	why, found, err := p.get(ctx, cfg.Releases+"/download/"+v+"/cell-"+v+".urgent")
-	if err != nil {
-		st.Error = err.Error()
-		return fmt.Errorf("asking whether %s is urgent: %w", v, err)
+	// about once. A step on the way to an urgent one is urgent too.
+	urgent := ""
+	for _, r := range slices.Compact([]string{v, last}) {
+		why, found, err := p.get(ctx, cfg.Releases+"/download/"+r+"/cell-"+r+".urgent")
+		if err != nil {
+			st.Error = err.Error()
+			return fmt.Errorf("asking whether %s is urgent: %w", r, err)
+		}
+		if found {
+			urgent = cmp.Or(oneLine(string(why), 200), "it closes a hole")
+		}
 	}
-	st.Latest, st.Urgent, st.RunsAt = v, "", time.Time{}
-	if found {
-		st.Urgent = cmp.Or(oneLine(string(why), 200), "it closes a hole")
-	}
+	st.Latest, st.Urgent, st.RunsAt = v, urgent, time.Time{}
 	return nil
+}
+
+// way is the release a cell that runs from takes next on its way to v: v, or
+// an earlier one when its own is too old for one step, since Longhorn and
+// Kubernetes refuse to skip a version (E-1067). The release says so itself, in
+// a file of the oldest one that may go there and the one an older cell takes
+// first (deploy/release.sh); deploy/lib.sh and get.sh go the same way.
+func (p *PlatformUpdater) way(ctx context.Context, releases, v, from string) (string, error) {
+	for cell.NewerVersion(v, from) {
+		raw, found, err := p.get(ctx, releases+"/download/"+v+"/cell-"+v+".from")
+		if err != nil {
+			return "", err
+		}
+		f := strings.Fields(string(raw))
+		if !found || len(f) != 2 || !cell.IsRelease(f[0]) || !cell.IsRelease(f[1]) || !cell.NewerVersion(f[0], from) || !cell.NewerVersion(v, f[1]) {
+			break
+		}
+		v = f[1]
+	}
+	return v, nil
 }
 
 // newest is the release every cell may take: the one the releases page calls

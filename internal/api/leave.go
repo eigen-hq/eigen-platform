@@ -9,6 +9,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -98,13 +99,32 @@ func (s *Server) setLeave(w http.ResponseWriter, r *http.Request, c *Caller) err
 	if err != nil {
 		return identityError(err)
 	}
-	detail := "leaves on " + q.At.UTC().Format(cell.Stamp)
+	detail, back := "leaves on "+q.At.UTC().Format(cell.Stamp), calling("cancelLeave", name, nil)
 	if was != nil {
 		detail += ", before on " + was.At.UTC().Format(cell.Stamp)
+		back = leaveAsBefore(name, was)
 	}
+	did(ctx, back, "setLeave", "user/"+name)
 	actionDetail(ctx, detail)
 	writeJSON(w, http.StatusOK, viewUser(u))
 	return nil
+}
+
+// leaveAsked tells whether request q says that somebody goes, the way body
+// sets it. The name alone is none: it stands in any request about them, and
+// what they made for themselves goes with them for good.
+func (s *Server) leaveAsked(q request, body []byte) bool {
+	var l leaveRequest
+	if json.Unmarshal(body, &l) != nil {
+		return false
+	}
+	said := spoken(q.Words + " " + q.Seen)
+	ends := leaves.MatchString(said) || account.MatchString(said) && (closes.MatchString(said) || deletes.MatchString(said))
+	if !ends || l.Mailbox == keycloak.MailboxGoes && !deletes.MatchString(said) {
+		return false
+	}
+	// One within the day leaves nobody time to look at it.
+	return l.At.After(s.now().Add(24*time.Hour)) || soon.MatchString(said) || mentions(said, strconv.Itoa(l.At.Day()))
 }
 
 // leaveTime checks when someone's access is to end.
@@ -203,11 +223,27 @@ func (s *Server) cancelLeave(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err := s.mayChange(r, name); err != nil {
 		return err
 	}
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return identityError(err)
+	}
 	if _, err := s.Identity.SetLeave(ctx, name, nil); err != nil {
 		return identityError(err)
 	}
+	if u, _ := userNamed(users, name); u.Leave != nil && u.Removed == nil {
+		did(ctx, leaveAsBefore(name, u.Leave), "cancelLeave", "user/"+name)
+	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+// leaveAsBefore sets the day name was to leave on again.
+func leaveAsBefore(name string, was *keycloak.Leave) *planOperation {
+	body := map[string]any{"at": was.At.UTC(), "mailbox": cmp.Or(was.Mailbox, keycloak.MailboxStays)}
+	if was.Reader != "" {
+		body["reader"] = was.Reader
+	}
+	return calling("setLeave", name, body)
 }
 
 func leaveApproval(_ *Server, r *http.Request, values []byte) (*http.Request, error) {

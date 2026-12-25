@@ -692,10 +692,10 @@ func (s *Server) copyFits(ctx context.Context, patch *apiextensionsv1.JSON) (boo
 	return f.Fits == room.Yes || f.Fits == room.Unknown && f.Why == "", nil
 }
 
-// changeForAgent is v as c reads it: what an agent reads reaches the model
+// changeForAgent is v as c reads it: what goes on to a model reaches its
 // provider, so a secret's value in the patch stays back (E-103).
 func changeForAgent(c *Caller, v changeView) changeView {
-	if c.Role == RoleAgent {
+	if c.toModel() {
 		v.Patch = cell.WithholdJSON(v.Patch)
 		if v.Replace != nil {
 			v.Replace = cell.WithholdJSON(v.Replace)
@@ -726,7 +726,7 @@ func (s *Server) theirTarget(ctx context.Context, spec cellv1.ChangeRequestSpec,
 		return nil, err
 	}
 	if o := app.Spec.Owner; o != "" && o != task.Person && app.Name != task.App && !task.Asked.about(app.Name, app.Spec.Title) {
-		return nil, &Error{Status: http.StatusForbidden, Code: "not-asked", Msg: fmt.Sprintf("%s is %s's own app, and nobody asked for this", titleOf(&app), o),
+		return nil, &Error{Status: http.StatusForbidden, Code: "not-asked", Msg: "This is someone's own app, and nobody asked for this",
 			Detail: "In someone else's own app you do only what the person you work for asked for by the app's name.",
 			Next:   []Step{{Text: "If they did, call it again with their sentence in askedFor. Else ask them in one short question."}}}
 	}

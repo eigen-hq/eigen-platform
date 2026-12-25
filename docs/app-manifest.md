@@ -78,7 +78,7 @@ spec:
 |---|---|
 | `version` | Version of the app. For images the default tag, for charts available through `{{ .app.version }}` in the values |
 | `digests` | Map of version to the sha256 digest of the multi-arch image index. Only the entry of the current `version` applies: images get `@<digest>` appended, chart values use `{{ .app.digest }}` (empty without an entry). A version-only update therefore never keeps the digest of the old version. An update through the API that moves an image gets the new version's entry when it is asked for (E-417); a digest the patch brings is checked at the registry. Older entries stay, so a rollback runs the image it ran before |
-| `source.helm` | `repo` (`https://…` or `oci://…`), `chart`, `version`, `values` with placeholders |
+| `source.helm` | `repo` (`https://…` or `oci://…`), `chart`, `version`, `values` with placeholders. The network rules and Ingresses a chart ships stay out: `access` and `needs` say where the app is reached and what it reaches. A chart that opens a port of the machine by itself (a NodePort or LoadBalancer Service) is refused: set its Service to `ClusterIP` and name the port in `access.ports` (E-1075) |
 | `source.image` | `repository`, `tag` (default: `version`; the image gets `@<digest>` from `digests` for the current version), `command`, `args`, `env` (as in Kubernetes, including `valueFrom`), `files` |
 | `source.image.files` | Files that go into every container read-only (`path`, `content`, `executable`). This is how app-specific steps run after installation, for example as a start hook of the image |
 | `source.image.resources` | Requests and limits of the app's container, as in Kubernetes. Empty: no limits |
@@ -109,7 +109,7 @@ spec:
 | `needs.cache` | `memory` (default `256Mi`): a Valkey (Redis protocol) of the app's own (E-111). Memory only: empty after every restart, never backed up. Beyond `memory`, writes fail |
 | `needs.bucket` | `true`: an S3 bucket of the app's own in the cell's object storage (E-300), with a key that reaches only that bucket (read and write; not its owner, so no CORS or website settings). Its objects are part of the app's backups and come back with a restore. All buckets share the cell's room for files (E-642): once it is full an upload answers 403, reading and deleting go on. Reached inside the cell only, over plain HTTP, path-style. Dropping it keeps the bucket and the key; the bucket goes with the app's data (a personal app's removal, `deleteData`, E-303). Personal apps get one too |
 | `needs.bucketPublic` | `true` (with `needs.bucket`, company apps only): the bucket is also reached from outside the cell at `https://s3.<cell domain>` (E-305), so the app can hand browsers presigned links and let its pages upload directly (CORS allows the app's own hosts). The cell opens that address while at least one app asks for it. Templates: `.bucket.publicUrl` |
-| `metadata.name` | Name of the app, at most 40 characters; names starting with `cell-` belong to the platform (its own clients in the identity service) |
+| `metadata.name` | Name of the app, at most 40 characters; names starting with `cell-` belong to the platform (its own clients in the identity service), and so do `account`, `account-console`, `admin-cli`, `broker`, `realm-management` and `security-admin-console` |
 | `access` | `subdomain` (not `auth`, `api`, `mcp`, `models` and `console`, which belong to the cell; only once per cell: a host that another route already serves stays with that route; otherwise the operator reserves the host atomically as ConfigMap `host-<subdomain>` in `cell-system` before it sets anything up; whoever reserves first keeps it until its routes have left it or the app is removed), `port`, `service` (default: app name), `auth`, `groups` |
 | `access.auth` | `mode`, `redirectPaths` (OIDC callback paths), `secretKeys` (key names in the client secret, as the chart or app expects them), `backchannelLogout` (E-428, `oidc` only): `path` of the app's OpenID Connect back-channel logout endpoint on `access.port` and `sessionRequired` (the logout token carries the session's `sid` besides the person's `sub`). The identity posts its logout token to the app's service inside the cell (`http://<service>.app-<name>.svc.cluster.local:<port><path>`) whenever a session of the app ends there: the person signed out elsewhere, was locked or signed out by an admin. The client gets front-channel logout off, which would make Keycloak skip the back channel. The client's post-logout addresses are always each of the app's names with `/*` |
 | `access.auth.adminKey` | For an app whose API takes only keys it makes itself, whatever its sign-in (E-596, E-610): `scheme` of its Authorization header (`Bearer`, default, `Token` or `token`) and `prefix` its keys start with (such as `umami_`). The operator makes a key, the prefix and 48 random hex digits, once (Secret `.adminKey.secretName`, key `key`), and the manifest hands it to the app, which takes it as a key of its own admin account (a start hook, or the app's setting for a preset key). The API calls the app with it for the cell's admins (a person's own app: its owner) and the agents working for them, when they gave no key of their own; anyone else gives one (`setMyAppKey`). People's own assistants reach such an app through `findAppApi` and `callAppApi`, not through the gateway's tool list, and the gateway sends it no person's token |
@@ -123,7 +123,7 @@ spec:
 | `access.platformEvents` | `path` of the app's service that hears, by POST, when something on the platform changed for a person who may open the app (E-495): CloudEvents 1.0 signed as Standard Webhooks 1.0, with a key of the app's own. One event today: a request for software changed (`internal.cell.request.changed`). Needs `access.platformApi`, as the event holds no content. See [Build on the platform's requests](requests.md). An admin decides it |
 | `access.appTools` | Other apps of the cell whose tools (MCP) the app uses for the person signed in to it (E-529), at most 16: each `app`, and `groups` whose members it does so for (a department's teams included; none: everyone who may open both apps). `auth.mode: oidc` only. The app's client exchanges the person's token for one of the MCP gateway (see Acting for a person); the gateway passes it on to those apps only, for people in the groups who may open them, and each app applies that person's own rights. An admin approves a new app or wider groups; `setAppTools` proposes the list. Never the app itself: it calls its own tools directly, and the gateway never hands them back to it |
 | `health` | `path` (default `/`) and `timeoutSeconds` (default 300), see Status. Also the deadline within which an update must become healthy. An app that passes its own check and waits only for the login proxy gets 10 minutes more (E-75) |
-| `mcp` | `path` of the MCP endpoint of the app (Streamable HTTP on `access.port`). Once the app has been healthy, the MCP gateway of the cell offers its tools, with the app name in front (`notes_memo_list_memos`), only to accounts that may use the app (`access.groups`). The status shows the internal address (`mcpEndpoint`). An app with `auth.mode: oidc` gets a token of the person as `Authorization: Bearer` on every call from a person's own assistant (see Acting for a person); an app behind the login proxy gets the person in `X-Auth-Request-Preferred-Username` |
+| `mcp` | `path` of the MCP endpoint of the app (Streamable HTTP on `access.port`), and `waiting`, the tool that lists what waits for the person who asks (see What waits for a person). Once the app has been healthy, people's own assistants and the cell's agents work with its tools, only for accounts that may use the app (`access.groups`): with the app name in front (`notes_memo_list_memos`) while a person's apps have few, by their names through `readAppTool` and `callAppTool` when they have many (E-1204). The status shows the internal address (`mcpEndpoint`). An app with `auth.mode: oidc` gets a token of the person as `Authorization: Bearer` on every call (see Acting for a person); an app behind the login proxy gets the person in `X-Auth-Request-Preferred-Username` |
 | `backup.schedule` | `none`, `hourly`, `daily` (default), `weekly`. Apps with a database or volumes are backed up, the first time right after installation. Retention is the cell's, 30 days at first (E-174) |
 | `backup.hooks` | Up to 8 commands the platform runs in a running pod of the app around each backup (E-402): `name`, `when` (`before` or `after`), `container` (the app's container to run in), `command` (no shell unless it starts one), `onError` (`fail`, default: the backup fails and the hooks after it do not run; `continue`: the error is kept on the backup), `timeoutSeconds` (1 to 300, default 60). Before hooks run first, in order: an app's own export written to a volume, its maintenance mode. After hooks run whenever a started backup ends, also one that failed or was cancelled, and again after a restore once the app runs (within 10 minutes), as the data comes back as the before hooks left it. A hook whose container runs in no pod is skipped. The result per hook is on the backup (`status.hooks`), without the command's output. A hook may run twice (an operator restart), so it must be safe to repeat. A change of the hooks always waits for a person: they run code |
 | `backup.keepDays`, `backup.keepCopies` | The app's own retention where it keeps more than the cell's (E-268): days a copy stays, 7 to 365, and how many of its newest completed copies stay however old, 1 to 100. The cell keeps 30 days and the 3 newest at first; an app cannot keep less, as the cell's retention is an admin's |
@@ -154,7 +154,7 @@ Not implemented yet and therefore not in the schema: `update` (O-09), MCP server
 
 Both directions use OAuth 2.0 token exchange (RFC 8693) at the identity's token endpoint (`{{ .auth.tokenUrl }}`), Keycloak's standard token exchange (E-445). Every app is treated the same.
 
-**Tools for a person's assistant (`mcp` with `auth.mode: oidc`).** The MCP gateway checks the token of the person's assistant, then its own client `cell-mcp` exchanges it for one meant for the app alone and sends that as `Authorization: Bearer`. The app checks it against the realm's keys (`{{ .auth.discoveryUrl }}`) and acts as that person:
+**Tools for a person's assistant (`mcp` with `auth.mode: oidc`).** The platform checks the token of the person's assistant, and exchanges it as the client `cell-mcp` for one meant for the app alone, sent as `Authorization: Bearer`. The cell's agents send one made the same way of the person they work for (E-1203). The app checks it against the realm's keys (`{{ .auth.discoveryUrl }}`) and acts as that person:
 
 | Claim | Value |
 |---|---|
@@ -165,7 +165,59 @@ Both directions use OAuth 2.0 token exchange (RFC 8693) at the identity's token 
 | `typ` | `Bearer` (refuse ID, refresh and logout tokens) |
 | `exp` | five minutes after it was issued |
 
-`preferred_username`, `email` and `name` come along. The gateway also sets `X-Auth-Request-Preferred-Username`, which an app reachable on its own address must not trust. The cell's agents call app tools through the platform API without a token of the person: an app that checks one refuses them, and the agent tells the person to use their own assistant or the app.
+`preferred_username`, `email`, `name` and the person's `groups` come along, as in a token of a sign-in to the app itself, so what someone may do in the app is the same either way (E-1070). The gateway also sets `X-Auth-Request-Preferred-Username`, which an app reachable on its own address must not trust. What the tools say of themselves decides how well an AI uses them (E-1204): in a company with several apps it picks a tool by its **name** (`sendInvoice`, not `exec`), then reads its description and `inputSchema`. `readOnlyHint` lets a look run without asking. `destructiveHint: false` lets an agent of the cell call at once what only adds; without it, and with `openWorldHint`, the call waits for the person's yes. `additionalProperties: false` lets the platform say what is wrong before anything is sent.
+
+**A tool that asks its person first (E-1205).** Only the app can say what a call does in words a person can judge: "Send invoice 2026-041 over 480.00 EUR to Weber Architects", not `sendDocument` with `id: 1`. So before something leaves the app or is gone, the app asks, with what MCP has for it since 2026-07-28 ([multi round-trip requests](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr)): it does nothing and answers the call with `resultType: "input_required"` and one `elicitation/create` in `inputRequests`, whose `message` is the question and whose `requestedSchema` requires nothing. The caller sends the same call again with `inputResponses` and the `requestState`. The platform shows the question on the person's card, word for word, and their yes answers it. A person's own assistant gets the question itself, when its program can ask them. A caller that names no `elicitation` among its capabilities is never asked: the app keeps the step as a card of its own, or refuses it.
+
+Two keys in `_meta` say what MCP cannot say yet, for every app alike:
+
+| Key | Where | Meaning |
+|---|---|---|
+| `cell.internal/asks` | `_meta` of a tool in `tools/list`, `true` | The tool asks by itself before anything leaves the app or is gone. An agent of the cell calls it at once, whatever `destructiveHint` and `openWorldHint` say: they stay true to what the tool does in the end |
+| `cell.internal/ask-only` | `_meta` of a `tools/call` of such a tool, `true` | Answer with the question and do nothing, also when the call carries an answer; with an empty result when there is nothing to ask. The platform asks so to write the card |
+
+The question is all the person sees, at most 2,000 characters: name what goes where and what it costs. When it reads differently by the time of the yes, because someone changed the invoice, nothing runs and the person is asked anew. A tool that asks without the first key gets the yes to the call as the card showed it, with its name and arguments.
+
+**What waits for a person (`mcp.waiting`, E-1131).** People have several apps, and in each something waits for them now and then: an invoice before it goes out, a day to confirm, an answer a customer should get. An app names the tool that lists it, and the platform shows its people what waits in all their apps in one place:
+
+```yaml
+mcp:
+  path: /mcp
+  waiting: listWaiting
+```
+
+The name is the app's own. The tool takes no arguments, only reads (`readOnlyHint`), answers as the person and only with what this person may decide, quickly and without a model: it is asked every few minutes. It answers `{"tasks": [...]}` as `structuredContent` (or as JSON in its text), each a Task of JSCalendar (RFC 8984), the most important first:
+
+```json
+{
+  "@type": "Task",
+  "uid": "proposal/12",
+  "title": "Send invoice 2026-0031 of 1,240 euros to Berger Carpentry",
+  "description": "The job was finished yesterday. Without a yes it does not go out.",
+  "progress": "needs-action",
+  "priority": 5,
+  "due": "2026-12-28T12:00:00",
+  "timeZone": "Etc/UTC",
+  "updated": "2026-12-25T08:12:00Z",
+  "links": { "open": { "@type": "Link", "href": "https://erp.example.com/to/proposal/12" } },
+  "cell.internal:actions": [
+    { "title": "Send it", "tool": "acceptProposal", "arguments": { "id": 12 } },
+    { "title": "Do not send", "tool": "declineProposal", "arguments": { "id": 12 } }
+  ]
+}
+```
+
+| Property | What it says |
+|---|---|
+| `uid` | The same as long as it is the same matter: a person hears of it once |
+| `title` | What is to happen, with whom and how much, in the person's language (the token's `locale`) |
+| `description` | Why, and what happens without a decision |
+| `priority` | 1 is urgent and tells the person at once, 5 is usual, 9 can wait longest; without it 5 |
+| `due` | Only where there really is a date; with `timeZone`, or the person's own time |
+| `links.open` | The page of the app that shows exactly this, also once it is decided; only on the app's own address |
+| `cell.internal:actions` | At most three buttons, the first is what the app recommends. Each calls a tool of the same app as the person who pressed it. Leave them out where title and description are not enough to decide, as with a letter to a customer: then the person opens the app |
+
+What was put off is missing until it is due again. An app sends no notices of its own for what it lists here: the platform tells people once for all their apps.
 
 **Calls to the platform (`access.platformApi`).** The app's client exchanges the token of the person signed in to it (its own access token, or one the gateway sent it) for one of the platform, and calls the API with it:
 
@@ -260,7 +312,7 @@ Strings in `source`, `access.service`, `access.ports[].service` and `access.host
 | `.auth.issuer`, `.auth.discoveryUrl`, `.auth.clientId`, `.auth.secretName` | OIDC values; the secret has the keys from `secretKeys` |
 | `.auth.authorizeUrl`, `.auth.tokenUrl`, `.auth.userinfoUrl` | The identity's OAuth 2.0 endpoints, for apps that take them one by one instead of discovering them (HedgeDoc) |
 | `.auth.gatewayClientId` | The MCP gateway's client ID (`cell-mcp`), the `azp` of the tokens the gateway sends the app's tools; an app pins it (E-445) |
-| `.auth.appTools.url`, `.scope` | Every app with `auth.mode: oidc`: with `access.appTools`, the MCP gateway's address (`https://mcp.<cell domain>/mcp`) and the `scope` (`cell-app-tools`) the app's client asks for in its token exchange, without an audience (E-529); empty strings without a grant, so a manifest in a repository can read them on every cell and reads empty as "no other apps' tools". An admin's grant fills them in (the app restarts), and an update from the repository keeps it (E-195) |
+| `.auth.appTools.url`, `.scope` | Every app with `auth.mode: oidc`: with `access.appTools`, the address for apps at the MCP gateway (`https://mcp.<cell domain>/mcp/apps`) and the `scope` (`cell-app-tools`) the app's client asks for in its token exchange, without an audience (E-529); empty strings without a grant, so a manifest in a repository can read them on every cell and reads empty as "no other apps' tools". An admin's grant fills them in (the app restarts), and an update from the repository keeps it (E-195) |
 | `.auth.platformApi.url`, `.audience`, `.scope` | With `access.platformApi`: the platform API's address (`https://api.<cell domain>`), and the `audience` (`cell-platform`) and `scope` (`cell-platform-api`) the app's client asks for in its token exchange (E-445) |
 | `.auth.platformEvents.secretName` | With `access.platformEvents`: the secret whose key `secret` signs the events (`whsec_...`, E-495) |
 | `.clients.<name>.clientId` | The client ID of one of the app's own clients (`access.clients`), for an app that tells its clients where to sign in |

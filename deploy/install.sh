@@ -469,6 +469,11 @@ step_end
 # Releases before E-1120 left Flux's program here. Only now: one of them
 # that takes over again after a failed update needs it (E-1052).
 rm -f /usr/local/bin/flux
+# Nor what they had Kubernetes know that nothing here uses (E-1121, E-1223).
+gateway=gateway.networking.k8s.io groups=groupsnapshot.storage.k8s.io
+{ drop_kinds {backendtlspolicies,gatewayclasses,gateways,grpcroutes,httproutes,listenersets,referencegrants,tcproutes,tlsroutes,udproutes}.$gateway &&
+  drop_kinds {volumegroupsnapshotclasses,volumegroupsnapshotcontents,volumegroupsnapshots}.$groups; } ||
+  note "could not take unused kinds away: the next update tries again"
 # The secrets this run got are in the cell now: their file goes.
 [ -z "${CELL_SETTINGS_FILE:-}" ] || rm -f "$CELL_SETTINGS_FILE"
 rm -f "$recovery"

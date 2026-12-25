@@ -121,9 +121,6 @@ func moreRights(app *cellv1.App, next cellv1.AppSpec, titles map[string]string) 
 	}
 	_, kinds := cellv1.Widens(app.Name, cur, next)
 	says = append(says, kinds...)
-	if cellv1.AddsTraces(&cur, &next) {
-		says = append(says, "it reads what people and agents write to each other")
-	}
 	if cellv1.AddsCommandRules(&cur, &next) {
 		says = append(says, "agents run more of its own commands without asking")
 	}

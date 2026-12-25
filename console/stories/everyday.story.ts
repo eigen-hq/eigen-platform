@@ -1,6 +1,8 @@
 // Every day. Each story leaves the cell as it found it, or works with an app
 // of its own.
-import { anna, api, app, carla, comeIn, expect, fresh, jonas, lea, lever, linksTo, losePhone, modelSays, newcomer, remember, setPassword, shutOut, signIn, start } from "./people.ts";
+import type { Page } from "@playwright/test";
+import { connectAssistant } from "./assistant.ts";
+import { anna, api, app, ben, carla, comeIn, expect, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelSaw, modelSays, newcomer, remember, setPassword, shutOut, signIn, start, within, type Person } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A8", async ({ must, as }) => {
@@ -52,6 +54,50 @@ story("B1", async ({ must, as, skip, undo }) => {
     await expect(tile).toBeVisible({ timeout: 60_000 });
     await tile.click();
     await expect(page.getByText(`Signed in as ${lea.name}`)).toBeVisible();
+  });
+});
+
+story("B2", async ({ must, as, undo, browser }) => {
+  const page = await as(anna);
+  await page.goto("/team");
+  const chart = page.getByRole("group", { name: "Org chart" });
+  await expect(chart.getByRole("button", { name: /Lea/ })).toBeVisible();
+  undo(() => api(page, "DELETE", "/v0/groups/office-dep"));
+  undo(() => api(page, "DELETE", "/v0/users/ben?now=true"));
+  const wish = `Ben Krause starts on Monday in the Office department, ${ben.mail}`, said = "Ben Krause is in Office, and his invitation is on its way.";
+  await modelSays(
+    "Ben Krause starts on Monday",
+    { calls: [{ tool: "openTopic", input: { topics: ["people"] } }] },
+    {
+      calls: [
+        {
+          tool: "runPlan",
+          input: {
+            askedFor: wish,
+            summary: "Ben Krause starts on Monday in the Office department",
+            steps: [{ group: { name: "office-dep", title: "Office", kind: "department" } }, { person: { username: "ben", name: ben.name, email: ben.mail, invite: true } }, { members: { group: "office-dep", add: ["ben"] } }],
+          },
+        },
+      ],
+    },
+    { text: said },
+  );
+  await page.getByRole("textbox", { name: "Message to the agent" }).fill(wish);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  const did = page.getByRole("region", { name: "What I changed" });
+  await must("Account, group and invite are done without another yes: she named all of it.", async () => {
+    await expect(page.getByText(said).first()).toBeVisible({ timeout: 30_000 });
+    await expect(did.getByRole("listitem")).toHaveText(["Made Office", "Added Ben Krause", "Invited Ben Krause", "Added Ben Krause to Office"]);
+    await expect(chart.getByRole("button", { name: /Ben/ })).toBeVisible();
+    await expect.poll(async () => (await linksTo(ben)).length).toBeGreaterThan(0);
+  });
+  await must("She can undo it.", async () => {
+    await did.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("region", { name: "Taken back" }).getByRole("listitem")).toHaveCount(4);
+    await expect(chart.getByRole("button", { name: /Ben/ })).toHaveCount(0);
+    const his = await (await browser.newContext({ locale: "de-DE" })).newPage();
+    await his.goto((await linksTo(ben)).at(-1)!);
+    await expect(his.getByLabel("Neues Passwort")).toHaveCount(0);
   });
 });
 
@@ -213,3 +259,90 @@ story("B7", async ({ must, as, browser, undo }) => {
     await shutOut(page, carla, "passwords");
   });
 });
+
+story("B8", async ({ must, as, browser }) => {
+  await has(browser, "hr");
+  const hers = await as(anna);
+  await files(hers, [mira, 12], [jonas, 23]);
+  const { people } = await within<{ people: { id: string; mail: string }[] }>(hers, "hr", "listStaff");
+  const asks = "Wie viele Urlaubstage habe ich noch?";
+  await modelSays(
+    asks,
+    { calls: [{ tool: "findOperation", input: { operation: "hr getLeave" } }] },
+    // Even a model that asks about somebody else finds out nothing.
+    { calls: [{ tool: "callAppTool", input: { name: "hr", tool: "getLeave", arguments: { person: people.find((p) => p.mail === jonas.mail)!.id } } }] },
+    { calls: [{ tool: "callAppTool", input: { name: "hr", tool: "getLeave", arguments: {} } }] },
+    { text: "Du hast noch {{left}} Tage Urlaub." },
+  );
+  const page = await as(mira);
+  await must("The answer comes from the HR app and is about her, never about anyone else.", async () => {
+    await page.goto(start("/"));
+    await page.getByRole("combobox").pressSequentially(asks);
+    await page.getByRole("option", { name: /Fragen$/ }).click();
+    await expect(page.getByText("Du hast noch 12 Tage Urlaub.").first()).toBeVisible();
+    const saw = await modelSaw(asks);
+    expect(saw).toMatch(/left\W+12\b/);
+    expect(saw).not.toMatch(/left\W+23\b/);
+  });
+});
+
+story("B9", async ({ must, as, browser }) => {
+  await has(browser, "erp");
+  const page = await as(jonas);
+  const iban = "DE02120300000000202051", customer = { name: "Bäckerei Sommer", email: "office@sommer.example", street: "Markt 1", zip: "50667", city: "Köln" };
+  await within(page, "erp", "updateCompany", { change: { seller: { street: "Werkstraße 3", zip: "50667", city: "Köln", taxNumber: "214/5678/0123", iban } } });
+  const theirs = async () => (await mailsTo({ mail: customer.email })).length;
+  const drafts = async () => (await within<{ papers: unknown[] }>(page, "erp", "listDocuments", { state: "draft" })).papers;
+  const before = await theirs(), had = (await drafts()).length;
+  await modelSays(
+    "480 euros to Bäckerei Sommer",
+    { calls: [{ tool: "callAppTool", input: { name: "erp", tool: "createDocument", arguments: { customer, from: new Date().toISOString().slice(0, 10), lines: [{ title: "Repair of the oven", qty: 1, price: 480 }] } } }] },
+    { calls: [{ tool: "callAppTool", input: { name: "erp", tool: "sendDocument", arguments: { id: "{{id}}" } } }] },
+    { calls: [{ tool: "callOperation", input: { operation: "runPlan", body: { steps: [{ tool: { app: "erp", tool: "sendDocument", arguments: { id: "{{id}}" } } }] } } }] },
+    { text: "The invoice is written. Shall I send it?" },
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ask the agent" }).click();
+  await page.getByPlaceholder("Ask me or give me a task …").fill("Write an invoice over 480 euros to Bäckerei Sommer for the oven, and send it.");
+  await page.keyboard.press("Enter");
+  await must("A draft stands in the books, and nothing leaves before his yes.", async () => {
+    await expect(page.getByText("The invoice is written. Shall I send it?").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Yes, apply it" })).toBeVisible();
+    expect(await drafts()).toHaveLength(had + 1);
+    expect(await theirs()).toBe(before);
+  });
+});
+
+story("B11", async ({ must, as, browser, undo }) => {
+  await has(browser, "crm", "erp", "hr");
+  await files(await as(anna), [lea, 9]);
+  const page = await as(lea);
+  undo(() => api(page, "DELETE", "/v0/me/assistants"));
+  const assistant = await connectAssistant(page);
+  const ask = (name: string, tool: string, args: Record<string, unknown> = {}) => assistant.call("readAppTool", { name, tool, arguments: args });
+  await must("It looks things up in every app she may open, as her, and in no other.", async () => {
+    // It knows their tools by name, and the client may let those that only look run without asking.
+    const reads = assistant.tools.find((t) => t.name === "readAppTool")!;
+    expect(reads.annotations?.readOnlyHint).toBe(true);
+    expect(reads.description).toContain("findCompanies");
+    expect(reads.description).not.toContain("erp");
+    expect(await ask("crm", "findCompanies")).toMatchObject({ refused: false, said: expect.stringContaining('"companies"') });
+    expect(await ask("hr", "getLeave")).toMatchObject({ refused: false, said: expect.stringMatching(/"left":9\b/) });
+    expect(await ask("erp", "listDocuments")).toMatchObject({ refused: true, said: expect.stringContaining("may not open erp") });
+  });
+  await must("What it gets wrong it can put right by itself, and nothing happens until then.", async () => {
+    const name = `Schreinerei ${Date.now()}`;
+    const known = async () => (await ask("crm", "findCompanies", { q: name })).said.includes(name);
+    // A name that is nearly right, an argument it does not take, and a tool that changes something where it only looks.
+    expect(await ask("crm", "findCompany")).toMatchObject({ refused: true, said: expect.stringContaining("findCompanies") });
+    expect(await ask("crm", "findCompanies", { name })).toMatchObject({ refused: true, said: expect.stringContaining("q?: string") });
+    expect(await ask("crm", "createCompany", { name })).toMatchObject({ refused: true, said: expect.stringContaining("callAppTool") });
+    expect(await known()).toBe(false);
+    expect(await assistant.call("callAppTool", { name: "crm", tool: "createCompany", arguments: { name } })).toMatchObject({ refused: false });
+    expect(await known()).toBe(true);
+  });
+});
+
+/** Anna wrote down in the HR app how many days of leave these people have left. */
+const files = (hers: Page, ...of: [Person, number][]) =>
+  within(hers, "hr", "enterStaff", { people: of.map(([who, left]) => ({ name: who.name, mail: who.mail, start: "2022-03-01", hours: 40, days: 5, leave: 30, left })) });

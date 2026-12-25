@@ -11,15 +11,25 @@ import { follow, hear, quiet, settled, type RunEvent } from "../../lib/live";
 import { coalesce, newest, STALE } from "@cell/ui/newest";
 import { withItsChanges } from "../../lib/older.svelte";
 import { asksAgent, transcriptHolds, withTranscript, type Task } from "../../lib/task";
+import { lookAgain } from "../../lib/visit";
 
 type Entry = components["schemas"]["TranscriptEntry"];
 type App = components["schemas"]["App"];
+type Action = components["schemas"]["Action"];
 
 export const running = (t: Task) => t.phase === "Pending" || t.phase === "Running";
 
 /** Whether someone's own apps are all they see of the cell (E-892): the
  * console has no page of an app or a change for them. */
 export const onlyOwn = () => signedIn()?.role === "none";
+
+/** What the record says was done in a task. Without it the answer stands for itself. */
+async function done(task: string): Promise<Action[]> {
+  if (signedIn()?.role !== "admin") return [];
+  const r = await api.GET("/v0/actions", { params: { query: { task } } });
+  if (!r.data) console.error("what the task changed did not load", r.error);
+  return (r.data?.actions ?? []).filter((a) => a.parts?.length).reverse();
+}
 
 /** The changes, the apps and what they are called, as far as the person sees them. */
 async function around(): Promise<{ changes: Change[]; apps: App[]; titles: Map<string, string> }> {
@@ -39,6 +49,8 @@ export class Followed {
   entriesFailed = $state("");
   changes = $state<Change[]>([]);
   apps = $state<App[]>([]);
+  /** What was done in it that is told thing by thing (E-1033), the first first; only admins read the record. */
+  did = $state<Action[]>([]);
   titles = $state<Map<string, string>>(new Map());
   // The parent of a child that asks back: whether it still answers (E-170).
   parents = $state<Task[]>([]);
@@ -66,22 +78,32 @@ export class Followed {
             return { ...x, parents: !p || p.response.status === 404 ? [] : [must(p)] };
           }),
           around(),
-        ]).then(async ([x, a]) => [x, { ...a, changes: await withItsChanges(x.task, a.changes) }] as const),
+          done(name),
+        ]).then(async ([x, a, did]) => [x, { ...a, did, changes: await withItsChanges(x.task, a.changes) }] as const),
       );
       if (got === STALE) return;
-      const [x, { changes, apps, titles }] = got;
+      const [x, { changes, apps, titles, did }] = got;
+      // What it did shows on the page it was asked on as soon as it says so.
+      if (this.t && running(this.t) && !running(x.task)) lookAgain();
       this.parents = x.parents;
       this.t = x.task;
       this.entries = x.items;
       this.entriesFailed = x.err;
       this.heard = settled(this.heard);
       this.changes = changes;
+      this.did = did;
       this.apps = apps;
       this.titles = titles;
       this.failed = null;
     } catch (e) {
       this.failed = e;
     }
+  }
+
+  /** What was done in a turn: after it started and before the next one did. */
+  didIn(from: string, to?: string): Action[] {
+    const at = (a: Action) => Date.parse(a.startedAt);
+    return this.did.filter((a) => at(a) >= Date.parse(from) && !(to && at(a) >= Date.parse(to)));
   }
 
   /** Follows the task until the returned function is called. */

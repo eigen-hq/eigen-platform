@@ -642,8 +642,13 @@ spec:
             # still take what a large company needs, up to 512 MiB of objects.
             - name: JAVA_OPTS_KC_HEAP
               value: -Xms64m -Xmx512m
+            # New objects share 32 MiB, and what the C library freed goes back
+            # to the machine every minute: up to 100 MiB less after a busy
+            # morning, at the same speed (E-1129).
             - name: JAVA_OPTS_APPEND
-              value: -XX:-UseG1GC -XX:+UseSerialGC -XX:MinHeapFreeRatio=20 -XX:MaxHeapFreeRatio=40
+              value: -XX:-UseG1GC -XX:+UseSerialGC -XX:MinHeapFreeRatio=20 -XX:MaxHeapFreeRatio=40 -Xmn32m -XX:TrimNativeHeapInterval=60000
+            - name: MALLOC_ARENA_MAX
+              value: "2"
             # Part of the address of the theme's files (login.theme.properties).
             - name: cell_theme
               value: "${IDENTITY_THEME_SUM}"

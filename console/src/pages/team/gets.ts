@@ -37,6 +37,7 @@ const THINGS: Record<string, [IconName, string]> = {
   credential: ["key", "A key from you"],
   chart: ["cloud", "From outside"],
   image: ["cloud", "From outside"],
+  source: ["cloud", "From outside"],
   network: ["lan", "Office network only"],
   database: ["db", "Database"],
   volumes: ["files", "Files"],
