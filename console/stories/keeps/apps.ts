@@ -71,6 +71,20 @@ async function vault(comes: Comes) {
   return page;
 }
 
+/** The smallest picture there is. */
+const dot = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+
+/** Kaneo as its own page talks to it, from within the page: a picture goes from the browser straight to the bucket. */
+async function board(page: Page) {
+  await page.waitForURL(/\/dashboard\/workspace\//);
+  return async <T>(method: string, path: string, body?: object) =>
+    (await page.evaluate(async ([method, path, body]) => {
+      const r = await fetch(`/api/${path}`, { method, headers: { "Content-Type": "application/json" }, body });
+      if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`);
+      return r.json();
+    }, [method, path, body && JSON.stringify(body)] as const)) as T;
+}
+
 /** ERPNext as its own pages talk to it. */
 async function books(page: Page) {
   await page.waitForURL(/\/(desk|app|apps|me)\b/);
@@ -205,6 +219,35 @@ export const apps: Record<string, Work> = {
     },
     async see(comes, has: { name: string; file: string }) {
       for (const who of [lea, anna]) expect(sum(await signed(comes, has.name, who)), "the signed document").toBe(has.file);
+    },
+  },
+  kaneo: {
+    before: "2.52.0",
+    async fill(comes) {
+      const page = await comes(lea);
+      const ask = await board(page);
+      const [, workspaceId] = /\/workspace\/([^/]+)/.exec(page.url())!;
+      const has = { name: word("Halle "), project: "", task: "", note: word("Beton kommt um sieben "), picture: "", file: sum(dot) };
+      has.project = (await ask<{ id: string }>("POST", "project", { name: has.name, slug: word("H").slice(0, 5).toUpperCase(), icon: "Layout", workspaceId })).id;
+      has.task = (await ask<{ id: string }>("POST", `task/${has.project}`, { title: "Fundament gießen", description: "", priority: "high", status: "in-progress" })).id;
+      await ask("POST", `comment/${has.task}`, { content: has.note });
+      const about = { filename: "Plan.png", contentType: "image/png", size: dot.length, surface: "description" };
+      const up = await ask<{ key: string; uploadUrl: string; headers: Record<string, string> }>("PUT", `task/image-upload/${has.task}`, about);
+      const sent = await page.evaluate(async ([url, headers, bytes]) => (await fetch(url, { method: "PUT", headers, body: new Uint8Array(bytes) })).status, [up.uploadUrl, up.headers, [...dot]] as const);
+      expect(sent, "the picture's way into the bucket").toBe(200);
+      has.picture = (await ask<{ url: string }>("POST", `task/image-upload/${has.task}/finalize`, { key: up.key, ...about })).url;
+      await ask("PUT", `task/description/${has.task}`, { description: `![Plan](${has.picture})` });
+      return has;
+    },
+    async see(comes, has: { name: string; project: string; task: string; note: string; picture: string; file: string }) {
+      for (const who of [lea, anna]) {
+        const page = await comes(who);
+        await board(page);
+        await page.getByRole("link", { name: has.name }).or(page.getByRole("button", { name: has.name })).first().click();
+        await page.getByText("Fundament gießen").first().click();
+        await expect(page.getByText(has.note)).toBeVisible();
+        expect(sum(await (await page.request.get(new URL(has.picture, page.url()).href)).body()), "the picture in the task").toBe(has.file);
+      }
     },
   },
   erpnext: {
