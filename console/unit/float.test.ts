@@ -19,6 +19,16 @@ test("bubbles lie apart, inside the vessel and off the words", () => {
   }
 });
 
+test("on a phone every bubble can be pressed, however full the disk is and whatever is on it", () => {
+  // An app that takes most of it among many small ones, down to a disk with hardly anything on it.
+  for (const pct of [0.12, 0.2, 0.35, 0.6, 0.9])
+    for (const sizes of [[614, 90, 60, 40, 30, 20, 20, 15, 15], [9, 9, 9, 8, 8, 8, 7, 7, 7, 6, 6, 6]]) {
+      const used = 1.2 * sizes.reduce((a, b) => a + b), level = pct * 432, words = [{ x0: 0, y0: 0, x1: 190, y1: 84 }, { x0: 0, y0: 380, x1: 190, y1: 440 }];
+      const ps = float(sizes.map((size, i) => ({ key: `${i}`, size })), used, 326, 440, level, words);
+      assert.ok(apart(ps) && ps.every((p) => p.r >= 13), `apart at ${pct}, ${sizes.length} apps`);
+    }
+});
+
 test("a bubble's area is its share of the liquid, and what nobody uses lies low", () => {
   const ps = float(apps, 743 * GB, 1088, 340, 207), [big, left] = [ps[0]!, ps[1]!];
   assert.ok(Math.abs((Math.PI * big.r ** 2) / (1088 * 207) - 43 / 743) < 0.001);

@@ -621,7 +621,7 @@
         </div>
         {#each files.filter((x) => x.error) as x (x)}<Notice kind="note">{x.error}</Notice>{/each}
       {/if}
-      <form class="tk-in" class:rec={!!mic} onsubmit={(e) => (e.preventDefault(), send(), e.submitter?.matches(":focus-visible") && input?.focus())}>
+      <form class="tk-in" class:rec={!!mic} onsubmit={(e) => (e.preventDefault(), send())}>
         {#if face}<Mascot {mood} size={24} />{/if}
         <textarea bind:this={input} bind:value={draft} rows="1" autocomplete="off" enterkeyhint="send" placeholder={placeholderNow} aria-label="Message to the agent" aria-invalid={long} onfocus={() => TALK.bring()} onpaste={paste} onkeydown={(e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.preventDefault(), send())}></textarea>
         {#if canSpeak}
