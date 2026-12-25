@@ -3,7 +3,9 @@ package deploy
 import (
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"sigs.k8s.io/yaml"
@@ -51,6 +53,33 @@ func TestLonghornHealsOnAFullDisk(t *testing.T) {
 	}
 	if n := values.DefaultSettings.StorageMinimalAvailablePercentage; n == nil || strconv.Itoa(*n) != kubelet[1] {
 		t.Errorf("storageMinimalAvailablePercentage is not the kubelet's line, %s", kubelet[1])
+	}
+}
+
+// Each night the space of deleted files goes back to the disk (E-1053), one
+// volume at a time, and never with a snapshot somebody took.
+func TestVolumesGiveBackWhatIsDeleted(t *testing.T) {
+	var job struct {
+		Kind string
+		Spec struct {
+			Name, Task, Cron string
+			Groups           []string
+			Concurrency      int
+		}
+	}
+	for _, doc := range strings.Split(read(t, "base/storage-longhorn-classes.yaml"), "\n---\n") {
+		if err := yaml.Unmarshal([]byte(doc), &job); err != nil {
+			t.Fatal(err)
+		}
+		if job.Kind == "RecurringJob" {
+			break
+		}
+	}
+	if s := job.Spec; s.Task != "filesystem-trim" || !slices.Equal(s.Groups, []string{"default"}) || s.Concurrency != 1 || !regexp.MustCompile(`^\d+ [0-4] \* \* \*$`).MatchString(s.Cron) {
+		t.Errorf("no nightly trim of every volume: %+v", job)
+	}
+	if strings.Contains(read(t, "base/storage-longhorn.yaml"), "removeSnapshotsDuringFilesystemTrim") {
+		t.Error("the trim would remove snapshots somebody took")
 	}
 }
 
