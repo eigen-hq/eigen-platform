@@ -393,6 +393,9 @@ var migrations = []string{
 	// Who looked at somebody else's conversation, once per reader and day (E-1080).
 	`create table talk_reads (task text not null, reader text not null, name text not null,
 		day date not null, at timestamptz not null default now(), primary key (task, reader, day))`,
+	// Which run of its task an action with parts belongs to: what an agent did
+	// in one run goes back as one (E-1040).
+	`alter table actions add column run integer not null default 0`,
 }
 
 // usableFrom is the version of the schema whose code can still work with

@@ -59,6 +59,9 @@ type Action struct {
 	Parts    []Part `json:"parts,omitempty"`
 	UndoneBy int64  `json:"undoneBy,omitempty,string"`
 	Undo     string `json:"undo,omitempty"`
+	// Run is the run of Task it was done in, for one with parts: those of one
+	// run are taken back together (E-1040).
+	Run int32 `json:"run,omitempty"`
 }
 
 // Part is one thing an action did, called as an action of its own.
@@ -90,6 +93,8 @@ type ActionFilter struct {
 	// Task and Target pick only the actions of a task, and those that
 	// acted on the target.
 	Task, Target string
+	// Run picks, of those of a task, the ones of one run.
+	Run int32
 	// ID picks the one action of that id.
 	ID    int64
 	Limit int
@@ -98,12 +103,12 @@ type ActionFilter struct {
 // ErrNoAction is an end of an action that is not there or ended already.
 var ErrNoAction = errors.New("no such open action")
 
-const actionCols = "id, coalesce(key, ''), actor_kind, actor, action, targets, task, detail, outcome, started_at, ended_at, parts, coalesce(undone_by, 0)"
+const actionCols = "id, coalesce(key, ''), actor_kind, actor, action, targets, task, detail, outcome, started_at, ended_at, parts, coalesce(undone_by, 0), run"
 
 func scanAction(row pgx.CollectableRow) (Action, error) {
 	var a Action
 	var kept []keptPart
-	err := row.Scan(&a.ID, &a.Key, &a.ActorKind, &a.Actor, &a.Action, &a.Targets, &a.Task, &a.Detail, &a.Outcome, &a.StartedAt, &a.EndedAt, &kept, &a.UndoneBy)
+	err := row.Scan(&a.ID, &a.Key, &a.ActorKind, &a.Actor, &a.Action, &a.Targets, &a.Task, &a.Detail, &a.Outcome, &a.StartedAt, &a.EndedAt, &kept, &a.UndoneBy, &a.Run)
 	for _, k := range kept {
 		k.Part.Back = k.Back
 		a.Parts = append(a.Parts, k.Part)
@@ -240,8 +245,8 @@ func (d *DB) endAction(ctx context.Context, id int64, at time.Time, outcome, det
 }
 
 // KeepParts keeps what the action id did, thing by thing, with the way back
-// of each (E-1033).
-func (d *DB) KeepParts(ctx context.Context, id int64, parts []Part) error {
+// of each (E-1033), and in which run of its task, 0 without one.
+func (d *DB) KeepParts(ctx context.Context, id int64, run int32, parts []Part) error {
 	if err := d.migrate(ctx); err != nil {
 		return err
 	}
@@ -254,22 +259,34 @@ func (d *DB) KeepParts(ctx context.Context, id int64, parts []Part) error {
 	if err != nil {
 		return err
 	}
-	tag, err := d.pool.Exec(ctx, "update actions set parts = $2 where id = $1", id, raw)
+	tag, err := d.pool.Exec(ctx, "update actions set parts = $2, run = $3 where id = $1", id, raw, run)
 	if err == nil && tag.RowsAffected() == 0 {
 		err = fmt.Errorf("%w: %d", ErrNoAction, id)
 	}
 	return err
 }
 
-// TakeBack marks the action id as taken back by the action by, and tells
-// whether it was not yet: of two at once, one does it. by 0 opens it again,
-// for one that did not get through.
-func (d *DB) TakeBack(ctx context.Context, id, by int64) (bool, error) {
+// errTaken ends TakeBack without a trace: somebody else has one of them.
+var errTaken = errors.New("taken back already")
+
+// TakeBack marks the actions ids as taken back by the action by, all or none,
+// and tells whether they were not yet: of two at once, one does it. by 0 opens
+// them again, for what did not get through.
+func (d *DB) TakeBack(ctx context.Context, ids []int64, by int64) (bool, error) {
 	if err := d.migrate(ctx); err != nil {
 		return false, err
 	}
-	tag, err := d.pool.Exec(ctx, "update actions set undone_by = nullif($2::bigint, 0) where id = $1 and ($2::bigint = 0 or undone_by is null)", id, by)
-	return err == nil && tag.RowsAffected() > 0, err
+	err := pgx.BeginFunc(ctx, d.pool, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, "update actions set undone_by = nullif($2::bigint, 0) where id = any($1) and ($2::bigint = 0 or undone_by is null)", ids, by)
+		if err == nil && int(tag.RowsAffected()) < len(ids) {
+			return errTaken
+		}
+		return err
+	})
+	if errors.Is(err, errTaken) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 // AddTargets adds targets to the open action id now, before it ends: for
@@ -315,7 +332,8 @@ func (d *DB) Actions(ctx context.Context, f ActionFilter) ([]Action, error) {
 		and ($7::text = '' or $7 = any(targets))
 		and ($8::bigint = 0 or id = $8)
 		and ($9::timestamptz is null or ended_at is null or ended_at > $9)
-		order by started_at desc, id desc limit $4`, orNil(f.Since), orNil(f.Until), f.Before, f.Limit, f.KeyPrefix, f.Task, f.Target, f.ID, orNil(f.EndedAfter))
+		and ($10::integer = 0 or run = $10)
+		order by started_at desc, id desc limit $4`, orNil(f.Since), orNil(f.Until), f.Before, f.Limit, f.KeyPrefix, f.Task, f.Target, f.ID, orNil(f.EndedAfter), f.Run)
 	if err != nil {
 		return nil, err
 	}
@@ -343,25 +361,32 @@ func (m *Memory) EndAction(_ context.Context, id int64, at time.Time, outcome, d
 	return nil
 }
 
-func (m *Memory) KeepParts(_ context.Context, id int64, parts []Part) error {
+func (m *Memory) KeepParts(_ context.Context, id int64, run int32, parts []Part) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	i := slices.IndexFunc(m.actions, func(a Action) bool { return a.ID == id })
 	if i < 0 {
 		return fmt.Errorf("%w: %d", ErrNoAction, id)
 	}
-	m.actions[i].Parts = slices.Clone(parts)
+	m.actions[i].Parts, m.actions[i].Run = slices.Clone(parts), run
 	return nil
 }
 
-func (m *Memory) TakeBack(_ context.Context, id, by int64) (bool, error) {
+func (m *Memory) TakeBack(_ context.Context, ids []int64, by int64) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	i := slices.IndexFunc(m.actions, func(a Action) bool { return a.ID == id && (by == 0 || a.UndoneBy == 0) })
-	if i < 0 {
+	var them []*Action
+	for i := range m.actions {
+		if a := &m.actions[i]; slices.Contains(ids, a.ID) && (by == 0 || a.UndoneBy == 0) {
+			them = append(them, a)
+		}
+	}
+	if len(them) < len(ids) {
 		return false, nil
 	}
-	m.actions[i].UndoneBy = by
+	for _, a := range them {
+		a.UndoneBy = by
+	}
 	return true, nil
 }
 
@@ -412,7 +437,7 @@ func (m *Memory) Actions(_ context.Context, f ActionFilter) ([]Action, error) {
 			break
 		}
 		if (f.Since.IsZero() || !a.StartedAt.Before(f.Since)) && (f.Until.IsZero() || a.StartedAt.Before(f.Until)) && strings.HasPrefix(a.Key, f.KeyPrefix) &&
-			(f.Task == "" || a.Task == f.Task) && (f.Target == "" || slices.Contains(a.Targets, f.Target)) && (f.ID == 0 || a.ID == f.ID) &&
+			(f.Task == "" || a.Task == f.Task) && (f.Run == 0 || a.Run == f.Run) && (f.Target == "" || slices.Contains(a.Targets, f.Target)) && (f.ID == 0 || a.ID == f.ID) &&
 			(f.EndedAfter.IsZero() || a.EndedAt == nil || a.EndedAt.After(f.EndedAfter)) {
 			out = append(out, a)
 		}

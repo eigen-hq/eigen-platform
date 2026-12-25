@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deed, deedLine, things, toDo } from "../src/lib/deed.ts";
+import { deed, deedLine, goes, things, toDo } from "../src/lib/deed.ts";
 
 const a = (action: string, targets: string[], outcome?: "succeeded" | "failed" | "rolledBack" | "accepted") => ({ action, targets, outcome });
 const NAMES: Record<string, string> = { "app/nextcloud": "Nextcloud", "app/wiki": "Wiki", "app/crm": "CRM", "app/chat": "Chat", "user/tom": "Tom Brandt", "group/cell-admins": "Admins" };
@@ -24,6 +24,16 @@ test("the same thing done several times is one", () => {
   assert.equal(deed(back("wiki", "wiki"), word), "backed up Wiki twice");
   assert.equal(deed(back("wiki", "crm", "nextcloud"), word), "backed up Wiki, CRM and Nextcloud");
   assert.equal(deed(back("wiki", "crm", "nextcloud", "chat"), word), "backed up Wiki, CRM and 2 more");
+});
+
+test("what an agent did for one answer is one go, what is taken back apart", () => {
+  const done = (id: string, more: object) => ({ ...a("callOperation", []), id, actorKind: "agent" as const, actor: "ops", startedAt: "", ...more });
+  const all = [done("1", {}), done("2", { task: "t", run: 1 }), done("3", { task: "t", run: 1, undoneBy: "9" }), done("4", { task: "t", run: 2 }), done("5", { task: "t", run: 1 }), done("6", { task: "u", run: 1 })];
+  assert.deepEqual(goes(all).map((g) => g.map((x) => x.id)), [["1"], ["2", "5"], ["3"], ["4"], ["6"]]);
+  // A call of any operation is told as that operation, and several with what they did as one plan.
+  assert.equal(deed(a("callOperation", ["operation/restartApp", "app/nextcloud"]), word), "restarted Nextcloud");
+  const step = (action: string, ...targets: string[]) => ({ ...a("callOperation", [`operation/${action}`, ...targets]), parts: [{ action, targets }] });
+  assert.equal(deed([step("createGroup", "group/cell-admins"), step("createUser", "user/tom")], word), "added Tom Brandt, and one more thing");
 });
 
 test("what was done in one go is told by what it did", () => {

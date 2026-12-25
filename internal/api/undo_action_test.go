@@ -118,9 +118,66 @@ func TestUndoPlan(t *testing.T) {
 		if code, body = h.do("POST", "/v0/actions/"+id+"/undo", "admin", nil); code != 409 || field(body, "code") != "undone" {
 			t.Errorf("%s: undo again: %d %v", how, code, body)
 		}
-		if a := lastAction(t, h); undoState(&a) != "" {
+		if a := lastAction(t, h); (oneGo{a}).undo() != "" {
 			t.Errorf("%s: the undo in the record: %+v", how, a)
 		}
+	}
+}
+
+// An agent that takes a call for each step instead of a plan did it in one go
+// all the same: any of its entries takes back what it did in that run, and
+// nothing of another (E-1040).
+func TestUndoRun(t *testing.T) {
+	h, ident := undoHarness(t, "Ben Krause starts on Monday in Office. Move Anna Weber from Sales to Office too.")
+	ident.users["mira"] = keycloak.User{UID: "uid-mira", Username: "mira", Name: "Mira Santos", Active: true}
+	call := func(operation string, path, body map[string]any) store.Action {
+		t.Helper()
+		if code, out := h.do("POST", "/v0/operations/"+operation, "agent", map[string]any{"path": path, "body": body}); code != 200 || field(nth(field(out, "steps"), 0), "outcome") != stepDone {
+			t.Fatalf("%s: %d %v", operation, code, out)
+		}
+		return lastAction(t, h)
+	}
+	none, office, sales := map[string]any{}, map[string]any{"name": "office-dep"}, map[string]any{"name": "sales"}
+	group := call("createGroup", none, map[string]any{"name": "office-dep", "title": "Office", "kind": "department"})
+	call("createUser", none, map[string]any{"username": "ben", "name": "Ben Krause"})
+	call("changeGroupMembers", office, map[string]any{"add": []string{"ben", "anna"}})
+	call("changeGroupMembers", sales, map[string]any{"remove": []string{"anna"}})
+	// The next answer is another go.
+	var talk cellv1.Task
+	key := client.ObjectKey{Name: "talk"}
+	if err := h.kube.Get(t.Context(), key, &talk); err != nil {
+		t.Fatal(err)
+	}
+	talk.Status.Runs = []cellv1.TaskRun{{Number: 1, Phase: cellv1.RunSucceeded}}
+	if err := h.kube.Status().Update(t.Context(), &talk); err != nil {
+		t.Fatal(err)
+	}
+	h.ask("Mira Santos goes to Sales.")
+	next := call("changeGroupMembers", sales, map[string]any{"add": []string{"mira"}})
+	if group.Run != 1 || next.Run != 2 {
+		t.Fatalf("runs in the record: %d, %d", group.Run, next.Run)
+	}
+	code, body := h.do("POST", fmt.Sprintf("/v0/actions/%d/undo", group.ID), "admin", nil)
+	if code != 200 || len(field(body, "tookBack").([]any)) != 4 {
+		t.Fatalf("undo of the first step: %d %v", code, body)
+	}
+	_, ben := ident.users["ben"]
+	_, there := ident.groups["office-dep"]
+	if in := slices.Sorted(slices.Values(ident.groups["sales"])); ben || there || !slices.Equal(in, []string{"anna", "mira"}) {
+		t.Errorf("after the undo: ben %v, %v", ben, ident.groups)
+	}
+	undo := lastAction(t, h)
+	all, err := h.server.Actions.Actions(t.Context(), store.ActionFilter{Task: "talk", Limit: 10})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range all {
+		if want := map[int32]int64{1: undo.ID}[a.Run]; a.UndoneBy != want {
+			t.Errorf("%s of run %d is taken back by %d, want %d", a.Action, a.Run, a.UndoneBy, want)
+		}
+	}
+	if code, body := h.do("POST", fmt.Sprintf("/v0/actions/%d/undo", next.ID), "admin", nil); code != 200 || !slices.Equal(ident.groups["sales"], []string{"anna"}) {
+		t.Errorf("undo of the next answer: %d %v, %v", code, body, ident.groups)
 	}
 }
 
@@ -182,7 +239,7 @@ func TestUndoAccessStep(t *testing.T) {
 	if err := h.kube.Update(t.Context(), &cr); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.server.Actions.KeepParts(t.Context(), a.ID, append(a.Parts, store.Part{Action: "command", Targets: []string{"app/crm"}})); err != nil {
+	if err := h.server.Actions.KeepParts(t.Context(), a.ID, 0, append(a.Parts, store.Part{Action: "command", Targets: []string{"app/crm"}})); err != nil {
 		t.Fatal(err)
 	}
 	code, body := h.do("POST", fmt.Sprintf("/v0/actions/%d/undo", a.ID), "admin", nil)

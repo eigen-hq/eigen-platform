@@ -27,7 +27,7 @@ Press what someone did to open it: who did it and when, the detail, what it acte
 
 For what someone did with people, groups and who opens an app: a new account or group, who came in or left, or a whole job an agent did in one go.
 
-1. Open the entry. **What was done** lists each thing.
+1. Open the entry. **What was done** lists each thing. When an agent took several steps for one answer, they stand together, as **All that was done in one go**, whichever of them you open.
 2. Press **Undo**. You need to be an admin.
 
 Result: all of it is as it was before, and the list is crossed out. What an undo cannot reach, such as a command that ran inside an app, is named before and after. The undo is an entry of its own, with your name.
@@ -71,4 +71,4 @@ An action marked **Security** matters for who can get in, such as a new admin or
 - **Show older** reads 200 rows at a time. The CSV has the columns id, started, ended, actor kind, actor, action, targets, task, outcome, detail.
 - Tagged **Security**, only when they went through: a second factor reset; an admin added, or the admin group's members changed; in the identity's own admin console, rights to administer the identity granted or revoked, an identity credential removed, a password set, or an impersonation; the identity's own recording of admin changes found off and turned on again.
 - Each security event is mailed to the active admins who have an email and sent to the warning channels (Guide: Get warnings by mail or chat), once, within an hour. The mail says by name who did it, when, what and to whom; an admin added by an agent says so in the subject. Whoever did it gets none, and neither does a new admin. Someone whose second factor was reset, whose password was set or who is no admin any more reads it as "Your ...", with whom to ask, also when they are no admin. The mail is itself a row ("warned the admins") saying whom it told. While the mail server or a channel is down it gets the message later, and the row says so. Without either, the cell tries again until the event is an hour old.
-- The API behind it is `listActions`; `since`, `until`, `before` and `limit` (1 to 1000) page through it, and `task` shows what one task of an agent did. `undoAction` takes an entry back whose `undo` is `open`; one that is taken back says so and by which entry. A new account nobody used goes for good at once, so its username is free again. An admin's or auditor's assistant reads it for them, and so does an agent they ask.
+- The API behind it is `listActions`; `since`, `until`, `before` and `limit` (1 to 1000) page through it, and `task` shows what one task of an agent did. `undoAction` takes an entry back whose `undo` is `open`, and with it every other of the same `task` and `run`; one that is taken back says so and by which entry. A new account nobody used goes for good at once, so its username is free again. An admin's or auditor's assistant reads it for them, and so does an agent they ask.

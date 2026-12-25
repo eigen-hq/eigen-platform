@@ -4311,9 +4311,11 @@ paths:
       description: |
         Takes back what one action did with people, groups and who opens an
         app, all of it in one go (E-1033): what a plan made goes, who moved
-        moves back, what was changed is as before. The action is one of
-        listActions whose `undo` is open; runPlan and an agent's
-        callOperation answer its number too. It runs as the admin who asks.
+        moves back, what was changed is as before. What an agent did for one
+        answer goes back as one, however many calls it took: any of its
+        entries does it (E-1040). The action is one of listActions whose
+        `undo` is open; runPlan and an agent's callOperation answer its number
+        too. It runs as the admin who asks.
         Nothing is lost: an account somebody has used by now, a group others
         are in and what somebody has set anew since stay, and the answer
         (409) says which and what to do instead. A change of an app alone has
@@ -15715,6 +15717,7 @@ components:
         endedAt: {type: string, format: date-time}
         security: {type: string, description: "What the action means for the cell's security (an admin role granted or revoked, a second factor reset); the admins are mailed of it once, which the record shows as an action warnAdmins (E-261)."}
         parts: {type: array, items: {$ref: "#/components/schemas/ActionPart"}, description: "What a plan or an agent's call did, thing by thing (E-1033)."}
+        run: {type: integer, minimum: 1, description: "With parts, in a task: which of the agent's answers it was done for. Actions of the same task and run were done in one go, and undoAction takes them back together (E-1040)."}
         undo: {type: string, enum: [open, done], description: "open: undoAction takes it back in one go. done: it was taken back, by the action undoneBy. Absent: it has no undo of this kind."}
         undoneBy: {type: string, description: The number of the action that took it back.}
     ActionPart:
