@@ -199,7 +199,7 @@ func TestModelsRouteModels(t *testing.T) {
 	for _, e := range m {
 		names = append(names, e.Name)
 	}
-	if !slices.Equal(names, []string{"cell-gemma", "cell-qwen", cell.OpenModel, "cell-*", "default:anthropic", "anthropic/*", "*", cell.TranscriptionModel, cell.SpeechModel}) {
+	if !slices.Equal(names, []string{"cell-gemma", "cell-qwen", cell.OpenModel, "cell-*", "default:anthropic", "anthropic/*", "*", cell.TranscriptionModel, cell.SpeechModel, names[len(names)-1]}) || !strings.HasPrefix(names[len(names)-1], routeMark) {
 		t.Fatalf("models %v: a model's name comes before the provider's catch-all", names)
 	}
 	if !completions(m[1].Provider) || m[1].Params["baseUrl"] != "http://cell-model-qwen.cell-system.svc.cluster.local/v1" || m[1].Params["model"] != "cell-qwen" || m[1].Params["apiKey"] != "" {
@@ -221,7 +221,7 @@ func TestModelsRouteModels(t *testing.T) {
 	if err := c.Update(ctx, set); err != nil {
 		t.Fatal(err)
 	}
-	if m := models(); len(m) != 6 || m[0].Name != "cell-gemma" || m[1].Name != "cell-qwen" || m[3].Name != "cell-*" {
+	if m := models(); len(m) != 7 || m[0].Name != "cell-gemma" || m[1].Name != "cell-qwen" || m[3].Name != "cell-*" {
 		t.Errorf("without a provider: %+v", m)
 	}
 }
@@ -262,7 +262,7 @@ func TestModelAdmission(t *testing.T) {
 func TestModelsConfigOpenModel(t *testing.T) {
 	route := func(p cell.ModelProvider, own []cellv1.Model) []map[string]any {
 		t.Helper()
-		out, err := modelsConfig(cell.Models{Providers: []cell.ModelProvider{p}}, nil, own, true)
+		out, err := modelsConfig(cell.Models{Providers: []cell.ModelProvider{p}}, nil, own, true, "")
 		if err != nil {
 			t.Fatal(err)
 		}

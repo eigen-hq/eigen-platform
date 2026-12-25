@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path"
 	"strings"
 	"testing"
@@ -18,6 +19,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -302,16 +304,38 @@ func TestDeployWaitsForMemory(t *testing.T) {
 		t.Errorf("it starts anew: %+v", got.Status)
 	}
 
-	// The build's BuildKit has no machine: no Job starts to give up on it.
+	// A build holds nothing before the first machine has room for both its
+	// parts, with what their sandboxes take (E-1240).
+	const both = (512 + 128 + 2*32) << 20
+	node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "node-1", Labels: map[string]string{serverLabel: "true"}}, Status: corev1.NodeStatus{
+		Conditions:  []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}},
+		Allocatable: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("2Gi")}}}
+	other := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "crm", Namespace: "app-crm"}, Spec: corev1.PodSpec{NodeName: "node-1",
+		Containers: []corev1.Container{{Name: "app", Resources: memory(2<<30-both+1, 4<<30)}}}}
+	if err := errors.Join(c.Delete(ctx, pod), c.Create(ctx, node), c.Create(ctx, other)); err != nil {
+		t.Fatal(err)
+	}
 	b := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-b"}, Spec: cellv1.DeploySpec{Start: &cellv1.DeployStart{Name: "web"}},
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployBuild, Source: &cellv1.DeploySource{Artifact: "x"}, Detected: &cellv1.DeployDetected{Kind: "dockerfile", Path: "Dockerfile"}}}
 	noJob := func() bool {
 		return apierrors.IsNotFound(c.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: "deploy-b-build"}, &job))
 	}
-	if res, err := r.build(ctx, b); err != nil || res.RequeueAfter == 0 || !noJob() {
+	daemon := r.Builder.buildDaemon(b)
+	noDaemon := func() bool {
+		return apierrors.IsNotFound(c.Get(ctx, client.ObjectKeyFromObject(daemon), &corev1.Pod{}))
+	}
+	if _, err := r.build(ctx, b); err != nil || b.Status.NeedsMemory != both || b.Status.Stage != cellv1.DeployBuild || !noJob() || !noDaemon() {
+		t.Errorf("a build without room for both its parts: %v %+v", err, b.Status)
+	}
+	other.Spec.Containers[0].Resources = memory(2<<30-both, 4<<30)
+	if err := c.Update(ctx, other); err != nil {
+		t.Fatal(err)
+	}
+	// The build's BuildKit has no machine: no Job starts to give up on it.
+	b.Status.NeedsMemory = 0
+	if res, err := r.build(ctx, b); err != nil || res.RequeueAfter == 0 || b.Status.NeedsMemory != 0 || !noJob() {
 		t.Errorf("a build whose BuildKit was just made: %v %+v", err, res)
 	}
-	daemon := r.Builder.buildDaemon(b)
 	if err := c.Get(ctx, client.ObjectKeyFromObject(daemon), daemon); err != nil {
 		t.Fatal(err)
 	}
@@ -319,15 +343,30 @@ func TestDeployWaitsForMemory(t *testing.T) {
 	if err := c.Status().Update(ctx, daemon); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.build(ctx, b); err != nil || b.Status.NeedsMemory != 512<<20 || !noJob() {
+	if _, err := r.build(ctx, b); err != nil || b.Status.NeedsMemory != both || !noJob() {
 		t.Errorf("a build whose BuildKit waits: %v %+v", err, b.Status)
 	}
 	daemon.Spec.NodeName, daemon.Status.Conditions = "node-1", nil
 	if err := c.Update(ctx, daemon); err != nil {
 		t.Fatal(err)
 	}
+	b.Status.NeedsMemory = 0
 	if _, err := r.build(ctx, b); err != nil || noJob() {
 		t.Errorf("a build whose BuildKit has a machine: %v", err)
+	}
+	// Something else took what its Job needs: it gives its own back too.
+	b.Status.NeedsMemory = 0
+	pod = &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "b", Namespace: buildNamespace, Labels: map[string]string{"batch.kubernetes.io/controller-uid": string(job.UID)}},
+		Spec: job.Spec.Template.Spec, Status: corev1.PodStatus{Conditions: full}}
+	if err := c.Create(ctx, pod); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.build(ctx, b); err != nil || b.Status.NeedsMemory != both || !noJob() || !noDaemon() {
+		t.Errorf("a build whose Job finds no room: %v %+v", err, b.Status)
+	}
+	raw, err := os.ReadFile("../../deploy/base/sandbox.yaml")
+	if err != nil || !strings.Contains(string(raw), "memory: 32Mi}") {
+		t.Errorf("the sandbox takes other than sandboxOverhead: %v", err)
 	}
 }
 
