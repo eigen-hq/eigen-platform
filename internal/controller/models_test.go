@@ -251,7 +251,7 @@ func TestModelsConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for code, fails := range map[int]bool{200: false, 400: false, 401: true, 402: true, 403: true, 404: false, 413: false, 429: true, 500: true, 503: true, 504: true, 529: true} {
+	for code, fails := range map[int]bool{200: false, 400: false, 401: true, 402: true, 403: false, 404: false, 413: false, 429: true, 500: true, 503: true, 504: true, 529: true} {
 		if out, _, err := program.Eval(map[string]any{"response": map[string]int{"code": code}}); err != nil || out.Value() != fails {
 			t.Errorf("an answer with %d counts as a failure: %v, %v", code, out, err)
 		}

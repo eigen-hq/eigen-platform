@@ -380,8 +380,12 @@ type trouble struct {
 }
 
 // noCredit is how providers say that the account there is out of credit or
-// at a limit it set, besides 402: some do it with a 429 or a 400.
-var noCredit = regexp.MustCompile(`(?i)credit[ _]balance|insufficient_(quota|credit)|(spend|usage)[ _]limit|billing_error`)
+// at a limit it set, besides 402: some do it with a 429, a 400 or a 403.
+var noCredit = regexp.MustCompile(`(?i)credit[ _]balance|insufficient_(quota|credit)|(spend|spending|usage|key)[ _]limit|(workspace|guardrail)_budget|billing_error`)
+
+// noModel is how a provider says with a 403 that the account there may not
+// use the model; any other 403 is about the one call, such as its words.
+var noModel = regexp.MustCompile(`(?i)model_not_found|access to (the )?model`)
 
 func troubleOf(err error) trouble {
 	t := trouble{after: -1}
@@ -416,9 +420,10 @@ func troubleOf(err error) trouble {
 	// The gateway's own: it does not know the agent's key yet.
 	case se.Code == http.StatusUnauthorized && !refused:
 		t.reason = cellv1.WaitPlatform
-	case refused && (se.Code == http.StatusUnauthorized || se.Code == http.StatusForbidden):
+	case se.Code == http.StatusUnauthorized:
 		t.reason = cellv1.WaitRefused
-	case refused && se.Code == http.StatusNotFound:
+	// One a task or an agent names is theirs to correct: it fails at once.
+	case refused && !se.Named && (se.Code == http.StatusNotFound || se.Code == http.StatusForbidden && noModel.Match(se.Body)):
 		t.reason = cellv1.WaitUnknown
 	// The gateway ended a call that took too long: it may have been at work.
 	case se.Code == http.StatusGatewayTimeout:
@@ -465,7 +470,7 @@ func (m *Model) ask(ctx context.Context, hc *http.Client, b []byte, on func(delt
 		if err != nil {
 			return nil, broke(err, cellv1.WaitAway)
 		}
-		return nil, &statusError{Code: resp.StatusCode, Header: resp.Header, Body: out}
+		return nil, &statusError{Code: resp.StatusCode, Header: resp.Header, Body: out, Named: m.Name != platform.ModelAlias && m.Name != platform.FastAlias}
 	}
 	if mt, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type")); mt == "text/event-stream" {
 		res, begun, err := stream(r, on)
@@ -653,7 +658,8 @@ func (m *Model) listed(ctx context.Context) (ids []string, retry bool, err error
 	return ids, false, nil
 }
 
-// statusError is an answer of the gateway other than 200.
+// statusError is an answer of the gateway other than 200. Named says that the
+// call named a model, instead of the cell's usual or fast one.
 type statusError struct {
 	Code   int
 	Header http.Header

@@ -2,6 +2,7 @@ package agent
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -655,25 +656,29 @@ func TestNoAnswer(t *testing.T) {
 		reply  func(http.ResponseWriter)
 		reason string
 		calls  int32
+		named  string
 	}{
 		// Asked again after 0.5 s; the next would be past the second it has.
-		"away":           {refuse("first", 503, "upstream connect error"), cellv1.WaitAway, 2},
-		"overloaded":     {refuse("first", 529, `{"error":{"type":"overloaded_error"}}`), cellv1.WaitAway, 2},
-		"busy":           {refuse("first", 429, `{"error":{"type":"rate_limit_error"}}`), cellv1.WaitBusy, 2},
-		"key refused":    {refuse("first", 401, `{"error":{"type":"authentication_error"}}`), cellv1.WaitRefused, 2},
-		"no rights":      {refuse("first", 403, `{"error":{"type":"permission_error"}}`), cellv1.WaitRefused, 2},
-		"no card":        {refuse("first", 402, `{"error":{"type":"billing_error"}}`), cellv1.WaitCredit, 2},
-		"no credit":      {refuse("first", 429, `{"error":{"code":"credit_balance_exhausted"}}`), cellv1.WaitCredit, 2},
-		"no model":       {refuse("first", 404, `{"error":{"code":"model_not_found"}}`), cellv1.WaitUnknown, 1},
-		"a wrong call":   {refuse("first", 400, `{"error":{"type":"invalid_request_error"}}`), "", 1},
-		"key not there":  {refuse("", 401, "authentication failed"), cellv1.WaitPlatform, 2},
-		"took too long":  {refuse("", 504, "request timeout"), cellv1.WaitCut, 2},
-		"broke off":      {streamed(`{"choices":[{"delta":{"content":"The cause"}}]}`), cellv1.WaitCut, 2},
-		"never answered": {streamed(`{"error":{"type":"overloaded_error"}}`), cellv1.WaitAway, 2},
+		"away":           {refuse("first", 503, "upstream connect error"), cellv1.WaitAway, 2, ""},
+		"overloaded":     {refuse("first", 529, `{"error":{"type":"overloaded_error"}}`), cellv1.WaitAway, 2, ""},
+		"busy":           {refuse("first", 429, `{"error":{"type":"rate_limit_error"}}`), cellv1.WaitBusy, 2, ""},
+		"key refused":    {refuse("first", 401, `{"error":{"type":"authentication_error"}}`), cellv1.WaitRefused, 2, ""},
+		"no card":        {refuse("first", 402, `{"error":{"type":"billing_error"}}`), cellv1.WaitCredit, 2, ""},
+		"no credit":      {refuse("first", 429, `{"error":{"code":"credit_balance_exhausted"}}`), cellv1.WaitCredit, 2, ""},
+		"its own limit":  {refuse("first", 403, `{"error":{"code":403,"metadata":{"limit_source":"openrouter_key_limit"}}}`), cellv1.WaitCredit, 2, ""},
+		"words flagged":  {refuse("first", 403, `{"error":{"code":403,"message":"Your chosen model requires moderation and your input was flagged"}}`), "", 1, ""},
+		"no model":       {refuse("first", 404, `{"error":{"code":"model_not_found"}}`), cellv1.WaitUnknown, 1, ""},
+		"not this model": {refuse("first", 403, `{"error":{"message":"Project does not have access to model","code":"model_not_found"}}`), cellv1.WaitUnknown, 1, ""},
+		"a typo":         {refuse("first", 404, `{"error":{"code":"model_not_found"}}`), "", 1, "first/claud"},
+		"a wrong call":   {refuse("first", 400, `{"error":{"type":"invalid_request_error"}}`), "", 2, ""}, // once without an effort
+		"key not there":  {refuse("", 401, "authentication failed"), cellv1.WaitPlatform, 2, ""},
+		"took too long":  {refuse("", 504, "request timeout"), cellv1.WaitCut, 2, ""},
+		"broke off":      {streamed(`{"choices":[{"delta":{"content":"The cause"}}]}`), cellv1.WaitCut, 2, ""},
+		"never answered": {streamed(`{"error":{"type":"overloaded_error"}}`), cellv1.WaitAway, 2, ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			calls, err := ask(t, Model{Retries: 1, Patience: time.Second}, tc.reply)
+			calls, err := ask(t, Model{Name: cmp.Or(tc.named, platform.ModelAlias), Retries: 1, Patience: time.Second}, tc.reply)
 			reason := ""
 			if a := noAnswer(err); a.Again != nil {
 				reason = a.Again.Reason
@@ -685,11 +690,10 @@ func TestNoAnswer(t *testing.T) {
 	}
 	// A second provider that refuses too is asked as often as the first.
 	turn := 0
-	if calls, err := ask(t, Model{Retries: 2}, func(w http.ResponseWriter) {
+	if calls, err := ask(t, Model{Retries: 1}, func(w http.ResponseWriter) {
 		turn++
-		w.Header().Set("Retry-After", "0")
-		refuse([]string{"first", "first", "second", "second", "second"}[min(turn, 5)-1], 401, "")(w)
-	}); calls != 5 || troubleOf(err).provider != "second" {
+		refuse([]string{"first", "second", "second"}[min(turn, 3)-1], 401, "")(w)
+	}); calls != 3 || troubleOf(err).provider != "second" {
 		t.Errorf("two providers that refuse: %d calls, %v", calls, err)
 	}
 }
