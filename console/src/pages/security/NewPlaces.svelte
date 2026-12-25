@@ -8,6 +8,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Need from "../../ds/page/Need.svelte";
   import Ok from "../../ds/page/Ok.svelte";
@@ -28,6 +29,7 @@
     try {
       must(await api.PUT("/v0/apps/{name}/expected-hosts", { params: { path: { name: a.name } }, body: { hosts: [...a.expected, ...hosts] } }));
       marked[a.name] = hosts.length;
+      say("I will not ask again.");
       onchanged();
     } catch (e) {
       tried[a.name] = e;

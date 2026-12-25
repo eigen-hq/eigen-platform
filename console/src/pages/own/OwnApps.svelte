@@ -16,6 +16,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import Prose from "../../lib/ui/Prose.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Head from "../../ds/page/Head.svelte";
@@ -93,6 +94,7 @@
       must(await api.DELETE("/v0/apps/{name}", { params: { path: { name: a.name }, query: { deleteData: true, reason: "removed by its owner on Your own apps" } } }));
       gone = [...gone, a.name];
       removing = "";
+      say(`${a.title} is gone, and its data too.`);
     });
   const at = (deploy: string) => ({ params: { path: { name: deploy } } });
   const cancel = (st: Start) => act(async () => void must(await api.POST("/v0/deploys/{name}/cancel", at(st.deploy))));

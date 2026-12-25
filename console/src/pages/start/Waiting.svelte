@@ -14,6 +14,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import { inbox, tomorrow } from "../../shell/inbox.svelte";
   import { moment } from "../../shell/moment.svelte";
+  import { say } from "@cell/ui/keyboard";
   import Mascot from "@cell/ui/Mascot.svelte";
   import Need from "../../ds/page/Need.svelte";
   import { named } from "../start";
@@ -41,7 +42,7 @@
     delete tried[key];
     try {
       const s = await run();
-      if (s) said[key] = s;
+      if (s) (said[key] = s), say(s.text);
       else delete said[key];
       if (s?.mood === "happy") moment.show("happy");
       await onload();
