@@ -137,7 +137,7 @@ func TestDoorHosts(t *testing.T) {
 	} {
 		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm", UID: "u"}, Spec: cellv1.AppSpec{Access: c.access}}
 		r := &DoorReconciler{Client: fakeClient(k8s.Scheme(), c.has...)}
-		hosts, own, err := r.silent(ctx, app)
+		hosts, own, err := cell.SilentHosts(ctx, r, "app-crm", "crm")
 		if err != nil {
 			t.Fatal(name, err)
 		}
