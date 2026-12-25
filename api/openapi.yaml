@@ -14591,7 +14591,7 @@ components:
         waits:
           type: object
           additionalProperties: false
-          description: "Set while a pending task waits for something that stopped it on the way, such as an AI provider that does not answer (E-1055): it goes on by itself where it was. A reply or a change of the models has it try at once."
+          description: "Set while a pending task waits for something that stopped it on the way, such as an AI provider that does not answer (E-1055): it goes on by itself where it was. A reply or a change of the models has it try at once. Absent once its time is over and no agent took it up."
           required: [for, reason, since, until]
           properties:
             for: {type: string, description: "What it waits for, in words that go on from \"waits for\"."}

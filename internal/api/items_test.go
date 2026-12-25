@@ -472,6 +472,19 @@ func TestWaits(t *testing.T) {
 	if _, body := h.do("GET", "/v0/tasks/asked", "admin", nil); field(body, "waits", "until") != now.UTC().Format(time.RFC3339) {
 		t.Errorf("after a change of the models: %v", field(body, "waits"))
 	}
+	// Once its time is over and no agent takes it, such as one at its budget, a
+	// person reads that it waits for an agent; the agent still goes on.
+	now = now.Add(takenWithin + time.Second)
+	for who, waits := range map[string]bool{"admin": false, "agent": true} {
+		if _, body := h.do("GET", "/v0/tasks/asked", who, nil); field(body, "phase") != "Pending" || (field(body, "waits") != nil) != waits {
+			t.Errorf("past its time, to the %s: %v", who, field(body, "waits"))
+		}
+	}
+	post("asked/claim", nil, 200)
+	// The cell's own limit is no provider's, and an admin can raise it.
+	if body := stop("asked", map[string]any{"reason": "limit", "after": 600}); !strings.Contains(field(body, "waits", "for").(string), "raise it on the AI page") {
+		t.Errorf("at the cell's limit: %v", field(body, "waits"))
+	}
 	post("asked/claim", nil, 200)
 	// Three tries that cost are enough, whatever came between.
 	for i, reason := range []string{"cut", "away", "cut", "cut", "cut"} {

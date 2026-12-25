@@ -444,6 +444,11 @@ type waitsView struct {
 	Until  time.Time `json:"until"`
 }
 
+// takenWithin is how soon after its time an agent takes up a task that waits.
+// One it leaves then, at its budget or paused, waits for an agent like any
+// other.
+const takenWithin = 2 * time.Minute
+
 type stopView struct {
 	By  string    `json:"by"`
 	At  time.Time `json:"at"`
@@ -489,8 +494,11 @@ func viewTask(t *cellv1.Task) taskView {
 // neither its reply nor its proposal, which may carry the arguments and
 // the answer of a tool that agent may not call (E-203), nor its answer,
 // which may quote what its requester alone reads (E-227).
-func taskFor(ctx context.Context, c *Caller, t *cellv1.Task) taskView {
+func (s *Server) taskFor(ctx context.Context, c *Caller, t *cellv1.Task) taskView {
 	v := viewTask(t)
+	if v.Waits != nil && c.Role != RoleAgent && s.now().Sub(v.Waits.Until) > takenWithin {
+		v.Waits = nil
+	}
 	v.ReplyClosed = onlyRequester(ctx, c, t) != nil
 	if staysBetween(c, t) {
 		// Whose it is by now: the platform opened a letter, an admin answered.
@@ -577,7 +585,7 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) er
 			t := &list.Items[i]
 			taken[t.Name] = true
 			if shown(t) {
-				add(t, taskFor(r.Context(), c, t))
+				add(t, s.taskFor(r.Context(), c, t))
 			}
 		}
 		// What a restore brought, unless a task of the cell took its name.
@@ -589,7 +597,7 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) er
 			t := &old[i]
 			if !taken[t.Name] && shown(t) {
 				taken[t.Name] = true
-				add(t, readOnlyView(r.Context(), c, t, whyRestored))
+				add(t, s.readOnlyView(r.Context(), c, t, whyRestored))
 			}
 		}
 	} else {
@@ -610,9 +618,9 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) er
 		}
 		for i := range page {
 			if t := &page[i]; here[t.UID] {
-				add(t, taskFor(r.Context(), c, t))
+				add(t, s.taskFor(r.Context(), c, t))
 			} else {
-				add(t, readOnlyView(r.Context(), c, t, whyPast))
+				add(t, s.readOnlyView(r.Context(), c, t, whyPast))
 			}
 		}
 	}
@@ -651,9 +659,9 @@ func (s *Server) getTask(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	if !agentSees(r.Context(), c, t) {
 		return mayTakeTask(agentOf(r.Context()), t)
 	}
-	v := taskFor(r.Context(), c, t)
+	v := s.taskFor(r.Context(), c, t)
 	if readOnly != "" {
-		v = readOnlyView(r.Context(), c, t, readOnly)
+		v = s.readOnlyView(r.Context(), c, t, readOnly)
 	}
 	steps, err := s.steps(r.Context(), t, false)
 	if err != nil {
