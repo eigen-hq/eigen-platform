@@ -298,7 +298,7 @@ func (r *RestoreReconciler) stop(ctx context.Context, rs *cellv1.Restore, ns str
 			isDB = true
 		}
 		done := p.Status.Phase == corev1.PodSucceeded || p.Status.Phase == corev1.PodFailed
-		if !isDB && !done && !ours[p.Labels["job-name"]] {
+		if !isDB && !done && !ours[p.Labels["job-name"]] && !beside(&p) {
 			rs.Status.Message = "waiting for the app to stop"
 			return false, nil
 		}

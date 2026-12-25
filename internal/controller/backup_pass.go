@@ -241,10 +241,26 @@ func (p *backupPass) begin(ctx context.Context) (ctrl.Result, error) {
 func (p *backupPass) before(ctx context.Context) (ctrl.Result, error) {
 	if failed, err := p.hooks(ctx, p.b, p.app, hookBefore); err != nil {
 		return ctrl.Result{}, err
-	} else if failed != "" {
+	} else if failed != "" && !p.asItIs() {
 		return p.fail(ctx, "before hook "+failed)
 	}
 	return ctrl.Result{}, errNext
+}
+
+// asItIs tells whether the backup copies an app that does not run, for a change
+// that is to set it right (E-1243): its hooks have nothing to run in, and its
+// files lie still. What is there is worth more than no copy.
+func (p *backupPass) asItIs() bool {
+	return p.b.Spec.Reason == preChange && !isReady(p.app)
+}
+
+// patience is how long the database may take to begin. One of an app that does
+// not run is often down itself, and somebody waits to set it right.
+func (p *backupPass) patience() time.Duration {
+	if p.asItIs() {
+		return brokenWithin
+	}
+	return startWithin
 }
 
 // copyDatabase asks CloudNativePG for a base backup of the database.
@@ -281,7 +297,7 @@ func (p *backupPass) copyDatabase(ctx context.Context) (ctrl.Result, error) {
 		return ctrl.Result{}, err
 	}
 	if sn == "" || missing {
-		if p.running() > startWithin {
+		if p.running() > p.patience() {
 			return p.stopped(ctx, "the database's archive was not switched on", "")
 		}
 		return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
@@ -325,8 +341,8 @@ func (p *backupPass) databaseCopied(ctx context.Context, pg *unstructured.Unstru
 		// ceiling of a copy; past either it goes (E-520).
 		why := ""
 		switch {
-		case (phase == "" || phase == "pending") && p.now().Sub(pg.GetCreationTimestamp().Time) > startWithin:
-			why = "the database did not start its backup within " + cell.Took(startWithin)
+		case (phase == "" || phase == "pending") && p.now().Sub(pg.GetCreationTimestamp().Time) > p.patience():
+			why = "the database did not start its backup within " + cell.Took(p.patience())
 		case p.running() > copyLimit:
 			why = "the backup of the database ran longer than its limit of " + cell.Took(copyLimit)
 		}

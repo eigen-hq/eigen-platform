@@ -227,8 +227,12 @@ func (p *PlatformUpdater) busy(ctx context.Context, now time.Time, anyway bool) 
 			return "an export is running", nil
 		}
 	}
+	// Starting and checking an app is its change, seen above while it runs: one
+	// that waits for room or a certificate may wait for weeks, and the
+	// platform's fixes with it. A build that waits for memory has not begun
+	// either (E-1243).
 	for _, d := range deploys.Items {
-		if slices.Contains([]string{cellv1.DeployBuild, cellv1.DeployTry, cellv1.DeployStartStage, cellv1.DeployCheck}, d.Status.Stage) {
+		if (d.Status.Stage == cellv1.DeployBuild || d.Status.Stage == cellv1.DeployTry) && d.Status.NeedsMemory == 0 {
 			return "an app is being set up", nil
 		}
 	}
