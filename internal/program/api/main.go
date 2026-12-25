@@ -542,6 +542,10 @@ func (s *setup) gates(ctx context.Context) {
 	go func() {
 		_ = cellapi.Retry(ctx, s.log, "forgotten passwords", func() error { return s.identity.EnsureForgotten(ctx) })
 	}()
+	// Whoever wants to stays signed in on a device of their own (E-1141).
+	go func() {
+		_ = cellapi.Retry(ctx, s.log, "staying signed in", func() error { return s.identity.EnsureStaying(ctx) })
+	}()
 	// The sign-in pages and their mails speak for the company, in people's own
 	// language (E-1130).
 	go func() {

@@ -61,7 +61,7 @@ const (
 var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAuditor: 1, RoleAgent: 2, RoleAdmin: 3}
 
 var granted = map[string]map[string]bool{
-	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
+	RoleAuditor: {"GET /v0/users": true, "GET /v0/users/{name}": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
 		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/devices": true, "GET /v0/vulnerabilities": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/processing": true, "GET /v0/breaches": true, "GET /v0/wiring": true, "GET /v0/sign-ins": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true,
 		"GET /v0/protection": true, "GET /v0/protection/bans": true, "GET /v0/mail/senders": true, "GET /v0/certificates": true,
 		"GET /v0/apps/{name}/rules": true, "POST /v0/apps/{name}/rules/check": true, "GET /v0/places": true},
@@ -86,6 +86,9 @@ type Caller struct {
 	Language string `json:"language,omitempty"`
 	// Checked is when the identity last vouched for the login; zero when not known.
 	Checked time.Time `json:"-"`
+	// SignedIn is when they last typed their password (auth_time); a renewal
+	// of the token keeps it (E-1141). Zero for an account that has none.
+	SignedIn time.Time `json:"-"`
 	// Token is the bearer token of the request, which the platform
 	// exchanges for one of an app when it acts there as the caller (E-535).
 	Token string `json:"-"`
@@ -154,6 +157,7 @@ type Identity interface {
 	SetLeave(ctx context.Context, username string, l *keycloak.Leave) (keycloak.User, error)
 	EndSessions(ctx context.Context, username string) (int, error)
 	Sessions(ctx context.Context, username string) ([]keycloak.Session, error)
+	EndStays(ctx context.Context, username string, before time.Time) (int, error)
 	ResetSecondFactor(ctx context.Context, username string) (int, error)
 	CredentialsOf(ctx context.Context, username string) (keycloak.Credentials, error)
 	RemoveFactor(ctx context.Context, username, id string) error
@@ -653,6 +657,7 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/users/{name}/apps", RoleAdmin, s.setGuestApps},
 		{"PUT", "/v0/users/{name}/leave", RoleAdmin, s.setLeave},
 		{"DELETE", "/v0/users/{name}/leave", RoleAdmin, s.cancelLeave},
+		{"GET", "/v0/users/{name}", RoleAdmin, s.getUser},
 		{"PATCH", "/v0/users/{name}", RoleAdmin, s.updateUser},
 		{"POST", "/v0/users/{name}/tokens", RoleAdmin, s.createUserToken},
 		{"POST", "/v0/users/{name}/invite", RoleAdmin, s.inviteUser},
@@ -1073,6 +1078,10 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					s.fail(w, r, err)
 					return
 				}
+				if err := s.tooLong(r.Context(), c); err != nil {
+					s.fail(w, r, err)
+					return
+				}
 			}
 			forWhom(w, c)
 			if err := s.roleMay(r, c, rt); err != nil {
@@ -1361,6 +1370,9 @@ type Error struct {
 	Raw string
 	// Retry is how long a refused caller waits (Retry-After); 0 for none.
 	Retry time.Duration
+	// SignedInFor is how long ago the person may have signed in for this, on
+	// sign-in-again (max_age of RFC 9470).
+	SignedInFor time.Duration
 	// Ways are what makes room, on no-room (E-791).
 	Ways []roomWay
 }
@@ -1513,6 +1525,9 @@ type errorBody struct {
 func writeError(w http.ResponseWriter, e *Error) {
 	if e.Retry > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(e.Retry.Seconds()))))
+	}
+	if e.SignedInFor > 0 {
+		w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer error="insufficient_user_authentication", max_age="%.0f"`, e.SignedInFor.Seconds()))
 	}
 	b := errorBody{Error: e.Msg, Code: codeOf(e), Detail: e.Detail, Next: e.Next, Evidence: e.Evidence, Raw: e.Raw, Ways: e.Ways}
 	lang := saysIn(w)

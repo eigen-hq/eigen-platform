@@ -71,7 +71,7 @@ func ownNamed(props map[string]any, in map[string]json.RawMessage, given string)
 		}
 		return p
 	}
-	if slices.Contains(Words, given) && free("for") != nil && !slices.ContainsFunc(Words, func(w string) bool { return props[w] != nil }) {
+	if (slices.Contains(Words, given) || given == "what" || given == "job") && free("for") != nil && !slices.ContainsFunc(Words, func(w string) bool { return props[w] != nil }) {
 		return "for"
 	}
 	if says, _ := free("name")["description"].(string); strings.HasPrefix(says, "The "+given+"'s name") {

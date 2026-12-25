@@ -64,6 +64,8 @@ type userView struct {
 	Groups    []string   `json:"groups"`
 	Active    bool       `json:"active"`
 	LastLogin *time.Time `json:"lastLogin,omitempty"`
+	// Opens are the apps they open, only for one person (getUser).
+	Opens []openedApp `json:"opens,omitzero"`
 	// NotInvited is why the invitation asked for did not go out.
 	NotInvited string `json:"notInvited,omitempty" said:"platform"`
 	// Machine: an account for a script or an agent; it signs in with an
@@ -183,6 +185,89 @@ func (s *Server) listUsers(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Username < out[j].Username })
 	writeJSON(w, http.StatusOK, out)
+	return nil
+}
+
+// openedApp is an app a person opens, and what lets them in.
+type openedApp struct {
+	Name  string `json:"name"`
+	Title string `json:"title"`
+	By    string `json:"by"`
+	// Groups are those of the person's that open it, for by group.
+	Groups []string `json:"groups,omitempty"`
+}
+
+// getUser is one person with the apps they open and why (E-1281): which apps
+// does Lea have, and what does somebody need who is to have the same.
+func (s *Server) getUser(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	ctx := r.Context()
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return identityError(err)
+	}
+	i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == r.PathValue("name") })
+	if i < 0 {
+		return identityError(keycloak.ErrNotFound)
+	}
+	u := users[i]
+	v, err := s.viewPerson(ctx, u)
+	if err != nil {
+		return err
+	}
+	groups, err := s.Identity.ListGroups(ctx)
+	if err != nil {
+		return identityError(err)
+	}
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return err
+	}
+	// A team opens what its department opens.
+	in := map[string]bool{}
+	for _, g := range groups {
+		if slices.Contains(u.Groups, g.Name) {
+			in[g.Name] = true
+			if g.Parent != "" {
+				in[g.Parent] = true
+			}
+		}
+	}
+	v.Opens = []openedApp{}
+	for i := range apps.Items {
+		a := &apps.Items[i]
+		if a.Spec.Owner == u.Username {
+			v.OwnApps = append(v.OwnApps, owned(a))
+			continue
+		}
+		if !mapped(a) || u.Machine {
+			continue
+		}
+		// The sign-in decides who gets in, so it is asked and not worked out.
+		// An app that has none asks nobody.
+		if ok, err := s.mayUse(ctx, u.Username, a); err != nil || !ok {
+			if e := (*Error)(nil); err != nil && !errors.As(err, &e) {
+				return identityError(err)
+			}
+			continue
+		}
+		o := openedApp{Name: a.Name, Title: titleOf(a), By: "everyone"}
+		if a.Spec.Guarded() {
+			o.By = "setup"
+		} else if len(a.Spec.Access.Groups) > 0 {
+			o.By = "person"
+			own := ownGroup(a.Name, a.Spec.Access.Groups, groups)
+			for _, g := range a.Spec.Access.Groups {
+				if in[g] && (own == nil || own.Name != g) {
+					o.By, o.Groups = "group", append(o.Groups, g)
+				}
+			}
+		} else if v.Guest {
+			o.By = "person"
+		}
+		v.Opens = append(v.Opens, o)
+	}
+	slices.SortFunc(v.Opens, func(a, b openedApp) int { return cmp.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title)) })
+	writeJSON(w, http.StatusOK, v)
 	return nil
 }
 
@@ -1033,9 +1118,11 @@ type sessionView struct {
 	Address  string    `json:"address"`
 	Started  time.Time `json:"started"`
 	LastSeen time.Time `json:"lastSeen"`
-	Console  bool      `json:"console"`
-	Start    bool      `json:"start"`
-	Apps     []string  `json:"apps"`
+	// Stays: they ticked to stay signed in on this device (E-1141).
+	Stays   bool     `json:"stays"`
+	Console bool     `json:"console"`
+	Start   bool     `json:"start"`
+	Apps    []string `json:"apps"`
 }
 
 func (s *Server) listSessions(w http.ResponseWriter, r *http.Request, _ *Caller) error {
@@ -1049,7 +1136,7 @@ func (s *Server) listSessions(w http.ResponseWriter, r *http.Request, _ *Caller)
 	}
 	out := make([]sessionView, 0, len(ss))
 	for _, x := range ss {
-		v := sessionView{Address: x.Address, Started: x.Started, LastSeen: x.LastSeen, Apps: []string{}}
+		v := sessionView{Address: x.Address, Started: x.Started, LastSeen: x.LastSeen, Stays: x.Stays, Apps: []string{}}
 		for _, c := range x.Clients {
 			switch {
 			case c == keycloak.ConsoleClient:

@@ -148,7 +148,7 @@ func TestToolCalls(t *testing.T) {
 		{"assistant", "getApp", map[string]any{"name": "nope"}, true, []string{"nope"}},
 		{"assistant", "getApp", nil, true, []string{"argument name is missing"}},
 		{"assistant", "getApp", map[string]any{"path": map[string]any{"name": "notes"}}, true, []string{"no argument", "getApp takes name"}},
-		{"assistant", "lockUser", map[string]any{"username": "x"}, true, []string{"no tool", "findOperation"}},
+		{"assistant", "lockUser", map[string]any{"username": "x"}, true, []string{"no tool", "callOperation"}},
 		{"assistant", "readOperation", map[string]any{"operation": "listUsers"}, false, []string{"admin-user"}},
 		{"assistant", "readOperation", map[string]any{"operation": "createGroup", "body": map[string]any{"name": "Sales"}}, true, []string{"more than look", "callOperation"}},
 		{"assistant", "readAppApi", map[string]any{"name": "notes", "method": "POST", "path": "/x"}, true, []string{"more than look", "callAppApi"}},
