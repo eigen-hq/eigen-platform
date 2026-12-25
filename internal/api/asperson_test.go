@@ -284,7 +284,9 @@ func TestFindAppAPI(t *testing.T) {
 		t.Errorf("top: %v", top)
 	}
 	// What an operation is about counts more than what it mentions.
-	about := func(summary, path string) apiOp { return apiOp{Summary: summary, Path: path, text: strings.ToLower(summary + " " + path)} }
+	about := func(summary, path string) apiOp {
+		return apiOp{Summary: summary, Path: path, text: strings.ToLower(summary + " " + path)}
+	}
 	create, comment := about("Create task", "/task/{project}"), about("Create comment", "/task/{task}/comment")
 	if words := []string{"create", "tasks"}; create.fits(words) <= comment.fits(words) || comment.fits(words) == 0 || comment.fits([]string{"invoice"}) != 0 {
 		t.Errorf("create tasks: %d for making one, %d for a comment", create.fits(words), comment.fits(words))

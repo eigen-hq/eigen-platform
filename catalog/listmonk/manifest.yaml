@@ -102,7 +102,7 @@ spec:
             -- The account key.sh makes people's keys with.
             \getenv key CELL_KEY
             INSERT INTO users (username, password_login, password, email, name, type, user_role_id, status)
-              VALUES ('cell', false, :'key', 'cell@api', 'The cell', 'api', 1, 'enabled')
+              VALUES ('cell', false, encode(sha256(convert_to(:'key', 'UTF8')), 'hex'), 'cell@api', 'The cell', 'api', 1, 'enabled')
               ON CONFLICT (username) DO UPDATE SET password = excluded.password, type = 'api', user_role_id = 1, status = 'enabled';
             CREATE TEMP TABLE wanted (key text, value jsonb);
             INSERT INTO wanted VALUES
@@ -116,7 +116,13 @@ spec:
             -- Once in ten seconds, so a refusal stays to be read.
             UPDATE settings SET value = to_jsonb(:'door'::text), updated_at = now()
               WHERE key = 'appearance.public.custom_js' AND (value = '""' OR value::text LIKE '%cell-door%' AND value IS DISTINCT FROM to_jsonb(:'door'::text));
-            -- What a person set later, such as a sending service, stays.
+            -- What a person set later, such as a sending service, stays. So does
+            -- the language of its pages: the company's, set once.
+            \getenv lang CELL_LANGUAGE
+            CREATE TABLE IF NOT EXISTS cell_language (lang text NOT NULL);
+            UPDATE settings SET value = to_jsonb(:'lang'::text), updated_at = now()
+              WHERE key = 'app.lang' AND value = '"en"' AND NOT EXISTS (SELECT 1 FROM cell_language);
+            INSERT INTO cell_language SELECT :'lang' WHERE NOT EXISTS (SELECT 1 FROM cell_language);
             -- Its name follows the company's until somebody changes it here.
             CREATE TABLE IF NOT EXISTS cell_company (name text NOT NULL);
             UPDATE settings SET value = to_jsonb(:'company'::text), updated_at = now()
@@ -200,6 +206,8 @@ spec:
                   key: clientSecret
             - name: CELL_COMPANY
               value: "{{ .cell.company }}"
+            - name: CELL_LANGUAGE
+              value: "{{ .cell.language }}"
             - name: CELL_MAIL_HOST
               value: "{{ .mail.host }}"
             - name: CELL_MAIL_PORT
