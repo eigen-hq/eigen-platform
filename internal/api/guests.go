@@ -397,12 +397,12 @@ func guestSays(apps []*cellv1.App, until *time.Time) string {
 	for i, a := range apps {
 		names[i] = titleOf(a)
 	}
-	s := "; from outside, opens only " + cell.AndList(names)
-	if len(names) == 0 {
-		s = "; from outside, opens no app yet"
+	s := "from outside, opens no app yet"
+	if len(names) > 0 {
+		s = "from outside, opens only " + cell.AndList(names)
 	}
 	if until != nil {
-		s += ", until " + until.UTC().Format(cell.Stamp)
+		return s + ", until " + until.UTC().Format(cell.Stamp)
 	}
 	return s
 }

@@ -831,9 +831,6 @@ cut off from the network
 database
   ?
 
-day
-  ?
-
 // {export}: backups
 export {~export}
   ?
@@ -1027,9 +1024,6 @@ update
   ?
 
 updates
-  ?
-
-volume
   ?
 
 volumes

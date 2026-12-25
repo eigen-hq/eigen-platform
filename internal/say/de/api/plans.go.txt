@@ -138,16 +138,17 @@ add {add} to {~called}
 take {remove} out of {~called}
   ?
 
-Create an account for {name} ({username}
-  ?
-
-mail an invite
-  ?
-
-their access ends on {@utc}
-  ?
-
 {username} has an account as planned (nothing to change)
+  ?
+
+Create an account for {name} ({who})
+  ?
+
+Create an account for {name} ({who}) and mail an invite
+  ?
+
+// {s}: …
+{~s}; their access ends on {@utc}
   ?
 
 // {name}: Support | person

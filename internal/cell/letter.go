@@ -37,6 +37,9 @@ type Letter struct {
 	// Say are the paragraphs in the order a person needs them. Empty ones
 	// are left out.
 	Say []string
+	// Quoted follows them as it is: words of somebody else's, or a task for
+	// a coding tool.
+	Quoted string
 	// See names what the page at Link shows ("See how it is going").
 	See, Link string
 	// Raw is the technical detail: what the platform saw, names, codes.
@@ -77,6 +80,7 @@ func (l Letter) text(lang string) string {
 	for _, s := range l.Say {
 		add(say.In(lang, strings.TrimSpace(s)))
 	}
+	add(l.Quoted)
 	if l.Link != "" {
 		add(say.In(lang, cmp.Or(l.See, "Have a look")) + ":\n" + l.Link)
 	}

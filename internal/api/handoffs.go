@@ -46,7 +46,7 @@ type handoffView struct {
 	About     map[string]any `json:"about,omitempty"`
 	Enter     []string       `json:"enter"`
 	Reads     bool           `json:"reads,omitempty"`
-	NeedsYes  string         `json:"needsYes,omitempty"`
+	NeedsYes  string         `json:"needsYes,omitempty" said:"platform"`
 	By        string         `json:"by"`
 	Task      string         `json:"task,omitempty"`
 	At        time.Time      `json:"at"`

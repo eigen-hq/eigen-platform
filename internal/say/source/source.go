@@ -24,8 +24,14 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"unicode"
+
+	"sigs.k8s.io/yaml"
+
+	apidoc "github.com/eigen-hq/eigen-platform/api"
 )
 
 // Tree is the platform's source, read and type-checked.
@@ -44,6 +50,8 @@ type Tree struct {
 	// entered and held keep what was asked for before.
 	entered map[visited]*call
 	held    map[visited][]string
+	// contract are the sentences of the API's operations (apidoc.InWords).
+	contract []ast.Expr
 }
 
 // gift is one thing a variable gets: an expression, the nth value of a call,
@@ -58,6 +66,9 @@ type gift struct {
 type byPath func(string) (*types.Package, error)
 
 func (f byPath) Import(path string) (*types.Package, error) { return f(path) }
+
+// sayPackage is where texts are said in another language.
+const sayPackage = "/internal/say"
 
 // Load reads the packages below internal and api of the repository at root.
 func Load(root string) (*Tree, error) {
@@ -94,7 +105,7 @@ func Load(root string) (*Tree, error) {
 			Module                  *struct{ Main bool }
 		}
 		if err := d.Decode(&p); errors.Is(err, io.EOF) {
-			return t, nil
+			return t, t.readContract()
 		} else if err != nil {
 			return nil, err
 		}
@@ -113,9 +124,66 @@ func Load(root string) (*Tree, error) {
 		if t.own[p.ImportPath], err = check.Check(p.ImportPath, t.set, files, t.info); err != nil {
 			return nil, err
 		}
+		if strings.HasSuffix(p.ImportPath, sayPackage) {
+			continue // its own words are German already
+		}
 		t.files = append(t.files, files...)
 		for _, f := range files {
 			t.read(f, nil)
+		}
+	}
+}
+
+// readContract takes what the API's contract says to people: what an
+// operation does, for whoever decides on it or reads what an app may do, and
+// why one needs their yes. Reads the platform makes by itself never show.
+func (t *Tree) readContract() error {
+	var doc struct {
+		Paths map[string]map[string]json.RawMessage `json:"paths"`
+	}
+	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
+		return fmt.Errorf("openapi.yaml: %w", err)
+	}
+	src := string(apidoc.OpenAPI)
+	file := t.set.AddFile(filepath.Join(t.root, "api", "openapi.yaml"), -1, len(src))
+	file.SetLinesForContent(apidoc.OpenAPI)
+	literal := func(s string, after int) ast.Expr {
+		x := &ast.BasicLit{ValuePos: file.Pos(after), Kind: token.STRING, Value: strconv.Quote(s)}
+		t.info.Types[x] = types.TypeAndValue{Type: types.Typ[types.String], Value: constant.MakeString(s)}
+		return x
+	}
+	for _, item := range doc.Paths {
+		for method, raw := range item {
+			var op struct {
+				ID          string `json:"operationId"`
+				Description string `json:"description"`
+				Closed      string `json:"x-closed"`
+				NeedsYes    string `json:"x-needs-yes"`
+				Assistant   bool   `json:"x-assistant"`
+				App         bool   `json:"x-app"`
+				ForPerson   bool   `json:"x-for-person"`
+			}
+			if method == "parameters" || json.Unmarshal(raw, &op) != nil || op.ID == "" || op.Closed != "" {
+				continue
+			}
+			at := max(0, strings.Index(src, "operationId: "+op.ID+"\n"))
+			if method != "get" || op.Assistant || op.App || op.ForPerson {
+				t.contract = append(t.contract, literal(apidoc.InWords(op.Description), at))
+			}
+			if op.NeedsYes != "" {
+				t.needsYes(literal(op.NeedsYes, at))
+			}
+		}
+	}
+	slices.SortFunc(t.contract, func(a, b ast.Expr) int { return int(a.Pos() - b.Pos()) })
+	return nil
+}
+
+// needsYes gives x to the fields that hold why an operation needs a yes.
+func (t *Tree) needsYes(x ast.Expr) {
+	for _, o := range t.info.Defs {
+		if v, ok := o.(*types.Var); ok && v.IsField() && v.Name() == "NeedsYes" {
+			t.give(v, gift{x: x})
 		}
 	}
 }
@@ -599,6 +667,12 @@ func (w *walk) result(c *ast.CallExpr, nth int, in *call, by filled) {
 			if textual(w.info.TypeOf(a)) {
 				w.value(a, in, by)
 			}
+		}
+		return
+	}
+	if f != nil && f.FullName() == "github.com/eigen-hq/eigen-platform/api.InWords" {
+		for _, x := range w.contract {
+			w.value(x, nil, filled{})
 		}
 		return
 	}

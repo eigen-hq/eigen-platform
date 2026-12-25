@@ -14,6 +14,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
@@ -107,7 +108,7 @@ type platformOp struct {
 	Operation string `json:"operation"`
 	Method    string `json:"method"`
 	Path      string `json:"path"`
-	Says      string `json:"says"`
+	Says      string `json:"says" said:"platform"`
 }
 
 // platformOps describes the operations ids names; one the contract lacks
@@ -123,7 +124,7 @@ func platformOps(ids []string) []platformOp {
 		for key, op := range ops {
 			if op.ID == id {
 				p.Method, p.Path, _ = strings.Cut(key, " ")
-				p.Says = firstSentence(op.Description)
+				p.Says = apidoc.InWords(op.Description)
 			}
 		}
 		out = append(out, p)

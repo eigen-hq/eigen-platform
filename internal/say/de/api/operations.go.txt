@@ -43,7 +43,8 @@ it takes no {name} in {~in}
 {name} is missing in path
   ?
 
-It waits for you: {needsYes}
+// {needsYes}: backups go there no more | costs money | decides how long lost data can come back | decides what AI may cost | deletes an app's data for good | deletes the assistant's memory for good | deletes the entry for good | deletes the export for good | deletes the find for good | deletes the note for good | from then on everyone works here | its codes sign them in no more | …
+It waits for you: {~needsYes}
   ?
 
 The person has to say yes to exactly this first

@@ -61,7 +61,8 @@ Shows what people write to its AI, and what it answers, to whoever opens the app
 Everything in it goes into Knowledge, also what people keep private there: whoever may open the app finds it
   ?
 
-Asks the platform in the name of who uses it: {says}
+// {says}: A2A 1.0 over JSON-RPC 2.0 | Adds a channel or replaces its URL | Approves a change that waits | Deletes an entry for good | Deletes the copy of a find for good | For the computer, not for people | Forgets the token or key of a repository | Forgets the zone's key | How long the cell keeps backups | Registers a remote agent or changes it | Rejects the change | Removes a department, a team or a group | …
+Asks the platform in the name of who uses it: {~says}
   ?
 
 Hears when a request of someone who may open it changes

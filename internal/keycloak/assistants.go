@@ -262,7 +262,7 @@ type assistantRep struct {
 // Assistant is one of a person's assistants: a client they agreed to.
 type Assistant struct {
 	ID       string     `json:"id"`
-	Name     string     `json:"name"`
+	Name     string     `json:"name" said:"mixed"`
 	Since    time.Time  `json:"since"`
 	LastUsed *time.Time `json:"lastUsed,omitempty"`
 }

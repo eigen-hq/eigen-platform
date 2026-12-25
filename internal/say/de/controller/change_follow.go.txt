@@ -1,34 +1,3 @@
-// {action}: call | command | direct | install | isolate | password | reconnect | remove | restart | restore | update
-// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
-// {phase}: Failed | Pending | Rejected | Running | Succeeded
-Your change {name} ({~action} of {app}) ended: {~phase} ({~message}).
-  ?
-
-{by} edited it before approving: it ran the patch {withholdJSON}, not the one you proposed.
-  ?
-
-// {describe}: …
-// {message}: a probe of the public address failed | no container restarted | the app was removed | …
-// {state}: Ended | Failed | Inconclusive | Passed
-Check {~describe} {~state}: {~message}
-  ?
-
-Its checks did not run, so nothing is watched.
-  ?
-
-Its watch is over: every check is decided.
-  ?
-
-Its watch goes on: you hear again when a check fails or the watch is over.
-  ?
-
-Read the change (getChange), decide whether it did what you proposed it for, and answer with a receipt for it.
-  ?
-
-// {action}: call | command | direct | install | isolate | password | reconnect | remove | restart | restore | update
-Rejected your change {name} ({~action} of {app}).
-  ?
-
 // {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
 change {name}: {~message}
   ?

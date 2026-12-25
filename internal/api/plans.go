@@ -565,23 +565,24 @@ func membersSays(m *planMembers, groups []keycloak.Group) string {
 }
 
 func personSays(p *planPerson, now *keycloak.User, apps []*cellv1.App) string {
-	if now == nil {
-		s := "Create an account for " + p.Name + " (" + p.Username
-		if p.Email != "" {
-			s += ", " + p.Email
-		}
-		s += ")"
-		if p.Invite {
-			s += " and mail an invite"
-		}
-		if p.Guest {
-			s += guestSays(apps, p.Until)
-		} else if p.Until != nil {
-			s += "; their access ends on " + p.Until.UTC().Format(cell.Stamp)
-		}
-		return s
+	if now != nil {
+		return p.Username + " has an account as planned (nothing to change)"
 	}
-	return p.Username + " has an account as planned (nothing to change)"
+	who := p.Username
+	if p.Email != "" {
+		who += ", " + p.Email
+	}
+	s := fmt.Sprintf("Create an account for %s (%s)", p.Name, who)
+	if p.Invite {
+		s = fmt.Sprintf("Create an account for %s (%s) and mail an invite", p.Name, who)
+	}
+	switch {
+	case p.Guest:
+		return s + "; " + guestSays(apps, p.Until)
+	case p.Until != nil:
+		return s + "; their access ends on " + p.Until.UTC().Format(cell.Stamp)
+	}
+	return s
 }
 
 // accountDiffers refuses a person step for an account that is already there

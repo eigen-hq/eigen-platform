@@ -5,6 +5,9 @@
 less than a second
   ?
 
+day
+  ?
+
 hour
   ?
 

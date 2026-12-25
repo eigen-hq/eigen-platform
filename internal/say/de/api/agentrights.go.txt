@@ -1,25 +1,4 @@
-call {tool} in a task about the whole cell
-  ?
-
-call {tool} about app {app}
-  ?
-
 Nothing waits here.
-  ?
-
-// {rightWords}: …
-// {username}: the installation
-{~username} gave you the right to {~rightWords}, in this task only. Make the call again and go on with the task.
-  ?
-
-// {rightWords}: …
-// {username}: the installation
-{~username} gave you the right to {~rightWords}, in every task from now on. Make the call again and go on with the task.
-  ?
-
-// {rightWords}: …
-// {username}: the installation
-{~username} said no to your request to {~rightWords}. Do not ask for it again: go on without it, and say in your answer what that means.
   ?
 
 This agent does not exist any more

@@ -42,6 +42,9 @@ but got:
 less than a day
   ?
 
+volume
+  ?
+
 volume {claim}: {#x}% of {bytes} used, {bytes2} left
   ?
 

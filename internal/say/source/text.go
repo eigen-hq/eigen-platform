@@ -347,7 +347,7 @@ func (t *Tree) exits() []*types.Var {
 		}
 	}
 	for path, p := range t.own {
-		if !strings.HasSuffix(path, "/internal/say") {
+		if !strings.HasSuffix(path, sayPackage) {
 			continue
 		}
 		for _, name := range p.Scope().Names() {

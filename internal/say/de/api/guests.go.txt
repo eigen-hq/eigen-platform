@@ -131,11 +131,12 @@ Only people are from outside.
 Leave it out.
   ?
 
-from outside, opens only {&names}
-  ?
-
 from outside, opens no app yet
   ?
 
-until {@utc}
+from outside, opens only {&names}
+  ?
+
+// {s}: from outside, opens no app yet | …
+{~s}, until {@utc}
   ?

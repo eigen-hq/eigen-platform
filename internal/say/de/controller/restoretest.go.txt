@@ -28,9 +28,6 @@ the copy ran out of memory
 the data came back, but the app does not start with it
   ?
 
-time
-  ?
-
 the data came back, but the app does not work with it
   ?
 

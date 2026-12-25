@@ -85,12 +85,6 @@ Runs the changed copy {url} in place of the original; its data and settings stay
 Takes {version} of its project and keeps your changes ({~count}, {~count2}).
   ?
 
-commit
-  ?
-
-file
-  ?
-
 Takes what is new in your changed copy (commit {copy}).
   ?
 

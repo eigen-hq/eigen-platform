@@ -1,10 +1,3 @@
-// {name}: commit watch
-A message from {by} was dropped: this task read what only {~name} reads.
-  ?
-
-They say:
-  ?
-
 This stays in the conversation until {person} says otherwise
   ?
 

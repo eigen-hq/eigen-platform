@@ -314,8 +314,8 @@ type catalogChoice struct {
 type requestFound struct {
 	By       string    `json:"by"`
 	At       time.Time `json:"at"`
-	Summary  string    `json:"summary" said:"platform"`
-	Concerns []string  `json:"concerns"`
+	Summary  string    `json:"summary" said:"mixed"`
+	Concerns []string  `json:"concerns" said:"mixed"`
 	Task     string    `json:"task,omitempty"`
 }
 

@@ -440,9 +440,11 @@ type stopView struct {
 }
 
 type replyView struct {
-	By   string    `json:"by"`
-	At   time.Time `json:"at"`
-	Text string    `json:"text" said:"mixed"`
+	By string    `json:"by"`
+	At time.Time `json:"at"`
+	// Text is what the agent reads, also of a person's tap: clients tell
+	// what the tap said by its words, so they stay as they are.
+	Text string `json:"text"`
 	// Change: the reply is the platform's news of this change (E-109).
 	Change string `json:"change,omitempty"`
 	// Attachments are the files the person sent with the reply (E-209).

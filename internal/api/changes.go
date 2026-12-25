@@ -179,7 +179,7 @@ type rollbackView struct {
 	Loses []string `json:"loses,omitempty"`
 	// Keeps names what the change grows, which no rollback shrinks again
 	// (E-383), such as "volume data from 1Gi to 2Gi".
-	Keeps []string `json:"keeps,omitempty"`
+	Keeps []string `json:"keeps,omitempty" said:"platform"`
 }
 
 // rollbackOf says what a rollback of cr does to app as it is now, by the

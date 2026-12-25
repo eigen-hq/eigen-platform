@@ -3,13 +3,3 @@ the app {app} is not in the cell any more
 
 the app {app} was removed
   ?
-
-To-do {#id}: {title}
-  ?
-
-The app {app} was removed from the cell.
-  ?
-
-// {news}: …
-{~news}It is time to look at this again. Check with your tools whether it is done, and report what you find with checkTodo. If it is, go on with the task; if not, end with your answer as it was.
-  ?

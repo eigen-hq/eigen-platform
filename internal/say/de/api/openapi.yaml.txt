@@ -1,0 +1,1022 @@
+Makes the account of the person who holds that link: it runs the cell (cell-admins) and gets a one-time password, which the first sign-in replaces with one of their own
+  ?
+
+Who the caller is: their account, role and groups
+  ?
+
+The catalog of maintained apps; each installs by its name
+  ?
+
+A catalog entry with its full manifest, a working example of a manifest
+  ?
+
+The cell's apps with phase and conditions
+  ?
+
+Proposes to install an app from the catalog or from a manifest (an agent packaged it)
+  ?
+
+An app: phase, conditions with the operator's messages, and its spec (the manifest)
+  ?
+
+Proposes a JSON merge patch on the app's manifest, for example a new version, or who may open the app: `\{"access": \{"groups": [...]}}` with every group that may, so keep the ones that stay
+  ?
+
+Proposes to remove the app after a backup
+  ?
+
+How the company's own changes to an app's source stand: the project it comes from, the changed copy that runs, whether the changes fit the project's newest version, and which security holes that version closes
+  ?
+
+Points the app at a changed copy of its source: the cell builds the copy and replaces the app's image, and data, settings and addresses stay
+  ?
+
+Goes back to the original: the published image the app ran before, or the project's own source, at the version that runs now
+  ?
+
+Takes an installed app from a Git repository from now on, whether it came from the catalog, an image or another repository
+  ?
+
+Gives the cell read access to one private repository: a token a person made at its host for an https link, or for an ssh link a key the cell makes, whose public half the answer holds for the repository's keys
+  ?
+
+Forgets the token or key of a repository
+  ?
+
+The app's backups, newest first: when they ran and whether they succeeded
+  ?
+
+Starts a backup now (admins, and an agent on a task about the app; it changes nothing, so it needs no approval)
+  ?
+
+Proposes to bring back the data of a backup; the current state is backed up first
+  ?
+
+Proposes a copy of the app restored from one of its backups (the newest completed one if none is named) at an address of its own: an install of app <name>-copy
+  ?
+
+Asks for a copy of a company database in the owner's own app: an update change that fills its database from the source's newest backup, never the live one and never a login to it
+  ?
+
+Proposes a change of the app with the switches of a deploy's start: building blocks on or off with the variables they fill, ports and names, storage, settings and secrets
+  ?
+
+Proposes to roll out new pods of every workload of the app
+  ?
+
+An admin puts an app the malware check cut off back on the network
+  ?
+
+What an admin lets the app do for good: the rules of the sensor it may break, the whole list
+  ?
+
+An own app with needs.context writes what it holds to the context index, with the key in its Secret cell-context (key "key") as Authorization: Bearer
+  ?
+
+What an app holds, as the platform reads it: the tables of its database with their columns, and the files of its volumes and bucket, with how many there are
+  ?
+
+Looks into an app's data as it is right now: which open tasks are due this week, how many invoices a customer has, what a file says
+  ?
+
+An admin says what an app is for, by the fixed list; empty when it does none of it
+  ?
+
+Goes back to what the catalog or the packer says an app is for
+  ?
+
+Proposes from where people open an app that runs: `anyone` (whoever reaches the cell's address; on a cell with a public address the internet; the app's own sign-in, if it has one, still asks), `signedIn` (only people signed in to the cell: its sign-in stands in front, and the app's groups apply) or `network` (only devices in the company network and the mesh, with the app's own way in; an app without a sign-in of its own keeps the cell's)
+  ?
+
+An app's reach rules as the cell holds them: `rules`, and `lines`, the platform's own words for who reaches its web address (per path with rules) and each of its ports, and where it connects, each with the rules it comes from and, one step deeper in `raw`, the addresses and steps the cell sets
+  ?
+
+Replaces an app's reach rules: who reaches it and where it connects, beyond its reach (setReach) and what it needs
+  ?
+
+Would this pass? The platform's answer under the app's reach rules, or under `rules` sent to try before setting them (they are checked as setReachRules checks them): `from` a visitor (an `address`, a `country` alone for anyone there, or `mesh`, and the `person` by username where it matters; with an address and no country the cell looks the address up when a rule names a country and answers the `country` it is registered in) at a `path` of its web address (default /) or a `port` (a name of its ports), or `to` where the app connects (a server's `name` such as api.example.com, an `address`, each with `port` and `protocol`, or `app` true for the cell's other apps)
+  ?
+
+Sets how often and how much one visitor may call paths of an app's web address, such as "transcription: at most 10 a minute and 100 a day per visitor, recordings up to 60 seconds"
+  ?
+
+Sets what an app sends out at most, in Mbit/s; 0 takes the cell's own (`settings.bandwidth` of GET /v0/protection, 50 by default)
+  ?
+
+Switches an app's visitor check on or off: while it is on, every browser solves a small proof-of-work once, invisibly, before it reaches the app (or only the `paths` named); scripts and crawlers that do not are kept out, and programs that are no browser pass as before
+  ?
+
+Who may use the app: the groups it is open to; empty means everyone who signs in to the cell
+  ?
+
+Gives groups (departments, teams) access to the app and takes it from everyone else; empty lets everyone of the cell open it
+  ?
+
+Proposes which other apps' tools the app uses for the person signed in to it, and for whom: the whole list, `[]` for none
+  ?
+
+Runs a command you found out from the app's docs and its CLI's help in the app's container, as a change: argv is one program and its arguments, run as given (no shell; an interpreter runs a script of the app, never inline code; user runs it as that user of the container)
+  ?
+
+Takes back a rule that lets commands run by themselves in the app: commands like it wait for a person again
+  ?
+
+Reads the help of the app's CLI in its container: the platform runs the program with --help right after it, then the subcommands (occ --help group:adduser), and answers with what it printed (output)
+  ?
+
+Lists a folder on the app's volumes, past the app: the last resort, after the app's API, its command line (runAppCommand) and its tools could not do it
+  ?
+
+Reads a file on the app's volumes, past the app, as listAppFiles: the last resort; an admin approves it
+  ?
+
+Edits a file on the app's volumes, past the app: the last resort, such as a broken config file that keeps the app from starting
+  ?
+
+Runs SQL in the app's own database (PostgreSQL, MariaDB or MySQL) as the app's own role or login, past the app: the last resort, such as a migration that stopped halfway
+  ?
+
+Marks the outside names the app looks up that are expected for it: they are no longer shown as new
+  ?
+
+Enters values for keys the app reads, from its page: an optional key it runs without until now, or a new value for any of them
+  ?
+
+Records what a person dropped in the box: a Git repository, an image, a Compose file, a manifest, a catalog entry, or a personal app to share with the company
+  ?
+
+Records a deploy of an app's files: the body is a .tar.gz or .zip archive of at most 100 MiB (a folder the console packs, or a file the person drops)
+  ?
+
+A deploy: what was given, what the platform found, the manifest it installs, its stage and history
+  ?
+
+Starts an understood deploy with the app's name and who it is for: personal or company, and the setup the person chose: building blocks, sign-in, ports, addresses, storage, settings and secrets to enter
+  ?
+
+Starts what a started install prepared again with another name, mode or setup, once the person looked at what it would install: a new deploy of the same input runs with the new start, and this one ends with its waiting change
+  ?
+
+Says yes or no to what a person's own app wants to reach outside its walls, each once; only its owner decides
+  ?
+
+Stops a deploy that has not ended: the operator takes back its changes that did not start, stops its packer and then marks it Cancelled
+  ?
+
+Runs an ended deploy again as a new deploy that starts by itself: the same repository, image or app read anew, or for a Compose file or manifest a new version of it (text; none: the same file; for a Git repository optionally another ref), with a note for the packer on what to do differently (400 for a deploy never started)
+  ?
+
+Says what a started Git deploy follows: hold (the app keeps its version until a person runs the deploy again; the default), commits (each new commit of its branch runs it again within 5 minutes) or releases (each new release, a version tag such as v1.4.0 or 2.1 above the newest one now, runs it again with that tag; pre-releases such as v2.0.0-rc.1 do not count; a deploy of a release tag takes each newer one, one of a branch or commit each one after the newest now, never an older one)
+  ?
+
+Enters credentials the deploy's manifest asks for: values only the person knows, such as another service's API key
+  ?
+
+Gives a started deploy the App manifest to install (an App spec as JSON, or an App file as YAML)
+  ?
+
+Says what the app of a deploy is for, so the company sees which of its apps do the same
+  ?
+
+An admin lets a deploy go on although its packages were reported as malicious, as a false alarm, with a reason that is recorded
+  ?
+
+Has the agent replace the malicious packages of a deploy from source in the platform's copy of the files: the repository stays as it is
+  ?
+
+Gives the edits that replace the malicious packages of a deploy, once and all together: each replaces text that is in its file exactly once, or removes the file (a lock file, so the build makes a fresh one)
+  ?
+
+What the company's apps are for: the fixed list of jobs, which app does which and where that is from, and the overlaps, the jobs more than one app does, each with the app to keep, what to do with the others and the numbers behind it
+  ?
+
+Who gets in and what leaves the cell, where the company's data goes, for admins and auditors
+  ?
+
+The wiring of the cell: which app, agent or person's own assistant uses which app, shared database or model, as the apps and agents declare it and as the cell measured it over the range
+  ?
+
+The malware check of the cell: how fresh its list of known malicious packages is, and every app with what the nightly check found in it, what was cut off from the network and what could not be read, the apps that need a person first
+  ?
+
+The company's computers: whose each one is, what it reports about itself, what is to do on it, and what the company set for all of them
+  ?
+
+Lets people's computers join and report, or stops both
+  ?
+
+What every company computer does by itself: install its system's updates each day, lock its screen after some idle minutes, and keep company apps closed while it is not safe (its disk is not encrypted, or it had no update for 45 days)
+  ?
+
+Gives every company computer the office's Wi-Fi, so that nobody types its password
+  ?
+
+Takes the office's Wi-Fi off the company computers again
+  ?
+
+Puts an app on the company's computers, everyone's or only those of the people in some groups
+  ?
+
+Takes an app off the list
+  ?
+
+Takes a computer off the list with everything it reported, for one that is no longer in use
+  ?
+
+Someone's computer is lost or stolen: locks it as soon as it is on and online, and at once signs its person out everywhere, their mail passwords and assistants included, since what is signed in on it cannot be told apart
+  ?
+
+A lost computer turned up, or the company has the computer of someone who left back
+  ?
+
+Deletes everything on a computer that is reported lost, or whose person left, for good, as soon as it is on and online: files, apps and the system itself
+  ?
+
+deletes everything on the computer for good, its system too
+  ?
+
+Lets a computer into the company's apps although it is not safe, for as long as this stands, such as one in the office that cannot be encrypted
+  ?
+
+The caller's own computers, with what each one reports about itself
+  ?
+
+The program that adds one computer as the caller's own: as packages to open, and as a line for the terminal
+  ?
+
+Takes one of the caller's own computers off the list with everything it reported
+  ?
+
+The caller's own computer is lost or stolen: locks it as soon as it is on and online, and signs the caller out everywhere at once, here too
+  ?
+
+The caller's lost computer turned up
+  ?
+
+For the computer, not for people
+  ?
+
+For the computer, not for people: what it says about itself, with its key in `Device-Key`
+  ?
+
+The scan of the apps' images for known vulnerabilities: how fresh the cell's copy of the database is, and every app with what the last scan found, by severity and whether a newer package fixes it, per app and per image, the apps with fixable critical and high ones first
+  ?
+
+Which of the named packages are known as malicious: ask it before you suggest or install a package, and from a build job with the packages of its lock file or SBOM
+  ?
+
+Whether the cell runs its malware scanner for files and mail: `auto` (the default) runs it once an app with `needs.malwareScan` or a mailbox uses it and a machine has the room, `on` starts it without asking for the room, `off` keeps it off: files and mail then pass unchecked
+  ?
+
+The sensor's own call: what its rules saw apps do on its machine, at most 500 at once
+  ?
+
+Changes how the cell protects itself; a field left out stays
+  ?
+
+Unblocks a banned address and lets it in again at once; the detection bans it anew only for what it does from now on
+  ?
+
+The cell's places: named lists of addresses, such as "Office Berlin" or "Partner Acme", that reach rules name, each with the apps whose rules name it (`usedBy`)
+  ?
+
+Makes or changes a place of the cell: its name in words and its addresses or ranges (IPv4 or IPv6)
+  ?
+
+Takes a place away, once no app's rules name it (409 place-in-use names them)
+  ?
+
+Holds a sender's outgoing mail for an admin to decide: its mail waits in the queue and never bounces while held; at most 100 more a day are taken in, then its mail program is asked to try later
+  ?
+
+Releases a held sender: what waits goes out now, within its limits, and the guard leaves it alone for a day
+  ?
+
+Locks the person whose mailbox sent spam: they can no longer sign in, their mail passwords end, and the mail waiting in the queue is deleted without a bounce
+  ?
+
+Gives a mail sender a limit of its own, such as a newsletter to 3,000 people a month: `day` 3000 lets it go out in a day, `hour` spreads it
+  ?
+
+An admin's verdict on an alert, for one the agent could not judge or whenever they see it otherwise
+  ?
+
+The cell's malware scanner for files and mail and what it found, the latest first: the file, its app or the mail's people, the malware and what an admin decided
+  ?
+
+The scanner's own call: a find with its content, which the cell keeps, or the answer that an admin released exactly this content
+  ?
+
+Deletes the copy of a find for good
+  ?
+
+deletes the find for good
+  ?
+
+Says a find is a false alarm: exactly this content passes from now on, everywhere in the cell
+  ?
+
+A released file, while the quarantine has its copy
+  ?
+
+Makes an account of the cell for a person, or a machine account for a program, script or service that signs in by itself (machine)
+  ?
+
+Removes a person from the cell
+  ?
+
+the account is gone for good
+  ?
+
+Changes a person's name or mail address; a field left out stays, an empty address takes it away: a person with a mailbox in the cell is mailed there from then on, anyone else nowhere (invites then are a one-time password)
+  ?
+
+Creates a new app password of a script's machine account for API logins; the one before stops working
+  ?
+
+Invites a person to set their password, and a second factor where one is required
+  ?
+
+Which apps someone from outside opens: exactly these from now on, so name the ones that stay too
+  ?
+
+Someone leaves the company: sets or moves their last day and the time
+  ?
+
+Takes the date of a leave away: the person stays
+  ?
+
+Locks a person out at once: no sign-in, and their open invite, app passwords, mail passwords, tokens and identity sessions end; their mail stays
+  ?
+
+Lets a locked person sign in again, and restores a removed one before their deletion (they keep their groups); their computers unlock too
+  ?
+
+Signs a person out everywhere the identity knows of: its sessions and the tokens apps got from it
+  ?
+
+Removes all of a person's second-factor devices, for someone who lost theirs
+  ?
+
+A stolen password, or one someone else may know: its person typed it into a fake page (phishing), wrote it on a note, used it elsewhere where it leaked, or an account does things they did not do
+  ?
+
+The people's mailboxes on the cell's own mail server, by name, and the server mail clients use: IMAP and SMTP, both with TLS, the address as login and an app password of the mailbox
+  ?
+
+Gives a person the mailbox `<username>@<cell domain>`, without a password yet
+  ?
+
+Removes a mailbox with all its mail
+  ?
+
+deletes the mailbox with its mail for good
+  ?
+
+Makes a password for one mail client of the person's mailbox
+  ?
+
+Ends one password of the mailbox; the mail client using it is out
+  ?
+
+Turns a person's mailbox into a shared mailbox of the same address, for an address several people use, or the mailbox of someone who left
+  ?
+
+Makes a shared mailbox `<name>@<mail domain>`: an address such as contact@ that several people read and send from, each with the login of their own mailbox, in any mail app (IMAP shared namespace, `Shared Folders/<address>/`) and in the cell's apps
+  ?
+
+Removes a shared mailbox with all its mail; everyone who read it loses it at once
+  ?
+
+Lets a person read the shared mailbox and, with `sends`, send as its address, or changes what they may
+  ?
+
+Takes a person's access to the shared mailbox away, reading and sending, at once
+  ?
+
+Lets an app read the shared mailbox by itself, also while nobody is signed in, and with `sends` answer as its address: a help desk that answers contact@, or the books that take in invoices@
+  ?
+
+Takes the shared mailbox away from an app, reading and answering, at once
+  ?
+
+What the platform can prove to an auditor about a period, in a few numbers per section: changes (who asked, who decided, how each ended), the audit log, backups and restore tests, the access review (people, admins, second factors, changes to rights) and updates (applied, waiting, the machines' versions), and what it cannot show yet
+  ?
+
+The audit evidence of a period as one zip, made from what the platform recorded by itself, nothing kept on the cell: summary.html to read and hand over; evidence.json and a CSV per part for an auditor's tool (changes, audit log, backups, restore tests, backup state, people, app access, rights changes, updates applied and waiting, machines); manifest.json with each file's SHA-256, and SHA256SUMS
+  ?
+
+Changes how everyone signs in: whether a second factor is required and how long a password has to be
+  ?
+
+Sets the SMTP server
+  ?
+
+Lets the cell set its records in a zone of the company's DNS, by signed dynamic updates (RFC 2136 with a TSIG key), the standard any DNS server or provider that takes updates speaks
+  ?
+
+Forgets the zone's key
+  ?
+
+Sets the records named, each one getDNS lists as add or change in a zone the cell may update, also where it replaces what someone else set: MX moves the domain's mail to the cell, an SPF record gets the cell's address beside the senders it names
+  ?
+
+Adds a channel or replaces its URL
+  ?
+
+Takes a warning channel away; warnings go there no more
+  ?
+
+Sends a test message to the channel
+  ?
+
+The cell stays after all, or its move is off: its own mail server takes mail from outside again
+  ?
+
+Moves the own mail server to a mail domain of the company's own, or back to the cell domain with an empty domain: the mailboxes, the logins of their mail apps and the cell's sender go to the new addresses; mail to the old ones is no longer taken
+  ?
+
+Proposes to bring every mailbox of the own mail server back to one of its copies, for an admin to approve; mail since the copy is lost
+  ?
+
+mail since the backup is replaced
+  ?
+
+Connects an AI provider (a model provider) or changes one, by its name; a new one comes last in the order
+  ?
+
+Sets how calls go to the providers: their order (the first serves the cell's model, the next ones take over in turn while the ones before fail), the model for long conversations and the tokens per hour of each agent and app
+  ?
+
+Takes a model provider out; the next one serves the cell's model
+  ?
+
+Adds a model the cell runs or changes it: the operator downloads its GGUF file and serves it with llama.cpp in as many copies as asked
+  ?
+
+Removes a model the cell runs, even one apps or agents ask for; their calls fail until they name another
+  ?
+
+Makes a key for a client outside the cell, such as an editor on a laptop
+  ?
+
+Removes a key from outside; the gateway refuses it within seconds
+  ?
+
+Proposes to bring the app's PostgreSQL database back to a minute: the state when that minute began, from the newest base backup before it, replayed from the WAL archive
+  ?
+
+Gives a client outside the cell, such as a BI tool, a laptop or another server, a login of its own to the app's PostgreSQL, MariaDB or MySQL database
+  ?
+
+Removes a client's login; the database closes to the outside with its last client
+  ?
+
+The same of one provider, asked now with the key in the request, which is kept nowhere: before setModels, to choose its models
+  ?
+
+Sets the budget
+  ?
+
+decides what AI may cost
+  ?
+
+Makes a group, as a department, a team of a department or a plain one
+  ?
+
+Renames a group: a new title, and its people, apps and rules stay with it
+  ?
+
+Removes a department, a team or a group
+  ?
+
+Puts people into a department, team or role (cell-admins makes them an admin) and takes them out; everyone else stays as they are, so two admins editing one group cannot undo each other
+  ?
+
+Carries out the operations work of one job as one plan: departments, teams and groups, who is in them, people's accounts, which groups may open which app, and the apps' own commands that change or delete
+  ?
+
+Lets a support account in for a while: it opens, and until its time is up it reads what a viewer reads and an app's pods, logs, events and usage (look), and with fix also restarts, backs up and restores apps
+  ?
+
+Ends a support account's access now; it locks and its sessions end
+  ?
+
+Registers an outside service as a confidential OIDC client of the cell's identity
+  ?
+
+Changes a service's title, redirect addresses and who may sign in
+  ?
+
+Removes the service's client; nobody signs in there with the cell any more
+  ?
+
+How a person gets into the app the first time, with the values the platform took over: the password it made, the token or password the app printed as it started (found by rule in each container's log), wrote to a file, or its chart wrote into a Secret, or its default; after a new password was made (newAdminPassword), that one alone
+  ?
+
+Marks the app's setup done: it stops waiting with the cell's admins, and the people its access names reach it
+  ?
+
+Makes a new password for the app's admin, for whoever lost it: a change that runs the command the manifest names (firstSignIn.reset) and then shows the new password at GET /v0/apps/\{name}/first-sign-in, never in the change itself
+  ?
+
+The agents' tasks, newest first; app narrows them to one app's
+  ?
+
+Asks an agent for work: diagnose an installed app, package a Compose file as a new app, or do what a person asks (ask), about one app or the cell
+  ?
+
+An agent's task with the changes proposed in it
+  ?
+
+Brings a person into this task when you cannot solve it, or the person asks for a human: to admins, the cell's other admins, its own tech people; to support (only when an admin asks, askedFor), the support of the company that hosts the cell
+  ?
+
+An admin, or whoever the conversation belongs to, replies to the agent's question or follows up on its answer
+  ?
+
+An admin approves the setting the task's agent proposed, and whoever the conversation belongs to what they could do themselves, and enters its credentials, which go straight to the cell's Secret, never to the task, its transcript or the agent
+  ?
+
+An admin, or whoever the conversation belongs to, stops a task that waits or runs
+  ?
+
+A person says what became of a to-do an agent left for them: they did it, and the agent checks it and goes on with the task, or they will not do it, and the task goes on without
+  ?
+
+An admin answers an agent's request for a right, in the console and in person, never through an assistant or an app: task gives it until the task ends, always gives it to the agent for good, no refuses it
+  ?
+
+Takes back a right given for this task: the agent's next call is refused again
+  ?
+
+Everything that waits for you to decide or do in the cell, in one list and one count: changes to approve, what staff asked for, an agent's question, proposal, request for a right or to-do, an alert of the sensor to judge, and mail from outside that waits at its senders for the cell's move
+  ?
+
+Puts an item of your inbox off until a time, at most 30 days ahead: it leaves the count and waits in later until then
+  ?
+
+What only a person can do for the tasks of the cell's agents, newest first: renew a domain, open a port on the office router, get a key from another service, each with why, who can do it and the way there
+  ?
+
+The task's transcript: what the agent and the model said and did, in order
+  ?
+
+Says whether an answer of an agent helped, with a word on why
+  ?
+
+Takes the caller's rating of an answer back; without one nothing changes
+  ?
+
+A file a person sent with the task or a reply, for its agent and for people
+  ?
+
+Keeps a file a person sends to an agent with a new task or a reply: name its ID in the request's attachments
+  ?
+
+Keeps a note for later tasks about the same app (or, in a task about the cell, for every later task)
+  ?
+
+Corrects a note an agent kept, when you found it outdated or wrong: the new text replaces it for later tasks
+  ?
+
+Forgets a note an agent kept that no longer holds or no longer helps: later tasks no longer read it, and an admin can restore it
+  ?
+
+Undoes a change to a note: the forgotten or replaced note is live again, and the note that replaced it is forgotten
+  ?
+
+Deletes a forgotten or replaced note for good, for a note that must not stay even retired (a leaked password, say)
+  ?
+
+deletes the note for good
+  ?
+
+Forgets a note about the caller, whoever kept it: later tasks no longer read it
+  ?
+
+Brings a forgotten note about the caller back
+  ?
+
+Sets how the caller wants to be spoken to and when, such as in German instead of English
+  ?
+
+Takes one of the caller's own phones out of their sign-in: its codes open nothing any more
+  ?
+
+its codes sign them in no more
+  ?
+
+Changes or takes away the caller's own mail address: "write to my company mailbox instead", "take my private mail out"
+  ?
+
+Lets the agent off an open promise: its task is not woken
+  ?
+
+Holds the agent to a promise it was let off again; one whose time passed meanwhile wakes its task at once
+  ?
+
+Decides whether an agent asks first before a kind of change, as the agent's askFirst: take an offer, keep it as it is (the offer waits for new evidence), or take a decision back with the other value
+  ?
+
+The change log, newest first: proposed and finished changes with risk and outcome
+  ?
+
+A change with its patch, state and outcome
+  ?
+
+Approves a change that waits
+  ?
+
+Undoes an update or a restore that went through: a new change, approved by the admin who asks, with a backup first and a rollback on failure like any other
+  ?
+
+Rejects the change
+  ?
+
+Whether everything runs
+  ?
+
+The machines of the cell, the server first
+  ?
+
+Sets what an admin says about a machine: its `site`, a short name the admin picks (a country, city, office or hoster; empty: none), and whether it is `trusted` (owned, or its hoster trusted with sensitive data)
+  ?
+
+Planned work on a machine until a time at most 24 hours ahead: an OS upgrade, a hoster's maintenance, a disk swap
+  ?
+
+Ends a machine's planned work now; its watchdog and the cell's health checks look after it again
+  ?
+
+Whether apps and services fit on the machines before anyone installs them, judged in order, each with the room those before it leave: apps of the catalog or by manifest, then services of GET /v0/extras, and the cell's own mail server as "mail"
+  ?
+
+Whether voice input or reading aloud runs: `auto` while a machine has the room, `on` also where it gets tight, which takes memory the apps may need, `off` never
+  ?
+
+Asks the cell's host for one more machine of the size the cell needs (`capacity`) and answers the host's page where somebody buys it
+  ?
+
+costs money
+  ?
+
+Answers the host's page where somebody sets how much the booked machines may cost a month, all together
+  ?
+
+lets the platform spend money
+  ?
+
+Ends the budget: from now on the cell books nothing by itself
+  ?
+
+Sets how much the files of all apps may take together in the cell's object storage
+  ?
+
+Proposes deleting the data app `name` left in the cell when it was removed without it, as a change (a removal with its data): its volumes, its database and its bucket go for good
+  ?
+
+deletes an app's data for good
+  ?
+
+Removes a machine that is still running: for replacing an old server, downsizing, or a machine the hoster retires
+  ?
+
+takes a machine out of the cell
+  ?
+
+Stops removing a machine; it takes work again, and what moved stays where it went
+  ?
+
+Declares a machine dead for good, after it has been away for 30 minutes
+  ?
+
+what only that machine held is given up
+  ?
+
+A join key for one more machine, valid for an hour, and the command that joins a machine with it
+  ?
+
+Backs up everything now, or the apps named
+  ?
+
+Keeps a completed backup beyond the retention until it is released
+  ?
+
+Releases a kept backup: the retention takes it again, with the next backup of the app once it is older than the retention
+  ?
+
+the backup may be deleted from then on
+  ?
+
+Asks the cell to compare this backup with the app's newest: a Job reads both from the backup target, which takes from seconds to a few minutes
+  ?
+
+Where the backups of the cell go, and the last check of a target an admin set
+  ?
+
+Sets the backup target: an S3 bucket, an SFTP server (such as a Hetzner Storage Box), a WebDAV folder or an SMB share on a private network
+  ?
+
+Adds a place that holds a copy of every backup: an S3 bucket, such as a second provider or an S3 server on a machine in the office
+  ?
+
+Forgets a place: no copy goes there any more, and a copy that runs stops
+  ?
+
+backups go there no more
+  ?
+
+How long the cell keeps backups
+  ?
+
+Sets how long the cell keeps backups (admins)
+  ?
+
+decides how long lost data can come back
+  ?
+
+A company's move from Microsoft 365 or Google Workspace into the cell: where it stands in plain words (`says`, `what`) with the one thing to do now (`next`), what the administrator does to let the cell in (`steps`), its page in the console (`page`), who and what comes along with how far each mailbox, calendar and folder is, what stays behind, and the entries at the company's domain
+  ?
+
+Starts a move from Microsoft 365 or Google Workspace: mail, calendars, contacts, files, accounts, shared mailboxes and mailing lists
+  ?
+
+Stops a move before its switch and takes the cell's access at the old provider away
+  ?
+
+Hands the cell what the administrator brings back from the old provider: for a Microsoft link the whole `address` their browser ended at (http://localhost...), for a registration made by hand its tenant, clientId and clientSecret, for Google the key file and the address of the super administrator
+  ?
+
+The command at Google hands in the key it made, with the one-time code of this move as its bearer token
+  ?
+
+Says who comes along and who stays: addresses of people, shared mailboxes and mailing lists, and ids of teams' files, from getSwitchover
+  ?
+
+Starts copying: makes everyone their account and mailbox here and brings mail, calendars, contacts and files over in the background, as often as something is new
+  ?
+
+The day of the switch: the last of everything comes over, everyone gets an invite in the mailbox they know, and the company's addresses work here
+  ?
+
+from then on everyone works here
+  ?
+
+Ends the move now instead of a week after mail arrives here: late mail no longer comes over, and the cell's access at the old provider is removed
+  ?
+
+The mover's own call (cmd/mover): it says how far it is and hears what to copy
+  ?
+
+The mover's own call: one WebDAV request to the app for files or calendars, which the platform signs in as the person it copies for
+  ?
+
+The cell's exports of everything, newest first, and the complete exports of other cells (or of an earlier installation of this one) in the same backup target, which a move brings in (`found`), and folders an export left without its export.json (`leftovers`)
+  ?
+
+Takes everything out: each company app with its files, database, object storage and keys, the people and groups, every mailbox, the knowledge and the settings, into a new folder in the backup target
+  ?
+
+How often an export of everything starts by itself: `month`, `quarter`, or `""` for never
+  ?
+
+One export of the cell, with each app's and each part's state and size, and what did not move
+  ?
+
+Deletes an export from the backup target, `export.json` first; also an export of another cell from `found`
+  ?
+
+deletes the export for good
+  ?
+
+A complete export as one zip, streamed from the backup target: nothing of it is kept on the cell
+  ?
+
+The plan for moving the whole cell to a new server, or for leaving for good, worked out from the cell: what goes along (from the newest complete export), about how long people cannot work, what they notice, what is at risk, what does not move, and the steps from the final export to the end of this cell, each with who does it (`where`) and, outside the cell, what to type
+  ?
+
+The cell's name from the naming service as the file names.env, which the new server needs as /etc/cell/names.env before the cell is installed there, so the address stays
+  ?
+
+The emergency sheet, for disaster recovery: what brings everything back when the whole cell is lost, stolen, broken or burns down
+  ?
+
+How far the move into this cell got: each step of the cell's own parts, each app from its install and the restore of its data, and the people it brought in who have not signed in yet
+  ?
+
+Brings a complete export in from the backup target: groups, people (with the account ids apps know them by, without passwords), settings, knowledge, mail, then each app, installed from its manifest and filled from its part of the export
+  ?
+
+What a move of the export, or of a lost cell's backups, would bring, and what it leaves, before anything changes
+  ?
+
+The backups in this cell's folder of the backup target of apps that do not run here: a lost cell's, when this cell was set up with its target and backup key
+  ?
+
+Asks the cell to look into the backup target again now; the answer says looking until the look ended
+  ?
+
+Invites everyone the move brought in who has not signed in yet: each sets a new password, and a second factor where the cell requires one
+  ?
+
+The company's name, which apps show for it: their shared space, organization or title, read as \{\{ .cell.company }}; empty while nobody set one
+  ?
+
+Names the company and says its language; an empty name clears it, a language left out stays
+  ?
+
+What a new cell still needs from a person, once: the company's name, an AI model, a place for the backups, the way its mail goes out, the first apps and the first people, in the order they help each other
+  ?
+
+Keeps what the cell cannot tell itself about its first setup: that someone began (started), that they are through (finished), and that a step waits (later: a day for the backups, a week for the rest), is left out for good (skipped) or comes up again (open)
+  ?
+
+The apps for a new cell, from what the company says about itself: the fewest apps of the catalog that do the jobs it needs and fit on its machines, each with why, the services of the cell that go with them, and what it asked for that the cell does by itself
+  ?
+
+When apps update from the catalog: the hour the window opens and how long it stays open, in the cell's time zone
+  ?
+
+Says when everything updates and whether it does so by itself: moves the update window, sets the cell's time zone and says whether a company app's updates from the commits or releases it follows apply themselves; what the call leaves out stays
+  ?
+
+The round an agent makes through the whole cell without anyone asking: how often it looks after everything (every), when the next one comes, and the letter of the last one, with what it found, did and recommends
+  ?
+
+Sets how often an agent looks after the whole cell by itself and writes the admins a letter: every morning (day), every Monday (week, the default), on the first of a month (month) or only when someone asks (off), at six in the cell's time zone
+  ?
+
+Forgets whose assistant comes by: the platform no longer waits for it and does not say that it is late
+  ?
+
+Gives you the next work that waits for the people who run this company's IT, and makes you the one who does it: a warning to look into, an app that does not run, the weekly round, what an admin asked
+  ?
+
+One step in the work you took with takeWork: calls a tool its brief names and answers what came back
+  ?
+
+Which updates wait and when each runs: per app the catalog has a newer version of its image for, `from` and `to`, and its `state`: `window` (the operator takes it by itself in the update window), `postponed` (an admin moved it, by `postponed.until`), `holds` (the app holds its version, so a person updates it) `wentBack` (this version rolled back once and is not tried again by itself) or `noBackup` (it comes by itself as soon as the cell has a place for backups: set one with setBackupTarget)
+  ?
+
+How the platform keeps itself up to date: the release that runs, a newer one this cell may take (`latest`) and its `state`: `current`, `window` (it comes by itself at `runsAt`, in the update window), `postponed` or `held` (an admin set that), `waits` (its time has come, but something else runs), `running`, `wentBack` (this release did not start here, the one before runs again and the next one comes by itself), `stuck` (going back failed too; the machine tries again every hour) or `byHand` (the cell runs a build of its own)
+  ?
+
+Says when the platform takes its own releases
+  ?
+
+What a release of the platform brings, as its release notes say, in plain lines
+  ?
+
+What the version that waits for an app brings, as the project wrote it in its release notes
+  ?
+
+Moves the app's update past the next `windows` update windows: the operator takes none for the app before then and the window after takes it as usual
+  ?
+
+Takes a postponement back: the next update window takes the update
+  ?
+
+Calls one tool of the app's MCP endpoint for the person the task is for: the app sees that person and applies their rights in it, an app with its own sign-in through their key or a token of theirs meant for it
+  ?
+
+Searches the API description (OpenAPI or Swagger) the app serves for the operations a job needs, and answers the few that match: method, full path, summary, parameters and the fields of the body
+  ?
+
+Calls the app's own API inside the cell as the person the call is for, with their rights there: the caller, or the person an agent's task works for
+  ?
+
+The apps the caller gave the platform a key of their own for, without the keys: agents and their assistant work there as them with it
+  ?
+
+Gives the platform the caller's own key for an app with its own sign-in that does not take the cell's sign-in as theirs: an API token, access token or app password they made in the app's own settings
+  ?
+
+Takes the caller's key for the app away; agents then work there with their sign-in alone
+  ?
+
+The caller's own apps: whether they may start one and, if not, why and what to do; each of theirs with its address and what it reaches past its own walls; and each start that waits for their answer to what it may reach
+  ?
+
+The apps the caller may open, each with its address and the jobs it does; with `for` also those that run but are closed to them (closed: ask for access with createMyRequest, kind access, never for a new one)
+  ?
+
+What does the job the caller names: the apps they may open, those that run but are closed to them, and the ones the catalog has, in that order
+  ?
+
+Finds how to do anything in the cell that has no tool of its own: everything a person can do in the console is an operation of this API, and callOperation calls it for them
+  ?
+
+Calls any operation of this API that findOperation names, in the name of the person you work for and with their rights; the answer is the operation's own
+  ?
+
+One call an assistant or an agent prepared for you that needs your own hand: what it does, what you enter, and whether it is done
+  ?
+
+The caller's own requests for software, in the order of their last change, the oldest first
+  ?
+
+Asks the company's admin for software, in the caller's name: an app, access to an app that runs but is closed to them (kind access), or their own app for the company (kind share)
+  ?
+
+One of the caller's own requests, with where it stands and what they can do next
+  ?
+
+Answers the admin's question to one of the caller's own requests, or adds something to an open one
+  ?
+
+Takes back one of the caller's own requests while nobody decided it
+  ?
+
+An admin's yes, no or question to what staff asked for
+  ?
+
+Switches the caller's assistant on, or signs it in again: answers the identity's sign-in address to send the browser to
+  ?
+
+Renames the caller's own assistant (name: what it calls itself in its mails and what the console calls it; its address stays), pauses or starts it, sets its monthly limit (at most what an admin allows) and its quiet hours
+  ?
+
+Removes the caller's assistant with its memory, its schedules and its mailbox, and signs it out at once
+  ?
+
+deletes the assistant's memory for good
+  ?
+
+Switches everyone's assistants on or off and sets the monthly limit of each and the default quiet hours
+  ?
+
+Signs out every assistant of the caller: each must ask again
+  ?
+
+Signs out one assistant of the caller: it must ask again
+  ?
+
+OAuth dynamic client registration (RFC 7591) for MCP clients, at the address the realm's metadata names on the identity's host
+  ?
+
+Changes what admins may change of an agent: pauses it or lets it work again, and sets its model, instructions and task limit and the kinds of change it asks a person for first, and takes kinds of task and tools from it
+  ?
+
+Takes back a right the agent was given for good, from its next call, also in a running task
+  ?
+
+A2A 1.0 over JSON-RPC 2.0
+  ?
+
+Hands part of your task to another of the cell's agents as a child task: an ask about your task's app, for the same person, with no more rights than you
+  ?
+
+Registers a remote agent or changes it
+  ?
+
+Removes a remote agent and its token
+  ?
+
+Asks a remote agent in plain text over A2A and waits up to 45 seconds for its answer
+  ?
+
+Says who may start own apps: admins, or everyone
+  ?
+
+Web search and web pages for the cell's agents
+  ?
+
+Searches the web through the cell's own search engine, which asks public search engines for you without an account
+  ?
+
+Registers an outside MCP server or changes it
+  ?
+
+Removes an outside MCP server and its token
+  ?
+
+Calls one tool of an outside MCP server with the cell's token for it
+  ?
+
+Searches what the people of the cell shared: how-tos, policies, decisions, links to documents
+  ?
+
+Shares knowledge with everyone, a group or a person: writes an entry, such as a note, a how-to or a decision, that its readers find under Knowledge and agents find with searchContext
+  ?
+
+Chooses how the search of the knowledge finds things: with a small model the cell runs itself (cell), with one of a provider, which then gets the texts of every entry, or by words alone (off)
+  ?
+
+Says that two entries belong together, for everyone who reads both
+  ?
+
+Says that two entries do not belong together: every link between them goes, for everyone, no rule makes it again and neither is offered to the other until a person connects them
+  ?
+
+Reads an entry of the shared context with its body and its links: the entries that belong together with it, across apps, each with the reason in plain words, for example the contract, the open ticket and the meeting notes of a customer
+  ?
+
+Replaces what an entry says and who reads it
+  ?
+
+Deletes an entry for good
+  ?
+
+deletes the entry for good
+  ?

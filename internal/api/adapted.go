@@ -253,7 +253,7 @@ func (s *Server) tellKeepers(ctx context.Context, deploys []cellv1.Deploy) error
 			title := cmp.Or(app.Spec.Title, app.Name)
 			l := cell.Letter{Subject: fmt.Sprintf("Your changes to %s need a look", title), Say: []string{v.Line}, See: "See what to do", Link: fmt.Sprintf("https://%s/apps/%s#changes", cfg.Host("console"), app.Name), Domain: cfg.Domain}
 			if v.Task != nil {
-				l.Say = append(l.Say, "You or your coding tool can fix it. This is the task to hand to it:\n\n"+v.Task.Text)
+				l.Say, l.Quoted = append(l.Say, "You or your coding tool can fix it. This is the task to hand to it:"), v.Task.Text
 			}
 			if err := s.post(ctx, *mail, to, l); err != nil {
 				return err

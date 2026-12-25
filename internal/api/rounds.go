@@ -26,7 +26,7 @@ type roundsView struct {
 type letterView struct {
 	Task       string    `json:"task"`
 	At         time.Time `json:"at"`
-	Summary    string    `json:"summary" said:"platform"`
+	Summary    string    `json:"summary"`
 	Recommends int       `json:"recommends"`
 }
 
