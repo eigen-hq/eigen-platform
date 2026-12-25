@@ -292,14 +292,17 @@ export const apps: Record<string, Work> = {
       const ask = await board(page);
       const [, workspaceId] = /\/workspace\/([^/]+)/.exec(page.url())!;
       const has = { name: word("Halle "), project: "", task: "", note: word("Beton kommt um sieben "), picture: "", file: sum(dot) };
-      has.project = (await ask<{ id: string }>("POST", "project", { name: has.name, slug: word("H").slice(0, 5).toUpperCase(), icon: "Layout", workspaceId })).id;
+      has.project = (await ask<{ id: string }>("POST", "project", { name: has.name, slug: `H${word("").slice(-4)}`.toUpperCase(), icon: "Layout", workspaceId })).id;
       has.task = (await ask<{ id: string }>("POST", `task/${has.project}`, { title: "Fundament gießen", description: "", priority: "high", status: "in-progress" })).id;
       await ask("POST", `comment/${has.task}`, { content: has.note });
       const about = { filename: "Plan.png", contentType: "image/png", size: dot.length, surface: "description" };
       const up = await ask<{ key: string; uploadUrl: string; headers: Record<string, string> }>("PUT", `task/image-upload/${has.task}`, about);
       const sent = await page.evaluate(async ([url, headers, bytes]) => (await fetch(url, { method: "PUT", headers, body: new Uint8Array(bytes) })).status, [up.uploadUrl, up.headers, [...dot]] as const);
       expect(sent, "the picture's way into the bucket").toBe(200);
-      has.picture = (await ask<{ url: string }>("POST", `task/image-upload/${has.task}/finalize`, { key: up.key, ...about })).url;
+      // The way from the app to the bucket's public address may be a moment behind the app.
+      await expect(async () => {
+        has.picture = (await ask<{ url: string }>("POST", `task/image-upload/${has.task}/finalize`, { key: up.key, ...about })).url;
+      }).toPass({ timeout: 60_000 });
       await ask("PUT", `task/description/${has.task}`, { description: `![Plan](${has.picture})` });
       return has;
     },

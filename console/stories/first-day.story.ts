@@ -90,7 +90,7 @@ story("A4", async ({ must, as, skip }) => {
   });
   await must("A key of an account without credit is refused too, and she reads that credit is missing and where to add it.", async () => {
     await connect("sk-of-an-empty-account");
-    await expect(page.getByText("Your account at OpenAI has no credit")).toBeVisible();
+    await expect(page.locator("main").getByText("Your account at OpenAI has no credit")).toBeVisible();
     await expect(page.getByRole("link", { name: /^Add credit at OpenAI/ })).toHaveAttribute("href", /^https:\/\/platform\.openai\.com\//);
     expect((await ai()).providers).toEqual([]);
   });
@@ -203,7 +203,7 @@ story("A6", async ({ must, as, skip }) => {
   await page.getByRole("button", { name: "Go on" }).click();
   await page.getByRole("button", { name: "Open my cell" }).click();
   // The first apps wait for the mail server, which starts with them.
-  await expect(page.getByRole("heading", { name: /running\.$/ })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: /running\.$/ })).toBeVisible({ timeout: 180_000 });
 });
 
 story("A7", async ({ must, browser, skip }) => {

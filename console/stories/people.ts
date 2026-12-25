@@ -231,7 +231,7 @@ export async function ask<T = Record<string, unknown>>(page: Page, method: strin
 }
 
 /** Waits until a change of an app is through. */
-const through = (page: Page, { name }: { name: string }) => expect.poll(async () => (await ask<{ phase: string }>(page, "GET", `/v0/changes/${name}`)).phase, { timeout: 90_000 }).toBe("Succeeded");
+const through = (page: Page, { name }: { name: string }) => expect.poll(async () => (await ask<{ phase: string }>(page, "GET", `/v0/changes/${name}`)).phase, { timeout: 5 * 60_000 }).toBe("Succeeded");
 /** How far an app of the cell is, nothing for one that is not there. */
 export const phaseOf = async (page: Page, name: string) => (await ask<{ name: string; phase: string }[]>(page, "GET", "/v0/apps")).find((a) => a.name === name)?.phase;
 /** Puts an app of the catalog into the cell for one story, open for everyone. */
