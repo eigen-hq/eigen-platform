@@ -301,12 +301,12 @@ func says(job string, words []string) bool {
 	return slices.ContainsFunc(strings.Fields(wordsOf(job)), func(w string) bool { return slices.Contains(words, w) })
 }
 
-// areasOf are the names of all operations open to an AI, by the part of the
-// platform they are about.
-func areasOf(ops map[string]*callable) map[string][]string {
+// areasOf are the names of all operations open to an AI whose person can call
+// them, by the part of the platform they are about.
+func areasOf(ops map[string]*callable, can func(*callable) bool) map[string][]string {
 	out := map[string][]string{}
 	for _, id := range slices.Sorted(maps.Keys(ops)) {
-		if op := ops[id]; op.Closed == "" {
+		if op := ops[id]; op.Closed == "" && can(op) {
 			area, _, _ := strings.Cut(strings.TrimPrefix(op.Path, "/v0/"), "/")
 			out[area] = append(out[area], id)
 		}
