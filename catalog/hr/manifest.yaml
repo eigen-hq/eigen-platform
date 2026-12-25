@@ -14,10 +14,10 @@ metadata:
 spec:
   title: Eigen HR
   usedFor: People and working time
-  version: '0.1.2'
+  version: '0.1.4'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:
-    '0.1.2': sha256:932fda57c1e493f677077df93fd822e2c582efbb33b93789de9fa74ff541aaec
+    '0.1.4': sha256:a1bacb881f7dff3e11e58459f2e6cb0a9446e4188bf6634183aadef724be1af0
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
@@ -61,6 +61,8 @@ spec:
         - { name: PLATFORM_API_URL, value: '{{ .auth.platformApi.url }}' }
         - { name: PLATFORM_API_AUDIENCE, value: '{{ .auth.platformApi.audience }}' }
         - { name: PLATFORM_API_SCOPE, value: '{{ .auth.platformApi.scope }}' }
+        - { name: APP_TOOLS_URL, value: '{{ .auth.appTools.url }}' }
+        - { name: APP_TOOLS_SCOPE, value: '{{ .auth.appTools.scope }}' }
       resources:
         requests: { cpu: 20m, memory: 48Mi }
         # The first PDF on a machine needs about 350Mi for a few seconds, later ones far less.
@@ -92,6 +94,9 @@ spec:
   access:
     subdomain: hr
     port: 8080
+    # Someone enters their day: their own meetings tell what it was. Read only, as they themselves.
+    appTools:
+      - { app: office }
     auth:
       mode: oidc
       redirectPaths: [/auth/callback]
