@@ -35,7 +35,9 @@ data:
   # (files, database, bucket and keys always there), "<app>.import.<folder>"
   # reads it and writes nothing (E-508).
   # "cell-backups" reads the backups of every app of the cell's folder and
-  # writes nothing: a new cell lists a lost cell's apps (E-522).
+  # writes nothing: a new cell lists a lost cell's apps (E-522). They stand
+  # in a folder "cell-apps" too, which S3 programs take for the bucket: they
+  # refuse one under three characters, such as "hr" (E-1195).
   # "cell-live" opens an empty folder in memory and never the target: the
   # liveness probe asks with it (E-1051).
   proxy: |
@@ -60,7 +62,8 @@ data:
         printf '{"type":"alias","remote":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "target:$exports")" "$secret"
         exit ;;
       cell-backups)
-        printf '{"type":"union","upstreams":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$(quote "target:$root/apps:ro") :memory::ro")" "$secret"
+        within=$(quote "cell-apps=target:$root/apps" | sed "s/'/''/g")
+        printf '{"type":"union","upstreams":"%s","_root":"","_secret_access_key":"%s"}\n' "$(json "$(quote "target:$root/apps:ro") $(quote ":combine,upstreams='$within'::ro")")" "$secret"
         exit ;;
       *.export.* | *.import.*)
         app=${user%%.*}; rest=${user#*.}; kind=${rest%%.*}; folder=${rest#*.}

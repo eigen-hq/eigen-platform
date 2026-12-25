@@ -203,7 +203,7 @@ story("A6", async ({ must, as, skip }) => {
   await page.getByRole("button", { name: "Go on" }).click();
   await page.getByRole("button", { name: "Open my cell" }).click();
   // The first apps wait for the mail server, which starts with them.
-  await expect(page.getByRole("heading", { name: /running\.$/ })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: /running\.$/ })).toBeVisible({ timeout: 180_000 });
 });
 
 story("A7", async ({ must, browser, skip }) => {

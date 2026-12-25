@@ -1036,6 +1036,10 @@ func servicePorts(app *cellv1.App, routed []int32) []corev1.ServicePort {
 // envRef matches $(VAR), or $$, which escapes a dollar ($$(VAR) is no reference).
 var envRef = regexp.MustCompile(`\$\$|\$\(([^)]+)\)`)
 
+// literal is s for a container's variable or command that has to arrive as it
+// is: Kubernetes reads $$ and $(VAR) in there as its own.
+func literal(s string) string { return strings.ReplaceAll(s, "$", "$$") }
+
 // mergeEnv joins env lists. A later variable replaces an earlier one of the
 // same name (Kubernetes rejects two of one name); defaults come last and
 // never replace what the app sets. Kubernetes expands $(VAR) only from

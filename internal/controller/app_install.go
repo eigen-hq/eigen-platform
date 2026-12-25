@@ -248,18 +248,56 @@ func (p *installPass) backups(ctx context.Context) (string, error) {
 	return "", nil
 }
 
-// values are what every manifest may name: the app, the cell, its addresses
-// and its own secrets.
-func (p *installPass) values(ctx context.Context) (string, error) {
+// fromCell notes what the app's pods carry of the settings for the whole cell.
+// A new one restarts them, of every app at once, so an app people work in
+// keeps what it has until the night; one that starts anyway takes it then
+// (E-1247).
+func (p *installPass) fromCell(ctx context.Context) error {
 	// The company's name to show (#603) and its language (E-1130), "" while
 	// unset.
 	company, language, err := cell.ReadCompanyProfile(ctx, p.Client)
 	if err != nil {
+		return err
+	}
+	mbit, err := p.bandwidth(ctx, p.app)
+	if err != nil {
+		return err
+	}
+	st, set := &p.app.Status, cellv1.FromCell{Company: company, Language: language, Bandwidth: mbit}
+	has := st.FromCell
+	st.FromCell = &set
+	if has == nil || st.ObservedGeneration != p.app.Generation || !apimeta.IsStatusConditionTrue(st.Conditions, condReady) {
+		return nil
+	}
+	// What the app does not name restarts nothing.
+	keep := set
+	keep.Bandwidth = has.Bandwidth
+	if p.app.Spec.Names("company") {
+		keep.Company = has.Company
+	}
+	if p.app.Spec.Names("language") {
+		keep.Language = has.Language
+	}
+	if keep == set {
+		return nil
+	}
+	night, err := cell.ReadUpdateWindow(ctx, p.Client)
+	if err == nil && !night.Open(p.now()) {
+		st.FromCell = &keep
+	}
+	return err
+}
+
+// values are what every manifest may name: the app, the cell, its addresses
+// and its own secrets.
+func (p *installPass) values(ctx context.Context) (string, error) {
+	if err := p.fromCell(ctx); err != nil {
 		return "", err
 	}
+	of := p.app.Status.FromCell
 	p.data = map[string]any{
 		"app":    map[string]any{"name": p.app.Name, "version": p.app.Spec.Version, "digest": versionDigest(p.app), "namespace": p.ns},
-		"cell":   map[string]any{"domain": p.cfg.Domain, "caConfigMap": caConfigMap, "address": p.cfg.PublicAddress, "company": company, "language": language},
+		"cell":   map[string]any{"domain": p.cfg.Domain, "caConfigMap": caConfigMap, "address": p.cfg.PublicAddress, "company": of.Company, "language": of.Language},
 		"access": map[string]any{"host": p.addr, "url": "https://" + p.addr, "cellHost": p.host, "hosts": hostNames(p.extra)},
 	}
 	secrets := map[string]any{}

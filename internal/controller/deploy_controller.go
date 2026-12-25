@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"time"
@@ -92,6 +93,9 @@ func (r *DeployReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	before := d.Status.DeepCopy()
 	d.Status.NeedsMemory = 0
 	res, err := r.step(ctx, &d)
+	if errors.Is(err, errCutOff) {
+		res, err = r.fail(&d, "It was stopped three times before it was done: this machine is short of memory, or it went off. Nothing is lost. Pause an app nobody needs right now or give the cell a larger machine, then deploy it again.")
+	}
 	if err == nil {
 		res = r.waits(&d, res)
 	}

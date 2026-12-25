@@ -31,7 +31,7 @@ export function newCell(c: Cell, kind: string, me: string): void {
     modelsUsage: { ...c.modelsUsage, accounts: [] },
     health: { ...c.health, state: "ok", since: undefined, findings: [] },
   });
-  c.catalog.push({ ...c.catalog[0]!, name: "office", title: "Eigen Office", usedFor: "Office", category: "Files and documents", description: "Files, chat, tasks, notes, calendar, calls and mail for the whole team, with agents that help in all of it.", version: "0.1.5", subdomain: "office", source: "image", auth: "oidc", database: "postgres", downloads: [], follows: undefined, knowledge: undefined, capabilities: jobsOf("office") });
+  c.catalog.push({ ...c.catalog[0]!, name: "office", title: "Eigen Office", usedFor: "Office", category: "Files and documents", description: "Files, chat, tasks, notes, calendar, calls and mail for the whole team, with agents that help in all of it.", version: "0.1.17", subdomain: "office", source: "image", auth: "oidc", database: "postgres", downloads: [], follows: undefined, knowledge: undefined, capabilities: jobsOf("office") });
   if (me === "admin") c.users.push({ username: "admin", name: "admin", groups: ["cell-admins"], active: true, lastLogin: new Date().toISOString() });
   for (const g of c.groups) g.members = g.members.filter((m) => m === me);
   c.groups = c.groups.filter((g) => g.name.startsWith("cell-"));

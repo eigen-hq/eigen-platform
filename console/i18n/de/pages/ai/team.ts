@@ -31,6 +31,7 @@ const OWN: Record<string, string> = {
   listMyApps: "Nachsehen, welche Apps jemandem offenstehen",
   listPods: "Die Teile einer App ansehen",
   searchContext: "Im Wissen suchen",
+  searchEverything: "In allen Apps und im Wissen suchen",
 };
 /** A tool by what it does, for any app: "Eine Datei einer App lesen". */
 export const toolWords = (id: string): string =>

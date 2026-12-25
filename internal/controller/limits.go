@@ -103,7 +103,7 @@ func limited(job *batchv1.Job, limit time.Duration, watch, restore bool) {
 	job.Spec.PodFailurePolicy = &batchv1.PodFailurePolicy{Rules: []batchv1.PodFailurePolicyRule{{
 		Action:      batchv1.PodFailurePolicyActionFailJob,
 		OnExitCodes: &batchv1.PodFailurePolicyOnExitCodesRequirement{Operator: batchv1.PodFailurePolicyOnExitCodesOpIn, Values: []int32{stalledExit}},
-	}}}
+	}, madeRoom}}
 	spec := &job.Spec.Template.Spec
 	for _, cs := range [][]corev1.Container{spec.InitContainers, spec.Containers} {
 		for i := range cs {
@@ -112,7 +112,7 @@ func limited(job *batchv1.Job, limit time.Duration, watch, restore bool) {
 			if !ok {
 				continue
 			}
-			c.Command = append([]string{"sh", "-c", watchdogScript, "watchdog", step}, append(c.Command, c.Args...)...)
+			c.Command = append([]string{"sh", "-c", literal(watchdogScript), "watchdog", step}, append(c.Command, c.Args...)...)
 			c.Args = nil
 			c.Env = append(c.Env, corev1.EnvVar{Name: "STALL", Value: strconv.Itoa(int(stallAfter / time.Second))})
 		}

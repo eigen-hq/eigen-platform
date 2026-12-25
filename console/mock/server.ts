@@ -880,6 +880,19 @@ function fileRoom(): NonNullable<S["Storage"]["files"]> {
   return { limit, auto: disk / 2, max, used, free: Math.max(0, limit - used), own: fileLimit > 0, plan: false, disk, machine: "cell-1", apps };
 }
 
+/** What the apps find in the demo, by the words in it. */
+const FOUND = [
+  { app: "crm", title: "Eigen CRM", url: "https://crm.example-apps.com", found: [
+    { title: "Hoffmann Dental", text: "Customer since May. An offer for the onboarding is open.", url: "https://crm.example-apps.com/to/company/12" },
+    { title: "Petra Hoffmann", text: "Runs the practice of Hoffmann Dental", url: "https://crm.example-apps.com/to/person/31" },
+  ] },
+  { app: "erp", title: "Eigen ERP", url: "https://erp.example-apps.com", found: [
+    { title: "Invoice 2026-0031, Hoffmann Dental", text: "1,240.00 euros, due on 28 December", url: "https://erp.example-apps.com/to/document/31" },
+    { title: "Offer 2026-0044, Hoffmann Dental, onboarding", text: "3,200.00 euros, sent on Monday", url: "https://erp.example-apps.com/to/document/44" },
+  ] },
+  { app: "service", title: "Eigen Service", url: "https://service.example-apps.com", found: [{ title: "Hoffmann Dental asks how the onboarding works", url: "https://service.example-apps.com/to/request/7" }] },
+];
+
 export function answer(c: Cell, method: string, path: string, query: URLSearchParams, body: Record<string, unknown>): unknown {
   // What waited for room starts by itself once there is some.
   for (const w of c.changes.filter((x) => x.waitsFor === "no-room")) {
@@ -1069,6 +1082,14 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return { ...closed, limit: ownApps, spent: spent.people[me.username] ?? 0, currency, reached: false };
     }
     case "GET me/:name":
+      // Everything a person may see (E-1215): what their apps have now, and the knowledge.
+      if (b === "search") {
+        const q = (query.get("q") ?? "").trim();
+        if (!q) throw new Refused(400, "There is nothing to search for | The search came without a word. | Say a name or a few words of it. | raw: q is empty");
+        const words = q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2);
+        const apps = FOUND.map((a) => ({ ...a, found: a.found.filter((f) => words.some((w) => `${f.title} ${f.text ?? ""}`.toLowerCase().includes(w))) })).filter((a) => a.found.length);
+        return { apps, known: answer(c, "GET", "/v0/context", new URLSearchParams({ q, limit: "10" }), {}), unreached: words.includes("travel") ? [{ app: "forgejo", title: "Forgejo" }] : [] };
+      }
       // A person's own apps (E-500).
       if (b === "own-apps") {
         const day = (d: number) => new Date(Date.now() - d * 86400e3).toISOString();
@@ -2324,8 +2345,9 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "PUT company": {
       const name = String((body as S["Company"]).name ?? "").trim();
       if ([...name].length > 100) throw new Refused(400, "the company's name has at most 100 characters");
+      const renamed = name !== c.company.name;
       c.company = { name, language: (body as S["Company"]).language ?? c.company.language };
-      return c.company;
+      return { ...c.company, ...(renamed ? { appsFrom: new Date(new Date().setHours(26, 0, 0, 0)).toISOString() } : {}) };
     }
     case "GET updates":
       return pendingUpdates(c, role === "viewer" || role === "manager");

@@ -1,8 +1,8 @@
 ---
 when: "How to use the platform or an app, and people's own things: their assistant, first sign-in, language, quiet hours, apps for phone and computer; what is left to set up, the company's name and logo, where warnings go"
-tools: [getSetup, listMyApps]
+tools: [getSetup, listMyApps, searchContext]
 covers: [me, login, setup, guide, company, context, notes, inbox, todos, promises, channels, tasks, assistants, attachments, whoami, "apps/*/first-sign-in", "apps/*/wishes"]
 ---
-- How the platform works stands in its guide: searchContext with "guide" and a key word ("guide invite"), read the section and show it as a Guide block, so your summary says only what matters for their case. For more detail search "reference". What neither says you do not know: say so instead of making up a button or an address.
+- How the platform works stands in its guide: searchEverything with "guide" and a key word ("guide invite"), read the section and show it as a Guide block, so your summary says only what matters for their case. For more detail search "reference". What neither says you do not know: say so instead of making up a button or an address.
 - Apps on a phone or computer: `downloads` in getApp are the vendor's apps; people enter the app's address and sign in as on the web. Never name a download link from memory.
 - First sign-in as an app's admin: getApp's `firstSignIn` says the way. The password is on the app's page for admins, behind Show. Someone who lost it presses Make a new one there if `reset` is true; else propose the app's own reset command as `firstSignIn.reset`. While `pending`, only admins reach the app until one presses Setup done.
