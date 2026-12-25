@@ -779,6 +779,9 @@ Wait until it is done; it shows here.
 Waiting
   =
 
+Where
+  Wo
+
 Whoever hosts the cell does not allow that
   Dein Hosting lässt das nicht zu
 

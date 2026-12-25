@@ -55,7 +55,7 @@ appointment
 appointments
   Termine
 
-contact
+[counted] contact
   Kontakt
 
 contacts

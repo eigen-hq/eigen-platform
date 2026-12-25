@@ -1,0 +1,62 @@
+Address, and a mail address or phone number
+  Anschrift und eine Mailadresse oder Telefonnummer
+
+Hauptstr. 1, 10115 Berlin, privacy@example.com
+  Hauptstr. 1, 10115 Berlin, datenschutz@example.com
+
+In Germany a company needs one once 20 people work with such data all the time, or sooner with much sensitive data such as health.
+  In Deutschland braucht eine Firma jemanden, sobald 20 Menschen ständig mit solchen Daten arbeiten, bei vielen sensiblen Daten wie zur Gesundheit auch früher.
+
+Name, and how to reach them
+  Name und wie man die Person erreicht
+
+Eva Berg, privacy@example.com
+  Eva Berg, datenschutz@example.com
+
+Whose data
+  Wessen Daten
+
+Customers and staff
+  Kunden und Mitarbeiter
+
+Which data
+  Welche Daten
+
+Names, phone numbers, appointments
+  Namen, Telefonnummern, Termine
+
+What for
+  Wofür
+
+How long it stays
+  Wie lange es bleibt
+
+Hosting companies have it ready in the customer area, often under data protection. Your own machines in your own rooms need none.
+  Hoster haben ihn im Kundenbereich fertig, oft unter Datenschutz. Eigene Server in eigenen Räumen brauchen keinen.
+
+Most have it ready on their website or in the customer area. Look for a data processing agreement, in German Auftragsverarbeitung, short AVV.
+  Die meisten haben ihn auf ihrer Webseite oder im Kundenbereich fertig. Such nach Auftragsverarbeitung, kurz AVV, auf Englisch data processing agreement.
+
+Signed on
+  Unterschrieben am
+
+We need nobody
+  Wir brauchen niemanden
+
+They are our own machines
+  Es sind unsere eigenen Server
+
+None needed
+  Keiner nötig
+
+Please find out what ${activity?.title} is for and whose data it holds, and put it into our record of processing.
+  Finde bitte heraus, wofür ${activity?.title} da ist und wessen Daten darin liegen, und trag es in unser Verzeichnis der Verarbeitungen ein.
+
+Data protection
+  Datenschutz
+
+Find it out for me
+  Finde es für mich heraus
+
+Ask me later
+  Frag mich später

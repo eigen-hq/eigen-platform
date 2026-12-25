@@ -4,7 +4,7 @@ New shared mailbox
 To share a mailbox that exists, open it instead.
   Gibt es das Postfach schon? Dann öffne es und teile es dort.
 
-contact
+[placeholder] contact
   kontakt
 
 Called

@@ -29,6 +29,7 @@ export const READS: Record<string, Read> = {
   "/mail": { all: "getMail" },
   "/ai": { all: "getModels" },
   "/evidence": { all: "getEvidence" },
+  "/privacy": { all: "getProcessing" },
 };
 
 /** The item a path names: an app's part belongs to the app, a deeper address elsewhere is none. */

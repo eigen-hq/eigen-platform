@@ -48,6 +48,7 @@ getModelsSpend name
 getModelsTokens name
 getPlatformUpdate name
 getPlatformUpdateNotes name
+getProcessing name
 getProtection name
 getQuarantine name
 getReachRules name
