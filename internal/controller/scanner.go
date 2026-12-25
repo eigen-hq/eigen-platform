@@ -375,6 +375,12 @@ func scanFrontDeployment(image string) *appsv1.Deployment {
 const scanStart = `until ls /signatures/main.c[lv]d /signatures/daily.c[lv]d >/dev/null 2>&1; do sleep 2; done
 exec clamd --config-file=/settings/clamd.conf`
 
+// scanAlive asks clamd whether it still answers. A clamd that hangs takes every
+// connection, so its open port says nothing, and all mail from outside waits for
+// it (E-1244). While it is not started it waits for signatures and is fine. The
+// image's own clamdscan --ping fails on a machine without IPv6.
+const scanAlive = `[ "$(cat /proc/1/comm)" != clamd ] || [ "$(echo PING | nc -w 20 127.0.0.1 3310)" = PONG ]`
+
 // scanUpdate fetches new signatures every three hours, and every five
 // minutes while that fails. freshclam itself waits when a mirror asks it to.
 const scanUpdate = `while :; do
@@ -401,6 +407,11 @@ func scanEngineDeployment(image string) *appsv1.Deployment {
 	clamd := shell("clamd", scanStart, []corev1.VolumeMount{settings, {Name: "signatures", MountPath: "/signatures", ReadOnly: true}, {Name: "tmp", MountPath: "/tmp"}}, "1200Mi", "2Gi")
 	clamd.Ports = []corev1.ContainerPort{scanPort("clamd", cell.ScanClamd)}
 	clamd.ReadinessProbe = &corev1.Probe{ProbeHandler: corev1.ProbeHandler{TCPSocket: &corev1.TCPSocketAction{Port: intstr.FromString("clamd")}}, PeriodSeconds: 5}
+	// clamd says nothing while it loads new signatures, as those before go first
+	// (ConcurrentDatabaseReload), and it lets running checks end before, up to
+	// two minutes each: ten minutes of silence are none of that.
+	clamd.LivenessProbe = &corev1.Probe{ProbeHandler: corev1.ProbeHandler{Exec: &corev1.ExecAction{Command: []string{"/bin/sh", "-c", scanAlive}}},
+		PeriodSeconds: 60, TimeoutSeconds: 30, FailureThreshold: 10}
 	update := shell("signatures", scanUpdate, []corev1.VolumeMount{settings, {Name: "signatures", MountPath: "/signatures"}, {Name: "tmp", MountPath: "/tmp", SubPath: "update"}}, "32Mi", "512Mi")
 	return &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: scanEngine, Labels: labels},
