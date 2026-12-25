@@ -269,7 +269,7 @@
     height: 40px;
     min-width: 0;
     padding: 0 14px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     border-radius: var(--r-md);
     background: var(--surface);
     color: var(--ink);

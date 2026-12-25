@@ -178,7 +178,7 @@
   .ed select {
     padding: 8px 12px;
     border-radius: var(--r-md);
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     background: var(--surface);
     color: var(--ink);
     font: inherit;
