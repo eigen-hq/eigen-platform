@@ -714,7 +714,9 @@ func (m *machine) containerArgs(ctx context.Context, p *corev1.Pod, c *corev1.Co
 		args = append(args, "--workdir", c.WorkingDir)
 	}
 	image, mounts := m.w.image(c.Image, slices.ContainsFunc(c.VolumeMounts, func(v corev1.VolumeMount) bool { return v.MountPath == roots }))
-	args = append(args, mounts...)
+	// Node knows whom to trust by itself, but for the world's authority: here
+	// it stands for the public ones.
+	args = append(append(args, mounts...), "--env", "NODE_EXTRA_CA_CERTS="+roots)
 	command := c.Command
 	if len(command) == 0 && c.Image == ownImage {
 		command = []string{"/operator"} // the image's entrypoint

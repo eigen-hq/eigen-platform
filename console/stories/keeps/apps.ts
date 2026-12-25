@@ -2,6 +2,7 @@
 // still there. Each works in the app as its own pages do, signed in with the
 // cell's account.
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { anna, expect, lea, type Person } from "../people.ts";
 
@@ -50,6 +51,26 @@ const papers = async (page: Page) => {
 };
 type Paper = { id: number; title: string; notes: { note: string }[] };
 
+const master = "Tresor-fuer-Mueller-2026";
+/** Lea in her vault, which she gets a master password for the first time. */
+async function vault(comes: Comes) {
+  const page = await comes();
+  await page.locator("input[type=email]:visible").fill(lea.mail);
+  await page.getByRole("button", { name: "Single Sign-On verwenden" }).click();
+  const set = page.getByRole("button", { name: "Konto erstellen" });
+  await set.or(page.getByRole("button", { name: "Entsperren" })).waitFor();
+  const first = await set.isVisible();
+  for (const field of await page.locator("input[type=password]:visible").all()) await field.fill(master);
+  // It asks a service in the internet, which this cell does not have.
+  if (first) await page.getByRole("checkbox", { name: /Datendiebst/ }).uncheck();
+  await page.keyboard.press("Enter");
+  // What the vault recommends to somebody new.
+  for (const later of [page.getByRole("button", { name: "Später hinzufügen" }), page.getByRole("link", { name: "Zur Web-App springen" }), page.getByRole("button", { name: "Überspringen", exact: true })])
+    await page.addLocatorHandler(later, () => later.click());
+  await page.locator("#newItemDropdown").click({ trial: true });
+  return page;
+}
+
 export const apps: Record<string, Work> = {
   paperless: {
     before: "3.6.2",
@@ -77,6 +98,34 @@ export const apps: Record<string, Work> = {
         expect(sum(await (await get(`/api/documents/${paper!.id}/download/?original=true`)).body()), "the paper's file").toBe(has.file);
         expect((await find(has.own)).length, "Anna's private paper, for her alone").toBe(who === anna ? 1 : 0);
       }
+    },
+  },
+  vaultwarden: {
+    before: "1.37.4",
+    async fill(comes) {
+      const has = { name: word("Lieferantenportal"), password: word("Zange-44-Birne-"), file: word("Kundennummer ") };
+      const page = await vault(comes);
+      await page.locator("#newItemDropdown").click();
+      await page.getByRole("menuitem", { name: "Zugangsdaten" }).click();
+      await page.locator("input[formcontrolname=name]").fill(has.name);
+      await page.locator("input[formcontrolname=password]").fill(has.password);
+      await page.getByRole("button", { name: "Speichern" }).click();
+      await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
+      await page.getByRole("button", { name: "Anhänge" }).click();
+      await page.locator("input[type=file]").setInputFiles({ name: "zugang.txt", mimeType: "text/plain", buffer: Buffer.from(has.file) });
+      await page.getByRole("button", { name: "Hochladen" }).click();
+      await expect(page.getByRole("button", { name: "Hochladen" })).toBeHidden();
+      return has;
+    },
+    async see(comes, has: { name: string; password: string; file: string }) {
+      const page = await vault(comes);
+      await page.locator("[id^=cipher-btn-]", { hasText: has.name }).click();
+      const item = page.getByRole("dialog");
+      await item.getByRole("button", { name: "Sichtbarkeit umschalten" }).click();
+      await expect(item.locator("#password")).toHaveValue(has.password);
+      const down = page.waitForEvent("download");
+      await item.getByRole("button", { name: /zugang\.txt/ }).and(item.getByRole("button", { name: /herunterladen/i })).click();
+      expect(sum(readFileSync(await (await down).path())), "the file at the password").toBe(sum(Buffer.from(has.file)));
     },
   },
 };
