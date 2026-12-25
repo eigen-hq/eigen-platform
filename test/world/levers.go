@@ -2,13 +2,15 @@ package world
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
+	"net/http/httputil"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -24,8 +26,15 @@ func (w *World) Break(namespace, workload string) { w.lever(namespace, workload,
 // test sees the time in between. What runs for real does not wait.
 func (w *World) Hold(namespace, workload string) { w.lever(namespace, workload, "held") }
 
-// Heal ends what Break or Hold began.
-func (w *World) Heal(namespace, workload string) { w.lever(namespace, workload, "") }
+// Heal ends what Break or Hold began, without a workload all of it in the
+// namespace.
+func (w *World) Heal(namespace, workload string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	maps.DeleteFunc(w.levers, func(at, _ string) bool {
+		return at == namespace+"/"+workload || workload == "" && strings.HasPrefix(at, namespace+"/")
+	})
+}
 
 func (w *World) lever(namespace, workload, how string) {
 	w.mu.Lock()
@@ -48,8 +57,8 @@ func (w *World) Env() []string {
 	}
 }
 
-// serve offers the levers and the mails over HTTP, for tests that are not
-// written in Go.
+// serve offers the levers, the mails and what the model says over HTTP, for
+// tests that are not written in Go.
 func (w *World) serve(ctx context.Context) error {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -70,15 +79,18 @@ func (w *World) serve(ctx context.Context) error {
 	mux.HandleFunc("POST /break", pull(w.Break))
 	mux.HandleFunc("POST /hold", pull(w.Hold))
 	mux.HandleFunc("POST /heal", pull(w.Heal))
-	mux.HandleFunc("GET /mails", func(rw http.ResponseWriter, r *http.Request) {
-		var mails json.RawMessage
-		if err := w.ask(r.Context(), http.MethodGet, "/mails?"+r.URL.RawQuery, &mails); err != nil {
-			http.Error(rw, err.Error(), http.StatusBadGateway)
-			return
+	mux.HandleFunc("POST /renew", func(rw http.ResponseWriter, r *http.Request) {
+		if err := w.Renew(r.Context()); err != nil {
+			http.Error(rw, err.Error(), http.StatusInternalServerError)
 		}
-		rw.Header().Set("Content-Type", "application/json")
-		_, _ = rw.Write(mails)
 	})
+	inside, err := url.Parse(w.Inside)
+	if err != nil {
+		return err
+	}
+	for _, path := range []string{"/mails", "/model"} {
+		mux.Handle(path, httputil.NewSingleHostReverseProxy(inside))
+	}
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = srv.Serve(ln) }()
 	go func() { <-ctx.Done(); _ = srv.Close() }()
@@ -101,7 +113,7 @@ func Running(ctx context.Context, root string) []string {
 		data, _ := os.ReadFile(envFile(root))
 		env := strings.Split(strings.TrimSpace(string(data)), "\n")
 		for _, e := range env {
-			if at, ok := strings.CutPrefix(e, "WORLD_CONTROL="); ok && get(ctx, at) == nil {
+			if at, ok := strings.CutPrefix(e, "WORLD_CONTROL="); ok && ask(ctx, 2*time.Second, http.MethodGet, at) == nil {
 				return env
 			}
 		}
@@ -115,10 +127,22 @@ func Running(ctx context.Context, root string) []string {
 	}
 }
 
-func get(ctx context.Context, at string) error {
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+// Renewed brings what changed in this checkout since into the running world
+// that env leads to (Renew).
+func Renewed(ctx context.Context, env []string) error {
+	for _, e := range env {
+		if at, ok := strings.CutPrefix(e, "WORLD_CONTROL="); ok {
+			return ask(ctx, 5*time.Minute, http.MethodPost, at+"/renew")
+		}
+	}
+	return errors.New("no way to the running world")
+}
+
+// ask asks the levers of a running world.
+func ask(ctx context.Context, patience time.Duration, method, at string) error {
+	ctx, cancel := context.WithTimeout(ctx, patience)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, at, nil)
+	req, err := http.NewRequestWithContext(ctx, method, at, nil)
 	if err != nil {
 		return err
 	}
@@ -126,9 +150,9 @@ func get(ctx context.Context, at string) error {
 	if err != nil {
 		return err
 	}
-	_, _ = io.Copy(io.Discard, resp.Body)
+	said, _ := io.ReadAll(resp.Body)
 	if err := resp.Body.Close(); err != nil || resp.StatusCode != http.StatusOK {
-		return errors.Join(err, fmt.Errorf("it answers %s", resp.Status))
+		return errors.Join(err, fmt.Errorf("the world answers %s: %s", resp.Status, strings.TrimSpace(string(said))))
 	}
 	return nil
 }
