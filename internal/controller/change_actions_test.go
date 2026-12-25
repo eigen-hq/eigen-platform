@@ -1191,7 +1191,8 @@ func TestRestoreChangeSnapshotGone(t *testing.T) {
 }
 
 // When the safety backup cannot be restored either, the change ends and
-// the app waits for a person; nothing tries again on its own.
+// the app waits for a person, or for a check of the backup target that
+// passes (E-1051): nothing tries again right away.
 func TestRestoreChangeRollbackFails(t *testing.T) {
 	ctx := context.Background()
 	app := startRestoreChange(t, "moot")

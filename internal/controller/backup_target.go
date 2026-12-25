@@ -196,6 +196,11 @@ func (r *BackupTargetReconciler) Reconcile(ctx context.Context, _ ctrl.Request) 
 	if err := r.Apply(ctx, apply, client.FieldOwner(fieldOwner), client.ForceOwnership); err != nil {
 		return ctrl.Result{}, err
 	}
+	if recheck != nil && recheck.State == cell.CheckPassed && recheck.Target == status.Where {
+		if err := r.bringBack(ctx, recheck.At); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
 	if !done {
 		if check != nil && check.State == cell.CheckRunning || placeCheck != nil && placeCheck.State == cell.CheckRunning {
 			return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
@@ -440,6 +445,38 @@ func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Sec
 		c.State, c.Message, every = cell.CheckFailed, checkMessage(job, out, confSecrets(string(target.Data["rclone.conf"]))...), recheckAgain
 	}
 	return c, every, r.deleteJob(ctx, recheckJobName)
+}
+
+// bringBack tries again to bring back each app that a failed restore left
+// stopped, once the target answered after it at passed (E-1051): with the
+// target away for an evening, the restore and the way back had both failed,
+// and the app stayed down although its backup was there.
+func (r *BackupTargetReconciler) bringBack(ctx context.Context, passed time.Time) error {
+	var apps cellv1.AppList
+	var restores cellv1.RestoreList
+	if err := errors.Join(r.List(ctx, &apps), r.List(ctx, &restores)); err != nil {
+		return err
+	}
+	for i := range apps.Items {
+		app := &apps.Items[i]
+		// A change that still runs decides itself; a copy is made anew.
+		if !app.DeletionTimestamp.IsZero() || app.Spec.CopyOf != nil || app.Annotations[lockKey] != "" {
+			continue
+		}
+		last, tries := wayBack(restores.Items, app)
+		if last == nil || !passed.After(last.Status.CompletedAt.Time) {
+			continue
+		}
+		name, _, _ := strings.Cut(last.Name, "-again-")
+		n := strconv.Itoa(tries + 1)
+		if err := client.IgnoreAlreadyExists(r.Create(ctx, &cellv1.Restore{
+			ObjectMeta: metav1.ObjectMeta{Name: name + "-again-" + n, Labels: map[string]string{cellv1.LabelApp: app.Name, labelAgain: n}},
+			Spec:       cellv1.RestoreSpec{App: app.Name, Backup: last.Spec.Backup, At: last.Spec.At},
+		})); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // confSecrets are the keys in an rclone.conf the target holds, a password
