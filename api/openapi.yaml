@@ -1527,7 +1527,7 @@ paths:
   /v0/apps/{name}/command-rules/{n}:
     parameters:
       - {$ref: "#/components/parameters/name"}
-      - {name: n, in: path, required: true, description: "The rule's number in getApp's commandRules, from 1.", schema: {type: integer, minimum: 1}}
+      - {name: "n", in: path, required: true, description: "The rule's number in getApp's commandRules, from 1.", schema: {type: integer, minimum: 1}}
     delete:
       operationId: takeBackCommandRule
       description: |
