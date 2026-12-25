@@ -142,7 +142,10 @@ func TestFinishReceipt(t *testing.T) {
 		Reply: &cellv1.TaskReply{By: "cell-operator", Text: "Your change notes-fix ended: RolledBack.", Change: "notes-fix"}}
 	asked := pendingTask("notes-diagnose-3")
 	asked.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount, Reply: &cellv1.TaskReply{By: "alice", Text: "And now?"}}
-	h := newHarness(t, installed("notes", "oidc"), told, asked, pendingTask("notes-diagnose-2"),
+	gone := pendingTask("notes-diagnose-4")
+	gone.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount,
+		Reply: &cellv1.TaskReply{By: "cell-operator", Text: "Your change notes-gone ended: Succeeded.", Change: "notes-gone"}}
+	h := newHarness(t, installed("notes", "oidc"), told, asked, gone, pendingTask("notes-diagnose-2"), change("notes-gone", gone.Name, cellv1.RunSucceeded, &ended),
 		change("notes-fix", told.Name, cellv1.RunRolledBack, &ended), change("notes-open", asked.Name, cellv1.RunRunning, nil),
 		change("foreign", "notes-diagnose-2", cellv1.RunSucceeded, &ended))
 	finish := func(task, answer string, check bool) (int, any) {
@@ -174,6 +177,34 @@ func TestFinishReceipt(t *testing.T) {
 	if code != 200 || field(body, "result") != "The update rolled back.\n\nReceipt for change notes-fix: didNotWork" ||
 		field(body, "reply", "change") != "notes-fix" || field(body, "answer", "receipt", "outcome") != "didNotWork" {
 		t.Errorf("finish with the receipt: %d %v", code, body)
+	}
+	// What went well needs no second look: there the platform writes the
+	// receipt a model left out (E-1036).
+	for _, c := range []struct {
+		checks []string
+		of     int
+		want   string
+	}{
+		{nil, 0, "worked"},
+		{[]string{"Passed", "Passed"}, 2, "worked"},
+		{[]string{"Passed", ""}, 2, "unclear"},
+		{nil, 1, "unclear"},
+		{[]string{"Passed", "Failed"}, 2, ""},
+		{[]string{"Inconclusive"}, 1, ""},
+	} {
+		cr := change("notes-gone", asked.Name, cellv1.RunSucceeded, &ended)
+		cr.Spec.Checks = make([]cellv1.Check, c.of)
+		for _, state := range c.checks {
+			cr.Status.Checks = append(cr.Status.Checks, cellv1.CheckResult{State: state})
+		}
+		if got := wentWell(cr); got != c.want {
+			t.Errorf("checks %q of %d: %q, want %q", c.checks, c.of, got, c.want)
+		}
+	}
+	h.agentTask = gone.Name
+	if code, body := h.do("POST", "/v0/tasks/"+gone.Name+"/finish", "agent", map[string]any{"result": "Notes is gone."}); code != 200 || field(body, "phase") != "Succeeded" ||
+		field(body, "answer", "summary") != "Notes is gone." || field(body, "answer", "receipt", "change") != "notes-gone" || field(body, "answer", "receipt", "outcome") != "worked" {
+		t.Errorf("a plain answer to good news: %d %v", code, body)
 	}
 	// The task keeps which news the receipt answered, past later answers.
 	var got cellv1.Task
