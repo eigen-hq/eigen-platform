@@ -3,7 +3,8 @@ import type { Page } from "@playwright/test";
 import { calm, checker, fits, Found, parts, prepare, walk } from "@cell/ui/a11y";
 import { connectAssistant } from "./assistant.ts";
 import { filled, names, reads, told } from "./everything.ts";
-import { opener, pages } from "./pages.ts";
+import { code, english, lines, strings } from "./lines.ts";
+import { everyKind, opener, pages } from "./pages.ts";
 import { addApp, anna, api, ask, consoleURL, expect, has, jonas, lea, mailsTo, mira, modelSays, phaseOf, removeApp, start, within } from "./people.ts";
 import { story } from "./story.ts";
 
@@ -139,6 +140,42 @@ story("D2", async ({ must, as, browser, undo }) => {
     await expect.poll(() => phaseOf(page, "umami"), { timeout: 60_000 }).toBeUndefined();
     expect(await now()).toEqual({ ...before, app: undefined });
   });
+});
+
+story("D3", async ({ must, as, undo }) => {
+  const [hers, his, leas] = [await as(anna), await as(jonas), await as(lea)];
+  // For once both read German, as Lea does.
+  for (const page of [hers, his]) {
+    const { length, words, quietFrom, quietUntil, emergency, language } = await ask<Record<string, unknown>>(page, "GET", "/v0/me/preferences");
+    const speaks = (language: unknown) => ask(page, "PUT", "/v0/me/preferences", { length, words, quietFrom, quietUntil, emergency, language });
+    undo(() => speaks(language));
+    await speaks("de");
+  }
+  const alone: string[] = [], foreign: string[] = [];
+  const look = async (page: Page, next: () => string | undefined, more?: (page: Page) => Promise<void>) => {
+    const visit = opener(page);
+    let sent: Promise<unknown>[] = [];
+    page.on("response", (r) => r.headers()["content-type"]?.startsWith("application/json") && sent.push(r.json().catch(() => "")));
+    for (let path = next(); path; path = next()) {
+      sent = [];
+      if (!(await visit(path))) alone.push(`${path} still waits after 15 seconds`);
+      if (!(await page.locator("main h1").last().innerText()).trim()) alone.push(`${path} has no headline`);
+      const theirs = [...new Set((await Promise.all(sent)).flatMap(strings))].sort((a, b) => b.length - a.length);
+      expect(await page.locator("html").getAttribute("lang"), path).toBe("de");
+      for (const line of await lines(page)) {
+        if (code(line)) alone.push(`${path} shows ${code(line)}: ${line}`);
+        if (english(line, theirs)) foreign.push(`${path}: ${line}`);
+      }
+      await more?.(page);
+    }
+  };
+  await must("No page is blank, waits for ever or shows a code.", async () => {
+    const all = everyKind();
+    const own = ["/", "/apps", "/waiting", "/ask", "/me", "/computer", "/phone"].map(start);
+    await Promise.all([look(hers, all.next, all.more), look(his, all.next, all.more), look(leas, () => own.shift())]);
+    expect(alone).toEqual([]);
+  });
+  await must("No German page shows an English text, except what people, apps and the guide say.", async () => expect(foreign).toEqual([]));
 });
 
 story("D4", async ({ must, as }) => {

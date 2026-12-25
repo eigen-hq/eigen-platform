@@ -256,7 +256,7 @@ Lea's laptop is gone, and she has her phone.
 ### D3 No page leaves anyone alone
 
 - No page is blank, waits for ever or shows a code.
-- No German page of the start page shows an English text.
+- No German page shows an English text, except what people, apps and the guide say.
 
 ### D4 Every page fits every hand
 
