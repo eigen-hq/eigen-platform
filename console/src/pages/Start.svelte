@@ -45,7 +45,7 @@
   import { word, Word } from "../lib/soul";
   import { stepSays } from "../ds/talk/proposal";
   import { lastRead, unread, type Rounds } from "../lib/rounds";
-  import { named, OUTLINE, since, tiles, waits, type Data, type Row, type TileModel, type Wait } from "./start";
+  import { inOrder, named, OUTLINE, since, tiles, waits, type Card, type Data, type Row, type TileModel, type Wait } from "./start";
   import Peek from "./start/Peek.svelte";
   import PeekApps from "./start/peek/Apps.svelte";
   import PeekAddr from "./start/peek/Addr.svelte";
@@ -258,11 +258,10 @@
   let asking = $state("");
   // The card picked from the list of all that waits comes first.
   let front = $state("");
-  type Card = { key: string; i: Item } | { key: string; w: Wait };
   // What was answered is no longer in the inbox: it stays at its place here.
   let held = $state<{ card: Card; at: number }[]>([]);
   const cards = $derived.by<Card[]>(() => {
-    const list: Card[] = [...others.filter((w) => w.key.startsWith("cut/")).map((w) => ({ key: w.key, w })), ...inbox.items.map((i) => ({ key: i.id, i })), ...others.filter((w) => !w.key.startsWith("cut/")).map((w) => ({ key: w.key, w }))];
+    const list = inOrder(others, inbox.items);
     const open = list.filter((k) => !held.some((h) => h.card.key === k.key)).sort((x, y) => Number(y.key === front) - Number(x.key === front));
     for (const h of [...held].sort((x, y) => x.at - y.at)) open.splice(h.at, 0, h.card);
     return open;
