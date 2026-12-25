@@ -165,7 +165,7 @@ Both directions use OAuth 2.0 token exchange (RFC 8693) at the identity's token 
 | `typ` | `Bearer` (refuse ID, refresh and logout tokens) |
 | `exp` | five minutes after it was issued |
 
-`preferred_username`, `email` and `name` come along. The gateway also sets `X-Auth-Request-Preferred-Username`, which an app reachable on its own address must not trust. The cell's agents call app tools through the platform API without a token of the person: an app that checks one refuses them, and the agent tells the person to use their own assistant or the app.
+`preferred_username`, `email`, `name` and the person's `groups` come along, as in a token of a sign-in to the app itself, so what someone may do in the app is the same either way (E-1070). The gateway also sets `X-Auth-Request-Preferred-Username`, which an app reachable on its own address must not trust. The cell's agents call app tools through the platform API without a token of the person: an app that checks one refuses them, and the agent tells the person to use their own assistant or the app.
 
 **Calls to the platform (`access.platformApi`).** The app's client exchanges the token of the person signed in to it (its own access token, or one the gateway sent it) for one of the platform, and calls the API with it:
 
