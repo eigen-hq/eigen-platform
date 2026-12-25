@@ -29,6 +29,7 @@ dir=/opt/cell
 log=/var/log/cell-install.log
 settings=/etc/cell/install.env
 result=/var/lib/cell/install.json
+downloads=/var/lib/cell/downloads
 fail() { printf '\n  error: %s\n\n' "$*" >&2; exit 1; }
 
 # setting <name> prints a setting as the installer will read it: this run's,
@@ -116,6 +117,53 @@ bring() {
   fi
 }
 
+# load <release>... keeps in $downloads what these releases download
+# (deploy/downloads.sh), and nothing else: the release that comes and the one
+# that is the way back find it there when the internet goes away in the middle
+# (E-1052). A program both name is on the machine already.
+load() {
+  local r list name url
+  list=$(for r in "$@"; do
+    [ ! -x "$r/deploy/downloads.sh" ] || CELL_STORAGE=$(setting CELL_STORAGE) "$r/deploy/downloads.sh"
+  done | sort | uniq -c | awk '!($1 > 1 && $4 == "once") {print $2, $3}')
+  mkdir -p "$downloads"
+  rm -f "$downloads/.new" # half a file of a run that was cut off
+  while read -r name url; do
+    [ -n "$name" ] || continue
+    case $url in
+      *\?ref=*) # a git repository at a commit, which is its checksum
+        [ -s "$downloads/$name" ] || kubectl kustomize "$url" >"$downloads/.new" || fail "could not download $url" ;;
+      *)
+        [ "$(sha256 "$downloads/$name" 2>/dev/null)" = "$name" ] || {
+          curl -fsSL --retry 3 -o "$downloads/.new" "$url" || fail "could not download $url"
+          [ "$(sha256 "$downloads/.new")" = "$name" ] || fail "$url is not the pinned file: refusing it"
+        } ;;
+    esac
+    [ ! -f "$downloads/.new" ] || mv "$downloads/.new" "$downloads/$name"
+  done <<<"$list"
+  for r in "$downloads"/*; do
+    grep -qF "${r##*/} " <<<"$list" || rm -f "$r"
+  done
+}
+
+# ahead has the new release's files and its image on the disk while the one
+# before still runs: what cannot be had stops nothing, and comes another night.
+ahead() {
+  local image before=$dir
+  [ ! -d "$dir.old" ] || before=$dir.old
+  [ -d "$before" ] || return 0
+  (
+    load "$new" "$before"
+    image=$(cat "$new/IMAGE")
+    # A k3s that does not answer says nothing about the image: the update may
+    # be what brings it back.
+    if [ -z "${OPERATOR_IMAGE:-}" ] && k3s crictl version >/dev/null 2>&1 && ! k3s crictl inspecti -q "$image" >/dev/null 2>&1; then
+      k3s crictl pull --pull-timeout 30m "$image" >/dev/null || fail "could not pull ${image%@*}"
+    fi
+    # One that did not finish goes on without: it is worse to stay there.
+  ) || [ -d "$dir.old" ]
+}
+
 # update puts the release in $new in $dir and runs its installer, which ends
 # well only once the cell is healthy. Until then the release before waits in
 # $dir.old; when the new one fails, it goes back in and its installer runs
@@ -149,6 +197,8 @@ update() {
   run_install || rc=$?
   if [ "$rc" -eq 0 ]; then
     rm -rf "$dir.old"
+    # Its programs run now, only what every run applies again stays.
+    (load "$dir" "$dir") 2>/dev/null || true
     exit 0
   fi
   # Stopped by a person (Ctrl-C, or the pkill the lock's error names): no
@@ -204,6 +254,7 @@ trap 'rm -rf "$new" "$dl"' EXIT
 bring "$version" "$dl" "$new"
 echo "$version" >"$new/VERSION"
 chmod 755 "$new"
+ahead || exit 1
 update
 }
 

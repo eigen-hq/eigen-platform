@@ -172,6 +172,14 @@ Run the installation again: it keeps what is done and goes on here. If it stops 
   done
 }
 
+# snapshotter <folder> prints the manifests external-snapshotter has there, as
+# kustomize puts them together: from the disk like fetch (downloads.sh), else
+# from its git repository, pinned by the commit.
+snapshotter() {
+  cat "${CELL_DOWNLOADS:-/var/lib/cell/downloads}/$EXTERNAL_SNAPSHOTTER_COMMIT-${1##*/}" 2>/dev/null ||
+    kubectl kustomize "https://github.com/kubernetes-csi/external-snapshotter/$1?ref=$EXTERNAL_SNAPSHOTTER_COMMIT"
+}
+
 # longhorn_kept keeps the Longhorn that runs when this release names an older
 # one, as the release before does when an update went back: Longhorn refuses
 # that way, and its volumes may be in the newer one's form already (E-1052).

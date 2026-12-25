@@ -529,12 +529,36 @@ out=$(: >"$CELL_STEP_FILE"; TMPDIR=$tmp/fetch fetch https://example.invalid/m 00
 check "fetch refuses another file and keeps none of it" "1:0:1:" "$rc:$(grep -c 'kind: List' <<<"$out"):$(grep -c 'not the pinned file' <<<"$out"):$(ls "$tmp/fetch")"
 out=$( (: >"$CELL_STEP_FILE"; TMPDIR=$tmp/fetch fetch https://example.invalid/m "$pin" >&- || exit) 2>&1) && rc=0 || rc=$?
 check "fetch fails when it cannot pass the file on" "1:1:" "$rc:$(grep -c 'could not pass on' <<<"$out"):$(ls "$tmp/fetch")"
+mkdir "$tmp/downloads"
+echo damaged >"$tmp/downloads/$pin"
+check "a damaged file on the disk is downloaded again" "kind: List" "$(CELL_DOWNLOADS=$tmp/downloads TMPDIR=$tmp/fetch fetch https://example.invalid/m "$pin" 2>&1)"
 curl() { return 22; }
+cp "$tmp/served" "$tmp/downloads/$pin"
+check "what get.sh had ahead needs no internet (E-1052)" "kind: List" "$(CELL_DOWNLOADS=$tmp/downloads TMPDIR=$tmp/fetch fetch https://example.invalid/m "$pin" 2>&1)"
 out=$(: >"$CELL_STEP_FILE"; TMPDIR=$tmp/fetch fetch https://example.invalid/m "$pin" 2>&1) && rc=0 || rc=$?
 check "fetch fails when the download fails" "1:1:" "$rc:$(grep -c 'could not download' <<<"$out"):$(ls "$tmp/fetch")"
 unset -f curl
 check "the installer downloads from GitHub only through fetch" "" \
   "$(grep -nE 'https://(github\.com|raw\.githubusercontent\.com)' "$here"/{node,bootstrap,install,lib,ui}.sh | grep -vE ':[0-9]+:[[:space:]]*#|fetch "https|\?ref=\$EXTERNAL_SNAPSHOTTER_COMMIT"' || true)"
+# What they fetch, with the addresses downloads.sh names (E-1052).
+called() {
+  (source "$here/versions.env"
+    uname() { echo x86_64; }
+    file=k3s arch=amd64 sum="" flux_sum=""
+    kubectl() { echo "x $2"; }
+    export CELL_DOWNLOADS=$tmp/none
+    grep -hoE 'fetch "https[^"]*" "[^"]*"|\bsnapshotter [a-z][a-z/-]+' "$here"/{node,bootstrap,install}.sh | while read -r c; do
+      fetch() { echo "$2 $1"; }
+      eval "$c"
+    done)
+}
+names() { (uname() { echo x86_64; }; export -f uname; CELL_STORAGE=$1 bash "$here/downloads.sh"); }
+check "downloads.sh names all the installer downloads" "$(called | awk '{print $NF}' | sort)" "$(names longhorn | awk '{print $2}' | sort)"
+check "each with its pin" "" "$(comm -23 <(called | grep -E '^[0-9a-f]{64} ' | sort) <(names longhorn | awk '{print $1, $2}' | sort))"
+check "the snapshots' manifests only where Longhorn runs" "0 2" "$(names local-path | grep -c '?ref=' || true) $(names "" | grep -c '?ref=')"
+printf 'kind: CRD\n' >"$tmp/downloads/$(names longhorn | sed -n 's/^\([^ ]*-crd\) .*/\1/p')"
+check "and bootstrap.sh finds them by the same name" "kind: CRD" "$(source "$here/versions.env"; CELL_DOWNLOADS=$tmp/downloads snapshotter client/config/crd)"
+unset -f called names
 
 # install_k3s replaces k3s only when its binary and install script both
 # match their pins; a failed download keeps the old one, so a rerun
@@ -1040,9 +1064,10 @@ unset -f curl had_curl fail setting pick picks
 # get.sh's update (E-180), with fake releases in $upd: release <dir> <version>
 # <exit> [command] makes one whose installer notes its run in $upd/runs, runs
 # the command and ends so.
-source <(sed -n '/^say()/,/^}/p; /^run_install()/p; /^update()/,/^}/p' "$here/../get.sh")
+source <(sed -n '/^fail()/p; /^setting()/,/^}/p; /^load()/,/^}/p; /^ahead()/,/^}/p; /^say()/,/^}/p; /^run_install()/p; /^update()/,/^}/p' "$here/../get.sh")
 on_terminal() { false; }
 upd=$(mktemp -d)
+downloads=$upd/downloads
 sync() { echo "$* before $(cat "$upd/cell/VERSION" 2>/dev/null)" >"$upd/synced"; }
 settings=$upd/install.env
 result=$upd/install.json
@@ -1122,8 +1147,67 @@ release "$upd/cell" v2 1
 echo CELL_DOMAIN=b >"$settings"
 check "the release before, installed by hand after an update that did not finish, comes back" "0:v1:v1:cell" "$(updates v1 0 "cat $settings >$upd/seen")"
 check "it comes back with the settings it ran with" CELL_DOMAIN=a "$(cat "$upd/seen")"
+# What an update needs is on the disk before the release takes its place, for
+# the way back too (E-1052). aheads <file or program the new release names>...
+# runs it next to a release that names cm1, k3s1 and flux1.
+rm -rf "$upd"/cell* "$downloads"
+curl() { [ -e "$upd/net" ] && echo "${*: -1}" >>"$upd/asked" && basename "${*: -1}" >"$5"; }
+kubectl() { [ -e "$upd/net" ] && echo "kustomized $2"; }
+k3s() { case "$2" in version) [ ! -e "$upd/nok3s" ] ;; inspecti) false ;; pull) echo "${*: -1}" >>"$upd/asked"; [ -e "$upd/registry" ] ;; esac; }
+sum_of_name() { echo "$1" >"$upd/sum"; sha256 "$upd/sum"; }
+# has <release> <name>... makes its downloads.sh: k3s1 and flux1 are programs.
+has() {
+  local to=$1/deploy/downloads.sh f
+  shift
+  { echo '#!/bin/sh'
+    for f in "$@"; do case $f in
+      git*) echo "echo '$f https://x/$f?ref=1'" ;;
+      cm*) echo "echo '$(sum_of_name "$f") https://x/$f'" ;;
+      *) echo "echo '$(sum_of_name "$f") https://x/$f once'" ;;
+    esac; done; } >"$to"
+  chmod +x "$to"
+}
+kept() { local f; for f in "$downloads"/*; do cat "$f"; done | sort | paste -sd, -; }
+aheads() {
+  : >"$upd/asked"
+  new=$upd/cell.new
+  rm -rf "$new"
+  release "$new" v2 0
+  echo image@sha256:2 >"$new/IMAGE"
+  has "$new" "$@"
+  (dir=$upd/cell; ahead) >"$upd/out" 2>&1 && echo "goes on:$(kept)" || echo "stays:$(kept)"
+}
+release "$upd/cell" v1 0
+has "$upd/cell" cm1 k3s1 flux1
+touch "$upd/net" "$upd/registry"
+check "what both releases need is had ahead, but no program they share" "goes on:cm1,cm2,k3s1,k3s2,kustomized https://x/git1?ref=1" "$(aheads cm2 k3s2 flux1 git1)"
+check "and the platform's image" 1 "$(grep -c 'image@sha256:2' "$upd/asked")"
+echo half >"$downloads/.new"
+check "what is there stays, also after a run that was cut off" "goes on:cm1,cm2,k3s1,k3s2,kustomized https://x/git1?ref=1" "$(aheads cm2 k3s2 flux1 git1)"
+check "and is not downloaded again" "image@sha256:2" "$(cat "$upd/asked")"
+check "what neither names any more goes" "goes on:cm1,cm3" "$(aheads cm3 k3s1 flux1)"
+echo damaged >"$downloads/$(sum_of_name cm1)"
+check "a damaged one is downloaded again" "goes on:cm1,cm3" "$(aheads cm3 k3s1 flux1)"
+rm "$upd/registry"
+check "an image that cannot be had stops it before anything changed" "stays:cm1,cm3:1" "$(aheads cm3 k3s1 flux1):$(grep -c 'could not pull image$' "$upd/out")"
+touch "$upd/nok3s"
+check "not where k3s does not answer: the update may be the cure" "goes on:cm1,cm3" "$(aheads cm3 k3s1 flux1)"
+rm "$upd/net"
+check "so does a file" "stays:cm1,cm3:1" "$(aheads cm4 k3s1 flux1):$(grep -c 'could not download https://x/cm4' "$upd/out")"
+check "nor does it take part of what kustomize said" "stays:cm1,cm3" "$(aheads git1 k3s1 flux1)"
+mv "$upd/cell" "$upd/cell.old"
+release "$upd/cell" v2 0
+check "an update that did not finish goes on without what it cannot have" "goes on:cm1,cm3:1" "$(aheads cm4 k3s1 flux1):$(grep -c 'could not download https://x/cm4' "$upd/out")"
+touch "$upd/net"
+check "its way back is the release before" "goes on:cm1,cm4" "$(aheads cm4 k3s1 flux1)"
+rm -rf "$upd"/cell*
+check "a new cell has nothing to go back to" "goes on:cm1,cm4" "$(aheads cm5)"
+rm -rf "$upd/cell.new"
+release "$upd/cell" v1 0
+updates v2 0 >/dev/null
+check "after the update the programs go" "" "$(ls "$downloads")"
 rm -rf "$upd"
-unset -f on_terminal release say run_install update sync
+unset -f on_terminal release say run_install update sync fail setting load ahead has kept aheads sum_of_name curl kubectl k3s
 
 # update.sh takes the release the operator picked (E-750), on a machine below
 # $UPDATE_ROOT whose get.sh does what $up/get says.

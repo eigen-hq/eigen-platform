@@ -157,9 +157,9 @@ case $CELL_STORAGE in
   local-path) ;; # k3s default StorageClass, no snapshots
   longhorn)
     progress "snapshot controller"
-    kubectl apply -k "https://github.com/kubernetes-csi/external-snapshotter/client/config/crd?ref=$EXTERNAL_SNAPSHOTTER_COMMIT" >/dev/null
+    snapshotter client/config/crd | kubectl apply -f - >/dev/null
     # The kustomization sets the controller's image tag itself (v8.6.0 for v8.7.0).
-    kubectl kustomize "https://github.com/kubernetes-csi/external-snapshotter/deploy/kubernetes/snapshot-controller?ref=$EXTERNAL_SNAPSHOTTER_COMMIT" |
+    snapshotter deploy/kubernetes/snapshot-controller |
       pin_images strict | on_server | kubectl -n kube-system apply -f - >/dev/null
     longhorn_kept
     apply storage-longhorn.yaml
