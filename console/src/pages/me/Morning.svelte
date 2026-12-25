@@ -19,21 +19,22 @@
   const where = $derived(phones.length < 2 ? phones[0] : phones.length === 2 ? `${phones[0]} and ${phones[1]}` : `${phones[0]} and ${phones.length - 1} more`);
   // The way it takes, told apart from whether they want it: the switch is
   // turned here, before the platform says so.
-  const way = $derived(phones.length ? "phone" : notices?.morning === "nothing" ? "none" : "mail");
+  const way = $derived(phones.length ? "phone" : notices?.morning === "nothing" ? "none" : notices?.morning === "assistant" ? "assistant" : "mail");
 </script>
 
 {#if !notices || !draft}
   <Section icon="sun" title="In the morning" statement="How I tell you what waits did not load"><Failure error={lost} doing="reading how I tell you what waits" {onretry} /></Section>
 {:else}
-  <Section icon="sun" title="In the morning" statement={!on ? "I leave you alone" : way === "none" ? "I have no way to reach you" : `At ${hh(notices.hour)} I tell you what waits`}>
+  <Section icon="sun" title="In the morning" statement={!on ? "I leave you alone" : way === "none" ? "I have no way to reach you" : way === "assistant" ? "Your assistant tells you what waits" : `At ${hh(notices.hour)} I tell you what waits`}>
     <div class="note" class:off={!on || way === "none"} role="group" aria-label="An example">
       <Mascot mood="hello" size={32} />
       <div><b>3 things wait for you</b><span>Call the tax office back</span></div>
-      <time>{hh(notices.hour)}</time>
+      {#if way !== "assistant"}<time>{hh(notices.hour)}</time>{/if}
     </div>
     <div class="how">
       {#if !on}<p>What waits is on your start page whenever you look.</p>
       {:else if way === "phone"}<p>On {where}, once a day and only when something is new. What cannot wait comes at once.</p>
+      {:else if way === "assistant"}<p>It mails you that every working day, so I do not write a second time.</p>
       {:else if way === "mail"}<p>By mail, on working days and only when something is new.</p>
       {:else}<p>Your account has no mail address. Connect your phone, or tell me where to write.</p>{/if}
       <Switch {on} label="Tell me in the morning what waits for me" onflip={() => save({ morning: on ? "off" : "on" })} />

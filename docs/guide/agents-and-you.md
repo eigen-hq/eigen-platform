@@ -28,7 +28,7 @@ Result: in your quiet hours the platform mails you no warning that can wait: an 
 
 ## The word in the morning
 
-When something waits for you in one of your apps or in the console, you hear of it once in the morning, by mail: what it is, where it waits and until when, with a button to the list on your start page. It comes at seven, or right after your quiet hours, on working days, and only when there is something new. What you saw on your page already is not news. At the weekend it stays quiet unless something is due that day or cannot wait.
+When something waits for you in one of your apps or in the console, you hear of it once in the morning, by mail: what it is, where it waits and until when, with a button to the list on your start page. It comes at seven, or right after your quiet hours, on working days, and only when there is something new. What you saw on your page already is not news. At the weekend it stays quiet unless something is due that day or cannot wait. If you have an assistant of your own in the cell, its morning brief says the same, so no second mail comes.
 
 - To stop it: in Settings, under **In the morning**, press the switch. What waits is still on your start page. Or tell an agent or your own assistant "stop the mail in the morning".
 - The same switch brings it back.

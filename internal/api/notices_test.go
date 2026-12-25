@@ -26,6 +26,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -461,6 +462,27 @@ func TestTheWordInTheMorning(t *testing.T) {
 	ident.users[anna] = was
 	expect("at noon", at(45, 12, 0))
 	expect("the next morning", at(46, 7, 0), "anna@example.com Waits for you in Eigen CRM: Water the plants")
+
+	// Whose own assistant writes on working days what waits gets no second
+	// mail then. At the weekend, and while the assistant sleeps, ours comes.
+	own := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-" + lea}, Spec: cellv1.AppSpec{Owner: lea, Assistant: &cellv1.AssistantSettings{}}, Status: cellv1.AppStatus{Phase: cellv1.PhaseReady}}
+	if err := h.kube.Create(ctx, own); err != nil {
+		t.Fatal(err)
+	}
+	ident.own = map[string]string{keycloak.AssistantPrefix + own.Name: lea}
+	waits(anna)
+	waits(lea, task("12", "Sign the lease", ""))
+	expect("on Monday her assistant writes", at(49, 7, 0))
+	if _, body := h.do("GET", "/v0/me/notices", "none", nil); field(body, "morning") != "assistant" {
+		t.Errorf("how it comes to her: %v", body)
+	}
+	waits(lea, task("12", "Sign the lease", ""), task("13", "Order the cake", `,"due":"2027-01-23T12:00:00","timeZone":"Europe/Berlin"`))
+	expect("what is due on Saturday", at(54, 7, 0), "lea@example.com Wartet in Eigen CRM auf dich: Order the cake")
+	own.Spec.Assistant.Paused = true
+	if err := h.kube.Update(ctx, own); err != nil {
+		t.Fatal(err)
+	}
+	expect("on Monday it sleeps", at(56, 7, 0), "lea@example.com 2 Dinge warten auf dich")
 }
 
 // What is worth a word, and how it reads.

@@ -19,6 +19,9 @@ I leave you alone
 I have no way to reach you
   Ich habe keinen Weg zu dir
 
+Your assistant tells you what waits
+  Dein Assistent sagt dir, was wartet
+
 At ${hh(notices.hour)} I tell you what waits
   Um ${hh(notices.hour)} Uhr sage ich dir, was wartet
 
@@ -36,6 +39,9 @@ What waits is on your start page whenever you look.
 
 On {where}, once a day and only when something is new. What cannot wait comes at once.
   Auf {where}, einmal am Tag und nur, wenn es etwas Neues gibt. Was nicht warten kann, kommt sofort.
+
+It mails you that every working day, so I do not write a second time.
+  Er schreibt dir das an jedem Arbeitstag per Mail, deshalb schreibe ich nicht noch einmal.
 
 By mail, on working days and only when something is new.
   Per Mail, an Arbeitstagen und nur, wenn es etwas Neues gibt.

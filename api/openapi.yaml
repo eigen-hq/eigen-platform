@@ -6679,8 +6679,9 @@ paths:
         open (E-1140): once in the morning on a working day, on the phones and
         browsers they connected or else by mail, and at once on those when
         something cannot wait. morning says which way the next word comes:
-        browsers, mail, nothing while no way leads to them, off when they want
-        none (setMyPreferences). A phone is connected on the phone itself:
+        browsers, mail, assistant when their own one already writes it to them,
+        nothing while no way leads to them, off when they want none
+        (setMyPreferences). A phone is connected on the phone itself:
         they open connectAt there and press the button; on an iPhone they put
         the page on the Home Screen first, which the page explains. Give them
         that link; nobody else can do it for them.
@@ -16023,7 +16024,7 @@ components:
       required: [key, morning, hour, browsers]
       properties:
         key: {type: string, description: "What a browser connects to (applicationServerKey of the Push API)."}
-        morning: {type: string, enum: [browsers, mail, nothing, "off"], description: "How the next word in the morning comes: on the browsers below, by mail, not at all while no way leads to them, or not at all because they want none."}
+        morning: {type: string, enum: [browsers, mail, assistant, nothing, "off"], description: "How the next word in the morning comes: on the browsers below, by mail, in the morning brief of their own assistant, which says the same, not at all while no way leads to them, or not at all because they want none."}
         hour: {type: integer, minimum: 0, maximum: 23, description: "The hour it comes, in the cell's time zone: seven, or the first after their quiet hours."}
         connectAt: {type: string, description: "The page on which a phone is connected, opened on the phone; on a computer it shows a code to scan with it. Left out on a cell without one."}
         browsers: {type: array, items: {$ref: "#/components/schemas/NoticeBrowser"}}

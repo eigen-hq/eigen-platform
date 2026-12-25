@@ -89,7 +89,7 @@ export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string
     let hour = 7;
     while (prefs.quietFrom < prefs.quietUntil ? hour >= prefs.quietFrom && hour < prefs.quietUntil : prefs.quietFrom !== prefs.quietUntil && (hour >= prefs.quietFrom || hour < prefs.quietUntil)) hour = (hour + 1) % 24;
     const email = c.users.find((u) => u.username === me.username)?.email;
-    const v: S["MyNotices"] = { key: "mock", hour, morning: prefs.morning === "off" ? "off" : email ? "mail" : "nothing", connectAt: "https://start.cell.example/phone", browsers: [] };
+    const v: S["MyNotices"] = { key: "mock", hour, morning: prefs.morning === "off" ? "off" : assistant ? "assistant" : email ? "mail" : "nothing", connectAt: "https://start.cell.example/phone", browsers: [] };
     return { answer: v };
   }
   if (a === "me" && b === "mail-address") return { answer: mailAddress(c, me, method, body, now, assistant) };

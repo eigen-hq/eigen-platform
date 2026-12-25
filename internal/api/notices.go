@@ -19,6 +19,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
@@ -60,10 +61,11 @@ const (
 
 // Ways the word in the morning comes.
 const (
-	byBrowsers = "browsers"
-	byMail     = "mail"
-	byNothing  = "nothing"
-	byNobody   = "off"
+	byBrowsers  = "browsers"
+	byMail      = "mail"
+	byAssistant = "assistant"
+	byNothing   = "nothing"
+	byNobody    = "off"
 )
 
 // noticesView is how what waits reaches a person while no page is open.
@@ -137,11 +139,17 @@ func (s *Server) getMyNotices(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return err
 	}
+	brief, err := s.briefed(r.Context(), u.Username)
+	if err != nil {
+		return err
+	}
 	switch {
 	case wants.Morning == cell.MorningOff:
 		v.Morning = byNobody
 	case len(all) > 0:
 		v.Morning = byBrowsers
+	case brief:
+		v.Morning = byAssistant
 	case mail != nil && u.Email != "":
 		v.Morning = byMail
 	default:
@@ -457,6 +465,19 @@ type teller struct {
 	mail *cell.Mail
 }
 
+// briefed tells whether somebody's own assistant mails them on working days
+// what waits (E-503): a second mail in the morning would say the same. One
+// that is paused, signed out or used up its month says nothing, so for its
+// person ours comes.
+func (s *Server) briefed(ctx context.Context, username string) (bool, error) {
+	a, err := s.assistantOf(ctx, username)
+	if err != nil || a == nil || a.Status.Phase != cellv1.PhaseReady {
+		return false, err
+	}
+	v, err := s.myAssistantView(ctx, username)
+	return err == nil && v.State == "running" && !v.Reached, err
+}
+
 // listens tells whether anything may go to them now: a person who came by once
 // and is not in their quiet hours, in the morning or with a phone that takes
 // what is urgent.
@@ -475,6 +496,10 @@ func (t *teller) morning() bool {
 	}
 	from := morningOf(t.wants)
 	return from <= t.now.Hour() && t.now.Hour() < from+morningFor
+}
+
+func (t *teller) weekend() bool {
+	return t.now.Weekday() == time.Saturday || t.now.Weekday() == time.Sunday
 }
 
 // morningOf is the hour the morning of somebody who wants this starts.
@@ -502,15 +527,14 @@ func (t *teller) waitsFor(quiet []quietApp) bool {
 // wait or is due today is, and is said alone. At any other hour it is what
 // cannot wait and is new.
 func (t *teller) says(v *inboxView) []inboxItem {
-	day, today := t.now.Weekday(), t.now.Format(time.DateOnly)
-	off := day == time.Saturday || day == time.Sunday
+	today, off := t.now.Format(time.DateOnly), t.weekend()
 	worth := slices.DeleteFunc(slices.Clone(v.Items), func(it inboxItem) bool {
 		fresh := !slices.Contains(t.heard.Items, it.ID)
 		if !t.morning() {
 			return !fresh || it.when() != 0
 		}
 		due := it.Due != nil && it.Due.In(t.now.Location()).Format(time.DateOnly) == today
-		says := due || day == time.Monday || fresh && (!off || it.when() == 0)
+		says := due || t.now.Weekday() == time.Monday || fresh && (!off || it.when() == 0)
 		return !says
 	})
 	if len(worth) > 0 && t.morning() && !off {
@@ -522,6 +546,18 @@ func (t *teller) says(v *inboxView) []inboxItem {
 // tellOne says to one person what is to say now, and keeps what they know.
 func (s *Server) tellOne(ctx context.Context, t *teller) error {
 	u := t.to
+	if t.morning() && !t.weekend() {
+		brief, err := s.briefed(ctx, u.Username)
+		if err != nil {
+			return err
+		}
+		if brief {
+			t.mail = nil
+		}
+		if !t.listens() {
+			return nil
+		}
+	}
 	v, err := s.inbox(ctx, &Caller{ID: u.UID, Username: u.Username, Groups: u.Groups, Role: RoleOf(u.Groups)})
 	if err != nil {
 		return err
