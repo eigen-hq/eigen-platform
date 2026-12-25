@@ -541,7 +541,7 @@ func (w *World) install(ctx context.Context) error {
 	cmd.Env = append(os.Environ(),
 		"PATH="+shims+":"+filepath.Join(w.root, "bin")+":"+os.Getenv("PATH"), "KUBECONFIG="+filepath.Join(w.dir, "kubeconfig"), "RETRY_DELAY=1",
 		"CELL_DOMAIN="+Domain, "CELL_INGRESS_IP="+Address, "CELL_PUBLIC_IP="+Address, "CELL_TLS=acme", "CELL_ACME_EMAIL=it@"+Domain,
-		"CELL_JOIN_SERVER=https://"+Address+":6443", "OPERATOR_IMAGE="+ownImage, "BRIDGE_IMAGE=cell-bridge:world", "CELL_RELEASE=v0.0.0",
+		"CELL_JOIN_SERVER=https://"+Address+":6443", "OPERATOR_IMAGE="+ownImage, "BRIDGE_IMAGE=cell-bridge:world", "CELL_RELEASE=v0.0.0", "CELL_LANGUAGE=de",
 		"WORLD_CURL="+real, "WORLD_KUBECTL="+filepath.Join(w.root, "bin", "kubectl"), "WORLD_FRONT="+strings.TrimPrefix(w.front, "http://"), "WORLD_CA="+filepath.Join(w.dir, "ca.crt"), "WORLD_CACHE="+filepath.Join(w.dir, "cache"))
 	if err := cmd.Run(); err != nil {
 		text, _ := os.ReadFile(out.Name())

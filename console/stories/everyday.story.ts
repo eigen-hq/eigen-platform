@@ -1,6 +1,6 @@
 // Every day. Each story leaves the cell as it found it, or works with an app
 // of its own.
-import { anna, api, app, comeIn, expect, jonas, lea, lever, linksTo, losePhone, modelSays, remember, setPassword, signIn, start } from "./people.ts";
+import { anna, api, app, carla, comeIn, expect, fresh, jonas, lea, lever, linksTo, losePhone, modelSays, newcomer, remember, setPassword, shutOut, signIn, start } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A8", async ({ must, as }) => {
@@ -158,5 +158,46 @@ story("B6", async ({ must, as, undo }) => {
     const his = await as(jonas);
     await his.goto(app("passwords"));
     await expect(his.getByText(`Signed in as ${jonas.name}`)).toBeVisible();
+  });
+});
+
+story("B7", async ({ must, as, browser, undo }) => {
+  const hers = await as(anna);
+  undo(() => api(hers, "DELETE", "/v0/users/carla?now=true"));
+  newcomer(carla);
+  await hers.goto("/team");
+  await hers.getByRole("button", { name: "Let someone in from outside" }).click();
+  const sheet = hers.getByRole("dialog"), ends = sheet.getByRole("group", { name: "Until when" }).getByRole("button", { name: /^End of/ });
+  await sheet.getByLabel("Name or mail address").fill(`${carla.name} ${carla.mail}`);
+  await sheet.getByRole("button", { name: "Vaultwarden" }).click();
+  await ends.last().click();
+  await sheet.getByRole("button", { name: "Let Carla in" }).click();
+
+  const page = await fresh(browser, carla);
+  await comeIn(page, carla);
+  await must("She sees this app and nothing else.", async () => {
+    const apps = page.getByRole("main").getByRole("link");
+    await expect(apps).toHaveCount(1);
+    await expect(apps).toHaveAttribute("href", app("passwords"));
+    await page.goto(app("passwords"));
+    await expect(page.getByText(`Signed in as ${carla.name}`)).toBeVisible();
+    await page.goto(app("office"));
+    await expect(page.getByText("Diese App ist nicht für dich offen.")).toBeVisible();
+  });
+  await must("Anna can move the day.", async () => {
+    await hers.goto("/team");
+    await hers.getByRole("button", { name: carla.name }).first().click();
+    const month = (await ends.first().innerText()).split(" ").at(-1)!;
+    await ends.first().click();
+    await expect(async () => {
+      await page.goto(carla.home);
+      const until = new Date(`1 ${month} 2000`).toLocaleDateString("de-DE", { month: "long" });
+      await expect(page.getByText(/^Mueller Bau hat dir eine App geöffnet, bis zum/)).toContainText(until, { timeout: 2000 });
+    }).toPass();
+  });
+  await must("It closes by itself on the day.", async () => {
+    const day = await api(hers, "PUT", "/v0/users/carla/leave", { at: new Date(Date.now() + 2000) });
+    expect(day.ok(), await day.text()).toBe(true);
+    await shutOut(page, carla, "passwords");
   });
 });
