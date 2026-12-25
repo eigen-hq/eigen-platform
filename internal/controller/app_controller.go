@@ -356,10 +356,10 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 		}
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
-	if enough, err := r.glance(ctx, &app); err != nil {
+	if again, err := r.glance(ctx, &app); err != nil {
 		return ctrl.Result{}, err
-	} else if enough {
-		return ctrl.Result{RequeueAfter: glanceEvery, Priority: ptr(0)}, nil
+	} else if again > 0 {
+		return ctrl.Result{RequeueAfter: again, Priority: ptr(0)}, nil
 	}
 	r.calm.begin(app.Name, r.now())
 	// Before anything else, also while the app is paused or being removed:
@@ -477,13 +477,17 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 	if err != nil {
 		return ctrl.Result{}, err
 	}
+	settled := act.phase == "" && act.restarted == "" && !expects(&app)
 	if healthy {
-		if act.phase == "" && act.failedChange == "" && act.restarted == "" && !expects(&app) {
+		if settled {
 			r.calm.well(app.Name, news)
 		}
 		return ctrl.Result{RequeueAfter: glanceEvery, Priority: act.priority()}, nil
 	}
-	return ctrl.Result{RequeueAfter: 10 * time.Second, Priority: act.priority()}, nil
+	if _, long := r.unhealthyTooLong(&app); long && settled {
+		r.calm.sick(app.Name, news, r.now())
+	}
+	return ctrl.Result{RequeueAfter: illEvery, Priority: act.priority()}, nil
 }
 
 func (r *AppReconciler) updateStatus(ctx context.Context, app *cellv1.App, before *cellv1.AppStatus) error {

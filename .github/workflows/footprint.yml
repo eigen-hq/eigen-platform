@@ -13,7 +13,7 @@ permissions:
   contents: read
   packages: write
 concurrency:
-  group: footprint-${{ github.ref }}
+  group: footprint-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 jobs:
   footprint:
@@ -38,6 +38,9 @@ jobs:
           python3 -I test/footprint.py --table footprint.json | tee -a "$GITHUB_STEP_SUMMARY"
           echo "::group::footprint.json"
           python3 -c 'import json; print("footprint.json", json.dumps(json.load(open("footprint.json"))))'
+          echo "::endgroup::"
+          echo "::group::profiles"
+          cat footprint.json.profiles
           echo "::endgroup::"
       - name: The installer's log
         if: failure()

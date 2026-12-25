@@ -38,11 +38,7 @@ func (s *Server) learnLanguage(r *http.Request, c *Caller) error {
 // EnsureCompany has the sign-in pages and their mails speak for the company:
 // they show its name and speak its language where nobody's own is known.
 func (s *Server) EnsureCompany(ctx context.Context) error {
-	name, err := cell.ReadCompany(ctx, s.Kube)
-	if err != nil {
-		return err
-	}
-	language, err := cell.ReadCompanyLanguage(ctx, s.Kube)
+	name, language, err := cell.ReadCompanyProfile(ctx, s.Kube)
 	if err != nil {
 		return err
 	}

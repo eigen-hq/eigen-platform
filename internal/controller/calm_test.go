@@ -14,6 +14,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -92,11 +93,17 @@ func TestCalmApp(t *testing.T) {
 		Now:   func() time.Time { return now }}
 	look := func() []string {
 		t.Helper()
-		asked.taken()
-		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(app)}); err != nil {
-			t.Fatal(err)
+		for {
+			asked.taken()
+			_, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(app)})
+			if apierrors.IsConflict(err) {
+				continue // the suite's operator wrote at the same time
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			return asked.taken()
 		}
-		return asked.taken()
 	}
 	whole := func(why string) {
 		t.Helper()
@@ -131,6 +138,7 @@ func TestCalmApp(t *testing.T) {
 	// An app that stops answering shows it with the next look, not after five
 	// minutes.
 	answers = errors.New("connection refused")
+	healthy.Store("calm", false) // the suite's operator finds the same
 	look()
 	eventually(t, func() error {
 		var a cellv1.App
@@ -146,6 +154,75 @@ func TestCalmApp(t *testing.T) {
 	})
 	if n := len(look()); n < 10 {
 		t.Errorf("an app that does not answer: %d requests, want a whole pass", n)
+	}
+	// Ill for longer than it may, it gets a glance between two whole passes,
+	// and a whole one as soon as it answers again.
+	now = now.Add(10 * time.Minute)
+	if n := len(look()); n < 10 {
+		t.Errorf("an app ill for long: %d requests, want a whole pass now and then", n)
+	}
+	now = now.Add(illEvery)
+	if got := look(); len(got) >= 10 {
+		t.Errorf("an app ill for long: %d requests, want a glance", len(got))
+	}
+	answers = nil
+	if n := len(look()); n < 10 {
+		t.Errorf("an app that answers again: %d requests, want a whole pass", n)
+	}
+}
+
+// An app that stays ill gets its whole passes less and less often, one a
+// minute in the end, and is asked every ten seconds whether it answers again
+// (E-1117). Whatever happens to it starts over.
+func TestCalmIll(t *testing.T) {
+	ctx, start, answers := context.Background(), time.Now(), errors.New("connection refused")
+	now := start
+	r := &AppReconciler{calm: &calm{}, Now: func() time.Time { return now },
+		Probe: func(context.Context, string, string) error { return answers }}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "a"}}
+	// passes are the seconds of the whole passes until end.
+	passes := func(silent bool, end time.Duration) (at []int) {
+		t.Helper()
+		for start = now; now.Sub(start) <= end; {
+			wait, err := r.glance(ctx, app)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if wait == 0 {
+				at, wait = append(at, int(now.Sub(start).Seconds())), illEvery
+				news := r.calm.heard("a")
+				r.calm.begin("a", now)
+				r.calm.change("a", func(a *calmApp) { a.url, a.silent = "http://a", silent })
+				r.calm.sick("a", news, now)
+			}
+			now = now.Add(wait)
+		}
+		return at
+	}
+	if got := passes(true, 4*time.Minute); !slices.Equal(got, []int{0, 20, 60, 120, 180, 240}) {
+		t.Errorf("whole passes at %v", got)
+	}
+	r.calm.stir("a")
+	if got := passes(true, time.Minute); !slices.Equal(got, []int{0, 20, 60}) {
+		t.Errorf("after something happened, whole passes at %v", got)
+	}
+	r.calm.by("a", now)
+	if got, _ := r.glance(ctx, app); got != 0 {
+		t.Error("what the app waits for is due, and it gets no whole pass")
+	}
+	r.calm.stir("a")
+	passes(true, 0)
+	if got, _ := r.glance(ctx, app); got == 0 {
+		t.Error("nothing changed, and it gets a whole pass")
+	}
+	answers = nil
+	if got, _ := r.glance(ctx, app); got != 0 {
+		t.Error("the app answers again, and nobody looks")
+	}
+	// One that answers and is ill for another reason: no use in asking it.
+	r.calm.stir("a")
+	if got := passes(false, time.Minute); !slices.Equal(got, []int{0, 20, 60}) {
+		t.Errorf("an app that answers and is ill, whole passes at %v", got)
 	}
 }
 
@@ -239,11 +316,11 @@ func TestGlanceAsksAgain(t *testing.T) {
 	enough := func() bool {
 		t.Helper()
 		r.Teams, r.People = teams, people
-		ok, err := r.glance(ctx, app)
+		again, err := r.glance(ctx, app)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return ok
+		return again > 0
 	}
 	for _, x := range []struct {
 		what   string
