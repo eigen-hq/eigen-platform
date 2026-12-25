@@ -91,7 +91,7 @@ type RestoreReconciler struct {
 }
 
 func (r *RestoreReconciler) SetupWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewControllerManagedBy(mgr).For(&cellv1.Restore{}).
+	return ctrl.NewControllerManagedBy(mgr).For(&cellv1.Restore{}).WithOptions(withHooks).
 		Watches(&batchv1.Job{}, byRunLabel(labelRestore)).
 		Complete(r)
 }

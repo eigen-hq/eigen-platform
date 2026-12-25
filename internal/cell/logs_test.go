@@ -2,6 +2,7 @@ package cell
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -31,5 +32,29 @@ func TestCountLogs(t *testing.T) {
 	}
 	if _, err := CountLogs(context.Background(), srv.URL, "app-notes", "", start, start.Add(time.Minute)); err != nil || asked != `_stream:{kubernetes.pod_namespace="app-notes"} | stats count() lines` {
 		t.Errorf("all lines: %s %v", asked, err)
+	}
+}
+
+// A store that takes the question and never answers, or stops in the middle
+// of its answer, ends the wait of whoever asked (E-1244).
+func TestSilentStore(t *testing.T) {
+	storeClient.Timeout = 100 * time.Millisecond
+	defer func() { storeClient.Timeout = 30 * time.Second }()
+	for name, first := range map[string]string{"silent": "", "stops halfway": `{"_msg":`} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if first != "" {
+				_, _ = w.Write([]byte(first))
+				_ = http.NewResponseController(w).Flush()
+			}
+			<-r.Context().Done()
+		}))
+		defer srv.Close()
+		var timeout interface{ Timeout() bool }
+		if _, err := MailLines(t.Context(), srv.URL, time.Now().Add(-time.Hour), time.Now()); !errors.As(err, &timeout) || !timeout.Timeout() {
+			t.Errorf("%s: the log store: %v", name, err)
+		}
+		if _, err := QueryMetrics(t.Context(), srv.URL, "/api/v1/query", nil); !errors.As(err, &timeout) || !timeout.Timeout() {
+			t.Errorf("%s: the metrics store: %v", name, err)
+		}
 	}
 }
