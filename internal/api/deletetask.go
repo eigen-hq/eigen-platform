@@ -182,30 +182,11 @@ func (s *Server) forgetTalks(ctx context.Context, c *Caller, id string) error {
 	if id == "" || s.Transcripts == nil {
 		return nil
 	}
-	private := func(t *cellv1.Task) bool {
-		return t.Person().Kind == "Human" && t.Person().ID == id && staysBetween(&Caller{Role: RoleAdmin}, t)
-	}
-	var here cellv1.TaskList
-	if err := s.Kube.List(ctx, &here); err != nil {
-		return err
-	}
-	all, err := s.restoredTasks(ctx)
+	all, err := s.talksOf(ctx, id)
 	if err != nil {
 		return err
 	}
-	all = append(all, here.Items...)
-	for f := (store.PastFilter{Person: id, Limit: pastPage}); ; {
-		past, err := s.pastTasks(ctx, f)
-		if err != nil {
-			return err
-		}
-		all = append(all, slices.DeleteFunc(past, func(t cellv1.Task) bool { return !private(&t) })...)
-		if len(past) < pastPage {
-			break
-		}
-		f.Before = past[len(past)-1].CreationTimestamp.Time
-	}
-	all = slices.DeleteFunc(all, func(t cellv1.Task) bool { return !private(&t) })
+	all = slices.DeleteFunc(all, func(t cellv1.Task) bool { return !staysBetween(&Caller{Role: RoleAdmin}, &t) })
 	if len(all) == 0 {
 		return nil
 	}

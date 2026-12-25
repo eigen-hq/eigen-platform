@@ -310,3 +310,35 @@ func (c *Client) SignIns(ctx context.Context, clients []string, since time.Time)
 	})
 	return slices.Concat(parts...), err
 }
+
+// SignInsOf are the sign-ins of the account id and the failed tries with its
+// name, everywhere and as far as the realm keeps its events, newest first
+// (E-1261).
+func (c *Client) SignInsOf(ctx context.Context, id string) ([]SignIn, error) {
+	out := []SignIn{}
+	if id == "" { // the realm would answer with everybody's
+		return out, nil
+	}
+	for page := 0; page < 100_000; page += 1000 {
+		q := url.Values{"type": {"LOGIN", "LOGIN_ERROR"}, "user": {id}, "first": {strconv.Itoa(page)}, "max": {"1000"}}
+		var part []struct {
+			Time      int64  `json:"time"`
+			Type      string `json:"type"`
+			ClientID  string `json:"clientId"`
+			UserID    string `json:"userId"`
+			IPAddress string `json:"ipAddress"`
+		}
+		if err := c.do(ctx, http.MethodGet, "events?"+q.Encode(), nil, &part); err != nil {
+			return nil, err
+		}
+		for _, e := range part {
+			if e.UserID == id {
+				out = append(out, SignIn{At: time.UnixMilli(e.Time).UTC(), Client: e.ClientID, UserID: e.UserID, Failed: e.Type == "LOGIN_ERROR", Address: e.IPAddress})
+			}
+		}
+		if len(part) < 1000 {
+			break
+		}
+	}
+	return out, nil
+}

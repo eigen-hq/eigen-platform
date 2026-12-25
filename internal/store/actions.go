@@ -93,6 +93,9 @@ type ActionFilter struct {
 	// Task and Target pick only the actions of a task, and those that
 	// acted on the target.
 	Task, Target string
+	// Person picks only what a person did themselves, by their username, and
+	// what was done to their account.
+	Person string
 	// Run picks, of those of a task, the ones of one run.
 	Run int32
 	// ID picks the one action of that id.
@@ -333,7 +336,8 @@ func (d *DB) Actions(ctx context.Context, f ActionFilter) ([]Action, error) {
 		and ($8::bigint = 0 or id = $8)
 		and ($9::timestamptz is null or ended_at is null or ended_at > $9)
 		and ($10::integer = 0 or run = $10)
-		order by started_at desc, id desc limit $4`, orNil(f.Since), orNil(f.Until), f.Before, f.Limit, f.KeyPrefix, f.Task, f.Target, f.ID, orNil(f.EndedAfter), f.Run)
+		and ($11::text = '' or actor_kind = 'person' and actor = $11 or 'user/' || $11 = any(targets))
+		order by started_at desc, id desc limit $4`, orNil(f.Since), orNil(f.Until), f.Before, f.Limit, f.KeyPrefix, f.Task, f.Target, f.ID, orNil(f.EndedAfter), f.Run, f.Person)
 	if err != nil {
 		return nil, err
 	}
@@ -438,6 +442,7 @@ func (m *Memory) Actions(_ context.Context, f ActionFilter) ([]Action, error) {
 		}
 		if (f.Since.IsZero() || !a.StartedAt.Before(f.Since)) && (f.Until.IsZero() || a.StartedAt.Before(f.Until)) && strings.HasPrefix(a.Key, f.KeyPrefix) &&
 			(f.Task == "" || a.Task == f.Task) && (f.Run == 0 || a.Run == f.Run) && (f.Target == "" || slices.Contains(a.Targets, f.Target)) && (f.ID == 0 || a.ID == f.ID) &&
+			(f.Person == "" || a.ActorKind == ByPerson && a.Actor == f.Person || slices.Contains(a.Targets, "user/"+f.Person)) &&
 			(f.EndedAfter.IsZero() || a.EndedAt == nil || a.EndedAt.After(f.EndedAfter)) {
 			out = append(out, a)
 		}

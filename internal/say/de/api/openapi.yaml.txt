@@ -295,6 +295,9 @@ the account is gone for good
 Changes a person's name or mail address; a field left out stays, an empty address takes it away: a person with a mailbox in the cell is mailed there from then on, anyone else nowhere (invites then are a one-time password)
   Ändert den Namen oder die Mailadresse einer Person; was fehlt, bleibt, eine leere Adresse nimmt sie weg: Wer hier ein Postfach hat, bekommt seine Mails von da an dort, alle anderen gar keine (eine Einladung ist dann ein Einmalpasswort)
 
+Everything the platform keeps about somebody who is locked out or removed, as createMyData gives it to people who can sign in, to hand over to them
+  Alles, was die Plattform über jemanden speichert, der gesperrt oder entfernt ist, zum Weitergeben an die Person
+
 Creates a new app password of a script's machine account for API logins; the one before stops working
   Erstellt ein neues App-Passwort für das technische Konto eines Skripts; das bisherige gilt nicht mehr
 
@@ -543,6 +546,9 @@ Deletes a forgotten or replaced note for good, for a note that must not stay eve
 
 deletes the note for good
   löscht die Notiz endgültig
+
+Everything the platform keeps about the caller as one zip, made now and kept nowhere: your-data.html to read, with how long each thing stays; your-data.json with all of it for a program; a page per conversation with the agents and its files
+  Alles, was die Plattform über dich speichert, als eine Zip-Datei: zum Lesen, für ein Programm, dazu jedes Gespräch mit den Agenten und seine Dateien
 
 Forgets a note about the caller, whoever kept it: later tasks no longer read it
   Vergisst eine Notiz über die eigene Person, egal von wem sie stammt: Spätere Aufgaben lesen sie nicht mehr

@@ -52,6 +52,12 @@ Add your computer
 Show me the command
   Zeig mir den Befehl
 
+Take along what is kept about you
+  Mitnehmen, was über dich gespeichert ist
+
+Take along what is kept about someone who left
+  Mitnehmen, was über jemanden gespeichert ist, der weg ist
+
 Put the audit evidence together
   Die Nachweise für eine Prüfung zusammenstellen
 

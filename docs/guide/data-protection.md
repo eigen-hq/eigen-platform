@@ -1,6 +1,6 @@
 ---
 title: "Know what is kept about people, and for how long"
-summary: "What the cell keeps about your people and when each of it goes by itself, and how to delete a conversation with the agents sooner: your answer to questions on data protection (GDPR)."
+summary: "What the cell keeps about your people and when each of it goes by itself, how everyone takes along what is kept about them, and how to delete a conversation with the agents sooner: your answer to questions on data protection (GDPR)."
 area: People and sign-in
 order: 12
 icon: shield
@@ -26,6 +26,34 @@ What people keep inside an app, such as the customers in a CRM, belongs to that 
 
 A backup holds everything as it was that day. What is deleted today is gone from the cell at once, and from the backups when the last one from before goes, after 30 days unless you chose another time (Guide: How backups keep your data safe).
 
+## Take along what is kept about you
+
+Everyone gets it with one press, whatever their role, guests included, and nobody has to say why.
+
+1. Open Settings, `https://console.{{domain}}/me`.
+2. Under **What is yours**, in the part **What is kept about you**, press **Download it**.
+3. Unpack the file and open `your-data.html`.
+
+Result: a page that says what the platform keeps about you, what for and how long: your account, your conversations with the agents and who else opened them, what the agents noted about you, what you wrote in Knowledge, your requests, your computers, your sign-ins and how much AI you used. `your-data.json` holds the same for another program, and each conversation has a page of its own with its files.
+
+You can also ask an agent or your own assistant: "I want everything you keep about me". It gives you a link, and only you see what comes.
+
+What an app holds of you, such as your files or your personnel file, is in that app. The page names the apps you open: take it there, or ask an admin. Your mails are in your mailbox.
+
+## Somebody who left asks for theirs
+
+They cannot sign in any more, so an admin takes it for them, within the 20 days before the account goes.
+
+1. Open Team, `https://console.{{domain}}/team`, and click the person.
+2. At the end of their sheet, press the link that starts with **Download what is kept about**.
+3. Hand the file to them, and to nobody else.
+
+What only they may read stays out: private conversations, what the agents noted about them and their own pages in Knowledge. The page tells them how many there are. If they want those too, let them back in for a moment (Guide: Remove a person, or bring them back): then they take everything themselves. Their conversations in the file count as opened by you.
+
+While somebody can sign in, no admin gets this file: they take it themselves.
+
+You have a month to answer such a request (GDPR, Art. 12).
+
 ## Delete a conversation sooner
 
 Everyone can delete their own conversations with the agents, whatever their role. Admins can also delete those of others which they may read. A private one is only for the person it is with, so only they delete it.
@@ -50,12 +78,16 @@ When you are an admin and open the conversation of someone else, they see that y
 
 ## If it does not work
 
+- "Your data is not together yet": a part of the platform did not answer, so nothing was made rather than a file with a hole. Try again in a minute; if it stays, ask the agent.
+- "takes this themselves": the person can still sign in. Tell them where it is.
 - "Something in this conversation still waits for a yes": say yes or no to that first, then delete the conversation.
 - "What came of this conversation is not done yet" or "The platform still works with this conversation": try again once that is done, mostly in a few minutes.
 - "This conversation is not there any more": somebody deleted it, or its year was over.
 
 ## Details
 
+- The file is made by `createMyData` and `createUserData` and kept nowhere on the cell. The audit log says who took it and when, not what was in it. An app acting for a person and support from outside never get it, and an AI only gets the link for its person.
+- It names operations the agents called for you but not what came back: that can be about others. A date set for the end of somebody's access is not in their file; the page says to ask an admin. Passwords and keys are never in it.
 - The API behind it is `deleteTask`. Conversations an agent had with other agents for yours go along. An agent or an assistant needs a person's yes to exactly this, never deletes the conversation it is in, and an app cannot do it at all.
 - Who looked comes with the conversation itself (`getTask`), for its person and for admins, newest first, once per reader and day. It is not the audit log and names no reason; it goes with the conversation when that is deleted.
 - The cell looks once an hour for what is over. A year is counted as 366 days, years of the record as calendar years in UTC: on 1 January 2027 everything before 1 January 2024 goes.

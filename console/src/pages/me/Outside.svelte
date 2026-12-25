@@ -1,6 +1,6 @@
 <script lang="ts">
   // The settings of someone from outside (E-939): how they sign in, where
-  // mail reaches them, how it looks, and the way out. What the agents know
+  // mail reaches them, how it looks, what is kept about them, and the way out. What the agents know
   // or do for the people of the company has no place here.
   import { api, must } from "../../lib/api/client";
   import { fullName } from "../../lib/api/auth";
@@ -15,6 +15,7 @@
   import Section from "../../ds/page/Section.svelte";
   import Looks from "./Looks.svelte";
   import MailAddress from "./MailAddress.svelte";
+  import MyData from "./MyData.svelte";
   import MySignIn from "./MySignIn.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
@@ -42,6 +43,7 @@
     {:else if mail}<Row icon="key" title="A new password comes there too" note="Keep it one that only you read.">{#snippet trail()}<button type="button" class="b" onclick={() => (open = true)}>Change it</button>{/snippet}</Row>{/if}
   </Section>
   <Looks />
+  <MyData guest />
   <section class="dsec wide you"><Fence>
     <span class="face" data-i={initials(name)}></span>
     <div><b>{name}</b><span>{me.outside?.company ? `Guest of ${me.outside.company}` : "Guest"}</span></div>

@@ -1,0 +1,275 @@
+Only you take what is kept about you
+  Was über dich gespeichert ist, holst nur du selbst
+
+It holds everything the platform knows of you, your conversations too.
+  Darin steht alles, was die Plattform von dir weiß, auch deine Gespräche.
+
+Take it in Settings.
+  Hol es dir in den Einstellungen.
+
+Only an admin of the company takes what is kept about somebody
+  Was über jemanden gespeichert ist, holt nur ein Admin der Firma
+
+It holds everything the platform knows of them.
+  Darin steht alles, was die Plattform von der Person weiß.
+
+An admin takes it under Team.
+  Ein Admin holt es unter Team.
+
+This is no person's account
+  Dieses Konto gehört keinem Menschen
+
+{who} takes this themselves
+  {who} holt sich das selbst
+
+While somebody can sign in, only they get everything that is kept about them, their private conversations too.
+  Wer sich anmelden kann, bekommt nur selbst alles, was gespeichert ist, auch die privaten Gespräche.
+
+Tell them where it is: in Settings, under What is yours.
+  Sag der Person, wo es steht: in den Einstellungen unter „Was dir gehört“.
+
+Your data is not together yet: a part of the platform does not answer right now
+  Deine Daten sind noch nicht beisammen: Ein Teil der Plattform antwortet gerade nicht
+
+the platform's own pages
+  die Seiten der Plattform
+
+Your data is not together yet: a file of a conversation cannot be read right now
+  Deine Daten sind noch nicht beisammen: Eine Datei aus einem Gespräch lässt sich gerade nicht lesen
+
+Back to everything
+  Zurück zu allem
+
+The agent
+  Der Agent
+
+News from the platform
+  Neues von der Plattform
+
+What is kept about {who}
+  Was über {who} gespeichert ist
+
+This is everything the platform keeps about you, as it was at the moment below. It runs your company's apps and knows you from there. The same is in your-data.json, for a program to read.
+  Das ist alles, was die Plattform über dich speichert, Stand unten. Auf ihr laufen die Apps deiner Firma, daher kennt sie dich. Dasselbe steht in your-data.json, damit ein Programm es lesen kann.
+
+An admin made this for you, because you cannot sign in any more. What only you may read is not in it.
+  Ein Admin hat das für dich zusammengestellt, weil du dich nicht mehr anmelden kannst. Was nur du lesen darfst, steht nicht darin.
+
+Private conversations, notes and pages left out: {#n}. Nobody else can open them. If you want them, ask to be let in once more.
+  Weggelassen sind private Gespräche, Notizen und Seiten: {n}. Niemand sonst kann sie öffnen. Willst du sie haben, dann bitte darum, noch einmal hineinzukommen.
+
+More of them in your-data.json: {#n}.
+  Weitere davon in your-data.json: {n}.
+
+Your account
+  Dein Konto
+
+So that you can sign in, and the apps know who you are.
+  Damit du dich anmelden kannst und die Apps wissen, wer du bist.
+
+It stays as long as you work here, and 20 days longer.
+  Es bleibt, solange du hier arbeitest, und 20 Tage länger.
+
+Name
+  Name
+
+Username
+  Benutzername
+
+Mail goes to
+  Mails gehen an
+
+Address on the platform
+  Adresse auf der Plattform
+
+Groups
+  Gruppen
+
+Account made
+  Konto angelegt
+
+Last sign-in
+  Letzte Anmeldung
+
+Password set
+  Passwort gesetzt
+
+Second factor
+  Zweiter Faktor
+
+Assistant with access
+  Assistent mit Zugriff
+
+Key you gave for an app
+  Schlüssel, den du für eine App gegeben hast
+
+Your conversations with the agents
+  Deine Gespräche mit den Agenten
+
+What you and the agents wrote, each on a page of its own. What the agents looked up on the way is not in it: that can be about others.
+  Was du und die Agenten geschrieben habt, jedes auf einer eigenen Seite. Was die Agenten dabei nachgeschlagen haben, fehlt: Das kann von anderen handeln.
+
+They go a year after the last word, files after 30 days. You can delete each one sooner.
+  Sie gehen ein Jahr nach dem letzten Wort, Dateien nach 30 Tagen. Du kannst jedes früher löschen.
+
+Began
+  Begonnen
+
+About
+  Worum es ging
+
+Who else opened it
+  Wer es sonst geöffnet hat
+
+What the agents remember about you
+  Was sich die Agenten über dich merken
+
+So that you do not have to say it twice.
+  Damit du es nicht zweimal sagen musst.
+
+It stays until you or they forget it.
+  Es bleibt, bis du oder sie es vergessen.
+
+Note
+  Notiz
+
+forgotten, goes for good after 30 days
+  vergessen, geht nach 30 Tagen endgültig
+
+What you wrote in Knowledge
+  Was du im Wissen geschrieben hast
+
+What you wrote down for yourself or for others.
+  Was du für dich oder für andere aufgeschrieben hast.
+
+It stays until you delete it.
+  Es bleibt, bis du es löschst.
+
+Changed
+  Geändert
+
+Title
+  Titel
+
+Text
+  Text
+
+What you asked the IT for
+  Worum du die IT gebeten hast
+
+Your requests and what became of them.
+  Deine Anfragen und was daraus wurde.
+
+They go a year after they are settled.
+  Sie gehen ein Jahr, nachdem sie erledigt sind.
+
+Asked
+  Gefragt
+
+For what
+  Wonach
+
+How it stands
+  Wie es steht
+
+Your computers
+  Deine Computer
+
+What your computer tells, so that the company's data on it is safe.
+  Was dein Computer meldet, damit die Daten der Firma auf ihm sicher sind.
+
+It stays as long as the computer belongs to the company.
+  Es bleibt, solange der Computer zur Firma gehört.
+
+Computer
+  Computer
+
+System
+  System
+
+Added
+  Dazugekommen
+
+Last heard
+  Zuletzt gemeldet
+
+When you signed in
+  Wann du dich angemeldet hast
+
+So that somebody else in your account stands out. A failed try can be your typo or somebody else's.
+  Damit auffällt, wenn jemand anderes in deinem Konto ist. Ein Fehlversuch kann ein Tippfehler von dir sein oder von jemand anderem kommen.
+
+They go after 120 days.
+  Sie gehen nach 120 Tagen.
+
+When
+  Wann
+
+Where
+  Wo
+
+From the address
+  Von der Adresse
+
+Worked
+  Geklappt
+
+How much AI you used
+  Wie viel KI du genutzt hast
+
+For what it costs. Only numbers, not what you wrote.
+  Wegen der Kosten. Nur Zahlen, nicht was du geschrieben hast.
+
+They go after a year.
+  Sie gehen nach einem Jahr.
+
+Model
+  Modell
+
+Read
+  Gelesen
+
+Written
+  Geschrieben
+
+What you changed
+  Was du geändert hast
+
+The platform notes what you do here ({#actions} so far) and what others do to your account ({#onAccount} so far). All of it stands in your-data.json, under actions and onAccount. It is kept this year and the three after it, so that it can be settled later who did what.
+  Die Plattform hält fest, was du hier tust (bisher {actions}) und was andere an deinem Konto tun (bisher {onAccount}). Alles davon steht in your-data.json, unter actions und onAccount. Es bleibt dieses Jahr und die drei danach, damit sich später klären lässt, wer was getan hat.
+
+Small things
+  Kleinigkeiten
+
+Also in your-data.json: the answers you rated ({#ratings}) and what an agent promised you ({#promises}).
+  Auch in your-data.json: die Antworten, die du bewertet hast ({ratings}), und was dir ein Agent versprochen hat ({promises}).
+
+What is in the apps
+  Was in den Apps steht
+
+What you keep in an app, and what it knows of you, belongs to that app and is not in here. Take it there, or ask an admin to: {&apps}.
+  Was du in einer App speicherst und was sie von dir weiß, gehört zu dieser App und steht nicht hier. Hol es dir dort oder frag einen Admin: {apps}.
+
+Your mails
+  Deine Mails
+
+If you have a mailbox here, your mails are in it. A mail program takes all of them along.
+  Hast du hier ein Postfach, dann liegen deine Mails darin. Ein Mailprogramm nimmt sie alle mit.
+
+What cannot be sorted by person
+  Was sich keinem Menschen zuordnen lässt
+
+The log of single calls and what apps write into their logs are not sorted by person. They go after 7 days. Backups hold everything as it was on their day, and go by themselves.
+  Das Protokoll der einzelnen Aufrufe und was Apps in ihre Logs schreiben, ist nicht nach Menschen geordnet. Es geht nach 7 Tagen. Backups enthalten alles, wie es an ihrem Tag war, und gehen von selbst.
+
+Who gets it
+  Wer es bekommt
+
+People who look after your company's IT can see it, except what is private. What you write to an agent also goes to the AI model your company connected, and backups lie where your company keeps them.
+  Wer sich um die IT deiner Firma kümmert, kann es sehen, außer dem, was privat ist. Was du einem Agenten schreibst, geht auch an das KI-Modell, das deine Firma verbunden hat, und Backups liegen dort, wo deine Firma sie aufbewahrt.
+
+What you can ask for
+  Was du verlangen kannst
+
+Is something wrong, or should it go? Your company decides about it, and an admin can do it. You can also object, or turn to the data protection authority. If a date is set on which your access ends, an admin can tell you.
+  Stimmt etwas nicht oder soll es weg? Deine Firma entscheidet darüber, und ein Admin kann es tun. Du kannst auch widersprechen oder dich an die Datenschutzaufsicht wenden. Ob ein Tag feststeht, an dem dein Zugang endet, sagt dir ein Admin.
