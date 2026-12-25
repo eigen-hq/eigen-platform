@@ -148,6 +148,9 @@ type needed struct {
 	busy map[string]bool
 	// named are the changes and tasks another object names.
 	named map[string]bool
+	// base are the changes, by their own name or their deploy's, that the
+	// next deploy of an app compares with (DeployReconciler.from).
+	base map[string]bool
 	// backups are the ones the cell has, and undo is, by app, since when its
 	// changes tell whether its oldest restore can still be undone.
 	backups map[string]bool
@@ -160,7 +163,7 @@ type needed struct {
 }
 
 func (s *Server) stillNeeded(ctx context.Context) (*needed, error) {
-	n := &needed{now: s.now(), apps: map[string]*cellv1.App{}, busy: map[string]bool{}, named: map[string]bool{}, backups: map[string]bool{},
+	n := &needed{now: s.now(), apps: map[string]*cellv1.App{}, busy: map[string]bool{}, named: map[string]bool{}, base: map[string]bool{}, backups: map[string]bool{},
 		undo: map[string]time.Time{}, tasks: map[string]bool{}, last: map[string]int{}}
 	var apps cellv1.AppList
 	var backups cellv1.BackupList
@@ -180,8 +183,21 @@ func (s *Server) stillNeeded(ctx context.Context) (*needed, error) {
 	for i := range backups.Items {
 		n.backups[backups.Items[i].Name] = true
 	}
+	// A deploy is followed once, and has what it compares with from then on.
+	followed := map[string]bool{}
+	for i := range deploys.Items {
+		if st := deploys.Items[i].Spec.Start; st != nil {
+			followed[st.Follows] = true
+		}
+	}
 	for i := range deploys.Items {
 		d := &deploys.Items[i]
+		if !followed[d.Name] {
+			n.base[d.Name] = true
+			if from := d.Status.From; from != nil {
+				n.base[from.Change] = true
+			}
+		}
 		if slices.Contains([]string{cellv1.DeployReady, cellv1.DeployFailed, cellv1.DeployCancelled}, d.Status.Stage) {
 			continue
 		}
@@ -222,6 +238,7 @@ func (s *Server) stillNeeded(ctx context.Context) (*needed, error) {
 	}
 	delete(n.busy, "")
 	delete(n.named, "")
+	delete(n.base, "")
 	return n, nil
 }
 
@@ -327,6 +344,7 @@ func (n *needed) appNeeds(cr *cellv1.ChangeRequest) bool {
 		return false
 	}
 	stays := n.newest("app/"+name, lastChanges) || n.busy[name] || n.backups[cr.Status.Backup] ||
+		n.base[cr.Name] || n.base[cr.Labels[cellv1.LabelDeploy]] ||
 		// What the app was installed as is what a new source is compared with.
 		cr.Spec.Action == "install"
 	if since, ok := n.undo[name]; ok && cr.Status.StartedAt != nil && cr.Status.StartedAt.After(since) {

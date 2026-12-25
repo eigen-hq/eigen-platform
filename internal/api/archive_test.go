@@ -64,6 +64,17 @@ func TestWhatLeavesTheCluster(t *testing.T) {
 		}
 	}
 	touched := func(cr *cellv1.ChangeRequest) { cr.Status.AppliedGeneration = 2 }
+	of := func(deploy string) func(*cellv1.ChangeRequest) {
+		return func(cr *cellv1.ChangeRequest) { cr.Labels = map[string]string{cellv1.LabelDeploy: deploy} }
+	}
+	deploy := func(name, follows, from string) *cellv1.Deploy {
+		d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.DeploySpec{Start: &cellv1.DeployStart{Name: "site", Follows: follows}},
+			Status: cellv1.DeployStatus{Stage: cellv1.DeployReady}}
+		if from != "" {
+			d.Status.From = &cellv1.DeployBase{Change: from}
+		}
+		return d
+	}
 	agents := func(cr *cellv1.ChangeRequest) { cr.Spec.Requester = cellv1.Requester{Kind: "Agent", Name: "ops"} }
 	operators := func(t *cellv1.Task) { t.Spec.Requester = cellv1.Requester{Kind: "Operator", Name: "cell-operator"} }
 	changes := []*cellv1.ChangeRequest{
@@ -95,8 +106,11 @@ func TestWhatLeavesTheCluster(t *testing.T) {
 		oldChange("crm-restore", "crm", 90, func(cr *cellv1.ChangeRequest) { cr.Spec.Action, cr.Status.Backup = "restore", "crm-kept" }),
 		oldChange("crm-after", "crm", 80),
 		oldChange("sick", "shop", 100),
+		// An own app: the next push compares with what the last deploy, and
+		// the one before that it built on, put in place.
+		oldChange("push-1-r0", "site", 103, of("push-1")), oldChange("push-2-r0", "site", 102, of("push-2")), oldChange("push-3-r0", "site", 101, of("push-3")),
 	}
-	for app, days := range map[string]int{"wiki": 35, "crm": 60, "shop": 35} {
+	for app, days := range map[string]int{"wiki": 35, "crm": 60, "shop": 35, "site": 35} {
 		for i := range lastChanges {
 			changes = append(changes, oldChange(fmt.Sprintf("%s-last-%d", app, i), app, days))
 		}
@@ -115,10 +129,11 @@ func TestWhatLeavesTheCluster(t *testing.T) {
 		oldTask("shop-is-down", "diagnose", "shop", 100, operators), oldTask("shop-too", "diagnose", "shop", 90, operators),
 		oldTask("alert-looks", "alert", "wiki", 60),
 	}
-	objs := []client.Object{installed("wiki", ""), installed("crm", ""), installed("shop", ""),
+	objs := []client.Object{installed("wiki", ""), installed("crm", ""), installed("shop", ""), installed("site", ""),
+		deploy("push-1", "", ""), deploy("push-2", "push-1", "push-1-r0"), deploy("push-3", "push-2", "push-2-r0"),
 		&cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "wiki-kept"}}, &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "crm-kept"}},
 		&cellv1.Alert{ObjectMeta: metav1.ObjectMeta{Name: "alert"}, Status: cellv1.AlertStatus{Cut: "cut", Task: "alert-looks"}}}
-	for _, o := range objs[:3] {
+	for _, o := range objs[:4] {
 		o.SetUID(types.UID("uid-" + o.GetName()))
 	}
 	objs[2].(*cellv1.App).Status.Phase = cellv1.PhaseNeedsAttention
@@ -152,7 +167,7 @@ func TestWhatLeavesTheCluster(t *testing.T) {
 	for _, x := range n.oldChanges(crs) {
 		left = append(left, x.Name)
 	}
-	if want := []string{"gone", "before-reinstall", "same-setting", "went-through-before", "had-backup", "in-old-talk", "alone", "crm-before"}; !sameNames(left, want) {
+	if want := []string{"gone", "before-reinstall", "same-setting", "went-through-before", "had-backup", "in-old-talk", "alone", "crm-before", "push-1-r0"}; !sameNames(left, want) {
 		t.Errorf("changes that left: %v, want %v", left, want)
 	}
 	if left[0] != "before-reinstall" {
