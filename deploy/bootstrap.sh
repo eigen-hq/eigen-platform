@@ -645,6 +645,9 @@ IDENTITY_THEME_SUM=$(cat "$theme"/* | shasum | cut -c1-12)
 rm -rf "$theme"
 export IDENTITY_THEME_SUM
 retry apply identity.yaml
+# The operator makes the database, and changes it on an update: one that does
+# not come up is the cause, and named as such.
+wait_ready Operator cell-system 10 cell-operator
 progress "starting its database"
 database_serves identity-db "the database of the sign-in"
 
@@ -896,7 +899,7 @@ print(json.loads(base64.b64decode(d[p])).get("ControlURL", "") if p in d else ""
     kubectl -n cell-system exec deployment/cell-mesh -c headscale -- headscale nodes list-routes -o json |
       python3 -c 'import json, sys; sys.exit(not any(sys.argv[1] in (n.get("subnet_routes") or []) for n in json.load(sys.stdin)))' "$CELL_INGRESS_IP/32"
   }
-  RETRY_ATTEMPTS=28 retry mesh_joined || die "the cell's router did not join the mesh: kubectl -n cell-system logs deployment/cell-mesh-router"
+  RETRY_ATTEMPTS=71 retry mesh_joined || die "the cell's router did not join the mesh: kubectl -n cell-system logs deployment/cell-mesh-router"
 
   # The TURN server for the apps' calls (E-252), like the mesh only on a
   # cell with an address of its own.

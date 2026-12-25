@@ -190,12 +190,12 @@ bring_format() {
 }
 
 # retry covers webhooks and CRDs that need a moment after install: it tries
-# again after a second at first, then every five.
+# again every second in the first minute, then every five.
 retry() {
   local n=1
-  while [ "$n" -lt "${RETRY_ATTEMPTS:-64}" ]; do
+  while [ "$n" -lt "${RETRY_ATTEMPTS:-111}" ]; do
     "$@" 2>/dev/null && return 0
-    sleep "${RETRY_DELAY:-$((n > 5 ? 5 : 1))}"
+    sleep "${RETRY_DELAY:-$((n > 60 ? 5 : 1))}"
     n=$((n + 1))
   done
   "$@" && return 0 # the last attempt shows its errors
@@ -219,7 +219,7 @@ database_serves() {
       -o 'jsonpath={range .items[*]}{.spec.containers[?(@.name=="postgres")].image} {.status.containerStatuses[?(@.name=="postgres")].ready}{"\n"}{end}' |
       grep -xF "$image true" >/dev/null
   }
-  ! RETRY_ATTEMPTS=180 retry one_serves "$1" || return 0
+  ! RETRY_ATTEMPTS=228 retry one_serves "$1" || return 0
   why=$(operator_error "$1: ")
   die "$2 did not start: ${why:-see kubectl -n cell-system get cluster $1}"
 }
