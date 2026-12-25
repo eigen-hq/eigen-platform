@@ -995,12 +995,40 @@ relay_guard() {
   done
   printf '  }\n}'
 }
+# One source may hold only so many connections to the ingress ports at once
+# (E-1081). A slow-header or slow-body flood (Slowloris, RUDY) ties up a
+# connection each and never finishes a request, so Traefik's read timeout
+# (up to 6 hours, for large uploads, E-1242) and the rate guard never see it; a
+# cap on how many connections one source keeps open stops it, and leaves a real
+# upload, which is a single connection, untouched. Counted in prerouting, where
+# the visitor's own address still stands, before the ingress forwards the packet
+# to Traefik (E-436): loopback, the pods and services (10.42/10.43, fd42/fd43)
+# and the cell's own machines never count. A visitor is handed a whole IPv6 /64,
+# so IPv6 counts per /64. conn_guard <limit> <address of the cell>... prints it.
+conn_guard() {
+  local limit=$1 addr fam
+  shift
+  printf 'table inet cell_conns\ndelete table inet cell_conns\ntable inet cell_conns {\n  chain prerouting {\n    type filter hook prerouting priority mangle; policy accept;\n    iif lo accept\n    ip saddr { 10.42.0.0/16, 10.43.0.0/16 } accept\n    ip6 saddr { fd42::/56, fd43::/112 } accept\n'
+  for addr in "$@"; do
+    fam=ip
+    [[ $addr != *:* ]] || fam=ip6
+    printf '    %s saddr %s accept\n' "$fam" "$addr"
+  done
+  printf '    tcp dport { 80, 443 } ct state new meter cell_c4 { ip saddr ct count over %s } drop\n' "$limit"
+  printf '    tcp dport { 80, 443 } ct state new meter cell_c6 { ip6 saddr and ffff:ffff:ffff:ffff:: ct count over %s } drop\n' "$limit"
+  printf '  }\n}'
+}
 if [ "$role" = server ]; then
   mkdir -p /etc/cell
   # shellcheck disable=SC2086 # no IPv6 address is no argument
   put /etc/cell/relay-guard.nft "$(relay_guard "$CELL_INGRESS_IP" ${CELL_INGRESS_IP6:-})"
   put /etc/systemd/system/cell-relay-guard.service "$(printf '[Unit]\nDescription=Keeps the TURN relay of the cell off the machine'"'"'s own services\n\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/sbin/nft -f /etc/cell/relay-guard.nft\n\n[Install]\nWantedBy=multi-user.target\n')"
   nft -f /etc/cell/relay-guard.nft
+  conn_limit=${CELL_CONN_LIMIT:-2048}
+  # shellcheck disable=SC2086 # an unset IPv6 address is no argument
+  put /etc/cell/conn-guard.nft "$(conn_guard "$conn_limit" "$CELL_INGRESS_IP" ${CELL_INGRESS_IP6:-} "$CELL_NODE_IP" ${node_ip6:-})"
+  put /etc/systemd/system/cell-conn-guard.service "$(printf '[Unit]\nDescription=Caps the connections one source may hold to the cell'"'"'s ingress\n\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/sbin/nft -f /etc/cell/conn-guard.nft\n\n[Install]\nWantedBy=multi-user.target\n')"
+  nft -f /etc/cell/conn-guard.nft
 fi
 # A service with nothing behind it, because it starts, restarts or is off,
 # says so at once (E-1235). Kubernetes means to refuse such a call, but the
@@ -1026,6 +1054,7 @@ put /etc/systemd/system/kubepods.slice.d/50-cell-noswap.conf "$(printf '[Slice]\
 [ "$reload" = 0 ] || systemctl daemon-reload
 ! systemctl is-active -q kubepods.slice || systemctl set-property --runtime kubepods.slice MemorySwapMax=0
 [ "$role" != server ] || systemctl enable -q cell-relay-guard.service
+[ "$role" != server ] || systemctl enable -q cell-conn-guard.service
 systemctl enable -q cell-apparmor.service cell-service-guard.service
 [ -z "$node_ip6" ] || systemctl enable -q cell-ipv6.service
 systemctl enable --now -q cell-planned.service

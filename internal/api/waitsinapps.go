@@ -43,8 +43,12 @@ type quietApp struct {
 	Title string `json:"title"`
 }
 
-// waitsKey is whose answer of which app it is.
-type waitsKey struct{ person, app string }
+// waitsKey is whose answer of which app it is, and whether they were away
+// (whom.Asks).
+type waitsKey struct {
+	person, app string
+	away        bool
+}
 
 // appWaits is one time an app was asked what waits for a person.
 type appWaits struct {
@@ -121,9 +125,12 @@ func (c *waitsCache) forget(app string) {
 
 // waitsInApps is what waits for p in the apps they may open, or in only one
 // of them, and the apps that did not say. It takes a person, not a request,
-// so what writes to people asks the same way. An app that hangs keeps nobody
+// so what writes to people asks the same way: for one who is not here, and no
+// agent of whom asks, it asks what waits and nothing else (E-1214), and what
+// it hears then has no buttons, since those are tools of their own. An app that hangs keeps nobody
 // from the others.
 func (s *Server) waitsInApps(ctx context.Context, p whom, only string) ([]inboxItem, []quietApp, error) {
+	p.Asks = p.Token == "" && workingIn(ctx) == ""
 	var list cellv1.AppList
 	if err := s.Kube.List(ctx, &list); err != nil {
 		return nil, nil, err
@@ -175,7 +182,7 @@ func (s *Server) waitsIn(ctx context.Context, app *cellv1.App, p whom, loc *time
 		return nil, mayNotOpen(app, p)
 	}
 	now := s.now()
-	w := s.waits.of(waitsKey{person: p.ID, app: app.Name}, now, func() ([]inboxItem, error) {
+	w := s.waits.of(waitsKey{person: p.ID, app: app.Name, away: p.Asks}, now, func() ([]inboxItem, error) {
 		// No action of its own, and for whoever asks next when this one left.
 		all, done := context.WithTimeout(context.WithValue(context.WithoutCancel(ctx), actionKey{}, struct{}{}), waitsAtMost)
 		defer done()
@@ -208,16 +215,24 @@ func (s *Server) waitsIn(ctx context.Context, app *cellv1.App, p whom, loc *time
 
 // askWaits asks app what waits for p.
 func (s *Server) askWaits(ctx context.Context, app *cellv1.App, p whom, loc *time.Location) ([]inboxItem, error) {
-	t, err := s.toolOf(ctx, app, p, app.Spec.MCP.Waiting)
+	var o *appTools
+	var t *appTool
+	var err error
+	if p.Asks {
+		// Not kept: it is less than the app offers them.
+		if o, err = s.askOffer(ctx, app, p); err == nil {
+			if t = o.named(app.Spec.MCP.Waiting); t == nil {
+				err = noTool(app, app.Spec.MCP.Waiting, o)
+			}
+		}
+	} else if t, err = s.toolOf(ctx, app, p, app.Spec.MCP.Waiting); err == nil {
+		o, err = s.offerOf(ctx, app, p)
+	}
 	if err != nil {
 		return nil, err
 	}
 	if !t.reads() {
 		return nil, errorf(http.StatusConflict, "%s cannot tell what waits in it | The part that lists it is not marked as one that only looks. | Tell its maker.", titleOf(app))
-	}
-	o, err := s.offerOf(ctx, app, p)
-	if err != nil {
-		return nil, err
 	}
 	res, err := s.useTool(ctx, app, p, t, map[string]json.RawMessage{}, nil)
 	if err != nil {
@@ -335,11 +350,15 @@ func (t *jsTask) answers(app *cellv1.App, tools *appTools) []inboxAction {
 		if a.Arguments == nil {
 			a.Arguments = map[string]json.RawMessage{}
 		}
-		if i < 0 || label == "" || tools.tools[i].fits(app, a.Arguments) != nil || oneKeyEach(a.Arguments) != nil {
+		if i < 0 || label == "" || oneKeyEach(a.Arguments) != nil {
+			return []inboxAction{}
+		}
+		args, err := tools.tools[i].fits(app, a.Arguments)
+		if err != nil {
 			return []inboxAction{}
 		}
 		// The label is the app's own, in whatever language it speaks to them.
-		out = append(out, inboxAction{Answer: "do", Label: label, inboxRef: ref(callTool, "name", app.Name, "tool", a.Tool), Body: map[string]any{"arguments": a.Arguments}})
+		out = append(out, inboxAction{Answer: "do", Label: label, inboxRef: ref(callTool, "name", app.Name, "tool", a.Tool), Body: map[string]any{"arguments": args}})
 	}
 	return out
 }

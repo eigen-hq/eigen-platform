@@ -43,6 +43,10 @@ test("the audit head counts the actions, what did not go through and what touche
   assert.equal(auditHead(rows, 7, true).title, "One of more than 3 actions did not go through.");
   assert.equal(auditHead([rows[0]!, rows[2]!], 7, false).title, "Both actions went through.");
   assert.equal(auditHead([], 30, false).sub, "Not in the last 30 days.");
+  // What broke is told beside it and is no action of anybody (E-1038).
+  const down = act({ id: "4", actorKind: "operator", action: "noticeOutage" }), over = act({ ...down, id: "5", action: "noticeProblem", outcome: "succeeded", endedAt: down.startedAt });
+  assert.deepEqual(auditHead([rows[0]!, down, over], 7, false), { title: "One action, and it went through.", sub: "In the last 7 days. Two incidents, one of them not over yet." });
+  assert.deepEqual(auditHead([over], 7, false), { title: "Nothing changed yet.", sub: "Not in the last 7 days. One incident, and it is over." });
   assert.deepEqual(top(["a", "b", "a", "c", "b", "a"], 2), [["a", 3], ["b", 2]]);
   assert.equal(targetHref("app/wiki"), "/apps/wiki");
   assert.equal(targetHref("cell"), undefined);

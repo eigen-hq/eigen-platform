@@ -6,7 +6,7 @@ import type { Filter } from "./audit.ts";
 export type Span = { from: number; to: number; label: string };
 export type Asked = { kind?: Filter; actor?: string; target?: string; span?: Span; /** Words an action has to carry: "restart", "backup". */ word?: string };
 
-const DAY = 86_400_000;
+const HOUR = 3_600_000, DAY = 24 * HOUR;
 const midnight = (t: number, shift = 0) => {
   const d = new Date(t);
   d.setHours(0, 0, 0, 0);
@@ -22,6 +22,7 @@ function spanOf(q: string, now = Date.now()): Span | undefined {
     const days = Number(n[1]) * (n[2] === "week" ? 7 : 1);
     return { from: midnight(now, 1 - days), to: now, label: days === 1 ? "today" : `the last ${days} days` };
   }
+  if (/\blast night\b/.test(q)) return { from: midnight(now, -1) + 18 * HOUR, to: Math.min(now, midnight(now) + 9 * HOUR), label: "last night" };
   if (/\byesterday\b/.test(q)) return { from: midnight(now, -1), to: midnight(now), label: "yesterday" };
   if (/\b(today|this morning|tonight)\b/.test(q)) return { from: midnight(now), to: now, label: "today" };
   // A week starts on Monday.
@@ -67,7 +68,8 @@ export function readAsk(text: string, ctx: { people: Record<string, string>; app
   // The longest title first: "Meet" must not win over "Meet Notes".
   const app = Object.entries(ctx.apps).sort((x, y) => y[1].length - x[1].length).find(([n, t]) => has(t) || has(n));
   if (app) out.target = `app/${app[0]}`;
-  if (/\b(fail|went wrong|go through|did not work|refused|rolled back|error)/.test(q)) out.kind = "failed";
+  if (/\b(broke|broken|outages?|incidents?|attack(s|ed)?|crash(es|ed)?|(?<!shut )down|off ?line)\b/.test(q)) out.kind = "incident";
+  else if (/\b(fail|went wrong|go through|did not work|refused|rolled back|error)/.test(q)) out.kind = "failed";
   else if (/\b(security|admin rights|second factor|became (an )?admin|new admin|impersonat)/.test(q)) out.kind = "security";
   else if (/\bagents?\b/.test(q)) out.kind = "agent";
   else if (/\b(operator|platform|by itself|automatic)/.test(q)) out.kind = "operator";

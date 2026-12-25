@@ -29,7 +29,7 @@ export function ownPeriod(from: string, to: string): { since: string; until: str
   return { since: a.toISOString(), until: b.toISOString() };
 }
 
-export const ICONS: Record<Section["key"], IconName> = { changes: "log", audit: "eye", backups: "backup", access: "key", patches: "up", vulnerabilities: "shield" };
+export const ICONS: Record<Section["key"], IconName> = { changes: "log", audit: "eye", backups: "backup", incidents: "bell", access: "key", patches: "up", vulnerabilities: "shield" };
 
 /** The answer at the top: the proof is ready, what is not covered, and how much to fix. */
 export function headOf(s: Summary) {
@@ -50,7 +50,11 @@ export const periodWords = (s: Summary) => `${day(s.since)} to ${dayIn(s.until)}
 export const stateWord = (x: Section) => (x.state === "covered" ? "Complete" : x.state === "gaps" ? `${x.gaps.length} to fix` : "Not yet");
 
 /** The fact a part is known by, its first number. */
-export const lead = (x: Section) => x.facts[0];
+export function lead(x: Section): string {
+  const f = x.facts[0];
+  if (f?.count) return `${f.count} ${labelFor(f)}`;
+  return x.key === "incidents" ? "nothing broke" : "nothing to show for this time yet";
+}
 
 /** A fact's label for its number: "backups failed" of one is "backup failed". Only English has all of it in small letters. */
 export const labelFor = (f: { count: number; label: string }) => (f.count !== 1 || /\p{Lu}/u.test(f.label) || /^(unused|without|waiting|rolled)/.test(f.label) ? f.label : f.label.replace(/^people\b/, "person").replace(/\b([a-z]{2,})s\b/, "$1"));

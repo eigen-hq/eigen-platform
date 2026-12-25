@@ -23,14 +23,8 @@ second
 1 commit
   1 Commit
 
-1 warning
-  1 Warnung
-
 {#n} volumes
   {n} Volumes
 
 {#n} commits
   {n} Commits
-
-{#n} warnings
-  {n} Warnungen

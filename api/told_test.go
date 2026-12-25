@@ -37,7 +37,7 @@ func TestToldInShort(t *testing.T) {
 	}
 	// A record in pages: the page's own fields and those of its entries.
 	page := []byte(`{"actions":[{"id":"7","actorKind":"person","actor":"anna","action":"restartApp","targets":["app/notes"],"outcome":"succeeded","startedAt":"2026-12-25T08:28:40Z","endedAt":"2026-12-25T08:28:41Z"}],"next":"7"}`)
-	want = "[in short, without what is empty or no]\n" + `{"actions":[{"id":"7","actor":"anna","action":"restartApp","targets":["app/notes"],"outcome":"succeeded","startedAt":"2026-12-25T08:28:40Z"}],"next":"7"}`
+	want = "[in short, without what is empty or no]\n" + `{"actions":[{"id":"7","actor":"anna","action":"restartApp","targets":["app/notes"],"outcome":"succeeded","startedAt":"2026-12-25T08:28:40Z","endedAt":"2026-12-25T08:28:41Z"}],"next":"7"}`
 	if got := Told("GET", "/v0/actions?limit=1", page, 1<<20); got != want {
 		t.Errorf("a page: %s", got)
 	}

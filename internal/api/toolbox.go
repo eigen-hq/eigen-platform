@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -231,10 +230,8 @@ func (s *Server) toolOf(ctx context.Context, app *cellv1.App, p whom, name strin
 			return nil, err
 		}
 		for _, n := range []string{name, strings.TrimPrefix(name, ownName(app.Name, ""))} {
-			for i := range o.tools {
-				if o.tools[i].name == n {
-					return &o.tools[i], nil
-				}
+			if t := o.named(n); t != nil {
+				return t, nil
 			}
 		}
 		// It may be new since the app was asked.
@@ -242,6 +239,16 @@ func (s *Server) toolOf(ctx context.Context, app *cellv1.App, p whom, name strin
 			return nil, noTool(app, name, o)
 		}
 	}
+}
+
+// named is the tool called name, nil when there is none.
+func (o *appTools) named(name string) *appTool {
+	for i := range o.tools {
+		if o.tools[i].name == name {
+			return &o.tools[i]
+		}
+	}
+	return nil
 }
 
 // askOffer asks app what it offers p.
@@ -380,51 +387,37 @@ func namesOf(offers []appOffer) []appCan {
 	return out
 }
 
-// fits refuses arguments the tool does not take or lacks, with what it takes:
-// the app would refuse them in words of its own, and one that takes a wrong
-// name for none does something else than was asked.
-func (t *appTool) fits(app *cellv1.App, args map[string]json.RawMessage) error {
+// fits is args as the tool takes them, with what a model only wrote in
+// another form put right, or a refusal that says what does not fit and what it
+// takes: the app would refuse them in words of its own, and one that takes a
+// wrong name for none does something else than was asked.
+func (t *appTool) fits(app *cellv1.App, args map[string]json.RawMessage) (map[string]json.RawMessage, error) {
 	schema := t.schema()
 	if schema == nil {
-		return nil // the app knows
+		return args, nil // the app knows
 	}
-	var wrong []string
-	required, _ := schema["required"].([]any)
-	for _, r := range required {
-		if name, _ := r.(string); args[name] == nil {
-			wrong = append(wrong, name+" is missing")
-		}
+	raw, err := json.Marshal(argsOf(args))
+	if err != nil {
+		return nil, err
 	}
-	if props, _ := schema["properties"].(map[string]any); schema["additionalProperties"] == false {
-		for _, name := range slices.Sorted(maps.Keys(args)) {
-			if props[name] == nil {
-				wrong = append(wrong, "there is no "+name+meant(schema, name))
-			}
-		}
-	}
+	given := modeltext.Args(schema, raw)
+	wrong := modeltext.Misfits(schema, given)
 	if len(wrong) == 0 {
-		return nil
+		mended := map[string]json.RawMessage{}
+		return mended, json.Unmarshal(given, &mended)
 	}
 	takes, cut := modeltext.Shape(schema, maxTakesAgain)
 	next := []Step{{Text: "Call it again with arguments as it takes them: " + takes, Operation: callTool}}
 	if cut {
 		next = append(next, Step{Text: `Where … stands, something is left out: ask with operation "` + app.Name + " " + t.name + `" for all of it.`, Operation: "findOperation"})
 	}
-	return &Error{Status: http.StatusBadRequest, Code: "arguments", Msg: fmt.Sprintf("%s of %s takes other arguments", t.name, titleOf(app)),
+	return nil, &Error{Status: http.StatusBadRequest, Code: "arguments", Msg: fmt.Sprintf("%s of %s takes other arguments", t.name, titleOf(app)),
 		Detail: "Nothing was done: " + strings.Join(wrong, ", ") + ".", Next: next}
 }
 
 // maxTakesAgain is about how many bytes of what a tool or an operation takes
 // the answer to a wrong call says: whoever calls it read it before.
 const maxTakesAgain = 2000
-
-// meant is where the field stands that was given as name, in brackets.
-func meant(schema map[string]any, name string) string {
-	if at := modeltext.Place(schema, name); at != "" {
-		return " (did you mean " + at + "?)"
-	}
-	return ""
-}
 
 // view is the tool among an assistant's own.
 func (t *appTool) view(app string) map[string]any {

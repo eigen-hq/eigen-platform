@@ -34,6 +34,9 @@
 1 person
   1 Person
 
+1 warning
+  1 Warnung
+
 100 characters are the most.
   Höchstens 100 Zeichen sind möglich.
 
@@ -1023,9 +1026,6 @@ the app is not installed
 the app's spec cannot be read
   das Manifest der App lässt sich nicht lesen
 
-the cell cannot make a copy of it: {error}
-  die Plattform kann keine Kopie davon anlegen: {error}
-
 the cell has no backup target
   die Plattform hat kein Ziel für Backups
 
@@ -1105,8 +1105,14 @@ warn
 {#n} files collide
   {n} Dateien überschneiden sich
 
+{#n} more
+  =
+
 {#n} people
   {n} Personen
+
+{#n} warnings
+  {n} Warnungen
 
 {#x} MB
   {x} MB

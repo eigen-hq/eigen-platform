@@ -1,12 +1,3 @@
-Nothing works in {titleOf} for {username}
-  In {titleOf} geht nichts im Namen von {username}
-
-Their account is locked, or it is none of somebody who works here.
-  Das Konto ist gesperrt, oder es gehört niemandem, der hier arbeitet.
-
-An admin sees it under Team (listUsers).
-  Ein Admin sieht es unter Team (listUsers).
-
 the move
   für den Umzug
 
@@ -33,6 +24,15 @@ the assistant they last wrote through is signed out
 
 {username}'s word of {@utc}
   nach einer Nachricht von {username} vom {utc}
+
+Nothing works in {titleOf} for {username}
+  In {titleOf} geht nichts im Namen von {username}
+
+Their account is locked, or it is none of somebody who works here.
+  Das Konto ist gesperrt, oder es gehört niemandem, der hier arbeitet.
+
+An admin sees it under Team (listUsers).
+  Ein Admin sieht es unter Team (listUsers).
 
 {username} has to say a word before I go on in {titleOf}
   Ich brauche ein Wort von {username}, bevor ich in {titleOf} weitermache

@@ -116,13 +116,12 @@
           <ProofRing parts={got.sections.map((x) => ({ key: x.key, title: x.title, state: x.state, gaps: x.gaps.length }))} picked={sel?.key} />
           <ul class="parts" aria-label="The parts of the proof">
             {#each got.sections as x (x.key)}
-              {@const f = lead(x)}
               <li>
                 <button type="button" class="part {x.state}" onclick={() => (picked = x.key)}>
                   <Icon name={ICONS[x.key]} size={16} />
                   <b>{x.title}</b>
                   <span class="pill">{stateWord(x)}</span>
-                  <small>{f?.count ? `${f.count} ${labelFor(f)}` : "nothing to show for this time yet"}</small>
+                  <small>{lead(x)}</small>
                 </button>
               </li>
             {/each}

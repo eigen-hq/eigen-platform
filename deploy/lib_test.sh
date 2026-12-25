@@ -114,7 +114,7 @@ printf "K3S_TOKEN='K10abc::id.secret'\n" >"$tmp/k3s-agent.env"
 check "a join without server stops the update" stopped "$(join_settings "$tmp/k3s-agent.env" "$tmp/k3s-config.yaml" >/dev/null && echo ok || echo stopped)"
 # A cell runs IPv6 from its install on, with a fixed IPv6 node address per
 # machine; a rerun keeps what the config says (E-432, E-435).
-eval "$(functions "$here/node.sh" node_ip6 had_ipv6 stable_ip6s relay_guard service_guard)"
+eval "$(functions "$here/node.sh" node_ip6 had_ipv6 stable_ip6s relay_guard conn_guard service_guard)"
 check "the IPv6 node address carries the IPv4 one" fd44::a00:5 "$(node_ip6 10.0.0.5)"
 check "the IPv6 node address of a public machine" fd44::c000:20a "$(node_ip6 192.0.2.10)"
 v6=$'2: eth0    inet6 2001:db8:1::99/64 scope global temporary dynamic \\       valid_lft 86000sec preferred_lft 14000sec\n2: eth0    inet6 2001:db8:1::7/64 scope global tentative \\       valid_lft forever preferred_lft forever\n2: eth0    inet6 fd00:1::10/64 scope global \\       valid_lft forever preferred_lft forever\n2: eth0    inet6 2001:db8:1::10/64 scope global \\       valid_lft forever preferred_lft forever\n1: lo    inet6 fd44::a00:5/128 scope global \\       valid_lft forever preferred_lft forever\n2: eth0    inet6 2001:db8:1::10/64 scope global \\       valid_lft forever preferred_lft forever'
@@ -132,6 +132,10 @@ check "the relay guard says ip6 for IPv6" "ip6 saddr 2001:db8::5" "$(relay_guard
 check "the service guard refuses on IPv4 and IPv6" "ip daddr 10.43.0.0/16 meta l4proto tcp reject with tcp reset|ip daddr 10.43.0.0/16 reject|ip6 daddr fd43::/112 meta l4proto tcp reject with tcp reset|ip6 daddr fd43::/112 reject" \
   "$(service_guard | sed -n 's/^ *iifname "cni0" //p' | paste -sd'|')"
 check "at the addresses node.sh gives them" 2 "$(grep -c 'service-cidr: 10.43.0.0/16,fd43::/112\|10.43.0.0/16"{,} "ip6 daddr fd43::/112' "$here/node.sh")"
+check "the connection guard caps both families at the limit" "2" "$(conn_guard 2048 192.0.2.10 2001:db8::5 | grep -c 'ct count over 2048')"
+check "the connection guard counts IPv6 per /64" "ip6 saddr and ffff:ffff:ffff:ffff::" "$(conn_guard 2048 192.0.2.10 | grep -o 'ip6 saddr and [^ ]*')"
+check "the connection guard spares the cell's pods and services" "2" "$(conn_guard 2048 192.0.2.10 | grep -c 'saddr {')"
+check "the connection guard spares the cell's own address" "ip saddr 192.0.2.10" "$(conn_guard 2048 192.0.2.10 2001:db8::5 | grep -o 'ip saddr 192.0.2.10')"
 # The cell's IPv6 address: the stable one from the internet's space on the
 # interface of the IPv6 default route (E-435).
 check "the cell's IPv6 address" 2001:db8:1::10 "$(public_ip6 <<<"$v6" 3<<<"default via fe80::1 dev eth0 proto ra metric 100")"

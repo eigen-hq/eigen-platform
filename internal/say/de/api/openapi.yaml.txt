@@ -334,9 +334,6 @@ Gives a person the mailbox `<username>@<cell domain>`, without a password yet
 Removes a mailbox with all its mail
   Entfernt ein Postfach mit allen Mails
 
-deletes the mailbox with its mail for good
-  löscht das Postfach mit seinen Mails endgültig
-
 Makes a password for one mail client of the person's mailbox
   Erstellt ein Passwort für ein Mailprogramm, das das Postfach der Person nutzt
 
@@ -355,6 +352,9 @@ Makes a shared mailbox `<name>@<mail domain>`: an address such as contact@ that 
 Removes a shared mailbox with all its mail; everyone who read it loses it at once
   Entfernt ein geteiltes Postfach mit allen Mails; alle, die es gelesen haben, verlieren es sofort
 
+deletes the mailbox with its mail for good
+  löscht das Postfach mit seinen Mails endgültig
+
 Lets a person read the shared mailbox and, with `sends`, send as its address, or changes what they may
   Lässt eine Person das geteilte Postfach lesen und mit `sends` auch unter seiner Adresse senden, oder ändert, was sie darf
 
@@ -367,11 +367,11 @@ Lets an app read the shared mailbox by itself, also while nobody is signed in, a
 Takes the shared mailbox away from an app, reading and answering, at once
   Nimmt einer App sofort das geteilte Postfach, das Lesen und das Antworten
 
-What the platform can prove to an auditor about a period (at most 366 days, the last 90 if none is given): changes, the audit log, backups and restore tests, the access review and updates, and what it cannot show yet
-  Was die Plattform einer Prüfung über einen Zeitraum nachweisen kann (höchstens 366 Tage, ohne Angabe die letzten 90): Änderungen, das Protokoll, Backups und Probeläufe, die Zugriffe und Updates, und was sie noch nicht zeigen kann
+What the platform can prove to an auditor about a period (at most 366 days, the last 90 if none is given): changes, the audit log, backups and restore tests, incidents (what broke, and for how long), the access review and updates, and what it cannot show yet
+  Was die Plattform einer Prüfung über einen Zeitraum nachweisen kann (höchstens 366 Tage, ohne Angabe die letzten 90): Änderungen, das Protokoll, Backups und Probeläufe, Vorfälle (was ausgefallen ist und wie lange), die Zugriffe und Updates, und was sie noch nicht zeigen kann
 
-The audit evidence of a period as one zip, made from what the platform recorded by itself, nothing kept on the cell: summary.html to read and hand over; evidence.json and a CSV per part for an auditor's tool (changes, audit log, backups, restore tests, backup state, people, app access, rights changes, updates applied and waiting, machines); manifest.json with each file's SHA-256, and SHA256SUMS
-  Die Nachweise eines Zeitraums als eine ZIP-Datei, gemacht aus dem, was die Plattform von selbst festgehalten hat, ohne dass hier etwas davon liegen bleibt: summary.html zum Lesen und Weitergeben; evidence.json und eine CSV-Datei je Teil für das Werkzeug der Prüfung (Änderungen, Protokoll, Backups, Probeläufe, Stand der Backups, Menschen, Zugriff auf Apps, geänderte Rechte, eingespielte und wartende Updates, Server); manifest.json mit der SHA-256-Summe jeder Datei, und SHA256SUMS
+The audit evidence of a period as one zip, made from what the platform recorded by itself, nothing kept on the cell: summary.html to read and hand over; evidence.json and a CSV per part for an auditor's tool (changes, audit log, backups, restore tests, backup state, incidents, people, app access, rights changes, updates applied and waiting, machines); manifest.json with each file's SHA-256, and SHA256SUMS
+  Die Nachweise eines Zeitraums als eine ZIP-Datei, gemacht aus dem, was die Plattform von selbst festgehalten hat, ohne dass hier etwas davon liegen bleibt: summary.html zum Lesen und Weitergeben; evidence.json und eine CSV-Datei je Teil für das Werkzeug der Prüfung (Änderungen, Protokoll, Backups, Probeläufe, Stand der Backups, Vorfälle, Menschen, Zugriff auf Apps, geänderte Rechte, eingespielte und wartende Updates, Server); manifest.json mit der SHA-256-Summe jeder Datei, und SHA256SUMS
 
 Takes back what one action did with people, groups and who opens an app, all of it in one go: what a plan made goes, who moved moves back, what was changed is as before
   Nimmt zurück, was eine Aktion mit Menschen, Gruppen und den Rechten auf Apps gemacht hat, alles auf einmal: Was ein Plan angelegt hat, geht wieder, wer verschoben wurde, ist wieder am alten Platz, und was geändert wurde, ist wie vorher
