@@ -17,8 +17,10 @@ story("A3", async ({ must, as, undo }) => {
     await machine();
     await Promise.all([small, large].map(({ name }) => removeApp(page, name)));
   });
-  // Kubernetes and the system keep a gigabyte for themselves.
-  await machine({ memory: before.size.memory + 2 ** 30 - before.free.memory + 2 * before.wishes[0]!.memory });
+  // Kubernetes and the system keep a gigabyte for themselves. No more than the
+  // small one needs is left: reading aloud and dictating make way for an app,
+  // and what stops meanwhile must not be enough for the large one.
+  await machine({ memory: before.size.memory + 2 ** 30 - before.free.memory + before.wishes[0]!.memory });
   await expect.poll(async () => (await room()).wishes.map((w) => w.fits), { timeout: 60_000 }).toEqual(["yes", "no"]);
   const main = page.locator("main");
   await must("It says so before anything starts, and names a way: add a machine, or leave one out.", async () => {

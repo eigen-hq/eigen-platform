@@ -254,6 +254,16 @@ func (p *backupPass) asItIs() bool {
 	return p.b.Spec.Reason == preChange && !isReady(p.app)
 }
 
+// soon is how long to wait before looking again at something that has run for
+// so long and tells nobody when it ends: most copies take seconds, and people
+// wait for them (E-1237).
+func soon(ran time.Duration) time.Duration {
+	if ran < 2*time.Minute {
+		return time.Second
+	}
+	return 5 * time.Second
+}
+
 // patience is how long the database may take to begin. One of an app that does
 // not run is often down itself, and somebody waits to set it right.
 func (p *backupPass) patience() time.Duration {
@@ -347,7 +357,8 @@ func (p *backupPass) databaseCopied(ctx context.Context, pg *unstructured.Unstru
 			why = "the backup of the database ran longer than its limit of " + cell.Took(copyLimit)
 		}
 		if why == "" {
-			return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
+			// Nothing tells the operator when it ends (E-1237).
+			return ctrl.Result{RequeueAfter: soon(p.running())}, nil
 		}
 		if err := p.Delete(ctx, pg); client.IgnoreNotFound(err) != nil {
 			return ctrl.Result{}, err
@@ -498,7 +509,7 @@ func (p *backupPass) copyVolumes(ctx context.Context) (ctrl.Result, error) {
 		// cannot start later under a restore (E-520).
 		why, err := notStarted(ctx, apiReader(p.Reader, p), job, p.now())
 		if err != nil || why == "" {
-			return ctrl.Result{RequeueAfter: 5 * time.Second}, err
+			return ctrl.Result{RequeueAfter: soon(p.running())}, err
 		}
 		if err := p.Delete(ctx, job, client.PropagationPolicy(metav1.DeletePropagationBackground)); client.IgnoreNotFound(err) != nil {
 			return ctrl.Result{}, err

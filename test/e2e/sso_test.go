@@ -6,10 +6,12 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -63,6 +65,9 @@ func newTestCell(t *testing.T) *testCell {
 // the identity's admin API.
 func forward(t *testing.T, service string, port int) string {
 	t.Helper()
+	if inWorld {
+		return fmt.Sprintf("http://%s.%s.svc.cluster.local:%d", service, cell.SystemNamespace, port)
+	}
 	cmd := exec.Command(filepath.Join(repoRoot(), "bin", "kubectl"), "-n", cell.SystemNamespace, "port-forward", "svc/"+service, fmt.Sprintf(":%d", port))
 	out, err := cmd.StdoutPipe()
 	if err != nil {
@@ -131,15 +136,36 @@ func (tc *testCell) login(t *testing.T, b *http.Client, start, username, passwor
 	return resp
 }
 
-// refusals are the identity's pages that end a sign-in, by their words
-// (deploy/base/identity-theme/login.messages_en.properties).
-var refusals = map[string]string{
-	"no access to this app":                "the identity denied access",
-	"Set up your second factor":            "a second factor to set up",
-	"Code from your authenticator app":     "a second factor to prove",
-	"Wrong username or password":           "wrong username or password",
-	"This account is closed":               "the account is locked",
-	"Support signs in only to the console": "support signs in only to the console",
+// refusals are the identity's pages that end a sign-in, by the name of their
+// words (deploy/base/identity-theme).
+var refusals = []struct{ words, reason string }{
+	{"cellSupportNoAccess", "support signs in only to the console"},
+	{"cellClosedTitle", "the identity denied access"},
+	{"loginTotpTitle", "a second factor to set up"},
+	{"loginOtpOneTime", "a second factor to prove"},
+	{"invalidUserMessage", "wrong name or password"},
+	{"accountDisabledMessage", "the account is locked"},
+}
+
+// refused is why the identity's page ends a sign-in, "" when it does not. A
+// page is in the language of its person.
+func refused(t *testing.T, page string) string {
+	t.Helper()
+	page = html.UnescapeString(page)
+	for _, lang := range cell.Languages {
+		data, err := os.ReadFile(filepath.Join(repoRoot(), "deploy", "base", "identity-theme", "login.messages_"+lang+".properties"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, r := range refusals {
+			if _, words, ok := strings.Cut("\n"+string(data), "\n"+r.words+"="); !ok {
+				t.Fatalf("the sign-in pages have no %s", r.words)
+			} else if words, _, _ = strings.Cut(words, "\n"); strings.Contains(page, words) {
+				return r.reason
+			}
+		}
+	}
+	return ""
 }
 
 // tryLogin is login that returns the identity's reason instead of the
@@ -172,10 +198,8 @@ func (tc *testCell) tryLogin(t *testing.T, b *http.Client, start, username, pass
 		return resp, ""
 	}
 	page = readBody(t, resp)
-	for words, reason := range refusals {
-		if strings.Contains(page, words) {
-			return nil, reason
-		}
+	if reason := refused(t, page); reason != "" {
+		return nil, reason
 	}
 	t.Fatalf("sign-in ended at the identity's %s (HTTP %d): %.300s", resp.Request.URL.Path, resp.StatusCode, page)
 	return nil, ""

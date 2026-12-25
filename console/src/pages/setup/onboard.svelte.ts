@@ -199,7 +199,8 @@ export class Onboard {
     await this.drop(Object.keys(this.held).filter((n) => this.out.has(n)));
     // What no machine here can run stays out: the page said so.
     const none = new Set(waiting(this.weighed).filter(nowhere).map((w) => w.name));
-    void this.install(this.wanted.map((a) => a.name).filter((n) => !this.held[n] && !none.has(n) && !this.here.some((a) => a.name === n)));
+    const open = ({ name: n }: { name: string }) => !this.held[n] && !none.has(n) && !this.here.some((a) => a.name === n);
+    void this.install(this.chosen.filter(open).map((a) => a.name), this.waiting.filter(open).map((a) => a.name));
   }
   /**
    * Switches the cell's own services as the page showed them; one that finds
@@ -230,19 +231,23 @@ export class Onboard {
       this.mailStarts = false;
     }
   }
-  /** All at once, and also when the person closes the page right after their yes. */
-  async install(names: string[]) {
-    this.asked = [...new Set([...this.asked, ...names])];
-    await Promise.all(
-      names.map(async (name) => {
-        delete this.refused[name];
-        try {
-          must(await api.POST("/v0/apps", { body: { catalog: name, reason: "picked in the first setup", whenRoom: true }, keepalive: true }));
-        } catch (e) {
-          this.refused[name] = e;
-        }
-      }),
-    );
+  /**
+   * All at once, and also when the person closes the page right after their
+   * yes. What was said to wait comes after the others: it must not take the
+   * room of one that was said to fit.
+   */
+  async install(names: string[], after: string[] = []) {
+    this.asked = [...new Set([...this.asked, ...names, ...after])];
+    const one = async (name: string) => {
+      delete this.refused[name];
+      try {
+        must(await api.POST("/v0/apps", { body: { catalog: name, reason: "picked in the first setup", whenRoom: true }, keepalive: true }));
+      } catch (e) {
+        this.refused[name] = e;
+      }
+    };
+    await Promise.all(names.map(one));
+    await Promise.all(after.map(one));
     await Promise.all([this.readApps(), setup.load()]).catch(() => {}); // the next look tries again
   }
   /** Takes back what waits for room. */

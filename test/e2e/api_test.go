@@ -40,6 +40,13 @@ type apiClient struct {
 	mu    sync.Mutex
 	token string
 	at    time.Time
+
+	// assistant is the account's own assistant: the client it registered as,
+	// and its token for the gateway (E-430).
+	assistant struct {
+		client, token string
+		at            time.Time
+	}
 }
 
 // adminAPI signs in as an admin of the cell: a machine account of its own
@@ -226,6 +233,9 @@ func (a *apiClient) working(t *testing.T, admin *apiClient, app string) *apiClie
 // themselves (E-692), and returns its name.
 func (a *apiClient) propose(t *testing.T, admin *apiClient, method, path string, in any) string {
 	t.Helper()
+	if path == "/v0/apps" {
+		forReal(t, in)
+	}
 	cr := a.do(t, method, path, in, http.StatusAccepted)
 	name := field(cr, "name").(string)
 	switch by := field(cr, "approval", "by"); {

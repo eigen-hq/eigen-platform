@@ -258,8 +258,8 @@ spec:
             save("Flow Model", "Cell model", title="Cell model", provider="custom_openai", model_id=env["MODEL"], enabled=1)
             # Its setup, and whoever comes before it, reads the company's language.
             if not frappe.is_setup_complete():
-                frappe.db.set_single_value("System Settings", "language", env["COMPANY_LANGUAGE"])
-                frappe.db.set_default("lang", env["COMPANY_LANGUAGE"])
+                frappe.db.set_single_value("System Settings", "language", env["COMPANY_LANGUAGE"] or "en")
+                frappe.db.set_default("lang", env["COMPANY_LANGUAGE"] or "en")
             # Whoever signs in reaches the desk; what they may do there, an admin says.
             if not frappe.db.exists("Role", "Staff"):
                 save("Role", "Staff", role_name="Staff", desk_access=1)

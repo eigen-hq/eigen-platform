@@ -13,6 +13,7 @@ import (
 // meter's minute (E-512); an admin marks it expected; an auditor reads and
 // changes nothing; a person without a role reads nothing (E-511).
 func TestBoundary(t *testing.T) {
+	notInWorld(t, "a pod there asks for names past the cell's meter")
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
 	app := testApp("outbound")

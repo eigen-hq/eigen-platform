@@ -45,6 +45,7 @@ func TestGuideAnswers(t *testing.T) {
 	if field(admin.do(t, http.MethodGet, "/v0/models", nil, http.StatusOK), "configured") != true {
 		t.Skip("the cell has no model provider: its agents take no task")
 	}
+	notInWorld(t, "a model answers there what it was told to")
 
 	asks := []struct {
 		question, section string

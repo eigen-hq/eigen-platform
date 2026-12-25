@@ -102,6 +102,8 @@ const (
 	supportRole  = "cell-support"
 	supportScope = "cell-support-gate"
 	browserFlow  = "cell-browser"
+	// supportDeny is what the page says then (login.messages_en.properties).
+	supportDeny = "cellSupportNoAccess"
 )
 
 // EnsureSupportGate sets up the gate for the members of group; clients
@@ -180,7 +182,7 @@ func (c *Client) gateFlow(ctx context.Context, flow string) error {
 	return c.gate(ctx, flow, "support gate", "Support from outside signs in only to the console and the API (E-392)", []gateStep{
 		{"conditional-user-role", "", map[string]string{"condUserRole": supportRole, "negate": "false"}},
 		{"conditional-client-scope", "", map[string]string{"client_scope": supportScope, "negate": "true"}},
-		{"deny-access-authenticator", "", map[string]string{"denyErrorMessage": "Support signs in only to the console."}},
+		{"deny-access-authenticator", "", map[string]string{"denyErrorMessage": supportDeny}},
 	})
 }
 

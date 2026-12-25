@@ -26,6 +26,7 @@ import (
 	"maps"
 	"net"
 	"net/http"
+	"net/http/httputil"
 	"net/url"
 	"os"
 	"os/exec"
@@ -61,6 +62,9 @@ const (
 	// The world's own places in the cell's network. The addresses of pods and
 	// Services lie beside them, as in every cell.
 	kubeIP, insideIP, providerIP, dnsIP = "10.42.255.2", "10.42.255.3", "10.42.255.4", "10.42.255.10"
+	// internet is where the registries are (registries): the platform fetches
+	// images from public addresses alone, and these pass for some.
+	internet, internetNet, registryIP = label + "-internet", "198.51.100.0/24", "198.51.100.3"
 )
 
 // World is a cell that runs.
@@ -539,7 +543,18 @@ func (w *World) connect(ctx context.Context, at string) error {
 
 // network starts the part of the world inside the cell's network.
 func (w *World) network(ctx context.Context) error {
-	crt, key, err := w.ca.issue(append([]string{"*.example", "*.provider.example", "api.openai.com"}, movefake.Hosts...))
+	crt, key, err := w.ca.issue(slices.Concat([]string{"*.example", "*.provider.example", "api.openai.com"}, movefake.Hosts, registries))
+	if err != nil {
+		return err
+	}
+	images, host, err := door()
+	if err != nil {
+		return err
+	}
+	srv := &http.Server{Handler: passOn(), ReadHeaderTimeout: 10 * time.Second}
+	go func() { _ = srv.Serve(images) }()
+	go func() { <-ctx.Done(); _ = srv.Close() }()
+	_, port, err := net.SplitHostPort(images.Addr().String())
 	if err != nil {
 		return err
 	}
@@ -550,9 +565,10 @@ func (w *World) network(ctx context.Context) error {
 	}
 	busybox := "busybox:" + w.version("BUSYBOX_VERSION")
 	if _, err := docker(ctx, "run", "-d", "--name", label+"-inside", "--label", label, "--network", label, "--ip", insideIP, "--cap-add", "NET_ADMIN",
-		"-p", "127.0.0.1::7000", "-p", "127.0.0.1::7001", "-p", "127.0.0.1::7443", "-v", w.dir+":/world:ro", "-v", filepath.Join(w.dir, "resolv.conf")+":/etc/resolv.conf:ro",
+		"--add-host", machineName+":"+host, "-p", "127.0.0.1::7000", "-p", "127.0.0.1::7001", "-p", "127.0.0.1::7443", "-v", w.dir+":/world:ro", "-v", filepath.Join(w.dir, "resolv.conf")+":/etc/resolv.conf:ro",
 		busybox, "sh", "-c", `while :; do /world/inside "$@"; sleep 0.2; done`, "sh", "-ip", insideIP, "-domain", Domain, "-kubeconfig", "/world/kubeconfig.inside",
-		"-cert", "/world/outside.crt", "-key", "/world/outside.key", "-ca", "/world/ca.crt"); err != nil {
+		"-cert", "/world/outside.crt", "-key", "/world/outside.key", "-ca", "/world/ca.crt",
+		"-registries", strings.Join(registries, ","), "-registry", registryIP, "-images", "http://"+net.JoinHostPort(machineName, port)); err != nil {
 		return err
 	}
 	for port, to := range map[string]*string{"7000": &w.Inside, "7001": &w.Outside, "7443": &w.front} {
@@ -561,6 +577,12 @@ func (w *World) network(ctx context.Context) error {
 			return err
 		}
 		*to = "http://" + strings.TrimSpace(at)
+	}
+	if _, err := docker(ctx, "network", "create", "--label", label, "--subnet", internetNet, internet); err != nil {
+		return err
+	}
+	if _, err := docker(ctx, "network", "connect", "--ip", registryIP, internet, label+"-inside"); err != nil {
+		return err
 	}
 	proxy, err := url.Parse(w.Inside)
 	if err != nil {
@@ -574,6 +596,33 @@ func (w *World) network(ctx context.Context) error {
 	_, err = docker(ctx, "exec", label+"-inside", "test", "-e", "/proc/net/if_inet6")
 	w.onlyIPv4 = err != nil
 	return nil
+}
+
+// registries are where images come from. The cell finds them once a test lets
+// an app run for real (Real).
+var registries = []string{"registry-1.docker.io", "auth.docker.io", "index.docker.io", "ghcr.io", "quay.io"}
+
+// passOn is this computer's way out to them, which may lead through a proxy
+// of its own. It follows a registry to where that keeps what is in an image.
+func passOn() http.Handler {
+	pass := &httputil.ReverseProxy{ErrorLog: slog.NewLogLogger(slog.DiscardHandler, slog.LevelError), Transport: follows{}, Rewrite: func(r *httputil.ProxyRequest) {
+		r.Out.URL.Scheme, r.Out.URL.Host, r.Out.Host = "https", r.In.Host, r.In.Host
+	}}
+	return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if !slices.Contains(registries, r.Host) {
+			http.NotFound(rw, r)
+			return
+		}
+		pass.ServeHTTP(rw, r)
+	})
+}
+
+type follows struct{}
+
+func (follows) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.RequestURI = ""
+	return http.DefaultClient.Do(r)
 }
 
 // insideAnswers waits until the part of the world in the cell's network is up.

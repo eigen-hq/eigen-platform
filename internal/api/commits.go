@@ -37,18 +37,15 @@ var gitClient = func() *http.Client {
 	return c
 }()
 
-// ingress is the cell's entrance. Inside the cell its own addresses lead
-// there (bootstrap.sh, Cluster DNS), so a repository in an app of the cell,
-// such as the Forgejo of the catalog, is reached there as from outside: it
-// serves the cell's public routes and nothing else (E-499).
-const ingress = "traefik.kube-system.svc.cluster.local"
-
-// ingressAddrs are the ingress's addresses, none outside a cell; tests
-// replace it.
+// ingressAddrs are the addresses of the cell's entrance, none outside a cell;
+// tests replace it. Inside the cell its own addresses lead there (bootstrap.sh,
+// Cluster DNS), so a repository in an app of the cell, such as the Forgejo of
+// the catalog, is reached there as from outside: it serves the cell's public
+// routes and nothing else (E-499).
 var ingressAddrs = func() []netip.Addr {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	ips, _ := net.DefaultResolver.LookupNetIP(ctx, "ip", ingress)
+	ips, _ := net.DefaultResolver.LookupNetIP(ctx, "ip", cell.Ingress)
 	return ips
 }
 

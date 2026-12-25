@@ -28,6 +28,8 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // machineName is the cell's one machine.
@@ -93,13 +95,24 @@ func realImage(name string) bool {
 func (w *World) runsReal(p *corev1.Pod) bool {
 	return slices.Contains(runsForReal[p.Namespace], workload(p)) ||
 		w.isReal(p.Namespace) && !slices.ContainsFunc(p.Spec.Containers, func(c corev1.Container) bool { return c.Name == "barman" || c.Name == "pull" }) ||
-		!slices.ContainsFunc(slices.Concat(before(p), p.Spec.Containers), func(c corev1.Container) bool { return !realImage(c.Image) })
+		!slices.ContainsFunc(slices.Concat(before(p), p.Spec.Containers), func(c corev1.Container) bool { return c.Name != gate && !realImage(c.Image) })
 }
 
-// before are the containers a pod starts with, but for the one that waits
-// until the network's rules hold (E-387): here nothing enforces them.
+// gate is the container that lets an app's own ones start once the network's
+// rules hold (E-387) and its database answers (E-1236).
+const gate = "network-gate"
+
+// before are the containers a pod starts with. Nothing enforces the network's
+// rules here, so the gate asks for them where nobody answers.
 func before(p *corev1.Pod) []corev1.Container {
-	return slices.DeleteFunc(slices.Clone(p.Spec.InitContainers), func(c corev1.Container) bool { return c.Name == "network-gate" })
+	first := slices.Clone(p.Spec.InitContainers)
+	for i, c := range first {
+		if c.Name == gate {
+			first[i].Command = slices.Clone(c.Command)
+			first[i].Command[2] = strings.Replace(c.Command[2], "keycloak."+cell.SystemNamespace+".svc.cluster.local", "127.0.0.1", 1)
+		}
+	}
+	return first
 }
 
 // join registers the machine, as k3s does when it starts one.
@@ -630,8 +643,11 @@ func (m *machine) podArgs(ctx context.Context, p *corev1.Pod, dir string) (at, a
 	if p.Spec.DNSPolicy == corev1.DNSDefault {
 		names = "nameserver " + insideIP + "\n"
 	}
-	if workload(p) == "kube-dns" {
+	switch workload(p) {
+	case "kube-dns":
 		at = append(at, "--ip", dnsIP)
+	case "cell-api", "cell-operator": // they look images up
+		at = append(at, "--network", internet)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "resolv.conf"), []byte(names), 0o644); err != nil {
 		return nil, nil, err

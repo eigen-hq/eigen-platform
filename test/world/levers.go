@@ -63,11 +63,13 @@ func (w *World) Heal(namespace, workload string) {
 
 // Real lets an app that somebody else made run for real from its next start
 // on, with its database, instead of being played: only then does a test see
-// what its own version does with its data.
-func (w *World) Real(namespace string) {
+// what its own version does with its data. Its image comes from a registry, so
+// from then on the registries answer the cell, too.
+func (w *World) Real(ctx context.Context, namespace string) error {
 	w.mu.Lock()
-	defer w.mu.Unlock()
 	w.real[namespace] = true
+	w.mu.Unlock()
+	return w.ask(ctx, http.MethodPost, "/registries", nil)
 }
 
 // Update brings the apps that update themselves what the catalog has for
@@ -195,7 +197,7 @@ func (w *World) serve(ctx context.Context) error {
 	mux.HandleFunc("POST /break", pull(w.Break))
 	mux.HandleFunc("POST /hold", quiet(w.Hold))
 	mux.HandleFunc("POST /heal", quiet(w.Heal))
-	mux.HandleFunc("POST /real", quiet(func(namespace, _ string) { w.Real(namespace) }))
+	mux.HandleFunc("POST /real", pull(func(ctx context.Context, namespace, _ string) error { return w.Real(ctx, namespace) }))
 	for path, do := range map[string]func(context.Context) error{"POST /renew": w.Renew, "POST /update": w.Update, "POST /monday": w.Monday} {
 		mux.HandleFunc(path, func(rw http.ResponseWriter, r *http.Request) {
 			if err := do(r.Context()); err != nil {

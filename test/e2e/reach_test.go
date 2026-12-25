@@ -234,6 +234,7 @@ func TestNightlyUpdate(t *testing.T) {
 // and 443, and on no other, once an admin approved them; its owner's own
 // change that adds one waits for an admin (E-381).
 func TestOutboundPorts(t *testing.T) {
+	notInWorld(t, "nothing there enforces a network rule")
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
 	app := testApp("outbound")
@@ -325,6 +326,7 @@ func TestOutboundPorts(t *testing.T) {
 // app connects to an undeclared port the moment it starts, once at its
 // install and once after a restart.
 func TestStartGate(t *testing.T) {
+	notInWorld(t, "nothing there enforces a network rule")
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
 	app := testApp("gate")
@@ -380,6 +382,7 @@ spec:
 // A company app reaches 80, 443 and what it declares, not the rest of the
 // internet or the cell; the port an admin approves opens (E-386).
 func TestCompanyEgress(t *testing.T) {
+	notInWorld(t, "nothing there enforces a network rule")
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
 	app := testApp("egress")

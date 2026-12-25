@@ -13,7 +13,7 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin world smoke stories catalog-test detection edge release mail-image platform-image catalog-malware evals
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin world smoke stories catalog-test detection edge release mail-image platform-image catalog-malware evals
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -135,6 +135,9 @@ catalog-test: tools console/node_modules ## Do the catalog's apps keep what peop
 
 e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName runs one
 	go test -tags e2e -count=1 -timeout 90m -run '$(RUN)' ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status
+
+e2e-world: tools ## Those of the end-to-end tests that need no server, in a whole cell on this computer (RUN=TestMCPGateway; docs/testing.md)
+	go run ./test/world/run go test -tags e2e -count=1 -timeout 30m -v -run '^($(or $(RUN),$(error RUN=TestName is missing)))$$' ./test/e2e
 
 demo: cell-up ## Target demo on the local cell, step by step (docs/status.md)
 	test/demo.sh

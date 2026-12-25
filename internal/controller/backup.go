@@ -248,8 +248,11 @@ func objectStore(name, ns, secret string, keepDays int, l map[string]string) *un
 				},
 				// Four files at once, so a database that writes a lot gets rid
 				// of its log as fast as with larger ones (E-1127).
-				"wal":  map[string]any{"compression": "gzip", "maxParallel": int64(4)},
-				"data": map[string]any{"compression": "gzip"},
+				"wal": map[string]any{"compression": "gzip", "maxParallel": int64(4)},
+				// A base backup begins with a checkpoint. PostgreSQL spreads one
+				// over minutes, a tenth of a second for each page, unless it is
+				// told that somebody waits (E-1237).
+				"data": map[string]any{"compression": "gzip", "immediateCheckpoint": true},
 			},
 		},
 	}}
@@ -591,13 +594,18 @@ func jobResult(ctx context.Context, c client.Client, job *batchv1.Job) (done boo
 			}
 		}
 	}
-	if finished == "" {
-		return false, "", nil
-	}
 	// By the Job's UID: pods of an earlier Job with the same name may linger.
 	pods, err := jobPods(ctx, c, job)
 	if err != nil {
 		return false, "", err
+	}
+	if finished == "" {
+		// Kubernetes takes two or three seconds to write under a Job what its
+		// pod has said already, and somebody waits for most of them (E-1237).
+		if !slices.ContainsFunc(pods, func(p corev1.Pod) bool { return p.Status.Phase == corev1.PodSucceeded }) {
+			return false, "", nil
+		}
+		finished = string(batchv1.JobComplete)
 	}
 	oom := false
 	for _, p := range pods {

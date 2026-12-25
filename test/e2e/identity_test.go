@@ -244,7 +244,7 @@ func TestSupportAccess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if page := readBody(t, resp); !strings.Contains(page, "Support signs in only to the console") {
+	if refused(t, readBody(t, resp)) != "support signs in only to the console" {
 		t.Errorf("support with a session at an app got HTTP %d at %s", resp.StatusCode, resp.Request.URL)
 	}
 	// Also at a service open to the support group itself, which signs in
@@ -266,7 +266,7 @@ func TestSupportAccess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if page := readBody(t, resp); !strings.Contains(page, "Support signs in only to the console") {
+	if refused(t, readBody(t, resp)) != "support signs in only to the console" {
 		t.Errorf("support at a service open to its group got HTTP %d, sent to %q", resp.StatusCode, resp.Header.Get("Location"))
 	}
 	support.do(t, http.MethodPost, "/v0/apps/whoami/restart", map[string]any{}, http.StatusForbidden)

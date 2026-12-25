@@ -160,3 +160,22 @@ func TestJobResultOutOfMemory(t *testing.T) {
 		t.Fatalf("%v %q %v", done, msg, err)
 	}
 }
+
+// What a Job's pod says counts before Kubernetes has written it under the Job.
+func TestJobResultFromItsPod(t *testing.T) {
+	ctx := context.Background()
+	job := &batchv1.Job{ObjectMeta: metav1.ObjectMeta{Name: "copy", Namespace: buildNamespace, UID: "u1"}}
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "copy-1", Namespace: buildNamespace, Labels: map[string]string{"batch.kubernetes.io/controller-uid": "u1"}},
+		Status: corev1.PodStatus{Phase: corev1.PodRunning, ContainerStatuses: []corev1.ContainerStatus{{Name: "restic", State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Message: "saved"}}}}}}
+	c := fakeClient(k8s.Scheme(), pod)
+	if done, msg, err := jobResult(ctx, c, job); done || err != nil {
+		t.Fatalf("while its pod runs: %v %q %v", done, msg, err)
+	}
+	pod.Status.Phase = corev1.PodSucceeded
+	if err := c.Status().Update(ctx, pod); err != nil {
+		t.Fatal(err)
+	}
+	if done, msg, err := jobResult(ctx, c, job); !done || msg != "saved" || err != nil {
+		t.Fatalf("after it: %v %q %v", done, msg, err)
+	}
+}

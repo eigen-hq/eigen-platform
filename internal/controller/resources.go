@@ -391,14 +391,35 @@ while nc -z -w 1 keycloak.` + cell.SystemNamespace + `.svc.cluster.local 8080 2>
   sleep 1
 done`
 
+// gateWaits goes on until the services the gate is given answer: an app that
+// starts before its database stops again, and the machine lets it try only
+// after a growing pause (E-1236). A new database sets the app's password
+// within a second of its first answer. After ten minutes the app starts
+// anyway: it may say better what is wrong.
+const gateWaits = `
+end=$(($(date +%s) + 600))
+for at; do
+  until nc -z -w 2 "${at%:*}" "${at##*:}" 2>/dev/null; do
+    if [ "$(date +%s)" -ge "$end" ]; then echo "$at does not answer after 10 minutes" >&2; exit 0; fi
+    late=1
+    sleep 1
+  done
+done
+[ -z "$late" ] || sleep 1`
+
 // networkGate holds an app's own containers back until its network policy
-// holds (E-387). A failed gate restarts, as any init container.
-func networkGate() []corev1.Container {
+// holds (E-387) and the services it names, as host:port, answer. A failed
+// gate restarts, as any init container.
+func networkGate(services ...string) []corev1.Container {
 	if GateImage == "" {
 		return nil
 	}
+	command := []string{"sh", "-c", gateScript}
+	if len(services) > 0 {
+		command = append([]string{"sh", "-c", gateScript + gateWaits, "gate"}, services...)
+	}
 	return []corev1.Container{{
-		Name: "network-gate", Image: GateImage, Command: []string{"sh", "-c", gateScript},
+		Name: "network-gate", Image: GateImage, Command: command,
 		Resources: corev1.ResourceRequirements{
 			Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("5m"), corev1.ResourceMemory: resource.MustParse("8Mi")},
 			Limits:   corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("32Mi")},
@@ -409,6 +430,24 @@ func networkGate() []corev1.Container {
 		},
 		TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
 	}}
+}
+
+// ownServices are the database and the cache the app has for itself.
+func ownServices(app *cellv1.App) []string {
+	var out []string
+	at := func(name string, port int) {
+		out = append(out, fmt.Sprintf("%s.%s.svc.cluster.local:%d", name, Namespace(app.Name), port))
+	}
+	if app.Postgres() {
+		at(dbCluster+"-rw", 5432)
+	}
+	if app.MySQL() {
+		at(mysqlName, mysqlPort)
+	}
+	if app.Spec.Needs.Cache != nil {
+		at(cacheName, cachePort)
+	}
+	return out
 }
 
 // withProbes gives container c the probes of the manifest (E-382); a port
@@ -914,7 +953,7 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage string, 
 	// from the image, its owner included; here the pod's group owns the
 	// volume and may write it, and every process of the pod is in that
 	// group. Set once, at the first mount: later files keep their modes.
-	pod := corev1.PodSpec{InitContainers: networkGate(), Containers: containers, Volumes: volumes, EnableServiceLinks: ptr(false), Affinity: placement(app),
+	pod := corev1.PodSpec{InitContainers: networkGate(ownServices(app)...), Containers: containers, Volumes: volumes, EnableServiceLinks: ptr(false), Affinity: placement(app),
 		SecurityContext: &corev1.PodSecurityContext{FSGroup: ptr(int64(1000)), FSGroupChangePolicy: ptr(corev1.FSGroupChangeOnRootMismatch)}}
 	if app.Spec.Owner != "" {
 		// Nobody reviewed a person's own app: a kernel of its own stands

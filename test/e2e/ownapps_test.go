@@ -48,6 +48,7 @@ func inside(t *testing.T, app, script string) (string, bool) {
 // TestOwnAppAttack is the attack run (E-488): from inside an own app, try
 // to reach what is not its own. Every line that gets through is a failure.
 func TestOwnAppAttack(t *testing.T) {
+	notInWorld(t, "nothing there enforces a network rule")
 	r := newDeployRun(t)
 	app, other := deployPrefix()+"tool", deployPrefix()+"neighbour"
 	r.ownApp(t, r.owner, app)
