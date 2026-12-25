@@ -41,7 +41,8 @@ spec:
 	kept := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "books", UID: "u2"}, Spec: cellv1.AppSpec{AutoUpdate: true, Version: "1.4.0",
 		Needs:  cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}},
 		Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/files"}}}, Status: cellv1.AppStatus{Phase: cellv1.PhaseReady}}
-	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "docs", UID: "u1"}, Spec: cellv1.AppSpec{AutoUpdate: true, Version: "1.4.0",
+	// Installed from the same entry, it has all of its form already (E-1170).
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "docs", UID: "u1"}, Spec: cellv1.AppSpec{AutoUpdate: true, Version: "1.4.0", Access: cellv1.Access{Subdomain: "docs", Port: 80, Auth: cellv1.Auth{Mode: "none"}},
 		Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/files"}}}, Status: cellv1.AppStatus{Phase: cellv1.PhaseReady}}
 	c := fakeClient(k8s.Scheme(), app, kept)
 	tags, platforms, failing := []string{"1.4.0", "1.4", "1.5.0", "2.0.0"}, []string{"linux/amd64"}, error(nil)
