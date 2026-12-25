@@ -3,6 +3,7 @@ package controller
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/pem"
@@ -129,6 +130,47 @@ func (r *AppReconciler) issued(ctx context.Context, app *cellv1.App, c *unstruct
 		msg += ": " + detail
 	}
 	return false, msg, err
+}
+
+// shownWithin is how long an app that comes up waits for the ingress to show
+// its new certificate.
+const shownWithin = 5 * time.Second
+
+// ingressAddr is where the ingress shows certificates; tests replace it.
+var ingressAddr = cell.Ingress + ":443"
+
+// shown waits until the ingress shows a certificate for each of names. It
+// takes up what is new every two seconds, and until then whoever opens the
+// address meets their browser's warning. What does not come in time, or an
+// ingress that does not answer, holds no app up.
+func (r *AppReconciler) shown(ctx context.Context, names []string) {
+	if r.Probe != nil {
+		return // no ingress in a test
+	}
+	ctx, cancel := context.WithTimeout(ctx, shownWithin)
+	defer cancel()
+	for _, name := range names {
+		for !shows(ctx, name) {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(200 * time.Millisecond):
+			}
+		}
+	}
+}
+
+// shows tells whether the ingress has a certificate for name, also where it
+// does not answer.
+func shows(ctx context.Context, name string) bool {
+	// Which one it shows is the question here, not whether to trust it.
+	d := tls.Dialer{Config: &tls.Config{ServerName: name, InsecureSkipVerify: true}}
+	c, err := d.DialContext(ctx, "tcp", ingressAddr)
+	if err != nil {
+		return true
+	}
+	defer func() { _ = c.Close() }()
+	return c.(*tls.Conn).ConnectionState().PeerCertificates[0].VerifyHostname(name) == nil
 }
 
 // notIssued says in plain words what holds certificate c up, with

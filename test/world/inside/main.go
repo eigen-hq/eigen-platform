@@ -21,8 +21,10 @@ import (
 	"net/netip"
 	"net/url"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/miekg/dns"
@@ -44,13 +46,16 @@ func main() {
 	cert := flag.String("cert", "", "the certificate the outside world shows")
 	key := flag.String("key", "", "its key")
 	ca := flag.String("ca", "", "the authority the cell's own certificates come from")
+	registries := flag.String("registries", "", "where images come from, by commas")
+	registry := flag.String("registry", "", "their address")
+	images := flag.String("images", "", "who passes on what is asked of them")
 	flag.Parse()
-	if err := run(netip.MustParseAddr(*own), *domain, *kubeconfig, *cert, *key, *ca); err != nil {
+	if err := run(netip.MustParseAddr(*own), *domain, *kubeconfig, *cert, *key, *ca, strings.Split(*registries, ","), netip.MustParseAddr(*registry), *images); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
+func run(own netip.Addr, domain, kubeconfig, cert, key, ca string, registries []string, registry netip.Addr, images string) error {
 	// Every address of the cell's Services and pods is this container's own,
 	// and it says so to whoever asks on the network. The containers that run
 	// for real have theirs in 10.42.255.0/24.
@@ -78,8 +83,23 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
 	for _, h := range movefake.Hosts {
 		sites[h] = old
 	}
+	for _, h := range registries {
+		sites[h] = leadsTo(images)
+	}
+	var fetches atomic.Bool
+	at := func(name string) (ip netip.Addr) {
+		switch {
+		case slices.Contains(registries, name):
+			if fetches.Load() {
+				ip = registry
+			}
+		case strings.HasSuffix(name, ".example") || sites[name] != nil:
+			ip = own
+		}
+		return ip
+	}
 	secure := &tls.Config{Certificates: []tls.Certificate{pair}, MinVersion: tls.VersionTLS12}
-	n := &network{own: own, played: &conns{ch: make(chan net.Conn)}, open: map[int]bool{}}
+	n := &network{own: []netip.Addr{own, registry}, played: &conns{ch: make(chan net.Conn)}, open: map[int]bool{}}
 	web := &conns{ch: make(chan net.Conn)}
 	n.self = map[uint16]func(net.Conn){
 		25:  func(c net.Conn) { mails.serve(c, secure) },
@@ -103,7 +123,7 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
 	go n.follow(context.Background(), kube)
 	for _, proto := range []string{"udp", "tcp"} {
 		go func() {
-			log.Fatal((&dns.Server{Addr: net.JoinHostPort(own.String(), "53"), Net: proto, Handler: dns.HandlerFunc(outside(own, sites))}).ListenAndServe())
+			log.Fatal((&dns.Server{Addr: net.JoinHostPort(own.String(), "53"), Net: proto, Handler: dns.HandlerFunc(outside(at))}).ListenAndServe())
 		}()
 	}
 	mux := http.NewServeMux()
@@ -121,6 +141,7 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{"writes": old.Writes(), "unknown": old.Unknown(), "apps": old.Apps()})
 	})
+	mux.HandleFunc("POST /registries", func(http.ResponseWriter, *http.Request) { fetches.Store(true) })
 	mux.HandleFunc("GET /open", open)
 	// Two ways in from the computer the world runs on: as somebody on the
 	// internet, who finds the cell's own addresses and nothing else, and as
@@ -226,18 +247,19 @@ func join(a, b net.Conn) {
 
 // outside answers for the internet: every name of a *.example domain and the
 // sites' are this container, and no other name exists. So nothing a test does
-// leaves the computer, and a program that needs the internet shows it.
-func outside(own netip.Addr, sites map[string]http.Handler) dns.HandlerFunc {
+// leaves the computer, and a program that needs the internet shows it. Only an
+// app that runs for real has its image looked up where it comes from.
+func outside(at func(name string) netip.Addr) dns.HandlerFunc {
 	return func(w dns.ResponseWriter, q *dns.Msg) {
 		m := new(dns.Msg)
 		m.SetReply(q)
 		m.RecursionAvailable = true
 		if len(q.Question) == 1 {
 			name := strings.ToLower(q.Question[0].Name)
-			if !strings.HasSuffix(name, ".example.") && sites[strings.TrimSuffix(name, ".")] == nil {
+			if ip := at(strings.TrimSuffix(name, ".")); !ip.IsValid() {
 				m.Rcode = dns.RcodeNameError
 			} else if q.Question[0].Qtype == dns.TypeA {
-				m.Answer = append(m.Answer, &dns.A{Hdr: dns.RR_Header{Name: q.Question[0].Name, Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 30}, A: own.AsSlice()})
+				m.Answer = append(m.Answer, &dns.A{Hdr: dns.RR_Header{Name: q.Question[0].Name, Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 30}, A: ip.AsSlice()})
 			}
 		}
 		_ = w.WriteMsg(m)
@@ -246,7 +268,7 @@ func outside(own netip.Addr, sites map[string]http.Handler) dns.HandlerFunc {
 
 // network knows where the cell's Services lead.
 type network struct {
-	own    netip.Addr
+	own    []netip.Addr
 	played *conns
 	// self is what this container's own ports do.
 	self map[uint16]func(net.Conn)
@@ -377,7 +399,7 @@ func (n *network) accept(ln net.Listener) {
 		}
 		at := c.LocalAddr().(*net.TCPAddr).AddrPort()
 		at = netip.AddrPortFrom(at.Addr().Unmap(), at.Port())
-		if do := n.self[at.Port()]; do != nil && at.Addr() == n.own {
+		if do := n.self[at.Port()]; do != nil && slices.Contains(n.own, at.Addr()) {
 			go do(c)
 			continue
 		}

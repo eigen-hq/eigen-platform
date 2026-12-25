@@ -2137,7 +2137,8 @@ func TestDeployRoom(t *testing.T) {
 	ctx := context.Background()
 	busy := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-other", Name: "p"}, Spec: corev1.PodSpec{NodeName: "x", Containers: []corev1.Container{{Name: "c",
 		Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("3Gi")}}}}}}
-	cl := fakeClient(k8s.Scheme(), testNode("x", "amd64", "4Gi"), testNode("a", "arm64", "2Gi"), busy)
+	cl := fakeClient(k8s.Scheme(), testNode("x", "amd64", "4Gi"), testNode("a", "arm64", "2Gi"), busy,
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "other"}, Status: cellv1.AppStatus{Phase: cellv1.PhaseReady}})
 	r := &DeployReconciler{Client: cl, Reader: cl}
 	app := func(memory string, archs ...cellv1.Architecture) *cellv1.AppSpec {
 		return &cellv1.AppSpec{Architectures: archs, Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/app",
