@@ -190,7 +190,7 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 
 ## Conventions
 
-- Language: English everywhere, for a global audience: docs, code, identifiers, comments, commits and UI text.
+- Language: English everywhere, for a global audience: docs, code, identifiers, comments, commits and UI text. What people read is there in German too (E-1130): the console's words beside its source (`console/i18n`, E-1133), the sign-in pages' in `messages_de`.
 - Commits: Conventional Commits, small and on one topic.
 - Go: current stable version, `gofmt`, `go vet`, `golangci-lint` (all in `make check`).
 - Tests: unit tests next to the code, controllers with envtest, end to end against a local cell.
