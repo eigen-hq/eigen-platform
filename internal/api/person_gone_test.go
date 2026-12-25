@@ -56,8 +56,8 @@ func TestNothingOfAPersonAloneStaysBehind(t *testing.T) {
 		if err := h.server.setSignIn(ctx, "uid-ben", "bens-refresh-token"); err != nil {
 			t.Fatal(err)
 		}
-		if err := h.kube.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: AppKeys},
-			Data: map[string][]byte{appKeyName("notes", "uid-ben"): []byte("{}"), appKeyName("notes", "uid-anna"): []byte("{}")}}); err != nil {
+		if err := h.kube.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.AppKeys},
+			Data: map[string][]byte{cell.AppKeyName("notes", "uid-ben"): []byte("{}"), cell.AppKeyName("notes", "uid-anna"): []byte("{}")}}); err != nil {
 			t.Fatal(err)
 		}
 
@@ -66,7 +66,7 @@ func TestNothingOfAPersonAloneStaysBehind(t *testing.T) {
 		if _, there := h.server.Identity.(*fakeIdentity).users["ben"]; there {
 			t.Fatalf("%s: the account is still there", how)
 		}
-		for name, want := range map[string]int{SignIns: 0, AppKeys: 1} {
+		for name, want := range map[string]int{SignIns: 0, cell.AppKeys: 1} {
 			var left corev1.Secret
 			if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: name}, &left); err != nil || len(left.Data) != want {
 				t.Errorf("%s: %d entries in %s, want %d (%v)", how, len(left.Data), name, want, err)

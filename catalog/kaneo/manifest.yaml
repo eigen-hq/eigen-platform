@@ -121,6 +121,27 @@ spec:
             sed -i -e "s/^\\(find .*\\) -exec .* '\$/set -- \$(\\1); eval '/" -e "s/^' sh {} +\$/'/" "$start/env.sh"
             sed "s|^/docker-entrypoint.d/|sh $start/|" /usr/local/bin/kaneo-entrypoint.sh > "$start/entrypoint.sh"
             exec sh "$start/entrypoint.sh"
+        # A person's key for the API.
+        - path: /cell/key.mjs
+          content: |
+            import { createHash, randomBytes } from "node:crypto";
+            import { readFileSync } from "node:fs";
+            import { createRequire } from "node:module";
+            const { Client } = createRequire("/app/apps/api/package.json")("pg");
+            const [, email] = readFileSync(0, "utf8").split("\n");
+            const db = new Client({ connectionString: process.env.DATABASE_URL });
+            await db.connect();
+            const { rows: [person] } = await db.query('SELECT id FROM "user" WHERE lower(email) = lower($1)', [email]);
+            if (person) {
+              const name = "Agents and assistants", key = randomBytes(32).toString("hex");
+              await db.query("DELETE FROM apikey WHERE reference_id = $1 AND name = $2", [person.id, name]);
+              await db.query(
+                "INSERT INTO apikey (id, name, start, reference_id, user_id, key, rate_limit_enabled, created_at, updated_at) VALUES (gen_random_uuid()::text, $1, $2, $3, $3, $4, false, now(), now())",
+                [name, key.slice(0, 6), person.id, createHash("sha256").update(key).digest("base64url")],
+              );
+              console.log(key);
+            }
+            await db.end();
         - path: /cell/workspace.mjs
           content: |
             // Runs beside Kaneo at every start, once its tables are there: founds
@@ -217,6 +238,10 @@ spec:
       mode: oidc
       redirectPaths:
         - /api/auth/oauth2/callback/custom
+      # Agents and assistants work here as the person they work for (E-1196).
+      personKey:
+        command: [node, /cell/key.mjs]
+    apiDocs: /api/openapi
   health:
     path: /api/health
     timeoutSeconds: 300

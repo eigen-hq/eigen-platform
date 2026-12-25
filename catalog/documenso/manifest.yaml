@@ -202,6 +202,22 @@ spec:
               await prisma.$executeRaw`UPDATE cell_company SET name = ${name}`;
             }
             process.exit(0);
+        # A person's key for the API, in the company's area.
+        - path: /cell/key.mjs
+          content: |
+            import { createHash, randomBytes } from "node:crypto";
+            import { readFileSync } from "node:fs";
+            const { prisma } = await import("/app/apps/remix/build/server/hono/packages/prisma/index.js");
+            const [, email] = readFileSync(0, "utf8").split("\n");
+            const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" }, disabled: false } });
+            const team = await prisma.team.findFirst({ where: { url: "company" } });
+            if (user && team) {
+              const name = "Agents and assistants", key = "api_" + randomBytes(16).toString("hex");
+              await prisma.apiToken.deleteMany({ where: { name, userId: user.id } });
+              await prisma.apiToken.create({ data: { name, token: createHash("sha512").update(key).digest("hex"), userId: user.id, teamId: team.id } });
+              console.log(key);
+            }
+            process.exit(0);
         - path: /cell/admins.sql
           content: |
             CREATE TABLE IF NOT EXISTS cell_company (organisation text NOT NULL, name text NOT NULL);
@@ -246,7 +262,7 @@ spec:
   needs:
     database:
       engine: postgres
-      size: 10Gi
+      size: 2Gi
     volumes:
       - name: cert
         size: 1Gi
@@ -282,6 +298,10 @@ spec:
       mode: oidc
       redirectPaths:
         - /api/auth/callback/oidc
+      # Agents and assistants work here as the person they work for (E-1196).
+      personKey:
+        command: [node, /cell/key.mjs]
+    apiDocs: /api/v2/openapi.json
   health:
     path: /api/health
     timeoutSeconds: 600

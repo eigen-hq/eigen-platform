@@ -88,7 +88,7 @@ func appHarness(t *testing.T, answer func(w http.ResponseWriter, r *http.Request
 	h := newHarness(t, tasks, wiki)
 	h.server.Identity.(*fakeIdentity).access = map[[2]string]bool{{"admin-user", "tasks"}: true, {"admin-user", "wiki"}: true}
 	h.server.Exchange = fakeExchange{}
-	if err := h.kube.Create(context.Background(), &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: AppKeys, Namespace: cell.SystemNamespace}}); err != nil {
+	if err := h.kube.Create(context.Background(), &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: cell.AppKeys, Namespace: cell.SystemNamespace}}); err != nil {
 		t.Fatal(err)
 	}
 	var mu sync.Mutex
@@ -372,7 +372,7 @@ func TestAgentProposesAppKey(t *testing.T) {
 	if err := mem.Append(ctx, "u-work", 0, []json.RawMessage{json.RawMessage(`{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"brief"}]}`)}); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.kube.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: AppKeys, Namespace: cell.SystemNamespace}}); err != nil {
+	if err := h.kube.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Name: cell.AppKeys, Namespace: cell.SystemNamespace}}); err != nil {
 		t.Fatal(err)
 	}
 	h.agentTask = "work"
@@ -398,7 +398,7 @@ func TestAgentProposesAppKey(t *testing.T) {
 		t.Fatalf("approve: %d %v", code, body)
 	}
 	k, err := h.server.appKey(ctx, "tasks", "uid-admin-user")
-	if err != nil || k == nil || k.Key != "tk_secret" || k.header() != "Bearer tk_secret" {
+	if err != nil || k == nil || k.Key != "tk_secret" || appKeyHeader(k) != "Bearer tk_secret" {
 		t.Errorf("kept %+v %v", k, err)
 	}
 }

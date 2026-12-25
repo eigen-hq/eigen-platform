@@ -99,6 +99,11 @@ spec:
             INSERT INTO users (username, password_login, email, name, type, user_role_id, status)
               SELECT :'login', false, :'email', :'login', 'user', 1, 'enabled'
               WHERE NOT EXISTS (SELECT 1 FROM users);
+            -- The account key.sh makes people's keys with.
+            \getenv key CELL_KEY
+            INSERT INTO users (username, password_login, password, email, name, type, user_role_id, status)
+              VALUES ('cell', false, :'key', 'cell@api', 'The cell', 'api', 1, 'enabled')
+              ON CONFLICT (username) DO UPDATE SET password = excluded.password, type = 'api', user_role_id = 1, status = 'enabled';
             CREATE TEMP TABLE wanted (key text, value jsonb);
             INSERT INTO wanted VALUES
               ('app.root_url', to_jsonb(:'url'::text)),
@@ -116,15 +121,35 @@ spec:
             CREATE TABLE IF NOT EXISTS cell_company (name text NOT NULL);
             UPDATE settings SET value = to_jsonb(:'company'::text), updated_at = now()
               WHERE key = 'app.site_name' AND :'company' <> '' AND value IN ('"Mailing list"', (SELECT to_jsonb(name) FROM cell_company));
+            -- So does the sender of its mails.
+            CREATE FUNCTION pg_temp.sender(name text, address text) RETURNS jsonb LANGUAGE sql AS $$
+              SELECT to_jsonb(CASE WHEN name ~ '^[A-Za-z0-9 ]+$' THEN name || ' <' || address || '>'
+                WHEN name <> '' THEN '"' || translate(name, '"\<>', '') || '" <' || address || '>' ELSE address END) $$;
+            UPDATE settings SET value = pg_temp.sender(:'company', :'mailfrom'), updated_at = now()
+              WHERE key = 'app.from_email' AND :'mailhost' <> '' AND (value::text LIKE '%listmonk.yoursite.com%' OR :'company' <> ''
+                AND value IN (to_jsonb(:'mailfrom'::text), (SELECT pg_temp.sender(name, :'mailfrom') FROM cell_company)));
             DELETE FROM cell_company WHERE :'company' <> '';
             INSERT INTO cell_company SELECT :'company' WHERE :'company' <> '';
-            UPDATE settings SET value = to_jsonb(:'mailfrom'::text), updated_at = now()
-              WHERE key = 'app.from_email' AND value::text LIKE '%listmonk.yoursite.com%' AND :'mailhost' <> '';
             UPDATE settings SET updated_at = now(), value = jsonb_build_array(jsonb_build_object('uuid', gen_random_uuid(), 'name', 'email-cell', 'enabled', true,
                 'host', :'mailhost'::text, 'port', NULLIF(:'mailport', '')::int, 'hello_hostname', '', 'auth_protocol', 'login', 'username', :'mailuser'::text, 'password', :'mailpass'::text,
                 'email_headers', '[]'::jsonb, 'max_conns', 5, 'max_msg_retries', 2, 'idle_timeout', '15s', 'wait_timeout', '5s', 'tls_type', 'none', 'tls_skip_verify', false))
               WHERE key = 'smtp' AND :'mailhost' <> '' AND (value::text LIKE '%smtp.yoursite.com%' OR value::text LIKE '%"email-cell"%' AND jsonb_array_length(value) = 1);
             COMMIT;
+        # A person's key for the API: listmonk gives keys only to accounts for
+        # programs, so theirs has one beside it, with their role. The key that
+        # makes them is this container's own.
+        - path: /cell/key.sh
+          content: |
+            set -e
+            IFS= read -r login
+            IFS= read -r email
+            role=$(printf '%s\n' "SELECT user_role_id || ' ' || coalesce(list_role_id::text, 'null') FROM users WHERE lower(email) = lower(:'email') AND type = 'user' AND status = 'enabled'" | psql -qAtX -v email="$email")
+            [ -n "$role" ] || exit 0
+            name="$login-agents-$(head -c 4 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+            printf '%s\n' "DELETE FROM users WHERE type = 'api' AND left(username, length(:'mine')) = :'mine'" | psql -qAtX -v mine="$login-agents-"
+            made=$(wget -qO- --header "Authorization: token cell:$CELL_KEY" --header "Content-Type: application/json" \
+              --post-data "{\"username\":\"$name\",\"name\":\"$name\",\"type\":\"api\",\"status\":\"enabled\",\"password_login\":false,\"user_role_id\":${role% *},\"list_role_id\":${role#* }}" http://127.0.0.1:9000/api/users)
+            echo "$name:$(printf %s "$made" | sed -n 's/.*"password": *"\([^"]*\)".*/\1/p')"
         - path: /cell/door.js
           content: |
             (() => {
@@ -154,6 +179,11 @@ spec:
                   key: password
             - name: PGSSLMODE
               value: require
+            - name: CELL_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: "{{ .secrets.keys }}"
+                  key: password
             - name: CELL_URL
               value: "{{ .access.url }}"
             - name: CELL_ISSUER
@@ -193,13 +223,15 @@ spec:
   needs:
     database:
       engine: postgres
-      size: 5Gi
+      size: 2Gi
     volumes:
       - name: uploads
         size: 2Gi
         mountPath: /listmonk/uploads
     mail: true
     optional: [mail]
+    secrets:
+      - keys
   firstSignIn:
     way: cell
   access:
@@ -209,6 +241,11 @@ spec:
       mode: oidc
       redirectPaths:
         - /auth/oidc
+      # Agents and assistants work here as the person they work for (E-1196).
+      personKey:
+        scheme: token
+        container: settings
+        command: [sh, /cell/key.sh]
   health:
     path: /health
     timeoutSeconds: 300

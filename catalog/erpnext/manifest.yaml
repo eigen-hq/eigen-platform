@@ -299,13 +299,35 @@ spec:
             login.get_context = get_context
 
             from frappe.app import application
+        - path: /cell/key.py
+          content: |
+            """A person's key for the API, the one they have or a new one."""
+            import sys
+            import frappe
+            from frappe.utils.password import get_decrypted_password
+
+            _, email, _ = sys.stdin.read().splitlines()
+            frappe.init("company")
+            frappe.connect()
+            frappe.set_user("Administrator")
+            user = frappe.db.get_value("User", {"email": email, "enabled": 1})
+            if user:
+                doc = frappe.get_doc("User", user)
+                secret = doc.api_key and get_decrypted_password("User", user, "api_secret", raise_exception=False)
+                if not secret:
+                    secret = frappe.generate_hash(length=32)
+                    doc.api_key = doc.api_key or frappe.generate_hash(length=15)
+                    doc.api_secret = secret
+                    doc.save(ignore_permissions=True)
+                    frappe.db.commit()
+                print(f"{doc.api_key}:{secret}")
       resources:
         requests: {memory: 32Mi}
         limits: {memory: 128Mi}
   needs:
     database:
       engine: mariadb
-      size: 10Gi
+      size: 3Gi
     cache: {}
     volumes:
       - name: sites
@@ -327,6 +349,11 @@ spec:
       mode: oidc
       redirectPaths:
         - /api/method/frappe.integrations.oauth2_logins.custom/cell_account
+      # Agents and assistants work here as the person they work for (E-1196).
+      personKey:
+        scheme: token
+        container: backend
+        command: [bash, -c, cd sites && exec ../env/bin/python /cell/key.py]
   health:
     path: /api/method/ping
     timeoutSeconds: 1200
