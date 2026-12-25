@@ -2222,6 +2222,97 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "502": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/processing:
+    get:
+      operationId: getProcessing
+      x-asked: >-
+        record of processing activities; gdpr article 30; whose personal data do we keep and what for;
+        which data processing contracts are missing; are we gdpr compliant; data protection officer
+      x-agent: true
+      x-app: true
+      description: |
+        The company's record of processing (E-1262, GDPR Art. 30), written
+        from what runs on the cell: each app and what the platform keeps
+        itself, with what for, whose data, which and how long; who outside
+        gets some of it and whether a contract is on file; how it is
+        protected; and what is still open. `says: rule` is a guess by the
+        kind of app. Asked for it, say in a sentence how complete it is and
+        ask the first open question; put answers in with `setProcessing`.
+        For an app nobody described, look at what it is for and propose the
+        words yourself. It names no person but who said something. Admins
+        and auditors.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The record., content: {application/json: {schema: {$ref: "#/components/schemas/Processing"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    patch:
+      operationId: setProcessing
+      x-asked: >-
+        name our data protection officer; contract with the hoster is signed; the app holds data of patients;
+        data processing agreement is on file
+      description: |
+        Puts into the record of processing what the platform cannot know
+        (E-1262): how to reach the company about data, who looks after data
+        protection (`none` where the company needs nobody), what an app holds
+        of whom, and since when a contract with a recipient is on file. What
+        is left out stays; an empty text goes back to the platform's own
+        word. For a contract, take only what a person said about it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                contact: {type: string, maxLength: 500, description: "How to reach the company about data: address, mail, phone."}
+                officer: {type: string, maxLength: 500, description: "Name and contact of the data protection officer; none if the company needs nobody."}
+                apps:
+                  type: object
+                  description: By the app's name. What is given replaces all that was said about the app.
+                  additionalProperties:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      purpose: {type: string, maxLength: 500, description: What the company uses it for.}
+                      people: {type: string, maxLength: 500, description: "Whose data it holds, such as patients or customers."}
+                      data: {type: string, maxLength: 500, description: "Which data, such as names and appointments; name health and other sensitive data."}
+                      keeps: {type: string, maxLength: 500, description: How long it stays.}
+                contracts:
+                  type: object
+                  description: "By the recipient's key: the day the contract was signed (2026-03-01), none if it needs no contract, empty for open."
+                  additionalProperties: {type: string, maxLength: 10}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The record as it reads now., content: {application/json: {schema: {$ref: "#/components/schemas/Processing"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createProcessingRecord
+      x-asked: >-
+        the authority wants our record of processing; print the gdpr record; download the record of processing
+        activities
+      x-for-person: true
+      description: |
+        The record of processing as one page to print or hand to the data
+        protection authority (E-1262), in the language of who asks. What is
+        open or guessed is marked in it. Nothing is kept on the cell.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The page.
+          content: {text/html: {schema: {type: string}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/boundary:
     get:
       operationId: getBoundary
@@ -15885,6 +15976,69 @@ components:
       properties:
         actions: {type: array, items: {$ref: "#/components/schemas/Action"}}
         next: {type: string, description: "The before of the next page; absent on the last."}
+    Processing:
+      type: object
+      additionalProperties: false
+      required: [at, company, contact, officer, activities, recipients, measures, open]
+      properties:
+        at: {type: string, format: date-time}
+        company: {type: string}
+        contact: {type: string}
+        officer: {type: string, description: "none where the company said it needs nobody."}
+        activities: {type: array, items: {$ref: "#/components/schemas/ProcessingActivity"}}
+        recipients: {type: array, items: {$ref: "#/components/schemas/ProcessingRecipient"}}
+        measures:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [title, says, fix]
+            properties:
+              title: {type: string}
+              says: {type: string}
+              fix: {type: integer, description: How many things are to fix in it.}
+              page: {type: string, description: The console page that fixes the first.}
+        open:
+          type: array
+          description: What a person still has to say.
+          items:
+            type: object
+            additionalProperties: false
+            required: [kind, text]
+            properties:
+              kind: {type: string, enum: [contact, officer, app, contract]}
+              key: {type: string, description: "The activity's or the recipient's key."}
+              text: {type: string}
+    ProcessingActivity:
+      type: object
+      additionalProperties: false
+      required: [key, title, purpose, people, data, keeps, to, says]
+      properties:
+        key: {type: string}
+        app: {type: string}
+        title: {type: string}
+        purpose: {type: string}
+        people: {type: string, description: Whose data.}
+        data: {type: string, description: Which data.}
+        keeps: {type: string}
+        to: {type: array, items: {type: string}, description: The keys of the recipients that get some of it.}
+        says: {type: string, enum: [person, agent, rule, platform, nobody], description: "Who said it; rule: guessed by the kind of app, platform: it knows, nobody: open."}
+        by: {type: string}
+        saidAt: {type: string, format: date-time}
+    ProcessingRecipient:
+      type: object
+      additionalProperties: false
+      required: [key, kind, name, outside, data, contract]
+      properties:
+        key: {type: string}
+        kind: {type: string, enum: [hosting, model, backup, mail, channel, agent, tool, service]}
+        name: {type: string}
+        host: {type: string}
+        country: {type: string, description: "Where it is based, ISO 3166; left out when not known."}
+        outside: {type: boolean, description: Based outside the European Economic Area.}
+        data: {type: string}
+        contract: {type: string, enum: [signed, notNeeded, missing]}
+        signed: {type: string, format: date}
     EvidenceSummary:
       type: object
       additionalProperties: false

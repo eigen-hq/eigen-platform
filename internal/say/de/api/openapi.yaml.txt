@@ -154,6 +154,15 @@ Gives the edits that replace the malicious packages of a deploy, once and all to
 What the company's apps are for: the fixed list of jobs, which app does which and where that is from, and the overlaps, the jobs more than one app does, each with the app to keep, what to do with the others and the numbers behind it
   Wofür die Apps der Firma da sind: die feste Liste der Aufgaben, welche App welche übernimmt und woher das stammt, dazu die Überschneidungen, also Aufgaben, die mehrere Apps übernehmen, jeweils mit der App, die bleiben sollte, was mit den anderen zu tun ist und den Zahlen dahinter
 
+The company's record of processing, written from what runs on the cell: each app and what the platform keeps itself, with what for, whose data, which and how long; who outside gets some of it and whether a contract is on file; how it is protected; and what is still open
+  Das Verzeichnis der Verarbeitungen der Firma, geschrieben aus dem, was auf der Plattform läuft: jede App und was die Plattform selbst speichert, dazu wofür, wessen Daten, welche und wie lange; wer außerhalb etwas davon bekommt und ob ein Vertrag vorliegt; wie es geschützt ist; und was noch offen ist
+
+Puts into the record of processing what the platform cannot know: how to reach the company about data, who looks after data protection (`none` where the company needs nobody), what an app holds of whom, and since when a contract with a recipient is on file
+  Trägt in das Verzeichnis der Verarbeitungen ein, was die Plattform nicht wissen kann: wie man die Firma zu Daten erreicht, wer sich um den Datenschutz kümmert (`none`, wenn die Firma niemanden braucht), welche Daten von wem eine App enthält und seit wann ein Vertrag mit einem Empfänger vorliegt
+
+The record of processing as one page to print or hand to the data protection authority, in the language of who asks
+  Das Verzeichnis der Verarbeitungen als eine Seite zum Drucken oder für die Datenschutzaufsicht, in der Sprache dessen, der fragt
+
 Who gets in and what leaves the cell, where the company's data goes, for admins and auditors
   Wer hereinkommt und was die Plattform verlässt, wohin also die Daten der Firma gehen, für Admins und die Prüfung
 

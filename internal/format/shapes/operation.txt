@@ -48,6 +48,7 @@ getModelsSpend name
 getModelsTokens name
 getPlatformUpdate name
 getPlatformUpdateNotes name
+getProcessing name
 getProtection name
 getQuarantine name
 getReachRules name
@@ -113,6 +114,7 @@ runAppCommand name
 runAppSql name
 runPlan name
 searchContext name
+searchEverything name
 sendRemoteMessage name
 setAppBandwidth name
 setAppSetup name
