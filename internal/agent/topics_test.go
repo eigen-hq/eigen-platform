@@ -74,7 +74,7 @@ func TestLean(t *testing.T) {
 		names = append(names, x.Name)
 	}
 	t.Logf("prompt %d characters, %d tools %d characters: %s", len(prompt), len(see), size, strings.Join(names, " "))
-	if len(prompt) > 9_000 || size > 50_000 {
+	if len(prompt) > 9_000 || size > 38_000 {
 		t.Errorf("a simple question carries a prompt of %d characters and %d of tools", len(prompt), size)
 	}
 }

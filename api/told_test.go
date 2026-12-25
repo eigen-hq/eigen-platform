@@ -26,7 +26,7 @@ func TestToldInShort(t *testing.T) {
 	}
 	// What it recorded, wherever in the contract it stands, not the manifest.
 	change := []byte(`{"name":"notes-install-1","app":"notes","phase":"Pending","message":"","patch":{"source":{}},"approval":{"required":false}}`)
-	want = `[in short, without what is empty or no: getChange has all of one]` + "\n" + `{"app":"notes","approval":{"required":false},"name":"notes-install-1","phase":"Pending"}`
+	want = `[in short, without what is empty or no: getChange has all of one]` + "\n" + `{"name":"notes-install-1","app":"notes","phase":"Pending","approval":{"required":false}}`
 	for _, at := range [][2]string{{"POST", "/v0/apps"}, {"POST", "/v0/apps/notes/restart"}, {"POST", "/v0/operations/installApp"}} {
 		if got := Told(at[0], at[1], change, 1<<20); got != want {
 			t.Errorf("%s %s: %s", at[0], at[1], got)
@@ -34,6 +34,18 @@ func TestToldInShort(t *testing.T) {
 	}
 	if got := Told("POST", "/v0/apps", []byte(`{"error":"no","name":"notes"}`), 1<<20); got != `{"error":"no","name":"notes"}` {
 		t.Errorf("a refused change: %s", got)
+	}
+	// A record in pages: the page's own fields and those of its entries.
+	page := []byte(`{"actions":[{"id":"7","actorKind":"person","actor":"anna","action":"restartApp","targets":["app/notes"],"outcome":"succeeded","startedAt":"2026-12-25T08:28:40Z","endedAt":"2026-12-25T08:28:41Z"}],"next":"7"}`)
+	want = "[in short, without what is empty or no]\n" + `{"actions":[{"id":"7","actor":"anna","action":"restartApp","targets":["app/notes"],"outcome":"succeeded","startedAt":"2026-12-25T08:28:40Z"}],"next":"7"}`
+	if got := Told("GET", "/v0/actions?limit=1", page, 1<<20); got != want {
+		t.Errorf("a page: %s", got)
+	}
+	// Every other answer loses what holds nothing, once that is worth saying.
+	one := `{"name":"notes","ports":[],"hosts":[],"aliases":[],"clients":[],"downloads":[],"credentials":[],"open":false,"auth":"\u003cwithheld\u003e"}`
+	want = "[without the fields that hold nothing]\n" + `{"name":"notes","open":false,"auth":"<withheld>"}`
+	if got := Told("GET", "/v0/apps/notes", []byte(one), 1<<20); got != want {
+		t.Errorf("one app with nothing in most fields: %s", got)
 	}
 	if got := Told("GET", "/v0/apps?for=trello", []byte(`[]`), 1<<20); !strings.Contains(got, "nothing found with for=trello") {
 		t.Errorf("nothing found: %s", got)
@@ -72,8 +84,22 @@ func TestBriefNamesFields(t *testing.T) {
 	if err := yaml.Unmarshal(OpenAPI, &doc); err != nil {
 		t.Fatal(err)
 	}
-	type fields struct {
-		Properties map[string]any `json:"properties"`
+	type schema struct {
+		Properties map[string]json.RawMessage `json:"properties"`
+		Items      json.RawMessage            `json:"items"`
+	}
+	// has tells whether at has the field, itself or in each of its entries.
+	var has func(at json.RawMessage, field string) bool
+	has = func(at json.RawMessage, field string) bool {
+		var s schema
+		if json.Unmarshal(at, &s) != nil {
+			return false
+		}
+		if s.Items != nil {
+			return has(s.Items, field)
+		}
+		head, rest, deeper := strings.Cut(field, ".")
+		return s.Properties[head] != nil && (!deeper || has(s.Properties[head], rest))
 	}
 	check := func(at string, brief, answer any) {
 		var b Brief
@@ -81,7 +107,7 @@ func TestBriefNamesFields(t *testing.T) {
 		if err := json.Unmarshal(raw, &b); err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(string(OpenAPI), "operationId: "+b.Whole+"\n") {
+		if b.Whole != "" && !strings.Contains(string(OpenAPI), "operationId: "+b.Whole+"\n") {
 			t.Errorf("%s: there is no operation %q", at, b.Whole)
 		}
 		answer, err := Inline(doc, answer, 0)
@@ -91,18 +117,14 @@ func TestBriefNamesFields(t *testing.T) {
 		raw, _ = json.Marshal(answer)
 		var of struct {
 			Content map[string]struct {
-				Schema struct {
-					fields
-					Items fields `json:"items"`
-				} `json:"schema"`
+				Schema json.RawMessage `json:"schema"`
 			} `json:"content"`
 		}
 		if err := json.Unmarshal(raw, &of); err != nil {
 			t.Fatal(err)
 		}
-		has := of.Content["application/json"].Schema
 		for _, k := range b.Keep {
-			if has.Properties[k] == nil && has.Items.Properties[k] == nil {
+			if !has(of.Content["application/json"].Schema, k) {
 				t.Errorf("%s: the answer has no %q", at, k)
 			}
 		}

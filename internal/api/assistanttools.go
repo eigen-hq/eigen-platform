@@ -130,10 +130,11 @@ func (op *callable) asTool() (assistantTool, error) {
 		}
 	}
 	slices.Sort(required)
-	schema := map[string]any{"type": "object", "properties": props, "additionalProperties": false}
+	schema := map[string]any{"type": "object", "properties": props}
 	if len(required) > 0 {
 		schema["required"] = required
 	}
+	schema = modeltext.Lean(schema)
 	if left != len(a.Without) {
 		return assistantTool{}, fmt.Errorf("x-assistant leaves out %v, which it does not take", a.Without)
 	}

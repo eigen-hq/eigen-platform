@@ -7,6 +7,92 @@ import (
 	"strings"
 )
 
+// Lean is the schema of a tool's arguments with what helps a model to write
+// them. What only the API checks goes: it says itself what does not fit, and
+// every call of the model carries all of its tools. A text says once what it
+// says of several properties.
+func Lean(schema map[string]any) map[string]any { return lean(schema, map[string]bool{}) }
+
+func lean(schema map[string]any, said map[string]bool) map[string]any {
+	out := map[string]any{}
+	// In the order the model reads them, so the first place keeps the text.
+	for _, k := range slices.Sorted(maps.Keys(schema)) {
+		v := schema[k]
+		switch k {
+		case "minLength", "uniqueItems", "multipleOf":
+			continue
+		case "description":
+			text, _ := v.(string)
+			if len(text) > shortest && said[text] {
+				continue
+			}
+			said[text] = true
+		case "default", "example", "enum", "const": // values, no schemas
+			out[k] = v
+			continue
+		case "additionalProperties":
+			if _, says := v.(bool); says {
+				continue
+			}
+		case "pattern":
+			if schema["description"] != nil {
+				continue
+			}
+		case "format":
+			if schema["type"] == "integer" {
+				continue
+			}
+		case "maxLength":
+			// A name's limit is Kubernetes' own, and nobody reaches a large one.
+			if n := number(v); n < shortest || n > longest || n == 253 {
+				continue
+			}
+		case "properties":
+			props, _ := v.(map[string]any)
+			of := make(map[string]any, len(props))
+			for _, name := range slices.Sorted(maps.Keys(props)) {
+				of[name] = props[name]
+				if p, ok := props[name].(map[string]any); ok {
+					of[name] = lean(p, said)
+				}
+			}
+			out[k] = of
+			continue
+		}
+		switch of := v.(type) {
+		case map[string]any: // items, additionalProperties
+			v = lean(of, said)
+		case []any: // oneOf, anyOf
+			list := make([]any, len(of))
+			for i, p := range of {
+				list[i] = p
+				if p, ok := p.(map[string]any); ok {
+					list[i] = lean(p, said)
+				}
+			}
+			v = list
+		}
+		out[k] = v
+	}
+	return out
+}
+
+// shortest and longest are the limits of a text a model hears of beforehand:
+// it writes to them.
+const shortest, longest = 80, 600
+
+func number(v any) float64 {
+	switch n := v.(type) {
+	case float64:
+		return n
+	case int:
+		return float64(n)
+	case int64:
+		return float64(n)
+	}
+	return 0
+}
+
 // Shape is a JSON schema the way a model reads it with the fewest words: as
 // a type, with what each field is for behind it (E-1201).
 //
