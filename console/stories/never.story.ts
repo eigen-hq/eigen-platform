@@ -61,15 +61,19 @@ story("D1", async ({ must, as, browser, undo }) => {
     expect([...tools.keys()]).toEqual(expect.arrayContaining(["whoami", "listMyApps", "findOperation", "readOperation", "createTask"]));
     expect([...tools.keys()]).not.toEqual(expect.arrayContaining(["listNodes"]));
     let answered = 0;
-    for (const [name, path] of reads) {
-      const parts = filled(path, there), own = tools.get(name);
-      const takes = Object.keys(own?.inputSchema.properties ?? {});
-      const { said, refused } = own
-        ? await assistant.call(own.name, { ...parts, ...(takes.includes("q") ? { q: word } : {}) })
-        : await assistant.call("cell-api_readOperation", { operation: name, path: parts });
-      expect(said, name).not.toMatch(notHers);
-      answered += refused ? 0 : 1;
-    }
+    const todo = [...reads];
+    const ask = async () => {
+      for (let next = todo.shift(); next; next = todo.shift()) {
+        const [name, path] = next, parts = filled(path, there), own = tools.get(name);
+        const takes = Object.keys(own?.inputSchema.properties ?? {});
+        const { said, refused } = own
+          ? await assistant.call(own.name, { ...parts, ...(takes.includes("q") ? { q: word } : {}) })
+          : await assistant.call("cell-api_readOperation", { operation: name, path: parts });
+        expect(said, name).not.toMatch(notHers);
+        answered += refused ? 0 : 1;
+      }
+    };
+    await Promise.all([1, 2, 3, 4, 5, 6].map(ask));
     expect(answered).toBeGreaterThan(20);
   });
   await must("Whoever is not signed in is told nothing at all.", async () => {
