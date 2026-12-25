@@ -377,6 +377,12 @@ rules:
     resources: [secrets]
     resourceNames: [cell-app-keys]
     verbs: [get, patch]
+  # The key the cell signs its messages to people's phones with (E-1140): the
+  # API makes it at the first need and is the only one to read it.
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-notices]
+    verbs: [get, patch]
   # What the identity checks the API's word by, when it acts for a person who
   # is not signed in (E-1211): public halves only, one per API process.
   - apiGroups: [""]
@@ -1125,6 +1131,16 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: cell-app-keys
+  namespace: cell-system
+type: Opaque
+---
+# The key the cell signs its messages to people's phones and browsers with
+# (E-1140); the API makes it at the first need. No data here, so an update
+# keeps it: with another one every phone would have to be connected again.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cell-notices
   namespace: cell-system
 type: Opaque
 ---

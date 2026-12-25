@@ -234,10 +234,10 @@ func TestAssistantInManyApps(t *testing.T) {
 	}
 	// Several as a list, as some models write that, and what an app does not
 	// have comes with what it has.
-	if says, _ := h.useTool("none", "findOperation", map[string]any{"operation": []string{"crm addMoment", "crm_addMoments", "nosuch"}}); !strings.Contains(says, `"tool":"addMoment"`) || !strings.Contains(says, "has no tool addMoments. Take one it has:") || !strings.Contains(says, `no operation \"nosuch\"`) {
+	if says, _ := h.useTool("none", "findOperation", map[string]any{"operation": []string{"crm addMoment", "crm_addMoments", "nosuch"}}); !strings.Contains(says, `"tool":"addMoment"`) || !strings.Contains(says, "has no tool addMoments. Take one it has: addMoment, ") || !strings.Contains(says, `no operation \"nosuch\"`) {
 		t.Errorf("several, two of them unknown: %s", says)
 	}
-	if says, refused := h.useTool("none", "findOperation", map[string]any{"operation": "crm addMoments, nosuch"}); !refused || !strings.Contains(says, "findCompanies") || !strings.Contains(says, "nosuch") {
+	if says, refused := h.useTool("none", "findOperation", map[string]any{"operation": "crm addMoments, nosuch"}); !refused || !strings.Contains(says, "Take one it has: addMoment, ") || !strings.Contains(says, "nosuch") {
 		t.Errorf("two unknown: %v %s", refused, says)
 	}
 	if says, _ := h.useTool("none", "findOperation", map[string]any{"operation": "crm addMoment, inviteUser"}); !strings.Contains(says, `"tool":"addMoment"`) || !strings.Contains(says, `"operation":"inviteUser"`) {
@@ -251,7 +251,7 @@ func TestAssistantInManyApps(t *testing.T) {
 	// At every depth, each at its place; what can mean only one thing is put
 	// right on the way there.
 	wrong := map[string]any{"customer": "Müller", "lines": []any{map[string]any{"titel": "Painting", "price": "1.200"}}}
-	if says, refused := h.useTool("none", "callAppTool", map[string]any{"name": "erp", "tool": "createDocument", "arguments": wrong}); !refused || !strings.Contains(says, "customer is text, not an object") ||
+	if says, refused := h.useTool("none", "callAppTool", map[string]any{"name": "erp", "tool": "createDocument", "arguments": wrong}); !refused || strings.Contains(says, "customer is text") ||
 		!strings.Contains(says, "there is no lines[0].titel (did you mean lines[0].title?)") || !strings.Contains(says, "lines[0].price is text, not a number") || len(played.asked) != before {
 		t.Errorf("wrong arguments in a line: %s", says)
 	}
@@ -259,7 +259,10 @@ func TestAssistantInManyApps(t *testing.T) {
 	if says, refused := h.useTool("none", "callAppTool", map[string]any{"name": "erp", "tool": "createDocument", "arguments": near}); refused || !strings.Contains(says, `{"customer":{"name":"Müller"},"lines":[{"price":480,"title":"Painting"}]}`) {
 		t.Errorf("nearly right: %s", says)
 	}
-	if says, refused := h.useTool("none", "callAppTool", map[string]any{"app": "crm", "tool": "createDeal"}); !refused || !strings.Contains(says, "Call it again with name") {
+	if says, refused := h.useTool("none", "callAppTool", map[string]any{"app": "crm", "tool": "createDeal", "arguments": map[string]any{"company": 7}}); !refused || !strings.Contains(says, "companyId is missing") {
+		t.Errorf("app stands for its name: %s", says)
+	}
+	if says, refused := h.useTool("none", "callAppTool", map[string]any{"system": "crm", "tool": "createDeal"}); !refused || !strings.Contains(says, "Call it again with name") {
 		t.Errorf("a wrong name for one it needs: %s", says)
 	}
 	if says, refused := h.useTool("none", "readAppTool", map[string]any{"name": "erp", "tool": "createDocument"}); !refused || !strings.Contains(says, "callAppTool") {

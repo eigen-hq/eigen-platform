@@ -31,12 +31,6 @@ The agent's own summary so far
 [who] call
   =
 
-Yes, do it
-  Ja, mach das
-
-waits for an admin
-  wartet auf einen Admin
-
 Asks you each time: {st.offer.never}.
   Fragt dich jedes Mal: {st.offer.never}.
 
@@ -63,24 +57,6 @@ Too early to tell whether it worked.
 
 Read on
   Zum Weiterlesen
-
-My pick
-  Meine Empfehlung
-
-done when ${o.done.charAt(0).toLowerCase()}${o.done.slice(1)}
-  Ziel: ${o.done}
-
-${o.risk} risk
-  ${{ low: "geringes", medium: "mittleres", high: "hohes" }[o.risk] ?? o.risk} Risiko
-
-Go with option ${i + 1}: ${o.title}
-  =
-
-Sending
-  Wird gesendet
-
-Go with this
-  Das nehmen wir
 
 The steps run in this order, as you, and stop at the first that fails.
   Die Schritte laufen in dieser Reihenfolge, in deinem Namen, und halten beim ersten an, der nicht klappt.
@@ -111,6 +87,9 @@ Only {personName(t.requester.name)} decides this: the task read what only they r
 
 Applying
   Wird angewendet
+
+Yes, do it
+  Ja, mach das
 
 Decide once I have answered.
   Entscheide, sobald ich geantwortet habe.

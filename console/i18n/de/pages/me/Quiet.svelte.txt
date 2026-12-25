@@ -19,8 +19,8 @@ Waits until {hh(until)}
 Emergencies ring
   Notfälle melde ich sofort
 
-Only admins get warnings today.
-  Warnungen bekommen bisher nur Admins.
+Until {hh(until)} I keep still, on your phone too.
+  Bis {hh(until)} Uhr melde ich mich nicht, auch nicht auf dem Handy.
 
 Always reach me ›
   Melde dich jederzeit ›

@@ -55,7 +55,7 @@ func TestConsole(t *testing.T) {
 		"assets/app-1a2b.js":    {Data: []byte("app()")},
 		"assets/app-1a2b.js.br": {Data: []byte("in brotli")},
 		"favicon.ico":           {Data: []byte("icon")},
-	}, Start: &StartPage{Host: "start.x", Files: fstest.MapFS{"index.html": {Data: []byte("<!doctype html>start")}}}}
+	}, Start: &StartPage{Host: "start.x", Files: fstest.MapFS{"index.html": {Data: []byte("<!doctype html>start")}, "sw.js": {Data: []byte("push()")}, "manifest.webmanifest": {Data: []byte("{}")}}}}
 	get := func(host, path, token string) (*http.Response, string) {
 		t.Helper()
 		req, _ := http.NewRequest("GET", h.srv.URL+path, nil)
@@ -135,6 +135,13 @@ func TestConsole(t *testing.T) {
 	}
 	if _, body := get("start.x", "/v0/whoami", "admin"); !strings.Contains(body, `"username":"admin-user"`) {
 		t.Errorf("API on the start page's host: %q", body)
+	}
+	// What makes it an app on a phone that messages reach (E-1140): a browser
+	// takes both only by their type, and looks for a newer one each time.
+	for path, kind := range map[string]string{"/sw.js": "text/javascript", "/manifest.webmanifest": "application/manifest+json"} {
+		if resp, _ := get("start.x", path, ""); !strings.HasPrefix(resp.Header.Get("Content-Type"), kind) || resp.Header.Get("Cache-Control") != "no-cache" {
+			t.Errorf("%s of the start page: %v", path, resp.Header)
+		}
 	}
 	if resp, body := get("api.x", "/", ""); resp.StatusCode != 404 || strings.Contains(body, "console") {
 		t.Errorf("API host: %d %q", resp.StatusCode, body)

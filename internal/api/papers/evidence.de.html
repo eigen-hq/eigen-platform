@@ -1,0 +1,101 @@
+{{define "title"}}Nachweise{{if .Company}} von {{.Company}}{{end}}, {{day .Since}} bis {{day .Until}}{{end}}
+{{define "words"}}
+  <h1>Nachweise{{if .Company}} von {{.Company}}{{end}}</h1>
+  <p class="lead">Wie Änderungen, Zugriffe, Backups und Updates in der IT der Firma vom {{day .Since}} bis zum {{day .Until}} geregelt waren und was dabei ausgefallen ist, von der Plattform, auf der sie läuft, selbst aufgezeichnet. Niemand hat diese Aufzeichnungen von Hand geschrieben oder geändert.</p>
+  <div class="meta">
+    <span>Zeitraum <b>{{at .Since}}</b> bis <b>{{at .Until}}</b></span>
+    <span>Erstellt <b>{{at .GeneratedAt}}</b>{{if .GeneratedBy}} von <b>{{.GeneratedBy}}</b>{{end}}</span>
+    {{if .Cell}}<span>Plattform <b>{{.Cell}}</b></span>{{end}}
+  </div>
+
+  <div class="glance">
+    {{range .Sections}}
+    <div class="tile {{.State}}">
+      <span class="st">{{if eq .State "covered"}}Belegt{{else if eq .State "gaps"}}{{len .Gaps}} zu beheben{{else}}Noch nicht belegt{{end}}</span>
+      <b>{{say .Title}}</b>
+      <span class="n">{{say .Says}}</span>
+    </div>
+    {{end}}
+  </div>
+
+  {{range .Sections}}
+  <section id="{{.Key}}">
+    <h2>{{say .Title}}</h2>
+    <p class="holds">{{if eq .Holds "period"}}Gilt für den ganzen Zeitraum.{{else}}Zeigt den Stand, als dieses Paket entstand. Was sich im Zeitraum geändert hat, steht dabei.{{end}}</p>
+    <p>{{say .Says}}</p>
+    {{if .Facts}}<div class="facts">{{range .Facts}}<div><strong>{{.N}}</strong><small>{{say .Label}}</small></div>{{end}}</div>{{end}}
+    {{if .Gaps}}<h3>Zu beheben</h3><ul class="gaplist">{{range .Gaps}}<li>{{say .Text}}</li>{{end}}</ul>{{end}}
+    {{if .Controls}}<p class="controls">Belegt: {{join .Controls ", "}}</p>{{end}}
+    {{if .Files}}<p class="files">In diesem Paket: {{range $i, $f := .Files}}{{if $i}}, {{end}}<code>{{$f}}</code>{{end}}</p>{{end}}
+
+    {{if eq .Key "changes"}}{{with $.Changes}}
+    <h3>Die Änderungen, die älteste zuerst</h3>
+    <table><tr><th scope="col">Angelegt</th><th scope="col">App</th><th scope="col">Änderung</th><th scope="col">Angefragt von</th><th scope="col">Entschieden</th><th scope="col">Ergebnis</th></tr>
+    {{range first rows .}}<tr><td>{{at .CreatedAt}}</td><td>{{.App}}</td><td>{{.Action}}{{if .To}} auf {{.To}}{{end}}</td><td>{{.Requester}}</td><td>{{decider .}}</td><td>{{plain .Outcome}}</td></tr>{{end}}
+    </table>{{with more rows .}}<p class="more">{{.}} weitere in <code>changes.csv</code>.</p>{{end}}
+    {{end}}{{end}}
+
+    {{if eq .Key "audit"}}{{with $.AuditLog}}
+    <h3>Die Aktionen, die älteste zuerst</h3>
+    <table><tr><th scope="col">Wann</th><th scope="col">Wer</th><th scope="col">Was</th><th scope="col">Woran</th><th scope="col">Ergebnis</th></tr>
+    {{range first rows .}}<tr><td>{{at .StartedAt}}</td><td>{{who .Actor}}</td><td>{{.Action}}{{if .Security}} <span class="bad">{{.Security}}</span>{{end}}</td><td>{{join .Targets ", "}}</td><td>{{plain .Outcome}}</td></tr>{{end}}
+    </table>{{with more rows .}}<p class="more">{{.}} weitere in <code>audit-log.csv</code>.</p>{{end}}
+    {{end}}{{end}}
+
+    {{if eq .Key "backups"}}
+    {{with $.BackupState}}<h3>Jede App, wie sie jetzt dasteht</h3>
+    <table><tr><th scope="col">App</th><th scope="col">Zeitplan</th><th scope="col">Backups jetzt</th><th scope="col">Letzte Kopie</th><th scope="col">Letzter Probelauf</th><th scope="col">Zuletzt geklappt</th></tr>
+    {{range .}}<tr><td>{{.Title}}</td><td>{{say .Schedule}}</td><td>{{if eq .State "ok"}}{{plain .State}}{{else}}<span class="bad">{{plain .State}}</span>{{end}}</td><td>{{at .LastCopy}}</td><td>{{at .LastTest}}{{if .LastTest}}{{if .LastTestPassed}}, geklappt{{else}}, <span class="bad">nicht geklappt</span>{{end}}{{end}}</td><td>{{at .Proven}}</td></tr>{{end}}
+    </table>{{end}}
+    {{with $.RestoreTests}}<h3>Probeläufe im Zeitraum</h3>
+    <table><tr><th scope="col">Wann</th><th scope="col">App</th><th scope="col">Backup</th><th scope="col">Ergebnis</th></tr>
+    {{range first rows .}}<tr><td>{{at .StartedAt}}</td><td>{{.App}}</td><td>{{.Backup}}</td><td>{{plain .Outcome}}</td></tr>{{end}}
+    </table>{{with more rows .}}<p class="more">{{.}} weitere in <code>restore-tests.csv</code>.</p>{{end}}{{end}}
+    <p class="more">Bei jeder App steht ihr letzter Probelauf, auch einer aus der Zeit, bevor das Protokoll jeden festhielt.</p>
+    {{end}}
+
+    {{if eq .Key "incidents"}}{{with $.Incidents}}
+    <h3>Was war, das älteste zuerst</h3>
+    <table><tr><th scope="col">Beginn</th><th scope="col">Ende</th><th scope="col">Was</th><th scope="col">Art</th></tr>
+    {{range first rows .}}<tr><td>{{at .Began}}</td><td>{{if .Ended}}{{at .Ended}}{{else}}<span class="bad">noch nicht vorbei</span>{{end}}</td><td>{{say .What}}</td><td>{{plain .Kind}}</td></tr>{{end}}
+    </table>{{with more rows .}}<p class="more">{{.}} weitere in <code>incidents.csv</code>.</p>{{end}}
+    {{end}}{{end}}
+
+    {{if eq .Key "access"}}
+    <p class="more">Regeln für die Anmeldung jetzt: zweiter Faktor {{if $.LoginPolicy.SecondFactorRequired}}Pflicht{{else}}<span class="bad">nicht Pflicht</span>{{end}}, Passwörter mit mindestens {{$.LoginPolicy.PasswordMinLength}} Zeichen.</p>
+    {{with $.People}}<h3>Menschen und Rechte jetzt</h3>
+    <table><tr><th scope="col">Konto</th><th scope="col">Rolle</th><th scope="col">Gruppen</th><th scope="col">Zweiter Faktor</th><th scope="col">Letzte Anmeldung</th></tr>
+    {{range first rows .}}<tr><td>{{.Username}}{{if .Name}} ({{.Name}}){{end}}{{if not .Active}}, gesperrt{{end}}{{if .Service}}, Dienstkonto{{end}}</td><td>{{if eq .Role "none"}}keine{{else}}{{.Role}}{{end}}{{if and .Admin (ne .Role "admin")}}, Admin{{end}}</td><td>{{join .Groups ", "}}</td><td>{{if .SecondFactor}}{{if deref .SecondFactor}}ja{{else}}<span class="bad">nein</span>{{end}}{{else}}Token{{end}}</td><td>{{at .LastSignIn}}{{if .Unused}} <span class="bad">seit 90 Tagen ungenutzt</span>{{end}}</td></tr>{{end}}
+    </table>{{with more rows .}}<p class="more">{{.}} weitere in <code>people.csv</code>.</p>{{end}}{{end}}
+    {{with $.AppAccess}}<h3>Wer welche App öffnet</h3>
+    <table><tr><th scope="col">App</th><th scope="col">Öffnet für</th><th scope="col">Von wo</th></tr>
+    {{range .}}<tr><td>{{.Title}}</td><td>{{if .OpensFor}}{{join .OpensFor ", "}}{{else}}alle, die hier arbeiten{{end}}</td><td>{{plain .Reach}}</td></tr>{{end}}
+    </table>{{end}}
+    {{end}}
+
+    {{if eq .Key "patches"}}
+    {{with $.UpdatesPending}}<h3>Wartet jetzt</h3>
+    <table><tr><th scope="col">App</th><th scope="col">Von</th><th scope="col">Auf</th><th scope="col">Kommt</th></tr>
+    {{range .}}<tr><td>{{.Title}}</td><td>{{.From}}</td><td>{{.To}}</td><td>{{if eq .State "holds"}}<span class="bad">nur, wenn ein Mensch aktualisiert</span>{{else if eq .State "wentBack"}}<span class="bad">ging einmal zurück, wartet auf einen Menschen</span>{{else}}{{at .RunsAt}}{{if .Postponed}}, verschoben von {{.Postponed.By}}{{end}}{{end}}</td></tr>{{end}}
+    </table>{{end}}
+    {{with $.Machines}}<h3>Server</h3>
+    <table><tr><th scope="col">Server</th><th scope="col">System</th><th scope="col">Kernel</th><th scope="col">Kubernetes</th></tr>
+    {{range .}}<tr><td>{{.Name}}</td><td>{{.OS}}</td><td>{{.Kernel}}</td><td>{{.Version}}</td></tr>{{end}}
+    </table>{{end}}
+    {{end}}
+
+    {{if eq .Key "vulnerabilities"}}
+    {{with $.Vulnerabilities}}<h3>Jede App, wie sie jetzt dasteht</h3>
+    <table><tr><th scope="col">App</th><th scope="col">Geprüft</th><th scope="col">Kritisch</th><th scope="col">Hoch</th><th scope="col">Behebbar</th></tr>
+    {{range first rows .}}<tr><td>{{.Title}}</td><td>{{if .Scanned}}{{at .Scanned}}{{else}}<span class="bad">noch nicht</span>{{end}}{{if .Unread}}, <span class="bad">{{.Unread}} ihrer Images nicht geprüft</span>{{end}}</td><td>{{.Counts.Critical}}</td><td>{{.Counts.High}}</td><td>{{if or .Fixable.Critical .Fixable.High}}<span class="bad">{{.Fixable.Critical}} kritisch, {{.Fixable.High}} hoch</span>{{else}}keine{{end}}</td></tr>{{end}}
+    </table>{{with more rows .}}<p class="more">{{.}} weitere in <code>vulnerabilities.csv</code>.</p>{{end}}{{end}}
+    {{end}}
+  </section>
+  {{end}}
+
+  <section id="check">
+    <h2>Prüfen, ob dieses Paket unverändert ist</h2>
+    <p><code>manifest.json</code> nennt jede Datei des Pakets mit ihrer SHA-256-Prüfsumme. <code>SHA256SUMS</code> enthält sie so, dass <code>sha256sum -c SHA256SUMS</code> sie im Ordner des Pakets prüft.</p>
+    <p>Die Prüfsumme von <code>manifest.json</code> selbst, die letzte Zeile in <code>SHA256SUMS</code>, steht im Protokoll der Plattform, bei der Aktion <code>createEvidence</code> vom {{at .GeneratedAt}}. Stimmt sie überein, wurde keine Datei geändert, seit die Plattform das Paket erstellt hat.</p>
+  </section>
+{{end}}

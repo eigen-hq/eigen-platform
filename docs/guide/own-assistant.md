@@ -31,7 +31,7 @@ Write to its address from your own mail, the one your account has, or your mailb
 
 It works through the cell's MCP address, so it can use what you may use: the tools of your apps, what people shared with you in Knowledge, this guide, asking for software, and handing IT problems to the cell's agents. It cannot browse the web; it can search it when an admin turned web access on.
 
-Every workday at the end of your quiet hours it mails you a short morning brief: first what waits for you, in the platform and in your apps, then what is due. It writes to you in your language (Guide: Choose your language). During quiet hours, 20:00 to 07:00 unless you change them, it starts nothing on its own; what you scheduled for a time runs then.
+Every workday at the end of your quiet hours it mails you a short morning brief: first what waits for you, in the platform and in your apps, then what is due. The platform's own mail about that then stays out, so you hear it once. It writes to you in your language (Guide: Choose your language). During quiet hours, 20:00 to 07:00 unless you change them, it starts nothing on its own; what you scheduled for a time runs then.
 
 ## What waits for you
 

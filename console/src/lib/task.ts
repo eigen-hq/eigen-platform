@@ -64,8 +64,8 @@ export const tellers = (by: string) => {
 
 /** One line for a task; about: a question about an app says which. */
 export function task(t: Task, title: string, about = true): string {
-  // What it says stays between its person and the agent (E-892).
-  if (t.withheld) return `A private conversation with ${personName(t.requester.name)}`;
+  // What it says stays between its person and the agent (E-892); a letter is everyone's who runs the cell (E-1039).
+  if (t.withheld && !t.letter) return `A private conversation with ${personName(t.requester.name)}`;
   switch (t.kind) {
     case "diagnose":
       // Someone who works here told of it (E-892).
@@ -81,8 +81,8 @@ export function task(t: Task, title: string, about = true): string {
       // What the sensor saw an app do (E-517).
       return `Sort out what ${title} did while it ran`;
     case "round":
-      // Nobody asked for it (E-891).
-      return t.phase === "Succeeded" ? "I looked after everything" : t.phase === "Failed" ? "I could not look after everything" : "I am looking after everything";
+      // Nobody asked for it (E-891). With its letter it is done, also while the agent answers what somebody wrote back (E-1039).
+      return t.phase === "Succeeded" || t.letter ? "I looked after everything" : t.phase === "Failed" ? "I could not look after everything" : "I am looking after everything";
     case "ask": {
       const q = said(t.input ?? "").text.split("\n")[0] ?? "";
       const short = q.length > 90 ? `${q.slice(0, 89)}…` : q;
@@ -144,9 +144,9 @@ export const receiptWord: Record<NonNullable<NonNullable<Task["answer"]>["receip
  * old change carries over to the new one. */
 export const optionKey = (o: { change?: string }, i: number) => `${i}:${o.change ?? ""}`;
 
-/** The changes the task proposed that no option of its answer names (E-100), in order. */
+/** The changes the task proposed that no option of its answer or of its letter names (E-100), in order. */
 export function looseChanges(t: Task): string[] {
-  const named = new Set((t.answer?.options ?? []).map((o) => o.change));
+  const named = new Set([...(t.answer?.options ?? []), ...(t.letter?.answer.options ?? [])].map((o) => o.change));
   return [...new Set(t.changes ?? [])].filter((n) => !named.has(n));
 }
 

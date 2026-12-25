@@ -115,7 +115,7 @@
 <style>
   .apps {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
     gap: 8px;
     margin: var(--s5) 0 0;
     padding: 0;

@@ -24,7 +24,7 @@
 <style>
   .sh {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
     gap: var(--s5) var(--s3);
     align-items: end;
     /* Room for the tallest stack to open. */

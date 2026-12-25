@@ -9,9 +9,9 @@
 .cap2{display:block;font-size:var(--t-micro);color:var(--mute);letter-spacing:0}
 .lk2{color:var(--accent-ink);font-weight:600;cursor:pointer}
 .mt.neu svg{fill:currentColor}
-.ch{display:flex;align-items:center;justify-content:space-between;gap:8px;height:20px;flex:none}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px;flex:none}
 .ct{display:flex;align-items:center;gap:8px;font-size:var(--t-sm);font-weight:500;color:var(--t2);white-space:nowrap;min-width:0}
-.ct svg{width:16px;height:16px;flex:none}.ct :is(span,h2){overflow:hidden;text-overflow:ellipsis}.ct h2{font:inherit;letter-spacing:inherit}
+.ct svg{width:16px;height:16px;flex:none}.ct :is(span,h2){min-width:0;white-space:normal;overflow-wrap:anywhere}.ct h2{font:inherit;letter-spacing:inherit}
 .cflag{display:inline-flex;align-items:center;gap:8px;font-size:var(--t-cap);font-weight:600;white-space:nowrap}
 .cflag i{width:8px;height:8px;border-radius:50%;background:var(--bad);animation:pulse var(--pulse) ease-in-out infinite;flex:none}
 .cflag.bad{color:var(--bad)}.cflag.warn i{background:var(--grad)}
@@ -171,5 +171,6 @@
 }
 /* A question beside the answers: on a phone the icon alone, so that it stays in their row. */
 @media (max-width:720px){.pact:has(.askq){gap:6px}.pact:has(.askq) .b{padding-inline:10px}.pact .b.askq,.askq{width:28px;padding:0;justify-content:center}.askq span{display:none}}
-/* 320 pixels, or 400 % zoom: a long word breaks and a choice takes a second row, instead of leaving the page. */
-@media (max-width:340px){h1{hyphens:auto;overflow-wrap:anywhere}.seg2{flex-wrap:wrap}}
+/* 320 pixels, 400 % zoom, or a phone whose person reads large letters (that is why it is in em): a long word
+   breaks, a choice takes a second row, a button and a link a second line, instead of leaving the page. */
+@media (max-width:21.25em){h1,h2{hyphens:auto;hyphenate-limit-chars:8 4 3;overflow-wrap:anywhere}.seg2{flex-wrap:wrap}.b,.lk{white-space:normal!important}.b{height:auto!important;min-height:var(--h-b);padding-block:4px!important;line-height:1.25;text-align:center}}

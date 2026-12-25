@@ -34,6 +34,19 @@ func (h *harness) searched(token, q string) (said []string, body any) {
 	return said, body
 }
 
+// grantTools lets app search for its people, and use the tools of others.
+func (h *harness) grantTools(app string, tools ...cellv1.AppTools) {
+	h.t.Helper()
+	var a cellv1.App
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Name: app}, &a); err != nil {
+		h.t.Fatal(err)
+	}
+	a.Spec.Access.PlatformAPI, a.Spec.Access.AppTools = []string{"searchEverything"}, tools
+	if err := h.kube.Update(context.Background(), &a); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
 // "What is new with Weber?" names no app: all that have something about them
 // answer, as the person who asks, beside what the company wrote down (E-1215).
 func TestSearchEverything(t *testing.T) {
@@ -99,7 +112,7 @@ func TestSearchEverything(t *testing.T) {
 		t.Errorf("what is written down: %v", known)
 	}
 	// Nothing about them: that proves nothing yet.
-	if says, _ := h.useTool("assistant", "searchEverything", map[string]any{"q": "Xaver"}); !strings.Contains(says, "Nothing holds these words") {
+	if says, _ := h.useTool("assistant", "searchEverything", map[string]any{"q": "Xaver"}); !strings.Contains(says, "No app holds these words") {
 		t.Errorf("nothing found: %s", says)
 	}
 	// How something works here is asked of no app.
@@ -111,6 +124,16 @@ func TestSearchEverything(t *testing.T) {
 		if code, _ := h.do("GET", "/v0/me/search"+bad, "none", nil); code != 400 {
 			t.Errorf("%q: %d", bad, code)
 		}
+	}
+
+	// An app looks for them only where it may use the tools for them.
+	h.grantTools("service")
+	if said, body := h.searched("member-app:service", "Weber"); len(said) != 0 || !strings.Contains(fmt.Sprint(field(body, "known")), "Weber") {
+		t.Errorf("an app without a word from an admin finds %q", said)
+	}
+	h.grantTools("service", cellv1.AppTools{App: "erp"}, cellv1.AppTools{App: "crm", Groups: []string{"sales"}})
+	if said, _ := h.searched("member-app:service", "Weber"); !slices.Equal(said, []string{"erp: Weber Maschinenbau"}) {
+		t.Errorf("an app that may use the ERP for all and the CRM for sales finds %q", said)
 	}
 
 	// An agent looks for the person who asked it. Their conversation is theirs

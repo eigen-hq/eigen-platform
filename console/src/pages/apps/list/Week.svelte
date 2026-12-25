@@ -8,6 +8,10 @@
   import Wires, { hue, type Wire } from "../../../ds/viz/Wires.svelte";
 
   let { days }: { days: { label: string; out: { title: string; mark?: Mark; href: string; s: number }[] }[] } = $props();
+  // A day is as wide as a seventh of it: so many signs stand side by side, in three rows, and the rest is a number.
+  let w = $state(0);
+  const cols = $derived(Math.max(1, Math.min(3, Math.floor(w / 7 / 24))));
+  const room = $derived(3 * cols - (cols > 1 ? 1 : 0));
   // From one end of the week, or of a gap, to the next.
   const trail = $derived.by((): Wire[] => {
     const ends = days.flatMap((d, i) => (d.out.length ? [`a${i}`, `b${i}`] : []));
@@ -16,12 +20,12 @@
   });
 </script>
 
-<div class="we"><Wires wires={trail} /><ol class="ow" aria-label="Outages on each of the last seven days">
+<div class="we" bind:clientWidth={w}><Wires wires={trail} /><ol class="ow" aria-label="Outages on each of the last seven days">
   {#each days as d, i (i)}
     <li class:bad={d.out.length} style:--j={i}>
       <span class="at">
         {#if d.out.length > 2}
-          <span class="many">{#each d.out.slice(0, 8) as o}<a href={o.href} aria-label="{d.label}: {o.title} could not be opened for {took(o.s)}" title="{o.title}, {took(o.s)}"><AppIcon title={o.title} mark={o.mark} size={18} /></a>{/each}{#if d.out.length > 8}<small>+{d.out.length - 8}</small>{/if}</span>
+          <span class="many" style:--n={cols}>{#each d.out.slice(0, room) as o}<a href={o.href} aria-label="{d.label}: {o.title} could not be opened for {took(o.s)}" title="{o.title}, {took(o.s)}"><AppIcon title={o.title} mark={o.mark} size={18} /></a>{/each}{#if d.out.length > room}<small>+{d.out.length - room}</small>{/if}</span>
           <small>{took(d.out[0]!.s)}</small>
         {:else}{#each d.out as o}<a href={o.href} aria-label="{d.label}: {o.title} could not be opened for {took(o.s)}" title="{o.title}, {took(o.s)}"><AppIcon title={o.title} mark={o.mark} size={30} /><small>{took(o.s)}</small></a>{/each}{/if}
       </span>
@@ -44,13 +48,14 @@
   }
   li {
     display: grid;
-    grid-template-rows: 1fr auto auto;
+    grid-template: 1fr auto auto / minmax(0, 1fr);
     gap: 10px;
     min-height: 168px;
     text-align: center;
   }
   .at {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     align-content: end;
     gap: 6px;
@@ -68,7 +73,7 @@
   }
   .many {
     display: grid;
-    grid-template-columns: repeat(3, 24px);
+    grid-template-columns: repeat(var(--n), 24px);
     justify-content: center;
     align-items: center;
   }
@@ -79,6 +84,7 @@
     font-size: var(--t-micro);
     line-height: 1.2;
     color: var(--mute);
+    hyphens: auto;
   }
   /* Where the trail starts, breaks, goes on and ends. */
   i {

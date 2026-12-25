@@ -123,7 +123,7 @@
 <style>
   .apps {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
     gap: var(--s3) 8px;
     margin: 0;
     padding: 0;
@@ -194,6 +194,7 @@
   }
   .way {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     min-width: 0;
@@ -201,7 +202,6 @@
   .way small {
     font-size: var(--t-cap);
     color: var(--mute);
-    white-space: nowrap;
   }
   /* The time left is light that warms up until the apps close. */
   .time {
@@ -224,7 +224,6 @@
   .time small {
     position: relative;
     color: var(--ink);
-    white-space: normal;
   }
   .off .time {
     flex-basis: 62%;
@@ -256,16 +255,10 @@
     .lanes li {
       grid-template-columns: minmax(0, 1fr);
     }
-    .shut small {
-      white-space: normal;
-    }
   }
   @media (max-width: 720px) {
     .lanes li {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .way small {
-      white-space: normal;
     }
   }
 </style>

@@ -289,7 +289,9 @@ var notForPeople = func() map[string]bool {
 		// Programs, IT and files.
 		"rpcError.Message RuleLine.Raw trouble.Raw DeployFit.Evidence zip().Check updateRequest.Reason booking.Why booked.Why SignInValue.Where",
 		// A letter says itself in the language of each who gets it (cell.Letter).
-		"Letter.Subject Letter.Say Letter.Quoted Letter.See Letter.Raw",
+		"Letter.Subject Letter.Say Letter.Quoted Letter.See Letter.About Letter.Raw",
+		// What a phone shows is in its person's language already (noticeOf).
+		"notice.Title notice.Body",
 		// Names, addresses, and the screen of a locked computer, which has the company's language already.
 		"KnownList.Name Step.Operation Step.Link learningOffer.Changes state.Lock",
 	} {

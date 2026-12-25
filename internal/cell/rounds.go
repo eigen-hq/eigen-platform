@@ -79,7 +79,7 @@ func NextRound(every string, last, firstApp time.Time, loc *time.Location) time.
 type RoundState struct {
 	Every string
 	// Last is the newest round, nil before the first; Letter the newest one
-	// that ended with a letter.
+	// with a letter (status.letter).
 	Last, Letter *cellv1.Task
 	// Next is when the next one starts, zero when none comes; Why says why.
 	Next time.Time
@@ -109,7 +109,7 @@ func ReadRoundState(ctx context.Context, c client.Reader) (RoundState, error) {
 		if newest(t, out.Last) {
 			out.Last = t
 		}
-		if t.Status.Phase == cellv1.RunSucceeded && t.Status.Answer != nil && newest(t, out.Letter) {
+		if t.Status.Letter != nil && newest(t, out.Letter) {
 			out.Letter = t
 		}
 	}
@@ -163,37 +163,76 @@ func makesRounds(ctx context.Context, c client.Reader) (string, error) {
 	return "", nil
 }
 
+// RoundUnderWay tells whether a round still looks after things. One with its
+// letter is done, also while the agent answers what somebody wrote back.
+func RoundUnderWay(t *cellv1.Task) bool {
+	return t.Status.Letter == nil && (t.Status.Phase == "" || t.Status.Phase == cellv1.RunPending || t.Status.Phase == cellv1.RunRunning)
+}
+
 // maxLetter bounds what a round reads of the last one's letter, in runes.
 const maxLetter = 4000
 
-// RoundInput is what a round starts from: the letter of the last one and
-// what people wrote back, so it neither repeats itself nor forgets.
-func RoundInput(letter *cellv1.Task) string {
-	if letter == nil {
+// RoundInput is what a round starts from: the letter of the last one, what
+// became of what it recommended and what people wrote back, so it neither
+// repeats itself nor forgets.
+func RoundInput(last *cellv1.Task) string {
+	if last == nil || last.Status.Letter == nil {
 		return "This is the first round in this cell."
 	}
-	at := letter.CreationTimestamp.UTC().Format(Stamp)
-	if letter.IsPrivate() {
-		// This round's letter goes to every admin (E-943).
-		return fmt.Sprintf("The last round with a letter was on %s. Somebody answered it, and what followed stays between them and the agent. listChanges and listTasks say what was done since.", at)
-	}
-	text := []rune(letter.Status.Result)
-	if len(text) > maxLetter {
-		text = append(text[:maxLetter], '…')
-	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "The last round with a letter was on %s. It said, as things were then:\n\n%s\n", at, quoteLines(string(text)))
-	if n := len(letter.Status.Said); n > 0 {
+	fmt.Fprintf(&b, "The last round with a letter was on %s. It said, as things were then:\n\n%s\n",
+		last.CreationTimestamp.UTC().Format(Stamp), quoteLines(startOf(letterText(last.Status.Letter), maxLetter)))
+	switch said := last.Status.Said; {
+	case last.IsPrivate():
+		// This round's letter goes to every admin (E-943).
+		b.WriteString("\nSomebody answered it, and what followed stays between them and the agent. listChanges and listTasks say what was done since.")
+	case len(said) > 0:
 		b.WriteString("\nWhat people wrote back:\n\n")
-		for _, s := range letter.Status.Said[max(0, n-5):] {
-			said := []rune(s)
-			if len(said) > 500 {
-				said = append(said[:500], '…')
-			}
-			b.WriteString(quoteLines(string(said)) + "\n\n")
+		for _, s := range said[max(0, len(said)-5):] {
+			b.WriteString(quoteLines(startOf(s, 500)) + "\n\n")
+		}
+		if a := last.Status.Answer; a != nil && last.Status.FinishedAt != nil && last.Status.PastLetter() {
+			b.WriteString("What the agent answered last:\n\n" + quoteLines(startOf(a.Summary, 500)))
 		}
 	}
 	return strings.TrimSpace(b.String())
+}
+
+// letterText is a letter as the next round reads it. What it recommended
+// comes before what it found: the end of a long one is cut off.
+func letterText(l *cellv1.TaskLetter) string {
+	var b strings.Builder
+	b.WriteString(strings.TrimSpace(l.Answer.Summary))
+	for i, o := range l.Answer.Options {
+		if i == 0 {
+			b.WriteString("\n\nRecommended:")
+		}
+		fmt.Fprintf(&b, "\n%d. %s", i+1, o.Title)
+		if o.Why != "" {
+			b.WriteString(": " + o.Why)
+		}
+		if o.Change != "" {
+			b.WriteString(" (change " + o.Change + ")")
+		}
+		if slices.Contains(l.Taken, int32(i+1)) { //nolint:gosec // at most four options
+			b.WriteString(" (somebody said yes to this)")
+		}
+	}
+	for i, f := range l.Answer.Findings {
+		if i == 0 {
+			b.WriteString("\n\nFound:")
+		}
+		fmt.Fprintf(&b, "\n- [%s] %s", f.Status, f.Claim)
+	}
+	return b.String()
+}
+
+// startOf is s, or how it begins when it has more than n runes.
+func startOf(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n]) + "…"
+	}
+	return s
 }
 
 func quoteLines(s string) string {

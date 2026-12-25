@@ -306,7 +306,7 @@ rules:
   # (E-872): the ones that are there and empty.
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-agent-llm, cell-mail, cell-channels, cell-ping, cell-mcp-servers, cell-remote-agents, cell-app-keys, cell-dns-zones, cell-reputation, cell-devices]
+    resourceNames: [cell-agent-llm, cell-mail, cell-channels, cell-ping, cell-mcp-servers, cell-remote-agents, cell-app-keys, cell-notices, cell-dns-zones, cell-reputation, cell-devices]
     verbs: [patch]
   # delete: the platform's pods leave a machine an admin removes (E-352).
   # patch: an annotation tells the model gateway's pod of its new

@@ -1,0 +1,65 @@
+${phones[0]} and ${phones[1]}
+  ${phones[0]} und ${phones[1]}
+
+${phones[0]} and ${phones.length - 1} more
+  ${phones[0]} und ${phones.length - 1} weiteren Geräten
+
+In the morning
+  Am Morgen
+
+How I tell you what waits did not load
+  Wie ich dir Bescheid gebe, ließ sich nicht laden
+
+reading how I tell you what waits
+  das Laden, wie ich dir Bescheid gebe
+
+I leave you alone
+  Da lasse ich dich in Ruhe
+
+I have no way to reach you
+  Ich habe keinen Weg zu dir
+
+Your assistant tells you what waits
+  Dein Assistent sagt dir, was wartet
+
+At ${hh(notices.hour)} I tell you what waits
+  Um ${hh(notices.hour)} Uhr sage ich dir, was wartet
+
+An example
+  Ein Beispiel
+
+3 things wait for you
+  3 Dinge warten auf dich
+
+Call the tax office back
+  Das Finanzamt zurückrufen
+
+What waits is on your start page whenever you look.
+  Was wartet, siehst du jederzeit auf deiner Startseite.
+
+On {where}, once a day and only when something is new. What cannot wait comes at once.
+  Auf {where}, einmal am Tag und nur, wenn es etwas Neues gibt. Was nicht warten kann, kommt sofort.
+
+It mails you that every working day, so I do not write a second time.
+  Er schreibt dir das an jedem Arbeitstag per Mail, deshalb schreibe ich nicht noch einmal.
+
+By mail, on working days and only when something is new.
+  Per Mail, an Arbeitstagen und nur, wenn es etwas Neues gibt.
+
+Your account has no mail address. Connect your phone, or tell me where to write.
+  Dein Konto hat keine Mailadresse. Verbinde dein Handy, oder sag mir, wohin ich schreiben soll.
+
+Tell me in the morning what waits for me
+  Sag mir morgens, was auf mich wartet
+
+My phones and browsers
+  Meine Handys und Browser
+
+Tell me on my phone
+  Sag es mir auf dem Handy
+
+Add my mail address ›
+  Mailadresse eintragen ›
+
+saving how I tell you what waits
+  das Speichern, wie ich dir Bescheid gebe

@@ -281,8 +281,8 @@ func (e *evidencePack) incidentSection() evidenceSection {
 			count(kinds["outage"], "outage", "outages"), count(kinds["attack"], "sign of an attack", "signs of an attack"), count(kinds["warning"], "warning", "warnings"))
 	}
 	return section("incidents", "Incidents", "period", says,
-		[]evidenceFact{{"incidents", len(e.Incidents)}, {"outages", kinds["outage"]}, {"minutes an app was down", int(down.Round(time.Minute).Minutes())},
-			{"signs of an attack", kinds["attack"]}, {"warnings", kinds["warning"]}, {"not over yet", open}},
+		[]evidenceFact{{"incidents in all", len(e.Incidents)}, {"outages among them", kinds["outage"]}, {"minutes an app was down", int(down.Round(time.Minute).Minutes())},
+			{"signs of an attack", kinds["attack"]}, {"warnings among them", kinds["warning"]}, {"not over yet", open}},
 		gaps, "incidents.csv")
 }
 

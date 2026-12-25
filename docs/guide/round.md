@@ -19,10 +19,10 @@ Before you start: the agents need a model (Guide: Choose the AI models). The fir
 
 1. Open the letter from the mail, from Start (**Read my letter**), or on Agents under **My round**.
 2. It starts with how things are. When all is well, that is the whole letter.
-3. What it recommends stands below, with what you gain and what happens without it. Press **Go with this** on what you want. Each one stands for itself: a yes to one does not turn down the others.
+3. What it recommends stands below, with what you gain and what happens without it. Press **Go with this** on what you want. Each one stands for itself: a yes to one does not turn down the others. They keep their button, today and later in the week.
 4. To ask something or say no, write in the box below, for example "why did the wiki stop?" or "leave Ben's account, he is on leave". It reads that before its next round and does not bring it up again.
 
-Result: the agent carries out what you said yes to and tells you in the same conversation.
+Result: the agent carries out what you said yes to and tells you below the letter. The letter itself stays as it was written, with **Agreed** or the change under what somebody took up.
 
 ## Have it look now, or change how often
 
@@ -40,7 +40,7 @@ You can also just tell the agent, or your own assistant: "look after everything 
 
 ## Details
 
-- The letter goes once to every admin, at most two days after the round. A round you started with **Look now** sends no mail: you read it where you asked. It is the same round as Monday's and reads nothing that only you may see, so every admin may read its letter.
+- The letter goes once to every admin, at most two days after the round. A round you started with **Look now** sends no mail: you read it where you asked. It is the same round as Monday's and reads nothing that only you may see, so every admin may read its letter. That stays so when one of you answers it: only what the two of you wrote since can become private, for example because the agent opened your mail for it.
 - It comes at 06:00 in the cell's time zone: weekly on Monday, monthly on the first.
 - On its round the agent reads all of the company's apps and changes only what an undo brings back. It never installs an app, opens something to others, invites someone or spends money on an idea of its own: that stands in the letter as a recommendation. People's private apps it leaves alone.
 - A round costs what its work costs, within the budget you set (Guide: Set budgets for AI). In most cells that is one task a week.

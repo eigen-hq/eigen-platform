@@ -177,6 +177,15 @@ Mira fed a parking meter for the company, and it gave no receipt. The books are 
 - Of the company's money she sees nothing there, and neither does her assistant.
 - Jonas says yes once, and she reads that the money comes back to her.
 
+### B13 Mira's phone says what waits
+
+Mira is on site all day. Lea sits in the office and wants nothing on her phone.
+
+- At seven on a working day Mira's phone says how many things wait for her and what comes first, and a tap opens the list. *(real cell)*
+- What cannot wait reaches her phone at once, and nothing does in her quiet hours. *(real cell)*
+- Lea gets the word in the morning by mail, and none when nothing new waits. *(real cell)*
+- One tap ends it, and a lost phone is taken out from another device.
+
 ## C. Months later
 
 ### C1 Tom leaves
@@ -211,7 +220,7 @@ The server burned. Anna has the emergency sheet and a new machine.
 Anna reads one letter with her coffee.
 
 - It says what was looked after, with at most a few recommendations, each with one button.
-- There is no letter when there is nothing new to say.
+- When all is well, the letter is one sentence.
 
 ### C6 The company moves over from Microsoft 365
 

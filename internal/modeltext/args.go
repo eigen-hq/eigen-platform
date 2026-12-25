@@ -35,6 +35,51 @@ func Args(schema map[string]any, args json.RawMessage) json.RawMessage {
 	return out
 }
 
+// OwnArgs is Args for a tool of the platform's own, where two names that
+// models often give are sure: the words of a job to look for, which are called
+// for (in an app's tool that may be a person), and the thing itself, such as
+// app where the tool calls it name and says "The app's name".
+func OwnArgs(schema map[string]any, args json.RawMessage) json.RawMessage {
+	props, _ := schema["properties"].(map[string]any)
+	var in map[string]json.RawMessage
+	if json.Unmarshal(args, &in) != nil {
+		return Args(schema, args)
+	}
+	mended := false
+	for _, given := range slices.Sorted(maps.Keys(in)) {
+		if as := ownNamed(props, in, given); as != "" {
+			in[as], mended = in[given], true
+			delete(in, given)
+		}
+	}
+	if out, err := json.Marshal(in); mended && err == nil {
+		args = out
+	}
+	return Args(schema, args)
+}
+
+// ownNamed is what a tool of the platform calls what in has under given,
+// which the tool does not know; "" when it is not sure.
+func ownNamed(props map[string]any, in map[string]json.RawMessage, given string) string {
+	if props[given] != nil {
+		return ""
+	}
+	free := func(name string) map[string]any {
+		p, _ := props[name].(map[string]any)
+		if p["type"] != "string" || p["enum"] != nil || in[name] != nil {
+			return nil
+		}
+		return p
+	}
+	if slices.Contains(Words, given) && free("for") != nil && !slices.ContainsFunc(Words, func(w string) bool { return props[w] != nil }) {
+		return "for"
+	}
+	if says, _ := free("name")["description"].(string); strings.HasPrefix(says, "The "+given+"'s name") {
+		return "name"
+	}
+	return ""
+}
+
 // Words are the names tools give the words they look for, the usual first.
 var Words = []string{"query", "q", "text", "words", "search", "term", "keywords"}
 
@@ -79,6 +124,16 @@ func mend(schema map[string]any, v any) (_ any, mended bool) {
 	case map[string]any:
 		props, _ := schema["properties"].(map[string]any)
 		required, _ := schema["required"].([]any)
+		if within := wrapper(props, required, in); within != "" {
+			inside := map[string]any{}
+			for _, name := range slices.Collect(maps.Keys(in)) {
+				if props[name] == nil {
+					inside[name] = in[name]
+					delete(in, name)
+				}
+			}
+			in[within], mended = inside, true
+		}
 		for _, name := range slices.Collect(maps.Keys(in)) {
 			has := in[name]
 			p, _ := props[name].(map[string]any)
@@ -98,6 +153,35 @@ func mend(schema map[string]any, v any) (_ any, mended bool) {
 		}
 	}
 	return v, mended
+}
+
+// wrapper is the one field the tool needs that holds what in has beside it:
+// {name, rate} for a tool that takes {change: {name, rate}}. It is "" where a
+// field given is not in there, or more than one could hold them all.
+func wrapper(props map[string]any, required []any, in map[string]any) string {
+	var loose []string
+	for name := range in {
+		if props[name] == nil {
+			loose = append(loose, name)
+		}
+	}
+	of := ""
+	for _, r := range required {
+		name, _ := r.(string)
+		p, _ := props[name].(map[string]any)
+		fields, _ := p["properties"].(map[string]any)
+		if _, given := in[name]; given || !slices.Contains(Kinds(p), "object") || slices.ContainsFunc(loose, func(l string) bool { return fields[l] == nil }) {
+			continue
+		}
+		if of != "" {
+			return ""
+		}
+		of = name
+	}
+	if len(loose) == 0 {
+		return ""
+	}
+	return of
 }
 
 // digits are a number in quotes that is the same in every language.
@@ -121,6 +205,9 @@ func as(kind string, schema map[string]any, v any) (_ any, mended bool) {
 		if in, err := decode(json.RawMessage(s)); err == nil && kindOf(in) == kind {
 			return in, true
 		}
+		if kind == "object" && byName(schema) {
+			return map[string]any{"name": s}, true
+		}
 		if items, _ := schema["items"].(map[string]any); kind == "array" && items["type"] == "string" {
 			return []any{v}, true
 		}
@@ -134,6 +221,14 @@ func as(kind string, schema map[string]any, v any) (_ any, mended bool) {
 		}
 	}
 	return v, false
+}
+
+// byName tells whether a name alone makes a thing of schema, such as a customer.
+func byName(schema map[string]any) bool {
+	props, _ := schema["properties"].(map[string]any)
+	name, _ := props["name"].(map[string]any)
+	required, _ := schema["required"].([]any)
+	return slices.Contains(Kinds(name), "string") && !slices.ContainsFunc(required, func(r any) bool { return r != "name" })
 }
 
 // Kinds are the kinds of value schema takes, nil where it does not say.

@@ -124,6 +124,8 @@
     .hst .lk {
       display: block;
       margin: 4px 0 0;
+      white-space: normal;
+      text-align: left;
     }
   }
 </style>

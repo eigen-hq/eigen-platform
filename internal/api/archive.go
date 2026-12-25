@@ -269,7 +269,7 @@ func (n *needed) oldTasks(all []cellv1.Task) []cellv1.Task {
 		// The operator opens no second task for a trouble that has one, and
 		// a round goes on from the last one and from its last letter.
 		last := operator && n.newest("task/"+t.Spec.Kind+"/"+t.Spec.App, 1)
-		letter := t.Spec.Kind == cellv1.TaskRound && t.Status.Phase == cellv1.RunSucceeded && t.Status.Answer != nil && n.newest("letter", 1)
+		letter := t.Status.Letter != nil && n.newest("letter", 1)
 		stays := last || letter || !t.Status.Phase.Ended() || waitsForPerson(t) ||
 			t.Annotations[followsAnnotation] != "" || t.Annotations[newsAnnotation] != "" ||
 			n.named[t.Name] || n.owed[t.Name] || n.busy[t.Spec.App] ||
