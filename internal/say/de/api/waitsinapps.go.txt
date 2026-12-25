@@ -1,0 +1,8 @@
+{titleOf} cannot tell what waits in it
+  {titleOf} kann nicht sagen, was dort wartet
+
+The part that lists it is not marked as one that only looks.
+  Das Werkzeug, das es auflistet, ist nicht als eines gekennzeichnet, das nur nachsieht.
+
+Tell its maker.
+  Sag es der Person, die die App entwickelt.

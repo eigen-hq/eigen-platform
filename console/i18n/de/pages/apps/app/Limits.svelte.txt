@@ -1,0 +1,20 @@
+Compared ${ago(check.at)}
+  Verglichen ${ago(check.at)}
+
+Within minutes after it starts
+  Kommt ein paar Minuten nach dem Start
+
+Compared with the cell's own list of packages reported as malicious, from {ago(check.index)}. No name of what you run left the cell for it.
+  Verglichen mit einer eigenen Liste der Pakete, die als schädlich gemeldet sind (Stand: {ago(check.index)}). Was bei dir läuft, erfährt dafür niemand außerhalb.
+
+New malicious code that nobody has reported yet. Without a find, an app is not proven harmless.
+  Neue Schadsoftware, die noch niemand gemeldet hat. Auch ohne Fund ist nicht bewiesen, dass eine App harmlos ist.
+
+Ordinary security holes. They never stop an app, and they are not in this list.
+  Gewöhnliche Sicherheitslücken. Sie halten nie eine App auf und stehen nicht auf dieser Liste.
+
+Packages of PHP and of the Linux system inside an image. The list covers npm, PyPI, RubyGems, crates.io, NuGet, Go and Maven.
+  Pakete von PHP und vom Linux-System in einem Image. Die Liste umfasst npm, PyPI, RubyGems, crates.io, NuGet, Go und Maven.
+
+<span>{u.what}</span>: not read. {u.why}
+  <span>{u.what}</span>: nicht gelesen. {u.why}

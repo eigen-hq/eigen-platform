@@ -17,7 +17,7 @@ export const TOLD: Record<string, string> = {
   grantIdentityRights: "give {on} rights over the sign-in",
   install: "install {on}",
   isolate: "cut {on} off the network",
-  join: "take {on} into the cell",
+  join: "join the cell",
   leave: "take {on} out of the cell",
   password: "set a new password for {on}",
   reconnect: "connect {on} to the network again",

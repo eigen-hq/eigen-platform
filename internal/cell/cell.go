@@ -257,7 +257,7 @@ func (c Config) AppHost(subdomain string, own bool) string {
 // browsers count both as one site and share cookies between them.
 func (c Config) AppsDomainProblem() string {
 	if c.AppsDomain == "" {
-		return "the cell has no second domain for own apps (appsDomain)"
+		return "the cell has no second domain for own apps"
 	}
 	a, err := publicsuffix.EffectiveTLDPlusOne(strings.ToLower(c.AppsDomain))
 	if err != nil {

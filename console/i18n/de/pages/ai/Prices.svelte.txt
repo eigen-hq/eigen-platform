@@ -1,0 +1,26 @@
+What a model costs
+  Was ein Modell kostet
+
+I guess the price of ${unknown.map(pretty).join(", ")}, rather high
+  Den Preis von ${unknown.map(pretty).join(", ")} schätze ich, eher hoch
+
+${names.length} ${names.length === 1 ? "model" : "models"}, per million tokens in ${currency}
+  ${names.length} ${names.length === 1 ? "Modell" : "Modelle"}, je Million Tokens in ${currency}
+
+a guess, your provider's page has the price
+  geschätzt, den Preis nennt die Seite deines Anbieters
+
+from the price list
+  aus der Preisliste
+
+answers first
+  antwortet zuerst
+
+What it reads
+  Fürs Lesen
+
+What it writes
+  Fürs Schreiben
+
+as the provider names it
+  so wie der Anbieter es nennt

@@ -1,0 +1,29 @@
+something on the platform's side went wrong
+  bei der Plattform ist etwas schiefgegangen
+
+Reply to let it try again
+  Antworte, dann versucht er es noch einmal
+
+its model {agentModel} does not answer yet
+  =
+
+the model provider starts
+  =
+
+no model provider set (PUT /v0/models)
+  =
+
+its model {agentModel} has no provider: an admin sets the provider again or names another model
+  sein Modell {agentModel} hat keinen Anbieter mehr: Ein Admin kann den KI-Anbieter wieder einrichten oder ein anderes Modell wählen
+
+budget reached: {budgetReached}
+  das Budget ist aufgebraucht: {budgetReached}
+
+it restarted or lost the platform's answer, and could not take the task up again
+  er wurde neu gestartet oder hat die Antwort der Plattform verloren und konnte die Aufgabe nicht wieder aufnehmen
+
+The agent's answer was not taken
+  Die Antwort des Agenten kam nicht an
+
+the platform could not keep it as it was
+  die Plattform konnte sie so nicht speichern

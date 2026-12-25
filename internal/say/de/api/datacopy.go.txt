@@ -1,0 +1,27 @@
+This is not your own app
+  Das ist nicht deine eigene App
+
+{name} belongs to someone else, and only they ask for company data in it.
+  {name} gehört jemand anderem, und Firmendaten dafür kann nur diese Person anfragen.
+
+Company data cannot come into this app
+  In diese App lassen sich keine Firmendaten kopieren
+
+// {engine}: postgres
+{name} keeps its data in {~engine}, and the copy comes for PostgreSQL.
+  Die Daten von {name} liegen in {engine|postgres=PostgreSQL|mariadb=MariaDB|mysql=MySQL|{engine}}, und die Kopie gibt es nur für PostgreSQL.
+
+Use an app or a version that works with PostgreSQL.
+  Nimm eine App oder eine Version, die mit PostgreSQL arbeitet.
+
+There is no room for a full copy
+  Für eine ganze Kopie ist kein Platz
+
+A copy of {title} takes {size}, more than any machine has left.
+  Eine Kopie von {title} braucht {size}, und so viel ist auf keinem Server frei.
+
+Free some room, or add a disk.
+  Schaff Platz oder füg eine Platte hinzu.
+
+Put a copy of the data of {title}, from its backup of {@utc} ({size}), into {name}, the own app of {owner}. Only {owner2} opens it; it replaces what its database holds now, and goes when the app goes.
+  Eine Kopie der Daten von {title}, aus dem Backup vom {utc} ({size}), kommt in {name}, die eigene App von {owner}. Öffnen kann sie nur {owner2}. Die Kopie ersetzt, was jetzt in der Datenbank der App steht, und verschwindet mit der App.

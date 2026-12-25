@@ -1,0 +1,23 @@
+The AI provider {name} says that your account there has no credit left, or reached a limit set there.
+  Der KI-Anbieter {name} sagt, dass dein Konto dort kein Guthaben mehr hat oder ein dort gesetztes Limit erreicht ist.
+
+The AI provider {name} does not have the model that is chosen for it.
+  Der KI-Anbieter {name} hat das Modell nicht, das für ihn gewählt ist.
+
+The AI provider {name} no longer takes the key the cell has. It was deleted there, or it ran out.
+  Der KI-Anbieter {name} nimmt den Schlüssel der Plattform nicht mehr an. Er wurde dort gelöscht oder ist abgelaufen.
+
+Until this is solved, {instead} answers in its place, so the agents go on.
+  Bis das gelöst ist, antwortet {instead} an seiner Stelle, und die Agenten arbeiten weiter.
+
+Until this is solved, what the agents work on waits, and apps get no answers from it. Nothing is lost: the agents go on where they were.
+  Bis das gelöst ist, wartet die Arbeit der Agenten, und Apps bekommen von dort keine Antworten. Verloren geht nichts: Die Agenten machen dort weiter, wo sie waren.
+
+What to do: add credit in your account at {name}, or raise the limit there. The agents notice it by themselves within an hour.
+  Das hilft: Lade in deinem Konto bei {name} Guthaben auf, oder erhöh dort das Limit. Die Agenten merken es von selbst innerhalb einer Stunde.
+
+What to do: open AI in the console and choose another model for {name}.
+  Das hilft: Öffne in der Console KI, und wähle für {name} ein anderes Modell.
+
+What to do: make a new key in your account at {name}, then open AI in the console and enter it there.
+  Das hilft: Leg in deinem Konto bei {name} einen neuen Schlüssel an, öffne dann in der Console KI, und trag ihn dort ein.

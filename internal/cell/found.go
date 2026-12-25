@@ -35,7 +35,7 @@ type FoundBackups struct {
 	// Looking: a look runs now.
 	Looking bool `json:"looking,omitempty"`
 	// Error says why the last look found nothing it could read.
-	Error string     `json:"error,omitempty"`
+	Error string     `json:"error,omitempty" said:"platform"`
 	Apps  []FoundApp `json:"apps"`
 	// People: the accounts of the lost cell came back with the install, as
 	// its target held them (E-871).
@@ -52,7 +52,7 @@ type FoundApp struct {
 	// Backups, newest first.
 	Backups []FoundBackup `json:"backups"`
 	// Error says why its backups could not be read.
-	Error string `json:"error,omitempty"`
+	Error string `json:"error,omitempty" said:"platform"`
 }
 
 // FoundBackup is one backup of a FoundApp.

@@ -372,7 +372,7 @@ func TestPortNameClash(t *testing.T) {
 	t.Cleanup(func() { _ = k8s.Delete(ctx, app) })
 	kubelet(t, "app-port-media", "port-media")
 	portState(t, "port-media", "media", "Blocked", "of its own")
-	portState(t, "port-media", "bad", "Blocked", "not a service name")
+	portState(t, "port-media", "bad", "Blocked", "no name of a service")
 	portState(t, "port-media", "ssh", "Blocked", "the cell's machine listens on")
 	var web corev1.Service
 	if err := k8s.Get(ctx, client.ObjectKey{Namespace: "app-port-media", Name: "port-media"}, &web); err != nil {

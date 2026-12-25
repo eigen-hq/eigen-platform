@@ -25,13 +25,13 @@ type Ports struct {
 // Port is one public port of the cell as the internet sees it.
 type Port struct {
 	Port int    `json:"port"`
-	For  string `json:"for"`
+	For  string `json:"for" said:"platform"`
 	// State: open; blocked (nothing answered: a firewall on the way drops
 	// it); closed (the address refused it); down (the mail server does not
 	// run); unknown (the check cannot tell).
 	State    string `json:"state"`
-	Says     string `json:"says"`
-	Next     string `json:"next,omitempty"`
+	Says     string `json:"says" said:"platform"`
+	Next     string `json:"next,omitempty" said:"platform"`
 	Greeting string `json:"greeting,omitempty"`
 }
 

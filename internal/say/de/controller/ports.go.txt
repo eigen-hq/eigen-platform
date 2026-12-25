@@ -1,0 +1,59 @@
+opens once the app is no longer cut off
+  öffnet sich, sobald die App nicht mehr abgeschnitten ist
+
+opens once an admin says the app's setup is done
+  öffnet sich, sobald ein Admin sagt, dass die App fertig eingerichtet ist
+
+port {#port}/{protocol}
+  Port {port}/{protocol}
+
+// {tmpl}: assistant
+service {~tmpl}: a port's service reads only the app's name and namespace: {error}
+  Dienst {tmpl}: Der Dienst eines Ports kennt nur den Namen und den Namespace der App: {error}
+
+service {name} is not a service name: {errs}
+  {name} ist kein Name für einen Dienst: {errs}
+
+waiting for another part of the app to start
+  wartet, bis ein anderer Teil der App startet
+
+service {name} selects no pods of its own: name one that does in the port's service
+  der Dienst {name} wählt keine eigenen Pods aus. Nenn beim Port einen Dienst, der das tut
+
+the app has a service or network rule port-{name} of its own: give the port another name
+  die App hat schon einen eigenen Dienst oder eine eigene Netzregel port-{name}. Gib dem Port einen anderen Namen
+
+the cell has no outside address: reached inside it at port-{name}.{ns}:{#port}
+  die Plattform hat keine Adresse nach außen. Erreichbar ist der Port nur intern, unter port-{name}.{ns}:{port}
+
+pod port {#target} is the web port behind the cell login: opened, it would skip the login
+  Port {target} im Pod ist der Web-Port hinter der Anmeldung der Plattform. Wäre er offen, käme man an der Anmeldung vorbei
+
+waiting for service {web}
+  wartet auf den Dienst {web}
+
+service {web} picks its pods without a selector: the cell cannot tell whether a TCP port would skip its login
+  der Dienst {web} sagt nicht, welche Pods zu ihm gehören. Deshalb kann die Plattform nicht erkennen, ob ein TCP-Port an ihrer Anmeldung vorbeiführt
+
+waiting for the pods of service {web}
+  wartet auf die Pods des Dienstes {web}
+
+waiting for service {web} to serve TCP port {#port}, the web port
+  wartet, bis der Dienst {web} den TCP-Port {port} anbietet, den Web-Port
+
+waiting for the cell's machine to report the ports it listens on itself at {addresses}
+  wartet, bis der Server meldet, welche Ports er unter {addresses} selbst nutzt
+
+the cell's machine listens on port {#port}/{protocol} itself: opened, the app would take its traffic; pick another port
+  den Port {port}/{protocol} nutzt der Server selbst. Wäre er für die App offen, bekäme sie, was für den Server gedacht ist. Wähle einen anderen Port
+
+opens once the app runs its change
+  öffnet sich, sobald die Änderung der App läuft
+
+// {what}: …
+{~what} is taken by app {owner}
+  {what} gehört schon zur App {owner}
+
+// {what}: …
+{~what} is still reserved by an earlier installation of {name}
+  {what} ist noch für eine frühere Installation von {name} reserviert

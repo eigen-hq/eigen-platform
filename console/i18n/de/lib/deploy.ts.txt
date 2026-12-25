@@ -58,17 +58,35 @@ The cell's entrance
 Its web address and HTTPS.
   Webadresse und HTTPS.
 
+[Queued] Queued
+  Kommt gleich dran
+
+[Reading] Reading
+  Wird gelesen
+
 Waits for its start
   Startbereit
 
 Preparing
   Wird vorbereitet
 
+[Start] Installing
+  Wird installiert
+
 Trying it on a copy
   Wird ausprobiert
 
+[Ready] Running
+  Läuft
+
 Ready to install
   Kann installiert werden
+
+[Failed] Failed
+  Nicht geklappt
+
+[Cancelled] Cancelled
+  Abgebrochen
 
 Waits for memory
   Wartet auf Arbeitsspeicher
@@ -85,6 +103,9 @@ Building
 Ready to update
   Kann aktualisiert werden
 
+[Start] Updating
+  Wird aktualisiert
+
 [again] none
   =
 
@@ -100,7 +121,6 @@ Ready to update
 in ${i.path}
   =
 
-// What was given stands alone and after "Quelle: ", so it has no article.
 an image
   Image
 
@@ -173,6 +193,9 @@ The cell's login in front
 The app signs in with cell accounts
   Die App meldet alle mit ihrem Konto der Plattform an
 
+[LOGINS] Open
+  Offen
+
 ${b.title}: a variable name has letters, digits and _ only.
   ${b.title}: Der Name einer Variablen besteht nur aus Buchstaben, Ziffern und _.
 
@@ -186,7 +209,7 @@ A name starts with a letter and has lowercase letters, digits and dashes; its po
   Ein Name beginnt mit einem Buchstaben und besteht aus Kleinbuchstaben, Ziffern und Bindestrichen. Sein Port ist eine Zahl.
 
 A TLS stream needs the port it goes to.
-  Ein TLS-Stream braucht den Port, zu dem er geht.
+  Eine TLS-Verbindung braucht den Port, zu dem sie geht.
 
 A name is listed twice.
   Ein Name steht doppelt da.
@@ -234,7 +257,7 @@ Name ${x.subdomain}
   =
 
 a TLS stream
-  ein TLS-Stream
+  eine TLS-Verbindung
 
 a web address
   eine Webadresse
@@ -331,27 +354,3 @@ ${phase?.title ?? "It"} failed
 
 [now] read
   =
-
-[Queued] Queued
-  Kommt gleich dran
-
-[Reading] Reading
-  Wird gelesen
-
-[Start] Installing
-  Wird installiert
-
-[Ready] Running
-  Läuft
-
-[Failed] Failed
-  Nicht geklappt
-
-[Cancelled] Cancelled
-  Abgebrochen
-
-[Start] Updating
-  Wird aktualisiert
-
-[LOGINS] Open
-  Offen

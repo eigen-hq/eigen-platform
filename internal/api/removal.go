@@ -24,12 +24,12 @@ import (
 // Refusal, why the cell cannot let it go.
 type removalPlan struct {
 	Machine string      `json:"machine"`
-	Refusal string      `json:"refusal,omitempty"`
+	Refusal string      `json:"refusal,omitempty" said:"platform"`
 	Apps    []movingApp `json:"apps"`
 	// Data is what the copies of volumes on the machine hold, in bytes.
 	Data    int64    `json:"data"`
 	Minutes int      `json:"minutes"`
-	Risks   []string `json:"risks"`
+	Risks   []string `json:"risks" said:"platform"`
 }
 
 // movingApp is an app that leaves the machine, and the machines that may
@@ -279,7 +279,7 @@ func (s *Server) keepMachine(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	}
 	switch {
 	case said[name].Leaving == "":
-		return errorf(http.StatusConflict, "%s is not on its way out | There is nothing to call off. | Look at Team again; it may have changed meanwhile.", name)
+		return errorf(http.StatusConflict, "%s is not on its way out | There is nothing to call off. | Look at Machines again; it may have changed meanwhile.", name)
 	case node.Labels[cell.LabelLeave] != "":
 		return errorf(http.StatusConflict, "It is too late to keep %s | The machine is already being shut down for the cell. | Wait until it is out, then add it again.", name)
 	}

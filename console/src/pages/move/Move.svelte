@@ -10,7 +10,7 @@
   import { Doing } from "../../lib/doing.svelte";
   import { mark } from "../../lib/logos";
   import { kindsOf, many, missingEntries, providerOf, reached, STOPS, type Give, type Provider, type Switchover } from "../../lib/switchover";
-  import { day } from "../../lib/time";
+  import { dayIn, onDay as dated } from "../../lib/time";
   import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
@@ -27,6 +27,7 @@
   import Connect from "./Connect.svelte";
   import Entries from "./Entries.svelte";
   import Who from "./Who.svelte";
+  import { byWhom } from "../../lib/who";
 
   let {}: PageProps = $props();
 
@@ -156,7 +157,7 @@
           {#if sure === "finish"}
             <div class="ask"><b>Finish the move now?</b><p class="small">Mail that still lands at {m.title} no longer comes over, and I take my access there away.</p><div class="act"><button class="b p" disabled={busy} onclick={finish}>{doing.busy === "finish" ? "One moment …" : "Yes, finish it"}</button><button class="b" onclick={() => (sure = "")}>Not yet</button></div></div>
           {:else}
-            <div class="go"><div class="act"><button class="b" class:p={m.next?.operation === "finishSwitchover"} onclick={() => (sure = "finish")}>Finish the move</button></div>{#if m.ends && m.arrives}<p class="small">You need not: it ends by itself on {day(m.ends)}.</p>{/if}</div>
+            <div class="go"><div class="act"><button class="b" class:p={m.next?.operation === "finishSwitchover"} onclick={() => (sure = "finish")}>Finish the move</button></div>{#if m.ends && m.arrives}<p class="small">You need not: it ends by itself {dated(m.ends)}.</p>{/if}</div>
           {/if}
           {@render trouble("finish", "finishing the move")}
         {/if}
@@ -183,7 +184,7 @@
       {/if}
 
       {#if alone.length && m.switched}
-        <Section icon="key" title="By hand" statement={alone.length === 1 ? `${alone[0]!.name} got no invite` : `${alone.length} people got no invite`} caption="They had no mailbox to send it to. Open them under Team and give each one a first password." wide><div class="act"><a class="b" href="/team">Open the team</a></div></Section>
+        <Section icon="key" title="By hand" statement={alone.length === 1 ? `${alone[0]!.name} got no invite` : `${alone.length} people got no invite`} caption="There was no mailbox to send it to. Under Team you give {alone.length === 1 ? "this person" : "each of them"} a first password." wide><div class="act"><a class="b" href="/team">Open the team</a></div></Section>
       {/if}
 
       {#if m.stage === "done"}
@@ -217,7 +218,7 @@
         {#if sure === "stop"}
           <span>Stop the move? {m.copying ? "What is here stays here. " : ""}At {m.title} nothing changes, and I take my access away.</span>
           <span class="act"><button class="b" disabled={busy} onclick={stop}>{doing.busy === "stop" ? "Stopping …" : "Yes, stop it"}</button><button class="b" disabled={busy} onclick={() => (sure = "")}>Go on with it</button></span>
-        {:else}<span>Started by {m.by}, {day(m.started)}. You can close this page: it goes on by itself.</span><button type="button" class="lk" onclick={() => (sure = "stop")}>Stop the move</button>{/if}
+        {:else}<span>Started by {byWhom(m.by)}, {dayIn(m.started)}. You can close this page: it goes on by itself.</span><button type="button" class="lk" onclick={() => (sure = "stop")}>Stop the move</button>{/if}
         {@render trouble("stop", "stopping the move")}
       </div>
     {/if}

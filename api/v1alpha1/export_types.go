@@ -60,7 +60,7 @@ type ExportedApp struct {
 	Title string   `json:"title,omitempty"`
 	Phase RunPhase `json:"phase"`
 	// Message says why the part failed, or what runs now.
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"platform"`
 	// Volumes are the app's volumes in files/.
 	Volumes []string `json:"volumes,omitempty"`
 	Files   int64    `json:"files,omitempty"`
@@ -84,7 +84,7 @@ type ExportPart struct {
 	// Name: people, groups, mail, knowledge, settings or manifests.
 	Name    string   `json:"name"`
 	Phase   RunPhase `json:"phase"`
-	Message string   `json:"message,omitempty"`
+	Message string   `json:"message,omitempty" said:"platform"`
 	// Count is what the part holds: people, groups, mailboxes (with
 	// Messages), entries, settings or apps.
 	Count    int64 `json:"count,omitempty"`
@@ -94,9 +94,9 @@ type ExportPart struct {
 
 // ExportLeft is something that did not move, why, and what to do.
 type ExportLeft struct {
-	What string `json:"what"`
-	Why  string `json:"why"`
-	Todo string `json:"todo"`
+	What string `json:"what" said:"platform"`
+	Why  string `json:"why" said:"platform"`
+	Todo string `json:"todo" said:"platform"`
 }
 
 // +kubebuilder:object:root=true

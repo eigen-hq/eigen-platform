@@ -2,19 +2,19 @@ nothing measured yet
   noch nichts gemessen
 
 of {format(limit)}
-  von {format(limit)}
+  von {format(limit).replace(/Kerne$/, "Kernen")}
 
 , limit ${format(limit)}
   , Grenze ${format(limit)}
 
 ${read(sel)} at ${moment(sel.at)}
-  ${read(sel)}, ${moment(sel.at)} Uhr
+  ${read(sel)}, ${moment(sel.at)} Uhr
 
 limit
   Grenze
 
-[$derived] peak
-  Spitze
-
 [$derived] lowest
   mindestens
+
+[$derived] peak
+  Spitze

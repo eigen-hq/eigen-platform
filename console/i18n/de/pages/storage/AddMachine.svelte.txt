@@ -1,0 +1,53 @@
+${big(cap.add.memory)} of memory
+  ${big(cap.add.memory)} Arbeitsspeicher
+
+core
+  Kern|Kerne
+
+${big(cap.add.disk)} of disk
+  ${big(cap.add.disk)} Speicherplatz
+
+Take a server
+  Nimm einen Server
+
+Rented or your own: Ubuntu LTS, in reach of the others.{needs ? ` At least ${needs}.` : ''}
+  Gemietet oder dein eigener, mit Ubuntu LTS. Er muss die anderen Server erreichen können.{needs ? ` Er braucht mindestens ${needs}.` : ''}
+
+I have one
+  Ich habe einen
+
+Which server should we rent or buy as one more machine? Look up what the cell is short of.
+  Welchen Server sollen wir zusätzlich mieten oder kaufen? Sieh nach, woran es hier fehlt.
+
+Help me choose
+  Hilf mir bei der Wahl
+
+making the key
+  das Anlegen des Schlüssels
+
+Run one line on it
+  Führ einen Befehl darauf aus
+
+As root. It asks for the key, then loads everything from your cell.
+  Als root. Der Befehl fragt nach dem Schlüssel und lädt dann alles von deiner Plattform.
+
+[word] command
+  =
+
+[word] key
+  =
+
+Copy key
+  Schlüssel kopieren
+
+${machineName(joined.name)} is here
+  ${machineName(joined.name)} ist da
+
+Show me
+  Zeig ihn mir
+
+I look out for it …
+  Ich halte nach ihm Ausschau …
+
+You can close this; it shows up on the page. The key works for one machine until {clock24(join.expiresAt)}.
+  Du kannst das hier schließen. Sobald er da ist, siehst du ihn auf der Seite. Der Schlüssel gilt für einen Server, bis {clock24(join.expiresAt)} Uhr.

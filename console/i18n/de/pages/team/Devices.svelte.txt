@@ -1,0 +1,230 @@
+${titleOf(x)} joined.
+  ${titleOf(x)} ist dabei.
+
+Nobody can say, until the computers tell it themselves. That takes one click here and a minute per person.
+  Das kann niemand sagen, solange die Computer es nicht selbst melden. Dafür reichen ein Klick hier und eine Minute pro Person.
+
+An admin switches this on. Then you add yours in about a minute.
+  Das schaltet ein Admin ein. Danach kannst du deinen hinzufügen, das dauert etwa eine Minute.
+
+Add it in about a minute, and see at one look that it is safe.
+  Füg ihn hinzu, das dauert etwa eine Minute. Dann siehst du auf einen Blick, ob er sicher ist.
+
+The computers can tell now. Each person adds their own in about a minute.
+  Die Computer können sich jetzt melden. Alle fügen ihren eigenen hinzu, das dauert etwa eine Minute.
+
+${people.length - without.length} of ${people.length} people have a computer here
+  ${people.length - without.length} von ${people.length} Personen ${people.length - without.length === 1 ? "hat" : "haben"} hier einen Computer
+
+${titleOf(x)} has to come back: ${whose(x)} left.
+  ${titleOf(x)} muss zurück: ${whose(x)} hat die Firma verlassen.
+
+${x.locked ? "It is locked" : "It locks itself as soon as it is on"}, so nobody gets at what is on it. Say so once you have it, and it opens for its next person.
+  ${x.locked ? "Er ist gesperrt" : "Er sperrt sich, sobald er an ist"}, damit kommt niemand an die Daten darauf. Sag Bescheid, sobald du ihn hast. Dann ist er frei für die nächste Person.
+
+We have it back
+  Wir haben ihn zurück
+
+Switch ${titleOf(x)} on: within a minute it unlocks and leaves the list.
+  Schalte ${titleOf(x)} ein. Innerhalb einer Minute entsperrt er sich und verschwindet aus der Liste.
+
+${to}'s computer: ${x.issues[0]!.say}.
+  Computer von ${to}: ${x.issues[0]!.say}.
+
+Company apps are closed on it until then. The mail says what to do.
+  Bis das erledigt ist, sind die Firmen-Apps darauf geschlossen. In der Mail steht, was zu tun ist.
+
+Company apps close on it on ${day(x.closes)}. The mail says what to do.
+  Am ${day(x.closes)} schließen sich die Firmen-Apps darauf. In der Mail steht, was zu tun ist.
+
+Only the person at the computer can do it. The mail says how.
+  Das kann nur die Person am Computer. In der Mail steht, wie es geht.
+
+Write to ${to}
+  An ${to} schreiben
+
+Show me
+  Ansehen
+
+Debian
+  =
+
+Computers can join now.
+  Computer können jetzt dazukommen.
+
+switching devices on
+  das Einschalten
+
+switching devices off
+  das Ausschalten
+
+Never leaves the computer
+  Bleibt immer auf dem Computer
+
+your computers
+  deine Computer
+
+the computers
+  die Computer
+
+Looking for your computer
+  Ich suche deinen Computer
+
+Looking at the computers
+  Ich sehe mir die Computer an
+
+What a computer tells once it joined
+  Was ein Computer meldet, sobald er dabei ist
+
+Add your computer
+  Computer hinzufügen
+
+Invite everyone
+  Alle einladen
+
+Switch devices on again
+  Wieder einschalten
+
+No computer is here yet. <button>Switch devices off</button>
+  Noch ist kein Computer hier. <button>Wieder ausschalten</button>
+
+Can join today
+  Schon möglich mit
+
+Your new computer
+  Dein neuer Computer
+
+Lost it?
+  Verloren?
+
+What to do ›
+  Was zu tun ist ›
+
+It joined. Its first word comes within a minute.
+  Er ist dabei. In einer Minute meldet er sich zum ersten Mal.
+
+Company apps are closed on it.
+  Firmen-Apps sind darauf geschlossen.
+
+Company apps stay open until ${day(x.closes!)}.
+  Firmen-Apps bleiben bis zum ${day(x.closes!)} offen.
+
+What {titleOf(x)} told
+  Was {titleOf(x)} gemeldet hat
+
+From your company
+  Von deiner Firma
+
+did not install yet
+  noch nicht installiert
+
+Add another computer
+  Noch einen hinzufügen
+
+Everyone's computers
+  Alle Computer
+
+Show whose computer is
+  Zeigen, auf wessen Computer das zutrifft
+
+yes
+  ja
+
+all ${a.of}
+  alle ${a.of}
+
+${a.ok} of ${a.of}
+  ${a.ok} von ${a.of}
+
+No word yet
+  Noch keine Meldung
+
+None yet
+  Noch keiner
+
+more people
+  weitere Personen
+
+Another of yours
+  Noch einer von dir
+
+About a minute
+  Etwa eine Minute
+
+Invite the {invited.length} without one
+  {invited.length === 1 ? "Die Person ohne Computer einladen" : `Die ${invited.length} ohne Computer einladen`}
+
+What a computer tells and does ›
+  Was ein Computer meldet und tut ›
+
+Something wrong with your computer?
+  Stimmt etwas mit deinem Computer nicht?
+
+Something about a computer?
+  Geht es um einen Computer?
+
+My disk is full
+  Meine Festplatte ist voll
+
+Whose computer is not encrypted?
+  Wessen Computer ist nicht verschlüsselt?
+
+How do I install updates?
+  Wie installiere ich Updates?
+
+What does encrypted mean?
+  Was heißt verschlüsselt?
+
+A laptop was stolen
+  Ein Laptop wurde gestohlen
+
+Put Firefox on everyone's computer
+  Installier Firefox auf allen Computern
+
+How do I encrypt a laptop?
+  Wie verschlüssle ich einen Laptop?
+
+Not sure you need this?
+  Nicht sicher, ob du das brauchst?
+
+Which computers do you use?
+  Welche Computer nutzt ihr?
+
+What happens when a laptop is stolen?
+  Was passiert, wenn ein Laptop gestohlen wird?
+
+We use Macs and Windows
+  Wir nutzen Macs und Windows
+
+Do my people have to agree?
+  Muss mein Team zustimmen?
+
+What a computer tells and does
+  Was ein Computer meldet und tut
+
+What a computer tells
+  Was ein Computer meldet
+
+What it tells
+  Was er meldet
+
+Once a minute, this and whether it did what follows. Nothing else.
+  Einmal in der Minute meldet er das hier und ob er erledigt hat, was unten steht. Sonst nichts.
+
+What the company can do on it
+  Was die Firma darauf tun kann
+
+For this its program runs with full rights on the computer. It does nothing beyond this list.
+  Dafür läuft das Programm der Firma mit vollen Rechten auf dem Computer. Es tut nichts, was nicht in dieser Liste steht.
+
+Stop it
+  Nicht mehr nutzen
+
+Nothing comes in any more, and the company's settings go from every computer. Apps stay, and a locked computer stays locked. You can switch it on again at any time.
+  Dann meldet sich kein Computer mehr, und die Einstellungen der Firma verschwinden von allen. Die Apps bleiben, und ein gesperrter Computer bleibt gesperrt. Du kannst es jederzeit wieder einschalten.
+
+Keep it on
+  Eingeschaltet lassen
+
+Switch devices off
+  Funktion ausschalten

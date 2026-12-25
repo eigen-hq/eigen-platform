@@ -1,0 +1,5 @@
+Copy {path}
+  Kopieren: {path}
+
+Contents of {path}
+  Inhalt von {path}

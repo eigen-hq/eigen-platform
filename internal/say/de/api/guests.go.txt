@@ -1,0 +1,148 @@
+This is only for people who work here
+  Das ist nur für Leute, die hier arbeiten
+
+You were let in to single apps. They are on your start page.
+  Du hast Zugriff auf einzelne Apps. Sie stehen auf deiner Startseite.
+
+Ask the person who invited you for anything else.
+  Frag für alles andere die Person, die dich eingeladen hat.
+
+{title} belongs to one person
+  {title} gehört einer einzelnen Person
+
+Only they open it.
+  Nur sie kann die App öffnen.
+
+Share it with the company first, then let others in.
+  Gib sie zuerst für die Firma frei, dann kannst du andere hereinlassen.
+
+{title} is nothing people open
+  {title} ist keine App, die man öffnet
+
+It has no page to sign in to.
+  Sie hat keine Seite, auf der man sich anmeldet.
+
+Choose an app they work in.
+  Wähle eine App, in der sie arbeiten.
+
+{title} is still being set up
+  {title} wird noch eingerichtet
+
+Until that is done only admins open it.
+  Bis das erledigt ist, können nur Admins sie öffnen.
+
+Finish its setup, then let them in.
+  Schließ zuerst die Einrichtung ab, dann kannst du sie hereinlassen.
+
+{title} needs nobody let in
+  Für {title} braucht niemand eine Einladung
+
+The cell's sign-in does not guard it: whoever has the address opens it.
+  Davor steht keine Anmeldung: Wer die Adresse hat, kommt hinein.
+
+// {url}: it comes once the app runs
+Send them the address: {~url}
+  Schick einfach die Adresse: {url}
+
+it comes once the app runs
+  sie kommt, sobald die App läuft
+
+Single apps go with someone from outside here
+  Einzelne Apps gibt es hier nur für Personen von außen
+
+Who works here opens what everyone opens and what their groups open.
+  Wer hier arbeitet, öffnet, was alle öffnen und was die eigenen Gruppen öffnen.
+
+Leave the apps out, and give them single ones once they are here (setAccess).
+  Lass die Apps weg, und gib der Person einzelne, sobald sie da ist (setAccess).
+
+A program is not from outside
+  Ein Programm kommt nicht von außen
+
+It gets an account of its own, with a key.
+  Es bekommt ein eigenes Konto mit einem Schlüssel.
+
+Leave one of the two out.
+  Lass eins von beiden weg.
+
+The mail address is missing
+  Die Mailadresse fehlt
+
+Someone from outside gets their invite there.
+  Wer von außen kommt, bekommt die Einladung dorthin.
+
+Enter the address they read.
+  Trag die Adresse ein, unter der du die Person erreichst.
+
+Nobody from outside can come in yet
+  Noch kann niemand von außen herein
+
+The sign-in still learns to keep them to their apps, which takes a minute after a start.
+  Die Anmeldung stellt sich gerade noch darauf ein, dass jede Person von außen nur ihre Apps öffnen kann. Nach einem Start dauert das eine Minute.
+
+They open single apps and get no part in running the platform.
+  Wer von außen kommt, öffnet einzelne Apps und bekommt keine Rolle auf der Plattform.
+
+If they work here now, say so first, then give them the role.
+  Arbeitet die Person jetzt hier, sag das zuerst und gib ihr dann die Rolle.
+
+No app is chosen
+  Keine App ausgewählt
+
+It would stay as it is.
+  So bliebe alles, wie es ist.
+
+Say which apps they open; none closes them all.
+  Sag, welche Apps die Person öffnen darf. Nennst du keine, schließen sich alle.
+
+// {name}: Support | person
+{~name} works here
+  {name} arbeitet hier
+
+They open what everyone here opens and what their groups open. This list is for people from outside.
+  Diese Person öffnet, was hier alle öffnen und was ihre Gruppen öffnen. Diese Liste ist für Personen von außen.
+
+Give them the app itself: it names them among its people.
+  Gib ihr die App auf der Seite der App: Dort steht sie dann bei den einzelnen Personen.
+
+Add them to a group that opens it.
+  Füg die Person einer Gruppe hinzu, die die App öffnen darf.
+
+let in to {name}
+  hat jetzt Zugang zu {name}
+
+no longer in {gone}
+  hat keinen Zugang mehr zu {gone}
+
+nothing changed
+  nichts hat sich geändert
+
+// {name}: Support | person
+{~name} has a part in running the platform
+  {name} hat eine Rolle auf der Plattform
+
+Someone from outside has none.
+  Wer von außen kommt, hat keine.
+
+Take the role from them first.
+  Nimm ihnen zuerst die Rolle.
+
+// {name}: Support | person
+{~name} is a program
+  {name} ist ein Programm
+
+Only people are from outside.
+  Von außen kommen nur Menschen.
+
+Leave it out.
+  Lass es weg.
+
+from outside, opens no app yet
+  von außen, darf noch keine App öffnen
+
+from outside, opens only {&names}
+  von außen, darf nur {names} öffnen
+
+// {s}: from outside, opens no app yet | …
+{~s}, until {@utc}
+  {s}, bis {utc}

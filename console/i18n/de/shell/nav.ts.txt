@@ -53,7 +53,7 @@ restore copies
   sicherung zurückholen wiederherstellen kopien
 
 Security and updates
-  Sicherheit und Updates
+  Schutz und Updates
 
 protection
   schutz
@@ -179,7 +179,7 @@ you profile assistant own apps sign out appearance
   du profil assistent eigene apps abmelden aussehen sprache
 
 Bring your company here
-  Bring deine Firma hierher
+  Hol deine Firma hierher
 
 move microsoft 365 google workspace outlook exchange gmail onedrive sharepoint drive teams migrate migration import switch from
   umzug umziehen microsoft 365 google workspace outlook exchange gmail onedrive sharepoint drive teams migration importieren wechseln

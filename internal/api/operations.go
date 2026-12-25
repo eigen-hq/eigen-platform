@@ -354,9 +354,7 @@ func (s *Server) routeFor(op *callable) (route, error) {
 }
 
 // inWords is what the operation does, in a sentence for a person.
-func (op *callable) inWords() string {
-	return strings.TrimSuffix(firstSentence(modeltext.Description(op.Description)), ".")
-}
+func (op *callable) inWords() string { return apidoc.InWords(op.Description) }
 
 // onOff reads a call that only switches something: "on" or "off".
 func onOff(p planOperation) (string, bool) {

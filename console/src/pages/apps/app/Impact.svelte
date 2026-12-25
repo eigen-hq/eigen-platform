@@ -6,7 +6,7 @@
   // after an action is not proof the action moved it.
   import { failed, said, Who } from "../../../lib/audit";
   import { Impact, lasting, moved, SPAN } from "../../../lib/impact.svelte";
-  import { clock24, day } from "../../../lib/time";
+  import { clock24, dayIn } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
 
   let { id, target, onpick, onclose }: { id: string; target: string; onpick: (id: string) => void; onclose: () => void } = $props();
@@ -22,7 +22,7 @@
         <b>{said(action.action)}</b>
         <span class="ap-z">
           <span class="zs {failed(action) ? 'bad' : action.endedAt ? 'none' : 'wait'}"><i></i>{action.outcome === "failed" ? "Failed" : action.outcome === "rolledBack" ? "Rolled back" : action.endedAt ? "Ended" : "Runs"}</span>
-          <span>{Who(action)}, {day(action.startedAt)} {clock24(action.startedAt)}</span>
+          <span>{Who(action)}, {dayIn(action.startedAt)} {clock24(action.startedAt)}</span>
         </span>
         {#if action.detail}<span class="ap-n">{action.detail}</span>{/if}
       {:else}

@@ -201,11 +201,7 @@ export function money(
 
 /** Tokens, short. */
 export function tokens(n: number): string {
-  return n >= 1e6
-    ? `${decimal(n / 1e6, 1, true)}M`
-    : n >= 1e3
-      ? `${Math.round(n / 1e3)}k`
-      : String(n);
+  return n.toLocaleString("en", { notation: "compact", maximumFractionDigits: n >= 1e6 ? 1 : 0 });
 }
 
 /** The apps an app user of a provider stands for: an own app is <person>/<app>. */

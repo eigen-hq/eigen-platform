@@ -1,0 +1,29 @@
+This promise is not there any more
+  Dieses Versprechen gibt es nicht mehr
+
+It was kept or taken back meanwhile.
+  Es wurde inzwischen gehalten oder zurückgenommen.
+
+This promise is settled already
+  Dieses Versprechen ist schon erledigt
+
+Nothing is left to change.
+  Zu ändern gibt es nichts mehr.
+
+This promise is not open any more
+  Dieses Versprechen ist nicht mehr offen
+
+It was kept or let go.
+  Es wurde gehalten oder ist nicht mehr nötig.
+
+There is no such promise to you
+  Dieses Versprechen an dich gibt es nicht
+
+It may be kept already.
+  Vielleicht wurde es schon gehalten.
+
+It is time: {what} (promise {#id}, made {@utc} for {@utc2}).
+  =
+
+See how it stands. Is it settled, with nothing new for them and nothing you did about it, answer with the one word quiet: they see nothing of it then.
+  =

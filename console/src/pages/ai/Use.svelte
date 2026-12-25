@@ -16,7 +16,7 @@
 <div class="us">
   {#each all as u (u.key)}
     <button type="button" onclick={() => onopen(u)}>
-      <Face who={u.who} title={u.title} {apps} size={32} />
+      <Face who={u.who} title={u.title} name={u.name} {apps} size={32} />
       <span class="n"><b title={u.note}>{u.title}</b>{#if word(u)}<small class:bad={u.flag === "stopped"}>{word(u)}</small>{/if}</span>
       <span class="d">{#if u.days.length}<Points of={days(u)} hot={growth(u) >= UNUSUAL} />{/if}</span>
       <b class="m">{money(u.spent)}</b>

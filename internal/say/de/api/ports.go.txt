@@ -1,0 +1,11 @@
+The cell has no checker outside it
+  Außerhalb der Plattform prüft niemand ihre Ports
+
+Only a service outside the cell sees its ports as the internet does, and this cell names no naming service.
+  Nur ein Dienst außerhalb der Plattform sieht ihre Ports so wie das Internet, und hier ist kein Namensdienst eingetragen.
+
+Set CELL_NAMES_URL to the naming service's https address and run the installer again.
+  Setz CELL_NAMES_URL auf die https-Adresse des Namensdienstes und starte die Installation noch einmal.
+
+The check from outside the cell did not answer
+  Die Prüfung von außen hat nicht geantwortet

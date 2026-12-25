@@ -1,0 +1,5 @@
+You do this on {pageName(page)}
+  Das machst du unter {pageName(page)}
+
+Open {pageName(page)} ›
+  Zu {pageName(page)} ›

@@ -166,9 +166,6 @@ Ask first
 Ask me first
   Erst mich fragen
 
-Asking …
-  Wird gefragt …
-
 Ask the agent
   Den Agenten fragen
 
@@ -343,9 +340,6 @@ Set it up
 Set up your cell
   Plattform einrichten
 
-the first setup
-  die Ersteinrichtung
-
 not measured
   nicht gemessen
 
@@ -411,9 +405,6 @@ Waits for room
 
 Server
   Server
-
-Calls
-  Aufrufe
 
 Catalog
   Katalog
@@ -646,9 +637,6 @@ entries
 What it is
   Was es ist
 
-What it does
-  Was es tut
-
 Folder
   Ordner
 
@@ -709,14 +697,8 @@ Suspected
 Ruled out
   Ausgeschlossen
 
-Anyone
-  Jeder
-
 Back to
   Zurück zu
-
-${cores(v)} cores
-  ${cores(v)} Kerne
 
 steps
   Schritte
@@ -826,9 +808,6 @@ Its address
 Its files
   Dateien
 
-Its page
-  Seite
-
 Copies
   Kopien
 
@@ -896,10 +875,7 @@ Size
   Größe
 
 expected
-  erwartet
-
-I look out for it …
-  Ich halte Ausschau danach …
+  gewollt
 
 Open it
   Öffnen
@@ -909,9 +885,6 @@ Reference
 
 Looking
   Sieht nach
-
-What it did
-  Was es getan hat
 
 [name] Database
   Datenbank
@@ -977,16 +950,13 @@ Look at it
   Ansehen
 
 Hold this version
-  Diese Version halten
+  Auf dieser Version bleiben
 
 A week
   Eine Woche
 
 A day
   Einen Tag
-
-Decide how it comes back
-  Entscheiden, wie es zurückkommt
 
 ${a.title} may reach the internet again
   ${a.title} darf wieder ins Internet
@@ -1078,9 +1048,6 @@ No limit
 a month
   im Monat
 
-Which brain works for what
-  Welches Modell was erledigt
-
 Model
   Modell
 
@@ -1102,9 +1069,6 @@ Add a provider
 Keys from outside
   Schlüssel für außen
 
-${n} key
-  ${n === 1 ? "ein Schlüssel" : `${n} Schlüssel`}
-
 Own apps
   Eigene Apps
 
@@ -1124,7 +1088,7 @@ This browser did not let me copy
   Dieser Browser lässt mich nicht kopieren
 
 Select the text and copy it by hand.
-  Markiere den Text und kopiere ihn von Hand.
+  Markiere den Text und kopier ihn von Hand.
 
 Optional
   Optional
@@ -1146,9 +1110,6 @@ An agent
 
 By itself
   Von selbst
-
-[what] link
-  Link
 
 Pause it
   Pausieren
@@ -1179,9 +1140,6 @@ Switch off
 
 Switch it off
   Ausschalten
-
-Say what it is for
-  Sag, wofür es ist
 
 What your apps do
   Was deine Apps tun
@@ -1292,13 +1250,13 @@ How the cell signs in
   Wie sich die Plattform anmeldet
 
 The host wants a user name too
-  Der Anbieter will auch einen Benutzernamen
+  Auch mit Benutzername
 
 Let the cell read it
   Lesen lassen
 
 I added it: check
-  Ist hinzugefügt, bitte prüfen
+  Eingetragen, prüf es
 
 Making it
   Wird angelegt
@@ -1328,13 +1286,10 @@ Name in the cell
   Name in der Plattform
 
 For technicians
-  Für Technik
+  Technische Details
 
 Restart
   Neu starten
-
-Take it away
-  Entziehen
 
 who may open it
   wer sie öffnen darf
@@ -1351,9 +1306,6 @@ What it cannot see
 The cell has no copy of the list of malicious packages yet, so nothing was compared. It makes one every night.
   Noch liegt hier keine Kopie der Liste schädlicher Pakete, deshalb ist nichts verglichen. Jede Nacht kommt eine neue.
 
-People's mail
-  Die Mails der Menschen
-
 [plural] model
   Modell|Modelle
 
@@ -1365,9 +1317,6 @@ Make it a company app
 
 being copied now
   wird gerade kopiert
-
-${app.credentials.filter((c) => c.set).length} of ${app.credentials.length} set
-  ${app.credentials.filter((c) => c.set).length} von ${app.credentials.length} gesetzt
 
 I am repairing it
   Ich repariere sie gerade
@@ -1413,9 +1362,6 @@ TZ
 
 Make it a secret
   Geheim machen
-
-Put it back
-  Wiederherstellen
 
 What the platform saw
   Was die Plattform gesehen hat
@@ -1479,9 +1425,6 @@ How people sign in
 
 See my work
   Meine Arbeit ansehen
-
-A Compose file
-  Eine Compose-Datei
 
 App manifest
   App-Manifest
@@ -1567,9 +1510,6 @@ Go without it
 [paused] Paused
   Pausiert
 
-yours
-  deine
-
 is here already
   ist schon hier
 
@@ -1589,7 +1529,7 @@ reading what connects from outside
   das Laden der Verbindungen von außen
 
 Not expected
-  Nicht erwartet
+  Nicht gewollt
 
 Ask why
   Fragen, warum
@@ -1597,20 +1537,17 @@ Ask why
 Close the gate
   Tor schließen
 
-Who is kept out
-  Wer draußen bleibt
-
 went back once
   einmal zurückgenommen
 
 holds its version
-  hält ihre Version
+  bleibt auf dieser Version
 
 I will not ask again.
   Ich frage nicht noch einmal.
 
 It's expected
-  Das ist erwartet
+  Das ist so gewollt
 
 How long
   Wie lange
@@ -1669,12 +1606,6 @@ It joins by itself
 Apps may run on it from now on.
   Ab jetzt dürfen Apps darauf laufen.
 
-I could not read everything just now ({missed.join(", ")}). <button>Try again</button>
-  Gerade konnte ich nicht alles laden ({missed.join(", ")}). <button>Noch einmal versuchen</button>
-
-I could not read {lostWords(lost)} just now. <button>Try again</button>
-  {lostWords(lost)} konnte ich gerade nicht laden. <button>Noch einmal versuchen</button>
-
 From the internet
   Aus dem Internet
 
@@ -1707,15 +1638,6 @@ New group
 
 Decline
   Ablehnen
-
-Still reading it
-  Wird noch geladen
-
-Another one
-  Noch eine
-
-We have it back
-  Wir haben es zurück
 
 Is every computer safe?
   Sind alle Computer sicher?

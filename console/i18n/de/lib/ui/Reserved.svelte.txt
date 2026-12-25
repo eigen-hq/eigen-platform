@@ -7,5 +7,5 @@ Memory: uses {mb(memory)} of its {mb(usage.memoryLimit)} limit{#if usage.memoryR
 Memory: uses {mb(memory)}, no limit: it may use what the machine has{#if usage.memoryRequest}; {mb(usage.memoryRequest)} reserved{/if}.
   Arbeitsspeicher: {mb(memory)}, ohne Grenze. Die App darf nutzen, was der Server hat{#if usage.memoryRequest}, {mb(usage.memoryRequest)} sind für sie reserviert{/if}.
 
-Processor: uses {cores(cpu)} cores{#if usage.cpuLimit}{" "}of its {cores(usage.cpuLimit)} limit{:else}, no limit{/if}{#if usage.cpuRequest}, {cores(usage.cpuRequest)} reserved{/if}.
-  Prozessor: {cores(cpu)} {cores(cpu) === "1" ? "Kern" : "Kerne"}{#if usage.cpuLimit}{" "}von höchstens {cores(usage.cpuLimit)}{:else}, ohne Grenze{/if}{#if usage.cpuRequest}, {cores(usage.cpuRequest)} reserviert{/if}.
+Processor: uses {processor(cpu)}{#if usage.cpuLimit}{" "}of its {cores(usage.cpuLimit)} limit{:else}, no limit{/if}{#if usage.cpuRequest}, {cores(usage.cpuRequest)} reserved{/if}.
+  Prozessor: {processor(cpu)}{#if usage.cpuLimit}{" "}von höchstens {cores(usage.cpuLimit)}{:else}, ohne Grenze{/if}{#if usage.cpuRequest}, {cores(usage.cpuRequest)} reserviert{/if}.

@@ -53,7 +53,7 @@ type backupChanges struct {
 	Files   []changedFile `json:"files"`
 	Cut     bool          `json:"cut"`
 	At      *time.Time    `json:"at,omitempty"`
-	Message string        `json:"message,omitempty"`
+	Message string        `json:"message,omitempty" said:"platform"`
 }
 
 // fileBackup is a backup one file can come back from, with its app and

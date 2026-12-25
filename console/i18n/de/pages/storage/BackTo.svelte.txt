@@ -1,0 +1,44 @@
+the database back to ${when(at)}, asked on the Databases page
+  die Datenbank zurück auf den Stand von ${when(at)} Uhr, angefragt auf der Seite Datenbanken
+
+On its way back to ${when(at)}. This can be undone.
+  Es geht zurück auf den Stand von ${when(at)} Uhr. Das lässt sich rückgängig machen.
+
+${title} goes back to ${when(at)}.
+  ${title} geht auf den Stand von ${when(at)} Uhr zurück.
+
+Coming back to ${when(running!.at!)}. I check that the app starts.
+  Es geht zurück auf den Stand von ${when(running!.at!)} Uhr. Danach prüfe ich, ob die App startet.
+
+Pick another moment
+  Anderen Zeitpunkt wählen
+
+Back to
+  Zeitpunkt
+
+A day
+  Ein Tag
+
+All
+  Alles
+
+How far the line goes back
+  Wie weit die Linie zurückreicht
+
+The minute {title} goes back to
+  Die Minute, auf die {title} zurückgeht
+
+The exact minute
+  Genaue Minute
+
+It reaches {spans.map((s) => `${when(s.from)} to ${s.to === now ? "now" : when(s.to)}`).join(", and ")}. Pick a minute in there.
+  Zurück geht es zu jeder Minute von {spans.map((s) => `${when(s.from)} Uhr bis ${s.to === now ? "jetzt" : `${when(s.to)} Uhr`}`).join(" und von ")}. Wähle eine davon.
+
+{title} stops for a few minutes. Its data goes back to <b>{when(at)}</b>, its files stay. What came after is kept in a safety backup.
+  {title} ist ein paar Minuten weg. Die Daten gehen auf den Stand von <b>{when(at)} Uhr</b> zurück, die Dateien bleiben, wie sie sind. Was danach kam, bleibt in einem eigenen Backup.
+
+Asking …
+  Wird angefragt …
+
+bringing the database back
+  das Zurückholen der Datenbank

@@ -11,7 +11,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { sizeOf as big } from "../../lib/room";
   import { machineName, plural, decimal } from "../../lib/text";
-  import { ago, clock24 } from "../../lib/time";
+  import { ago, clock24, exact } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -23,6 +23,7 @@
   import Tank from "../../ds/viz/Tank.svelte";
   import Trend from "../../ds/viz/Trend.svelte";
   import { canDeclare, ifFails, pct } from "./machines";
+  import { processor } from "../../lib/container";
 
   type S = components["schemas"];
   type Node = S["Node"];
@@ -86,7 +87,7 @@
 
   const standing = $derived(m.gone ? "Declared gone." : m.leaving ? "It is being emptied." : m.planned ? plannedLine(m.planned) : !m.ready ? `It stopped answering ${ago(m.since)}.` : `Running since ${ago(m.since)}, without a break.`);
   const meters = $derived([
-    { label: "Processor", p: pct(m.cpuUsed, m.cpu), text: m.cpuUsed === undefined ? "not measured" : `${decimal(m.cpuUsed)} of ${m.cpu} cores` },
+    { label: "Processor", p: pct(m.cpuUsed, m.cpu), text: m.cpuUsed === undefined ? "not measured" : `${decimal(m.cpuUsed)} of ${plural(m.cpu, "core")}` },
     { label: "Memory", p: pct(m.memoryUsed, m.memory), text: m.memoryUsed === undefined ? "not measured" : `${big(m.memoryUsed)} of ${big(m.memory)}` },
     { label: "Disk", p: pct(m.diskUsed, m.disk), text: m.diskUsed === undefined ? big(m.disk) : `${big(m.diskUsed)} of ${big(m.disk)}` },
   ]);
@@ -111,7 +112,7 @@
 
   {#if points.length > 1}
     <div class="tl"><h3 class="sh">The last 24 hours</h3><Seg bind:value={figure} options={[["cpu", "Processor"], ["memory", "Memory"]]} label="What to show" /></div>
-    <Trend label={figure === "cpu" ? "Cores in use" : "Memory in use"} {points} step={usage!.step} end={Date.parse(points.at(-1)!.at)} span={864e5} max={figure === "cpu" ? m.cpu : m.memory} limit={figure === "cpu" ? m.cpu : m.memory} format={(v) => (figure === "cpu" ? `${+v.toFixed(1)} cores` : big(v))} {marks} />
+    <Trend label={figure === "cpu" ? "Cores in use" : "Memory in use"} {points} step={usage!.step} end={Date.parse(points.at(-1)!.at)} span={864e5} max={figure === "cpu" ? m.cpu : m.memory} limit={figure === "cpu" ? m.cpu : m.memory} format={(v) => (figure === "cpu" ? processor(+v.toFixed(1)) : big(v))} {marks} />
   {/if}
 
   <h3 class="sh">{m.apps.length ? "Runs" : "Runs no app"}</h3>
@@ -155,7 +156,7 @@
           {#if removal.refusal}
             <Row icon="warn" title="It cannot go yet" note={removal.refusal} />
           {:else}
-            <p class="says">{removal.apps.length ? `${plural(removal.apps.length, "app")} move to the other machines` : "Nothing runs on it alone"}{removal.data ? `, with ${big(removal.data)} of data` : ""}. It takes about {plural(removal.minutes, "minute")}.</p>
+            <p class="says">{removal.apps.length ? `${plural(removal.apps.length, "app")} ${removal.apps.length === 1 ? "moves" : "move"} to the other machines` : "Nothing runs on it alone"}{removal.data ? `, with ${big(removal.data)} of data` : ""}. It takes about {plural(removal.minutes, "minute")}.</p>
             {#each removal.apps as a (a.name)}{@const x = apps.find((y) => y.name === a.name)}
               <Row title={title(a.name)} note={a.to.length ? `goes to ${a.to.map(machineName).join(" or ")}` : "has nowhere to go yet"}>{#snippet lead()}<AppIcon title={title(a.name)} mark={x ? mark(logoKeys(x)) : undefined} size={28} />{/snippet}</Row>
             {/each}
@@ -188,7 +189,7 @@
     {/if}
   {/if}
 
-  <Tech cells={[["Name", m.name], ["Address", m.address6 ? `${m.address}, ${m.address6}` : m.address], ["System", m.os], ["Kubernetes", m.version], ["Architecture", m.arch], ["Joined", new Date(m.joined).toLocaleDateString()], ...(booked ? [["Booked by", booked.itself ? "the platform, within the budget" : (booked.by ?? "somebody")] as [string, string], ["Costs", `${money(booked.price, booked.currency)} a month`] as [string, string]] : [])]} />
+  <Tech cells={[["Name", m.name], ["Address", m.address6 ? `${m.address}, ${m.address6}` : m.address], ["System", m.os], ["Kubernetes", m.version], ["Architecture", m.arch], ["Joined", exact(m.joined)], ...(booked ? [["Booked by", booked.itself ? "the platform, within the budget" : (booked.by ?? "somebody")] as [string, string], ["Costs", `${money(booked.price, booked.currency)} a month`] as [string, string]] : [])]} />
 </Sheet>
 
 <style>

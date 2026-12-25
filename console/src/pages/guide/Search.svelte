@@ -3,7 +3,7 @@
   // answers as you type with the pages that hold every word, each at the
   // part that answers best; arrows move, Enter opens, Escape closes. With
   // nothing typed, the start path and the concepts.
-  import { search, startPath, type Guide, type Hit } from "../../lib/guide";
+  import { type Guide, type Hit, search, startPath, WRITTEN } from "../../lib/guide";
   import { ask } from "../../shell/ask.svelte";
   import { dialog } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
@@ -50,7 +50,7 @@
       {#each hits as h, i (i)}
         <button id="ghit-{i}" role="option" aria-selected={i === active} class:act={i === active} onpointerenter={() => (active = i)} onclick={() => onpick(href(h))}>
           <span class="ic"><Icon name={icon(h.section.icon)} /></span>
-          <span class="nm">{h.section.title}<small class="where">{h.section.area}{#if h.heading} › {h.heading}{/if}</small><small>{h.snippet}</small></span>
+          <span class="nm" lang={WRITTEN}>{h.section.title}<small class="where">{h.section.area}{#if h.heading} › {h.heading}{/if}</small><small>{h.snippet}</small></span>
         </button>
       {:else}
         <p class="none">Nothing found for "{q.trim()}".{#if admin}{" "}<button type="button" class="lk" onclick={() => ask.after(onclose, q.trim(), "the guide", true)}>Ask me ›</button>{/if}</p>

@@ -1,0 +1,95 @@
+All right, we go without.
+  Alles klar, dann machen wir ohne weiter.
+
+All right, the AI can wait.
+  Alles klar, die KI kann warten.
+
+All right, the backups can wait until tomorrow.
+  Alles klar, die Backups haben bis morgen Zeit.
+
+All right, mail can wait.
+  Alles klar, das Postfach kann warten.
+
+Your own AI downloads once, about 2.5 GB. Then I can help.
+  Ich lade deine eigene KI herunter, einmalig etwa 2,5 GB. Danach kann ich dir helfen.
+
+Thank you. I can think now, and you can ask me anything. ${body.monthly ? `I spend at most $${body.monthly} a month.` : "Nothing limits what I spend."}
+  Danke. Jetzt kann ich denken, und du kannst mich alles fragen. ${body.monthly ? `Ich gebe höchstens ${body.monthly} $ im Monat aus.` : "Meine Ausgaben sind nicht begrenzt."}
+
+Your assistant came by. From now on it does the agents' work.
+  Dein Assistent war da. Ab jetzt übernimmt er die Arbeit der Agenten.
+
+That place works. The first copy goes there right away, then one every day.
+  Dieser Ort funktioniert. Die erste Kopie geht sofort dorthin, dann jeden Tag eine.
+
+The login works. Invites and warnings go out by mail now.
+  Der Zugang funktioniert. Einladungen und Warnungen verschicke ich jetzt per Mail.
+
+Your own mail server is on its way.
+  Dein eigener Mailserver startet.
+
+Your own mail server sends now.
+  Ab jetzt verschickt dein eigener Mailserver die Mails.
+
+I am building. Meanwhile, {left > 1 ? `${Word(left).toLowerCase()} things only you have.` : "one thing only you have."}
+  Ich richte schon alles ein. {left > 1 ? `${Word(left)} Fragen kannst nur du beantworten.` : "Eine Frage kannst nur du beantworten."}
+
+${Word(left)} things only you have.
+  ${Word(left)} Fragen kannst nur du beantworten.
+
+One thing only you have.
+  Eine Frage kannst nur du beantworten.
+
+Your own assistant comes by and does the agents' work.
+  Dein eigener Assistent kommt vorbei und übernimmt die Arbeit der Agenten.
+
+Look at it ›
+  Ansehen ›
+
+No storage yet? <a>Which one to take ›</a>
+  Noch keinen Platz dafür? <a>Was ich empfehle ›</a>
+
+Your own mail server is on its way. Go on meanwhile: once it is up, invites and warnings go out through it.
+  Dein eigener Mailserver startet. Mach ruhig weiter: Sobald er läuft, verschicke ich darüber Einladungen und Warnungen.
+
+Your cell runs its own mail server. I can send with it right away.
+  Hier läuft schon ein eigener Mailserver. Damit kann ich sofort Mails verschicken.
+
+Send with my own server
+  Eigenen Server nutzen
+
+sending with your own mail server
+  das Senden über deinen eigenen Mailserver
+
+No mailbox to send from?
+  Kein Postfach dafür?
+
+A mailbox at any provider does the same and needs no room here.
+  Ein Postfach bei einem beliebigen Anbieter reicht genauso und braucht hier keinen Platz.
+
+Then your cell's own mail server sends. It needs no login{room?.wishes[0]?.memory ? ` and takes ${sizeOf(room.wishes[0].memory)} of memory` : ""}. Until your host confirms its name, some of its mail may land in spam.
+  Dann verschicke ich die Mails über einen eigenen Mailserver. Er braucht keinen Zugang{room?.wishes[0]?.memory ? `, nur ${sizeOf(room.wishes[0].memory)} Arbeitsspeicher` : ""}. Bis dein Hosting seinen Namen bestätigt hat, landen manche Mails vielleicht im Spam.
+
+Your mail provider shows server and port under SMTP. <a>Show me how ›</a>
+  Server und Port zeigt dir dein Mailanbieter unter „SMTP“. <a>Zeig mir, wie ›</a>
+
+the first setup
+  dieser Schritt der Einrichtung
+
+I check that place and tell you if it does not work.
+  Ich prüfe den Ort und melde mich, falls er nicht passt.
+
+Go on while I check
+  Schon mal weiter
+
+Your mail server starts, and I send with it once it is up.
+  Dein Mailserver startet. Sobald er läuft, verschicke ich darüber die Mails.
+
+Go on while it starts
+  Schon mal weiter
+
+the setup question "${words.question}"
+  die Frage „${words.question}“ in der Einrichtung
+
+Ask me about this
+  Frag mich dazu

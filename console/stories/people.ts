@@ -199,7 +199,7 @@ export async function shutOut(page: Page, who: Person, from: string) {
     await expect(page.locator("#username")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 90_000 });
   await knock(page, who);
-  await expect(page.getByRole("alert")).toContainText("Dieses Konto ist geschlossen. Deine IT kann es wieder öffnen.");
+  await expect(page.getByRole("alert")).toContainText("Dieses Konto ist geschlossen. Wieder öffnen kann es, wer sich bei euch um die IT kümmert.");
 }
 
 /** What a page of this person's sends along with each question, seen in a tab beside the ones they have. */

@@ -1,0 +1,53 @@
+an app on people's devices
+  eine App auf den Geräten der Leute
+
+a key for its admin
+  ein Schlüssel für den Admin
+
+a database
+  eine Datenbank
+
+a cache
+  ein Cache
+
+file storage
+  Dateispeicher
+
+this storage
+  diesen Speicher
+
+this password
+  dieses Passwort
+
+people's mailboxes
+  die Postfächer der Leute
+
+this AI model
+  dieses KI-Modell
+
+speech
+  Sprache
+
+the company's knowledge
+  das Wissen der Firma
+
+a relay for calls
+  eine Vermittlung für Anrufe
+
+a call server
+  ein Server für Anrufe
+
+a certificate of its own
+  ein eigenes Zertifikat
+
+the malware scan
+  die Prüfung auf Schadsoftware
+
+what the agents do
+  was die Agenten tun
+
+a key people enter
+  ein Schlüssel, den jemand eingibt
+
+something the cell does not know
+  etwas, das die Plattform nicht kennt

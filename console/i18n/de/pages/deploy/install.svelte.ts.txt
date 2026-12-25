@@ -1,0 +1,8 @@
+manifest written in the console
+  Manifest von Hand geschrieben
+
+Deploy ${d.name} failed.
+  Die Installation ${d.name} hat nicht geklappt.
+
+Find out why and what I can do.
+  Finde heraus, woran es liegt und was ich tun kann.

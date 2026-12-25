@@ -1,0 +1,110 @@
+// {backup}: none
+// {msg}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
+stopping backup {~backup} before ending: {~msg}
+  zum Schluss wird noch das Backup {backup} gestoppt: {msg}
+
+Nothing was deleted. {app} was installed again and uses this data.
+  Gelöscht wurde nichts. {app} wurde neu installiert und nutzt diese Daten.
+
+{app} is not here any more. It was removed, so nothing changed.
+  {app} gibt es hier nicht mehr. Die App wurde entfernt, geändert hat sich also nichts.
+
+Nothing changed. {name} was removed while this ran.
+  Geändert hat sich nichts. {name} wurde währenddessen entfernt.
+
+This was meant for the {name} from before. It was removed and installed again meanwhile. If you still want this, start it again.
+  Das galt noch der alten Installation von {name}. Inzwischen wurde die App entfernt und neu installiert. Wenn du es noch willst, starte es noch einmal.
+
+There is nothing to copy any more. The original, {from}, was removed.
+  Zum Kopieren ist nichts mehr da. Das Original {from} wurde entfernt.
+
+Nothing changed. {name} is just being removed.
+  Geändert hat sich nichts. {name} wird gerade entfernt.
+
+// {reason}: the cell is healthy again | …
+Nothing was changed. The problem this was for is gone: {~reason}.
+  Geändert hat sich nichts. Das Problem, um das es ging, ist weg: {reason}.
+
+rejected by {by}
+  {by|policy:exclusive=abgelehnt, weil eine andere Möglichkeit gewählt wurde|policy:revised=ersetzt durch eine neue Fassung der Änderung|abgelehnt von {by}}
+
+waiting for approval
+  wartet auf Freigabe
+
+deleting the data the app left
+  die übrigen Daten der App werden gelöscht
+
+This update did not go in. {name} no longer takes updates by itself. Start it again if you want it.
+  Dieses Update wurde nicht eingespielt. {name} nimmt Updates nicht mehr von selbst an. Starte es noch einmal, wenn du es willst.
+
+Pending
+  =
+
+restarting the app
+  die App startet neu
+
+starting the direct access
+  der direkte Zugriff startet
+
+// {backup}: none
+bringing back a file from backup {~backup}
+  eine Datei aus Backup {backup} wird zurückgeholt
+
+backing up
+  die App wird gesichert
+
+The install did not finish. {app} was removed while it ran.
+  Die Installation ist nicht fertig geworden. {app} wurde währenddessen entfernt.
+
+// {subject}: …
+{~subject} did not finish
+  {subject} ist nicht fertig geworden
+
+a part of it has not gone within {@removeWithin}
+  ein Teil davon ist auch nach {removeWithin} noch da
+
+Its data is still there, and the platform keeps trying to remove the rest
+  Die Daten der App sind noch da, und die Plattform versucht weiter, den Rest zu entfernen
+
+Ask an agent what holds it up
+  Frag einen Agenten, was da festhängt
+
+waiting for the app to be removed
+  wartet, bis die App entfernt ist
+
+Nothing changed. {name} is just moving away from {machine}, which is gone. Try again once it has arrived.
+  Geändert hat sich nichts. {name} zieht gerade auf einen anderen Server um, denn {machine} gibt es nicht mehr. Versuch es noch einmal, sobald der Umzug fertig ist.
+
+no copy of the app as it is could be made; going on without
+  vom jetzigen Stand der App ließ sich keine Kopie machen, es geht ohne sie weiter
+
+the backup before it failed
+  das Backup davor hat nicht geklappt
+
+Remove it and keep its data. If you are sure that nobody needs the data, delete it afterwards under Storage
+  Entferne die App und behalte ihre Daten. Bist du sicher, dass niemand sie braucht, lösch sie danach unter Speicher
+
+There is nothing to change in this. Ask for the change again.
+  In dieser Änderung steht nicht, was sich ändern soll. Frag die Änderung noch einmal an.
+
+applying the change
+  die Änderung wird übernommen
+
+patched spec rejected: {error}
+  die Plattform nimmt diese Einstellungen nicht an: {error}
+
+nothing to change
+  zu ändern gibt es nichts
+
+Succeeded
+  =
+
+waiting for the change to roll out
+  wartet, bis die App mit der Änderung läuft
+
+The platform puts the previous version back.
+  Die Plattform nimmt die Änderung zurück.
+
+// {backup}: none
+The data stays as it is; backup {~backup} holds it from before.
+  Die Daten bleiben, wie sie sind. In Backup {backup} liegt der Stand von vorher.

@@ -1,0 +1,21 @@
+// {what}: the database | …
+room beyond {string} for {~what}
+  mehr als {string} Platz für {what}
+
+volume {name}
+  das Volume {name}
+
+database memory beyond {string}
+  mehr als {string} Arbeitsspeicher für die Datenbank
+
+any server on the internet on port {#port}
+  jeden Server im Internet auf Port {port}
+
+{address} in the company's own network on port {#port}
+  {address} im Firmennetz auf Port {port}
+
+any server on the internet on every port
+  jeden Server im Internet auf allen Ports
+
+the company's AI models
+  die KI-Modelle der Firma

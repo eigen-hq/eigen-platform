@@ -1,0 +1,74 @@
+What is wrong
+  Was nicht stimmt
+
+{s.title} wants to reach {w.hosts[0]}{w.hosts.length > 1 ? ` and ${w.hosts.length - 1} more` : ''} on the internet
+  {s.title} möchte {w.hosts[0]}{w.hosts.length > 1 ? ` und ${w.hosts.length === 2 ? 'eine weitere Adresse' : `${w.hosts.length - 1} weitere Adressen`}` : ''} im Internet erreichen
+
+The internet is closed for it. Allow it when you know why it needs it; you close it again under Outside in the picture.
+  Das Internet ist für sie zu. Erlaub es, wenn du weißt, warum sie es braucht. Im Bild unter „Draußen“ kannst du es jederzeit wieder schließen.
+
+Allow the internet
+  Internet erlauben
+
+Its log says
+  Im Log steht
+
+It looked for
+  Gesucht hat sie
+
+deciding on a change of {s.title}
+  die Entscheidung über eine Änderung an {s.title}
+
+It ran until the last change
+  Bis zur letzten Änderung lief sie
+
+{headline(because, s.title)}, {ago(because.finishedAt!)}. Take that back first: it often helps, and no data is lost.
+  {headline(because, s.title)}, {ago(because.finishedAt!)}. Nimm das zuerst zurück: Es hilft oft, und es gehen keine Daten verloren.
+
+Undo it
+  Rückgängig machen
+
+Start it again
+  Starte sie neu
+
+It often helps, takes a minute or two, and no data is lost.
+  Das hilft oft, dauert ein, zwei Minuten, und es gehen keine Daten verloren.
+
+Go back to a backup
+  Hol ein Backup zurück
+
+If that does not help, go back to a backup
+  Hilft das nicht, hol ein Backup zurück
+
+You pick a moment when it still worked. What it holds now stays in a safety backup.
+  Du wählst einen Zeitpunkt, an dem sie noch lief. Was jetzt darin ist, bleibt in einem eigenen Backup.
+
+Pick a moment
+  Zeitpunkt wählen
+
+I find out why and repair it
+  Ich finde heraus, warum, und repariere sie
+
+With an AI, I find out why and repair it
+  Mit einer KI finde ich heraus, warum, und repariere sie
+
+I look at its logs and what changed before. What cannot be taken back, I ask you first.
+  Ich sehe mir die Logs an und was sich vorher geändert hat. Bevor ich etwas tue, das sich nicht zurücknehmen lässt, frage ich dich.
+
+It takes a few minutes to connect one, and helps the next time too.
+  Eine zu verbinden dauert ein paar Minuten und hilft auch beim nächsten Mal.
+
+It takes a few minutes to connect one. Until then I only keep trying.
+  Eine zu verbinden dauert ein paar Minuten. Bis dahin versuche ich es nur immer wieder.
+
+Repair it
+  Reparieren
+
+the app ${s.name}
+  die App ${s.name}
+
+Connect an AI
+  KI verbinden
+
+Let Ops diagnose it
+  Ops nachsehen lassen

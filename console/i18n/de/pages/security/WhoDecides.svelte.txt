@@ -1,0 +1,29 @@
+${what} ${names.length === 1 ? "takes" : "take"} new versions by ${names.length === 1 ? "itself" : "themselves"} now.
+  ${what} ${names.length === 1 ? "bekommt" : "bekommen"} neue Versionen jetzt von selbst.
+
+I ask you before ${what} ${names.length === 1 ? "takes" : "take"} a new version.
+  Ich frage dich, bevor ${what} eine neue Version ${names.length === 1 ? "bekommt" : "bekommen"}.
+
+let it update by itself
+  von selbst aktualisieren
+
+ask me first
+  erst mich fragen
+
+Who decides
+  Wer entscheidet
+
+${own.length === 1 ? "One app updates" : `${Word(own.length)} apps update`} by ${own.length === 1 ? "itself" : "themselves"}
+  ${own.length === 1 ? "Eine App aktualisiert" : `${Word(own.length)} Apps aktualisieren`} sich von selbst
+
+I ask you before every update
+  Ich frage dich vor jedem Update
+
+Every app updates by itself
+  Alle Apps aktualisieren sich von selbst
+
+Ask me for all
+  Bei allen fragen
+
+All by themselves
+  Alle von selbst

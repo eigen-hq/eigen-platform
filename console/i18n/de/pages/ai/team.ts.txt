@@ -1,0 +1,146 @@
+${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}
+  ${xs.slice(0, -1).join(", ")} und ${xs.at(-1)}
+
+find out why something does not work
+  suche bei Problemen die Ursache
+
+Finds causes
+  Findet Ursachen
+
+make new software ready to install
+  bereite neue Software zum Installieren vor
+
+Packs apps
+  Bereitet Apps vor
+
+answer what you ask
+  beantworte deine Fragen
+
+[ask] chat
+  =
+
+Answers
+  Beantwortet Fragen
+
+prepare what your staff ask for
+  bereite Anfragen aus dem Team vor
+
+Staff requests
+  Anfragen vom Team
+
+look into what an app should not have done
+  prüfe auffällige Apps
+
+Alarms
+  Alarme
+
+take round tasks
+  sehe regelmäßig nach dem Rechten
+
+Questions
+  Fragen
+
+Finding causes
+  Ursachen finden
+
+New apps
+  Neue Apps
+
+What staff ask for
+  Anfragen vom Team
+
+Other work
+  Andere Arbeit
+
+Too early to say
+  Das lässt sich noch nicht sagen
+
+One task, and it helped
+  Eine Aufgabe, und es hat geholfen
+
+All ${n} tasks helped
+  Bei allen ${n} Aufgaben hat es geholfen
+
+The one task did not help
+  Bei der einen Aufgabe hat es nicht geholfen
+
+None of ${n} tasks helped
+  Bei keiner von ${n} Aufgaben hat es geholfen
+
+${r.helped} of ${n} tasks helped
+  Bei ${r.helped} von ${n} Aufgaben hat es geholfen
+
+take ${x} tasks
+  übernehme Aufgaben der Art ${x}
+
+I take no new work until you give me some.
+  Ich nehme nichts Neues an, bis du mir wieder etwas gibst.
+
+Not at all
+  Gar nicht
+
+Look into an app
+  In eine App hineinsehen
+
+State, log and use. Never a password or a key.
+  Zustand, Log und Nutzung. Nie ein Passwort oder einen Schlüssel.
+
+Restart an app
+  Eine App neu starten
+
+The operator checks that it comes back.
+  Die Plattform prüft, ob sie wieder läuft.
+
+Change or update an app
+  Eine App ändern oder aktualisieren
+
+Backed up first, and it goes back if it fails. What you set stays, unless you ask.
+  Vorher wird gesichert, und wenn es nicht klappt, ist alles wieder wie vorher. Was du eingestellt hast, bleibt, außer du willst es anders.
+
+Install an app
+  Eine App installieren
+
+From the catalog. Other software waits for you.
+  Aus dem Katalog. Andere Software wartet auf dein Ja.
+
+Work inside an app
+  In einer App arbeiten
+
+Calls you let run by themselves, backed up first. Others wait for you.
+  Was du ohne Nachfrage erlaubt hast. Vorher wird gesichert. Alles andere wartet auf dich.
+
+Bring back a backup
+  Ein Backup zurückholen
+
+Only when you ask it to. Its own idea waits for you.
+  Nur wenn du es sagst. Eigene Ideen warten auf dein Ja.
+
+Remove an app
+  Eine App entfernen
+
+Only when you ask it to, and the data stays. Its own idea waits for you.
+  Nur wenn du es sagst, und die Daten bleiben. Eigene Ideen warten auf dein Ja.
+
+Change the cell's settings
+  Einstellungen der Plattform ändern
+
+At once when you ask for one without a password or key. The rest waits for you.
+  Sofort, wenn du darum bittest und es weder Passwort noch Schlüssel braucht. Der Rest wartet auf dich.
+
+Act outside the cell
+  Außerhalb der Plattform handeln
+
+It reads in systems you lent it, and does there what you ask for.
+  Liest in Systemen, die du ihm geöffnet hast, und erledigt dort, worum du bittest.
+
+My rounds
+  Meine Rundgänge
+
+The cell itself
+  Die Plattform selbst
+
+[about] server
+  =
+
+[round] round
+  Rundgang

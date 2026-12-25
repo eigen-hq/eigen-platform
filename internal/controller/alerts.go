@@ -22,7 +22,7 @@ import (
 type AlertReconciler struct {
 	Client     client.Client
 	Reader     client.Reader
-	Recipients func(context.Context) ([]string, error)
+	Recipients recipientsFunc
 	// Send is cell.Mail.Send; tests replace it.
 	Send sendFunc
 	Now  func() time.Time
@@ -188,23 +188,22 @@ func (r *AlertReconciler) tell(ctx context.Context, app *cellv1.App, a *cellv1.A
 			cr = nil
 		}
 	}
-	subject, body := alertMail(app, a, cr, cfg)
-	at, err := tell(ctx, r.Client, r.Send, r.Recipients, subject, body, r.now())
+	at, err := tell(ctx, r.Client, r.Send, r.Recipients, alertMail(app, a, cr, cfg), r.now())
 	return at != "", err
 }
 
-func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg cell.Config) (subject, body string) {
+func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg cell.Config) cell.Letter {
 	title := cmp.Or(app.Spec.Title, app.Name)
 	rule := cell.RuleText(a.Spec.Rule)
 	l := cell.Letter{See: "Look at it and decide", Link: fmt.Sprintf("https://%s/malware/%s", cfg.Host("console"), a.Name), Raw: cell.AlertSeen(a), Domain: cfg.Domain}
 	did := "The cell has done nothing yet: the app runs as before, and you decide."
 	switch {
 	case a.Status.Cut != "" && cr != nil && cr.Status.RolledOutAt == nil && finished(cr.Status.Phase):
-		subject = title + " " + rule.Short + " and still runs: please act now"
+		l.Subject = title + " " + rule.Short + " and still runs: please act now"
 		did = "The cell tried to cut the app off and could not, so it still runs. Please remove it now, or let someone who knows it look at it right away."
 		l.Raw += "Why it could not be cut off: " + cr.Status.Message
 	case a.Status.Cut != "":
-		subject = title + " is cut off: it " + rule.Short
+		l.Subject = title + " is cut off: it " + rule.Short
 		did = "The cell cut the app off at once: it sends nothing out, and nobody can open it. "
 		switch {
 		case !app.Backed():
@@ -215,7 +214,7 @@ func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg c
 			did += "Its data is kept, and a backup of how it is now is made."
 		}
 	default:
-		subject = title + " " + rule.Short + ": is that its work?"
+		l.Subject = title + " " + rule.Short + ": is that its work?"
 	}
 	often := ""
 	if a.Status.Count > 1 {
@@ -252,5 +251,5 @@ func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg c
 			"- It does not, or you are not sure? Press Cut it off there. Nothing is lost by that, and you can put it back any time."
 	}
 	l.Say = []string{title + " did something apps rarely do. " + rule.Did + often, rule.Why, did, agent, todo}
-	return subject, l.Text()
+	return l
 }

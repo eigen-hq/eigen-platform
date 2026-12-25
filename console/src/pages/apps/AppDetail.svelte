@@ -13,6 +13,7 @@
   import { itemPath } from "../../lib/route";
   import { ask } from "../../shell/ask.svelte";
   import { ago } from "../../lib/time";
+  import { lower } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
@@ -124,7 +125,7 @@
     <Notes {s} />
     {#if (s.admin || s.mine) && app.phase !== "Removing"}<End {s} />{/if}
     <Inside {s} />
-    {#if s.recent}<Last text="{headline(s.recent, t)}, {ended(s.recent).label.toLowerCase()}, {ago(s.recent.createdAt)}" label={t} did={s.changes} />{/if}
+    {#if s.recent}<Last text="{headline(s.recent, t)}, {lower(ended(s.recent).label)}, {ago(s.recent.createdAt)}" label={t} did={s.changes} />{/if}
   </div>
 
   <Sheets {s} />

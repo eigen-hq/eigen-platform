@@ -95,7 +95,7 @@
   const head = $derived.by(() => {
     if (!map) return "";
     const n = map.overlaps.length;
-    return !map.apps.length ? "No app is on the board yet." : n ? `${n === 1 ? "One job has" : `${n} jobs have`} more than one app.` : "Each job has one app.";
+    return !map.apps.length ? "No app is on the board yet." : n ? `${n === 1 ? "One job has" : `${n} jobs have`} more than one app.` : covered < map.capabilities.length ? "No job has more than one app." : "Each job has one app.";
   });
   // Nobody said what an app is for; or the shelf has one for an empty place.
   const offers = $derived.by((): (Offer | false | undefined)[] => {

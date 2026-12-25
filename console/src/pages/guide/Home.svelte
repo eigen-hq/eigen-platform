@@ -2,9 +2,11 @@
   // The guide's front page (E-427): ask first, then what people come back
   // for, the start path while the cell is not set up yet, and every page by
   // its topic, each topic with its picture.
-  import { startPath, type Guide } from "../../lib/guide";
+  import { type Guide, startPath, WRITTEN } from "../../lib/guide";
   import { readState } from "../../lib/guidestate";
+  import { LANG } from "../../lib/languages";
   import { Word } from "../../lib/soul";
+  import { ask } from "../../shell/ask.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
@@ -38,9 +40,11 @@
   // Shown once every step is known, so a cell that is set up does not flash it.
   const todo = $derived(admin && path.length > 0 && count < path.length && path.every((p) => done[p.section.slug] !== undefined));
   const mac = /Mac|iPhone|iPad/.test(navigator.userAgent);
+  // The pages themselves are written in English. A console in another language says so, and offers the agent only where one can answer.
+  const foreign = $derived(LANG === "en" ? "" : ask.can && ask.brain ? "The pages are in English for now, but ask me in your language and I answer in it." : "The pages are in English for now.");
 </script>
 
-<Head title="What do you want to do?" />
+<Head title="What do you want to do?" sub={foreign} dot="none" />
 
 {#if admin}
   <div class="dwrap top">
@@ -83,7 +87,7 @@
 <div class="dh"><span class="ct"><Icon name="spark" /><h2>{admin ? "What people come back for" : "For you"}</h2></span></div>
 <div class="dwrap">
   <nav class="often" aria-label={admin ? "What people come back for" : "For you"}>
-    {#each common as s (s.slug)}<a href="/guide/{s.slug}"><span class="o"><Icon name={icon(s.icon)} size={18} /></span><b>{s.title}</b></a>{/each}
+    {#each common as s (s.slug)}<a href="/guide/{s.slug}"><span class="o"><Icon name={icon(s.icon)} size={18} /></span><b lang={WRITTEN}>{s.title}</b></a>{/each}
   </nav>
 </div>
 
@@ -92,8 +96,8 @@
   {#each topics as t (t.area)}
     <section class="dsec topic">
       <TopicArt area={t.area} done={admin ? path.map((p) => !!done[p.section.slug]) : undefined} />
-      <h2>{t.area}</h2>
-      <ul>
+      <h2 lang={WRITTEN}>{t.area}</h2>
+      <ul lang={WRITTEN}>
         {#each t.list.slice(0, t.list.length > FEW + 1 ? FEW : FEW + 1) as s (s.slug)}<li><a href="/guide/{s.slug}">{s.title}<Icon name="caret" size={12} /></a></li>{/each}
       </ul>
       {#if t.list.length > FEW + 1}<button type="button" class="lk" aria-label="{t.list.length - FEW} more: {t.area}" onclick={() => (open = t.area)}>{t.list.length - FEW} more ›</button>{/if}

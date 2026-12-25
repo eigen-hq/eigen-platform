@@ -1,0 +1,212 @@
+the outside tools
+  die Werkzeuge von außen
+
+what changed
+  die Änderungen
+
+${named(back)}'s database comes back.
+  Die Datenbank von ${named(back)} kommt zurück.
+
+I am bringing it back to ${when(back.at!)} and check that the app starts.
+  Ich hole sie auf den Stand von ${when(back.at!)} Uhr zurück und prüfe, ob die App startet.
+
+No database to look after yet.
+  Noch gibt es keine Datenbank.
+
+An app that needs one brings it along.
+  Eine App, die eine braucht, bringt sie mit.
+
+Your data goes back to any minute.
+  Deine Daten lassen sich auf die Minute zurückholen.
+
+The one database
+  Die einzige Datenbank
+
+All ${dbs.length} databases
+  ${dbs.length === 2 ? "Beide" : `Alle ${dbs.length}`} Datenbanken
+
+${timed.length} of ${dbs.length} databases
+  ${timed.length} von ${dbs.length} Datenbanken
+
+, every minute since ${dayIn(earliest)}
+  , jede Minute seit ${dayIn(earliest)}
+
+Your data comes back with its backup.
+  Deine Daten kommen mit dem Backup zurück.
+
+${plural(dbs.length, "database")}, each in its app's backup every night.
+  ${plural(dbs.length, "Datenbank|Datenbanken")}, jede Nacht im Backup ${dbs.length === 1 ? "ihrer App" : "ihrer Apps"}.
+
+size not read
+  nicht gemessen
+
+${rest.length} smaller
+  ${rest.length} kleinere
+
+${c.name} no longer gets in.
+  ${c.name} kommt nicht mehr hinein.
+
+A tool may change ${named(wide)}'s data from the whole internet.
+  Ein Programm darf von überall im Internet die Daten von ${named(wide)} ändern.
+
+Whoever has its password can do the same.
+  Wer sein Passwort hat, kann das auch.
+
+Close it
+  Zugang beenden
+
+your databases
+  deine Datenbanken
+
+Looking at your databases
+  Ich sehe nach deinen Datenbanken
+
+[about] Databases
+  Datenbanken
+
+I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Try again</button>
+  Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Noch einmal versuchen</button>
+
+{plural(dbs.length, "database")}, by size
+  {dbs.length === 1 ? "Eine Datenbank" : `${dbs.length} Datenbanken, nach Größe`}
+
+Side by side
+  Nebeneinander
+
+Areas
+  Flächen
+
+${big(total)} together
+  Zusammen ${big(total)}
+
+No size is read yet
+  Noch keine Größe gemessen
+
+Databases by size
+  Datenbanken nach Größe
+
+Not measured:
+  Nicht gemessen:
+
+one that keeps records
+  eine, die Einträge speichert
+
+Odoo
+  =
+
+I set up its database
+  Ich richte ihre Datenbank ein
+
+one of its own, nobody else reads it
+  eine eigene, die sonst niemand liest
+
+I keep its past
+  Ich hebe jeden Stand auf
+
+a mistake goes back to before it
+  nach einem Fehler geht es zum Stand davor zurück
+
+You pick an app, I set up a database of its own, and from then on its past is kept.
+  Du wählst eine App, ich richte ihr eine eigene Datenbank ein, und ab dann bleibt jeder frühere Stand erhalten.
+
+Nothing to do here
+  Hier gibt es nichts zu tun
+
+A database is where an app keeps its records. I create it, look after it and save it. If something goes wrong, you say how far back it goes.
+  In einer Datenbank speichert eine App ihre Einträge. Ich lege sie an, kümmere mich um sie und sichere sie. Geht etwas schief, sagst du, wie weit es zurückgehen soll.
+
+Something broken?
+  Ist etwas kaputt?
+
+Bring ${named(chosen)} back to yesterday 17:00
+  Hol ${named(chosen)} zurück auf gestern 17 Uhr
+
+What grows fastest?
+  Was wächst am schnellsten?
+
+Which tools read our data?
+  Welche Programme lesen unsere Daten?
+
+Moving from another system?
+  Umzug von einem anderen System?
+
+Where are your records today?
+  Wo liegen deine Daten heute?
+
+Our records are in Excel lists
+  Unsere Daten stehen in Excel-Listen
+
+Can you take over our old database?
+  Kannst du unsere alte Datenbank übernehmen?
+
+To the minute before it broke
+  Bis zur Minute, bevor es schiefging
+
+The database
+  Die Datenbank
+
+{named(x)} comes back with its app's backup
+  {named(x)} kommt mit dem Backup der App zurück
+
+{named(x)} comes back with its app's backup: open Backups
+  {named(x)} kommt mit dem Backup der App zurück: Backups öffnen
+
+[plural] database
+  Datenbank|Datenbanken
+
+Together
+  Zusammen
+
+Earliest minute
+  Früheste Minute
+
+With its app's backup, night by night
+  Mit dem Backup der App, Nacht für Nacht
+
+Growth
+  Wachstum
+
+${big(grown)} more ${since ? `since ${dayIn(since)}` : "lately"}
+  ${big(grown)} mehr ${since ? `seit ${dayIn(since)}` : "in letzter Zeit"}
+
+Hardly growing
+  Wächst kaum
+
+Storage ›
+  Speicher ›
+
+Tools outside the cell
+  Programme von außen
+
+${plural(clients.length, "tool")} with a login of ${clients.length === 1 ? "its" : "their"} own
+  ${plural(clients.length, "Programm|Programme")} mit eigenem Zugang
+
+No outside tool has a login
+  Kein Programm von außen hat Zugang
+
+{c.name} in {named(c)}
+  =
+
+From the cell's network
+  Aus dem Firmennetz
+
+reads
+  liest
+
+Its login stops working at once.
+  Der Zugang endet dann sofort.
+
+Which database may it read?
+  Welche Datenbank darf es lesen?
+
+${named(lastBack)} went back to a minute ${ago(lastBack.createdAt)}.
+  Zuletzt ging ${named(lastBack)} auf einen früheren Stand zurück (${ago(lastBack.createdAt)}).
+
+No database was brought back yet.
+  Noch wurde keine Datenbank zurückgeholt.
+
+databases
+  die Datenbanken
+
+[cells] none
+  keine

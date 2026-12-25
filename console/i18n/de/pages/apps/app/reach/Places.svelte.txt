@@ -1,0 +1,26 @@
+Office Berlin
+  Büro Berlin
+
+Its addresses on the internet
+  Adressen im Internet
+
+One per line. Your internet provider names it, or a page such as "what is my IP" opened there.
+  Eine pro Zeile. Du bekommst sie von deinem Internetanbieter oder von einer Seite wie „Wie ist meine IP-Adresse“, wenn du sie dort öffnest.
+
+What it is, if the name does not say it
+  Was das ist, falls der Name es nicht sagt
+
+changing the cell's places
+  das Ändern der Orte
+
+used by ${p.usedBy.map(title).join(", ")}
+  genutzt von ${p.usedBy.map(title).join(", ")}
+
+Yes, take it away
+  Ja, entfernen
+
+place
+  Ort|Orte
+
+Reading the places …
+  Orte werden geladen …

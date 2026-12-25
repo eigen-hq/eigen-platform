@@ -1,0 +1,8 @@
+This stays between {who} and the agent
+  Das bleibt zwischen {who} und dem Agenten
+
+It holds something only {who} may read.
+  Darin steht etwas, das nur {who} lesen darf.
+
+{who} can pass it on from the conversation, then you see all of it.
+  {who} kann das Gespräch an dich weitergeben, dann kannst du alles lesen.

@@ -13,7 +13,7 @@
   import { itemPath } from "../../lib/route";
   import { needsYou } from "../../lib/rights";
   import { offerWords } from "../../lib/soul";
-  import { agentName, asksAgent, task as line, waitsFor, type Task } from "../../lib/task";
+  import { agentName, asksAgent, task as line, teamWaits, waitsFor, type Task } from "../../lib/task";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -134,11 +134,13 @@
 
   const head = $derived.by(() => {
     if (!d) return null;
+    // The first sentence of a wish, without its full stop: more follows in the same line.
+    const brief = (s: string) => s.split(/(?<=[.!?])\s/)[0]!.replace(/\.$/, "");
     const rest = (n: number) => (n > 1 ? `, and ${plural(n - 1, "more thing", "more things")}` : "");
     const resting = paused.length ? ` ${and(paused.map((p) => cap(p.a.name)))} ${paused.length === 1 ? "is" : "are"} paused.` : "";
-    if (waiting.length) return { title: waiting.length === 1 ? "An agent waits for you." : `${Word(waiting.length)} things wait for you.`, sub: `${line(waiting[0]!, title(waiting[0]!.app))}${rest(waiting.length)}.`, dot: "bad" as const };
-    if (working[0]?.waits) return { title: `${waitsFor(working[0]).split(", ")[0]!.replace("Waits", "Your team waits")}.`, sub: `It goes on by itself where it was: ${line(working[0], title(working[0].app))}${rest(working.length)}.` };
-    if (working.length) return { title: working.length === 1 ? `${cap(agentName(working[0]!) ?? "An agent")} is at work.` : "Your team is at work.", sub: `${line(working[0]!, title(working[0]!.app))}${rest(working.length)}`, acting: true };
+    if (waiting.length) return { title: waiting.length === 1 ? "An agent waits for you." : `${Word(waiting.length)} things wait for you.`, sub: `${brief(line(waiting[0]!, title(waiting[0]!.app)))}${rest(waiting.length)}.`, dot: "bad" as const };
+    if (working[0]?.waits) return { title: teamWaits(working[0]), sub: `It goes on by itself where it was: ${brief(line(working[0], title(working[0].app)))}${rest(working.length)}.` };
+    if (working.length) return { title: working.length === 1 ? `${cap(agentName(working[0]!) ?? "An agent")} is at work.` : "Your team is at work.", sub: `${brief(line(working[0]!, title(working[0]!.app)))}${rest(working.length)}.`, acting: true };
     if (!ask.brain && !ask.duty) return { title: "Your team waits for a brain.", sub: "It starts as soon as you give it an AI model.", dot: "warn" as const };
     return { title: "Your team is free.", sub: `Nothing waits for you.${resting}` };
   });
@@ -315,7 +317,7 @@
       </Section>
     {/if}
 
-    <Last text={last ? `${cap(last)}.` : `Every change they make is in the log, ${ago(d.changes?.[0]?.createdAt)} the latest.`} label="the agents" did={d.changes ?? []} />
+    <Last text={last ? `${cap(last)}.` : d.changes?.length ? `Every change they make is in the log, ${ago(d.changes[0]!.createdAt)} the latest.` : "Every change they make is in the log."} label="the agents" did={d.changes ?? []} />
   </div>
 {/if}
 

@@ -25,7 +25,7 @@ type mailBackupView struct {
 	Copy string     `json:"copy,omitempty"`
 	// Tried is when the last upload started; Error why it failed.
 	Tried *time.Time `json:"tried"`
-	Error string     `json:"error,omitempty"`
+	Error string     `json:"error,omitempty" said:"platform"`
 	// Copies the backup target holds, newest first: each can be restored.
 	Copies []mailCopyView `json:"copies"`
 }

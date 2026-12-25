@@ -95,7 +95,7 @@ func (s *Server) getMetadata(w http.ResponseWriter, r *http.Request, _ *Caller) 
 func (s *Server) authorizeAssistant(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	m, err := s.realmMetadata(r.Context())
 	if err != nil {
-		s.signInPage(w, http.StatusBadGateway, "", fmt.Errorf("the cell's sign-in did not answer: %w", err), true)
+		s.signInPage(w, r, http.StatusBadGateway, "", fmt.Errorf("the cell's sign-in did not answer: %w", err), true)
 		return nil
 	}
 	if id := r.URL.Query().Get("client_id"); keycloak.DocumentURL(id) {
@@ -109,7 +109,7 @@ func (s *Server) authorizeAssistant(w http.ResponseWriter, r *http.Request, _ *C
 				s.log().Error("reading an assistant's document", "client", id, "error", err)
 				status, transient = http.StatusBadGateway, true
 			}
-			s.signInPage(w, status, id, err, transient)
+			s.signInPage(w, r, status, id, err, transient)
 			return nil
 		}
 	}
@@ -233,14 +233,12 @@ func publicOnly(_, address string, _ syscall.RawConn) error {
 
 // signInPage tells the person in the browser why their assistant's sign-in
 // stopped, and what to do.
-func (s *Server) signInPage(w http.ResponseWriter, status int, address string, err error, again bool) {
+func (s *Server) signInPage(w http.ResponseWriter, r *http.Request, status int, address string, err error, again bool) {
 	why := err.Error()
 	for _, p := range []string{keycloak.ErrDocument.Error() + ": ", keycloak.ErrRedirect.Error() + ": "} {
 		why = strings.ReplaceAll(why, p, "")
 	}
 	why = strings.ToUpper(why[:1]) + why[1:] + "."
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(status)
 	text := []string{"Connect the assistant again; if it keeps failing, tell the people who run your cell which assistant you use. In the console, Your assistant shows the steps for each assistant."}
 	if again {
 		text[0] = "This is most likely brief. Go back to the assistant and connect again in a minute."
@@ -248,7 +246,7 @@ func (s *Server) signInPage(w http.ResponseWriter, status int, address string, e
 	if address != "" {
 		text = append(text, "It names itself by the description at "+address+", and the cell could not use it.")
 	}
-	if err := (stopped{Title: "This assistant cannot sign in to the cell", Why: why, Text: text}).write(w); err != nil {
+	if err := (stopped{Title: "This assistant cannot sign in to the cell", Why: why, Text: text}).answer(w, r, status); err != nil {
 		s.log().Error("writing the sign-in page", "error", err)
 	}
 }

@@ -131,7 +131,7 @@ ${counted(p.files?.here ?? 0, "file", "files")} here
   ${counted(p.files?.here ?? 0, "Datei", "Dateien")} hier
 
 Take the entries of ${title} away in the same step: only this one stays.
-  Lösche im selben Schritt die MX-Einträge von ${title}: Nur dieser bleibt.
+  Lösch im selben Schritt die MX-Einträge von ${title}: Nur dieser bleibt.
 
 There is one that begins with v=spf1 already? Change that one: a second one breaks both.
   Gibt es schon einen, der mit v=spf1 beginnt? Dann ändere den: Ein zweiter macht beide ungültig.

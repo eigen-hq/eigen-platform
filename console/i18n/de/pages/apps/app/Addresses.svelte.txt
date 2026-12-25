@@ -1,0 +1,287 @@
+Asked for
+  Angefragt
+
+[live] Live
+  Erreichbar
+
+Getting a certificate
+  Zertifikat kommt
+
+Certificate not issued
+  Kein Zertifikat
+
+Waiting for DNS
+  Wartet auf DNS
+
+Not possible here
+  Geht hier nicht
+
+DNS record
+  DNS-Eintrag
+
+[steps] Live
+  Erreichbar
+
+${n} is not a domain name. Type one like shop.example.org.
+  ${n} ist kein Domainname. So sieht einer aus: shop.example.org.
+
+${n} is a name of the cell's own domain. ${title} already has ${cellHost}.
+  ${n} gehört zur Domain der Plattform. Dort hat ${title} schon ${cellHost}.
+
+${title} already has ${n}.
+  ${title} hat ${n} schon.
+
+A host takes one name of your own.
+  Für diese Adresse geht nur ein eigener Name.
+
+lead ${typed[0]} to ${hostAddr(h)} of ${title}, from the console
+  ${typed[0]} führt zu ${hostAddr(h)} von ${title}, in der Console festgelegt
+
+put ${title} on ${list}, from the console
+  ${title} unter ${list}, in der Console festgelegt
+
+add ${list} to ${title}, from the console
+  ${list} für ${title}, in der Console hinzugefügt
+
+make ${n} the address of ${title}, from the console
+  ${n} als Hauptadresse von ${title}, in der Console festgelegt
+
+make ${cellHost} the address of ${title} again, from the console
+  wieder ${cellHost} als Hauptadresse von ${title}, in der Console festgelegt
+
+remove ${n.name} from ${title}, from the console
+  ${n.name} von ${title}, in der Console entfernt
+
+Asking
+  Wird gefragt …
+
+${n.name}, a domain of ${title}, is stuck at "${word[kind(n.st)]}". The platform says: ${n.st?.message ?? "nothing"}. What should I do?
+  ${n.name}, eine Domain von ${title}, hängt bei „${word[kind(n.st)]}“. Die Plattform sagt: ${n.st?.message ?? "nichts"}. Was soll ich tun?
+
+${drafted.charAt(0).toUpperCase()}${drafted.slice(1)}, from the console
+  ${drafted.charAt(0).toUpperCase()}${drafted.slice(1)}, in der Console geändert
+
+Closing
+  Wird geschlossen
+
+[Open] Open
+  Offen
+
+Inside the cell
+  Nur intern
+
+Opening
+  Wird geöffnet
+
+[Blocked] Blocked
+  Blockiert
+
+Leads to ${p.service}
+  Führt zu ${p.service}
+
+Leads into ${title}
+  Führt in ${title}
+
+${plural(waits, "name waits", "names wait")} for you
+  ${plural(waits, "Adresse wartet", "Adressen warten")} auf dich
+
+Every name works
+  Alle Adressen funktionieren
+
+${plural(names.length + 1, "name")}, ${count("live") + 1} live
+  ${plural(names.length + 1, "Adresse|Adressen")}, ${count("live") + 1} erreichbar
+
+Your own domain is one step away
+  Deine eigene Domain ist nur einen Schritt entfernt
+
+Open
+  Öffnen
+
+Its names
+  Adressen der App
+
+Main address
+  Hauptadresse
+
+Leads to ${hostAddr(n.host)}
+  Führt zu ${hostAddr(n.host)}
+
+Forwards to ${addr}
+  Leitet weiter zu ${addr}
+
+How far {n.name} is
+  Wie weit {n.name} ist
+
+Set {records.length > 1 ? "these records" : "this record"} at your domain provider. I go on by myself.
+  Trag das bei deinem Domain-Anbieter ein. Danach mache ich von selbst weiter.
+
+DNS answers {st?.answers?.length ? st.answers.join(", ") : "nothing yet"}.{st?.message ? ` ${st.message}.` : ""}
+  {st?.answers?.length ? `Im DNS steht gerade: ${st.answers.join(", ")}.` : "Im DNS steht noch nichts."}{st?.message ? ` ${st.message}.` : ""}
+
+DNS points ${n.name} at the cell. Its certificate comes in about a minute.
+  ${n.name} führt schon hierher. Das Zertifikat kommt in etwa einer Minute.
+
+The certificate authority says
+  Meldung der Zertifizierungsstelle
+
+{n.main ? `Links, sign-ins and ${title}'s own settings use ${n.name}.` : n.host ? `Leads to ${hostAddr(n.host)} under its own name.` : `Forwards people to ${addr}, path and query kept.`} Keep the DNS {records.length > 1 ? "records" : "record"} set.
+  {n.main ? `Links, Anmeldungen und die Einstellungen von ${title} nutzen ${n.name}.` : n.host ? `Führt zu ${hostAddr(n.host)} und behält den eigenen Namen.` : `Leitet alle zu ${addr} weiter, der Rest der Adresse bleibt gleich.`} Lass {records.length > 1 ? "die DNS-Einträge" : "den DNS-Eintrag"} bestehen.
+
+It leads to ${hostAddr(n.host)} once ${title}'s setup is done.
+  Führt zu ${hostAddr(n.host)}, sobald die Einrichtung von ${title} fertig ist.
+
+The cell takes ${n.name} up within a minute.
+  Die Plattform übernimmt ${n.name} innerhalb einer Minute.
+
+Yes, remove it
+  Ja, entfernen
+
+Links to it break.{n.main ? ` ${title} goes back to ${cellHost}.` : ""}
+  Links dorthin gehen dann nicht mehr.{n.main ? ` ${title} ist wieder unter ${cellHost} zu finden.` : ""}
+
+Make it the main address
+  Zur Hauptadresse machen
+
+Main address until ${main} is live
+  Hauptadresse, bis ${main} erreichbar ist
+
+Always works, whatever happens to your domain
+  Geht immer, egal was mit deiner Domain passiert
+
+Make it the main address ›
+  Zur Hauptadresse machen ›
+
+[state] Live
+  Erreichbar
+
+Its {h.name}
+  Weitere Adresse: {h.name}
+
+A change of its names is on its way.
+  Eine Änderung der Adressen ist unterwegs.
+
+Add a domain
+  Domain hinzufügen
+
+Use your own domain
+  Eigene Domain verwenden
+
+More domains of your own
+  Weitere eigene Domains
+
+A domain of your own
+  Eine eigene Domain
+
+It leads to that address once DNS points it at the cell.
+  Sie führt zu dieser Adresse, sobald das DNS auf die Plattform zeigt.
+
+Several with spaces or commas. The first becomes ${title}'s address; the others forward to it.
+  Mehrere mit Leerzeichen oder Komma trennen. Die erste wird die Adresse von ${title}, die anderen leiten dorthin weiter.
+
+Several with spaces or commas. They forward people to ${addr}.
+  Mehrere mit Leerzeichen oder Komma trennen. Sie leiten zu ${addr} weiter.
+
+Leads to
+  Führt zu
+
+{title}, at {addr}
+  {title}, unter {addr}
+
+changing the names of {title}
+  das Ändern der Adressen von {title}
+
+Add ${typed.length} domains
+  ${typed.length} Domains hinzufügen
+
+On people's devices
+  Auf Computer und Handy
+
+{platforms[d.platform][1]} · from {site(d.url)}
+  {platforms[d.platform][1]} · von {site(d.url)}
+
+Get it
+  Herunterladen
+
+Copy its ID
+  ID kopieren
+
+Sign-in address
+  Adresse der Anmeldung
+
+${c.name}, client ID
+  ${c.name}, Client-ID
+
+Ports besides the web
+  Weitere Ports
+
+, ${r.targetPort} inside
+  , innen ${r.targetPort}
+
+An admin sees why
+  Ein Admin sieht, warum
+
+${title} encrypts its own connections with a certificate for ${andList(app.certificate.names)}, renewed by itself.
+  ${title} verschlüsselt eigene Verbindungen mit einem Zertifikat für ${andList(app.certificate.names)}. Es erneuert sich von selbst.
+
+${title} waits for its certificate${app.certificate.message ? `: ${localTimes(app.certificate.message)}` : ""}.
+  ${title} wartet auf das Zertifikat${app.certificate.message ? `: ${localTimes(app.certificate.message)}` : ""}.
+
+A firewall your provider runs in front of the machine must let open ports through too.
+  Hat dein Hosting eine Firewall vor dem Server, muss sie offene Ports ebenfalls durchlassen.
+
+Only its call server
+  Nur der Server für Anrufe
+
+None open
+  Keiner offen
+
+A change of its ports is on its way.
+  Eine Änderung der Ports ist unterwegs.
+
+Change ports
+  Ports ändern
+
+· new
+  · neu
+
+Close port {p.name}
+  Entfernen: Port {p.name}
+
+No port besides the web address.
+  Kein Port neben der Webadresse.
+
+What it is for
+  Wofür er da ist
+
+Calls from browsers and phones
+  Anrufe aus Browser und Handy-App
+
+Fewer settings
+  Weniger Einstellungen
+
+Name, and the port or service inside
+  Name, Port oder Dienst innen
+
+media
+  =
+
+Port inside
+  Port innen
+
+same
+  derselbe
+
+Service
+  Dienst
+
+the web service
+  der Webdienst
+
+The list has {clash.name === candidate?.name ? `a port named ${clash.name}` : `${proto(clash)} ${clash.port}`} already.
+  In der Liste steht {clash.name === candidate?.name ? `schon ein Port namens ${clash.name}` : `${proto(clash)} ${clash.port} schon`}.
+
+This {drafted}{portAddress ? ` on ${addr}` : ""}. It applies once you save it.
+  Das {drafted}{portAddress ? ` auf ${addr}` : ""}. Es gilt, sobald du speicherst.
+
+changing the ports of {title}
+  das Ändern der Ports von {title}

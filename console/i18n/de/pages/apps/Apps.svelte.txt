@@ -1,0 +1,167 @@
+people's own apps
+  die persönlichen Apps
+
+${idle.u.signedIn ? "Hardly anyone" : "Nobody"} uses ${title(idle.a)}.
+  ${idle.u.signedIn ? "Kaum jemand" : "Niemand"} nutzt ${title(idle.a)}.
+
+${idle.u.memory ? `A pause frees ${mb(idle.u.memory)}.` : "It can rest."} Its data stays.
+  ${idle.u.memory ? `Eine Pause macht ${mb(idle.u.memory)} Arbeitsspeicher frei.` : "Die App kann eine Pause machen."} Die Daten bleiben.
+
+${title(idle.a)} goes to sleep. Nothing of it is lost.
+  ${title(idle.a)} schläft jetzt. Verloren geht nichts.
+
+I would keep ${titleOf(twice.keep)} for ${job?.toLowerCase() ?? "this job"}.
+  Für ${job ?? "diese Aufgabe"} würde ich ${titleOf(twice.keep)} behalten.
+
+${andList(twice.others.map((o) => titleOf(o.app)))} ${twice.others.length === 1 ? "does" : "do"} the same.
+  ${andList(twice.others.map((o) => titleOf(o.app)))} ${twice.others.length === 1 ? "macht" : "machen"} dasselbe.
+
+Run a command in ${titleOf(c.app)}
+  In ${titleOf(c.app)} einen Befehl ausführen
+
+Use a tool of ${titleOf(c.app)} by a rule
+  Nach einer Regel ein Werkzeug von ${titleOf(c.app)} nutzen
+
+Call the API of ${titleOf(c.app)} by a rule
+  Nach einer Regel die API von ${titleOf(c.app)} aufrufen
+
+Reach the data of ${titleOf(c.app)} directly
+  Direkt auf die Daten von ${titleOf(c.app)} zugreifen
+
+Looking at your apps
+  Ich sehe nach deinen Apps
+
+I could not read everything just now ({[...missed, ...(weekMissed ? ["the last seven days"] : [])].join(", ")}). <button>Try again</button>
+  Gerade konnte ich nicht alles laden ({[...missed, ...(weekMissed ? ["die letzten sieben Tage"] : [])].join(", ")}). <button>Noch einmal versuchen</button>
+
+deciding on {headline(c, titleOf(c.app)).toLowerCase()}
+  die Entscheidung über „{headline(c, titleOf(c.app))}“
+
+Your changes to {title(a)} need a look
+  Deine Änderungen an {title(a)} brauchen einen Blick
+
+more thing waits
+  weitere Sache wartet
+
+more things wait
+  weitere Sachen warten
+
+An admin picks an app
+  Ein Admin wählt eine App
+
+for files, invoices, chat, passwords
+  für Dateien, Rechnungen, Chat, Passwörter
+
+Vaultwarden
+  =
+
+in a few minutes, in your cell
+  in ein paar Minuten, auf deiner Plattform
+
+Everyone signs in
+  Alle melden sich an
+
+one account for all of them
+  mit einem Konto für alle Apps
+
+I look after it
+  Ich kümmere mich darum
+
+updates, backups, repairs
+  Updates, Backups, Reparaturen
+
+{admin ? "You pick" : "An admin picks"} an app, I set it up, everyone signs in with one account, and I look after it from then on.
+  {admin ? "Du wählst" : "Ein Admin wählt"} eine App, ich richte sie ein, alle melden sich mit einem Konto an, und um den Rest kümmere ich mich.
+
+What does your company need first?
+  Was braucht deine Firma als Erstes?
+
+Your apps will stand here
+  Hier stehen bald deine Apps
+
+Try as many as you like. What you do not need, I take away again.
+  Probier so viele aus, wie du magst. Was du nicht brauchst, nehme ich wieder weg.
+
+As soon as an admin adds one, you open it from here with the account you have.
+  Sobald ein Admin eine hinzufügt, öffnest du sie hier mit dem Konto, das du schon hast.
+
+Bring your own
+  Eigene mitbringen
+
+, most used first
+  , die meistgenutzten zuerst
+
+Find an app by its name or what it is for
+  App finden, nach Name oder Aufgabe
+
+Icons
+  Symbole
+
+List
+  Liste
+
+What they do ›
+  Was sie tun ›
+
+New app ›
+  Neue App ›
+
+Your own app ›
+  Eigene App ›
+
+Which app fits for invoices?
+  Welche App passt für Rechnungen?
+
+Something not working?
+  Geht etwas nicht?
+
+Tell me, I fix it.
+  Sag es mir, ich bringe es in Ordnung.
+
+What is not working?
+  Was geht nicht?
+
+Why is an app slow today?
+  Warum ist eine App heute so langsam?
+
+Outages this week
+  Ausfälle diese Woche
+
+${plural(outApps, "app")} had an outage
+  ${outApps === 1 ? "Eine App hatte" : `${outApps} Apps hatten`} einen Ausfall
+
+Every app always answered
+  Jede App war immer erreichbar
+
+With your changes
+  Mit deinen Änderungen
+
+{plural(adaptedApps.length, 'app')} you changed yourselves
+  {adaptedApps.length === 1 ? "Eine App hast" : `${adaptedApps.length} Apps hast`} du selbst angepasst
+
+People's own apps
+  Persönliche Apps
+
+{plural(own.apps.length, 'app')} of their own
+  {own.apps.length === 1 ? "Eine App, nur für eine Person" : `${own.apps.length} Apps, jede nur für eine Person`}
+
+Last here: {headline(newest, titleOf(newest.app))}, {ended(newest).label.toLowerCase()}, {ago(newest.createdAt)}
+  Zuletzt hier: {headline(newest, titleOf(newest.app))}, {ended(newest).label.toLowerCase()}, {ago(newest.createdAt)}
+
+{title(a)} is cut off from the network
+  {title(a)} ist vom Netz abgeschnitten
+
+Its data is untouched
+  Die Daten sind unberührt
+
+Open
+  Öffnen
+
+[parts] agents
+  die Agenten
+
+[parts] use
+  die Nutzung
+
+[parts] deploys
+  die Installationen

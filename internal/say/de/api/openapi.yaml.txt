@@ -1,0 +1,902 @@
+Makes the account of the person who holds that link: it runs the cell (cell-admins) and gets a one-time password, which the first sign-in replaces with one of their own
+  Legt das Konto für die Person an, die diesen Link hat: Es verwaltet die Plattform (cell-admins) und bekommt ein Einmalpasswort, das bei der ersten Anmeldung einem eigenen weicht
+
+Installs an app from the catalog, or from a manifest (an agent packaged it), which is high risk
+  Installiert eine App aus dem Katalog oder nach einem Manifest, das ein Agent geschrieben hat; Letzteres gilt als hohes Risiko
+
+Changes an app's settings: a JSON merge patch on its manifest, such as `\{"version": "1.2.3"}`
+  Ändert die Einstellungen einer App: ein JSON Merge Patch auf ihr Manifest, zum Beispiel `\{"version": "1.2.3"}`
+
+Proposes to remove the app after a backup
+  Schlägt vor, die App nach einem Backup zu entfernen
+
+How the company's own changes to an app's source stand: the project it comes from, the changed copy that runs, whether the changes fit the project's newest version, and which security holes that version closes
+  Wie es um die eigenen Änderungen der Firma am Code einer App steht: das Projekt, aus dem sie kommt, die geänderte Kopie, die läuft, ob die Änderungen zur neuesten Version des Projekts passen und welche Sicherheitslücken diese Version schließt
+
+Points the app at a changed copy of its source: the cell builds the copy and replaces the app's image, and data, settings and addresses stay
+  Stellt die App auf eine geänderte Kopie ihres Codes um: Die Plattform baut die Kopie und ersetzt damit das Image der App; Daten, Einstellungen und Adressen bleiben
+
+Goes back to the original: the published image the app ran before, or the project's own source, at the version that runs now
+  Geht zurück zum Original: zum veröffentlichten Image, mit dem die App vorher lief, oder zum Code des Projekts selbst, in der Version, die gerade läuft
+
+Takes an installed app from a Git repository from now on, whether it came from the catalog, an image or another repository
+  Holt eine installierte App von jetzt an aus einem Git-Repository, egal ob sie aus dem Katalog, einem Image oder einem anderen Repository kam
+
+Gives the cell read access to one private repository: a token a person made at its host for an https link, or for an ssh link a key the cell makes, whose public half the answer holds for the repository's keys
+  Lässt die Plattform ein einzelnes privates Repository lesen: bei einem https-Link mit einem Token, das jemand dort erstellt hat, bei einem ssh-Link mit einem Schlüssel, den die Plattform erzeugt und dessen öffentliche Hälfte die Antwort für die Schlüssel des Repositorys enthält
+
+Forgets the token or key of a repository
+  Vergisst das Token oder den Schlüssel eines Repositorys
+
+Starts a backup now (admins, and an agent on a task about the app; it changes nothing, so it needs no approval)
+  Startet jetzt ein Backup (Admins und ein Agent mit einer Aufgabe zu der App; es ändert nichts und braucht deshalb keine Freigabe)
+
+Proposes to bring back the data of a backup; the current state is backed up first
+  Schlägt vor, die Daten aus einem Backup zurückzuholen; vorher wird der jetzige Stand gesichert
+
+Makes a copy of the app, <name>-copy, from one of its backups (the newest if none is named) at an address of its own
+  Macht aus einem Backup der App (ohne Angabe aus dem neuesten) eine Kopie, <name>-copy, unter einer eigenen Adresse
+
+Asks for a copy of a company database in the owner's own app: an update change that fills its database from the source's newest backup, never the live one and never a login to it
+  Bittet um die Kopie einer Datenbank der Firma in der eigenen App: eine Änderung, die deren Datenbank aus dem neuesten Backup der Quelle füllt, nie aus der laufenden und nie mit einem Zugang zu ihr
+
+Changes the app with the switches of a deploy's start: building blocks with the variables they fill, ports and names, storage, settings and secrets
+  Ändert die App mit den Schaltern vom Start der Installation: Bausteine mit den Variablen, die sie füllen, Ports und Namen, Speicher, Einstellungen und Geheimnisse
+
+Proposes to roll out new pods of every workload of the app
+  Schlägt vor, die App neu zu starten, mit neuen Pods für jeden ihrer Teile
+
+An admin puts an app the malware check cut off back on the network
+  Ein Admin bringt eine App zurück ins Netz, die die Prüfung auf Schadsoftware abgeschnitten hat
+
+an app that was cut off for malware reaches the network again
+  eine App, die wegen Schadsoftware vom Netz getrennt war, kommt wieder ins Netz
+
+What an admin lets the app do for good: the rules of the sensor it may break, the whole list
+  Was ein Admin der App dauerhaft erlaubt: die ganze Liste der Regeln des Wächters, gegen die sie verstoßen darf
+
+An own app with needs.context writes what it holds to the context index, with the key in its Secret cell-context (key "key") as Authorization: Bearer
+  Eine eigene App mit needs.context schreibt, was sie hat, ins Wissen der Plattform, mit dem Schlüssel aus ihrem Secret cell-context (Schlüssel "key") als Authorization: Bearer
+
+An admin says what an app is for, by the fixed list; empty when it does none of it
+  Ein Admin sagt anhand der festen Liste, wofür eine App da ist; leer, wenn nichts davon zutrifft
+
+Goes back to what the catalog or the packer says an app is for
+  Nimmt für den Zweck einer App wieder, was im Katalog oder in ihrem Paket steht
+
+Changes from where people open an app that runs (`reach` of getApp): `anyone` (whoever reaches the cell's address, the internet where that is public; the app's own sign-in, if it has one, still asks), `signedIn` (only people signed in to the cell, and the app's groups apply) or `network` (only devices in the company network and the mesh, with the app's own way in; an app without a sign-in keeps the cell's)
+  Ändert, von wo eine laufende App erreichbar ist (`reach` bei getApp): `anyone` (für alle, die die Adresse der Plattform erreichen, bei einer öffentlichen Adresse also aus dem ganzen Internet; hat die App eine eigene Anmeldung, fragt sie weiter danach), `signedIn` (nur für alle, die hier angemeldet sind, und die Gruppen der App gelten) oder `network` (nur für Geräte im Netz der Firma und der Plattform, mit der eigenen Anmeldung der App; eine App ohne eigene behält die der Plattform)
+
+An app's reach rules as the cell holds them: `rules`, and `lines`, the platform's own words for who reaches its web address (per path with rules) and each of its ports, and where it connects, each with the rules it comes from and, one step deeper in `raw`, the addresses and steps the cell sets
+  Die Zugangsregeln einer App, wie die Plattform sie kennt: `rules` und `lines`, in den Worten der Plattform, wer ihre Webadresse (je Pfad mit Regeln) und jeden ihrer Ports erreicht und wohin sie sich verbindet, jeweils mit den Regeln dahinter und, eine Ebene tiefer in `raw`, den Adressen und Schritten, die die Plattform setzt
+
+Replaces an app's reach rules: who reaches it and where it connects, beyond its reach (setReach) and what it needs
+  Ersetzt die Zugangsregeln einer App: wer sie erreicht und wohin sie sich verbindet, zusätzlich zu ihrer Einstellung (setReach) und zu dem, was sie braucht
+
+Would this pass? The platform's answer under the app's reach rules, or under `rules` to try before you set them
+  Käme das durch? Die Antwort der Plattform nach den Zugangsregeln der App oder nach `rules`, die du vor dem Setzen ausprobierst
+
+Sets how often and how much one visitor (one address, an IPv6 /64) may call paths of an app's web address: "transcription: at most 10 a minute and 100 a day, recordings up to 60 seconds"
+  Legt fest, wie oft und wie viel jemand (eine Adresse, bei IPv6 ein /64) einzelne Pfade der Webadresse einer App aufrufen darf: „Transkription: höchstens 10 in der Minute und 100 am Tag, Aufnahmen bis 60 Sekunden“
+
+Sets what an app sends out at most, in Mbit/s; 0 takes the cell's own (`settings.bandwidth` of GET /v0/protection, 50 by default)
+  Legt fest, wie viel eine App höchstens nach außen sendet, in Mbit/s; 0 nimmt den Wert der Plattform (`settings.bandwidth` von GET /v0/protection, sonst 50)
+
+Switches an app's visitor check on or off: while it is on, every browser solves a small proof-of-work once, invisibly, before it reaches the app (or only the `paths` named); scripts and crawlers that do not are kept out, and programs that are no browser pass as before
+  Schaltet die Prüfung vor einer App ein oder aus: Solange sie an ist, löst jeder Browser einmal unsichtbar eine kleine Rechenaufgabe, bevor er die App erreicht (oder nur die genannten `paths`); Skripte und Crawler, die das nicht tun, bleiben draußen, und Programme, die keine Browser sind, kommen durch wie bisher
+
+Says who may open the app
+  Legt fest, wer die App öffnen darf
+
+Proposes which other apps' tools the app uses for the person signed in to it, and for whom: the whole list, `[]` for none
+  Schlägt vor, welche Werkzeuge anderer Apps die App für die Person nutzt, die in ihr angemeldet ist, und für wen: die ganze Liste, `[]` für keine
+
+Runs a command from the app's docs or its CLI's help in the app's container: argv is one program and its arguments, run as given (no shell; an interpreter runs a script of the app, never inline code; user runs it as that user of the container)
+  Führt einen Befehl aus der Doku der App oder der Hilfe ihrer Befehlszeile im Container der App aus: argv ist ein Programm mit seinen Argumenten, genau so ausgeführt (ohne Shell; ein Interpreter führt ein Skript der App aus, nie mitgegebenen Code; user führt es als dieser Benutzer des Containers aus)
+
+Takes back a rule that lets commands run by themselves in the app: commands like it wait for a person again
+  Nimmt eine Regel zurück, nach der Befehle in der App von selbst laufen: Solche Befehle warten wieder auf einen Menschen
+
+Reads the help of the app's CLI in its container: the platform runs the program with --help right after it, then the subcommands (occ --help group:adduser), and answers with what it printed (output)
+  Liest die Hilfe der Befehlszeile einer App in ihrem Container: Die Plattform startet das Programm mit --help direkt dahinter, dann die Unterbefehle (occ --help group:adduser), und antwortet mit dem, was es ausgibt (output)
+
+Lists a folder on the app's volumes, past the app: the last resort, after the app's API, its command line (runAppCommand) and its tools could not do it
+  Zeigt einen Ordner im Speicher der App, an der App vorbei: das letzte Mittel, wenn es über ihre API, ihre Befehlszeile (runAppCommand) und ihre Werkzeuge nicht ging
+
+Reads a file on the app's volumes, past the app, as listAppFiles: the last resort; an admin approves it
+  Liest eine Datei im Speicher der App, an der App vorbei, wie listAppFiles: das letzte Mittel; ein Admin gibt es frei
+
+Edits a file on the app's volumes, past the app: the last resort, such as a broken config file that keeps the app from starting
+  Ändert eine Datei im Speicher der App, an der App vorbei: das letzte Mittel, etwa bei einer kaputten Konfigurationsdatei, mit der die App nicht startet
+
+Runs SQL in the app's own database as the app's own role, past the app: the last resort, such as a migration that stopped halfway
+  Führt SQL in der Datenbank der App aus, mit dem Zugang der App und an der App vorbei: das letzte Mittel, etwa wenn eine Umstellung der Datenbank auf halbem Weg stehen geblieben ist
+
+Marks the outside names the app looks up that are expected for it: they are no longer shown as new
+  Merkt sich, welche Namen im Internet die App erwartbar nachschlägt: Sie gelten nicht mehr als neu
+
+Enters values for keys the app reads, from its page: an optional key it runs without until now, or a new value for any of them
+  Trägt auf der Seite der App Werte für Schlüssel ein, die sie liest: einen freiwilligen, ohne den sie bisher läuft, oder einen neuen Wert für einen der anderen
+
+Records a deploy of an app's files: the body is a .tar.gz or .zip archive of at most 100 MiB (a folder the console packs, or a file the person drops)
+  Nimmt die Dateien einer App auf: ein Archiv als .tar.gz oder .zip mit höchstens 100 MiB (ein Ordner, den die Konsole packt, oder eine abgelegte Datei)
+
+Starts what a started install prepared again with another name, mode or setup, once the person looked at what it would install: a new deploy of the same input runs with the new start, and this one ends with its waiting change
+  Startet eine vorbereitete Installation mit anderem Namen, anderer Art oder anderer Einrichtung neu, nachdem die Person gesehen hat, was installiert würde: Eine neue Installation derselben Vorlage läuft mit dem neuen Start, und diese endet mit der Änderung, die wartet
+
+Says yes or no to what a person's own app wants to reach outside its walls, each once; only its owner decides
+  Sagt Ja oder Nein dazu, was eine persönliche App außerhalb erreichen will, zu jedem einmal; das entscheidet nur, wem sie gehört
+
+Runs an ended deploy again as a new deploy that starts by itself: the same repository, image or app read anew, or for a Compose file or manifest a new version of it (text; none: the same file; for a Git repository optionally another ref), with a note for the packer on what to do differently (400 for a deploy never started)
+  Führt eine beendete Installation noch einmal als neue aus, die von selbst startet: mit demselben Repository, demselben Image oder derselben App, neu gelesen, oder bei einer Compose-Datei oder einem Manifest mit einer neuen Fassung (text; ohne: dieselbe Datei; bei einem Git-Repository auf Wunsch ein anderer Stand), dazu eine Notiz, was beim Packen anders werden soll (400 bei einer Installation, die nie gestartet wurde)
+
+Says what a started Git deploy follows: hold (the app keeps its version until a person runs the deploy again; the default), commits (each new commit of its branch runs it again within 5 minutes) or releases (each new release, a version tag such as v1.4.0 or 2.1 above the newest one now, runs it again with that tag; pre-releases such as v2.0.0-rc.1 do not count; a deploy of a release tag takes each newer one, one of a branch or commit each one after the newest now, never an older one)
+  Sagt, wem eine gestartete Installation aus Git folgt: hold (die App behält ihre Version, bis jemand die Installation wiederholt; so ist es ohne Angabe), commits (jeder neue Commit im Branch startet sie innerhalb von 5 Minuten noch einmal) oder releases (jede neue Veröffentlichung, ein Versions-Tag wie v1.4.0 oder 2.1 über der jetzt neuesten, startet sie mit diesem Tag; Vorabversionen wie v2.0.0-rc.1 zählen nicht; eine Installation aus einem Tag nimmt jeden neueren, eine aus einem Branch oder Commit jeden nach dem jetzt neuesten, nie einen älteren)
+
+Enters credentials the deploy's manifest asks for: values only the person knows, such as another service's API key
+  Trägt Zugangsdaten ein, nach denen das Manifest der Installation fragt: Werte, die nur die Person kennt, etwa den API-Schlüssel eines anderen Dienstes
+
+Gives a started deploy the App manifest to install (an App spec as JSON, or an App file as YAML)
+  Gibt einer gestarteten Installation das Manifest der App (als JSON oder als YAML-Datei)
+
+Says what the app of a deploy is for, so the company sees which of its apps do the same
+  Sagt, wofür die App einer Installation da ist, damit die Firma sieht, welche ihrer Apps dasselbe tun
+
+An admin lets a deploy go on although its packages were reported as malicious, as a false alarm, with a reason that is recorded
+  Ein Admin lässt eine Installation weiterlaufen, obwohl ihre Pakete als bösartig gemeldet wurden: als Fehlalarm, mit einem Grund, der festgehalten wird
+
+Has the agent replace the malicious packages of a deploy from source in the platform's copy of the files: the repository stays as it is
+  Lässt den Agenten die bösartigen Pakete einer Installation aus Quellcode ersetzen, in der Kopie der Dateien auf der Plattform: Das Repository bleibt, wie es ist
+
+Gives the edits that replace the malicious packages of a deploy, once and all together: each replaces text that is in its file exactly once, or removes the file (a lock file, so the build makes a fresh one)
+  Gibt die Änderungen, die die bösartigen Pakete einer Installation ersetzen, einmal und alle zusammen: Jede ersetzt einen Text, der genau einmal in seiner Datei steht, oder entfernt die Datei (eine Lock-Datei, damit eine frische entsteht)
+
+What the company's apps are for: the fixed list of jobs, which app does which and where that is from, and the overlaps, the jobs more than one app does, each with the app to keep, what to do with the others and the numbers behind it
+  Wofür die Apps der Firma da sind: die feste Liste der Aufgaben, welche App welche übernimmt und woher das stammt, dazu die Überschneidungen, also Aufgaben, die mehrere Apps übernehmen, jeweils mit der App, die bleiben sollte, was mit den anderen zu tun ist und den Zahlen dahinter
+
+Who gets in and what leaves the cell, where the company's data goes, for admins and auditors
+  Wer hereinkommt und was die Plattform verlässt, wohin also die Daten der Firma gehen, für Admins und die Prüfung
+
+Which app, agent or person's own assistant uses which app, shared database or model: as they declare it, and as the cell measured it over the range
+  Welche App, welcher Agent oder persönliche Assistent welche App, gemeinsame Datenbank oder welches Modell nutzt: so wie sie es angeben und wie die Plattform es im gewählten Zeitraum gemessen hat
+
+The malware check of the cell: how fresh its list of known malicious packages is, and every app with what the nightly check found in it, what was cut off from the network and what could not be read, the apps that need a person first
+  Die Prüfung auf Schadsoftware: wie frisch die Liste bekannter bösartiger Pakete ist, und jede App mit dem, was die nächtliche Prüfung in ihr gefunden hat, was vom Netz abgeschnitten wurde und was sich nicht lesen ließ; zuerst die Apps, die einen Menschen brauchen
+
+The company's computers: whose each one is, what it reports about itself, what is to do on it, and what the company set for all of them
+  Die Computer der Firma: wem jeder gehört, was er über sich meldet, was an ihm zu tun ist und was die Firma für alle festgelegt hat
+
+Lets people's computers join and report, or stops both
+  Lässt Computer dazukommen und berichten, oder beendet beides
+
+What every company computer does by itself: install its system's updates each day, lock its screen after some idle minutes, and keep company apps closed while it is not safe (its disk is not encrypted, or it had no update for 45 days)
+  Was jeder Computer der Firma von selbst tut: täglich die Updates seines Systems installieren, nach einigen Minuten ohne Nutzung den Bildschirm sperren und die Apps der Firma geschlossen halten, solange er nicht sicher ist (sein Speicher ist nicht verschlüsselt, oder er hatte seit 45 Tagen kein Update)
+
+Gives every company computer the office's Wi-Fi, so that nobody types its password
+  Bringt jeden Computer der Firma ins WLAN des Büros, ohne dass jemand das Passwort eintippt
+
+Takes the office's Wi-Fi off the company computers again
+  Nimmt das WLAN des Büros wieder von den Computern der Firma
+
+Puts an app on the company's computers, everyone's or only those of the people in some groups
+  Bringt eine App auf die Computer der Firma, auf alle oder nur auf die der Menschen in bestimmten Gruppen
+
+Takes an app off the list
+  Nimmt eine App von der Liste
+
+Takes a computer off the list with everything it reported, for one that is no longer in use
+  Nimmt einen Computer, der nicht mehr genutzt wird, mit allem, was er gemeldet hat, von der Liste
+
+Someone's computer is lost or stolen: locks it as soon as it is on and online, and at once signs its person out everywhere, their mail passwords and assistants included, since what is signed in on it cannot be told apart
+  Der Computer von jemandem ist verloren oder gestohlen: sperrt ihn, sobald er an und im Internet ist, und meldet die Person sofort überall ab, auch ihre Mailprogramme und ihre Assistenten, weil sich nicht unterscheiden lässt, was auf ihm angemeldet ist
+
+A lost computer turned up, or the company has the computer of someone who left back
+  Ein verlorener Computer ist wieder da, oder die Firma hat den Computer von jemandem zurück, der gegangen ist
+
+Deletes everything on a computer that is reported lost, or whose person left, for good, as soon as it is on and online: files, apps and the system itself
+  Löscht auf einem Computer, der als verloren gemeldet ist oder dessen Person gegangen ist, endgültig alles, sobald er an und im Internet ist: Dateien, Apps und das System selbst
+
+deletes everything on the computer for good, its system too
+  löscht alles auf dem Computer endgültig, auch sein System
+
+Lets a computer into the company's apps although it is not safe, for as long as this stands, such as one in the office that cannot be encrypted
+  Lässt einen Computer in die Apps der Firma, obwohl er nicht sicher ist, solange das so eingestellt bleibt, etwa einen im Büro, der sich nicht verschlüsseln lässt
+
+The caller's own computers, with what each one reports about itself
+  Die eigenen Computer, mit dem, was jeder über sich meldet
+
+The program that adds one computer as the caller's own: as packages to open, and as a line for the terminal
+  Das Programm, mit dem ein eigener Computer dazukommt: als Paket zum Öffnen und als Zeile für das Terminal
+
+Takes one of the caller's own computers off the list with everything it reported
+  Nimmt einen der eigenen Computer mit allem, was er gemeldet hat, von der Liste
+
+The caller's own computer is lost or stolen: locks it as soon as it is on and online, and signs the caller out everywhere at once, here too
+  Der eigene Computer ist verloren oder gestohlen: sperrt ihn, sobald er an und im Internet ist, und meldet die Person sofort überall ab, auch hier
+
+The caller's lost computer turned up
+  Der eigene verlorene Computer ist wieder da
+
+For the computer, not for people
+  Für den Computer, nicht für Menschen
+
+For the computer, not for people: what it says about itself, with its key in `Device-Key`
+  Für den Computer, nicht für Menschen: was er über sich meldet, mit seinem Schlüssel in `Device-Key`
+
+The scan of the apps' images for known vulnerabilities: how fresh the cell's copy of the database is, and every app with what the last scan found, by severity and whether a newer package fixes it, per app and per image, the apps with fixable critical and high ones first
+  Die Suche nach bekannten Sicherheitslücken in den Images der Apps: wie frisch die Kopie der Datenbank ist, und jede App mit dem, was die letzte Suche gefunden hat, nach Schwere und danach, ob ein neueres Paket die Lücke schließt, je App und je Image; zuerst die Apps mit kritischen und schweren Lücken, die sich schließen lassen
+
+Which of the named packages are known as malicious: ask it before you suggest or install a package, and from a build job with the packages of its lock file or SBOM
+  Welche der genannten Pakete als bösartig bekannt sind: Frag das, bevor du ein Paket vorschlägst oder installierst, und in einem Build mit den Paketen aus der Lock-Datei oder SBOM
+
+Whether the cell runs its malware scanner for files and mail: `auto` (the default) runs it once an app with `needs.malwareScan` or a mailbox uses it and a machine has the room, `on` starts it without asking for the room, `off` keeps it off: files and mail then pass unchecked
+  Ob die Plattform Dateien und Mails auf Schadsoftware prüft: `auto` (ohne Angabe) prüft, sobald eine App mit `needs.malwareScan` oder ein Postfach es nutzt und ein Server Platz dafür hat, `on` startet es, ohne nach dem Platz zu fragen, `off` lässt es aus: Dateien und Mails kommen dann ungeprüft durch
+
+The sensor's own call: what its rules saw apps do on its machine, at most 500 at once
+  Der eigene Aufruf des Wächters: was er Apps auf seinem Server gegen die Regeln tun sah, höchstens 500 Fälle auf einmal
+
+Changes how the cell protects itself; a field left out stays
+  Ändert, wie sich die Plattform schützt; was fehlt, bleibt, wie es ist
+
+Unblocks a banned address and lets it in again at once; the detection bans it anew only for what it does from now on
+  Hebt die Sperre einer Adresse auf und lässt sie sofort wieder herein; neu gesperrt wird sie nur für das, was sie von jetzt an tut
+
+The cell's places: named lists of addresses, such as "Office Berlin" or "Partner Acme", that reach rules name, each with the apps whose rules name it (`usedBy`)
+  Die Orte der Plattform: benannte Listen von Adressen wie „Büro Berlin“ oder „Partner Acme“, auf die sich Zugangsregeln beziehen, jeweils mit den Apps, deren Regeln sie nennen (`usedBy`)
+
+Makes or changes a place of the cell: its name in words and its addresses or ranges (IPv4 or IPv6)
+  Legt einen Ort an oder ändert ihn: seinen Namen und seine Adressen oder Bereiche (IPv4 oder IPv6)
+
+Takes a place away, once no app's rules name it (409 place-in-use names them)
+  Entfernt einen Ort, sobald ihn keine App mehr in ihren Regeln nennt (409 place-in-use nennt sie)
+
+Holds a sender's outgoing mail for an admin to decide: its mail waits in the queue and never bounces while held; at most 100 more a day are taken in, then its mail program is asked to try later
+  Hält die ausgehenden Mails eines Absenders an, bis ein Admin entscheidet: Sie warten und kommen in der Zeit nie als unzustellbar zurück; höchstens 100 weitere am Tag werden angenommen, danach soll das Mailprogramm es später versuchen
+
+Releases a held sender: what waits goes out now, within its limits, and the guard leaves it alone for a day
+  Gibt einen angehaltenen Absender frei: Was wartet, geht jetzt hinaus, innerhalb seiner Grenzen, und der Schutz lässt ihn einen Tag in Ruhe
+
+Locks the person whose mailbox sent spam: they can no longer sign in, their mail passwords end, and the mail waiting in the queue is deleted without a bounce
+  Sperrt die Person, deren Postfach Spam verschickt hat: Sie kann sich nicht mehr anmelden, ihre Mailprogramme kommen nicht mehr hinein, und die wartenden Mails werden gelöscht, ohne dass jemand eine Rückmeldung bekommt
+
+Gives a mail sender a limit of its own, such as a newsletter to 3,000 people a month: `day` 3000 lets it go out in a day, `hour` spreads it
+  Gibt einem Absender eine eigene Grenze, etwa für einen Newsletter an 3.000 Menschen im Monat: Mit `day` 3000 geht er an einem Tag hinaus, mit `hour` verteilt
+
+An admin's verdict on an alert, for one the agent could not judge or whenever they see it otherwise
+  Das Urteil eines Admins über eine Warnung, die der Agent nicht einschätzen konnte, oder wenn der Admin es anders sieht
+
+The cell's malware scanner for files and mail and what it found, the latest first: the file, its app or the mail's people, the malware and what an admin decided
+  Die Prüfung von Dateien und Mails auf Schadsoftware und was sie gefunden hat, das Neueste zuerst: die Datei, ihre App oder die Menschen der Mail, die Schadsoftware und was ein Admin entschieden hat
+
+The scanner's own call: a find with its content, which the cell keeps, or the answer that an admin released exactly this content
+  Der eigene Aufruf der Prüfung: ein Fund mit seinem Inhalt, den die Plattform aufbewahrt, oder die Antwort, dass ein Admin genau diesen Inhalt freigegeben hat
+
+Deletes the copy of a find for good
+  Löscht die Kopie eines Fundes endgültig
+
+deletes the find for good
+  löscht den Fund endgültig
+
+Says a find is a false alarm: exactly this content passes from now on, everywhere in the cell
+  Sagt, dass ein Fund ein Fehlalarm ist: Genau dieser Inhalt kommt von jetzt an überall durch
+
+A released file, while the quarantine has its copy
+  Eine freigegebene Datei, solange die Quarantäne ihre Kopie hat
+
+Makes an account of the cell for a person, or a machine account for a program, script or service that signs in by itself (machine)
+  Legt ein Konto für eine Person an, oder ein technisches Konto für ein Programm, ein Skript oder einen Dienst, der sich selbst anmeldet (machine)
+
+Removes a person from the cell
+  Entfernt eine Person von der Plattform
+
+the account is gone for good
+  das Konto ist danach endgültig weg
+
+Changes a person's name or mail address; a field left out stays, an empty address takes it away: a person with a mailbox in the cell is mailed there from then on, anyone else nowhere (invites then are a one-time password)
+  Ändert den Namen oder die Mailadresse einer Person; was fehlt, bleibt, eine leere Adresse nimmt sie weg: Wer hier ein Postfach hat, bekommt seine Mails von da an dort, alle anderen gar keine (eine Einladung ist dann ein Einmalpasswort)
+
+Creates a new app password of a script's machine account for API logins; the one before stops working
+  Erstellt ein neues App-Passwort für das technische Konto eines Skripts; das bisherige gilt nicht mehr
+
+Invites a person to set their password, and a second factor where one is required
+  Lädt eine Person ein, ihr Passwort zu setzen, und einen zweiten Faktor, wo er Pflicht ist
+
+Which apps someone from outside opens: exactly these from now on, so name the ones that stay too
+  Welche Apps jemand von außen öffnet: von jetzt an genau diese, nenn also auch die, die bleiben
+
+Someone leaves the company: sets or moves their last day and the time
+  Jemand verlässt die Firma: legt den letzten Tag mit Uhrzeit fest oder verschiebt ihn
+
+Takes the date of a leave away: the person stays
+  Nimmt den letzten Tag wieder zurück: Die Person bleibt
+
+Locks a person out at once: no sign-in, and their open invite, app passwords, mail passwords, tokens and identity sessions end; their mail stays
+  Sperrt eine Person sofort aus: Sie kann sich nicht mehr anmelden, und ihre offene Einladung, ihre App-Passwörter, Mailprogramme, Token und Sitzungen enden; ihre Mails bleiben
+
+Lets a locked person sign in again, and restores a removed one before their deletion (they keep their groups); their computers unlock too
+  Lässt eine gesperrte Person sich wieder anmelden und holt eine entfernte vor der endgültigen Löschung zurück (sie behält ihre Gruppen); auch ihre Computer werden entsperrt
+
+Signs a person out everywhere the identity knows of: its sessions and the tokens apps got from it
+  Meldet eine Person überall ab, wo sie über die Plattform angemeldet ist: in allen Sitzungen und in den Apps
+
+Removes all of a person's second-factor devices, for someone who lost theirs
+  Entfernt alle Geräte für den zweiten Faktor einer Person, wenn sie ihres verloren hat
+
+A stolen password, or one someone else may know: its person typed it into a fake page (phishing), wrote it on a note, used it elsewhere where it leaked, or an account does things they did not do
+  Ein gestohlenes Passwort, oder eines, das jemand anderes kennen könnte: auf einer gefälschten Seite eingegeben (Phishing), auf einen Zettel geschrieben, anderswo benutzt und dort bekannt geworden, oder ein Konto tut Dinge, die die Person nicht getan hat
+
+The people's mailboxes on the cell's own mail server, by name, and the server mail clients use: IMAP and SMTP, both with TLS, the address as login and an app password of the mailbox
+  Die Postfächer auf dem eigenen Mailserver, nach Namen, und der Server für Mailprogramme: IMAP und SMTP, beide mit TLS, die Adresse als Anmeldename und ein App-Passwort des Postfachs
+
+Gives a person the mailbox `<username>@<cell domain>`, without a password yet
+  Gibt einer Person das Postfach `<username>@<cell domain>`, noch ohne Passwort
+
+Removes a mailbox with all its mail
+  Entfernt ein Postfach mit allen Mails
+
+deletes the mailbox with its mail for good
+  löscht das Postfach mit seinen Mails endgültig
+
+Makes a password for one mail client of the person's mailbox
+  Erstellt ein Passwort für ein Mailprogramm, das das Postfach der Person nutzt
+
+Ends one password of the mailbox; the mail client using it is out
+  Beendet ein Passwort des Postfachs; das Mailprogramm damit kommt nicht mehr hinein
+
+Turns a person's mailbox into a shared mailbox of the same address, for an address several people use, or the mailbox of someone who left
+  Macht aus dem Postfach einer Person ein geteiltes Postfach mit derselben Adresse, für eine Adresse, die mehrere nutzen, oder das Postfach von jemandem, der gegangen ist
+
+their own mailbox and its passwords end for good
+  das eigene Postfach und seine Passwörter sind endgültig weg
+
+Makes a shared mailbox `<name>@<mail domain>`: an address such as contact@ that several people read and send from, each with the login of their own mailbox, in any mail app (IMAP shared namespace, `Shared Folders/<address>/`) and in the cell's apps
+  Legt ein geteiltes Postfach `<name>@<mail domain>` an: eine Adresse wie kontakt@, die mehrere lesen und von der sie senden, alle mit der Anmeldung ihres eigenen Postfachs, in jeder Mail-App (gemeinsamer IMAP-Bereich, `Shared Folders/<address>/`) und in den Apps der Plattform
+
+Removes a shared mailbox with all its mail; everyone who read it loses it at once
+  Entfernt ein geteiltes Postfach mit allen Mails; alle, die es gelesen haben, verlieren es sofort
+
+Lets a person read the shared mailbox and, with `sends`, send as its address, or changes what they may
+  Lässt eine Person das geteilte Postfach lesen und mit `sends` auch unter seiner Adresse senden, oder ändert, was sie darf
+
+Takes a person's access to the shared mailbox away, reading and sending, at once
+  Nimmt einer Person sofort den Zugriff auf das geteilte Postfach, das Lesen und das Senden
+
+Lets an app read the shared mailbox by itself, also while nobody is signed in, and with `sends` answer as its address: a help desk that answers contact@, or the books that take in invoices@
+  Lässt eine App das geteilte Postfach von selbst lesen, auch wenn niemand angemeldet ist, und mit `sends` unter seiner Adresse antworten: ein Helpdesk, der auf kontakt@ antwortet, oder die Buchhaltung, die rechnungen@ einliest
+
+Takes the shared mailbox away from an app, reading and answering, at once
+  Nimmt einer App sofort das geteilte Postfach, das Lesen und das Antworten
+
+What the platform can prove to an auditor about a period (at most 366 days, the last 90 if none is given): changes, the audit log, backups and restore tests, the access review and updates, and what it cannot show yet
+  Was die Plattform einer Prüfung über einen Zeitraum nachweisen kann (höchstens 366 Tage, ohne Angabe die letzten 90): Änderungen, das Protokoll, Backups und Probeläufe, die Zugriffe und Updates, und was sie noch nicht zeigen kann
+
+The audit evidence of a period as one zip, made from what the platform recorded by itself, nothing kept on the cell: summary.html to read and hand over; evidence.json and a CSV per part for an auditor's tool (changes, audit log, backups, restore tests, backup state, people, app access, rights changes, updates applied and waiting, machines); manifest.json with each file's SHA-256, and SHA256SUMS
+  Die Nachweise eines Zeitraums als eine ZIP-Datei, gemacht aus dem, was die Plattform von selbst festgehalten hat, ohne dass hier etwas davon liegen bleibt: summary.html zum Lesen und Weitergeben; evidence.json und eine CSV-Datei je Teil für das Werkzeug der Prüfung (Änderungen, Protokoll, Backups, Probeläufe, Stand der Backups, Menschen, Zugriff auf Apps, geänderte Rechte, eingespielte und wartende Updates, Server); manifest.json mit der SHA-256-Summe jeder Datei, und SHA256SUMS
+
+Takes back what one action did with people, groups and who opens an app, all of it in one go: what a plan made goes, who moved moves back, what was changed is as before
+  Nimmt zurück, was eine Aktion mit Menschen, Gruppen und den Rechten auf Apps gemacht hat, alles auf einmal: Was ein Plan angelegt hat, geht wieder, wer verschoben wurde, ist wieder am alten Platz, und was geändert wurde, ist wie vorher
+
+Changes how everyone signs in: whether a second factor is required and how long a password has to be
+  Ändert, wie sich alle anmelden: ob ein zweiter Faktor Pflicht ist und wie lang ein Passwort sein muss
+
+Sets the SMTP server the cell sends through
+  Legt den Mailserver fest, über den die Plattform ihre Mails verschickt (SMTP)
+
+Lets the cell set its records in a zone of the company's DNS, by signed dynamic updates (RFC 2136 with a TSIG key), the standard any DNS server or provider that takes updates speaks
+  Lässt die Plattform ihre Einträge in einer DNS-Zone der Firma selbst setzen, mit signierten Änderungen (RFC 2136 mit einem TSIG-Schlüssel), dem Standard, den jeder DNS-Server und Anbieter spricht, der Änderungen annimmt
+
+Forgets the zone's key
+  Vergisst den Schlüssel der Zone
+
+Sets the records named, each one getDNS lists as add or change in a zone the cell may update, also where it replaces what someone else set: MX moves the domain's mail to the cell, an SPF record gets the cell's address beside the senders it names
+  Setzt die genannten Einträge, jeden, den getDNS in einer Zone der Plattform zum Hinzufügen oder Ändern nennt, auch wo er ersetzt, was jemand anderes gesetzt hat: MX bringt die Mails der Domain hierher, ein SPF-Eintrag bekommt die Adresse der Plattform neben den Absendern, die er nennt
+
+Adds a channel or replaces its URL
+  Fügt einen Kanal hinzu oder ersetzt seine URL
+
+Takes a warning channel away; warnings go there no more
+  Entfernt einen Kanal für Warnungen; dort kommen keine mehr an
+
+Sends a test message to the channel
+  Schickt eine Testnachricht an den Kanal
+
+The cell stays after all, or its move is off: its own mail server takes mail from outside again
+  Die Plattform bleibt doch, oder ihr Umzug fällt aus: Der eigene Mailserver nimmt wieder Mails von außen an
+
+Moves the own mail server to a mail domain of the company's own, or back to the cell domain with an empty domain: the mailboxes, the logins of their mail apps and the cell's sender go to the new addresses; mail to the old ones is no longer taken
+  Stellt den eigenen Mailserver auf eine Mail-Domain der Firma um, oder mit leerer Domain zurück auf die der Plattform: Postfächer, Anmeldungen der Mail-Apps und der Absender der Plattform bekommen die neuen Adressen; Mails an die alten werden nicht mehr angenommen
+
+Proposes to bring every mailbox of the own mail server back to one of its copies, for an admin to approve; mail since the copy is lost
+  Schlägt vor, alle Postfächer des eigenen Mailservers auf eine ihrer Kopien zurückzusetzen, ein Admin gibt es frei; Mails seit der Kopie gehen verloren
+
+mail since the backup is replaced
+  die Mails seit dem Backup werden ersetzt
+
+Connects an AI provider (a model provider) or changes one, by its name; a new one comes last in the order
+  Verbindet einen KI-Anbieter oder ändert einen, nach seinem Namen; ein neuer kommt in der Reihenfolge zuletzt
+
+Sets how calls go to the providers: their order (the first serves the cell's model, the next ones take over in turn while the ones before fail), the model for long conversations and the tokens per hour of each agent and app
+  Legt fest, wie Aufrufe zu den Anbietern gehen: ihre Reihenfolge (der erste liefert das Modell der Plattform, die nächsten springen der Reihe nach ein, solange die davor ausfallen), das Modell für lange Gespräche und die Token pro Stunde für jeden Agenten und jede App
+
+Takes a model provider out; the next one serves the cell's model
+  Nimmt einen KI-Anbieter heraus; der nächste liefert dann das Modell der Plattform
+
+Adds a model the cell runs or changes it: the operator downloads its GGUF file and serves it with llama.cpp in as many copies as asked
+  Fügt ein Modell hinzu, das hier läuft, oder ändert es: Die Plattform lädt seine GGUF-Datei herunter und betreibt es mit llama.cpp in so vielen Kopien wie gewünscht
+
+Removes a model the cell runs, even one apps or agents ask for; their calls fail until they name another
+  Entfernt ein Modell, das hier läuft, auch eines, das Apps oder Agenten nutzen; deren Aufrufe scheitern, bis sie ein anderes nennen
+
+Makes a key for a client outside the cell, such as an editor on a laptop
+  Erstellt einen Schlüssel für ein Programm außerhalb der Plattform, etwa einen Editor auf einem Laptop
+
+Removes a key from outside; the gateway refuses it within seconds
+  Entfernt einen Schlüssel für außerhalb; in wenigen Sekunden gilt er nicht mehr
+
+Proposes to bring the app's PostgreSQL database back to a minute: the state when that minute began, from the newest base backup before it, replayed from the WAL archive
+  Schlägt vor, die PostgreSQL-Datenbank der App auf die Minute genau zurückzusetzen: auf den Stand zu Beginn dieser Minute, aus dem neuesten vollen Backup davor und dem, was danach aufgezeichnet wurde
+
+Gives a client outside the cell, such as a BI tool, a laptop or another server, a login of its own to the app's PostgreSQL, MariaDB or MySQL database
+  Gibt einem Programm außerhalb der Plattform, etwa einer Auswertung, einem Laptop oder einem anderen Server, einen eigenen Zugang zur Datenbank der App (PostgreSQL, MariaDB oder MySQL)
+
+Removes a client's login; the database closes to the outside with its last client
+  Entfernt den Zugang eines Programms; mit dem letzten ist die Datenbank nach außen wieder zu
+
+The same of one provider, asked now with the key in the request, which is kept nowhere: before setModels, to choose its models
+  Dasselbe für einen Anbieter, jetzt gefragt mit dem Schlüssel aus der Anfrage, der nirgends gespeichert wird: vor setModels, um seine Modelle zu wählen
+
+Sets the budget
+  Legt das Budget fest
+
+decides what AI may cost
+  entscheidet, was KI kosten darf
+
+Makes a group, as a department, a team of a department or a plain one
+  Legt eine Gruppe an: eine Abteilung, ein Team einer Abteilung oder eine einfache Gruppe
+
+Renames a group: a new title, and its people, apps and rules stay with it
+  Benennt eine Gruppe um: ein neuer Titel, und ihre Menschen, Apps und Regeln bleiben
+
+Removes a department, a team or a group
+  Entfernt eine Abteilung, ein Team oder eine Gruppe
+
+the group and what it opened for its people are gone for good
+  die Gruppe und alles, was sie ihren Leuten geöffnet hat, sind endgültig weg
+
+Puts people into a department, team or role (cell-admins makes them an admin) and takes them out; everyone else stays as they are, so two admins editing one group cannot undo each other
+  Nimmt Menschen in eine Abteilung, ein Team oder eine Rolle auf (cell-admins macht sie zum Admin) und nimmt sie wieder heraus; alle anderen bleiben, wie sie sind, so nehmen sich zwei Admins bei derselben Gruppe nichts gegenseitig zurück
+
+Carries out one job as one plan: departments, teams and groups, who is in them, people's accounts, which groups may open which app, and what is done inside the apps
+  Erledigt alles, was zu einer Sache gehört, in einem Plan: Abteilungen, Teams und Gruppen, wer in ihnen ist, Konten, welche Gruppen welche App öffnen dürfen, und was in den Apps selbst zu tun ist
+
+Lets a support account in for a while: it opens, and until its time is up it reads what a viewer reads and an app's pods, logs, events and usage (look), and with fix also restarts, backs up and restores apps
+  Lässt ein Support-Konto eine Weile herein: Es geht auf und liest, bis seine Zeit um ist, was die Rolle Einblick sieht, dazu Pods, Logs, Ereignisse und Verbrauch der Apps (look), und mit fix darf es Apps auch neu starten, sichern und zurückholen
+
+Ends a support account's access now; it locks and its sessions end
+  Beendet den Zugriff eines Support-Kontos jetzt; es wird gesperrt und überall abgemeldet
+
+Registers an outside service as a confidential OIDC client of the cell's identity
+  Trägt einen Dienst außerhalb ein, bei dem sich alle mit der Anmeldung der Plattform anmelden (vertraulicher OIDC-Client)
+
+Changes a service's title, redirect addresses and who may sign in
+  Ändert den Namen eines Dienstes, seine Rückkehradressen und wer sich dort anmelden darf
+
+Removes the service's client; nobody signs in there with the cell any more
+  Entfernt den Dienst; dort meldet sich niemand mehr mit der Anmeldung der Plattform an
+
+How a person gets into the app the first time, with the values the platform took over: the password it made, the token or password the app printed as it started (found by rule in each container's log), wrote to a file, or its chart wrote into a Secret, or its default; after a new password was made (newAdminPassword), that one alone
+  Wie jemand zum ersten Mal in die App kommt, mit den Werten, die die Plattform übernommen hat: das Passwort, das sie erstellt hat, das Token oder Passwort, das die App beim Start ausgegeben (nach einer Regel im Log jedes Containers gefunden), in eine Datei geschrieben oder ihr Chart in ein Secret gelegt hat, oder das voreingestellte; nach einem neuen Passwort (newAdminPassword) nur noch dieses
+
+Marks the app's setup done: it stops waiting with the cell's admins, and the people its access names reach it
+  Vermerkt die Einrichtung der App als fertig: Sie wartet nicht mehr bei den Admins, und alle, für die sie offen ist, kommen hinein
+
+Makes a new password for the app's admin, for whoever lost it: a change that runs the command the manifest names (firstSignIn.reset) and then shows the new password at GET /v0/apps/\{name}/first-sign-in, never in the change itself
+  Erstellt ein neues Passwort für den Admin der App, wenn es verloren ging: eine Änderung, die den Befehl aus dem Manifest ausführt (firstSignIn.reset) und das neue Passwort danach unter GET /v0/apps/\{name}/first-sign-in zeigt, nie in der Änderung selbst
+
+Deletes a conversation with the agents for good: every word, step, file and rating, also what its agent asked other agents for
+  Löscht ein Gespräch mit den Agenten endgültig: jedes Wort, jeden Schritt, jede Datei und jede Bewertung, auch das, worum sein Agent andere Agenten gebeten hat
+
+deletes the conversation for good
+  löscht das Gespräch endgültig
+
+Brings a person into this task when you cannot solve it, or they ask for a human: admins are the cell's other admins, support is the company that hosts the cell, only when an admin asks (askedFor), and it reads the task once an admin lets it in
+  Holt einen Menschen in diese Aufgabe, wenn du sie nicht lösen kannst oder jemand einen Menschen möchte: admins sind die anderen Admins hier, support ist die Firma, bei der die Plattform läuft, nur wenn ein Admin darum bittet (askedFor), und sie liest die Aufgabe erst, wenn ein Admin sie hereinlässt
+
+Takes back a right given for this task: the agent's next call is refused again
+  Nimmt ein Recht zurück, das für diese Aufgabe galt: Der nächste Aufruf des Agenten wird wieder abgelehnt
+
+Puts an item of your inbox off until a time, at most 30 days ahead: it leaves the count and waits in later until then
+  Verschiebt etwas aus deinem Eingang auf später, höchstens 30 Tage: Es zählt nicht mehr mit und wartet bis dahin unter later
+
+What only a person can do for the tasks of the cell's agents, newest first: renew a domain, open a port on the office router, get a key from another service, each with why, who can do it and the way there
+  Was nur ein Mensch für die Aufgaben der Agenten tun kann, das Neueste zuerst: eine Domain verlängern, am Router im Büro einen Port öffnen, bei einem anderen Dienst einen Schlüssel holen, jeweils mit dem Grund, wer es kann und dem Weg dorthin
+
+The task's transcript: what the agent and the model said and did, in order
+  Der Verlauf der Aufgabe: was der Agent und das Modell gesagt und getan haben, der Reihe nach
+
+Says whether an answer of an agent helped, with a word on why
+  Sagt, ob die Antwort eines Agenten geholfen hat, mit einem Wort dazu, warum
+
+Takes the caller's rating of an answer back; without one nothing changes
+  Nimmt die eigene Bewertung einer Antwort zurück; ohne eine ändert sich nichts
+
+A file a person sent with the task or a reply, for its agent and for people
+  Eine Datei, die jemand mit der Aufgabe oder einer Antwort geschickt hat, für den Agenten und für Menschen
+
+Keeps a file a person sends to an agent with a new task or a reply: name its ID in the request's attachments
+  Nimmt eine Datei auf, die jemand einem Agenten mit einer neuen Aufgabe oder einer Antwort schickt: Ihre ID gehört in die attachments der Anfrage
+
+Keeps a note for later tasks about the same app or, in a task about the cell, for every later task: they start with it
+  Merkt sich eine Notiz für spätere Aufgaben zur selben App oder, bei einer Aufgabe zur ganzen Plattform, für alle späteren: Sie beginnen damit
+
+Corrects a note an agent kept, when you found it outdated or wrong: the new text replaces it for later tasks
+  Berichtigt die Notiz eines Agenten, die veraltet oder falsch ist: Der neue Text ersetzt sie für spätere Aufgaben
+
+Forgets a note an agent kept that no longer holds or no longer helps: later tasks no longer read it, and an admin can restore it
+  Vergisst die Notiz eines Agenten, die nicht mehr stimmt oder nicht mehr hilft: Spätere Aufgaben lesen sie nicht mehr, und ein Admin kann sie zurückholen
+
+Undoes a change to a note: the forgotten or replaced note is live again, and the note that replaced it is forgotten
+  Macht die Änderung einer Notiz rückgängig: Die vergessene oder ersetzte gilt wieder, und die neue wird vergessen
+
+Deletes a forgotten or replaced note for good, for a note that must not stay even retired (a leaked password, say)
+  Löscht eine vergessene oder ersetzte Notiz endgültig, wenn sie auch so nicht bleiben darf (etwa wegen eines bekannt gewordenen Passworts)
+
+deletes the note for good
+  löscht die Notiz endgültig
+
+Forgets a note about the caller, whoever kept it: later tasks no longer read it
+  Vergisst eine Notiz über die eigene Person, egal von wem sie stammt: Spätere Aufgaben lesen sie nicht mehr
+
+Brings a forgotten note about the caller back
+  Holt eine vergessene Notiz über die eigene Person zurück
+
+Sets how the caller wants to be spoken to and when, such as in German instead of English
+  Legt fest, wie und wann jemand angesprochen werden möchte, zum Beispiel auf Deutsch statt auf Englisch
+
+Takes one of the caller's own phones out of their sign-in: its codes open nothing any more
+  Nimmt eines der eigenen Handys aus der Anmeldung: Seine Codes gelten nicht mehr
+
+its codes sign them in no more
+  mit seinen Codes klappt die Anmeldung nicht mehr
+
+Changes or takes away the caller's own mail address: "write to my company mailbox instead", "take my private mail out"
+  Ändert oder entfernt die eigene Mailadresse: „Schreib lieber an mein Postfach in der Firma“, „Nimm meine private Adresse heraus“
+
+Lets the agent off an open promise: its task is not woken
+  Entbindet den Agenten von einem offenen Versprechen: Seine Aufgabe wird nicht geweckt
+
+Holds the agent to a promise it was let off again; one whose time passed meanwhile wakes its task at once
+  Nimmt den Agenten bei einem Versprechen wieder beim Wort; ist die Zeit dafür inzwischen um, wacht seine Aufgabe sofort auf
+
+Decides whether an agent asks first before a kind of change, as the agent's askFirst: take an offer, keep it as it is (the offer waits for new evidence), or take a decision back with the other value
+  Entscheidet, ob ein Agent vor einer Art von Änderung erst fragt (askFirst): ein Angebot annehmen, alles lassen, wie es ist (das Angebot wartet auf neue Erfahrungen), oder eine Entscheidung mit dem anderen Wert zurücknehmen
+
+Warns people when the whole cell is down, which the cell itself cannot: every minute it tells a service outside it that it is alive, and that service warns once this stops, after a power cut, a dead server or no internet
+  Warnt Menschen, wenn die ganze Plattform ausfällt, denn das kann sie selbst nicht: Jede Minute meldet sie einem Dienst außerhalb, dass sie läuft, und dieser Dienst warnt, sobald das ausbleibt, zum Beispiel nach einem Stromausfall, mit einem defekten Server oder ohne Internet
+
+The cell no longer calls the ping address
+  Die Plattform ruft die Ping-Adresse nicht mehr auf
+
+Sets what an admin says about a machine: its `site`, a short name the admin picks (a country, city, office or hoster; empty: none), and whether it is `trusted` (owned, or its hoster trusted with sensitive data)
+  Legt fest, was ein Admin über einen Server sagt: `site`, ein kurzer Name nach Wahl für den Standort (ein Land, eine Stadt, ein Büro oder ein Hosting-Anbieter; leer: keiner), und `trusted`, ob er als vertrauenswürdig gilt (ein eigener, oder einer, dessen Hoster auch heikle Daten haben darf)
+
+Planned work on a machine until a time at most 24 hours ahead: an OS upgrade, a hoster's maintenance, a disk swap
+  Geplante Arbeiten an einem Server, bis höchstens 24 Stunden im Voraus: ein Update des Systems, eine Wartung beim Hosting-Anbieter, ein Tausch der Festplatte
+
+Ends a machine's planned work now; its watchdog and the cell's health checks look after it again
+  Beendet die geplanten Arbeiten an einem Server jetzt; die Plattform sieht bei ihm wieder nach dem Rechten
+
+Whether apps and services fit on the machines before anyone installs them: for "can we also run X", and before you recommend an app
+  Ob Apps und Dienste auf die Server passen, bevor jemand sie installiert: für „Können wir auch noch X betreiben?“ und bevor du eine App empfiehlst
+
+Whether voice input or reading aloud runs: `auto` while a machine has the room, `on` also where it gets tight, which takes memory the apps may need, `off` never
+  Ob Spracheingabe oder Vorlesen läuft: `auto`, solange ein Server Platz hat, `on` auch, wenn es eng wird, dann fehlt den Apps vielleicht Arbeitsspeicher, `off` nie
+
+Asks the cell's host for one more machine of the size the cell needs (`capacity`) and answers the host's page where somebody buys it
+  Fragt das Hosting nach einem weiteren Server in der Größe, die gebraucht wird (`capacity`), und antwortet mit der Seite, auf der man ihn kauft
+
+costs money
+  kostet Geld
+
+Answers the host's page where somebody sets how much the booked machines may cost a month, all together
+  Antwortet mit der Seite beim Hosting, auf der man festlegt, wie viel alle gebuchten Server zusammen im Monat kosten dürfen
+
+lets the platform spend money
+  lässt die Plattform Geld ausgeben
+
+Ends the budget: from now on the cell books nothing by itself
+  Beendet das Budget: Von jetzt an bucht die Plattform nichts mehr von selbst
+
+Sets how much the files of all apps may take together in the cell's object storage
+  Legt fest, wie viel Platz die Dateien aller Apps zusammen im Objektspeicher der Plattform belegen dürfen
+
+Proposes deleting the data app `name` left in the cell when it was removed without it, as a change (a removal with its data): its volumes, its database and its bucket go for good
+  Schlägt vor, die Daten zu löschen, die von der App `name` übrig sind, weil sie ohne sie entfernt wurde, als Änderung (wie ein Entfernen mit Daten): Ihre Dateien, ihre Datenbank und ihr Objektspeicher sind dann endgültig weg
+
+deletes an app's data for good
+  löscht die Daten einer App endgültig
+
+Removes a machine that is still running: for replacing an old server, downsizing, or a machine the hoster retires
+  Nimmt einen laufenden Server heraus: um einen alten zu ersetzen, um kleiner zu werden oder weil ihn der Hosting-Anbieter abschaltet
+
+takes a machine out of the cell
+  nimmt einen Server aus der Plattform
+
+Stops removing a machine; it takes work again, and what moved stays where it went
+  Bricht das Herausnehmen eines Servers ab; er arbeitet wieder mit, und was umgezogen ist, bleibt, wo es ist
+
+Declares a machine dead for good, after it has been away for 30 minutes
+  Erklärt einen Server für endgültig verloren, nachdem er 30 Minuten weg war
+
+what only that machine held is given up
+  was nur auf diesem Server lag, ist dann verloren
+
+A join key for one more machine, valid for an hour, and the command that joins a machine with it
+  Ein Schlüssel für einen weiteren Server, eine Stunde gültig, und der Befehl, mit dem er dazukommt
+
+Backs up everything now, or the apps named
+  Sichert jetzt alles, oder die genannten Apps
+
+Keeps a completed backup beyond the retention until it is released
+  Behält ein fertiges Backup über die Aufbewahrung hinaus, bis es wieder freigegeben wird
+
+Releases a kept backup: the retention takes it again, with the next backup of the app once it is older than the retention
+  Gibt ein behaltenes Backup wieder frei: Die Aufbewahrung gilt wieder dafür, und beim nächsten Backup der App wird es gelöscht, sobald es zu alt ist
+
+the backup may be deleted from then on
+  das Backup darf ab dann gelöscht werden
+
+Asks the cell to compare this backup with the app's newest: a Job reads both from the backup target, which takes from seconds to a few minutes
+  Vergleicht dieses Backup mit dem neuesten der App: Die Plattform liest beide am Ziel, das dauert zwischen Sekunden und ein paar Minuten
+
+Where the backups of the cell go, and the last check of a target an admin set
+  Wohin die Backups gehen, und die letzte Prüfung des Ziels, das ein Admin festgelegt hat
+
+Sets the backup target: an S3 bucket, an SFTP server (such as a Hetzner Storage Box), a WebDAV folder or an SMB share on a private network
+  Legt das Ziel der Backups fest: einen S3-Bucket, einen SFTP-Server (etwa eine Hetzner Storage Box), einen WebDAV-Ordner oder eine SMB-Freigabe im privaten Netz
+
+Adds a place that holds a copy of every backup: an S3 bucket, such as a second provider or an S3 server on a machine in the office
+  Fügt einen Ort hinzu, der eine Kopie jedes Backups behält: einen S3-Bucket, etwa bei einem zweiten Anbieter oder auf einem S3-Server im Büro
+
+Forgets a place: no copy goes there any more, and a copy that runs stops
+  Vergisst einen Ort: Dort landet keine Kopie mehr, und eine laufende wird abgebrochen
+
+backups go there no more
+  Backups gehen nicht mehr dorthin
+
+How long the cell keeps backups
+  Wie lange die Plattform Backups aufbewahrt
+
+Sets how long the cell keeps backups (admins)
+  Legt fest, wie lange die Plattform Backups aufbewahrt (Admins)
+
+decides how long lost data can come back
+  entscheidet, wie lange sich verlorene Daten zurückholen lassen
+
+A company's move from Microsoft 365 or Google Workspace into the cell: where it stands in plain words (`says`, `what`) with the one thing to do now (`next`), what the administrator does to let the cell in (`steps`), its page in the console (`page`), who and what comes along with how far each mailbox, calendar and folder is, what stays behind, and the entries at the company's domain
+  Der Umzug einer Firma von Microsoft 365 oder Google Workspace hierher: wo er steht, in einfachen Worten (`says`, `what`), mit dem einen, was jetzt zu tun ist (`next`), was der Admin dort tut, um die Plattform hereinzulassen (`steps`), die Seite dazu in der Konsole (`page`), wer und was mitkommt und wie weit jedes Postfach, jeder Kalender und jeder Ordner ist, was zurückbleibt und die Einträge an der Domain der Firma
+
+Starts a move from Microsoft 365 or Google Workspace: mail, calendars, contacts, files, accounts, shared mailboxes and mailing lists
+  Beginnt einen Umzug von Microsoft 365 oder Google Workspace: Mails, Kalender, Kontakte, Dateien, Konten, geteilte Postfächer und Verteiler
+
+Stops a move before its switch and takes the cell's access at the old provider away
+  Bricht einen Umzug vor dem Wechsel ab und nimmt der Plattform den Zugang beim alten Anbieter
+
+Hands the cell what the administrator brings back from the old provider: for a Microsoft link the whole `address` their browser ended at (http://localhost...), for a registration made by hand its tenant, clientId and clientSecret, for Google the key file and the address of the super administrator
+  Gibt der Plattform, was der Admin vom alten Anbieter mitbringt: bei einem Microsoft-Link die ganze `address`, bei der der Browser gelandet ist (http://localhost...), bei einer von Hand angelegten Registrierung tenant, clientId und clientSecret, bei Google die Schlüsseldatei und die Adresse des Super-Admins
+
+The command at Google hands in the key it made, with the one-time code of this move as its bearer token
+  Der Befehl bei Google gibt den Schlüssel ab, den er erstellt hat, mit dem einmaligen Code dieses Umzugs als Token
+
+Says who comes along and who stays: addresses of people, shared mailboxes and mailing lists, and ids of teams' files, from getSwitchover
+  Sagt, wer mitkommt und wer bleibt: Adressen von Menschen, geteilten Postfächern und Verteilern und die IDs der Dateien von Teams, aus getSwitchover
+
+Starts copying: makes everyone their account and mailbox here and brings mail, calendars, contacts and files over in the background, as often as something is new
+  Beginnt das Kopieren: legt für alle hier Konto und Postfach an und holt Mails, Kalender, Kontakte und Dateien im Hintergrund herüber, sooft es etwas Neues gibt
+
+The day of the switch: the last of everything comes over, everyone gets an invite in the mailbox they know, and the company's addresses work here
+  Der Tag des Wechsels: Der Rest kommt herüber, alle bekommen eine Einladung in das Postfach, das sie kennen, und die Adressen der Firma gelten hier
+
+from then on everyone works here
+  von da an arbeiten alle hier
+
+Ends the move now instead of a week after mail arrives here: late mail no longer comes over, and the cell's access at the old provider is removed
+  Beendet den Umzug jetzt statt eine Woche, nachdem die Mails hier ankommen: Späte Mails kommen nicht mehr herüber, und der Zugang der Plattform beim alten Anbieter wird entfernt
+
+The mover's own call (internal/program/mover): it says how far it is and hears what to copy
+  =
+
+The mover's own call: one WebDAV request to the app for files or calendars, which the platform signs in as the person it copies for
+  Der eigene Aufruf des Umzugs: eine WebDAV-Anfrage an die App für Dateien oder Kalender, angemeldet als die Person, für die er kopiert
+
+The cell's exports of everything, newest first, and the complete exports of other cells (or of an earlier installation of this one) in the same backup target, which a move brings in (`found`), and folders an export left without its export.json (`leftovers`)
+  Die Exporte von allem hier, der neueste zuerst, dazu die vollständigen Exporte anderer Plattformen (oder einer früheren Installation dieser hier) am selben Ziel, die ein Umzug hereinholt (`found`), und Ordner, die ein Export ohne seine export.json hinterlassen hat (`leftovers`)
+
+Takes everything out: each company app with its files, database, object storage and keys, the people and groups, every mailbox, the knowledge and the settings, into a new folder in the backup target
+  Nimmt alles mit: jede App der Firma mit Dateien, Datenbank, Objektspeicher und Schlüsseln, die Menschen und Gruppen, jedes Postfach, das Wissen und die Einstellungen, in einen neuen Ordner am Ziel der Backups
+
+How often an export of everything starts by itself: `month`, `quarter`, or `""` for never
+  Wie oft ein Export von allem von selbst beginnt: `month`, `quarter` oder `""` für nie
+
+One export of the cell, with each app's and each part's state and size, and what did not move
+  Ein Export mit Stand und Größe jeder App und jedes Teils, und was nicht mitkam
+
+Deletes an export from the backup target, `export.json` first; also an export of another cell from `found`
+  Löscht einen Export am Ziel der Backups, `export.json` zuerst; auch den einer anderen Plattform aus `found`
+
+deletes the export for good
+  löscht den Export endgültig
+
+A complete export as one zip, streamed from the backup target: nothing of it is kept on the cell
+  Ein vollständiger Export als eine ZIP-Datei, direkt vom Ziel der Backups: Hier bleibt nichts davon liegen
+
+The plan for moving the whole cell to a new server, or for leaving for good, worked out from the cell: what goes along (from the newest complete export), about how long people cannot work, what they notice, what is at risk, what does not move, and the steps from the final export to the end of this cell, each with who does it (`where`) and, outside the cell, what to type
+  Der Plan für den Umzug der ganzen Plattform auf einen neuen Server oder für den Abschied, ausgearbeitet für diese hier: was mitkommt (aus dem neuesten vollständigen Export), wie lange etwa niemand arbeiten kann, was alle davon merken, was schiefgehen kann, was nicht umzieht, und die Schritte vom letzten Export bis zum Ende hier, jeweils damit, wer ihn tut (`where`), und außerhalb der Plattform damit, was einzutippen ist
+
+The cell's name from the naming service as the file names.env, which the new server needs as /etc/cell/names.env before the cell is installed there, so the address stays
+  Der Name der Plattform vom Namensdienst als Datei names.env, die der neue Server als /etc/cell/names.env braucht, bevor die Plattform dort installiert wird, damit die Adresse bleibt
+
+The emergency sheet, for disaster recovery: what brings everything back when the whole cell is lost, stolen, broken or burns down
+  Das Notfallblatt für den Ernstfall: was alles zurückholt, wenn die ganze Plattform verloren, gestohlen, kaputt oder verbrannt ist
+
+How far the move into this cell got: each step of the cell's own parts, each app from its install and the restore of its data, and the people it brought in who have not signed in yet
+  Wie weit der Umzug hierher ist: jeder Schritt der eigenen Teile der Plattform, jede App von der Installation bis zum Zurückholen ihrer Daten, und die mitgebrachten Menschen, die sich noch nicht angemeldet haben
+
+Brings a complete export in from the backup target: groups, people (with the account ids apps know them by, without passwords), settings, knowledge, mail, then each app, installed from its manifest and filled from its part of the export
+  Holt einen vollständigen Export vom Ziel der Backups herein: Gruppen, Menschen (mit den Konto-IDs, unter denen die Apps sie kennen, ohne Passwörter), Einstellungen, Wissen, Mails, dann jede App, installiert nach ihrem Manifest und gefüllt aus ihrem Teil des Exports
+
+What a move of the export, or of a lost cell's backups, would bring, and what it leaves, before anything changes
+  Was ein Umzug mit dem Export oder den Backups einer verlorenen Plattform brächte und was er zurückließe, bevor sich etwas ändert
+
+The backups in this cell's folder of the backup target of apps that do not run here: a lost cell's, when this cell was set up with its target and backup key
+  Die Backups am Ziel im Ordner dieser Plattform von Apps, die hier nicht laufen: die einer verlorenen Plattform, wenn diese hier mit deren Ziel und Backup-Schlüssel eingerichtet wurde
+
+Asks the cell to look into the backup target again now; the answer says looking until the look ended
+  Lässt die Plattform jetzt noch einmal am Ziel der Backups nachsehen; die Antwort sagt looking, bis sie damit fertig ist
+
+Invites everyone the move brought in who has not signed in yet: each sets a new password, and a second factor where the cell requires one
+  Lädt alle ein, die der Umzug mitgebracht hat und die sich noch nicht angemeldet haben: Alle setzen ein neues Passwort, und einen zweiten Faktor, wo er Pflicht ist
+
+The company's name, which apps show for it: their shared space, organization or title, read as \{\{ .cell.company }}; empty while nobody set one
+  Der Name der Firma, den die Apps für sie zeigen: in ihrem gemeinsamen Bereich, als Organisation oder Titel, gelesen als \{\{ .cell.company }}; leer, solange niemand einen gesetzt hat
+
+Names the company and says its language; an empty name clears it, a language left out stays
+  Nennt den Namen der Firma und ihre Sprache; ein leerer Name löscht ihn, ohne Angabe bleibt die Sprache
+
+What a new cell still needs from a person, once: the company's name, an AI model, a place for the backups, the way its mail goes out, the first apps and the first people, in the order they help each other
+  Was eine neue Plattform am Anfang von einem Menschen braucht: den Namen der Firma, ein KI-Modell, einen Ort für die Backups, den Weg für ausgehende Mails, die ersten Apps und die ersten Menschen, in der Reihenfolge, in der eins dem anderen hilft
+
+Keeps what the cell cannot tell itself about its first setup: that someone began (started), that they are through (finished), and that a step waits (later: a day for the backups, a week for the rest), is left out for good (skipped) or comes up again (open)
+  Merkt sich, was die Plattform über ihre Ersteinrichtung nicht selbst sehen kann: dass jemand begonnen hat (started), dass alles durch ist (finished) und dass ein Schritt wartet (later: ein Tag bei den Backups, sonst eine Woche), ganz wegbleibt (skipped) oder wieder drankommt (open)
+
+The apps for a new cell, from what the company says about itself: the fewest apps of the catalog that do the jobs it needs and fit on its machines, each with why, the services of the cell that go with them, and what it asked for that the cell does by itself
+  Die Apps für den Anfang, nach dem, was die Firma über sich sagt: so wenige Apps aus dem Katalog wie möglich, die alles Nötige erledigen und auf die Server passen, jeweils mit dem Grund, dazu die passenden Dienste der Plattform und das, was die Plattform schon von selbst tut
+
+When apps update from the catalog: the hour the window opens and how long it stays open, in the cell's time zone
+  Wann Apps aus dem Katalog aktualisiert werden: die Stunde, in der das Zeitfenster beginnt, und wie lange es dauert, in der Zeitzone der Plattform
+
+Says when everything updates and whether it does so by itself: moves the update window, sets the cell's time zone and says whether a company app's updates from the commits or releases it follows apply themselves; what the call leaves out stays
+  Sagt, wann alles aktualisiert wird und ob das von selbst geschieht: verschiebt das Zeitfenster für Updates, stellt die Zeitzone der Plattform ein und sagt, ob sich Updates einer App der Firma aus Commits oder Veröffentlichungen, denen sie folgt, von selbst einspielen; was fehlt, bleibt, wie es ist
+
+The round an agent makes through the whole cell without anyone asking: how often it looks after everything (every), when the next one comes, and the letter of the last one, with what it found, did and recommends
+  Der Rundgang, auf dem ein Agent ungefragt überall nach dem Rechten sieht: wie oft (every), wann der nächste kommt, und der Brief vom letzten mit dem, was er gefunden und getan hat und empfiehlt
+
+Sets how often an agent looks after the whole cell by itself and writes the admins a letter: every morning (day), every Monday (week, the default), on the first of a month (month) or only when someone asks (off), at six in the cell's time zone
+  Legt fest, wie oft ein Agent von selbst überall nach dem Rechten sieht und den Admins einen Brief schreibt: jeden Morgen (day), jeden Montag (week, so ist es ohne Angabe), am Ersten des Monats (month) oder nur auf Wunsch (off), um sechs Uhr in der Zeitzone der Plattform
+
+Forgets whose assistant comes by: the platform no longer waits for it and does not say that it is late
+  Vergisst, wessen Assistent vorbeikommt: Die Plattform wartet nicht mehr auf ihn und meldet nicht, dass er überfällig ist
+
+How the platform keeps itself up to date: the release that runs, a newer one this cell may take (`latest`) and its `state`: `current`, `window` (it comes by itself at `runsAt`, in the update window), `postponed` or `held` (an admin set that), `waits` (its time has come, but something else runs), `running`, `wentBack` (this release did not start here, the one before runs again and the next one comes by itself), `stuck` (going back failed too; the machine tries again every hour) or `byHand` (the cell runs a build of its own)
+  Wie sich die Plattform selbst aktuell hält: die Version, die läuft, eine neuere, die sie nehmen kann (`latest`), und ihr `state`: `current`, `window` (sie kommt von selbst um `runsAt`, im Zeitfenster für Updates), `postponed` oder `held` (das hat ein Admin festgelegt), `waits` (es wäre so weit, aber etwas anderes läuft), `running`, `wentBack` (diese Version ist hier nicht gestartet, die davor läuft wieder und die nächste kommt von selbst), `stuck` (auch der Weg zurück hat nicht geklappt; der Server versucht es jede Stunde noch einmal) oder `byHand` (hier läuft eine eigens gebaute Version)
+
+Says when the platform takes its own releases
+  Sagt, wann die Plattform ihre eigenen neuen Versionen nimmt
+
+What a release of the platform brings, as its release notes say, in plain lines
+  Was eine Version der Plattform bringt, nach ihren Versionshinweisen, in einfachen Zeilen
+
+What the version that waits for an app brings, as the project wrote it in its release notes
+  Was die wartende Version einer App bringt, so wie das Projekt es in seinen Versionshinweisen schreibt
+
+Moves the app's update past the next `windows` update windows: the operator takes none for the app before then and the window after takes it as usual
+  Verschiebt das Update der App um die nächsten `windows` Zeitfenster: Bis dahin bekommt die App keines, danach kommt es wie gewohnt
+
+Takes a postponement back: the next update window takes the update
+  Nimmt das Verschieben zurück: Das Update kommt im nächsten Zeitfenster
+
+The apps the caller gave the platform a key of their own for, without the keys: agents and their assistant work there as them with it
+  Die Apps, für die jemand der Plattform einen eigenen Schlüssel gegeben hat, ohne die Schlüssel: Agenten und der eigene Assistent arbeiten damit dort im Namen dieser Person
+
+Gives the platform the caller's own key for an app with its own sign-in that does not take the cell's sign-in as theirs: an API token, access token or app password they made in the app's own settings
+  Gibt der Plattform den eigenen Schlüssel für eine App mit eigener Anmeldung, die die Anmeldung der Plattform nicht annimmt: ein API-Token, Zugangstoken oder App-Passwort aus den Einstellungen der App
+
+Takes the caller's key for the app away; agents then work there with their sign-in alone
+  Nimmt den eigenen Schlüssel für die App wieder weg; Agenten arbeiten dort dann nur noch mit der Anmeldung der Person
+
+The caller's own apps: whether they may start one and, if not, why and what to do; each of theirs with its address and what it reaches past its own walls; and each start that waits for their answer to what it may reach
+  Die eigenen Apps: ob jemand eine starten darf und, wenn nicht, warum und was hilft; jede mit ihrer Adresse und dem, was sie außerhalb erreicht; und jeder Start, der auf die Antwort wartet, was die App erreichen darf
+
+One of the caller's own requests, with where it stands and what they can do next
+  Eine der eigenen Anfragen, mit ihrem Stand und dem, was als Nächstes möglich ist
+
+Switches the caller's assistant on, or signs it in again: answers the identity's sign-in address to send the browser to
+  Schaltet den eigenen Assistenten ein oder meldet ihn wieder an: antwortet mit der Adresse der Anmeldung, die der Browser öffnen soll
+
+Renames the caller's own assistant (name: what it calls itself in its mails and what the console calls it; its address stays), pauses or starts it, sets its monthly limit (at most what an admin allows) and its quiet hours
+  Benennt den eigenen Assistenten um (name: wie er sich in Mails nennt und wie die Konsole ihn nennt; seine Adresse bleibt), hält ihn an oder startet ihn, setzt seine monatliche Grenze (höchstens, was ein Admin erlaubt) und seine Ruhezeiten
+
+Removes the caller's assistant with its memory, its schedules and its mailbox, and signs it out at once
+  Entfernt den eigenen Assistenten mit Gedächtnis, Terminen und Postfach und meldet ihn sofort ab
+
+deletes the assistant's memory for good
+  löscht das Gedächtnis des Assistenten endgültig
+
+Switches everyone's assistants on or off and sets the monthly limit of each and the default quiet hours
+  Schaltet die Assistenten für alle ein oder aus und legt die monatliche Grenze für jeden und die üblichen Ruhezeiten fest
+
+Signs out every assistant of the caller: each must ask again
+  Meldet jeden eigenen Assistenten ab: Jeder muss neu fragen
+
+Signs out one assistant of the caller: it must ask again
+  Meldet einen eigenen Assistenten ab: Er muss neu fragen
+
+OAuth dynamic client registration (RFC 7591) for MCP clients, at the address the realm's metadata names on the identity's host
+  Dynamische OAuth-Registrierung (RFC 7591) für MCP-Clients, unter der Adresse, die die Metadaten der Anmeldung nennen
+
+Changes what admins may change of an agent: pauses it or lets it work again, and sets its model, instructions and task limit and the kinds of change it asks a person for first, and takes kinds of task and tools from it
+  Ändert an einem Agenten, was Admins ändern dürfen: hält ihn an oder lässt ihn weiterarbeiten, legt sein Modell, seine Anweisungen und seine Grenze je Aufgabe fest und bei welchen Änderungen er erst fragt, und nimmt ihm Arten von Aufgaben und Werkzeuge
+
+Takes back a right the agent was given for good, from its next call, also in a running task
+  Nimmt ein Recht zurück, das der Agent dauerhaft hatte, ab seinem nächsten Aufruf, auch in einer laufenden Aufgabe
+
+A2A 1.0 over JSON-RPC 2.0
+  A2A 1.0 über JSON-RPC 2.0
+
+Hands part of your task to another of the cell's agents as a child task: an ask about your task's app, for the same person, with no more rights than you
+  Gibt einen Teil deiner Aufgabe einem anderen Agenten der Plattform: eine Bitte zur App deiner Aufgabe, für dieselbe Person, mit nicht mehr Rechten, als du hast
+
+Registers a remote agent or changes it
+  Trägt einen Agenten von außen ein oder ändert ihn
+
+Removes a remote agent and its token
+  Entfernt einen Agenten von außen und sein Token
+
+Asks a remote agent in plain text over A2A and waits up to 45 seconds for its answer
+  Fragt einen Agenten von außen in einfachen Worten über A2A und wartet bis zu 45 Sekunden auf die Antwort
+
+Says who may start own apps: admins, or everyone
+  Sagt, wer eigene Apps starten darf: Admins oder alle
+
+Web search and web pages for the cell's agents
+  Suche im Internet und Webseiten für die Agenten der Plattform
+
+Registers an outside MCP server or changes it
+  Trägt einen MCP-Server von außen ein oder ändert ihn
+
+Removes an outside MCP server and its token
+  Entfernt einen MCP-Server von außen und sein Token
+
+Calls one tool of an outside MCP server with the cell's token for it
+  Ruft ein Werkzeug eines MCP-Servers von außen auf, mit dem Token der Plattform dafür
+
+Shares knowledge with everyone, a group or a person: writes an entry, such as a note, a how-to or a decision, that its readers find under Knowledge and agents find with searchContext
+  Teilt Wissen mit allen, einer Gruppe oder einer Person: schreibt einen Eintrag, etwa eine Notiz, eine Anleitung oder eine Entscheidung, den alle, die ihn lesen dürfen, unter „Wissen“ finden und Agenten mit searchContext
+
+Chooses how the search of the knowledge finds things: with a small model the cell runs itself (cell), with one of a provider, which then gets the texts of every entry, or by words alone (off)
+  Legt fest, wie die Suche im Wissen findet: mit einem kleinen Modell, das hier läuft (cell), mit einem Modell von einem Anbieter, der dann die Texte aller Einträge bekommt, oder nur nach Wörtern (off)
+
+Says that two entries belong together, for everyone who reads both
+  Sagt, dass zwei Einträge zusammengehören, für alle, die beide lesen
+
+Says that two entries do not belong together: every link between them goes, for everyone, no rule makes it again and neither is offered to the other until a person connects them
+  Sagt, dass zwei Einträge nicht zusammengehören: Jede Verbindung zwischen ihnen verschwindet für alle, keine Regel stellt sie wieder her, und keiner wird beim anderen vorgeschlagen, bis ein Mensch sie verbindet
+
+Replaces what an entry says and who reads it
+  Ersetzt, was in einem Eintrag steht und wer ihn liest
+
+Deletes an entry for good
+  Löscht einen Eintrag endgültig
+
+deletes the entry for good
+  löscht den Eintrag endgültig

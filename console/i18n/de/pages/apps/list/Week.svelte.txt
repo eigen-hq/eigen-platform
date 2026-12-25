@@ -1,0 +1,8 @@
+Outages on each of the last seven days
+  Ausfälle an jedem der letzten sieben Tage
+
+{d.label}: {o.title} could not be opened for {took(o.s)}
+  {d.label}: {o.title} ließ sich nicht öffnen. Dauer: {took(o.s)}
+
+: every app answered
+  : jede App war erreichbar

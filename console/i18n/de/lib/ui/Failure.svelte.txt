@@ -35,7 +35,7 @@ Tell me below how you would like to go on.
   Sag mir unten, wie es weitergehen soll.
 
 If it stays like this, tell whoever looks after your IT. They see here what happened.
-  Bleibt es so, sag deiner IT Bescheid. Hier steht, was passiert ist.
+  Bleibt es so, sag der Person Bescheid, die sich bei euch um die IT kümmert. Sie sieht hier, was passiert ist.
 
 I cannot take this on right now: the agents do not answer. Try again in a minute.
   Ich kann das gerade nicht übernehmen, die Agenten antworten nicht. Versuch es in einer Minute noch einmal.

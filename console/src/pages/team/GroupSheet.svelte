@@ -111,7 +111,7 @@
     {:else}<span class="none">Nobody yet</span>{/each}
     {#if opens.length}<span class="doors">{#each opens as a (a.name)}<a href={itemPath("/apps", a.name)} aria-label="Opens {a.title || a.name}"><AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={32} /></a>{/each}</span>{/if}
   </div>
-  {#if role}<p class="says"><b>{role.label}s</b> {role.says.split(":")[0]}.</p>{/if}
+  {#if role}<p class="says"><b>{role.label}</b> {role.role === "admin" ? "runs the cell" : role.says}.</p>{/if}
   {#if admin && outside.length}
     <div class="outs" role="group" aria-label="Who could join {g.title}">
       {#each outside as u (u.username)}
@@ -279,6 +279,7 @@
   }
   .kinds button {
     display: grid;
+    align-content: start;
     justify-items: center;
     gap: 2px;
     padding: 14px 8px 12px;

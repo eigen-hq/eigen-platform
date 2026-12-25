@@ -20,7 +20,7 @@ asks the platform for its people
   fragt für ihre Menschen die Plattform
 
 is worked on by
-  wird betreut von
+  wird bearbeitet von
 
 uses the tools of
   nutzt die Werkzeuge von
@@ -57,6 +57,15 @@ one account for ${m.gate.web - m.gate.open} of ${plural(m.gate.web, "app")}
 
 ${x.title} is open without it
   ${x.title} ist ohne Anmeldung offen
+
+[login] Access
+  Zugriff
+
+[db] Databases
+  Datenbanken
+
+[files] Storage
+  Speicher
 
 ${o.title} opens without the sign-in.
   ${o.title} lässt sich ohne Anmeldung öffnen.
@@ -110,7 +119,7 @@ Light up
   Hervorheben
 
 What your apps do ›
-  Was deine Apps tun ›
+  Was sie tun ›
 
 Open {place(sel)![1]}
   {place(sel)![1]} öffnen
@@ -159,15 +168,6 @@ What do companies like ours start with?
 
 [calls] calls
   spricht mit
-
-[login] Access
-  Zugriff
-
-[db] Databases
-  Datenbanken
-
-[files] Storage
-  Speicher
 
 [ai] AI
   KI

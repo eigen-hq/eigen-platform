@@ -63,11 +63,11 @@ func (s *Server) guestApp(ctx context.Context, name string) (*cellv1.App, error)
 	title := titleOf(a)
 	switch {
 	case a.Spec.Owner != "":
-		return nil, errorf(http.StatusConflict, "%s belongs to one person | Only they open it. | Share it with the company first, then let others in. (createDeploy)", title)
+		return nil, errorf(http.StatusConflict, "%s belongs to one person | Only they open it. | Share it with the company first, then let others in (createDeploy)", title)
 	case a.Block(), a.Spec.CopyOf != nil, a.Status.URL == "" && a.Spec.Access.Auth.Mode == "none" && !a.Spec.Guarded():
-		return nil, errorf(http.StatusConflict, "%s is nothing people open | It has no page to sign in to. | Choose an app they work in. (listApps)", title)
+		return nil, errorf(http.StatusConflict, "%s is nothing people open | It has no page to sign in to. | Choose an app they work in (listApps)", title)
 	case a.Spec.Guarded():
-		return nil, errorf(http.StatusConflict, "%s is still being set up | Until that is done only admins open it. | Finish its setup, then let them in. (setAppSetup)", title)
+		return nil, errorf(http.StatusConflict, "%s is still being set up | Until that is done only admins open it. | Finish its setup, then let them in (setAppSetup)", title)
 	case a.Spec.Open():
 		return nil, errorf(http.StatusConflict, "%s needs nobody let in | The cell's sign-in does not guard it: whoever has the address opens it. | Send them the address: %s", title, cmp.Or(a.Status.URL, "it comes once the app runs"))
 	}
@@ -368,7 +368,7 @@ func (s *Server) guestGroup(ctx context.Context, group string, add, remove []str
 			return noRole(cmp.Or(u.Name, name), group)
 		}
 		if i := slices.IndexFunc(u.Groups, func(g string) bool { return roleGroup(g) && g != GroupGuests }); group == GroupGuests && i >= 0 {
-			return errorf(http.StatusConflict, "%s has a part in running the platform | Someone from outside has none. | Take the role from them first. (changeGroupMembers) | raw: %s", cmp.Or(u.Name, name), u.Groups[i])
+			return errorf(http.StatusConflict, "%s has a part in running the platform | Someone from outside has none. | Take the role from them first (changeGroupMembers) | raw: %s", cmp.Or(u.Name, name), u.Groups[i])
 		}
 		if group == GroupGuests && u.Machine {
 			return errorf(http.StatusConflict, "%s is a program | Only people are from outside. | Leave it out.", cmp.Or(u.Name, name))
@@ -405,12 +405,12 @@ func guestSays(apps []*cellv1.App, until *time.Time) string {
 	for i, a := range apps {
 		names[i] = titleOf(a)
 	}
-	s := "; from outside, opens only " + cell.AndList(names)
-	if len(names) == 0 {
-		s = "; from outside, opens no app yet"
+	s := "from outside, opens no app yet"
+	if len(names) > 0 {
+		s = "from outside, opens only " + cell.AndList(names)
 	}
 	if until != nil {
-		s += ", until " + until.UTC().Format(cell.Stamp)
+		return s + ", until " + until.UTC().Format(cell.Stamp)
 	}
 	return s
 }

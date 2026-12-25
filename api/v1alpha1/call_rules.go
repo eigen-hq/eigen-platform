@@ -458,6 +458,6 @@ func DuplicateKey(text string) string {
 // it worked. NotSent says it never went (E-618): nothing changed.
 type CallOutcome struct {
 	Status  int    `json:"status,omitempty"`
-	Failure string `json:"failure,omitempty"`
+	Failure string `json:"failure,omitempty" said:"platform"`
 	NotSent bool   `json:"notSent,omitempty"`
 }

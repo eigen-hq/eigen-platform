@@ -10,7 +10,7 @@
   import type { Block } from "../../../lib/answerblocks";
   import { marksOf } from "../../../lib/audit";
   import { checkLine, checkState, headline, reading, type Change } from "../../../lib/change";
-  import { cores, imageOf, logoKeysOf, mb, status, tight, type Container, type Pod } from "../../../lib/container";
+  import { imageOf, logoKeysOf, mb, processor, status, tight, type Container, type Pod } from "../../../lib/container";
   import type { Section } from "../../../lib/guide";
   import { readGuide } from "../../../lib/guidestate";
   import { appState } from "../../../lib/home";
@@ -245,7 +245,7 @@
         {@const memory = series(g.usage, "memory")}
         <div class="charts">
           {#if b.figure !== "memory"}
-            <Trend label="Processor" points={cpu} step={g.usage.step} end={g.end} span={spanMs(g.span)} max={roof(cpu)} format={(v) => `${cores(v)} cores`} marks={g.marks} />
+            <Trend label="Processor" points={cpu} step={g.usage.step} end={g.end} span={spanMs(g.span)} max={roof(cpu)} format={processor} marks={g.marks} />
           {/if}
           {#if b.figure !== "cpu"}
             <Trend label="Memory" points={memory} step={g.usage.step} end={g.end} span={spanMs(g.span)} max={roof(memory)} limit={g.usage.memoryLimit} format={mb} marks={g.marks} />

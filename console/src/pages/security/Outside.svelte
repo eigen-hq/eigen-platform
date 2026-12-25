@@ -8,6 +8,7 @@
   import type { components } from "../../lib/api/schema";
   import { ENGINES, engineOf, type Engine } from "../../lib/dbconnect";
   import { mark } from "../../lib/logos";
+  import { appStatus } from "../../lib/phase";
   import { itemPath } from "../../lib/route";
   import { quantity } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -109,7 +110,7 @@
     {@const u = users(b)}
     <Row title={b.title || b.name} note="{engine(b).name}, {quantity(spec(b).needs?.database?.size ?? '1Gi')} · {u.length ? `shared by ${u.join(', ')}` : 'no app uses it yet'}" href={itemPath("/apps", b.name)}>
       {#snippet lead()}<AppIcon title={engine(b).name} mark={mark([engine(b).logo])} size={32} />{/snippet}
-      {#snippet trail()}{#if b.phase === "Ready"}<Ok text="runs" />{:else}<span class="qt">{b.phase || "starting"}</span>{/if}{/snippet}
+      {#snippet trail()}{#if b.phase === "Ready"}<Ok text="runs" />{:else}<span class="qt">{b.phase ? appStatus(b.phase).label : "starting"}</span>{/if}{/snippet}
     </Row>
   {:else}
     <Row icon="db" title="None yet" note="shared by several apps" />

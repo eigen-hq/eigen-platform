@@ -71,7 +71,7 @@ People
   Einzelne Personen
 
 Usernames, comma separated
-  Benutzernamen, mit Komma getrennt
+  Anmeldenamen, mit Komma getrennt
 
 Their assistants read it too.
   Ihre Assistenten lesen es auch.

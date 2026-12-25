@@ -1,0 +1,77 @@
+Updating right now
+  Wird gerade aktualisiert
+
+The last update got stuck
+  Das letzte Update hängt fest
+
+Stayed on ${plain(it.version)}
+  Auf ${plain(it.version)} geblieben
+
+Holds ${plain(it.version)}
+  Bleibt auf ${plain(it.version)}
+
+${next} comes ${it.runsAt ? runsIn(it.runsAt) : "later"}
+  ${next} kommt ${it.runsAt ? runsIn(it.runsAt) : "später"}
+
+${next} is next
+  ${next} ist als Nächstes dran
+
+Updated by hand
+  Wird von Hand aktualisiert
+
+Up to date with ${plain(it.version)}
+  Aktuell mit ${plain(it.version)}
+
+Moved by ${byWhom(it.by)}
+  Verschoben von ${byWhom(it.by)}
+
+Moved by an admin
+  Verschoben von einem Admin
+
+It closes something that should not wait: ${it.urgent}
+  Das Update schließt etwas, das nicht warten sollte: ${it.urgent}
+
+It comes by itself, once it has run well elsewhere. If it does not work here, the version before comes back.
+  Das Update kommt von selbst, sobald es anderswo gut gelaufen ist. Klappt es hier nicht, kommt die vorige Version zurück.
+
+New versions come by themselves, in your update window.
+  Neue Versionen kommen von selbst, in deinem Zeitfenster für Updates.
+
+${says} Held by ${byWhom(it.by)}${it.reason ? `: ${it.reason}` : ""}.
+  ${says} Angehalten von ${byWhom(it.by)}${it.reason ? `: ${it.reason}` : ""}.
+
+went back
+  zurückgenommen:
+
+got stuck
+  hängen geblieben:
+
+did not load
+  nicht geladen:
+
+It starts within a few minutes. Your apps keep running, the console may be away for a moment.
+  Das Update startet in ein paar Minuten. Deine Apps laufen weiter, die Console ist vielleicht kurz nicht da.
+
+I could not look for a new version. I try again within the hour.
+  Ich konnte nicht nach einer neuen Version suchen. In der nächsten Stunde versuche ich es noch einmal.
+
+Let it update by itself
+  Von selbst aktualisieren
+
+Try it again now
+  Noch einmal versuchen
+
+What is new?
+  Was ist neu?
+
+the platform
+  Die Plattform
+
+[title] platform
+  Plattform
+
+[updated] came
+  eingespielt:
+
+[to] new
+  neu

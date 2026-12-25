@@ -70,6 +70,9 @@ Waits for more AI budget, or until ${dayMonth(t.waits.until)}
 Waits for ${t.waits.for.split(",")[0]}, tries again ${soon ? "in a moment" : `at ${clock24(t.waits.until)}`}
   Wartet auf ${t.waits.for.split(",")[0]}, neuer Versuch ${soon ? "gleich" : `um ${clock24(t.waits.until)} Uhr`}
 
+Your team waits for ${t.waits?.for.split(",")[0]}.
+  Dein Team wartet auf ${t.waits?.for.split(",")[0]}.
+
 Reply sent, waiting for the agent
   Antwort ist raus, wartet auf den Agenten
 

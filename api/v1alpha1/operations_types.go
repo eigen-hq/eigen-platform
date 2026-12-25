@@ -74,7 +74,7 @@ type BackupSpec struct {
 
 type BackupStatus struct {
 	Phase       RunPhase     `json:"phase,omitempty"`
-	Message     string       `json:"message,omitempty"`
+	Message     string       `json:"message,omitempty" said:"platform"`
 	StartedAt   *metav1.Time `json:"startedAt,omitempty"`
 	CompletedAt *metav1.Time `json:"completedAt,omitempty"`
 	// Database is set when the app has a database.
@@ -211,7 +211,7 @@ type LostClaim struct {
 
 type RestoreStatus struct {
 	Phase       RunPhase     `json:"phase,omitempty"`
-	Message     string       `json:"message,omitempty"`
+	Message     string       `json:"message,omitempty" said:"platform"`
 	StartedAt   *metav1.Time `json:"startedAt,omitempty"`
 	CompletedAt *metav1.Time `json:"completedAt,omitempty"`
 	// Blocked: the cell failed the restore (no room, a volume that did not
@@ -977,7 +977,7 @@ type CheckResult struct {
 	// Before is the highest value of as long a span before the change
 	// (at most a day), for comparison.
 	Before  *int64       `json:"before,omitempty"`
-	Message string       `json:"message,omitempty"`
+	Message string       `json:"message,omitempty" said:"platform"`
 	At      *metav1.Time `json:"at,omitempty"`
 }
 
@@ -1213,7 +1213,7 @@ const CodeNoRoom = "no-room"
 
 type ChangeRequestStatus struct {
 	Phase   RunPhase `json:"phase,omitempty"`
-	Message string   `json:"message,omitempty"`
+	Message string   `json:"message,omitempty" said:"platform"`
 	// Code says what a waiting change waits for, where a client acts on it:
 	// no-room.
 	Code       string       `json:"code,omitempty"`

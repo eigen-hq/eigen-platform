@@ -16,6 +16,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -119,7 +120,7 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 	case "removeMyAssistant":
 		d := deed{"Delete your assistant", "What it learned, its schedules and every mail in it go for good."}
 		if a, err := s.assistantOf(ctx, c.Username); err == nil && a != nil {
-			d.Says += " " + titleOf(a)
+			d.Says = "Delete your assistant " + titleOf(a)
 		}
 		return d
 
@@ -149,7 +150,8 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 			d.Means = "The malware check cut it off, and what it found is still in it."
 		}
 		if why := text("reason"); why != "" {
-			d.Means += " The reason that goes on record: “" + begin(strings.TrimSuffix(why, "."), 300) + "”."
+			quote := begin(strings.TrimSuffix(why, "."), 300)
+			d.Means += " The reason that goes on record: “" + quote + "”."
 		}
 		return d
 	case "deleteFind":
@@ -165,10 +167,15 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 		if file == "" && len(q.Files) > 0 {
 			file = q.Files[0].Name
 		}
-		if q.Kind == cell.ScanMail {
-			d.Says = "Delete the mail “" + begin(cmp.Or(q.Subject, "without a subject"), 80) + "” that the malware check stopped"
-		} else if file != "" {
-			d.Says = "Delete the file “" + begin(path.Base(file), 80) + "” that the malware check locked away"
+		switch {
+		case q.Kind == cell.ScanMail && q.Subject == "":
+			d.Says = "Delete a mail without a subject that the malware check stopped"
+		case q.Kind == cell.ScanMail:
+			subject := begin(q.Subject, 80)
+			d.Says = "Delete the mail “" + subject + "” that the malware check stopped"
+		case file != "":
+			file = begin(path.Base(file), 80)
+			d.Says = "Delete the file “" + file + "” that the malware check locked away"
 		}
 		return d
 	case "purgeNote":
@@ -190,7 +197,8 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 	case "deleteContextEntry":
 		d := deed{"Delete an entry of the company's knowledge", "It is gone for good, also for everyone it is shared with."}
 		if e := s.ownEntry(ctx, c, id); e != nil {
-			d.Says = "Delete “" + begin(e.Title, 120) + "” from the company's knowledge"
+			title := begin(e.Title, 120)
+			d.Says = "Delete “" + title + "” from the company's knowledge"
 		}
 		return d
 
@@ -200,14 +208,17 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 		if err != nil || !readsTask(c, t) {
 			return d
 		}
-		d.Says = "Delete the conversation"
-		if by := t.Person(); by.Kind == "Human" && by.ID != c.ID {
-			d.Says += " of " + s.team(ctx).called(by.Name)
+		by, said, from := t.Person(), begin(strings.Join(strings.Fields(t.Spec.Input), " "), 80), t.CreationTimestamp.UTC().Format(cell.Stamp)
+		switch theirs := by.Kind == "Human" && by.ID != c.ID; {
+		case theirs && said != "":
+			d.Says = "Delete the conversation of " + s.team(ctx).called(by.Name) + " “" + said + "” from " + from + " for good"
+		case theirs:
+			d.Says = "Delete the conversation of " + s.team(ctx).called(by.Name) + " from " + from + " for good"
+		case said != "":
+			d.Says = "Delete the conversation “" + said + "” from " + from + " for good"
+		default:
+			d.Says = "Delete the conversation from " + from + " for good"
 		}
-		if said := begin(strings.Join(strings.Fields(t.Spec.Input), " "), 80); said != "" {
-			d.Says += " “" + said + "”"
-		}
-		d.Says += " from " + t.CreationTimestamp.UTC().Format(cell.Stamp) + " for good"
 		return d
 
 	case "removeMachine":
@@ -269,19 +280,13 @@ func (s *Server) goodbyeDeed(ctx context.Context, p planOperation) deed {
 	}
 	var apps cellv1.AppList
 	_ = s.Kube.List(ctx, &apps)
-	made, theirs, goes := 0, []string(nil), "go"
+	made, assistant := 0, false
 	for _, a := range apps.Items {
 		if a.Spec.Owner == name && a.Spec.IsAssistant() {
-			theirs = append(theirs, "Their assistant")
+			assistant = true
 		} else if a.Spec.Owner == name {
 			made++
 		}
-	}
-	if len(theirs)+made == 1 {
-		goes = "goes"
-	}
-	if made > 0 {
-		theirs = append(theirs, count(made, "app", "apps")+" they made for themselves")
 	}
 	var d deed
 	if box := p.Query["mailbox"] == "true"; p.Query["now"] == "true" {
@@ -296,8 +301,17 @@ func (s *Server) goodbyeDeed(ctx context.Context, p planOperation) deed {
 		}
 		d = deed{"Remove " + called, fmt.Sprintf("They get in nowhere from now on. After %d days %s; until then you can bring them back.", int(removeAfter.Hours()/24), then)}
 	}
-	if len(theirs) > 0 {
-		d.Means += " " + cell.AndList(theirs) + " " + goes + " at once, for good."
+	switch {
+	case assistant && made == 0:
+		d.Means += " Their assistant goes at once, for good."
+	case assistant && made == 1:
+		d.Means += " Their assistant and 1 app they made for themselves go at once, for good."
+	case assistant:
+		d.Means += fmt.Sprintf(" Their assistant and %d apps they made for themselves go at once, for good.", made)
+	case made == 1:
+		d.Means += " 1 app they made for themselves goes at once, for good."
+	case made > 1:
+		d.Means += fmt.Sprintf(" %d apps they made for themselves go at once, for good.", made)
 	}
 	return d
 }
@@ -329,10 +343,7 @@ func (s *Server) keepingDeed(ctx context.Context, p planOperation) deed {
 	if err != nil || json.Unmarshal(raw, &next) != nil {
 		return deed{}
 	}
-	kept := func(b BackupSettings) string {
-		return count(b.RetentionDays, "day", "days") + ", and always the last " + strconv.Itoa(b.KeepCopies) + " of each app"
-	}
-	d := deed{Says: "Keep backups for " + kept(next)}
+	d := deed{Says: fmt.Sprintf("Keep backups for %s, and always the last %d of each app", count(next.RetentionDays, "day", "days"), next.KeepCopies)}
 	days, err := cell.RetentionDays(ctx, s.Kube)
 	if err != nil {
 		return d
@@ -341,7 +352,7 @@ func (s *Server) keepingDeed(ctx context.Context, p planOperation) deed {
 	if err != nil {
 		return d
 	}
-	d.Means = "Until now it was " + kept(BackupSettings{RetentionDays: days, KeepCopies: copies}) + "."
+	d.Means = fmt.Sprintf("Until now it was %s, and always the last %d of each app.", count(days, "day", "days"), copies)
 	if next.RetentionDays < days || next.KeepCopies < copies {
 		d.Means += " What is older than that is deleted for good."
 	}
@@ -388,15 +399,17 @@ func (s *Server) budgetDeed(ctx context.Context, p planOperation) deed {
 	}
 	people, _ := s.peopleNow(ctx)
 	limit("the agents", was.Monthly, same.Monthly, next.Monthly)
-	limits(was.Agents, same.Agents, next.Agents, func(n string) string { return "the " + sentence(n) + " agent" })
-	limits(was.Departments, same.Departments, next.Departments, func(n string) string { return "the agents working for " + people.called("group/"+n) })
+	limits(was.Agents, same.Agents, next.Agents, func(n string) string { return say.Ours("the " + sentence(n) + " agent") })
+	limits(was.Departments, same.Departments, next.Departments, func(n string) string {
+		return say.Ours("the agents working for " + people.called("group/"+n))
+	})
 	limits(was.Apps, same.Apps, next.Apps, func(n string) string {
 		if a, err := s.app(ctx, n); err == nil {
 			return titleOf(a)
 		}
 		return n
 	})
-	limits(was.Keys, same.Keys, next.Keys, func(n string) string { return "whoever uses the key " + n })
+	limits(was.Keys, same.Keys, next.Keys, func(n string) string { return say.Ours("whoever uses the key " + n) })
 	limit("the search of the company's knowledge", was.Knowledge, same.Knowledge, next.Knowledge)
 	// Of these, none means none.
 	const own = "the apps each person makes for themselves"

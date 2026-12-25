@@ -191,7 +191,7 @@ func TestFindingMailsOnlyWhatNeedsAPerson(t *testing.T) {
 		c := fakeClient(healthScheme(), objs...)
 		var mails []string
 		r := &WarningReconciler{Client: c, Reader: c, Now: func() time.Time { return t0 },
-			Recipients: func(context.Context) ([]string, error) { return []string{"it@example.com"}, nil },
+			Recipients: func(context.Context) ([]cell.Reader, error) { return []cell.Reader{{Address: "it@example.com"}}, nil },
 			Send: func(_ context.Context, _ cell.Mail, _ []string, subject, body string) error {
 				mails = append(mails, subject+"|"+body)
 				return nil

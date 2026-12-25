@@ -1,3 +1,6 @@
+The event stream went silent; reconnecting.
+  Die Verbindung für Neuigkeiten ist verstummt, sie wird neu aufgebaut.
+
 The event stream answered HTTP ${r.response.status}.
   Die laufenden Neuigkeiten kommen nicht an: HTTP ${r.response.status}.
 

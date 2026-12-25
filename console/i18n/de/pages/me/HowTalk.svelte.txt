@@ -16,13 +16,13 @@ Vaultwarden was killed twice (OOM at 256 MB). Limit set to 512 MB, restarted, si
 Vaultwarden was killed by the kernel at 9:12 and 9:13 (OOM, limit 256 MB). Since the update to 1.32.5 it holds more in memory. I set the limit to 512 MB, restarted the container and checked the sign-in.
   =
 
-Passwörter war kurz nicht erreichbar. Es läuft wieder.
+Die App „Passwörter“ war kurz nicht erreichbar. Sie läuft wieder.
   =
 
-Passwörter war zwei Minuten lang nicht erreichbar. Ich habe es neu gestartet, jetzt läuft es wieder. Du musst nichts tun.
+Die App „Passwörter“ war zwei Minuten lang nicht erreichbar. Ich habe sie neu gestartet, jetzt läuft sie wieder. Du musst nichts tun.
   =
 
-Passwörter war heute von 9:12 bis 9:14 Uhr nicht erreichbar, weil der App der Arbeitsspeicher ausging. Ich habe ihr mehr gegeben, sie neu gestartet und geprüft, dass das Anmelden klappt. Du musst nichts tun.
+Die App „Passwörter“ war heute von 9:12 bis 9:14 Uhr nicht erreichbar, weil ihr der Arbeitsspeicher ausging. Ich habe ihr mehr gegeben, sie neu gestartet und geprüft, dass das Anmelden klappt. Du musst nichts tun.
   =
 
 Vaultwarden: OOM, Limit auf 512 MB erhöht, neu gestartet.

@@ -1,0 +1,11 @@
+reading whether its files are checked for malware
+  das Laden der Prüfung auf Schadsoftware
+
+Each file is checked for malware before it reaches the app
+  Jede Datei wird auf Schadsoftware geprüft, bevor sie in die App kommt
+
+${waiting} held back
+  ${waiting} zurückgehalten
+
+each one checked
+  jede wird geprüft

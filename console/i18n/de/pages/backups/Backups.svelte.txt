@@ -1,3 +1,18 @@
+where they go
+  das Ziel
+
+your settings
+  die Einstellungen
+
+the gaps
+  die fehlenden Backups
+
+what changed
+  die Änderungen
+
+your exports
+  die Exporte
+
 As soon as an admin chooses a place outside the cell, I back up everything every night.
   Sobald ein Admin einen Ort außerhalb der Plattform wählt, sichere ich jede Nacht alles.
 
@@ -85,8 +100,8 @@ your backups
 Looking at your backups
   Ich sehe nach deinen Backups
 
-I could not read everything just now ({missed.join(", ")}). <button>Try again</button>
-  Gerade konnte ich nicht alles laden ({missed.map((k) => ({ target: "das Ziel", settings: "die Einstellungen", gaps: "die fehlenden Backups", changes: "die Änderungen", exports: "die Exporte" })[k] ?? k).join(", ")}). <button>Noch einmal versuchen</button>
+I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Try again</button>
+  Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Noch einmal versuchen</button>
 
 Every backup and setting ›
   Alle Backups und Einstellungen ›
@@ -293,13 +308,13 @@ moving the whole cell to a new server, or leaving for good
   Umzug der ganzen Plattform auf einen neuen Server oder endgültiger Abschied
 
 Take it along, or bring a cell here
-  Alles mitnehmen oder herholen
+  Mitnehmen oder hierher holen
 
 Where the backups go
   Wohin die Backups gehen
 
 Add a place for a copy
-  Ort für eine Kopie hinzufügen
+  Noch ein Ort für Kopien
 
 [cells] unknown
   unbekannt

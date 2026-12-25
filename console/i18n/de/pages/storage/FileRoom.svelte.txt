@@ -1,0 +1,47 @@
+{big(room.used)} of {big(room.limit)}
+  {big(room.used)} von {big(room.limit)}
+
+{fill.pct} % of the room for files is used
+  {fill.pct} % des Platzes für Dateien sind belegt
+
+How large it may get
+  Wie viel es werden darf
+
+set by an admin
+  von einem Admin festgelegt
+
+included in your plan
+  in deinem Tarif enthalten
+
+sized by itself: half of the disk of ${machineName(room.machine)}
+  automatisch: die Hälfte der Platte von ${machineName(room.machine)}
+
+Automatic
+  Automatisch
+
+My own
+  Eigene
+
+Who sizes the room for files
+  Wer die Größe festlegt
+
+At most {big(room.max)}
+  Höchstens {big(room.max)}
+
+Your apps already keep {big(room.used)}. Nothing is deleted, but they save nothing new until it fits again.
+  Deine Apps belegen schon {big(room.used)}. Gelöscht wird nichts, aber sie können nichts Neues speichern, bis es wieder passt.
+
+I recommend this: {big(room.auto)}{room.plan ? ", what your plan includes" : ", and it grows when the disk does"}. The rest stays free for databases and the system.
+  Ich empfehle {big(room.auto)}{room.plan ? ", so viel ist in deinem Tarif enthalten" : ". Wächst die Platte, wächst der Platz mit"}. Der Rest bleibt für Datenbanken und das System frei.
+
+Leaves {big(Math.max(0, room.disk - size))} of the disk for databases and the system. It takes room only as files come in.
+  Für Datenbanken und das System bleiben {big(Math.max(0, room.disk - size))} der Platte. Belegt wird der Platz erst, wenn Dateien dazukommen.
+
+changing the room for files
+  das Ändern des Platzes für Dateien
+
+Which apps keep files here
+  Welche Apps hier Dateien speichern
+
+removed, its files are still here
+  entfernt, die Dateien sind noch da

@@ -6,7 +6,7 @@
   import { failed, Who } from "../../../lib/audit";
   import { targetWord } from "../../../lib/auditview";
   import { deedLine } from "../../../lib/deed";
-  import { clock24, day } from "../../../lib/time";
+  import { clock24, dayIn } from "../../../lib/time";
   import Row from "../../../ds/page/Row.svelte";
   import Impact from "./Impact.svelte";
 
@@ -25,7 +25,7 @@
   <h3 class="ax-h">What was done in this span</h3>
   <div class="ax-card">
     {#each shown as a (a.id)}
-      <Row title={deedLine(a, (t) => (t === target ? "the app" : targetWord(t)))} note="{Who(a)}, {day(a.startedAt)} {clock24(a.startedAt)}{end(a)}">
+      <Row title={deedLine(a, (t) => (t === target ? "the app" : targetWord(t)))} note="{Who(a)}, {dayIn(a.startedAt)} {clock24(a.startedAt)}{end(a)}">
         {#snippet lead()}<span class="ac-l" aria-hidden="true"><i class:agent={a.actorKind === "agent"} class:bad={failed(a)}></i></span>{/snippet}
         {#snippet trail()}{#if opens}<button class="lk" aria-expanded={open === a.id} onclick={() => (open = open === a.id ? null : a.id)}>{open === a.id ? "Close" : "What it did ›"}</button>{/if}{/snippet}
       </Row>

@@ -1,0 +1,68 @@
+Take new versions of {s.title} straight from the repository it is made in.
+  Hol neue Versionen von {s.title} direkt aus dem Repository, in dem die App entsteht.
+
+Its repository
+  Das Repository der App
+
+The link as its host shows it
+  Der Link, so wie ihn der Git-Anbieter zeigt
+
+Looking
+  Ich sehe nach …
+
+The cell can read it.
+  Die Plattform kann es lesen.
+
+Which versions
+  Welche Versionen
+
+The newest release now, then each new one
+  Jetzt das neueste Release, danach jedes neue
+
+The newest commit now, then every new one
+  Jetzt der neueste Commit, danach jeder neue
+
+Branch
+  =
+
+Later versions
+  Spätere Versionen
+
+Each one waits for an admin's yes
+  Jede wartet auf das Ja eines Admins
+
+Each one runs once it is built, backed up first
+  Jede läuft, sobald sie gebaut ist, nach einem Backup
+
+Apply by themselves
+  Von selbst übernehmen
+
+What happens to {s.title}
+  Was mit {s.title} passiert
+
+Stays as it is
+  Bleibt, wie es ist
+
+Its data, its settings, its address and who may use it
+  Daten, Einstellungen, Adresse und wer sie nutzen darf
+
+Comes from the repository
+  Kommt aus dem Repository
+
+The program, and the settings nobody here changed
+  Das Programm und die Einstellungen, die hier niemand geändert hat
+
+Backed up first
+  Vorher gesichert
+
+You see what changes and say yes before anything does. If the new one does not start, {s.title} goes back by itself.
+  Du siehst, was sich ändert, und sagst Ja, bevor etwas passiert. Startet die neue Version nicht, geht {s.title} von selbst zurück.
+
+switching {s.title} to its repository
+  der Wechsel von {s.title} zum Repository
+
+Starting
+  Wird vorbereitet
+
+Prepare the switch
+  Wechsel vorbereiten

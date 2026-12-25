@@ -86,8 +86,8 @@ type removalEdit struct {
 func (s *Server) removalOf(ctx context.Context, name string) (*groupRemoval, []removalEdit, error) {
 	if roleGroup(name) {
 		return nil, nil, &Error{Status: http.StatusForbidden, Code: "role-group", Msg: fmt.Sprintf("%s is one of the platform's roles", name),
-			Detail: "Who is an admin, manager, auditor or viewer of the cell is set in People; the role groups stay.",
-			Next:   []Step{{Text: "Take a person out of the role in People instead."}}}
+			Detail: "Who is an admin, manager, auditor or viewer of the cell is set under Team; the role groups stay.",
+			Next:   []Step{{Text: "Take the person out of the role under Team instead."}}}
 	}
 	groups, err := s.Identity.ListGroups(ctx)
 	if err != nil {

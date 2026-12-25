@@ -1,0 +1,23 @@
+Note
+  Hinweis
+
+Tip
+  Tipp
+
+Warning
+  Achtung
+
+Before you start
+  Bevor du anfängst
+
+Result
+  Ergebnis
+
+For technical readers, scripts and agents
+  Für Technik, Skripte und Agenten
+
+If it does not work
+  Wenn es nicht klappt
+
+step
+  Schritt

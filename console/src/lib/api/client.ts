@@ -5,9 +5,9 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
 import { fresh, justSignedIn, LoginError, signIn } from "./auth.ts";
-import { LANG } from "../languages.ts";
 import { forget, read, remember } from "./memory.ts";
 import { untilStarted } from "./starts.ts";
+import { LANG } from "../languages.ts";
 
 export type Caller = components["schemas"]["Caller"];
 
@@ -29,9 +29,9 @@ const auth: Middleware = {
     const t = await fresh();
     if (!t) return signIn();
     request.headers.set("Authorization", `Bearer ${t}`);
-    // The answers speak the language of this page (E-1135). What the browser
-    // itself reads is how the platform learns the person's at their first
-    // whoami (E-1130), so that one stays.
+    // The answers speak the language of this page (E-1134, E-1135). What the
+    // browser itself reads is how the platform learns the person's at their
+    // first whoami (E-1130), so that one stays.
     if (!request.url.endsWith("/v0/whoami")) request.headers.set("Accept-Language", LANG);
     return request;
   },

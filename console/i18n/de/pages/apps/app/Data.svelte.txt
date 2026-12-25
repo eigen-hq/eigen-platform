@@ -1,0 +1,65 @@
+today at ${clock}
+  heute um ${clock} Uhr
+
+yesterday at ${clock}
+  gestern um ${clock} Uhr
+
+on ${d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
+  am ${d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}
+
+I am backing it up right now
+  Ich sichere sie gerade
+
+Backed up ${when(doneAt(s.lastOk))}
+  Zuletzt gesichert ${when(doneAt(s.lastOk))}
+
+${decimal(n / 1024 ** 3, n >= 10 * 1024 ** 3 ? 0 : 1, true)} GB
+  =
+
+${Math.max(1, Math.round(n / 1024 ** 2))} MB
+  =
+
+${size(took)} of ${size(room)}
+  ${size(took)} von ${size(room)}
+
+Your machines
+  Deine Server
+
+being copied
+  wird kopiert
+
+the same again
+  noch einmal dasselbe
+
+Backup and data
+  Backup und Daten
+
+brought back and checked
+  zurückgeholt und geprüft
+
+its copy did not come up
+  die Kopie ist nicht gestartet
+
+{n.label}. See what was kept.
+  {n.label}. Ansehen, was gesichert ist.
+
+The next one, tonight
+  Das nächste, heute Nacht
+
+tonight
+  heute Nacht
+
+{plural(none, "night")} without a backup
+  {plural(none, "Nacht|Nächte")} ohne Backup
+
+Tried for real, {ago(tried.at)}
+  Probelauf bestanden, {ago(tried.at)}
+
+Its copy did not come up ›
+  Die Kopie ist nicht gestartet ›
+
+The next try waits: {localTimes(app.restoreTestHeld.message)}
+  Der nächste Probelauf wartet: {localTimes(app.restoreTestHeld.message)}
+
+Where it lies: {first} {holds}{two ? `, ${second} ${copy}` : ''}
+  Wo die Daten liegen: {first} {holds}{two ? `, ${second} ${copy}` : ''}

@@ -1,0 +1,41 @@
+Open it then
+  Dann öffnen
+
+Open it once there is room
+  Öffnen, sobald Platz ist
+
+Install it then
+  Dann installieren
+
+Install it once there is room
+  Installieren, sobald Platz ist
+
+Go without {one ? "it" : "them"}
+  Darauf verzichten
+
+Or make room: {#if page(w)}<a>{p.does}</a>{:else}<button>{p.does}</button>{/if}. {p.then}
+  Oder schaff Platz: {#if page(w)}<a>{p.does}</a>{:else}<button>{p.does}</button>{/if}. {p.then}
+
+making room
+  das Ausschalten
+
+One more machine is on its way.
+  Ein weiterer Server ist unterwegs.
+
+${named(fit)} fits on it.
+  ${named(fit)} ${fit.length === 1 ? "passt" : "passen"} darauf.
+
+${named(fit)} ${fit.length === 1 ? "starts by itself" : "start by themselves"} as soon as it is here.
+  ${named(fit)} ${fit.length === 1 ? "startet" : "starten"} von selbst, sobald er da ist.
+
+That takes about ten minutes, and you need not wait for it.
+  Er ist in etwa zehn Minuten da, und du musst nicht darauf warten.
+
+I look out for it.
+  Ich halte nach ihm Ausschau.
+
+See how far it is
+  Stand ansehen
+
+{sizeOf(used + rest)} of {sizeOf(size)} memory in use
+  {sizeOf(used + rest)} von {sizeOf(size)} Arbeitsspeicher belegt

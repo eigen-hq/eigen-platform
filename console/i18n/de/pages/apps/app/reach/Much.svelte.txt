@@ -1,0 +1,86 @@
+That part has a limit already.
+  Dieser Bereich hat schon eine Grenze.
+
+Say how much.
+  Sag, wie viel.
+
+${fresh.upload}Mi
+  =
+
+what one visitor may do on ${s.title}, from the console
+  Grenzen pro Besucher für ${s.title}, in der Console festgelegt
+
+no limits for visitors of ${s.title}, from the console
+  keine Grenzen mehr für Besucher von ${s.title}, in der Console festgelegt
+
+${s.title} sends at most ${mbit} Mbit/s, from the console
+  ${s.title} sendet höchstens ${mbit} Mbit/s, in der Console festgelegt
+
+${s.title} sends as much as the cell lets every app, from the console
+  ${s.title} sendet so viel wie jede andere App, in der Console festgelegt
+
+enough for text and mail
+  reicht für Text und Mails
+
+a video call or two
+  ein, zwei Videoanrufe
+
+large downloads for a few
+  große Downloads für wenige
+
+large downloads for many
+  große Downloads für viele
+
+changing how much {s.title} takes and sends
+  das Ändern der Grenzen von {s.title}
+
+A change of this {waits(asked) ? "waits for a yes" : "is on its way"}.
+  Eine Änderung daran {waits(asked) ? "wartet auf ein Ja" : "ist unterwegs"}.
+
+What one visitor may do
+  Was ein Besucher darf
+
+In the whole app
+  In der ganzen App
+
+Under ${l.path}
+  Unter ${l.path}
+
+Take away
+  Entfernen
+
+As much as they like
+  So viel er will
+
+For which part
+  Für welchen Bereich
+
+/ is the whole app
+  / ist die ganze App
+
+Add a limit
+  Grenze hinzufügen
+
+Never mind
+  Verwerfen
+
+How fast it sends
+  Wie schnell sie sendet
+
+As every app
+  Wie jede App
+
+${cell} Mbit/s, the cell's own
+  ${cell} Mbit/s, der Standard hier
+
+The cell's own
+  Der Standard hier
+
+{n} Mbit/s
+  =
+
+its own
+  eigener Wert
+
+All visitors together
+  Alle Besucher zusammen

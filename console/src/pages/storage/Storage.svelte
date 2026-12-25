@@ -49,6 +49,8 @@
   let d = $state<Data | null>(null);
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
+  // What did not load, as the line at the end says it.
+  const PART: Record<string, string> = { cap: "how much room there is", use: "what each app takes", changes: "what changed", usage: "the last week" };
 
   async function load(from = api) {
     try {
@@ -220,7 +222,7 @@
   <Waiting title="Looking at your storage" />
 {:else}
   <Head title={h.title} sub={h.sub} dot={h.dot} acting={h.acting} about="Storage">
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
   {#if failed}<Unread what="your storage" error={failed} stale onretry={() => load()} />{/if}
 
@@ -387,8 +389,12 @@
     min-width: 0;
     animation: popin 0.4s var(--ease) both;
   }
-  .gt.ask {
+  .gt.ask,
+  .gt:has(:global(.msg)) {
     grid-column: 1 / -1;
+  }
+  .gt > :global(.msg) {
+    justify-self: stretch;
   }
   .gi {
     display: flex;

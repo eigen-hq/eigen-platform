@@ -19,6 +19,9 @@ button, summary, a.b
 ${HIDDEN}, a, button, .vh
   =
 
+textarea, input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"], [type="number"])
+  =
+
 [role="radiogroup"], [role="tablist"]
   =
 

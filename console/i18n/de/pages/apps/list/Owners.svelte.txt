@@ -1,0 +1,2 @@
+{a.title}, {p.o}'s own{a.reaches.length ? `. ${a.reaches.join('. ')}` : ''}
+  {a.title}, persönliche App von {p.o}{a.reaches.length ? `. ${a.reaches.join('. ')}` : ''}

@@ -5,7 +5,7 @@ around the clock
   rund um die Uhr
 
 ${hm(from)} to ${hm(from + hours * 60)} ${zoneTime(zone)}
-  ${hm(from)} bis ${hm(from + hours * 60)} Uhr ${zoneTime(zone)}
+  ${hm(from)} bis ${hm(from + hours * 60)} Uhr ${zoneTime(zone)}
 
 ${hm(from + shift)} to ${hm(from + hours * 60 + shift)} your time
-  bei dir ${hm(from + shift)} bis ${hm(from + hours * 60 + shift)} Uhr
+  bei dir ${hm(from + shift)} bis ${hm(from + hours * 60 + shift)} Uhr

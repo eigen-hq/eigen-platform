@@ -69,7 +69,7 @@ func (s *Server) saveGitCred(ctx context.Context, url string, c gitCred) error {
 	}
 	err = s.Kube.Patch(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: cell.GitAccess}}, client.RawPatch(types.MergePatchType, patch))
 	if apierrors.IsNotFound(err) {
-		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
+		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is missing. | Whoever set up this cell runs its installer once more: it adds what is missing.")
 	}
 	return err
 }
@@ -272,7 +272,7 @@ type gitAccessView struct {
 	Way string `json:"way"`
 	// Read says whether the cell can read it now: yes, private or away.
 	Read string `json:"read"`
-	Why  string `json:"why,omitempty"`
+	Why  string `json:"why,omitempty" said:"platform"`
 	// Access: the cell has a token or a key for it.
 	Access bool `json:"access"`
 	// PublicKey goes to the repository as a key that only reads; HostKey is

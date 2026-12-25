@@ -6,6 +6,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import { passes } from "./Door.svelte";
   import { countries, countryFrom, reason, targetBody, type Answer, type From, type Origin, type Rule } from "./rules";
+  import { SPOKEN } from "../../../../lib/spoken";
 
   let { app, title, names, spots, parts, web, rules, part, onpart, from = $bindable() }: { app: string; title: string; names: Record<string, string>; spots: Origin[]; parts: [string, string][]; web: boolean; /** Rules to try instead of the app's. */ rules?: Rule[]; /** The part of the app, as the picture shows it. */ part: string; onpart: (p: string) => void; from: string } = $props();
 
@@ -41,8 +42,8 @@
   // Which rule decided, in plain words; the platform's own reason where none did.
   const because = $derived.by(() => {
     const why = answer?.why ?? "";
-    if (answer?.rule && /none of the app's groups/.test(why) === false) return `Your rule "${answer.rule}" ${answer.allow ? "lets them in" : "keeps them out"}.`;
-    if (!answer?.allow && /allow rule/.test(why)) return "None of the rules that let people in fits.";
+    if (answer?.rule && !SPOKEN.notInGroups.test(why)) return `Your rule "${answer.rule}" ${answer.allow ? "lets them in" : "keeps them out"}.`;
+    if (!answer?.allow && SPOKEN.noRuleFits.test(why)) return "None of the rules that let people in fits.";
     return reason(why.replace(/^its reach: /, "no rule of its own decides; it opens for "));
   });
   // What stands in front of every rule holds for everyone, so it is one step deeper.

@@ -1,0 +1,212 @@
+The original
+  Das Original
+
+Your changes fit
+  Deine Änderungen passen
+
+A new version is out
+  Eine neue Version ist da
+
+You pushed new commits
+  Du hast neue Commits hochgeladen
+
+Looking whether they fit
+  Ich prüfe, ob sie passen
+
+They fit
+  Sie passen zur neuesten Version
+
+Needs an answer from you
+  Braucht eine Antwort von dir
+
+They do not fit
+  Sie passen nicht zur neuesten Version
+
+No shared history with the project
+  Kein gemeinsamer Ursprung mit dem Projekt
+
+They do not build with
+  Das Bauen klappt nicht mit der neuesten Version
+
+They do not run with
+  Sie laufen nicht mit der neuesten Version
+
+The last run ended early
+  Der letzte Durchlauf kam nicht zu Ende
+
+Going back to the original
+  Geht zurück zum Original
+
+commit
+  Commit|Commits
+
+${plural(fit.fileCount, "file")} changed
+  ${plural(fit.fileCount, "Datei|Dateien")} geändert
+
+no changes yet
+  noch keine Änderungen
+
+Your changes. {a.line}
+  Deine Änderungen. {a.line}
+
+Your changes
+  Deine Änderungen
+
+The last run ›
+  Der letzte Durchlauf ›
+
+Copy the task
+  Aufgabe kopieren
+
+See what it brings
+  Ansehen, was neu ist
+
+Look now whether they fit
+  Prüfen, ob sie passen
+
+Take my new commits
+  Neue Commits übernehmen
+
+Look again
+  Noch einmal prüfen
+
+Or let your own assistant solve it ›
+  Oder lass es deinen eigenen Assistenten lösen ›
+
+{title}: the project and your copy, {j?.says}
+  {title}: das Projekt und deine Kopie, {j?.says}
+
+on ${hostName(project.host)}
+  auf ${hostName(project.host)}
+
+, {a.behind} ahead
+  , {a.behind} Versionen voraus
+
+Git
+  =
+
+stays on ${a.on}
+  bleibt auf ${a.on}
+
+the original
+  das Original
+
+What the last run went through
+  Schritte des letzten Durchlaufs
+
+Which version did your copy start from?
+  Von welcher Version stammt deine Kopie?
+
+such as v2.8.0, as the project names it
+  etwa v2.8.0, so wie sie im Projekt heißt
+
+Which branch of the project do you want to follow?
+  Welchem Branch des Projekts soll die App folgen?
+
+such as main
+  etwa main
+
+Follow it
+  Diesem Branch folgen
+
+file collides
+  Datei überschneidet sich
+
+files collide
+  Dateien überschneiden sich
+
+What it says
+  Was im Log steht
+
+Closed
+  Geschlossen:
+
+Closes
+  Schließt
+
+security hole
+  Sicherheitslücke|Sicherheitslücken
+
+What you changed
+  Was du geändert hast
+
+Hears by mail when the changes do not fit
+  Bekommt eine Mail, wenn die Änderungen nicht passen
+
+Looked after by ${a.keeper}
+  ${a.keeper} kümmert sich darum
+
+Nobody looks after them yet
+  Noch kümmert sich niemand darum
+
+Looked after by {a.keeper}
+  {a.keeper} kümmert sich darum
+
+Back to the original
+  Zurück zum Original
+
+, lines ${c.lines.join(", ")}
+  , ${c.lines.length === 1 && !String(c.lines[0]).includes("-") ? "Zeile" : "Zeilen"} ${c.lines.join(", ")}
+
+And {fit.collisionCount - (fit.collisions?.length ?? 0)} more.
+  Und {fit.collisionCount - (fit.collisions?.length ?? 0)} weitere.
+
+No commit of your own.
+  Kein eigener Commit.
+
+And {(fit.fileCount ?? 0) - (fit.files?.length ?? 0)} more.
+  Und {(fit.fileCount ?? 0) - (fit.files?.length ?? 0)} weitere.
+
+Open your copy ↗
+  Deine Kopie öffnen ↗
+
+Who looks after the changes, and hears by mail when they do not fit
+  Wer sich um die Änderungen kümmert und eine Mail bekommt, wenn sie nicht passen
+
+{title} without your changes. Data, settings and your copy stay.
+  {title} ohne deine Änderungen. Daten, Einstellungen und deine Kopie bleiben.
+
+Yes, go back
+  Ja, zurück zum Original
+
+Takes by itself
+  Übernimmt von selbst
+
+What of the project the app takes by itself
+  Was die App von selbst vom Projekt übernimmt
+
+The task is copied.
+  Die Aufgabe ist kopiert.
+
+changing how {title} takes your changes
+  der Schritt mit deinen Änderungen an {title}
+
+How it stands
+  Stand
+
+Follows the branch
+  Folgt dem Branch
+
+Runs
+  Laufende Version
+
+Newest
+  Neueste Version
+
+Started from
+  Ausgangspunkt
+
+Copy's commit
+  Commit der Kopie
+
+Your commits
+  Deine Commits
+
+The way back leads to
+  Zurück geht es zu
+
+Last run
+  Letzter Durchlauf
+
+reading how the changes to {title} stand
+  das Laden deiner Änderungen an {title}

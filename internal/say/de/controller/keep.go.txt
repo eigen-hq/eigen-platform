@@ -1,0 +1,19 @@
+release
+  freigeben
+
+keep
+  behalten
+
+it is on the cell's former backup target, which the cell no longer writes to
+  es liegt am früheren Ziel der Backups, und dorthin schreibt die Plattform nicht mehr
+
+app {app} is removed
+  die App {app} ist entfernt
+
+// {problem}: …
+// {want}: keep | release
+{~want} failed: {~problem}
+  {want|keep=das Behalten|release=das Freigeben|{want}} hat nicht geklappt: {problem}
+
+kept, found in the backup target
+  bleibt dauerhaft, gefunden am Ziel der Backups

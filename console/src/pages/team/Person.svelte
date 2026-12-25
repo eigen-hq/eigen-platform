@@ -237,7 +237,7 @@
     });
 </script>
 
-{#snippet key(icon: IconName, name: string, state: string, tone: "" | "warn" | "off", more?: import("svelte").Snippet)}
+{#snippet door(icon: IconName, name: string, state: string, tone: "" | "warn" | "off", more?: import("svelte").Snippet)}
   <li class={tone}>
     <span class="ki"><Icon name={icon} size={20} /></span><b>{name}</b><small>{state}</small>{@render more?.()}
   </li>
@@ -292,10 +292,10 @@
     <ul class="ring" aria-label="How {first} gets in">
       {#if u.machine}
         {#snippet app()}{#if admin}<button class="b sm" disabled={!!busy} onclick={appPassword}>New app password</button>{/if}{/snippet}
-        {@render key("key", "App password", "a script signs in with it", "", app)}
+        {@render door("key", "App password", "a script signs in with it", "", app)}
       {:else if !u.active}
         {#snippet un()}{#if admin}<button class="b p sm" disabled={!!busy} onclick={unlock}>Unlock</button>{/if}{/snippet}
-        {@render key("lock", "Locked", "no way in", "off", un)}
+        {@render door("lock", "Locked", "no way in", "off", un)}
       {:else}
         {#if waits}
           {#snippet inv()}
@@ -303,25 +303,25 @@
               {@render known()}
               {#if !u.lastLogin && !self}<button class="b q sm" disabled={!!busy} onclick={() => (confirm = "withdraw")}>Withdraw</button>{/if}{/if}
           {/snippet}
-          {@render key("mail", u.invite!.state === "expired" ? "Invitation ran out" : "Invitation waits", u.invite!.expires ? `${u.invite!.state === "expired" ? "on" : "until"} ${day(u.invite!.expires)}` : `since ${day(u.invite!.sentAt)}`, u.invite!.state === "expired" ? "warn" : "off", inv)}
+          {@render door("mail", u.invite!.state === "expired" ? "Invitation ran out" : "Invitation waits", u.invite!.expires ? `${u.invite!.state === "expired" ? "on" : "until"} ${day(u.invite!.expires)}` : `since ${day(u.invite!.sentAt)}`, u.invite!.state === "expired" ? "warn" : "off", inv)}
         {:else if uninvited(u)}
           {#snippet send()}{#if admin}<button class="b p sm" disabled={!!busy} onclick={sendLink}>{busy === "invite" ? "Sending …" : "Send the invitation"}</button>{/if}{/snippet}
-          {@render key("mail", "No invitation yet", `${first} does not know of the account`, "warn", send)}
+          {@render door("mail", "No invitation yet", `${first} does not know of the account`, "warn", send)}
         {:else}
           {#snippet pw()}{#if admin}<button class="b sm" disabled={!!busy} onclick={sendLink}>{busy === "invite" ? "Sending …" : "Send a link"}</button>
             {@render known()}{/if}{/snippet}
-          {@render key("lock", "Password", u.lastLogin ? "set" : "not yet", u.lastLogin ? "" : "off", pw)}
+          {@render door("lock", "Password", u.lastLogin ? "set" : "not yet", u.lastLogin ? "" : "off", pw)}
         {/if}
         {#snippet fa()}{#if admin && !self && !noFactor && u.lastLogin}<button class="b sm" disabled={!!busy} onclick={() => (confirm = "factor")}>Lost it</button>{/if}{/snippet}
-        {@render key("phone", "Second factor", noFactor ? (d.policy?.secondFactorRequired ? "at the next sign-in" : "missing") : u.lastLogin ? "set" : "not yet", noFactor ? "warn" : u.lastLogin ? "" : "off", fa)}
+        {@render door("phone", "Second factor", noFactor ? (d.policy?.secondFactorRequired ? "at the next sign-in" : "missing") : u.lastLogin ? "set" : "not yet", noFactor ? "warn" : u.lastLogin ? "" : "off", fa)}
         {#snippet se()}{#if admin && !self && u.lastLogin}<button class="b sm" disabled={!!busy} onclick={signOut}>Sign out everywhere</button>{/if}{/snippet}
-        {@render key("login", "Signed in", u.lastLogin ? ago(u.lastLogin) : "never yet", u.lastLogin ? (stands.some((m) => m.kind === "away") ? "warn" : "") : "off", se)}
+        {@render door("login", "Signed in", u.lastLogin ? ago(u.lastLogin) : "never yet", u.lastLogin ? (stands.some((m) => m.kind === "away") ? "warn" : "") : "off", se)}
         {#snippet ma()}{#if admin}<button class="b sm" disabled={!!busy} onclick={() => (edit = { name: u.name, email: u.email ?? "" })}>{u.email ? "Change" : "Add"}</button>{/if}{/snippet}
-        {@render key("mail", "Mail goes to", u.email ? (box && u.email.toLowerCase() === box.address.toLowerCase() ? (self ? "your mailbox" : "their mailbox") : u.email) : "nowhere", u.email ? "" : "off", ma)}
+        {@render door("mail", "Mail goes to", u.email ? (box && u.email.toLowerCase() === box.address.toLowerCase() ? (self ? "your mailbox" : "their mailbox") : u.email) : "nowhere", u.email ? "" : "off", ma)}
         {#if box}
           {#snippet mb()}<a class="b sm" href="/mail">Open</a>{/snippet}
           {@const open = stands.some((m) => m.kind === "mail")}
-          {@render key("mx", "Mailbox", open ? "still open" : box.used ? bytes(box.used) : "empty", open ? "warn" : "", mb)}
+          {@render door("mx", "Mailbox", open ? "still open" : box.used ? bytes(box.used) : "empty", open ? "warn" : "", mb)}
         {/if}
       {/if}
     </ul>

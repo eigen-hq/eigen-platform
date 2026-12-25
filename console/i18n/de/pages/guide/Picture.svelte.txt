@@ -1,0 +1,143 @@
+Manager
+  Leitung
+
+Auditor
+  Prüfung
+
+Viewer
+  Einblick
+
+Knowledge, the guide and their own assistant
+  Wissen, Anleitung und der eigene Assistent
+
+Read apps, changes, backups and machines
+  Apps, Änderungen, Backups und Server ansehen
+
+Decide on updates, restarts and restores of their departments' apps
+  Bei Apps der eigenen Abteilung über Updates, Neustarts und das Zurückholen entscheiden
+
+Read the team, access and the audit log
+  Team, Zugriff und Protokoll ansehen
+
+Change the cell: apps, people, settings
+  Alles hier ändern: Apps, Menschen, Einstellungen
+
+Your apps' data is copied on a schedule, locked with the cell's key and kept at a backup target outside the cell; you bring an earlier copy back when you need it.
+  Die Daten deiner Apps werden nach Zeitplan kopiert, mit dem Schlüssel der Plattform verschlüsselt und an einem Ort außerhalb der Plattform aufbewahrt. Brauchst du einen früheren Stand, holst du ihn zurück.
+
+Locked
+  Verschlüsselt
+
+Backup target
+  Ziel der Backups
+
+files, databases, buckets
+  Dateien, Datenbanken, Buckets
+
+on a schedule
+  nach Zeitplan
+
+with the cell's own key
+  mit dem Schlüssel der Plattform
+
+outside the cell
+  außerhalb der Plattform
+
+Bring back an earlier copy when you need it
+  Brauchst du einen früheren Stand, holst du ihn zurück
+
+In this cell every copy stays {kept.retentionDays} days, and the newest {kept.keepCopies} of each app stay however old they are.
+  Hier bleibt jede Kopie {kept.retentionDays} {kept.retentionDays === 1 ? "Tag" : "Tage"}. {kept.keepCopies === 1 ? "Die neueste jeder App bleibt immer, egal wie alt sie ist." : `Die ${kept.keepCopies} neuesten jeder App bleiben immer, egal wie alt sie sind.`}
+
+Copies stay as long as the cell's retention says, and each app's newest stay however old they are.
+  Kopien bleiben so lange, wie es unter Backups eingestellt ist. Die neuesten jeder App bleiben immer, egal wie alt sie sind.
+
+A change is proposed, the cell backs up the app's data, makes the change and checks the app's health; when the check fails it puts the app back as it was.
+  Eine Änderung wird vorgeschlagen. Die Plattform sichert die Daten der App, macht die Änderung und prüft, ob die App läuft. Läuft sie nicht, wird alles wieder, wie es war.
+
+Proposed
+  Vorgeschlagen
+
+[chain] Backup
+  =
+
+[chain] Change
+  Änderung
+
+Health check
+  Prüfung
+
+[chain] Done
+  Fertig
+
+by an agent or a person
+  von einem Agenten oder Menschen
+
+[node] Backup
+  =
+
+of its data, first
+  zuerst die Daten
+
+[node] Change
+  Änderung
+
+does it still work?
+  läuft noch alles?
+
+[node] Done
+  Fertig
+
+in the change log
+  steht unter Änderungen
+
+Check failed: put back as it was, by itself
+  Nicht bestanden: Von selbst wird alles wieder, wie es war
+
+Applies by itself
+  Geht von selbst
+
+What can be undone: restarts, small updates, safe settings, installs from the catalog.
+  Was sich zurücknehmen lässt: Neustarts, kleine Updates, sichere Einstellungen, Apps aus dem Katalog.
+
+What an undo cannot bring back, reaches outside the cell, costs money or widens rights.
+  Was sich nicht zurücknehmen lässt, nach außen wirkt, Geld kostet oder mehr Rechte gibt.
+
+You run the cell from the console. Inside the cell: people, apps, agents and backups, on your machines. Backups go to a target outside the cell.
+  Du steuerst die Plattform über die Console. Zu ihr gehören Menschen, Apps, Agenten und Backups, alles auf deinen Servern. Die Backups gehen zusätzlich an einen Ort außerhalb.
+
+in the console
+  in der Console
+
+Your cell<small>{domain}</small>
+  Deine Plattform<small>{domain}</small>
+
+[node] People
+  Menschen
+
+one account each
+  alle mit eigenem Konto
+
+your company's software
+  die Software deiner Firma
+
+Agents<small>keep it running</small>
+  Agenten<small>halten alles am Laufen</small>
+
+every app with data
+  von jeder App mit Daten
+
+Runs on your machines
+  Läuft auf deinen Servern
+
+Who may do what
+  Wer was darf
+
+[node] applied
+  wird gemacht
+
+[aria-label] yes
+  ja
+
+[aria-label] no
+  nein

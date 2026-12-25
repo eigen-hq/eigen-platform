@@ -42,7 +42,7 @@ type SignIn struct {
 	Values []SignInValue `json:"values,omitempty"`
 	// Problem says what failed, why, and what to do next; empty while
 	// nothing did.
-	Problem string `json:"problem,omitempty"`
+	Problem string `json:"problem,omitempty" said:"platform"`
 	// Tries of the setup command, when the last one ended, and Ran once
 	// one ended well: it never runs again.
 	Tries   int        `json:"tries,omitempty"`

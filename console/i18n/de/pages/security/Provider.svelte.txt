@@ -1,0 +1,32 @@
+<b>{tokens(provider.input)}</b>tokens in
+  <b>{tokens(provider.input)}</b>Tokens gesendet
+
+<b>{tokens(provider.output)}</b>tokens out
+  <b>{tokens(provider.output)}</b>Tokens empfangen
+
+free
+  kostenlos
+
+this month, partly a guess
+  diesen Monat, zum Teil geschätzt
+
+Unknown
+  Unbekannt
+
+nothing leaves
+  nichts geht raus
+
+based in
+  Sitz
+
+country, ask them
+  Land, frag dort nach
+
+{tokens(u.input + u.output)} tokens · {provider.inside ? "free" : money(u.cost, b.models.currency)}
+  {tokens(u.input + u.output)} Tokens · {provider.inside ? "kostenlos" : money(u.cost, b.models.currency)}
+
+Nobody used it this month.
+  Diesen Monat hat das niemand genutzt.
+
+none named
+  nicht genannt

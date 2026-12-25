@@ -1,0 +1,44 @@
+This app describes itself in too many words. The cell cannot keep a description that long. Make it shorter.
+  Die Beschreibung dieser App ist zu lang. So viel Text kann die Plattform nicht speichern. Kürze sie.
+
+Deploy {name} names no account it runs for: start it again.
+  Bei der Installation {name} fehlt das Konto, für das sie läuft. Starte sie noch einmal.
+
+The packages it brings are fine now: it goes on.
+  Die Pakete darin sind jetzt in Ordnung, es geht weiter.
+
+{by} let it go on: {reason}
+  {by} lässt die Installation trotzdem weiterlaufen: {reason}
+
+You decided what it reaches: the platform records the install.
+  Du hast entschieden, was die App erreichen darf. Die Plattform legt die Installation an.
+
+You decided what it reaches: the platform records the manifest.
+  Du hast entschieden, was die App erreichen darf. Die Plattform speichert das Manifest.
+
+App {name} is removed or replaced: deploy it again.
+  Die App {name} wurde entfernt oder ersetzt. Installier sie noch einmal.
+
+Credentials entered: the platform records the install.
+  Zugangsdaten sind da: Die Plattform hält die Installation fest.
+
+Credentials entered: the platform records the manifest.
+  Zugangsdaten sind da: Die Plattform hält das Manifest fest.
+
+App {name} needs credentials only you know.
+  {name} braucht Zugangsdaten, die nur du kennst.
+
+Enter the credentials app {name} needs: {missing}.
+  Gib die Zugangsdaten ein, die {name} braucht: {missing}.
+
+Cancelling: change {name} ends first.
+  Wird abgebrochen, sobald die Änderung {name} zu Ende ist.
+
+Cancelled after change {name} installed app {app}: it stays installed; remove it if it is not wanted.
+  Abgebrochen, nachdem die Änderung {name} die App {app} schon installiert hatte. Sie bleibt installiert. Entferne sie, wenn du sie nicht willst.
+
+Cancelled after change {name} updated app {app}: the new version stays.
+  Abgebrochen, nachdem die Änderung {name} die App {app} schon aktualisiert hatte. Die neue Version bleibt.
+
+Cancelled.
+  Abgebrochen.

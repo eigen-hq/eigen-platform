@@ -8,9 +8,9 @@
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
 
-  let { who, title, apps = [], size = 32 }: { who: Who; title: string; apps?: components["schemas"]["App"][]; size?: number } = $props();
+  let { who, title, name, apps = [], size = 32 }: { who: Who; title: string; /** Whose initials it shows, where the title says more than the name. */ name?: string; apps?: components["schemas"]["App"][]; size?: number } = $props();
   const app = $derived(who.kind === "app" ? apps.find((a) => a.name === who.name) : undefined);
-  const initials = $derived(title.replace(/'s .*$/, "").split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?");
+  const initials = $derived((name ?? title).split(/[\s.@_-]+/).filter(Boolean).map((w) => w[0]!.toUpperCase()).join("").slice(0, 2) || "?");
 </script>
 
 {#if who.kind === "agent"}<span class="m" style:width="{size}px"><Mascot mood="neutral" size={size - 4} /></span>

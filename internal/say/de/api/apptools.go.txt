@@ -1,0 +1,65 @@
+{titleOf} has no tool {tool}
+  {titleOf} hat kein Werkzeug {tool}
+
+Nothing was done.
+  Getan wurde nichts.
+
+// {start}: …
+Take one it has: {~start}.
+  Nimm eines, das es gibt: {start}.
+
+Tool {tool} of {name} reaches outside the cell, so a person says where to
+  =
+
+The app says so of it, or the call names an address there. It runs at once when the person named every address it goes to.
+  =
+
+Propose it as a step of a plan, with their words in askedFor if they asked for exactly this: {step}
+  =
+
+Tool {tool} of {name} may change or destroy data, so a person approves it
+  =
+
+The app marks it neither read-only nor only adding; MCP counts such a tool as destructive.
+  =
+
+{calledTo} offers no MCP tools
+  {calledTo} bietet keine MCP-Werkzeuge an
+
+Use its own API: find the operation in the description it serves, then call it.
+  Nutze die API der App: Such die Operation in der Beschreibung, die sie bereitstellt, und ruf sie auf.
+
+Or its CLI.
+  Oder nutze die Befehlszeile der App.
+
+// {how}: no sign-in (the app has none) | the cell's sign-in | the key of the app's admin | …
+for {username}, with {~how}
+  für {username}: {how}
+
+{titleOf} is not ready for this yet
+  {titleOf} ist dafür noch nicht bereit
+
+It was set up or changed only just now.
+  Die App wurde gerade erst eingerichtet oder geändert.
+
+{titleOf} did not do this
+  {titleOf} hat das nicht getan
+
+It answered with an error of its own.
+  Sie hat selbst einen Fehler gemeldet.
+
+It does not speak MCP, the language agents use tools in.
+  Sie spricht nicht MCP, die Sprache, in der Agenten Werkzeuge nutzen.
+
+See on its page whether an update waits.
+  Sieh auf ihrer Seite nach, ob ein Update wartet.
+
+{titleOf} could not do this
+  {titleOf} konnte das nicht tun
+
+// {message}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+The app itself said no: {~message}
+  Die App selbst hat Nein gesagt: {message}
+
+Try again with other values.
+  Versuch es mit anderen Werten noch einmal.

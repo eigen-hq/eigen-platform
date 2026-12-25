@@ -235,14 +235,14 @@ func (s *Server) tellKeepers(ctx context.Context, deploys []cellv1.Deploy) error
 		if last := adaptedOf(app, deploys); last == nil || last.Name != d.Name {
 			continue
 		}
-		var to, admins []string
+		var to, admins []cell.Reader
 		for _, u := range users {
 			switch {
 			case !u.Active || u.Email == "":
 			case u.UID == d.Spec.Adapts.KeeperID:
-				to = append(to, u.Email)
+				to = append(to, reader(u))
 			case slices.Contains(u.Groups, GroupAdmins):
-				admins = append(admins, u.Email)
+				admins = append(admins, reader(u))
 			}
 		}
 		if len(to) == 0 {
@@ -251,11 +251,11 @@ func (s *Server) tellKeepers(ctx context.Context, deploys []cellv1.Deploy) error
 		if len(to) > 0 {
 			v := s.viewAdaptation(app, deploys)
 			title := cmp.Or(app.Spec.Title, app.Name)
-			l := cell.Letter{Say: []string{v.Line}, See: "See what to do", Link: fmt.Sprintf("https://%s/apps/%s#changes", cfg.Host("console"), app.Name), Domain: cfg.Domain}
+			l := cell.Letter{Subject: fmt.Sprintf("Your changes to %s need a look", title), Say: []string{v.Line}, See: "See what to do", Link: fmt.Sprintf("https://%s/apps/%s#changes", cfg.Host("console"), app.Name), Domain: cfg.Domain}
 			if v.Task != nil {
-				l.Say = append(l.Say, "You or your coding tool can fix it. This is the task to hand to it:\n\n"+v.Task.Text)
+				l.Say, l.Quoted = append(l.Say, "You or your coding tool can fix it. This is the task to hand to it:"), v.Task.Text
 			}
-			if err := s.send(ctx, *mail, to, fmt.Sprintf("Your changes to %s need a look", title), l.Text()); err != nil {
+			if err := s.post(ctx, *mail, to, l); err != nil {
 				return err
 			}
 		}
@@ -299,7 +299,7 @@ const (
 type adaptedSummary struct {
 	State string `json:"state"`
 	// Line says it in one sentence, for a person.
-	Line string `json:"line"`
+	Line string `json:"line" said:"platform"`
 	// On is the project's version the app is on, Newest its newest.
 	On     string `json:"on,omitempty"`
 	Newest string `json:"newest,omitempty"`
@@ -319,7 +319,7 @@ type adaptationView struct {
 	// Builds: the cell can build the app from its project's source. Why
 	// says what is in the way.
 	Builds bool   `json:"builds"`
-	Why    string `json:"why,omitempty"`
+	Why    string `json:"why,omitempty" said:"platform"`
 	// Copy is the repository with the changes.
 	Copy *deployInputView `json:"copy,omitempty"`
 	// Deploy is the last run, Ran the one the app has its source from.

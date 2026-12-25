@@ -13,6 +13,12 @@ reading who used the apps today
 Used most today
   Heute am meisten genutzt
 
+People who used each app today
+  Wie viele Menschen heute jede App genutzt haben
+
+${plural(x.people, "person", "people")} today
+  heute ${plural(x.people, "Person", "Personen")}
+
 Need you
   Braucht dich
 
@@ -21,9 +27,3 @@ Being repaired
 
 Add an app ›
   App hinzufügen ›
-
-People who used each app today
-  Wie viele Menschen heute jede App genutzt haben
-
-${plural(x.people, "person", "people")} today
-  heute ${plural(x.people, "Person", "Personen")}

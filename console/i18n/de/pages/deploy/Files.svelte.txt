@@ -1,0 +1,98 @@
+the App manifest
+  App-Manifest
+
+the Compose file
+  Compose-Datei
+
+a Dockerfile
+  Dockerfile
+
+example settings
+  Beispieleinstellungen
+
+an app.json
+  app.json
+
+a blueprint
+  Blueprint
+
+a Procfile
+  Procfile
+
+a Helm chart
+  Helm-Chart
+
+infrastructure code
+  Infrastruktur-Code
+
+a deployment file
+  Deployment-Datei
+
+a build file
+  Build-Datei
+
+web server configuration
+  Konfiguration des Webservers
+
+a script
+  Skript
+
+the dependencies
+  Liste der Abhängigkeiten
+
+Back to the files
+  Zurück zu den Dateien
+
+[name] back
+  =
+
+Where the file is
+  Wo die Datei liegt
+
+I read this file as {readAs(shown.path)}.
+  Diese Datei habe ich als {readAs(shown.path)} gelesen.
+
+opening {shown.path}
+  das Öffnen von {shown.path}
+
+Opening it …
+  Wird geöffnet …
+
+[name] lock
+  =
+
+This file is no text, so it shows here no further.
+  Das ist keine Textdatei, deshalb kann ich sie hier nicht zeigen.
+
+The file goes on: here are its first 16 KB.
+  Die Datei ist länger. Hier stehen die ersten 16 KB.
+
+search
+  =
+
+Find a file
+  Datei finden
+
+· <i/>{used.size} I read
+  · <i/>{used.size} davon gelesen
+
+; the source has more than listed
+  . Die Quelle hat mehr, als hier steht
+
+Files of the source
+  Dateien der Quelle
+
+I read it as {readAs(r.node.path)}
+  Gelesen als {readAs(r.node.path)}
+
+, read by the platform
+  , von der Plattform gelesen
+
+No file matches.
+  Keine Datei passt dazu.
+
+[config] configuration
+  Konfiguration
+
+[docs] documentation
+  Dokumentation

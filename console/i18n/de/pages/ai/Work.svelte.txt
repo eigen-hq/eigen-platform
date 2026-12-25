@@ -1,0 +1,53 @@
+Only they read what we wrote
+  Was wir geschrieben haben, liest nur diese Person
+
+Stopped by ${byWhom(x.stopped.by)}
+  Gestoppt von ${byWhom(x.stopped.by)}
+
+No answer
+  Keine Antwort
+
+Waits
+  Wartet
+
+{tasks.length - rows} more
+  {tasks.length - rows} weitere
+
+Find a task
+  Aufgabe finden
+
+Find something the agents did
+  Etwas finden, das die Agenten gemacht haben
+
+Nothing about "{q.trim()}". Ask the agents below; they read what is older, too.
+  Nichts zu „{q.trim()}“. Frag unten die Agenten, sie lesen auch Älteres.
+
+And {hits.length - 20} more. Another word narrows it.
+  Und {hits.length - 20} weitere. Noch ein Wort grenzt es ein.
+
+[plural] task
+  Aufgabe|Aufgaben
+
+, one waits for you
+  , eine wartet auf dich
+
+${list.length - SHOWN} more
+  ${list.length - SHOWN} weitere
+
+{shelf.tasks.length - rows} more
+  {shelf.tasks.length - rows} weitere
+
+Open {shelf.title} ›
+  {shelf.title} öffnen ›
+
+Look further back
+  Weiter zurückschauen
+
+reading what is older
+  das Laden älterer Aufgaben
+
+Nothing yet. Ask below, or from any app's page.
+  Noch nichts. Frag hier unten oder auf der Seite einer App.
+
+What they do shows up here, once they can think.
+  Hier steht, was sie tun, sobald sie denken können.

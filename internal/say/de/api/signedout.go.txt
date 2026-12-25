@@ -1,0 +1,54 @@
+Your sign-in ran out
+  Deine Anmeldung ist abgelaufen
+
+That happens after a while without use.
+  Das passiert, wenn du eine Weile nichts gemacht hast.
+
+Sign in again.
+  Melde dich neu an.
+
+Your account is locked for now
+  Dein Konto ist gerade gesperrt
+
+Nothing opens until it is unlocked. Nothing of yours is deleted.
+  Bis es entsperrt ist, öffnet sich nichts. Gelöscht ist von dir nichts.
+
+// {called}: whoever looks after the IT here
+Ask {~called} to unlock it.
+  Bitte {called|whoever looks after the IT here=die Person, die sich hier um die IT kümmert,|{called}}, es zu entsperren.
+
+who can let you in again.
+  dort kann man dich wieder hereinlassen.
+
+who invited you and can let you in again.
+  denn wer dich eingeladen hat, kann dich auch wieder hereinlassen.
+
+Your time as a guest here is over
+  Deine Zeit als Gast ist hier vorbei
+
+// {here}: the company
+The apps of {~here} you were let in to no longer open for you.
+  Die Apps von {here|the company=der Firma|{here}}, für die du eingeladen warst, öffnen sich für dich nicht mehr.
+
+// {called}: whoever looks after the IT here
+// {can}: , who can let you in again. | …
+If you still need them, ask {~called}{~can}
+  Brauchst du sie noch, frag {called|whoever looks after the IT here=die Person, die sich hier um die IT kümmert|{called}}{can}
+
+who can invite you again.
+  dort kann man dich wieder einladen.
+
+who can open it again until {@utc}.
+  dort lässt es sich bis zum {utc} wieder öffnen.
+
+Your account here is closed
+  Dein Konto hier ist geschlossen
+
+// {here}: the company
+The apps of {~here} no longer open for you.
+  Die Apps {here|the company=der Firma|von {here}} öffnen sich für dich nicht mehr.
+
+// {called}: whoever looks after the IT here
+// {can}: , who can invite you again. | …
+If that is a mistake, ask {~called}{~can}
+  Ist das ein Versehen, frag {called|whoever looks after the IT here=die Person, die sich hier um die IT kümmert|{called}}{can}

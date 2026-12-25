@@ -1,0 +1,53 @@
+calls from your address
+  Aufrufe über deinen Internetanschluss
+
+mails to people
+  Mails an andere
+
+changes of your mail address
+  Änderungen deiner Mailadresse
+
+builds
+  neue Apps und Versionen
+
+backups and restores
+  Aufträge zum Sichern und Zurückholen
+
+tasks for agents
+  Aufgaben für Agenten
+
+requests
+  Anfragen
+
+voice requests
+  Sprachanfragen
+
+calls to services outside the cell
+  Aufrufe an Dienste außerhalb der Plattform
+
+assistant registrations from your address
+  neue Assistenten über deinen Internetanschluss
+
+assistant sign-ins from your address
+  Anmeldungen von Assistenten über deinen Internetanschluss
+
+// {what}: assistant sign-ins from your address | backups and restores | builds | calls | calls from your address | calls to services outside the cell | changes of your mail address | mails to people | requests | tasks for agents | voice requests | …
+Too many {~what}
+  Zu viele {what|calls=Aufrufe|builds=neue Apps und Versionen|requests=Anfragen|{what}}
+
+// {per}: …
+The cell takes at most {~per}.
+  Mehr als {per} nimmt die Plattform nicht an.
+
+// {waitText}: …
+Try again in {~waitText}.
+  Versuch es in {waitText} noch einmal.
+
+{#n} an hour
+  {n} pro Stunde
+
+{#n} a second
+  {n} pro Sekunde
+
+{#minutes} min
+  {minutes|1=1 Minute|{minutes} Minuten}
