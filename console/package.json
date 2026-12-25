@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@cell/ui-next": "https://github.com/eigen-hq/eigen-ui/releases/download/v0.4.6/cell-ui-0.4.6.tgz",
     "@playwright/test": "1.65.1",
     "@sveltejs/vite-plugin-svelte": "7.3.2",
     "@tsconfig/svelte": "5.0.9",
