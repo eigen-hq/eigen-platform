@@ -24,6 +24,10 @@ info:
     with Retry-After instead of 401: the token may be good, nothing of the
     call was done, and the same call works once the identity is back.
 
+    An answer in JSON that is sent compressed carries an `ETag`. Who asks
+    again with it in `If-None-Match` gets 304 and no body while the answer
+    is the same.
+
     Roles come from identity groups: members of `cell-admins` may do
     everything, members of `cell-agents` work through the tools of their
     Agent (below), members of `cell-viewers` read the state of the cell only:
@@ -290,7 +294,7 @@ paths:
         keep: [name, title, usedFor, version, runningVersion, phase, trouble, paused, cutOff, url, owner, copyOf, expiresAt, groups, reach, open, sealed, lastBackup.at, purpose.capabilities.title, purpose.gaps, catalog.version, catalog.newer, without]
         whole: getApp
       x-agent: true
-      description: "The cell's apps with phase and conditions."
+      description: "The cell's apps with phase and conditions. Files in an app's `spec` come without their `content`: getApp has it."
       parameters:
         - {name: for, in: query, description: "What somebody wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the company apps that do that job, and every app with those words in its title, its name or what it is for. None found: it may be called otherwise, so look through all before you say it is not there. Empty: all.", schema: {type: string, maxLength: 200}}
       responses:
@@ -1710,7 +1714,7 @@ paths:
     get:
       operationId: listDeploys
       x-asked: state of a deploy; what is being deployed; did the installation go through
-      description: "Deploys, newest first: every way an app arrived or is arriving (E-186)."
+      description: "Deploys, newest first: every way an app arrived or is arriving (E-186). Files in a `manifest` come without their `content`: getDeploy has it."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}

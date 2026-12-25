@@ -5,6 +5,7 @@
     {"key": "other", "head": "other", "says": "calls to the detection and the metrics", "look": "internal/api/crowdsec.go (finished days are counted once) and internal/api/metrics.go."},
     {"key": "row", "head": "in a row", "says": "calls one after the other", "look": "calls that do not need each other's answer belong side by side (errgroup, or each in internal/keycloak/client.go)."},
     {"key": "kB", "head": "kB", "says": "kB on the wire", "look": "is the answer compressed (internal/api/compress.go), and does a list leave out what only one item shows? For the console: what did the build take in (console/package.json, a large import), and does App.svelte load a page only when it is opened?"},
+    {"key": "again", "head": "again kB", "says": "kB when it is asked again and nothing changed", "look": "does the answer hold something that is another each time (now, an age, an order by chance)? Then all of it comes every time (internal/api/compress.go, E-1230)."},
     {"key": "median", "head": "median ms", "says": "ms in the median", "look": "run make perf again with nothing else running. If it stays: a profile of the route (go test -cpuprofile)."},
     {"key": "slowest", "head": "slowest ms", "says": "ms in the slowest run", "look": "run make perf again with nothing else running. If it stays: what does the first or the odd request do that the others do not?"},
     {"key": "open", "head": "open ms", "says": "ms until its headline, at best", "look": "which read does the headline wait for, and do its reads start at the same time?"},
@@ -17,14 +18,14 @@
     {
       "key": "routes",
       "title": "API, one route",
-      "all": {"why": "Times are guards only: three times and more of what was measured, so a slow CI machine raises no false alarm. The numbers of calls are the hard limits, exactly what was counted; of calls in a row twice as many, since a busy machine can pull apart what was asked at once.", "max": {"median": 500, "slowest": 1500}},
+      "all": {"why": "Times are guards only: three times and more of what was measured, so a slow CI machine raises no false alarm. The numbers of calls are the hard limits, exactly what was counted; of calls in a row twice as many, since a busy machine can pull apart what was asked at once.", "max": {"again": 2.5, "median": 500, "slowest": 1500}},
       "each": {
         "/v0/actions?limit=200": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 2}, "why": "From the platform's database only."},
         "/v0/agents": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 4}, "why": "From memory."},
         "/v0/alerts": {"max": {"cluster": 3, "identity": 0, "other": 0, "row": 2, "kB": 15}, "why": "The list comes from memory; what an admin allowed, the machines and the sensor are read live, at once."},
-        "/v0/apps": {"max": {"cluster": 3, "identity": 0, "other": 0, "row": 2, "kB": 55}, "why": "From memory, plus three settings read live, at once: what an admin said an app is for, the catalog's releases, the hosting profile."},
+        "/v0/apps": {"max": {"cluster": 3, "identity": 0, "other": 0, "row": 2, "kB": 32}, "why": "From memory, plus three settings read live, at once: what an admin said an app is for, the catalog's releases, the hosting profile."},
         "/v0/backups": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 7}, "why": "From memory."},
-        "/v0/boundary": {"max": {"cluster": 11, "identity": 55, "other": 1, "row": 26, "kB": 3}, "why": "The widest read there is: people, what each of them agreed to for an assistant, models and exits. It asks about them at once."},
+        "/v0/boundary": {"max": {"cluster": 12, "identity": 55, "other": 1, "row": 26, "kB": 3}, "why": "The widest read there is: people, what each of them agreed to for an assistant, models and exits. It asks about them at once. The twelfth call is whom the cell tells that it lives (E-1054)."},
         "/v0/capabilities": {"max": {"cluster": 1, "identity": 19, "other": 1, "row": 14, "kB": 5}, "why": "People, then one read of the new sign-ins for all apps; who signed in to each app is read once and kept."},
         "/v0/capacity": {"max": {"cluster": 24, "identity": 0, "other": 2, "row": 8, "kB": 2}, "why": "The pods of each app are a read of their own (the API's role is bound per app), so this grows with the apps; they are read at once."},
         "/v0/catalog": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 4}, "why": "From the files of the release, plus the newer releases the cell found. It grows with the catalog."},
@@ -32,7 +33,7 @@
         "/v0/company": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 2}, "why": "One setting."},
         "/v0/context/graph": {"max": {"cluster": 0, "identity": 1, "other": 0, "row": 1, "kB": 2}, "why": "From the platform's database, plus the caller's groups."},
         "/v0/databases": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 2}, "why": "From memory."},
-        "/v0/deploys": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 80}, "why": "From memory; manifests make it large."},
+        "/v0/deploys": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 42}, "why": "From memory; manifests make it large."},
         "/v0/groups": {"max": {"cluster": 0, "identity": 13, "other": 0, "row": 6, "kB": 2}, "why": "The groups, then the members of each at once."},
         "/v0/health": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 2}, "why": "One object the operator keeps."},
         "/v0/hosting": {"max": {"cluster": 1, "identity": 0, "other": 0, "row": 1, "kB": 2}, "why": "One setting. It is read around every page."},
@@ -66,14 +67,14 @@
     {
       "key": "pages",
       "title": "API, all a page reads at once",
-      "all": {"why": "What a person waits for at most. Measured 60 to 150 ms.", "max": {"median": 600, "slowest": 2000}},
+      "all": {"why": "What a person waits for at most. Measured 60 to 150 ms.", "max": {"again": 8, "median": 600, "slowest": 2000}},
       "each": {
-        "Start page": {"max": {"cluster": 65, "identity": 45, "other": 15, "kB": 460}, "why": "The page everyone opens first. Reads that ask for the people, or for the pods of all apps, in the same moment share one answer."},
-        "Apps page": {"max": {"cluster": 15, "identity": 30, "other": 5, "kB": 510}, "why": "Its figures per app come from the metrics store and are not part of this."},
-        "Changes page": {"max": {"cluster": 41, "identity": 0, "other": 5, "kB": 435}, "why": "Nearly all of it from memory."},
-        "Security page": {"max": {"cluster": 25, "identity": 65, "other": 5, "kB": 450}, "why": "People, second factors and sign-ins; the list of people is shared."},
-        "Team page": {"max": {"cluster": 16, "identity": 55, "other": 0, "kB": 260}, "why": "Four of its reads need the people and share one answer."},
-        "Map page": {"max": {"cluster": 25, "identity": 75, "other": 5, "kB": 255}, "why": "As long as the boundary takes."}
+        "Start page": {"max": {"cluster": 65, "identity": 45, "other": 15, "kB": 360}, "why": "The page everyone opens first. Reads that ask for the people, or for the pods of all apps, in the same moment share one answer."},
+        "Apps page": {"max": {"cluster": 15, "identity": 30, "other": 5, "kB": 380}, "why": "Its figures per app come from the metrics store and are not part of this."},
+        "Changes page": {"max": {"cluster": 41, "identity": 0, "other": 5, "kB": 340}, "why": "Nearly all of it from memory."},
+        "Security page": {"max": {"cluster": 25, "identity": 65, "other": 5, "kB": 350}, "why": "People, second factors and sign-ins; the list of people is shared."},
+        "Team page": {"max": {"cluster": 16, "identity": 55, "other": 0, "kB": 200}, "why": "Four of its reads need the people and share one answer."},
+        "Map page": {"max": {"cluster": 25, "identity": 75, "other": 5, "kB": 200}, "why": "As long as the boundary takes."}
       }
     },
     {
@@ -90,12 +91,12 @@
       "title": "Console, opening a page",
       "all": {"why": "On an API as fast as since E-585, a page says its headline after 0.2 to 0.55 s and is back after 0.05 s. Reading a route twice is always a bug. The kB are the code and styles a browser loads for it: the frame, about 250 kB, and the page itself.", "max": {"open": 1500, "back": 300, "same": 1}},
       "each": {
-        "Start page": {"max": {"kB": 315, "requests": 31}, "why": "A request per tile, plus the frame."},
-        "Apps page": {"max": {"kB": 305, "requests": 39}, "why": "One request per app for its figures, plus the lists. The page of one app comes when one is opened (E-991)."},
-        "Changes page": {"max": {"kB": 305, "requests": 19}, "why": "What it reads now, and two more."},
-        "Security page": {"max": {"kB": 305, "requests": 23}, "why": "What it reads now, and two more."},
-        "Team page": {"max": {"kB": 320, "requests": 20}, "why": "What it reads now, and two more."},
-        "Map page": {"max": {"kB": 290, "requests": 14}, "why": "What it reads now, and two more."}
+        "Start page": {"max": {"kB": 280, "requests": 31}, "why": "A request per tile, plus the frame."},
+        "Apps page": {"max": {"kB": 257, "requests": 39}, "why": "One request per app for its figures, plus the lists. The page of one app comes when one is opened (E-991)."},
+        "Changes page": {"max": {"kB": 262, "requests": 19}, "why": "What it reads now, and two more."},
+        "Security page": {"max": {"kB": 254, "requests": 23}, "why": "What it reads now, and two more."},
+        "Team page": {"max": {"kB": 284, "requests": 20}, "why": "What it reads now, and two more."},
+        "Map page": {"max": {"kB": 240, "requests": 14}, "why": "What it reads now, and two more."}
       }
     },
     {
