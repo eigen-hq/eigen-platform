@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	platform "github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
 
@@ -120,6 +121,8 @@ func told(msgs []message, n int) string {
 	var parts []string
 	for _, m := range msgs {
 		switch {
+		case m.Role == "user" && m.Name == platform.OperatorAccount:
+			parts = append(parts, fromPlatform(m))
 		case m.Role == "user" && m.Name != "":
 			parts = append(parts, m.Name+" writes: "+m.Text)
 		case m.Role == "user":

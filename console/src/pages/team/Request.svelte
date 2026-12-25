@@ -211,7 +211,7 @@
         <span class="fs">{#each askers.slice(0, 3) as u (u)}<i class="fa" data-i={initials(nameFor(u))}></i>{/each}</span><Thread state={r.state === "ready" ? "works" : "rest"} dashed={r.state !== "ready"} />
         <AppIcon title={r.app?.title ?? r.plan?.title ?? r.title} mark={r.app ? appMark(r.app.name) : tile} size={76} state={r.state === "approved" || r.state === "setup" ? "new" : ""} />
       </div>
-      <ol>{#each stops as s, i (s.title)}<li class:now={s.now} class:no={s.icon === "x" || s.icon === "undo"}>{#if i}<span class="wr"><Thread state={s.now ? "works" : "rest"} /></span>{/if}<i><Icon name={s.icon} size={18} /></i><b>{s.title}</b><small>{s.note}</small></li>{/each}</ol>
+      <ol>{#each stops as s, i}<li class:now={s.now} class:no={s.icon === "x" || s.icon === "undo"}>{#if i}<span class="wr"><Thread state={s.now ? "works" : "rest"} /></span>{/if}<i><Icon name={s.icon} size={18} /></i><b>{s.title}</b><small>{s.note}</small></li>{/each}</ol>
     {/if}
 
     {#if wrong}<Failure error={wrong.error} onretry={wrong.again} />{/if}
@@ -229,7 +229,7 @@
       {/each}
       {#if r.decision?.why}<div class="m ours"><i class="fa" data-i={initials(nameFor(r.decision.by))}></i><div><small>{firstOf(r.decision.by)}</small><q>{r.decision.why}</q></div></div>{/if}
       {#if deciding && r.found}
-        <div class="m"><Mascot mood="happy" size={40} ring /><div><small>What Ops found</small><q><Prose inline text={r.found.summary} /></q>{#each r.found.concerns as c (c)}<q class="but"><Prose inline text={c} /></q>{/each}</div>{#if r.found.task}<a class="b sm" href={itemPath("/agents", r.found.task)}>How</a>{/if}</div>
+        <div class="m"><Mascot mood="happy" size={40} ring /><div><small>What Ops found</small><q><Prose inline text={r.found.summary} /></q>{#each r.found.concerns as c}<q class="but"><Prose inline text={c} /></q>{/each}</div>{#if r.found.task}<a class="b sm" href={itemPath("/agents", r.found.task)}>How</a>{/if}</div>
       {/if}
     </div>
 
@@ -264,7 +264,7 @@
               {@const w = way(a)}
               {@const on = picked.includes(a.id)}
               <button type="button" class:on aria-pressed={on} onclick={() => (picked = pick(picked, a.id))}>
-                <span class="fs">{#each w.people.slice(0, 4) as n (n)}<i class="fa" data-i={initials(n)}></i>{:else}<i class="fa"><Icon name={w.icon} size={14} /></i>{/each}{#if w.people.length > 4}<em>+{w.people.length - 4}</em>{/if}</span>{w.name}
+                <span class="fs">{#each w.people.slice(0, 4) as n}<i class="fa" data-i={initials(n)}></i>{:else}<i class="fa"><Icon name={w.icon} size={14} /></i>{/each}{#if w.people.length > 4}<em>+{w.people.length - 4}</em>{/if}</span>{w.name}
               </button>
             {/each}
           </div>
@@ -273,10 +273,10 @@
         {#if plan.room}
           {@const bars = roomOf(plan.room.says)}
           {#if plan.room.fits && bars.length}
-            <div class="room">{#each bars as x (x.what)}<span><small>{x.what === "memory" ? "Memory" : "Disk"}</small><Bar pct={x.share * 100} label="{x.takes} of {x.free} {x.what} free" /><small>{x.takes} of {x.free}</small></span>{/each}</div>
+            <div class="room">{#each bars as x}<span><small>{x.what === "memory" ? "Memory" : "Disk"}</small><Bar pct={x.share * 100} label="{x.takes} of {x.free} {x.what} free" /><small>{x.takes} of {x.free}</small></span>{/each}</div>
           {:else if !plan.room.fits}<p class="warn bad"><Icon name="server" size={14} />{plan.room.says}</p>{/if}
         {/if}
-        {#each [...reaches(plan), ...plan.concerns.filter((c) => c !== plan.room?.says)] as c (c)}<p class="warn"><Icon name="info" size={14} />{c}</p>{/each}
+        {#each [...reaches(plan), ...plan.concerns.filter((c) => c !== plan.room?.says)] as c}<p class="warn"><Icon name="info" size={14} />{c}</p>{/each}
       {/if}
 
       {#if saying}

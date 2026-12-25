@@ -1,0 +1,72 @@
+package modeltext
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+)
+
+func TestArgs(t *testing.T) {
+	schema := map[string]any{"properties": map[string]any{
+		"unchecked": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+		"findings":  map[string]any{"type": "array", "items": map[string]any{"type": "object"}},
+		"body":      map[string]any{"type": "object"},
+		"summary":   map[string]any{"type": "string"},
+		"half":      map[string]any{"type": "boolean"},
+		"until":     map[string]any{"type": []any{"string", "null"}},
+		"zip":       map[string]any{"type": "string"},
+		"lines": map[string]any{"type": "array", "items": map[string]any{"type": "object", "properties": map[string]any{
+			"qty": map[string]any{"type": "number"}, "note": map[string]any{"type": "string"}}}},
+	}, "required": []any{"summary"}}
+	for args, want := range map[string]string{
+		`{"summary":"x","unchecked":"the mail server"}`:    `{"summary":"x","unchecked":["the mail server"]}`,
+		`{"summary":"x","unchecked":"[\"a\",\"b\"]"}`:      `{"summary":"x","unchecked":["a","b"]}`,
+		`{"summary":"x","unchecked":"","findings":"[]"}`:   `{"findings":[],"summary":"x","unchecked":[]}`,
+		`{"summary":"x","findings":"it is broken"}`:        `{"summary":"x","findings":"it is broken"}`,
+		`{"summary":"[1]","unchecked":["y"],"more":"[2]"}`: `{"summary":"[1]","unchecked":["y"],"more":"[2]"}`,
+		`{"body":"{\"name\":\"Sales\"}"}`:                  `{"body":{"name":"Sales"}}`,
+		`{"body":""}`:                                      `{"body":{}}`,
+		`{"body":"Sales"}`:                                 `{"body":"Sales"}`,
+		`{"body":"[1]"}`:                                   `{"body":"[1]"}`,
+		// At every depth, and only what can mean one thing.
+		`{"lines":[{"qty":"2","note":null}],"half":"true"}`: `{"half":true,"lines":[{"qty":2}]}`,
+		`{"lines":{"qty":12345678901234567890}}`:            `{"lines":[{"qty":12345678901234567890}]}`,
+		`{"lines":"[{\"qty\":\"2\"}]"}`:                     `{"lines":[{"qty":2}]}`,
+		`{"lines":[{"qty":"1.200"}],"zip":1067}`:            `{"lines":[{"qty":"1.200"}],"zip":1067}`,
+		`{"summary":null,"until":null,"else":null}`:         `{"summary":null,"until":null,"else":null}`,
+		`not JSON`: `not JSON`,
+	} {
+		if got := string(Args(schema, json.RawMessage(args))); got != want {
+			t.Errorf("%s: %s, want %s", args, got, want)
+		}
+	}
+}
+
+func TestMisfits(t *testing.T) {
+	var schema map[string]any
+	if err := json.Unmarshal([]byte(`{"type":"object","additionalProperties":false,"required":["kind","customer"],"properties":{
+		"kind":{"enum":["invoice","quote"]},
+		"customer":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"integer"},"name":{"type":"string"}}},
+		"lines":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["title"],"properties":{"title":{"type":"string"},"qty":{"type":"number"},"price":{"type":"number"}}}},
+		"due":{"anyOf":[{"type":"string"},{"type":"null"}]},
+		"of":{"oneOf":[{"type":"string"},{"type":"object","required":["app"]}]},
+		"free":{"type":"object"}}}`), &schema); err != nil {
+		t.Fatal(err)
+	}
+	for args, want := range map[string]string{
+		`{"kind":"quote","customer":{"name":"Adler"},"lines":[{"title":"Oven","qty":2,"price":80.5}],"due":null,"free":{"x":[1]},"of":"a"}`: "",
+		`{"kind":"quote","customer":"Hotel Adler"}`: "customer is text, not an object",
+		`{"customer":{"id":1.5}}`:                   "kind is missing; customer.id is a number, not a whole number",
+		`{"kind":"offer","customer":{}}`:            "kind is 'offer', not one of 'invoice', 'quote'",
+		`{"kind":"quote","customer":{"title":"A"},"lines":[{"titel":"Oven","price":"80 euros"}]}`: "there is no customer.title; lines[0].title is missing; " +
+			"lines[0].price is text, not a number; there is no lines[0].titel (did you mean lines[0].title?)",
+		`{"kind":"quote","customer":{},"due":3,"of":{}}`: "due is a whole number, not text or null; of.app is missing",
+		`{"kind":"quote","customer":{},"price":3}`:       "there is no price (did you mean lines[].price?)",
+		`["quote"]`: "this is a list, not an object",
+		`{"kind":"quote","customer":{},"lines":[{},{},{},{},{},{},{},{}]}`: "lines[0].title is missing; lines[1].title is missing; lines[2].title is missing; lines[3].title is missing; lines[4].title is missing; lines[5].title is missing; and 2 more",
+	} {
+		if got := strings.Join(Misfits(schema, json.RawMessage(args)), "; "); got != want {
+			t.Errorf("%s:\n got %s\nwant %s", args, got, want)
+		}
+	}
+}

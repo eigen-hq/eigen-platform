@@ -57,6 +57,7 @@
   import Sender from "./mail/Sender.svelte";
   import Shared from "./mail/Shared.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
   type Part<T> = { v?: T; err?: unknown };
@@ -262,11 +263,11 @@
 
   <div class="dwrap top">
     {#if server && !asleep}
-      <section class="dsec">
+      <section class="dsec"><Fence>
         <div class="ch"><span class="ct"><Icon name="mail" /><h2>Two weeks of mail</h2></span></div>
         {#if senders.err}<Failure error={senders.err} onretry={() => load()} />
         {:else if days.length}<MailTide days={days.map((d) => ({ label: utcDay(d.day), received: d.received, spam: d.spam, sent: d.sent, bounced: d.bounced }))} />{/if}
-      </section>
+      </Fence></section>
     {:else if mail?.configured}
       {#if !server}{@render sending(true)}{/if}
     {:else if mail}

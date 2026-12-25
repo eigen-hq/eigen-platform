@@ -188,6 +188,58 @@ func TestServeBeforeIdentity(t *testing.T) {
 	}
 }
 
+// What runs when the API is to stop gets its answer, and nothing new is taken
+// (E-1242).
+func TestWhatRunsFinishes(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	began, finish := make(chan struct{}), make(chan struct{})
+	srv := &http.Server{ReadHeaderTimeout: time.Second, Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		close(began)
+		<-finish
+		_, _ = io.WriteString(w, "all of it")
+	})}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ended := endsWith(ctx, srv)
+	go func() { _ = srv.Serve(ln) }()
+	got := make(chan string, 1)
+	go func() {
+		resp, err := http.Get("http://" + ln.Addr().String())
+		if err != nil {
+			got <- err.Error()
+			return
+		}
+		defer func() { _ = resp.Body.Close() }()
+		body, _ := io.ReadAll(resp.Body)
+		got <- string(body)
+	}()
+	<-began
+	cancel()
+	for end := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		c, err := net.Dial("tcp", ln.Addr().String())
+		if err != nil {
+			break
+		}
+		_ = c.Close()
+		if time.Now().After(end) {
+			t.Fatal("it still takes new requests")
+		}
+	}
+	select {
+	case <-ended:
+		t.Fatal("over while a request runs")
+	default:
+	}
+	close(finish)
+	if s := <-got; s != "all of it" {
+		t.Errorf("the request that ran got %q", s)
+	}
+	<-ended
+}
+
 // A setup the identity fails while it still tells its metadata is this
 // release's fault, not an outage: this API stays unready and replaces none
 // that works (E-1056).

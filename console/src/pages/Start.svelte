@@ -43,6 +43,7 @@
   import Spark from "../ds/viz/Spark.svelte";
   import Piles from "../ds/viz/Piles.svelte";
   import { word, Word } from "../lib/soul";
+  import Asked from "../ds/talk/Asked.svelte";
   import { stepSays } from "../ds/talk/proposal";
   import { lastRead, unread, type Rounds } from "../lib/rounds";
   import { inOrder, named, OUTLINE, since, tiles, waits, type Card, type Data, type Row, type TileModel, type Wait } from "./start";
@@ -426,7 +427,7 @@
 {#snippet picture(t: TileModel)}
   {@const v = t.visual}
   {#if v.kind === "apps" && !v.apps.length}
-    <div class="cnone" aria-hidden="true">{#each FIRST as f, i (f.title)}<span style:--j={i}><AppIcon title={f.title} mark={mark([f.logo])} size={56} /></span>{/each}</div>
+    <div class="cnone" aria-hidden="true">{#each FIRST as f, i}<span style:--j={i}><AppIcon title={f.title} mark={mark([f.logo])} size={56} /></span>{/each}</div>
   {:else if v.kind === "apps"}
     <div class="capps">
       {#each v.apps as a, i (i)}
@@ -557,9 +558,10 @@
               <a class="qa" {href} target={i.kind === "app" ? "_blank" : undefined} rel="noreferrer"><b role="heading" aria-level="2">{#if marked(i)}<Prose inline text={x.q} />{:else}{x.q}{/if}</b></a>
               {#if x.means}<p class="mn">{x.means}</p>{/if}
               {#if x.why}<small>{#if i.kind === "app"}{x.why}{:else}<Prose inline text={x.why} />{/if}</small>{/if}
+              {#if i.text}<Asked text={i.text} short />{/if}
               {#if i.does}
                 <ol class="does">
-                  {#each i.does.slice(0, STEPS) as st, n (n)}<li>{stepSays(st)}{#if st.means}<span>{localTimes(st.means)}</span>{/if}</li>{/each}
+                  {#each i.does.slice(0, STEPS) as st, n (n)}<li>{stepSays(st)}{#if st.means}<span>{localTimes(st.means)}</span>{/if}{#if st.text}<Asked text={st.text} short />{/if}</li>{/each}
                 </ol>
                 {#if long(i)}<a class="lk" {href}>And {word(i.does.length - STEPS)} more ›</a>{/if}
               {/if}
@@ -573,7 +575,7 @@
             {:else}
               {#if i.kind === "app" && !taps.length}<a class="b p" {href} target="_blank" rel="noreferrer">Open {i.appTitle} <Icon name="out" size={13} /></a>{/if}
               {#if i.actions.some((a) => primary(a, i) && !taps.includes(a))}<a class="b p" {href}>{i.kind === "request" ? "Look at it" : "Look and decide"}</a>{/if}
-              {#each taps as a (a.answer + a.label)}
+              {#each taps as a}
                 <button class="b" class:p={primary(a, i)} disabled={busy === card.key} onclick={() => reply(card, a)}>{a.answer === "done" ? "It's done" : i.kind === "proposal" || i.kind === "change" ? (a.answer === "yes" ? "Yes, do it" : "No") : a.label}</button>
               {/each}
               {#if t?.page}<button class="b" onclick={() => go(t.page!)}>Show me how</button>{/if}

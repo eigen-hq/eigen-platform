@@ -3,7 +3,6 @@ package api
 import (
 	"cmp"
 	"context"
-	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
@@ -48,7 +47,6 @@ func (s *Server) driveSwitch(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	s.switching.want(v)
 	if !v.runs() {
 		return nil
 	}
@@ -406,17 +404,13 @@ func (s *Server) makePerson(ctx context.Context, v *switchRun, p switchPerson, o
 		}
 		// Written before the account is there: whoever goes on after a crash
 		// knows that it is the move's own.
-		password, err := s.firstPassword(ctx, p.Address)
-		if err != nil {
-			return err
-		}
 		if err := s.notePerson(ctx, v, p.Address, func(p *switchPerson) { p.Username, p.Made = name, true }); err != nil {
 			return err
 		}
 		if err := s.asOperator(ctx, "createUser", "user/"+name, "Moves over from "+v.title()+", asked for by "+v.By, func() error {
 			err := s.nameFree(ctx, name, p.Address)
 			if err == nil {
-				u, err = s.Identity.CreateUser(ctx, keycloak.User{Username: name, Name: cmp.Or(strings.TrimSpace(p.Name), name), Email: strings.ToLower(p.Address)}, password)
+				u, err = s.Identity.CreateUser(ctx, keycloak.User{Username: name, Name: cmp.Or(strings.TrimSpace(p.Name), name), Email: strings.ToLower(p.Address)}, "")
 			}
 			return err
 		}); err != nil {
@@ -424,16 +418,7 @@ func (s *Server) makePerson(ctx context.Context, v *switchRun, p switchPerson, o
 		}
 	case !p.Made && s.neverCame(u):
 		// Invited and not here yet, or from a move that was stopped: as good
-		// as new, so their files need not wait for them either.
-		password, err := s.firstPassword(ctx, p.Address)
-		if err != nil {
-			return err
-		}
-		if err := s.asOperator(ctx, "createUser", "user/"+u.Username, "Moves over from "+v.title()+", asked for by "+v.By, func() error {
-			return s.Identity.SwitchPassword(ctx, u.Username, password)
-		}); err != nil {
-			return identityError(err)
-		}
+		// as new, so they get their invite with the others.
 		if err := s.notePerson(ctx, v, p.Address, func(p *switchPerson) { p.Made = true }); err != nil {
 			return err
 		}
@@ -519,32 +504,6 @@ func (s *Server) namesTaken(ctx context.Context, o *ownMail) []keycloak.User {
 		out[i].Username = n
 	}
 	return out
-}
-
-// firstPassword is the password a move gives the account for address: kept
-// until the move ends, so that the platform signs in as them for their
-// files, and never shown to anyone.
-func (s *Server) firstPassword(ctx context.Context, address string) (string, error) {
-	data, err := s.switchSecret(ctx)
-	if err != nil {
-		return "", err
-	}
-	all := map[string]string{}
-	if raw := data[switchPasswords]; len(raw) > 0 {
-		if err := json.Unmarshal(raw, &all); err != nil {
-			return "", err
-		}
-	}
-	if p := all[strings.ToLower(address)]; p != "" {
-		return p, nil
-	}
-	p := rand.Text()
-	all[strings.ToLower(address)] = p
-	raw, err := json.Marshal(all)
-	if err != nil {
-		return "", err
-	}
-	return p, s.upsertSecret(ctx, cell.SystemNamespace, cell.Switchover, map[string][]byte{switchPasswords: raw})
 }
 
 // giveAliases lets mail to every address p had reach the mailbox name, but

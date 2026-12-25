@@ -9,7 +9,7 @@
 </script>
 
 <div class="pcard">
-  {#each records as r (r.type + r.name)}
+  {#each records as r}
     <Row icon={r.set ? "check" : r.unknown ? "info" : "warn"} title="{r.type} {r.name}" note={r.value}>
       {#snippet trail()}{#if r.set}<Ok text="set" />{:else}<span class="zs {r.unknown ? 'off' : 'warn'}"><i></i>{r.unknown ? "not checked" : "missing"}</span>{/if}{/snippet}
     </Row>

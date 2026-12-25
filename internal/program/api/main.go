@@ -78,7 +78,11 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	kube, err := cellapi.Keep(ctx, log, cfg, scheme)
+	// What it keeps in memory follows the cluster until the last request has
+	// its answer, beyond the end of ctx (E-1242).
+	kept, let := context.WithCancel(context.WithoutCancel(ctx))
+	defer let()
+	kube, err := cellapi.Keep(kept, log, cfg, scheme)
 	if err != nil {
 		return err
 	}
@@ -96,13 +100,14 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	mux := http.NewServeMux()
+	mux.Handle("/", cellapi.Voice(""))
+	// So does what the apps an admin looks into ask their models (E-777).
+	mux.Handle("POST "+cell.ModelTracesPath, cellapi.ModelTraces(kube, log))
+	speaks := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	silent := endsWith(ctx, speaks)
 	go func() {
-		mux := http.NewServeMux()
-		mux.Handle("/", cellapi.Voice(""))
-		// So does what the apps an admin looks into ask their models (E-777).
-		mux.Handle("POST "+cell.ModelTracesPath, cellapi.ModelTraces(kube, log))
-		srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
-		if err := srv.Serve(voice); err != nil {
+		if err := speaks.Serve(voice); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Error("the voice for apps stopped", "error", err)
 		}
 	}()
@@ -123,7 +128,30 @@ func run(log *slog.Logger) error {
 			log.Error("the page of apps that do not answer stopped", "error", err)
 		}
 	}()
-	return serve(ctx, log, cfg, kube, clientset.CoreV1(), ln)
+	if err := serve(ctx, log, cfg, kube, clientset.CoreV1(), ln); err != nil {
+		return err
+	}
+	<-silent
+	return nil
+}
+
+// endWithin is how long what runs may take to finish once the API is to stop:
+// an upload, a download, an answer somebody waits for (E-1242). The pod's
+// terminationGracePeriodSeconds leaves it the time (deploy/base/api.yaml).
+const endWithin = 5 * time.Minute
+
+// endsWith stops srv once ctx ends: it takes nothing new, and what runs has
+// endWithin to finish. The channel closes when that is over.
+func endsWith(ctx context.Context, srv *http.Server) <-chan struct{} {
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		<-ctx.Done()
+		end, cancel := context.WithTimeout(context.WithoutCancel(ctx), endWithin)
+		defer cancel()
+		_ = srv.Shutdown(end)
+	}()
+	return ended
 }
 
 // door answers for the API: while it starts, its liveness, and until it is
@@ -157,23 +185,20 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	go func() { served <- srv.Serve(ln) }()
 	// A setup that fails stops the server; after a shutdown this does nothing.
 	defer func() { _ = srv.Close() }()
-	stopped := make(chan struct{})
-	go func() {
-		defer close(stopped)
-		<-ctx.Done()
-		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		_ = srv.Shutdown(shutdown)
-	}()
+	stopped := endsWith(ctx, srv)
 	log.Info("api listening", "addr", ln.Addr().String())
 	// The drain and the handlers share this server and so its mail lock; the
 	// drain reads only Kube and Mailboxes, the rest is set further down.
-	platform := &cellapi.Server{Kube: kube, Desk: &agent.Desk{Log: log}, Pods: pods, Log: log, RateLimits: true, ForkOf: cellapi.ForkOf}
+	platform := &cellapi.Server{Kube: kube, Desk: &agent.Desk{Log: log}, Pods: pods, Log: log, RateLimits: true, ForkOf: cellapi.ForkOf, Ending: ctx}
 	s := &setup{log: log, platform: platform, http: &http.Client{Timeout: 20 * time.Second}}
-	if err := s.open(ctx); err != nil {
+	// What requests that still run lean on goes on beyond ctx, until the last
+	// of them is answered (E-1242).
+	kept, let := context.WithCancel(context.WithoutCancel(ctx))
+	defer let()
+	if err := s.open(ctx, kept); err != nil {
 		return err
 	}
-	defer s.db.Close()
+	defer func() { let(); s.db.Close() }()
 	s.mail(ctx)
 	if err := s.wire(cfg); err != nil {
 		return err
@@ -212,7 +237,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	if err := <-served; !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
-	// Running requests get the shutdown's 10 seconds before the API ends.
+	// Running requests finish before the API ends.
 	<-stopped
 	return nil
 }
@@ -234,8 +259,9 @@ type setup struct {
 	start *cellapi.StartPage
 }
 
-// open reads what the deployment says and opens the platform's database.
-func (s *setup) open(ctx context.Context) (err error) {
+// open reads what the deployment says and opens the platform's database. What
+// the pods tell each other and the record of what runs go on until kept ends.
+func (s *setup) open(ctx, kept context.Context) (err error) {
 	var dbURI string
 	for name, into := range map[string]*string{"CELL_PLATFORM_SECRET": &s.secret, "CELL_DOMAIN": &s.cell.Domain, "CELL_DB_URI": &dbURI} {
 		if *into = os.Getenv(name); *into == "" {
@@ -262,10 +288,16 @@ func (s *setup) open(ctx context.Context) (err error) {
 	s.authOrigin, s.consoleURL = "https://"+s.cell.Host("auth"), "https://"+s.cell.Host("console")+"/"
 	s.authURL = env("KEYCLOAK_URL", "http://keycloak.cell-system.svc.cluster.local:8080")
 	tokens := &cellapi.Tokens{Introspect: keycloak.Issuer(s.authURL) + "/protocol/openid-connect/token/introspect", Secret: s.secret, Gateway: os.Getenv("GATEWAY_CLIENT_SECRET"),
+		Issuer: keycloak.Issuer(s.authOrigin), Key: s.platform.BehalfKey,
 		ClientIDs: []string{apiClient, consoleClient, startClient}, HTTP: s.http, TTL: 30 * time.Second}
 	s.platform.Authenticate, s.platform.Forget, s.platform.Exchange = tokens.Check, tokens.Forget, tokens
-	go s.db.Listen(ctx, s.platform.Heard, s.platform.Lost)
-	go repeat(ctx, s.log, "the record of what runs", s.db.KeepActions, time.Minute)
+	go s.db.Listen(kept, s.platform.Heard, s.platform.Lost)
+	// Ahead of the first use, so that the identity finds it (E-1211).
+	go repeat(kept, s.log, "the key to act for people with", func(ctx context.Context) error {
+		_, _, err := s.platform.BehalfKey(ctx)
+		return err
+	}, 10*time.Minute)
+	go repeat(kept, s.log, "the record of what runs", s.db.KeepActions, time.Minute)
 	s.identity = &keycloak.Client{BaseURL: s.authURL, ClientSecret: s.secret, HTTP: s.http, ConsoleURL: s.consoleURL, Lock: s.db.Lock}
 	files, err := page("START_DIR", "start page")
 	if err != nil || files == nil {

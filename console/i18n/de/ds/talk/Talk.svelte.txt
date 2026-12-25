@@ -10,6 +10,15 @@ Stopped by ${byWhom(s.by)}.
 This waits for you: ${waits.map((x) => plain(x)).join(". ")}
   Das wartet auf dich: ${waits.map((x) => plain(x)).join(". ")}
 
+${names[0]} opened this conversation on ${last}.
+  ${names[0]} hat dieses Gespräch am ${last} geöffnet.
+
+${names[0]} and ${names[1]} opened this conversation, last on ${last}.
+  ${names[0]} und ${names[1]} haben dieses Gespräch geöffnet, zuletzt am ${last}.
+
+${names[0]}, ${names[1]} and ${rest === 1 ? "one other" : `${rest} others`} opened this conversation, last on ${last}.
+  ${names[0]}, ${names[1]} und ${rest === 1 ? "eine weitere Person" : `${rest} weitere`} haben dieses Gespräch geöffnet, zuletzt am ${last}.
+
 ${text}\n\n(Asked about ${place})
   =
 

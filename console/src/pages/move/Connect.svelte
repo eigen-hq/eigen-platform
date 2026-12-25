@@ -8,6 +8,7 @@
   import { clock24 } from "../../lib/time";
   import type { Give, Move } from "../../lib/switchover";
   import { toClipboard } from "../../lib/clipboard";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { m, busy, onway, ongive }: { m: Move; busy: boolean; /** Another way in, or a fresh code. */ onway: (way: "code" | "link" | "key") => void; ongive: (body: Give) => void } = $props();
   const c = $derived(m.connect!);
@@ -34,7 +35,7 @@
   }
 </script>
 
-<section class="dsec wide in">
+<section class="dsec wide in"><Fence>
   <div class="ways">
     {#if google && c.allow}
       <div class="ds-b first"><b>Allow it at Google</b></div>
@@ -119,7 +120,7 @@
       <li><Icon name="out" size={16} /><span><b>I leave by myself</b>once the move is over, I take my access away</span></li>
     </ul>
   </aside>
-</section>
+</Fence></section>
 
 <style>
   .in {

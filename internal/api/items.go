@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -28,6 +29,11 @@ type Transcripts interface {
 	Rate(ctx context.Context, r store.Rating) error
 	Unrate(ctx context.Context, task string, seq int, personID string) error
 	Ratings(ctx context.Context, tasks ...string) ([]store.Rating, error)
+	// NoteRead keeps that somebody looked at a conversation that is not their
+	// own, once per reader and day (E-1080); ReadsOf is who looked at each of
+	// these conversations.
+	NoteRead(ctx context.Context, task, reader, name string, at time.Time) error
+	ReadsOf(ctx context.Context, tasks []string) ([]store.TalkRead, error)
 	// DropTalks deletes everything kept of these conversations, by the UIDs
 	// and the names of their tasks.
 	DropTalks(ctx context.Context, uids, names []string) error

@@ -102,6 +102,7 @@ type evidencePack struct {
 	LoginPolicy     keycloak.LoginPolicy `json:"loginPolicy"`
 	AppAccess       []evidenceAccess     `json:"appAccess"`
 	RightsChanges   []store.Action       `json:"rightsChanges"`
+	Incidents       []evidenceIncident   `json:"incidents"`
 	UpdatesApplied  []evidenceChange     `json:"updatesApplied"`
 	UpdatesPending  []pendingUpdate      `json:"updatesPending"`
 	Machines        []evidenceMachine    `json:"machines"`
@@ -281,6 +282,7 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 		factors  map[string]bool
 		policy   keycloak.LoginPolicy
 		actions  []store.Action
+		broke    []evidenceIncident
 		company  string
 		zone     *time.Location
 		pendings []pendingUpdate
@@ -314,6 +316,13 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 	g.Go(func() (err error) { users, err = s.Identity.ListUsers(gctx); return identity(err) })
 	g.Go(func() (err error) { factors, err = s.Identity.SecondFactors(gctx); return identity(err) })
 	g.Go(func() (err error) { policy, err = s.Identity.LoginPolicy(gctx); return identity(err) })
+	record := func(err error) error {
+		if err == nil {
+			return nil
+		}
+		return upstream(http.StatusServiceUnavailable, err, "No report was made: the record of what happened cannot be read right now")
+	}
+	g.Go(func() (err error) { broke, err = s.pastIncidents(gctx, since, until); return record(err) })
 	g.Go(func() error {
 		// ponytail: the period's record in memory, a year of a busy cell is
 		// some ten thousand rows; stream it when cells record far more.
@@ -321,7 +330,7 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 		for {
 			page, err := s.Actions.Actions(gctx, f)
 			if err != nil {
-				return upstream(http.StatusServiceUnavailable, err, "No report was made: the record of what happened cannot be read right now")
+				return record(err)
 			}
 			actions = append(actions, page...)
 			if len(page) < f.Limit {
@@ -333,7 +342,7 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 	if err := g.Wait(); err != nil {
 		return nil, err
 	}
-	e.Company, e.zone, e.LoginPolicy = company, zone, policy
+	e.Company, e.zone, e.LoginPolicy, e.Incidents = company, zone, policy, broke
 
 	// The action record, oldest first as an auditor reads it, without the
 	// call that makes this package.
@@ -366,7 +375,8 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 		}
 		c := changeEvidence(cr)
 		e.Changes = append(e.Changes, c)
-		if c.Action == "update" && end != nil && !end.Time.Before(since) && end.Time.Before(until) && cr.Status.Phase.Ended() {
+		// What changed a setting is a change; an update brings another version.
+		if c.To != "" && c.To != c.From && end != nil && !end.Time.Before(since) && end.Time.Before(until) && cr.Status.Phase.Ended() {
 			e.UpdatesApplied = append(e.UpdatesApplied, c)
 		}
 	}
@@ -512,6 +522,7 @@ var evidenceControls = map[string][]string{
 	"changes":         {"SOC 2 CC8.1", "ISO 27001 A.8.32"},
 	"audit":           {"SOC 2 CC7.2", "ISO 27001 A.8.15"},
 	"backups":         {"SOC 2 A1.2", "SOC 2 A1.3", "ISO 27001 A.8.13"},
+	"incidents":       {"SOC 2 CC7.3", "SOC 2 CC7.4", "SOC 2 CC7.5", "ISO 27001 A.5.25", "ISO 27001 A.5.26", "ISO 27001 A.8.16"},
 	"access":          {"SOC 2 CC6.1", "SOC 2 CC6.2", "SOC 2 CC6.3", "ISO 27001 A.5.15", "ISO 27001 A.5.18", "ISO 27001 A.8.2", "ISO 27001 A.8.5"},
 	"patches":         {"SOC 2 CC7.1", "ISO 27001 A.8.8"},
 	"vulnerabilities": {"SOC 2 CC7.1", "ISO 27001 A.8.8"},
@@ -598,6 +609,8 @@ func (e *evidencePack) sections() []evidenceSection {
 			{"restore tests", len(e.RestoreTests)}, {"restore tests failed", tally(e.RestoreTests, func(r evidenceRun) bool { return r.Outcome == store.Failed })},
 			{"apps with a proven restore", proven}},
 		gaps, "backups.csv", "restore-tests.csv", "backup-state.csv"))
+
+	out = append(out, e.incidentSection())
 
 	gaps = nil
 	people := tally(e.People, func(p evidencePerson) bool { return p.Active && !p.Service })
@@ -754,6 +767,7 @@ func (e *evidencePack) zip(folder string) ([]byte, string, error) {
 		{Name: "backups.csv", Holds: "Every backup the platform ran in the period."},
 		{Name: "restore-tests.csv", Holds: "Every restore test of the period."},
 		{Name: "backup-state.csv", Holds: "Each app's backups as they stand now, and its last proven restore."},
+		{Name: "incidents.csv", Holds: "What broke or was at risk in the period: when it began, when it was over and what became of it."},
 		{Name: "people.csv", Holds: "Every account now: role, groups, admin, second factor, last sign-in; who is from outside and their apps."},
 		{Name: "app-access.csv", Holds: "Who may open each app now."},
 		{Name: "rights-changes.csv", Holds: "The actions of the period that changed who may do what."},
@@ -770,7 +784,7 @@ func (e *evidencePack) zip(folder string) ([]byte, string, error) {
 		return nil, "", err
 	}
 	tables := [][][]string{e.changesCSV(e.Changes), actionsCSV(e.AuditLog), runsCSV(e.Backups), runsCSV(e.RestoreTests), e.backupStateCSV(),
-		e.peopleCSV(), e.accessCSV(), actionsCSV(e.RightsChanges), e.changesCSV(e.UpdatesApplied), e.pendingCSV(), e.machinesCSV(), e.vulnsCSV()}
+		e.incidentsCSV(), e.peopleCSV(), e.accessCSV(), actionsCSV(e.RightsChanges), e.changesCSV(e.UpdatesApplied), e.pendingCSV(), e.machinesCSV(), e.vulnsCSV()}
 	for i, rows := range tables {
 		if files[i+2].body, err = csvOf(rows); err != nil {
 			return nil, "", err

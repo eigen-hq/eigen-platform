@@ -69,12 +69,6 @@ The agent proposes something else by now
 Your answer was for the earlier plan.
   Deine Antwort galt dem früheren Plan.
 
-It is not sent twice.
-  Zweimal geht es nicht raus.
-
-Tell the agent if something is missing.
-  Sag dem Agenten, wenn etwas fehlt.
-
 // {credentials}: key | secret
 a link for the person to enter {~credentials}
   ein Link, über den die Person die Zugangsdaten selbst einträgt: {credentials}
@@ -118,6 +112,24 @@ its outcome is not kept: {error}
 // {why}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
 {~detail}; the agent hears of it with a person's reply: {~why}
   {detail}; der Agent erfährt es mit der nächsten Antwort einer Person: {why}
+
+This began already
+  Das hat schon angefangen
+
+Some of it may be done, and nothing is done twice.
+  Ein Teil davon ist vielleicht schon erledigt, und nichts läuft doppelt.
+
+Write to the agent: it looks at what is done and finishes the rest.
+  Schreib dem Agenten: Er sieht nach, was erledigt ist, und macht den Rest.
+
+This went out already
+  Das ist schon rausgegangen
+
+It is not sent twice.
+  Zweimal geht es nicht raus.
+
+Tell the agent if something is missing.
+  Sag dem Agenten, wenn etwas fehlt.
 
 It is done, but the agent was stopped meanwhile
   Es ist erledigt, aber der Agent wurde inzwischen gestoppt

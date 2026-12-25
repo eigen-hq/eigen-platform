@@ -15,7 +15,7 @@
   <ol>
     {#if app.downloads.length}
       <li><em>1</em><span><b>Get the app</b>
-        <span class="ax-acts get">{#each app.downloads as d (d.url)}<a class="b" href={d.url} target="_blank" rel="noopener noreferrer" title="From {new URL(d.url).host.replace(/^www\./, '')}">{d.name} for {FOR[d.platform]}<Icon name="go" size={11} /></a>{/each}</span></span></li>
+        <span class="ax-acts get">{#each app.downloads as d}<a class="b" href={d.url} target="_blank" rel="noopener noreferrer" title="From {new URL(d.url).host.replace(/^www\./, '')}">{d.name} for {FOR[d.platform]}<Icon name="go" size={11} /></a>{/each}</span></span></li>
       <li><em>2</em><span><b>Give it the address</b><span class="ax-acts get"><button class="b" onclick={() => s.copy(app.url!)}><Icon name={s.copied === app.url ? "check" : "copy"} size={13} />{s.copied === app.url ? "Copied" : s.host}</button></span></span></li>
     {:else}
       <li><em>1</em><span><b>Point its camera at the code</b><span class="ax-acts get"><button class="b" onclick={() => s.copy(app.url!)}><Icon name={s.copied === app.url ? "check" : "copy"} size={13} />{s.copied === app.url ? "Copied" : "Or copy the address"}</button></span></span></li>

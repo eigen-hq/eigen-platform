@@ -89,6 +89,8 @@ type Caller struct {
 	// Token is the bearer token of the request, which the platform
 	// exchanges for one of an app when it acts there as the caller (E-535).
 	Token string `json:"-"`
+	// Client is the assistant's own at the identity, for ViaAssistant.
+	Client string `json:"-"`
 	// For is the role of the person an agent's task works for, when that
 	// person is no admin: the agent reads as they would (E-234).
 	For string `json:"-"`
@@ -220,18 +222,17 @@ type Identity interface {
 	// A person's own mail address (E-785).
 	SetAddress(ctx context.Context, username, address string, mailbox bool, next *keycloak.NewAddress) (keycloak.User, error)
 	SetNewAddress(ctx context.Context, username string, next *keycloak.NewAddress) (keycloak.User, error)
-	// The client the platform signs in with as the people it made accounts
-	// for while a company moves over (E-960).
-	EnsureSwitchClient(ctx context.Context) error
-	SwitchSecret(ctx context.Context) (string, error)
-	SwitchPassword(ctx context.Context, username, password string) error
-	RemoveSwitchClient(ctx context.Context) error
+	// KnowPerson lets the platform act for the person of account id while
+	// they are not signed in (E-1211).
+	KnowPerson(ctx context.Context, id string) error
 }
 
 type Server struct {
 	Kube client.WithWatch
 	// Desk lets a person's own assistant do the agents' work (E-893).
 	Desk Desk
+	// behalf is what this process signs with that it acts for somebody.
+	behalf behalfKey
 	// insideAPI is this API as its own parts call it.
 	insideOnce sync.Once
 	insideAPI  http.Handler
@@ -463,6 +464,9 @@ type Server struct {
 	FetchDocument func(ctx context.Context, address string) ([]byte, error)
 	firstAccount  sync.Mutex
 	meta          atomic.Pointer[metadata]
+	// Ending ends once this pod is to stop: what streams then ends with it
+	// (following), what else runs has minutes to finish. nil: never.
+	Ending context.Context
 	// RateLimits turns the rate limits on (E-437): the cell does, a test
 	// only when it tests them.
 	RateLimits bool
@@ -500,6 +504,7 @@ func (s *Server) routes() []route {
 	return []route{
 		{"GET", "/healthz", "", s.healthz},
 		{"GET", "/readyz", "", s.healthz},
+		{"GET", cell.BehalfKeysPath, "", s.behalfKeys},
 		{"GET", "/openapi.yaml", "", s.openapi},
 		{"GET", "/v0/login", "", s.getLogin},
 		// Whoever holds the link the installation ended with (E-681).
@@ -1035,7 +1040,6 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					return
 				}
 				c.Token = token
-				s.keepForMove(r.Context(), c)
 				// A support account's role comes from its grant, call by call.
 				if c, err = s.asSupport(r.Context(), c); err != nil {
 					s.fail(w, r, err)

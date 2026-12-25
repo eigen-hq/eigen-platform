@@ -254,7 +254,7 @@ func (t assistantTool) call(raw json.RawMessage) (planOperation, error) {
 				again = fmt.Sprintf("Call it again with %s%s in its place.", needs[i], t.about(needs[i]))
 			}
 			return p, errorf(http.StatusBadRequest, "This tool has no argument %q | %s takes %s%s. Nothing was done. | %s",
-				name, t.view.Name, cmp.Or(strings.Join(slices.Sorted(maps.Keys(t.in)), ", "), "nothing"), meant(t.view.InputSchema, name), again)
+				name, t.view.Name, cmp.Or(strings.Join(slices.Sorted(maps.Keys(t.in)), ", "), "nothing"), modeltext.Meant(t.view.InputSchema, name), again)
 		}
 		if err != nil {
 			return p, errorf(http.StatusBadRequest, "The argument %s does not fit | %s takes one word or one number there. Nothing was done. | Call it again with that.", name, t.view.Name)

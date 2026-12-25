@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
@@ -33,15 +34,16 @@ func TestEvidence(t *testing.T) {
 	notes.Status.RestoreTest = &cellv1.RestoreTest{At: *at(30 * time.Hour), Backup: "notes-1", Passed: false, Message: "the copy did not come up"}
 	notes.Status.Vulnerabilities = &cellv1.VulnCheck{At: *at(10 * time.Hour), Counts: cellv1.VulnCounts{Critical: 1, High: 2, Low: 5},
 		Fixable: cellv1.VulnCounts{High: 2}, Images: []cellv1.VulnImage{{Image: "a"}, {Image: "b", Unread: "too big"}}}
-	change := func(name, by string, decision string, phase cellv1.RunPhase, created time.Duration) *cellv1.ChangeRequest {
+	change := func(name, by string, decision string, phase cellv1.RunPhase, created time.Duration, patch string) *cellv1.ChangeRequest {
 		return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name, CreationTimestamp: *at(created)},
-			Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "update", Reason: "=HYPERLINK(\"x\")", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user"},
+			Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(patch)}, Reason: "=HYPERLINK(\"x\")", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user"},
 				Approval: cellv1.Approval{Required: true, Decision: decision, By: by, At: at(created - time.Minute)}},
 			Status: cellv1.ChangeRequestStatus{Phase: phase, StartedAt: at(created - 2*time.Minute), FinishedAt: at(created - 3*time.Minute)}}
 	}
-	old := change("notes-old", "admin-user", "Approved", cellv1.RunSucceeded, 40*24*time.Hour)
-	h := newHarness(t, notes, change("notes-a", "admin-user", "Approved", cellv1.RunSucceeded, 3*time.Hour),
-		change("notes-b", cellv1.PolicyUpdates, "Approved", cellv1.RunRolledBack, 2*time.Hour), old)
+	old := change("notes-old", "admin-user", "Approved", cellv1.RunSucceeded, 40*24*time.Hour, `{"version":"1.1"}`)
+	h := newHarness(t, notes, change("notes-a", "admin-user", "Approved", cellv1.RunSucceeded, 3*time.Hour, `{"version":"1.2"}`),
+		change("notes-b", cellv1.PolicyUpdates, "Approved", cellv1.RunRolledBack, 2*time.Hour, `{"version":"1.3"}`),
+		change("notes-c", "admin-user", "Approved", cellv1.RunSucceeded, time.Hour, `{"needs":{"memory":"1Gi"}}`), old)
 	mem := &store.Memory{}
 	h.server.Actions = mem
 	for _, a := range []store.Action{
@@ -82,7 +84,7 @@ func TestEvidence(t *testing.T) {
 		return 0
 	}
 	// The old change ended before the period; a rule's decision is no person's.
-	if fact("changes", "changes") != 2 || fact("changes", "approved by a person") != 1 || fact("changes", "decided by a rule") != 1 || fact("changes", "rolled back") != 1 {
+	if fact("changes", "changes") != 3 || fact("changes", "approved by a person") != 2 || fact("changes", "decided by a rule") != 1 || fact("changes", "rolled back") != 1 {
 		t.Errorf("changes: %v", sections["changes"])
 	}
 	if fact("audit", "actions") != 2 || fact("audit", "security events") != 1 || fact("access", "changes to rights") != 1 {
@@ -102,7 +104,7 @@ func TestEvidence(t *testing.T) {
 	if g := gaps("access"); !strings.Contains(g, "1 person signs in without a second factor.") || !strings.Contains(g, "1 account unused for 90 days") || strings.Contains(g, "lea") {
 		t.Errorf("access gaps: %q", g)
 	}
-	// An admin service account is no admin person; a rolled back update was not applied.
+	// An admin service account is no admin person; a rolled back update was not applied, and a setting is no update.
 	if fact("access", "admins") != 1 || fact("access", "service accounts with admin rights") != 1 {
 		t.Errorf("admins: %v", sections["access"])
 	}
@@ -168,7 +170,7 @@ func TestEvidence(t *testing.T) {
 		t.Errorf("fingerprint %s is not the manifest's %s", print, hash(files["manifest.json"]))
 	}
 	sums := strings.Split(strings.TrimSpace(string(files["SHA256SUMS"])), "\n")
-	if len(sums) != 15 || len(files) != 16 {
+	if len(sums) != 16 || len(files) != 17 {
 		t.Errorf("%d sums for %d files: %v", len(sums), len(files), sums)
 	}
 	for _, line := range sums {
@@ -185,7 +187,7 @@ func TestEvidence(t *testing.T) {
 		t.Errorf("vulnerabilities.csv: %v", vulns)
 	}
 	rows, err := csv.NewReader(bytes.NewReader(files["changes.csv"])).ReadAll()
-	if err != nil || len(rows) != 3 || rows[1][5] != "'=HYPERLINK(\"x\")" || rows[2][8] != cellv1.PolicyUpdates {
+	if err != nil || len(rows) != 4 || rows[1][5] != "'=HYPERLINK(\"x\")" || rows[2][8] != cellv1.PolicyUpdates {
 		t.Errorf("changes.csv: %v %v", rows, err)
 	}
 	log, _ := csv.NewReader(bytes.NewReader(files["audit-log.csv"])).ReadAll()

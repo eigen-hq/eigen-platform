@@ -78,7 +78,7 @@
       <button type="button" class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
     </label>
     <div id="hits" role="listbox" aria-label="Results">
-      {#each hits as h, i (h.label + i)}
+      {#each hits as h, i}
         <button role="option" aria-selected={i === active} class:act={i === active} onpointerenter={() => (active = i)} onclick={() => go(h)}>
           <span class="ic"><Icon name={h.icon} /></span><span class="nm">{h.label}{#if h.note}<small>{h.note}</small>{/if}</span>
         </button>

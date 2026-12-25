@@ -13,7 +13,7 @@
   <Wires wires={items.length ? items.slice(0, 3).map((x, i) => ({ from: "us", to: `${i}`, state: x.bad ? "cut" : "works", both: true, dashed: true })) : [{ from: "us", to: "0", state: "rest", dashed: true }]} />
   <span data-at="us"><Mascot mood="neutral" size={36} /></span>
   <div>
-    {#each items.slice(0, 3) as x, i (x.title)}
+    {#each items.slice(0, 3) as x, i}
       <span class="c" class:bad={x.bad} data-at={i}><Icon name={icon} size={15} /><b>{x.title}</b>{#if x.note}<small>{x.note}</small>{/if}</span>
     {:else}
       <span class="c" data-at="0"><Icon name={icon} size={15} /><small>{eg}</small></span>

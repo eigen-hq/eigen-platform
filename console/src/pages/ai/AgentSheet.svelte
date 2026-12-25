@@ -105,7 +105,7 @@
   <div {@attach keepEscape}>
     <div class="ap-h">
       <div class="ap-s">
-        <ul class="signs" aria-label={job(agent)}>{#each signs(agent) as k (k.word)}<li><Icon name={k.icon} size={14} />{k.word}</li>{:else}<li>No new work</li>{/each}</ul>
+        <ul class="signs" aria-label={job(agent)}>{#each signs(agent) as k}<li><Icon name={k.icon} size={14} />{k.word}</li>{:else}<li>No new work</li>{/each}</ul>
         <span class="ap-z"><span class="zs {status.tone}"><i></i>{status.word}</span></span>
       </div>
       <span class="ap-a"><button class="b" disabled={busy} onclick={pause}>{agent.paused ? "Resume" : "Pause"}</button></span>

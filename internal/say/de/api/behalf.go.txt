@@ -1,0 +1,45 @@
+Nothing works in {titleOf} for {username}
+  In {titleOf} geht nichts im Namen von {username}
+
+Their account is locked, or it is none of somebody who works here.
+  Das Konto ist gesperrt, oder es gehört niemandem, der hier arbeitet.
+
+An admin sees it under Team (listUsers).
+  Ein Admin sieht es unter Team (listUsers).
+
+the move
+  für den Umzug
+
+From here nothing works in {titleOf} for {username}
+  Von hier aus geht in {titleOf} nichts im Namen von {username}
+
+{titleOf} shows each person only what is theirs, and this is no conversation {username} began: an app or another agent did, or it is about something else.
+  {titleOf} zeigt allen nur, was ihnen gehört, und dieses Gespräch hat nicht {username} begonnen, sondern eine App oder ein anderer Agent, oder es geht darin um etwas anderes.
+
+Ask {username} to say it in a conversation of their own. Then it goes on there by itself, also when they have signed out.
+  Bitte {username}, es in einem eigenen Gespräch zu sagen. Dort geht es dann von selbst weiter, auch nach dem Abmelden.
+
+they were signed out everywhere or have a new password since they last wrote here
+  seit der letzten Nachricht hier wurde das Konto überall abgemeldet oder hat ein neues Passwort bekommen
+
+an outside agent wrote here for them, more than an hour ago
+  die letzte Nachricht kam von einem Agenten von außen und ist mehr als eine Stunde alt
+
+they last wrote here more than a week ago
+  die letzte Nachricht hier ist mehr als eine Woche alt
+
+the assistant they last wrote through is signed out
+  der Assistent, über den die letzte Nachricht kam, ist abgemeldet
+
+{username}'s word of {@utc}
+  nach einer Nachricht von {username} vom {utc}
+
+{username} has to say a word before I go on in {titleOf}
+  Ich brauche ein Wort von {username}, bevor ich in {titleOf} weitermache
+
+// {why}: this platform exchanges no tokens | …
+{titleOf} shows each person only what is theirs, and {~why}.
+  {titleOf} zeigt allen nur, was ihnen gehört, und {why}.
+
+Ask {username} to answer in this task. Then it goes on by itself, also when they have signed out.
+  Bitte {username} um eine Antwort in dieser Aufgabe. Dann geht es von selbst weiter, auch nach dem Abmelden.

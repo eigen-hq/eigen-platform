@@ -30,6 +30,7 @@
   import Storage from "./blocks/Storage.svelte";
   import Update from "./blocks/Update.svelte";
   import type { Props } from "./blocks/read.svelte";
+  import Fence from "../page/Fence.svelte";
 
   let {
     task,
@@ -83,7 +84,7 @@
           {#each c.blocks as b, j (`${j}/${b.id}`)}
             {#if !hidden[b.id]}
               {@const Part = partOf(b)}
-              <Part {task} {b} {onstep} {onabout} onhide={() => (hidden[b.id] = true)} />
+              <Fence><Part {task} {b} {onstep} {onabout} onhide={() => (hidden[b.id] = true)} /></Fence>
             {/if}
           {/each}
           </div>

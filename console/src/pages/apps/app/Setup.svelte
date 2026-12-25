@@ -290,7 +290,7 @@
     {#each moves as l, i (i)}<Row icon={l.icon} title={l.text} note={l.note} />{/each}
   </div>
 {/if}
-{#if problems.length}<ul class="probs" role="alert">{#each problems as p (p)}<li class="ax-note bad">{p}</li>{/each}</ul>{/if}
+{#if problems.length}<ul class="probs" role="alert">{#each problems as p}<li class="ax-note bad">{p}</li>{/each}</ul>{/if}
 <div class="ax-acts gap">
   <button type="button" class="b p" disabled={busy || !changed || problems.length > 0} onclick={save}>{busy ? "Saving" : changed ? "Save the change" : "Nothing changed yet"}</button>
   {#if changed}<button type="button" class="b" disabled={busy} onclick={reset}>Put it back</button>{/if}

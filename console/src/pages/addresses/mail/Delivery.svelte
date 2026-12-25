@@ -42,7 +42,7 @@
         <b>{at.title}</b>
         {#if at.tone !== "ok"}<p>{at.note}</p>{/if}
         {#if at.tone === "warn" || at.links.length}
-          <span class="acts">{#if at.tone === "warn" && ask.can}<button class="b p" onclick={() => ask.open(`${at.title}. Fix this with me: `, "Mail, Delivery")}>Fix with me</button>{/if}{#each at.links as l (l.href)}<a class="b" href={l.href} target={l.href.startsWith("/") ? undefined : "_blank"} rel="noreferrer">{l.label} ›</a>{/each}</span>
+          <span class="acts">{#if at.tone === "warn" && ask.can}<button class="b p" onclick={() => ask.open(`${at.title}. Fix this with me: `, "Mail, Delivery")}>Fix with me</button>{/if}{#each at.links as l}<a class="b" href={l.href} target={l.href.startsWith("/") ? undefined : "_blank"} rel="noreferrer">{l.label} ›</a>{/each}</span>
         {/if}
       </div>
     {/key}

@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"crypto/ecdsa"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -37,7 +38,11 @@ type Tokens struct {
 	Secret     string
 	// Gateway is the secret of the MCP gateway's client, whose tokens apps
 	// take (E-1203).
-	Gateway   string
+	Gateway string
+	// Issuer is how the identity names itself in its tokens, and Key what the
+	// platform signs with that it acts for a person who is not here (E-1211).
+	Issuer    string
+	Key       func(context.Context) (id string, key *ecdsa.PrivateKey, err error)
 	ClientIDs []string
 	HTTP      *http.Client
 	// TTL of a checked token in the cache; what changes in the identity
@@ -251,11 +256,11 @@ func (t *Tokens) introspect(ctx context.Context, token string) (Caller, time.Tim
 	if !slices.Contains(info.Aud, keycloak.PlatformClient) {
 		return refuse("token is not meant for %s", keycloak.PlatformClient)
 	}
-	var via, app string
+	var via, app, assistant string
 	switch {
 	case slices.Contains(t.ClientIDs, info.Client):
 	case keycloak.IsAssistant(info.Client):
-		via = ViaAssistant
+		via, assistant = ViaAssistant, info.Client
 	case info.Client != "" && slices.Contains(strings.Fields(info.Scope), keycloak.PlatformScope):
 		// An app's own client that exchanged a person's token with the
 		// platform's scope; its own sign-ins never carry it.
@@ -268,7 +273,7 @@ func (t *Tokens) introspect(ctx context.Context, token string) (Caller, time.Tim
 	if via != "" && slices.Contains(info.Groups, cell.AgentGroup) {
 		return refuse("an agent's account calls the API with a token of its own, not through an assistant or an app")
 	}
-	caller := Caller{ID: info.Sub, Username: info.Username, Groups: info.Groups, Role: RoleOf(info.Groups), Via: via, App: app, Language: cell.LanguageOf(info.Locale)}
+	caller := Caller{ID: info.Sub, Username: info.Username, Groups: info.Groups, Role: RoleOf(info.Groups), Via: via, App: app, Client: assistant, Language: cell.LanguageOf(info.Locale)}
 	if caller.Groups == nil {
 		caller.Groups = []string{}
 	}

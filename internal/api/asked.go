@@ -13,6 +13,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -276,7 +277,7 @@ const maxSaid = 10
 // platform opened, such as the letter of a round or the search for why an app
 // is down, the admin who answers is its person from then on: "yes, and open
 // it to marketing" counts there as in a conversation they began (E-891).
-func keepSaid(ctx context.Context, t *cellv1.Task, c *Caller, text string) {
+func keepSaid(ctx context.Context, t *cellv1.Task, c *Caller, text string, now time.Time) {
 	if agentsTask(ctx) != "" || c.Via == ViaApp || c.Role == RoleAgent || c.ID == "" {
 		return
 	}
@@ -291,7 +292,7 @@ func keepSaid(ctx context.Context, t *cellv1.Task, c *Caller, text string) {
 	case c.ID != me.ID:
 		t.Status.Said, t.Status.SaidBy = nil, &cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	}
-	t.Status.Said, t.Status.SaidTo = append(t.Status.Said, text), lastOffer(t)
+	t.Status.Said, t.Status.SaidTo, t.Status.LastWord = append(t.Status.Said, text), lastOffer(t), wordOf(c, now)
 	if n := len(t.Status.Said); n > maxSaid {
 		t.Status.Said = t.Status.Said[n-maxSaid:]
 	}

@@ -73,7 +73,7 @@
               <div class="out"><span><Thread /></span><span>{n.leaving.data ? `${big(n.leaving.data)} still to move to the others` : "Almost empty"}</span></div>
             {:else}
               <div class="orbs">
-                {#each lights(n) as l (l.label)}
+                {#each lights(n) as l}
                   <span title="{l.label}: {l.text}"><Tank round height={66} pct={failing === n.name ? 0 : (l.p ?? 0)} bad={(l.p ?? 0) >= 85} label="{l.label}: {l.p === undefined ? '' : `${l.p} %, `}{l.text}"><b>{#if l.p === undefined}–{:else}{l.p}<small>%</small>{/if}</b></Tank><small aria-hidden="true">{l.label}</small></span>
                 {/each}
               </div>

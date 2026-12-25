@@ -190,10 +190,13 @@ func TestInbox(t *testing.T) {
 
 // A plan of one step waits as that step, with what nothing takes back. One of
 // several says each: nobody knows what "a plan" is or says yes to what they
-// have not seen (E-1035).
+// have not seen (E-1035). All an app shows before the yes, such as the mail that
+// goes out, is no part of the headline: it has a place of its own (E-1161).
 func TestWhatAPlanWaitsAs(t *testing.T) {
 	for values, want := range map[string]string{
 		`{"steps":[{"says":"Eigen ERP: Send invoice 41 to Weber"}]}`:                                      "Eigen ERP: Send invoice 41 to Weber | Weber waits.",
+		`{"steps":[{"says":"Eigen ERP: Send invoice 41 to Weber\n\nDear Ms Weber,\n\nthank you."}]}`:      "Eigen ERP: Send invoice 41 to Weber | Weber waits.Dear Ms Weber,\n\nthank you.",
+		`{"steps":[{"says":"Eigen ERP: Send it\n\nDear Ms Weber"},{"says":"Create Sales"}]}`:              "Eigen ERP: Send it, and 1 more step | Weber waits. | Eigen ERP: Send itDear Ms Weber | Create Sales",
 		`{"steps":[{"says":"In notes, run ` + "`occ status`" + `"}]}`:                                     "In notes, run occ status | Weber waits.",
 		`{"steps":[{"says":"Delete the export of notes","means":"It is gone for good."}]}`:                "Delete the export of notes (It is gone for good.) | Weber waits.",
 		`{"steps":[{"says":"Create Sales"},{"says":"Remove Finance","means":"A new one starts empty."}]}`: "Create Sales, and 1 more step | Weber waits. | Create Sales | Remove Finance (A new one starts empty.)",
@@ -207,9 +210,9 @@ func TestWhatAPlanWaitsAs(t *testing.T) {
 			}
 			return st.Says + " (" + st.Means + ")"
 		}
-		got := says(inboxStep{it.Title, it.Means}) + " | " + it.Why
+		got := says(inboxStep{Says: it.Title, Means: it.Means}) + " | " + it.Why + it.Text
 		for _, st := range it.Does {
-			got += " | " + says(st)
+			got += " | " + says(st) + st.Text
 		}
 		if got != want {
 			t.Errorf("%s:\n%s\nwant\n%s", values, got, want)

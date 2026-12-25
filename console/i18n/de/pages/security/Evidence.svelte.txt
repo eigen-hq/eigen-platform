@@ -28,9 +28,6 @@ gathering the evidence of {words || 'the period'}
 The parts of the proof
   Die Teile der Nachweise
 
-nothing to show for this time yet
-  für diese Zeit noch nichts
-
 Making the package
   Paket wird erstellt
 

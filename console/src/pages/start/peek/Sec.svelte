@@ -41,7 +41,7 @@
   <div class="hero"><b>{t.hero}</b><span>{t.caption}</span></div>
 </div>
 <div class="slist">
-  {#each layers as l (l.label)}
+  {#each layers as l}
     <div class:warn={!l.done && !l.coming} title={l.note}><span class="li"><Icon name={l.icon} size={13} /></span><span>{l.label}</span><b>{l.value}</b></div>
   {/each}
 </div>

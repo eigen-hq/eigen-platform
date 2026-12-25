@@ -377,11 +377,11 @@ rules:
     resources: [secrets]
     resourceNames: [cell-app-keys]
     verbs: [get, patch]
-  # The sign-ins people leave the agents that work for them (E-535), read
-  # by every API pod (E-620).
+  # What the identity checks the API's word by, when it acts for a person who
+  # is not signed in (E-1211): public halves only, one per API process.
   - apiGroups: [""]
-    resources: [secrets]
-    resourceNames: [cell-signins]
+    resources: [configmaps]
+    resourceNames: [cell-behalf]
     verbs: [get, patch]
   # A move over from Microsoft 365 or Google Workspace (E-960): the access
   # there while it runs, and what tells the operator to run the mover.
@@ -949,6 +949,10 @@ spec:
       labels:
         app.kubernetes.io/name: cell-api
     spec:
+      # What runs when the pod is to stop finishes, five minutes at most: an
+      # upload, a download, an answer somebody waits for (E-1242). What only
+      # shows what comes ends at once.
+      terminationGracePeriodSeconds: 320
       priorityClassName: system-cluster-critical
       serviceAccountName: cell-api
       # One pod per machine (E-621), where a machine has room: one without
@@ -1045,7 +1049,8 @@ spec:
             httpGet: {path: /healthz, port: http}
             timeoutSeconds: 10 # a busy machine is no hang (E-622)
           # Keep serving while the ingress stops sending requests to this
-          # pod; without it, a rollout drops requests.
+          # pod; without it, a rollout drops requests. The process then gives
+          # what runs 5 minutes (E-1242).
           lifecycle:
             preStop:
               sleep: {seconds: 5}
@@ -1110,19 +1115,17 @@ metadata:
   namespace: cell-system
 type: Opaque
 ---
-# The sign-ins people leave the agents that work for them (E-535, E-620),
-# one entry per account; the API fills it. No data here, so an update keeps
-# what it holds.
+# The public halves of the keys the API signs with when it acts for a person who
+# is not signed in (E-1211); each API process adds its own.
 apiVersion: v1
-kind: Secret
+kind: ConfigMap
 metadata:
-  name: cell-signins
+  name: cell-behalf
   namespace: cell-system
-type: Opaque
 ---
 # The access at Microsoft or Google while a company moves over from there
-# (E-960), the mover's key and the first passwords of the accounts it made;
-# the API fills it and empties it when the move ends.
+# (E-960) and the mover's key; the API fills it and empties it when the move
+# ends.
 apiVersion: v1
 kind: Secret
 metadata:

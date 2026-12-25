@@ -229,7 +229,7 @@ func TestMoveFromMicrosoft(t *testing.T) {
 		t.Error("somebody who is not there:", code)
 	}
 	m.ok("POST", "/v0/switchover/copy", nil)
-	if !m.ident.switches || len(m.secret()["key"]) == 0 {
+	if len(m.secret()["key"]) == 0 {
 		t.Error("the mover has no way in")
 	}
 	m.later(time.Second)
@@ -276,7 +276,7 @@ func TestMoveFromMicrosoft(t *testing.T) {
 	m.mu.Lock()
 	last := m.calls[len(m.calls)-1]
 	m.mu.Unlock()
-	if !strings.HasPrefix(last, "Bearer files-token-of:switch-anna.berger:") || !strings.HasSuffix(last, "PUT /dav/anna.berger/OneDrive/a.txt text") {
+	if !strings.HasPrefix(last, "Bearer files-token-for:"+m.ident.users["anna.berger"].UID+" ") || !strings.HasSuffix(last, "PUT /dav/anna.berger/OneDrive/a.txt text") {
 		t.Error(last)
 	}
 	if code := put("dirk.alt@nordlicht.example", "PUT", "/x"); code != 404 {
@@ -297,7 +297,7 @@ func TestMoveFromMicrosoft(t *testing.T) {
 		t.Errorf("here %v, %v %%, proven %v", v2["here"], v2["percent"], v2["proven"])
 	}
 	if !slices.ContainsFunc(m.calls, func(c string) bool {
-		return strings.HasPrefix(c, "Bearer files-token-of:switch-anna.berger:") && strings.HasSuffix(c, `POST /share {"path":"/Vertrieb","with":"ben.koch"}`)
+		return strings.HasPrefix(c, "Bearer files-token-for:"+m.ident.users["anna.berger"].UID+" ") && strings.HasSuffix(c, `POST /share {"path":"/Vertrieb","with":"ben.koch"}`)
 	}) {
 		t.Error("the team's files are not shared:", m.calls)
 	}
@@ -350,10 +350,10 @@ func TestMoveFromMicrosoft(t *testing.T) {
 	m.stage("trail")
 	m.later(8 * 24 * time.Hour)
 	v2 = m.stage("done")
-	if v2["left"] != true || len(m.old.Apps()) != 0 || m.ident.switches {
-		t.Error("the cell is still let in:", v2["left"], m.old.Apps(), m.ident.switches)
+	if v2["left"] != true || len(m.old.Apps()) != 0 {
+		t.Error("the cell is still let in:", v2["left"], m.old.Apps())
 	}
-	if d := m.secret(); len(d["key"])+len(d["access"])+len(d["passwords"]) != 0 {
+	if d := m.secret(); len(d["key"])+len(d["access"]) != 0 {
 		t.Error("keys are left:", d)
 	}
 	if w := m.old.Writes()[wrote:]; !slices.Equal(w, []string{"DELETE graph.microsoft.com" + strings.TrimPrefix(w[0], "DELETE graph.microsoft.com")}) {
@@ -670,35 +670,5 @@ func TestMoveKnowsWhereTheCompanyIs(t *testing.T) {
 	m.ok("POST", "/v0/switchover", map[string]any{"provider": "microsoft"})
 	if v := m.ok("GET", "/v0/switchover", nil); field(v, "found") != nil {
 		t.Error("it still looks for one while a move is under way:", v)
-	}
-}
-
-// Whoever had an account before the move has a password the platform does not
-// know, so their files wait for them: once they come by, whatever for, their
-// sign-in is kept and the files follow.
-func TestMoveWaitsForTheirSignIn(t *testing.T) {
-	m := movingOver(t)
-	m.ident.users["none-user"] = keycloak.User{UID: "uid-none-user", Username: "none-user", Name: "Ben Koch", Email: "ben.koch@nordlicht.example", Active: true}
-	m.ident.access[[2]string{"none-user", "files"}] = true
-	kept := func() bool {
-		var sec corev1.Secret
-		err := m.kube.Get(t.Context(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: SignIns}, &sec)
-		return err == nil && len(sec.Data["uid-none-user"]) > 0
-	}
-	m.do("GET", "/v0/whoami", "none", nil)
-	if kept() {
-		t.Fatal("a sign-in is kept though no move waits for it")
-	}
-	m.ok("POST", "/v0/switchover", map[string]any{"provider": "microsoft"})
-	m.old.Approve()
-	m.later(5 * time.Second)
-	m.later(time.Second)
-	m.ok("POST", "/v0/switchover/copy", nil)
-	m.later(time.Second)
-	m.ask(switchover.Failed)
-	m.later(time.Minute)
-	m.do("GET", "/v0/whoami", "none", nil)
-	if !kept() {
-		t.Error("ben came by, and his files still wait")
 	}
 }

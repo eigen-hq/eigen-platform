@@ -9,6 +9,7 @@
   import { boundTo } from "../../lib/item";
   import { ask } from "../../shell/ask.svelte";
   import { placeOf } from "../../shell/nav";
+  import Fence from "./Fence.svelte";
 
   let {
     title,
@@ -38,13 +39,13 @@
 </script>
 
 {#if ask.can}
-  <section class="dsec dask" class:open={!!task}>
+  <section class="dsec dask" class:open={!!task}><Fence>
     <div class="da-h"><h2>{title}</h2>{#if sub}<small>{sub}</small>{/if}</div>
     {#if task && followed?.t}
       <div class="da-w"><Where f={followed} small /><button type="button" class="lk" onclick={() => (task = "")}>Ask something else</button><a class="lk" href="/agents/{encodeURIComponent(task)}">Open as a page ›</a></div>
     {/if}
     <Talk bind:task bind:followed at="band" face {placeholder} {suggest} about={`the console page ${about}`} {item} />
-  </section>
+  </Fence></section>
 {/if}
 
 <style>

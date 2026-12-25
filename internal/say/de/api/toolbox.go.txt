@@ -4,12 +4,6 @@ App {name} listed no tools
 initialize
   =
 
-{name} is missing
-  {name} fehlt
-
-there is no {name}{meant}
-  {name} gibt es nicht{meant}
-
 // {takes}: any | object | …
 Call it again with arguments as it takes them: {~takes}
   Ruf es noch einmal auf, mit Argumenten, wie es sie nimmt: {takes}
@@ -20,6 +14,6 @@ Where … stands, something is left out: ask with operation "{name} {name2}" for
 {name} of {titleOf} takes other arguments
   {name} von {titleOf} nimmt andere Argumente
 
-// {wrong}: …
+// {wrong}: this is no JSON | …
 Nothing was done: {~wrong}.
   Getan wurde nichts: {wrong}.

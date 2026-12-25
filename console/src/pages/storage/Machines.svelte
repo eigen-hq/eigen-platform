@@ -41,6 +41,7 @@
   import MachineRoom from "./MachineRoom.svelte";
   import MachineSheet from "./MachineSheet.svelte";
   import { busy, canDeclare, diskFilling, diskSay, head, load as loadOf, pct } from "./machines";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
   type Node = S["Node"];
@@ -203,9 +204,9 @@
 
   <div class="dgrid top">
     <Offers {offers} about="Machines" />
-    <section class="dsec wide">
+    <section class="dsec wide"><Fence>
       <MachineRoom nodes={d.nodes} apps={d.apps} cap={d.cap} filling={d.nodes.filter((n) => diskFilling(onMachine(d!.health, n.name), n.name)).map((n) => n.name)} onopen={show} add={admin ? one : undefined} />
-    </section>
+    </Fence></section>
 
     <AskBand title="Something slow?" placeholder="What would you like to know?" about="Machines" suggest={["Why was everything slow yesterday afternoon?", "Is there room for more apps?", "Which machine can go?"]} />
 
@@ -213,7 +214,7 @@
       {#if series.length}
         <Trend label="The last 24 hours" points={series.map((p) => ({ at: new Date(p.at).toISOString(), v: p.share }))} {step} end={series.at(-1)!.at} span={864e5} max={Math.max(0.5, ...shares)} format={(v) => `${Math.round(v * 100)} %`} {marks} />
       {/if}
-      {#each shifts as s (s.target + s.figure)}
+      {#each shifts as s}
         <p class="shift" class:worse={s.worse}><Icon name={s.worse ? "up" : "check"} size={13} />{machineName(s.target.slice(5))}: {figure(s)} against the day before</p>
       {/each}
     </Section>
@@ -221,7 +222,7 @@
     {#if d.cap}
       <Section icon="apps" title="Room for more" statement={d.cap.enough ? "There is room for more" : d.cap.add ? "One more machine would help" : "It gets tight"}>
         <div class="rooms">
-          {#each rooms as r (r.label)}
+          {#each rooms as r}
             <div class="rm">
               <Tank height={132} pct={r.held} mark={r.peak} said={r.peak === undefined ? undefined : `busiest ${r.peak} %`} label="{r.label}: {r.say(r.r.reserved)} of {r.say(r.r.size)} promised{r.peak === undefined ? '' : `, at most ${r.peak} % in use at once`}"><b><Num text="{r.held} %" /></b></Tank>
               <b>{r.label}</b><small>{r.say(r.r.size - r.r.reserved)} free of {r.say(r.r.size)}</small>

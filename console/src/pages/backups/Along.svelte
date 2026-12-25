@@ -22,7 +22,7 @@
 <div class="al" role="img" aria-label="Every app's data, the people and the settings, {says.toLowerCase()}{note ? `, ${note}` : ''}, to {to.label.toLowerCase()}">
   <Wires wires={[{ from: "all", to: "box", state: done !== undefined || ready ? "works" : "rest" }, { from: "box", to: "to", state: ready ? "works" : "rest", dashed: !ready }]} />
   <span class="all" data-at="all">
-    {#each apps.slice(0, 9) as a, i (a.title)}<span style:--i={i}><AppIcon title={a.title} mark={a.mark} size={28} /></span>{/each}
+    {#each apps.slice(0, 9) as a, i}<span style:--i={i}><AppIcon title={a.title} mark={a.mark} size={28} /></span>{/each}
     {#if apps.length > 9}<em>+{apps.length - 9}</em>{/if}
     <span class="s" style:--i={9}><Icon name="team" size={15} /></span><span class="s" style:--i={10}><Icon name="sliders" size={15} /></span>
   </span>

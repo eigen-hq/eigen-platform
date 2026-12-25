@@ -83,6 +83,8 @@ type keptPart struct {
 type ActionFilter struct {
 	Since, Until time.Time
 	Before       int64
+	// EndedAfter picks only those that ended after it or have not ended.
+	EndedAfter time.Time
 	// KeyPrefix picks only actions whose key starts with it.
 	KeyPrefix string
 	// Task and Target pick only the actions of a task, and those that
@@ -191,7 +193,8 @@ func (d *DB) KeepActions(ctx context.Context) error {
 }
 
 // EndCutOff ends the actions whose process went while they ran, at its last
-// sign of life. One that does end after all says how (EndAction).
+// sign of life. One that does end after all says how (EndAction). A run with a
+// key is no process's: it ends when RecordAction says so.
 func (d *DB) EndCutOff(ctx context.Context) error {
 	if err := d.migrate(ctx); err != nil {
 		return err
@@ -201,7 +204,7 @@ func (d *DB) EndCutOff(ctx context.Context) error {
 	kept := d.KeepActions(ctx)
 	_, err := d.pool.Exec(ctx, `update actions set outcome = $1, detail = $2, ended_at = greatest(started_at, alive_at),
 		targets = case when targets = '{}' then '{cell}' else targets end
-		where ended_at is null and alive_at < now() - $3::interval`, Failed, cutOff, silent)
+		where ended_at is null and key is null and alive_at < now() - $3::interval`, Failed, cutOff, silent)
 	return errors.Join(kept, err)
 }
 
@@ -283,14 +286,17 @@ func (d *DB) AddTargets(ctx context.Context, id int64, targets []string) error {
 	return err
 }
 
-// RecordAction records a whole action (a run) once by its key: a second
-// write with the same key changes nothing and returns false.
+// RecordAction records a run once by its key. One that lasts (no EndedAt)
+// takes what changed with the next write; once it ended, nothing changes it,
+// and a write returns false.
 func (d *DB) RecordAction(ctx context.Context, a Action) (bool, error) {
 	if err := d.migrate(ctx); err != nil {
 		return false, err
 	}
-	tag, err := d.pool.Exec(ctx, `insert into actions (key, actor_kind, actor, action, targets, task, detail, outcome, started_at, ended_at)
-		values (nullif($1, ''), $2, $3, $4, $5, $6, $7, $8, $9, $10) on conflict (key) do nothing`,
+	tag, err := d.pool.Exec(ctx, `insert into actions as was (key, actor_kind, actor, action, targets, task, detail, outcome, started_at, ended_at)
+		values (nullif($1, ''), $2, $3, $4, $5, $6, $7, $8, $9, $10) on conflict (key) do update
+		set action = excluded.action, targets = excluded.targets, task = excluded.task, detail = excluded.detail, outcome = excluded.outcome, ended_at = excluded.ended_at
+		where was.ended_at is null`,
 		a.Key, a.ActorKind, a.Actor, a.Action, merge(nil, a.Targets), a.Task, clean(a.Detail), a.Outcome, a.StartedAt, a.EndedAt)
 	return tag.RowsAffected() == 1, err
 }
@@ -308,7 +314,8 @@ func (d *DB) Actions(ctx context.Context, f ActionFilter) ([]Action, error) {
 		and ($6::text = '' or task = $6)
 		and ($7::text = '' or $7 = any(targets))
 		and ($8::bigint = 0 or id = $8)
-		order by started_at desc, id desc limit $4`, orNil(f.Since), orNil(f.Until), f.Before, f.Limit, f.KeyPrefix, f.Task, f.Target, f.ID)
+		and ($9::timestamptz is null or ended_at is null or ended_at > $9)
+		order by started_at desc, id desc limit $4`, orNil(f.Since), orNil(f.Until), f.Before, f.Limit, f.KeyPrefix, f.Task, f.Target, f.ID, orNil(f.EndedAfter))
 	if err != nil {
 		return nil, err
 	}
@@ -372,11 +379,17 @@ func (m *Memory) AddTargets(_ context.Context, id int64, targets []string) error
 func (m *Memory) RecordAction(_ context.Context, a Action) (bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if a.Key != "" && slices.ContainsFunc(m.actions, func(b Action) bool { return b.Key == a.Key }) {
-		return false, nil
+	a.Targets = merge(nil, a.Targets)
+	if i := slices.IndexFunc(m.actions, func(b Action) bool { return a.Key != "" && b.Key == a.Key }); i >= 0 {
+		was := &m.actions[i]
+		if was.EndedAt != nil {
+			return false, nil
+		}
+		was.Action, was.Targets, was.Task, was.Detail, was.Outcome, was.EndedAt = a.Action, a.Targets, a.Task, a.Detail, a.Outcome, a.EndedAt
+		return true, nil
 	}
 	m.ids++
-	a.ID, a.Targets = m.ids, merge(nil, a.Targets)
+	a.ID = m.ids
 	m.actions = append(m.actions, a)
 	return true, nil
 }
@@ -399,7 +412,8 @@ func (m *Memory) Actions(_ context.Context, f ActionFilter) ([]Action, error) {
 			break
 		}
 		if (f.Since.IsZero() || !a.StartedAt.Before(f.Since)) && (f.Until.IsZero() || a.StartedAt.Before(f.Until)) && strings.HasPrefix(a.Key, f.KeyPrefix) &&
-			(f.Task == "" || a.Task == f.Task) && (f.Target == "" || slices.Contains(a.Targets, f.Target)) && (f.ID == 0 || a.ID == f.ID) {
+			(f.Task == "" || a.Task == f.Task) && (f.Target == "" || slices.Contains(a.Targets, f.Target)) && (f.ID == 0 || a.ID == f.ID) &&
+			(f.EndedAfter.IsZero() || a.EndedAt == nil || a.EndedAt.After(f.EndedAfter)) {
 			out = append(out, a)
 		}
 	}

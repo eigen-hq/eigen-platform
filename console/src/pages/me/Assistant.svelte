@@ -35,6 +35,7 @@
   import OwnAssistant from "./OwnAssistant.svelte";
   import Picks from "./Picks.svelte";
   import Step from "./Step.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { cell, admin }: { cell: string; admin: boolean } = $props();
   const url = $derived(`https://mcp.${cell}/mcp`);
@@ -178,7 +179,7 @@
   <div class="dwrap of"><Offers {offers} about="Your assistant" /></div>
 
   <div class="dwrap top">
-    <section class="dsec">
+    <section class="dsec"><Fence>
       <Bridge
         {friends}
         {ghosts}
@@ -190,12 +191,12 @@
         onown={() => go("own")}
       />
       {#if appsLost && !apps}<Failure error={appsLost} doing="reading your apps" onretry={loadApps} />{/if}
-    </section>
+    </Fence></section>
   </div>
 
   <div class="dh" id="connect"><span class="ct"><Icon name="chat" /><h2>{n ? "Connect another one" : "Connect the one you use"}</h2></span></div>
   <div class="dwrap">
-    <section class="dsec path" class:one={n > 0 && !pick}>
+    <section class="dsec path" class:one={n > 0 && !pick}><Fence>
       <div>
         <ol class="steps"><Step n={1} title="Pick yours." done={!!pick && !cannot}><Picks {pick} {on} onpick={choose} /></Step></ol>
       </div>
@@ -203,7 +204,7 @@
         <Connect client={current} {cannot} {url} signed={assistants} />
         {#if cannot}<div class="addr"><span class="cap2">The cell's address for assistants</span><Copy value={url} /></div>{/if}
       </div>{/if}
-    </section>
+    </Fence></section>
   </div>
 
   <div class="dh"><span class="ct"><Icon name="mail" /><h2>One of your own, in the cell</h2></span></div>
