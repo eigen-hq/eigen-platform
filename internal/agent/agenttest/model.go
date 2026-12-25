@@ -29,6 +29,9 @@ type Turn struct {
 	// Finish is the finish reason; empty means "tool_calls" with calls and
 	// "stop" without.
 	Finish string
+	// Tokens are what it used for reading and again for writing, 1 when it
+	// says nothing.
+	Tokens int
 }
 
 // Conversation is what the model got so far.
@@ -323,7 +326,7 @@ func (m *Model) answer(r *http.Request, script Script) (map[string]any, request,
 	return map[string]any{
 		"id": fmt.Sprintf("chatcmpl-%d", id), "object": "chat.completion", "model": "scripted",
 		"choices": []any{map[string]any{"index": 0, "message": msg, "finish_reason": finish}},
-		"usage":   map[string]any{"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+		"usage":   map[string]any{"prompt_tokens": max(1, turn.Tokens), "completion_tokens": max(1, turn.Tokens), "total_tokens": 2 * max(1, turn.Tokens)},
 	}, req, nil
 }
 

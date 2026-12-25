@@ -200,22 +200,25 @@ export async function shutOut(page: Page, who: Person, from: string) {
   await expect(page.getByRole("alert")).toHaveText("Dieses Konto ist gesperrt. Deine IT kann es wieder öffnen.");
 }
 
-const signedIn = new WeakMap<BrowserContext, { at: number; headers: Record<string, string> }>();
+/** What a page of this person's sends along with each question, seen in a tab beside the ones they have. */
+async function proof(context: BrowserContext): Promise<string> {
+  const beside = await context.newPage();
+  const asked = beside.waitForRequest((r) => r.url().includes("/v0/") && !!r.headers().authorization).catch(async (e: Error) => {
+    throw new Error(`${e.message}\nThe tab is at ${beside.url()} and shows: ${await beside.locator("body").innerText()}`);
+  });
+  await beside.goto(startURL);
+  const { authorization } = (await asked).headers();
+  await beside.close();
+  return authorization!;
+}
+const signedIn = new WeakMap<BrowserContext, { at: number; proof: Promise<string> }>();
 
 /** Asks the platform's API as the person whose browser this is, in or out of the console. */
 export async function api(page: Page, method: string, path: string, data?: unknown) {
   const context = page.context();
   let known = signedIn.get(context);
-  if (!known || Date.now() - known.at > 60_000) {
-    // What the page of theirs sends along, seen in a tab beside this one.
-    const beside = await context.newPage();
-    const asked = beside.waitForRequest((r) => r.url().includes("/v0/") && !!r.headers().authorization);
-    await beside.goto(startURL);
-    known = { at: Date.now(), headers: { authorization: (await asked).headers().authorization! } };
-    signedIn.set(context, known);
-    await beside.close();
-  }
-  return page.request.fetch(consoleURL + path, { method, data, headers: known.headers });
+  if (!known || Date.now() - known.at > 60_000) signedIn.set(context, (known = { at: Date.now(), proof: proof(context) }));
+  return page.request.fetch(consoleURL + path, { method, data, headers: { authorization: await known.proof } });
 }
 
 /** What the platform's API answers this person, which has to be a yes. */
@@ -234,10 +237,28 @@ export const addApp = async (page: Page, name: string) => through(page, await as
 /** Takes it out again, with what it kept unless that stays. */
 export const removeApp = async (page: Page, name: string, { stays = false } = {}) => through(page, await ask(page, "DELETE", `/v0/apps/${name}?deleteData=${!stays}`));
 
-/** Tells the played AI provider what its model says once somebody says something: turn by turn, each a few tool calls or its last words. */
-export async function modelSays(when: string, ...turns: { text?: string; calls?: { tool: string; input: unknown }[] }[]) {
+/** Does one thing in a product of ours as this person, the way its page does when they press a button. */
+export async function within<T = Record<string, unknown>>(page: Page, name: string, operation: string, input: unknown = {}): Promise<T> {
+  const beside = await page.context().newPage();
+  await beside.goto(app(name));
+  await beside.getByRole("heading", { level: 1 }).first().waitFor();
+  await beside.close();
+  const answer = await page.request.post(`${app(name)}/api/${operation}`, { data: input }), text = await answer.text();
+  expect(answer.ok(), `${name} ${operation}: ${answer.status()} ${text}`).toBe(true);
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/** What the played model does in one turn: a few tool calls, or its last words; {{left}} in them is what a tool just answered under "left". */
+type Turn = { text?: string; calls?: { tool: string; input: unknown }[]; /** What it used, for a model that costs something. */ tokens?: number };
+/** Tells the played AI provider what its model says once somebody says something, turn by turn. */
+export async function modelSays(when: string, ...turns: Turn[]) {
   const answer = await fetch(`${process.env.WORLD_CONTROL}/model`, { method: "POST", body: JSON.stringify({ when, turns }) });
   if (!answer.ok) throw new Error(await answer.text());
+}
+/** What the tools told the model after somebody said this, all it got to see. */
+export async function modelSaw(when: string): Promise<string> {
+  const asked = (await (await fetch(`${process.env.WORLD_CONTROL}/model`)).json()) as { Last: string; Results: string[] | null }[];
+  return asked.filter((c) => c.Last.includes(when)).flatMap((c) => c.Results ?? []).join("\n");
 }
 
 const pull = async (path: string, how: Record<string, string>) => {
