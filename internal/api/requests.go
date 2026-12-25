@@ -249,14 +249,17 @@ type myRequest struct {
 	Why string `json:"why,omitempty"`
 	// Deciders are the people who can say yes, by name, while it waits for
 	// one: without the person themselves.
-	Deciders []string         `json:"deciders,omitempty"`
-	App      *requestedApp    `json:"app,omitempty"`
-	What     string           `json:"what,omitempty"`
-	For      string           `json:"for"`
-	Groups   []string         `json:"groups,omitempty"`
-	Until    string           `json:"until,omitempty"`
-	Product  string           `json:"product,omitempty"`
-	Message  []requestMessage `json:"messages"`
+	Deciders []string      `json:"deciders,omitempty"`
+	App      *requestedApp `json:"app,omitempty"`
+	What     string        `json:"what,omitempty"`
+	For      string        `json:"for"`
+	Groups   []string      `json:"groups,omitempty"`
+	Until    string        `json:"until,omitempty"`
+	Product  string        `json:"product,omitempty"`
+	// Catalog is the entry of the catalog it is about, by name: its logo,
+	// before there is an app.
+	Catalog string           `json:"catalog,omitempty"`
+	Message []requestMessage `json:"messages"`
 	// Others is how many more people asked for the same.
 	Others    int       `json:"others"`
 	CreatedAt time.Time `json:"createdAt"`
@@ -266,10 +269,10 @@ type myRequest struct {
 func (n *requestsNow) mine(q *cellv1.Request) myRequest {
 	who := n.who()
 	v := myRequest{ID: q.Name, Kind: q.Spec.Kind, Title: n.title(q), State: q.Status.State, Why: q.Status.Why, What: q.Spec.What, For: q.Spec.For,
-		Groups: q.Spec.Groups, Until: q.Spec.Until, Product: q.Spec.Product, Message: messagesOf(q, who), Next: []string{},
+		Groups: q.Spec.Groups, Until: q.Spec.Until, Product: q.Spec.Product, Catalog: cmp.Or(q.Spec.Catalog, foundCatalog(q)), Message: messagesOf(q, who), Next: []string{},
 		CreatedAt: q.CreationTimestamp.UTC(), ChangedAt: q.Status.ChangedAt.UTC()}
 	if a := n.apps[cmp.Or(q.Status.App, q.Spec.App)]; a != nil {
-		v.App = &requestedApp{Name: a.Name, Title: titleOf(a)}
+		v.App = &requestedApp{Name: a.Name, Title: n.called(a)}
 		if q.Status.State == cellv1.RequestReady {
 			v.App.URL = a.Status.URL
 		}

@@ -146,7 +146,7 @@ func TestRequestToReady(t *testing.T) {
 	ask["what"], ask["for"], ask["groups"], ask["until"] = "Plan our trade fair", "groups", []string{"sales"}, "2027-01-31"
 	sent := h.as("person:ana", "POST", "/v0/me/requests", ask, 201)
 	ana := field(sent, "id").(string)
-	if field(sent, "state") != "sent" || field(sent, "title") != "Projects (Kaneo)" || !lists(field(sent, "next"), "withdraw") {
+	if field(sent, "state") != "sent" || field(sent, "title") != "Projects (Kaneo)" || field(sent, "catalog") != "kaneo" || !lists(field(sent, "next"), "withdraw") {
 		t.Errorf("sent: %v", sent)
 	}
 	h.as("person:ana", "POST", "/v0/me/requests", ask, 409)
@@ -221,7 +221,7 @@ func TestRequestToReady(t *testing.T) {
 	h.tick()
 	for who, id := range map[string]string{"ana": ana, "ben": ben} {
 		q := h.mine(who, id)
-		if q["state"] != "ready" || field(q["app"], "url") != "https://kaneo.cell.localhost" || !lists(q["next"], "open") {
+		if q["state"] != "ready" || field(q["app"], "title") != "Projects (Kaneo)" || field(q["app"], "url") != "https://kaneo.cell.localhost" || !lists(q["next"], "open") {
 			t.Errorf("%s: %v", who, q)
 		}
 	}

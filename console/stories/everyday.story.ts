@@ -46,7 +46,7 @@ story("B1", async ({ must, as, skip, undo }) => {
   });
   await must("Lea sees how far it is, and then the app is on her start page.", async () => {
     await page.goto(start("/"));
-    await expect(page.getByText("Documenso wird gerade für dich eingerichtet.")).toBeVisible();
+    await expect(page.getByText("Unterschriften (Documenso) wird gerade für dich eingerichtet.")).toBeVisible();
     await lever("heal", "app-documenso");
     const tile = page.locator(`a[href="${app("sign")}"]`);
     await expect(tile).toBeVisible({ timeout: 60_000 });

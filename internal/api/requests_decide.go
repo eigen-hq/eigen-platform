@@ -511,7 +511,7 @@ func (s *Server) viewRequest(ctx context.Context, d *requestDesk, g []*cellv1.Re
 			v.Decision, v.Change = &requestDecision{Outcome: outcome, By: x.By, At: x.At.UTC(), Why: q.Status.Why}, x.Change
 		}
 		if a := d.apps[q.Status.App]; a != nil {
-			v.App = &requestedApp{Name: a.Name, Title: titleOf(a), URL: a.Status.URL}
+			v.App = &requestedApp{Name: a.Name, Title: d.called(a), URL: a.Status.URL}
 		}
 	}
 	if !first.Open() {

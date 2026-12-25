@@ -16712,7 +16712,7 @@ components:
       required: [name, title]
       properties:
         name: {type: string}
-        title: {type: string}
+        title: {type: string, description: "As people call it, in the reader's language, with the product beside it, such as Passwords (Vaultwarden)."}
         url: {type: string, description: "Where to open it, once it is ready."}
     MyRequest:
       type: object
@@ -16733,6 +16733,7 @@ components:
         groups: {type: array, items: {type: string}}
         until: {type: string}
         product: {type: string}
+        catalog: {type: string, description: "The catalog's app it is about, by name: finds its logo before there is an app."}
         messages: {type: array, items: {$ref: "#/components/schemas/RequestMessage"}, description: "Questions and answers, the oldest first."}
         others: {type: integer, minimum: 0, description: "How many more people asked for the same."}
         createdAt: {type: string, format: date-time}
