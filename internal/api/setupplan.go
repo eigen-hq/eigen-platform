@@ -151,7 +151,10 @@ func (s *Server) planSetup(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	free := machines.Free(nil)
 	p := planOf(entries, needs, more, req.Jobs, machines)
 	// What an app that runs here does already is no gap.
-	p.Gaps = slices.DeleteFunc(p.Gaps, func(n planNeed) bool { return done[n.Capability] })
+	p.Gaps = slices.DeleteFunc(p.Gaps, func(n planNeed) bool {
+		c, _ := capability.Get(n.Capability)
+		return done[c.ID] || done[c.With]
+	})
 	p.Services = servicesOf(p.Apps, extras, machines)
 	p.Read, p.Free = read, free
 	writeJSON(w, http.StatusOK, p)
@@ -211,9 +214,20 @@ func planOf(entries []cellv1.App, needs, more []capability.Need, picked []string
 	for i := range entries {
 		does[entries[i].Name] = catalogJobs(&entries[i])
 	}
+	ready := jobsDone(entries)
+	for _, c := range capability.List {
+		if c.With == "" || ready[c.ID] {
+			continue
+		}
+		for name, jobs := range does {
+			if slices.Contains(jobs, c.With) {
+				does[name], ready[c.ID] = append(slices.Clone(jobs), c.ID), true
+			}
+		}
+	}
 	// Where no app does any of it, the plan still begins with what nearly
 	// every company needs: nobody is left with gaps alone.
-	if ready := jobsDone(entries); !slices.ContainsFunc(open, func(n planNeed) bool { return ready[n.Capability] }) {
+	if !slices.ContainsFunc(open, func(n planNeed) bool { return ready[n.Capability] }) {
 		for _, id := range capability.Basics {
 			add(id, "basic", nil)
 		}
