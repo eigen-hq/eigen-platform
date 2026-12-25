@@ -442,7 +442,7 @@
           {@const need = ["refused", "credit", "unknown"].includes(t.waits.reason)}
           <span class="tx">I wait for {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `At ${clock24(t.waits.until)}` : "In a moment"} I try again by myself and go on where I was.{need ? (admin ? "" : " The people who look after your IT know about it.") : " You need to do nothing."}</span>
           <div class="btns">
-            {#if need && admin}<a class="b sm p" href="/ai">See what to do</a>{/if}
+            {#if need && admin}<a class="b sm p" href="/ai">See what to do</a>{:else if admin && t.waits.reason === "limit"}<a class="b sm p" href="/ai">See the limit</a>{/if}
             {#if !closed}<button type="button" class="b sm" disabled={sending} onclick={() => send("Try again now")}>Try now</button><button type="button" class="b sm" disabled={stopping} onclick={stop}>{stopping ? "Stopping" : "Stop"}</button>{/if}
           </div>
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}

@@ -8,7 +8,22 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
+
+// WaitsFor says what a task waits for by its reason (E-1055), in words that
+// go on from "waits for".
+var WaitsFor = map[string]string{
+	cellv1.WaitAway:     "the AI provider, which does not answer",
+	cellv1.WaitBusy:     "the AI provider, which takes no more requests for now",
+	cellv1.WaitLimit:    "the next hour, because the cell's own limit of tokens per hour is used up; an admin can raise it on the AI page, under Models and budgets",
+	cellv1.WaitPlatform: "the platform, a part of which does not answer",
+	cellv1.WaitRefused:  "a new key for the AI provider, which refuses the one it has",
+	cellv1.WaitCredit:   "credit at the AI provider",
+	cellv1.WaitUnknown:  "another model, because the AI provider does not have the one chosen",
+	cellv1.WaitCut:      "a whole answer from the AI provider, because the last one got lost on the way",
+}
 
 // ModelsRefused is the ConfigMap of the AI providers that refuse the cell for
 // a reason only a person ends, a Refusal as JSON by the provider's name

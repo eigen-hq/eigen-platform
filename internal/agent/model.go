@@ -409,6 +409,8 @@ func troubleOf(err error) trouble {
 	switch refused := t.provider != ""; {
 	case se.Code == http.StatusPaymentRequired, se.Code < 500 && noCredit.Match(se.Body):
 		t.reason = cellv1.WaitCredit
+	case se.limit():
+		t.reason = cellv1.WaitLimit
 	case se.Code == http.StatusTooManyRequests:
 		t.reason = cellv1.WaitBusy
 	// The gateway's own: it does not know the agent's key yet.
@@ -656,6 +658,13 @@ type statusError struct {
 	Code   int
 	Header http.Header
 	Body   []byte
+	Named  bool
+}
+
+// limit tells the cell's own token limit: the gateway's 429 with none of its
+// tokens left. A provider's 429 carries the gateway's headers too.
+func (e *statusError) limit() bool {
+	return e.Code == http.StatusTooManyRequests && e.Header.Get(platform.ProviderHeader) == "" && e.Header.Get("X-Ratelimit-Remaining") == "0"
 }
 
 func (e *statusError) Error() string {
@@ -666,9 +675,6 @@ func (e *statusError) Error() string {
 	return fmt.Sprintf("HTTP %d: %s", e.Code, strings.TrimSpace(body))
 }
 
-// modelError explains the cell's token limit: the gateway's 429 with none
-// of its tokens left. A provider's 429 carries the gateway's headers too,
-// with tokens left; it and any other error stay as they are.
 // stoppedByModel is a task's end when its model did not answer (E-519).
 func stoppedByModel(err error) string {
 	why := modelError(err)
@@ -688,11 +694,12 @@ func noAnswer(err error) answer {
 	return a
 }
 
+// modelError explains the cell's token limit; any other error stays as it is.
 func modelError(err error) string {
 	var e *statusError
-	if errors.As(err, &e) && e.Code == http.StatusTooManyRequests {
+	if errors.As(err, &e) && e.limit() {
 		h := e.Header
-		if limit := h.Get("X-Ratelimit-Limit"); limit != "" && h.Get("X-Ratelimit-Remaining") == "0" {
+		if limit := h.Get("X-Ratelimit-Limit"); limit != "" {
 			wait := "later"
 			if s, perr := strconv.Atoi(h.Get("X-Ratelimit-Reset")); perr == nil {
 				if wait = "in a minute"; s > 60 {

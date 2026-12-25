@@ -1359,7 +1359,7 @@ func TestTokenLimit(t *testing.T) {
 		t.Errorf("limit message: %s", got)
 	}
 	// The task waits until the hour refills (E-1055).
-	if a := noAnswer(err); a.Again == nil || *a.Again != (later{Reason: cellv1.WaitBusy, After: 3000}) {
+	if a := noAnswer(err); a.Again == nil || *a.Again != (later{Reason: cellv1.WaitLimit, After: 3000}) {
 		t.Errorf("limit: the task waits %+v", a.Again)
 	}
 	n, err = ask(map[string]string{"Retry-After": "0", "X-Ratelimit-Limit": "30", "X-Ratelimit-Remaining": "5"})

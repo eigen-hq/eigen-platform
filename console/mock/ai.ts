@@ -9,12 +9,12 @@ import { Refused } from "./server.ts";
 type S = components["schemas"];
 
 /** An AI provider that does not answer, or refuses the cell (E-1055): what the agents work on waits. */
-export function awayAI(c: Cell, reason: "away" | "refused" | "credit" | "unknown"): void {
+export function awayAI(c: Cell, reason: "away" | "limit" | "refused" | "credit" | "unknown"): void {
   const since = new Date(Date.now() - 25 * 60_000).toISOString();
-  const waits = { away: "the AI provider, which does not answer", refused: "a new key for the AI provider, which refuses the one it has", credit: "credit at the AI provider", unknown: "another model, because the AI provider does not have the one chosen" };
+  const waits = { away: "the AI provider, which does not answer", limit: "the next hour, because the cell's own limit of tokens per hour is used up; an admin can raise it on the AI page, under Models and budgets", refused: "a new key for the AI provider, which refuses the one it has", credit: "credit at the AI provider", unknown: "another model, because the AI provider does not have the one chosen" };
   for (const t of c.tasks) if (t.phase === "Running") Object.assign(t, { phase: "Pending", waits: { for: waits[reason], reason, since, until: new Date(Date.now() + 14 * 60_000).toISOString() } });
   const p = c.models.providers[0];
-  if (reason === "away" || !p) return;
+  if (reason === "away" || reason === "limit" || !p) return;
   c.models.providers = [p];
   const [what, next] = {
     refused: [`The AI provider ${p.name} no longer takes the key the cell has. It was deleted there, or it ran out.`, `What to do: make a new key in your account at ${p.name}, then open AI in the console and enter it there.`],

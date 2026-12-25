@@ -444,17 +444,6 @@ type waitsView struct {
 	Until  time.Time `json:"until"`
 }
 
-// waitsFor says what a task waits for (E-1055), after "waits for".
-var waitsFor = map[string]string{
-	cellv1.WaitAway:     "the AI provider, which does not answer",
-	cellv1.WaitBusy:     "the AI provider, which takes no more requests for now",
-	cellv1.WaitPlatform: "the platform, a part of which does not answer",
-	cellv1.WaitRefused:  "a new key for the AI provider, which refuses the one it has",
-	cellv1.WaitCredit:   "credit at the AI provider",
-	cellv1.WaitUnknown:  "another model, because the AI provider does not have the one chosen",
-	cellv1.WaitCut:      "the AI provider, which breaks its answers off",
-}
-
 type stopView struct {
 	By  string    `json:"by"`
 	At  time.Time `json:"at"`
@@ -491,7 +480,7 @@ func viewTask(t *cellv1.Task) taskView {
 		v.Stopped = &stopView{By: st.By, At: st.At.Time, Why: st.Why}
 	}
 	if w := t.Status.Waits; w != nil && t.Status.Phase == cellv1.RunPending {
-		v.Waits = &waitsView{For: waitsFor[w.Reason], Reason: w.Reason, Since: w.Since.Time, Until: w.Until.Time}
+		v.Waits = &waitsView{For: cell.WaitsFor[w.Reason], Reason: w.Reason, Since: w.Since.Time, Until: w.Until.Time}
 	}
 	return v
 }
@@ -1211,7 +1200,7 @@ const (
 // try. It says whether t waits: not without a place to go on from, nor once
 // it waited too long.
 func (s *Server) waitOn(ctx context.Context, t *cellv1.Task, a *waitRequest, now metav1.Time) (bool, error) {
-	if a == nil || waitsFor[a.Reason] == "" || t.Status.From == nil || s.Transcripts == nil {
+	if a == nil || cell.WaitsFor[a.Reason] == "" || t.Status.From == nil || s.Transcripts == nil {
 		return false, nil
 	}
 	key, err := transcriptOf(t)
