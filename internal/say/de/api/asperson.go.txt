@@ -25,6 +25,9 @@ Or add a rule that lets them in after the cell's sign-in.
 no sign-in (the app has none)
   ohne Anmeldung, die App hat keine
 
+a key the app made for them
+  ?
+
 {username}'s own key
   eigener Schlüssel von {username}
 
@@ -101,6 +104,15 @@ Ask {username} to reply to this task: their reply brings their sign-in back for 
 
 Restart the app: its start puts the key back.
   Starte die App neu. Beim Start setzt sie den Schlüssel wieder ein.
+
+{titleOf} refused a key it had just made for {username} ({#status})
+  ?
+
+The cell has the app make a new one when it refuses the old; it refused that one too.
+  ?
+
+Read in the app's logs why it refuses the key.
+  ?
 
 {titleOf} refused {username}'s key ({#status})
   {titleOf} hat den Schlüssel von {username} abgelehnt ({status})
