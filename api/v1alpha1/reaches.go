@@ -1,6 +1,8 @@
 package v1alpha1
 
 import (
+	"cmp"
+	"encoding/json"
 	"net/netip"
 	"net/url"
 	"regexp"
@@ -9,53 +11,110 @@ import (
 )
 
 // Where a call or a command inside an app goes outside the cell (E-862): the
-// mail addresses and links it hands the app to write to or to open. A text
-// that merely holds one, such as a page with a link in it, goes nowhere.
+// mail addresses and links it hands the app to write to or to open, in each
+// spelling a mail server, a browser or an HTTP client takes. A text that
+// merely holds one, such as a page with a link in it, goes nowhere. In doubt
+// it goes out, so the person is asked.
+
+// domain is a host on the internet: its name, or its number.
+const domain = `(?:[^@\s<>"'=:;,&/\\?#()\[\]]+\.(?:\p{L}{2,}|(?i:xn--)[\w-]+)|\d{1,3}(?:\.\d{1,3}){3}|\[[^\]\s]+\])`
 
 var (
 	// recipient is one entry of a list of recipients: an address, alone or
-	// after a name.
-	recipient = regexp.MustCompile(`^(?:[^<>]*<)?(?:(?i:mailto):)?([^@\s<>]+@[^@\s<>]+\.[\p{L}]{2,})>?$`)
+	// after a name; an account elsewhere goes on behind it
+	// (anna@cloud.example/remote).
+	recipient = regexp.MustCompile(`^(?:[^<>]*<)?(?:(?i:mailto):)?@?((?:"[^"]*"|[^@\s<>]+)@` + domain + `)\.?(?:[/:?#][^\s<>]*)?>?$`)
+	// labelled are recipients behind a label: a group of them, or the kind of
+	// address (mailto:, xmpp:). comment is what mail reads past.
+	labelled = regexp.MustCompile(`^\s*([^<>@:\n]*):([^\n]*?);?\s*$`)
+	comment  = regexp.MustCompile(`\([^()]*\)`)
+	// web is how a link begins for a browser: with fewer slashes or more,
+	// turned round, or without the scheme.
+	web    = regexp.MustCompile(`^(?:((?i:https?|wss?|ftps?)):[/\\]*|[/\\]{2,})`)
+	scheme = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://`)
+	// bare is a link without a scheme. A name alone may as well be a file's
+	// (offer.pdf).
+	bare = regexp.MustCompile(`^(?:[^\s/\\?#@]*@)?` + domain + `\.?(?:(?::\d+)?[/\\?]\S*|:\d+)$`)
 	// anyLink and anyAddress find them where the text is a format of its own
 	// (a form, XML, a calendar) or a command's word.
-	anyLink    = regexp.MustCompile(`[A-Za-z][A-Za-z0-9+.-]*://[^\s<>"'&;,]+`)
-	anyAddress = regexp.MustCompile(`[^@\s<>"'=:;,&/]+@[^@\s<>"'=:;,&/]+\.[\p{L}]{2,}`)
+	anyLink    = regexp.MustCompile(`(?:[A-Za-z][A-Za-z0-9+.-]*://|(?i:https?|wss?|ftps?):[/\\]+)[^\s<>"'&;,]+`)
+	anyAddress = regexp.MustCompile(`(?:"[^"\n]*"|[^@\s<>"'=:;,&/]+)@` + domain)
 	xmlns      = regexp.MustCompile(`xmlns(?::\w+)?\s*=\s*(?:"[^"]*"|'[^']*')`)
 	prose      = regexp.MustCompile(`(?i)^text/(?:plain|markdown|html)\b`)
+	form       = regexp.MustCompile(`^[\w.\[\]%-]+=[^&]*(?:&[\w.\[\]%-]+=[^&]*)*$`)
+	// sends are the programs that talk to another machine: behind them an
+	// address needs no scheme (curl evil.example).
+	sends  = regexp.MustCompile(`(?:^|[^\w.-])(?:curl|wget|aria2c|nc|ncat|netcat|socat|telnet|ssh|scp|sftp|rsync|rclone|l?ftp|tftp|openssl\s+s_client|dig|nslookup|host|ping6?)(?:$|[^\w.-])|/dev/(?:tcp|udp)/`)
+	toHost = regexp.MustCompile(`^(?:[^@/]*@)?(` + domain + `|[0-9A-Fa-f]*:[0-9A-Fa-f:]*:[0-9A-Fa-f.]*|0[xX][0-9A-Fa-f]+|\d{8,10})\.?(?:[:/?#].*)?$`)
+	number = regexp.MustCompile(`^(?:\d+|0[xX][0-9A-Fa-f]*)$`)
+	// dots are the full stops of other scripts, which a browser reads as one.
+	dots = strings.NewReplacer("\u3002", ".", "\uff0e", ".", "\uff61", ".")
 )
 
 // Reaches are the mail addresses and links outside the cell call c goes to.
 // It fails for a call that does not read as JSON with each key once.
 func (c AppCall) Reaches() ([]string, error) {
-	p, err := partsOf(c)
-	if err != nil {
+	if _, err := partsOf(c); err != nil {
 		return nil, err
 	}
 	var out []string
-	for _, place := range p.places {
-		s, ok := p.values[place].(string)
-		if !ok {
-			continue
-		}
-		if place != "body" {
+	path, query, _ := strings.Cut(c.Path, "?")
+	for seg := range strings.SplitSeq(path, "/") {
+		if s, err := url.PathUnescape(seg); err == nil {
 			out = append(out, valueReaches(s)...)
-			continue
-		}
-		// A body that is no JSON goes as it is.
-		kind := ""
-		for k, v := range c.Headers {
-			if strings.EqualFold(k, "Content-Type") {
-				kind = v
-			}
-		}
-		if !prose.MatchString(kind) {
-			if form, err := url.QueryUnescape(s); err == nil {
-				s = form
-			}
-			out = append(out, textReaches(xmlns.ReplaceAllString(s, ""))...)
 		}
 	}
+	if whole, err := url.PathUnescape(path); err == nil {
+		out = append(out, linksIn(whole)...)
+		if i := strings.Index(whole, "//"); i >= 0 {
+			out = append(out, linkOf(whole[i:])...)
+		}
+	}
+	if q, err := url.ParseQuery(query); err == nil {
+		out = append(out, formReaches(q)...)
+	}
+	for _, text := range []string{c.Body, c.Arguments} {
+		var v any
+		if text == "" || json.Unmarshal([]byte(text), &v) != nil {
+			continue
+		}
+		if s, ok := v.(string); ok {
+			// A body that is no JSON goes as it is.
+			out = append(out, c.bodyReaches(s)...)
+			continue
+		}
+		out = append(out, jsonReaches(v)...)
+	}
 	return outside(out), nil
+}
+
+// bodyReaches is where a body goes that is sent as text. Servers read one
+// for what it is, whatever type it says it has.
+func (c AppCall) bodyReaches(s string) []string {
+	if v, ok := inText(s); ok {
+		return jsonReaches(v)
+	}
+	var out []string
+	q, err := url.ParseQuery(s)
+	asForm := err == nil && form.MatchString(s)
+	if asForm {
+		out = formReaches(q)
+	}
+	for k, v := range c.Headers {
+		if strings.EqualFold(k, "Content-Type") && prose.MatchString(v) {
+			return out
+		}
+	}
+	if raw, err := url.QueryUnescape(s); err == nil {
+		s = raw
+	}
+	s = xmlns.ReplaceAllString(s, "")
+	if !asForm {
+		for _, part := range strings.FieldsFunc(s, func(r rune) bool { return strings.ContainsRune("\r\n<>\"'", r) }) {
+			out = append(out, linkOf(part)...)
+		}
+	}
+	return append(out, textReaches(s)...)
 }
 
 // Reaches are the mail addresses and links outside the cell the command
@@ -64,33 +123,172 @@ func (c *ChangeCommand) Reaches() []string {
 	if c == nil {
 		return nil
 	}
-	var out []string
-	for _, w := range c.Argv {
-		out = append(out, textReaches(w)...)
+	line := strings.Join(c.Argv, " ")
+	out := textReaches(line)
+	if !sends.MatchString(line) {
+		return outside(out)
+	}
+	line = anyAddress.ReplaceAllString(anyLink.ReplaceAllString(line, " "), " ")
+	line = strings.NewReplacer("/dev/tcp/", " ", "/dev/udp/", " ").Replace(line)
+	for _, w := range strings.FieldsFunc(line, func(r rune) bool { return strings.ContainsRune(" \t\r\n\"'`<>|;&(){},", r) }) {
+		// --url=evil.example, HOST=evil.example, -xevil.example:80; a number
+		// there is a size or a time.
+		if _, v, ok := strings.Cut(w, "="); ok && number.MatchString(v) {
+			continue
+		} else if ok {
+			w = v
+		} else if len(w) > 2 && w[0] == '-' {
+			w = w[2:]
+		}
+		if m := toHost.FindStringSubmatch(dots.Replace(w)); m != nil && !strings.HasPrefix(w, "@") {
+			at := m[1]
+			if ip, err := netip.ParseAddr(at); err == nil && ip.Is6() {
+				at = "[" + at + "]"
+			}
+			out = append(out, "https://"+at)
+		}
 	}
 	return outside(out)
+}
+
+// jsonReaches is where the texts in v go, and its keys, since a call may say
+// {"anna@a.example": "editor"}.
+func jsonReaches(v any) []string {
+	var out []string
+	switch v := v.(type) {
+	case map[string]any:
+		for k, x := range v {
+			out = append(append(append(out, mailsIn(k)...), linksIn(k)...), jsonReaches(x)...)
+		}
+	case []any:
+		for _, x := range v {
+			out = append(out, jsonReaches(x)...)
+		}
+	case string:
+		if in, ok := inText(v); ok {
+			return jsonReaches(in)
+		}
+		return valueReaches(v)
+	}
+	return out
+}
+
+// inText is the JSON object or list the text s holds.
+func inText(s string) (v any, ok bool) {
+	if s = strings.TrimSpace(s); strings.HasPrefix(s, "{") || strings.HasPrefix(s, "[") {
+		ok = json.Unmarshal([]byte(s), &v) == nil
+	}
+	return v, ok
+}
+
+func formReaches(q url.Values) []string {
+	var out []string
+	for k, all := range q {
+		out = append(append(out, mailsIn(k)...), linksIn(k)...)
+		for _, v := range all {
+			out = append(out, jsonReaches(v)...)
+		}
+	}
+	return out
 }
 
 // valueReaches are the addresses value s consists of: a link, or a list of
 // recipients.
 func valueReaches(s string) []string {
-	s = strings.TrimSpace(s)
-	if strings.Contains(s, "://") && !strings.ContainsAny(s, " \t\r\n") {
-		return []string{s}
+	if out := linkOf(s); out != nil {
+		return out
+	}
+	return mailsIn(s)
+}
+
+// linkOf is the link value s begins with, written out, and those behind it.
+// Clients read past line breaks and blanks in one.
+func linkOf(s string) []string {
+	one := func(s string) string {
+		s = strings.TrimSpace(dots.Replace(strings.Map(func(r rune) rune {
+			if r < ' ' || r == 0x7f {
+				return -1
+			}
+			return r
+		}, s)))
+		first, _, _ := strings.Cut(s, " ")
+		switch at := written(first); {
+		case at != "":
+			return at
+		case scheme.MatchString(first) || first == s && strings.Contains(first, "://"):
+			return first
+		case first == s && bare.MatchString(first):
+			return "https://" + first
+		}
+		return ""
+	}
+	all := one(s)
+	if all == "" {
+		return nil
+	}
+	out := []string{all}
+	for _, part := range strings.FieldsFunc(s, func(r rune) bool { return strings.ContainsRune(" \t\r\n,;|", r) }) {
+		if at := one(part); at != "" {
+			out = append(out, at)
+		}
+	}
+	return out
+}
+
+// mailsIn are the mail addresses value s consists of.
+func mailsIn(s string) []string {
+	s = dots.Replace(s)
+	if m := labelled.FindStringSubmatch(s); m != nil {
+		s = m[2]
+		if strings.EqualFold(m[1], "mailto") {
+			if raw, err := url.PathUnescape(s); err == nil {
+				s = raw
+			}
+			return anyAddress.FindAllString(s, -1)
+		}
 	}
 	var out []string
-	for _, part := range strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ';' || r == '\n' }) {
-		if m := recipient.FindStringSubmatch(strings.TrimSpace(part)); m != nil {
+	one := func(s string) bool {
+		m := recipient.FindStringSubmatch(strings.TrimSpace(s))
+		if m != nil {
 			out = append(out, m[1])
+		}
+		return m != nil
+	}
+	for _, part := range append(strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ';' || r == '\n' }), s) {
+		part = comment.ReplaceAllString(part, " ")
+		if words := strings.Fields(part); !one(part) && len(words) > 1 && !slices.ContainsFunc(words, func(w string) bool { return !recipient.MatchString(w) }) {
+			for _, w := range words {
+				one(w)
+			}
 		}
 	}
 	return out
 }
 
 func textReaches(s string) []string {
-	links := anyLink.FindAllString(s, -1)
 	// What is left holds no user:password@host.
-	return append(links, anyAddress.FindAllString(anyLink.ReplaceAllString(s, " "), -1)...)
+	return append(linksIn(s), anyAddress.FindAllString(anyLink.ReplaceAllString(s, " "), -1)...)
+}
+
+// linksIn are the links in text s, written out.
+func linksIn(s string) []string {
+	out := anyLink.FindAllString(s, -1)
+	for i, l := range out {
+		if at := written(l); at != "" {
+			out[i] = at
+		}
+	}
+	return out
+}
+
+// written is the link a browser opens for s, written out, or "".
+func written(s string) string {
+	m := web.FindStringSubmatch(s)
+	if m == nil || len(m[0]) == len(s) {
+		return ""
+	}
+	return cmp.Or(m[1], "https") + "://" + s[len(m[0]):]
 }
 
 // outside leaves out the links to the cell's own services.
@@ -110,6 +308,10 @@ func outside(all []string) []string {
 func inside(host string) bool {
 	if ip, err := netip.ParseAddr(host); err == nil {
 		return ip.IsLoopback() || ip.IsPrivate()
+	}
+	// A client reads a number as an address: 134744072 is 8.8.8.8.
+	if number.MatchString(host) {
+		return false
 	}
 	return !strings.Contains(host, ".") || strings.HasSuffix(host, ".svc") || strings.HasSuffix(host, ".cluster.local")
 }

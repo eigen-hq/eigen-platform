@@ -153,14 +153,21 @@ func (s *Server) opensNothing(ctx context.Context, a apiCall) error {
 		return errorf(http.StatusBadRequest, "This address in the app cannot be read | Something in it is not written the way such an address has to be. | Check it for a typo. | raw: %v", err)
 	}
 	for _, at := range to {
-		u, err := url.Parse(at)
-		if err != nil || u.Host == "" || s.ownHost(u.Hostname()) {
+		if !strings.Contains(at, "://") {
 			continue // a mail address in a read is what it looks for
 		}
-		if ok, err := s.cameUp(ctx, at, u.Hostname()); err != nil {
+		// One that does not parse here the app may read all the same.
+		host := at
+		if u, err := url.Parse(at); err == nil && u.Host != "" {
+			host = u.Hostname()
+		}
+		if s.ownHost(host) {
+			continue
+		}
+		if ok, err := s.cameUp(ctx, at, host); err != nil {
 			return err
 		} else if !ok {
-			return notNamed("an address at " + u.Host)
+			return notNamed("an address at " + host)
 		}
 	}
 	return nil
