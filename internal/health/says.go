@@ -104,7 +104,7 @@ type area struct {
 // other kinds.
 var areas = []area{
 	{"backups: each app with a schedule has a working one", []string{"backup", "backups", "backup-target", "restore-test", "platform-db-backup", "identity-db-backup"}},
-	{"the machines and their disks", []string{"machine", "machines", "runtime", "planned", "pressure", "system-updates", "reboot", "disk", "disks", "volumes", "storage", "capacity", "capacity-check", "scheduling", "files", "pods"}},
+	{"the machines and their disks", []string{"machine", "machines", "runtime", "planned", "pressure", "system-updates", "reboot", "disk", "system-disk", "disks", "volumes", "storage", "capacity", "capacity-check", "scheduling", "files", "pods"}},
 	{"the memory of the apps", []string{"oom", "restarts", "memory", "evicted"}},
 	{"the room of the apps and the mailboxes", []string{"volume"}},
 	{"certificates", []string{"cert", "certificates", "cell-cert", "login-cert", "tls-issuer"}},
@@ -270,6 +270,8 @@ func Headline(r Result) string {
 		return "Certificate " + name + " is not renewed"
 	case "disk":
 		return "The disk of machine " + rest + " fills up"
+	case "system-disk":
+		return "The system's disk of machine " + rest + " fills up"
 	case "backup":
 		return who + " has no working backup"
 	case "restore-test":
@@ -326,6 +328,8 @@ func Matters(id string) string {
 		return "It proves to browsers that the address is really yours. Once it runs out, they warn people away from it."
 	case "volume":
 		return "It still runs. Once its room is full it cannot save anything new, and it may stop."
+	case "system-disk":
+		return "The apps' data lies on another disk. But once this one is full, apps on the machine stop."
 	case "disk", "files":
 		return "Once it is full, apps cannot save anything new."
 	case "backup", "backup-target":

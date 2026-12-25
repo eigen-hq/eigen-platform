@@ -281,6 +281,33 @@ func TestDiskWarning(t *testing.T) {
 	}
 }
 
+// Longhorn's view replaces the kubelet's report of the same disk only. With a
+// disk of their own for the volumes, a system disk that fills is a warning of
+// its own (E-1053).
+func TestMergeDisks(t *testing.T) {
+	const line = ", past the line where unused images go, and none is left to remove"
+	for _, tc := range []struct{ name, kubelet, longhorn, want string }{
+		{"one disk, the kubelet counts root's share as used", "70% of 480.3 GiB used", "66% of 480 GiB used; past", "disk/m1 66%"},
+		{"the volumes have a disk of their own", "81% of 74.8 GiB used", "12% of 480 GiB used; past", "system-disk/m1 81%, disk/m1 12%"},
+		{"of the same size", "81% of 480.3 GiB used", "12% of 480 GiB used; past", "system-disk/m1 81%, disk/m1 12%"},
+		{"Longhorn says nothing", "81% of 74.8 GiB used", "", "disk/m1 81%"},
+	} {
+		in := []Result{{ID: "machine/m1", Severity: OK}, {ID: "disk/m1", Component: "m1", Severity: Warn, Detail: tc.kubelet + line}}
+		var disks []Result
+		if tc.longhorn != "" {
+			disks = []Result{{ID: "disk/m1", Component: "m1", Severity: OK, Detail: tc.longhorn}}
+		}
+		var got []string
+		for _, r := range mergeDisks(in, disks)[1:] {
+			use, _, _ := strings.Cut(r.Detail, " ")
+			got = append(got, r.ID+" "+use)
+		}
+		if s := strings.Join(got, ", "); s != tc.want {
+			t.Errorf("%s: %s, want %s", tc.name, s, tc.want)
+		}
+	}
+}
+
 // A machine nobody keeps up to date warns, with the way out in its words;
 // one that says nothing of itself does not (E-1053).
 func TestSystemWarnings(t *testing.T) {

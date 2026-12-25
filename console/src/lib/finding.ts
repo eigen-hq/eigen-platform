@@ -54,6 +54,7 @@ export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Fi
   if (kind === "machine") return `Machine ${machineName(name)}`;
   if (kind === "runtime") return `Containers on ${machineName(name)}`;
   if (kind === "disk") return `Disk of ${machineName(name)} fills up`;
+  if (kind === "system-disk") return `System's disk of ${machineName(name)} fills up`;
   if (kind === "workloads") return `Services of ${part(name)}`;
   if (kind === "oom") return `${who} ran out of memory`;
   if (kind === "restarts") return `${who} restarts again and again`;

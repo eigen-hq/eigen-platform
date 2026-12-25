@@ -10,8 +10,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,6 +23,7 @@ import (
 	storagev1 "k8s.io/api/storage/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
+	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -162,12 +165,8 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	if err := rd.List(ctx, &nodes); err == nil {
 		out = append(out, checkPressure(ctx, nodes.Items, metrics)...)
 		out = append(out, checkSystems(nodes.Items, now)...)
-		// Longhorn's view of a disk replaces the kubelet's report of it.
 		if cfg.Storage == "longhorn" {
-			for _, d := range checkDisks(ctx, rd, nodes.Items, diskGrowth(ctx, metrics), diskImages(ctx, metrics)) {
-				out = slices.DeleteFunc(out, func(r Result) bool { return r.ID == d.ID })
-				out = append(out, d)
-			}
+			out = mergeDisks(out, checkDisks(ctx, rd, nodes.Items, diskGrowth(ctx, metrics), diskImages(ctx, metrics)))
 		}
 	}
 	namespaces := []string{"kube-system", "cert-manager", "cnpg-system", "flux-system", cell.SystemNamespace, "cell-build"}
@@ -203,6 +202,41 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	out = append(out, checkDuty(ctx, rd, now)...)
 	hold(out)
 	return out
+}
+
+// mergeDisks adds Longhorn's view of the machines' disks to out. It replaces
+// the kubelet's report of the same disk; where the volumes have a disk of
+// their own, the kubelet's is the system's, which stays (E-1053).
+func mergeDisks(out, longhorn []Result) []Result {
+	for _, d := range longhorn {
+		if i := slices.IndexFunc(out, func(r Result) bool { return r.ID == d.ID }); i >= 0 && sameDisk(out[i].Detail, d.Detail) {
+			out = slices.Delete(out, i, i+1)
+		} else if i >= 0 {
+			out[i].ID = "system-" + d.ID
+		}
+		out = append(out, d)
+	}
+	return out
+}
+
+// diskUse is how the kubelet and checkDisks both begin: "66% of 74.8 GiB used".
+var diskUse = regexp.MustCompile(`^(\d{1,3})% of ([0-9.]+) ([KMGTP]i)B used`)
+
+// sameDisk tells whether two results speak of one disk: as large, and about
+// as full. The kubelet counts what is reserved for root (5 %) as used,
+// Longhorn does not.
+func sameDisk(a, b string) bool {
+	read := func(s string) (use, size float64) {
+		if m := diskUse.FindStringSubmatch(s); m != nil {
+			q, _ := resource.ParseQuantity(m[2] + m[3])
+			use, _ = strconv.ParseFloat(m[1], 64)
+			size = q.AsApproximateFloat64()
+		}
+		return use, size
+	}
+	useA, sizeA := read(a)
+	useB, sizeB := read(b)
+	return math.Abs(sizeA-sizeB) <= sizeB/100 && math.Abs(useA-useB) <= 10
 }
 
 // certCheck names the check of the certificate the sign-in serves: the
