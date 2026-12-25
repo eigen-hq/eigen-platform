@@ -1797,7 +1797,7 @@ func (s *Server) replyTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 			if p := t.Status.Proposed(); p == nil || p.Step != *req.Proposal {
 				return errorf(http.StatusConflict, "This proposal is gone | The agent changed its plan meanwhile. | Look at it again. | raw: task %s, step %d", t.Name, *req.Proposal)
 			} else if p.Sent != nil {
-				return errorf(http.StatusConflict, "This went out already | It cannot be called back. | Tell the agent if something should be different. | raw: step %d", p.Step)
+				return ranAlready(p)
 			}
 			return nil
 		}
@@ -1937,9 +1937,10 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 			return err
 		}
 		// A sent call whose answer the agent did not hear of gets it now,
-		// ahead of the reply that ends its proposal (E-203).
-		if p := t.Status.Proposal; !queue && p != nil && p.Sent != nil && p.Outcome != "" && c.Role != RoleAgent {
-			if err := s.callResult(ctx, t, fmt.Sprintf("approved-%d", p.Step), p, p.Outcome); err != nil {
+		// ahead of the reply that ends its proposal (E-203). One without an
+		// answer was cut off (E-1242).
+		if p := t.Status.Proposal; !queue && p != nil && p.Sent != nil && c.Role != RoleAgent {
+			if err := s.callResult(ctx, t, fmt.Sprintf("approved-%d", p.Step), p, cmp.Or(p.Outcome, cutOff)); err != nil {
 				return err
 			}
 		}

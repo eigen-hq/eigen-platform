@@ -3,7 +3,9 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -129,6 +131,28 @@ func TestPlan(t *testing.T) {
 		field(nth(field(body, "steps"), 0), "outcome") != "unchanged" || field(nth(field(body, "steps"), 2), "outcome") != "unchanged" {
 		t.Errorf("again: %d %v", code, body)
 	}
+
+	// One cut off by a crash is not carried out again: the agent hears that
+	// nobody knows how far it got (E-1242).
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "job"}, &tk); err != nil {
+		t.Fatal(err)
+	}
+	now := metav1.Now()
+	tk.Status.Phase, tk.Status.Reply = cellv1.RunSucceeded, nil
+	tk.Status.Proposal = &cellv1.TaskProposal{Operation: "runPlan", Values: `{"steps":[{"group":{"name":"Twice"}}]}`, Step: 7, At: now, Sent: &now}
+	if err := h.kube.Status().Update(ctx, &tk); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := h.do("POST", "/v0/tasks/job/proposal/approve", "admin", map[string]any{"step": 7}); code != 409 || !strings.Contains(fmt.Sprint(body), "nothing is done twice") || ident.groups["Twice"] != nil {
+		t.Errorf("approved again after a crash: %d %v", code, body)
+	}
+	if code, body := h.do("POST", "/v0/tasks/job/reply", "admin", map[string]any{"text": "What happened?"}); code != 200 {
+		t.Fatalf("reply: %d %v", code, body)
+	}
+	items, err := mem.Items(ctx, "uid-job")
+	if err != nil || !slices.ContainsFunc(items, func(i store.Item) bool { return strings.Contains(string(i.Item), "Nobody knows how far it got") }) {
+		t.Errorf("what the agent hears of it: %v %v", err, items)
+	}
 }
 
 // A step that fails stops the plan: the steps before stay done, the rest
@@ -148,6 +172,13 @@ func TestPlanStops(t *testing.T) {
 	text := planText(res)
 	if !strings.Contains(text, "2. Add anna to Ghost: failed: There is no such group. Ghost") || !strings.Contains(text, "3. Create Finance: skipped") {
 		t.Errorf("what the agent hears: %s", text)
+	}
+	// An approval says that the plan begins before its first step (E-1242).
+	ident := h.server.Identity.(*fakeIdentity)
+	taken := context.WithValue(t.Context(), begunKey{}, func() error { return errors.New("begun by another") })
+	if err := h.server.planFor(httptest.NewRecorder(), httptest.NewRequest("POST", "/v0/plans", nil).WithContext(taken), admin,
+		plan{Steps: []planStep{{Group: &planGroup{Name: "Twice"}}}}); err == nil || ident.groups["Twice"] != nil {
+		t.Errorf("a plan that could not say it begins: %v, %v", err, ident.groups)
 	}
 }
 
