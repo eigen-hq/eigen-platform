@@ -155,6 +155,9 @@ func (s *Server) servePage(w http.ResponseWriter, r *http.Request, files fs.FS) 
 		"connect-src 'self' "+s.Console.AuthOrigin+"; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")
+	// The next visit asks for HTTPS by itself, so nobody on the way can answer
+	// the first request of it in the cell's name (E-1074).
+	h.Set("Strict-Transport-Security", "max-age=31536000")
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
 	if st, err := fs.Stat(files, name); name == "" || err != nil || st.IsDir() {
 		if strings.HasPrefix(name, "assets/") {

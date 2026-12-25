@@ -15,6 +15,10 @@ spec:
     global:
       checkNewVersion: false
       sendAnonymousUsage: false
+    # Newer than k3s's own (versions.env).
+    image:
+      repository: traefik
+      tag: ${TRAEFIK_VERSION}@${TRAEFIK_DIGEST}
     service:
       spec:
         type: ClusterIP
@@ -29,8 +33,18 @@ spec:
     # Every request to the cell over HTTPS passes the flood guard below,
     # then the bouncer, which refuses addresses on the cell's ban list and,
     # with AppSec, requests that carry a known attack (E-541).
+    # That chain and an app's reach rules stand on 443 alone, so port 80
+    # serves nothing itself: a route that names no port is on 443 only
+    # (asDefault), and everything else on 80 leads to HTTPS. The redirect
+    # comes last, after the routes that name port 80: Let's Encrypt's check
+    # is answered there (issuer-acme.yaml).
     ports:
+      web:
+        http:
+          redirections:
+            entryPoint: {to: websecure, scheme: https, permanent: true, priority: 1}
       websecure:
+        asDefault: true
         http:
           middlewares: [kube-system-cell-flood-guard@kubernetescrd, kube-system-cell-crowdsec@kubernetescrd]
     # The bouncer's code comes as an image volume, pinned like any image:

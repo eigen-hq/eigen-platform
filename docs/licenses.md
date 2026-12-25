@@ -14,7 +14,7 @@ How to read the columns:
 |---|---|---|---|---|---|
 | k3s | v1.37.2+k3s1 | Apache-2.0 (LICENSE) | yes | notices on redistribution; we download, not redistribute | none known; pulls its bundled images |
 | k3s's bundled CoreDNS, local-path, metrics-server, klipper | with k3s | Apache-2.0 (not read) | yes | as k3s | none known |
-| Traefik (k3s chart 41.6.1) | 3.7.15 | MIT (LICENSE.md) | yes | none | version check was on: **off** (E-548); usage stats off (set explicitly) |
+| Traefik (k3s chart 41.6.1) | 3.7.23 (its own image, not k3s's 3.7.15) | MIT (LICENSE.md) | yes | none | version check was on: **off** (E-548); usage stats off (set explicitly) |
 | CrowdSec bouncer plugin for Traefik | v1.8.4 | Apache-2.0 (LICENSE) | yes | none | only the cell's CrowdSec (config) |
 | gVisor | 20261207.3 | Apache-2.0 (LICENSE) | yes | none | none known |
 | smartmontools (E-1066) | Ubuntu's own package, 7.4 in 24.04 | GPL-2.0-or-later (debian/copyright) | yes | none: a program of its own, installed from Ubuntu, only on machines with disks of their own | none: its service is off, and only `update-smart-drivedb`, which the cell never runs, fetches anything (read) |

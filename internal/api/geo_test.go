@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // The ingress asks per visitor whether their country passes a route's
@@ -22,6 +24,7 @@ func TestGeoPass(t *testing.T) {
 	pass := func(query, from string) (int, string) {
 		t.Helper()
 		r := httptest.NewRequest("GET", "/v0/geo/pass?"+query, nil)
+		r.Host = strings.TrimPrefix(cell.APIURL, "http://") // the ingress's forwardAuth caller
 		r.Header.Set("X-Forwarded-For", from)
 		r.Header.Set("Accept", "text/html")
 		w := httptest.NewRecorder()
@@ -54,6 +57,28 @@ func TestGeoPass(t *testing.T) {
 	}
 	if _, page := pass("deny=CN", "198.51.100.2"); !strings.Contains(page, "registered in your country") {
 		t.Errorf("the page does not say why: %s", page)
+	}
+}
+
+// Nobody signs in for the country check, so only the ingress gets an answer:
+// a visitor who asked it at a public name made a cell without a country rule
+// fetch the data (E-547).
+func TestOnlyTheIngressAsksForCountries(t *testing.T) {
+	looked := 0
+	s := &Server{Country: func(context.Context, netip.Addr) (string, error) { looked++; return "US", nil }}
+	for host, want := range map[string]int{
+		strings.TrimPrefix(cell.APIURL, "http://"): http.StatusForbidden,
+		"api.acme.example":                         http.StatusNotFound, "console.acme.example": http.StatusNotFound, "start.acme.example:443": http.StatusNotFound,
+	} {
+		looked = 0
+		r := httptest.NewRequest("GET", "/v0/geo/pass?allow=DE", nil)
+		r.Host = host
+		r.Header.Set("X-Forwarded-For", "8.8.8.8")
+		err := s.geoPass(httptest.NewRecorder(), r, nil)
+		var e *Error
+		if !errors.As(err, &e) || e.Status != want || looked != map[bool]int{true: 1}[want == http.StatusForbidden] {
+			t.Errorf("%s: %v, looked %d times", host, err, looked)
+		}
 	}
 }
 
