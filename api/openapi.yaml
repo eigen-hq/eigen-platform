@@ -7802,7 +7802,7 @@ paths:
       operationId: getSwitchoverWork
       security: []
       description: |
-        The mover's own call (cmd/mover): it says how far it is and hears
+        The mover's own call (internal/program/mover): it says how far it is and hears
         what to copy. It carries the key of Secret cell-switchover as its
         bearer token. No person and no AI calls it.
       requestBody:

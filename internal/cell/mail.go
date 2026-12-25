@@ -87,7 +87,7 @@ const OwnMailApp = "mail"
 // passwords the API is revoking or could not revoke yet (E-215); the API
 // writes a name there before it changes the person. Key MailRevokeNames
 // holds their usernames as a JSON array. The own mail server reads it at
-// every start (cmd/mailgate) and starts in recovery mode, closed to mail
+// every start (internal/program/mailgate) and starts in recovery mode, closed to mail
 // apps, unless MailClosed says otherwise. Key MailRevokeCheck is set by a
 // restore of the mail server's store (E-276): the copy brings back mail
 // passwords revoked since, so the API revokes them again before it lets go

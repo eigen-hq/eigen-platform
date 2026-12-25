@@ -61,7 +61,7 @@ A cell is a k3s cluster with everything a customer needs, on one or more machine
 |---|---|---|
 | Base | Run containers, self-healing, rollouts | k3s (assumption) |
 | Network between machines | Pods on different machines talk to each other encrypted | WireGuard from k3s (`wireguard-native`, E-42) |
-| Images between machines | Machines share the images they pulled; the platform image comes from ghcr.io (E-216) | built-in mirror of k3s (Spegel, E-42) |
+| Images | Each machine downloads what it runs from where it is published (E-216) and keeps it unpacked only; a platform image that came as an archive goes from machine to machine (E-1115) | containerd from k3s; its mirror (Spegel) only for an archive |
 | Network for people | Access to the cell, connection to the company network | Headscale in the cell (E-43, E-56) |
 | Ingress and TLS | Every app on its own subdomain | Traefik from k3s, cert-manager |
 | Ports of apps | Ports other than HTTP on the cell's address | Services with `externalIPs` and kube-proxy, a reporter of the machine's own ports (E-214) |
@@ -239,7 +239,7 @@ In addition there is the one MCP endpoint of the gateway for the agents in the U
 - The agent service has no cluster permissions, only an API account.
 - A computer that joins (E-623) answers one question written on it at joining; the cell cannot ask another. Its key only lets it report about itself, and removing the computer ends it.
 - Join keys are valid for one hour. The API may create only such keys in `kube-system` and may not read secrets (role `cell-api-join-keys` and the admission policy of the same name).
-- Only 80 and 443 (TCP), the TURN server (3478 TCP and UDP, relay 49152 to 49407 UDP) and the mesh's STUN (41478 UDP) on the address of the cell are reachable from the internet (E-57, E-252), besides the mail ports and the ports apps open. The machines use the ports between machines (6443, 5001 TCP, 51820 UDP) only in their shared network; the load of each machine goes out from the machine itself (E-87); the firewall blocks them from outside. They still listen on all addresses of the machine: without a firewall they would be open (6443 and 10250 require certificates, WireGuard requires keys, the mirror on 5001 is unchecked).
+- Only 80 and 443 (TCP), the TURN server (3478 TCP and UDP, relay 49152 to 49407 UDP) and the mesh's STUN (41478 UDP) on the address of the cell are reachable from the internet (E-57, E-252), besides the mail ports and the ports apps open. The machines use the ports between machines (6443 TCP, 51820 UDP) only in their shared network; the load of each machine goes out from the machine itself (E-87); the firewall blocks them from outside. They still listen on all addresses of the machine: without a firewall they would be open (6443 and 10250 require certificates, WireGuard requires keys; only a platform image that came as an archive opens 5001 too, unchecked, E-1115).
 - The mesh is running (E-56); an app opens to everyone, to people signed in to the cell, or only in the company network and the mesh (E-528).
 
 ## Not built yet
