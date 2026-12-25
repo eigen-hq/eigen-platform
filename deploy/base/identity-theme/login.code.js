@@ -5,6 +5,7 @@ const field = document.querySelector(".code input"), box = field.parentElement, 
 const places = Array.from({ length: 6 }, () => box.appendChild(document.createElement("i")));
 for (const p of places) p.ariaHidden = "true";
 box.classList.add("on");
+document.querySelector("#otp-goes")?.removeAttribute("hidden");
 
 function draw() {
   const has = document.activeElement === field, a = Math.min(field.selectionStart, 5), b = field.selectionEnd;
@@ -18,7 +19,8 @@ field.addEventListener("input", () => {
   const code = field.value.replace(/\D/g, "").slice(0, 6);
   if (code !== field.value) field.value = code;
   draw();
-  // Six digits are a whole code: no need to press anything.
+  // Six digits are a whole code: no need to press anything. The page says so
+  // beforehand (E-1090).
   if (field.id === "otp" && code.length === 6) form.requestSubmit();
 });
 document.addEventListener("selectionchange", draw);

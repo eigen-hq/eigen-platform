@@ -23,11 +23,11 @@ var stoppedPage = template.Must(template.New("stopped").Parse(`<!DOCTYPE html>
 *{box-sizing:border-box}
 :root{color-scheme:dark light;--bg:#0c0d0f;--ink:#f1f1f3;--mute:#a4a5a9;--glow:#27354d}
 @media (prefers-color-scheme:light){:root{--bg:#fdfdff;--ink:#0e0f12;--mute:#595b60;--glow:#dcebfa}}
-body{margin:0;min-height:100vh;display:grid;align-content:center;background:radial-gradient(60% 70% at 72% 50%,var(--glow),transparent 72%),var(--bg);color:var(--ink);font:400 18px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
-main{width:min(560px,100vw - 48px);margin-left:clamp(24px,7.5vw,128px);padding:48px 0}
-svg{display:block;width:120px;height:120px;margin:0 0 28px -8px}
-h1{margin:0 0 20px;font-size:clamp(36px,4.4vw,60px);line-height:1.05;letter-spacing:-.035em;text-wrap:balance}
-p{margin:0 0 14px;color:var(--mute);overflow-wrap:anywhere}.why{color:var(--ink);font-weight:500}
+body{margin:0;min-height:100vh;display:grid;align-content:center;background:radial-gradient(60% 70% at 72% 50%,var(--glow),transparent 72%),var(--bg);color:var(--ink);font:400 1.125rem/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+main{width:min(35rem,100vw - 3rem);margin-left:clamp(1.5rem,7.5vw,8rem);padding:3rem 0}
+svg{display:block;width:7.5rem;height:7.5rem;margin:0 0 1.75rem -0.5rem}
+h1{margin:0 0 1.25rem;font-size:clamp(2.25rem,4.4vw,3.75rem);line-height:1.05;letter-spacing:-.035em;text-wrap:balance}
+p{margin:0 0 0.875rem;color:var(--mute);overflow-wrap:anywhere}.why{color:var(--ink);font-weight:500}
 </style></head><body><main>
 <svg viewBox="0 0 160 160" aria-hidden="true"><defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="140" y2="0"><stop stop-color="#4fb0e8"/><stop offset=".45" stop-color="#b68be8"/><stop offset=".75" stop-color="#ee7f9c"/><stop offset="1" stop-color="#f0a03c"/></linearGradient></defs><g fill="url(#g)" transform="rotate(-9 80 80)"><rect x="37" y="40" width="26" height="45" rx="13"/><rect x="93" y="40" width="26" height="45" rx="13"/><path d="M44 140 78 131 112 139" fill="none" stroke="url(#g)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
 <h1>{{.Title}}</h1>

@@ -65,6 +65,8 @@ data:
       ],
       "defaultLocale": "en",
       "accessTokenLifespan": 300,
+      "accessCodeLifespanLogin": 3600,
+      "accessCodeLifespanUserAction": 3600,
       "ssoSessionIdleTimeout": 43200,
       "ssoSessionMaxLifespan": 604800,
       "eventsEnabled": true,
@@ -672,6 +674,7 @@ spec:
               - {key: login.template.ftl, path: login/template.ftl}
               - {key: login.totp.ftl, path: login/login-config-totp.ftl}
               - {key: login.otp.ftl, path: login/login-otp.ftl}
+              - {key: login.consent.ftl, path: login/login-oauth-grant.ftl}
               - {key: login.info.ftl, path: login/info.ftl}
               - {key: login.error.ftl, path: login/error.ftl}
               - {key: login.forgot.ftl, path: login/login-reset-password.ftl}

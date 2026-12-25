@@ -51,10 +51,10 @@
 </head>
 <body class="${bodyClass}<#if pageId = "info" && !messageHeader?? && !requiredActions??> said</#if>" data-page-id="login-${pageId}">
 <canvas class="light" aria-hidden="true" data-mood="<#if wrong>sorry<#elseif pageId = "info" || sent>happy<#elseif pageId = "login" || pageId = "logout-confirm" || pageId = "login-update-password">awake<#else>ask</#if>"></canvas>
-<div class="brand">
+<header class="brand">
     <svg viewBox="0 0 32 32" width="22" height="22" fill="currentColor" aria-hidden="true"><rect width="18" height="8" rx="1"/><path d="M0 11a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1z"/><path d="M32 31a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 0 1-1V9a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1z"/></svg>
     <span>${place?no_esc}</span>
-</div>
+</header>
 <main class="shell">
     <h1 id="kc-page-title">${heading}</h1>
     <#if pageId = "login" && !sent>
@@ -85,6 +85,14 @@
         <p class="info"><a href="${url.loginRestartFlowUrl}">${msg("backToLogin")}</a></p>
         <#else>
         <#nested "form">
+        <script>
+            // What is wrong belongs to its field: a screen reader says both together (E-1090).
+            document.querySelectorAll(".body [aria-invalid]").forEach(function (i) {
+                if (i.getAttribute("aria-invalid") !== "true") return i.removeAttribute("aria-invalid");
+                var says = i.closest(".field").querySelector(".field-error") || document.querySelector(".field-error");
+                if (says) i.setAttribute("aria-describedby", ((i.getAttribute("aria-describedby") || "") + " " + says.id).trim());
+            });
+        </script>
         </#if>
 
         <#if pageId = "login" && !wrong && !sent>

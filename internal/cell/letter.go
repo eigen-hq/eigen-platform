@@ -90,7 +90,7 @@ func letterHTML(subject, text string) string {
 	}
 	lines := func(s string) string { return strings.ReplaceAll(html.EscapeString(s), "\n", "<br>\n") }
 	var b strings.Builder
-	b.WriteString("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><meta name=\"color-scheme\" content=\"light dark\">\n<style>" +
+	b.WriteString("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><meta name=\"color-scheme\" content=\"light dark\">\n<title>" + html.EscapeString(subject) + "</title>\n<style>" +
 		mailStyle + "</style></head>\n<body><div class=\"s\">\n<h1>" + html.EscapeString(subject) + "</h1>\n")
 	foot := ""
 	for i, p := range parts {
