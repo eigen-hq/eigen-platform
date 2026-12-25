@@ -286,7 +286,7 @@ func (p *changePass) begin(ctx context.Context) (ctrl.Result, error) {
 	if !ok {
 		return p.set(ctx, cellv1.RunPending, "waiting for "+current, changeWait)
 	}
-	for _, refused := range []func(context.Context) (string, error){p.outOfScope, p.otherApp} {
+	for _, refused := range []func(context.Context) (string, error){p.outOfScope, p.otherApp, p.unfilled} {
 		if why, err := refused(ctx); err != nil {
 			return ctrl.Result{}, err
 		} else if why != "" {
@@ -418,6 +418,23 @@ func (p *changePass) otherApp(ctx context.Context) (string, error) {
 		return "This was meant for the " + p.app.Name + " from before. It was installed again meanwhile. Start the update again.", nil
 	}
 	return "", nil
+}
+
+// unfilled says why a change does not go in: afterwards the app would read
+// something the cell has no value for, and stop. Better before its backup
+// than as an outage the rollback ends (E-1171).
+func (p *changePass) unfilled(context.Context) (string, error) {
+	next, ok, err := p.cr.Spec.Next(p.app)
+	if !ok || err != nil {
+		return "", nil // it changes no setting, or apply says why it cannot
+	}
+	is := cellv1.App{ObjectMeta: p.app.ObjectMeta, Spec: next}
+	at := is.Unfilled()
+	if at == "" || p.app.Unfilled() != "" {
+		return "", nil
+	}
+	name := cmp.Or(p.app.Spec.Title, p.app.Name)
+	return "Nothing was changed, and " + name + " runs on as before. One of the new settings needs " + cellv1.Lacks(at) + ". " + name + " does not have that and would have stopped. Details: no value for " + at, nil
 }
 
 // resume goes on with a change that runs: it ends one whose app went or was

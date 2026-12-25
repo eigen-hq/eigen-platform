@@ -2,6 +2,8 @@ package cell
 
 import (
 	"encoding/json"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -154,5 +156,125 @@ func TestBringsTheCatalog(t *testing.T) {
 		if form, asks := rest(patched(t, now, NewRights(now, e, nil, nil))); form != "" || asks != "" {
 			t.Errorf("%s: after the yes still brings %s, asks for %s", e.Name, form, asks)
 		}
+	}
+}
+
+// However an app of the catalog is set up otherwise than its entry, what an
+// update or a yes brings it leaves it able to run; what cannot be filled on it
+// stays away, before anything changes (E-1171). Umami, installed without the
+// cell's sign-in, once stopped over an address of it.
+func TestBringsOnlyWhatRuns(t *testing.T) {
+	entries, err := catalog.Entries(catalog.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tree := func(t *testing.T, s cellv1.AppSpec) (m map[string]any) {
+		raw, err := json.Marshal(s)
+		if err != nil || json.Unmarshal(raw, &m) != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	for i := range entries {
+		t.Run(entries[i].Name, func(t *testing.T) {
+			t.Parallel()
+			e := entries[i].DeepCopy()
+			if e.Name == "hermes" {
+				e.Spec.Owner, e.Spec.Assistant = "anna", &cellv1.AssistantSettings{} // as the API starts it
+			}
+			if why := e.Unfilled(); why != "" {
+				t.Errorf("%s: its own manifest has no value for %s", e.Name, why)
+			}
+			if e.Spec.Source.Image == nil {
+				return
+			}
+			// Every way an app can lack what its entry has: another sign-in, and
+			// each need and right gone, alone or one name of it.
+			type lack struct {
+				name string
+				from func(m map[string]any)
+			}
+			lacks := []lack{{"as it is", func(map[string]any) {}}}
+			for _, mode := range []string{"none", "proxy", "oidc"} {
+				lacks = append(lacks, lack{"signs in with " + mode, func(m map[string]any) {
+					a := m["access"].(map[string]any)
+					a["auth"] = map[string]any{"mode": mode}
+				}})
+			}
+			for _, in := range []string{"needs", "access"} {
+				part, _ := tree(t, e.Spec)[in].(map[string]any)
+				for k, v := range part {
+					if k == "auth" || k == "port" || k == "subdomain" {
+						continue
+					}
+					lacks = append(lacks, lack{in + "." + k, func(m map[string]any) { delete(m[in].(map[string]any), k) }})
+					list, _ := v.([]any)
+					for j := range list {
+						lacks = append(lacks, lack{fmt.Sprintf("%s.%s[%d]", in, k, j), func(m map[string]any) {
+							p := m[in].(map[string]any)
+							p[k] = slices.Delete(slices.Clone(p[k].([]any)), j, j+1)
+						}})
+					}
+				}
+			}
+			for _, l := range lacks {
+				// Its settings as an earlier version had them, or as the entry has
+				// them but for those it could not have run with.
+				for _, bare := range []bool{true, false} {
+					for _, chosen := range []bool{true, false} {
+						app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: e.Name, UID: "u1"}}
+						m := tree(t, e.Spec)
+						l.from(m)
+						raw, err := json.Marshal(m)
+						if err != nil || json.Unmarshal(raw, &app.Spec) != nil {
+							t.Fatal(err)
+						}
+						if img := app.Spec.Source.Image; bare {
+							app.Spec.Source.Image = &cellv1.ImageSource{Repository: img.Repository, Tag: img.Tag}
+						} else if app.Unfilled() != "" {
+							continue
+						}
+						if chosen {
+							app.Annotations = map[string]string{cellv1.AnnotationChosen: fmt.Sprintf("[%q]", strings.Split(l.name, "[")[0])}
+						}
+						at := fmt.Sprintf("%s, %s, bare %t, chosen %t", e.Name, l.name, bare, chosen)
+						form, _ := Form(app, e, nil, nil)
+						asks := NewRights(app, e, nil, nil)
+						now := patched(t, app, form)
+						for when, next := range map[string]*cellv1.App{"after its update": now, "after a yes": patched(t, app, asks), "after both": patched(t, now, asks),
+							"after a yes to what is left": patched(t, now, NewRights(now, e, nil, nil))} {
+							if why := next.Unfilled(); why != "" {
+								t.Errorf("%s: %s no value for %s", at, when, why)
+							}
+						}
+						if l.name == "as it is" && bare && form == nil {
+							t.Errorf("%s: brings nothing", at)
+						}
+					}
+				}
+			}
+		})
+	}
+
+	// The case it is about: nothing at all comes, so nothing restarts.
+	umami := entries[slices.IndexFunc(entries, func(a cellv1.App) bool { return a.Name == "umami" })]
+	old := umami.DeepCopy()
+	old.Spec.Source.Image = &cellv1.ImageSource{Repository: umami.Spec.Source.Image.Repository, Env: []corev1.EnvVar{{Name: "DATABASE_HOST", Value: "{{ .database.host }}"}}}
+	old.Spec.Access.Auth, old.Spec.Access.Groups, old.Spec.Needs.Volumes, old.Spec.MCP = cellv1.Auth{Mode: "none"}, nil, nil, nil
+	if form, _ := Form(old, &umami, nil, nil); form != nil || NewRights(old, &umami, nil, nil) != nil {
+		t.Errorf("Umami without the cell's sign-in is brought %s", form)
+	}
+
+	// Mail a person switched off stays off with the settings that read it, and
+	// holds up nothing else.
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "a", UID: "u1", Annotations: map[string]string{cellv1.AnnotationChosen: `["needs.mail"]`}},
+		Spec: cellv1.AppSpec{Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "r"}}}}
+	entry := app.DeepCopy()
+	entry.Spec.Needs.Mail = true
+	entry.Spec.Source.Image.Env = []corev1.EnvVar{{Name: "SMTP", Value: "{{ .mail.host }}"}, {Name: "NEW", Value: "{{ .cell.domain }}"}}
+	entry.Spec.Source.Image.Containers = []cellv1.Container{{Name: "worker", Env: []corev1.EnvVar{{Name: "FROM", Value: "{{ .mail.from }}"}, {Name: "JOBS", Value: "2"}}}}
+	form, _ := Form(app, entry, nil, nil)
+	if s := string(form); !strings.Contains(s, "NEW") || !strings.Contains(s, "JOBS") || strings.Contains(s, "mail") {
+		t.Errorf("without mail: %s", form)
 	}
 }

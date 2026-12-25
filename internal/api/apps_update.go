@@ -316,11 +316,17 @@ func (s *Server) prepareUpdate(ctx context.Context, app *cellv1.App, req *update
 	if err := s.checkAppTools(ctx, app, spec); err != nil {
 		return nil, err
 	}
+	// Said before the change instead of stopping the app with it (E-1171).
+	next := app.DeepCopy()
+	next.Spec = *spec
+	if at := next.Unfilled(); at != "" && app.Unfilled() == "" {
+		name := cmp.Or(app.Spec.Title, app.Name)
+		return nil, errorf(http.StatusBadRequest, "%s would stop with this change | One of its settings needs %s. %s does not have that. Nothing was changed. | Leave that setting out, or give %s what it needs in the same change. | raw: no value for %s", name, cellv1.Lacks(at), name, name, at)
+	}
 	// The cluster checks the changed app first (its ports, ...), so a
 	// change it would refuse is refused before anyone approves it.
 	// The operator writes the app's status meanwhile: a conflict checks
 	// again on a fresh copy.
-	next := app.DeepCopy()
 	err = retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		next.Spec = *spec
 		err := s.Kube.Update(ctx, next, client.DryRunAll)

@@ -279,8 +279,13 @@ func AssistantForm(app, entry *cellv1.App) (map[string]any, string) {
 func Form(app, entry *cellv1.App, deploys []cellv1.Deploy, changes []cellv1.ChangeRequest) (json.RawMessage, string) {
 	if app.Spec.IsAssistant() {
 		form, name := AssistantForm(app, entry)
+		next := app.DeepCopy()
 		if form == nil {
 			return nil, ""
+		}
+		next.Spec.Source.Image = entry.Spec.Source.Image
+		if next.Unfilled() != "" {
+			return nil, "" // it reads what this person's does not have (E-1171)
 		}
 		raw, _ := json.Marshal(map[string]any{"source": form}) // plain fields: it cannot fail
 		return raw, name

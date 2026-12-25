@@ -247,7 +247,7 @@ At most 100 documents, 1000 `deleted` and 1 MiB per call; a 400 names the docume
 
 ## Placeholders
 
-Strings in `source`, `access.service`, `access.ports[].service` and `access.hosts[].service` are Go templates. A placeholder that does not exist for the app (for example `.database.host` without a database) is an error and appears in the status. Passwords are never available as placeholders, only secret names.
+Strings in `source`, `access.service`, `access.ports[].service` and `access.hosts[].service` are Go templates. A placeholder that does not exist for the app (for example `.database.host` without a database) is an error: a change that brings one is refused before it touches the app (E-1171), and an app installed with one waits and says so in its status. Passwords are never available as placeholders, only secret names.
 
 | Placeholder | Content |
 |---|---|
