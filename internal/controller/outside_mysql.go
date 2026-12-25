@@ -43,6 +43,11 @@ type MySQLLogin struct {
 // server that shows serverCert (PEM).
 type MySQLLogins func(ctx context.Context, addr, rootPassword string, serverCert []byte, database string, want map[string]MySQLLogin) error
 
+// mysqlPatience is how long a server may take for all of its logins. The apps
+// wait in one line behind it: one that takes the call and stays silent would
+// hold up the care of them all (E-1244).
+var mysqlPatience = 30 * time.Second
+
 // mysqlResync is how often the logins are made again without a change.
 const mysqlResync = 10 * time.Minute
 
@@ -117,6 +122,8 @@ func syncMySQLLogins(ctx context.Context, addr, rootPassword string, serverCert 
 			return fmt.Errorf("login %q or its password has a character the platform does not make", user)
 		}
 	}
+	ctx, cancel := context.WithTimeout(ctx, mysqlPatience)
+	defer cancel()
 	cfg := mysql.NewConfig()
 	cfg.User, cfg.Passwd, cfg.Net, cfg.Addr = "root", rootPassword, "tcp", addr
 	tlsCfg, err := serverTLS(addr, serverCert)

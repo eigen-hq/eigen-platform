@@ -9,8 +9,11 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"strings"
+	"sync"
 	"testing"
 	"time"
+
+	"github.com/oschwald/maxminddb-golang/v2"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
@@ -90,6 +93,45 @@ func TestGeoReaderKeeps(t *testing.T) {
 	if _, err := g.reader(context.Background()); err == nil {
 		t.Fatal("no data and a fresh failure: want the failure")
 	}
+}
+
+// While the data's host is silent, a visitor reads within a moment that the cell
+// cannot tell where they come from, and everyone else's question goes on; with
+// data from before, nobody notices (E-547, E-1244).
+func TestSilentCountryData(t *testing.T) {
+	asked := make(chan struct{}, 10)
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		asked <- struct{}{}
+		<-r.Context().Done()
+	}))
+	defer srv.Close()
+	defer srv.CloseClientConnections()
+	defer func(url string, wait time.Duration) { geoSumURL, geoWait = url, wait }(geoSumURL, geoWait)
+	geoSumURL, geoWait = srv.URL, 100*time.Millisecond
+	s := &Server{}
+	start := time.Now()
+	var visitors sync.WaitGroup
+	for range 5 {
+		visitors.Go(func() {
+			r := httptest.NewRequest("GET", "/v0/geo/pass?allow=DE", nil)
+			r.Host = strings.TrimPrefix(cell.APIURL, "http://")
+			r.Header.Set("X-Forwarded-For", "198.51.100.1")
+			if e := (*Error)(nil); !errors.As(s.geoPass(httptest.NewRecorder(), r, nil), &e) || e.Status != http.StatusServiceUnavailable {
+				t.Errorf("without data: %v", e)
+			}
+		})
+	}
+	visitors.Wait()
+	if took := time.Since(start); took > 5*time.Second || len(asked) != 1 {
+		t.Errorf("the visitors waited %s, and the host was asked %d times", took, len(asked))
+	}
+	old := &maxminddb.Reader{}
+	late := geoData{db: old}
+	if db, err := late.reader(t.Context()); db != old || err != nil {
+		t.Errorf("data from before while a newer one is looked for: %v %v", db, err)
+	}
+	<-asked
+	<-asked // the second look began, too
 }
 
 // The data is taken only when its bytes match the published checksum, and

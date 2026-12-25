@@ -15,7 +15,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -77,13 +76,12 @@ func (c *VulnChecker) now() time.Time {
 }
 
 func (c *VulnChecker) Start(ctx context.Context) error {
-	cell.Every(ctx, c.Run, func() time.Duration {
+	return againAfter(ctx, func() time.Duration {
 		if c.busy {
 			return malwareReading
 		}
 		return vulnEvery
-	}, func(err error) { ctrl.Log.Error(err, "vulnerability scan") })
-	return nil
+	}, "vulnerability scan", c.Run)
 }
 
 // Run is one pass: the database, the scan, the apps.

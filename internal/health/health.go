@@ -1094,6 +1094,11 @@ func checkPlatformUpdate(ctx context.Context, rd client.Reader) []Result {
 			return nil
 		}
 		last := u.State.History[0]
+		if last.Error == cell.PlatformHangs {
+			r.Detail = fmt.Sprintf("the platform's update did not finish, %d times in a row. The last one, to %s: %s. It is stopped after 6 hours and goes on by itself from where it was. "+
+				"sudo tail /var/log/cell-install.log on the first machine shows what it waits for", n, last.Version, last.Error)
+			return []Result{r}
+		}
 		next := "The first machine has to reach github.com and ghcr.io: sudo journalctl -u cell-update on it says more"
 		switch {
 		case strings.Contains(last.Error, "free on its disk"):

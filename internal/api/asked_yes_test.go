@@ -172,9 +172,10 @@ func TestYesInTheConversation(t *testing.T) {
 		{"admin", "Ja, mach das.", cellv1.RunSucceeded, "Approved admin-user"},
 		{"assistant", "Yes, delete it.", cellv1.RunSucceeded, "Approved admin-user"},
 		{"admin", "Ja, löschen.", cellv1.RunWaitingForInput, "Approved admin-user"},
-		{"admin", "ok", cellv1.RunSucceeded, " "},                            // too weak for good
-		{"admin", "Ja", cellv1.RunWaitingForInput, " "},                      // to a question of the agent's
-		{"admin", "Ja, aber erst nach dem Backup", cellv1.RunSucceeded, " "}, // a condition
+		{"admin", "ok", cellv1.RunSucceeded, " "},                                  // too weak for good
+		{"admin", "Ja", cellv1.RunWaitingForInput, " "},                            // to a question of the agent's
+		{"admin", "Ja, aber erst nach dem Backup", cellv1.RunSucceeded, " "},       // a condition
+		{"admin", "> Ja, lösch das.\n\nMeint er Notes?", cellv1.RunSucceeded, " "}, // somebody else's yes
 	} {
 		h := yesHarness(t)
 		change := remove(h)
