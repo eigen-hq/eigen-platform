@@ -287,7 +287,7 @@ moving the whole cell to a new server, or leaving for good
   Umzug der ganzen Plattform auf einen neuen Server oder endgültiger Abschied
 
 Take it along, or bring a cell here
-  Alles mitnehmen oder herholen
+  Mitnehmen oder hierher holen
 
 Where the backups go
   Wohin die Backups gehen

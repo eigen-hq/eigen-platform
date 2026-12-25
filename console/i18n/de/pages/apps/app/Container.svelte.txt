@@ -1,5 +1,5 @@
 {product} · started {ago(pod.createdAt)}
-  {product}, gestartet {ago(pod.createdAt)}
+  {product} · gestartet {ago(pod.createdAt)}
 
 Restarted ${plural(c.restarts, "time")}
   ${c.restarts === 1 ? "Einmal" : `${c.restarts}-mal`} neu gestartet

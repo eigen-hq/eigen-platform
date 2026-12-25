@@ -29,7 +29,7 @@ failed
   ausgefallen
 
 gone
-  aufgegeben
+  verloren
 
 does not answer
   antwortet nicht

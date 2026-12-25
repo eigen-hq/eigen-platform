@@ -14,7 +14,7 @@ The cell may not read it
   Die Plattform darf es nicht lesen
 
 on {hostName(at.host)}{says ? ` · ${says}` : ""}
-  bei {hostName(at.host)}{says ? `. ${says}` : ""}
+  bei {hostName(at.host)}{says ? ` · ${says}` : ""}
 
 asking whether the cell may read the source of {s.title}
   die Nachfrage bei der Quelle von {s.title}

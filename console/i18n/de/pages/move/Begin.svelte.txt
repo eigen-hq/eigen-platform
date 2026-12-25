@@ -44,10 +44,10 @@ Then everyone gets an invite in the mailbox they know, and works here from the n
   Dann finden alle eine Einladung in ihrem gewohnten Postfach und arbeiten ab dem nächsten Morgen hier.
 
 Bring your company here from ${at.title}.
-  Bring deine Firma von ${at.title} hierher.
+  Hol deine Firma von ${at.title} hierher.
 
 Bring your company here.
-  Bring deine Firma hierher.
+  Hol deine Firma hierher.
 
 All of it comes along: people, mail, calendars, contacts and files. Nothing is lost, and nothing is deleted there.
   Alles kommt mit: das ganze Team, Mails, Kalender, Kontakte und Dateien. Nichts geht verloren, und dort wird nichts gelöscht.

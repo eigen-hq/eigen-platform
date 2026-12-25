@@ -101,7 +101,7 @@ updates from the catalog turned on in the console
   Updates aus dem Katalog in der Console eingeschaltet
 
 held at its version in the console: no more updates from the catalog
-  in der Console auf ihrer Version gehalten: keine Updates mehr aus dem Katalog
+  bleibt auf dieser Version, in der Console eingestellt: keine Updates mehr aus dem Katalog
 
 second copy of the data turned on in the console
   zweite Kopie der Daten in der Console eingeschaltet

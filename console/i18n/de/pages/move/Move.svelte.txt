@@ -74,13 +74,13 @@ Switch now? Then this happens:
   Jetzt wechseln? Das passiert dann:
 
 I bring over what is new since a moment ago. That takes up to half an hour.
-  Ich hole noch das Neueste herüber. Das dauert bis zu einer halben Stunde.
+  Ich hole noch das Neueste hierher. Das dauert bis zu einer halben Stunde.
 
 Everyone gets an invite in the mailbox they know, and works here from then on.
   Alle finden eine Einladung in ihrem gewohnten Postfach und arbeiten von da an hier.
 
 You change {onDay.length === 1 ? "one entry" : "a few entries"} at your domain, and new mail arrives here. Until then I bring it over.
-  Du änderst {onDay.length === 1 ? "einen Eintrag" : "ein paar Einträge"} bei deiner Domain, dann kommen neue Mails direkt hier an. Bis dahin hole ich sie herüber.
+  Du änderst {onDay.length === 1 ? "einen Eintrag" : "ein paar Einträge"} bei deiner Domain, dann kommen neue Mails direkt hier an. Bis dahin hole ich sie hierher.
 
 What is still missing stays at {m.title}, and I go on bringing it over.
   Was noch fehlt, liegt weiter bei {m.title}, und ich hole es nach.
@@ -104,7 +104,7 @@ Finish the move now?
   Den Umzug jetzt abschließen?
 
 Mail that still lands at {m.title} no longer comes over, and I take my access there away.
-  Mails, die noch bei {m.title} landen, hole ich dann nicht mehr herüber, und meinen Zugriff dort gebe ich ab.
+  Mails, die noch bei {m.title} landen, hole ich dann nicht mehr hierher, und meinen Zugriff dort gebe ich ab.
 
 Yes, finish it
   Ja, abschließen
@@ -155,7 +155,7 @@ Send your mail here
   Lass deine Mails hier ankommen
 
 Change these where you manage {m.domain}. Nothing gets lost on the way: what still arrives at {m.title}, I bring over.
-  Ändere {onDay.length === 1 ? 'diesen Eintrag' : 'diese Einträge'} dort, wo du {m.domain} verwaltest. Dabei geht nichts verloren: Was noch bei {m.title} ankommt, hole ich herüber.
+  Ändere {onDay.length === 1 ? 'diesen Eintrag' : 'diese Einträge'} dort, wo du {m.domain} verwaltest. Dabei geht nichts verloren: Was noch bei {m.title} ankommt, hole ich hierher.
 
 ${alone[0]!.name} got no invite
   ${alone[0]!.name} hat keine Einladung bekommen
@@ -194,7 +194,7 @@ Start again
   Neu anfangen
 
 Bring over another company
-  Noch eine Firma herholen
+  Noch eine Firma hierher holen
 
 Who comes along
   Wer mitkommt

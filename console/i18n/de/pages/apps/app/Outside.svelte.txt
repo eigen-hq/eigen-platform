@@ -71,10 +71,10 @@ The new list
   Die neue Liste
 
 · new
-  (neu)
+  · neu
 
 · refused
-  (abgelehnt)
+  · abgelehnt
 
 Stop reaching {r.name}
   Entfernen: {r.name}

@@ -44,7 +44,7 @@ Tools with a login to a database
   =
 
 {c.write ? 'reads and changes data' : 'reads only'} · {c.public ? 'from the internet' : c.owner ? `${c.owner}'s devices` : 'from the cell network'} · added by {byWhom(c.by)}
-  {c.write ? 'liest und ändert Daten' : 'liest nur'}, {c.public ? 'aus dem Internet' : c.owner ? `über die Geräte von ${c.owner}` : 'aus dem Firmennetz'}, angelegt von {byWhom(c.by)}
+  {c.write ? 'liest und ändert Daten' : 'liest nur'} · {c.public ? 'aus dem Internet' : c.owner ? `über die Geräte von ${c.owner}` : 'aus dem Firmennetz'} · angelegt von {byWhom(c.by)}
 
 No tool has a login
   Kein Programm hat einen Zugang

@@ -17,10 +17,10 @@ When an app needs MySQL itself. Take MariaDB if the app runs on either.
   Wenn eine App unbedingt MySQL braucht. Läuft sie mit beiden, nimm MariaDB.
 
 Power BI · Excel
-  Power BI, Excel
+  =
 
 DBeaver · Metabase
-  DBeaver, Metabase
+  =
 
 Link for code
   Link für Code

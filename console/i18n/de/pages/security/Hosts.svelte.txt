@@ -11,4 +11,4 @@ Refused
   Abgewiesen
 
 Expected
-  Erwartet
+  Gewollt

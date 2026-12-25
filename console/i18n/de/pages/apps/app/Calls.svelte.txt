@@ -29,7 +29,7 @@ browsers and phones
   Browser und Handys
 
 TCP ${sfu.tcpPort} · UDP ${sfu.udpPort}
-  TCP ${sfu.tcpPort}, UDP ${sfu.udpPort}
+  =
 
 media
   Ton und Bild
@@ -38,10 +38,10 @@ Call server
   Server für Anrufe
 
 LiveKit · ${sfu?.ready ? "answers" : "starting"}
-  LiveKit, ${sfu?.ready ? "antwortet" : "startet"}
+  LiveKit · ${sfu?.ready ? "antwortet" : "startet"}
 
 tokens · events
-  Tokens, Ereignisse
+  Tokens · Ereignisse
 
 Where browsers join
   Adresse für Browser

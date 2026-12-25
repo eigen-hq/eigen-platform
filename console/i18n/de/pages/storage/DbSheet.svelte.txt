@@ -17,7 +17,7 @@ Tools outside the cell
   Programme von außen
 
 ${reach(c)} · added by ${byWhom(c.by)} ${ago(c.created)}
-  ${reach(c)} (angelegt von ${byWhom(c.by)}, ${ago(c.created)})
+  ${reach(c)} · angelegt von ${byWhom(c.by)} ${ago(c.created)}
 
 waiting for the database's address
   das Warten auf die Adresse der Datenbank

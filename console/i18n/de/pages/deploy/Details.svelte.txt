@@ -74,7 +74,7 @@ folder ${x.path}
   Ordner ${x.path}
 
 Everyone who sees the app's setup can read these. Is one a password, a key or any access? Press its lock to make it a secret. Paste a whole .env file into a name to add all of it.
-  Wer die Einrichtung der App sieht, kann das hier lesen. Ist etwas davon ein Passwort, ein Schlüssel oder ein anderer Zugang? Drück auf das Schloss, dann wird es geheim. Hast du eine .env-Datei? Füg sie ganz in ein Namensfeld ein, dann ist alles auf einmal da.
+  Wer die Einrichtung der App sieht, kann das hier lesen. Ist etwas davon ein Passwort, ein Schlüssel oder ein anderer Zugang? Klick auf das Schloss, dann wird es geheim. Hast du eine .env-Datei? Füg sie ganz in ein Namensfeld ein, dann ist alles auf einmal da.
 
 Setting name
   Name der Einstellung

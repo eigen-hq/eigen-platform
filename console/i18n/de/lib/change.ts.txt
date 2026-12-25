@@ -146,7 +146,7 @@ Back up the current state
   Jetzigen Stand sichern
 
 Check the manifest
-  Bauplan prüfen
+  Manifest prüfen
 
 [install] Done
   Fertig

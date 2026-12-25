@@ -113,7 +113,7 @@ Each person's own apps
   , fast an der Grenze
 
 · ${people.length - 3} more
-  und ${people.length - 3} weitere
+  · ${people.length - 3} weitere
 
 Closed until you set a limit
   Gesperrt, bis du eine Grenze setzt

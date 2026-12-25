@@ -104,7 +104,7 @@ Dictation and reading aloud
   Diktieren und Vorlesen
 
 Inside the cell · nothing yet
-  Auf der Plattform, noch nichts genutzt
+  Auf der Plattform · noch nichts genutzt
 
 Writes down what is said and reads text aloud, inside the cell
   Schreibt Gesprochenes auf und liest Texte vor, alles auf der Plattform

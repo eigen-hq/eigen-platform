@@ -26,7 +26,7 @@ reading the keys
   das Laden der Schlüssel
 
 · stopped at its limit
-  (an der Grenze gestoppt)
+  · an der Grenze gestoppt
 
 What it is for
   Wofür er da ist

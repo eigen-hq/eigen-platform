@@ -128,7 +128,7 @@ ${l.from} to ${l.to}, ${l.via}
   Token
 
 [tokens] tokens
-  Token
+  Tokens
 
 [distinct] declared
   vorgesehen

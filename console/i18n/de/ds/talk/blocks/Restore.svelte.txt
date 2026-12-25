@@ -11,7 +11,7 @@ the backups of {b.subject}
   das Zurückholen von {b.subject}
 
 ${plural(g.backups.length, "backup")} kept · newest: ${when(g.backups[0]!)}
-  ${plural(g.backups.length, "Backup|Backups")}, das neueste: ${when(g.backups[0]!)}
+  ${plural(g.backups.length, "Backup|Backups")} · neuestes: ${when(g.backups[0]!)}
 
 no backup to bring back yet
   noch kein Backup zum Zurückholen

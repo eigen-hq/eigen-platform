@@ -62,7 +62,7 @@ Keep it
   Offen lassen
 
 Why does the app reach this place, is that expected for it, and what should we do?
-  Warum ruft die App diese Adresse auf, ist das bei ihr zu erwarten, und was sollen wir tun?
+  Warum ruft die App diese Adresse auf, ist das bei ihr so gewollt, und was sollen wir tun?
 
 All of {a.title} ›
   Alles zu {a.title} ›

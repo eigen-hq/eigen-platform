@@ -62,7 +62,7 @@ mail still open
   Mail noch offen
 
 gets in ${untilWords(u, now)}
-  kommt ${untilWords(u, now)} rein
+  kommt ${untilWords(u, now)} hinein
 
 ends ${dayName(leave.at, now)}
   endet am ${dayName(leave.at, now)}

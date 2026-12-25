@@ -8,16 +8,16 @@ ${a.title}'s models move to ${target} on In and out
   ${a.title} nutzt ab jetzt ${target}, unter Rein und raus umgestellt
 
 ${h.host} is expected for ${a.title} from now on.
-  ${h.host} gilt für ${a.title} ab jetzt als erwartet.
+  ${h.host} gilt für ${a.title} ab jetzt als gewollt.
 
 ${h.host} is no longer marked expected.
-  ${h.host} gilt nicht mehr als erwartet.
+  ${h.host} gilt nicht mehr als gewollt.
 
 The app ${a.name} looked up a place on the internet ${plural(h.lookups + h.refused, "time")} in the last 7 days${h.new ? `, first on ${h.first.slice(0, 10)}, which is new for it` : ""}${h.refused ? ", and the cell refused it because the app reaches nothing outside" : ""}. Its name:
   Die App ${a.name} hat in den letzten 7 Tagen ${h.lookups + h.refused === 1 ? "einmal" : `${h.lookups + h.refused}-mal`} eine Adresse im Internet aufgerufen.${h.new ? ` Zum ersten Mal war das am ${new Date(h.first).toLocaleDateString("de-DE")}, die Adresse ist also neu für sie.` : ""}${h.refused ? " Die Plattform hat das abgewiesen, weil die App draußen nichts erreichen darf." : ""} Der Name der Adresse:
 
 Why does it reach that place, is it expected for this app, and what should we do?
-  Warum ruft die App diese Adresse auf, ist das bei ihr zu erwarten, und was sollen wir tun?
+  Warum ruft die App diese Adresse auf, ist das bei ihr so gewollt, und was sollen wir tun?
 
 the app ${a.name}, In and out
   die App ${a.name}, Rein und raus
@@ -116,7 +116,7 @@ recorded from now on
   wird ab jetzt festgehalten
 
 ${u.data} · ${tokens(u.input + u.output)} tokens · ${p.inside ? "in your cell" : money(u.cost, b.models.currency)}
-  ${u.data}, ${tokens(u.input + u.output)} Tokens, ${p.inside ? "auf deiner Plattform" : money(u.cost, b.models.currency)}
+  ${u.data} · ${tokens(u.input + u.output)} Tokens · ${p.inside ? "auf deiner Plattform" : money(u.cost, b.models.currency)}
 
 No model used this month
   Diesen Monat kein Modell genutzt
@@ -143,7 +143,7 @@ the cell's setting
   wie für die ganze Plattform eingestellt
 
 Expected places
-  Erwartete Adressen
+  Gewollte Adressen
 
 [cells] everyone
   alle

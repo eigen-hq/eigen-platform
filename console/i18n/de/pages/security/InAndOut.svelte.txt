@@ -212,10 +212,10 @@ Latest here: {headline(latest, apps.find((a) => a.name === latest.app)?.title ??
   Zuletzt hier: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}
 
 · cut off
-  (abgeschnitten)
+  · abgeschnitten
 
 {PART[part.part] ?? part.part} · the platform itself
-  {PART[part.part] ?? part.part}, die Plattform selbst
+  {PART[part.part] ?? part.part} · die Plattform selbst
 
 An app that connects by address alone is not seen.
   Verbindet sich eine App direkt über eine IP-Adresse, siehst du das hier nicht.

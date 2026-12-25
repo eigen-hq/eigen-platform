@@ -74,7 +74,7 @@ Find a file
   Datei finden
 
 · <i/>{used.size} I read
-  (<i/>{used.size} davon gelesen)
+  · <i/>{used.size} davon gelesen
 
 ; the source has more than listed
   . Die Quelle hat mehr, als hier steht

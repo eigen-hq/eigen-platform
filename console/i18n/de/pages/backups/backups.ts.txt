@@ -89,7 +89,7 @@ ${w.slice(0, -1).join(", ")} and ${w.at(-1)}
   ${w.slice(0, -1).join(", ")} und ${w.at(-1)}
 
 Tap a night to see what it can bring back.
-  Tippe eine Nacht an, dann siehst du, was sich daraus zurückholen lässt.
+  Tipp eine Nacht an, dann siehst du, was sich daraus zurückholen lässt.
 
 Backed up last night
   Letzte Nacht gesichert

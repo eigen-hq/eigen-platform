@@ -92,10 +92,10 @@ Running apps
   Laufende Apps
 
 the sensor watches every app on ${plural(machines, "machine")}
-  der Sensor beobachtet alle Apps auf ${plural(machines, "Server|Servern")}
+  der Wächter beobachtet alle Apps auf ${plural(machines, "Server|Servern")}
 
 the sensor runs on ${watched} of ${plural(machines, "machine")}
-  der Sensor läuft auf ${watched} von ${plural(machines, "Server|Servern")}
+  der Wächter läuft auf ${watched} von ${plural(machines, "Server|Servern")}
 
 ${waiting.length} ${waiting.length === 1 ? "waits" : "wait"} for ${who}
   ${waiting.length} ${waiting.length === 1 ? "wartet" : "warten"} auf ${who}
@@ -107,7 +107,7 @@ ${waiting.length === 1 ? "One alert" : `${Word(waiting.length)} alerts`} ${waiti
   ${waiting.length === 1 ? "Ein Alarm wartet" : `${Word(waiting.length)} Alarme warten`} auf ${who}.
 
 The sensor does not run on ${plural(machines - watched, "machine")}.
-  Auf ${plural(machines - watched, "Server|Servern")} läuft der Sensor nicht.
+  Auf ${plural(machines - watched, "Server|Servern")} läuft der Wächter nicht.
 
 starts once an app or mailbox needs it
   der Scanner startet, sobald eine App oder ein Postfach ihn braucht

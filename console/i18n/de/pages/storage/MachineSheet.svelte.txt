@@ -5,7 +5,7 @@ Its apps start on the other machines now.
   Seine Apps starten jetzt auf den anderen Servern.
 
 Declared gone.
-  Endgültig aufgegeben.
+  Als verloren gemeldet.
 
 It is being emptied.
   Er wird gerade geleert.
@@ -131,13 +131,13 @@ It is gone for good
   Er ist endgültig weg
 
 Declared gone
-  Endgültig aufgegeben
+  Als verloren gemeldet
 
 Its apps run on the other machines; if it comes back it takes work again. If moving an app failed, declare it again.
   Seine Apps laufen auf den anderen Servern. Kommt er zurück, übernimmt er wieder Arbeit. Ist eine App nicht umgezogen, gib ihn noch einmal auf.
 
 Declare gone again
-  Noch einmal aufgeben
+  Noch einmal melden
 
 Gone for good?
   Endgültig weg?
@@ -149,7 +149,7 @@ It is gone
   Er ist weg
 
 If it stays away for half an hour, you can say here that it is gone, and I move its apps.
-  Bleibt er eine halbe Stunde weg, kannst du ihn hier aufgeben. Dann ziehen seine Apps um.
+  Bleibt er eine halbe Stunde weg, kannst du ihn hier als verloren melden. Dann ziehen seine Apps um.
 
 Kubernetes
   =

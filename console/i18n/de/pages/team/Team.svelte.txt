@@ -35,7 +35,7 @@ no group yet
   noch keine Gruppe
 
 ${at} · Admin
-  ${at}, Admin
+  =
 
 [removed] Restore
   Zurückholen

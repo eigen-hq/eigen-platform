@@ -1,5 +1,5 @@
 ${m.tall ? "" : "one account for "}${m.gate.web - m.gate.open} of ${m.gate.web} apps${m.gate.people ? ` · ${plural(m.gate.people, "person", "people")}` : ""}${m.gate.agents && !m.tall ? ` · ${plural(m.gate.agents, "agent")}` : ""}
-  ${"\u2003\u2003"}${m.tall ? "" : "ein Konto für "}${m.gate.web - m.gate.open} von ${m.gate.web} Apps${m.gate.people ? `, ${plural(m.gate.people, "Person|Personen")}` : ""}${m.gate.agents && !m.tall ? `, ${plural(m.gate.agents, "Agent|Agenten")}` : ""}
+  ${"\u2003\u2003"}${m.tall ? "" : "ein Konto für "}${m.gate.web - m.gate.open} von ${m.gate.web} Apps${m.gate.people ? ` · ${plural(m.gate.people, "Person|Personen")}` : ""}${m.gate.agents && !m.tall ? ` · ${plural(m.gate.agents, "Agent|Agenten")}` : ""}
 
 , needs you
   , braucht dich

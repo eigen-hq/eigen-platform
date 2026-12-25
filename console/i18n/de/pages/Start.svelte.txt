@@ -92,7 +92,7 @@ The mailbox is locked. Mail to it still arrives.
   Das Postfach ist gesperrt. Mails kommen dort weiter an.
 
 The check is off. Visitors get in as before.
-  Die Prüfung ist aus. Besucher kommen rein wie vorher.
+  Die Prüfung ist aus. Besucher kommen herein wie vorher.
 
 It stays on for a day. I watch it.
   Sie bleibt noch einen Tag an. Ich behalte es im Blick.

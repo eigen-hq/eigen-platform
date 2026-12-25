@@ -197,7 +197,7 @@ On people's devices
   Auf Computer und Handy
 
 {platforms[d.platform][1]} · from {site(d.url)}
-  {platforms[d.platform][1]}, von {site(d.url)}
+  {platforms[d.platform][1]} · von {site(d.url)}
 
 Get it
   Herunterladen
@@ -242,7 +242,7 @@ Change ports
   Ports ändern
 
 · new
-  (neu)
+  · neu
 
 Close port {p.name}
   Entfernen: Port {p.name}

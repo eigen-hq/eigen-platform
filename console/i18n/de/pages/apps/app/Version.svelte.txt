@@ -23,7 +23,7 @@ By themselves
   Von selbst
 
 Hold this one
-  Diese halten
+  Auf dieser bleiben
 
 An update runs right now
   Gerade läuft ein Update

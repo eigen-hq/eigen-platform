@@ -209,7 +209,7 @@ A name starts with a letter and has lowercase letters, digits and dashes; its po
   Ein Name beginnt mit einem Buchstaben und besteht aus Kleinbuchstaben, Ziffern und Bindestrichen. Sein Port ist eine Zahl.
 
 A TLS stream needs the port it goes to.
-  Ein TLS-Stream braucht den Port, zu dem er geht.
+  Eine TLS-Verbindung braucht den Port, zu dem sie geht.
 
 A name is listed twice.
   Ein Name steht doppelt da.
@@ -257,7 +257,7 @@ Name ${x.subdomain}
   =
 
 a TLS stream
-  ein TLS-Stream
+  eine TLS-Verbindung
 
 a web address
   eine Webadresse

@@ -83,13 +83,13 @@ From an early version of the platform. You can download it, but no cell can brin
   Er stammt aus einer frühen Version der Plattform. Du kannst ihn herunterladen, aber keine Plattform kann ihn hereinholen: Die Apps kämen nicht an ihre Daten. Exportiere alles noch einmal, dann geht es.
 
 From a newer version of the platform than this cell runs. Update this cell and it can come in.
-  Er stammt aus einer neueren Version, als hier läuft. Aktualisiere diese Plattform, dann kannst du ihn hereinholen.
+  Er stammt aus einer neueren Version, als hier läuft. Aktualisiere diese Plattform, dann kannst du ihn hierher holen.
 
 It stopped halfway, or another cell is writing it right now. If none is, delete it.
-  Er brach mittendrin ab, oder eine andere Plattform schreibt ihn gerade. Schreibt keine daran, lösche ihn.
+  Er brach mittendrin ab, oder eine andere Plattform schreibt ihn gerade. Schreibt keine daran, lösch ihn.
 
 The list of what it holds cannot be read. Delete it and export again.
-  Das Verzeichnis seines Inhalts lässt sich nicht lesen. Lösche ihn und exportiere noch einmal.
+  Das Verzeichnis seines Inhalts lässt sich nicht lesen. Lösch ihn und exportiere noch einmal.
 
 comes with its data
   kommt mit ihren Daten
@@ -128,10 +128,10 @@ Open ${a.title}'s change under Changes for every step and its cause
   Öffne die Änderung von ${a.title} unter Änderungen. Dort steht jeder Schritt und der Grund
 
 Remove ${a.title} on its page, press Look again below, then bring it in again: it comes with its backup
-  Entferne ${a.title} auf der Seite der App, drück unten auf „Noch einmal nachsehen“ und hol sie dann wieder herein. Sie kommt mit ihrem Backup
+  Entferne ${a.title} auf der Seite der App, klick unten auf „Noch einmal nachsehen“ und hol sie dann noch einmal hierher. Sie kommt mit ihrem Backup
 
 Remove ${a.title} on its page, then bring the export in again: ${a.title} comes again with its data
-  Entferne ${a.title} auf der Seite der App und hol dann den Export noch einmal herein. ${a.title} kommt wieder mit ihren Daten
+  Entferne ${a.title} auf der Seite der App und hol dann den Export noch einmal hierher. ${a.title} kommt wieder mit ihren Daten
 
 restore ${a.restore}
   =
@@ -218,7 +218,7 @@ deleting the export
   das Löschen des Exports
 
 Bring a cell here
-  Plattform herholen
+  Plattform hierher holen
 
 Bringing ${runName(run)} here
   Ich hole ${runName(run)} hierher
@@ -263,7 +263,7 @@ Steps of {a.title}
   Schritte von {a.title}
 
 bringing ${a.title} into the cell
-  das Hereinholen von ${a.title}
+  das Holen von ${a.title}
 
 ${plural(move.waiting.length, "person has", "people have")} not signed in yet
   ${plural(move.waiting.length, "Person hat|Personen haben")} sich noch nicht angemeldet
@@ -305,7 +305,7 @@ Every backup, by app<small>{plural(found.apps.reduce((n, a) => n + a.backups.len
   , ohne Schlüssel
 
 · ${a.backups.length - 3} older
-  und ${a.backups.length - 3} ältere
+  · ${a.backups.length - 3} ältere
 
 No other cell's export is in this backup target. Export the other cell into this same target; it shows up here.
   An diesem Ziel liegt kein Export einer anderen Plattform. Exportiere die andere an dasselbe Ziel, dann erscheint sie hier.
@@ -347,10 +347,10 @@ Bring the lost cell's apps back
   Die Apps der verlorenen Plattform zurückholen
 
 Bring ${p.from} here
-  ${p.from} herholen
+  ${p.from} hierher holen
 
 {lost ? `Each from its newest backup with its keys, the newest from ${ago(p.completed)}.` : `Exported ${ago(p.completed)}.`} Nothing changes until you bring it in.
-  {lost ? `Jede kommt mit ihren Schlüsseln aus ihrem neuesten Backup (das jüngste ${ago(p.completed)}).` : `Das steckt im Export (${ago(p.completed)}).`} Bis du alles hereinholst, ändert sich nichts.
+  {lost ? `Jede kommt mit ihren Schlüsseln aus ihrem neuesten Backup (das jüngste ${ago(p.completed)}).` : `Das steckt im Export (${ago(p.completed)}).`} Bis du alles hierher holst, ändert sich nichts.
 
 , with its keys
   , mit ihren Schlüsseln
@@ -377,10 +377,10 @@ Does not come: ${l.what}
   Kommt nicht mit: ${l.what}
 
 Bring it all in
-  Alles hereinholen
+  Alles hierher holen
 
 bringing the cell in
-  das Hereinholen der Plattform
+  das Holen der Plattform
 
 Reading the exports …
   Ich lade die Exporte …

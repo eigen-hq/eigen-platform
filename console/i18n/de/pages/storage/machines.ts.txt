@@ -86,7 +86,7 @@ It runs the cell itself: while it is away, apps keep running but nothing new sta
   Auf ihm läuft die Plattform selbst. Ist er weg, laufen die Apps weiter, aber es startet nichts Neues.
 
 Declared gone: its apps run on the other machines.
-  Endgültig aufgegeben. Seine Apps laufen auf den anderen Servern.
+  Als verloren gemeldet. Seine Apps laufen auf den anderen Servern.
 
 While it is away, its apps start on the other machines, unless their data is only there.
   Solange er weg ist, starten seine Apps auf den anderen Servern, außer es gibt ihre Daten sonst nirgends.

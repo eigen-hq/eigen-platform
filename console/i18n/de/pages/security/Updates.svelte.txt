@@ -65,7 +65,7 @@ ${Word(due.length)} updates come
   ${Word(due.length)} Updates kommen
 
 ${holding[0]!.title} holds its version.
-  ${holding[0]!.title} bleibt auf der jetzigen Version.
+  ${holding[0]!.title} bleibt auf dieser Version.
 
 ${Word(holding.length)} apps hold their version.
   ${Word(holding.length)} Apps bleiben auf ihrer Version.
@@ -101,10 +101,10 @@ takes the catalog's new versions by itself, set in the console
   bekommt neue Versionen aus dem Katalog von selbst, in der Console eingestellt
 
 held at its version in the console: new versions wait for a yes
-  bleibt auf der jetzigen Version, in der Console eingestellt: Neue Versionen warten auf ein Ja
+  bleibt auf dieser Version, in der Console eingestellt: Neue Versionen warten auf ein Ja
 
 ${title(b.app)} holds its version.
-  ${title(b.app)} bleibt auf der jetzigen Version.
+  ${title(b.app)} bleibt auf dieser Version.
 
 ${title(i.app)} takes ${r.to} ${r.runsAt ? runsIn(r.runsAt) : "later"}.
   ${title(i.app)} bekommt ${r.to} ${r.runsAt ? runsIn(r.runsAt) : "später"}.
@@ -116,7 +116,7 @@ ${title(c.app)} takes ${versionOf(c)} now.
   ${title(c.app)} bekommt jetzt ${versionOf(c)}.
 
 ${title(c.app)} stays on its version.
-  ${title(c.app)} bleibt auf der jetzigen Version.
+  ${title(c.app)} bleibt auf dieser Version.
 
 ${title(c.app)} goes back to the version before.
   ${title(c.app)} geht zurück auf die vorige Version.
@@ -239,7 +239,7 @@ waits for a place for its copy
   , verschoben von ${byWhom(post.postponed.by)}
 
 holds its version
-  bleibt auf der jetzigen Version
+  bleibt auf dieser Version
 
 Details ›
   =

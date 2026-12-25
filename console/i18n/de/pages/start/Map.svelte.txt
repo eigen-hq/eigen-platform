@@ -20,7 +20,7 @@ asks the platform for its people
   fragt für ihre Menschen die Plattform
 
 is worked on by
-  wird betreut von
+  wird bearbeitet von
 
 uses the tools of
   nutzt die Werkzeuge von

@@ -194,7 +194,7 @@ An address
   Eine Adresse
 
 {b.reason ?? 'caught by the detection'} · kept out until {b.until ? clock24(b.until) : 'later'}
-  {b.reason ?? 'von der Erkennung abgewehrt'}, ausgesperrt bis {b.until ? `${clock24(b.until)} Uhr` : 'auf Weiteres'}
+  {b.reason ?? 'von der Erkennung abgewehrt'} · ausgesperrt bis {b.until ? `${clock24(b.until)} Uhr` : 'auf Weiteres'}
 
 Nobody is kept out right now. An address that attacks is refused for 4 hours and then forgotten.
   Gerade ist niemand ausgesperrt. Eine Adresse, die angreift, wird 4 Stunden lang abgewiesen und dann vergessen.
@@ -203,7 +203,7 @@ Nobody is kept out right now. An address that attacks is refused for 4 hours and
   {u.title} prüft Besucher
 
 · until ${clock24(u.until)}
-  (Prüfung bis ${clock24(u.until)} Uhr)
+  · Prüfung bis ${clock24(u.until)} Uhr
 
 Stop checking
   Nicht mehr prüfen

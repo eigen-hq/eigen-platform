@@ -8,7 +8,7 @@ The app ${a.name} looked up ${hosts.length === 1 ? "a place" : "places"} on the 
   Die App ${a.name} hat ${hosts.length === 1 ? "eine Adresse" : "Adressen"} im Internet aufgerufen, die neu für sie ${hosts.length === 1 ? "ist" : "sind"}:
 
 Why does it reach them, and is that expected for this app?
-  Warum tut sie das, und ist das bei dieser App zu erwarten?
+  Warum tut sie das, und ist das bei dieser App so gewollt?
 
 the app ${a.name}, In and out
   die App ${a.name}, Rein und raus

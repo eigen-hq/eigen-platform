@@ -18,9 +18,11 @@ Like a colleague who knows IT, takes care of it and tells you about it. Read it 
 
 - **Du**, always. The platform speaks as **ich**, as in English.
 - Say what the sentence means, not its words. Leave out what German does not need. Whole sentences, short ones, with a verb. No "bitte beachten", no "erfolgreich", no "durchführen", no noun where a verb does it ("Ich prüfe das", not "Die Prüfung wird durchgeführt").
-- No exclamation marks, no dashes as punctuation (make two sentences), no "·". Quotes are „so“. No blame, no "leider", no "ups".
+- No exclamation marks, no dashes as punctuation (make two sentences). Quotes are „so“. No blame, no "leider", no "ups".
+- "·" stays where the English has it: between two short facts of a line („1,5 GB · 3 Kerne“). A comma there reads like a decimal one. Never in a sentence.
 - Short, where it stands in little room: a button up to about 22 letters, a tab up to 14. One English word is one German word if there is one. German runs longer: cut a filler before you break a layout.
 - Buttons and links are what one does: „Zurückholen“, „Jetzt sichern“, „Alle ansehen“. A yes says to what: „Ja, abmelden“.
+- Ask for something as one says it: „Klick auf“, „Tipp“, „Prüf“, „Füg“, „Trag“, „Such“, „Leg“, „Lösch“. The e stays where it is spoken: „Öffne“, „Wähle“, „Melde dich“, „Lade“, „Starte“.
 - People without a gender: „Admin“, „alle im Team“, „wer angemeldet ist“, „die Person“. No „Nutzer“, no star, no colon, no „er/sie“.
 - A title without a full stop stays without one, a sentence keeps it.
 - Numbers, dates and times come from the code in the German form. With a time of day comes „Uhr“: `um ${clock(t)} Uhr`.
@@ -69,21 +71,46 @@ Like a colleague who knows IT, takes care of it and tells you about it. Read it 
 | shared mailbox, mailing list | geteiltes Postfach, Verteiler |
 | share (of the network drive) | Freigabe |
 | personal app | persönliche App |
-| the cell's network | Firmennetz |
+| the cell's network | Firmennetz; „Netz der Plattform“ only where both stand side by side |
 | update window, quiet hours | Zeitfenster für Updates, Ruhezeiten |
 | layers of protection, gap | Schutzschichten, Lücke |
 | blocklist, sensor, gate | Sperrliste, Wächter, Tor |
 | requests (web), calls (phone) | Aufrufe, Anrufe |
-| check, manifest, snapshot | Prüfung, Bauplan, Schnappschuss |
+| check, manifest, snapshot | Prüfung, Manifest, Schnappschuss |
 | safety backup | eigenes Backup |
 | behind, late | nicht aktuell, überfällig |
 | retention, kept for good | Aufbewahrung, bleibt dauerhaft |
-| processors, disk | Rechenleistung, Speicherplatz |
+| processor (the part), what it gives, core, how busy | Prozessor, Rechenleistung, Kern, Auslastung |
+| disk (the part), room on it | Platte, Speicherplatz |
 | ticket, case (of the support) | Vorgang |
 | put off | verschoben |
 | let in (an app's request, the support) | Zugriff geben, hereinlassen |
 | look after the cell | nach dem Rechten sehen |
 | look (of the console) | Stil |
+| run the cell (what a person does) | betreuen |
+| bring here (a company, a cell, an export) | hierher holen |
+| alert, warning | Alarm, Warnung |
+| press, tap | Klick auf, Tipp auf |
+| token (what AI is counted in), token (that opens something) | Tokens, das Token |
+| hold a version | bleibt auf dieser Version |
+| user name of an account here, user name in another program's field | Anmeldename, Benutzername |
+| lost (a device or a machine), lock | verloren, als verloren melden; sperren |
+| expected (a place an app reaches) | gewollt |
+| visitor, rule, limit, draft | Besucher, Regel, Grenze, Entwurf |
+| refused, caught, kept out, stopped (malware) | abgewiesen, abgewehrt, ausgesperrt, abgefangen |
+| looked up (a place on the internet) | aufgerufen |
+| hole, its fix, release notes | Sicherheitslücke, Lösung, Versionshinweise |
+| site, live (an app at its address) | Standort, erreichbar |
+| let a machine go, empty it, clean up, what is left | herausnehmen, leeren, aufräumen, Reste |
+| junk, mail password, delivery | Spam, Mail-Passwort, Zustellung |
+| deploy, install; Git host | installieren, Installation; Git-Anbieter |
+| job of an app, its purpose, a part of it | Aufgabe, Zweck, Bereich |
+| my pick | Meine Empfehlung |
+| brain, which brain works for what | Modell, „Welches Modell wofür denkt“ |
+| round (of an agent) | Rundgang |
+| company app, company computer | Firmen-App, Firmencomputer |
+| join, leave | dazukommen, die Firma verlassen |
+| give access, take it away | Zugriff geben, entziehen |
 
 ### Small words
 

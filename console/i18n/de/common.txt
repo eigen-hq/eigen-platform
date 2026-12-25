@@ -701,7 +701,7 @@ Back to
   Zurück zu
 
 ${cores(v)} cores
-  ${cores(v)} Kerne
+  ${cores(v)} ${cores(v) === "1" ? "Kern" : "Kerne"}
 
 steps
   Schritte
@@ -878,7 +878,7 @@ Size
   Größe
 
 expected
-  erwartet
+  gewollt
 
 Open it
   Öffnen
@@ -953,7 +953,7 @@ Look at it
   Ansehen
 
 Hold this version
-  Diese Version halten
+  Auf dieser Version bleiben
 
 A week
   Eine Woche
@@ -1091,7 +1091,7 @@ This browser did not let me copy
   Dieser Browser lässt mich nicht kopieren
 
 Select the text and copy it by hand.
-  Markiere den Text und kopiere ihn von Hand.
+  Markiere den Text und kopier ihn von Hand.
 
 Optional
   Optional
@@ -1253,13 +1253,13 @@ How the cell signs in
   Wie sich die Plattform anmeldet
 
 The host wants a user name too
-  Der Anbieter will auch einen Benutzernamen
+  Auch mit Benutzername
 
 Let the cell read it
   Lesen lassen
 
 I added it: check
-  Ist hinzugefügt, bitte prüfen
+  Eingetragen, prüf es
 
 Making it
   Wird angelegt
@@ -1289,7 +1289,7 @@ Name in the cell
   Name in der Plattform
 
 For technicians
-  Für Technik
+  Technische Details
 
 Restart
   Neu starten
@@ -1532,7 +1532,7 @@ reading what connects from outside
   das Laden der Verbindungen von außen
 
 Not expected
-  Nicht erwartet
+  Nicht gewollt
 
 Ask why
   Fragen, warum
@@ -1544,13 +1544,13 @@ went back once
   einmal zurückgenommen
 
 holds its version
-  hält ihre Version
+  bleibt auf dieser Version
 
 I will not ask again.
   Ich frage nicht noch einmal.
 
 It's expected
-  Das ist erwartet
+  Das ist so gewollt
 
 How long
   Wie lange

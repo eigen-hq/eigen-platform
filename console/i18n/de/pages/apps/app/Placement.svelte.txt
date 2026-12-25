@@ -62,7 +62,7 @@ runs it
   hier läuft sie
 
 · its data
-  (mit Daten)
+  · mit Daten
 
 A copy of its data is still on {astray.map(machineName).join(", ")}, where it may no longer be: the cell moves it.
   Eine Kopie der Daten liegt noch auf {astray.map(machineName).join(", ")}, wo sie nicht mehr sein darf. Die Plattform verschiebt sie gerade.

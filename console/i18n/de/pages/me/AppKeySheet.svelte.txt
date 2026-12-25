@@ -83,7 +83,7 @@ Make a key in {title}
   Leg in {title} einen Schlüssel an
 
 In your settings there: API tokens, access tokens or app passwords.
-  Dort in deinen Einstellungen: API-Token, Zugangstoken oder App-Passwörter.
+  Dort in deinen Einstellungen: API-Tokens, Zugangstokens oder App-Passwörter.
 
 Open {title}
   {title} öffnen

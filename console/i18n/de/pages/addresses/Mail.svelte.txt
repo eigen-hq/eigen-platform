@@ -41,7 +41,7 @@ ${Word(n)} ${n === 1 ? "mailbox" : "mailboxes"} on @${server.domain}.
   ${n === 1 ? "Ein Postfach" : `${Word(n)} Postfächer`} unter @${server.domain}.
 
 Mail comes in again. What waited arrives by itself within hours.
-  Mails kommen wieder rein. Was gewartet hat, kommt in den nächsten Stunden von selbst an.
+  Mails kommen wieder an. Was gewartet hat, kommt in den nächsten Stunden von selbst.
 
 The cell sends through its own mail server now.
   Mails gehen jetzt über den eigenen Mailserver raus.

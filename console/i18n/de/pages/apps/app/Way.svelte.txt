@@ -17,7 +17,7 @@ This one is new
   Diese Adresse ist neu
 
 You said this is expected
-  Du hast gesagt, das ist erwartet
+  Du hast gesagt, das ist so gewollt
 
 A way it uses regularly
   Ein Weg, den sie regelmäßig nimmt
@@ -32,10 +32,10 @@ marking a place {s.title} goes to as expected
   das Bestätigen der Adresse für {s.title}
 
 No longer expected
-  Nicht mehr erwartet
+  Nicht mehr gewollt
 
 That is expected
-  Das ist erwartet
+  Das ist so gewollt
 
 The app ${s.name} connects to the outside place named below.
   Die App ${s.name} ruft die Adresse auf, die unten steht.
