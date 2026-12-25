@@ -707,6 +707,11 @@ spec:
                 secretKeyRef:
                   name: registry-builder
                   key: password
+            - name: REGISTRY_KEEPER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: registry-keeper
+                  key: password
             # Holds an app's containers back until its network policy holds (E-387).
             - name: GATE_IMAGE
               value: busybox:${BUSYBOX_VERSION}

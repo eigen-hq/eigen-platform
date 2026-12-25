@@ -264,6 +264,7 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 		&controller.RestoreTester{Client: kube, Reader: live},
 		&controller.FileRoom{Client: kube, Reader: live},
 		&controller.RoomKeeper{Client: kube, Reader: live, Metrics: metrics},
+		&controller.ImageKeeper{Client: kube, Registry: &oci.Registry{User: oci.Keeper, Password: os.Getenv("REGISTRY_KEEPER_PASSWORD")}},
 		&controller.MailHealth{Client: kube},
 		&controller.MailBackup{Client: kube, ResticImage: s.restic},
 		&controller.NamesBackup{Client: kube, ResticImage: s.restic, KnotImage: s.knot},
