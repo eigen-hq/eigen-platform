@@ -48,7 +48,7 @@ func (r *AppReconciler) pause(ctx context.Context, app *cellv1.App, target *back
 			return ctrl.Result{}, err
 		}
 	}
-	if err := scaleWorkloads(ctx, r, ns, app.Status.Stopped, true, nil); err != nil {
+	if err := scaleWorkloads(ctx, r, apiReader(r.Reader, r), ns, app.Status.Stopped, true, nil); err != nil {
 		return ctrl.Result{}, err
 	}
 	left, err := runningPods(ctx, r, ns)
@@ -96,7 +96,7 @@ func (r *AppReconciler) unpause(ctx context.Context, app *cellv1.App) error {
 	if err != nil {
 		return err
 	}
-	if err := scaleWorkloads(ctx, r, ns, app.Status.Stopped, false, chart); err != nil {
+	if err := scaleWorkloads(ctx, r, apiReader(r.Reader, r), ns, app.Status.Stopped, false, chart); err != nil {
 		return err
 	}
 	app.Status.Stopped = nil

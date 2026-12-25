@@ -866,7 +866,7 @@ func TestRestoreKeepsScaledDownClaims(t *testing.T) {
 	}
 	recorded := map[string]int32{"StatefulSet/kite": 1}
 	for range 2 {
-		if err := scaleWorkloads(ctx, r, ns, recorded, true, nil); err != nil {
+		if err := scaleWorkloads(ctx, r, r, ns, recorded, true, nil); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -875,7 +875,7 @@ func TestRestoreKeepsScaledDownClaims(t *testing.T) {
 		p.WhenDeleted != appsv1.DeletePersistentVolumeClaimRetentionPolicyType || got.Annotations[annWhenScaled] != "Delete" {
 		t.Errorf("stopped: %d %+v %v", *got.Spec.Replicas, p, got.Annotations)
 	}
-	if err := scaleWorkloads(ctx, r, ns, recorded, false, map[string]string{"StatefulSet/kite": "1"}); err != nil {
+	if err := scaleWorkloads(ctx, r, r, ns, recorded, false, map[string]string{"StatefulSet/kite": "1"}); err != nil {
 		t.Fatal(err)
 	}
 	got = get()

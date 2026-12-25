@@ -133,6 +133,7 @@ func TestMain(m *testing.M) {
 	}
 	r := &AppReconciler{
 		Client:      mgr.GetClient(),
+		Reader:      mgr.GetAPIReader(),
 		Identity:    ident,
 		Buckets:     store,
 		SystemCAs:   []byte("SYSTEM ROOTS"),
@@ -164,7 +165,7 @@ func TestMain(m *testing.M) {
 	if err := (&BackupReconciler{Client: mgr.GetClient(), ResticImage: "restic:test", RcloneImage: "rclone:test", Now: now}).SetupWithManager(mgr); err != nil {
 		panic(err)
 	}
-	if err := (&RestoreReconciler{Client: mgr.GetClient(), ResticImage: "restic:test", BarmanImage: "barman:test", RcloneImage: "rclone:test", Now: now, Restored: r.ForgetLogin, Buckets: store,
+	if err := (&RestoreReconciler{Client: mgr.GetClient(), Reader: mgr.GetAPIReader(), ResticImage: "restic:test", BarmanImage: "barman:test", RcloneImage: "rclone:test", Now: now, Restored: r.ForgetLogin, Buckets: store,
 		Run: func(context.Context, string, string, string, []string, int64) ([]byte, error) { return nil, nil }}).SetupWithManager(mgr); err != nil {
 		panic(err)
 	}
