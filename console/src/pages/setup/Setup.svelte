@@ -244,7 +244,7 @@
           {:else if scene === "people"}
             <People {on} bind:title me={me.username} bind:door bind:inside {said} onnext={() => go("ready")} />
           {:else if scene === "ready"}
-            <Ready {on} bind:title {busy} {grow} ondone={finish} onstep={toStep} />
+            <Ready {on} bind:title {busy} {grow} {said} ondone={finish} onstep={toStep} />
           {:else if scene === "move"}
             <p class="over">{move?.run ? (moving ? "You need not wait for it." : "Everything came along.") : "You have a cell already."}</p>
             <h1 bind:this={title} tabindex="-1">{moves ? moves : target?.configured ? "Which cell should come here?" : "Where does your old cell keep its copies?"}</h1>

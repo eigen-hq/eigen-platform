@@ -22,7 +22,7 @@ A key is a long password a provider makes for a program. You make it once in you
 - Mistral: sign in at `https://console.mistral.ai/api-keys` and press "Create new key".
 - OpenRouter: sign in at `https://openrouter.ai/settings/keys` and press "Create API Key".
 
-The first setup of a cell shows the same steps, with a button to each page. Paste the key there and press **Connect**: the cell picks the models itself, one for thinking and one for quick work, and tries the key with one short question to each. So you know right away whether the agents get an answer. **At most a month** is what the agents may spend: $50 unless you change it, and empty is no limit (Guide: Set budgets for AI).
+The first setup of a cell shows the same steps, with a button to each page. Paste the key there and press **Connect**: the cell picks the models itself, one for thinking and one for quick work, and tries the key with one short question to each. So you know right away whether the agents get an answer. **At most a month** is what the agents may spend: $50 unless you change it, and empty is no limit (Guide: Set budgets for AI). Once the key works the setup says that limit again, also when you left the AI for later and come back to it from the last page with **Do it now**.
 
 ## Add a provider
 
