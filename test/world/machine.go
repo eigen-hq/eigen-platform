@@ -86,7 +86,13 @@ func realImage(name string) bool {
 // runsReal is whether a pod runs as real containers.
 func runsReal(p *corev1.Pod) bool {
 	return slices.Contains(runsForReal[p.Namespace], workload(p)) ||
-		!slices.ContainsFunc(slices.Concat(p.Spec.InitContainers, p.Spec.Containers), func(c corev1.Container) bool { return !realImage(c.Image) })
+		!slices.ContainsFunc(slices.Concat(before(p), p.Spec.Containers), func(c corev1.Container) bool { return !realImage(c.Image) })
+}
+
+// before are the containers a pod starts with, but for the one that waits
+// until the network's rules hold (E-387): here nothing enforces them.
+func before(p *corev1.Pod) []corev1.Container {
+	return slices.DeleteFunc(slices.Clone(p.Spec.InitContainers), func(c corev1.Container) bool { return c.Name == "network-gate" })
 }
 
 // join registers the machine, as k3s does when it starts one.
@@ -329,9 +335,9 @@ func (m *machine) start(ctx context.Context, p *corev1.Pod) {
 		}
 	}
 	go m.refresh(ctx, p, dir)
-	for i := range p.Spec.InitContainers {
+	for _, first := range before(p) {
 		for {
-			run, err := m.containerArgs(ctx, p, &p.Spec.InitContainers[i], dir)
+			run, err := m.containerArgs(ctx, p, &first, dir)
 			if err == nil {
 				_, err = docker(ctx, slices.Concat([]string{"run", "--rm", "--name", container + "-init"}, args, run)...)
 			}
@@ -593,7 +599,7 @@ func (m *machine) containerArgs(ctx context.Context, p *corev1.Pod, c *corev1.Co
 	if c.WorkingDir != "" {
 		args = append(args, "--workdir", c.WorkingDir)
 	}
-	image, mounts := m.w.image(c.Image)
+	image, mounts := m.w.image(c.Image, slices.ContainsFunc(c.VolumeMounts, func(v corev1.VolumeMount) bool { return v.MountPath == roots }))
 	args = append(args, mounts...)
 	command := c.Command
 	if len(command) == 0 && c.Image == ownImage {
