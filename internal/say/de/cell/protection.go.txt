@@ -1,0 +1,61 @@
+// {what}: mail a sender sends in a day | mail a sender sends in an hour | the bandwidth of an app (Mbit/s) | the servers an app reaches in a minute | …
+{~what} stays on: whoever hosts the cell allows at most {#ceiling}
+  {what} bleibt an: Das Hosting erlaubt höchstens {ceiling}
+
+// {what}: mail a sender sends in a day | mail a sender sends in an hour | the bandwidth of an app (Mbit/s) | the servers an app reaches in a minute | …
+{~what} is at most {#ceiling}, as whoever hosts the cell allows
+  {what} liegt höchstens bei {ceiling}, mehr erlaubt das Hosting nicht
+
+mail a sender sends in an hour
+  die Grenze für Mails pro Absender und Stunde
+
+mail a sender sends in a day
+  die Grenze für Mails pro Absender und Tag
+
+the bandwidth of an app (Mbit/s)
+  die Grenze für den Datenverkehr pro App in Mbit/s
+
+the servers an app reaches in a minute
+  die Grenze für Server pro App und Minute
+
+holding a sender who spams stays on, as whoever hosts the cell sets limits for mail
+  Spam-Absender werden weiter angehalten, weil das Hosting Grenzen für Mails vorgibt
+
+mail {addr} sends in an hour
+  die Grenze für Mails von {addr} pro Stunde
+
+mail {addr} sends in a day
+  die Grenze für Mails von {addr} pro Tag
+
+{s} is no address
+  {s} ist keine Adresse
+
+An office has an address such as 203.0.113.7, or a range such as 203.0.113.0/28.
+  Ein Büro hat eine Adresse wie 203.0.113.7 oder einen Bereich wie 203.0.113.0/28.
+
+{s} is no range
+  {s} ist kein Bereich
+
+A range is named by its first address.
+  Ein Bereich heißt nach seiner ersten Adresse.
+
+Enter {masked} instead.
+  Gib stattdessen {masked} ein.
+
+{s} is no address on the internet
+  {s} ist keine Adresse im Internet
+
+It is one inside a network, and others have it too. The cell needs the one your office reaches the internet from.
+  Sie gilt nur innerhalb eines Netzes, und andere haben sie auch. Die Plattform braucht die Adresse, mit der dein Büro im Internet unterwegs ist.
+
+Open a "what is my IP" page in the office and copy what it shows.
+  Öffne im Büro eine Seite, die deine IP-Adresse zeigt, und kopiere sie von dort.
+
+{s} is more than an office
+  {s} ist mehr als ein Büro
+
+So many addresses belong to others too.
+  So viele Adressen gehören auch anderen.
+
+Name a smaller range.
+  Nenne einen kleineren Bereich.

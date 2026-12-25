@@ -1,0 +1,341 @@
+Nobody can say right now: the cell has stopped checking itself. That needs a look first.
+  Das lässt sich gerade nicht sagen: Die Plattform prüft sich nicht mehr selbst. Das muss sich zuerst jemand ansehen.
+
+No: {down} does not run as it should.
+  Nein: {down} läuft nicht richtig.
+
+// {others}: app runs | …
+No: {down} does not run as it should. The other {~others}.
+  Nein: {down} läuft nicht richtig. {others}.
+
+{#down} of {#n} apps, {down2} among them,
+  {down} von {n} Apps, darunter {down2},
+
+// {first}: …
+No: {&~first} do not run as they should.
+  Nein: {first} laufen nicht richtig.
+
+Not quite: the apps run, but the cell itself has a problem.
+  Nicht ganz: Die Apps laufen, aber die Plattform selbst hat ein Problem.
+
+No: the cell itself has a problem.
+  Nein: Die Plattform selbst hat ein Problem.
+
+Yes, the cell runs. It has no app yet.
+  Ja, die Plattform läuft. Apps gibt es noch keine.
+
+Yes, everything runs: {title} and the cell itself.
+  Ja, alles läuft: {title} und die Plattform selbst.
+
+Yes, everything runs: all {#n} apps and the cell itself.
+  Ja, alles läuft: {n|2=beide|alle {n}} Apps und die Plattform selbst.
+
+{busy} is in the middle of a change.
+  {busy} wird gerade geändert.
+
+{#busy} apps are in the middle of a change.
+  {busy} Apps werden gerade geändert.
+
+Planned work on machine {planned} is under way.
+  An Server {planned} laufen gerade geplante Arbeiten.
+
+Nothing needs a person.
+  Niemand muss etwas tun.
+
+// {needs}: An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | The mailboxes have no working backup | …
+One thing needs a look: {~needs}.
+  Eine Sache muss sich jemand ansehen: {needs}.
+
+// {needs2}: An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | The mailboxes have no working backup | …
+{#needs} things need a look, this one first: {~needs2}.
+  {needs} Sachen muss sich jemand ansehen, diese zuerst: {needs2}.
+
+app runs
+  Die andere App läuft
+
+{#n} apps run
+  Die anderen {n} Apps laufen
+
+// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+A part of the platform ({~who})
+  Ein Teil der Plattform ({who|agents=Agenten|backups=Backups|cell=die Plattform selbst|dns=DNS|files=Dateien|longhorn=Speicher|machines=Server|mail=Mail|metrics=Messwerte|names=Namensdienst|operator=Operator|storage=Speicher|{who}})
+
+The mailboxes have no working backup
+  Die Postfächer haben kein funktionierendes Backup
+
+Copies of the mailboxes are damaged at the backup target
+  Kopien der Postfächer sind am Ziel der Backups beschädigt
+
+The naming service's addresses have no working backup
+  Die Adressen des Namensdienstes haben kein funktionierendes Backup
+
+Changes in some apps do not reach the backup target
+  Änderungen in einigen Apps kommen nicht am Ziel der Backups an
+
+The naming service does not take the cell's address
+  Der Namensdienst übernimmt die Adresse der Plattform nicht
+
+Another server holds the cell's name
+  Ein anderer Server belegt den Namen der Plattform
+
+The platform cannot update itself
+  Die Plattform kann sich nicht selbst aktualisieren
+
+The cell cannot read its measurements
+  Die Plattform kann ihre Messwerte nicht lesen
+
+An admin gets no mail from the cell
+  Ein Admin bekommt keine Mails von der Plattform
+
+The mail server takes no mail from the cell
+  Der Mailserver nimmt keine Mails der Plattform an
+
+The cell is too full
+  Zu wenig Platz für alles, was laufen soll
+
+The list of malicious packages is out of date
+  Die Liste schädlicher Pakete ist veraltet
+
+Files and mail are not checked for malware
+  Dateien und Mails werden nicht auf Schadsoftware geprüft
+
+The malware scanner's signatures are out of date
+  Der Scanner kennt die neueste Schadsoftware nicht
+
+The list of known vulnerabilities is out of date
+  Die Liste bekannter Sicherheitslücken ist veraltet
+
+Changes to your domain's addresses wait for an admin
+  Änderungen an den Adressen deiner Domain warten auf einen Admin
+
+The cell has stopped checking itself
+  Die Plattform prüft sich nicht mehr selbst
+
+The AI assistant that looks after the cell stays away
+  Der KI-Assistent, der hier nach dem Rechten sieht, bleibt weg
+
+Something waits for room on a machine
+  Etwas wartet auf Platz auf einem Server
+
+The platform's database runs without its reserve
+  Die Datenbank der Plattform läuft ohne Reserve
+
+The platform's own data has no working backup
+  Die eigenen Daten der Plattform haben kein funktionierendes Backup
+
+The accounts and passwords have no working backup
+  Konten und Passwörter haben kein funktionierendes Backup
+
+The cell's storage has a problem
+  Der Speicher der Plattform hat ein Problem
+
+The storage of some apps has a problem
+  Der Speicher einiger Apps hat ein Problem
+
+The copy of the backups to {p} is behind
+  Die Kopie der Backups bei {p} ist nicht aktuell
+
+Machine {rest} does not answer as it should
+  Server {rest} antwortet nicht richtig
+
+Machine {rest} has trouble running its apps
+  Auf Server {rest} laufen Apps nicht richtig
+
+A part of the platform does not run as it should
+  Ein Teil der Plattform läuft nicht richtig
+
+// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+{~who} ran out of memory
+  {who} hatte zu wenig Arbeitsspeicher
+
+// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+{~who} restarts again and again
+  {who} startet immer wieder neu
+
+// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+{~who} is near its memory limit
+  {who} stößt beim Arbeitsspeicher fast an die Grenze
+
+The mailboxes or the platform's own data run out of room
+  Die Postfächer oder die eigenen Daten der Plattform haben bald keinen Platz mehr
+
+The store for the company's own apps runs out of room
+  Der Speicher für die eigenen Apps der Firma ist bald voll
+
+// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+{~who} is running out of room
+  {who} hat bald keinen Platz mehr
+
+// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+{~who} was stopped: its machine ran short
+  {who} wurde angehalten, weil es auf dem Server eng wurde
+
+Machine {rest} is short of memory
+  Server {rest} hat zu wenig Arbeitsspeicher
+
+Machine {rest} does not update its system by itself
+  Maschine {rest} aktualisiert ihr System nicht von selbst
+
+Machine {rest} waits for a restart
+  Maschine {rest} wartet auf einen Neustart
+
+Nothing sets the clock of machine {rest}
+  Niemand stellt die Uhr der Maschine {rest}
+
+A disk of machine {rest} is failing
+  Eine Festplatte der Maschine {rest} geht kaputt
+
+The AI provider {rest} refuses the cell
+  Der KI-Anbieter {rest} weist die Plattform ab
+
+The channel {rest} takes no messages from the cell
+  Der Kanal {rest} nimmt keine Nachrichten der Plattform an
+
+Certificate {name} is not renewed
+  Zertifikat {name} wurde nicht erneuert
+
+The disk of machine {rest} fills up
+  Die Platte von Server {rest} wird voll
+
+The system's disk of machine {rest} fills up
+  Die Systemplatte der Maschine {rest} wird voll
+
+// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+{~who} has no working backup
+  {who} hat kein funktionierendes Backup
+
+// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+{~who}'s backup could not be tried out for weeks
+  Das Backup von {who} ließ sich seit Wochen nicht ausprobieren
+
+// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+{~who}'s backup did not come back as a working app
+  {who} kam im Probelauf aus dem Backup nicht zum Laufen
+
+// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+{~who} has known vulnerabilities, and an update waits
+  {who} hat bekannte Sicherheitslücken, und ein Update wartet
+
+The cell's mail is at risk
+  Deine Mails kommen vielleicht nicht an
+
+There is no place for backups outside the cell yet
+  Für Backups gibt es noch keinen Ort außerhalb der Plattform
+
+The place for the backups deletes them by itself
+  Der Ort für die Backups löscht sie von selbst
+
+The backup target failed its check
+  Das Ziel der Backups hat die Prüfung nicht bestanden
+
+The room for the apps' files fills up
+  Der Platz für die Dateien der Apps wird knapp
+
+// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+{~who} brings a malicious package
+  {who} bringt ein schädliches Paket mit
+
+The cell could not set its addresses at your domain
+  Die Plattform konnte ihre Adressen bei deiner Domain nicht eintragen
+
+The cell found a problem
+  Die Plattform hat ein Problem gefunden
+
+It has run out by now: browsers warn people away from the address.
+  Inzwischen ist es abgelaufen: Browser warnen vor der Adresse.
+
+By now the cell had to stop collecting each change for it: apps go back to the newest backup only, not to a minute after it.
+  Inzwischen kann die Plattform nicht mehr jede Änderung dafür sammeln: Der Weg zurück reicht bei Apps nur noch bis zum neuesten Backup, nicht auf die Minute genau.
+
+By now nothing more fits: apps cannot save new files.
+  Inzwischen passt nichts mehr hinein: Apps können keine neuen Dateien speichern.
+
+By now it is almost full. Soon apps on this machine stop.
+  Inzwischen ist sie fast voll. Bald bleiben Apps auf dieser Maschine stehen.
+
+By now it is so full that the machine takes no new app and gives none more room.
+  Inzwischen ist sie so voll, dass die Maschine keine neue App aufnimmt und keiner mehr Platz gibt.
+
+Everything keeps running, but until this works again a new threat may go unnoticed.
+  Alles läuft weiter. Aber bis das wieder klappt, kann eine neue Bedrohung unbemerkt bleiben.
+
+People may not reach the cell or some of its apps.
+  Die Plattform oder einige ihrer Apps sind vielleicht nicht erreichbar.
+
+Nothing is lost now. But a rule at the provider takes the older parts of each backup away, and then none can be brought back.
+  Jetzt ist noch nichts verloren. Aber eine Regel beim Anbieter nimmt von jedem Backup die älteren Teile weg, und dann lässt sich keines mehr zurückholen.
+
+Everything keeps running. But until it works again the cell does not notice in time when an app or a machine runs short of memory or room, and the charts have a gap.
+  Alles läuft weiter. Aber bis das wieder geht, merkt die Plattform nicht rechtzeitig, wenn einer App oder Maschine Arbeitsspeicher oder Platz ausgeht, und die Kurven haben eine Lücke.
+
+If something breaks, this person does not hear of it. The other admins and the channels do.
+  Geht etwas kaputt, erfährt diese Person nichts davon. Die anderen Admins und die Kanäle schon.
+
+If something breaks, nobody hears of it by mail, only in a channel, if you have one. Invitations do not arrive either.
+  Geht etwas kaputt, erfährt niemand per Mail davon, nur über einen Kanal, falls du einen hast. Auch Einladungen kommen nicht an.
+
+Nothing is lost: the senders' servers try again for a few days.
+  Verloren geht nichts: Die Server der Absender versuchen es ein paar Tage lang immer wieder.
+
+Your apps keep running, but fixes no longer reach the platform, those that close a security hole among them.
+  Deine Apps laufen weiter, aber die Plattform bekommt keine Verbesserungen mehr, auch keine, die eine Sicherheitslücke schließen.
+
+Everything the platform does by itself goes on: updates, backups, checks and undoing what went wrong. But what needs someone to think waits until somebody comes by.
+  Was die Plattform von selbst tut, läuft weiter: Updates, Backups und Prüfungen, und was schiefgeht, nimmt sie zurück. Aber was jemand durchdenken muss, wartet, bis wieder jemand vorbeikommt.
+
+Everything runs. If it gets tighter, apps get slow, and new ones have no room.
+  Alles läuft. Wird es noch enger, werden Apps langsam, und für neue ist kein Platz mehr.
+
+If something breaks, whoever relies on this channel does not hear of it. Mail and the other channels still tell you.
+  Geht etwas kaputt, erfährt davon nicht, wer sich auf diesen Kanal verlässt. Mails und die anderen Kanäle sagen es weiterhin.
+
+What the agents work on waits for it, or the next provider answers, if there is one. Nothing is lost.
+  Die Arbeit der Agenten wartet darauf, oder der nächste Anbieter antwortet, falls es einen gibt. Verloren geht nichts.
+
+It wanted more memory than it may use, so a part of it was stopped and started again. People may have been thrown out for a moment.
+  Es wurde mehr gebraucht, als erlaubt ist. Deshalb wurde ein Teil angehalten und neu gestartet. Wer gerade damit gearbeitet hat, flog vielleicht kurz raus.
+
+It stops shortly after each start, so people may not be able to use it.
+  Jeder Start bricht nach kurzer Zeit wieder ab. Vielleicht kann deshalb gerade niemand damit arbeiten.
+
+It still runs. If it needs more, it is stopped and starts again, and people are thrown out for a moment.
+  Noch läuft alles. Wird mehr gebraucht, folgt ein Neustart, und wer gerade damit arbeitet, fliegt kurz raus.
+
+There was not enough room for everything on the machine, so this app had to make way for a moment.
+  Auf dem Server war nicht genug Platz für alles, deshalb musste diese App kurz weichen.
+
+Everything runs. If it gets tighter, apps on this machine are stopped to make room.
+  Alles läuft. Wird es noch enger, werden auf diesem Server Apps angehalten, um Platz zu schaffen.
+
+Everything runs. But someone could use a known hole in the machine's system to get in.
+  Alles läuft. Aber über eine bekannte Lücke im System der Maschine könnte jemand hereinkommen.
+
+Everything runs. But once the clock is off, the codes from people's phones no longer fit, and backups may stop.
+  Alles läuft. Aber sobald die Uhr falsch geht, passen die Codes aus den Handys nicht mehr, und Backups können ausbleiben.
+
+Disks announce themselves like this days or hours before they stop. Once this one does, everything on it is gone and only the backups are left.
+  So kündigen sich Festplatten Tage oder Stunden vorher an. Hört diese auf, ist alles darauf weg, und es bleiben nur die Backups.
+
+It proves to browsers that the address is really yours. Once it runs out, they warn people away from it.
+  Das Zertifikat zeigt Browsern, dass die Adresse wirklich dir gehört. Läuft es ab, warnen sie jeden, der sie öffnet.
+
+It still runs. Once its room is full it cannot save anything new, and it may stop.
+  Noch läuft alles. Ist der Platz aufgebraucht, lässt sich nichts Neues mehr speichern, und es kann zum Stillstand kommen.
+
+The apps' data lies on another disk. But once this one is full, apps on the machine stop.
+  Die Daten der Apps liegen auf einer anderen Festplatte. Aber ist diese erst voll, bleiben Apps auf der Maschine stehen.
+
+Once it is full, apps cannot save anything new.
+  Ist der Platz aufgebraucht, können Apps nichts Neues mehr speichern.
+
+Nothing is lost now. But if something broke today, the newest data could not be brought back.
+  Noch ist nichts verloren. Ginge aber heute etwas kaputt, ließen sich die neuesten Daten nicht zurückholen.
+
+The cell tries out backups to be sure of them. This one is there, but do not rely on it yet.
+  Die Plattform probiert Backups aus, damit auf sie Verlass ist. Dieses ist da, aber verlass dich noch nicht darauf.
+
+Someone could use a known hole to get in. The update closes it.
+  Über eine bekannte Lücke könnte jemand hereinkommen. Das Update schließt sie.
+
+Mail from your company may end up in spam or not arrive.
+  Mails von deiner Firma landen vielleicht im Spam oder kommen gar nicht an.

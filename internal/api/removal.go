@@ -24,12 +24,12 @@ import (
 // Refusal, why the cell cannot let it go.
 type removalPlan struct {
 	Machine string      `json:"machine"`
-	Refusal string      `json:"refusal,omitempty"`
+	Refusal string      `json:"refusal,omitempty" said:"platform"`
 	Apps    []movingApp `json:"apps"`
 	// Data is what the copies of volumes on the machine hold, in bytes.
 	Data    int64    `json:"data"`
 	Minutes int      `json:"minutes"`
-	Risks   []string `json:"risks"`
+	Risks   []string `json:"risks" said:"platform"`
 }
 
 // movingApp is an app that leaves the machine, and the machines that may

@@ -1,0 +1,13 @@
+the copy
+  das Kopieren
+
+// {step}: the copy
+{~step} made no progress for {@idle}
+  {step|the copy=das Kopieren|reaching the backup target=der Weg zum Ziel der Backups|the copy to the backup target=das Kopieren zum Ziel der Backups|the cleanup of old copies in the backup target=das Aufräumen alter Kopien am Ziel der Backups|the copy to the export=das Kopieren in den Export|the dump of the database=das Sichern der Datenbank|the copy of the app's bucket=das Kopieren der Dateien der App|the copy back from the backup target=das Zurückholen vom Ziel der Backups|the copy back from the export=das Zurückholen aus dem Export|the copy back into the app's bucket=das Zurückholen der Dateien der App|{step}} kam {idle} lang nicht voran
+
+// {why}: no machine took it
+its job did not start within {@startWithin}: {~why}
+  nach {startWithin} war es noch nicht losgegangen: {why}
+
+no machine took it
+  kein Server hat es übernommen

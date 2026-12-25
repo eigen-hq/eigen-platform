@@ -1,0 +1,174 @@
+{name} keeps how people sign in
+  Bei {name} bleibt die Anmeldung, wie sie ist
+
+How people sign in is set when an app is installed and cannot change while it runs.
+  Wie man sich anmeldet, steht seit der Installation fest und lässt sich nicht ändern, solange die App läuft.
+
+Leave sign-in as it is and change the rest.
+  Lass die Anmeldung, wie sie ist, und ändere den Rest.
+
+To put the cell's sign-in in front or take it away, or to open it only in the company network, choose its reach.
+  Ändere den Zugriff auf die App, wenn die Anmeldung der Plattform dazukommen oder wegfallen soll oder wenn die App nur noch im Firmennetz erreichbar sein soll.
+
+To change the app's own sign-in, remove the app and install it again with the new sign-in.
+  Entferne die App und installiere sie mit der neuen Anmeldung, wenn sich ihre eigene Anmeldung ändern soll.
+
+Nothing to change
+  Nichts zu ändern
+
+{name} is set up like this already.
+  {name} ist schon so eingerichtet.
+
+Change something first, then save.
+  Ändere zuerst etwas und speichere dann.
+
+change the setup of {name}
+  Einrichtung von {name} ändern
+
+An agent enters no secrets
+  Ein Agent trägt keine Geheimnisse ein
+
+Only a person types a password or a key.
+  Passwörter und Schlüssel gibt nur ein Mensch ein.
+
+Leave the value out: a setting that becomes a secret keeps its own.
+  Lass den Wert weg. Eine Einstellung, die geheim wird, behält ihren.
+
+{name} would not see {name2}
+  Bei {name} käme {name2} nicht an
+
+It is installed from a package that says itself which values it reads.
+  Die App kommt aus einem Paket, das selbst festlegt, welche Werte es liest.
+
+Ask the Packer agent to add it.
+  Bitte den Agenten Packer, den Wert dort aufzunehmen.
+
+The value for {name} is too long
+  Der Wert für {name} ist zu lang
+
+{name} has no value yet
+  {name} hat noch keinen Wert
+
+{name} would stop and wait for it.
+  {name} würde stehen bleiben und darauf warten.
+
+Enter it with the name.
+  Trage ihn zusammen mit dem Namen ein.
+
+{name} is no new secret
+  {name} ist kein neues Geheimnis
+
+Its value can only come with a secret this change adds.
+  Einen Wert kannst du nur für ein Geheimnis mitgeben, das mit dieser Änderung dazukommt.
+
+A key the app has already is replaced under Keys.
+  Ersetze einen Schlüssel, den die App schon hat, unter „Schlüssel“.
+
+Check the version's tag at the registry
+  Prüfe den Tag der Version in der Registry
+
+{name} would stop with this change
+  Mit dieser Änderung würde {name} stehen bleiben
+
+// {lacks}: a cache | a call server | a certificate of its own | a database | a key for its admin | a key people enter | a relay for calls | an app on people's devices | file storage | mail | people's mailboxes | something the cell does not know | …
+One of its settings needs {~lacks}. {name} does not have that. Nothing was changed.
+  Eine der Einstellungen braucht {lacks|a cache=einen Cache|a call server=einen Server für Anrufe|a key for its admin=einen Schlüssel für den Admin|a key people enter=einen Schlüssel, den jemand eingibt|{lacks}}. Das hat {name} nicht. Geändert ist nichts.
+
+Leave that setting out, or give {name} what it needs in the same change.
+  Lass diese Einstellung weg, oder gib {name} in derselben Änderung, was sie braucht.
+
+Someone changed this app at the same time
+  Jemand hat diese App gleichzeitig geändert
+
+// {what}: the manifest's images | …
+The cell cannot fetch {~what}
+  Die Plattform kann {what} nicht laden
+
+Nothing changed: it runs as before.
+  Nichts wurde geändert, die App läuft wie vorher.
+
+Check the version's name.
+  Prüfe den Namen der Version.
+
+// {what}: the manifest's images | …
+The place {~what} comes from did not answer
+  Die Quelle für {what} hat nicht geantwortet
+
+This can only get larger
+  Das kann nur größer werden
+
+In a smaller one data would be lost.
+  In einem kleineren Speicher gingen Daten verloren.
+
+// {shrunk}: …
+Take {~shrunk} or more.
+  Wähle {shrunk|mindestens die bisherige Größe}.
+
+This disk cannot grow
+  Dieser Speicher kann nicht wachsen
+
+{name} keeps its data on one machine's own disk.
+  Die Daten von {name} liegen auf der Platte eines einzelnen Servers.
+
+Personal apps keep one copy of their data
+  Eine persönliche App hat keine zweite Kopie ihrer Daten
+
+{name} belongs to one person.
+  {name} gehört einer einzelnen Person.
+
+Make it a company app first; then it can have a second copy.
+  Mach sie zuerst zur Firmen-App, dann geht auch eine zweite Kopie.
+
+A second copy is not possible yet
+  Eine zweite Kopie geht noch nicht
+
+There is nothing to copy
+  Da gibt es nichts zu kopieren
+
+{name} keeps no files.
+  {name} speichert keine Dateien.
+
+Install it a second time instead.
+  Installiere sie stattdessen ein zweites Mal.
+
+A second copy needs a second machine
+  Eine zweite Kopie braucht einen zweiten Server
+
+It protects {name} when a machine fails, so it must lie on another one. Machines that fit now: {#n}.
+  Sie schützt {name}, wenn ein Server ausfällt, deshalb muss sie auf einem anderen liegen. Gerade {n|0=passt kein Server|1=passt nur einer|passen {n} Server}.
+
+// {reason}: …
+{~reason} (second copy: another {string} of disk on a second machine, every write goes to both)
+  {reason} (zweite Kopie: noch einmal {string} Speicherplatz auf einem zweiten Server, geschrieben wird immer auf beide)
+
+No machine fits this choice
+  Zu dieser Auswahl passt kein Server
+
+// {where}: a machine | a trusted machine | …
+{name} needs {~where}.
+  {where|a machine=Für {name} ist gerade kein Server bereit|a trusted machine=Für {name} muss es ein freigegebener Server sein|Für {name} muss es {where} sein}.
+
+Say under Machines where a machine stands or that you trust it.
+  Lege unter „Server“ fest, wo ein Server steht, oder gib ihn für sensible Daten frei.
+
+Two machines are needed for this
+  Dafür braucht es zwei Server
+
+// {where}: a machine | a trusted machine | …
+{name} keeps a second copy of its data on another machine, and only one here fits: {~where}.
+  {name} hat eine zweite Kopie der Daten auf einem anderen Server, {where|a machine=und gerade ist nur einer bereit|a trusted machine=und hier passt nur einer. Es muss jeweils ein freigegebener Server sein|und hier passt nur einer. Es muss jeweils {where} sein}.
+
+Add a machine, or give up the second copy first.
+  Füge einen Server hinzu oder entferne zuerst die zweite Kopie.
+
+its data, up to {string}, is copied there
+  die Daten, bis zu {string}, werden dorthin kopiert
+
+{name} is open to everyone
+  {name} ist für alle offen
+
+Without a sign-in nobody can tell who comes.
+  Ohne Anmeldung weiß niemand, wer kommt.
+
+Put the cell's sign-in in front first.
+  Setze zuerst die Anmeldung der Plattform davor.

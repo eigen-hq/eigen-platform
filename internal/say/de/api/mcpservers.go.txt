@@ -1,0 +1,92 @@
+You now see how {name} stands.
+  Du siehst jetzt den neuen Stand von {name}.
+
+Look at it again, then save.
+  Sieh ihn dir noch einmal an, dann speichere.
+
+This outside tool is not there any more
+  Dieses System gibt es hier nicht mehr
+
+{name} is being changed right now
+  {name} wird gerade geändert
+
+Or its last change stopped halfway.
+  Oder die letzte Änderung ist auf halbem Weg stehen geblieben.
+
+Try again in a minute. If it stays like this, an admin saves it once more.
+  Versuch es in einer Minute noch einmal. Bleibt es so, hilft es, wenn ein Admin das System noch einmal speichert.
+
+The outside tool {name} did not say what it can do
+  Das System {name} hat nicht gesagt, was es kann
+
+{name} was changed after the agent asked
+  {name} wurde geändert, nachdem der Agent gefragt hat
+
+This yes would go to another place than the one you saw.
+  Dein Ja würde jetzt für etwas anderes gelten, als du gesehen hast.
+
+Say no. The agent can ask again.
+  Sag Nein. Der Agent kann noch einmal fragen.
+
+The outside tool {name} and this cell do not understand each other
+  Das System {name} und die Plattform verstehen einander nicht
+
+It speaks a version of MCP this cell does not know.
+  Es spricht eine Version von MCP, die die Plattform nicht kennt.
+
+Update that tool, or this cell if an update waits.
+  Aktualisiere das System oder, wenn ein Update bereitsteht, die Plattform.
+
+The outside tool {name} did not let the cell in
+  Das System {name} hat die Plattform nicht hereingelassen
+
+Its server refused the first call, often because its token is wrong or ran out.
+  Sein Server hat schon die erste Anfrage abgelehnt. Oft ist das Token falsch oder abgelaufen.
+
+Check its address and token under AI, Outside tools.
+  Prüfe Adresse und Token unter „KI“, „Werkzeuge von außen“.
+
+The outside tool {name} describes {tool} in a way nobody can read
+  Was das System {name} über sein Werkzeug {tool} sagt, lässt sich nicht lesen
+
+The outside tool {name} offers more than the cell can read
+  Das System {name} bietet mehr an, als die Plattform lesen kann
+
+It lists more than 20 pages of tools.
+  Die Liste seiner Werkzeuge ist länger als 20 Seiten.
+
+Ask its maker for an address with fewer tools.
+  Frag den Hersteller nach einer Adresse mit weniger Werkzeugen.
+
+The outside tool {name} said no
+  Das System {name} hat Nein gesagt
+
+Its server refused the call.
+  Sein Server hat die Anfrage abgelehnt.
+
+Check under AI, Outside tools, whether its token may do this.
+  Prüfe unter „KI“, „Werkzeuge von außen“, ob das Token das darf.
+
+At this address no outside tool answers
+  Unter dieser Adresse gibt es keine Werkzeuge
+
+The server of {name} is there, but it does not speak MCP, the language agents use tools in.
+  Der Server von {name} ist da, spricht aber nicht MCP, die Sprache, in der Agenten Werkzeuge nutzen.
+
+Check the address: it often ends in /mcp.
+  Prüfe die Adresse. Oft endet sie auf /mcp.
+
+The outside tool {name} did not answer
+  Das System {name} hat nicht geantwortet
+
+The outside tool {name} sent an answer nobody can read
+  Die Antwort vom System {name} lässt sich nicht lesen
+
+The outside tool {name} sent more than the cell takes in
+  Das System {name} hat mehr geschickt, als die Plattform annimmt
+
+The outside tool {name} did not do this
+  Beim System {name} hat das nicht geklappt
+
+Its server answered with an error of its own.
+  Sein Server hat selbst einen Fehler gemeldet.

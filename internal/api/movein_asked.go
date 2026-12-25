@@ -227,7 +227,7 @@ func (s *Server) endAskedMove(ctx context.Context, m *cell.AskedMove, v *moveVie
 			return err
 		}
 	}
-	if err := reach.tell(ctx, s, "", movedSubject(v), movedBody(v, len(m.Invited), byHand, reach.cfg)); err != nil {
+	if err := reach.tell(ctx, s, "", movedLetter(v, len(m.Invited), byHand, reach.cfg)); err != nil {
 		s.log().Warn("the admins did not hear how the move went", "error", err)
 	}
 	m.Done = true
@@ -265,7 +265,7 @@ func movedSubject(v *moveView) string {
 	return "Your cell has moved, and everything is here"
 }
 
-func movedBody(v *moveView, invited int, byHand []string, cfg cell.Config) string {
+func movedLetter(v *moveView, invited int, byHand []string, cfg cell.Config) cell.Letter {
 	in := 0
 	for _, a := range v.Apps {
 		if a.What == "bring" && a.Phase == string(cellv1.RunSucceeded) {
@@ -279,7 +279,7 @@ func movedBody(v *moveView, invited int, byHand []string, cfg cell.Config) strin
 	case 1:
 		came = "1 app came with its data"
 	}
-	l := cell.Letter{Say: []string{fmt.Sprintf("Everything from your old cell %s is here: %s.", v.Run.From, came)},
+	l := cell.Letter{Subject: movedSubject(v), Say: []string{fmt.Sprintf("Everything from your old cell %s is here: %s.", v.Run.From, came)},
 		See: "See how the move went", Link: "https://" + cfg.Host("console") + "/backups", Domain: cfg.Domain}
 	if gaps := movedGaps(v); len(gaps) > 0 {
 		l.Say = []string{fmt.Sprintf("Your old cell %s has moved here, but not all of it: %s. This is missing:", v.Run.From, came),
@@ -293,7 +293,7 @@ func movedBody(v *moveView, invited int, byHand []string, cfg cell.Config) strin
 				"Its backups are still there. Open Backups: it shows what to do for each.")
 		}
 		l.Say = append(l.Say, "The emergency sheet you used names the old server. Get a new one under Backups and keep it where the old one was.")
-		return l.Text()
+		return l
 	}
 	if invited > 0 {
 		l.Say = append(l.Say, fmt.Sprintf("%s got an invite by mail to set a new password.", plural(int32(invited), "person", "people")))
@@ -302,5 +302,5 @@ func movedBody(v *moveView, invited int, byHand []string, cfg cell.Config) strin
 		l.Say = append(l.Say, fmt.Sprintf("These people get no mail before they first sign in: %s. Under Backups, Move or bring a cell here, press Send the invites and hand each of them their one-time password.", strings.Join(byHand, ", ")))
 	}
 	l.Say = append(l.Say, "Please keep the old cell until you have looked around here.")
-	return l.Text()
+	return l
 }

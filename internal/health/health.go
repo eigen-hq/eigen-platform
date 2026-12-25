@@ -71,7 +71,7 @@ type Result struct {
 	Layer     Layer    `json:"layer"`
 	Component string   `json:"component"`
 	Severity  Severity `json:"severity"`
-	Detail    string   `json:"detail"`
+	Detail    string   `json:"detail" said:"platform"`
 	// Level rises as the same finding gets worse (Worse says what it
 	// means): a higher one than people were told of is told again (E-1054).
 	Level int `json:"level,omitempty"`

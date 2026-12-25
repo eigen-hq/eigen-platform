@@ -1,0 +1,57 @@
+It would be of no use later.
+  Später würde es dir nichts nützen.
+
+Keep another night, or back up now.
+  Behalte eine andere Nacht oder sichere jetzt.
+
+The cell no longer reads or changes anything there.
+  Dort liest und ändert die Plattform nichts mehr.
+
+Its backups stay as they are; none of them is deleted by itself.
+  Ihre Backups bleiben, wie sie sind, und keins davon wird von selbst gelöscht.
+
+A copy gets no backups
+  Eine Kopie bekommt keine Backups
+
+Back up the original instead.
+  Sichere stattdessen das Original.
+
+// {who}: the platform | …
+manual, by {~who}
+  von Hand, durch {who|the platform=die Plattform|{who}}
+
+The backup is running already
+  Das Backup läuft schon
+
+One of {name} started just now.
+  Eins von {name} hat gerade erst begonnen.
+
+Wait until it is done; it shows under Backups.
+  Warte, bis es fertig ist. Du siehst es unter Backups.
+
+// {count}: …
+// {who}: the platform | …
+manual, by {~who}, {~count} at once
+  von Hand, durch {who|the platform=die Plattform|{who}}, {count|1 app=nur diese App|2 apps=zwei Apps auf einmal|3 apps=drei Apps auf einmal|4 apps=vier Apps auf einmal|5 apps=fünf Apps auf einmal|6 apps=sechs Apps auf einmal|7 apps=sieben Apps auf einmal|8 apps=acht Apps auf einmal|9 apps=neun Apps auf einmal|viele Apps auf einmal}
+
+// {who}: the platform | …
+manual, by {~who}, all apps at once
+  von Hand, durch {who|the platform=die Plattform|{who}}, alle Apps auf einmal
+
+it is being removed
+  sie wird gerade entfernt
+
+it is personal: the platform keeps no backups of it (E-189)
+  sie ist eine persönliche App, und davon macht die Plattform keine Backups
+
+it is a copy of {app} and reads its backups (E-318)
+  sie ist eine Kopie von {app} und liest deren Backups
+
+it keeps no data
+  sie speichert keine Daten
+
+it is paused: the backup its pause took holds all of its data (E-569)
+  sie ist pausiert, und das Backup von der Pause enthält schon alle Daten
+
+a backup of it started this second already
+  ein Backup von ihr hat in derselben Sekunde schon begonnen

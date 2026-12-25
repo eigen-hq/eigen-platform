@@ -1,0 +1,18 @@
+// {msg}: …
+copying the data of {app}: {~msg}
+  die Daten von {app} werden kopiert: {msg}
+
+replacing its database with the copy of {app}
+  die Datenbank wird durch die Kopie von {app} ersetzt
+
+waiting for its old database volumes to go
+  wartet, bis die alten Volumes der Datenbank weg sind
+
+the cell has no backup target, so it has no copy of {app}
+  es gibt keinen Ort für die Backups, deshalb gibt es auch keine Kopie von {app}
+
+backup {backup} of {app} is gone: ask for the copy again on the app's page
+  Backup {backup} von {app} gibt es nicht mehr. Fordere die Kopie auf der Seite der App noch einmal an
+
+copying the data of {app}
+  die Daten von {app} werden kopiert

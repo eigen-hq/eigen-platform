@@ -1,0 +1,104 @@
+// {subject}: …
+{~subject} stopped
+  {subject} wurde abgebrochen
+
+the data did not come back from the backup
+  die Daten kamen nicht aus dem Backup zurück
+
+bringing back its data did not begin
+  das Zurückholen der Daten hat nicht begonnen
+
+The app stays installed, so an agent can find out why
+  Die App bleibt installiert, damit ein Agent herausfinden kann, woran es liegt
+
+{of} itself was not touched. The copy stays, so an agent can find out why; remove it to try again
+  {of} selbst ist unverändert. Die Kopie bleibt, damit ein Agent herausfinden kann, woran es liegt. Entferne sie, um es noch einmal zu versuchen
+
+// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | health check passed | it did not get ready | its cache did not start | …
+the app did not become healthy, because {~why}
+  die App läuft nicht richtig, denn {why}
+
+// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | de | en | health check passed | it did not get ready | its cache did not start | …
+the platform could not prepare the app ({~why}), so the change never reached it
+  die Plattform konnte die App nicht vorbereiten ({why}), die Änderung kam deshalb nie bei ihr an
+
+// {backup}: none
+backup {~backup}
+  Backup {backup}
+
+the database as of {@utc}
+  die Datenbank mit dem Stand vom {utc}
+
+// {what}: …
+{~what} restored
+  {what} ist zurück
+
+// {backup}: none
+// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
+{~message}; backup {~backup} restored
+  {message}; Backup {backup} ist zurück
+
+no condition
+  =
+
+// {restored}: …
+{~restored}, but the app is not healthy after {@timeout}
+  {restored}, aber die App läuft nach {timeout} noch nicht richtig
+
+// {backup}: none
+Backup {~backup} holds the state before the restore
+  Backup {backup} enthält den Stand von davor
+
+change {name}: unhealthy again while checked
+  =
+
+its new pods did not become ready
+  die neu gestarteten Teile der App kamen nicht in Gang
+
+its health check did not pass after its new pods started
+  die App ist neu gestartet, läuft aber nicht richtig
+
+Its settings and data are as before, so there is nothing to roll back
+  Einstellungen und Daten sind wie vorher, zurückzunehmen gibt es nichts
+
+decided by {by}, but no agent made the change: a person decides
+  die automatische Freigabe ({by}) gilt nur für Änderungen von Agenten. Hier entscheidet ein Mensch
+
+// {whyPerson}: it changes where the app keeps its data | it changes whose app it is | it deletes the app's data for good | it puts older data in place of today's | it replaces the app's whole manifest | nobody asked to remove the app | only a person starts it | the app is not installed | the app reads and sends people's mail | the app's spec cannot be read | the command deletes something in the app | the spec it writes cannot be read | …
+decided by {by}, but {~whyPerson}: a person decides
+  darüber entscheidet ein Mensch und nicht die automatische Freigabe ({by}), denn {whyPerson}
+
+{by} only cuts an app off and puts it back after a false alarm
+  die automatische Regel {by} trennt eine App nur vom Netz und verbindet sie nach einem Fehlalarm wieder
+
+app {app} was installed again after {by} decided
+  die App {app} wurde nach der automatischen Entscheidung ({by}) neu installiert
+
+{by} puts an app back only after a false alarm: an admin decides
+  von selbst ({by}) kommt eine App nur nach einem Fehlalarm zurück ans Netz. Hier entscheidet ein Admin
+
+{by} only cuts an app off: an admin puts it back
+  von selbst ({by}) wird eine App nur vom Netz getrennt. Wieder verbinden kann sie ein Admin
+
+app {app} exists already
+  die App {app} gibt es schon
+
+decided by {by}, but app {app} is not personal: an admin decides
+  {app} ist keine persönliche App. Darüber entscheidet ein Admin und nicht die automatische Freigabe ({by})
+
+// {forAdmin}: the spec it writes cannot be read | …
+decided by {by}, but {~forAdmin}: an admin decides
+  darüber entscheidet ein Admin und nicht die automatische Freigabe ({by}), denn {forAdmin}
+
+{by} only removes an app
+  die automatische Regel {by} kann eine App nur entfernen
+
+{by} decided too long ago; the operator looks again
+  die automatische Entscheidung ({by}) ist zu lange her. Die Plattform sieht noch einmal nach
+
+// {name}: commit watch
+app {app} belongs to {owner}, not to {~name}: an admin decides
+  die App {app} gehört {owner} und nicht {name}. Darüber entscheidet ein Admin
+
+This was meant for the {name} from before. It was installed again meanwhile. Make the change again.
+  Das galt noch der alten Installation von {name}. Inzwischen wurde die App neu installiert. Mach die Änderung noch einmal.

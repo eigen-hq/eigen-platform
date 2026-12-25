@@ -47,14 +47,14 @@ const evidenceFormat = "cell-evidence/1"
 // can show of it.
 type evidenceSection struct {
 	Key   string `json:"key"`
-	Title string `json:"title"`
+	Title string `json:"title" said:"platform"`
 	// State: covered (the platform holds the proof), gaps (it holds the
 	// proof, and the proof shows something to fix) or missing (the
 	// platform does not record this yet).
 	State string `json:"state"`
 	// Says is the section in one sentence; Holds whether it proves the
 	// whole period or how things stand now.
-	Says  string         `json:"says"`
+	Says  string         `json:"says" said:"platform"`
 	Holds string         `json:"holds"`
 	Facts []evidenceFact `json:"facts"`
 	Gaps  []evidenceGap  `json:"gaps"`
@@ -65,14 +65,14 @@ type evidenceSection struct {
 }
 
 type evidenceFact struct {
-	Label string `json:"label"`
+	Label string `json:"label" said:"platform"`
 	N     int    `json:"count"`
 }
 
 // evidenceGap is something the evidence shows to fix, and the console page
 // that fixes it.
 type evidenceGap struct {
-	Text string `json:"text"`
+	Text string `json:"text" said:"platform"`
 	Page string `json:"page"`
 }
 
@@ -120,7 +120,7 @@ type evidenceChange struct {
 	RequesterKind string `json:"requesterKind"`
 	Requester     string `json:"requester"`
 	// Reason is a person's; an agent's can quote a log and stays out.
-	Reason string `json:"reason,omitempty"`
+	Reason string `json:"reason,omitempty" said:"mixed"`
 	Risk   string `json:"risk,omitempty"`
 	// Approval: approved, rejected, setAside, waiting or notNeeded.
 	Approval   string     `json:"approval"`
@@ -140,7 +140,7 @@ type evidenceChange struct {
 type evidenceRun struct {
 	App       string     `json:"app"`
 	Backup    string     `json:"backup"`
-	Reason    string     `json:"reason,omitempty"`
+	Reason    string     `json:"reason,omitempty" said:"mixed"`
 	Outcome   string     `json:"outcome"`
 	StartedAt time.Time  `json:"startedAt"`
 	EndedAt   *time.Time `json:"endedAt,omitempty"`
@@ -628,7 +628,7 @@ func (e *evidencePack) sections() []evidenceSection {
 		case "holds":
 			gaps = append(gaps, evidenceGap{fmt.Sprintf("%s stays on %s while %s is out: it does not update by itself.", u.Title, u.From, u.To), "/updates"})
 		case "wentBack":
-			gaps = append(gaps, evidenceGap{fmt.Sprintf("%s %s went back once and waits for a person.", u.Title, u.To), "/updates"})
+			gaps = append(gaps, evidenceGap{fmt.Sprintf("The update of %s to %s went back once and waits for a person.", u.Title, u.To), "/updates"})
 		}
 	}
 	applied := tally(e.UpdatesApplied, func(c evidenceChange) bool { return c.Outcome == string(cellv1.RunSucceeded) })
@@ -733,7 +733,7 @@ func (s *Server) createEvidence(w http.ResponseWriter, r *http.Request, c *Calle
 // evidenceFile is a file of the package and what it holds.
 type evidenceFile struct {
 	Name   string `json:"name"`
-	Holds  string `json:"holds"`
+	Holds  string `json:"holds" said:"platform"`
 	SHA256 string `json:"sha256"`
 	Bytes  int    `json:"bytes"`
 	body   []byte

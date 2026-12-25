@@ -1,0 +1,14 @@
+the cell has no backup target, where the export is
+  der Export liegt am Ziel der Backups, und hier ist gerade keines gewählt
+
+not back from the backup within {@restoreStartWait}
+  nach {restoreStartWait} noch nicht aus dem Backup zurück
+
+the app's keys, trying again:
+  die Schlüssel der App, noch ein Versuch:
+
+exec restic dump --no-lock "$SNAPSHOT:/data/.cell/keys" /
+  =
+
+its keys in export {folder} come to more than the platform reads ({#x} MiB)
+  ihre Schlüssel im Export {folder} sind größer, als die Plattform liest ({x} MiB)

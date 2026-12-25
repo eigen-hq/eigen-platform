@@ -38,6 +38,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 
 const (
@@ -74,13 +75,13 @@ type BackupTargetReconciler struct {
 	ScanHostKeys func(ctx context.Context, host string, port int) ([]byte, error)
 	// Rule reads what a rule of the bucket's own does to the backups
 	// (BucketRule); nil: nobody asks.
-	Rule func(ctx context.Context, conf, root string) string
+	Rule func(ctx context.Context, conf, root string) *s3.Rule
 }
 
 // BucketRule asks the store of an S3 target for the bucket's own rules
 // (E-1064). Many keys may not read them, and some stores have none: then
 // nothing is said, and the weekly restore test finds out what is gone.
-func BucketRule(ctx context.Context, conf, root string) string {
+func BucketRule(ctx context.Context, conf, root string) *s3.Rule {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	d := net.Dialer{Timeout: 10 * time.Second, Control: refuseOwnAddresses}
@@ -98,7 +99,10 @@ func (r *BackupTargetReconciler) rule(ctx context.Context, conf, root string) st
 	if r.Rule == nil {
 		return ""
 	}
-	return r.Rule(ctx, conf, root)
+	if found := r.Rule(ctx, conf, root); found != nil {
+		return found.String()
+	}
+	return ""
 }
 
 func (r *BackupTargetReconciler) now() time.Time {

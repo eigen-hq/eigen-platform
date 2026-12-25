@@ -105,7 +105,7 @@ type supportView struct {
 	Reason string     `json:"reason,omitempty"`
 	By     string     `json:"by,omitempty"`
 	// Invite says, in a grant's answer, whether the invite went out.
-	Invite string `json:"invite,omitempty"`
+	Invite string `json:"invite,omitempty" said:"platform"`
 }
 
 func (s *Server) viewSupport(u keycloak.User) supportView {

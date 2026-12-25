@@ -250,7 +250,7 @@ type PlaceCopy struct {
 	State   string     `json:"state"`
 	Started time.Time  `json:"started"`
 	Ended   *time.Time `json:"ended,omitempty"`
-	Message string     `json:"message,omitempty"`
+	Message string     `json:"message,omitempty" said:"platform"`
 	// Copied is when the last run that worked ended, Bytes what the place
 	// held then, Holds when it started: every backup that had ended by
 	// then is in the place.
@@ -304,7 +304,7 @@ func DescribePlace(conf, root string) BackupPlace {
 // BackupCheck is the last check of a target an admin asked for.
 type BackupCheck struct {
 	State   string `json:"state"` // CheckRunning | CheckPassed | CheckFailed
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"platform"`
 	// Target is where the checked target points, also when it failed.
 	Target string `json:"target"`
 	// Place names the place the check is of; empty for the target (E-565).
@@ -346,22 +346,18 @@ func DescribeBackupTarget(data map[string][]byte) BackupTarget {
 }
 
 // BucketRule is what a rule of the bucket's own does to the backups on an S3
-// target, whose conf and root are given (E-1064); empty without one. An error:
+// target, whose conf and root are given (E-1064); nil without one. An error:
 // the store has no such rules, or does not let this key read them.
-func BucketRule(ctx context.Context, conf, root string, hc *http.Client) (string, error) {
+func BucketRule(ctx context.Context, conf, root string, hc *http.Client) (*s3.Rule, error) {
 	c := rcloneSection(conf, "target")
 	if c["type"] != TargetS3 || c["endpoint"] == "" {
-		return "", nil
+		return nil, nil
 	}
 	bucket, prefix, _ := strings.Cut(root, "/")
 	if prefix != "" {
 		prefix = strings.TrimSuffix(prefix, "/") + "/"
 	}
-	r, err := (&s3.Client{URL: c["endpoint"], Region: cmp.Or(c["region"], "us-east-1"), KeyID: c["access_key_id"], Secret: c["secret_access_key"], HTTP: hc}).Takes(ctx, bucket, prefix)
-	if err != nil || r == nil {
-		return "", err
-	}
-	return r.String(), nil
+	return (&s3.Client{URL: c["endpoint"], Region: cmp.Or(c["region"], "us-east-1"), KeyID: c["access_key_id"], Secret: c["secret_access_key"], HTTP: hc}).Takes(ctx, bucket, prefix)
 }
 
 // publicURL is a target's URL without user info, query or fragment: a

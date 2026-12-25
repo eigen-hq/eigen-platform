@@ -1,0 +1,63 @@
+This one cannot follow a repository
+  Diese App kann keinem Repository folgen
+
+{name} is a package of several parts, a database or someone's assistant.
+  {name} ist ein Paket aus mehreren Teilen, eine Datenbank oder der Assistent einer Person.
+
+It gets its updates from where it came from.
+  Updates kommen von dort, wo die App herkommt.
+
+{name} runs with your changes
+  {name} läuft mit deinen Änderungen
+
+An update from its makers would undo them.
+  Ein Update der Hersteller würde sie rückgängig machen.
+
+Go back to the original first, on its page.
+  Wähle zuerst auf der Seite der App „Zurück zum Original“.
+
+{name} comes from this repository already
+  {name} kommt schon aus diesem Repository
+
+So there is nothing to switch.
+  Umzustellen gibt es also nichts.
+
+Choose on its page what it follows: releases or every change.
+  Wähle auf der Seite der App, was sie übernimmt: Releases oder jede Änderung.
+
+This is a changed copy of {project}
+  Das ist eine geänderte Kopie von {project}
+
+Added as it is, it would miss the updates of the original.
+  So hinzugefügt, bekäme sie die Updates des Originals nicht.
+
+Choose Your own changes on the app's page, so both stay together.
+  Trage sie stattdessen auf der Seite der App ein, unter „Ändern, was … kann“. Dann bekommst du beides, die Updates und deine Änderungen.
+
+This project publishes no releases
+  Dieses Projekt veröffentlicht keine Releases
+
+There are no versions like v1.4.0.
+  Es gibt keine Versionen wie v1.4.0.
+
+Follow every change instead.
+  Übernimm stattdessen jede Änderung.
+
+Name a branch, or follow the releases.
+  Nenne einen Branch, oder nimm die Releases.
+
+// {ref}: of its own yet
+The repository has no version {~ref}
+  Das Repository hat {ref|of its own yet=noch keine eigene Version|keine Version {ref}}
+
+of its own yet
+  noch keine eigene
+
+This version is older than the one that runs
+  Diese Version ist älter als die, die läuft
+
+{name} runs {version}, the repository offers {ref}. Its data may not open in an older version.
+  {name} läuft mit {version}, das Repository bietet {ref}. In einer älteren Version lassen sich die Daten vielleicht nicht öffnen.
+
+Take a newer release, or a branch.
+  Nimm ein neueres Release oder einen Branch.

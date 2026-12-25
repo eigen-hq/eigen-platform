@@ -1,0 +1,26 @@
+The app needs more memory than it may take, so it was stopped. Ask an agent to give it more, or choose a smaller setting in the app.
+  Die App braucht mehr Arbeitsspeicher, als sie bekommt, deshalb wurde sie gestoppt. Bitte einen Agenten, ihr mehr zu geben, oder stelle in der App etwas Kleineres ein.
+
+The app needs something of the machine that own apps do not get, as they run in a sandbox ("{m}"). An admin can run this one as a company app.
+  Die App braucht etwas vom Server, das eigene Apps nicht bekommen, weil sie abgeschirmt laufen („{m}“). Ein Admin kann sie als App der Firma laufen lassen.
+
+It wants to reach {host} on the internet, which is closed for it until its owner allows it.
+  Sie will {host} im Internet erreichen. Das ist für sie gesperrt, bis die Person es erlaubt, der sie gehört.
+
+no machine has room for it
+  kein Server hat Platz für die App
+
+its program could not be downloaded
+  das Programm der App ließ sich nicht herunterladen
+
+a setting it needs is missing
+  der App fehlt eine Einstellung, die sie braucht
+
+it needs more memory than it may take
+  die App braucht mehr Arbeitsspeicher, als sie bekommt
+
+its program stops again right after it starts
+  das Programm der App bricht gleich nach dem Start wieder ab
+
+its program stops again and again
+  das Programm der App bricht immer wieder ab

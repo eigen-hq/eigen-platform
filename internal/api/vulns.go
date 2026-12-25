@@ -23,11 +23,11 @@ type vulnDatabase struct {
 	// Stale: too old to tell anything about what was reported since.
 	Stale bool `json:"stale"`
 	// Error is why the last nightly copy failed.
-	Error string `json:"error,omitempty"`
+	Error string `json:"error,omitempty" said:"platform"`
 	// Scanned is when the last scan of the images ended, ScanError why it
 	// failed.
 	Scanned   *time.Time `json:"scanned,omitempty"`
-	ScanError string     `json:"scanError,omitempty"`
+	ScanError string     `json:"scanError,omitempty" said:"platform"`
 }
 
 type vulnApp struct {
@@ -66,7 +66,7 @@ func (s *Server) getVulnerabilities(w http.ResponseWriter, r *http.Request, c *C
 	out := struct {
 		Database vulnDatabase `json:"database"`
 		Apps     []vulnApp    `json:"apps"`
-		Limits   string       `json:"limits"`
+		Limits   string       `json:"limits" said:"platform"`
 	}{Database: vulnDatabase{Stale: st.Stale(s.now()), Error: st.Error, ScanError: st.ScanError}, Apps: []vulnApp{},
 		Limits: "Only vulnerabilities someone reported are known. Holes of the Linux kernel an image carries are left out: no app runs its own kernel. A fix in a newer package reaches the app with a version of the app that carries it."}
 	if !st.Database.IsZero() {

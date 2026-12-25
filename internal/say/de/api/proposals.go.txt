@@ -1,0 +1,113 @@
+The place for backups takes long to answer
+  Der Ort für die Backups antwortet noch nicht
+
+Its check did not end within {@backupWait}.
+  Die Prüfung war nach {backupWait} noch nicht fertig.
+
+See under Backups how it went; if it failed, approve it again.
+  Sieh unter „Backups“ nach, wie es ausging. Hat es nicht geklappt, gib es noch einmal frei.
+
+The cell tried it and did not get through. Check address, folder and keys.
+  Die Plattform hat es versucht und kam nicht durch. Prüfe Adresse, Ordner und Schlüssel.
+
+Backups cannot go there yet
+  Dorthin können die Backups noch nicht
+
+It leads to the repository or the image of the app.
+  Er führt zum Repository oder zum Image der App.
+
+proposed; a person approves it in task {name}
+  vorgeschlagen; jemand sagt in der Aufgabe {name} Ja oder Nein dazu
+
+An admin, with the button under your answer.
+  =
+
+Not the person you answer: an admin has to. Offer to pass it on, and do that with handOver.
+  =
+
+The person this is for, with the button in their inbox. Pass that on.
+  =
+
+// {credentials}: key | secret
+The person you answer, right here: under your answer they enter what only they know ({~credentials}) and press the button. Say that, and never ask for it in the conversation.
+  =
+
+There is nothing to approve here any more
+  Hier gibt es nichts mehr freizugeben
+
+It was decided or taken back meanwhile.
+  Inzwischen wurde darüber entschieden, oder es wurde zurückgenommen.
+
+The agent took this proposal back
+  Der Agent hat diesen Vorschlag zurückgenommen
+
+The agent proposes something else by now
+  Der Agent schlägt inzwischen etwas anderes vor
+
+Your answer was for the earlier plan.
+  Deine Antwort galt dem früheren Plan.
+
+It is not sent twice.
+  Zweimal geht es nicht raus.
+
+Tell the agent if something is missing.
+  Sag dem Agenten, wenn etwas fehlt.
+
+// {credentials}: key | secret
+a link for the person to enter {~credentials}
+  ein Link, über den die Person die Zugangsdaten selbst einträgt: {credentials}
+
+There is nothing to say yes to yet.
+  Es gibt noch nichts, wozu du Ja sagen könntest.
+
+// {err}: …
+it went out of the cell and failed, so it may have run: {~err}
+  es ging raus und hat nicht geklappt, vielleicht ist es trotzdem passiert: {err}
+
+applied {operation} of step {#step} with credentials {names}
+  {operation} aus Schritt {step} mit den Zugangsdaten {names} ausgeführt
+
+{operation} is applied
+  {operation} ist erledigt
+
+{operation} went out of the cell, which cannot undo it
+  {operation} ging nach außen und lässt sich von hier aus nicht zurückholen
+
+sent {operation} of step {#step} out of the cell, which cannot undo it
+  {operation} aus Schritt {step} nach draußen geschickt, und das lässt sich hier nicht zurücknehmen
+
+it failed and may have run
+  es hat nicht geklappt, ist aber vielleicht trotzdem gelaufen
+
+// {done}: …
+Approved your proposal of step {#step}: {~done}.
+  =
+
+Approved your proposal of step {#step}: it went out once, and call {id} holds what came back.
+  =
+
+its reply failed
+  die Antwort kam nicht an
+
+its outcome is not kept: {error}
+  das Ergebnis ist nicht gespeichert: {error}
+
+// {detail}: ; it failed and may have run | …
+// {why}:  and the bucket | , the database | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+{~detail}; the agent hears of it with a person's reply: {~why}
+  {detail}; der Agent erfährt es mit der nächsten Antwort einer Person: {why}
+
+It is done, but the agent was stopped meanwhile
+  Es ist erledigt, aber der Agent wurde inzwischen gestoppt
+
+The agent does not know it yet.
+  Der Agent weiß davon noch nichts.
+
+Write to it if it should go on.
+  Schreibe ihm, wenn er weitermachen soll.
+
+It is done, but the agent has moved on meanwhile
+  Es ist erledigt, aber der Agent ist inzwischen schon weiter
+
+Write to it if it matters.
+  Schreibe ihm, wenn es wichtig ist.

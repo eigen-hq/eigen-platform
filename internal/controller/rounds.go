@@ -32,7 +32,7 @@ type Rounds struct {
 	// Reader reads from the API server: Secrets uncached (E-70), and tasks
 	// before any controller asked the cache for them.
 	Reader     client.Reader
-	Recipients func(context.Context) ([]string, error)
+	Recipients recipientsFunc
 	// Send is cell.Mail.Send; tests replace it.
 	Send sendFunc
 }
@@ -88,12 +88,7 @@ func (r *Rounds) post(ctx context.Context, t *cellv1.Task, now time.Time) error 
 	if err != nil {
 		return err
 	}
-	loc, err := cell.Zone(ctx, r.Reader)
-	if err != nil {
-		return err
-	}
-	subject, body := roundLetter(t, cfg)
-	if err := notify.Sender(r.Send).Mail(ctx, r.Client, *m, to, subject, cell.LocalTimes(body, loc)); err != nil {
+	if err := notify.Sender(r.Send).Mail(ctx, r.Client, *m, to, roundLetter(t, cfg)); err != nil {
 		return fmt.Errorf("letter of round %s: %w", t.Name, err)
 	}
 	return annotate(ctx, r.Client, t, LetterAnnotation, now.UTC().Format(time.RFC3339))
@@ -101,7 +96,7 @@ func (r *Rounds) post(ctx context.Context, t *cellv1.Task, now time.Time) error 
 
 // roundLetter is a round's answer as a mail: how things are, what is new,
 // and what the agent recommends.
-func roundLetter(t *cellv1.Task, cfg cell.Config) (subject, body string) {
+func roundLetter(t *cellv1.Task, cfg cell.Config) cell.Letter {
 	a := t.Status.Answer
 	list := func(head string, items []string) string {
 		if len(items) == 0 {
@@ -132,8 +127,8 @@ func roundLetter(t *cellv1.Task, cfg cell.Config) (subject, body string) {
 	case len(found) > 0:
 		subject = "I looked after your IT: here is what I found"
 	}
-	return subject, cell.Letter{Say: []string{plainWords(a.Summary), list("What I found:", found), list("What I recommend:", advice)},
-		See: see, Link: "https://" + cfg.Host("console") + "/agents/" + t.Name, Domain: cfg.Domain}.Text()
+	return cell.Letter{Subject: subject, Say: []string{plainWords(a.Summary), list("What I found:", found), list("What I recommend:", advice)},
+		See: see, Link: "https://" + cfg.Host("console") + "/agents/" + t.Name, Domain: cfg.Domain}
 }
 
 var (

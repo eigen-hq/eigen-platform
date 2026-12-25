@@ -128,7 +128,7 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	// tasks too, and no task asks for a model nobody names.
 	writeJSON(w, http.StatusOK, struct {
 		cell.ModelsView
-		BudgetReached string `json:"budgetReached"`
+		BudgetReached string `json:"budgetReached" said:"platform"`
 		AgentModel    string `json:"agentModel,omitempty"`
 		Context       int    `json:"context,omitempty"`
 	}{v, reached, m, room})

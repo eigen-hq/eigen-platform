@@ -1,0 +1,29 @@
+Until then, type your question.
+  Tippe deine Frage solange ein.
+
+This recording is too long
+  Diese Aufnahme ist zu lang
+
+Say it in two parts.
+  Sag es in zwei Teilen.
+
+I heard nothing
+  Ich habe nichts gehört
+
+The recording is empty.
+  Die Aufnahme ist leer.
+
+Check the microphone, then say it again.
+  Prüfe das Mikrofon, und sag es noch einmal.
+
+The speech model does not answer
+  Die Spracherkennung antwortet nicht
+
+I could not turn this into words
+  Daraus konnte ich keinen Text machen
+
+The speech model sent an error.
+  Die Spracherkennung hat einen Fehler gemeldet.
+
+Try again in a minute, or type it.
+  Versuch es in einer Minute noch einmal, oder tippe es ein.

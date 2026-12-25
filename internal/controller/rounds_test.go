@@ -37,7 +37,7 @@ func TestRounds(t *testing.T) {
 	type mail struct{ subject, body string }
 	var sent []mail
 	r := &Rounds{Client: c, Reader: c,
-		Recipients: func(context.Context) ([]string, error) { return []string{"it@example.com"}, nil },
+		Recipients: func(context.Context) ([]cell.Reader, error) { return []cell.Reader{{Address: "it@example.com"}}, nil },
 		Send: func(_ context.Context, _ cell.Mail, _ []string, subject, body string) error {
 			sent = append(sent, mail{subject, body})
 			return nil

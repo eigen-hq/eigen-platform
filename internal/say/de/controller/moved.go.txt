@@ -1,0 +1,14 @@
+moved off {machine}
+  umgezogen von {machine}
+
+// {backup}: …
+// {restored}: the database
+: restored {~restored} from {~backup}
+  : {restored|the database=die Datenbank|{restored}} aus {backup} zurückgeholt
+
+{empty} had no backup and started empty
+  {empty}: kein Backup, deshalb leer gestartet
+
+// {msg}: …
+{~msg}; cell-mysql, the volume of a database the app no longer has, started empty
+  {msg}; cell-mysql, das Volume einer Datenbank, die die App nicht mehr hat, ist leer gestartet

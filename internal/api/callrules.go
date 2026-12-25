@@ -170,7 +170,7 @@ func (op *apiOp) template() string {
 // steps (Covers); By names the step whose offer covers this one. Openable
 // is not kept: the task's view adds it (E-614: a plan stays within 16 KiB).
 type callOffer struct {
-	Never    string   `json:"never,omitempty"`
+	Never    string   `json:"never,omitempty" said:"platform"`
 	Template string   `json:"template,omitempty"`
 	Open     []string `json:"open,omitempty"`
 	Covers   []int    `json:"covers,omitempty"`
@@ -316,9 +316,9 @@ var errCallHeld = errors.New("a person decides this call")
 // (E-618): the change that sends it once the app is backed up.
 type ruleAnswer struct {
 	Change string `json:"change"`
-	Rule   string `json:"rule"`
+	Rule   string `json:"rule" said:"platform"`
 	Phase  string `json:"phase"`
-	Says   string `json:"says"`
+	Says   string `json:"says" said:"platform"`
 }
 
 // byRule records an agent's call that may change app as a change when a
@@ -472,25 +472,27 @@ func (s *Server) sendRuled(ctx context.Context, cr *cellv1.ChangeRequest) cellv1
 // arguments cut, as the step shows them whole (E-614: a plan stays within
 // 16 KiB).
 func callSays(app *cellv1.App, c cellv1.AppCall) string {
-	with := func(raw string) string {
-		text := raw
-		in := json.NewDecoder(strings.NewReader(raw))
-		in.UseNumber()
-		if v := any(nil); in.Decode(&v) == nil {
-			text = spelled(v)
-		}
-		if text == "" {
-			return ""
-		}
-		if r := []rune(text); len(r) > maxSaysBody {
-			text = string(r[:maxSaysBody]) + "..."
-		}
-		return ": " + text
-	}
+	title, sent := titleOf(app), c.Body
 	if c.Tool != "" {
-		return fmt.Sprintf("In %s, %s", titleOf(app), readableName(c.Tool)) + with(c.Arguments)
+		sent = c.Arguments
 	}
-	return fmt.Sprintf("In %s, call %s %s", titleOf(app), c.Method, c.Path) + with(c.Body)
+	in := json.NewDecoder(strings.NewReader(sent))
+	in.UseNumber()
+	if v := any(nil); in.Decode(&v) == nil {
+		sent = spelled(v)
+	}
+	if r := []rune(sent); len(r) > maxSaysBody {
+		sent = string(r[:maxSaysBody]) + "..."
+	}
+	switch {
+	case c.Tool != "" && sent != "":
+		return fmt.Sprintf("In %s, %s: %s", title, readableName(c.Tool), sent)
+	case c.Tool != "":
+		return fmt.Sprintf("In %s, %s", title, readableName(c.Tool))
+	case sent != "":
+		return fmt.Sprintf("In %s, call %s %s: %s", title, c.Method, c.Path, sent)
+	}
+	return fmt.Sprintf("In %s, call %s %s", title, c.Method, c.Path)
 }
 
 // toolSays is a call of an app's tool in words for the person who says yes to
@@ -689,10 +691,10 @@ func (s *Server) learn(ctx context.Context, c *Caller, t *cellv1.Task, values st
 			likes[i] = "`" + r.Like() + "`"
 		}
 		if _, err := s.addRules(ctx, c, app, byApp[app], "approved in task "+task); err != nil {
-			fmt.Fprintf(&out, " The rule for calls like %s did not go in: %s.", strings.Join(likes, " and "), failureText(err))
+			fmt.Fprintf(&out, " The rule for calls like %s did not go in: %s.", cell.AndList(likes), failureText(err))
 			continue
 		}
-		fmt.Fprintf(&out, " From now on calls like %s run by themselves in %s, each after a backup of the app: send them as they are, with callAppApi or callAppTool.", strings.Join(likes, " and "), app)
+		fmt.Fprintf(&out, " From now on calls like %s run by themselves in %s, each after a backup of the app: send them as they are, with callAppApi or callAppTool.", cell.AndList(likes), app)
 	}
 	if out.Len() == 0 {
 		return "\nNo rule went in: the steps it was for did not go through"
@@ -791,7 +793,7 @@ func (s *Server) addRules(ctx context.Context, c *Caller, name string, rules []c
 		}
 	}
 	next, err := s.newChange(ctx, c, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Risk: "medium", Patch: &apiextensionsv1.JSON{Raw: patch},
-		Reason: fmt.Sprintf("Let %s like %s run by themselves in %s (%s)", kind, strings.Join(likes, " and "), app.Name, with)})
+		Reason: fmt.Sprintf("Let %s like %s run by themselves in %s (%s)", kind, cell.AndList(likes), app.Name, with)})
 	if err != nil {
 		return "", err
 	}

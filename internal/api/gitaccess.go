@@ -272,7 +272,7 @@ type gitAccessView struct {
 	Way string `json:"way"`
 	// Read says whether the cell can read it now: yes, private or away.
 	Read string `json:"read"`
-	Why  string `json:"why,omitempty"`
+	Why  string `json:"why,omitempty" said:"platform"`
 	// Access: the cell has a token or a key for it.
 	Access bool `json:"access"`
 	// PublicKey goes to the repository as a key that only reads; HostKey is

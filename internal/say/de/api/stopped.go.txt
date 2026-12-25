@@ -1,0 +1,20 @@
+Your cell looks after itself again
+  Deine Plattform kümmert sich wieder um sich selbst
+
+It had stopped on {@utc}. For the last {@backAfter} it has checked itself every minute again.
+  Am {utc} hatte sie damit aufgehört. Seit {backAfter} prüft sie sich wieder jede Minute.
+
+Backups, updates and repairs that were due meanwhile come by themselves. You do not have to do anything.
+  Backups, Updates und Reparaturen, die inzwischen fällig waren, kommen von selbst. Du musst nichts tun.
+
+Your cell has stopped looking after itself
+  Deine Plattform kümmert sich nicht mehr um sich selbst
+
+Since {@utc} your cell has not checked itself. Your apps keep running, but until that works again nothing is repaired, no new backup is made, no update comes, and you hear of no other problem.
+  Seit {utc} hat sich deine Plattform nicht mehr geprüft. Deine Apps laufen weiter, aber bis das wieder geht, wird nichts repariert, es gibt kein neues Backup und kein Update, und von anderen Problemen erfährst du nichts.
+
+What helps most often: restart the cell's first machine, with the restart button at your host or with sudo reboot on the machine. The apps on it are away for a few minutes. The cell tells you once it looks after itself again.
+  Meist hilft: Starte die erste Maschine der Plattform neu, mit dem Knopf zum Neustarten bei deinem Hosting-Anbieter oder mit sudo reboot auf der Maschine. Die Apps darauf sind ein paar Minuten weg. Sobald die Plattform sich wieder um sich selbst kümmert, meldet sie sich.
+
+See what else is known
+  Sehen, was sonst bekannt ist

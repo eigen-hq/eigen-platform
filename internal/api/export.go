@@ -89,8 +89,8 @@ type exportView struct {
 	Name      string               `json:"name"`
 	Folder    string               `json:"folder"`
 	Phase     string               `json:"phase"`
-	Message   string               `json:"message,omitempty"`
-	Reason    string               `json:"reason,omitempty"`
+	Message   string               `json:"message,omitempty" said:"platform"`
+	Reason    string               `json:"reason,omitempty" said:"mixed"`
 	By        string               `json:"by,omitempty"`
 	Scheduled bool                 `json:"scheduled"`
 	Started   *time.Time           `json:"started,omitempty"`
@@ -158,7 +158,7 @@ type exportsView struct {
 	// no export of this cell names (E-520).
 	Leftovers []leftoverExport `json:"leftovers"`
 	// FoundError says why the target's exports could not be read.
-	FoundError string `json:"foundError,omitempty"`
+	FoundError string `json:"foundError,omitempty" said:"platform"`
 }
 
 // leftoverExport is a folder an export left without its export.json: one
@@ -169,7 +169,7 @@ type leftoverExport struct {
 	// State is why no cell brings it in: "unfinished", "old" (from an early
 	// release), "newer" (this cell must update first) or "unreadable".
 	State string `json:"state"`
-	Why   string `json:"why"`
+	Why   string `json:"why" said:"platform"`
 	// Cell and Completed are whose it is and from when, where it says so.
 	Cell      string     `json:"cell,omitempty"`
 	Completed *time.Time `json:"completed,omitempty"`

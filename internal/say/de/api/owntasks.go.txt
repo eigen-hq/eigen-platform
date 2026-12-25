@@ -1,0 +1,38 @@
+Tell me in your own words instead
+  Sag es mir lieber in deinen eigenen Worten
+
+This kind of work an admin starts.
+  Solche Arbeiten startet ein Admin.
+
+Write what you need or what does not work.
+  Schreibe, was du brauchst oder was nicht geht.
+
+{calledTo} is not open to you yet
+  {calledTo} ist noch nicht für dich offen
+
+So there is nothing about it I could show you.
+  Deshalb kann ich dir dazu nichts zeigen.
+
+Ask for access, or just tell me what you need it for.
+  Frag nach Zugriff, oder sag mir einfach, wofür du sie brauchst.
+
+I am still on what you asked before
+  Ich bin noch mit dem beschäftigt, was du vorher wolltest
+
+I work on {#busy} things for you already, which is the most at once.
+  Ich arbeite schon an {busy} Sachen für dich, mehr geht nicht gleichzeitig.
+
+Wait until one is done, or write to me there.
+  Warte, bis eine davon fertig ist, oder schreibe mir dort.
+
+It changes more than what is yours.
+  Das ändert mehr als nur das, was dir gehört.
+
+This conversation is not yours
+  Dieses Gespräch gehört nicht dir
+
+You see and answer your own.
+  Du siehst und beantwortest nur deine eigenen.
+
+Start one of your own, and tell me what you need.
+  Fang ein eigenes an und sag mir, was du brauchst.

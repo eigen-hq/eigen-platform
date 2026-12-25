@@ -64,8 +64,8 @@ func TestTellAndLater(t *testing.T) {
 		mails = append(mails, got{subject, body})
 		return nil
 	})
-	who := func(context.Context) ([]string, error) { return []string{"ann@example.org"}, nil }
-	asleep := func(context.Context) ([]string, error) { return nil, nil }
+	who := func(context.Context) ([]cell.Reader, error) { return []cell.Reader{{Address: "ann@example.org"}}, nil }
+	asleep := func(context.Context) ([]cell.Reader, error) { return nil, nil }
 	kept := func() (n int) {
 		t.Helper()
 		state, err := recall(ctx, c)
@@ -82,7 +82,7 @@ func TestTellAndLater(t *testing.T) {
 	tell := func(m Message) Told {
 		t.Helper()
 		if m.Unknown == nil && !m.Waits {
-			m.To = []string{"ann@example.org"}
+			m.To = []cell.Reader{{Address: "ann@example.org"}}
 		}
 		told, err := Tell(ctx, c, send, m, now)
 		if err != nil {
@@ -93,7 +93,7 @@ func TestTellAndLater(t *testing.T) {
 
 	// The sign-in and with it the names of the admins are away, or the mail
 	// server is: the channel hears of it at once, the mail comes later.
-	if told := tell(Message{Subject: "Your cell has a problem", Body: "The sign-in is down.\n", Unknown: errors.New("no identity")}); told.Channels != 1 || told.Admins != 0 || told.Missed == nil || len(chat) != 1 || kept() != 1 {
+	if told := tell(Message{Letter: cell.Letter{Subject: "Your cell has a problem", Say: []string{"The sign-in is down."}}, Unknown: errors.New("no identity")}); told.Channels != 1 || told.Admins != 0 || told.Missed == nil || len(chat) != 1 || kept() != 1 {
 		t.Fatalf("nobody can name the admins: %+v %v", told, chat)
 	}
 	mailAway = errors.New("connection refused")
@@ -126,7 +126,7 @@ func TestTellAndLater(t *testing.T) {
 
 	// Nothing takes it: it is kept, and one that comes hours later says so.
 	mails, chat, mailAway, chatAway = nil, nil, errors.New("connection refused"), true
-	if told := tell(Message{Subject: "Wiki has a problem", Body: "It does not answer.\n"}); told.Admins+told.Channels != 0 || told.Missed == nil {
+	if told := tell(Message{Letter: cell.Letter{Subject: "Wiki has a problem", Say: []string{"It does not answer."}}}); told.Admins+told.Channels != 0 || told.Missed == nil {
 		t.Fatalf("no way: %+v", told)
 	}
 	at := now.Format(cell.Stamp)
@@ -142,8 +142,8 @@ func TestTellAndLater(t *testing.T) {
 		t.Fatalf("late: %+v", chat)
 	}
 	// Several are one mail, and what can wait does not come at night.
-	tell(Message{Subject: "Blog has a problem", Body: "It does not answer.\n"})
-	if told, err := Tell(ctx, c, send, Message{Subject: "It can wait", Body: "b", To: []string{"ann@example.org"}, Waits: true}, now); err != nil || told.Missed == nil {
+	tell(Message{Letter: cell.Letter{Subject: "Blog has a problem", Say: []string{"It does not answer."}}})
+	if told, err := Tell(ctx, c, send, Message{Letter: cell.Letter{Subject: "It can wait", Say: []string{"b"}}, To: []cell.Reader{{Address: "ann@example.org"}}, Waits: true}, now); err != nil || told.Missed == nil {
 		t.Fatalf("%+v %v", told, err)
 	}
 	mailAway = nil
@@ -157,13 +157,13 @@ func TestTellAndLater(t *testing.T) {
 	if len(mails) != 1 || kept() != 0 {
 		t.Fatalf("a week old: %+v", mails)
 	}
-	if told := tell(Message{Subject: "s", Body: "b", Waits: true}); told.Admins+told.Channels != 0 || told.Missed != nil || len(chat) != 3 {
+	if told := tell(Message{Letter: cell.Letter{Subject: "s", Say: []string{"b"}}, Waits: true}); told.Admins+told.Channels != 0 || told.Missed != nil || len(chat) != 3 {
 		t.Fatalf("every admin asleep: %+v", told)
 	}
 	// Only the newest are kept, and a very long one without its end.
 	chatAway, chat = true, nil
 	for i := range keepMost + 5 {
-		tell(Message{Subject: fmt.Sprintf("n%d.", i), Body: "b"})
+		tell(Message{Letter: cell.Letter{Subject: fmt.Sprintf("n%d.", i), Say: []string{"b"}}})
 	}
 	if state, err := recall(ctx, c); err != nil || kept() != keepMost || strings.Contains(string(slices.Concat(slices.Collect(maps.Values(state))...)), `"n4."`) {
 		t.Fatalf("kept %d: %v", kept(), err)
@@ -171,7 +171,7 @@ func TestTellAndLater(t *testing.T) {
 	chatAway = false
 	retry(time.Hour, false)
 	chatAway = true
-	tell(Message{Subject: "long", Body: strings.Repeat("ä", keepLong)})
+	tell(Message{Letter: cell.Letter{Subject: "long", Say: []string{strings.Repeat("ä", keepLong)}}})
 	chatAway = false
 	if retry(time.Minute, false); len(chat) != 2 || !strings.Contains(chat[0].Message, "n104.") || len(chat[1].Message) > keepLong+100 || !strings.HasSuffix(chat[1].Message, "The console has it.\n") {
 		t.Fatalf("then %d: %+v", len(chat), chat)
@@ -179,7 +179,7 @@ func TestTellAndLater(t *testing.T) {
 	// A channel that answers with an error may show the message all the same:
 	// in a week it gets it a few times, not every hour.
 	chatAway = true
-	tell(Message{Subject: "s", Body: "b"})
+	tell(Message{Letter: cell.Letter{Subject: "s", Say: []string{"b"}}})
 	for tried = 0; kept() > 0; now = now.Add(time.Hour) {
 		_ = Later(ctx, c, send, asleep, who, now)
 	}
@@ -191,7 +191,7 @@ func TestTellAndLater(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if told := tell(Message{Subject: "s", Body: "b"}); !told.Nowhere || kept() != 0 {
+	if told := tell(Message{Letter: cell.Letter{Subject: "s", Say: []string{"b"}}}); !told.Nowhere || kept() != 0 {
 		t.Fatalf("nowhere to tell: %+v", told)
 	}
 }
@@ -238,7 +238,7 @@ func TestAdminsAreKept(t *testing.T) {
 	tell := func(subject string, admins int) {
 		t.Helper()
 		mailed = nil
-		if told, err := Tell(ctx, c, send, Message{Subject: subject, Body: "b"}, now); err != nil || told.Admins != admins || told.Channels != 0 || told.Missed == nil {
+		if told, err := Tell(ctx, c, send, Message{Letter: cell.Letter{Subject: subject, Say: []string{"b"}}}, now); err != nil || told.Admins != admins || told.Channels != 0 || told.Missed == nil {
 			t.Fatalf("%s: %+v %v %v", subject, told, err, mailed)
 		}
 	}
@@ -254,7 +254,7 @@ func TestAdminsAreKept(t *testing.T) {
 	later := func(want ...string) {
 		t.Helper()
 		mailed, now = nil, now.Add(time.Minute)
-		noChannel := func(context.Context) ([]string, error) { return nil, nil }
+		noChannel := func(context.Context) ([]cell.Reader, error) { return nil, nil }
 		if err := Later(ctx, c, send, noChannel, noChannel, now); err != nil && !strings.Contains(err.Error(), "channel ops") || !slices.Equal(mailed, want) {
 			t.Fatalf("mailed %v, want %v: %v", mailed, want, err)
 		}
@@ -332,9 +332,9 @@ func TestRefusedAdmin(t *testing.T) {
 		}
 		return out
 	}
-	all := []string{"ann@example.org", "eve@example.org", "old@example.org"}
-	who := func(context.Context) ([]string, error) { return slices.Clone(all), nil }
-	told, err := Tell(ctx, c, send, Message{Subject: "s", Body: "b", To: all}, now)
+	all := []cell.Reader{{Address: "ann@example.org"}, {Address: "eve@example.org"}, {Address: "old@example.org"}}
+	who := func(context.Context) ([]cell.Reader, error) { return slices.Clone(all), nil }
+	told, err := Tell(ctx, c, send, Message{Letter: cell.Letter{Subject: "s", Say: []string{"b"}}, To: all}, now)
 	if err != nil || told.Admins != 1 || told.Missed == nil || got["ann@example.org"] != 1 || !slices.Equal(noted(), []string{"old@example.org"}) {
 		t.Fatalf("%+v %v %v, noted %v", told, err, got, noted())
 	}
@@ -356,12 +356,12 @@ func TestRefusedAdmin(t *testing.T) {
 	}
 	// Also a letter notes it, and takes it back once the server takes the mail.
 	delete(answers, "old@example.org")
-	if err := send.Mail(ctx, c, cell.Mail{}, all, "s", "b"); err != nil || len(noted()) != 0 {
+	if err := send.Mail(ctx, c, cell.Mail{}, all, cell.Letter{Subject: "s", Say: []string{"b"}}); err != nil || len(noted()) != 0 {
 		t.Fatalf("%v, noted %v", err, noted())
 	}
 	// Corrected: the old address is nobody's any more.
 	answers["old@example.org"] = &textproto.Error{Code: 550, Msg: "unknown user"}
-	if err := send.Mail(ctx, c, cell.Mail{}, all, "s", "b"); err != nil || len(noted()) != 1 {
+	if err := send.Mail(ctx, c, cell.Mail{}, all, cell.Letter{Subject: "s", Say: []string{"b"}}); err != nil || len(noted()) != 1 {
 		t.Fatalf("%v, noted %v", err, noted())
 	}
 	if _, err := Admins(ctx, c, func(context.Context) ([]keycloak.User, error) {
@@ -369,4 +369,65 @@ func TestRefusedAdmin(t *testing.T) {
 	}); err != nil || len(noted()) != 0 {
 		t.Fatalf("%v, noted %v", err, noted())
 	}
+}
+
+// Every admin reads a warning in their own language, one without a choice in
+// the company's, also when it comes later and several come as one (E-1134).
+func TestEachInTheirLanguage(t *testing.T) {
+	ctx, now := context.Background(), time.Now()
+	c := fake.NewClientBuilder().WithScheme(clientgoscheme.Scheme).WithObjects(
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ConfigName}, Data: map[string]string{"domain": "cell.example.com", "language": "de"}},
+		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings},
+			Data: cell.Mail{Host: "smtp.example.org", Port: 587, From: "cell@example.org"}.Data()}).Build()
+	got, away := map[string]string{}, map[string]bool{}
+	send := Sender(func(_ context.Context, m cell.Mail, to []string, subject, _ string) error {
+		if away[m.Language] {
+			return errors.New("connection refused")
+		}
+		for _, a := range to {
+			got[a] += subject + "; "
+		}
+		return nil
+	})
+	all := []cell.Reader{{Address: "ann@example.org", Language: "en"}, {Address: "ben@example.org"}, {Address: "eva@example.org", Language: "de"}}
+	who := func(context.Context) ([]cell.Reader, error) { return slices.Clone(all), nil }
+	missed := func(n int) Message {
+		return Message{Letter: cell.Letter{Subject: fmt.Sprintf("%d messages from your cell that you missed", n), Say: []string{"b"}}, To: all}
+	}
+	want := func(ann, others string) {
+		t.Helper()
+		if got["ann@example.org"] != ann || got["ben@example.org"] != others || got["eva@example.org"] != others {
+			t.Fatalf("got %v", got)
+		}
+		clear(got)
+	}
+	if told, err := Tell(ctx, c, send, missed(3), now); err != nil || told.Admins != 3 || told.Missed != nil {
+		t.Fatalf("%+v %v", told, err)
+	}
+	want("3 messages from your cell that you missed; ", "3 Nachrichten deiner Plattform, die du verpasst hast; ")
+	// The server goes away between the two: who has it does not get it again.
+	away["en"] = true
+	for n := range 2 {
+		if told, err := Tell(ctx, c, send, missed(n+4), now); err != nil || told.Admins != 2 || told.Missed == nil {
+			t.Fatalf("%+v %v", told, err)
+		}
+	}
+	clear(got)
+	away["en"] = false
+	if err := Later(ctx, c, send, who, who, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	want("2 messages from your cell that you missed; ", "")
+	// Away for all of them, each has the list in their language later.
+	away["en"], away["de"] = true, true
+	for n := range 2 {
+		if told, err := Tell(ctx, c, send, missed(n+6), now); err != nil || told.Admins != 0 {
+			t.Fatalf("%+v %v", told, err)
+		}
+	}
+	clear(away)
+	if err := Later(ctx, c, send, who, who, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	want("2 messages from your cell that you missed; ", "2 Nachrichten deiner Plattform, die du verpasst hast; ")
 }

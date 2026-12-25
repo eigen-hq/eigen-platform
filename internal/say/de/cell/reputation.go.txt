@@ -1,0 +1,53 @@
+Free only for non-commercial use at modest volume, and never through a public DNS resolver such as 8.8.8.8, which Spamhaus refuses. A company's mail is commercial use: take Spamhaus's Data Query Service (zen.dq.spamhaus.net) with a key instead.
+  Kostenlos nur für nicht kommerzielle Zwecke mit wenigen Anfragen und nie über einen öffentlichen DNS-Resolver wie 8.8.8.8, denn den weist Spamhaus ab. Die Mails einer Firma sind kommerziell. Nimm dafür den Data Query Service von Spamhaus (zen.dq.spamhaus.net) mit einem Schlüssel.
+
+Free only for non-commercial use at modest volume, and never through a public DNS resolver, which Spamhaus refuses. A company's mail is commercial use: take dbl.dq.spamhaus.net with a key instead.
+  Kostenlos nur für nicht kommerzielle Zwecke mit wenigen Anfragen und nie über einen öffentlichen DNS-Resolver, denn den weist Spamhaus ab. Die Mails einer Firma sind kommerziell. Nimm dafür dbl.dq.spamhaus.net mit einem Schlüssel.
+
+Needs the key of a Spamhaus Data Query Service account. The free account is for non-commercial use at modest volume; a company's mail needs a paid one.
+  Braucht den Schlüssel eines Kontos beim Data Query Service von Spamhaus. Das kostenlose Konto ist nur für nicht kommerzielle Zwecke mit wenigen Anfragen, für die Mails einer Firma brauchst du ein bezahltes.
+
+SpamCop publishes no terms of use for its list. Read its page before you switch it on.
+  SpamCop veröffentlicht keine Nutzungsbedingungen für diese Liste. Lies die Seite, bevor du die Liste einschaltest.
+
+Free for an organisation with fewer than 1,000 people or 250,000 mails a day, never for a provider that filters mail for others; past that, a paid data feed.
+  Kostenlos für Organisationen mit weniger als 1.000 Personen oder 250.000 Mails am Tag, aber nie für Anbieter, die Mails für andere filtern. Darüber kostet der Zugang zu den Daten.
+
+Free only for non-commercial use at fewer than 100,000 queries a day; past that, a paid data feed.
+  Kostenlos nur für nicht kommerzielle Zwecke mit weniger als 100.000 Anfragen am Tag. Darüber kostet der Zugang zu den Daten.
+
+The cell does not know this list's terms: read them at the list's site before you switch it on.
+  Die Bedingungen dieser Liste sind hier nicht bekannt. Lies sie auf der Seite der Liste, bevor du sie einschaltest.
+
+{#maxReputationLists} lists are the most
+  Mehr als {maxReputationLists} Listen gehen nicht
+
+The cell asks each one about every mail.
+  Die Plattform fragt jede von ihnen bei jeder Mail.
+
+Take one out first.
+  Nimm erst eine heraus.
+
+"{zone}" is not the address of a list
+  „{zone}“ ist nicht die Adresse einer Liste
+
+It looks like zen.dq.spamhaus.net.
+  Sie sieht aus wie zen.dq.spamhaus.net.
+
+Copy it from the list's page.
+  Kopiere sie von der Seite der Liste.
+
+{zone} is in there twice
+  {zone} steht doppelt darin
+
+The cell asks each list once.
+  Die Plattform fragt jede Liste nur einmal.
+
+Take one of the two out.
+  Nimm eine der beiden heraus.
+
+A list's key has letters, digits and dashes, 63 at most.
+  Der Schlüssel einer Liste hat Buchstaben, Ziffern und Bindestriche, höchstens 63.
+
+Copy it from your account with the list.
+  Kopiere ihn aus deinem Konto bei der Liste.

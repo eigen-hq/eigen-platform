@@ -376,7 +376,7 @@ type taskView struct {
 	CreatedAt  time.Time  `json:"createdAt"`
 	StartedAt  *time.Time `json:"startedAt"`
 	FinishedAt *time.Time `json:"finishedAt"`
-	Result     string     `json:"result"`
+	Result     string     `json:"result" said:"mixed"`
 	// Answer is the answer in parts, when the agent gave one (E-100).
 	Answer *answerView `json:"answer"`
 	Reply  *replyView  `json:"reply"`
@@ -428,7 +428,7 @@ type taskView struct {
 	// ReadOnly: the task came back from a lost cell's backup (E-537) or
 	// ended long ago (E-1057) and no longer runs; ReadOnlyWhy says which.
 	ReadOnly    bool   `json:"readOnly,omitempty"`
-	ReadOnlyWhy string `json:"readOnlyWhy,omitempty"`
+	ReadOnlyWhy string `json:"readOnlyWhy,omitempty" said:"platform"`
 	// Reaches are the agent's tools that reach something in a conversation
 	// with someone who is no admin (E-892), only for its agent on a single
 	// task.
@@ -450,15 +450,18 @@ type waitsView struct {
 const takenWithin = 2 * time.Minute
 
 type stopView struct {
-	By  string    `json:"by"`
-	At  time.Time `json:"at"`
-	Why string    `json:"why,omitempty"`
+	By   string    `json:"by" said:"platform,Ours"`
+	Ours bool      `json:"-"` // the platform itself, no account
+	At   time.Time `json:"at"`
+	Why  string    `json:"why,omitempty" said:"mixed"`
 }
 
 type replyView struct {
-	By   string    `json:"by"`
-	At   time.Time `json:"at"`
-	Text string    `json:"text"`
+	By string    `json:"by"`
+	At time.Time `json:"at"`
+	// Text is what the agent reads, also of a person's tap: clients tell
+	// what the tap said by its words, so they stay as they are.
+	Text string `json:"text"`
 	// Change: the reply is the platform's news of this change (E-109).
 	Change string `json:"change,omitempty"`
 	// Attachments are the files the person sent with the reply (E-209).
@@ -482,7 +485,7 @@ func viewTask(t *cellv1.Task) taskView {
 		v.Queued = append(v.Queued, replyView{By: r.By, At: r.At.Time, Text: r.Text, Attachments: r.Attachments})
 	}
 	if st := t.Status.Stopped; st != nil {
-		v.Stopped = &stopView{By: st.By, At: st.At.Time, Why: st.Why}
+		v.Stopped = &stopView{By: st.By, Ours: st.By == "the platform", At: st.At.Time, Why: st.Why}
 	}
 	if w := t.Status.Waits; w != nil && t.Status.Phase == cellv1.RunPending {
 		v.Waits = &waitsView{For: cell.WaitsFor[w.Reason], Reason: w.Reason, Since: w.Since.Time, Until: w.Until.Time}

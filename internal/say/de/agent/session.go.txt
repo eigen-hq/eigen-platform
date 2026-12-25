@@ -1,0 +1,26 @@
+What it did so far is in the steps
+  Was er bis dahin getan hat, steht in den Schritten
+
+it tripped over a mistake of its own, not of yours
+  er ist über einen eigenen Fehler gestolpert, nicht über einen von dir
+
+I stopped because I was going in circles
+  Ich habe aufgehört, weil ich mich im Kreis gedreht habe
+
+the same step brought nothing new {#n} times in a row
+  derselbe Schritt hat {n}-mal hintereinander nichts Neues gebracht
+
+What I found so far is in the steps
+  Was ich bisher gefunden habe, steht in den Schritten
+
+Reply with anything that could help me on, or just ask me to try another way
+  Antworte mit allem, was mir weiterhelfen könnte, oder sag einfach, ich soll einen anderen Weg versuchen
+
+An admin can raise it on the AI page, under Models and budgets; then reply to let it go on
+  Ein Admin kann es unter „KI“ erhöhen. Antworte danach, dann macht der Agent weiter
+
+the model broke off its reply twice in a row{how}
+  das Modell hat seine Antwort zweimal hintereinander abgebrochen{how}
+
+Reply to let it go on, or ask again in a narrower task
+  Antworte, dann macht er weiter, oder gib ihm eine kleinere Aufgabe

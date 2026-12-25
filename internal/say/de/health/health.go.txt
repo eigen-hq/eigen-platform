@@ -1,0 +1,281 @@
+listing the pods: {error}
+  die Pods ließen sich nicht auflisten: {error}
+
+no machines
+  kein Server da
+
+reading planned work: {error}
+  die geplanten Arbeiten ließen sich nicht lesen: {error}
+
+{namespace}/{name} does not stop
+  {namespace}/{name} lässt sich nicht beenden
+
+{reason} on {namespace}/{name}
+  {reason} bei {namespace}/{name}
+
+pods stop, runtime answers
+  Pods lassen sich beenden, und die Laufzeit der Container antwortet
+
+{use}, past the line where unused images go, and none is left to remove
+  {use}: Ab hier löscht der Server unbenutzte Images, aber es ist keins mehr da
+
+// {summary}: …
+no machine takes {~summary}
+  kein Server nimmt {summary} an
+
+ready, {kubeletVersion}
+  bereit, {kubeletVersion}
+
+not ready for {@time}: {message}
+  seit {time} nicht bereit: {message}
+
+no ready report yet
+  hat sich noch nicht bereit gemeldet
+
+takes no new pods (cordoned)
+  nimmt keine neuen Pods an (cordoned)
+
+none found
+  keine gefunden
+
+{name} waits for a machine with room; it starts by itself once one has it
+  {name} wartet auf Platz auf einem Server und startet dann von selbst
+
+missing
+  fehlt
+
+{#items} deployments, {#items2} daemonsets ready
+  {items} Deployments und {items2} DaemonSets bereit
+
+rollout not observed yet
+  hat die neue Fassung noch nicht übernommen
+
+{#availableReplicas}/{#desiredNumberScheduled} available, {#updatedNumberScheduled} updated
+  {availableReplicas}/{desiredNumberScheduled} verfügbar, {updatedNumberScheduled} aktualisiert
+
+{#x} old pods still run
+  {x|1=1 alter Pod läuft|{x} alte Pods laufen} noch
+
+// {kind}: Backup | Certificate | Challenge | Cluster | Middleware | Pooler
+{~kind} {name}: no Ready condition yet
+  {kind} {name}: noch kein Status „Ready“
+
+the platform database is not there: {error}
+  die Datenbank der Plattform ist nicht da: {error}
+
+// {why}: …
+no instance of the platform database serves: {~why}
+  von der Datenbank der Plattform läuft keine Instanz: {why}
+
+// {why}: …
+{#ready} of {#want} instances of the platform database run: without its standby, a lost primary stops changes until it is back ({~why})
+  {ready} von {want} Instanzen der Datenbank der Plattform {ready|1=läuft|laufen}: Die Reserve fehlt. Fällt jetzt die Hauptinstanz aus, lässt sich nichts ändern, bis sie wieder da ist ({why})
+
+platform database, {#ready} instances
+  Datenbank der Plattform, {ready|1=1 Instanz|{ready} Instanzen}
+
+the platform's records
+  die eigenen Daten der Plattform
+
+the accounts and passwords
+  die Konten und Passwörter
+
+// {what}: the accounts and passwords | the platform's records
+{~what} are archived
+  {what} werden laufend gesichert
+
+// {what}: the accounts and passwords | the platform's records
+{~what} are not saved outside the cell since {@utc}: the backup target took nothing, and what waited for it filled the database's room. It goes on by itself once the target passes its check
+  {what|the accounts and passwords=Konten und Passwörter|the platform's records=die Aufzeichnungen der Plattform|{what}} sind seit {utc} nicht mehr außerhalb der Plattform gesichert: Das Ziel der Backups nahm nichts an, und was darauf wartete, hat den Platz der Datenbank gefüllt. Sobald das Ziel seine Prüfung besteht, geht es von selbst weiter
+
+// {what}: the accounts and passwords | the platform's records
+{~what} do not reach the backup target: {why}
+  {what} kommen nicht am Ziel der Backups an: {why}
+
+// {what}: the accounts and passwords | the platform's records
+the backup of {~what} cannot be read: {error}
+  das Backup für {what} ließ sich nicht lesen: {error}
+
+// {what}: the accounts and passwords | the platform's records
+the backup target holds no full copy of {~what} yet, so they could not be brought back
+  {what} liegen noch nicht vollständig am Ziel der Backups und ließen sich deshalb nicht zurückholen
+
+// {what}: the accounts and passwords | the platform's records
+the last base backup of {~what} failed: {failed}
+  das letzte vollständige Backup für {what} hat nicht geklappt: {failed}
+
+no default StorageClass
+  keine StorageClass als Standard
+
+list VolumeSnapshotClasses: {error}
+  die VolumeSnapshotClasses ließen sich nicht auflisten: {error}
+
+{def}, snapshots via {getName}
+  {def}, Snapshots über {getName}
+
+{def}, no snapshots (local cell)
+  {def}, keine Snapshots (lokale Installation)
+
+{def}, no VolumeSnapshotClass
+  {def}, keine VolumeSnapshotClass
+
+// {summary}: …
+degraded: {~summary}
+  zu wenige Kopien: {summary}
+
+// {count}: …
+{~count} healthy
+  {count} in Ordnung
+
+not configured (console: Backups, or CELL_BACKUP_S3_*)
+  nicht eingerichtet (in der Console unter Backups oder mit CELL_BACKUP_S3_*)
+
+// {why}:  | raw:  | This check could not start. Try again. | …
+the hourly check failed: {~why}.
+  die stündliche Prüfung ist gescheitert: {why}.
+
+// {deletes}: …
+The bucket {~deletes}, by a rule of its own. Every backup needs files older than that, so soon none can be brought back. Remove the rule at the provider, who may call it lifecycle or expiration, then make a new backup of every app. The cell removes old backups by itself
+  Der Bucket {deletes}. Das ist eine eigene Regel von ihm. Jedes Backup braucht aber auch ältere Dateien, bald lässt sich also keines mehr zurückholen. Entfern die Regel beim Anbieter, dort heißt sie oft Lifecycle oder Ablauf, und mach dann von jeder App ein neues Backup. Alte Backups entfernt die Plattform selbst
+
+No new backup is made until it works again
+  Bis es wieder geht, gibt es kein neues Backup
+
+the newest is from {@utc}
+  das neueste ist vom {utc}
+
+// {names}: the accounts | the platform itself | …
+To keep running, the cell no longer collects each change in {&~names} for it: until it works again they go back to the newest backup only, not to a minute after it. That comes back by itself.
+  Damit nichts stehen bleibt, sammelt die Plattform dafür nicht mehr jede Änderung in {names|the accounts=den Konten|the platform itself=der Plattform selbst|{names}}: Bis es wieder geht, reicht der Weg zurück nur bis zum neuesten Backup, nicht auf die Minute genau. Das kommt von selbst wieder.
+
+the accounts
+  die Konten
+
+the platform itself
+  die Plattform selbst
+
+// {summary}: the accounts | the platform itself | …
+the backup target answers, but not everything arrives: What people changed in {~summary} since {@utc} is not saved outside the cell.
+  das Ziel der Backups antwortet, aber nicht alles kommt an: Was in {summary|the accounts=den Konten|the platform itself=der Plattform selbst|{summary}} seit {utc} geändert wurde, ist nicht außerhalb der Plattform gesichert.
+
+the backup target changes
+  das Ziel der Backups wechselt gerade
+
+reading the backups: {error}
+  die Backups ließen sich nicht lesen: {error}
+
+// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
+the last backup failed: {~message}
+  das letzte Backup hat nicht geklappt: {message}
+
+no reason given
+  kein Grund angegeben
+
+// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
+the last backup failed, also when tried again: {~message}
+  das letzte Backup hat auch beim zweiten Versuch nicht geklappt: {message}
+
+no backup yet, installed {@utc}
+  noch kein Backup, installiert am {utc}
+
+// {schedule}: daily
+the last backup is from {@utc}; the schedule is {~schedule}
+  das letzte Backup ist vom {utc}, geplant ist es {schedule|hourly=stündlich|daily=täglich|weekly=wöchentlich|{schedule}}
+
+daily
+  täglich
+
+// {message}: the copy came up healthy | …
+the restore test of backup {backup} failed: {~message}
+  der Probelauf mit dem Backup {backup} hat nicht geklappt: {message}
+
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+No backup of it could be tried out since {@utc}: {~message}. The cell tries again every day. If room is what is missing, one more machine gives it
+  Seit {utc} ließ sich kein Backup davon ausprobieren: {message}. Die Plattform versucht es jeden Tag wieder. Fehlt nur der Platz, hilft eine Maschine mehr
+
+the copy to {title} lacks the backups since {@utc}
+  in der Kopie bei {title} fehlen die Backups seit dem {utc}
+
+// {message}: no reason given | …
+its last copy failed: {~message}
+  das letzte Kopieren hat nicht geklappt: {message}
+
+the copy to {title} holds no backup yet, added {@utc}
+  bei {title}, hinzugefügt am {utc}, liegt noch kein Backup
+
+reading the naming service's backups: {error}
+  die Backups des Namensdienstes ließen sich nicht lesen: {error}
+
+names
+  Namensdienst
+
+the naming service's zone went into no backup since {@utc}
+  kein Backup der Adressen des Namensdienstes seit dem {utc}
+
+Job {failed} in cell-system says why
+  warum, steht im Job {failed} in cell-system
+
+reading what the naming service took: {error}
+  was der Namensdienst übernommen hat, ließ sich nicht lesen: {error}
+
+the cell moved: another server holds its name since {@utc}. End this one: sudo cell-remove on each of its machines. To stay here instead, run on its first machine sudo k3s kubectl -n cell-system delete configmap cell-names-address and it takes its name back within ten minutes
+  die Plattform ist umgezogen: Seit dem {utc} hat ein anderer Server ihren Namen. Beende diese hier mit sudo cell-remove auf jedem ihrer Server. Soll sie stattdessen hier bleiben, führe auf ihrem ersten Server sudo k3s kubectl -n cell-system delete configmap cell-names-address aus. Dann holt sie sich ihren Namen in spätestens zehn Minuten zurück
+
+the naming service did not take the cell's address since {@utc}; it takes the cell's name away after 30 days
+  der Namensdienst hat die Adresse der Plattform seit dem {utc} nicht übernommen. Nach 30 Tagen nimmt er ihr den Namen weg
+
+reading how the platform's update went: {error}
+  wie das Update der Plattform lief, ließ sich nicht lesen: {error}
+
+The first machine has to reach github.com and ghcr.io: sudo journalctl -u cell-update on it says more
+  Die erste Maschine muss github.com und ghcr.io erreichen: Mehr sagt dort sudo journalctl -u cell-update
+
+Free room on the first machine or give it a larger disk: Machines shows what fills it
+  Schaff Platz auf der ersten Maschine, oder gib ihr eine größere Festplatte: Unter Maschinen siehst du, was sie füllt
+
+Switch it on, on the first machine: sudo systemctl enable --now cell-update.timer
+  Schalte es ein, auf der ersten Maschine: sudo systemctl enable --now cell-update.timer
+
+// {error}: …
+the platform's update did not even begin, {#n} times in a row. The last one, to {version}: {~error}. Everything runs on {from} as before, and it tries again every night.
+  das Update der Plattform hat {n}-mal hintereinander nicht einmal begonnen. Das letzte, auf {version}: {error}. Alles läuft wie vorher auf {from}, und jede Nacht gibt es einen neuen Versuch.
+
+// {error}: …
+the platform's update to {version} failed, and so did going back to {from}: {~error}. The first machine tries again every hour; sudo journalctl -u cell-update on it says more
+  das Update der Plattform auf {version} hat nicht geklappt, und der Weg zurück auf {from} auch nicht: {error}. Der erste Server versucht es jede Stunde noch einmal. Mehr zeigt dort sudo journalctl -u cell-update
+
+reading whether mail is paused: {error}
+  ob Mails angehalten sind, ließ sich nicht lesen: {error}
+
+mail from outside waits at its senders since the final export of {@utc}, and senders give up after a few days, some after one: finish the move, or take mail again on the mail page
+  Mails von außen warten seit dem letzten Export am {utc} beim Absender. Absender geben nach ein paar Tagen auf, manche schon nach einem. Schließe den Umzug ab, oder wähle auf der Seite Mail „Mails wieder annehmen“
+
+reading the DNS records' status: {error}
+  der Stand der DNS-Einträge ließ sich nicht lesen: {error}
+
+dns
+  DNS
+
+the cell could not set {#n} of its records at its DNS, first {type} {name} in {zone}: {error}
+  die Plattform konnte {n|1=einen ihrer DNS-Einträge|{n} ihrer DNS-Einträge} nicht setzen, {n|1=nämlich|darunter} {type} {name} in {zone}: {error}
+
+{#waiting} DNS records wait for an admin: they replace what someone else set, or add a new app's domain (getDNS, setDNSRecords)
+  {waiting|1=1 DNS-Eintrag wartet|{waiting} DNS-Einträge warten} auf einen Admin: {waiting|1=Er ersetzt|Sie ersetzen}, was jemand anderes eingetragen hat, oder {waiting|1=bringt|bringen} die Domain einer neuen App dazu (getDNS, setDNSRecords)
+
+reading the mail backup: {error}
+  das Backup der Mails ließ sich nicht lesen: {error}
+
+The cell read back a part of the mail copies, twice, and the backup target gave back something else than it was given. The mailboxes themselves are fine. The cell repairs the damage with its copy of the next night; what only older copies held stays damaged until they expire. If it comes back, the storage there is failing: set another place for the backups, and the cell writes a whole new copy there.
+  Die Plattform hat einen Teil der Mail-Kopien zurückgelesen, zweimal, und vom Ziel der Backups kam etwas anderes zurück, als dort hinterlegt war. Den Postfächern selbst fehlt nichts. Mit der Kopie der nächsten Nacht repariert die Plattform den Schaden; was nur in älteren Kopien stand, bleibt beschädigt, bis sie ablaufen. Kommt das wieder, geht der Speicher dort kaputt: Wähle einen anderen Ort für die Backups, dann schreibt die Plattform dort eine ganz neue Kopie.
+
+the mailboxes went into no backup since {@utc}
+  kein Backup der Postfächer seit dem {utc}
+
+the operator has not checked the cell yet
+  der Operator hat die Plattform noch nicht geprüft
+
+the operator last checked the cell {@minute} ago
+  der Operator hat die Plattform zuletzt vor {minute} geprüft
+
+operator
+  Operator

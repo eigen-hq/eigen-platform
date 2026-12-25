@@ -252,7 +252,7 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 	admins, unknown := notify.Admins(ctx, s.Kube, func(context.Context) ([]keycloak.User, error) { return users, away })
 	var errs []error
 	for _, a := range due {
-		what, subject, body := securityLetter(a, users, nil, cfg)
+		what, letter := securityLetter(a, users, nil, cfg)
 		// Whoever did it knows, and so does a new admin. Whom it was done to
 		// reads it as theirs, also without a part in running the cell.
 		knows, theirs := newAdmins(a), accountsOf(a)
@@ -262,15 +262,15 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 		if a.Action == leaveAction || away != nil {
 			theirs = nil
 		}
-		var to []string
+		var to []cell.Reader
 		for _, u := range admins {
 			if !slices.Contains(knows, u.Username) && !slices.Contains(theirs, u.Username) {
-				to = append(to, u.Email)
+				to = append(to, u.Reader())
 			}
 		}
 		// Told before it is recorded (E-82): a record that fails tells
 		// again. A way that fails gets it later (notify.Later).
-		told, err := notify.Tell(ctx, s.Kube, s.Send, notify.Message{Subject: subject, Body: body, To: to, Unknown: unknown}, now)
+		told, err := notify.Tell(ctx, s.Kube, s.Send, notify.Message{Letter: letter, To: to, Unknown: unknown}, now)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("action %d: %w", a.ID, err))
 			continue
@@ -289,8 +289,8 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 			if u.Email == "" || !canSignIn(u) || slices.Contains(knows, u.Username) || !slices.Contains(theirs, u.Username) {
 				continue
 			}
-			_, subject, body := securityLetter(a, users, &users[i], cfg)
-			own, err := notify.Tell(ctx, s.Kube, s.Send, notify.Message{Subject: subject, Body: body, To: []string{u.Email}, Alone: true}, now)
+			_, letter := securityLetter(a, users, &users[i], cfg)
+			own, err := notify.Tell(ctx, s.Kube, s.Send, notify.Message{Letter: letter, To: []cell.Reader{reader(u)}, Alone: true}, now)
 			told.Missed = errors.Join(told.Missed, cmp.Or(err, own.Missed))
 			if own.Admins > 0 {
 				went = append(went, "told "+cmp.Or(u.Name, u.Username))
@@ -319,9 +319,8 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 }
 
 // securityLetter writes a warning for whom it was done to, and without a
-// reader for the admins who hear of it: what happened in a line, the subject
-// and the text.
-func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User, cfg cell.Config) (what, subject, body string) {
+// reader for the admins who hear of it; what is what happened, in a line.
+func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User, cfg cell.Config) (what string, l cell.Letter) {
 	called := func(name string) string {
 		if reader != nil && name == reader.Username {
 			return ""
@@ -329,18 +328,20 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 		u, _ := userNamed(users, name)
 		return cmp.Or(u.Name, name)
 	}
-	who, ask := cmp.Or(called(a.Actor), "someone"), ""
+	who, help := cmp.Or(called(a.Actor), "someone"), "If you know about it, all is well. If not, tell the Ops agent right away: it checks what else happened and helps you undo it."
 	switch a.ActorKind {
 	case store.ByAgent:
 		who = cell.Who(a.Actor)
 	case store.ByOperator:
 		who = "the cell itself"
 	default:
-		ask = "ask " + who + ". If they do not know either, "
+		if who == "someone" {
+			break
+		}
+		help = "If you know about it, all is well. If not, ask " + who + ". If they do not know either, tell the Ops agent right away: it checks what else happened and helps you undo it."
 	}
 	what = securityWords(a, who, called)
 	at := fmt.Sprintf("%s. That was on %s.", strings.TrimSuffix(what, "."), a.StartedAt.UTC().Format(cell.Stamp))
-	subject = "Did you know? " + what
 	if reader != nil && !slices.Contains(reader.Groups, GroupAdmins) {
 		// They run nothing here: whom to ask is all that helps, no page.
 		var admins []string
@@ -350,12 +351,11 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 			}
 		}
 		slices.Sort(admins)
-		return what, subject, cell.Letter{Say: []string{at,
+		return what, cell.Letter{Subject: "Did you know? " + what, Say: []string{at,
 			"If you know about it, all is well. If not, ask " + cmp.Or(oneOf(admins), "an admin of your company") + " right away: they see what happened, and can undo it."},
-			Domain: cfg.Domain}.Text()
+			Domain: cfg.Domain}
 	}
-	l := cell.Letter{Say: []string{at,
-		"If you know about it, all is well. If not, " + ask + "tell the Ops agent right away: it checks what else happened and helps you undo it."},
+	l = cell.Letter{Subject: "Did you know? " + what, Say: []string{at, help},
 		See: "See what happened before and after", Link: fmt.Sprintf("https://%s/audit", cfg.Host("console")),
 		Raw: fmt.Sprintf("%s by %s on %s", a.Action, a.Actor, strings.Join(a.Targets, ", ")), Domain: cfg.Domain}
 	if a.Detail != "" {
@@ -365,11 +365,11 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 		l.Raw += ", task " + a.Task
 	}
 	if a.Action == leaveAction {
-		subject = what
+		l.Subject = what
 		l.Say[1] = "You do not have to do anything."
 		if a.Outcome == store.Failed {
 			l.Say[1] = "Something could not be closed, so they may still get in somewhere. Open Team and look at them: it says what is still open."
 		}
 	}
-	return what, subject, l.Text()
+	return what, l
 }

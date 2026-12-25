@@ -29,7 +29,7 @@ type extraView struct {
 	Need    int64      `json:"need,omitempty"`
 	Free    int64      `json:"free,omitempty"`
 	Machine string     `json:"machine,omitempty"`
-	Why     string     `json:"why,omitempty"`
+	Why     string     `json:"why,omitempty" said:"platform"`
 	// Apps use it too.
 	Apps []scannerApp `json:"apps"`
 }

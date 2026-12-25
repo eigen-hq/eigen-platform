@@ -38,7 +38,7 @@ func TestSummary(t *testing.T) {
 	}
 	var bodies []string
 	s := &Summary{Client: c, Reader: c,
-		Recipients: func(context.Context) ([]string, error) { return []string{"it@example.com"}, nil },
+		Recipients: func(context.Context) ([]cell.Reader, error) { return []cell.Reader{{Address: "it@example.com"}}, nil },
 		Send: func(_ context.Context, _ cell.Mail, _ []string, _, body string) error {
 			bodies = append(bodies, body)
 			return nil
@@ -81,7 +81,7 @@ func TestSummaryBeforeTheCache(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &Summary{Client: cached, Reader: k8s, Recipients: func(context.Context) ([]string, error) { return nil, nil }}
+	s := &Summary{Client: cached, Reader: k8s, Recipients: func(context.Context) ([]cell.Reader, error) { return nil, nil }}
 	if err := s.Summarize(context.Background(), time.Now()); err != nil {
 		t.Error(err)
 	}

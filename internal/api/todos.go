@@ -26,12 +26,12 @@ type todoView struct {
 	App       string     `json:"app"`
 	Agent     string     `json:"agent"`
 	Title     string     `json:"title"`
-	Why       string     `json:"why"`
+	Why       string     `json:"why" said:"mixed"`
 	Who       string     `json:"who"`
 	Steps     []string   `json:"steps"`
 	Page      string     `json:"page,omitempty"`
 	State     string     `json:"state"`
-	Note      string     `json:"note,omitempty"`
+	Note      string     `json:"note,omitempty" said:"mixed"`
 	By        string     `json:"by,omitempty"`
 	At        *time.Time `json:"at,omitempty"`
 	CreatedAt time.Time  `json:"createdAt"`

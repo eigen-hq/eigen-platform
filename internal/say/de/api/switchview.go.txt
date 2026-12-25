@@ -1,0 +1,282 @@
+Has an account here that only they can open. Files and appointments come by themselves once {name} signs in at console.{apiHost}.
+  Das Konto hier kann nur die Person selbst öffnen. Dateien und Termine kommen von selbst, sobald {name} sich unter console.{apiHost} anmeldet.
+
+// {title}: Google Workspace | Microsoft 365
+Not all of it came over. It is still at {~title}, and people can bring it along by hand.
+  Nicht alles ist mitgekommen. Der Rest liegt noch bei {title} und lässt sich von Hand nachholen.
+
+// {title}: Google Workspace | Microsoft 365
+Let the cell in at {~title}
+  Gib der Plattform Zugriff auf {title}
+
+// {title}: Google Workspace | Microsoft 365
+It only reads there. Nobody notices anything, and nothing changes at {~title}.
+  Sie liest dort nur. Niemand merkt etwas, und bei {title} ändert sich nichts.
+
+One click at Google is left
+  Nur noch ein Klick bei Google
+
+The key is here. Google wants you to allow it once; the page it opens is filled in already.
+  Der Schlüssel ist da. Google will, dass du ihn einmal erlaubst. Auf der Seite dafür ist schon alles ausgefüllt.
+
+Open the page and press Authorize. The platform sees it by itself.
+  Öffne die Seite und klicke auf „Autorisieren“. Die Plattform merkt es von selbst.
+
+Open {page} and press "Open the page at Google".
+  Öffne {page} und klicke auf „Seite bei Google öffnen“.
+
+Press "Authorize" there. It takes Google up to a few minutes to apply it, and the platform goes on by itself.
+  Klicke dort auf „Autorisieren“. Bis es gilt, kann es bei Google ein paar Minuten dauern. Die Plattform macht dann von selbst weiter.
+
+Paste the command into Google's own window. It runs for about two minutes there.
+  Füge den Befehl in das Fenster bei Google ein. Dort läuft er etwa zwei Minuten.
+
+Open {page} and press "Copy the command and open Google". Sign in there as a super administrator of your company.
+  Öffne {page} und klicke auf „Befehl kopieren und Google öffnen“. Melde dich dort als Super Admin deiner Firma an.
+
+Paste the command into the black window at Google and press Enter. Google asks once whether its window may do this: press "Authorize". It runs for about two minutes and hands the cell a key that may only read.
+  Füge den Befehl in das schwarze Fenster bei Google ein und drücke Enter. Google fragt einmal, ob das Fenster das darf. Klicke auf „Autorisieren“. Der Befehl läuft etwa zwei Minuten und gibt der Plattform einen Schlüssel, der nur lesen darf.
+
+Back on the page, press "Open the page at Google" and there "Authorize". The platform goes on by itself.
+  Geh zurück auf die Seite, klicke auf „Seite bei Google öffnen“ und dort auf „Autorisieren“. Die Plattform macht von selbst weiter.
+
+Choose the key file and enter the address you manage Google with.
+  Wähle die Schlüsseldatei aus und gib die Adresse ein, mit der du Google verwaltest.
+
+Open {page}, choose the key file and enter the address you manage Google with.
+  Öffne {page}, wähle die Schlüsseldatei aus und gib die Adresse ein, mit der du Google verwaltest.
+
+Enter the tenant, the client id and the secret of the registration you made.
+  Trage die Verzeichnis-ID (Mandant), die Anwendungs-ID (Client) und den geheimen Clientschlüssel der Registrierung ein, die du angelegt hast.
+
+Open {page} and enter the tenant, the client id and the secret of the registration you made.
+  Öffne {page} und trage die Verzeichnis-ID (Mandant), die Anwendungs-ID (Client) und den geheimen Clientschlüssel der Registrierung ein, die du angelegt hast.
+
+Sign in with the link, then paste the address your browser ends at.
+  Melde dich per Link an und füge dann die Adresse ein, bei der dein Browser landet.
+
+Open {page}, press "Open Microsoft", sign in as a global administrator of your company and agree to what the cell may read.
+  Öffne {page}, klicke auf „Microsoft öffnen“, melde dich als globaler Administrator deiner Firma an und erlaube der Plattform das Lesen.
+
+Your browser then ends at a page that does not open. That is right: copy its address, paste it on the cell's page and press "Go on".
+  Dein Browser landet dann auf einer Seite, die sich nicht öffnet. Das soll so sein. Kopiere ihre Adresse, füge sie auf der Seite der Plattform ein und klicke auf „Weiter“.
+
+Enter the code at Microsoft and sign in as an administrator. The platform goes on by itself.
+  Gib den Code bei Microsoft ein und melde dich als Admin an. Die Plattform macht von selbst weiter.
+
+Open {url} and enter the code {code}.
+  Öffne {url} und gib den Code {code} ein.
+
+Sign in as a global administrator of your company and agree to what the cell may read. The platform goes on by itself.
+  Melde dich als globaler Administrator deiner Firma an und erlaube der Plattform das Lesen. Sie macht dann von selbst weiter.
+
+If Microsoft does not take the code, {page} has another way.
+  Nimmt Microsoft den Code nicht, findest du unter {page} einen anderen Weg.
+
+Start again: you get a new code.
+  Fang neu an, dann bekommst du einen neuen Code.
+
+Looking at what you have there
+  Die Plattform sieht sich an, was du dort hast
+
+Who works there, how much mail and which files. This takes a minute or two, longer for a large company. You can close this page.
+  Wer dort arbeitet, wie viele Mails es gibt und welche Dateien. Das dauert ein, zwei Minuten, bei einer großen Firma länger. Du kannst diese Seite ruhig schließen.
+
+// {count}: …
+{~count} can come along
+  {count|1 person=1 Person kann|{count} können} mitkommen
+
+// {count}: …
+// {count2}: …
+{~count} and {~count2} can come along
+  {count} und {count2} können mitkommen
+
+// {title}: Google Workspace | Microsoft 365
+Everything is copied in the background while everyone goes on working at {~title}. Nobody notices, and you decide later when to switch.
+  Alles wird im Hintergrund kopiert, während alle bei {title} weiterarbeiten. Niemand merkt etwas, und du entscheidest später, wann ihr wechselt.
+
+All of it needs about {bytes}, and {bytes2} are free on this server. Connect or book another one first, or leave something out.
+  Alles zusammen braucht etwa {bytes}, auf diesem Server sind nur {bytes2} frei. Verbinde oder buche zuerst einen weiteren, oder lass etwas weg.
+
+Start copying
+  Kopieren starten
+
+{#percent} % is here
+  {percent} % {percent|1=ist|sind} hier
+
+// {title}: Google Workspace | Microsoft 365
+Everyone goes on working at {~title}. What is new there comes over too.
+  Alle arbeiten bei {title} weiter. Was dort neu ist, kommt auch mit.
+
+// {spell}: a minute | …
+About {~spell} to go.
+  Noch etwa {spell}.
+
+Almost everything is here
+  Fast alles ist hier
+
+// {some}: …
+// {title}: Google Workspace | Microsoft 365
+Still missing: {~some}. The platform tries again every few minutes. Nothing is lost, all of it is still at {~title}.
+  Noch nicht hier: {some}. Die Plattform versucht es alle paar Minuten noch einmal. Nichts ist verloren, alles liegt noch bei {title}.
+
+Give it a little time. If it stays like this, let the assistant look into it.
+  Gib der Plattform etwas Zeit. Bleibt es so, lass den Assistenten nachsehen.
+
+Everything is here
+  Alles ist hier
+
+One entry at your domain is missing. It changes nothing yet: it only shows that {domain} is yours, so that your mail is trusted from the first day.
+  Bei deiner Domain fehlt ein Eintrag. Er ändert noch nichts, er zeigt nur, dass {domain} dir gehört. So vertrauen andere deinen Mails vom ersten Tag an.
+
+Add the entry where you manage your domain. The platform sees it within a minute or two.
+  Füge den Eintrag dort hinzu, wo du deine Domain verwaltest. Die Plattform merkt es nach ein, zwei Minuten.
+
+Everything is here. Switch when it suits you
+  Alles ist hier. Wechsle, wann es dir passt
+
+// {title}: Google Workspace | Microsoft 365
+What is new at {~title} keeps coming over until then. Evenings and Fridays are good moments: people find an invite in their mailbox and start here the next morning.
+  Was bei {title} neu ist, kommt bis dahin weiter hierher. Gut passt ein Abend oder ein Freitag: Dann finden alle eine Einladung in ihrem Postfach und fangen am nächsten Morgen hier an.
+
+Switch now
+  Jetzt wechseln
+
+Bringing over the last of it
+  Die Plattform holt noch das Letzte hierher
+
+Then everyone gets an invite in the mailbox they know. This takes up to half an hour.
+  Danach bekommen alle eine Einladung in ihr gewohntes Postfach. Das dauert bis zu einer halben Stunde.
+
+Your company works here now
+  Deine Firma arbeitet jetzt hier
+
+Everything is here.
+  Alles ist hier.
+
+Finish the move
+  Umzug abschließen
+
+Now send your mail here
+  Lass deine Mails jetzt hier ankommen
+
+// {title}: Google Workspace | Microsoft 365
+New mail from outside still arrives at {~title}, and the platform brings it over every few minutes. Change the entries at your domain, and it arrives here right away.
+  Neue Mails von außen kommen noch bei {title} an, und die Plattform holt sie alle paar Minuten hierher. Ändere die Einträge bei deiner Domain, dann kommen sie direkt hier an.
+
+Change the entries where you manage your domain. The platform sees it by itself.
+  Ändere die Einträge dort, wo du deine Domain verwaltest. Die Plattform merkt es von selbst.
+
+// {title}: Google Workspace | Microsoft 365
+New mail arrives here. What still lands at {~title} comes over for another week, then the platform removes its access there and the move is done.
+  Neue Mails kommen hier an. Was noch bei {title} landet, holt die Plattform noch eine Woche lang hierher. Danach gibt sie ihren Zugriff dort ab, und der Umzug ist geschafft.
+
+// {some}: …
+Still on the way: {~some}.
+  Noch unterwegs: {some}.
+
+The move is done
+  Der Umzug ist geschafft
+
+// {title}: Google Workspace | Microsoft 365
+Everything that came along is yours and stays here. You can end the contract with {~title} when you are ready.
+  Alles, was mitgekommen ist, gehört dir und bleibt hier. Den Vertrag für {title} kannst du kündigen, wenn du so weit bist.
+
+The move was stopped
+  Der Umzug wurde gestoppt
+
+// {title}: Google Workspace | Microsoft 365
+Who and what came over until then is here. At {~title} nothing has changed.
+  Wer und was bis dahin mitgekommen ist, bleibt hier. Bei {title} hat sich nichts geändert.
+
+The cell's access there could not be removed by itself: please take it away.
+  Entziehe der Plattform dort noch den Zugriff, das konnte sie nicht selbst.
+
+The mail stands still right now
+  Die Mails stehen gerade still
+
+Nothing is lost. The platform tries again every few minutes.
+  Nichts ist verloren. Die Plattform versucht es alle paar Minuten noch einmal.
+
+If it stays like this, let the assistant look into it.
+  Bleibt es so, lass den Assistenten nachsehen.
+
+The copying pauses
+  Das Kopieren macht Pause
+
+The part that copies has not reported for a while. It goes on where it was once it is back.
+  Der Teil der Plattform, der kopiert, hat sich eine Weile nicht gemeldet. Ist er wieder da, macht er dort weiter, wo er war.
+
+It has run out, so ask for a new one first.
+  Er ist abgelaufen, hol dir also zuerst einen neuen.
+
+// {count}: …
+It works for {~count}.
+  Er gilt noch {count|1 more minute=eine Minute|{count}}.
+
+// {what}: appointments and contacts | files | mail
+the {~what} of {whose}
+  {what|mail=die Mails|files=die Dateien|appointments and contacts=die Termine und Kontakte|{what}} von {whose}
+
+appointments and contacts
+  Termine und Kontakte
+
+Passwords: everyone chooses a new one with their invite.
+  Passwörter: Alle wählen mit der Einladung ein neues.
+
+Messages in Google Chat, and Google Forms and Sites.
+  Nachrichten in Google Chat, dazu Google Formulare und Google Sites.
+
+Google Docs, Sheets and Slides come as Word, Excel and PowerPoint files.
+  Google Docs, Tabellen und Präsentationen kommen als Dateien für Word, Excel und PowerPoint.
+
+Messages in Teams.
+  Nachrichten in Teams.
+
+OneNote notebooks come as files, not as notes to open here.
+  Notizbücher aus OneNote kommen als Dateien, nicht als Notizen, die man hier öffnen kann.
+
+Who else may open a single file or folder, and links for people outside: its owner shares it again here. Teams keep their files together.
+  Freigaben für einzelne Dateien und Ordner, auch Links für Leute von außen: Wem etwas gehört, der teilt es hier neu. Die Dateien eines Teams bleiben zusammen.
+
+// {some}: …
+Bookable rooms and devices: {~some}.
+  Buchbare Räume und Geräte: {some}.
+
+// {some}: …
+Mail to addresses on your other domains, such as {~some}. This cell takes mail for {domain} alone.
+  Mails an Adressen deiner anderen Domains, zum Beispiel {some}. Diese Plattform nimmt nur Mails für {domain} an.
+
+// {some}: …
+People outside the company on your lists ({~some}): they get no copy any more.
+  Leute von außen auf deinen Verteilern ({some}): Sie bekommen keine Kopie mehr.
+
+// {title}: Google Workspace | Microsoft 365
+Can no longer sign in at {~title}, so probably left the company.
+  Kann sich bei {title} nicht mehr anmelden und ist wohl nicht mehr in der Firma.
+
+Has no mailbox and no files there.
+  Hat dort weder Postfach noch Dateien.
+
+// {title}: Google Workspace | Microsoft 365
+{~title} does not tell who reads it. Choose them under Mail once it is here.
+  {title} verrät nicht, wer es liest. Wähle das unter „Mail“ aus, sobald es hier ist.
+
+May not open the app for files, so their files wait. Give them access to it.
+  Darf die App für Dateien noch nicht öffnen, deshalb warten die Dateien. Gib der Person Zugriff auf die App.
+
+// {some}: …
+Here. {~some} can open it as soon as they have signed in once.
+  Angekommen. Zugriff ab der ersten Anmeldung: {some}.
+
+Something does not come over yet. The platform tries again every few minutes, and nothing is lost: it is still there.
+  Etwas ist noch nicht mitgekommen. Die Plattform versucht es alle paar Minuten noch einmal. Verloren ist nichts, es liegt noch dort.
+
+a minute
+  eine Minute
+
+{#x} minutes
+  {x} Minuten
+
+{#hours} hours
+  {hours} Stunden

@@ -37,17 +37,17 @@ type PlatformUpdateState struct {
 	// Latest is the newest release this cell may take, Urgent why it does
 	// not wait for its turn.
 	Latest string `json:"latest,omitempty"`
-	Urgent string `json:"urgent,omitempty"`
+	Urgent string `json:"urgent,omitempty" said:"platform"`
 	// Behind is since when a newer release than the cell's is out, RunsAt
 	// when the cell takes Latest: the operator starts it in the first open
 	// window from then on.
 	Behind time.Time `json:"behind,omitzero"`
 	RunsAt time.Time `json:"runsAt,omitzero"`
 	// Waits is why the update did not start though its time has come.
-	Waits string `json:"waits,omitempty"`
+	Waits string `json:"waits,omitempty" said:"platform"`
 	// WentBack are the releases that did not come up here, with the reason:
 	// the cell takes none of them again by itself.
-	WentBack map[string]string `json:"wentBack,omitempty"`
+	WentBack map[string]string `json:"wentBack,omitempty" said:"platform"`
 	// History is the updates that ran, the newest first.
 	History []PlatformUpdateResult `json:"history,omitempty"`
 }

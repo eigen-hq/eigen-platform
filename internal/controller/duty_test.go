@@ -29,7 +29,7 @@ func TestDutyStaysAway(t *testing.T) {
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-mail"}, Data: m.Data()})
 	var mails []string
 	h := &HealthChecker{Client: c, Reader: c,
-		Recipients: func(context.Context) ([]string, error) { return []string{"anna@example.com"}, nil },
+		Recipients: func(context.Context) ([]cell.Reader, error) { return []cell.Reader{{Address: "anna@example.com"}}, nil },
 		Send: func(_ context.Context, _ cell.Mail, _ []string, subject, body string) error {
 			mails = append(mails, subject+"\n"+body)
 			return nil

@@ -1,0 +1,23 @@
+The address for the sign-in is missing
+  Die Adresse für die Anmeldung fehlt
+
+The other service shows it, often as redirect or callback.
+  Der andere Dienst zeigt sie an, oft als „Redirect“ oder „Callback“.
+
+Copy it from there.
+  Kopiere sie von dort.
+
+"{raw}" cannot take a sign-in
+  „{raw}“ eignet sich nicht für die Anmeldung
+
+It must be one full address that starts with https://, without a star.
+  Nötig ist eine vollständige Adresse, die mit https:// beginnt, ohne Sternchen.
+
+Copy it from the other service.
+  Kopiere sie vom anderen Dienst.
+
+Someone has to be able to sign in.
+  Irgendjemand muss sich anmelden können.
+
+Choose groups, or everyone.
+  Wähle Gruppen oder alle.

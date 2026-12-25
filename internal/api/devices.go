@@ -74,16 +74,16 @@ type DevicePackage struct {
 
 // DeviceFact is one thing a computer reports and what it is for.
 type DeviceFact struct {
-	What string `json:"what"`
-	Why  string `json:"why"`
+	What string `json:"what" said:"platform"`
+	Why  string `json:"why" said:"platform"`
 }
 
 // DeviceIssue is something to do on a computer.
 type DeviceIssue struct {
 	// Key is encryption, updates, restart or room.
 	Key string `json:"key"`
-	Say string `json:"say"`
-	Do  string `json:"do"`
+	Say string `json:"say" said:"platform"`
+	Do  string `json:"do" said:"platform"`
 }
 
 // DeviceView is a computer as the API answers it.

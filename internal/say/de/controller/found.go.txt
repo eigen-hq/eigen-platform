@@ -1,0 +1,38 @@
+the cell has no backup target: set the one the lost cell used
+  hier ist noch kein Ziel für Backups gewählt. Nimm das, an das die verlorene Plattform gesichert hat
+
+the backup target could not be read: {error}
+  das Ziel der Backups ließ sich nicht lesen: {error}
+
+The look into the backup target
+  Die Suche am Ziel der Backups
+
+reading the backups took too long
+  das Lesen der Backups wurde nicht fertig
+
+The list shows what the look before found
+  Die Liste zeigt, was die Suche davor gefunden hat
+
+It looks again within 6 hours, or press Look again
+  In spätestens 6 Stunden sucht die Plattform von selbst wieder. Willst du nicht so lange warten, klicke auf „Noch einmal nachsehen“
+
+The look into the backup target did not finish
+  Die Suche am Ziel der Backups ist nicht fertig geworden
+
+its job ended without a list
+  sie endete ohne eine Liste
+
+Press Look again
+  Klicke auf „Noch einmal nachsehen“
+
+no log
+  =
+
+its list could not be read
+  ihre Liste ließ sich nicht lesen
+
+its backups are locked with another backup key: install this cell with the lost cell's backup key (CELL_BACKUP_PASSWORD) to read them
+  ihre Backups sind mit einem anderen Schlüssel verschlossen. Um sie zu lesen, installiere diese Plattform mit dem Backup-Schlüssel der verlorenen (CELL_BACKUP_PASSWORD)
+
+Its backups could not be read
+  Ihre Backups ließen sich nicht lesen

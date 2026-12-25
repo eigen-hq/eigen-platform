@@ -1,0 +1,48 @@
+a concurrent write
+  eine andere Änderung
+
+Restoring
+  =
+
+restore {name} is replacing the app's data
+  die Daten der App werden gerade zurückgeholt ({name})
+
+{name} failed the same way and has to go too
+  {name} ist genauso gescheitert und muss auch weg
+
+{&holding} is
+  {holding} gelöscht ist
+
+{&holding} are
+  {holding} gelöscht sind
+
+// {deleted}: …
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+restore {name} failed while replacing data ({~message}); the app stays stopped until a restore succeeds or {~deleted} deleted
+  beim Zurückholen ({name}) ließen sich die Daten nicht ersetzen ({message}), deshalb bleibt die App gestoppt, bis das Zurückholen klappt oder {deleted}
+
+The cell tries again by itself within an hour, once the backup target answers
+  Die Plattform versucht es von selbst wieder, innerhalb einer Stunde, nachdem das Ziel der Backups wieder antwortet
+
+Installing
+  =
+
+Updating
+  =
+
+// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
+// {phase}: Failed | Pending | Rejected | Running | Succeeded
+change {name}: {~phase} ({~message})
+  die Änderung {name} {phase|Failed=hat nicht geklappt|RolledBack=hat nicht geklappt und wurde zurückgenommen|Rejected=wurde abgelehnt|Succeeded=hat geklappt|Running=läuft noch|Pending=wartet noch|{phase}} ({message})
+
+scheduled
+  =
+
+retry
+  =
+
+first backup after its history was paused
+  erstes Backup, nachdem der Verlauf pausiert war
+
+its last copy did not come back whole
+  die letzte Kopie kam nicht vollständig zurück

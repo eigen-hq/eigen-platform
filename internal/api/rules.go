@@ -153,7 +153,7 @@ type rulesView struct {
 	Title  string            `json:"title"`
 	Rules  []cellv1.Rule     `json:"rules"`
 	Lines  []cellv1.RuleLine `json:"lines"`
-	Order  string            `json:"order"`
+	Order  string            `json:"order" said:"platform"`
 	Reach  string            `json:"reach,omitempty"`
 	Places []cell.Place      `json:"places"`
 }
@@ -252,10 +252,10 @@ type reachCheck struct {
 type reachAnswer struct {
 	cellv1.Decision
 	// Ahead is what stands in front of the rules now.
-	Ahead []string `json:"ahead"`
-	Order string   `json:"order"`
+	Ahead []string `json:"ahead" said:"platform"`
+	Order string   `json:"order" said:"platform"`
 	// Tried says whether the rules were the app's or the ones sent.
-	Tried string `json:"tried"`
+	Tried string `json:"tried" said:"platform"`
 	// Country is the one the visitor's address is registered in, as the
 	// cell's country data tells it (E-547).
 	Country string `json:"country,omitempty"`

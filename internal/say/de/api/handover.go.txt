@@ -1,0 +1,129 @@
+Nobody asked to pass on that other conversation
+  =
+
+You pass on your own, and another one only when your person asks for it.
+  =
+
+Call it again with their words in askedFor.
+  =
+
+It has {#n} characters, and 1000 is the most.
+  Es sind {n} Zeichen, erlaubt sind höchstens 1000.
+
+Your own IT comes first
+  Zuerst kommt deine eigene IT
+
+They know your company, and they bring in the support of the host where it takes that.
+  Dort kennt man deine Firma und holt den Support des Hostings dazu, wenn es ihn braucht.
+
+Pass it on to them.
+  Gib es dorthin weiter.
+
+This conversation stays with its person
+  =
+
+// {name}: commit watch
+{~name} read things in it that only they may see.
+  =
+
+// {name}: commit watch
+Ask {~name} to pass it on.
+  =
+
+Tell them in person that you need help.
+  Sag ihnen persönlich, dass du Hilfe brauchst.
+
+They find our conversation under Agents, so you do not have to explain it again.
+  Sie finden unser Gespräch unter „Agenten“, du musst also nichts noch einmal erklären.
+
+I cannot reach anyone from here yet
+  Von hier aus erreiche ich noch niemanden
+
+The people who look after your IT get no mail from me.
+  Die Leute, die sich um eure IT kümmern, bekommen von mir keine Mails.
+
+The cell cannot send mail yet, so nobody can be brought in
+  Die Plattform kann noch keine Mails verschicken, deshalb lässt sich niemand dazuholen
+
+A handover goes out by mail, and the cell has no mail server set.
+  Eine Übergabe geht per Mail raus, und es ist noch kein Mailserver eingetragen.
+
+Set up how the cell sends mail.
+  Richte ein, wie die Plattform Mails verschickt.
+
+No other admin can be reached by mail
+  Kein anderer Admin ist per Mail erreichbar
+
+A handover goes to the cell's other admins, and none has a mail address.
+  Eine Übergabe geht an die anderen Admins, und keiner davon hat eine Mailadresse.
+
+Hand it to the support of your cell's host.
+  Gib es an den Support deines Hostings.
+
+Give a second person admin rights under People.
+  Gib unter „Team“ einer zweiten Person Admin-Rechte.
+
+This cell has no support from a host
+  Für diese Plattform gibt es keinen Support vom Hosting
+
+Nobody hosts this cell for you, so there is no support address to write to.
+  Niemand hostet sie für dich, deshalb gibt es auch keine Support-Adresse.
+
+Let the person who supports you in for a while.
+  Lass die Person, die dir hilft, für eine Weile herein.
+
+Hand it to another admin instead.
+  Gib es stattdessen an einen anderen Admin.
+
+The platform
+  Die Plattform
+
+// {oneLine}: \nWhat people wrote back:\n\n | Look at the attached file. | This is the first round in this cell. | …
+// {who}: The platform
+{~who} needs your help: {~oneLine}
+  {who|The platform=Die Plattform|{who}} braucht deine Hilfe: {oneLine}
+
+// {who}: The platform
+{~who} asked an agent for help, and the agent could not solve it alone. Can you take over?
+  {who|The platform=Die Plattform|{who}} hat einen Agenten um Hilfe gebeten, und der kam allein nicht weiter. Kannst du übernehmen?
+
+// {who}: The platform
+What {~who} asked:
+  Darum ging es {who|The platform=der Plattform|{who}}:
+
+How the agent understood it: {oneLine}
+  So hat der Agent es verstanden: {oneLine}
+
+What it has checked so far:
+  Das hat er bisher geprüft:
+
+Where it stands: {oneLine}
+  Stand der Dinge: {oneLine}
+
+This is it
+  Daran liegt es
+
+Not the reason
+  Daran liegt es nicht
+
+Not sure
+  Nicht sicher
+
+// {name}: Support | person | the platform | …
+{~name} adds: {oneLine}
+  {name|the installation=Die Installation|{name}} ergänzt: {oneLine}
+
+To open it, ask an admin of the cell to let you in (Settings, Let someone in).
+  Um das Gespräch zu öffnen, bitte einen Admin der Plattform, dich hereinzulassen („Einstellungen“, „Jemanden hereinlassen“).
+
+Read the whole conversation and answer there
+  Das ganze Gespräch lesen und dort antworten
+
+Read the whole conversation
+  Das ganze Gespräch lesen
+
+The mail with the handover did not go out
+  Die Mail mit der Übergabe ging nicht raus
+
+to {to}
+  an {to}

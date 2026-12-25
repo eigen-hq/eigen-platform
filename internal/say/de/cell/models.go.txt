@@ -1,0 +1,95 @@
+It takes small letters, digits and dashes, 24 at most, and does not start with cell.
+  Möglich sind Kleinbuchstaben, Ziffern und Bindestriche, höchstens 24 Zeichen. Am Anfang darf nicht cell stehen.
+
+Try one like the provider's own name.
+  Nimm zum Beispiel den Namen des Anbieters.
+
+This model's name does not work
+  Dieser Modellname geht nicht
+
+Names that start with cell- belong to the models the cell runs itself.
+  Namen, die mit cell- beginnen, gehören zu den eigenen Modellen der Plattform.
+
+Copy the name from the provider's list.
+  Kopiere den Namen aus der Liste des Anbieters.
+
+This model needs no address and no key
+  Dieses Modell braucht keine Adresse und keinen Schlüssel
+
+It runs in the cell itself.
+  Es läuft direkt auf der Plattform.
+
+Leave those fields empty.
+  Lass diese Felder leer.
+
+This kind of provider is not known
+  Diese Art von Anbieter ist nicht bekannt
+
+The cell cannot talk to it.
+  Damit kann sich die Plattform nicht verbinden.
+
+The model is missing
+  Das Modell fehlt
+
+The cell has to know which one to use.
+  Die Plattform muss wissen, welches sie nehmen soll.
+
+Choose one from the provider's list.
+  Wähle eins aus der Liste des Anbieters.
+
+The address is missing
+  Die Adresse fehlt
+
+The cell has to know where the provider is.
+  Die Plattform muss wissen, wo sie den Anbieter erreicht.
+
+Copy it from the provider's page. It looks like https://api.openai.com/v1.
+  Kopiere sie von der Seite des Anbieters. Sie sieht aus wie https://api.openai.com/v1.
+
+It is no web address of a provider.
+  Das ist keine Webadresse eines Anbieters.
+
+Copy it from the provider's page. It looks like https://models.example.com/v1.
+  Kopiere sie von der Seite des Anbieters. Sie sieht aus wie https://models.example.com/v1.
+
+There are two providers named {name}
+  Zwei Anbieter heißen {name}
+
+Each needs a name of its own.
+  Jeder braucht einen eigenen Namen.
+
+Give one of them another name.
+  Gib einem von beiden einen anderen Namen.
+
+The open model runs already
+  Das offene Modell läuft schon
+
+One is enough for the whole cell.
+  Eins reicht für die ganze Plattform.
+
+Leave {name} out.
+  Lass {name} weg.
+
+It is a whole number above 0.
+  Möglich ist jede ganze Zahl über 0.
+
+Change it, or leave it empty for no limit.
+  Ändere die Zahl, oder lass das Feld leer, wenn es keine Grenze geben soll.
+
+The model for long conversations is not complete
+  Beim Modell für lange Gespräche fehlt etwas
+
+It needs the model and how much it can read.
+  Nötig sind das Modell und die Menge, die es auf einmal lesen kann.
+
+Fill in both, or leave both empty.
+  Fülle beide Felder aus, oder lass beide leer.
+
+The model for long conversations is gone
+  Das Modell für lange Gespräche ist nicht mehr da
+
+None of your providers has it.
+  Keiner deiner Anbieter hat es.
+
+Choose another one first.
+  Wähle zuerst ein anderes.

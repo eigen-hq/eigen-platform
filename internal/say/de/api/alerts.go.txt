@@ -1,0 +1,60 @@
+No warning is called "{name}"
+  =
+
+The one this task sorts is called "{name}". It is still open.
+  =
+
+Make the same call with the name {name}.
+  =
+
+There is no warning with this name
+  Eine Warnung mit diesem Namen gibt es nicht
+
+The name may be another one, or the warning is an old one that was cleared away.
+  Vielleicht heißt sie anders, oder sie war schon alt und wurde gelöscht.
+
+See the warnings there are.
+  Sieh dir an, welche Warnungen es gibt.
+
+An admin said: {verdict}.
+  Ein Admin hat entschieden: {verdict|harmless=harmlos|malicious=schädlich|unsure=unklar|{verdict}}.
+
+sorted {name}: {verdict}
+  =
+
+// {allowed}: nothing
+sensor allows: {~allowed}
+  der Wächter erlaubt: {allowed|nothing=nichts|{allowed}}
+
+Nothing of it runs any more, only its data is still here.
+  Davon läuft nichts mehr, nur die Daten sind noch da.
+
+Delete that data under Machines and storage if nobody needs it.
+  Lösche diese Daten unter Server und Speicher, wenn niemand sie braucht.
+
+This warning is about an earlier installation
+  Diese Warnung stammt von einer früheren Installation
+
+{name} was installed again since.
+  {name} wurde seitdem neu installiert.
+
+Nothing to do here: the new one is watched as well.
+  Hier ist nichts zu tun, auch die neue wird überwacht.
+
+An admin judged it harmless
+  Ein Admin hat es als harmlos eingeordnet
+
+An admin judged it malicious
+  Ein Admin hat es als schädlich eingeordnet
+
+{name} is cut off already
+  {name} ist schon vom Netz abgeschnitten
+
+Nobody opens it, and it reaches nothing.
+  Niemand kann sie öffnen, und sie erreicht nichts.
+
+Look at it on its page, then put it back or remove it.
+  Sieh sie dir auf ihrer Seite an. Dann kannst du sie wieder verbinden oder entfernen.
+
+decided {name}: {verdict}
+  =

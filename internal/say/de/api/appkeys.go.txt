@@ -1,0 +1,50 @@
+Only a person can give a key
+  Nur ein Mensch kann einen Schlüssel hinterlegen
+
+// {username}: the installation
+{~username} belongs to a program.
+  {username} gehört zu einem Programm.
+
+Do it from your own account.
+  Mach das mit deinem eigenen Konto.
+
+This needs no key
+  Hier braucht es keinen Schlüssel
+
+{titleOf} has no sign-in.
+  {titleOf} hat keine Anmeldung.
+
+Leave the key empty.
+  Lass das Feld für den Schlüssel leer.
+
+You cannot open this
+  Das kannst du nicht öffnen
+
+Bearer
+  =
+
+key
+  Schlüssel
+
+This is not a whole key
+  Das ist kein vollständiger Schlüssel
+
+This key needs two parts
+  Dieser Schlüssel besteht aus zwei Teilen
+
+A name and a password with a colon between, like anna:app-password.
+  Ein Name und ein Passwort, dazwischen ein Doppelpunkt, etwa anna:app-passwort.
+
+Enter both.
+  Trage beides ein.
+
+// {scheme}: Bearer
+// {username}: the installation
+a key of {~username} for {name} ({~scheme})
+  ein Schlüssel von {username|the installation=der Installation|{username}} für {name} ({scheme})
+
+The app gives it to you.
+  Du bekommst ihn von der App.
+
+Enter it, then say yes.
+  Trage ihn ein und sag dann Ja.

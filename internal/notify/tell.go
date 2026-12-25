@@ -44,33 +44,52 @@ type Sender func(ctx context.Context, m cell.Mail, to []string, subject, body st
 
 // Mail sends a letter to the admins that is no warning. It counts as sent once
 // anyone has it, and an address the server refuses is noted as with a warning.
-func (s Sender) Mail(ctx context.Context, c client.Client, m cell.Mail, to []string, subject, body string) error {
-	_, _, err := s.mail(ctx, c, m, to, subject, body)
+func (s Sender) Mail(ctx context.Context, c client.Client, m cell.Mail, to []cell.Reader, l cell.Letter) error {
+	_, _, err := s.mail(ctx, c, m, to, l)
 	return err
 }
 
-// mail sends to the admins' addresses and notes which of them the
-// server refuses, for the finding that says so (health), until it takes one
-// again. again are those it only put off, and err says why nobody has it.
-func (s Sender) mail(ctx context.Context, c client.Client, m cell.Mail, to []string, subject, body string) (reached int, again []string, err error) {
-	if s != nil {
-		err = s(ctx, m, to, subject, body)
-	} else {
-		err = m.Send(ctx, to, subject, body)
+// mail sends l to the admins, each in their language, and notes which
+// addresses the server refuses, for the finding that says so (health), until
+// it takes one again. again are those that have it later: the server put them
+// off, or it went away before their language was up. err says why nobody has
+// it.
+func (s Sender) mail(ctx context.Context, c client.Client, m cell.Mail, to []cell.Reader, l cell.Letter) (reached int, again []string, err error) {
+	refused, away := &cell.Refused{By: map[string]error{}}, []error(nil)
+	company, zone := reads(ctx, c)
+	for _, copied := range l.Copies(to, company, zone) {
+		if m.Language = copied.Language; s != nil {
+			err = s(ctx, m, copied.To, copied.Subject, copied.Body)
+		} else {
+			err = m.Send(ctx, copied.To, copied.Subject, copied.Body)
+		}
+		some := &cell.Refused{}
+		if err != nil && !errors.As(err, &some) {
+			away, again = append(away, err), append(again, copied.To...)
+			continue
+		}
+		maps.Copy(refused.By, some.By)
+		reached += len(copied.To) - len(some.By)
 	}
-	refused := &cell.Refused{}
-	if err != nil && !errors.As(err, &refused) {
-		return 0, nil, err
+	if reached == 0 && len(away) > 0 {
+		return 0, nil, errors.Join(away...)
 	}
-	reached = len(to) - len(refused.By)
+	err = nil
+	if refused.Nobody = reached == 0; len(refused.By) > 0 {
+		err = refused
+	}
 	state, stateErr := recall(ctx, c)
 	if stateErr != nil {
-		return reached, nil, cell.Reached(err)
+		return reached, again, cell.Reached(err)
 	}
 	note := map[string]any{}
 	var admins []Admin
 	_ = json.Unmarshal(state[adminsKey], &admins)
-	for _, a := range to {
+	for _, r := range to {
+		a := r.Address
+		if slices.Contains(again, a) {
+			continue
+		}
 		key, answer := cell.RefusedKey(a), refused.By[a]
 		said := (*textproto.Error)(nil)
 		switch {
@@ -94,9 +113,9 @@ func (s Sender) mail(ctx context.Context, c client.Client, m cell.Mail, to []str
 
 // Message is a warning to the cell's admins.
 type Message struct {
-	Subject, Body string
-	// To are the admins' addresses; Unknown is why nobody could name them.
-	To      []string
+	Letter cell.Letter
+	// To are the admins; Unknown is why nobody could name them.
+	To      []cell.Reader
 	Unknown error
 	// Waits: it can wait for the morning (E-568), so with every admin in
 	// their quiet hours it goes nowhere.
@@ -134,10 +153,13 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 	if m.Waits && m.Unknown == nil && len(m.To) == 0 {
 		return Told{}, nil
 	}
-	subject, body := local(ctx, c, m.Subject), local(ctx, c, m.Body)
+	subject, body := m.Letter.In(reads(ctx, c))
 	var told Told
 	var missed []error
-	wait := cell.Undelivered{Subject: m.Subject, Body: m.Body, At: now.UTC(), Tried: now.UTC(), Waits: m.Waits, Alone: m.Alone, Said: map[string]string{}}
+	wait := cell.Undelivered{Letter: m.Letter, At: now.UTC(), Tried: now.UTC(), Waits: m.Waits, Said: map[string]string{}}
+	if m.Alone {
+		wait.Alone = m.To
+	}
 	for _, name := range slices.Sorted(maps.Keys(channels)) {
 		if err := Send(ctx, channels[name], subject, body); err != nil {
 			missed, wait.Left = append(missed, fmt.Errorf("channel %s: %w", name, err)), append(wait.Left, cell.ToChannel+name)
@@ -157,14 +179,14 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 		var again []string
 		err := cmp.Or(broken, m.Unknown)
 		if err == nil && len(m.To) > 0 {
-			told.Admins, again, err = send.mail(ctx, c, *server, m.To, subject, body)
+			told.Admins, again, err = send.mail(ctx, c, *server, m.To, m.Letter)
 		}
 		if err != nil {
 			left := []string{cell.ByMail}
 			if m.Alone {
 				left = nil
-				for _, a := range m.To {
-					left = append(left, cell.ByMail+" "+a)
+				for _, r := range m.To {
+					left = append(left, cell.ByMail+" "+r.Address)
 				}
 			}
 			missed, wait.Left = append(missed, fmt.Errorf("mail: %w", err)), append(wait.Left, left...)
@@ -173,7 +195,7 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 			}
 		} else {
 			for _, a := range again {
-				missed, wait.Left = append(missed, fmt.Errorf("mail: the server put %s off", a)), append(wait.Left, cell.ByMail+" "+a)
+				missed, wait.Left = append(missed, fmt.Errorf("mail: %s has it later", a)), append(wait.Left, cell.ByMail+" "+a)
 			}
 		}
 	}
@@ -182,10 +204,7 @@ func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time
 	}
 	nobody := told.Admins+told.Channels == 0
 	told.Missed, wait.Nobody = errors.Join(missed...), nobody && !m.Alone
-	if len(wait.Body) > keepLong {
-		// What only technicians need is at its end.
-		wait.Body = strings.ToValidUTF8(wait.Body[:keepLong], "") + " ...\n\nThe rest was too long to keep. The console has it.\n"
-	}
+	wait.Letter = short(wait.Letter)
 	note := map[string]any{fmt.Sprintf("%s%d", cell.UndeliveredKey, time.Now().UnixNano()): wait}
 	if state, err := recall(ctx, c); err == nil {
 		kept := slices.Sorted(maps.Keys(state))
@@ -213,14 +232,38 @@ func said(err error) string {
 	return strings.ToValidUTF8(text[:min(len(text), 300)], "")
 }
 
-// local writes the times in text in the cell's zone, UTC beside them (E-426);
-// while nobody can say the zone they stay as they are.
-func local(ctx context.Context, rd client.Reader, text string) string {
-	loc, err := cell.Zone(ctx, rd)
+// reads is how the channels, and admins who never chose a language, read: in
+// the company's language, with the times in its zone and UTC beside them
+// (E-426). While nobody can say, it is English with the times as they are.
+func reads(ctx context.Context, rd client.Reader) (company string, zone *time.Location) {
+	company, zone, err := cell.Reads(ctx, rd)
 	if err != nil {
-		return text
+		return "", nil
 	}
-	return cell.LocalTimes(text, loc)
+	return company, zone
+}
+
+// short is a letter as it is kept: one that is too long loses what only
+// technicians need first.
+func short(l cell.Letter) cell.Letter {
+	over := len(l.Text()) - keepLong
+	if over <= 0 {
+		return l
+	}
+	l.Say = slices.Clone(l.Say)
+	parts := []*string{&l.Raw, &l.Quoted}
+	for i := range slices.Backward(l.Say) {
+		parts = append(parts, &l.Say[i])
+	}
+	for _, p := range parts {
+		if over > 0 && *p != "" {
+			keep := max(0, len(*p)-over)
+			over -= len(*p) - keep
+			*p = strings.ToValidUTF8((*p)[:keep], "") + " ..."
+		}
+	}
+	l.Say = append(l.Say, "The rest was too long to keep. The console has it.")
+	return l
 }
 
 // later is a message some way has not taken yet, and its key.
@@ -262,7 +305,7 @@ func Retry(ctx context.Context, c client.Client, way string) error {
 // at once as one, so nobody finds a flood. What nobody has yet goes every way
 // there is by now. awake are the admins outside their quiet hours, urgent all
 // an emergency reaches.
-func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func(context.Context) ([]string, error), now time.Time) error {
+func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func(context.Context) ([]cell.Reader, error), now time.Time) error {
 	state, err := recall(ctx, c)
 	if err != nil {
 		return err
@@ -289,7 +332,7 @@ func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func
 	note := map[string]any{}
 	for _, key := range slices.Sorted(maps.Keys(state)) {
 		l := &later{key: key}
-		if json.Unmarshal(state[key], l) != nil || now.Sub(l.At) > keepFor {
+		if json.Unmarshal(state[key], l) != nil || l.Letter.Subject == "" || now.Sub(l.At) > keepFor {
 			note[key] = nil
 			continue
 		}
@@ -335,7 +378,7 @@ func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func
 		if waits {
 			who = awake
 		}
-		var to []string
+		var to []cell.Reader
 		var unknown error
 		name, inChannel := strings.CutPrefix(way, cell.ToChannel)
 		if waits || !inChannel {
@@ -362,19 +405,24 @@ func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func
 			errs = append(errs, fmt.Errorf("%s: %w", way, err))
 			continue
 		}
-		subject, body := catchUp(ctx, c, waiting[key], now)
+		letter := catchUp(ctx, c, waiting[key], now)
 		var err error
 		var again []string
 		if inChannel {
+			subject, body := letter.In(reads(ctx, c))
 			err = Send(ctx, channels[name], subject, body)
 		} else {
 			if one, ok := strings.CutPrefix(way, cell.ByMail+" "); ok {
-				if to = slices.DeleteFunc(to, func(a string) bool { return a != one }); slices.ContainsFunc(waiting[key], func(l *later) bool { return l.Alone }) {
-					to, unknown = []string{one}, nil
+				other := func(r cell.Reader) bool { return r.Address != one }
+				to = slices.DeleteFunc(to, other)
+				for _, l := range waiting[key] {
+					if alone := slices.DeleteFunc(slices.Clone(l.Alone), other); len(alone) > 0 {
+						to, unknown = alone, nil
+					}
 				}
 			}
 			if err = cmp.Or(broken, unknown); err == nil && len(to) > 0 {
-				_, again, err = send.mail(ctx, c, *server, to, subject, body)
+				_, again, err = send.mail(ctx, c, *server, to, letter)
 			}
 		}
 		if err != nil {
@@ -416,13 +464,13 @@ const mostListed = 20
 
 // catchUp is what a way gets of the messages it missed: one as it was, saying
 // that it comes late, several as one list.
-func catchUp(ctx context.Context, rd client.Reader, missed []*later, now time.Time) (subject, body string) {
+func catchUp(ctx context.Context, rd client.Reader, missed []*later, now time.Time) cell.Letter {
 	first := missed[0]
-	if len(missed) == 1 {
-		if body = first.Body; now.Sub(first.At) >= lateAfter {
-			body = "This comes late: it is from " + first.At.Format(cell.Stamp) + ", and nothing got through here until now. It may be over already.\n\n" + body
+	if letter := first.Letter; len(missed) == 1 {
+		if now.Sub(first.At) >= lateAfter {
+			letter.Say = append([]string{"This comes late: it is from " + first.At.Format(cell.Stamp) + ", and nothing got through here until now. It may be over already."}, letter.Say...)
 		}
-		return local(ctx, rd, first.Subject), local(ctx, rd, body)
+		return letter
 	}
 	list := missed[max(0, len(missed)-mostListed):]
 	var lines []string
@@ -430,13 +478,14 @@ func catchUp(ctx context.Context, rd client.Reader, missed []*later, now time.Ti
 		lines = append(lines, fmt.Sprintf("%d more before that", more))
 	}
 	for _, l := range list {
-		lines = append(lines, l.At.Format(cell.Stamp)+": "+l.Subject)
+		lines = append(lines, l.At.Format(cell.Stamp)+": "+l.Letter.Subject)
 	}
-	letter := cell.Letter{Say: []string{"Nothing got through here for a while, so this comes late. Some of it may be over already:", "- " + strings.Join(lines, "\n- ")}}
+	letter := cell.Letter{Subject: fmt.Sprintf("%d messages from your cell that you missed", len(missed)),
+		Say: []string{"Nothing got through here for a while, so this comes late. Some of it may be over already:", "- " + strings.Join(lines, "\n- ")}}
 	if cfg, err := cell.LoadConfig(ctx, rd); err == nil {
 		letter.See, letter.Link, letter.Domain = "See how your cell is now", "https://"+cfg.Host("console")+"/", cfg.Domain
 	}
-	return fmt.Sprintf("%d messages from your cell that you missed", len(missed)), local(ctx, rd, letter.Text())
+	return letter
 }
 
 // Admin is one of the cell's admins, as far as a warning needs them.
@@ -444,6 +493,11 @@ type Admin struct {
 	Email       string           `json:"email"`
 	Preferences cell.Preferences `json:"preferences"`
 	Username    string           `json:"username,omitempty"`
+}
+
+// Reader is them as the cell writes to them.
+func (a Admin) Reader() cell.Reader {
+	return cell.Reader{Address: a.Email, Language: a.Preferences.Language}
 }
 
 // Urgent: an emergency is mailed to them, also in their quiet hours, unless
@@ -486,12 +540,12 @@ func Admins(ctx context.Context, c client.Client, list func(context.Context) ([]
 	return admins, nil
 }
 
-// known are the addresses of the admins the identity named last.
-func known(ctx context.Context, rd client.Reader) (to []string) {
+// known are the admins the identity named last.
+func known(ctx context.Context, rd client.Reader) (to []cell.Reader) {
 	var admins []Admin
 	if state, err := recall(ctx, rd); err == nil && json.Unmarshal(state[adminsKey], &admins) == nil {
 		for _, a := range admins {
-			to = append(to, a.Email)
+			to = append(to, a.Reader())
 		}
 	}
 	return to

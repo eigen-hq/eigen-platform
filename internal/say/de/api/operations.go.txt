@@ -1,0 +1,92 @@
+There is no operation "{id}"
+  =
+
+// {near}: …
+Look for it with a few English words of the job.{~near}
+  Such mit ein paar englischen Worten danach, worum es geht.{near}
+
+These come close: {names}.
+  Ähnlich sind: {names}.
+
+list or an object
+  =
+
+// {begin}: object
+It takes: {~begin}
+  =
+
+it takes no file
+  =
+
+{id} takes a file: give it in file
+  =
+
+Name one the person attached here (attachment), or give its text, its bytes (base64) or a folder of texts (files). If you have none, ask the person to attach it.
+  =
+
+path
+  =
+
+query
+  =
+
+body
+  =
+
+// {in}: body | path | query
+it takes no {name} in {~in}
+  =
+
+// {in}: body | path | query
+{name} is missing in {~in}
+  =
+
+{name} is missing in path
+  =
+
+// {needsYes}: backups go there no more | costs money | decides how long lost data can come back | decides what AI may cost | deletes an app's data for good | deletes the assistant's memory for good | deletes the entry for good | deletes the export for good | deletes the find for good | deletes the note for good | from then on everyone works here | its codes sign them in no more | …
+It waits for you: {~needsYes}
+  Es wartet auf dich: {needsYes}
+
+The person has to say yes to exactly this first
+  =
+
+Tell them what it does and that it cannot be undone or costs money. Once they said yes, call it with confirmed.
+  =
+
+{id}: a link for the person to finish it
+  {id}: ein Link, mit dem die Person es selbst abschließt
+
+{id}: read
+  {id}: gelesen
+
+The answer to this is for you alone
+  Die Antwort hierauf ist nur für dich
+
+It holds a password to hand over, because no mail reaches them.
+  Darin steht ein Passwort zum Weitergeben, weil die Person keine Mail erreicht.
+
+Do it from their sheet under Team, which shows it to you once.
+  Öffne die Person unter „Team“ und mach es dort. Das Passwort siehst du nur dieses eine Mal.
+
+Does none of these do it? Ask without words for the names of everything there is.
+  Passt keines davon? Frag ohne Suchworte nach den Namen von allem, was es gibt.
+
+Is it work inside an app? Take its tool from apps by the name, and ask with operation, such as "{name} {name2}", what it takes.
+  Geht es um Arbeit in einer App? Nimm ihr Werkzeug aus apps beim Namen, und frag mit operation, zum Beispiel „{name} {name2}“, was es braucht.
+
+Where … stands, something is left out: ask for that operation by its name for all of it.
+  Wo … steht, fehlt etwas: Frag beim Namen nach dieser Operation, dann bekommst du alles.
+
+// {x}: do | does
+{&quiet} {~x} not say now what can be done there: try again in a minute, and hand it over if that does not help.
+  {quiet} {x|do=sagen|sagt} gerade nicht, was dort geht: Versuch es in einer Minute noch einmal, und gib es weiter, wenn das nicht hilft.
+
+does
+  =
+
+do
+  =
+
+What this person's role does not reach, those who run the IT here do: hand it to them in the person's words.
+  Was die Rolle dieser Person nicht erlaubt, machen die, die sich hier um die IT kümmern: Gib es mit den Worten der Person an sie weiter.

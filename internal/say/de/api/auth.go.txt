@@ -1,0 +1,5 @@
+The sign-in does not answer right now
+  Die Anmeldung antwortet gerade nicht
+
+Mostly it restarts, which takes a minute or two. You stay signed in, and nothing is lost.
+  Meist startet sie nur neu, das dauert ein bis zwei Minuten. Du bleibst angemeldet, und es geht nichts verloren.

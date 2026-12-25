@@ -1,0 +1,90 @@
+"{name}" is a name of the platform itself
+  „{name}“ ist ein Name der Plattform selbst
+
+Its sign-in knows a part of it by that name, so no app can have it.
+  Ihre Anmeldung kennt einen Teil von ihr unter diesem Namen, deshalb kann keine App so heißen.
+
+Take another, like my-app.
+  Nimm einen anderen, zum Beispiel meine-app.
+
+It becomes part of the address: small letters, digits and dashes, 40 at most, a letter first.
+  Er wird Teil der Adresse. Möglich sind Kleinbuchstaben, Ziffern und Bindestriche, höchstens 40 Zeichen. Am Anfang steht ein Buchstabe.
+
+Try one like my-app.
+  Nimm zum Beispiel my-app.
+
+Every database needs one.
+  Jede Datenbank braucht einen.
+
+{name} is a name {engineName} keeps for itself
+  Den Namen {name} braucht {engineName} selbst
+
+A database cannot have it.
+  Eine Datenbank kann nicht so heißen.
+
+Pick another one, such as {name}-data.
+  Wähle einen anderen, etwa {name}-data.
+
+add database {name}, for apps and clients to share
+  Datenbank {name} anlegen, gemeinsam für Apps und Programme
+
+Everyone has their own copy of {title}
+  {title} gibt es für jede Person einzeln
+
+So none is installed for all.
+  Deshalb wird sie nicht für alle installiert.
+
+Each person switches theirs on under Your assistant.
+  Jede Person schaltet ihre eigene unter „Dein Assistent“ ein.
+
+install {catalog} from the catalog
+  {catalog} aus dem Katalog installieren
+
+install {name} from a manifest that is not in the catalog
+  {name} installieren, mit einem Manifest, das nicht aus dem Katalog stammt
+
+Another install of this app is under way
+  Diese App wird gerade schon installiert
+
+{name} is being installed.
+  Die Installation von {name} läuft noch.
+
+Finish it, or stop it first.
+  Schließe sie zuerst ab oder stoppe sie.
+
+the manifest's images
+  die Images aus dem Manifest
+
+Check their names and tags
+  Prüfe ihre Namen und Tags
+
+{sub} leads to the app {name}.
+  {sub} führt zur App {name}.
+
+The address {domain} cannot be used
+  Die Adresse {domain} lässt sich nicht verwenden
+
+Pick another one, or free it there first.
+  Wähle eine andere oder gib sie dort zuerst frei.
+
+The cell could not ask public DNS whether {address} is a public name
+  Die Plattform konnte im öffentlichen DNS nicht nachsehen, ob {address} ein öffentlicher Name ist
+
+A device's name is followed only when the office's own DNS answers it, not public DNS: whoever runs a public name could point it at another device in your office.
+  Die Plattform folgt dem Namen eines Geräts nur, wenn ihn das eigene DNS im Büro kennt und das öffentliche nicht. Wer einen öffentlichen Namen besitzt, könnte ihn sonst auf ein anderes Gerät in deinem Büro zeigen lassen.
+
+Or give the device's address, and reserve that address for it in your router.
+  Oder gib die Adresse des Geräts an und reserviere sie im Router fest für dieses Gerät.
+
+// {why}: …
+needs.outbound: {~why}
+  needs.outbound: {why}
+
+The description of this app cannot be read
+  Die Beschreibung dieser App lässt sich nicht lesen
+
+It does not have the form the platform knows.
+  Sie ist anders aufgebaut, als die Plattform es kennt.
+
+Check it, or take the app from the catalog.
+  Prüfe sie oder nimm die App aus dem Katalog.

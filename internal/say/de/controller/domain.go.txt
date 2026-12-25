@@ -1,0 +1,44 @@
+// {when}: , within a week at most | …
+Let's Encrypt's limit of new certificates for this domain is used up for now. Nothing is wrong with the app or the cell, which asks again by itself{~when}
+  Let's Encrypt stellt für diese Domain gerade keine weiteren Zertifikate aus, die Grenze ist erreicht. An der App und der Plattform liegt es nicht. Die Plattform fragt von selbst wieder nach{when|, within a week at most=, spätestens in einer Woche|{when}}
+
+within a week at most
+  spätestens in einer Woche
+
+// {when}: …
+Let's Encrypt, which gives out the certificates, has a problem of its own at the moment. Nothing is wrong with the app, its address or the cell, which asks again by itself{~when}
+  Bei Let's Encrypt, wo die Zertifikate herkommen, gibt es gerade ein Problem. An der App, ihrer Adresse und der Plattform liegt es nicht. Die Plattform fragt von selbst wieder nach{when}
+
+// {when}: …
+Let's Encrypt could not reach the cell at {name} on port 80: check that its DNS record points at the cell and that no router or firewall in front of the cell blocks port 80; the cell tries again by itself{~when}
+  Let's Encrypt hat die Plattform unter {name} auf Port 80 nicht erreicht. Prüfe, ob der DNS-Eintrag auf die Plattform zeigt und ob ein Router oder eine Firewall davor Port 80 sperrt. Die Plattform versucht es von selbst wieder{when}
+
+Let's Encrypt does not issue certificates for {name}: its policy forbids this name; use another name
+  Let's Encrypt stellt für {name} keine Zertifikate aus, denn die Regeln dort verbieten diesen Namen. Nimm einen anderen
+
+a CAA record of the domain does not allow Let's Encrypt: add letsencrypt.org to it, or remove it; the cell tries again by itself
+  ein CAA-Eintrag der Domain erlaubt Let's Encrypt nicht. Trage dort letsencrypt.org ein oder lösche den Eintrag. Die Plattform versucht es von selbst wieder
+
+Let's Encrypt did not issue the certificate yet; the cell tries again by itself
+  Let's Encrypt hat das Zertifikat noch nicht ausgestellt. Die Plattform versucht es von selbst wieder
+
+the cell cannot reach itself at {name} on port 80, so it has not asked Let's Encrypt yet: a proxy or CDN in front of the name, or a firewall that lets port 443 through but not port 80, usually holds it up; point the name straight at the cell and open port 80; the cell tries again by itself
+  die Plattform erreicht sich unter {name} auf Port 80 nicht selbst und hat deshalb noch nicht bei Let's Encrypt gefragt. Meist liegt es an einem Proxy oder CDN vor dem Namen oder an einer Firewall, die Port 443 durchlässt, Port 80 aber nicht. Lass den Namen direkt auf die Plattform zeigen und öffne Port 80. Die Plattform versucht es von selbst wieder
+
+the cell cut the app off from the network, so Let's Encrypt cannot check {name} and gives out no certificate; nothing is wrong with the name, a proxy or a firewall; see on the app's page why it was cut off and decide how it comes back; the certificate then follows by itself
+  die Plattform hat die App vom Netz getrennt, deshalb kann Let's Encrypt {name} nicht prüfen und stellt kein Zertifikat aus; am Namen, an einem Proxy oder an einer Firewall liegt es nicht; auf der Seite der App steht, warum sie getrennt wurde, und dort entscheidest du, wie sie zurückkommt; das Zertifikat folgt dann von selbst
+
+DNS does not point {name} at the cell yet
+  {name} zeigt im DNS noch nicht auf die Plattform
+
+the AAAA record of {name} points at {string}, and this cell has no IPv6 address yet: remove the AAAA record
+  der AAAA-Eintrag von {name} zeigt auf {string}, aber die Plattform hat noch keine IPv6-Adresse. Lösche den AAAA-Eintrag
+
+the AAAA record of {name} points at {string}, not at the cell: set it to {string2}, or remove it
+  der AAAA-Eintrag von {name} zeigt auf {string} und nicht auf die Plattform. Ändere ihn auf {string2} oder lösche ihn
+
+DNS has no record for {name} yet
+  Für {name} gibt es im DNS noch keinen Eintrag
+
+{name} points at {addrs}, not at the cell: set its record to {publicAddress}
+  {name} zeigt auf {addrs} und nicht auf die Plattform. Ändere den Eintrag auf {publicAddress}

@@ -214,6 +214,8 @@ type Mail struct {
 	Password string
 	From     string
 	TLS      bool
+	// Language is the one of the mail it sends (Letter.Post); "" is English.
+	Language string
 }
 
 // Own reports whether m is the cell's own mail server.
@@ -353,13 +355,14 @@ func ReadRefused(key string, value []byte) (r RefusedAddress, ok bool) {
 // Undelivered is a warning some way has not taken yet (notify.Later), one key
 // each in Secret Warnings.
 type Undelivered struct {
-	Subject string    `json:"subject"`
-	Body    string    `json:"body"`
-	At      time.Time `json:"at"`
-	Tried   time.Time `json:"tried"`
-	Waits   bool      `json:"waits,omitempty"`
-	// Alone: only for the people whose addresses are Left.
-	Alone bool `json:"alone,omitempty"`
+	// Letter is kept in the platform's own words: who gets it later may read
+	// another language than who got it at once.
+	Letter Letter    `json:"letter"`
+	At     time.Time `json:"at"`
+	Tried  time.Time `json:"tried"`
+	Waits  bool      `json:"waits,omitempty"`
+	// Alone are the only people it is for, when it is not for the admins.
+	Alone []Reader `json:"alone,omitempty"`
 	// Nobody: no way has taken it yet.
 	Nobody bool `json:"nobody,omitempty"`
 	// Left are the ways that have not: ByMail, ByMail and one address the
@@ -394,7 +397,7 @@ func Reached(err error) error {
 func (m Mail) Send(ctx context.Context, to []string, subject, body string) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	msg, err := message(m.From, to, subject, body)
+	msg, err := message(m.Language, m.From, to, subject, body)
 	if err != nil {
 		return err
 	}
@@ -443,7 +446,7 @@ func handOver(c *smtp.Client, from string, to []string, msg string) error {
 }
 
 // message is the whole mail, headers and both its forms.
-func message(from string, to []string, subject, body string) (string, error) {
+func message(lang, from string, to []string, subject, body string) (string, error) {
 	id := make([]byte, 12)
 	if _, err := rand.Read(id); err != nil {
 		return "", err
@@ -451,7 +454,7 @@ func message(from string, to []string, subject, body string) (string, error) {
 	_, domain, _ := strings.Cut(from, "@")
 	var forms strings.Builder
 	w := multipart.NewWriter(&forms)
-	for _, form := range [][2]string{{"text/plain", body}, {"text/html", letterHTML(subject, body)}} {
+	for _, form := range [][2]string{{"text/plain", body}, {"text/html", letterHTML(lang, subject, body)}} {
 		p, err := w.CreatePart(textproto.MIMEHeader{"Content-Type": {form[0] + "; charset=utf-8"}, "Content-Transfer-Encoding": {"quoted-printable"}})
 		if err != nil {
 			return "", err

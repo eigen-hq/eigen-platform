@@ -1,0 +1,174 @@
+a person
+  eine Person
+
+an agent
+  ein Agent
+
+{names} left, but may still have access
+  {names} hat die Firma verlassen, hat aber vielleicht noch Zugriff
+
+{names} left as planned and has no access any more
+  {names} hat die Firma wie geplant verlassen und hat keinen Zugriff mehr
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+Your second step to sign in was reset by {~who}
+  {who|a person=Jemand hat deinen zweiten Faktor zurückgesetzt|an agent=Ein Agent hat deinen zweiten Faktor zurückgesetzt|Dein zweiter Faktor wurde zurückgesetzt, gemacht hat das {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+The second step to sign in was reset for {names} by {~who}
+  {who|a person=Jemand hat den zweiten Faktor von {names} zurückgesetzt|an agent=Ein Agent hat den zweiten Faktor von {names} zurückgesetzt|Der zweite Faktor von {names} wurde zurückgesetzt, gemacht hat das {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+{names} is a new admin, added by {~who}
+  {who|a person=Jemand hat {names} als Admin hinzugefügt|an agent=Ein Agent hat {names} als Admin hinzugefügt|{names} ist jetzt Admin, gemacht hat das {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+You are no admin any more, taken off the list by {~who}
+  {who|a person=Jemand hat dich aus der Liste der Admins genommen|an agent=Ein Agent hat dich aus der Liste der Admins genommen|Du bist nicht mehr Admin, aus der Liste genommen hat dich {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+{u} is no admin any more, taken off the list by {~who}
+  {who|a person=Jemand hat {u} aus der Liste der Admins genommen|an agent=Ein Agent hat {u} aus der Liste der Admins genommen|{u} ist nicht mehr Admin, aus der Liste genommen hat das {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+The list of admins was changed by {~who}
+  {who|a person=Jemand hat die Liste der Admins geändert|an agent=Ein Agent hat die Liste der Admins geändert|Die Liste der Admins wurde geändert, gemacht hat das {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+You may now manage how everyone signs in, allowed by {~who}
+  {who|a person=Jemand hat dir erlaubt, die Anmeldung von allen zu verwalten|an agent=Ein Agent hat dir erlaubt, die Anmeldung von allen zu verwalten|Du darfst jetzt die Anmeldung von allen verwalten, erlaubt hat das {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+{names} may now manage how everyone signs in, allowed by {~who}
+  {who|a person=Jemand hat {names} erlaubt, die Anmeldung von allen zu verwalten|an agent=Ein Agent hat {names} erlaubt, die Anmeldung von allen zu verwalten|{names} darf jetzt die Anmeldung von allen verwalten, erlaubt hat das {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+You may no longer manage how everyone signs in, taken back by {~who}
+  {who|a person=Jemand hat dir das Recht genommen, die Anmeldung von allen zu verwalten|an agent=Ein Agent hat dir das Recht genommen, die Anmeldung von allen zu verwalten|Du darfst die Anmeldung von allen nicht mehr verwalten, zurückgenommen hat das {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+{names} may no longer manage how everyone signs in, taken back by {~who}
+  {who|a person=Jemand hat {names} das Recht genommen, die Anmeldung von allen zu verwalten|an agent=Ein Agent hat {names} das Recht genommen, die Anmeldung von allen zu verwalten|{names} darf die Anmeldung von allen nicht mehr verwalten, zurückgenommen hat das {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+One of your ways to sign in was removed by {~who}
+  {who|a person=Jemand hat einen deiner Wege zur Anmeldung entfernt|an agent=Ein Agent hat einen deiner Wege zur Anmeldung entfernt|Einer deiner Wege zur Anmeldung wurde entfernt, gemacht hat das {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+A way to sign in was removed for {names} by {~who}
+  {who|a person=Jemand hat bei {names} einen Weg zur Anmeldung entfernt|an agent=Ein Agent hat bei {names} einen Weg zur Anmeldung entfernt|Bei {names} wurde ein Weg zur Anmeldung entfernt, gemacht hat das {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+Your password was set by {~who}
+  {who|a person=Jemand hat für dich ein Passwort gesetzt|an agent=Ein Agent hat für dich ein Passwort gesetzt|Dein Passwort wurde gesetzt, gemacht hat das {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+The password of {names} was set by {~who}
+  {who|a person=Jemand hat für {names} ein Passwort gesetzt|an agent=Ein Agent hat für {names} ein Passwort gesetzt|Für {names} wurde ein Passwort gesetzt, gemacht hat das {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+Your account was used by {~who}
+  {who|a person=Jemand hat dein Konto benutzt|an agent=Ein Agent hat dein Konto benutzt|Dein Konto wurde benutzt, gemacht hat das {who}}
+
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+The account of {names} was used by {~who}
+  {who|a person=Jemand hat das Konto von {names} benutzt|an agent=Ein Agent hat das Konto von {names} benutzt|Das Konto von {names} wurde benutzt, gemacht hat das {who}}
+
+// {detail}:  and the bucket | , the database | , with the mailbox | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+// {guardWho}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+// {targets}: cell | mail | switchover
+Mail from {~targets} is held back by {~guardWho}: {~detail}
+  {guardWho|a person=Jemand hält|an agent=Ein Agent hält|an admin of the identity=Ein Admin der Anmeldung hält|the cell's flood rule=Der Flut-Wächter der Plattform hält|the cell's mail guard=Der Mail-Wächter der Plattform hält|{guardWho} hält} Mails von {targets} zurück: {detail}
+
+// {detail}:  and the bucket | , the database | , with the mailbox | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+// {guardWho}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+// {targets}: cell | mail | switchover
+{~targets} now checks its visitors, switched on by {~guardWho} ({~detail})
+  {targets} prüft jetzt alle Besucher, eingeschaltet hat das {guardWho|a person=jemand|an agent=ein Agent|an admin of the identity=ein Admin der Anmeldung|the cell's flood rule=der Flut-Wächter der Plattform|the cell's mail guard=der Mail-Wächter der Plattform|{guardWho}} ({detail})
+
+now open:
+  jetzt offen:
+
+// {open}:  and the bucket | , the database | , with the mailbox | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+// {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+The cell is less protected now, changed by {~who}: {~open}
+  {who|a person=Jemand hat|an agent=Ein Agent hat|{who} hat} etwas umgestellt, und die Plattform ist jetzt weniger geschützt: {open}
+
+The record of who changes sign-ins was off, and the cell turned it on again
+  Das Protokoll, wer Anmeldungen ändert, war aus, und die Plattform hat es wieder eingeschaltet
+
+an admin of the identity
+  ein Admin der Anmeldung
+
+in the identity's own admin console
+  direkt in der Verwaltung der Anmeldung
+
+// {x}: added  | removed 
+{~x}{user}, in the identity's own admin console
+  {x|added ={user} hinzugefügt|removed ={user} entfernt|{user}{x}}, direkt in der Verwaltung der Anmeldung
+
+added
+  hinzugefügt
+
+{roles}, in the identity's own admin console
+  {roles}, direkt in der Verwaltung der Anmeldung
+
+the identity recorded no admin changes; switched back on
+  das Protokoll der Änderungen durch Admins war bei der Anmeldung aus und ist jetzt wieder an
+
+// {count}: …
+mailed {~count}
+  Mail an {count|1 admin=einen Admin|{count}}
+
+// {count}: …
+sent to {~count}
+  geschickt an {count|1 channel=einen Kanal|{count}}
+
+// {name}: Support | person
+told {~name}
+  {name|person=die Person|{name}} weiß Bescheid
+
+no admin has a mail address
+  kein Admin hat eine Mailadresse
+
+every admin knows, they did it or it is about them
+  Alle Admins wissen es schon, sie haben es selbst getan, oder es geht um sie
+
+// {what}: …
+nobody at first: {~what}
+  zuerst niemand: {what}
+
+not yet everywhere, the cell tries again: {error}
+  noch nicht überall, die Plattform versucht es weiter: {error}
+
+If you know about it, all is well. If not, tell the Ops agent right away: it checks what else happened and helps you undo it.
+  Weißt du davon, ist alles gut. Wenn nicht, sag gleich dem Ops-Agenten Bescheid: Er prüft, was sonst noch passiert ist, und hilft dir, es rückgängig zu machen.
+
+someone
+  jemand
+
+the cell itself
+  die Plattform selbst
+
+// {who}: an admin of the identity | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+If you know about it, all is well. If not, ask {~who}. If they do not know either, tell the Ops agent right away: it checks what else happened and helps you undo it.
+  Weißt du davon, ist alles gut. Wenn nicht, frag {who|an admin of the identity=die Admins der Anmeldung|{who}}. Weiß man auch dort nichts davon, sag gleich dem Ops-Agenten Bescheid: Er prüft, was sonst noch passiert ist, und hilft dir, es rückgängig zu machen.
+
+That was on {@utc}.
+  Das war am {utc}.
+
+Did you know?
+  Wusstest du das?
+
+// {oneOf}: an admin of your company
+If you know about it, all is well. If not, ask {~oneOf} right away: they see what happened, and can undo it.
+  Weißt du davon, ist alles gut. Wenn nicht, frag gleich {oneOf}: Dort sieht man, was passiert ist, und kann es rückgängig machen.
+
+an admin of your company
+  die Admins deiner Firma
+
+See what happened before and after
+  Ansehen, was davor und danach passiert ist
+
+Something could not be closed, so they may still get in somewhere. Open Team and look at them: it says what is still open.
+  Etwas ließ sich nicht schließen, vielleicht gibt es also noch irgendwo Zugriff. Öffne „Team“, und sieh dir die Person an: Dort steht, was noch offen ist.

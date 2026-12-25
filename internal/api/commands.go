@@ -150,14 +150,14 @@ func commandSays(app string, c *cellv1.ChangeCommand) string {
 	if len(c.Help) > 0 {
 		return "In " + app + ", read " + c.Says()
 	}
-	s := "In " + app + ", run `" + c.Says() + "`"
+	run, as := cellv1.ArgvText(c.Argv), ""
 	if c.User != "" {
-		s += " as " + c.User
+		as = " as " + c.User
 	}
 	if c.Trusted {
-		return s + " (an admin let commands like it run by themselves; it " + effectWord(c.Effect) + ")"
+		return fmt.Sprintf("In %s, run `%s`%s (an admin let commands like it run by themselves; it %s)", app, run, as, effectWord(c.Effect))
 	}
-	return s + " (the agent expects it to " + c.Effect + ")"
+	return fmt.Sprintf("In %s, run `%s`%s (the agent expects it to %s)", app, run, as, c.Effect)
 }
 
 func effectWord(e string) string {

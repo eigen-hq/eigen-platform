@@ -1,0 +1,51 @@
+This does more than look something up
+  Das tut mehr, als etwas nachzusehen
+
+Call it with the same arguments.
+  Ruf es mit denselben Argumenten auf.
+
+The arguments cannot be read
+  Die Argumente lassen sich nicht lesen
+
+Each stands under its name. Nothing was done.
+  Jedes steht unter seinem Namen. Getan wurde nichts.
+
+Call it again with that.
+  Ruf es damit noch einmal auf.
+
+This tool has no argument "{name}"
+  Dieses Werkzeug hat kein Argument „{name}“
+
+// {in}: nothing
+{name} takes {~in}. Nothing was done.
+  {name} nimmt {in}. Getan wurde nichts.
+
+Call it again without it.
+  Ruf es ohne das noch einmal auf.
+
+The argument {name} does not fit
+  Das Argument {name} passt nicht
+
+{name} takes one word or one number there. Nothing was done.
+  {name} nimmt dort ein Wort oder eine Zahl. Getan wurde nichts.
+
+The argument {name} is missing
+  Das Argument {name} fehlt
+
+{name} needs it{about}. Nothing was done.
+  {name} braucht es{about}. Getan wurde nichts.
+
+Call it again with it.
+  Ruf es damit noch einmal auf.
+
+this speaks no version {v} of MCP
+  =
+
+Mcp-Method says "{h}", the request "{method}"
+  =
+
+There is no tool "{name}"
+  Ein Werkzeug „{name}“ gibt es nicht
+
+Look for it with a few English words of the job, then call it with readOperation or callOperation.
+  Such mit ein paar englischen Worten danach, worum es geht, und ruf es dann mit readOperation oder callOperation auf.

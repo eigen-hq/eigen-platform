@@ -1,0 +1,26 @@
+apply
+  =
+
+This update window does not work
+  Dieses Zeitfenster für Updates geht nicht
+
+It starts at a full hour and is 1 to 24 hours long.
+  Es beginnt zur vollen Stunde und dauert 1 bis 24 Stunden.
+
+Choose it again.
+  Wähle es neu.
+
+This time zone is not known
+  Diese Zeitzone gibt es nicht
+
+"{timeZone}" is none.
+  „{timeZone}“ ist keine Zeitzone.
+
+Choose one like Europe/Berlin or America/New_York.
+  Wähle eine wie Europe/Berlin oder America/New_York.
+
+How new versions come in is not chosen
+  Wie neue Versionen kommen, ist noch nicht gewählt
+
+They come in by themselves or wait for a yes.
+  Sie kommen von selbst oder warten auf ein Ja.

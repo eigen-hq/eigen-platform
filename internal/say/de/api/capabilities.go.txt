@@ -1,0 +1,139 @@
+it has no sign-in with the cell's accounts
+  Sie nutzt die Konten der Plattform nicht
+
+Most people use it.
+  Sie wird am meisten genutzt.
+
+Most people may open it: {#mayOpen}.
+  Sie steht den meisten offen: {mayOpen|1=einer Person|{mayOpen} Personen}.
+
+It is from the catalog, so it was tested and gets its updates by itself.
+  Sie kommt aus dem Katalog, ist also geprüft und bekommt ihre Updates von selbst.
+
+It does more jobs than the others.
+  Sie kann mehr als die anderen.
+
+Nothing the platform knows speaks for one of them: this one is here the longest. You may know better.
+  Die Plattform sieht keinen Grund, eine von ihnen vorzuziehen. Diese ist am längsten hier. Vielleicht weißt du es besser.
+
+// {more}: AI assistant | AI quality | Absences | Accounting | Automation | Backup | Booking | Builds and tests | Calendar | Code | Contacts | Courses and training | …
+It also does what {title} does not: {~more}.
+  Sie kann auch, was {title} nicht kann: {more|Team chat=Teamchat|Video calls=Videoanrufe|Calendar=Kalender|Contacts=Kontakte|Office documents=Office-Dokumente|Document archive=Dokumentenarchiv|E-signatures=digitale Unterschriften|Time tracking=Zeiterfassung|Customer relations=Kundenverwaltung|Visitor analytics=Besucherstatistik|Online shop=Onlineshop|Booking=Buchungen|Invoices=Rechnungen|Accounting=Buchhaltung|Expenses=Auslagen|Staff records=Personalakten|Absences=Abwesenheiten|Recruiting=Bewerbungen|Automation=Automatisierung|AI assistant=KI-Assistent|AI quality=KI-Qualität|Issues=Fehler und Wünsche|Package registry=Paketablage|Passwords=Passwörter|Monitoring=Überwachung|{more}}.
+
+{title} does every job it does.
+  {title} kann alles, was sie kann.
+
+Ask around first: the platform cannot tell whether people use it.
+  Frag erst herum: Die Plattform kann nicht sehen, ob jemand sie nutzt.
+
+Nobody signed in to it within 30 days.
+  In den letzten 30 Tagen hat sich dort niemand angemeldet.
+
+Nobody signed in to it yet, but it is here for less than 30 days.
+  Noch hat sich dort niemand angemeldet, aber sie ist auch noch keine 30 Tage hier.
+
+// {count}: …
+{~count} who may open it may not open {title} yet.
+  {count|1 person=Eine Person, die sie öffnen darf, darf|{count}, die sie öffnen dürfen, dürfen} {title} noch nicht öffnen.
+
+1 rule
+  1 Regel
+
+1 change
+  1 Änderung
+
+1 action
+  1 Aktion
+
+1 security event
+  1 Sicherheitsereignis
+
+1 backup
+  1 Backup
+
+1 restore test
+  1 Probelauf
+
+1 admin
+  1 Admin
+
+1 update
+  1 Update
+
+1 hole
+  1 Sicherheitslücke
+
+1 person signs
+  1 Person meldet sich
+
+1 account
+  1 Konto
+
+1 critical or high hole
+  1 kritische oder schwere Sicherheitslücke
+
+1 image
+  1 Image
+
+1 shared mailbox
+  1 geteiltes Postfach
+
+1 channel
+  1 Kanal
+
+1 more minute
+  1 weitere Minute
+
+{#n} rules
+  {n} Regeln
+
+{#n} changes
+  {n} Änderungen
+
+{#n} actions
+  {n} Aktionen
+
+{#n} security events
+  {n} Sicherheitsereignisse
+
+{#n} backups
+  {n} Backups
+
+{#n} restore tests
+  {n} Probeläufe
+
+{#n} admins
+  {n} Admins
+
+{#n} updates
+  {n} Updates
+
+{#n} holes
+  {n} Sicherheitslücken
+
+{#n} people sign
+  {n} Personen melden sich
+
+{#n} accounts
+  {n} Konten
+
+{#n} critical or high holes
+  {n} kritische oder schwere Sicherheitslücken
+
+{#n} images
+  {n} Images
+
+{#n} shared mailboxes
+  {n} geteilte Postfächer
+
+{#n} channels
+  {n} Kanäle
+
+{#n} more minutes
+  {n} weitere Minuten
+
+what it is for
+  wofür die App da ist
+
+The source could not be read
+  Der Quelltext ließ sich nicht lesen

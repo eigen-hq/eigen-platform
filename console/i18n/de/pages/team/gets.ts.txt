@@ -69,3 +69,9 @@ globe
 
 lock
   =
+
+[what] disk
+  ?
+
+[what] memory
+  ?

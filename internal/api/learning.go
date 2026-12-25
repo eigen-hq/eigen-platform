@@ -44,7 +44,7 @@ type learningOffer struct {
 	Changes []string  `json:"changes"`
 	From    time.Time `json:"from"`
 	To      time.Time `json:"to"`
-	Text    string    `json:"text"`
+	Text    string    `json:"text" said:"platform"`
 }
 
 func changeKind(cr *cellv1.ChangeRequest) string { return cmp.Or(cr.Spec.Action, "update") }

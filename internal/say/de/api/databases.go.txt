@@ -1,0 +1,73 @@
+Bring back a whole backup of the app.
+  Hole ein ganzes Backup der App zurück.
+
+{title} is personal: the platform keeps no backups of it
+  {title} ist eine persönliche App, davon gibt es keine Backups
+
+A personal app's data is its owner's (E-189), so nothing archives its database.
+  Die Daten einer persönlichen App gehören nur der Person selbst, deshalb hebt die Plattform ihre Datenbank nicht auf.
+
+{title} is a copy of {app} and has no backups of its own
+  {title} ist eine Kopie von {app} und hat keine eigenen Backups
+
+A copy's database archives nowhere (E-318).
+  Von der Datenbank einer Kopie wird nichts aufgehoben.
+
+Remove the copy and copy another backup of {app}.
+  Entferne die Kopie und kopiere ein anderes Backup von {app}.
+
+{title} keeps its data in the shared database {shared}
+  Die Daten von {title} liegen in der gemeinsamen Datenbank {shared}
+
+Bringing it back to a minute changes it for every app that uses it, so it is the shared database that goes back.
+  Geht sie auf den Stand einer bestimmten Minute zurück, gilt das für jede App, die sie nutzt. Zurückgeholt wird deshalb die gemeinsame Datenbank selbst.
+
+Bring the shared database {shared} back to the minute.
+  Hole die gemeinsame Datenbank {shared} auf die Minute genau zurück.
+
+Only a database goes back to a minute.
+  Auf die Minute genau lässt sich nur eine Datenbank zurückholen.
+
+The {engineName} database of {title} comes back only as a whole backup
+  Die Datenbank von {title} ({engineName}) kommt nur mit einem ganzen Backup zurück
+
+Only PostgreSQL keeps an archive of every change that a restore replays to a minute; MariaDB and MySQL are backed up as a dump.
+  Nur PostgreSQL hält jede Änderung fest und lässt sich so auf die Minute genau zurückholen. MariaDB und MySQL werden immer als Ganzes gesichert.
+
+The time is missing
+  Der Zeitpunkt fehlt
+
+The database goes back to a certain minute.
+  Die Datenbank geht auf den Stand einer bestimmten Minute zurück.
+
+{@at} lies ahead.
+  {at} liegt in der Zukunft.
+
+Pick one that has passed.
+  Wähle einen Zeitpunkt, der schon vorbei ist.
+
+now
+  jetzt
+
+// {to}: now
+{@from} to {@~to}
+  {from} bis {to|now=jetzt|now,=jetzt,|{to}}
+
+// {reach}: …
+It reaches {~reach}: a restore starts from a base backup in its archive and replays the changes after it.
+  Zurückholen lässt sich jeder Stand in dieser Zeit: {reach}. Es beginnt mit einem vollen Backup der Datenbank, danach kommen die Änderungen bis zur gewählten Minute dazu.
+
+Choose a minute inside that.
+  Wähle eine Minute in dieser Zeit.
+
+It has no base backup in its archive yet: the first comes with the app's next backup, also after each restore.
+  Dafür fehlt noch das erste volle Backup der Datenbank. Es kommt mit dem nächsten Backup der App, auch nach jedem Zurückholen.
+
+Back the app up now; from then on its database goes back to any minute.
+  Sichere die App jetzt. Danach lässt sich ihre Datenbank auf die Minute genau zurückholen.
+
+The database of {title} cannot go back to {@at}
+  Die Datenbank von {title} kann nicht auf den Stand von {at} zurück
+
+Bring the database of {title} back to {@at}, from base backup {name}. What was written to it after that minute is gone; its files stay as they are.
+  Die Datenbank von {title} auf den Stand von {at} zurückholen, aus dem Backup {name}. Was danach hineingeschrieben wurde, ist weg. Die Dateien bleiben, wie sie sind.

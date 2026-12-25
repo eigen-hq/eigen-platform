@@ -1,0 +1,14 @@
+{title} is down
+  {title} ist ausgefallen
+
+Its data stays where it is, and the cell keeps trying by itself.
+  Die Daten bleiben, wo sie sind, und die Plattform versucht es von selbst weiter.
+
+The cell keeps trying by itself, and {title} opens as soon as that works.
+  Die Plattform versucht es von selbst weiter. Sobald es klappt, lässt sich {title} öffnen.
+
+The last change to {title} did not go through
+  Die letzte Änderung an {title} hat nicht geklappt
+
+It still runs.
+  Die App läuft weiter.

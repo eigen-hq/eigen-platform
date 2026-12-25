@@ -208,8 +208,5 @@ func refusedByCountry(w http.ResponseWriter, r *http.Request) error {
 	if strings.Contains(r.Header.Get("Accept"), "application/json") || !strings.Contains(r.Header.Get("Accept"), "text/html") {
 		return &Error{Status: http.StatusForbidden, Code: "refused-country", Msg: title, Detail: text}
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(http.StatusForbidden)
-	return stopped{Title: title, Text: []string{text}}.write(w)
+	return stopped{Title: title, Text: []string{text}}.answer(w, r, http.StatusForbidden)
 }

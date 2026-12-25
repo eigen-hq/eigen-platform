@@ -1,0 +1,61 @@
+This way in has closed
+  Dieser Zugang ist wieder geschlossen
+
+Nobody came through it for two hours.
+  Zwei Stunden lang hat ihn niemand genutzt.
+
+Start again.
+  Fang neu an.
+
+{username} was removed here before
+  {username} wurde hier schon einmal entfernt
+
+The account waits to be deleted, and the address belongs to it until then.
+  Das Konto wartet darauf, gelöscht zu werden, und bis dahin gehört ihm die Adresse.
+
+Restore it or delete it for good under Team.
+  Hol es unter „Team“ zurück, oder lösche es dort endgültig.
+
+{username} is locked here
+  {username} ist hier gesperrt
+
+Nobody can sign in with the account.
+  Mit dem Konto kann sich niemand anmelden.
+
+Unlock it under Team.
+  Entsperre es unter „Team“.
+
+// {name}: Support | person
+{~name} cannot have a mailbox under this name
+  Unter diesem Namen kann {name} kein Postfach bekommen
+
+The mail server does not take {username} as an address.
+  Der Mailserver nimmt {username} nicht als Adresse.
+
+Leave them out here and make them a new account under Team.
+  Lass die Person hier weg, und lege unter „Team“ ein neues Konto für sie an.
+
+Somebody else's mail lies under this name
+  Unter diesem Namen liegen Mails von jemand anderem
+
+The mailbox {username} was made for an earlier person.
+  Das Postfach {username} wurde für eine frühere Person angelegt.
+
+Share it with a team or delete it under Mail, then they get their own.
+  Teile es mit einem Team, oder lösche es unter „Mail“. Dann bekommt die Person ein eigenes.
+
+sends
+  =
+
+{titleOf} got no more room
+  Der Platz für {titleOf} ließ sich nicht vergrößern
+
+The files wait until it has {bytes}. Mail goes on.
+  Die Dateien warten, bis die App {bytes} hat. Mit den Mails geht es weiter.
+
+Give it the room on its page.
+  Öffne die Seite der App, und gib ihr dort mehr Platz.
+
+// {title}: Google Workspace | Microsoft 365
+Room for the files that come over from {~title}
+  Platz für die Dateien, die von {title} hierher kommen

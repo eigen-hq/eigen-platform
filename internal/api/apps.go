@@ -24,7 +24,7 @@ type condition struct {
 	Type    string `json:"type"`
 	Status  string `json:"status"`
 	Reason  string `json:"reason,omitempty"`
-	Message string `json:"message,omitempty"`
+	Message string `json:"message,omitempty" said:"platform"`
 }
 
 type appView struct {
@@ -121,7 +121,7 @@ type appView struct {
 type pauseView struct {
 	Since  *time.Time `json:"since,omitempty"`
 	By     string     `json:"by,omitempty"`
-	Reason string     `json:"reason,omitempty"`
+	Reason string     `json:"reason,omitempty" said:"mixed"`
 }
 
 // pausedOf is how a paused app came to be paused: the newest pause of it
@@ -177,7 +177,7 @@ type appCredential struct {
 type commandRuleView struct {
 	// Like is the command or call as it reads, <any> for each open word or
 	// place.
-	Like   string `json:"like"`
+	Like   string `json:"like" said:"platform"`
 	User   string `json:"user,omitempty"`
 	Effect string `json:"effect"`
 	// Call tells a rule for calls inside the app (E-608), not commands.

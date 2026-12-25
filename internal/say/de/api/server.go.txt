@@ -1,0 +1,84 @@
+manager
+  Leitung
+
+auditor
+  Prüfung
+
+viewer
+  Einblick
+
+You are not signed in
+  Du bist nicht angemeldet
+
+The cell does not know who asks.
+  Die Plattform weiß nicht, wer fragt.
+
+Sign in.
+  Melde dich an.
+
+// {username}: the installation
+{~username} may not do this as support
+  {username|the installation=Die Installation|{username}} darf das als Support nicht
+
+The access an admin gave does not cover it.
+  Der Zugang, den ein Admin gegeben hat, reicht dafür nicht.
+
+Ask an admin for more, or ask them to do it.
+  Bitte einen Admin, dir mehr zu erlauben oder es selbst zu tun.
+
+// {role}: admin | agent | auditor | manager | none | viewer
+yours is {~role}
+  du hast {role|none=keine|{role}}
+
+you have none
+  du hast keine
+
+This is for those who run the IT here
+  Das ist für die, die sich hier um die IT kümmern
+
+// {need}: admin | agent | none | viewer
+// {yours}: you have none | …
+It takes the role {~need}, and {~yours}. Nothing was done.
+  Dafür braucht es die Rolle {need}, {yours}. Getan wurde nichts.
+
+Hand it to them: say what you want to reach.
+  Gib es an sie weiter: Sag, was du erreichen willst.
+
+// {admin}: whoever looks after the IT here
+Should you be able to do it yourself? Ask {~admin} for the role.
+  Solltest du das selbst können? Bitte {admin|whoever looks after the IT here=die Person, die sich hier um die IT kümmert,|{admin}} um die Rolle.
+
+That did not work
+  Das hat nicht geklappt
+
+A part of the platform failed, not you. What was there before is still there.
+  Es lag an einem Teil der Plattform, nicht an dir. Was vorher da war, ist noch da.
+
+This cannot be saved as it is
+  So lässt sich das nicht speichern
+
+One of the entries does not fit. Nothing was changed.
+  Eine der Angaben passt nicht. Geändert wurde nichts.
+
+Check what you entered and try again.
+  Prüfe, was du eingetragen hast, und versuch es noch einmal.
+
+The request body does not fit this call
+  =
+
+unknown field
+  =
+
+This call needs a JSON body
+  =
+
+// {field}:  and the bucket | , the database | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+It has the field {~field}, which this call does not take.
+  =
+
+// {value}: list or an object
+The field "{field}" holds a {~value}, which does not fit it.
+  =
+
+It is not valid JSON.
+  =

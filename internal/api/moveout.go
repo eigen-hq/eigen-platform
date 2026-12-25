@@ -47,8 +47,8 @@ type moveOutPlan struct {
 	// (E-630), absent while this cell takes it.
 	MailPaused *time.Time `json:"mailPaused,omitempty"`
 	// Notice is what people notice, Risks what is at risk, each a sentence.
-	Notice []string            `json:"notice"`
-	Risks  []string            `json:"risks"`
+	Notice []string            `json:"notice" said:"platform"`
+	Risks  []string            `json:"risks" said:"platform"`
 	Left   []cellv1.ExportLeft `json:"left"`
 	Steps  []moveOutStep       `json:"steps"`
 }
@@ -74,8 +74,8 @@ type moveOutExport struct {
 // the plan is managed).
 type moveOutStep struct {
 	ID    string `json:"id"`
-	Title string `json:"title"`
-	Says  string `json:"says"`
+	Title string `json:"title" said:"platform"`
+	Says  string `json:"says" said:"platform"`
 	Where string `json:"where"`
 	// State is done, next or later.
 	State   string `json:"state"`

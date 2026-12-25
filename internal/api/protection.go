@@ -138,7 +138,7 @@ type protectionToday struct {
 	// turned away in the last day.
 	Refused *int64 `json:"refused,omitempty"`
 	// Unknown says what could not be read, in plain words.
-	Unknown []string `json:"unknown,omitempty"`
+	Unknown []string `json:"unknown,omitempty" said:"platform"`
 }
 
 type reasonCount struct {
@@ -153,7 +153,7 @@ type underAttackView struct {
 	Since time.Time `json:"since"`
 	Until time.Time `json:"until"`
 	By    string    `json:"by"`
-	Why   string    `json:"why,omitempty"`
+	Why   string    `json:"why,omitempty" said:"platform"`
 }
 
 type limitedApp struct {
@@ -165,12 +165,12 @@ type limitedApp struct {
 
 type protectionView struct {
 	// Says is the cell's protection in a few sentences.
-	Says     string             `json:"says"`
+	Says     string             `json:"says" said:"platform"`
 	Settings protectionSettings `json:"settings"`
 	// Ceilings are what whoever hosts the cell allows at most; nil when
 	// nobody sets any.
 	Ceilings    *cell.Ceilings    `json:"ceilings,omitempty"`
-	Off         []string          `json:"off"`
+	Off         []string          `json:"off" said:"platform"`
 	Today       protectionToday   `json:"today"`
 	UnderAttack []underAttackView `json:"underAttack"`
 	Held        []heldView        `json:"held"`
@@ -365,7 +365,7 @@ func (q protectionRequest) apply(p cell.Protection) (cell.Protection, error) {
 		for _, o := range *q.Office {
 			pre, err := cell.OfficeRange(strings.TrimSpace(o))
 			if err != nil {
-				return p, protectionRefused("protection-office", "That is not an office address", err.Error())
+				return p, unfitAs("protection-office", err)
 			}
 			p.Office = append(p.Office, pre)
 		}
@@ -376,13 +376,13 @@ func (q protectionRequest) apply(p cell.Protection) (cell.Protection, error) {
 	if q.Reputation != nil {
 		lists, err := cell.CheckReputation(*q.Reputation)
 		if err != nil {
-			return p, protectionRefused("protection-reputation", "That is not a reputation list", err.Error())
+			return p, unfitAs("protection-reputation", err)
 		}
 		p.Reputation = lists
 	}
 	if q.ReputationKey != nil && *q.ReputationKey != "" {
 		if err := cell.CheckReputationKey(*q.ReputationKey); err != nil {
-			return p, protectionRefused("protection-reputation-key", "That is not a list's key", err.Error())
+			return p, unfitAs("protection-reputation-key", err)
 		}
 	}
 	return p, nil
@@ -465,7 +465,7 @@ func (s *Server) setProtection(w http.ResponseWriter, r *http.Request, _ *Caller
 	}
 	if len(names) > 0 && newKey == "" {
 		return &Error{Status: http.StatusBadRequest, Code: "protection-reputation-key", Msg: "Enter the list's key",
-			Detail: strings.Join(names, " and ") + " take the key of your account with the list in every query. Enter it with every change that adds such a list: the cell sends it only to the lists it was entered for.",
+			Detail: cell.AndList(names) + " take the key of your account with the list in every query. Enter it with every change that adds such a list: the cell sends it only to the lists it was entered for.",
 			Next:   []Step{{Text: "Set the lists again with reputationKey, the key your account with the list shows.", Operation: "setProtection"}, {Text: "Or choose a list that takes no key.", Operation: "setProtection"}}}
 	}
 	if newKey != key {
@@ -771,10 +771,7 @@ func (s *Server) getRefused(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if strings.Contains(r.Header.Get("Accept"), "application/json") || !strings.Contains(r.Header.Get("Accept"), "text/html") {
 		return &Error{Status: status, Code: strings.ToLower(strings.ReplaceAll(page.title, " ", "-")), Msg: page.title, Detail: page.text}
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(status)
-	return stopped{Title: page.title, Text: []string{page.text}}.write(w)
+	return stopped{Title: page.title, Text: []string{page.text}}.answer(w, r, status)
 }
 
 // protectionKeeper keeps the edge as the settings say: whom the ingress never

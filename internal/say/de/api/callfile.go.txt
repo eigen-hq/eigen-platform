@@ -1,0 +1,8 @@
+This file is not in the conversation
+  Diese Datei gibt es im Gespräch nicht
+
+Files go with their conversation, and after 30 days.
+  Dateien verschwinden mit ihrem Gespräch, und spätestens nach 30 Tagen.
+
+Its bytes are no standard Base64.
+  Der Inhalt ist kein gültiges Base64.

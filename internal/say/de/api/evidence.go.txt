@@ -1,0 +1,272 @@
+Pick the period again: a start, and an end after it, at most a year apart.
+  Wähle den Zeitraum neu. Er ist höchstens ein Jahr lang, und das Ende liegt nach dem Anfang.
+
+The end of the period is no time
+  Das Ende des Zeitraums ist keine Zeitangabe
+
+until "{until}" is not in RFC 3339, such as 2026-12-21T00:00:00Z.
+  until „{until}“ hat nicht das Format RFC 3339, zum Beispiel 2026-12-21T00:00:00Z.
+
+The period has no start
+  Dem Zeitraum fehlt der Anfang
+
+since is the first moment of the period, in RFC 3339, such as 2026-12-14T00:00:00Z.
+  since ist der Anfang des Zeitraums im Format RFC 3339, zum Beispiel 2026-12-14T00:00:00Z.
+
+The start of the period is no time
+  Der Anfang des Zeitraums ist keine Zeitangabe
+
+since "{since}" is not in RFC 3339, such as 2026-12-14T00:00:00Z.
+  since „{since}“ hat nicht das Format RFC 3339, zum Beispiel 2026-12-14T00:00:00Z.
+
+The period ends before it starts
+  Der Zeitraum endet, bevor er anfängt
+
+It starts {@from} and ends {@to}.
+  Er beginnt am {from} und endet am {to}.
+
+The period is longer than a year
+  Der Zeitraum ist länger als ein Jahr
+
+It spans {#x} days; a package covers at most {#evidenceMaxDays}. Ask for one year at a time.
+  Er umfasst {x} Tage, und in ein Paket passen höchstens {evidenceMaxDays}. Nimm ein Jahr nach dem anderen.
+
+The cell has no action record
+  Hier gibt es kein Protokoll
+
+The record of what was done lives in the platform database, which this cell does not have.
+  Was getan wurde, steht in der Datenbank der Plattform, und die gibt es hier nicht.
+
+No report was made: the state of the cell cannot be read right now
+  Es gibt noch keine Nachweise: Der Stand der Plattform lässt sich gerade nicht lesen
+
+No report was made: who may do what cannot be read right now
+  Es gibt noch keine Nachweise: Wer was darf, lässt sich gerade nicht lesen
+
+No report was made: the record of what happened cannot be read right now
+  Es gibt noch keine Nachweise: Das Protokoll lässt sich gerade nicht lesen
+
+Changes
+  Änderungen
+
+// {count}: …
+{~count} in the period, each with who asked for it, who decided and how it ended; a change to an app runs with a backup first and goes back if the app is not healthy.
+  {count} im Zeitraum. Bei jeder steht, wer sie angefragt hat, wer entschieden hat und wie sie ausging. Vor jeder Änderung an einer App läuft ein Backup, und geht es der App danach nicht gut, kommt der alte Stand zurück.
+
+approved by a person
+  von einem Menschen freigegeben
+
+decided by a rule
+  von einer Regel entschieden
+
+rolled back
+  zurückgenommen
+
+Audit log
+  Protokoll
+
+// {count}: …
+// {count2}: …
+{~count} recorded in the period: who did what, a person, an agent or the platform, written before it ran; {~count2}.
+  {count} im Zeitraum, darunter {count2}. Aufgeschrieben ist, wer was getan hat, ob Mensch, Agent oder Plattform, und zwar jedes Mal, bevor es losging.
+
+by people
+  von Menschen
+
+by agents
+  von Agenten
+
+by the platform
+  von der Plattform
+
+refused or failed
+  abgelehnt oder nicht geklappt
+
+security events
+  Sicherheitsereignisse
+
+{title}'s last backup failed.
+  Das letzte Backup von {title} hat nicht geklappt.
+
+{title}'s newest backup is older than its schedule allows.
+  Das neueste Backup von {title} ist älter, als der Plan erlaubt.
+
+{title}'s newest backup lacks the app's keys.
+  Im neuesten Backup von {title} fehlen die Schlüssel der App.
+
+{title}'s last restore test failed.
+  Der letzte Probelauf von {title} hat nicht geklappt.
+
+No restore test has proven {title}'s backup yet.
+  Noch kein Probelauf hat gezeigt, dass das Backup von {title} funktioniert.
+
+Backups and restore tests
+  Backups und Probeläufe
+
+// {count}: …
+// {count2}: …
+// {count3}: …
+// {provenWords}: no app has data to back up | no restore test has proven a backup yet | …
+{~count} backed up outside the cell; {~count2} and {~count3} in the period; {~provenWords}.
+  Außerhalb der Plattform gesichert: {count}. Im Zeitraum {count2} und {count3}, und {provenWords}.
+
+apps backed up
+  gesicherte Apps
+
+backups failed
+  Backups, die nicht geklappt haben
+
+restore tests
+  Probeläufe
+
+restore tests failed
+  Probeläufe, die nicht geklappt haben
+
+apps with a proven restore
+  Apps mit bestätigtem Backup
+
+A second factor is not required at sign-in.
+  Ein zweiter Faktor ist bei der Anmeldung keine Pflicht.
+
+// {count}: …
+{~count} in without a second factor.
+  {count} ohne zweiten Faktor an.
+
+// {count}: …
+{~count} unused for 90 days, still open.
+  {count|1 account={count} ist|{count} sind} seit 90 Tagen ungenutzt und noch offen.
+
+Access review
+  Zugriffe und Rechte
+
+// {count}: …
+// {count2}: …
+// {count3}: …
+Who may do what as it stands now: {~count}, {~count2}, the apps each group opens and the sign-in rules; {~count3} to rights in the period.
+  Wer gerade was darf: {count}, {count2}, was jede Gruppe öffnen darf und welche Regeln für die Anmeldung gelten. Dazu {count3} an den Rechten im Zeitraum.
+
+people from outside
+  von außen
+
+service accounts with admin rights
+  Dienstkonten mit Admin-Rechten
+
+without a second factor
+  ohne zweiten Faktor
+
+unused for 90 days
+  seit 90 Tagen ungenutzt
+
+service accounts
+  Dienstkonten
+
+changes to rights
+  Änderungen an Rechten
+
+{title} stays on {from} while {to} is out: it does not update by itself.
+  {title} bleibt auf {from}, obwohl es schon {to} gibt. Die App aktualisiert sich nicht von selbst.
+
+The update of {title} to {to} went back once and waits for a person.
+  Das Update von {title} auf {to} wurde schon einmal zurückgenommen und wartet jetzt auf eine Entscheidung.
+
+Updates
+  Updates
+
+// {count}: …
+// {count2}: …
+{~count} applied in the period; {~count2} waiting now, each with when it comes; the machines' systems and versions.
+  {count} im Zeitraum installiert. {count2|1 update={count2} wartet|{count2} warten} gerade, jeweils mit Termin. Dazu die Systeme und Versionen der Server.
+
+updates applied
+  installierte Updates
+
+{title} has not been scanned yet.
+  {title} wurde noch nicht geprüft.
+
+// {count}: …
+{title} has {~count} with a fix.
+  In {title} {count|1 critical or high hole=steckt {count}|stecken {count}}, für die es eine Lösung gibt.
+
+// {count}: …
+{~count} of {title} could not be scanned.
+  {count|1 image={count} von {title} ließ|{count} von {title} ließen} sich nicht prüfen.
+
+Vulnerability scan
+  Prüfung auf Sicherheitslücken
+
+// {count}: …
+// {count2}: …
+The apps' images as the last nightly scan found them: {~count} of {#vulnerabilities} scanned; {~count2} critical or high known, {#fixable} of them with a fix.
+  Die Images der Apps, so wie die letzte Prüfung in der Nacht sie vorfand: {count} von {vulnerabilities} geprüft. Kritisch oder hoch eingestuft: {count2}, {fixable} davon mit Lösung.
+
+apps scanned
+  geprüfte Apps
+
+apps not scanned yet
+  noch nicht geprüfte Apps
+
+critical or high
+  kritisch oder hoch
+
+critical or high with a fix
+  kritisch oder hoch, mit Lösung
+
+images not scanned
+  nicht geprüfte Images
+
+no app has data to back up
+  keine App hat Daten, die ein Backup brauchen
+
+no restore test has proven a backup yet
+  noch kein Probelauf hat gezeigt, dass ein Backup funktioniert
+
+a restore has proven the backup of every app
+  bei jeder App hat ein Probelauf gezeigt, dass das Backup funktioniert
+
+a restore has proven the backup of {#proven} of them
+  bei {proven} davon hat ein Probelauf gezeigt, dass das Backup funktioniert
+
+{@since} to {@until}, manifest sha256:{fingerprint}
+  {since} bis {until}, Bauplan sha256:{fingerprint}
+
+The summary to read and hand over; print it to keep it as a PDF.
+  Die Zusammenfassung zum Lesen und Weitergeben. Druck sie als PDF, wenn du sie behalten willst.
+
+Everything below in one JSON document (format cell-evidence/1).
+  Alles Weitere in einem einzigen JSON-Dokument (Format cell-evidence/1).
+
+The change log: each change, who asked, who decided and how it ended.
+  Alle Änderungen: wer sie angefragt hat, wer entschieden hat und wie sie ausgingen.
+
+The action record: every action of a person, an agent or the platform.
+  Das Protokoll: alles, was ein Mensch, ein Agent oder die Plattform getan hat.
+
+Every backup the platform ran in the period.
+  Jedes Backup, das die Plattform im Zeitraum gemacht hat.
+
+Every restore test of the period.
+  Jeder Probelauf im Zeitraum.
+
+Each app's backups as they stand now, and its last proven restore.
+  Wie es jetzt um die Backups jeder App steht und wann zuletzt ein Probelauf geklappt hat.
+
+Every account now: role, groups, admin, second factor, last sign-in; who is from outside and their apps.
+  Jedes Konto, wie es jetzt ist: Rolle, Gruppen, Admin-Rechte, zweiter Faktor, letzte Anmeldung. Dazu, wer von außen kommt und auf welche Apps diese Personen Zugriff haben.
+
+Who may open each app now.
+  Wer jetzt welche App öffnen darf.
+
+The actions of the period that changed who may do what.
+  Was sich im Zeitraum an den Rechten geändert hat.
+
+The updates of the period.
+  Die Updates im Zeitraum.
+
+The updates waiting now and when each comes.
+  Die Updates, die jetzt warten, und wann jedes kommt.
+
+The machines now: system, kernel and Kubernetes version.
+  Die Server, wie sie jetzt sind: System, Kernel und Kubernetes-Version.
+
+Each app's known vulnerabilities by severity, as the last scan found them.
+  Die bekannten Sicherheitslücken jeder App nach Schwere, wie die letzte Prüfung sie gefunden hat.

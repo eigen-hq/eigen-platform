@@ -61,9 +61,9 @@ type myAssistant struct {
 	// failed or removing.
 	State string `json:"state"`
 	// Why says in a sentence what the state means for the person.
-	Why string `json:"why,omitempty"`
+	Why string `json:"why,omitempty" said:"platform"`
 	// Unavailable says why it cannot be switched on now, "" when it can.
-	Unavailable string `json:"unavailable,omitempty"`
+	Unavailable string `json:"unavailable,omitempty" said:"platform"`
 	// NeedsAddress: it waits for its person to say where they read mail.
 	NeedsAddress bool `json:"needsAddress,omitempty"`
 	// Name is what its person calls it.
@@ -82,7 +82,7 @@ type myAssistant struct {
 	QuietTo   string  `json:"quietTo"`
 	TimeZone  string  `json:"timeZone"`
 	Software  string  `json:"software"`
-	Memory    string  `json:"memory"`
+	Memory    string  `json:"memory" said:"platform"`
 	// Changing: a change of it is under way.
 	Changing bool `json:"changing"`
 }
@@ -698,7 +698,7 @@ type assistantsView struct {
 	TimeZone string                 `json:"timeZone"`
 	People   []assistantRow         `json:"people"`
 	// Unavailable says why nobody can switch one on, "" when they can.
-	Unavailable string `json:"unavailable,omitempty"`
+	Unavailable string `json:"unavailable,omitempty" said:"platform"`
 }
 
 func (s *Server) assistantsOverview(ctx context.Context) (assistantsView, error) {

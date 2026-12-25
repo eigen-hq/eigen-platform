@@ -1,0 +1,30 @@
+Who opens {titleOf} stays as it is.
+  An dem, wer {titleOf} öffnet, ändert sich nichts.
+
+Choose groups or people. No group at all opens it to everyone who works here.
+  Wähle Gruppen oder einzelne Personen. Ganz ohne Gruppe öffnen es alle, die hier arbeiten.
+
+set who may use the app
+  festlegen, wer die App nutzen darf
+
+Which single apps they open is chosen on their own page.
+  Welche einzelnen Apps diese Person öffnet, legst du auf ihrer eigenen Seite fest.
+
+Add {titleOf} there.
+  Füg {titleOf} dort hinzu.
+
+Everyone who works here opens {titleOf} already
+  {titleOf} öffnen schon alle, die hier arbeiten
+
+// {people}: nobody | …
+That includes {&~people}, so nothing has to change.
+  Also auch {people}. Es muss sich nichts ändern.
+
+Is it meant only for them? Close it for everyone else.
+  Soll es nur für diese Personen sein? Dann schließ es für alle anderen.
+
+{title} users
+  =
+
+{title} users {#n}
+  =

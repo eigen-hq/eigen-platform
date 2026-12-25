@@ -150,7 +150,9 @@ func TestSecurityWarnings(t *testing.T) {
 		!strings.HasPrefix(list[0].Detail, "nobody at first: The second step to sign in was reset for ann by jon") || !strings.HasPrefix(list[1].Detail, "nobody at first: The second step to sign in was reset for Lea Hoffmann by Ann Weber") {
 		t.Fatalf("marks: %v %+v", err, list)
 	}
-	admins := func(context.Context) ([]string, error) { return []string{"ann@example.org", "bob@example.org"}, nil }
+	admins := func(context.Context) ([]cell.Reader, error) {
+		return []cell.Reader{{Address: "ann@example.org"}, {Address: "bob@example.org"}}, nil
+	}
 	for range 2 {
 		if err := notify.Later(ctx, h.server.Kube, mailed, admins, admins, now.Add(time.Minute)); err != nil {
 			t.Fatal(err)

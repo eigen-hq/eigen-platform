@@ -1,0 +1,85 @@
+support, not let in
+  Support, nicht hereingelassen
+
+// {level}: look
+support ({~level} until {@utc}, let in by {by})
+  Support ({level|look=ansehen|fix=ansehen und reparieren|{level}} bis {utc}, hereingelassen von {by})
+
+Whom to let in is not chosen
+  Noch ist nicht gewählt, wer hereindarf
+
+There are {#all} support accounts.
+  Es gibt {all} Konten für den Support.
+
+{name} is not from support
+  {name} gehört nicht zum Support
+
+Only support accounts get in this way.
+  So kommen nur Konten des Supports herein.
+
+An admin adds them to the group cell-support first.
+  Ein Admin nimmt die Person zuerst in die Gruppe cell-support auf.
+
+Support should know where to look.
+  Der Support soll wissen, wo er hinsehen muss.
+
+Say in a few words what it is about.
+  Sag in ein paar Worten, worum es geht.
+
+look
+  ansehen
+
+This is no time they can stay
+  So lange kann der Support nicht bleiben
+
+{#x} minutes are the most.
+  Mehr als {x} Minuten gehen nicht.
+
+Choose a shorter time.
+  Wähle eine kürzere Zeit.
+
+The sign-in is still getting ready
+  Die Anmeldung ist noch nicht so weit
+
+Support would get further than it should right now.
+  Der Support käme gerade weiter, als er sollte.
+
+You cannot let yourself in
+  Du kannst dich nicht selbst hereinlassen
+
+// {username}: the installation
+Someone else has to agree, so {~username} cannot do it alone.
+  Jemand anderes muss zustimmen, {username|the installation=die Installation|{username}} kann das nicht allein.
+
+Their account waits to be deleted.
+  Das Konto wartet darauf, gelöscht zu werden.
+
+Delete it now and add them again.
+  Lösche es jetzt, und füge die Person neu hinzu.
+
+// {invite}: …
+// {level}: look
+{~level} until {@utc}: {reason}; {~invite}
+  {level|look=nur ansehen|{level}} bis {utc}: {reason}; {invite}
+
+// {error}: …
+the invite failed: {~error}; invite them from People
+  die Einladung hat nicht geklappt: {error}. Lade die Person unter „Team“ ein
+
+no invite went out: the cell sends no mail; invite them from People for a one-time password
+  es ging keine Einladung raus, weil die Plattform keine Mails verschickt. Lade die Person unter „Team“ ein, dann bekommt sie ein Einmalpasswort
+
+no invite went out: {username} has no address; invite them from People for a one-time password
+  es ging keine Einladung raus, weil {username} keine Adresse hat. Lade die Person unter „Team“ ein, dann bekommt sie ein Einmalpasswort
+
+no invite went out: the cell stopped sending mail; invite them from People for a one-time password
+  es ging keine Einladung raus, weil die Plattform keine Mails mehr verschickt. Lade die Person unter „Team“ ein, dann bekommt sie ein Einmalpasswort
+
+an invite went to {email}, valid until the access ends
+  eine Einladung ging an {email}, sie gilt, bis der Zugang endet
+
+Support comes in with an account of its own.
+  Der Support kommt mit einem eigenen Konto herein.
+
+Pick one.
+  Wähle eins.

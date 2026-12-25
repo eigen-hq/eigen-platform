@@ -1,0 +1,122 @@
+Sent to {#sent} recipients today; usually {#usual} a day over the last {#guardDays} days.
+  Heute gingen Mails an {sent} Empfänger. Üblich waren in den letzten {guardDays} Tagen {usual} pro Tag.
+
+It sent to {#sent} recipients today, more than {#guardTimes} times its usual {#usual} a day.
+  Heute gingen Mails an {sent} Empfänger, mehr als {guardTimes}-mal so viele wie sonst ({usual} pro Tag).
+
+{#bounced} of its {#sent} mails today bounced: it writes to addresses that do not exist, as spam does.
+  {bounced} von {sent} Mails kamen heute zurück. Der Absender schreibt an Adressen, die es nicht gibt, wie bei Spam.
+
+{#bounced} bounces today.
+  {bounced|1=Heute kam 1 Mail|Heute kamen {bounced} Mails} zurück.
+
+The cell's address is on the blocklist {listed}, and this sender sends more than usual.
+  Die Adresse der Plattform steht auf der Sperrliste {listed}, und dieser Absender verschickt mehr als sonst.
+
+The cell is on the blocklist {listed}.
+  Die Plattform steht auf der Sperrliste {listed}.
+
+the cell's mail guard
+  Mail-Wächter der Plattform
+
+That is no mail address
+  Das ist keine Mailadresse
+
+"{a}" is no address such as news@example.com.
+  „{a}“ ist keine Adresse wie news@example.com.
+
+See the senders the cell knows.
+  Sieh dir die bekannten Absender an.
+
+Say why the mail is held
+  Sag, warum die Mails angehalten werden
+
+The admin who decides reads it first.
+  Wer entscheidet, liest das zuerst.
+
+Mail from {a} is held already
+  Mails von {a} sind schon angehalten
+
+An admin decides: release it or lock the mailbox.
+  Ein Admin entscheidet: die Mails freigeben oder das Postfach sperren.
+
+See the held senders.
+  Sieh dir die angehaltenen Absender an.
+
+The hold is noted; the mail server takes it within a minute
+  Die Mails sind angehalten, der Mailserver übernimmt das innerhalb einer Minute
+
+The release is noted; the mail server takes it within a minute
+  Die Mails sind freigegeben, der Mailserver übernimmt das innerhalb einer Minute
+
+Released; the held mail goes out at the server's next try
+  Die Mails sind freigegeben und gehen beim nächsten Versuch des Mailservers raus
+
+{#n} held mails sent
+  {n|1=1 zurückgehaltene Mail|{n} zurückgehaltene Mails} verschickt
+
+Give it a limit of its own.
+  Gib dem Absender eine eigene Grenze.
+
+{a} is no person's mailbox
+  {a} ist kein Postfach einer Person
+
+An app or a program logs in with it, so there is nobody to lock. Its mail stays held.
+  Damit meldet sich eine App oder ein Programm an, also gibt es niemanden zu sperren. Die Mails bleiben angehalten.
+
+Find the app that sends as it, and cut it off.
+  Finde die App, die darüber sendet, und trenne sie vom Netz.
+
+Release it if the mail is wanted.
+  Gib die Mails frei, wenn sie gewollt sind.
+
+{name} is locked; the mail waiting in the queue is still held
+  {name} ist gesperrt, die wartenden Mails sind weiter angehalten
+
+locked {name}, {#dropped} queued mails deleted
+  {name} gesperrt, {dropped|1=1 wartende Mail|{dropped} wartende Mails} gelöscht
+
+Unlock them once they choose a new password.
+  Entsperre das Konto, sobald die Person ein neues Passwort wählt.
+
+Set a limit within the host's.
+  Setze eine Grenze, die dein Hosting erlaubt.
+
+The limit is saved; the mail server takes it within a minute
+  Die Grenze ist gespeichert, der Mailserver übernimmt sie innerhalb einer Minute
+
+{a}: {#hour} an hour, {#day} a day: {why}
+  {a}: {hour} pro Stunde, {day} pro Tag: {why}
+
+A limit is a number from 0 (none) to 1,000,000
+  Eine Grenze ist eine Zahl von 0 (keine) bis 1.000.000
+
+hour {#hour}, day {#day}.
+  Eingegeben sind {hour} pro Stunde und {day} pro Tag.
+
+Mail from {a} is not held
+  Mails von {a} sind nicht angehalten
+
+Its mail goes out within its limits.
+  Sie gehen im Rahmen der Grenzen raus.
+
+Limits and holds are for mail the cell's own server sends.
+  Grenzen gibt es nur für Mails, die der eigene Mailserver der Plattform verschickt. Auch anhalten lassen sich nur diese.
+
+Mail from {address} is held
+  Mails von {address} sind angehalten
+
+Release, it was wanted
+  Freigeben, das war gewollt
+
+Lock the mailbox
+  Postfach sperren
+
+{app} checks its visitors until {@until}
+  {app} prüft Besucher bis {until}
+
+Switch the check off
+  Prüfung ausschalten
+
+Keep it a day
+  Einen Tag lang weiter prüfen

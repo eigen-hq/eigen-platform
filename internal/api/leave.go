@@ -40,7 +40,7 @@ type leaveView struct {
 	By      string `json:"by"`
 	// Failed is what did not work at the last try; the platform goes on
 	// trying.
-	Failed string `json:"failed,omitempty"`
+	Failed string `json:"failed,omitempty" said:"platform"`
 }
 
 func viewLeave(l *keycloak.Leave) *leaveView {

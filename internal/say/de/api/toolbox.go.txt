@@ -1,0 +1,19 @@
+App {name} listed no tools
+  Die App {name} hat keine Werkzeuge genannt
+
+{name} is missing
+  {name} fehlt
+
+there is no {name}
+  {name} gibt es nicht
+
+{name} of {titleOf} takes other arguments
+  {name} von {titleOf} nimmt andere Argumente
+
+// {wrong}: …
+Nothing was done: {~wrong}.
+  Getan wurde nichts: {wrong}.
+
+// {takes}: any | object | …
+Call it again with arguments as it takes them: {~takes}
+  Ruf es noch einmal auf, mit Argumenten, wie es sie nimmt: {takes}

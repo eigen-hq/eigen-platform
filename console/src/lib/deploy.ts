@@ -3,6 +3,7 @@
 // cancel it or run it again.
 import type { components } from "./api/schema";
 import type { Tone } from "./phase";
+import { SPOKEN } from "./spoken.ts";
 import type { IconName } from "./ui/icons";
 
 export type Deploy = components["schemas"]["Deploy"];
@@ -101,7 +102,7 @@ export const takesCredentials = (d: Deploy) => !!d.start && !d.cancelled && d.cr
 export const missing = (d: Deploy) => d.credentials.filter((c) => !c.set && !c.optional);
 
 /** An own app the sandbox cannot run: its way out is to run as a company app (E-490). */
-export const outside = (d: Deploy) => d.stage === "Failed" && d.start?.mode === "personal" && !!d.app && /run this one as a company app/.test(d.summary ?? "");
+export const outside = (d: Deploy) => d.stage === "Failed" && d.start?.mode === "personal" && !!d.app && SPOKEN.asCompanyApp.test(d.summary ?? "");
 
 /**
  * How the deploy runs again (E-195): read anew, with a new version of its
@@ -507,7 +508,7 @@ function phaseOf(stage: string, note = ""): PhaseKey | null {
     case "Build":
       return "prepare";
     case "WaitingForYou":
-      return /credential/i.test(note) ? "install" : "prepare";
+      return SPOKEN.credentials.test(note) ? "install" : "prepare";
     case "Try":
       return "try";
     case "WaitingForApproval":
@@ -544,7 +545,7 @@ export function phases(d: Deploy): Phase[] {
   let last: PhaseKey | null = null;
   for (const h of d.history) {
     // Stopped at a malicious package, it stays in the phase that found it.
-    let k: PhaseKey = (h.stage === "WaitingForYou" && /malicious package/.test(h.note ?? "") ? null : phaseOf(h.stage, h.note)) ?? now;
+    let k: PhaseKey = (h.stage === "WaitingForYou" && SPOKEN.malicious.test(h.note ?? "") ? null : phaseOf(h.stage, h.note)) ?? now;
     if (own && k === "understand") k = "read"; // it starts by itself
     const p = at(k);
     p.entries.push(h);

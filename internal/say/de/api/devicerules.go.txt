@@ -1,0 +1,62 @@
+The disk is not encrypted
+  Die Festplatte ist nicht verschlüsselt
+
+Linux encrypts the disk only while it is installed: save the files, then install it again with encryption switched on.
+  Linux verschlüsselt die Festplatte nur bei der Installation: Sichere die Dateien, dann installiere es neu und schalte dabei die Verschlüsselung ein.
+
+No system update since {@updated}
+  Kein Update des Systems seit dem {updated}
+
+Open the system's updates and install what is there.
+  Öffne die Updates des Systems und installiere, was da ist.
+
+An update waits for a restart
+  Ein Update wartet auf einen Neustart
+
+Restart the computer.
+  Starte den Computer neu.
+
+The disk is almost full
+  Die Festplatte ist fast voll
+
+Delete or move large files until a tenth of the disk is free.
+  Lösch oder verschieb große Dateien, bis ein Zehntel der Festplatte frei ist.
+
+What to do: {page}
+  Was zu tun ist: {page}
+
+Company apps are closed on this computer
+  Firmen-Apps sind auf diesem Computer geschlossen
+
+They open again by themselves once it is safe.
+  Sie öffnen sich von selbst wieder, sobald er sicher ist.
+
+Company apps are closed on your computer {name}, because it is not safe for them right now. They open again by themselves within a minute once this is done:
+  Firmen-Apps sind auf deinem Computer {name} geschlossen, weil er gerade nicht sicher genug für sie ist. Sobald das hier erledigt ist, öffnen sie sich innerhalb einer Minute von selbst wieder:
+
+This computer needs a hand by {@day}
+  Dieser Computer braucht bis {day} deine Hilfe
+
+It is not safe yet.
+  Er ist noch nicht sicher.
+
+After that day company apps stay closed on it.
+  Danach bleiben Firmen-Apps darauf geschlossen.
+
+Your computer {name} is not safe for company apps yet. You have until {@day}; after that they stay closed on it until this is done:
+  Dein Computer {name} ist noch nicht sicher genug für Firmen-Apps. Du hast bis {day} Zeit. Danach bleiben sie darauf geschlossen, bis das hier erledigt ist:
+
+On every other computer and on your phone nothing changes.
+  Auf jedem anderen Computer und auf deinem Telefon ändert sich nichts.
+
+If you need more time, tell your admin: they can let the computer in with one click.
+  Brauchst du mehr Zeit, sag deinem Admin Bescheid: Ein Klick, und der Computer ist trotzdem zugelassen.
+
+See your computer, and help with it
+  Deinen Computer ansehen, mit Hilfe dazu
+
+This computer was reported lost and is locked. If you found it, please tell its owner: {domain}
+  Dieser Computer wurde als verloren gemeldet und ist gesperrt. Wer ihn gefunden hat, meldet sich bitte hier: {domain}
+
+This computer belongs to a company and is locked. Please bring it back: {domain}
+  Dieser Computer gehört einer Firma und ist gesperrt. Bitte bring ihn zurück: {domain}

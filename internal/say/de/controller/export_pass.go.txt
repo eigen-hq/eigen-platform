@@ -1,0 +1,23 @@
+There is no place for backups yet. An export is written there. Choose where backups go under Backups.
+  Es gibt noch keinen Ort für Backups, und genau dort landet ein Export. Wähle unter „Backups“, wohin gesichert wird.
+
+writing kubernetes.yaml: {error}
+  das Schreiben der kubernetes.yaml hat nicht geklappt: {error}
+
+no data of its own: its manifest and how it runs are all it needs
+  keine eigenen Daten. Das Manifest und die Einrichtung der App sind alles, was sie braucht
+
+copying
+  wird kopiert
+
+The export of {title}
+  Der Export von {title}
+
+The app runs as before; this export holds no complete copy of it
+  Die App läuft weiter wie vorher. In diesem Export fehlt sie ganz oder zum Teil
+
+what the copy reported: {error}
+  das Ergebnis der Kopie lässt sich nicht lesen: {error}
+
+copied and checked
+  kopiert und geprüft

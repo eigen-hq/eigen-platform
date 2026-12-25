@@ -38,7 +38,7 @@ type wiringNode struct {
 	// Kind is app, database (a database apps share, or an app's own),
 	// agent, model, person, platform or other.
 	Kind  string `json:"kind"`
-	Title string `json:"title"`
+	Title string `json:"title" said:"mixed"`
 }
 
 type wiringLink struct {

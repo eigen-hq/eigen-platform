@@ -1,0 +1,25 @@
+It declares {#ports} UDP ports, a range: open the ones it needs on the app's page.
+  Das Image nennt {ports} UDP-Ports, also einen ganzen Bereich. Öffne auf der Seite der App nur die, die sie braucht.
+
+It listens on UDP {#n}, TURN for calls: it gets the cell's TURN server instead (needs.turn); point it there with \{\{ .turn.iceServers }} and the secret \{\{ .turn.secretName }}.
+  Die App nutzt UDP {n} als TURN-Server für Anrufe. Sie bekommt dafür den der Plattform (needs.turn). Trage ihn im Manifest mit \{\{ .turn.iceServers }} und dem Geheimnis \{\{ .turn.secretName }} ein.
+
+It listens on UDP {#n}, which the cell keeps for itself: open it on another port on the app's page.
+  Die App nutzt UDP {n}, aber diesen Port braucht die Plattform selbst. Öffne auf der Seite der App einen anderen dafür.
+
+UDP port the image declares
+  UDP-Port, den das Image nennt
+
+to port {#target}
+  an Port {target}
+
+// {svc}: assistant
+of {~svc}
+  von {svc}
+
+host {subdomain}
+  den Namen {subdomain}
+
+// {list}: …
+Opens {~list} on the cell's address.
+  Öffnet {list} auf der Adresse der Plattform.

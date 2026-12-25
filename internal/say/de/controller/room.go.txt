@@ -1,0 +1,33 @@
+// {has}: has | have
+// {what}: its database | …
+{~what} filled {percent} of {#x} GB and {~has} {#x2} GB now
+  {what|its database=ihre Datenbank|{what}} {has|have=hatten|hatte} {percent} von {x} GB belegt und {has|have=haben|hat} jetzt {x2} GB
+
+its files ({claim})
+  ihre Dateien ({claim})
+
+// {said}: …
+{title} was running out of room, so it got more: {~said}.
+  {title} ging der Platz aus, deshalb gibt es jetzt mehr: {said}.
+
+it is one person's own app
+  sie ist eine persönliche App
+
+it is a copy
+  sie ist eine Kopie
+
+policy:room only gives an installed app more room, for the operator
+  von selbst bekommt nur eine App mehr Platz, die schon installiert ist
+
+app {app} was installed again after policy:room decided
+  die App {app} wurde nach dieser Entscheidung neu installiert
+
+// {roomNotOurs}: it is a copy | it is one person's own app
+policy:room leaves {app} as it is: {~roomNotOurs}
+  {app} bekommt nicht von selbst mehr Platz, denn {roomNotOurs}
+
+policy:room gives more room and changes nothing else
+  von selbst kommt nur mehr Platz dazu, sonst darf sich nichts ändern
+
+policy:room decided too long ago; the operator looks again
+  die automatische Freigabe ist zu lange her. Die Plattform sieht noch einmal nach

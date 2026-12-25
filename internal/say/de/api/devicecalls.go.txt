@@ -1,0 +1,218 @@
+Computers cannot join yet
+  Computer können noch nicht dazukommen
+
+Your company has not switched devices on.
+  Deine Firma hat das noch nicht eingeschaltet.
+
+An admin switches them on, on the Devices page.
+  Ein Admin schaltet es auf der Seite „Geräte“ ein.
+
+This computer is not on the list
+  Dieser Computer steht nicht auf der Liste
+
+It was removed, or it belongs to somebody else.
+  Er wurde entfernt oder gehört jemand anderem.
+
+Look at the list again.
+  Sieh dir die Liste noch einmal an.
+
+a computer of {person}
+  ein Computer von {person}
+
+A screen can lock after 1 to 120 minutes
+  Ein Bildschirm kann sich nach 1 bis 120 Minuten sperren
+
+0 leaves it to each person.
+  Bei 0 entscheidet jede Person selbst.
+
+Choose a time in between.
+  Wähle eine Zeit dazwischen.
+
+The Wi-Fi's name is missing or too long
+  Der Name des WLANs fehlt oder ist zu lang
+
+Computers look for exactly this name, and it has at most 32 characters.
+  Computer suchen genau nach diesem Namen. Er hat höchstens 32 Zeichen.
+
+Copy it from the list of networks on a computer.
+  Kopiere ihn aus der Liste der Netzwerke auf einem Computer.
+
+This cannot be the Wi-Fi's password
+  Das kann nicht das Passwort des WLANs sein
+
+It has 8 to 63 letters, digits and signs, without a space at its start or end.
+  Es hat 8 bis 63 Buchstaben, Ziffern und Zeichen, ohne Leerzeichen am Anfang oder Ende.
+
+Look on the router or ask who set it up.
+  Schau auf dem Router nach, oder frag die Person, die ihn eingerichtet hat.
+
+Wi-Fi {name}
+  WLAN {name}
+
+no Wi-Fi
+  kein WLAN
+
+No app in the store goes by {plain}
+  Im App-Store gibt es {plain} nicht
+
+An app is named by its id, such as org.mozilla.firefox.
+  Eine App hat dort eine Kennung, zum Beispiel org.mozilla.firefox.
+
+Look for it by its name.
+  Such nach ihrem Namen.
+
+Groups say whose computers get the app.
+  Über die Gruppen legst du fest, wessen Computer die App bekommen.
+
+Choose one that is there, or leave them out for everyone.
+  Wähle eine Gruppe, die es gibt. Ohne Gruppe bekommen alle die App.
+
+Computers take at most 100 company apps
+  Computer bekommen höchstens 100 Firmen-Apps
+
+The list is full.
+  Die Liste ist voll.
+
+Take off one that nobody needs.
+  Entferne eine, die niemand braucht.
+
+without {plain}
+  ohne {plain}
+
+This app is not on the list any more
+  Diese App steht nicht mehr auf der Liste
+
+Computers do not get it from the company.
+  Die Computer bekommen sie nicht mehr von der Firma.
+
+Nothing is left to do.
+  Es ist nichts mehr zu tun.
+
+// {deviceName}: …
+{~deviceName} is reported lost
+  {deviceName} ist als verloren gemeldet
+
+you
+  du
+
+// {who}: you
+The computer is locked as soon as it is on, but {~who} may still be signed in on it
+  Der Computer sperrt sich, sobald er an ist, aber {who|you=du bist|{who} ist} darauf vielleicht noch angemeldet
+
+Your computer{name} was reported lost.
+  Dein Computer{name} wurde als verloren gemeldet.
+
+You reported your computer{name} lost.
+  Du hast deinen Computer{name} als verloren gemeldet.
+
+// {name}: Support | person
+{~name} reported your computer{name2} lost.
+  {name} hat deinen Computer{name2} als verloren gemeldet.
+
+Give your mail programs a new password.
+  Gib deinen Mail-Programmen ein neues Passwort.
+
+If you read mail in a mail program, it needs a new password. An admin makes one for you.
+  Liest du Mails in einem Mail-Programm, braucht es ein neues Passwort. Ein Admin macht dir eins.
+
+If you have the computer, open Devices, click it and press It turned up. It unlocks within a minute of being on.
+  Hast du den Computer, öffne Geräte, klick ihn an und drück auf „Er ist wieder da“. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
+
+Sign in and see your computers
+  Anmelden und deine Computer ansehen
+
+If you have the computer, open its page with the link below and slide the lock back. It unlocks within a minute of being on.
+  Hast du den Computer, öffne seine Seite mit dem Link hier unten und schieb das Schloss zurück. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
+
+Sign in and see your computer
+  Anmelden und deinen Computer ansehen
+
+Your computer is reported lost, so you are signed out everywhere
+  Dein Computer ist als verloren gemeldet, deshalb bist du überall abgemeldet
+
+It locks itself as soon as it is on and online.
+  Er sperrt sich selbst, sobald er an und online ist.
+
+You are signed out on your phone and other computers too, because nobody can tell which sign-in was on the lost one. Your account and your files on the cell are safe.
+  Du bist auch auf deinem Telefon und anderen Computern abgemeldet, weil niemand sagen kann, welche Anmeldung auf dem verlorenen war. Dein Konto und deine Dateien hier sind sicher.
+
+What to do now:
+  Was jetzt zu tun ist:
+
+Sign in again on the devices you still have.
+  Melde dich auf den Geräten, die du noch hast, neu an.
+
+{name} is signed out
+  {name} ist abgemeldet
+
+is back
+  ist wieder da
+
+This computer is erased
+  Dieser Computer ist gelöscht
+
+Everything on it is gone, the system too, so there is nothing left to unlock.
+  Alles darauf ist weg, auch das System. Zu entsperren gibt es nichts mehr.
+
+Install a system on it, then add it again.
+  Installiere ein System darauf und füge ihn dann neu hinzu.
+
+Take it off the list.
+  Nimm ihn von der Liste.
+
+a new computer
+  ein neuer Computer
+
+is to be erased
+  wird gelöscht
+
+Only a locked computer can be erased
+  Nur ein gesperrter Computer lässt sich löschen
+
+Reporting it lost locks it first, which can be undone. Erasing cannot.
+  Meldest du ihn als verloren, sperrt er sich erst einmal. Das kannst du zurücknehmen, das Löschen nicht.
+
+Report it lost.
+  Melde ihn als verloren.
+
+That is not this computer's name
+  So heißt dieser Computer nicht
+
+Its name says that you mean this one and no other.
+  Sein Name zeigt, dass du genau diesen meinst und keinen anderen.
+
+Nobody said whether to let it in
+  Es fehlt noch, ob der Computer zugelassen wird
+
+allowed is true or false.
+  allowed ist true oder false.
+
+Send it again with one of the two.
+  Schick es noch einmal, mit einem von beiden.
+
+may use company apps although it is not safe
+  darf die Apps der Firma nutzen, obwohl er nicht sicher ist
+
+follows the rule for company apps again
+  hält sich wieder an die Regel für die Apps der Firma
+
+This kind of computer cannot join yet
+  Diese Art Computer kann noch nicht dazukommen
+
+Ubuntu, Debian, Fedora and their relatives can, on Intel, AMD and ARM.
+  Es geht mit Ubuntu, Debian, Fedora und ihren Verwandten, auf Intel, AMD und ARM.
+
+Take one of those.
+  Nimm einen davon.
+
+This computer's report cannot be read
+  Die Meldung dieses Computers ist nicht lesbar
+
+It is not in the form a cell expects.
+  Sie hat nicht die Form, die die Plattform erwartet.
+
+Nothing to do: it tries again by itself.
+  Nichts zu tun: Er versucht es von selbst noch einmal.
+
+the app store for these words
+  =

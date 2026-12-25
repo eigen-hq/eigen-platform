@@ -1,0 +1,85 @@
+The cell cannot count money in {currency}
+  Die Plattform kann nicht in {currency} rechnen
+
+AI providers take US dollars, and the cell has no rate for this currency.
+  KI-Anbieter rechnen in US-Dollar ab, und für deine Währung kennt die Plattform keinen Kurs.
+
+Choose dollars, euros or another of the currencies it knows.
+  Wähle Dollar, Euro oder eine andere Währung, die sie kennt.
+
+agent {agent} spent {#agents} of its {#own} {currency} this month{guessed}
+  Agent {agent} hat diesen Monat {agents} von {own} {currency} ausgegeben{guessed}
+
+the agents spent {#all} of their {#monthly} {currency} this month{guessed}
+  die Agenten haben diesen Monat zusammen {all} von {monthly} {currency} ausgegeben{guessed}
+
+the tasks of department {d} spent {#departments} of its {#departments2} {currency} this month{guessed}
+  für die Aufgaben der Abteilung {d} wurden diesen Monat {departments} von {departments2} {currency} ausgegeben{guessed}
+
+There is no agent {name}
+  Den Agenten {name} gibt es nicht
+
+It may have been removed meanwhile.
+  Vielleicht wurde er inzwischen entfernt.
+
+There is no key {name}
+  Den Schlüssel {name} gibt es nicht
+
+{name} cannot get an AI budget
+  {name} kann kein KI-Budget bekommen
+
+Only an app of the company that uses AI has one.
+  Das haben nur Apps der Firma, die KI nutzen.
+
+Load the page again to see which do.
+  Lade die Seite neu, dann siehst du, welche das sind.
+
+There is no department {name}
+  Die Abteilung {name} gibt es nicht
+
+It may have been removed or renamed.
+  Vielleicht wurde sie entfernt oder umbenannt.
+
+// {what}: All agents together | The search of the knowledge | …
+{~what}: {#spent} of {#cap} {currency} spent this month.
+  {what}: diesen Monat {spent} von {cap} {currency} ausgegeben.
+
+All agents together
+  Alle Agenten zusammen
+
+The agent {name}
+  Agent {name}
+
+The key from outside {name}
+  Der Schlüssel {name} für außen
+
+The app {name}
+  Die App {name}
+
+The own apps of {called}
+  Die eigenen Apps von {called}
+
+The tasks of department {name}
+  Die Aufgaben der Abteilung {name}
+
+The search of the knowledge
+  Die Suche im Wissen
+
+An AI budget for this month is nearly used up:
+  Ein KI-Budget für diesen Monat ist fast aufgebraucht:
+
+Everything still works. Once a budget is used up, agents, apps and tools that use it pause until next month, and the search of the knowledge finds exact words only.
+  Noch läuft alles. Ist ein Budget aufgebraucht, pausieren die Agenten, Apps und Programme, die es nutzen, bis zum nächsten Monat, und die Suche im Wissen findet nur noch die genauen Wörter.
+
+Is that fine for you? Then you do not have to do anything. If they should go on, raise the budget.
+  Passt das so? Dann musst du nichts tun. Sollen sie weiterarbeiten, erhöhe das Budget.
+
+// {unpriced}: any
+I do not know what {~unpriced} costs, so I count it as expensive and may warn you too early. Your provider's page has the price; enter it under "What a model costs".
+  Ich weiß nicht, was {unpriced} kostet. Deshalb rechne ich es als teuer und warne dich vielleicht zu früh. Der Preis steht auf der Seite deines Anbieters. Trage ihn unter „Was ein Modell kostet“ ein.
+
+An AI budget is nearly used up
+  Ein KI-Budget ist fast aufgebraucht
+
+See what the AI was used for and change the budget
+  Ansehen, wofür die KI genutzt wurde, und das Budget ändern

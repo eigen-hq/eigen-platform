@@ -1,0 +1,65 @@
+The search on the web is still starting
+  Die Suche im Web startet noch
+
+It was switched on a moment ago, and its first start can take a few minutes.
+  Sie wurde gerade erst eingeschaltet, und der erste Start kann ein paar Minuten dauern.
+
+Search again right away: the search waits until it runs.
+  Suche gleich noch einmal. Die Suche wartet dann, bis alles läuft.
+
+The search on the web does not answer
+  Die Suche im Web antwortet nicht
+
+The agents may not go online here
+  Die Agenten dürfen hier nicht ins Internet
+
+It is off until an admin switches it on: what they search for then leaves the cell.
+  Das ist aus, bis ein Admin es einschaltet. Wonach sie suchen, verlässt dann die Plattform.
+
+Offer to switch it on, and say what you would look up (setWebAccess).
+  =
+
+You still may not go online
+  =
+
+You asked them for it in this conversation, and they went on without a yes.
+  =
+
+Answer from what you have here, and do not ask for it again.
+  =
+
+Only an admin switches that on, and you answer someone who is none.
+  =
+
+Answer from what you have, and say in half a sentence that you could not look it up on the web.
+  =
+
+Another question of yours waits for their yes, and one at a time is asked.
+  =
+
+Answer, say what you would look up on the web, and search again once they decided.
+  =
+
+You may not go online here yet, so the platform asks them for it under your answer
+  =
+
+Their yes switches it on, and you go on from here with the search.
+  =
+
+Ask nothing else of them now. Say what you know so far, and in one sentence what you would look up on the web and that their yes is enough for it.
+  =
+
+The search on the web did not work just now
+  Die Suche im Web hat gerade nicht geklappt
+
+The cell's search engine sent an error.
+  Die Suchmaschine der Plattform hat einen Fehler gemeldet.
+
+The cell's search engine did not answer as it should
+  Die Suchmaschine der Plattform hat nicht so geantwortet, wie sie soll
+
+This is no address of a page
+  Das ist nicht die Adresse einer Seite
+
+Copy it from the browser.
+  Kopiere sie aus dem Browser.

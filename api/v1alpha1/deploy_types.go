@@ -210,7 +210,7 @@ type FitTrial struct {
 	// +kubebuilder:validation:Enum=Running;Passed;Failed;Skipped
 	State   string      `json:"state"`
 	Backup  string      `json:"backup,omitempty"`
-	Message string      `json:"message,omitempty"`
+	Message string      `json:"message,omitempty" said:"platform"`
 	At      metav1.Time `json:"at"`
 }
 
@@ -637,7 +637,7 @@ type ScanVariable struct {
 type DeployEvent struct {
 	Stage string      `json:"stage"`
 	At    metav1.Time `json:"at"`
-	Note  string      `json:"note,omitempty"`
+	Note  string      `json:"note,omitempty" said:"mixed"`
 }
 
 // +kubebuilder:object:root=true

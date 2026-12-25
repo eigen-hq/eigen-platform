@@ -142,7 +142,7 @@ func (s *Server) waitingMail(ctx context.Context, add func(inboxItem)) error {
 	if err != nil || o == nil || o.paused.IsZero() {
 		return err
 	}
-	add(inboxItem{ID: "mail-pause", Kind: "pause", Title: "Mail from outside waits at its senders",
+	add(inboxItem{ID: "mail-pause", Kind: "pause", Title: "Mail from outside waits at its senders", Ours: true,
 		Why: "Since the final export this cell answers other mail servers \"try again later\", so no mail stays behind here. " +
 			"They deliver to the new server once " + o.domain + " points there. If you stay, take mail again: what waits then comes here. Senders give up after a few days.",
 		By: inboxBy{Kind: "operator", Name: "Move"}, At: o.paused, Open: refp("getMail"),
