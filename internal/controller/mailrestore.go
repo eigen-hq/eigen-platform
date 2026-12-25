@@ -239,9 +239,9 @@ fi`
 // restore left: a db-pre from before it must never be rolled back to.
 const mailFetchScript = `set -eu
 rm -rf /data/restore /data/db-pre /data/db-pre.part
-id=$(restic snapshots --host cell-mail --path "/data/backup/$COPY" --latest 1 --json | grep -o '"id":"[0-9a-f]*"' | head -n 1 | cut -d'"' -f4)
+id=$(restic snapshots --no-lock --host cell-mail --path "/data/backup/$COPY" --latest 1 --json | grep -o '"id":"[0-9a-f]*"' | head -n 1 | cut -d'"' -f4)
 [ -n "$id" ] || { echo "the backup target holds no $COPY" > /dev/termination-log; exit 1; }
-restic restore "$id:/data/backup/$COPY" --target "/data/restore/$COPY" > /dev/null 2> /tmp/restore.err ||
+restic restore --no-lock "$id:/data/backup/$COPY" --target "/data/restore/$COPY" > /dev/null 2> /tmp/restore.err ||
   { tail -c 1000 /tmp/restore.err > /dev/termination-log; exit 1; }`
 
 // mailRollbackScript puts the store from before the restore back, if it

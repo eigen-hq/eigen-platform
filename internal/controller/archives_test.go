@@ -65,8 +65,27 @@ func TestPruneArchives(t *testing.T) {
 		t.Errorf("gone before its purge ended: %v", names())
 	}
 
-	// The purge ends: the archive leaves the list.
+	// A purge that failed did not delete it: the archive stays on the list
+	// and is purged again once the Job's TTL took it (E-1051).
 	job := &jobs.Items[0]
+	job.Status.Conditions = []batchv1.JobCondition{{Type: batchv1.JobFailed, Status: corev1.ConditionTrue, Message: "the target is away"}}
+	if err := c.Status().Update(ctx, job); err != nil {
+		t.Fatal(err)
+	}
+	prune()
+	if len(app.Status.Archives) != 5 {
+		t.Errorf("given up after a failed purge: %v", names())
+	}
+	if err := c.Delete(ctx, job); err != nil {
+		t.Fatal(err)
+	}
+	prune()
+	if err := c.List(ctx, &jobs, client.InNamespace("app-crm")); err != nil || len(jobs.Items) != 1 {
+		t.Fatalf("not purged again: %v %d jobs", err, len(jobs.Items))
+	}
+
+	// The purge ends: the archive leaves the list.
+	job = &jobs.Items[0]
 	job.Status.Conditions = []batchv1.JobCondition{{Type: batchv1.JobComplete, Status: corev1.ConditionTrue}}
 	if err := c.Status().Update(ctx, job); err != nil {
 		t.Fatal(err)

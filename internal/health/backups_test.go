@@ -53,6 +53,13 @@ func TestBackupWarnings(t *testing.T) {
 	// Its last restore test failed (E-275); fine's passed.
 	tested := app("tested", "daily", 48*time.Hour)
 	tested.Status.RestoreTest = &cellv1.RestoreTest{At: ago(time.Hour), Backup: "tested-1", Message: "the restore failed: no snapshot"}
+	// Its backups could not be tried out for five weeks (E-1051); held's
+	// only since last week.
+	untested, held := app("untested", "none", 60*24*time.Hour), app("held", "none", 60*24*time.Hour)
+	untested.Status.RestoreTest = &cellv1.RestoreTest{At: ago(35 * 24 * time.Hour), Passed: true}
+	held.Status.RestoreTest = &cellv1.RestoreTest{At: ago(8 * 24 * time.Hour), Passed: true}
+	untested.Status.RestoreTestHeld = &cellv1.RestoreTestHeld{At: ago(time.Hour), Message: "a copy of it needs 10 GiB of disk."}
+	held.Status.RestoreTestHeld = untested.Status.RestoreTestHeld
 	nodata := app("nodata", "daily", 48*time.Hour)
 	nodata.Spec.Needs.Bucket = false
 	personal := app("personal", "daily", 48*time.Hour)
@@ -70,7 +77,7 @@ func TestBackupWarnings(t *testing.T) {
 		app("running", "daily", 48*time.Hour), backup("running-1", "running", cellv1.RunCompleted, 30*time.Hour, 30*time.Hour),
 		backup("running-2", "running", cellv1.RunRunning, 20*time.Minute, -1),
 		app("stuck", "hourly", 48*time.Hour), backup("stuck-1", "stuck", cellv1.RunRunning, 3*time.Hour, -1),
-		app("unscheduled", "none", 48*time.Hour), nodata, personal,
+		app("unscheduled", "none", 48*time.Hour), nodata, personal, untested, held,
 		// Failed just now: the operator tries again first (E-265).
 		app("justfailed", "daily", 48*time.Hour), backup("justfailed-1", "justfailed", cellv1.RunFailed, 6*time.Minute, 5*time.Minute),
 		app("retried", "daily", 48*time.Hour), backup("retried-1", "retried", cellv1.RunFailed, 2*time.Hour, 2*time.Hour),
@@ -95,6 +102,10 @@ func TestBackupWarnings(t *testing.T) {
 		t.Errorf("restore test: %+v", r)
 	}
 	delete(got, "restore-test/app-tested")
+	if r := got["restore-test/held-untested"]; !r.Notify || !strings.Contains(r.Detail, "a copy of it needs 10 GiB of disk. The cell tries again") || !strings.Contains(Headline(r), "could not be tried out") {
+		t.Errorf("held restore test: %+v", r)
+	}
+	delete(got, "restore-test/held-untested")
 	if len(got) != len(want) {
 		t.Errorf("got %v", got)
 	}
@@ -181,6 +192,10 @@ func TestMailBackupWarning(t *testing.T) {
 	rs := check(90*time.Hour, cell.MailBackup{At: now.Add(-30 * time.Hour), Error: "s3: unreachable"})
 	if len(rs) != 1 || !strings.Contains(rs[0].Detail, "s3: unreachable") || !rs[0].Notify {
 		t.Errorf("failed for a day: %+v", rs)
+	}
+	rs = check(90*time.Hour, cell.MailBackup{At: now.Add(-20 * time.Hour), Damage: "pack 9d contains 2 errors"})
+	if len(rs) != 1 || rs[0].ID != "backup/mail-damaged" || !rs[0].Notify || !strings.HasSuffix(rs[0].Detail, "checked. Details: pack 9d contains 2 errors") {
+		t.Errorf("damaged copies: %+v", rs)
 	}
 	if rs := checkMailBackup(context.Background(), fake.NewClientBuilder().WithObjects(server).Build(), now); len(rs) != 0 {
 		t.Errorf("no target: %+v", rs)

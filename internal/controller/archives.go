@@ -91,7 +91,10 @@ func (r *AppReconciler) pruneArchives(ctx context.Context, app *cellv1.App, targ
 		if ok {
 			var msg string
 			if done, msg, err = jobResult(ctx, r, job); err != nil {
-				// A Job that failed is made again once its TTL removed it.
+				// A Job that failed is made again once its TTL removed it;
+				// until one ends well the archive stays on the list, or its
+				// data would stay in the target for good (E-1051).
+				done = false
 				logf.FromContext(ctx).Error(err, "purging a retired archive", "app", app.Name, "archive", a.Name, "message", msg)
 			}
 		}

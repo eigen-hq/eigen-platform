@@ -884,6 +884,19 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 				Detail: "the restore test of backup " + a.Status.RestoreTest.Backup + " failed: " + a.Status.RestoreTest.Message})
 		}
 	}
+	// One nobody could try out for weeks is no backup to rely on (E-1051).
+	for i := range apps.Items {
+		a := &apps.Items[i]
+		since, held := a.CreationTimestamp, a.Status.RestoreTestHeld
+		if t := a.Status.RestoreTest; t != nil {
+			since = t.At
+		}
+		if held == nil || !a.Backed() || !a.DeletionTimestamp.IsZero() || now.Sub(since.Time) < untestedFor || a.Status.RestoreTest != nil && !a.Status.RestoreTest.Passed {
+			continue
+		}
+		out = append(out, Result{ID: "restore-test/held-" + a.Name, Layer: App, Component: a.Name, Severity: Warn, Notify: true,
+			Detail: "No backup of it could be tried out since " + since.UTC().Format(cell.Stamp) + ": " + strings.TrimSuffix(held.Message, ".") + ". The cell tries again every day. If room is what is missing, one more machine gives it"})
+	}
 	out = append(out, checkMailBackup(ctx, rd, now)...)
 	return append(out, checkNamesBackup(ctx, rd, now)...)
 }
@@ -1053,8 +1066,13 @@ func checkDNSRecords(ctx context.Context, rd client.Reader) []Result {
 	return out
 }
 
+// untestedFor is how long an app's backups may go without a restore test
+// that could run: four of them, one a week.
+const untestedFor = 28 * 24 * time.Hour
+
 // checkMailBackup warns when the mailboxes went into no backup for more
-// than a day (E-276): the upload failed or the server wrote no copy.
+// than a day (E-276): the upload failed or the server wrote no copy. And
+// when the target gave a part of the copies back damaged (E-1051).
 func checkMailBackup(ctx context.Context, rd client.Reader, now time.Time) []Result {
 	var server appsv1.Deployment
 	var cm corev1.ConfigMap
@@ -1084,14 +1102,22 @@ func checkMailBackup(ctx context.Context, rd client.Reader, now time.Time) []Res
 	if at, err := time.Parse(time.RFC3339, server.Annotations[cell.MailAwake]); err == nil && at.After(since) {
 		since = at
 	}
+	var out []Result
+	if st.Damage != "" {
+		out = append(out, Result{ID: "backup/mail-damaged", Layer: Platform, Component: "mail", Severity: Warn, Notify: true,
+			Detail: "The cell read back a part of the mail copies, twice, and the backup target gave back something else than it was given. " +
+				"The mailboxes themselves are fine, but a copy may not come back whole, the newest included. " +
+				"Set another place for the backups: the cell writes a whole new copy there. Then have the storage of this one checked." +
+				cell.CauseDetails + st.Damage})
+	}
 	if now.Sub(since) < 26*time.Hour {
-		return nil
+		return out
 	}
 	detail := "the mailboxes went into no backup since " + since.UTC().Format(cell.Stamp)
 	if st.Error != "" {
 		detail += ": " + st.Error
 	}
-	return []Result{{ID: "backup/mail", Layer: Platform, Component: "mail", Severity: Warn, Detail: detail, Notify: true}}
+	return append(out, Result{ID: "backup/mail", Layer: Platform, Component: "mail", Severity: Warn, Detail: detail, Notify: true})
 }
 
 // Status is what the operator keeps of its last check.

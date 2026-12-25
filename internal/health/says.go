@@ -202,6 +202,8 @@ func Headline(r Result) string {
 	switch r.ID {
 	case "backup/mail":
 		return "The mailboxes have no working backup"
+	case "backup/mail-damaged":
+		return "Copies of the mailboxes are damaged at the backup target"
 	case "backup/names":
 		return "The naming service's addresses have no working backup"
 	case "backup/log":
@@ -271,6 +273,9 @@ func Headline(r Result) string {
 	case "backup":
 		return who + " has no working backup"
 	case "restore-test":
+		if strings.HasPrefix(rest, "held-") {
+			return who + "'s backup could not be tried out for weeks"
+		}
 		return who + "'s backup did not come back as a working app"
 	case "vulns":
 		return who + " has known vulnerabilities, and an update waits"

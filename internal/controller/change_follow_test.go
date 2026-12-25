@@ -402,6 +402,18 @@ func TestBrokenRollbackOfAFollowedChange(t *testing.T) {
 	if n := ask(true, followDiagnose); n != 1 {
 		t.Fatalf("not asked after the fallback: %d tasks", n)
 	}
+	// The cell's own try that fails is the same failure (E-1051).
+	try := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "wren-rollback-again-1", Labels: map[string]string{labelAgain: "1"}}, Spec: cellv1.RestoreSpec{App: "wren"},
+		Status: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Step: stepVolumes, Message: "disk full", CompletedAt: ptr(metav1.NewTime(time.Now().Add(time.Hour)))}}
+	if err := ar.Create(ctx, try); err != nil {
+		t.Fatal(err)
+	}
+	if n := ask(true, followDiagnose); n != 1 {
+		t.Fatalf("asked again for the cell's own try: %d tasks", n)
+	}
+	if act, err := ar.activity(ctx, app); err != nil || !strings.Contains(act.again, try.Name) || !strings.Contains(act.again, "tries again by itself") {
+		t.Errorf("the app says %q %v", act.again, err)
+	}
 }
 
 // Health that fails since before a task's restart failed on it is the

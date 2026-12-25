@@ -313,8 +313,8 @@ echo "$@" >> "$LOG"
 case "$*" in
 "snapshots "*"--json --host notes.keeps") [ "$LISTS" != fail ] || exit 1; echo "$LISTS" ;;
 "dump "*"--host notes.keeps latest /keeps") printf '%s\n' "" $LISTED ;;
-"snapshots --json --host notes --tag backup=notes-old --latest 1") echo '[{"time":"2026-10-01T05:00:00Z","tags":["backup=notes-old","db-server=pg-0","db-backup=b0","keys=recorded"],"id":"'"$OLD"'"}]' ;;
-"snapshots --json --host notes --tag backup=notes-gone --latest 1") echo '[]' ;;
+"snapshots --no-lock --json --host notes --tag backup=notes-old --latest 1") echo '[{"time":"2026-10-01T05:00:00Z","tags":["backup=notes-old","db-server=pg-0","db-backup=b0","keys=recorded"],"id":"'"$OLD"'"}]' ;;
+"snapshots --no-lock --json --host notes --tag backup=notes-gone --latest 1") echo '[]' ;;
 snapshots*) echo '[{"id":"s3"}]' ;;
 esac
 `
@@ -338,15 +338,15 @@ func TestBackupScriptRetention(t *testing.T) {
 	for i := range many {
 		many[i] = fmt.Sprintf("%064x", i+1)
 	}
-	dry := "forget --dry-run --json --retry-lock 5m --host notes --keep-within 10d"
-	backup := "backup --host notes --tag backup=notes-3 --tag db-server= --tag db-backup= --tag claims=recorded --tag keys=recorded /data"
-	report := "snapshots --json --host notes --tag backup=notes-3 --latest 1"
-	lists := "snapshots --json --host notes.keeps"
+	dry := "forget --dry-run --no-lock --json --host notes --keep-within 10d"
+	backup := "backup --retry-lock 4m --host notes --tag backup=notes-3 --tag db-server= --tag db-backup= --tag claims=recorded --tag keys=recorded /data"
+	report := "snapshots --no-lock --json --host notes --tag backup=notes-3 --latest 1"
+	lists := "snapshots --no-lock --json --host notes.keeps"
 	calls := func(lines ...string) string {
-		return strings.Join(append([]string{"cat config", lists}, lines...), "\n") + "\n"
+		return strings.Join(append([]string{"unlock", lists}, lines...), "\n") + "\n"
 	}
 	for _, c := range []struct {
-		keep, forgot, backup, prune string // backup and prune: how restic's command ends
+		keep, forgot, backup, prune string // backup and prune: how restic's command ends, or a line of the stub
 		calls                       string
 		removed                     []string
 		failed                      string // the copy's error, after the removed line
@@ -365,17 +365,28 @@ func TestBackupScriptRetention(t *testing.T) {
 		// The copy fails after the forget, as on a full bucket: what it
 		// removed is reported all the same, with restic's error and exit
 		// code, and the prune still frees its data.
-		{"", forgot(id("b")), "{ echo 'Fatal: unable to create lock' >&2; exit 11; }", "",
-			calls(dry, "forget --retry-lock 5m "+id("b"), backup, "prune --retry-lock 5m"), []string{id("b")}, "backup failed: exit 11: Fatal: unable to create lock", ""},
+		{"", forgot(id("b")), "{ echo 'Fatal: no space left' >&2; exit 1; }", "",
+			calls(dry, "forget --retry-lock 5m "+id("b"), backup, "prune --retry-lock 5m"), []string{id("b")}, "backup failed: exit 1: Fatal: no space left", ""},
 		// A failed copy makes no snapshot that moves the window on, so
 		// nothing new expires: it prunes all the same, so a prune that
 		// failed before is tried again.
-		{"", forgot(), "{ echo 'Fatal: unable to create lock' >&2; exit 11; }", "",
-			calls(dry, backup, "prune --retry-lock 5m"), nil, "backup failed: exit 11: Fatal: unable to create lock", ""},
+		{"", forgot(), "{ echo 'Fatal: no space left' >&2; exit 1; }", "",
+			calls(dry, backup, "prune --retry-lock 5m"), nil, "backup failed: exit 1: Fatal: no space left", ""},
+		// The lock of a copy that was killed keeps the forget from its
+		// work, never the next copy (E-1051): nothing counts as removed,
+		// and the message says why nothing was cleaned up.
+		{"", forgot(id("b")), "[ \"$1 $2\" != 'forget --retry-lock' ] || { echo 'repository is already locked by PID 7' >&2; exit 11; }", "",
+			calls(dry, "forget --retry-lock 5m "+id("b"), backup, report), nil, "", "exit 11: repository is already locked by PID 7"},
+		// The lock of a killed prune keeps the copy waiting until unlock
+		// takes it away.
+		{"", forgot(), "[ \"$1\" != backup ] || { echo . >> \"$LOG.tries\"; [ $(wc -l < \"$LOG.tries\") -ge 3 ] || exit 11; }", "",
+			calls(dry, backup, "unlock", backup, "unlock", backup, report), nil, "", ""},
 	} {
 		dir := t.TempDir()
 		stub := resticStub
-		if c.backup != "" {
+		if strings.HasPrefix(c.backup, "[") {
+			stub += c.backup + "\n"
+		} else if c.backup != "" {
 			stub += "[ \"$1\" != backup ] || " + c.backup + "\n"
 		}
 		if c.prune != "" {
@@ -398,7 +409,7 @@ func TestBackupScriptRetention(t *testing.T) {
 		cmd := exec.Command("sh", "-c", resticPrelude+script)
 		cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin", "LOG=" + filepath.Join(dir, "log"), "APP=notes", "BACKUP=notes-3",
 			"DB_SERVER=", "DB_BACKUP=", "CLAIMS=", "KEEP_DAYS=10", "KEEP_BACKUPS=" + c.keep, "FORGOT=" + c.forgot, "KNOWN=", "LISTS=[]"}
-		if run, err := cmd.CombinedOutput(); (err != nil) != (c.failed != "") || (c.failed != "" && cmd.ProcessState.ExitCode() != 11) {
+		if run, err := cmd.CombinedOutput(); (err != nil) != (c.failed != "") || (c.failed != "" && cmd.ProcessState.ExitCode() != 1) {
 			t.Fatalf("%v: %s", err, run)
 		}
 		if files, err := os.ReadDir(cell); err != nil || len(files) != 2 || files[0].Name() != "backup.json" || files[1].Name() != "keys" {
@@ -452,10 +463,10 @@ func TestBackupScriptKeepsListed(t *testing.T) {
 		kept                 []keptBackup
 	}{
 		{`[{"id":"k1"},{"id":"k2"}]`, "notes-old notes-1 notes-gone", "notes-1 notes-3",
-			[]string{"dump --host notes.keeps latest /keeps",
-				"forget --dry-run --json --retry-lock 5m --host notes --keep-within 10d --keep-tag backup=notes-1 --keep-tag backup=notes-old --keep-tag backup=notes-1 --keep-tag backup=notes-gone",
+			[]string{"dump --no-lock --host notes.keeps latest /keeps",
+				"forget --dry-run --no-lock --json --host notes --keep-within 10d --keep-tag backup=notes-1 --keep-tag backup=notes-old --keep-tag backup=notes-1 --keep-tag backup=notes-gone",
 				"forget --retry-lock 5m " + b, "forget --retry-lock 5m --host notes.keeps --keep-last 1",
-				"snapshots --json --host notes --tag backup=notes-old --latest 1", "snapshots --json --host notes --tag backup=notes-gone --latest 1"},
+				"snapshots --no-lock --json --host notes --tag backup=notes-old --latest 1", "snapshots --no-lock --json --host notes --tag backup=notes-gone --latest 1"},
 			[]string{b}, []keptBackup{{name: "notes-old", snapshot: old, server: "pg-0", backupID: "b0", at: time.Date(2026, 10, 1, 5, 0, 0, 0, time.UTC), keys: true}}},
 		{"fail", "", "", nil, nil, nil},
 	} {
@@ -477,9 +488,9 @@ func TestBackupScriptKeepsListed(t *testing.T) {
 		if run, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("%v: %s", err, run)
 		}
-		calls := append(append([]string{"cat config", "snapshots --json --host notes.keeps"}, c.calls...),
-			"backup --host notes --tag backup=notes-3 --tag db-server= --tag db-backup= --tag claims=recorded --tag keys=recorded /data",
-			"snapshots --json --host notes --tag backup=notes-3 --latest 1")
+		calls := append(append([]string{"unlock", "snapshots --no-lock --json --host notes.keeps"}, c.calls...),
+			"backup --retry-lock 4m --host notes --tag backup=notes-3 --tag db-server= --tag db-backup= --tag claims=recorded --tag keys=recorded /data",
+			"snapshots --no-lock --json --host notes --tag backup=notes-3 --latest 1")
 		if len(c.removed) > 0 {
 			calls = append(calls, "prune --retry-lock 5m")
 		}
@@ -633,7 +644,7 @@ func TestBackupPrunesRecords(t *testing.T) {
 	// before), it deletes no record.
 	gone, last := snapID("quill-gone"), snapID("quill-last")
 	all, pruned := []string{"quill-4", "quill-gone", "quill-last"}, []string{"quill-4", "quill-last"}
-	copyErr := "backup failed: exit 11: Fatal: unable to create lock\n"
+	copyErr := "backup failed: exit 1: Fatal: no space left\n"
 	for _, c := range []struct {
 		first  string // the message of an earlier pod of the job, which failed
 		failed bool
@@ -643,11 +654,11 @@ func TestBackupPrunesRecords(t *testing.T) {
 		left   []string
 	}{
 		{"", false, report(gone) + string(snap) + "\nprune failed: exit 1: Fatal: repository is locked\n", cellv1.RunCompleted,
-			"0 volumes; prune failed: exit 1: Fatal: repository is locked", pruned},
-		{"", true, report(gone) + string(snap), cellv1.RunCompleted, "0 volumes; the prune did not finish (job " + jobName("backup", "quill-4") + " failed)", pruned},
+			"0 volumes; copies past their time were not all cleaned up, a later backup goes on with it Details: exit 1: Fatal: repository is locked", pruned},
+		{"", true, report(gone) + string(snap), cellv1.RunCompleted, "0 volumes; copies past their time were not all cleaned up, a later backup goes on with it Details: job " + jobName("backup", "quill-4") + " failed", pruned},
 		{"", false, report() + string(snap), cellv1.RunCompleted, "0 volumes", all},
 		{"", true, report(gone) + copyErr, cellv1.RunFailed,
-			"The backup of quill did not finish: the copy of its files failed. The app runs as before; its newest backup, from " + now.Add(-10*day+time.Minute).UTC().Format(cell.Stamp) + ", holds its data. Back it up again from the app's page; if it fails again, ask an agent. Details: job " + jobName("backup", "quill-4") + " failed: backup failed: exit 11: Fatal: unable to create lock.", pruned},
+			"The backup of quill did not finish: the copy of its files failed. The app runs as before; its newest backup, from " + now.Add(-10*day+time.Minute).UTC().Format(cell.Stamp) + ", holds its data. Back it up again from the app's page; if it fails again, ask an agent. Details: job " + jobName("backup", "quill-4") + " failed: backup failed: exit 1: Fatal: no space left.", pruned},
 		{report(gone) + copyErr, false, report() + string(snap), cellv1.RunCompleted, "0 volumes", pruned},
 		{"", false, "removed 1\n" + string(snap), cellv1.RunCompleted, "0 volumes", all},
 		{"", false, "removed 2: " + gone + " " + last[:20] + "\n" + string(snap), cellv1.RunCompleted, "0 volumes", all},
