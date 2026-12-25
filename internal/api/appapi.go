@@ -20,6 +20,17 @@ import (
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/format"
+)
+
+// What an app says about its API is read up to this size (E-614), and with so
+// many fields and entries: they decide what it takes in memory, and an app that
+// was taken over could fill the API's with it (E-1075). Forgejo's has 1 MB and
+// about 150,000 of them. YAML takes three times the memory to read.
+const (
+	maxAPIDoc       = 8 << 20
+	maxAPIParts     = 300_000
+	maxAPIPartsYAML = maxAPIParts / 3
 )
 
 // An app's own HTTP API, called as the person (E-535): the way in for an
@@ -537,7 +548,7 @@ func (s *Server) readDoc(ctx context.Context, app *cellv1.App, p whom, path stri
 	if res.StatusCode != http.StatusOK {
 		return nil, nil
 	}
-	data, err := io.ReadAll(io.LimitReader(res.Body, 8<<20))
+	data, err := io.ReadAll(io.LimitReader(res.Body, maxAPIDoc+1))
 	if err != nil {
 		return nil, upstream(http.StatusBadGateway, err, "%s did not finish saying what it can do", titleOf(app))
 	}
@@ -656,8 +667,15 @@ func (w *outsideWalk) reach(v any) string {
 // parseAPIDoc reads an OpenAPI 3 or Swagger 2 description, in JSON or
 // YAML; nil for anything else (an app's web page, for one).
 func parseAPIDoc(data []byte) *parsedDoc {
+	read, most := json.Unmarshal, maxAPIParts
+	if !bytes.HasPrefix(bytes.TrimSpace(data), []byte("{")) {
+		read, most = func(data []byte, v any) error { return yaml.Unmarshal(data, v) }, maxAPIPartsYAML
+	}
+	if len(data) > maxAPIDoc || format.Parts(data) > most {
+		return nil
+	}
 	var raw map[string]any
-	if err := yaml.Unmarshal(data, &raw); err != nil {
+	if err := read(data, &raw); err != nil {
 		return nil
 	}
 	if raw["openapi"] == nil && raw["swagger"] == nil {
