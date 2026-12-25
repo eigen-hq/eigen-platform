@@ -118,7 +118,10 @@ func status(res *http.Response, want int, what string) error {
 	}
 	msg, _ := io.ReadAll(io.LimitReader(res.Body, 512))
 	err := fmt.Errorf("registry: %s: %s %s", what, res.Status, strings.TrimSpace(string(msg)))
-	if res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusBadRequest {
+	switch res.StatusCode {
+	case http.StatusNotFound:
+		return fmt.Errorf("%w: %v", ErrGone, err)
+	case http.StatusBadRequest:
 		return fmt.Errorf("%w: %v", ErrPermanent, err)
 	}
 	return err
