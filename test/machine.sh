@@ -8,22 +8,6 @@ source "$root/test/throwaway.sh"
 image=${1:?usage: $0 <image>@sha256:<digest>}
 [[ $image == *@sha256:* ]] || { echo "the image needs a digest" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || { echo "run as root" >&2; exit 1; }
-# not_throwaway says why these tests must not run on this machine, nothing for
-# one that is made for them: they take it over, cut its power, fill its disk
-# and delete files at the backup target, so a machine that holds anything of
-# somebody's, or reaches a folder that others share, is not theirs (E-1116).
-not_throwaway() {
-  local shared
-  [ "${CELL_TEST_MACHINE:-}" = throwaway ] || { echo "say that this machine is made for the test and holds nothing of anyone's: CELL_TEST_MACHINE=throwaway"; return; }
-  shared=$(findmnt -rn -o FSTYPE,TARGET) || { echo "it does not say what is mounted on it"; return; }
-  shared=$(grep -E '^(nfs4?|cifs|smb3|9p|virtiofs|ceph|glusterfs|fuse\.(rclone|sshfs|s3fs|gcsfuse|glusterfs|ceph[^ ]*)) ' <<<"$shared" | cut -d' ' -f2- | head -n 3 | paste -sd ' ')
-  [ -z "$shared" ] || { echo "a folder that others share is mounted here: $shared"; return; }
-  for d in ${CELL_TEST_HELD:-/var/lib/rancher /var/lib/longhorn /var/lib/cell /opt/cell}; do
-    [ ! -e "$d" ] || { echo "a cell runs here, or did: $d"; return; }
-  done
-}
-why=$(not_throwaway)
-[ -z "$why" ] || { echo "nothing was touched: $why" >&2; exit 1; }
 source "$root/deploy/versions.env"
 domain=cell.test
 work=$(mktemp -d)
