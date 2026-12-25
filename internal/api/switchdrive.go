@@ -110,14 +110,17 @@ func (s *Server) driveConnect(ctx context.Context, v *switchRun) error {
 		token, err := s.provider().MicrosoftSignedIn(ctx, v.Code.Device)
 		switch switchover.KindOf(err) {
 		case switchover.Pending:
-			return nil
+			return s.switchTrouble(ctx, v, nil)
+		case switchover.Unreachable, switchover.TooFast:
+			// The code still works there: the next look goes on with it.
+			return s.switchTrouble(ctx, v, providerSaid(v.Provider, err))
 		case switchover.Expired:
 			// It lasts for fifteen minutes only: a new one, on the page at once.
 			code, err := s.provider().MicrosoftCode(ctx)
 			if err != nil {
 				return s.switchTrouble(ctx, v, providerSaid(v.Provider, err))
 			}
-			_, err = s.alterSwitch(ctx, v.ID, func(v *switchRun) error { v.Code = &code; return nil })
+			_, err = s.alterSwitch(ctx, v.ID, func(v *switchRun) error { v.Code, v.Trouble = &code, nil; return nil })
 			return err
 		}
 		if err == nil {
