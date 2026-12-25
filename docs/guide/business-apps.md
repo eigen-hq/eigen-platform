@@ -104,15 +104,17 @@ It answers what customers write, and you look over the answers. It learns from y
 3. After eight answers on one topic went out unchanged, it asks whether it may answer that topic alone. Say yes only where you are sure; you can take it back at any time. Complaints, cancellations and legal matters always come to you.
 4. Tell it what is new in the line at the bottom, such as "Closed until January 6". Or drop a file on its page Topics, such as a price list: it shows what would change before anything does. A form or a drawing you give to a topic goes along with the answers where it helps.
 
-Customers can also ask at `https://service.{{domain}}/ask`, without an account. Link to it from your website, or put its button in the corner of the page. Answers no person looked at say that an AI wrote them.
+Customers can also ask on a page of their own, `https://service.{{domain}}/ask`, without an account. The app offers to open it once it knows enough to answer there; you open and close it in its settings. Link to it from your website, or put its button in the corner of the page. Answers no person looked at say that an AI wrote them.
 
 What else you can ask of it:
 
 - Write to a customer first: say "Tell Paul Hartmann that his bike is ready". You read the mail before it leaves.
+- Have it ask someone else: when only your supplier or the parcel service knows the answer, it writes to them. You read both mails, press Send once, and the customer hears that you are asking. The reply comes back into the request, only you see it, and the answer is written with it. Name an address yourself in the menu of the question.
 - Give many one answer: when several people write because of the same, it shows the cause and one answer for all of them.
 - Give someone who asked twice one answer: two mails about the same matter become one conversation by themselves. If they were not the same, part them again in the menu of the request.
 - Get fewer questions: when more and more people ask the same, it says what would end that, such as a sentence for your website, and tells you two weeks later whether it helped.
 - See how it went: ask "How was December?" and get the numbers for any days you name.
+- Hear it regularly: say "Tell me every Friday at 3 pm who is still waiting". What it finds lies on its page Today, only for you. Change or stop it in its settings.
 
 When an answer does not reach a customer, it says so. Where only their mailbox is full, it tries again by itself for three days. Where the address does not exist, the answer comes back to you with the address they probably meant.
 
