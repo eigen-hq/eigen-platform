@@ -149,7 +149,7 @@ func TestWhatWaitsForSomebodyWhoIsNotHere(t *testing.T) {
 	for _, last := range []time.Duration{time.Minute, 30 * 24 * time.Hour} {
 		h.server.waits, played.with = waitsCache{}, nil
 		h.lastSaid(h.server.now().Add(-last))
-		holds := last < keycloak.LongestSession
+		holds := last < goesOnFor
 		items, quiet, err := h.server.waitsInApps(inTask, anna, "")
 		if err != nil || (len(quiet) == 0) != holds || (len(items) == 1) != holds || slices.ContainsFunc(played.with, func(s string) bool { return strings.Contains(s, "/waiting-") }) {
 			t.Errorf("for an agent, %s after their last word: %+v %v %v, with %v", last, items, quiet, err, played.with)

@@ -237,6 +237,7 @@ func (t *Tokens) introspect(ctx context.Context, token string) (Caller, time.Tim
 		Aud      audience `json:"aud"`
 		Scope    string   `json:"scope"`
 		Locale   string   `json:"locale"`
+		SignedIn int64    `json:"auth_time"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
 		return refuse("%w: introspection: %w", keycloak.ErrAway, err)
@@ -276,6 +277,9 @@ func (t *Tokens) introspect(ctx context.Context, token string) (Caller, time.Tim
 	caller := Caller{ID: info.Sub, Username: info.Username, Groups: info.Groups, Role: RoleOf(info.Groups), Via: via, App: app, Client: assistant, Language: cell.LanguageOf(info.Locale)}
 	if caller.Groups == nil {
 		caller.Groups = []string{}
+	}
+	if info.SignedIn > 0 {
+		caller.SignedIn = time.Unix(info.SignedIn, 0)
 	}
 	return caller, time.Unix(info.Exp, 0), nil
 }

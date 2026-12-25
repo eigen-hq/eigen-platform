@@ -360,6 +360,21 @@ h1 {
   color: var(--mute);
   font-size: 0.9375rem;
 }
+/* To stay signed in, and below it on which device. */
+.field.options {
+  gap: 1rem;
+}
+.checkbox label:has(small) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  color: var(--ink);
+}
+.checkbox small {
+  grid-column: 2;
+  margin-top: -0.5rem;
+  color: var(--mute);
+  font-size: 0.875rem;
+}
 /* Several phones with a code: which one it is. */
 .ways {
   margin: 0;
@@ -575,6 +590,7 @@ h1 {
 }
 .rule {
   color: var(--mute);
+  text-wrap: balance;
 }
 .key {
   flex: none;

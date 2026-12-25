@@ -339,11 +339,11 @@
       <div class="open" role="group" aria-label="{first} is still signed in at {plural(sessions.length, 'place')}">
         <span>Still signed in</span>
         {#each sessions as s, i (i)}
-          <span class="ses" role="img" aria-label="{opened(s).join(', ') || 'Signed in'}, {ago(s.lastSeen)}">
+          <span class="ses" role="img" aria-label="{opened(s).join(', ') || 'Signed in'}, {ago(s.lastSeen)}{s.stays ? ', stays signed in' : ''}">
             {#if s.console}<AppIcon title="Console" mark={CONSOLE} size={22} />{/if}{#if s.start}<AppIcon title="Start page" mark={CONSOLE} size={22} />{/if}
             {#each s.apps.slice(0, 4) as a (a)}{@const ap = appOf(a)}<AppIcon title={ap?.title || a} mark={mark(ap ? logoKeys(ap) : [a])} size={22} />{/each}
             {#if s.apps.length > 4}<small>+{s.apps.length - 4}</small>{/if}
-            <small>{ago(s.lastSeen)}</small>
+            <small>{ago(s.lastSeen)}{s.stays ? ", stays signed in" : ""}</small>
           </span>
         {/each}
       </div>
@@ -414,7 +414,7 @@
     <p class="more"><button class="lk" disabled={!!busy} onclick={takeData}>{busy === "data" ? "Putting it together …" : `Download what is kept about ${first}`}</button></p>
   {/if}
 
-  <Tech cells={[["Username", u.username], ["Mail address", u.email || "none"], ["Known to apps as", u.address || "not yet"], ["Groups", u.groups.join(", ") || "none"], ...(u.invite ? [["Invited", `${day(u.invite.sentAt)}${u.invite.by ? ` by ${u.invite.by}` : ""}`] as [string, string]] : []), ...sessions.map((s, i): [string, string] => [`Signed in ${i + 1}`, `from ${s.address}, since ${new Date(s.started).toLocaleString()}, last ${ago(s.lastSeen)}: ${opened(s).join(", ") || "nothing yet"}`])]} />
+  <Tech cells={[["Username", u.username], ["Mail address", u.email || "none"], ["Known to apps as", u.address || "not yet"], ["Groups", u.groups.join(", ") || "none"], ...(u.invite ? [["Invited", `${day(u.invite.sentAt)}${u.invite.by ? ` by ${u.invite.by}` : ""}`] as [string, string]] : []), ...sessions.map((s, i): [string, string] => [`Signed in ${i + 1}`, `from ${s.address}, since ${new Date(s.started).toLocaleString()}, last ${ago(s.lastSeen)}${s.stays ? ", stays signed in" : ""}: ${opened(s).join(", ") || "nothing yet"}`])]} />
 {/if}
 
 <style>

@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"time"
 )
 
 // The platform finishes what a person asked for when they are not signed in
@@ -28,10 +27,6 @@ const (
 	// behalfSetAttr says how the list was last set up: the platform may write
 	// it, but not read it.
 	behalfSetAttr = "cell.behalf.set"
-
-	// LongestSession is how long someone stays signed in at most, however
-	// often they come by (ssoSessionMaxLifespan in deploy/base/identity.yaml).
-	LongestSession = 7 * 24 * time.Hour
 )
 
 // TrustPlatform has the identity take the platform's word for whom it acts,

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -151,7 +152,15 @@ func (f *fakeIdentity) Sessions(_ context.Context, username string) ([]keycloak.
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	_, err := f.fakePerson(username)
-	return []keycloak.Session{{Address: "203.0.113.7", Started: time.Date(2026, 12, 20, 8, 0, 0, 0, time.UTC), LastSeen: time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC), Clients: []string{"broker", keycloak.ConsoleClient, "wiki"}}}, err
+	return []keycloak.Session{{Address: "203.0.113.7", Started: time.Date(2026, 12, 20, 8, 0, 0, 0, time.UTC), LastSeen: time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC), Stays: true, Clients: []string{"broker", keycloak.ConsoleClient, "wiki"}}}, err
+}
+
+func (f *fakeIdentity) EndStays(_ context.Context, username string, before time.Time) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	had := len(f.stays[username])
+	f.stays[username] = slices.DeleteFunc(f.stays[username], func(at time.Time) bool { return at.Before(before) })
+	return had - len(f.stays[username]), nil
 }
 
 func (f *fakeIdentity) ResetSecondFactor(_ context.Context, username string) (int, error) {
@@ -393,7 +402,7 @@ func TestListSessions(t *testing.T) {
 		}
 	}
 	code, body := h.do("GET", "/v0/users/alice/sessions", "admin", nil)
-	want := `[map[address:203.0.113.7 apps:[wiki] console:true lastSeen:2026-12-20T09:00:00Z start:false started:2026-12-20T08:00:00Z]]`
+	want := `[map[address:203.0.113.7 apps:[wiki] console:true lastSeen:2026-12-20T09:00:00Z start:false started:2026-12-20T08:00:00Z stays:true]]`
 	if code != 200 || fmt.Sprint(body) != want {
 		t.Errorf("sessions: %d %v, want %s", code, body, want)
 	}

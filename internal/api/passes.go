@@ -86,6 +86,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		{what: "what the agents owe people", every: 30 * time.Second, memory: true, run: s.keepWord},
 		{what: "whether the cell still looks after itself", every: time.Minute, run: s.watchChecks()},
 		{what: "ending support access", every: 30 * time.Second, run: s.expireSupport},
+		{what: "ending week-old sign-ins of who has a role", every: staysEvery, waits: true, run: s.endStays},
 		{what: "ending what was cut off", every: time.Minute, waits: true, run: db.EndCutOff},
 		{what: "metering keys", every: time.Minute, memory: true, run: s.keyMeter()},
 		{what: "sending traces", every: time.Minute, memory: true, run: s.sendTraces},
