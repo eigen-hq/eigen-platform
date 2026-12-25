@@ -235,7 +235,7 @@ func (s *Server) getAttachment(w http.ResponseWriter, r *http.Request, c *Caller
 		kind += "; charset=utf-8"
 		// What reaches a model goes without secrets, as logs do; people
 		// read the file as sent.
-		if agentOf(ctx) != nil {
+		if agentOf(ctx) != nil || c.toModel() {
 			data = []byte(cell.WithholdText(string(data)))
 		}
 	}

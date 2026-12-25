@@ -268,7 +268,7 @@ func (s *Server) callAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) e
 func proposeCall(app *cellv1.App, a apiCall) *Error {
 	step, _ := json.Marshal(map[string]any{"call": map[string]any{"app": app.Name, "method": a.Method, "path": a.Path, "headers": a.Headers, "body": a.Body}})
 	return &Error{Status: http.StatusForbidden, Code: "propose-step",
-		Msg:    fmt.Sprintf("A %s call may change %s, so a person approves it", a.Method, titleOf(app)),
+		Msg:    fmt.Sprintf("A %s call may change %s, so a person approves it", a.Method, app.Name),
 		Detail: "Only GET and HEAD read without changing anything; the platform cannot tell what this call does.",
 		Next:   []Step{{Text: "Propose it as a step of a plan, with the other changes of the job: " + string(step), Operation: "runPlan"}}}
 }

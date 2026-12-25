@@ -261,7 +261,7 @@ func (w *World) Renew(ctx context.Context) error {
 	}
 	now := w.sums()
 	if was["inside"] != now["inside"] {
-		// It starts again by itself, with the mails and all it was told gone.
+		// It starts again by itself and has its mails; what it was told is gone.
 		if _, err := docker(ctx, "exec", label+"-inside", "killall", "inside"); err != nil {
 			return err
 		}

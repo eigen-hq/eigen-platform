@@ -497,3 +497,38 @@ func (s *Server) appKey(ctx context.Context, app, id string) (*appKey, error) {
 	}
 	return &k, nil
 }
+
+// forgetSignIns deletes what lets anyone act as the person of account id in
+// the cell's apps: the sign-in kept for agents (E-535) and the keys they gave
+// for apps with a sign-in of their own. An app takes such a key also when the
+// account is gone.
+func (s *Server) forgetSignIns(ctx context.Context, id string) error {
+	for name, theirs := range map[string]func(string) bool{
+		SignIns: func(k string) bool { return k == id },
+		AppKeys: func(k string) bool { return strings.HasSuffix(k, "."+id) },
+	} {
+		var sec corev1.Secret
+		if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: name}, &sec); apierrors.IsNotFound(err) {
+			continue
+		} else if err != nil {
+			return fmt.Errorf("secret %s: %w", name, err)
+		}
+		gone := map[string]any{}
+		for k := range sec.Data {
+			if theirs(k) {
+				gone[k] = nil
+			}
+		}
+		if len(gone) == 0 {
+			continue
+		}
+		patch, err := json.Marshal(map[string]any{"data": gone})
+		if err != nil {
+			return err
+		}
+		if err := s.Kube.Patch(ctx, &sec, client.RawPatch(types.MergePatchType, patch)); err != nil {
+			return fmt.Errorf("secret %s: %w", name, err)
+		}
+	}
+	return nil
+}

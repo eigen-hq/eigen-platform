@@ -149,14 +149,15 @@ func IsAssistant(clientID string) bool {
 // The gateway's own client is their audience, and no one signs in with it:
 // it only exchanges a person's token for one of the app a tool belongs to
 // (E-445), so it is confidential with secret, and its tokens last as long
-// as an assistant's.
+// as an assistant's. They name the person's groups, as a sign-in to the app
+// itself does: an app reads there who may do what (E-1070).
 func (c *Client) EnsureAssistants(ctx context.Context, gateway, secret string) error {
 	if err := c.ensureClient(ctx, map[string]any{
 		"clientId": gateway, "name": "MCP gateway", "publicClient": false, "secret": secret, "consentRequired": false,
 		"standardFlowEnabled": false, "directAccessGrantsEnabled": false, "implicitFlowEnabled": false, "serviceAccountsEnabled": false,
 		"fullScopeAllowed": false, "redirectUris": []string{}, "webOrigins": []string{},
 		"attributes": map[string]string{exchangeAttr: "true", "access.token.lifespan": strconv.Itoa(int(AssistantTokenValidity.Seconds()))},
-	}); err != nil {
+	}, groupsMapper); err != nil {
 		return err
 	}
 	sid, err := c.ensureScope(ctx, assistantScope, map[string]string{"include.in.token.scope": "false",

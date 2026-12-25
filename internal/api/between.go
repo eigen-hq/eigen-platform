@@ -22,6 +22,10 @@ func staysBetween(c *Caller, t *cellv1.Task) bool {
 	return t.IsPrivate() && c.Role != RoleAgent && p.ID != "" && c.ID != p.ID && t.Annotations[shownAnnotation] == ""
 }
 
+// readsTask tells whether c sees task t and may read what it says: for a
+// door that has no half view of a conversation, such as A2A.
+func readsTask(c *Caller, t *cellv1.Task) bool { return seesTask(c, t) && !staysBetween(c, t) }
+
 // mayListen refuses what t says to everyone it is not for.
 func mayListen(c *Caller, t *cellv1.Task) error {
 	if !staysBetween(c, t) {

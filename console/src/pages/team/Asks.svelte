@@ -5,7 +5,7 @@
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
-  import { project, yes, type Request } from "../../lib/request";
+  import { from, project, yes, type Request } from "../../lib/request";
   import { initials } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
@@ -69,6 +69,7 @@
       </button>
       <b>{who(r)} {r.kind === "access" ? "into" : r.kind === "share" ? "shares" : r.people.length > 1 ? "want" : "wants"} {r.plan?.title ?? r.title}</b>
       {#if r.people[0]?.what}<q>{r.people[0].what}</q>{/if}
+      {#if from(r.plan)}<small class="from">{from(r.plan)}</small>{/if}
       {#if r.same[0]}<small class="hint">{r.same[0].title} does this already</small>{/if}
       {#if said[r.id]}
         <Notice>{said[r.id]}</Notice>
@@ -185,6 +186,12 @@
     font-size: var(--t-sm);
     color: var(--mute);
     overflow-wrap: anywhere;
+  }
+  .from {
+    font-size: var(--t-cap);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
   }
   .hint {
     font-size: var(--t-cap);
