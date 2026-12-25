@@ -94,6 +94,9 @@ export async function remember(page: Page, who: Person) {
   await page.context().storageState({ path: memory(who) });
 }
 
+/** Their browser is signed in no more: the next time they come, they sign in. */
+export const forget = async (who: Person) => rmSync(memory(who), { force: true });
+
 /** A page of this person, signed in. Who has not come by yet does so now, over the mail that invited them. */
 export async function open(browser: Browser, who: Person, device?: Device): Promise<Page> {
   const page = await fresh(browser, who, device);

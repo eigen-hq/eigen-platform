@@ -1,7 +1,7 @@
 // The weeks and months after. Who and what comes and goes here is a story's own.
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { connectAssistant } from "./assistant.ts";
-import { addApp, anna, api, app, ask, comeIn, expect, fill, fresh, host, lea, lever, machine, newcomer, phaseOf, removeApp, shutOut, signIn, tom } from "./people.ts";
+import { addApp, anna, api, app, ask, comeIn, consoleURL, expect, fill, forget, fresh, host, lea, lever, machine, newcomer, phaseOf, removeApp, shutOut, signIn, start, tom } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A3", async ({ must, as, undo }) => {
@@ -162,5 +162,56 @@ story("C3", async ({ must, as, undo }) => {
   await must("It offers the next machine, with its price.", async () => {
     await expect(page.getByText("€39.00 a month")).toBeVisible();
     await expect(page.getByRole("link", { name: "Open your plan" })).toHaveAttribute("href", "https://plan.provider.example");
+  });
+});
+
+story("C10", async ({ must, as, browser, undo }) => {
+  const hers = await as(anna);
+  // She is signed out everywhere, so whoever needs her next lets her in again.
+  undo(() => forget(lea));
+  undo(async () => {
+    const { devices } = await ask<{ devices: { id: string }[] }>(hers, "GET", "/v0/devices");
+    for (const { id } of devices) {
+      await api(hers, "DELETE", `/v0/devices/${id}/lost`);
+      await ask(hers, "DELETE", `/v0/devices/${id}`);
+    }
+    await ask(hers, "PUT", "/v0/devices/switch", { enabled: false });
+  });
+  await ask(hers, "PUT", "/v0/devices/switch", { enabled: true });
+  // Lea's laptop belongs to the cell. It says how it is every now and then, and does what it hears.
+  const laptop = await as(lea);
+  const { command } = await ask<{ command: string }>(laptop, "POST", "/v0/me/devices/codes");
+  const { key } = await ask<{ key: string }>(laptop, "POST", "/v0/devices/join", { code: /CELL_DEVICE_CODE=(\S+)/.exec(command)![1], host: "leas-laptop" });
+  const online = async (locked = false) => {
+    const answer = await laptop.request.post(consoleURL + "/v0/devices/report", {
+      headers: { "Device-Key": key, "Device-System": "linux-amd64" },
+      data: { name: "Leas ThinkPad", os: "Ubuntu", version: "26.04", encrypted: true, restart: false, updated: new Date(), size: 1000, free: 500, done: { locked } },
+    });
+    return ((await answer.json()) as { lock?: string }).lock;
+  };
+  expect(await online()).toBeFalsy();
+  await laptop.goto(app("passwords"));
+  await expect(laptop.getByText(`Signed in as ${lea.name}`)).toBeVisible();
+
+  const phone = await fresh(browser, lea, "phone");
+  await must("She locks it from there, and the apps are closed to it at once.", async () => {
+    await phone.goto(start("/computer"));
+    // She slides the lock to its other end.
+    const lock = phone.getByRole("button", { name: "Leas ThinkPad sperren" });
+    await lock.hover();
+    await phone.mouse.down();
+    await phone.mouse.move(phone.viewportSize()!.width, (await lock.boundingBox())!.y, { steps: 5 });
+    await phone.mouse.up();
+    await expect(phone.getByRole("heading", { name: "Dein Computer ist zu." })).toBeVisible();
+    await laptop.goto(app("passwords"));
+    await expect(laptop.locator("#username")).toBeVisible();
+  });
+  await must("The lock reaches the laptop when it is online.", async () => {
+    expect(await online()).toBeTruthy();
+    await online(true);
+    await phone.getByRole("button", { name: "Neu anmelden" }).click();
+    await signIn(phone, lea);
+    await phone.getByRole("button", { name: /^Leas ThinkPad.*Gesperrt/ }).click();
+    await expect(phone.getByText("Er hat es gehört und ist zu.")).toBeVisible();
   });
 });
