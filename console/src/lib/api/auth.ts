@@ -6,7 +6,7 @@
 import { LANG } from "../languages.ts";
 import type { components } from "./schema";
 import { forgetDrafts } from "../draft.ts";
-import { untilBack } from "./starts.ts";
+import { signInAnswers } from "./starts.ts";
 
 type Login = components["schemas"]["Login"];
 type Tokens = { access: string; idToken: string; expires: number; obtained: number };
@@ -69,7 +69,7 @@ function depart(where: () => Promise<{ url: URL; keep?: () => void; named?: bool
 
 /** Where to sign in. It waits while the identity is away (E-1056): nobody is sent to an address that does not answer. */
 async function login(waits = true): Promise<Login> {
-  const ask = () => fetch("/v0/login"), res = await (waits ? untilBack(ask) : ask());
+  const res = await (waits ? signInAnswers() : fetch("/v0/login"));
   if (!res.ok) throw new LoginError(`The sign-in does not answer. The cell may be starting. Try again in a minute. Details: HTTP ${res.status} from /config`);
   return (await res.json()) as Login;
 }

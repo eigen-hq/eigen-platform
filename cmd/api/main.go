@@ -169,7 +169,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg *rest.Config, kube client.
 	go func() {
 		if cellapi.Retry(ctx, log, "identity setup", func() error {
 			err := s.signIn(ctx)
-			if err == nil || errors.Is(err, keycloak.ErrAway) {
+			if err == nil || s.away(ctx, err) {
 				once.Do(func() { close(asked) })
 			}
 			return err
@@ -365,6 +365,17 @@ func (s *setup) signIn(ctx context.Context) error {
 		}
 	}
 	return s.mesh(ctx)
+}
+
+// away tells whether the setup of the sign-in failed because the identity is
+// away. One that still tells its metadata is not: when it answers a call of the
+// setup with a 5xx all the same, this API cannot work and gets not ready.
+func (s *setup) away(ctx context.Context, err error) bool {
+	if !errors.Is(err, keycloak.ErrAway) {
+		return false
+	}
+	_, err = s.identity.Discovery(ctx)
+	return errors.Is(err, keycloak.ErrAway)
 }
 
 // mesh lets members of cell-mesh and the admins join the mesh (E-56) with

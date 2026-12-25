@@ -2011,6 +2011,12 @@ func TestSignInAway(t *testing.T) {
 	away = true
 	h.server.AccountsChanged()
 	who("an account changed since", "a", 503)
+	// So may one have while this pod did not hear the others.
+	away = false
+	who("back again", "a", 200)
+	away = true
+	h.server.Lost(nil)
+	who("words went missing", "a", 503)
 
 	// A token the identity refused stays refused when it goes away.
 	away = false

@@ -6,13 +6,18 @@
 
 /** Longer than a first start ever takes. */
 const PATIENCE = 12 * 60_000;
+/** How often a call is repeated once the sign-in answers again: one that still hears it is away has a failure of its own. */
+const TRIES = 2;
 export type Away = "mail" | "signin";
 const CODES: Record<string, Away> = { "mail-starts": "mail", "sign-in-away": "signin" };
 
 /** Hears when a call begins to wait for one of them and when that ends; the shell says so. */
 let hears: (on: boolean, what: Away) => void = () => {};
 export const onAway = (f: typeof hears) => (hears = f);
-const sleep = (ms: number) => new Promise((go) => setTimeout(go, ms));
+type Pause = (ms: number) => Promise<unknown>;
+const sleep: Pause = (ms) => new Promise((go) => setTimeout(go, ms));
+/** How long the answer says to wait. */
+const asLongAs = (a: Response) => (Number(a.headers.get("Retry-After")) || 10) * 1000;
 
 /** What an answer waits for. A read never starts the mail server, so it does not wait for it. */
 async function away(a: Response, reads: boolean): Promise<Away | undefined> {
@@ -21,41 +26,48 @@ async function away(a: Response, reads: boolean): Promise<Away | undefined> {
   return reads && what === "mail" ? undefined : what;
 }
 
-/** While the sign-in is away one call asks for it; every other waits for that one. */
-let asks: Promise<void> | null = null;
-
-/** Asks until the answer is one, or patience ends. */
-export async function untilBack(ask: () => Promise<Response>, reads = true, waits = hears, pause: (ms: number) => Promise<unknown> = sleep): Promise<Response> {
+/** Asks until the answer is one, or patience ends. rest waits between two tries; without one to wait for, the answer stands. */
+async function until(ask: () => Promise<Response>, reads: boolean, waits: typeof hears, rest: (what: Away, a: Response) => Promise<unknown> | undefined): Promise<Response> {
   const till = Date.now() + PATIENCE;
-  let said: Away | undefined, first: (() => void) | undefined;
-  const over = () => (first?.(), (first = undefined));
+  let said: Away | undefined;
   try {
     for (;;) {
       const a = await ask(), what = await away(a, reads);
-      if (what !== "signin") over();
       if (said && said !== what) waits(false, said);
       if (what && said !== what) waits(true, what);
       said = what;
-      if (!what || Date.now() > till) return a;
-      if (what === "signin" && asks && !first) await asks;
-      else {
-        if (what === "signin") asks ??= new Promise((go) => (first = () => ((asks = null), go())));
-        await pause((Number(a.headers.get("Retry-After")) || 10) * 1000);
-      }
+      const wait = what && Date.now() <= till ? rest(what, a) : undefined;
+      if (!wait) return a;
+      await wait;
     }
   } finally {
-    over();
     if (said) waits(false, said);
   }
 }
 
+/** Where to sign in, once the sign-in answers. It needs no token and waits for no other call, so a call that waits may need it itself, to renew its token. */
+export const signInAnswers = (waits = hears, pause = sleep): Promise<Response> => until(() => fetch("/v0/login"), true, waits, (_, a) => pause(asLongAs(a)));
+
+/** While the sign-in is away one asks whether it is back, and every call that needs it waits for that one. */
+let asks: Promise<unknown> | null = null;
+const signInBack = (a: Response, pause: Pause) =>
+  (asks ??= pause(asLongAs(a))
+    .then(() => signInAnswers(() => {}, pause))
+    .catch(() => {}) // no answer at all: the calls find out themselves
+    .finally(() => (asks = null)));
+
 /** Sends a call that way. every() signs each try anew: the wait may outlast the login's token. */
 export function untilStarted(r: Request, send: (r: Request) => Promise<Response>, every: (r: Request) => Promise<unknown>, waits = hears, pause = sleep): Promise<Response> {
-  let next = r, tries = 0;
-  return untilBack(async () => {
-    const now = next;
-    next = now.clone();
-    if (tries++) await every(now);
-    return send(now);
-  }, r.method === "GET", waits, pause);
+  let next = r, tries = 0, back = 0;
+  return until(
+    async () => {
+      const now = next;
+      next = now.clone();
+      if (tries++) await every(now);
+      return send(now);
+    },
+    r.method === "GET",
+    waits,
+    (what, a) => (what === "mail" ? pause(asLongAs(a)) : back++ < TRIES ? signInBack(a, pause) : undefined),
+  );
 }

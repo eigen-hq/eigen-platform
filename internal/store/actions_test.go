@@ -40,8 +40,9 @@ func TestDBActions(t *testing.T) {
 }
 
 // What an API process was doing when it went is ended by another one, once
-// nobody spoke for it for a while; what still runs stays open, also after the
-// database was away, and an end it did not take is written later (E-1056).
+// nobody spoke for it for a while; what still runs stays open, or opens again,
+// also after the database was away, and an end it did not take is written
+// later. One it never takes holds up no other (E-1056).
 func TestDBCutOff(t *testing.T) {
 	here, ctx := testDB(t), t.Context()
 	start := func(db *DB, name string, targets ...string) int64 {
@@ -54,23 +55,32 @@ func TestDBCutOff(t *testing.T) {
 	}
 	there, gone := &DB{pool: here.pool}, &DB{pool: here.pool}
 	runs, late, slow := start(here, "runs", "app/wiki"), start(here, "late", "app/wiki"), start(there, "slow", "app/wiki")
+	unheard, never := start(there, "unheard", "app/wiki"), start(here, "never")
 	lost, fresh := start(gone, "lost"), start(gone, "fresh")
 	left, leave := context.WithCancel(ctx)
 	leave()
-	if err := here.EndAction(left, late, time.Now(), Succeeded, "done", nil); err == nil {
+	if err := here.EndAction(left, late, time.Now(), Succeeded, "done\x00\xff", []string{"app/\x00"}); err == nil {
 		t.Fatal("an end without a database")
+	}
+	if err := here.EndAction(ctx, never, time.Now(), "no outcome", "", nil); err == nil {
+		t.Fatal("an end the database does not take")
 	}
 	if _, err := here.pool.Exec(ctx, "update actions set alive_at = now() - interval '6 minutes' where id <> $1", fresh); err != nil {
 		t.Fatal(err)
 	}
-	if err := errors.Join(here.EndCutOff(ctx), there.EndAction(ctx, slow, time.Now(), Accepted, "after all", nil), here.EndCutOff(ctx)); err != nil {
+	if err := here.EndCutOff(ctx); err == nil {
+		t.Error("nothing said of the end that was not written")
+	}
+	if err := errors.Join(there.EndAction(ctx, slow, time.Now(), Accepted, "after all", nil), there.KeepActions(ctx)); err != nil {
 		t.Fatal(err)
 	}
+	_ = here.EndCutOff(ctx)
 	all, err := here.Actions(ctx, ActionFilter{Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[int64][2]string{runs: {"", ""}, late: {Succeeded, "done"}, slow: {Accepted, "after all"}, lost: {Failed, cutOff}, fresh: {"", ""}}
+	want := map[int64][2]string{runs: {"", ""}, late: {Succeeded, "done\uFFFD\uFFFD"}, slow: {Accepted, "after all"}, unheard: {"", ""},
+		never: {Failed, cutOff}, lost: {Failed, cutOff}, fresh: {"", ""}}
 	for _, a := range all {
 		if got := [2]string{a.Outcome, a.Detail}; got != want[a.ID] {
 			t.Errorf("%s: %q, want %q", a.Action, got, want[a.ID])

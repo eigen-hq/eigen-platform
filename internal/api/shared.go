@@ -144,11 +144,13 @@ func (s *Server) AccountsChanged() {
 }
 
 // Lost is told that words may have gone missing: the open streams end,
-// and their clients read again when they reconnect.
+// and their clients read again when they reconnect. One of the words may have
+// been about an account, so each token is checked anew too.
 func (s *Server) Lost(err error) {
 	if last := s.lostSaid.Load(); err != nil && !errors.Is(err, context.Canceled) && time.Now().Unix()-last >= 60 && s.lostSaid.CompareAndSwap(last, time.Now().Unix()) {
 		s.log().Warn("the API pods' words are not heard: the open streams end, and this pod listens again", "error", err)
 	}
+	s.Heard(toldAccounts)
 	s.turns.drop()
 	s.grown.drop()
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net"
@@ -19,6 +20,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // A mail server setup that does not answer holds up no revocation (E-215).
@@ -127,5 +129,25 @@ func TestServeBeforeIdentity(t *testing.T) {
 	cancel()
 	if err := <-done; err != nil {
 		t.Errorf("the API ended with %v, want it stopped", err)
+	}
+}
+
+// A setup the identity fails while it still tells its metadata is this
+// release's fault, not an outage: this API stays unready and replaces none
+// that works (E-1056).
+func TestIdentityAway(t *testing.T) {
+	status := http.StatusOK
+	identity := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, "{}")
+	}))
+	defer identity.Close()
+	s := &setup{identity: &keycloak.Client{BaseURL: identity.URL, HTTP: identity.Client()}}
+	failed := &keycloak.Error{Status: http.StatusInternalServerError}
+	if s.away(t.Context(), failed) {
+		t.Error("away, though the identity tells its metadata")
+	}
+	if status = http.StatusServiceUnavailable; !s.away(t.Context(), failed) || s.away(t.Context(), errors.New("refused")) {
+		t.Error("an identity that is away is not known from one that refuses")
 	}
 }

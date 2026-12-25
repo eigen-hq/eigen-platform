@@ -266,6 +266,9 @@ func TestAway(t *testing.T) {
 		if err := c.do(t.Context(), "GET", "users/u1", nil, nil); err == nil || errors.Is(err, ErrAway) != away {
 			t.Errorf("HTTP %d: %v, away %v", code, err, away)
 		}
+		if _, err := c.Discovery(t.Context()); err == nil || errors.Is(err, ErrAway) != away {
+			t.Errorf("metadata, HTTP %d: %v, away %v", code, err, away)
+		}
 	}
 	srv.Close()
 	if err := c.do(t.Context(), "GET", "users/u1", nil, nil); !errors.Is(err, ErrAway) {
