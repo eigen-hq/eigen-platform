@@ -25,7 +25,7 @@ Or say it in one sentence, to the ask band on Team or to your own assistant: "Ou
 
 ## What they see
 
-- Their start page, `https://start.{{domain}}`, has the apps you picked, and their own settings: password, phone, mail address. There is nothing of your company on it: no people, no knowledge, no other apps, no agents.
+- Their start page, `https://start.{{domain}}`, has the apps you picked, and their own settings: password, phone, mail address, and a file with what is kept about them. There is nothing of your company on it: no people, no knowledge, no other apps, no agents.
 - An app you did not pick turns them away at the sign-in and leads them back to their apps.
 - Inside an app they see what a new colleague would see there. What is shared with everyone in that app is shared with them, too. When that is too much, share only what they need inside the app, or leave the app out.
 

@@ -8,6 +8,8 @@
   import Section from "../../ds/page/Section.svelte";
   import { moment } from "../../shell/moment.svelte";
 
+  // Someone from outside (E-939) has no agents here, and no guide.
+  let { guest = false }: { guest?: boolean } = $props();
   let busy = $state(false);
   let file = $state("");
   let failed = $state<unknown>(null);
@@ -26,13 +28,13 @@
   }
 </script>
 
-<Section icon="shield" title="What is kept about you" statement="All of it, in one file for you" caption="Your account, our conversations, what I noted about you, your sign-ins. It says how long each of it stays.">
+<Section icon="shield" title="What is kept about you" statement="All of it, in one file for you" caption={guest ? "Your account, your sign-ins and what you did here. It says how long each of it stays." : "Your account, our conversations, what I noted about you, your sign-ins. It says how long each of it stays."}>
   {#if file}<Notice>{file} is in your downloads. Unpack it and open your-data.html.</Notice>{/if}
   {#if failed}<Failure error={failed} doing="putting your data together" onretry={take} />
   {:else}
     <div class="go">
       <button type="button" class="b" disabled={busy} onclick={take}><Icon name="out" size={14} />{busy ? "Putting it together …" : "Download it"}</button>
-      <a class="lk" href="/guide/data-protection">What stays how long ›</a>
+      {#if !guest}<a class="lk" href="/guide/data-protection">What stays how long ›</a>{/if}
     </div>
   {/if}
 </Section>

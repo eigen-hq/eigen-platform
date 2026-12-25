@@ -28,7 +28,7 @@ A backup holds everything as it was that day. What is deleted today is gone from
 
 ## Take along what is kept about you
 
-Everyone gets it with one press, whatever their role, and nobody has to say why.
+Everyone gets it with one press, whatever their role, guests included, and nobody has to say why.
 
 1. Open Settings, `https://console.{{domain}}/me`.
 2. Under **What is yours**, in the part **What is kept about you**, press **Download it**.
