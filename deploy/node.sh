@@ -359,8 +359,10 @@ fi
 # takes at most a quarter of the threads a machine of 8 GB has (E-490); the
 # most any pod of the cell needs is Longhorn's, about 45 per volume. The
 # machine names all its images, not only 50: the disk's forecast leaves out
-# those nothing uses.
-kubelet_conf() { printf 'apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nimageGCHighThresholdPercent: 65\nimageGCLowThresholdPercent: 55\nimageMaximumGCAge: 168h\nnodeStatusMaxImages: -1\npodPidsLimit: 16384\n'; }
+# those nothing uses. A container that fails starts again after a minute at
+# most, not five (E-1053): after a power cut every app starts before its
+# database.
+kubelet_conf() { printf 'apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nimageGCHighThresholdPercent: 65\nimageGCLowThresholdPercent: 55\nimageMaximumGCAge: 168h\nnodeStatusMaxImages: -1\npodPidsLimit: 16384\ncrashLoopBackOff:\n  maxContainerRestartPeriod: 60s\n'; }
 # Room for the machine itself (E-601): the kubelet holds back what k3s and
 # the system use, GKE's share by size (25 % of the first 4 GiB of memory,
 # 20 % of the next 4, 10 % of the next 8, 6 % up to 128 GiB, 2 % above; 6 %
@@ -370,8 +372,9 @@ kubelet_conf() { printf 'apiVersion: kubelet.config.k8s.io/v1beta1\nkind: Kubele
 # get no more (enforce-node-allocatable stays pods), and the kubelet stops
 # pods, the lowest priority first, while 4 % of the memory is still free
 # (256 MiB to 1 GiB), and after a minute at twice that: long before the
-# kernel must kill. k3s' own disk lines stay as they are; naming one line
-# replaces all of k3s'.
+# kernel must kill. k3s' own disk lines stay as they are. The kubelet's own
+# for a disk that can hold no more files, however much room it has, count
+# only when named here (E-1053): k3s' list leaves them out.
 # kubelet_room <role> <memory in KiB> <cores> prints that drop-in.
 kubelet_room() {
   awk -v role="$1" -v kib="$2" -v cores="$3" 'BEGIN {
@@ -384,7 +387,7 @@ kubelet_room() {
     if (role == "server") { mem += 1024; cpu += 250 }
     hard = mib * 0.04; if (hard < 256) hard = 256; if (hard > 1024) hard = 1024
     printf "apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nkubeReserved:\n  cpu: %dm\n  memory: %dMi\n", cpu, mem
-    printf "evictionHard:\n  memory.available: %dMi\n  nodefs.available: 5%%\n  imagefs.available: 5%%\n", hard
+    printf "evictionHard:\n  memory.available: %dMi\n  nodefs.available: 5%%\n  imagefs.available: 5%%\n  nodefs.inodesFree: 5%%\n  imagefs.inodesFree: 5%%\n", hard
     printf "evictionSoft:\n  memory.available: %dMi\nevictionSoftGracePeriod:\n  memory.available: 1m\nevictionMaxPodGracePeriod: 30\n", 2 * hard
   }'
 }
