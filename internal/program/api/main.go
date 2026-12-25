@@ -113,9 +113,10 @@ func run(log *slog.Logger) error {
 		return err
 	}
 	go func() {
-		page := &cellapi.Door{Kube: kube, Log: log, Now: time.Now}
+		at := cell.Config{Domain: os.Getenv("CELL_DOMAIN")}
+		page := &cellapi.Door{Kube: kube, Log: log, Console: at.Host("console"), Now: time.Now}
 		if os.Getenv("START_DIR") != "" {
-			page.Start = cell.Config{Domain: os.Getenv("CELL_DOMAIN")}.Host("start")
+			page.Start = at.Host("start")
 		}
 		srv := &http.Server{Handler: page, ReadHeaderTimeout: 10 * time.Second}
 		if err := srv.Serve(away); err != nil {
