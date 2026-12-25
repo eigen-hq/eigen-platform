@@ -10,7 +10,8 @@ export default defineConfig({
   timeout: 60 * 60_000,
   reporter: [["line"]],
   // The browser's own fields for a day or a time speak its language, not the page's.
-  use: { ...stories.use, launchOptions: { ...stories.use?.launchOptions, env: { ...process.env, LANGUAGE: "de" } } },
+  // And their computer stands in Cologne: the setup takes the cell's time zone from it.
+  use: { ...stories.use, timezoneId: "Europe/Berlin", launchOptions: { ...stories.use?.launchOptions, env: { ...process.env, LANGUAGE: "de" } } },
   projects: [
     { name: "first day", testMatch: "stories/first-day.story.ts" },
     { name: "problems", testMatch: "problems/problems.spec.ts", dependencies: ["first day"] },

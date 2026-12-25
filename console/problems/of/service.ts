@@ -13,7 +13,7 @@ type Topic = { id: number; title: string; tell: string; released?: boolean; alon
 const answer = (input: unknown) => ({ calls: [{ tool: "answer", input }] });
 
 /** The customer service as Lea uses it, or Anna where it takes an admin: it has a mailbox, and customers find its page. */
-async function service(browser: Browser) {
+export async function service(browser: Browser) {
   await has(browser, "service");
   const [boss, desk] = [await open(browser, anna), await open(browser, lea)];
   const as = (page: Page) => <T = Record<string, unknown>>(operation: string, input: unknown = {}) => within<T>(page, "service", operation, input);
