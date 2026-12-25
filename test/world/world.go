@@ -563,11 +563,18 @@ func (w *World) answers(ctx context.Context, at string) bool {
 	return resp.StatusCode < 400
 }
 
+// roots is where a program looks whom to trust.
+const roots = "/etc/ssl/certs/ca-certificates.crt"
+
 // image is what runs for an image a manifest names, and what is mounted into
 // it: our own programs come from this checkout, and the world's authority
-// signs what in a real cell a public one does.
-func (w *World) image(name string) (string, []string) {
-	trust := []string{"-v", filepath.Join(w.dir, "ca.crt") + ":/etc/ssl/certs/ca-certificates.crt:ro"}
+// signs what in a real cell a public one does. An app that trusts already
+// has its list from the operator, and that authority is on it.
+func (w *World) image(name string, trusts bool) (string, []string) {
+	var trust []string
+	if !trusts {
+		trust = []string{"-v", filepath.Join(w.dir, "ca.crt") + ":" + roots + ":ro"}
+	}
 	switch {
 	case realImage(name):
 		// Whoever builds one of the products runs their own build of it:
