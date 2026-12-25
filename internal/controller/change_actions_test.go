@@ -344,7 +344,7 @@ func TestRemoveChangeDeletesData(t *testing.T) {
 	// A reinstall waits for the removal instead of adopting the data.
 	approvedChange(t, "install-purge", cellv1.ChangeRequestSpec{App: "purge", Action: "install", Patch: rawJSON(t, plainSpec("purge"))})
 	waiting := changePhase(t, "install-purge", cellv1.RunPending)
-	if !strings.Contains(waiting.Status.Message, "remove-purge") {
+	if !strings.Contains(waiting.Status.Message, "of this name from before") {
 		t.Errorf("install waits with %q", waiting.Status.Message)
 	}
 	if err := k8s.Get(ctx, client.ObjectKey{Name: "purge"}, &cellv1.App{}); !apierrors.IsNotFound(err) {

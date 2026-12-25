@@ -426,12 +426,16 @@ func (w *World) buildConsole(ctx context.Context) error {
 
 // startPage fetches the start page of the release the Dockerfile pins.
 func (w *World) startPage(ctx context.Context, sum, url string) error {
-	mark := filepath.Join(w.dir, "image", "start", ".sha256")
-	if have, err := os.ReadFile(mark); err == nil && string(have) == sum {
+	to := filepath.Join(w.dir, "image", "start")
+	if have, err := os.ReadFile(filepath.Join(to, ".sha256")); err == nil && string(have) == sum {
 		return nil
 	}
-	if err := w.remove("image", "start"); err != nil {
-		return err
+	// The directory itself stays: it is mounted.
+	old, _ := os.ReadDir(to)
+	for _, f := range old {
+		if err := w.remove("image", "start", f.Name()); err != nil {
+			return err
+		}
 	}
 	script := `f=$(mktemp); curl -fsSL --retry 3 -o "$f" "$1"
 [ "$( (sha256sum "$f" 2>/dev/null || shasum -a 256 "$f") | cut -d' ' -f1)" = "$2" ] || { echo "$1 is not the pinned file" >&2; exit 1; }

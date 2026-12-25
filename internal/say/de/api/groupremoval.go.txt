@@ -10,9 +10,6 @@ It may be gone already.
 Look at the cell's departments, teams and groups.
   Sieh dir die Abteilungen, Teams und Gruppen an.
 
-group
-  =
-
 {name} still has teams: {teams}
   Zu {name} gehören noch Teams: {teams}
 
@@ -35,7 +32,7 @@ its change did not go through ({~phase})
 Look at the change.
   Sieh dir die Änderung an.
 
-// {msg}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+// {msg}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
 Removing {group} stopped at {app}: {~msg}
   Das Entfernen von {group} blieb bei {app} stehen: {msg}
 

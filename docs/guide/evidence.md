@@ -1,13 +1,13 @@
 ---
 title: "Hand proof to an auditor"
-summary: "Download, in one file, how your changes, access, backups and updates were controlled in a period, and fix what it shows first."
+summary: "Download, in one file, how your changes, access, backups and updates were controlled in a period and what broke, and fix what it shows first."
 area: People and sign-in
 order: 11
 icon: shield
 page: /evidence
 ---
 
-A customer, an insurer or an auditor asks how your IT is controlled: who approves changes, who may do what, whether backups really bring data back, whether software is kept up to date and free of known security holes. The cell has recorded all of that by itself. You pick the period and download the proof; nobody writes anything by hand.
+A customer, an insurer or an auditor asks how your IT is controlled: who approves changes, who may do what, whether backups really bring data back, what went wrong and what was done about it, whether software is kept up to date and free of known security holes. The cell has recorded all of that by itself. You pick the period and download the proof; nobody writes anything by hand.
 
 Before you start: you need the admin role.
 
@@ -15,7 +15,7 @@ Before you start: you need the admin role.
 
 1. Open Evidence, `https://console.{{domain}}/evidence`. It is a tab of **Security and updates** in the sidebar, as **Evidence**.
 2. Pick the period the auditor asked for: **7 days**, **30 days**, **Quarter**, **Year**, or **Other** and two days.
-3. The ring shows the six parts of the proof: light where the cell can prove it, orange where something waits to be fixed. The list beside it says the same in words.
+3. The ring shows the seven parts of the proof: light where the cell can prove it, orange where something waits to be fixed. The list beside it says the same in words.
 4. Press **Download the proof**.
 
 Result: a zip named after the period, such as `evidence-2026-09-22-to-2026-12-21.zip`, and under the button its fingerprint, which the cell also keeps in its audit log. Forward the zip to the auditor as it is.
@@ -31,7 +31,7 @@ You can also just ask the agent, for example "Our auditor wants proof for the la
 ## What is in the zip
 
 - `summary.html`: the summary to read and hand over, in your company's language. Open it in a browser; print it to keep it as a PDF.
-- The data for the auditor's tools: `evidence.json` with everything, and one CSV per part: the changes with who approved each, the audit log, backups, restore tests, each app's backups now, people, who opens each app, changes to rights, updates applied and waiting, the machines, and each app's known vulnerabilities from the nightly scan.
+- The data for the auditor's tools: `evidence.json` with everything, and one CSV per part: the changes with who approved each, the audit log, backups, restore tests, each app's backups now, the incidents, people, who opens each app, changes to rights, updates applied and waiting, the machines, and each app's known vulnerabilities from the nightly scan.
 - `manifest.json` and `SHA256SUMS`: the fingerprint of every file.
 
 ## Show it is unaltered
@@ -46,9 +46,9 @@ An auditor may ask whether the file is the one the cell made. In the zip's folde
 
 ## Details
 
-- Covered for the whole period: the changes (who asked, a person's reason, who decided, a person or a rule, how it ended, the backup taken before), the audit log, every backup and restore test, the updates applied. Shown as they stand when you download: the people, their roles, admins, second factors and last sign-in, who opens each app and from where, the sign-in rules, the updates waiting and the machines' versions, what the last nightly scan found in each app's images (critical and high holes, which have a fix, images it could not read), with the period's changes to rights beside them.
+- Covered for the whole period: the changes (who asked, a person's reason, who decided, a person or a rule, how it ended, the backup taken before), the audit log, every backup and restore test, the updates applied, and every incident: an outage of an app or a part of the cell, a sign of an attack, something that was at risk, each with when it began, when it was over and what became of it. One that is not over yet stands under what to fix. Shown as they stand when you download: the people, their roles, admins, second factors and last sign-in, who opens each app and from where, the sign-in rules, the updates waiting and the machines' versions, what the last nightly scan found in each app's images (critical and high holes, which have a fix, images it could not read), with the period's changes to rights beside them.
 - Left out: an agent's reason for a change and what a command printed, since both can quote logs; mail addresses; passwords and keys never.
 - Each part names the controls of SOC 2 and ISO 27001 it supports. Your auditor decides whether a control is met.
-- Restore tests are kept one by one from this release on; for the time before, each app shows its last test.
+- Restore tests and incidents are kept one by one from this release on; for the time before, each app shows its last test, and no incident is listed.
 - Times in the summary are in your company's time; in the data they are UTC.
 - The API behind it is `getEvidence` for the parts and `createEvidence` for the zip. Agents read the parts in a task an admin gave them; only people download the zip.

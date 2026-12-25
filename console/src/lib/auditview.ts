@@ -2,23 +2,37 @@
 // the people and apps most acted on, the actions by day or by who did them,
 // and where each target of an action leads.
 import type { components } from "./api/schema";
-import { failed } from "./audit.ts";
-import { Word } from "./soul.ts";
+import { failed, incident } from "./audit.ts";
+import { word, Word } from "./soul.ts";
 import { plural } from "./text.ts";
 import { agentLabel } from "./who.ts";
 import { groupName } from "./groupname.ts";
 
 type Action = components["schemas"]["Action"];
 
-/** The head: how many actions, by whom, and how many did not go through. `more`: older pages are not read yet. */
-export function headOf(actions: Action[], days: number, more: boolean): { title: string; sub: string } {
+/** What broke meanwhile, and whether it is over. */
+function incidents(all: Action[]): string {
+  const n = all.length, open = all.filter((a) => !a.endedAt).length;
+  if (!n) return "";
+  if (n === 1) return open ? " One incident, not over yet." : " One incident, and it is over.";
+  if (!open) return ` ${Word(n)} incidents, and all are over.`;
+  return open === n ? ` ${Word(n)} incidents, none of them over yet.` : ` ${Word(n)} incidents, ${word(open)} of them not over yet.`;
+}
+
+/** How many the log shows, `broke` when it is narrowed to what broke. */
+export const counted = (n: number, broke: boolean): string => (broke ? plural(n, "incident") : plural(n, "action"));
+
+/** The head: how many actions, by whom, how many did not go through, and what broke. `more`: older pages are not read yet. */
+export function headOf(all: Action[], days: number, more: boolean): { title: string; sub: string } {
+  // What the platform only noticed is nothing anybody did.
+  const actions = all.filter((a) => !incident(a)), broke = incidents(all.filter(incident));
   const n = actions.length, span = `the last ${days} days`;
-  if (!n && !more) return { title: "Nothing changed yet.", sub: `Not in ${span}.` };
+  if (!n && !more) return { title: "Nothing changed yet.", sub: `Not in ${span}.${broke}` };
   const bad = actions.filter(failed).length;
   const sec = actions.filter((a) => a.security).length;
   return {
     title: bad ? `${Word(bad)} of ${more ? "more than " : ""}${plural(n, "action")} did not go through.` : more ? `More than ${plural(n, "action")}, and all went through.` : n === 1 ? "One action, and it went through." : n === 2 ? "Both actions went through." : `All ${n} actions went through.`,
-    sub: `In ${span}.${sec ? ` ${Word(sec)} touched security.` : ""}`,
+    sub: `In ${span}.${sec ? ` ${Word(sec)} touched security.` : ""}${broke}`,
   };
 }
 

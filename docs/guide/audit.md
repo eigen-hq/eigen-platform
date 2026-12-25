@@ -14,9 +14,9 @@ Before you start: you need the admin or auditor role. Nobody else sees the log.
 ## Find what happened
 
 1. Open the Audit log, `https://console.{{domain}}/audit`. It is a tab of **Security and updates** in the sidebar, as **Audit log**.
-2. The sentence at the top says whether everything of the period went through, and how many actions touched security. Under **Who did what** each person and agent has a row and each day a column, today on the right: one light for each thing they did. An orange light did not go through.
-3. Type your question at the top, such as "What did Jonas change last week?", and press **Find it**. It understands names, apps, times (today, yesterday, last week, this month, a weekday, the last 10 days), what was done (restarted, updated, removed) and **Did not go through** or **Security**. The question stays in your browser.
-4. Or tap: a face shows one person or agent, their lights of a day, a day everyone on it, and under **On** an app's logo what happened to it. **All**, **People**, **Agents**, **The platform**, **Machines**, **Did not go through** (failed and rolled back) and **Security** pick a kind. What you picked stands above the list; press one to take it away, or **Show everything**.
+2. The sentence at the top says whether everything of the period went through, how many actions touched security, and what broke meanwhile. Under **Who did what** each person and agent has a row and each day a column, today on the right: one light for each thing they did. An orange light did not go through.
+3. Type your question at the top, such as "What did Jonas change last week?", and press **Find it**. It understands names, apps, times (today, yesterday, last week, this month, a weekday, the last 10 days), what was done (restarted, updated, removed), what broke ("Was Nextcloud down last night?"), and **Did not go through** or **Security**. The question stays in your browser.
+4. Or tap: a face shows one person or agent, their lights of a day, a day everyone on it, and under **On** an app's logo what happened to it. **All**, **People**, **Agents**, **The platform**, **Machines**, **Did not go through** (failed and rolled back), **Incidents** (what broke or was at risk) and **Security** pick a kind. What you picked stands above the list; press one to take it away, or **Show everything**.
 5. Pick the period beside **Who did what**: 7, 30 or 90 days. To read further back in it, press **Show older**.
 
 Result: the days, newest first, each told in sentences: who did what, with the time on the right. The same thing done several times is one; press it to see each. What did not go through is orange and says "tried to"; what waits for a yes or touched security says so.
@@ -27,7 +27,7 @@ Press what someone did to open it: who did it and when, the detail, what it acte
 
 For what someone did with people, groups and who opens an app: a new account or group, who came in or left, or a whole job an agent did in one go.
 
-1. Open the entry. **What was done** lists each thing.
+1. Open the entry. **What was done** lists each thing. When an agent took several steps for one answer, they stand together, as **All that was done in one go**, whichever of them you open.
 2. Press **Undo**. You need to be an admin.
 
 Result: all of it is as it was before, and the list is crossed out. What an undo cannot reach, such as a command that ran inside an app, is named before and after. The undo is an entry of its own, with your name.
@@ -40,9 +40,11 @@ An update, a restore or another change of an app is undone on its own page (Guid
 
 **The platform** stands for what the cell did by itself: what an approved change, a backup or a clean-up needs.
 
+It also writes down what broke, each once: "noticed an outage of", "noticed a sign of an attack in" and "noticed a problem with". While it lasts, **not over yet** stands beside it. Press it to read what it was, how long it took and **What the agent found and did**. Nobody has to report anything for that.
+
 ## Export it
 
-Press **Export as a table**. It downloads the period, with the filters you picked, as a CSV file named `audit-<from>-to-<today>.csv`. Keep it for your files. For an auditor, the whole proof (changes, access, backups and updates in one file) is on Evidence (Guide: Hand proof to an auditor).
+Press **Export as a table**. It downloads the period, with the filters you picked, as a CSV file named `audit-<from>-to-<today>.csv`. Keep it for your files. For an auditor, the whole proof (changes, access, backups, incidents and updates in one file) is on Evidence (Guide: Hand proof to an auditor).
 
 ## Act on a security event
 
@@ -62,11 +64,11 @@ An action marked **Security** matters for who can get in, such as a new admin or
 
 ## Details
 
-- Recorded: every call that changes something, by a person in the console, a script's machine account, an agent or an assistant; a change that cannot be recorded does not run. Calls the cell refuses a known caller (too low a role, an agent outside its task), as Failed with the reason; a repeated refused call once a minute. What the operator ran: approved changes and their rollbacks, scheduled and manual backups, and each weekly restore test. Computers joining or leaving the cell (the **Machines** filter). The deletion of a removed person after 20 days, and the end of a support grant. The mails that warned the admins ("warned the admins"). Changes in the identity's own admin console that concern who may do what.
+- Recorded: every call that changes something, by a person in the console, a script's machine account, an agent or an assistant; a change that cannot be recorded does not run. Calls the cell refuses a known caller (too low a role, an agent outside its task), as Failed with the reason; a repeated refused call once a minute. What the operator ran: approved changes and their rollbacks, scheduled and manual backups, and each weekly restore test. Computers joining or leaving the cell (the **Machines** filter). The deletion of a removed person after 20 days, and the end of a support grant. The mails that warned the admins ("warned the admins"). What broke, once the cell is sure of it or acts on it: an app that does not run any more, a part of the cell that fails its checks, a warning it gave to an agent or told people of, what the sensor and the malware scanner found. Not a person's own app that does not run, a copy, a paused app or a planned restart. Changes in the identity's own admin console that concern who may do what.
 - Not recorded: reading (except by support accounts), calls without a valid token, an agent's own bookkeeping inside its task, and what people type: passwords and keys never appear.
 - How long it stays: this year and the three before it, and so do the changes with their plan and checks. A conversation with the agents goes a year after its last word (Guide: Know what is kept about people, and for how long).
 - A call through a person's own assistant says "via assistant" in its detail. A support person's calls say "support (...)" with their level and who let them in. Open a row for the full time.
 - **Show older** reads 200 rows at a time. The CSV has the columns id, started, ended, actor kind, actor, action, targets, task, outcome, detail.
 - Tagged **Security**, only when they went through: a second factor reset; an admin added, or the admin group's members changed; in the identity's own admin console, rights to administer the identity granted or revoked, an identity credential removed, a password set, or an impersonation; the identity's own recording of admin changes found off and turned on again.
 - Each security event is mailed to the active admins who have an email and sent to the warning channels (Guide: Get warnings by mail or chat), once, within an hour. The mail says by name who did it, when, what and to whom; an admin added by an agent says so in the subject. Whoever did it gets none, and neither does a new admin. Someone whose second factor was reset, whose password was set or who is no admin any more reads it as "Your ...", with whom to ask, also when they are no admin. The mail is itself a row ("warned the admins") saying whom it told. While the mail server or a channel is down it gets the message later, and the row says so. Without either, the cell tries again until the event is an hour old.
-- The API behind it is `listActions`; `since`, `until`, `before` and `limit` (1 to 1000) page through it, and `task` shows what one task of an agent did. `undoAction` takes an entry back whose `undo` is `open`; one that is taken back says so and by which entry. A new account nobody used goes for good at once, so its username is free again. An admin's or auditor's assistant reads it for them, and so does an agent they ask.
+- The API behind it is `listActions`; `since`, `until`, `before` and `limit` (1 to 1000) page through it, and `task` shows what one task of an agent did. `undoAction` takes an entry back whose `undo` is `open`, and with it every other of the same `task` and `run`; one that is taken back says so and by which entry. A new account nobody used goes for good at once, so its username is free again. An admin's or auditor's assistant reads it for them, and so does an agent they ask.

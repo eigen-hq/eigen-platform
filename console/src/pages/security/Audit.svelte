@@ -10,7 +10,7 @@
   import { needs, readAsk, type Span } from "../../lib/auditask";
   import { auditCsv, failed as notDone, fits, said, Who, type Filter } from "../../lib/audit";
   import { deed } from "../../lib/deed";
-  import { grouped, headOf, targetWord, top } from "../../lib/auditview";
+  import { counted, grouped, headOf, targetWord, top } from "../../lib/auditview";
   import { download } from "../../lib/csv";
   import { logoKeys, mark } from "../../lib/logos";
   import { newest, STALE } from "@cell/ui/newest";
@@ -180,6 +180,7 @@
     ["operator", "The platform"],
     ["machine", "Machines"],
     ["failed", "Did not go through"],
+    ["incident", "Incidents"],
     ["security", "Security"],
   ];
   const chips = $derived(
@@ -263,7 +264,7 @@
     <input bind:value={q} type="text" autocomplete="off" enterkeyhint="search" placeholder="What did Jonas change last week?" aria-label="Ask the log who did what" />
     <button class="b p" disabled={!q.trim()} aria-label="Find it"><span>Find it</span><i><Icon name="arrow" size={16} /></i></button>
     {#if missed}<p role="status">Name a person, an app or a day.</p>
-    {:else if !narrowed}<p>{#each ["What did the agents do today?", "What did not go through this week?", "Who changed admin rights this month?"] as t (t)}<button type="button" onclick={() => tryThis(t)}>{t}</button>{/each}</p>{/if}
+    {:else if !narrowed}<p>{#each ["What did the agents do today?", "What broke this month?", "Who changed admin rights this month?"] as t (t)}<button type="button" onclick={() => tryThis(t)}>{t}</button>{/each}</p>{/if}
   </form>
 
   {#if rows}
@@ -296,7 +297,7 @@
 
 {#if rows}
   <div class="dh at" bind:this={answer}>
-    <span class="ct"><Icon name="log" /><h2>{narrowed ? plural(shown.length, "action") : "Day by day"}</h2>{#each chips as c}<button type="button" class="chip" aria-label="Show without {c.text}" onclick={c.off}>{c.text}<Icon name="x" size={11} /></button>{/each}</span>
+    <span class="ct"><Icon name="log" /><h2>{!narrowed ? "Day by day" : counted(shown.length, kind === "incident")}</h2>{#each chips as c}<button type="button" class="chip" aria-label="Show without {c.text}" onclick={c.off}>{c.text}<Icon name="x" size={11} /></button>{/each}</span>
     <span class="dh-r">{#if chips.length > 1}<button class="lk" onclick={clear}>Show everything</button>{/if}<button class="lk" onclick={exportCsv} disabled={!rows.length || exporting}>{exporting ? "Exporting …" : "Export as a table"}</button></span>
   </div>
   {#if exportFailed}<div class="dwrap"><Failure error={exportFailed} doing="exporting the audit log" onretry={exportCsv} /></div>{/if}
@@ -318,7 +319,7 @@
 </div>
 
 {#if open}
-  {#key open.id}<ActionSheet a={open} {admin} person={person(open)} word={inWords} onback={() => tookBack(open!)} onclose={() => (open = null)} />{/key}
+  {#key open.id}<ActionSheet a={open} near={rows ?? []} {admin} person={person(open)} word={inWords} onback={() => tookBack(open!)} onclose={() => (open = null)} />{/key}
 {/if}
 
 <style>

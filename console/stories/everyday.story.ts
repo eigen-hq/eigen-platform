@@ -82,8 +82,11 @@ story("B2", async ({ must, as, undo, browser }) => {
     },
     { text: said },
   );
-  await page.getByRole("textbox", { name: "Message to the agent" }).fill(wish);
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  const tell = async (what: string) => {
+    await page.getByRole("textbox", { name: "Message to the agent" }).fill(what);
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+  };
+  await tell(wish);
   const did = page.getByRole("region", { name: "What I changed" });
   await must("Account, group and invite are done without another yes: she named all of it.", async () => {
     await expect(page.getByText(said).first()).toBeVisible({ timeout: 30_000 });
@@ -98,6 +101,29 @@ story("B2", async ({ must, as, undo, browser }) => {
     const his = await (await browser.newContext({ locale: "de-DE" })).newPage();
     await his.goto((await linksTo(ben)).at(-1)!);
     await expect(his.getByLabel("Neues Passwort")).toHaveCount(0);
+  });
+  await must("From the audit log it goes back as a whole too, however many steps the agent took.", async () => {
+    const again = `Now it is settled: Ben Krause starts in the Office department, ${ben.mail}`, there = "Ben Krause is in Office now.";
+    const call = (operation: string, body: object, path = {}) => ({ calls: [{ tool: "callOperation", input: { operation, askedFor: again, path, body } }] });
+    await modelSays(
+      "Now it is settled",
+      call("createGroup", { name: "office-dep", title: "Office", kind: "department" }),
+      call("createUser", { username: "ben", name: ben.name, email: ben.mail }),
+      call("changeGroupMembers", { add: ["ben"] }, { name: "office-dep" }),
+      { text: there },
+    );
+    await tell(again);
+    await expect(page.getByText(there).first()).toBeVisible({ timeout: 30_000 });
+    await expect(chart.getByRole("button", { name: /Ben/ })).toBeVisible();
+    await page.goto("/audit");
+    await page.getByRole("link", { name: "added Ben Krause, and 2 more things" }).first().click();
+    const entry = page.getByRole("dialog"), whole = entry.getByRole("region", { name: "All that was done in one go" });
+    await expect(whole.getByRole("listitem")).toHaveText(["Made Office", "Added Ben Krause", "Added Ben Krause to Office"]);
+    await whole.getByRole("button", { name: "Undo" }).click();
+    await expect(entry.getByRole("region", { name: "Taken back" }).getByRole("listitem")).toHaveCount(3);
+    await page.goto("/team");
+    await expect(chart.getByRole("button", { name: /Lea/ })).toBeVisible();
+    await expect(chart.getByRole("button", { name: /Ben/ })).toHaveCount(0);
   });
 });
 
@@ -328,7 +354,7 @@ story("B9", async ({ must, as, browser }) => {
   await has(browser, "erp");
   const page = await as(jonas);
   const iban = "DE02120300000000202051", customer = { name: "Bäckerei Sommer", email: "office@sommer.example", street: "Markt 1", zip: "50667", city: "Köln" };
-  await within(page, "erp", "updateCompany", { change: { seller: { street: "Werkstraße 3", zip: "50667", city: "Köln", taxNumber: "214/5678/0123", iban } } });
+  await within(page, "erp", "updateCompany", { change: { seller: { street: "Werkstraße 3", zip: "50667", city: "Köln", taxNumber: "214/5678/0123", vatId: "DE136695976", iban } } });
   const theirs = async () => (await mailsTo({ mail: customer.email })).length;
   const drafts = async () => (await within<{ papers: unknown[] }>(page, "erp", "listDocuments", { state: "draft" })).papers;
   const before = await theirs(), had = (await drafts()).length;
@@ -339,6 +365,7 @@ story("B9", async ({ must, as, browser }) => {
     { calls: [{ tool: "callOperation", input: { operation: "runPlan", body: { steps: [{ tool: { app: "erp", tool: "sendDocument", arguments: { id: "{{id}}" } } }] } } }] },
     { text: "The invoice is written. Shall I send it?" },
   );
+  await modelSays("the plan ran as follows", { text: "The invoice is out." });
   await page.goto("/");
   await page.getByRole("button", { name: "Ask the agent" }).click();
   await page.getByPlaceholder("Ask me or give me a task …").fill("Write an invoice over 480 euros to Bäckerei Sommer for the oven, and send it.");
@@ -349,12 +376,27 @@ story("B9", async ({ must, as, browser }) => {
     expect(await drafts()).toHaveLength(had + 1);
     expect(await theirs()).toBe(before);
   });
+  await must("The yes sends exactly what he was shown.", async () => {
+    // In the words of the books, not as a tool with a number.
+    await expect(page.getByText(/^Eigen ERP: .*Bäckerei Sommer/).first()).toBeVisible();
+    await page.getByRole("dialog").getByRole("button", { name: "Yes, do it" }).click();
+    await expect(page.getByText("The invoice is out.").first()).toBeVisible();
+    await expect.poll(theirs).toBe(before + 1);
+    expect((await mailsTo({ mail: customer.email })).at(-1)!.files.length).toBeGreaterThan(0);
+    // One yes: nothing waits for a second one in the books.
+    expect((await within<{ proposals: { op: string }[] }>(page, "erp", "listProposals")).proposals.filter((p) => p.op === "sendDocument")).toHaveLength(0);
+    expect(await drafts()).toHaveLength(had);
+  });
 });
 
 story("B11", async ({ must, as, browser, undo }) => {
   await has(browser, "crm", "erp", "hr");
-  await files(await as(anna), [lea, 9]);
-  const page = await as(lea);
+  const hers = await as(anna), page = await as(lea);
+  await files(hers, [lea, 9]);
+  // The books are Jonas's alone here.
+  const books = (who: object) => api(hers, "PUT", "/v0/apps/erp/access", { groups: [], ...who });
+  undo(() => books({}));
+  expect((await books({ people: { add: [jonas.id] } })).ok()).toBe(true);
   undo(() => api(page, "DELETE", "/v0/me/assistants"));
   const assistant = await connectAssistant(page);
   const ask = (name: string, tool: string, args: Record<string, unknown> = {}) => assistant.call("readAppTool", { name, tool, arguments: args });
@@ -378,6 +420,34 @@ story("B11", async ({ must, as, browser, undo }) => {
     expect(await known()).toBe(false);
     expect(await assistant.call("callAppTool", { name: "crm", tool: "createCompany", arguments: { name } })).toMatchObject({ refused: false });
     expect(await known()).toBe(true);
+  });
+});
+
+story("B12", async ({ must, as, browser, undo }) => {
+  await has(browser, "erp");
+  const page = await as(mira, "phone");
+  undo(() => api(page, "DELETE", "/v0/me/assistants"));
+  const assistant = await connectAssistant(page);
+  const what = `Parkuhr in Bonn ${Date.now() % 10_000}`;
+  await must("She tells her assistant once, and it stands with her own receipts in the books.", async () => {
+    const handed = await assistant.call("callAppTool", { name: "erp", tool: "handIn", arguments: { gross: 4.5, date: new Date().toISOString().slice(0, 10), text: what } });
+    expect(handed).toMatchObject({ refused: false });
+    await page.goto(app("erp"));
+    await expect(page.getByRole("link", { name: what })).toBeVisible();
+  });
+  await must("Of the company's money she sees nothing there, and neither does her assistant.", async () => {
+    await expect(page.getByRole("link", { name: "Rechnungen" })).toHaveCount(0);
+    expect((await page.request.post(`${app("erp")}/api/listDocuments`, { data: {} })).status()).toBe(403);
+    expect(await assistant.call("readAppTool", { name: "erp", tool: "listDocuments", arguments: {} })).toMatchObject({ refused: true });
+  });
+  await must("Jonas says yes once, and she reads that the money comes back to her.", async () => {
+    const his = await as(jonas);
+    await his.goto(app("erp"));
+    const card = his.getByRole("article").filter({ hasText: what });
+    await card.getByRole("button", { name: "That is right" }).click();
+    await expect(card).toHaveCount(0);
+    await page.goto(app("erp"));
+    await expect(page.getByRole("link", { name: what })).toContainText("Bekommst du zurück");
   });
 });
 

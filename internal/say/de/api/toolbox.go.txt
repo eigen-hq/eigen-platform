@@ -1,6 +1,9 @@
 App {name} listed no tools
   Die App {name} hat keine Werkzeuge genannt
 
+initialize
+  =
+
 // {takes}: any | object | …
 Call it again with arguments as it takes them: {~takes}
   Ruf es noch einmal auf, mit Argumenten, wie es sie nimmt: {takes}

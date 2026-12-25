@@ -29,6 +29,7 @@ type playedApps struct {
 	waits map[string]map[string]string
 	hangs map[string]chan struct{}
 	asked []string // app method tool for whom
+	with  []string // the token of each of asked
 }
 
 // inApps has the four apps of a company's daily work, with the tools they
@@ -76,6 +77,12 @@ func inApps(t *testing.T, names ...string) (*harness, *playedApps) {
 		p.mu.Lock()
 		defer p.mu.Unlock()
 		p.asked = append(p.asked, strings.TrimSpace(app+" "+in.Method+" "+in.Params.Name))
+		p.with = append(p.with, r.Header.Get("Authorization"))
+		onlyWaits := strings.HasPrefix(r.Header.Get("Authorization"), "Bearer "+app+"/waiting-")
+		if onlyWaits && in.Method == "tools/call" && in.Params.Name != "listWaiting" {
+			http.Error(w, "not with this token", http.StatusUnauthorized)
+			return
+		}
 		if p.fresh[app] {
 			http.Error(w, "route not found", http.StatusNotFound)
 			return
@@ -92,6 +99,9 @@ func inApps(t *testing.T, names ...string) (*harness, *playedApps) {
 			tools := apptools.Of(app)
 			if tools == nil {
 				tools = []json.RawMessage{json.RawMessage(`{"name":"find_note","title":"Find a note","description":"Finds notes by their words.","inputSchema":{"type":"object","properties":{"words":{"type":"string"}},"required":["words"]},"annotations":{"readOnlyHint":true}}`)}
+			}
+			if onlyWaits {
+				tools = slices.DeleteFunc(slices.Clone(tools), func(t json.RawMessage) bool { return !strings.Contains(string(t), `"listWaiting"`) })
 			}
 			result = map[string]any{"tools": tools}
 		case "tools/call":

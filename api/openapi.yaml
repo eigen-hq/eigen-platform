@@ -4173,16 +4173,21 @@ paths:
     get:
       operationId: listActions
       x-brief:
-        keep: [actions.id, actions.actor, actions.action, actions.targets, actions.task, actions.detail, actions.outcome, actions.startedAt, actions.security, actions.parts, actions.undo, actions.undoneBy, next]
+        keep: [actions.id, actions.actor, actions.action, actions.targets, actions.task, actions.detail, actions.outcome, actions.startedAt, actions.endedAt, actions.security, actions.parts, actions.undo, actions.undoneBy, next]
       x-asked: >-
         who did what; who changed this; who deleted it; audit log; history; what changed this week; what did
-        the AI change; what did the admin do last week; who changed the settings
+        the AI change; what did the admin do last week; who changed the settings; was anything down last
+        night; how long was the app down; outages and incidents of the last month
       description: |
         The action record (audit log), who changed what and when, newest
         first: every changing call of a person or an agent to this API (but an agent's bookkeeping of its own task),
         and what the operator ran on its own or after an approval (changes,
         their rollbacks, scheduled and manual backups, restore tests), and machines joining
-        or leaving the cell. A call is recorded before it runs; one that
+        or leaving the cell. What broke or put data at risk is in it too, once
+        each, from when it began until it was over (E-1038): noticeOutage (an
+        app or a part of the cell did not run), noticeAttack (an app did what
+        attackers do) and noticeProblem (something was at risk); one without
+        `endedAt` is not over yet. A call is recorded before it runs; one that
         cannot be recorded does not run. A changing call the API refuses a
         known caller (too low a role, outside an agent's task) is in it as
         failed; calls without a valid token are not. It holds no request
@@ -4212,8 +4217,8 @@ paths:
       description: |
         What the platform can prove to an auditor about a period (at most 366
         days, the last 90 if none is given): changes, the audit log, backups and
-        restore tests, the access review and updates, and what it cannot show
-        yet. Each section is covered, has gaps (each with the console page that
+        restore tests, incidents (what broke, and for how long), the access
+        review and updates, and what it cannot show yet. Each section is covered, has gaps (each with the console page that
         fixes it) or is missing, and names the controls of SOC 2 and ISO 27001
         it supports. It names no person. Asked for proof, or how changes, access
         or backups are controlled, say in a sentence or two what is covered and
@@ -4242,8 +4247,8 @@ paths:
         platform recorded by itself, nothing kept on the cell: summary.html
         to read and hand over; evidence.json and a CSV per part for an
         auditor's tool (changes, audit log, backups, restore tests, backup
-        state, people, app access, rights changes, updates applied and
-        waiting, machines); manifest.json with each file's SHA-256, and
+        state, incidents, people, app access, rights changes, updates applied
+        and waiting, machines); manifest.json with each file's SHA-256, and
         SHA256SUMS. The call is recorded with the manifest's SHA-256, also
         answered in `X-Evidence-Fingerprint`, so the cell proves later that a
         package is unaltered. Every source is read before the first byte: a
@@ -4306,9 +4311,11 @@ paths:
       description: |
         Takes back what one action did with people, groups and who opens an
         app, all of it in one go (E-1033): what a plan made goes, who moved
-        moves back, what was changed is as before. The action is one of
-        listActions whose `undo` is open; runPlan and an agent's
-        callOperation answer its number too. It runs as the admin who asks.
+        moves back, what was changed is as before. What an agent did for one
+        answer goes back as one, however many calls it took: any of its
+        entries does it (E-1040). The action is one of listActions whose
+        `undo` is open; runPlan and an agent's callOperation answer its number
+        too. It runs as the admin who asks.
         Nothing is lost: an account somebody has used by now, a group others
         are in and what somebody has set anew since stay, and the answer
         (409) says which and what to do instead. A change of an app alone has
@@ -15245,6 +15252,7 @@ components:
         means: {type: string, description: "What a yes takes for good and what stays, in the platform's words: tell the person before they say it."}
         why: {type: string, description: "Why it was asked, when that is known: words of the day it was asked. An assistant and an agent get them with that date (E-844). For kind app what the app says now."}
         does: {type: array, items: {$ref: "#/components/schemas/InboxStep"}, description: "The steps a yes carries out, in order, when it takes several: tell the person each before they say yes."}
+        text: {type: string, description: "All the app shows before a yes, word for word, such as the mail that goes out: show it to the person as it stands before they say it."}
         app: {type: string, description: "The app it is about; none for the cell."}
         appTitle: {type: string, description: "What people call the app; only for kind app."}
         uid: {type: string, description: "The app's own name for it, the same as long as it is the same matter; only for kind app."}
@@ -15271,6 +15279,7 @@ components:
       properties:
         says: {type: string, description: "What the step does, in the platform's words."}
         means: {type: string, description: "What follows from it that nothing takes back."}
+        text: {type: string, description: "All the app shows about it before a yes, word for word, such as the mail that goes out."}
     InboxCall:
       type: object
       additionalProperties: false
@@ -15699,15 +15708,16 @@ components:
         id: {type: string, pattern: "^[1-9][0-9]{0,17}$"}
         actorKind: {type: string, enum: [person, agent, operator, machine]}
         actor: {type: string, description: "The account, cell-operator, or the machine's name."}
-        action: {type: string, description: "The API operation (createUser), what the operator ran (update, restart, backup), or join or leave of a machine."}
+        action: {type: string, description: "The API operation (createUser), what the operator ran (update, restart, backup), join or leave of a machine, or what broke or was at risk (noticeOutage, noticeAttack, noticeProblem)."}
         targets: {type: array, items: {type: string}, description: "What it acted on, as kind/name (app/wiki, user/alice, node/n2), or cell for the cell's settings."}
         task: {type: string, description: The task an agent or a change acted in.}
         detail: {type: string, description: "What it did in a few words, or why it failed."}
-        outcome: {type: string, enum: [succeeded, accepted, failed, rolledBack], description: "Accepted is a proposed change that waits for an approval. Absent while it runs. One the platform restarted in the middle of ends as failed within minutes, with a detail that says it was cut off."}
+        outcome: {type: string, enum: [succeeded, accepted, failed, rolledBack], description: "Accepted is a proposed change that waits for an approval. Absent while it runs, or while what broke is not over. One the platform restarted in the middle of ends as failed within minutes, with a detail that says it was cut off."}
         startedAt: {type: string, format: date-time}
         endedAt: {type: string, format: date-time}
         security: {type: string, description: "What the action means for the cell's security (an admin role granted or revoked, a second factor reset); the admins are mailed of it once, which the record shows as an action warnAdmins (E-261)."}
         parts: {type: array, items: {$ref: "#/components/schemas/ActionPart"}, description: "What a plan or an agent's call did, thing by thing (E-1033)."}
+        run: {type: integer, minimum: 1, description: "With parts, in a task: which of the agent's answers it was done for. Actions of the same task and run were done in one go, and undoAction takes them back together (E-1040)."}
         undo: {type: string, enum: [open, done], description: "open: undoAction takes it back in one go. done: it was taken back, by the action undoneBy. Absent: it has no undo of this kind."}
         undoneBy: {type: string, description: The number of the action that took it back.}
     ActionPart:
@@ -15783,7 +15793,7 @@ components:
       additionalProperties: false
       required: [key, title, state, says, holds, facts, gaps, controls, files]
       properties:
-        key: {type: string, enum: [changes, audit, backups, access, patches, vulnerabilities]}
+        key: {type: string, enum: [changes, audit, backups, incidents, access, patches, vulnerabilities]}
         title: {type: string}
         state: {type: string, enum: [covered, gaps, missing], description: "covered: the platform holds the proof; gaps: it holds it, and it shows something to fix; missing: the platform does not record this yet."}
         says: {type: string, description: The section in one sentence.}

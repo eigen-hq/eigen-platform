@@ -1,3 +1,6 @@
+arguments
+  =
+
 the tool {tool}
   das Werkzeug {tool}
 

@@ -15,8 +15,8 @@ type actions interface {
 	EndAction(ctx context.Context, id int64, at time.Time, outcome, detail string, targets []string) error
 	AddTargets(ctx context.Context, id int64, targets []string) error
 	RecordAction(ctx context.Context, a Action) (bool, error)
-	KeepParts(ctx context.Context, id int64, parts []Part) error
-	TakeBack(ctx context.Context, id, by int64) (bool, error)
+	KeepParts(ctx context.Context, id int64, run int32, parts []Part) error
+	TakeBack(ctx context.Context, ids []int64, by int64) (bool, error)
 	Actions(ctx context.Context, f ActionFilter) ([]Action, error)
 }
 
@@ -78,6 +78,9 @@ func TestDBCutOff(t *testing.T) {
 	runs, late, slow := start(here, "runs", "app/wiki"), start(here, "late", "app/wiki"), start(there, "slow", "app/wiki")
 	unheard, never := start(there, "unheard", "app/wiki"), start(here, "never")
 	lost, fresh := start(gone, "lost"), start(gone, "fresh")
+	if _, err := here.RecordAction(ctx, Action{Key: "incident/app/wiki@1", ActorKind: ByOperator, Actor: "cell-operator", Action: "lasts", StartedAt: time.Now().UTC()}); err != nil {
+		t.Fatal(err)
+	}
 	left, leave := context.WithCancel(ctx)
 	leave()
 	if err := here.EndAction(left, late, time.Now(), Succeeded, "done\x00\xff", []string{"app/\x00"}); err == nil {
@@ -103,7 +106,8 @@ func TestDBCutOff(t *testing.T) {
 	want := map[int64][2]string{runs: {"", ""}, late: {Succeeded, "done\uFFFD\uFFFD"}, slow: {Accepted, "after all"}, unheard: {"", ""},
 		never: {Failed, cutOff}, lost: {Failed, cutOff}, fresh: {"", ""}}
 	for _, a := range all {
-		if got := [2]string{a.Outcome, a.Detail}; got != want[a.ID] {
+		// What lasts is no process's: it stays open (E-1038).
+		if got := [2]string{a.Outcome, a.Detail}; got != want[a.ID] || a.Key != "" && a.EndedAt != nil {
 			t.Errorf("%s: %q, want %q", a.Action, got, want[a.ID])
 		}
 		if a.ID == lost && !slices.Equal(a.Targets, []string{"cell"}) {
@@ -178,25 +182,31 @@ func testActions(t *testing.T, s actions) {
 
 	// What an action did is kept with the way back; one that comes second
 	// takes nothing back, and a way back that did not get through opens again.
+	// Several go together or not at all (E-1040).
 	parts := []Part{{Action: "createGroup", Targets: []string{"group/sales"}, Back: json.RawMessage(`{"operation": "deleteGroup"}`)}, {Action: "inviteUser", Targets: []string{"user/bob"}}}
-	if err := s.KeepParts(ctx, id, parts); err != nil {
-		t.Fatal(err)
+	other := all[0].ID
+	for _, x := range []int64{id, other} {
+		if err := s.KeepParts(ctx, x, 2, parts); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for _, x := range []struct {
+		ids  []int64
 		by   int64
 		took bool
-		now  int64
-	}{{7, true, 7}, {8, false, 7}, {0, true, 0}, {8, true, 8}} {
-		if took, err := s.TakeBack(ctx, id, x.by); err != nil || took != x.took {
-			t.Errorf("take back by %d: %v, %v", x.by, took, err)
+		now  [2]int64
+	}{{[]int64{id}, 7, true, [2]int64{7, 0}}, {[]int64{other, id}, 8, false, [2]int64{7, 0}}, {[]int64{id}, 0, true, [2]int64{}},
+		{[]int64{other, id}, 8, true, [2]int64{8, 8}}, {[]int64{other}, 9, false, [2]int64{8, 8}}} {
+		if took, err := s.TakeBack(ctx, x.ids, x.by); err != nil || took != x.took {
+			t.Errorf("take back %v by %d: %v, %v", x.ids, x.by, took, err)
 		}
-		all, _ := s.Actions(ctx, ActionFilter{Target: "user/bob", Limit: 1})
-		if len(all) != 1 || all[0].UndoneBy != x.now || len(all[0].Parts) != 2 || string(all[0].Parts[0].Back) != string(parts[0].Back) ||
-			all[0].Parts[1].Back != nil || !slices.Equal(all[0].Parts[1].Targets, []string{"user/bob"}) {
-			t.Errorf("after take back by %d: %+v", x.by, all)
+		all, _ := s.Actions(ctx, ActionFilter{Run: 2, Limit: 5})
+		if len(all) != 2 || all[1].ID != id || [2]int64{all[1].UndoneBy, all[0].UndoneBy} != x.now || len(all[1].Parts) != 2 || string(all[1].Parts[0].Back) != string(parts[0].Back) ||
+			all[1].Parts[1].Back != nil || !slices.Equal(all[1].Parts[1].Targets, []string{"user/bob"}) {
+			t.Errorf("after take back %v by %d: %+v", x.ids, x.by, all)
 		}
 	}
-	if err := s.KeepParts(ctx, 1<<40, parts); !errors.Is(err, ErrNoAction) {
+	if err := s.KeepParts(ctx, 1<<40, 0, parts); !errors.Is(err, ErrNoAction) {
 		t.Errorf("parts of no action: %v", err)
 	}
 
@@ -208,5 +218,30 @@ func testActions(t *testing.T, s actions) {
 	}
 	if joins, _ := s.Actions(ctx, ActionFilter{Limit: 10, KeyPrefix: "join/"}); len(joins) != 1 || joins[0].Actor != "n2" {
 		t.Errorf("joins: %+v", joins)
+	}
+
+	// A run that lasts takes what changed until it ends, and nothing after (E-1038).
+	outage := Action{Key: "incident/app/wiki@1", ActorKind: ByOperator, Actor: "cell-operator", Action: "noticeProblem", Targets: []string{"app/wiki"}, StartedAt: at.Add(-2 * time.Hour)}
+	worse, late := outage, outage
+	worse.Action, worse.Task = "noticeOutage", "t-2"
+	over := worse
+	over.EndedAt, over.Outcome = new(at.Add(-time.Hour)), Succeeded
+	late.Detail = "too late"
+	for i, x := range []struct {
+		write  Action
+		took   bool
+		lasts  int
+		action string
+	}{{outage, true, 1, "noticeProblem"}, {worse, true, 1, "noticeOutage"}, {over, true, 0, "noticeOutage"}, {late, false, 0, "noticeOutage"}} {
+		if took, err := s.RecordAction(ctx, x.write); err != nil || took != x.took {
+			t.Errorf("write %d: %v, %v", i, took, err)
+		}
+		if lasts, _ := s.Actions(ctx, ActionFilter{Limit: 10, KeyPrefix: "incident/", EndedAfter: at.Add(-time.Hour)}); len(lasts) != x.lasts {
+			t.Errorf("lasting after write %d: %+v", i, lasts)
+		}
+		all, _ := s.Actions(ctx, ActionFilter{Limit: 10, KeyPrefix: "incident/", EndedAfter: at.Add(-time.Hour - time.Second)})
+		if len(all) != 1 || all[0].Action != x.action || all[0].Detail != "" || !all[0].StartedAt.Equal(outage.StartedAt) {
+			t.Errorf("after write %d: %+v", i, all)
+		}
 	}
 }

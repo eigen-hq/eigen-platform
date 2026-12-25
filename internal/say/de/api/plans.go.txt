@@ -7,7 +7,7 @@ You make it for them only when they ask for it in this task, and only as it wait
 Say what waits, what it does and what you recommend, and ask them in one friendly sentence whether you should do it, by what it does and never by its number. Then call this with their yes in askedFor.
   =
 
-// {msg}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+// {msg}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
 Step {#x} of the plan: {~msg}
   Schritt {x} des Plans: {msg}
 
@@ -204,13 +204,25 @@ Open {title} to everyone who signs in to the cell (now: {~now})
 Open {title} to {~to} (now: {~now})
   {title} für {to} öffnen ({now|everyone=bisher für alle|bisher {now}})
 
-// {text}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+skipped
+  nicht mehr gelaufen
+
+failed
+  hat nicht geklappt
+
+// {text}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
 Next: {~text}
   Als Nächstes: {text}
 
-// {link}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+// {link}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
 It is done at {~link}
   Das geht hier: {link}
+
+done
+  erledigt
+
+unchanged
+  war schon so
 
 There is no such group
   Diese Gruppe gibt es nicht
@@ -235,3 +247,15 @@ The mail to {username} did not go out.
 
 Invite {username} again under Team.
   Lade {username} unter „Team“ noch einmal ein.
+
+the plan ran as follows:
+  so ist der Plan gelaufen:
+
+as change {change}, which runs on: you hear how it ends
+  als Änderung {change}. Sie läuft noch, du hörst, wie sie ausgeht
+
+undoAction with id {undo} takes all of it back in one go, if they want that
+  alles zusammen lässt sich mit einem Mal zurücknehmen (undoAction, id {undo})
+
+The steps before the failed one stay done and the rest did not run: propose a plan for what is left once you know why it failed
+  Was vor dem Fehler lief, bleibt erledigt, der Rest ist nicht gelaufen. Schlag für den Rest einen neuen Plan vor, sobald klar ist, woran es lag

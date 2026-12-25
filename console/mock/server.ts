@@ -1051,6 +1051,14 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     edgeBans = edgeBans.filter((x) => x.address !== d);
     return undefined;
   }
+  // A backup that began ends a little later, with what the app's others hold.
+  const completes = (k: Cell["backups"][number], a: S["App"]) =>
+    setTimeout(() => {
+      Object.assign(k, { phase: "Completed", completedAt: new Date().toISOString(), holds: c.backups.find((x) => x.app === a.name && x.holds)?.holds });
+      a.lastBackup = { name: k.name, at: k.completedAt! };
+      tell({ type: "MODIFIED", kind: "Backup", name: k.name, app: a.name, phase: k.phase });
+    }, 4000);
+
   switch (key) {
     case "GET whoami":
       if (guest) return { ...me, agentReady: undefined, outside: { company: c.company?.name || "Example GmbH", invitedBy: "Anna Weber", until: c.users.find((u) => u.username === me.username)?.leave?.at } };
@@ -1426,6 +1434,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         .filter((a) => !a.owner && !a.copyOf)
         .map((a) => ({ name: `${a.name}-${Date.now()}`, app: a.name, reason: `manual, by anna, ${named.length ? `${pick.length} apps` : "all apps"} at once`, phase: "Running" as const, createdAt: new Date().toISOString(), completedAt: null, batch }));
       c.backups.unshift(...made);
+      for (const k of made) completes(k, find(c.apps, k.app, "app"));
       return { batch, backups: made, skipped: pick.filter((a) => a.owner || a.copyOf).map((a) => ({ app: a.name, reason: a.owner ? "it is personal: the platform keeps no backups of it" : "it is a copy and reads its original's backups" })) };
     }
     // A restore, a restore to a minute (E-534) and a copy from a backup
@@ -1503,11 +1512,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const a = find(c.apps, b!, "app");
       const k: Cell["backups"][number] = { name: `${a.name}-now-${Math.random().toString(36).slice(2, 7)}`, app: a.name, phase: "Running", createdAt: now, completedAt: null, reason: String(body.reason ?? "backed up from the console") };
       c.backups.unshift(k);
-      setTimeout(() => {
-        Object.assign(k, { phase: "Completed", completedAt: new Date().toISOString() });
-        a.lastBackup = { name: k.name, at: k.completedAt! };
-        tell({ type: "MODIFIED", kind: "Backup", name: k.name, app: a.name, phase: k.phase });
-      }, 4000);
+      completes(k, a);
       return k;
     }
     // What changed in an app's files since a backup (E-570): admins only;
@@ -2436,7 +2441,26 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "GET actions":
       // Newest first, as the API answers.
-      return { actions: [...c.actions].sort((x, y) => y.startedAt.localeCompare(x.startedAt)) };
+      return { actions: c.actions.filter((x) => !query.get("task") || x.task === query.get("task")).sort((x, y) => y.startedAt.localeCompare(x.startedAt)) };
+    // What was done in one go goes back in one go (E-1033, E-1040), unless somebody has used it since.
+    case "POST actions/:name/undo": {
+      const a = c.actions.find((x) => x.id === b);
+      if (!a) throw new Refused(404, "There is no such entry | The record knows nothing under this number. | Look for it in the audit log (listActions)");
+      if (a.undo === "done") throw new Refused(409, "This is taken back already | Nothing of it is left to undo. | Look in the audit log who did it (listActions)", { code: "undone" });
+      const go = c.actions.filter((x) => x === a || (a.run && x.task === a.task && x.run === a.run && !x.undoneBy)), parts = go.flatMap((x) => x.parts ?? []);
+      const used = parts.filter((p) => p.action === "createUser").map((p) => c.users.find((u) => p.targets[0] === `user/${u.username}`)).find((u) => u?.lastLogin);
+      if (used) throw new Refused(409, `${used.name} has signed in since`, { code: "in-use", detail: "The account may hold something by now, so an undo leaves it alone.", next: [{ text: `Remove ${used.name} under Team: it says what goes along, and they can come back for 20 days.`, operation: "removeUser" }] });
+      const now = new Date().toISOString(), id = String(Math.max(...c.actions.map((x) => Number(x.id))) + 1);
+      for (const p of parts) {
+        const g = c.groups.find((x) => p.targets[0] === `group/${x.name}`), who = p.targets.slice(1).map((t) => t.slice(5));
+        if (!g) continue;
+        g.members = p.action === "joinGroup" ? g.members.filter((m) => !who.includes(m)) : [...new Set([...g.members, ...who])];
+        for (const u of c.users) u.groups = g.members.includes(u.username) ? [...new Set([...u.groups, g.name])] : u.groups.filter((x) => x !== g.name);
+      }
+      for (const x of go) Object.assign(x, { undo: "done", undoneBy: id });
+      c.actions.unshift({ id, actorKind: "person", actor: me.username, action: "undoAction", targets: [`action/${a.id}`, ...new Set(parts.flatMap((p) => p.targets))], ...(a.task ? { task: a.task } : {}), outcome: "succeeded", startedAt: now, endedAt: now });
+      return { tookBack: parts.filter((p) => !p.stays), stays: parts.filter((p) => p.stays) };
+    }
     // Who gets in and what leaves (E-511); the names marked expected are kept.
     case "GET boundary":
       return boundary(c, Date.now(), expectedHosts);

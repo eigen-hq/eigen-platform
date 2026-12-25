@@ -96,6 +96,7 @@ Anna tells the agent who starts on Monday, with name, address and team.
 
 - Account, group and invite are done without another yes: she named all of it.
 - She can undo it.
+- From the audit log it goes back as a whole too, however many steps the agent took.
 
 ### B3 Someone cannot sign in
 
@@ -151,7 +152,7 @@ Mira asks on her start page how many days she has left.
 Jonas says who gets an invoice, and for what.
 
 - A draft stands in the books, and nothing leaves before his yes.
-- The yes sends exactly what he was shown. (not yet)
+- The yes sends exactly what he was shown.
 
 ### B10 A file carries malware
 
@@ -166,6 +167,14 @@ Lea uses Claude at work, and it knows the company's apps.
 
 - It looks things up in every app she may open, as her, and in no other.
 - What it gets wrong it can put right by itself, and nothing happens until then.
+
+### B12 Mira gets back what she paid
+
+Mira fed a parking meter for the company, and it gave no receipt. The books are open to everyone who works here, each with their own.
+
+- She tells her assistant once, and it stands with her own receipts in the books.
+- Of the company's money she sees nothing there, and neither does her assistant.
+- Jonas says yes once, and she reads that the money comes back to her.
 
 ## C. Months later
 

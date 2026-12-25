@@ -43,6 +43,7 @@ const PAGES: Place[] = [
   { name: "A task", path: "/agents/ask-paperless-backups-r2kd" },
   // A plan whose call an admin may let run by itself (E-608).
   { name: "A plan with a call", path: "/agents/ask-nextcloud-enable-w2rk" },
+  { name: "A plan with a mail that goes out", path: "/agents/ask-invoice-linde-w5tc" },
   { name: "An install", path: "/deploys/tally-q8n2" },
   // The first setup (E-680), scene by scene.
   { name: "Setup", path: "/setup" },

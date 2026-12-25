@@ -16,29 +16,50 @@ a machine
 by itself
   von selbst
 
+Over, after ${took((Date.parse(a.endedAt) - Date.parse(a.startedAt)) / 1000)}
+  Vorbei nach ${took((Date.parse(a.endedAt) - Date.parse(a.startedAt)) / 1000)}
+
+Not over yet
+  Noch nicht vorbei
+
 Ended without a result
   Ohne Ergebnis beendet
 
 Still running
   Läuft noch
 
-ended {full(a.endedAt)}
-  beendet am {full(a.endedAt)}
+Something broke: "${deedLine(a, word)}", from ${full(a.startedAt)}${a.endedAt ? ` to ${full(a.endedAt)}` : ", and it is not over yet"}. What it was on, and what it was:
+  Es gab einen Vorfall: „${deedLine(a, word)}“, von ${full(a.startedAt)}${a.endedAt ? ` bis ${full(a.endedAt)}` : " an, und er ist noch nicht vorbei"}. Was betroffen war und was los war:
 
-What was done
-  Was gemacht wurde
-
-The task it acted in
-  Die Aufgabe dazu
-
-What it did to {word(charted)}
-  Auswirkungen auf {word(charted)}
+Why did this happen, and what keeps it from happening again?
+  Warum ist das passiert, und wie verhindern wir, dass es noch einmal passiert?
 
 An action in the audit log did not go through: "${deedLine(a, word)}", by ${person}, ${full(a.startedAt)}. What it was on, and why it ended:
   Eine Aktion im Protokoll hat nicht geklappt: „${deedLine(a, word)}“ (${person}, ${full(a.startedAt)}). Worum es ging und woran es lag:
 
 Why did it not go through, and what should we do?
   Warum hat das nicht geklappt, und was sollen wir tun?
+
+ended {full(over)}
+  beendet am {full(over)}
+
+All that was done in one go
+  Alles, was in einem Zug geschah
+
+What was done
+  Was gemacht wurde
+
+What the agent found and did
+  Was der Agent gefunden und getan hat
+
+The task it acted in
+  Die Aufgabe dazu
+
+Decide what happens to it
+  Entscheiden, was damit passiert
+
+What it did to {word(charted)}
+  Auswirkungen auf {word(charted)}
 
 Find out why
   Herausfinden, warum

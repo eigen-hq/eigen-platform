@@ -21,6 +21,24 @@ no restarts for {@~span}
 container {metric} of pod {metric2}
   Container {metric} im Pod {metric2}
 
+{#matched} log lines with {text}
+  {matched|1=1 Zeile|{matched} Zeilen} im Log mit {text}
+
+none of {#all} log lines held {text}
+  {text} stand in keiner von {all} Zeilen im Log
+
+Passed
+  =
+
+the log store does not answer: {error}
+  der Speicher für Logs antwortet nicht: {error}
+
+Inconclusive
+  =
+
+no log line of the app reached the log store in the span
+  in dieser Zeit kam aus dem Log der App nichts an
+
 // {who}: …
 {#v} container restarts, the most in {~who}
   {v|1=1 Container-Neustart in {who}|{v} Container-Neustarts, die meisten in {who}}
@@ -34,17 +52,11 @@ reached {checkValue}, limit {checkValue2}
 no container restarted
   kein Container ist neu gestartet
 
-Passed
-  =
-
 at most {checkValue}, limit {checkValue2}
   höchstens {checkValue}, die Grenze ist {checkValue2}
 
 the metrics store does not answer: {error}
   der Speicher für Messwerte antwortet nicht: {error}
-
-Inconclusive
-  =
 
 the metrics store measured {#n} of {#expected} minutes
   gemessen wurden nur {n} von {expected} Minuten
@@ -53,6 +65,10 @@ the metrics store measured {#n} of {#expected} minutes
 // {state}: Ended | Failed | Inconclusive | Passed
 change {name}: check {~describe} {~state}
   =
+
+// {healthy}: app healthy with the change | app installed and healthy | app restarted and healthy | …
+{~healthy}; checks start at {@utc}
+  {healthy}. Geprüft wird ab {utc}
 
 // {subject}: …
 {~subject} failed while it was checked
@@ -82,6 +98,19 @@ checks done, waiting for the app to be healthy again
 
 Ended
   =
+
+// {watched}: …
+watching {~watched}
+  beobachtet wird noch: {watched}
+
+unhealthy since {@utc}, after the checks
+  seit {utc}, nach den Prüfungen, läuft sie nicht mehr richtig
+
+{#passed} of {#checks} checks passed
+  {passed} von {checks} Prüfungen bestanden
+
+{#open} of {#checks} checks gave no result
+  {open} von {checks} Prüfungen ohne Ergebnis
 
 the app was removed
   die App wurde entfernt

@@ -450,6 +450,7 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	if err := onlyRequester(ctx, c, t); err != nil {
 		return err
 	}
+	inRun(ctx, t)
 	p := t.Status.Proposal
 	if p == nil {
 		return errorf(http.StatusConflict, "There is nothing to approve here any more | It was decided or taken back meanwhile. | Load the page again. | raw: %s", t.Name)

@@ -1,7 +1,7 @@
 {{define "title"}}Nachweise{{if .Company}} von {{.Company}}{{end}}, {{day .Since}} bis {{day .Until}}{{end}}
 {{define "words"}}
   <h1>Nachweise{{if .Company}} von {{.Company}}{{end}}</h1>
-  <p class="lead">Wie Änderungen, Zugriffe, Backups und Updates in der IT der Firma vom {{day .Since}} bis zum {{day .Until}} geregelt waren, von der Plattform, auf der sie läuft, selbst aufgezeichnet. Niemand hat diese Aufzeichnungen von Hand geschrieben oder geändert.</p>
+  <p class="lead">Wie Änderungen, Zugriffe, Backups und Updates in der IT der Firma vom {{day .Since}} bis zum {{day .Until}} geregelt waren und was dabei ausgefallen ist, von der Plattform, auf der sie läuft, selbst aufgezeichnet. Niemand hat diese Aufzeichnungen von Hand geschrieben oder geändert.</p>
   <div class="meta">
     <span>Zeitraum <b>{{at .Since}}</b> bis <b>{{at .Until}}</b></span>
     <span>Erstellt <b>{{at .GeneratedAt}}</b>{{if .GeneratedBy}} von <b>{{.GeneratedBy}}</b>{{end}}</span>
@@ -53,6 +53,13 @@
     </table>{{with more rows .}}<p class="more">{{.}} weitere in <code>restore-tests.csv</code>.</p>{{end}}{{end}}
     <p class="more">Bei jeder App steht ihr letzter Probelauf, auch einer aus der Zeit, bevor das Protokoll jeden festhielt.</p>
     {{end}}
+
+    {{if eq .Key "incidents"}}{{with $.Incidents}}
+    <h3>Was war, das älteste zuerst</h3>
+    <table><tr><th scope="col">Beginn</th><th scope="col">Ende</th><th scope="col">Was</th><th scope="col">Art</th></tr>
+    {{range first rows .}}<tr><td>{{at .Began}}</td><td>{{if .Ended}}{{at .Ended}}{{else}}<span class="bad">noch nicht vorbei</span>{{end}}</td><td>{{say .What}}</td><td>{{plain .Kind}}</td></tr>{{end}}
+    </table>{{with more rows .}}<p class="more">{{.}} weitere in <code>incidents.csv</code>.</p>{{end}}
+    {{end}}{{end}}
 
     {{if eq .Key "access"}}
     <p class="more">Regeln für die Anmeldung jetzt: zweiter Faktor {{if $.LoginPolicy.SecondFactorRequired}}Pflicht{{else}}<span class="bad">nicht Pflicht</span>{{end}}, Passwörter mit mindestens {{$.LoginPolicy.PasswordMinLength}} Zeichen.</p>

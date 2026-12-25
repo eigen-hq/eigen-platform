@@ -83,3 +83,8 @@ Support comes in with an account of its own.
 
 Pick one.
   Wähle eins.
+
+// {invite}: …
+// {level}: look
+{username} from support is let in to {~level} until {@utc}; {~invite}
+  {username} vom Support darf bis {utc} {level|look=sich alles ansehen|fix=alles in Ordnung bringen|herein ({level})}. {invite}

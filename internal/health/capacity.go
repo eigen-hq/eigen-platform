@@ -245,12 +245,10 @@ func Loads(nodes []corev1.Node, said map[string]cell.Machine, pods []corev1.Pod)
 		if i < 0 {
 			continue
 		}
-		mem := 0.0
-		for _, c := range p.Spec.Containers {
-			mem += float64(c.Resources.Requests.Memory().Value())
-			out[i].CPUReq += c.Resources.Requests.Cpu().AsApproximateFloat64()
-		}
+		asks := cell.PodAsks(&p)
+		mem := float64(asks.Memory().Value())
 		out[i].MemReq += mem
+		out[i].CPUReq += asks.Cpu().AsApproximateFloat64()
 		if app, ok := strings.CutPrefix(p.Namespace, "app-"); ok {
 			out[i].AppMem[app] += mem
 		}

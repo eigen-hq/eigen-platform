@@ -56,7 +56,9 @@ func (s *Server) actionImpact(w http.ResponseWriter, r *http.Request, _ *Caller)
 	if err != nil {
 		return err
 	}
-	forReaders(a, func(u string) string { return s.team(ctx).called(u) })
+	one := []store.Action{*a}
+	forReaders(one, func(u string) string { return s.team(ctx).called(u) })
+	a = &one[0]
 	out := []impactTarget{}
 	for _, t := range a.Targets {
 		figs, err := s.chartOf(ctx, t)
