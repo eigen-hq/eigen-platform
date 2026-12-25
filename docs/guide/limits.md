@@ -24,7 +24,7 @@ What counts, and how often it may happen:
 - Model tokens each app spends a day with its own key: 10,000,000. Past that the app's AI features answer that the limit is reached until the next day.
 - What each app sends out: 50 Mbit/s.
 
-Past a limit, the cell refuses the request and says which limit it met and when to try again, for example "Too many builds. The cell takes at most 60 an hour. Try again in 2 min." The console shows that sentence where the action failed; nothing is lost, so try again after the wait. The cell's agents wait by themselves when the wait is short. An assistant shows the same sentence and can try again.
+Past a limit, the cell refuses the request and says which limit it met and when to try again, for example "Too many builds. The cell takes at most 60 an hour. Try again in 2 min." A wait of a moment you never read about: the console and the cell's agents wait it out and go on by themselves. For a longer one the console shows that sentence where the action failed; nothing is lost, so try again after the wait. An assistant shows the same sentence and can try again.
 
 If you meet a limit in normal work, tell the people who run your cell: the limit is too tight and should change, not your work.
 

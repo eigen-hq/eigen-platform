@@ -105,7 +105,7 @@ func TestActionRecordKeepsRefusals(t *testing.T) {
 		!slices.Equal(viewer.Targets, []string{"app/notes"}) {
 		t.Errorf("viewer: %+v", viewer)
 	}
-	if none.Actor != "none-user" || !strings.Contains(none.Detail, "Hand it to them") {
+	if none.Actor != "none-user" || !strings.Contains(none.Detail, "Hand it to them") || strings.Contains(none.Detail, "cell-") {
 		t.Errorf("none: %+v", none)
 	}
 	if agent.ActorKind != store.ByAgent || agent.Task != agentWork || !strings.Contains(agent.Detail, "not wiki") ||
@@ -526,7 +526,7 @@ func TestEmptyBody(t *testing.T) {
 		t.Errorf("restart without a body: %d %v", code, body)
 	}
 	code, body := h.do("PUT", "/v0/apps/notes/access", "admin", nil)
-	if m, _ := body.(map[string]any); code != http.StatusBadRequest || m["error"] != "This call needs a JSON body" || m["detail"] != "It takes groups and reason." {
+	if m, _ := body.(map[string]any); code != http.StatusBadRequest || m["error"] != "This call needs a JSON body" || m["detail"] != "It takes groups, people and reason." {
 		t.Errorf("access without a body: %d %v", code, body)
 	}
 	code, body = h.do("POST", "/v0/apps/notes/restart", "admin", map[string]any{"reasons": "x"})

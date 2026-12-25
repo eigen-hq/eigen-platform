@@ -34,7 +34,7 @@
   const s = $derived.by(() => {
     const x = said(p, doing, { retry: !!onretry, ask: canAsk });
     // A way to a page they cannot open is none.
-    return { ...x, ways: x.ways.map((w) => (w.href && !opens(w.href, signedIn()?.role ?? "none") ? { text: w.text } : w)) };
+    return { ...x, ways: x.ways.map((w) => (w.href && !w.out && !opens(w.href, signedIn()?.role ?? "none") ? { text: w.text } : w)) };
   });
   const retry = $derived(!!onretry && s.again);
   const first = $derived(s.ways[0]);
@@ -42,6 +42,8 @@
   // The same trouble again after a try: now the agent is the better way.
   const key = $derived(`${doing}/${p.code}/${p.error}`);
   const stuck = $derived(lately.stuck(key));
+  // The button says it all.
+  const inButton = (w: (typeof s.ways)[number]) => !!w.label && (w.out || w.text.length < 34);
   const main = $derived(go ? "go" : retry && !(stuck && canAsk) ? "retry" : canAsk ? "ask" : retry ? "retry" : "");
 
   let trying = $state(false);
@@ -100,17 +102,17 @@
       {@const Talk = help.Talk}
       <div class="talk"><Talk task={help.task} at="band" face placeholder="Your answer …" /></div>
     {:else}
-      {#if first && !(first.label && first.text.length < 34)}<p class="do">{first.text}</p>{/if}
+      {#if first && !inButton(first)}<p class="do">{first.text}</p>{/if}
       {#if main || retry}
         <div class="acts">
-          {#each s.ways.filter((w) => w.href) as w (w.text)}<a class="b" class:p={w === go} href={w.href}>{w.label}</a>{/each}
+          {#each s.ways.filter((w) => w.href) as w (w.text)}<a class="b" class:p={w === go} href={w.href} target={w.out ? "_blank" : undefined} rel={w.out ? "noreferrer" : undefined}>{w.label}{#if w.out}<span aria-hidden="true">↗</span>{/if}</a>{/each}
           {#if retry}<button type="button" class="b" class:p={main === "retry"} disabled={busy} onclick={again}>{trying ? "Trying again …" : "Try again"}</button>{/if}
           {#if canAsk}<button type="button" class="b" class:p={main === "ask"} disabled={busy} onclick={ask}>{asking ? "On my way …" : "Fix it with me"}</button>{/if}
         </div>
       {:else if !s.ways.length}
         <p>{signedIn()?.role === "admin" ? "Tell me below how you would like to go on." : "If it stays like this, tell whoever looks after your IT. They see here what happened."}</p>
       {/if}
-      {#each s.ways.slice(1).filter((w) => !(w.label && w.text.length < 34)) as w (w.text)}<p class="or">{w.text}</p>{/each}
+      {#each s.ways.slice(1).filter((w) => !inButton(w)) as w (w.text)}<p class="or">{w.text}</p>{/each}
       {#if askFailed}<p>I cannot take this on right now: the agents do not answer. Try again in a minute.</p>{/if}
     {/if}
     {#if s.raw || p.evidence || (p.code && canAsk)}

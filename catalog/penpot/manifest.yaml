@@ -22,6 +22,10 @@ metadata:
 spec:
   title: Penpot
   usedFor: Design
+  words:
+    de:
+      usedFor: Design
+      description: Oberflächen, Flyer und Logos gemeinsam im Browser entwerfen, durchklicken, als wären sie echt, und an die weitergeben, die sie bauen. Deine KI kann mitlesen und mitzeichnen.
   version: "2.20.0"
   autoUpdate: true
   digests:

@@ -5,14 +5,15 @@
   // cuts or allows its internet, moves its models or asks Ops; a change they
   // may decide takes effect at once, with the way back. An auditor reads.
   import { api, must } from "../../lib/api/client";
-  import type { components } from "../../lib/api/schema";
+  import { accessCall, cameWords, opensTo, takeBack, type AccessCall, type Opens } from "../../lib/access";
   import { appOfUse, audience, money, nameOf, providerLogo, providerTitle, tokens, wayIn, type BApp, type BHost, type Boundary } from "../../lib/boundary";
   import type { Change } from "../../lib/change";
   import { mark as logoMark, type Mark } from "../../lib/logos";
   import { reachLabel, reaches, type Reach } from "../../lib/phase";
   import { itemPath } from "../../lib/route";
+  import { setAccess } from "../../lib/setaccess";
   import { failureAsk } from "../../lib/task";
-  import { initials } from "../../lib/team";
+  import { initials, type Group, type User } from "../../lib/team";
   import { andList } from "../../lib/deploy";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -21,12 +22,13 @@
   import type { IconName } from "@cell/ui/icons";
   import Row from "../../ds/page/Row.svelte";
   import Tech from "../../ds/page/Tech.svelte";
+  import Who from "../../ds/page/Who.svelte";
   import { ask as handOver } from "../../shell/ask.svelte";
   import { waits } from "../backups/shared";
   import EdgeLine from "./EdgeLine.svelte";
   import Hosts from "./Hosts.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
-  import { groupName, groupNames } from "../../lib/groupname";
+  import { groupNames } from "../../lib/groupname";
 
   let { b, a, admin, mark, onchanged }: { b: Boundary; a: BApp; admin: boolean; mark?: Mark; onchanged: () => unknown } = $props();
 
@@ -36,8 +38,9 @@
   /** Takes the last change back, if it took effect. */
   let back = $state<(() => void) | null>(null);
   let allPeople = $state(false);
-  let groups = $state<components["schemas"]["Group"][] | null>(null);
-  let picked = $state<string[] | null>(null);
+  let groups = $state<Group[]>([]);
+  let users = $state<User[]>([]);
+  let to = $state<Opens | null>(null);
   let cutting = $state(false);
   let target = $state("");
   let reachPick = $state<Reach | null>(null);
@@ -60,7 +63,7 @@
     back = null;
     try {
       done = await run();
-      if (undo && done === DONE) back = undo;
+      if (undo && done !== ASKED) back = undo;
       onchanged();
     } catch (e) {
       failed = { error: e, again: () => act(run) };
@@ -68,28 +71,28 @@
       busy = false;
     }
   }
-  const DONE = "Done.";
-  const outcome = async (c: Change) => (waits(c) ? "Asked for. Someone says yes under Changes." : DONE);
+  const ASKED = "Asked for. Someone says yes under Changes.";
+  const outcome = async (c: Change) => (waits(c) ? ASKED : "Done.");
   const path = $derived({ params: { path: { name: a.name } } });
 
-  async function pickGroups() {
+  async function pickWho() {
     failed = null;
     try {
-      groups = must(await api.GET("/v0/groups"));
-      picked = [...a.groups];
+      [groups, users] = await Promise.all([api.GET("/v0/groups").then(must), api.GET("/v0/users").then(must)]);
+      to = opensTo(a, groups);
     } catch (e) {
-      failed = { error: e, again: pickGroups };
+      failed = { error: e, again: pickWho };
     }
   }
-  const toggle = (g: string) => (picked = picked!.includes(g) ? picked!.filter((x) => x !== g) : [...picked!, g]);
-  const narrow = (to: string[], was?: string[]) =>
+  const call = $derived(to && accessCall(a, groups, to));
+  const opens = (q: AccessCall, before?: string[]) =>
     act(
       async () => {
-        const c = must(await api.PUT("/v0/apps/{name}/access", { ...path, body: { groups: to, reason: `who can open ${a.title} changed on In and out` } }));
-        picked = null;
-        return outcome(c);
+        const c = await setAccess(a.name, q, `who can open ${a.title} changed on In and out`);
+        to = null;
+        return c ? outcome(c) : cameWords(a.title, { add: q.people?.add ?? [], remove: q.people?.remove ?? [] }, users);
       },
-      was && (() => narrow(was)),
+      before && (() => opens(takeBack(q, before))),
     );
   const setReach = (to: Reach, was?: Reach) =>
     act(
@@ -130,26 +133,18 @@
 
 <EdgeLine {a} {mark} />
 
-{#if done}<Notice>{done}{#if back}<button class="lk" disabled={busy} onclick={() => back?.()}>Undo</button>{/if}</Notice>{/if}
+{#if done}<Notice>{done}{#if back}{" "}<button class="lk" disabled={busy} onclick={() => back?.()}>Undo</button>{/if}</Notice>{/if}
 {#if failed}<Failure error={failed.error} onretry={failed.again} />{/if}
 {#if a.waiting}<Notice kind="note">{plural(a.waiting, "change")} of {a.title} {a.waiting === 1 ? "waits" : "wait"} for a decision. <a class="lk" href="/changes">Changes ›</a></Notice>{/if}
 
 <span class="cap2 apc">Who gets in</span>
 <div class="blk">
   <Row icon="team" title="Who can open it" note={audience(b, a)}>
-    {#snippet trail()}{#if narrowable && !picked}<button class="b sm" onclick={pickGroups}>Change</button>{/if}{/snippet}
+    {#snippet trail()}{#if narrowable && !to}<button class="b sm" onclick={pickWho}>Change</button>{/if}{/snippet}
   </Row>
-  {#if picked && groups}
-    <div class="pline chips" role="group" aria-label="Who may open {a.title}">
-      {#each groups as g (g.name)}
-        {@const on = picked.includes(g.name)}
-        <button type="button" class:on aria-pressed={on} onclick={() => toggle(g.name)}>{#if on}<Icon name="check" size={12} />{/if}{groupName(g.name)}</button>
-      {/each}
-    </div>
-    <div class="pline">
-      <span class="hint">{picked.length ? `Only ${picked.join(", ")}` : "No group: everyone who works here"}.</span>
-      <span class="acts"><button class="b sm" onclick={() => (picked = null)}>Cancel</button><button class="b p sm" disabled={busy} onclick={() => narrow(picked ?? [], [...a.groups])}>Change it</button></span>
-    </div>
+  {#if to}
+    <div class="pline"><Who bind:to {groups} {users} /></div>
+    <div class="pline"><span class="acts"><button class="b sm" onclick={() => (to = null)}>Cancel</button><button class="b p sm" disabled={busy || !call} onclick={() => opens(call!, [...a.groups])}>Change it</button></span></div>
   {/if}
   {#if people.length && a.wayIn !== "none"}
     <div class="pline faces" aria-label="People who may open it">

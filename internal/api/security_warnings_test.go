@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -18,111 +19,168 @@ import (
 )
 
 // The admins hear once of each change to who is an admin and of each reset
-// second factor in the action record; the audit log names them (E-261).
+// second factor in the action record, by the names people have; the audit
+// log names them (E-261). Nobody hears what they did themself, a new admin
+// not that they are one, and whom it was done to reads it as theirs
+// (E-1139).
 func TestSecurityWarnings(t *testing.T) {
 	mailSecret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings},
 		Data: cell.Mail{Host: "smtp.example.org", Port: 587, From: "cell@example.org"}.Data()}
 	h := newHarness(t, mailSecret, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.org"}})
 	mem := &store.Memory{}
 	h.server.Actions = mem
-	h.server.Identity.(*fakeIdentity).users = map[string]keycloak.User{
-		"ann": {Username: "ann", Email: "ann@example.org", Groups: []string{cell.AdminGroup}, Active: true},
-		"bob": {Username: "bob", Email: "bob@example.org", Groups: []string{"finance"}, Active: true},
+	people := h.server.Identity.(*fakeIdentity)
+	people.users = map[string]keycloak.User{
+		"ann":  {Username: "ann", Name: "Ann Weber", Email: "ann@example.org", Groups: []string{cell.AdminGroup}, Active: true},
+		"jon":  {Username: "jon", Name: "Jon Keller", Email: "jon@example.org", Groups: []string{cell.AdminGroup}, Active: true},
+		"bob":  {Username: "bob", Name: "Bob Miller", Email: "bob@example.org", Groups: []string{cell.AdminGroup}, Active: true},
+		"lea":  {Username: "lea", Name: "Lea Hoffmann", Email: "lea@example.org", Groups: []string{"finance"}, Active: true},
+		"gone": {Username: "gone", Name: "Tom Brandt", Email: "tom@example.org", Groups: []string{"finance"}},
 	}
 	var sent []string
 	h.server.Send = func(_ context.Context, _ cell.Mail, to []string, subject, body string) error {
+		slices.Sort(to)
 		sent = append(sent, strings.Join(to, ",")+"|"+subject+"|"+body)
 		return nil
 	}
 	ctx := context.Background()
 	now := h.server.now()
-	record := func(key, kind, action, detail, outcome string, ago time.Duration, targets ...string) {
+	n := 0
+	record := func(kind, actor, action, detail, outcome string, ago time.Duration, targets ...string) {
 		t.Helper()
 		at := now.Add(-ago)
-		if _, err := mem.RecordAction(ctx, store.Action{Key: key, ActorKind: kind, Actor: "x", Action: action, Targets: targets, Detail: detail,
+		n++
+		if _, err := mem.RecordAction(ctx, store.Action{Key: fmt.Sprint("k", n), ActorKind: kind, Actor: actor, Action: action, Targets: targets, Detail: detail,
 			Outcome: outcome, StartedAt: at, EndedAt: &at, Task: map[bool]string{true: "people-1"}[kind == store.ByAgent]}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	record("a", store.ByAgent, "changeGroupMembers", "added bob", store.Succeeded, time.Minute, "group/"+GroupAdmins, "user/bob")
-	record("b", store.ByPerson, "resetSecondFactor", "", store.Succeeded, 2*time.Minute, "user/bob")
-	record("c", store.ByPerson, "changeGroupMembers", "added bob", store.Succeeded, time.Minute, "group/finance", "user/bob")
-	record("d", store.ByPerson, "resetSecondFactor", "", store.Failed, time.Minute, "user/bob")
-	record("e", store.ByPerson, "createUser", "", store.Succeeded, 2*time.Hour, "user/old", "group/"+GroupAdmins)
-	for range 2 {
-		if err := h.server.warnSecurity(ctx); err != nil {
-			t.Fatal(err)
+	// told are the mails since the last look, the pass run twice.
+	told := func() string {
+		t.Helper()
+		sent = nil
+		for range 2 {
+			if err := h.server.warnSecurity(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		slices.Sort(sent)
+		return strings.Join(sent, "\n===\n")
+	}
+	agent := cell.AgentAccount("people", "uid-1")
+	for name, c := range map[string]struct {
+		kind, actor, action, detail string
+		targets                     []string
+		want                        []string // the start of each mail
+		say, never                  []string
+	}{
+		"an agent makes an admin": {store.ByAgent, agent, "changeGroupMembers", "added bob", []string{"group/" + GroupAdmins, "user/bob"},
+			[]string{"ann@example.org,jon@example.org|Did you know? Bob Miller is a new admin, added by the People agent|"}, []string{"task people-1", "tell the Ops agent right away"}, []string{"ask the People agent"}},
+		"an admin makes one": {store.ByPerson, "ann", "createUser", "", []string{"user/bob", "group/" + GroupAdmins},
+			[]string{"jon@example.org|Did you know? Bob Miller is a new admin, added by Ann Weber|"}, []string{"ask Ann Weber. If they do not know either, tell the Ops agent", "https://console.example.org/audit"}, []string{"done by"}},
+		"someone's second step": {store.ByPerson, "ann", "resetSecondFactor", "", []string{"user/lea"},
+			[]string{"bob@example.org,jon@example.org|Did you know? The second step to sign in was reset for Lea Hoffmann by Ann Weber|",
+				"lea@example.org|Did you know? Your second step to sign in was reset by Ann Weber|Your second step to sign in was reset by Ann Weber. That was on "},
+			[]string{"If not, ask Ann Weber, Bob Miller or Jon Keller right away"}, nil},
+		"an admin's own": {store.ByPerson, "jon", "resetSecondFactor", "", []string{"user/ann"},
+			[]string{"ann@example.org|Did you know? Your second step to sign in was reset by Jon Keller|", "bob@example.org|Did you know? The second step to sign in was reset for Ann Weber by Jon Keller|"},
+			nil, []string{"Ann Weber right away"}},
+		"no admin any more": {store.ByPerson, "jon", "changeGroupMembers", "added bob; removed lea", []string{"group/" + GroupAdmins, "user/bob", "user/lea"},
+			[]string{"ann@example.org|Did you know? Bob Miller is a new admin, added by Jon Keller, and Lea Hoffmann is no admin any more, taken off the list by Jon Keller|",
+				"lea@example.org|Did you know? You are no admin any more, taken off the list by Jon Keller|"}, nil, nil},
+		"someone left": {store.ByOperator, "cell-operator", leaveAction, "", []string{"user/gone"},
+			[]string{"ann@example.org,bob@example.org,jon@example.org|Tom Brandt left as planned and has no access any more|"}, []string{"You do not have to do anything"}, []string{"Did you know?"}},
+	} {
+		record(c.kind, c.actor, c.action, c.detail, store.Succeeded, time.Minute, c.targets...)
+		all := told()
+		if len(sent) != len(c.want) {
+			t.Errorf("%s: %d mails, want %d:\n%s", name, len(sent), len(c.want), all)
+			continue
+		}
+		for i, w := range c.want {
+			if !strings.HasPrefix(sent[i], w) {
+				t.Errorf("%s: mail %d is\n%s\nwant %s", name, i, sent[i], w)
+			}
+		}
+		for _, w := range c.say {
+			if !strings.Contains(all, w) {
+				t.Errorf("%s: nobody reads %q:\n%s", name, w, all)
+			}
+		}
+		for _, w := range c.never {
+			if strings.Contains(all, w) {
+				t.Errorf("%s: somebody reads %q:\n%s", name, w, all)
+			}
 		}
 	}
-	if len(sent) != 2 || !strings.HasPrefix(sent[0], "ann@example.org|Did you know? The list of admins was changed by an agent (added bob)|") ||
-		!strings.Contains(sent[0], "task people-1") || !strings.Contains(sent[1], "|Did you know? The second step to sign in was reset for bob by a person|") {
-		t.Fatalf("mails: %q", sent)
+	// Whoever runs nothing here gets no link to a page that is shut to them.
+	record(store.ByPerson, "ann", "resetSecondFactor", "", store.Succeeded, time.Minute, "user/lea")
+	if all := told(); len(sent) != 2 || strings.Contains(sent[1], "https://") {
+		t.Errorf("Lea's mail links a page for admins:\n%s", all)
+	}
+	// Another group, one that failed and one from long ago are no news.
+	record(store.ByPerson, "x", "changeGroupMembers", "added lea", store.Succeeded, time.Minute, "group/finance", "user/lea")
+	record(store.ByPerson, "x", "resetSecondFactor", "", store.Failed, time.Minute, "user/lea")
+	record(store.ByPerson, "x", "createUser", "", store.Succeeded, 2*time.Hour, "user/old", "group/"+GroupAdmins)
+	if all := told(); all != "" {
+		t.Fatalf("mails: %s", all)
 	}
 	list, err := mem.Actions(ctx, store.ActionFilter{KeyPrefix: "warned/", Limit: 10})
-	if err != nil || len(list) != 2 || list[0].Action != "warnAdmins" || !strings.HasPrefix(list[0].Detail, "mailed 1 admins: ") {
+	if err != nil || len(list) != 7 || list[0].Action != "warnAdmins" || list[0].Detail != "mailed 2 admins, told Lea Hoffmann: The second step to sign in was reset for Lea Hoffmann by Ann Weber" {
 		t.Fatalf("marks: %v %+v", err, list)
 	}
 	code, body := h.do("GET", "/v0/actions", "admin", nil)
-	if code != 200 || !strings.Contains(fmt.Sprint(body), "security:The list of admins was changed by an agent (added bob)") {
+	if code != 200 || !strings.Contains(fmt.Sprint(body), "security:Bob Miller is a new admin, added by an agent") {
 		t.Fatalf("audit log: %d %v", code, body)
 	}
 
-	// The sign-in and the mail server are away: whom to mail is still known,
-	// and what no way took is kept for later, not tried over and over (E-1054).
-	sent = nil
-	fake := h.server.Identity.(*fakeIdentity)
-	h.server.Identity = awayIdentity{fake}
+	// The mail server is away: what no way took is kept for later, not tried
+	// over and over, and a letter to one person waits for them alone (E-1054).
 	mailed := h.server.Send
 	h.server.Send = func(context.Context, cell.Mail, []string, string, string) error {
 		return errors.New("connection refused")
 	}
-	record("f", store.ByPerson, "resetSecondFactor", "", store.Succeeded, time.Minute, "user/ann")
-	for range 2 {
-		if err := h.server.warnSecurity(ctx); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if list, err := mem.Actions(ctx, store.ActionFilter{KeyPrefix: "warned/", Limit: 10}); err != nil || len(list) != 3 || !strings.HasPrefix(list[0].Detail, "nobody at first: The second step to sign in was reset for ann") {
+	record(store.ByPerson, "ann", "resetSecondFactor", "", store.Succeeded, time.Minute, "user/lea")
+	told()
+	// So is the sign-in: whom to mail is still known, by the name in the record.
+	h.server.Identity = awayIdentity{people}
+	record(store.ByPerson, "jon", "resetSecondFactor", "", store.Succeeded, time.Minute, "user/ann")
+	told()
+	if list, err := mem.Actions(ctx, store.ActionFilter{KeyPrefix: "warned/", Limit: 10}); err != nil || len(list) != 9 ||
+		!strings.HasPrefix(list[0].Detail, "nobody at first: The second step to sign in was reset for ann by jon") || !strings.HasPrefix(list[1].Detail, "nobody at first: The second step to sign in was reset for Lea Hoffmann by Ann Weber") {
 		t.Fatalf("marks: %v %+v", err, list)
 	}
-	who := func(context.Context) ([]string, error) { return h.server.warned(ctx, store.Action{}) }
+	admins := func(context.Context) ([]string, error) { return []string{"ann@example.org", "bob@example.org"}, nil }
 	for range 2 {
-		if err := notify.Later(ctx, h.server.Kube, mailed, who, who, now.Add(time.Minute)); err != nil {
+		if err := notify.Later(ctx, h.server.Kube, mailed, admins, admins, now.Add(time.Minute)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if len(sent) != 1 || !strings.HasPrefix(sent[0], "ann@example.org|Did you know? The second step to sign in was reset for ann") {
+	slices.Sort(sent)
+	if len(sent) != 2 || !strings.HasPrefix(sent[0], "ann@example.org,bob@example.org,jon@example.org|2 messages from your cell that you missed|") || !strings.HasPrefix(sent[1], "lea@example.org|Did you know? Your second step to sign in was reset by Ann Weber|") {
 		t.Fatalf("later: %q", sent)
 	}
-	h.server.Identity, h.server.Send = fake, mailed
+	h.server.Identity, h.server.Send = people, mailed
 
 	// Changes made in the identity's own console reach the record and the
 	// admins once each, also when the platform did not make them (E-264).
-	sent = nil
-	h.server.Identity.(*fakeIdentity).changes = []keycloak.AdminChange{
+	people.changes = []keycloak.AdminChange{
 		{ID: "ev1", At: now.Add(-time.Minute), By: "root", Kind: keycloak.AdminJoined, User: "bob"},
-		{ID: "ev2", At: now.Add(-time.Minute), By: "", Kind: keycloak.RightsGranted, User: "bob", Roles: []string{"realm-admin"}},
+		{ID: "ev2", At: now.Add(-time.Minute), By: "", Kind: keycloak.RightsGranted, User: "lea", Roles: []string{"realm-admin"}},
 		{ID: "ev3", At: now.Add(-time.Minute), By: "root", Kind: keycloak.SecondFactorRemoved, User: "ann"},
 		{ID: "audit-off-1", At: now.Add(-time.Minute), Kind: keycloak.AuditOff},
 	}
-	for range 2 {
-		if err := h.server.warnSecurity(ctx); err != nil {
-			t.Fatal(err)
+	all := told()
+	for _, w := range []string{"The record of who changes sign-ins was off, and the cell turned it on again", "Bob Miller is a new admin, added by root|",
+		"in the identity's own admin console", "|Did you know? Lea Hoffmann may now manage how everyone signs in, allowed by an admin of the identity|",
+		"lea@example.org|Did you know? You may now manage how everyone signs in, allowed by an admin of the identity|",
+		"ann@example.org|Did you know? Your second step to sign in was reset by root|", "|Did you know? The second step to sign in was reset for Ann Weber by root|"} {
+		if !strings.Contains(all, w) {
+			t.Errorf("nobody reads %q of the identity's changes:\n%s", w, all)
 		}
 	}
-	all := strings.Join(sent, "\n")
-	if len(sent) != 4 || !strings.Contains(all, "The record of who changes sign-ins was off, and the cell turned it on again") || !strings.Contains(all, "The list of admins was changed by a person (added bob, in the identity's own admin console)") ||
-		!strings.Contains(all, "bob may now manage how everyone signs in, allowed by a person") || !strings.Contains(all, "It was done by an admin of the identity on ") ||
-		!strings.Contains(all, "The second step to sign in was reset for ann by a person") {
-		t.Fatalf("mails of the identity's changes: %q", sent)
-	}
-
-	// Who becomes an admin with their account has their invite, and hears no warning of themselves.
-	sent = nil
-	fake.users["cleo"] = keycloak.User{Username: "cleo", Email: "cleo@example.org", Groups: []string{cell.AdminGroup}, Active: true}
-	record("g", store.ByPerson, "createUser", "", store.Succeeded, time.Second, "user/cleo", "group/"+GroupAdmins)
-	if err := h.server.warnSecurity(ctx); err != nil || len(sent) != 1 || !strings.HasPrefix(sent[0], "ann@example.org|Did you know? cleo is a new admin, added by a person|") {
-		t.Fatalf("a new admin: %v %q", err, sent)
+	if len(sent) != 6 {
+		t.Errorf("%d mails of the identity's changes:\n%s", len(sent), all)
 	}
 }
 

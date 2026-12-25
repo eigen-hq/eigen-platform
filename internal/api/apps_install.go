@@ -145,6 +145,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return errorf(http.StatusConflict, "Everyone has their own copy of %s | So none is installed for all. | Each person switches theirs on under Your assistant. | raw: POST /v0/me/assistant", entry.Spec.Title)
 		}
 		spec = entry.Spec
+		spec.Words = nil // the catalog knows them, and better ones come with it (E-1135)
 		if name == "" {
 			name = entry.Name
 		}

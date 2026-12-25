@@ -59,6 +59,10 @@ story("C1", async ({ must, as, browser, undo }) => {
   await hers.getByRole("button", { name: tom.name }).first().click();
   const sheet = hers.getByRole("dialog");
   await sheet.getByRole("button", { name: "Tom is leaving" }).click();
+  await must("Before that, Anna reads what stays closed once he is gone, and what he has to share first.", async () => {
+    await expect(sheet).toContainText("Only Tom can unlock it. Nobody opens it once Tom is gone, not even an admin.");
+    await expect(sheet).toContainText("What the company needs from it, Tom shares there first.");
+  });
   await sheet.getByRole("button", { name: /^\w+ 31 \w+ 18:00$/ }).click();
   await sheet.getByRole("button", { name: "Lea reads it on" }).click();
   await sheet.getByRole("button", { name: "Set the date" }).click();
@@ -68,7 +72,7 @@ story("C1", async ({ must, as, browser, undo }) => {
 
   await must("On that day his account, his apps and his assistant close by themselves.", async () => {
     await shutOut(his, tom, "passwords");
-    await expect(assistant.call("whoami")).rejects.toThrow("signed-out");
+    await expect(assistant.call("whoami")).rejects.toThrow("account-closed");
   });
   await must("His mailbox goes to the colleague Anna chose.", async () => {
     const { shared } = await ask<{ shared: { name: string; people: { username: string }[] }[] }>(hers, "GET", "/v0/mailboxes");

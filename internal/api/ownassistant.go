@@ -233,8 +233,12 @@ func (s *Server) readsMail(ctx context.Context, u *keycloak.User) (bool, error) 
 	if err != nil {
 		return false, err
 	}
-	if u.AtMailbox || u.Email != "" && !o.holds(u.Email) {
+	if u.AtMailbox {
 		return true, nil
+	}
+	kept, err := s.keepsMail(ctx, o, u.Email)
+	if err != nil || u.Email != "" && !kept {
+		return err == nil, err
 	}
 	box, err := s.mailboxOf(ctx, u.Username)
 	return box != "", err
@@ -518,6 +522,7 @@ func (s *Server) installAssistant(ctx context.Context, c *Caller, name string) e
 		return err
 	}
 	spec := entry.Spec
+	spec.Words = nil // they stay in the catalog (E-1135)
 	spec.Owner, spec.Assistant = c.Username, &cellv1.AssistantSettings{}
 	spec.Access.Subdomain = name
 	raw, err := json.Marshal(spec)

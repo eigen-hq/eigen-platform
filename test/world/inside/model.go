@@ -17,7 +17,9 @@ import (
 const aiHost = "api.openai.com"
 
 // model is that provider. It takes every key, except one that holds "wrong",
-// and thinks nothing of its own: it says what a test told it to say.
+// and one that holds "empty" is of an account without credit: it gets the
+// list and no answer, as at the real ones. It thinks nothing of its own: it
+// says what a test told it to say.
 type model struct {
 	answers http.Handler
 
@@ -46,13 +48,21 @@ func newModel() *model {
 }
 
 func (m *model) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if key := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "); key == "" || strings.Contains(key, "wrong") {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusUnauthorized)
-		_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]any{"message": "Incorrect API key provided.", "type": "invalid_request_error", "code": "invalid_api_key"}})
-		return
+	switch key := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "); {
+	case key == "" || strings.Contains(key, "wrong"):
+		no(w, http.StatusUnauthorized, "invalid_request_error", "invalid_api_key", "Incorrect API key provided.")
+	case strings.Contains(key, "empty") && r.Method == http.MethodPost:
+		no(w, http.StatusTooManyRequests, "insufficient_quota", "insufficient_quota", "You exceeded your current quota, please check your plan and billing details.")
+	default:
+		m.answers.ServeHTTP(w, r)
 	}
-	m.answers.ServeHTTP(w, r)
+}
+
+// no is how the provider refuses.
+func no(w http.ResponseWriter, status int, kind, code, words string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]any{"error": map[string]any{"message": words, "type": kind, "param": nil, "code": code}})
 }
 
 // next is the model's next turn.

@@ -108,7 +108,17 @@ func (a *audience) UnmarshalJSON(b []byte) error {
 	return json.Unmarshal(b, (*[]string)(a))
 }
 
-// Check returns the caller a token belongs to. While the identity is away
+// errRefused: the identity takes the token no more.
+var errRefused = errors.New("the identity does not accept it")
+
+// endedToken is the error of such a token that was somebody's until now, so
+// whoever holds it may read what became of that account (Server.signedOut).
+type endedToken struct{ was Caller }
+
+func (*endedToken) Error() string { return errRefused.Error() }
+
+// Check returns the caller a token belongs to; an endedToken for one that was
+// somebody's before. While the identity is away
 // (keycloak.ErrAway) the last check of the token stands for a while, unless
 // their access changed since (Server.caller) or the identity refused the token.
 func (t *Tokens) Check(ctx context.Context, token string) (*Caller, error) {
@@ -164,8 +174,11 @@ func (t *Tokens) ask(ctx context.Context, key [32]byte, token string, forgot int
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if err != nil {
-		if !errors.Is(err, keycloak.ErrAway) {
-			delete(t.cache, key)
+		if had, seen := t.cache[key]; seen && !errors.Is(err, keycloak.ErrAway) {
+			// It counts no more; whose it was stays known, however often they ask.
+			if t.cache[key] = (cachedCaller{caller: had.caller}); errors.Is(err, errRefused) {
+				err = &endedToken{was: had.caller}
+			}
 		}
 		return Caller{}, err
 	}
@@ -224,7 +237,7 @@ func (t *Tokens) introspect(ctx context.Context, token string) (Caller, time.Tim
 		return refuse("%w: introspection: %w", keycloak.ErrAway, err)
 	}
 	if !info.Active {
-		return refuse("the identity does not accept it")
+		return Caller{}, time.Time{}, errRefused
 	}
 	// Keycloak also calls ID and refresh tokens active; only an access token counts.
 	if info.Type != "Bearer" {

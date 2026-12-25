@@ -5,6 +5,7 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
 import { fresh, justSignedIn, LoginError, signIn } from "./auth.ts";
+import { LANG } from "../languages.ts";
 import { forget, read, remember } from "./memory.ts";
 import { untilStarted } from "./starts.ts";
 
@@ -15,11 +16,23 @@ let names: (x: { users?: components["schemas"]["User"][]; groups?: components["s
 export const onNames = (f: typeof names) => (names = f);
 const NAMED: Record<string, "users" | "groups"> = { "/v0/users": "users", "/v0/groups": "groups" };
 
+// An account that signs in no more, closed or locked while its page was open:
+// the sign-in would refuse the person, so the API's words end the page.
+const ENDED = new Set(["account-closed", "account-locked", "guest-closed"]);
+export const isEnded = (e: unknown): e is ApiError => e instanceof ApiError && ENDED.has(e.problem.code);
+let ended: (e: ApiError) => void = () => {};
+/** Hears that the person's account signs in no more. */
+export const onEnded = (f: typeof ended) => (ended = f);
+
 const auth: Middleware = {
   async onRequest({ request }) {
     const t = await fresh();
     if (!t) return signIn();
     request.headers.set("Authorization", `Bearer ${t}`);
+    // The answers speak the language of this page (E-1135). What the browser
+    // itself reads is how the platform learns the person's at their first
+    // whoami (E-1130), so that one stays.
+    if (!request.url.endsWith("/v0/whoami")) request.headers.set("Accept-Language", LANG);
     return request;
   },
   async onResponse({ request, response }) {
@@ -27,9 +40,14 @@ const auth: Middleware = {
     const named = NAMED[new URL(request.url).pathname];
     if (named && request.method === "GET" && response.ok) names({ [named]: await response.clone().json() });
     if (response.status !== 401) return undefined;
+    const body = (await response.clone().json().catch(() => ({}))) as Partial<Problem>;
+    const why = new ApiError({ ...body, error: body.error ?? "", code: body.code ?? "" });
+    if (isEnded(why)) {
+      ended(why);
+      throw why;
+    }
     // A token from a login a moment ago: another login would loop.
     if (justSignedIn()) {
-      const body = (await response.clone().json().catch(() => ({}))) as { error?: string };
       throw new LoginError(`The cell does not accept your sign-in. You signed in, but the platform does not know the account yet. Ask an admin. Details: ${body.error ?? "HTTP 401"}`);
     }
     return signIn();
@@ -51,7 +69,7 @@ export const api = client((r) => read(r));
 export type Api = typeof api;
 
 /** The API for who has no account yet: the link they hold is their token (E-681). */
-export const linked = (token: string) => createClient<paths>({ baseUrl: location.origin, headers: { Authorization: `Bearer ${token}` } });
+export const linked = (token: string) => createClient<paths>({ baseUrl: location.origin, headers: { Authorization: `Bearer ${token}`, "Accept-Language": LANG }, fetch: (r) => untilStarted(r, (x) => fetch(x), async () => {}, () => {}) });
 
 /**
  * The same API for a page that opens: first answers with what is kept in

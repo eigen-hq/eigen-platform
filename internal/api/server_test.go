@@ -3,6 +3,7 @@ package api
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -82,6 +83,8 @@ type fakeIdentity struct {
 	// inviting and release, if set, hold InviteUser before it reads the
 	// person.
 	inviting, release chan struct{}
+	// inviteErr, if set, is what InviteUser answers.
+	inviteErr error
 	// changes are what admins changed in the identity itself.
 	changes []keycloak.AdminChange
 	// signedIn are the accounts that signed in to each app (E-464).
@@ -192,7 +195,7 @@ func (f *fakeIdentity) ListGroups(context.Context) ([]keycloak.Group, error) {
 	defer f.mu.Unlock()
 	var out []keycloak.Group
 	for name, members := range f.groups {
-		out = append(out, keycloak.Group{Name: name, Title: f.structure[name].Title, Members: slices.Clone(members), Kind: f.structure[name].Kind, Parent: f.structure[name].Parent})
+		out = append(out, keycloak.Group{Name: name, Title: f.structure[name].Title, Members: slices.Clone(members), Kind: f.structure[name].Kind, Parent: f.structure[name].Parent, App: f.structure[name].App})
 	}
 	return out, nil
 }
@@ -295,13 +298,16 @@ func (f *fakeIdentity) setMail(m keycloak.Mail) {
 	f.mail = &m
 }
 
-func (f *fakeIdentity) InviteUser(_ context.Context, username string, valid time.Duration, mail bool) (keycloak.Invite, error) {
+func (f *fakeIdentity) InviteUser(ctx context.Context, username string, valid time.Duration, mail bool) (keycloak.Invite, error) {
 	if f.inviting != nil {
 		f.inviting <- struct{}{}
 		<-f.release
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if err := cmp.Or(f.inviteErr, ctx.Err()); err != nil {
+		return keycloak.Invite{}, err
+	}
 	u, ok := f.users[username]
 	if !ok {
 		return keycloak.Invite{}, fmt.Errorf("user %q: %w", username, keycloak.ErrNotFound)
@@ -506,6 +512,9 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 	s := &Server{
 		Kube:        asTheAPI(t, kube),
 		Transcripts: &store.Memory{},
+		// No test asks a real AI provider: the one asked here answers.
+		ListModels: func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { return nil, nil },
+		AskModel:   func(context.Context, cell.ModelProvider, string) error { return nil },
 		// Public DNS knows no office device's name.
 		Public:   func(context.Context, string) ([]netip.Addr, error) { return nil, nil },
 		Pods:     podsAsTheAPI(t, k8sfake.NewSimpleClientset(pods...)).CoreV1(),
@@ -1773,7 +1782,7 @@ func next(t *testing.T, events <-chan map[string]any) map[string]any {
 			if !ok {
 				return nil
 			}
-			if e["kind"] != "App" {
+			if e["kind"] != "App" && e["kind"] != "Workplace" {
 				return e
 			}
 		case <-time.After(5 * time.Second):

@@ -22,11 +22,11 @@ const is = (steps: Step[], id: StepId, state: Step["state"]) => steps.some((s) =
 /** The logins that are still missing, in the order they are asked. */
 export const missing = (steps: Step[]): Key[] => KEYS.filter((k) => is(steps, k, "open"));
 
-/** Where someone goes on who comes back to a setup that began. */
-export function goesOn(steps: Step[], started: boolean): Scene {
+/** Where someone goes on who comes back to a setup that began; named: people they typed are still without an invite. */
+export function goesOn(steps: Step[], started: boolean, named = false): Scene {
   if (!started || is(steps, "apps", "open")) return "hello";
   if (missing(steps).length) return "keys";
-  return is(steps, "people", "open") ? "people" : "ready";
+  return named || is(steps, "people", "open") ? "people" : "ready";
 }
 
 /** The scene a link to one step opens (#backups). */

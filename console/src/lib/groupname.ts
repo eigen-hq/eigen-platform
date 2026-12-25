@@ -11,7 +11,8 @@ export function groupName(name: string): string {
   const role = ROLES.find((r) => r.group === name);
   return role ? role.all : name === GUESTS ? "Everyone from outside" : look(name);
 }
-export const groupNames = (names: readonly string[]) => [...new Set(names)].map(groupName);
+/** Each by its name; an app's own group (<app>-users, E-1137) is the people it opens to one by one. */
+export const groupNames = (names: readonly string[]) => [...new Set(names)].flatMap((n) => (/-users(-\d+)?$/.test(n) ? groupName(n).split(", ") : groupName(n)));
 
 /** The name for a title as people type it: "Büro Süd" is buero-sued. */
 export const slugOf = (title: string) =>

@@ -34,10 +34,11 @@ The machine is too small for everything Anna wants.
 
 ### A4 The AI gets its key
 
-Anna connects an AI provider, first with a wrong key, then with the right one.
+Anna connects an AI provider, first with a wrong key, then with one of an account without credit, then with the right one.
 
 - The wrong key is refused, with the reason in plain words, and nothing is saved.
-- The right one is tried with a real question. (not yet)
+- A key of an account without credit is refused too, and she reads that credit is missing and where to add it.
+- The right one is tried with a real question.
 - It gets a spending limit by itself.
 
 ### A5 The backups get a place
@@ -122,11 +123,12 @@ An app updates by itself, and the new version does not start.
 
 ### B6 The books are for Jonas alone
 
-Anna gives an app to Jonas only.
+Anna gives an app to Jonas only. She picks his name; nobody needs a group for one person.
 
 - It is gone from Lea's start page, and the search says it is not open for her.
 - Its address does not open for her.
 - Jonas goes on working in it.
+- Later the office gets it too, as a group, and Jonas keeps it.
 
 ### B7 The tax adviser gets one app, for a while
 
@@ -172,6 +174,7 @@ Tom's last day is the 31st.
 - On that day his account, his apps and his assistant close by themselves.
 - His mailbox goes to the colleague Anna chose.
 - What only he could open in an app goes to someone who stays. (not yet)
+- Before that, Anna reads what stays closed once he is gone, and what he has to share first.
 - It can be undone for 20 days.
 
 ### C2 A folder was deleted three weeks ago

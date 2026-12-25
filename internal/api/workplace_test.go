@@ -3,9 +3,11 @@ package api
 import (
 	"fmt"
 	"testing"
+	"time"
 
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	corev1 "k8s.io/api/core/v1"
 
@@ -56,4 +58,54 @@ func TestMyAppsLogoAndDown(t *testing.T) {
 	if f, n := nth(body, 0), nth(body, 1); field(f, "logo") != "nextcloud" || field(f, "down") != true || field(n, "logo") != "memos" || field(n, "down") != nil {
 		t.Errorf("my apps: %v", body)
 	}
+}
+
+// A page that is open follows what its person may open and what became of
+// their requests, without a word about anybody else's (E-1135).
+func TestWorkplaceMoves(t *testing.T) {
+	files := installed("files", "oidc")
+	h := newRequests(t, files)
+	lena, ana := h.stream("none"), h.stream("person:ana")
+	want := func(events <-chan map[string]any, what string) {
+		t.Helper()
+		select {
+		case e := <-events:
+			if e["kind"] != "Workplace" || e["name"] != what || e["app"] != nil || e["message"] != nil {
+				t.Fatalf("want %s to move: %v", what, e)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("nobody says that %s moved", what)
+		}
+	}
+	update := func(change func()) {
+		t.Helper()
+		change()
+		if err := h.kube.Update(t.Context(), files); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := h.kube.Get(t.Context(), client.ObjectKeyFromObject(files), files); err != nil {
+		t.Fatal(err)
+	}
+	// Backed up, looked over, an update under way: nothing they see.
+	update(func() { files.Status.Phase = cellv1.PhaseUpdating })
+	update(func() { files.Status.URL = "https://drive.cell.localhost" })
+	want(lena, "apps")
+	want(ana, "apps")
+	// Whom an admin lets into a group hears of it, and is asked for anew.
+	h.id.access = map[[2]string]bool{}
+	if got := h.as("person:ana", "GET", "/v0/me/apps", nil, 200); len(got.([]any)) != 0 {
+		t.Fatalf("before: %v", got)
+	}
+	h.id.access[[2]string{"ana", "files"}] = true
+	h.as("admin", "PATCH", "/v0/groups/sales/members", map[string]any{"add": []string{"ana"}}, 200)
+	want(ana, "apps")
+	if got := h.as("person:ana", "GET", "/v0/me/apps", nil, 200); len(got.([]any)) != 1 {
+		t.Errorf("after: %v", got)
+	}
+	// Their own request, and only theirs.
+	h.as("person:ana", "POST", "/v0/me/requests", map[string]any{"kind": "app", "what": "A board for the trade fair"}, 201)
+	want(ana, "requests")
+	h.server.accessChanged(t.Context())
+	want(lena, "apps")
 }

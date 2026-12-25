@@ -196,13 +196,13 @@ func (s *Server) wouldAsk(ctx context.Context, app *cellv1.App, p whom, t *appTo
 // person, all of it as evidence.
 func saidNo(app *cellv1.App, body []byte) error {
 	return &Error{Status: http.StatusBadGateway, Code: "app-said-no", Msg: titleOf(app) + " did not do this step",
-		Detail: inSentences("It says: " + appWords(body)), Raw: excerpt(body, 2000),
+		Detail: inSentences("It says: " + appSays(body)), Raw: excerpt(body, 2000),
 		Next: []Step{{Text: "Let an agent adjust the plan."}}}
 }
 
-// appWords is what an app's answer says to a person: of an object the parts
+// appSays is what an app's answer says to a person: of an object the parts
 // that are written for one, and else its text.
-func appWords(body []byte) string {
+func appSays(body []byte) string {
 	parts := func(body []byte, keys ...[]string) (out []string) {
 		var o map[string]json.RawMessage
 		if json.Unmarshal(body, &o) != nil {

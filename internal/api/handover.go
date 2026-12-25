@@ -163,7 +163,8 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 		}
 	}
 	if req.Note != "" {
-		fmt.Fprintf(&b, "\n%s adds: %s\n", c.Username, oneLine(req.Note, 1000))
+		u, _ := userNamed(reach.users, c.Username)
+		fmt.Fprintf(&b, "\n%s adds: %s\n", cmp.Or(u.Name, cell.Who(c.Username)), oneLine(req.Note, 1000))
 	}
 	in := ""
 	if req.To == "support" {

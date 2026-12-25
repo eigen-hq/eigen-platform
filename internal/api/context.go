@@ -121,12 +121,16 @@ func named(es []store.ContextEntry, ids map[string]string) {
 	}
 }
 
-// name names the persons among the entries' readers and the apps they are
-// about, so that nobody is told an app's technical name.
+// name names the persons among the entries' readers, who wrote them and the
+// apps they are about, so that nobody is told a username or an app's
+// technical name.
 func (s *Server) name(ctx context.Context, es []store.ContextEntry) error {
 	var all []string
-	for _, e := range es {
+	for i, e := range es {
 		all = append(all, e.Readers...)
+		if e.OwnerID != "" {
+			es[i].OwnerName = s.team(ctx).byID[e.OwnerID]
+		}
 	}
 	ids, err := s.accounts(ctx, all)
 	if err != nil {
@@ -148,6 +152,22 @@ func (s *Server) name(ctx context.Context, es []store.ContextEntry) error {
 		es[i].AppTitle = titles[es[i].App]
 	}
 	return nil
+}
+
+// readersCalled are the persons and the groups among readers as people know
+// them.
+func (s *Server) readersCalled(ctx context.Context, readers []string) map[string]string {
+	out := map[string]string{}
+	for _, r := range readers {
+		if id, ok := strings.CutPrefix(r, person); ok {
+			if name := s.team(ctx).byID[id]; name != "" {
+				out[r] = name
+			}
+		} else if group, ok := strings.CutPrefix(r, store.Group("")); ok {
+			out[r] = s.titled(ctx)([]string{group})[0]
+		}
+	}
+	return out
 }
 
 type contextRequest struct {
@@ -366,9 +386,10 @@ func (s *Server) getContextEntry(w http.ResponseWriter, r *http.Request, c *Call
 	}
 	out := struct {
 		store.ContextEntry
-		Links     []relation `json:"links"`
-		MoreLinks int        `json:"moreLinks,omitempty"`
-	}{ContextEntry: es[0], Links: relations(links, seen, id)}
+		ReaderNames map[string]string `json:"readerNames,omitempty"`
+		Links       []relation        `json:"links"`
+		MoreLinks   int               `json:"moreLinks,omitempty"`
+	}{ContextEntry: es[0], ReaderNames: s.readersCalled(r.Context(), es[0].Readers), Links: relations(links, seen, id)}
 	most := maxLinks
 	if c.Role == RoleAgent || c.Via == ViaAssistant {
 		most = maxAgentLinks

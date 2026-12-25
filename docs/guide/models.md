@@ -22,7 +22,7 @@ A key is a long password a provider makes for a program. You make it once in you
 - Mistral: sign in at `https://console.mistral.ai/api-keys` and press "Create new key".
 - OpenRouter: sign in at `https://openrouter.ai/settings/keys` and press "Create API Key".
 
-The first setup of a cell shows the same steps, with a button to each page. Paste the key there and press **Connect**: the cell tries it and picks the models itself, one for thinking and one for quick work. **At most a month** is what the agents may spend: $50 unless you change it, and empty is no limit (Guide: Set budgets for AI).
+The first setup of a cell shows the same steps, with a button to each page. Paste the key there and press **Connect**: the cell picks the models itself, one for thinking and one for quick work, and tries the key with one short question to each. So you know right away whether the agents get an answer. **At most a month** is what the agents may spend: $50 unless you change it, and empty is no limit (Guide: Set budgets for AI). Once the key works the setup says that limit again, also when you left the AI for later and come back to it from the last page with **Do it now**.
 
 ## Add a provider
 
@@ -31,8 +31,8 @@ The first setup of a cell shows the same steps, with a button to each page. Past
 3. For another service, enter its **Address**, for example `https://api.openai.com/v1`. For Anthropic it can stay empty.
 4. Check the **Name**: it fills itself from the address, short and lowercase, such as `anthropic`. It is the start of its models' names: `anthropic/claude-opus-5-5`.
 5. Enter the **Key**. Anthropic needs one; a server on your own hardware may need none.
-6. Press **See its models**. The cell tries the key and shows two models from the provider's own list, with their prices: the usual one, which does the **Thinking**, and a fast one for **Quick work**, which costs much less.
-7. Press **Use these models**, or pick others first. A provider with models of many makers, such as a router, gets no suggestion: choose the usual one, and a fast one of the same maker follows.
+6. Press **See its models**. The cell shows two models from the provider's own list, with their prices: the usual one, which does the **Thinking**, and a fast one for **Quick work**, which costs much less.
+7. Press **Use these models**, or pick others first. The cell asks each of the two one short question before it saves anything. A provider with models of many makers, such as a router, gets no suggestion: choose the usual one, and a fast one of the same maker follows.
 
 Result: the provider shows in the list, with its logo and its place in the order. Within about a minute the agents can use it, and tasks that waited start by themselves.
 
@@ -66,9 +66,14 @@ Tip: you can ask the agents, for example "use Anthropic for the agents". The age
 ## If it does not work
 
 - **Waiting for an agent** on tasks: no provider works yet, the switch after a save still runs (wait a minute), an open model still downloads, the agent is paused (see Guide: Ask the agents), or its budget is reached (see Guide: Set budgets for AI).
-- "The AI provider does not take this key": often a part is missing at the start or the end, or the key was deleted there. Copy it once more, or make a new one. Nothing was saved.
+- A new key is refused: the message says which it is and leads to the page in your account at the provider. Nothing was saved. The names below are OpenAI's; another provider goes by its own.
+  - "OpenAI does not take this key": often a part is missing at the start or the end, or the key was deleted there. Make a new one, or copy yours once more.
+  - "Your account at OpenAI has no credit": the key is right, but nobody answers there without credit, or once a spending limit you set there is reached. Add credit, wait a few minutes and try again.
+  - "This key has too few rights": it was made for less than the agents need. Make one with all rights.
+  - "OpenAI does not answer with" and a model: your account there cannot use this model, or it ended. Choose another one.
+  - "OpenAI does not answer right now" or "has too much to do right now": the trouble is on their side and your key is not the reason. Try again in a few minutes.
+  - "There is no AI at this address": compare the address you typed with the one the provider names. For most it ends in `/v1`.
 - "The AI provider ... refuses the cell" on Start and in a mail: a provider that worked no longer takes the key, has no credit left for you, or no longer has the model. The text says which, and AI leads to what helps: a new key, credit in your account there, or another model. The agents' work waits, or the next provider in the order answers; it goes on by itself once this is solved.
-- "The AI provider does not answer": the cell got no list of models from its address. Check the address, or try again in a minute.
 - A provider cannot be changed or removed, and the message names agents: they run on one of its models. Give them another model first.
 - "the model providers changed meanwhile": someone else saved at the same time. Open the provider again, give the key again and save.
 - A task fails at once after a provider was removed: it ran on a model of that provider. Ask again with another model.
@@ -77,7 +82,7 @@ Tip: you can ask the agents, for example "use Anthropic for the agents". The age
 
 - **Name**: letters, digits and dashes, up to 24 characters, not `default` or `fast`, not starting with `cell`.
 - The suggestions come from the provider's list, which the cell reads again once a day, and the release's price list: the newest model that can use tools in the price range of a usual one, and the newest of the same maker at no more than a quarter of its price.
-- The check asks the provider for its list of models with your key, at most 20 seconds. A provider that is down fails with the status it answered. Nothing is saved on a failure.
+- The check of a new key: the cell asks each of the two models one short question and lets it answer with a single token, at most 30 seconds long. That costs a tiny part of a cent. The list of models alone proves nothing: it comes for an account without credit too. A provider that says "too many requests" took the key, so it is saved. A server of your own that is still loading its model is saved once it shows its list. Nothing is saved on a failure.
 - After a save, the model gateway starts anew within about a minute. Agents wait for it; an app's calls may reach the old provider, or fail, until the model shows as running.
 - A provider pointed at another type or address needs its key again, so a key never travels where you did not give it.
 - Fallback: with two or more providers, one that fails twice in a row (a server error, "too many requests", a key it refuses, no credit left, no connection or nine minutes without a word) pauses a minute while the next one serves. A single provider never pauses. Calls that failed before reach their caller: agents try again for a few minutes, then their tasks wait and go on by themselves once a provider answers, at the latest an hour after that; an app sees the error. Saving a provider has every waiting task try at once.

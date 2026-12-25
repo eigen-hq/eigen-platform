@@ -22,6 +22,10 @@ metadata:
 spec:
   title: Langfuse
   usedFor: AI quality
+  words:
+    de:
+      usedFor: KI-Qualität
+      description: Sehen, was eine KI für jede Antwort getan hat, Schritt für Schritt, Antworten bewerten und eine neue Fassung mit der alten vergleichen. Die Agenten der Plattform sind von Anfang an dabei.
   version: "4.103.0"
   autoUpdate: true
   # Digest of the multi-arch index of the image for this version, verified

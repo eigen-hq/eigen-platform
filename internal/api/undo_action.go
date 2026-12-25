@@ -51,6 +51,16 @@ func did(ctx context.Context, back *planOperation, action string, targets ...str
 	n.parts = append(n.parts, p)
 }
 
+// didMove notes who came into a group and who left it.
+func didMove(ctx context.Context, group string, came, left []string) {
+	if len(came) > 0 {
+		did(ctx, calling("changeGroupMembers", group, map[string]any{"remove": came}), partJoins, inGroup(group, came)...)
+	}
+	if len(left) > 0 {
+		did(ctx, calling("changeGroupMembers", group, map[string]any{"add": left}), partLeaves, inGroup(group, left)...)
+	}
+}
+
 // inGroup are the targets of who came into a group or left it.
 func inGroup(name string, people []string) []string {
 	out := []string{"group/" + name}
@@ -85,9 +95,10 @@ func undoState(a *store.Action) string {
 	return ""
 }
 
-// forReaders completes an action for who reads the record.
-func forReaders(a *store.Action) {
-	a.Security, a.Undo = securityEvent(*a), undoState(a)
+// forReaders completes an action for who reads the record. called is what an
+// account goes by there.
+func forReaders(a *store.Action, called func(string) string) {
+	a.Security, a.Undo = securityEvent(*a, called), undoState(a)
 	if !withParts[a.Action] {
 		a.Parts = nil
 	}

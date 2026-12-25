@@ -843,8 +843,12 @@ func (s *Server) driveDay(ctx context.Context, v *switchRun) error {
 			}
 			continue
 		}
+		kept, err := s.keepsMail(ctx, o, p.Address)
+		if err != nil {
+			return err
+		}
 		var said error
-		if m == nil || o.holds(p.Address) {
+		if m == nil || kept {
 			said = errors.New("the cell sends no mail there")
 		} else {
 			said = s.asOperator(ctx, "inviteUser", "user/"+p.Username, "Works here from now on", func() error {

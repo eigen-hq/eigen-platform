@@ -504,6 +504,17 @@ func TestAnswerRuns(t *testing.T) {
 	h.agentTask = "job"
 	talk := func(question, answer string) {
 		t.Helper()
+		// What an earlier step left waiting is not what they answer here.
+		var tk cellv1.Task
+		if err := h.kube.Get(ctx, client.ObjectKey{Name: "job"}, &tk); err != nil {
+			t.Fatal(err)
+		}
+		if tk.Status.Proposal != nil {
+			tk.Status.Proposal = nil
+			if err := h.kube.Status().Update(ctx, &tk); err != nil {
+				t.Fatal(err)
+			}
+		}
 		h.phase("job", cellv1.RunSucceeded, question)
 		if code, body := h.do("POST", "/v0/tasks/job/reply", "admin", map[string]any{"text": answer}); code >= 300 {
 			t.Fatalf("%s: %d %v", answer, code, body)
@@ -546,6 +557,30 @@ func TestAnswerRuns(t *testing.T) {
 	}
 	if code, body := access(map[string]any{"group": map[string]any{"name": "lager", "title": "Büro Süd"}}, to("lager")); code == 200 {
 		t.Errorf("another group under the title they named: %v", body)
+	}
+
+	// One person gets an app without a group for them; who nobody named waits
+	// (E-1137).
+	ident := h.server.Identity.(*fakeIdentity)
+	ident.users["piet"] = keycloak.User{UID: "uid-piet", Username: "piet", Name: "Piet Krause", Active: true}
+	ident.users["ute"] = keycloak.User{UID: "uid-ute", Username: "ute", Name: "Ute Sommer", Active: true}
+	one := func(who ...string) any {
+		return map[string]any{"access": map[string]any{"app": "wiki", "people": map[string]any{"add": who}}, "why": "asked"}
+	}
+	// Nothing runs changes here: those before would count as on their way.
+	if err := h.kube.DeleteAllOf(ctx, &cellv1.ChangeRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	talk("Soll Piet das Wiki bekommen?", "Ja")
+	if code, body := access(one("piet", "ute")); code == 200 || len(ident.groups["wiki-users"]) > 0 {
+		t.Errorf("someone nobody named: %d %v", code, body)
+	}
+	if code, body := access(one("piet")); code != 200 || !strings.HasPrefix(fmt.Sprint(field(nth(field(body, "steps"), 0), "says")), "Let Piet Krause open wiki (now: ") || !slices.Equal(ident.groups["wiki-users"], []string{"piet"}) {
+		t.Errorf("one person: %d %v %v", code, body, ident.groups)
+	}
+	talk("Soll Ute das Wiki auch bekommen?", "Ja")
+	if code, body := h.do("POST", "/v0/operations/setAccess", "agent", map[string]any{"path": map[string]any{"name": "wiki"}, "body": map[string]any{"people": map[string]any{"add": []string{"ute"}}}}); code != 200 || !slices.Contains(ident.groups["wiki-users"], "ute") {
+		t.Errorf("one more through the operation: %d %v %v", code, body, ident.groups)
 	}
 
 	talk("Wie hoch soll ich das Limit für die KI im Monat setzen?", "50 Dollar")

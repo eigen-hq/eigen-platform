@@ -95,7 +95,7 @@ func TestChannels(t *testing.T) {
 	}
 	marks, err := mem.Actions(ctx, store.ActionFilter{KeyPrefix: "warned/", Limit: 10})
 	if len(got) != 1 || !strings.HasPrefix(got[0]["title"], "Did you know? The second step to sign in was reset for bob") ||
-		err != nil || len(marks) != 1 || !strings.HasPrefix(marks[0].Detail, "sent to 1 channels: ") {
+		err != nil || len(marks) != 1 || !strings.HasPrefix(marks[0].Detail, "sent to 1 channel: ") {
 		t.Fatalf("%v %v %+v", got, err, marks)
 	}
 }

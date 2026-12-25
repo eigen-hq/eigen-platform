@@ -30,6 +30,7 @@ Result: your people sign in to the apps they need, and the cell looks after itse
 - AI, mail and people can be left out for good. You can still do them at any time.
 - **Look around first** opens Start instead. The next open step waits there for you.
 - To go on with the setup, open `https://console.{{domain}}/setup`.
+- Your people can start while you still set things up. When one of them asks for something, an agent has a question or something is wrong, a line above the question says so. **Look at it** opens it, and **Overview** brings you back to the setup.
 
 ## The plan does not fit
 
