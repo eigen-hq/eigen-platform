@@ -31,6 +31,8 @@ A backup is a copy of an app's data at one moment, kept outside the cell. If an 
 
 To a backup target you choose, outside the cell: a storage bucket, a server or a share (Guide: Set where backups go). The cell checks every hour that it can still write there.
 
+If the target stops answering, for example because a bill was not paid, the apps run on and nothing in them is lost. No new copy is made until it works again, and the admins get one mail. Meanwhile each database keeps its changes for the target. When that fills its room, it stops collecting them after an hour, so the app never stands still for it: until the target is back, you can bring that database back to its newest copy, but not to a minute after it. Once the target answers, the cell makes a new copy and goes on by itself.
+
 ## How long they stay
 
 Every copy stays 30 days, and the newest 3 of each app stay however old they are, so an app that keeps failing still has something to go back to. You can change both on Backups with **Change**. A copy you keep on purpose stays until you release it (Guide: Back up now, or keep a backup).

@@ -495,6 +495,10 @@ type RestoreTestHeld struct {
 type Archive struct {
 	Name  string      `json:"name"`
 	Since metav1.Time `json:"since"`
+	// Paused is when the database stopped writing to it to keep running: the
+	// changes the backup target did not take filled its volume (E-1050). It
+	// goes on in a new archive.
+	Paused *metav1.Time `json:"paused,omitempty"`
 }
 
 // BackupPolicy says how often the platform backs the app up outside the
@@ -1370,8 +1374,8 @@ type Database struct {
 	// +kubebuilder:default="1Gi"
 	Size resource.Quantity `json:"size,omitempty"`
 	// Memory the database server gets, requested and its limit. Empty:
-	// Postgres runs without a limit, MariaDB and MySQL get 256Mi and may
-	// grow to 1Gi.
+	// Postgres gets 128Mi, MariaDB and MySQL 256Mi, and each may grow to
+	// 1Gi.
 	Memory *resource.Quantity `json:"memory,omitempty"`
 	// CopyOf fills a person's own app's database with a copy of a company
 	// app's PostgreSQL database from one of its backups (E-493), never the

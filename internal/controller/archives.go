@@ -13,6 +13,7 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // archiveName is the name newServerName gives an archive; nothing else is
@@ -20,8 +21,8 @@ import (
 // every archive of the app.
 var archiveName = regexp.MustCompile(`^` + cryptArchive + `[0-9]{8}t[0-9]{6}$`)
 
-// pruneArchives records the WAL archive the app's database writes to and
-// deletes an earlier one once nothing needs it (E-269): barman prunes only
+// pruneArchives records the WAL archive the app's database writes to, also
+// that it paused, and deletes an earlier one once nothing needs it (E-269): barman prunes only
 // the archive in use, so a restore, which starts a fresh one, left the
 // earlier one's base backups and WAL in the bucket for good. An earlier
 // archive goes when no backup record and no unfinished restore names it,
@@ -39,11 +40,14 @@ func (r *AppReconciler) pruneArchives(ctx context.Context, app *cellv1.App, targ
 		return client.IgnoreNotFound(err)
 	}
 	current := serverName(cluster)
-	if current == "" {
-		return nil
-	}
 	now := r.now()
 	archives := app.Status.Archives
+	if current == "" {
+		if n, paused := len(archives), cell.PausedAt(cluster); n > 0 && !paused.IsZero() && archives[n-1].Paused == nil {
+			archives[n-1].Paused = ptr(metav1.NewTime(paused))
+		}
+		return nil
+	}
 	if n := len(archives); n == 0 || archives[n-1].Name != current {
 		app.Status.Archives = append(archives, cellv1.Archive{Name: current, Since: metav1.NewTime(now)})
 		return nil

@@ -389,7 +389,7 @@ func (h *HealthChecker) handOver(ctx context.Context, st *health.Status, now tim
 		}
 		// A backup that fails while the target itself does is the target's
 		// failure: it joins that task, once there is one.
-		if causeOf(f.ID) == "backup" {
+		if slices.Contains([]string{"backup", platformBackups}, causeOf(f.ID)) {
 			if j := slices.IndexFunc(st.Findings, func(g health.Finding) bool { return g.ID == "backup-target" && g.Notify }); j >= 0 {
 				if t := st.Findings[j].Task; t != "" {
 					f.Task, marked = t, true
@@ -461,11 +461,17 @@ const sameCause = 24 * time.Hour
 
 // causeOf is what warnings of the cell's layers share a task by, their
 // kind: several DNS records gone, certificates not renewed or disks filling
-// up at once have one cause more often than many.
+// up at once have one cause more often than many. So do the backups of the
+// platform's two databases.
 func causeOf(id string) string {
 	kind, _, _ := strings.Cut(id, "/")
+	if kind == "identity-db-backup" {
+		return platformBackups
+	}
 	return kind
 }
+
+const platformBackups = "platform-db-backup"
 
 // The annotations of a diagnose task a warning opened or joined (E-260):
 // the last such warning and when it joined. The app's own health that fails

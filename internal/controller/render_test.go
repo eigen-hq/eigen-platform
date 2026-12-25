@@ -588,6 +588,12 @@ func TestDatabaseChanges(t *testing.T) {
 	if databaseChanges(cluster, app, spec); len(spec) != 1 || spec["smartShutdownTimeout"] != int64(0) {
 		t.Errorf("a cluster that waits for its connections: %v", spec)
 	}
+	// One from before E-1050 keeps no log for a standby it never gets.
+	cluster, spec = stored(app), map[string]any{}
+	unstructured.RemoveNestedField(cluster.Object, "spec", "postgresql", "parameters")
+	if databaseChanges(cluster, app, spec); len(spec) != 1 || !strings.Contains(fmt.Sprint(spec["postgresql"]), "wal_keep_size:0") {
+		t.Errorf("a cluster that keeps its log for a standby: %v", spec)
+	}
 	cluster, spec = stored(app), map[string]any{}
 	mem := resource.MustParse("1Gi")
 	app.Spec.Needs.Database.Size = resource.MustParse("5Gi")
