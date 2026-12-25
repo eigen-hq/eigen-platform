@@ -13,7 +13,7 @@ Before you start: you need an admin role. For your own account, another admin do
 
 ## Someone forgot their password
 
-They press "Forgot your password?" on the sign-in page and type their username or mail address. A mail with a link comes within a minute, they choose a new password and sign in with it. The link works once, for an hour, and the code from their phone is still asked for.
+They press "Forgot your password?" on the sign-in page and type their username or mail address. A mail with a link comes within a minute, they choose a new password and sign in with it. The link works once, for an hour, and the code from their phone is still asked for. Each step after it waits an hour too, so nobody has to hurry.
 
 Send them a link yourself when that does not reach them: the cell sends no mail yet, or their mail goes to a mailbox on the cell, which only opens once they are signed in. On their sheet, press **Send a link** under **Password**.
 

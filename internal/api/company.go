@@ -16,11 +16,7 @@ type company struct {
 }
 
 func (s *Server) getCompany(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	name, err := cell.ReadCompany(r.Context(), s.Kube)
-	if err != nil {
-		return err
-	}
-	language, err := cell.ReadCompanyLanguage(r.Context(), s.Kube)
+	name, language, err := cell.ReadCompanyProfile(r.Context(), s.Kube)
 	if err != nil {
 		return err
 	}

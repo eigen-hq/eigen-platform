@@ -13,7 +13,7 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y detection release mail-image platform-image catalog-malware evals
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin world smoke stories detection release mail-image platform-image catalog-malware evals
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -105,6 +105,27 @@ perf-live: ## The same routes on a running cell, read only: CELL_PERF_URL (the A
 a11y: ## Accessibility of the console on made-up data, on purpose only (4 min; RUN=Team looks at one page; known problems in console/a11y/known.json, KNOWN=write takes today's; result in .a11y/report.json)
 	cd console && npm ci --no-audit --no-fund && npx playwright install chromium
 	@cd console && KNOWN=$(KNOWN) RUN='$(RUN)' npm run --silent a11y -- $(if $(RUN),--no-deps -g '$(RUN)')
+
+a11y-signin: ## Accessibility of the way in, on purpose only: invitation, sign-in pages and their mail from a real identity (Docker, 1 min; RUN=code looks at some pages)
+	cd console && npm ci --no-audit --no-fund && npx playwright install chromium
+	test/signin.sh $(if $(RUN),-g '$(RUN)')
+
+# A whole cell in Docker, without a server (test/world), one at a time on a
+# computer. The two below run in the one "make world" keeps up, or bring one up
+# and take it down again.
+STORIES = go run ./test/world/run sh -c 'cd console && npx playwright test --config stories/playwright.config.ts --trace $(if $(RUN),on,off) $(1)'
+console/node_modules: console/package-lock.json
+	cd console && npm ci --no-audit --no-fund && npx playwright install chromium
+	@touch $@
+
+world: tools ## A whole cell on this computer, up in 2 min and kept until Ctrl-C, for make smoke and make stories (Docker; docs/testing.md)
+	go run ./test/world/run
+
+smoke: tools console/node_modules ## Does it work at all: a new cell, its first day, every page of the console (2 min; 40 s in make world)
+	$(call STORIES,--project smoke)
+
+stories: tools console/node_modules ## The stories of docs/stories.md in a real browser, in a whole cell (RUN=B1 tells one, with a trace)
+	$(call STORIES,--project stories $(if $(RUN),--grep "$(RUN)"))
 
 e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName runs one
 	go test -tags e2e -count=1 -timeout 90m -run '$(RUN)' ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status

@@ -18,16 +18,23 @@ const Company = "cell-company"
 
 // ReadCompany is the company's name, "" while nobody set one.
 func ReadCompany(ctx context.Context, c client.Reader) (string, error) {
+	name, _, err := ReadCompanyProfile(ctx, c)
+	return name, err
+}
+
+// ReadCompanyProfile is the company's name and its language
+// (ReadCompanyLanguage), each "" while nobody set it.
+func ReadCompanyProfile(ctx context.Context, c client.Reader) (name, language string, err error) {
 	var cm corev1.ConfigMap
 	if err := c.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: Company}, &cm); err != nil && !apierrors.IsNotFound(err) {
-		return "", err
+		return "", "", err
 	}
 	// The installer writes it unchecked: the rule holds here too.
 	name, why := CompanyName(cm.Data["name"])
 	if why != "" {
-		return "", fmt.Errorf("ConfigMap %s: %s", Company, why)
+		return "", "", fmt.Errorf("ConfigMap %s: %s", Company, why)
 	}
-	return name, nil
+	return name, LanguageOf(cm.Data[languageKey]), nil
 }
 
 // CompanyName checks a company's name: at most 100 characters, no control

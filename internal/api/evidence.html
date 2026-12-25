@@ -5,39 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audit evidence{{if .Company}} of {{.Company}}{{end}}, {{day .Since}} to {{day .Until}}</title>
 <style>
-  :root { --ink: #14181f; --mute: #5b6472; --line: #dde2ea; --soft: #f4f6f9; --ok: #1f7a5a; --okbg: #e6f4ee; --gap: #a3520f; --gapbg: #fdf0e3; --none: #6b7280; --nonebg: #eef0f3; }
+  :root { --ink: #14181f; --mute: #5b6472; --line: #dde2ea; --soft: #f4f6f9; --ok: #1f7a5a; --okbg: #e6f4ee; --gap: #a3520f; --gapbg: #fdf0e3; --none: #5b6472; --nonebg: #eef0f3; }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; }
-  main { max-width: 960px; margin: 0 auto; padding: 48px 32px 64px; }
-  h1 { font-size: 32px; line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.01em; }
-  h2 { font-size: 22px; margin: 0 0 4px; }
-  h3 { font-size: 15px; margin: 24px 0 8px; }
-  p { margin: 0 0 12px; }
-  .lead { font-size: 17px; color: var(--mute); max-width: 680px; }
-  .meta { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 20px 0 32px; color: var(--mute); font-size: 13px; }
+  body { margin: 0; font: 0.9375rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; }
+  main { max-width: 60rem; margin: 0 auto; padding: 3rem 2rem 4rem; }
+  h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 0.5rem; letter-spacing: -0.01em; }
+  h2 { font-size: 1.375rem; margin: 0 0 0.25rem; }
+  h3 { font-size: 0.9375rem; margin: 1.5rem 0 0.5rem; }
+  p { margin: 0 0 0.75rem; }
+  .lead { font-size: 1.0625rem; color: var(--mute); max-width: 42.5rem; }
+  .meta { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 1.25rem 0 2rem; color: var(--mute); font-size: 0.8125rem; }
   .meta b { color: var(--ink); font-weight: 600; }
-  .glance { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0 0 40px; }
-  .tile { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
-  .tile .st { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 99px; padding: 2px 10px; margin-bottom: 8px; }
+  .glance { display: grid; grid-template-columns: repeat(auto-fill, minmax(16.25rem, 1fr)); gap: 0.75rem; margin: 0 0 2.5rem; }
+  .tile { border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.875rem 1rem; }
+  .tile .st { display: inline-block; font-size: 0.75rem; font-weight: 600; border-radius: 99px; padding: 2px 0.625rem; margin-bottom: 0.5rem; }
   .covered .st { color: var(--ok); background: var(--okbg); }
   .gaps .st { color: var(--gap); background: var(--gapbg); }
   .missing .st { color: var(--none); background: var(--nonebg); }
-  .tile b { display: block; font-size: 16px; }
-  .tile span.n { color: var(--mute); font-size: 13px; }
-  section { border-top: 1px solid var(--line); padding-top: 28px; margin-top: 36px; }
-  .holds { font-size: 13px; color: var(--mute); }
-  .facts { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
-  .facts div { background: var(--soft); border-radius: 10px; padding: 8px 14px; min-width: 110px; }
-  .facts strong { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
-  .facts small { color: var(--mute); font-size: 12px; }
-  ul.gaplist { margin: 8px 0 0; padding: 0; list-style: none; }
-  ul.gaplist li { border-left: 3px solid var(--gap); background: var(--gapbg); padding: 6px 12px; margin: 0 0 6px; border-radius: 0 8px 8px 0; }
-  .controls, .files { font-size: 13px; color: var(--mute); }
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 8px 0 4px; }
-  th { text-align: left; font-weight: 600; color: var(--mute); border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
-  td { border-bottom: 1px solid var(--soft); padding: 6px 8px 6px 0; vertical-align: top; overflow-wrap: anywhere; }
-  .more { font-size: 12.5px; color: var(--mute); }
-  code { font: 12px ui-monospace, "SF Mono", Menlo, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .tile b { display: block; font-size: 1rem; }
+  .tile span.n { color: var(--mute); font-size: 0.8125rem; }
+  section { border-top: 1px solid var(--line); padding-top: 1.75rem; margin-top: 2.25rem; }
+  .holds { font-size: 0.8125rem; color: var(--mute); }
+  .facts { display: flex; flex-wrap: wrap; gap: 0.625rem; margin: 1rem 0; }
+  .facts div { background: var(--soft); border-radius: 0.625rem; padding: 0.5rem 0.875rem; min-width: 6.875rem; }
+  .facts strong { display: block; font-size: 1.375rem; font-variant-numeric: tabular-nums; }
+  .facts small { color: var(--mute); font-size: 0.75rem; }
+  ul.gaplist { margin: 0.5rem 0 0; padding: 0; list-style: none; }
+  ul.gaplist li { border-left: 3px solid var(--gap); background: var(--gapbg); padding: 0.375rem 0.75rem; margin: 0 0 0.375rem; border-radius: 0 0.5rem 0.5rem 0; }
+  .controls, .files { font-size: 0.8125rem; color: var(--mute); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.7812rem; margin: 0.5rem 0 0.25rem; }
+  th { text-align: left; font-weight: 600; color: var(--mute); border-bottom: 1px solid var(--line); padding: 0.375rem 0.5rem 0.375rem 0; }
+  td { border-bottom: 1px solid var(--soft); padding: 0.375rem 0.5rem 0.375rem 0; vertical-align: top; overflow-wrap: anywhere; }
+  .more { font-size: 0.7812rem; color: var(--mute); }
+  code { font: 0.75rem ui-monospace, "SF Mono", Menlo, monospace; background: var(--soft); padding: 1px 0.3125rem; border-radius: 0.25rem; overflow-wrap: anywhere; }
   .bad { color: var(--gap); font-weight: 600; }
   @media print {
     main { padding: 0; max-width: none; }
@@ -78,25 +78,25 @@
 
     {{if eq .Key "changes"}}{{with $.Changes}}
     <h3>The changes, oldest first</h3>
-    <table><tr><th>Created</th><th>App</th><th>Change</th><th>Asked by</th><th>Decided</th><th>Ended</th></tr>
+    <table><tr><th scope="col">Created</th><th scope="col">App</th><th scope="col">Change</th><th scope="col">Asked by</th><th scope="col">Decided</th><th scope="col">Ended</th></tr>
     {{range first rows .}}<tr><td>{{at .CreatedAt}}</td><td>{{.App}}</td><td>{{.Action}}{{if .To}} to {{.To}}{{end}}</td><td>{{.Requester}}</td><td>{{decider .}}</td><td>{{.Outcome}}</td></tr>{{end}}
     </table>{{with more rows .}}<p class="more">And {{.}} more in <code>changes.csv</code>.</p>{{end}}
     {{end}}{{end}}
 
     {{if eq .Key "audit"}}{{with $.AuditLog}}
     <h3>The actions, oldest first</h3>
-    <table><tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Outcome</th></tr>
+    <table><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">What</th><th scope="col">On</th><th scope="col">Outcome</th></tr>
     {{range first rows .}}<tr><td>{{at .StartedAt}}</td><td>{{who .Actor}}</td><td>{{.Action}}{{if .Security}} <span class="bad">{{.Security}}</span>{{end}}</td><td>{{join .Targets ", "}}</td><td>{{.Outcome}}</td></tr>{{end}}
     </table>{{with more rows .}}<p class="more">And {{.}} more in <code>audit-log.csv</code>.</p>{{end}}
     {{end}}{{end}}
 
     {{if eq .Key "backups"}}
     {{with $.BackupState}}<h3>Each app now</h3>
-    <table><tr><th>App</th><th>Schedule</th><th>Backups now</th><th>Last copy</th><th>Last restore test</th><th>Last proven restore</th></tr>
+    <table><tr><th scope="col">App</th><th scope="col">Schedule</th><th scope="col">Backups now</th><th scope="col">Last copy</th><th scope="col">Last restore test</th><th scope="col">Last proven restore</th></tr>
     {{range .}}<tr><td>{{.Title}}</td><td>{{.Schedule}}</td><td>{{if eq .State "ok"}}working{{else}}<span class="bad">{{.State}}</span>{{end}}</td><td>{{at .LastCopy}}</td><td>{{at .LastTest}}{{if .LastTest}}{{if .LastTestPassed}}, passed{{else}}, <span class="bad">failed</span>{{end}}{{end}}</td><td>{{at .Proven}}</td></tr>{{end}}
     </table>{{end}}
     {{with $.RestoreTests}}<h3>Restore tests in the period</h3>
-    <table><tr><th>When</th><th>App</th><th>Backup</th><th>Outcome</th></tr>
+    <table><tr><th scope="col">When</th><th scope="col">App</th><th scope="col">Backup</th><th scope="col">Outcome</th></tr>
     {{range first rows .}}<tr><td>{{at .StartedAt}}</td><td>{{.App}}</td><td>{{.Backup}}</td><td>{{.Outcome}}</td></tr>{{end}}
     </table>{{with more rows .}}<p class="more">And {{.}} more in <code>restore-tests.csv</code>.</p>{{end}}{{end}}
     <p class="more">Each app shows its last restore test, also one that ran before the audit log began to keep every test.</p>
@@ -105,29 +105,29 @@
     {{if eq .Key "access"}}
     <p class="more">Sign-in rules now: second factor {{if $.LoginPolicy.SecondFactorRequired}}required{{else}}<span class="bad">not required</span>{{end}}, passwords at least {{$.LoginPolicy.PasswordMinLength}} characters.</p>
     {{with $.People}}<h3>People and rights now</h3>
-    <table><tr><th>Account</th><th>Role</th><th>Groups</th><th>Second factor</th><th>Last sign-in</th></tr>
+    <table><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Groups</th><th scope="col">Second factor</th><th scope="col">Last sign-in</th></tr>
     {{range first rows .}}<tr><td>{{.Username}}{{if .Name}} ({{.Name}}){{end}}{{if not .Active}}, locked{{end}}{{if .Service}}, service account{{end}}</td><td>{{.Role}}{{if .Admin}}, admin{{end}}</td><td>{{join .Groups ", "}}</td><td>{{if .SecondFactor}}{{if deref .SecondFactor}}yes{{else}}<span class="bad">no</span>{{end}}{{else}}token{{end}}</td><td>{{at .LastSignIn}}{{if .Unused}} <span class="bad">unused 90 days</span>{{end}}</td></tr>{{end}}
     </table>{{with more rows .}}<p class="more">And {{.}} more in <code>people.csv</code>.</p>{{end}}{{end}}
     {{with $.AppAccess}}<h3>Who opens each app</h3>
-    <table><tr><th>App</th><th>Opens for</th><th>From where</th></tr>
+    <table><tr><th scope="col">App</th><th scope="col">Opens for</th><th scope="col">From where</th></tr>
     {{range .}}<tr><td>{{.Title}}</td><td>{{if .OpensFor}}{{join .OpensFor ", "}}{{else}}everyone who works here{{end}}</td><td>{{.Reach}}</td></tr>{{end}}
     </table>{{end}}
     {{end}}
 
     {{if eq .Key "patches"}}
     {{with $.UpdatesPending}}<h3>Waiting now</h3>
-    <table><tr><th>App</th><th>From</th><th>To</th><th>Comes</th></tr>
+    <table><tr><th scope="col">App</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Comes</th></tr>
     {{range .}}<tr><td>{{.Title}}</td><td>{{.From}}</td><td>{{.To}}</td><td>{{if eq .State "holds"}}<span class="bad">only when a person updates it</span>{{else if eq .State "wentBack"}}<span class="bad">went back once, waits for a person</span>{{else}}{{at .RunsAt}}{{if .Postponed}}, postponed by {{.Postponed.By}}{{end}}{{end}}</td></tr>{{end}}
     </table>{{end}}
     {{with $.Machines}}<h3>Machines</h3>
-    <table><tr><th>Machine</th><th>System</th><th>Kernel</th><th>Kubernetes</th></tr>
+    <table><tr><th scope="col">Machine</th><th scope="col">System</th><th scope="col">Kernel</th><th scope="col">Kubernetes</th></tr>
     {{range .}}<tr><td>{{.Name}}</td><td>{{.OS}}</td><td>{{.Kernel}}</td><td>{{.Version}}</td></tr>{{end}}
     </table>{{end}}
     {{end}}
 
     {{if eq .Key "vulnerabilities"}}
     {{with $.Vulnerabilities}}<h3>Each app now</h3>
-    <table><tr><th>App</th><th>Scanned</th><th>Critical</th><th>High</th><th>With a fix</th></tr>
+    <table><tr><th scope="col">App</th><th scope="col">Scanned</th><th scope="col">Critical</th><th scope="col">High</th><th scope="col">With a fix</th></tr>
     {{range first rows .}}<tr><td>{{.Title}}</td><td>{{if .Scanned}}{{at .Scanned}}{{else}}<span class="bad">not yet</span>{{end}}{{if .Unread}}, <span class="bad">{{.Unread}} image(s) not scanned</span>{{end}}</td><td>{{.Counts.Critical}}</td><td>{{.Counts.High}}</td><td>{{if or .Fixable.Critical .Fixable.High}}<span class="bad">{{.Fixable.Critical}} critical, {{.Fixable.High}} high</span>{{else}}none{{end}}</td></tr>{{end}}
     </table>{{with more rows .}}<p class="more">And {{.}} more in <code>vulnerabilities.csv</code>.</p>{{end}}{{end}}
     {{end}}

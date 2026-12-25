@@ -117,8 +117,9 @@ spec:
         - path: /cell/workspace.mjs
           content: |
             // Runs beside Kaneo at every start, once its tables are there: founds
-            // the company's workspace on a new installation, and keeps the
-            // rule in the database that brings people into it.
+            // the company's workspace on a new installation, names it after the
+            // company, and keeps the rule in the database that brings people
+            // into it.
             import { createRequire } from "node:module";
             import { pathToFileURL } from "node:url";
             const require = createRequire("/app/apps/api/package.json");
@@ -134,10 +135,14 @@ spec:
             await db.connect();
             await db.query("BEGIN");
 
+            // The name the workspace got from here. It follows the company's until
+            // somebody renames the workspace in Kaneo.
+            await db.query("CREATE TABLE IF NOT EXISTS cell_company (name text NOT NULL)");
+            const name = (process.env.CELL_COMPANY || "").slice(0, 60);
             const { rows } = await db.query("SELECT count(*)::int AS n FROM workspace");
             if (rows[0].n === 0) {
-              const name = (process.env.CELL_COMPANY || "Our company").slice(0, 60);
-              await db.query("INSERT INTO workspace (id, name, slug, created_at) VALUES ($1, $2, 'company', now())", [ID, name]);
+              await db.query("INSERT INTO workspace (id, name, slug, created_at) VALUES ($1, $2, 'company', now())", [ID, name || "Team"]);
+              await db.query("INSERT INTO cell_company VALUES ($1)", [name || "Team"]);
               const url = pathToFileURL(require.resolve("/app/apps/api/node_modules/@kaneo/permissions/dist/index.js"));
               const { DEFAULT_ROLE_NAMES, defaultRolePayloads } = await import(url);
               for (const role of DEFAULT_ROLE_NAMES)
@@ -146,6 +151,10 @@ spec:
                   [ID, role, JSON.stringify(defaultRolePayloads[role])],
                 );
               console.log("cell: founded the company's workspace");
+            } else if (name) {
+              await db.query("UPDATE workspace SET name = $2 WHERE id = $1 AND name = coalesce((SELECT name FROM cell_company), 'Our company')", [ID, name]);
+              await db.query("DELETE FROM cell_company");
+              await db.query("INSERT INTO cell_company VALUES ($1)", [name]);
             }
 
             // Every sign-in writes the token of the cell's account. On the first

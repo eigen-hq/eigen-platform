@@ -240,8 +240,8 @@ In addition there is the one MCP endpoint of the gateway for the agents in the U
 - A computer that joins (E-623) answers one question written on it at joining; the cell cannot ask another. Its key only lets it report about itself, and removing the computer ends it.
 - Join keys are valid for one hour. The API may create only such keys in `kube-system` and may not read secrets (role `cell-api-join-keys` and the admission policy of the same name).
 - Only 80 and 443 (TCP), the TURN server (3478 TCP and UDP, relay 49152 to 49407 UDP) and the mesh's STUN (41478 UDP) on the address of the cell are reachable from the internet (E-57, E-252), besides the mail ports and the ports apps open. The machines use the ports between machines (6443, 5001 TCP, 51820 UDP) only in their shared network; the load of each machine goes out from the machine itself (E-87); the firewall blocks them from outside. They still listen on all addresses of the machine: without a firewall they would be open (6443 and 10250 require certificates, WireGuard requires keys, the mirror on 5001 is unchecked).
-- The mesh is running (E-56); "apps reachable only in the mesh" is not built yet.
+- The mesh is running (E-56); an app opens to everyone, to people signed in to the cell, or only in the company network and the mesh (E-528).
 
 ## Not built yet
 
-Managing Macs, Windows computers and phones (E-624), removing machines and moving apps between machines, apps reachable only in the mesh, a central service for fleet and billing, the agent harness of E-88 to E-90 (conversations, structured answers, checks after a change, impact of changes, MCP and A2A for outside agents), indexing the apps' own context, build pipeline for custom apps, migration of existing customers, running open language models in the cell.
+Managing Macs, Windows computers and phones (E-624), a central service for fleet and billing, the agent harness of E-88 to E-90 (conversations, structured answers, checks after a change, impact of changes, MCP and A2A for outside agents).

@@ -19,7 +19,8 @@ import (
 // guest role holds that one.
 const (
 	guestRole = "cell-guest"
-	guestOf   = "guest-of-"
+	// GuestOf starts the name of the realm role of an app's guests.
+	GuestOf   = "guest-of-"
 	guestDeny = "cellGuestNoAccess"
 )
 
@@ -42,7 +43,7 @@ func (c *Client) EnsureGuestGate(ctx context.Context, group string) error {
 func (c *Client) guestFlow(ctx context.Context, flow, app string) error {
 	return c.gate(ctx, flow, "guest gate", "People from outside need to be let in to this app (E-939)", []gateStep{
 		{"conditional-user-role", "guest", map[string]string{"condUserRole": guestRole, "negate": "false"}},
-		{"conditional-user-role", "not let in", map[string]string{"condUserRole": guestOf + app, "negate": "true"}},
+		{"conditional-user-role", "not let in", map[string]string{"condUserRole": GuestOf + app, "negate": "true"}},
 		{"deny-access-authenticator", "", map[string]string{"denyErrorMessage": guestDeny}},
 	})
 }
@@ -53,7 +54,7 @@ func (c *Client) guestRoleOf(ctx context.Context, app string) (*role, error) {
 		return nil, nil
 	}
 	var r role
-	if err := c.do(ctx, http.MethodGet, "roles/"+esc(guestOf+app), nil, &r); notFound(err) {
+	if err := c.do(ctx, http.MethodGet, "roles/"+esc(GuestOf+app), nil, &r); notFound(err) {
 		return nil, nil
 	} else if err != nil {
 		return nil, err
@@ -70,7 +71,7 @@ func (c *Client) LetIn(ctx context.Context, app string, clients, groups []string
 	if err != nil {
 		return err
 	}
-	r, err := c.realmRole(ctx, guestOf+app, "From outside and let in to "+app+" (E-939)")
+	r, err := c.realmRole(ctx, GuestOf+app, "From outside and let in to "+app+" (E-939)")
 	if err != nil {
 		return err
 	}
@@ -120,7 +121,7 @@ func (c *Client) GuestApps(ctx context.Context, username string) ([]string, erro
 	}
 	out := []string{}
 	for _, r := range rs {
-		if app, ok := strings.CutPrefix(r.Name, guestOf); ok {
+		if app, ok := strings.CutPrefix(r.Name, GuestOf); ok {
 			out = append(out, app)
 		}
 	}

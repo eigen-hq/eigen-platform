@@ -35,7 +35,7 @@
   import Arcs from "../ds/viz/Arcs.svelte";
   import Tank from "../ds/viz/Tank.svelte";
   import Cylinders from "../ds/viz/Cylinders.svelte";
-  import { arrived } from "../ds/dialog";
+  import { arrived } from "@cell/ui/keyboard";
   import MiniCloud from "../ds/viz/MiniCloud.svelte";
   import MiniMap from "../ds/viz/MiniMap.svelte";
   import Faces from "../ds/viz/Faces.svelte";

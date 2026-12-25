@@ -235,6 +235,6 @@ remove_main() {
 # remove_script prints cell-remove.
 remove_script() {
   printf '#!/usr/bin/env bash\n# Takes the cell off this machine and leaves nothing of it (E-615), written by node.sh.\nset -uo pipefail\n'
-  declare -f remove_paths remove_lines remove_purgeable remove_mounts remove_orphan_mount remove_leftovers remove_role remove_run remove_main
+  declare -f remove_paths remove_lines remove_purgeable remove_mounts remove_orphan_mount remove_leftovers remove_role remove_files remove_run remove_main
   printf 'remove_main "$@"\n'
 }

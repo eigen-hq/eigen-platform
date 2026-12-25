@@ -1,14 +1,521 @@
 [
   {
+    "page": "A change",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "A plan with a call",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "A task",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "AI",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Access",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Addresses",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Agents",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "dark: section.dsec.wide > label.find > input",
+      "light: div.tk-box > form.tk-in > textarea",
+      "light: section.dsec.wide > label.find > input",
+      "light: span.sw > button.sw"
+    ]
+  },
+  {
+    "page": "An app",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.mz > form.z.free > textarea",
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.mz > form.z.free > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "An install",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tb > form.own > input",
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tb > form.own > input",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Assistant",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Audit log",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.dwrap.top.col > form.dsec.find > input",
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.dwrap.top.col > form.dsec.find > input",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Backups",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Backups, all settings",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.sheet.wide > form.ask > input",
+      "light: div.sheet.wide > form.ask > input"
+    ]
+  },
+  {
+    "page": "Backups, all settings",
+    "rule": "heading-order",
+    "problem": "A heading skips a level",
+    "elements": [
+      "section.blk > h3.cap2"
+    ]
+  },
+  {
+    "page": "Catalog",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.dgrid.top > section.dsec.wide.find > form > input",
+      "light: div.dgrid.top > section.dsec.wide.find > form > input"
+    ]
+  },
+  {
+    "page": "Changes",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Databases",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Devices",
+    "rule": "cut-off-large",
+    "problem": "Cut off with text at 200 %",
+    "elements": [
+      "span.way > span.time > small"
+    ]
+  },
+  {
+    "page": "Devices",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Devices, adding an app",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.body.more-y > label.find > input",
+      "light: div.body.more-y > label.find > input"
+    ]
+  },
+  {
+    "page": "Devices, adding one",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.sheet.mid > form.ask > input",
+      "light: div.sheet.mid > form.ask > input"
+    ]
+  },
+  {
+    "page": "Devices, one computer",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.sheet.mid > form.ask > input",
+      "light: div.sheet.mid > form.ask > input"
+    ]
+  },
+  {
+    "page": "Devices, one computer",
+    "rule": "heading-order",
+    "problem": "A heading skips a level",
+    "elements": [
+      "div.body.more-y > h3.sh"
+    ]
+  },
+  {
+    "page": "Every page",
+    "rule": "label-content-name-mismatch",
+    "problem": "Voice control may not find it by the words one sees",
+    "elements": [
+      "header.top > a.av"
+    ]
+  },
+  {
+    "page": "Evidence",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Guide",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Guide, a page",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "In and out",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Installs",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Jobs",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Jobs",
+    "rule": "heading-order",
+    "problem": "A heading skips a level",
+    "elements": [
+      "div.board > div.part > h3"
+    ]
+  },
+  {
+    "page": "Knowledge",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.dwrap.dtop.kq > label.find > input",
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.dwrap.dtop.kq > label.find > input",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Machines",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Machines, adding one",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.sheet.mid > form.ask > input",
+      "light: div.sheet.mid > form.ask > input"
+    ]
+  },
+  {
+    "page": "Mail",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Malware",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Map",
+    "rule": "color-contrast",
+    "problem": "Text is too pale to read",
+    "elements": [
+      "light: g.node.gate > text.sub.warn"
+    ]
+  },
+  {
+    "page": "Map",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
     "page": "Map",
     "rule": "label-content-name-mismatch",
     "problem": "Voice control may not find it by the words one sees",
     "elements": [
       "svg.map > g.node.app",
       "svg.map > g.node.app.down",
+      "svg.map > g.node.gate",
       "svg.map.tall > g.node.app",
       "svg.map.tall > g.node.app.down",
       "svg.map.tall > g.node.out"
+    ]
+  },
+  {
+    "page": "Own apps",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: section.dsec.todo > div.tb > form > label > input",
+      "light: section.dsec.todo > div.tb > form > label > input"
+    ]
+  },
+  {
+    "page": "Search",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.box > label.in > input",
+      "light: div.box > label.in > input"
+    ]
+  },
+  {
+    "page": "Security",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.lb > div.nums > label > input",
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.lb > div.nums > label > input",
+      "light: div.tk-box > form.tk-in > textarea",
+      "light: span.sw1 > button.sw"
+    ]
+  },
+  {
+    "page": "Settings",
+    "rule": "heading-order",
+    "problem": "A heading skips a level",
+    "elements": [
+      "div.gs > div.g > h3"
+    ]
+  },
+  {
+    "page": "Setup, the plan",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "light: li.off > button.sw"
+    ]
+  },
+  {
+    "page": "Setup, who is first",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: form.dsec.frm > div.two > label > input",
+      "light: form.dsec.frm > div.two > label > input"
+    ]
+  },
+  {
+    "page": "Start, a tile opened",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Start, all that waits",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.sheet > form.ask > input",
+      "light: div.sheet > form.ask > input"
+    ]
+  },
+  {
+    "page": "Storage",
+    "rule": "cut-off-spacing",
+    "problem": "Cut off once a person gives text more room",
+    "elements": [
+      "div.all > button.bub.n-under.spare > small"
+    ]
+  },
+  {
+    "page": "Storage",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Talking to the agent",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Team",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "light: div.tk-box > form.tk-in > textarea"
+    ]
+  },
+  {
+    "page": "Team, a person",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.sheet.mid > form.ask > input",
+      "light: div.sheet.mid > form.ask > input"
+    ]
+  },
+  {
+    "page": "Team, an invitation",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.body.more-y > form > input.big",
+      "dark: div.sheet > form.ask > input",
+      "light: div.body.more-y > form > input.big",
+      "light: div.sheet > form.ask > input"
+    ]
+  },
+  {
+    "page": "Team, letting someone in",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.body.more-y > form > input.big",
+      "dark: div.sheet > form.ask > input",
+      "light: div.body.more-y > form > input.big",
+      "light: div.sheet > form.ask > input"
+    ]
+  },
+  {
+    "page": "Team, someone from outside",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.sheet.mid > form.ask > input",
+      "light: div.sheet.mid > form.ask > input"
+    ]
+  },
+  {
+    "page": "Your apps",
+    "rule": "field-unseen",
+    "problem": "One does not see where to fill in or what is switched",
+    "elements": [
+      "dark: div.tk-box > form.tk-in > textarea",
+      "dark: span.br > label.find > input",
+      "light: div.tk-box > form.tk-in > textarea",
+      "light: span.br > label.find > input"
     ]
   }
 ]

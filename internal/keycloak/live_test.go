@@ -679,7 +679,7 @@ func TestLiveForgotten(t *testing.T) {
 		t.Errorf("without mail: %+v", r)
 	}
 	must(c.SetMail(ctx, Mail{Host: "mail.example.test", Port: 587, From: "cell@example.test"}))
-	if r := realm(); !r.Allowed || r.Valid != 3600 {
+	if r := realm(); !r.Allowed || r.Valid != 3600 || r.SignIn != 3600 || r.Action != 3600 {
 		t.Errorf("with mail: %+v", r)
 	}
 	must(c.EnsureForgotten(ctx))
