@@ -134,6 +134,12 @@ func testActions(t *testing.T, s actions) {
 	if got, _ := s.Actions(ctx, ActionFilter{Target: "user/bob", Limit: 10}); len(got) != 1 {
 		t.Fatalf("by target: %+v", got)
 	}
+	if got, _ := s.Actions(ctx, ActionFilter{Person: "bob", Limit: 10}); len(got) != 1 {
+		t.Errorf("done to bob's account: %+v", got)
+	}
+	if got, _ := s.Actions(ctx, ActionFilter{Person: "nobody", Limit: 10}); len(got) != 0 {
+		t.Errorf("of nobody: %+v", got)
+	}
 	if got, _ := s.Actions(ctx, ActionFilter{Task: "other", Target: "user/bob", Limit: 10}); len(got) != 0 {
 		t.Fatalf("by another task: %+v", got)
 	}

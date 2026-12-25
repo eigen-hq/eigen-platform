@@ -94,9 +94,6 @@ If it cannot wait, talk to whoever looks after your IT.
 It takes longer than usual. If the new version does not start, the platform goes back to the one before by itself.
   Es dauert länger als sonst. Startet die neue Version nicht, geht die Plattform von selbst auf die vorige zurück.
 
-Since
-  Seit
-
 Last time it took about a minute.
   Beim letzten Mal hat es etwa eine Minute gedauert.
 

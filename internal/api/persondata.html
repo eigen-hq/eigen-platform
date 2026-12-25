@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fdfdff; --card: #f3f5f9; --ink: #0e0f12; --mute: #595b60; --line: #dfe3ea; --mine: #dcebfa; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0c0d0f; --card: #17191d; --ink: #f1f1f3; --mute: #a4a5a9; --line: #2a2d33; --mine: #1d2c42; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 1rem/1.55 "Plus Jakarta Sans", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 58rem; margin: 0 auto; padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 2rem) 5rem; }
+  h1 { font-size: clamp(1.75rem, 5vw, 2.75rem); line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 1rem; text-wrap: balance; overflow-wrap: anywhere; }
+  h2 { font-size: 1.25rem; letter-spacing: -0.01em; margin: 0 0 0.25rem; }
+  p { margin: 0; max-width: 44rem; }
+  a { color: inherit; text-underline-offset: 0.2em; }
+  a:focus-visible, .wide:focus-visible { outline: 3px solid #4fb0e8; outline-offset: 3px; }
+  .lead { font-size: 1.125rem; }
+  .mute, th, .keeps { color: var(--mute); }
+  .made { margin-top: 0.75rem; font-size: 0.875rem; }
+  .note { margin-top: 1.5rem; padding: 1rem 1.25rem; border-radius: 1rem; background: var(--mine); }
+  section { margin-top: 2.75rem; }
+  .keeps { font-size: 0.875rem; margin-top: 0.25rem; }
+  .wide { overflow-x: auto; margin-top: 0.875rem; border-radius: 1rem; background: var(--card); padding: 0.375rem 1.125rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  th { text-align: left; font-weight: 500; }
+  th, td { padding: 0.5rem 1rem 0.5rem 0; vertical-align: top; }
+  tr + tr > * { border-top: 1px solid var(--line); }
+  td { white-space: pre-line; overflow-wrap: anywhere; min-width: 7rem; }
+  .rest { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+  .rest h2 { font-size: 1rem; }
+  .rest p { font-size: 0.9375rem; }
+  .line { margin-top: 1rem; max-width: 44rem; padding: 0.875rem 1.125rem; border-radius: 1rem; background: var(--card); }
+  .line.mine { background: var(--mine); margin-left: clamp(0rem, 8vw, 6rem); }
+  .line b { font-size: 0.875rem; }
+  .line small { color: var(--mute); margin-left: 0.5rem; }
+  .line p { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0.25rem; }
+  @media print { main { padding: 0; max-width: none; } tr, .line { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+  {{if .Back}}<p class="made"><a href="../your-data.html">{{.Back}}</a></p>{{end}}
+  <h1>{{.Title}}</h1>
+  {{if .Lead}}<p class="lead">{{.Lead}}</p>{{end}}
+  <p class="made mute">{{.Made}}</p>
+  {{if .Note}}<p class="note">{{.Note}}</p>{{end}}
+  {{range .Parts}}
+  <section>
+    <h2>{{.Title}}</h2>
+    <p>{{.Says}}</p>
+    <p class="keeps">{{.Keeps}}</p>
+    <div class="wide" role="region" aria-label="{{.Title}}" tabindex="0"><table>
+      {{if .Head}}<tr>{{range .Head}}<th scope="col">{{.}}</th>{{end}}</tr>{{end}}
+      {{range .Rows}}<tr>{{range .}}<td>{{if .Link}}<a href="{{.Link}}">{{.Text}}</a>{{else}}{{.Text}}{{end}}</td>{{end}}</tr>
+      {{end}}
+    </table></div>
+    {{if .More}}<p class="keeps">{{.More}}</p>{{end}}
+  </section>
+  {{end}}
+  {{if .Rest}}<section class="rest">{{range .Rest}}<div><h2>{{.Title}}</h2><p>{{.Says}}</p></div>{{end}}</section>{{end}}
+  {{range .Talk}}
+  <div class="line{{if .Mine}} mine{{end}}"><b>{{.Who}}</b><small>{{.At}}</small>{{if .Text}}<p>{{.Text}}</p>{{end}}
+    {{range .Files}}<p>{{if .Path}}<a href="../{{.Path}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}</p>{{end}}</div>
+  {{end}}
+</main>
+</body>
+</html>

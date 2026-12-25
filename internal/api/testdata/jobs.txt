@@ -696,3 +696,6 @@ find the customer berger => searchEverything
 look up mrs hoffmann => searchEverything listUsers
 search in all my apps => searchEverything
 how do things stand with the project at the city library => searchEverything
+what do you store about me => createMyData
+give me a copy of all my personal data => createMyData
+a former employee wants all data we have on them => createUserData

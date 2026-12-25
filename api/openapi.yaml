@@ -3616,6 +3616,31 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/users/{name}/data:
+    parameters: [{$ref: "#/components/parameters/name"}]
+    post:
+      operationId: createUserData
+      x-asked: >-
+        someone who left wants their data; gdpr request of a former employee; subject access request; what do we
+        store about a former employee
+      x-for-person: true
+      description: |
+        Everything the platform keeps about somebody who is locked out or
+        removed, as createMyData gives it to people who can sign in, to hand
+        over to them (E-1261, GDPR Art. 15 and 20). What only they may read
+        (private conversations, the agents' notes about them, their own pages
+        in Knowledge) is left out and counted. Each conversation in it shows
+        that the admin opened it. 409 takes-it-themselves while their account
+        is open: they take it in Settings. Admins.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The package., content: {application/zip: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/users/{name}/tokens:
     parameters: [{$ref: "#/components/parameters/name"}]
     post:
@@ -6594,6 +6619,33 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/me/data:
+    post:
+      operationId: createMyData
+      x-asked: >-
+        what do you store about me; everything you know about me; gdpr request for my own data; right of access;
+        take my data along; download my data; copy of my personal data
+      x-for-person: true
+      description: |
+        Everything the platform keeps about the caller as one zip (E-1261,
+        GDPR Art. 15 and 20), made now and kept nowhere: your-data.html to
+        read, with how long each thing stays; your-data.json with all of it
+        for a program; a page per conversation with the agents and its files.
+        It holds the account, sign-ins, conversations and who else opened
+        them, the agents' notes about them, what they wrote in Knowledge,
+        requests, computers, what they did and what was done to their
+        account, and how much AI they used. No password or key. What an app
+        holds of them stays in the app; the page names the apps. A source
+        that cannot be read fails the call (503). For the caller alone: an
+        app never gets it.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The package., content: {application/zip: {schema: {type: string, format: binary}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
   /v0/me/notes:
     get:
