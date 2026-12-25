@@ -1,0 +1,304 @@
+Customers, prospects and the people who write for them
+  Kunden, Interessenten und wer für sie schreibt
+
+Names, contact details, and what was asked, offered and agreed
+  Namen, Kontaktdaten und was angefragt, angeboten und vereinbart wurde
+
+Customers, suppliers and staff with expenses
+  Kunden, Lieferanten und Mitarbeiter mit Auslagen
+
+Names, addresses, bank details, invoices and payments
+  Namen, Anschriften, Bankdaten, Rechnungen und Zahlungen
+
+Staff, applicants and people who left
+  Mitarbeiter, Bewerber und Ausgeschiedene
+
+Contact details, contract, pay, working time and absences, which can say something about health
+  Kontaktdaten, Vertrag, Gehalt, Arbeitszeit und Abwesenheiten, die etwas über die Gesundheit verraten können
+
+Customers, readers and visitors
+  Kunden, Leser und Besucher
+
+Names, mail addresses, and what was opened and read
+  Namen, Mailadressen und was geöffnet und gelesen wurde
+
+Staff, customers and partners who appear in the files
+  Mitarbeiter, Kunden und Partner, die in den Dateien vorkommen
+
+Files, and whatever stands in them about people
+  Dateien und was darin über Menschen steht
+
+Staff and the partners who work along
+  Mitarbeiter und Partner, die mitarbeiten
+
+Names, tasks, messages and appointments
+  Namen, Aufgaben, Nachrichten und Termine
+
+Staff and others who work on the code
+  Mitarbeiter und andere, die am Code arbeiten
+
+Names, mail addresses and what each changed
+  Namen, Mailadressen und was jeder geändert hat
+
+Staff
+  Mitarbeiter
+
+Names, accounts and passwords, each locked with its owner's key
+  Namen, Konten und Passwörter, jedes mit dem Schlüssel seines Besitzers verschlossen
+
+Visitors of the websites, and staff
+  Besucher der Webseiten und Mitarbeiter
+
+The addresses of visitors' devices and the names of staff
+  Die Adressen der Geräte von Besuchern und die Namen von Mitarbeitern
+
+Staff and whoever they write about
+  Mitarbeiter und über wen sie schreiben
+
+What was asked and answered
+  Was gefragt und geantwortet wurde
+
+The record is not together yet: a part of the platform does not answer right now
+  Das Verzeichnis ist noch nicht fertig: Ein Teil der Plattform antwortet gerade nicht
+
+Where your machines stand
+  Wo deine Server stehen
+
+Everything on the cell lies on their disks
+  Alles auf der Plattform liegt auf ihren Festplatten
+
+What people and apps write to the AI, and what it reads to answer
+  Was Menschen und Apps der KI schreiben und was sie für die Antwort liest
+
+Until somebody deletes it in the app
+  Bis es jemand in der App löscht
+
+Accounts and sign-in
+  Konten und Anmeldung
+
+So everyone gets into their apps, and nobody else does
+  Damit jeder in seine Apps kommt und sonst niemand
+
+Staff and guests
+  Mitarbeiter und Gäste
+
+Names, mail addresses, groups, and when and from where each signed in
+  Namen, Mailadressen, Gruppen und wann und von wo sich jeder angemeldet hat
+
+An account goes 20 days after somebody left, sign-ins after 120 days
+  Ein Konto geht 20 Tage nach dem Ausscheiden, Anmeldungen nach 120 Tagen
+
+Conversations with the agents
+  Gespräche mit den Agenten
+
+So people get help with their IT
+  Damit Menschen Hilfe bei ihrer IT bekommen
+
+What was asked and answered, files, and what an agent noted about a person
+  Was gefragt und geantwortet wurde, Dateien und was sich ein Agent über jemanden gemerkt hat
+
+A year after the last word, files 30 days; everyone can delete theirs sooner
+  Ein Jahr nach dem letzten Wort, Dateien 30 Tage. Jeder kann seine früher löschen
+
+Who changed what
+  Wer was geändert hat
+
+So it can be settled later who did what
+  Damit sich später klären lässt, wer was getan hat
+
+Staff, guests and support
+  Mitarbeiter, Gäste und Support
+
+Names, what each did and when
+  Namen und was jeder wann getan hat
+
+This year and the three before it
+  Dieses Jahr und die drei davor
+
+So people and apps can write to others
+  Damit Menschen und Apps anderen schreiben können
+
+Staff and everyone they write with
+  Mitarbeiter und alle, mit denen sie schreiben
+
+Mail addresses and mails
+  Mailadressen und Mails
+
+Until somebody deletes it in the mailbox
+  Bis es jemand im Postfach löscht
+
+Computers
+  Computer
+
+So the company's data on computers is safe
+  Damit die Daten der Firma auf Computern sicher sind
+
+Staff with a computer
+  Mitarbeiter mit einem Computer
+
+Whose computer it is, its system, and whether it is safe
+  Wem der Computer gehört, welches System darauf läuft und ob er sicher ist
+
+As long as the computer belongs to the company
+  Solange der Computer zur Firma gehört
+
+On the way
+  Unterwegs
+
+Pages, apps and mail between servers that can do it are reached over encrypted connections only.
+  Seiten, Apps und Mails zwischen Servern, die es können, laufen nur über verschlüsselte Verbindungen.
+
+Apart from each other
+  Voneinander getrennt
+
+Each app runs in a space of its own and reaches only what it needs.
+  Jede App läuft in einem eigenen Bereich und erreicht nur, was sie braucht.
+
+Outside the cell
+  Außerhalb der Plattform
+
+Backups are encrypted before they leave.
+  Backups werden verschlüsselt, bevor sie die Plattform verlassen.
+
+How can someone reach your company about their data?
+  Wie erreicht man deine Firma, wenn es um die eigenen Daten geht?
+
+Whose data does {title} hold?
+  Wessen Daten liegen in {title}?
+
+Is there a data processing contract with the company that hosts your machines?
+  Gibt es einen Vertrag zur Auftragsverarbeitung mit der Firma, bei der deine Server stehen?
+
+// {name}: Where your machines stand
+Is there a data processing contract with {~name}? They are based outside Europe, so it has to cover that too.
+  Gibt es einen Vertrag zur Auftragsverarbeitung mit {name}? Der Anbieter sitzt außerhalb Europas, der Vertrag muss das also mit abdecken.
+
+// {name}: Where your machines stand
+Is there a data processing contract with {~name}?
+  Gibt es einen Vertrag zur Auftragsverarbeitung mit {name}?
+
+Who looks after data protection at your company?
+  Wer kümmert sich in deiner Firma um den Datenschutz?
+
+This is too long for the record
+  Das ist zu lang für das Verzeichnis
+
+The record takes short answers, a few lines each.
+  Das Verzeichnis nimmt kurze Antworten, je ein paar Zeilen.
+
+Say it in a sentence or two.
+  Sag es in ein oder zwei Sätzen.
+
+Nobody by this name gets data to work with
+  Unter diesem Namen arbeitet niemand mit deinen Daten
+
+Contracts are kept for who works with your data.
+  Verträge gehören zu denen, die mit deinen Daten arbeiten.
+
+See who that is.
+  Sieh nach, wer das ist.
+
+This is not a day the contract can be from
+  An diesem Tag kann der Vertrag nicht unterschrieben sein
+
+It is a day up to today.
+  Es muss ein Tag bis heute sein.
+
+Pick the day it was signed
+  Wähle den Tag der Unterschrift
+
+Nothing was said to keep
+  Es stand nichts da, was ich festhalten kann
+
+The record stays as it is.
+  Das Verzeichnis bleibt, wie es ist.
+
+Say what should stand in it.
+  Sag, was darin stehen soll.
+
+This was not kept: the place for it is not on the cell yet
+  Das ist nicht gespeichert: Der Platz dafür fehlt auf der Plattform noch
+
+Record of processing
+  Verzeichnis der Verarbeitungen
+
+What the company does with people's data on its platform, who gets it, how long it stays and how it is protected (GDPR, Art. 30). The platform wrote it from what runs there.
+  Was die Firma auf ihrer Plattform mit den Daten von Menschen macht, wer sie bekommt, wie lange sie bleiben und wie sie geschützt sind (DSGVO, Art. 30). Die Plattform hat es aus dem geschrieben, was dort läuft.
+
+Not complete yet. These questions are open:
+  Noch nicht vollständig. Diese Fragen sind offen:
+
+Who outside gets data
+  Wer außerhalb Daten bekommt
+
+Companies that work with it for you, and services it goes to.
+  Firmen, die für dich damit arbeiten, und Dienste, an die sie gehen.
+
+Who
+  Wer
+
+What
+  Was
+
+Contract
+  Vertrag
+
+not known
+  nicht bekannt
+
+outside the European Economic Area
+  außerhalb des Europäischen Wirtschaftsraums
+
+not needed
+  nicht nötig
+
+signed on
+  unterschrieben am
+
+still open
+  noch offen
+
+Who answers for it
+  Wer dafür verantwortlich ist
+
+Company
+  Firma
+
+Contact
+  Kontakt
+
+Data protection officer
+  Datenschutzbeauftragter
+
+none, the company does not need one
+  keiner, die Firma braucht keinen
+
+What data is used for
+  Wofür Daten verwendet werden
+
+Each app, and what the platform itself keeps.
+  Jede App und was die Plattform selbst speichert.
+
+What for
+  Wofür
+
+Whose data
+  Wessen Daten
+
+Which data
+  Welche Daten
+
+How long
+  Wie lange
+
+Who outside gets it
+  Wer außerhalb sie bekommt
+
+* What such an app usually holds. Nobody has confirmed it yet.
+  * Was so eine App meist enthält. Das hat noch niemand bestätigt.
+
+How it is protected
+  Wie sie geschützt sind
+
+As it stands on that day, with the numbers of the 90 days before (GDPR, Art. 32).
+  Stand an diesem Tag, mit den Zahlen der 90 Tage davor (DSGVO, Art. 32).

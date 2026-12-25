@@ -32,6 +32,7 @@ import { askBudget, book, bookings, endBudget, joins, machines } from "./care.ts
 import { vulnDatabase, vulnLimits } from "./vulns.ts";
 import { inbox } from "./inbox.ts";
 import { evidence, evidenceZip } from "./evidence.ts";
+import { processing, said as saidProcessing } from "./processing.ts";
 import { handoff } from "./finish.ts";
 import { leads, ownNames, protection, reach as edge, took, zonesOf } from "./reach.ts";
 import { planOf } from "./plan.ts";
@@ -2488,6 +2489,17 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     // Who gets in and what leaves (E-511); the names marked expected are kept.
     case "GET boundary":
       return boundary(c, Date.now(), expectedHosts);
+    // The record of processing (E-1262).
+    case "GET processing":
+      return processing(c, expectedHosts);
+    case "PATCH processing": {
+      const b = body as Partial<typeof saidProcessing>;
+      if (b.contact !== undefined) saidProcessing.contact = b.contact;
+      if (b.officer !== undefined) saidProcessing.officer = b.officer;
+      Object.assign(saidProcessing.apps, b.apps);
+      Object.assign(saidProcessing.contracts, b.contracts);
+      return processing(c, expectedHosts);
+    }
     // The wiring (E-530): admins, auditors and agents.
     case "GET wiring":
       if (role !== "admin" && role !== "auditor") throw new Refused(403, "only admins and auditors read the wiring");
@@ -3571,6 +3583,10 @@ export function mock(): Plugin {
           const zip = evidenceZip(folder, sum.sections.map((x) => `${x.title}: ${x.says}`).join("\n"));
           res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${folder}.zip"`, "X-Evidence-Fingerprint": mockDigest(folder) });
           return void setTimeout(() => res.end(zip), 900);
+        }
+        if (path === "/v0/processing" && req.method === "POST") {
+          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Disposition": `attachment; filename="record-of-processing-${new Date().toISOString().slice(0, 10)}.html"` });
+          return void setTimeout(() => res.end("<!doctype html><title>Record of processing</title><p>In a cell this page holds the whole record."), 600);
         }
         // What is kept about someone (E-1261).
         if ((path === "/v0/me/data" || /^\/v0\/users\/[^/]+\/data$/.test(path)) && req.method === "POST") {

@@ -61,6 +61,9 @@ Take along what is kept about someone who left
 Put the audit evidence together
   Die Nachweise für eine Prüfung zusammenstellen
 
+Make the record of processing
+  Das Verzeichnis der Verarbeitungen erstellen
+
 Connect the mail server the cell sends with
   Den Mailserver für die Mails der Plattform verbinden
 

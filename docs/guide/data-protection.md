@@ -26,6 +26,25 @@ What people keep inside an app, such as the customers in a CRM, belongs to that 
 
 A backup holds everything as it was that day. What is deleted today is gone from the cell at once, and from the backups when the last one from before goes, after 30 days unless you chose another time (Guide: How backups keep your data safe).
 
+## Have your record of processing ready
+
+The law asks every company for a list of what it does with people's data (GDPR, Art. 30). The cell writes it for you from what runs, and it changes when an app comes or goes.
+
+1. Open Data protection, `https://console.{{domain}}/privacy`. It is a tab of **Security and updates** in the sidebar.
+2. Under **Only you know this** stands one question at a time. For apps nobody has described yet, press **Find it out for me**: the agent looks at what each is for and writes down whose data it holds. Read it afterwards and change what is wrong.
+3. For each company that works with your data, say on which day you signed its data processing contract. Hosting and AI companies have it ready in their customer area.
+4. Say who looks after data protection, or press **We need nobody**.
+
+Result: the top of the page says "Your record is complete." **Download the record** makes one page to print or to hand to the authority. You can download it earlier too: what is still open is marked in it.
+
+The page also shows where people's data goes, which companies outside get some of it, and how it is protected. Press a name to see more.
+
+An app from the catalog starts with what such an app usually holds. If you use it for something else, press it under **What there is** and then **Change it**.
+
+You can also tell an agent or your own assistant: "We signed the contract with our hosting company on 1 March."
+
+What your company does with people's data outside this cell, such as paper files or a payroll office, is not in it. Add it to your copy.
+
 ## Take along what is kept about you
 
 Everyone gets it with one press, whatever their role, guests included, and nobody has to say why.
@@ -86,6 +105,8 @@ When you are an admin and open the conversation of someone else, they see that y
 
 ## Details
 
+- The record of processing comes from `getProcessing`, what people add from `setProcessing`, and the page from `createProcessingRecord`. Admins change it, auditors read it. Its numbers on protection cover the last 90 days and are those of the proof (Guide: Hand proof to an auditor). Apps people made for themselves are not in it.
+- Where a company is based is known for AI providers only; for others the page shows the address data goes to.
 - The file is made by `createMyData` and `createUserData` and kept nowhere on the cell. The audit log says who took it and when, not what was in it. An app acting for a person and support from outside never get it, and an AI only gets the link for its person.
 - It names operations the agents called for you but not what came back: that can be about others. A date set for the end of somebody's access is not in their file; the page says to ask an admin. Passwords and keys are never in it.
 - The API behind it is `deleteTask`. Conversations an agent had with other agents for yours go along. An agent or an assistant needs a person's yes to exactly this, never deletes the conversation it is in, and an app cannot do it at all.
