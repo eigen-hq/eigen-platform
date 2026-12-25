@@ -1,0 +1,125 @@
+// Puts the words of another language in the place of a file's texts.
+import { find, type Tag, type Text } from "./find.ts";
+import type { Words } from "./words.ts";
+
+export type Put = {
+  code: string;
+  /** The keys of the file's texts, in their order. */
+  keys: string[];
+  /** Those without words. */
+  missing: string[];
+  /** Words that do not fit their text, and why. */
+  wrong: { key: string; why: string }[];
+  /** Words for a text the code also compares with. */
+  compared: string[];
+};
+
+/** A file in another language. own are its words, common those for every file, locale how it writes numbers and dates. */
+export function put(file: string, code: string, own: Words, common: Words, locale: string, enums: ReadonlySet<string>): Put {
+  const { texts, doubts, locales, compared } = find(file, code, enums);
+  const out: Put = { code: "", keys: [], missing: [], wrong: [], compared: [] };
+  type Change = { start: number; end: number; to: (piece: (start: number, end: number) => string) => string };
+  const changes: Change[] = locales.map((l) => ({ ...l, to: () => locale }));
+
+  for (const t of texts) {
+    out.keys.push(t.key);
+    const said = own.get(t.key) ?? common.get(t.key);
+    if (said === undefined || said === "?") out.missing.push(t.key);
+    if (said === undefined || said === "?" || said === "=") continue;
+    if (t.quote && compared.has(t.key)) out.compared.push(t.key);
+    const w = wrong(t, said);
+    if (w) out.wrong.push({ key: t.key, why: w });
+    else changes.push({ ...t, to: (piece) => (t.as === "run" ? run(said, t.tags, piece) : quoted(said, t.quote)) });
+  }
+  // A doubtful word is a text once it has words.
+  for (const d of doubts) {
+    const said = own.get(d.key);
+    if (said === undefined) continue;
+    out.keys.push(d.key);
+    if (said !== "=" && said !== "?") changes.push({ ...d, to: () => quoted(said, d.quote) });
+  }
+
+  changes.sort((a, b) => a.start - b.start || b.end - a.end);
+  // What stands inside a run (the attributes of its tags) is put in with the tag.
+  const piece = (start: number, end: number): string => {
+    let [s, at] = ["", start];
+    for (const c of changes) {
+      if (c.start < at || c.end > end) continue;
+      s += code.slice(at, c.start) + c.to(piece);
+      at = c.end;
+    }
+    return s + code.slice(at, end);
+  };
+  out.code = piece(0, code.length);
+  return out;
+}
+
+/** Words between the quotes of a literal. */
+const quoted = (said: string, quote: string) => (quote === '"' || quote === "'" ? said.replaceAll(new RegExp(`\\\\(?!n)|${quote}`, "g"), (x) => `\\${x}`) : said);
+
+type Token = { text: string } | { tag: string; nth?: number };
+/** The words of a run in pieces: its tags, and what is between them. */
+function tokens(said: string): Token[] {
+  const out: Token[] = [];
+  let text = "";
+  for (let i = 0; i < said.length; ) {
+    if (said[i] === "{") {
+      const end = closing(said, i);
+      text += said.slice(i, end);
+      i = end;
+      continue;
+    }
+    const tag = /^<(\/?)([A-Za-z][\w.]*)(?::(\d+))?(\/?)>/.exec(said.slice(i));
+    if (tag) {
+      if (text) out.push({ text });
+      text = "";
+      out.push({ tag: `<${tag[1]}${tag[2]}${tag[4]}>`, nth: tag[3] ? Number(tag[3]) : undefined });
+      i += tag[0].length;
+    } else text += said[i++];
+  }
+  if (text) out.push({ text });
+  return out;
+}
+/** Where the bracket that opens at i closes. */
+function closing(s: string, i: number): number {
+  let deep = 0;
+  for (let quote = ""; i < s.length; i++) {
+    const c = s[i]!;
+    if (quote) {
+      if (c === "\\") i++;
+      else if (c === quote) quote = "";
+      else if (quote === "`" && c === "$" && s[i + 1] === "{") i = closing(s, i + 1) - 1;
+    } else if (c === '"' || c === "'" || c === "`") quote = c;
+    else if (c === "{") deep++;
+    else if (c === "}" && !--deep) return i + 1;
+  }
+  return s.length;
+}
+
+function run(said: string, tags: Tag[], piece: (start: number, end: number) => string): string {
+  const seen = new Map<string, number>();
+  return tokens(said)
+    .map((t) => {
+      if ("text" in t) return t.text;
+      const same = tags.filter((x) => x.name === t.tag);
+      if (t.tag.startsWith("</")) return same[0] ? piece(same[0].start, same[0].end) : "";
+      const nth = t.nth ?? (seen.get(t.tag) ?? 0) + 1;
+      seen.set(t.tag, nth);
+      const it = same[nth - 1]!;
+      return piece(it.start, it.end);
+    })
+    .join("");
+}
+
+/** The names a piece of source stands for by itself: {name}, ${a.b}. */
+const values = (s: string) => new Set([...s.matchAll(/\{([\w.!?]+)\}/g)].map((m) => m[1]!));
+
+/** What is wrong with the words of a text. */
+function wrong(t: Text, said: string): string {
+  for (const v of values(t.key)) if (!said.includes(v)) return `{${v}} is missing`;
+  if (t.as !== "run") return "";
+  const count = (names: string[]) => [...new Set(names)].sort().map((n) => `${names.filter((x) => x === n).length} ${n}`).join(", ");
+  const has = count(tokens(said).flatMap((x) => ("tag" in x ? [x.tag] : [])));
+  const wants = count(t.tags.map((x) => x.name));
+  return has === wants ? "" : `its tags are ${wants || "none"}, the words have ${has || "none"}`;
+}

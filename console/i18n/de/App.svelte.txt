@@ -1,0 +1,62 @@
+Admin, runs the cell
+  Admin, kümmert sich um alles hier
+
+Manager, decides for their departments
+  Leitung, entscheidet für die eigenen Abteilungen
+
+You see the state of the cell and decide on updates, restarts and restores of apps open only to your departments. Everything else waits for an admin (cell-admins).
+  Du siehst, wie es um alles steht. Bei Apps, die nur für deine Abteilungen offen sind, entscheidest du über Updates, Neustarts und das Zurückholen von Daten. Alles andere entscheidet ein Admin (cell-admins).
+
+Auditor, reads the cell and its record
+  Prüfung, liest alles und das Protokoll
+
+You see the state of the cell, the audit log and what gets in and leaves, and change nothing. Agents and what runs inside the apps are for admins (cell-admins).
+  Du siehst, wie es um alles steht, das Protokoll und was rein und raus geht. Ändern kannst du nichts. Die Agenten und was in den Apps läuft, sehen nur Admins (cell-admins).
+
+Viewer, reads the cell
+  Einblick, sieht, wie es läuft
+
+You see the state of the cell: apps, changes, backups and machines. People, agents and what runs inside the apps are for admins (cell-admins), as are all changes.
+  Du siehst, wie es um alles steht: Apps, Änderungen, Backups und Server. Menschen, Agenten und was in den Apps läuft, sehen nur Admins (cell-admins). Nur sie ändern etwas.
+
+I have your answer.
+  Ich habe deine Antwort.
+
+I have a question for you.
+  Ich habe eine Frage an dich.
+
+That did not work. See what I tried.
+  Das hat nicht geklappt. Sieh dir an, was ich versucht habe.
+
+Signing you in …
+  Du wirst angemeldet …
+
+I could not open the console.
+  Die Console geht gerade nicht auf.
+
+I keep trying and open it as soon as it answers. If the whole cell is lost, your emergency sheet brings it back.
+  Ich versuche es weiter und öffne sie, sobald sie antwortet. Ist die ganze Plattform verloren, holt dein Notfallblatt sie zurück.
+
+Try again
+  Noch einmal versuchen
+
+Sign in again
+  Neu anmelden
+
+Guest
+  Gast
+
+Works with the apps here
+  Arbeitet mit den Apps hier
+
+This page is for {theirs.length === 1 ? "the cell's admins" : "admins and auditors"}.
+  Diese Seite ist für {theirs.length === 1 ? "Admins" : "Admins und die Prüfung"}.
+
+Back to the start
+  Zurück zum Start
+
+Nothing lives here.
+  Hier ist nichts.
+
+This address leads nowhere I know. <a>Back to the start</a>
+  Diese Adresse kenne ich nicht. <a>Zurück zum Start</a>

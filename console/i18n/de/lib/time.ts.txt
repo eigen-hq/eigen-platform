@@ -1,0 +1,32 @@
+just now
+  gerade eben
+
+${Math.round(s / 60)} min ago
+  vor ${Math.round(s / 60)} Min.
+
+${Math.round(s / 3600)} h ago
+  vor ${Math.round(s / 3600)} Std.
+
+today ${clock(d)}
+  heute ${clock(d)}
+
+yesterday ${clock(d)}
+  gestern ${clock(d)}
+
+Today
+  Heute
+
+Yesterday
+  Gestern
+
+on ${d}
+  am ${d}
+
+${day} ${two(t.getHours())}:${two(t.getMinutes())} (${day === `${y}-${mo}-${d}` ? "" : `${y}-${mo}-${d} `}${h}:${mi} UTC)
+  =
+
+[dayIn] today
+  heute
+
+[dayIn] yesterday
+  gestern

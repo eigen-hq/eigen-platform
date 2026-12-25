@@ -1,0 +1,263 @@
+the cell
+  ?
+
+Vaultwarden
+  ?
+
+[title] Paperless-ngx
+  ?
+
+Nextcloud
+  ?
+
+Still up
+  ?
+
+Good morning
+  ?
+
+Hello
+  ?
+
+Good evening
+  ?
+
+Show me
+  ?
+
+Find an app
+  ?
+
+Open ${title(down.name)}
+  ?
+
+An admin adds the first app.
+  ?
+
+All done.
+  ?
+
+Thanks.
+  ?
+
+${Word(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.
+  ?
+
+Everything else runs.
+  ?
+
+For ${t.who}.
+  ?
+
+Asked by ${nameOf(i.by.name)}
+  ?
+
+[word] yes
+  ?
+
+On it. I tell you when it is done.
+  ?
+
+[word] no
+  ?
+
+All right. Nothing changes.
+  ?
+
+Thanks. I go on now.
+  ?
+
+Thanks. I will not ask for this again.
+  ?
+
+Thanks. I will check that it took and tell you.
+  ?
+
+All right. I will look for another way.
+  ?
+
+Good to know. I leave it alone.
+  ?
+
+I cut it off: nothing gets in or out. Nothing is lost.
+  ?
+
+Its data goes now. Its backups stay.
+  ?
+
+It may send again. What waited goes out now.
+  ?
+
+The mailbox is locked. Mail to it still arrives.
+  ?
+
+The check is off. Visitors get in as before.
+  ?
+
+It stays on for a day. I watch it.
+  ?
+
+Taken back. I am putting it the way it was.
+  ?
+
+[word] later
+  ?
+
+I recommend
+  ?
+
+A request
+  ?
+
+A question for you
+  ?
+
+May I?
+  ?
+
+To-Do
+  ?
+
+I would cut it off
+  ?
+
+Held mail
+  ?
+
+Mail waits
+  ?
+
+Protection
+  ?
+
+{v.more} more apps
+  ?
+
+more
+  ?
+
+${x.agents} by agents, ${x.people} by people
+  ?
+
+Looking at your cell
+  ?
+
+I am repairing it right now. You need not do anything.
+  ?
+
+What are you doing? ›
+  ?
+
+What happened? ›
+  ?
+
+{plural(waiting - SHOWN, "more waits", "more wait")} in the list ›
+  ?
+
+{Word(putOff)} {putOff === 1 ? "waits" : "wait"} for later ›
+  ?
+
+Read my letter ›
+  ?
+
+, and ${plural(working.length - 1, "more thing", "more things")}
+  ?
+
+I could not read everything just now ({missed.join(", ")}); the tiles for it come back on their own. <button>Try again</button>
+  ?
+
+Your answer …
+  ?
+
+Ask back …
+  ?
+
+the to-do "${about}" on Start
+  ?
+
+Close
+  Schließen
+
+Ask back
+  ?
+
+Put off
+  ?
+
+Declined
+  ?
+
+Done
+  ?
+
+just now
+  gerade eben
+
+All right, it waits. I bring it up again tomorrow at eight.
+  ?
+
+Declined. Nothing changes.
+  ?
+
+${named(c, title(c.app))}: done.
+  ?
+
+${named(c, title(c.app))} did not work, so it stays as it was.
+  ?
+
+${named(c, title(c.app))}: on its way.
+  ?
+
+Done.
+  ?
+
+Undo
+  ?
+
+Next
+  ?
+
+Answer
+  ?
+
+Look at it
+  ?
+
+Look and decide
+  ?
+
+It's done
+  ?
+
+Yes
+  ?
+
+No
+  ?
+
+Show me how
+  ?
+
+Later
+  ?
+
+Add an app
+  ?
+
+Since you were last here
+  ?
+
+What waits for you
+  ?
+
+${plural(rows.length, "thing waits", "things wait")} for you. Pick one and answer it on Start.
+  ?
+
+Nothing waits for you now.
+  ?
+
+Comes back {i.later ? when(i.later) : "soon"}
+  ?
+
+Bring back
+  ?

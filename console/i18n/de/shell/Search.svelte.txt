@@ -1,0 +1,29 @@
+[label] Guide
+  Anleitung
+
+help how to
+  hilfe wie geht
+
+App · ${a.name}
+  =
+
+Conversation · ${t.name} · ${ago(t.finishedAt ?? t.createdAt)}
+  Gespräch · ${t.name} · ${ago(t.finishedAt ?? t.createdAt)}
+
+Ask the agent: “${q.trim()}”
+  Den Agenten fragen: „${q.trim()}“
+
+It answers right here, in the corner
+  Er antwortet gleich hier in der Ecke
+
+Search
+  Suchen
+
+An app, a place or a question
+  Eine App, eine Seite oder eine Frage
+
+Esc
+  Esc
+
+Results
+  Treffer

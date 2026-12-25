@@ -1,0 +1,338 @@
+As soon as an admin chooses a place outside the cell, I back up everything every night.
+  ?
+
+The last restore test of the app ${a.name} failed. Look up why, and say what we do.
+  ?
+
+The export is being written.
+  ?
+
+An export now starts by itself every ${every}.
+  ?
+
+Exports start only when you ask.
+  ?
+
+the first copy, encrypted
+  ?
+
+no answer
+  ?
+
+[tag] copying
+  ?
+
+[tag] ready
+  ?
+
+one more, in your own network
+  ?
+
+one more, in another place
+  ?
+
+copy failed
+  ?
+
+behind
+  ?
+
+Nothing leaves the cell yet.
+  ?
+
+Until then a lost machine takes the data with it.
+  ?
+
+Choose a place
+  ?
+
+No backup gets to ${kindTitle(target)}.
+  ?
+
+${causeOf(target, target.recheck?.message)} New backups wait until then.
+  ?
+
+Open the target
+  ?
+
+The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.
+  ?
+
+Fix it with me
+  ?
+
+The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.
+  ?
+
+Backups
+  Backups
+
+All copies lie in one place.
+  ?
+
+If that provider fails or locks you out, every copy is gone.
+  ?
+
+Add a place
+  ?
+
+${r.path ? `A file of ${title(r.app)}` : title(r.app)} was brought back from a backup, ${ago(r.createdAt)}.
+  ?
+
+Backed up
+  ?
+
+A backup failed
+  ?
+
+Nothing backed up yet.
+  ?
+
+your backups
+  ?
+
+Looking at your backups
+  ?
+
+I could not read everything just now ({missed.join(", ")}). <button>Try again</button>
+  ?
+
+Copies
+  ?
+
+Every backup and setting ›
+  ?
+
+Checking {placeCheck.target} before it holds a copy …
+  ?
+
+adding a place for the backups
+  ?
+
+, today
+  ?
+
+Not backed up that night: {told.out.map((a) => a.title || a.name).join(', ')}
+  ?
+
+{a.title || a.name}: not backed up that night
+  ?
+
+Each night shows here once the backups have a place.
+  ?
+
+The first backup runs tonight.
+  ?
+
+Lost something?
+  ?
+
+What should come back?
+  ?
+
+Someone deleted something yesterday
+  ?
+
+An app shows old data since today
+  ?
+
+What happens if the cell is lost?
+  ?
+
+Bring something back
+  ?
+
+From the first backup on
+  ?
+
+A file, an app or everything: you say what is missing, I bring it back.
+  ?
+
+An admin does it for you
+  ?
+
+Restore test
+  ?
+
+The first try is ${onDay(next)}
+  ?
+
+Every backup gets a trial run
+  ?
+
+${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back
+  ?
+
+Bringing back works
+  ?
+
+Once a week I bring a copy of each app back in secret and see whether it starts.
+  ?
+
+The copy did not come up.
+  ?
+
+the app ${t.app.name}
+  ?
+
+Ask
+  ?
+
+Not tested: ${plainOf(a.restoreTestHeld!.message)}. I try again in a day.
+  ?
+
+How long they stay
+  ?
+
+Back up to ${plural(d.settings.retentionDays, "day")}
+  ?
+
+Every night one more
+  ?
+
+I could not read how long they stay just now.
+  ?
+
+Change
+  ?
+
+See all
+  ?
+
+{stock.filter((x) => x.n).length} of the last {stock.length} days have copies{pinned ? `, ${pinned} kept for good` : ''}
+  ?
+
+{pinned} kept for good
+  ?
+
+Backups go to
+  ?
+
+nowhere yet
+  ?
+
+Kept
+  ?
+
+${d.settings.retentionDays} days; each app's newest ${d.settings.keepCopies} longer
+  ?
+
+Last check of the target
+  ?
+
+none yet
+  ?
+
+${plural(d.apps.filter((a) => backedUp(a) && a.lastBackup).length, "app")}; personal apps and copies keep none
+  ?
+
+Take it along
+  ?
+
+I am writing an export
+  ?
+
+Everything you have, ${big(ready.bytes)}, ready to take
+  ?
+
+You can leave at any time
+  ?
+
+Details ›
+  ?
+
+${writing.apps.filter((a) => a.phase === "Completed").length} of ${plural(writing.apps.length, "app")}
+  ?
+
+In open formats
+  ?
+
+from ${dayIn(ready.completed ?? ready.started ?? "")}${ready.left.length ? `; ${plural(ready.left.length, "thing")} cannot move` : ""}
+  ?
+
+The last export is not complete.
+  ?
+
+the export
+  ?
+
+Starts by itself
+  ?
+
+By hand
+  ?
+
+Monthly
+  ?
+
+Quarterly
+  ?
+
+How often an export starts
+  ?
+
+One moment …
+  ?
+
+Download
+  ?
+
+Export now
+  ?
+
+The whole cell
+  ?
+
+Move to a new server
+  ?
+
+Leave for good
+  ?
+
+[label] backups
+  ?
+
+It is being backed up right now.
+  ?
+
+the backup of ${oneApp.title || oneApp.name}
+  ?
+
+Last backed up ${when(newest.completedAt ?? newest.createdAt)}, ${plural(own.filter(restorable).length, "backup")} to go back to.
+  ?
+
+A copy of it came up
+  ?
+
+Its copy did not come up
+  ?
+
+I tried it ${ago(rt.at)}${rt.passed ? "" : `: ${plainOf(rt.message)}`}
+  ?
+
+Bring it back
+  ?
+
+Bring a file back
+  ?
+
+Back up now
+  ?
+
+Every backup and setting
+  ?
+
+Move the cell, or leave
+  ?
+
+moving the whole cell to a new server, or leaving for good
+  ?
+
+Take it along, or bring a cell here
+  ?
+
+Where the backups go
+  ?
+
+Add a place for a copy
+  ?

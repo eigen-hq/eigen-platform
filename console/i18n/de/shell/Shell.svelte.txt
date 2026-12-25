@@ -1,0 +1,32 @@
+Console
+  Console
+
+Main
+  Hauptmenü
+
+Eigen Console, start
+  Eigen Console, zum Start
+
+Eigen{" "}<span>Console</span>
+  =
+
+Your apps
+  Deine Apps
+
+Start
+  Start
+
+Settings
+  Einstellungen
+
+Eigen
+  =
+
+Search
+  Suchen
+
+Search, also with {mac ? '⌘K' : 'Ctrl K'} or /
+  Suchen, auch mit {mac ? '⌘K' : 'Strg K'} oder /
+
+Settings of {name}
+  Einstellungen von {name}

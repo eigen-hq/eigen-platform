@@ -1,0 +1,197 @@
+You manage
+  Du kümmerst dich
+
+Apps
+  Apps
+
+programs software
+  programme software anwendungen
+
+Your apps
+  Deine Apps
+
+programs running open
+  programme laufen öffnen
+
+Catalog
+  Katalog
+
+install new software
+  installieren neue software
+
+Team and access
+  Team und Zugriff
+
+[words] people
+  leute menschen mitarbeiter kollegen
+
+Team
+  Team
+
+people invite users groups
+  leute menschen einladen benutzer gruppen mitarbeiter
+
+[label] Access
+  Zugriff
+
+rights roles who may sign-in
+  rechte rollen wer darf anmeldung
+
+Devices
+  Geräte
+
+computers laptops encrypted up to date
+  computer laptops notebook verschlüsselt aktuell
+
+Runs by itself
+  Läuft von selbst
+
+Backups
+  Backups
+
+restore copies
+  sicherung zurückholen wiederherstellen kopien
+
+Security and updates
+  Sicherheit und Updates
+
+protection
+  schutz
+
+Security
+  Sicherheit
+
+attacks protection second factor
+  angriffe schutz zweiter faktor
+
+Updates
+  Updates
+
+versions patches
+  versionen patches aktualisieren
+
+In and out
+  Rein und raus
+
+firewall boundary outside traffic
+  firewall grenze außen verkehr internet
+
+Malware
+  Schadsoftware
+
+virus quarantine scanner sensor
+  virus viren quarantäne scanner sensor malware
+
+Audit log
+  Protokoll
+
+who did what record
+  wer hat was gemacht audit verlauf
+
+Evidence
+  Nachweise
+
+audit auditor proof compliance soc iso certification download
+  audit prüfung prüfer beleg compliance soc iso zertifizierung herunterladen
+
+Machines and storage
+  Server und Speicher
+
+disk space
+  festplatte platz
+
+[label] Storage
+  Speicher
+
+disk space full
+  festplatte platz voll
+
+[label] Databases
+  Datenbanken
+
+sql postgres
+  sql postgres
+
+Machines
+  Server
+
+servers nodes
+  maschinen rechner
+
+Addresses and mail
+  Adressen und Mail
+
+domain
+  domain
+
+Addresses
+  Adressen
+
+domain dns certificates
+  domain dns zertifikate
+
+Mail
+  Mail
+
+mailboxes spam
+  postfach postfächer spam e-mail
+
+AI
+  KI
+
+[words] models
+  modelle ai
+
+models budget providers spend
+  modelle budget anbieter ausgaben kosten ai
+
+Agents
+  Agenten
+
+tasks work memory
+  aufgaben arbeit gedächtnis
+
+Overview
+  Überblick
+
+[label] Changes
+  Änderungen
+
+history approvals
+  verlauf freigaben
+
+Map
+  Karte
+
+how it fits together
+  wie alles zusammenhängt
+
+Knowledge
+  Wissen
+
+documents search
+  dokumente suchen
+
+Settings
+  Einstellungen
+
+you profile assistant own apps sign out appearance
+  du profil assistent eigene apps abmelden aussehen sprache
+
+Bring your company here
+  Bring deine Firma hierher
+
+move microsoft 365 google workspace outlook exchange gmail onedrive sharepoint drive teams migrate migration import switch from
+  umzug umziehen microsoft 365 google workspace outlook exchange gmail onedrive sharepoint drive teams migration importieren wechseln
+
+Set up your cell
+  Plattform einrichten
+
+[label] Guide
+  Anleitung
+
+Your assistant
+  Dein Assistent
+
+Your own apps
+  Deine eigenen Apps

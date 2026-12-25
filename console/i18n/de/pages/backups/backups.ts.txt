@@ -1,0 +1,257 @@
+It gave no reason.
+  ?
+
+Details: ${raw}
+  ?
+
+${said} Details: ${message.trim()}
+  ?
+
+${t ? kindTitle(t) : "The target"} did not answer the last check.
+  ?
+
+${target} did not pass its check. Nothing was added: fix it and try again.
+  ?
+
+${dayIn(iso, now)} at ${clock(iso)}
+  ?
+
+is
+  ?
+
+are
+  ?
+
+was
+  ?
+
+were
+  ?
+
+No backup ran.
+  ?
+
+, ${named(late.map((k) => k.app))} after a second try
+  ?
+
+${total === 2 ? "Both" : `All ${total}`} apps are backed up.
+  ?
+
+${safe} of ${total} apps ${safe === 1 ? "is" : "are"} backed up.
+  ?
+
+the other ${due.length} follow
+  ?
+
+Today's backup is done for ${named(ok.map((k) => k.app))}${second}, ${rest} on schedule.
+  ?
+
+Today's backups follow on schedule.
+  ?
+
+${named(due.map((k) => k.app))} is backed up. Today's backup follows on schedule.
+  ?
+
+${named([ok[0]!.app])} ${is} backed up${late.length ? ", after a second try" : ""}.
+  ?
+
+${total === 2 ? "Both" : `All ${total}`} apps ${are} backed up${second}.
+  ?
+
+${ok.length} of ${total} apps ${ok.length === 1 ? is : are} backed up${second}.
+  ?
+
+is new, its first backup follows
+  ?
+
+are new, their first backups follow
+  ?
+
+${named(busy.map((k) => k.app))} ${busy.length === 1 ? "is" : "are"} being backed up now.
+  ?
+
+, I try again in a moment
+  ?
+
+, I try again at about ${clock(new Date(next).toISOString())}
+  ?
+
+${who} ${out.length === 1 ? is : are} not${safe ? "" : " backed up"}${again}.
+  ?
+
+No backup yet
+  ?
+
+The first one runs tonight; then a night appears here each day.
+  ?
+
+${w.slice(0, -1).join(", ")} and ${w.at(-1)}
+  ?
+
+Tap a night to see what it can bring back.
+  ?
+
+Backed up last night
+  ?
+
+Backed up every night
+  ?
+
+A backup every night, not always of every app
+  ?
+
+${list(part)}: an app is missing. ${tap}
+  ?
+
+${list(late)}: a second try was needed. ${tap}
+  ?
+
+${plural(miss.length, "night")} without a backup
+  ?
+
+${list(miss)}: nothing completed. ${tap}
+  ?
+
+the newest copy is from ${when(g.lastCopy, now)}
+  ?
+
+there is no copy yet
+  ?
+
+The last backup failed${g.failedAt ? ` ${when(g.failedAt, now)}` : ""}; ${copy}.
+  ?
+
+The newest copy holds the data but not the app's keys, so a new cell may not open it. The next backup takes them along.
+  ?
+
+It is new, and its first backup comes as soon as it runs.
+  ?
+
+It is late: ${copy}.
+  ?
+
+No copy yet, and no schedule: backups start only by hand.
+  ?
+
+No copy since it was installed.
+  ?
+
+[plural] app
+  ?
+
+Nothing is backed up yet.
+  ?
+
+Choose a place outside the cell, and I back up everything every night.
+  ?
+
+The backups cannot reach their target.
+  ?
+
+${causeOf(d.target, re.message)} New backups wait until then.
+  ?
+
+${names(restoring)} ${restoring.length === 1 ? "comes" : "come"} back from a backup.
+  ?
+
+I am bringing ${restoring.length === 1 ? "it" : "them"} back now and check that ${restoring.length === 1 ? "it starts" : "they start"}.
+  ?
+
+${t(busy[0]!.app)} is being backed up.
+  ?
+
+${busy.length} apps are being backed up.
+  ?
+
+The apps keep running meanwhile.
+  ?
+
+${names(bad)} ${bad.length === 1 ? "is" : "are"} not backed up.
+  ?
+
+Each one says why below.
+  ?
+
+The copy to ${placeTitle(late[0]!)} is behind.
+  ?
+
+${late.length} copies of the backups are behind.
+  ?
+
+No backup yet.
+  ?
+
+The first one runs tonight.
+  ?
+
+Almost everything is backed up.
+  ?
+
+${names(fresh)} is new, and its first backup comes as soon as it runs.
+  ?
+
+${names(fresh)} are new, and their first backups come as soon as they run.
+  ?
+
+a copy is late or lacks its keys.
+  ?
+
+Everything is backed up.
+  ?
+
+Last backup ${when(last.at, now)}.
+  ?
+
+first copy soon
+  ?
+
+copy failed
+  ?
+
+copying the newest
+  ?
+
+first copy running
+  ?
+
+complete, ${when(c.copied ?? c.ended ?? c.started, now)}
+  ?
+
+behind since ${when(c.copied ?? c.started, now)}
+  ?
+
+The backups are safe, there is just one copy fewer than you set.
+  ?
+
+Nothing has reached it since it was added ${onDay(p.added, now)}. ${kept}
+  ?
+
+It lacks the backups since ${p.late ? when(p.late, now) : "a while"}. ${kept}
+  ?
+
+${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}
+  ?
+
+Only in the cell
+  ?
+
+Nothing gets to the copy outside
+  ?
+
+The copies in ${and(places.map(placeTitle))} stay as they were.
+  ?
+
+New backups wait until then.
+  ?
+
+A copy outside the cell
+  ?
+
+The copy to ${placeTitle(failed[0]!)} failed
+  ?
+
+${failed.length} copies failed
+  ?
+
+In ${n} places outside the cell
+  ?

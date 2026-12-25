@@ -1,0 +1,5 @@
+The API answered HTTP ${r.response.status}.
+  Die Plattform hat mit HTTP ${r.response.status} geantwortet.
+
+${f.name} is no UTF-8 text: save it as UTF-8 and load it again.
+  ${f.name} ist kein Text in UTF-8. Speichere die Datei als UTF-8 und lade sie noch einmal.

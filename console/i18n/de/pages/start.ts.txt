@@ -1,0 +1,455 @@
+${running} running
+  ?
+
+${n("sleep")} paused
+  ?
+
+${n("upd")} updating
+  ?
+
+${n("new")} being set up
+  ?
+
+${n("work")} being repaired
+  ?
+
+${n("need")} ${n("need") === 1 ? "needs" : "need"} you
+  ?
+
+Apps
+  Apps
+
+[unit] app
+  ?
+
+[unit] apps
+  ?
+
+None yet
+  ?
+
+Needs you
+  ?
+
+Agent repairing
+  ?
+
+Agent setting up
+  ?
+
+What is wrong with ${a.title || a.name}?
+  ?
+
+Why is ${a.title || a.name} paused?
+  ?
+
+Which apps does hardly anyone use?
+  ?
+
+We need a tool for invoices
+  Wir brauchen etwas für Rechnungen
+
+Today
+  Heute
+
+Yesterday
+  Gestern
+
+${k} days ago
+  ?
+
+backed up
+  ?
+
+backed up, after a second try
+  ?
+
+backed up, except ${missing.length > 2 ? `${missing.length} apps` : missing.join(" and ")}
+  ?
+
+no backup
+  ?
+
+Never
+  ?
+
+Backups
+  Backups
+
+No place yet
+  ?
+
+Tonight
+  ?
+
+choose where the copies go
+  ?
+
+the first backup
+  ?
+
+last backup; ${plural(none.length, "app")} not yet
+  ?
+
+last backup, complete
+  ?
+
+the last backup failed
+  ?
+
+Bring back a file from yesterday
+  ?
+
+Where are the copies kept?
+  ?
+
+Security
+  Sicherheit
+
+Protected
+  ?
+
+Gaps open
+  ?
+
+${done} of ${layers.length} layers complete${done + open < layers.length ? `, ${layers.length - done - open} on the way` : ""}
+  ?
+
+What was blocked today?
+  ?
+
+Team
+  Team
+
+with access
+  ?
+
+[plural] person
+  ?
+
+[plural] people
+  ?
+
+[plural] agent
+  ?
+
+Who has not signed in for a while?
+  ?
+
+Someone new starts on Monday
+  Am Montag fängt jemand Neues an
+
+lasts a long time
+  ?
+
+full in about ${plural(Math.max(1, Math.round(days)), "day")}
+  ?
+
+lasts about ${Math.round(days / 7)} weeks
+  ?
+
+lasts about ${Math.round(days / 30)} months
+  ?
+
+lasts years
+  ?
+
+used; ${plural(problems.length, "problem")} under the apps
+  ?
+
+used; memory or processors run short
+  ?
+
+used, ${lasts}
+  ?
+
+[title] Storage
+  ?
+
+of the memory in use; ${plural(problems.length, "problem")} under the apps
+  ?
+
+of the memory in use
+  ?
+
+too little room for what should run
+  ?
+
+${pct} percent used
+  ?
+
+What did the checks find?
+  ?
+
+What takes the most room?
+  ?
+
+What would more storage cost?
+  ?
+
+AI
+  KI
+
+of ${money(budget)} for the agents
+  ?
+
+in ${month}, no budget set
+  ?
+
+Spend in ${month}: ${money(sum)} so far${budget ? `, budget ${money(budget)}` : ""}
+  ?
+
+What does most of it go to?
+  ?
+
+Can I change the budget?
+  ?
+
+mail waits at its senders
+  ?
+
+mail arrives
+  ?
+
+mail not proven yet
+  ?
+
+mail goes out
+  ?
+
+no mail yet
+  ?
+
+Addresses and mail
+  Adressen und Mail
+
+${open.length} waiting
+  ?
+
+Encrypted
+  ?
+
+[plural] address
+  ?
+
+addresses
+  ?
+
+no address yet
+  ?
+
+Set up a new address
+  ?
+
+Why is one only reachable in the office?
+  ?
+
+Does our mail arrive?
+  ?
+
+[title] Databases
+  ?
+
+in ${plural(d.databases.length, "database")}
+  ?
+
+size unknown
+  ?
+
+${plural(d.databases.length, "database")} by size
+  ?
+
+Bring ${sorted[0]?.title || sorted[0]?.app || "a database"} back to yesterday 5 pm
+  ?
+
+What grows fastest?
+  ?
+
+Read a command's help in ${title}
+  ?
+
+Run a command in ${title}${c.command?.user ? ` as ${c.command.user}` : ""}
+  ?
+
+Reach ${title}'s data directly
+  ?
+
+Use a tool of ${title} by a rule
+  ?
+
+Call ${title}'s API by a rule
+  ?
+
+Bring back one file of ${title}
+  ?
+
+[title] Changes
+  ?
+
+this week
+  ?
+
+nothing changed
+  ?
+
+${week.filter(byAgent).length} of them by agents
+  ?
+
+all by people
+  ?
+
+${plural(week.length, "change")} this week, ${week.filter(byAgent).length} by agents
+  ?
+
+What did you do last night?
+  ?
+
+Take back the last change
+  ?
+
+Map
+  Karte
+
+How it all fits together
+  ?
+
+${plural(d.apps.length, "app")}, ${SERVICES.length} services
+  ?
+
+Knowledge
+  Wissen
+
+What your apps know
+  ?
+
+entry
+  ?
+
+entries
+  ?
+
+[plural] link
+  ?
+
+Cut off from the network
+  ?
+
+${t(a.name)} brought a malicious package.
+  ?
+
+It runs, but reaches nothing until the package is gone.
+  ?
+
+See what to do
+  ?
+
+Your changes need a look
+  ?
+
+Your changes to ${t(a.name)} need a look
+  ?
+
+${a.adapted!.keeper} looks after them.
+  ?
+
+Name the version
+  ?
+
+See the task
+  ?
+
+Malware protection
+  ?
+
+${scans(q.scanner)} ${scans(q.scanner) === "Mail" ? "is" : "are"} not checked for malware
+  ?
+
+The malware scanner does not know the newest malware
+  ?
+
+${heldName(held[0]!)} is in quarantine
+  ?
+
+${held.length} files with malware are in quarantine
+  ?
+
+No machine has the room for the scanner. Add one, start it anyway, or go without it.
+  ?
+
+Its signatures do not renew. See why, and have Ops repair it.
+  ?
+
+${heldFrom(held[0]!)}. Nobody got it.
+  ?
+
+Machines and storage
+  Server und Speicher
+
+The storage is full in about ${plural(Math.max(1, Math.round(days)), "day")}
+  ?
+
+Then apps can save nothing new. I know what helps.
+  ?
+
+See what helps
+  ?
+
+Your move from ${m.title}
+  ?
+
+Go on
+  ?
+
+Your cell's setup
+  ?
+
+Answer it
+  ?
+
+For an emergency
+  ?
+
+I did ${word(mine)} ${mine === 1 ? "thing" : "things"}
+  ?
+
+people made ${word(people)} ${people === 1 ? "change" : "changes"}
+  ?
+
+Since you were last here, ${ago(last, now)}, ${did}.
+  ?
+
+${Word(needed)} needed a person's yes.
+  ?
+
+None of it needed you.
+  ?
+
+One was my mistake.
+  ?
+
+${Word(wrong)} were my mistakes.
+  ?
+
+${wrong === 1 ? "One thing" : `${Word(wrong)} things`} you should know first: ${wrong === 1 ? "it was" : "they were"} my mistake.
+  ?
+
+Quiet days. Here is what I did, and what people changed.
+  ?
+
+Quiet days. Here is what I did.
+  ?
+
+My mistake: ${undoneBy.get(c.name)} undid it.
+  ?
+
+My mistake: it did not work${c.phase === "RolledBack" ? ", so I put it back as it was" : ""}.
+  ?
+
+My mistakes
+  ?
+
+What people changed
+  ?
+
+What I did
+  ?

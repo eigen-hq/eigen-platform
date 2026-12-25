@@ -1,0 +1,38 @@
+// Where the texts and their words lie.
+import { existsSync, globSync, readFileSync } from "node:fs";
+import { put, type Put } from "./put.ts";
+import { read, type Words } from "./words.ts";
+
+/** The languages besides English, and how each writes dates and numbers. */
+export const LOCALES: Record<string, string> = { de: "de-DE" };
+
+const ROOT = new URL("..", import.meta.url).pathname;
+const UI = "node_modules/@cell/ui/dist/src/";
+// Names of products and of code: nothing in them is ours to say.
+const SKIP = /\/(logos[\w-]*|highlight|schema\.d|icons)\.(ts|js)$|\.d\.ts$/;
+
+/** A source file by its path below console/, undefined when nobody reads anything in it. */
+export function textFile(path: string): string | undefined {
+  const file = path.startsWith(ROOT) ? path.slice(ROOT.length) : path;
+  return /^(src\/|node_modules\/@cell\/ui\/dist\/src\/).*\.(svelte|ts|js)$/.test(file) && !SKIP.test(file) ? file : undefined;
+}
+export const textFiles = (): string[] => globSync(["src/**/*.{svelte,ts}", `${UI}**/*.{svelte,js}`], { cwd: ROOT }).filter(textFile).sort();
+
+/** src/lib/time.ts has its words in i18n/de/lib/time.ts.txt, and where grammar needs more than words, a module of its own in i18n/de/lib/time.ts. */
+const beside = (lang: string, file: string) => `${ROOT}i18n/${lang}/${file.startsWith(UI) ? `ui/${file.slice(UI.length)}` : file.slice(4)}`;
+export const wordsFile = (lang: string, file: string) => `${beside(lang, file)}.txt`;
+export function ownModule(lang: string, file: string): string | undefined {
+  const own = beside(lang, file).replace(/\.js$/, ".ts");
+  return !file.endsWith(".svelte") && existsSync(own) ? own : undefined;
+}
+export const commonFile = (lang: string) => `${ROOT}i18n/${lang}/common.txt`;
+
+export const source = (file: string) => readFileSync(ROOT + file, "utf8");
+export const words = (path: string): Words => (existsSync(path) ? read(readFileSync(path, "utf8"), path.slice(ROOT.length)) : new Map());
+
+/** The words the API answers with, such as a phase. */
+export const enums = (): Set<string> =>
+  new Set([...readFileSync(`${ROOT}../api/openapi.yaml`, "utf8").matchAll(/\benum: *\[([^\]]*)\]/g)].flatMap((m) => m[1]!.split(",").map((w) => w.trim().replace(/^["']|["']$/g, ""))));
+
+/** A file in another language. */
+export const said = (lang: string, file: string, code: string, api: ReadonlySet<string>): Put => put(file, code, words(wordsFile(lang, file)), words(commonFile(lang)), LOCALES[lang]!, api);

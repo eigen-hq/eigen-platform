@@ -77,7 +77,7 @@
     </div>
     <div class="say" aria-live="polite" aria-label="An example">
       <Mascot mood="hello" size={44} ring /><p lang={speaks}>{SAY[speaks][draft.words][draft.length]}</p>
-      {#if speaks !== "en"}<small>I write to you like this, in mails and answers. The sign-in and your apps follow; the pages here still speak English.</small>{/if}
+      <small>I write to you like this, in mails and answers. The sign-in, these pages and your apps speak the same language.</small>
     </div>
   </div>
 {/if}
