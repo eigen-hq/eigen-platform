@@ -1,6 +1,3 @@
-Say it in a few sentences.
-  Sag es in ein paar Sätzen.
-
 Checks each file before anyone opens it.
   Prüft jede Datei, bevor jemand sie öffnet.
 
