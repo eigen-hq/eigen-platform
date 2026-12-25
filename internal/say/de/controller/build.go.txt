@@ -70,12 +70,6 @@ Found no cell.yaml, Compose file, Dockerfile or app the builder knows in {~where
 Commit {c}.
   Commit {c}.
 
-This cell has no builder.
-  Diese Plattform hat keine App-Werkstatt.
-
-The platform builds the image of {name}.
-  Die Plattform baut das Image von {name}.
-
 // {lastLines}: …
 The build failed: {~lastLines}
   Das Bauen hat nicht geklappt: {lastLines}
@@ -88,6 +82,16 @@ Find a published image of the app (its README, its registry) and write the manif
 
 The build failed: the packer looks for a published image of the app.
   Das Bauen hat nicht geklappt. Agent Packer sucht jetzt ein fertiges Image der App.
+
+This cell has no builder.
+  Diese Plattform hat keine App-Werkstatt.
+
+The platform builds the image of {name}.
+  Die Plattform baut das Image von {name}.
+
+// {size}: …
+The build ran out of memory: it may take {~size}.
+  Dem Bauen ist der Arbeitsspeicher ausgegangen: Es darf höchstens {size} belegen.
 
 // {firstLine}: …
 The build reported {~firstLine}

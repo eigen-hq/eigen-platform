@@ -20,6 +20,8 @@ def call(url, data=None, token=None, method=None):
     headers = {"Authorization": "Bearer " + token} if token else {}
     if isinstance(data, (dict, list)):
         data, headers["Content-Type"] = json.dumps(data).encode(), "application/json"
+    elif token and data:
+        headers["Content-Type"] = "application/octet-stream"
     with urllib.request.urlopen(urllib.request.Request(url, data, headers, method=method), context=context, timeout=30) as r:
         body = r.read()
         if "html" in r.headers.get("Content-Type", ""):
@@ -124,6 +126,7 @@ def sign_in():
 
 
 def ask(method, path, body=None):
+    """The API's answer to the person; a body of @<file> is that file."""
     with open(file) as f:
         who = json.load(f)
     # Keycloak takes each code once: the next one starts within 30 seconds.
@@ -132,7 +135,12 @@ def ask(method, path, body=None):
     if not token:
         sys.exit("the right password and code were refused at the " + refused)
     try:
-        answer = call("https://api." + domain + path, json.loads(body) if body else None, token, method)
+        if body and body.startswith("@"):
+            with open(body[1:], "rb") as f:
+                data = f.read()
+        else:
+            data = json.loads(body) if body else None
+        answer = call("https://api." + domain + path, data, token, method)
     except urllib.error.HTTPError as e:
         sys.exit("%s %s: %d %.600s" % (method, path, e.code, e.read().decode()))
     print(answer if isinstance(answer, str) else json.dumps(answer))

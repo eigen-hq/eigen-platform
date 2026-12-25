@@ -279,7 +279,9 @@ func (b *Builder) job(deploy, name string, deadline int64, init []corev1.Contain
 	return &batchv1.Job{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: buildNamespace, Labels: l},
 		Spec: batchv1.JobSpec{
-			BackoffLimit:            ptr(int32(0)),
+			BackoffLimit: ptr(int32(0)),
+			// One that made room did not fail (E-1245).
+			PodFailurePolicy:        &batchv1.PodFailurePolicy{Rules: []batchv1.PodFailurePolicyRule{madeRoom}},
 			ActiveDeadlineSeconds:   ptr(deadline),
 			TTLSecondsAfterFinished: ptr(int32(3600)),
 			Template: corev1.PodTemplateSpec{
@@ -502,12 +504,15 @@ func (r *DeployReconciler) runJob(ctx context.Context, d *cellv1.Deploy, job *ba
 		return true, "", fmt.Errorf("job %s belongs to another deploy", job.Name)
 	}
 	d.Status.Job = job.Name
-	if done, message, err = jobResult(ctx, r, &have); done || err != nil {
-		return done, message, err
-	}
 	pods, err := jobPods(ctx, r, &have)
 	if err != nil {
 		return false, "", err
+	}
+	if done, message, err = jobResult(ctx, r, &have); done || err != nil {
+		if err != nil && slices.ContainsFunc(pods, stoppedFromOutside) {
+			return false, "", r.anew(ctx, d, &have)
+		}
+		return done, message, err
 	}
 	if why, _ := unplaced(pods); strings.Contains(why, noMemory) {
 		d.Status.NeedsMemory = cell.PodMemory(&pods[0])
@@ -518,6 +523,50 @@ func (r *DeployReconciler) runJob(ctx context.Context, d *cellv1.Deploy, job *ba
 		}
 	}
 	return false, "", nil
+}
+
+// madeRoom is the rule of a Job whose pod may be stopped for room, or because
+// its machine goes: that is no failure of the Job, which goes on with a new
+// pod until its time is over (E-1245).
+var madeRoom = batchv1.PodFailurePolicyRule{
+	Action:          batchv1.PodFailurePolicyActionIgnore,
+	OnPodConditions: []batchv1.PodFailurePolicyOnPodConditionsPattern{{Type: corev1.DisruptionTarget, Status: corev1.ConditionTrue}},
+}
+
+// stoppedFromOutside is whether p was stopped for room or because its machine
+// went, and not by what ran in it. After a power cut containerd knows of a
+// container only that it is gone.
+func stoppedFromOutside(p corev1.Pod) bool {
+	return slices.ContainsFunc(p.Status.Conditions, func(c corev1.PodCondition) bool {
+		return c.Type == corev1.DisruptionTarget && c.Status == corev1.ConditionTrue
+	}) || slices.ContainsFunc(slices.Concat(p.Status.InitContainerStatuses, p.Status.ContainerStatuses), func(s corev1.ContainerStatus) bool {
+		t := s.State.Terminated
+		return t != nil && (t.Reason == "Unknown" || t.Reason == "ContainerStatusUnknown")
+	})
+}
+
+// maxCutOff is how often one deploy begins a step anew that something outside
+// stopped, before it says so.
+const maxCutOff = 3
+
+// errCutOff ends a deploy whose steps were stopped from outside too often.
+var errCutOff = errors.New("it was stopped from outside again and again")
+
+// anew takes back job, which something outside stopped, so the next pass
+// begins its step again once there is room.
+func (r *DeployReconciler) anew(ctx context.Context, d *cellv1.Deploy, job *batchv1.Job) error {
+	// Asked past the cache: one that is gone was counted already.
+	if err := r.Reader.Get(ctx, client.ObjectKeyFromObject(job), &batchv1.Job{}); err != nil {
+		return client.IgnoreNotFound(err)
+	}
+	if err := r.stopJobs(ctx, d); err != nil {
+		return err
+	}
+	if d.Status.CutOff >= maxCutOff {
+		return errCutOff
+	}
+	d.Status.CutOff++
+	return nil
 }
 
 // noMemory is the scheduler's word for too little memory.
@@ -731,6 +780,37 @@ func (r *DeployReconciler) detectedText(ctx context.Context, d *cellv1.Deploy) (
 	return files[path.Base(p)], err
 }
 
+// unbuilt goes on after a build that failed with msg.
+func (r *DeployReconciler) unbuilt(ctx context.Context, d *cellv1.Deploy, msg string) (ctrl.Result, error) {
+	if d.Spec.Adapts != nil {
+		// A published image would lack the changes (E-497).
+		return r.buildMisfit(d, msg)
+	}
+	// The packer looks for a published image of the app (E-316).
+	if ok, err := r.agentRuns(ctx); err != nil || !ok {
+		if err != nil {
+			return ctrl.Result{}, err
+		}
+		return r.fail(d, "The build failed: "+lastLines(msg, 12))
+	}
+	brief, err := packerBrief(d, fmt.Sprintf("its source, which the platform could not build from %s:\n\n%s\n\nFind a published image of the app (its README, its registry) and write the manifest with it, or answer why it cannot run", d.Status.Detected.Path, lastLines(msg, 12)))
+	if err != nil {
+		return ctrl.Result{}, err
+	}
+	if err := r.openPacker(ctx, d, brief, ""); err != nil {
+		return ctrl.Result{}, err
+	}
+	r.to(d, cellv1.DeployBuild, "The build failed: the packer looks for a published image of the app.")
+	return ctrl.Result{RequeueAfter: packerWait}, nil
+}
+
+// outOfMemory is whether a container of p ended at its memory limit.
+func outOfMemory(p corev1.Pod) bool {
+	return slices.ContainsFunc(p.Status.ContainerStatuses, func(s corev1.ContainerStatus) bool {
+		return s.State.Terminated != nil && s.State.Terminated.Reason == "OOMKilled"
+	})
+}
+
 // build builds the started app's image and records its install: the
 // image by digest from the cell's registry, on the machines it was
 // built for.
@@ -745,9 +825,11 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	if client.IgnoreNotFound(err) != nil {
 		return ctrl.Result{}, err
 	}
-	ended := err == nil && slices.ContainsFunc(job.Status.Conditions, func(c batchv1.JobCondition) bool {
-		return c.Status == corev1.ConditionTrue && (c.Type == batchv1.JobComplete || c.Type == batchv1.JobFailed)
-	})
+	began := err == nil
+	is := func(t batchv1.JobConditionType) bool {
+		return slices.ContainsFunc(job.Status.Conditions, func(c batchv1.JobCondition) bool { return c.Type == t && c.Status == corev1.ConditionTrue })
+	}
+	ended := is(batchv1.JobComplete) || is(batchv1.JobFailed)
 	platforms, err := cell.MachinePlatforms(ctx, r.Reader)
 	if err != nil {
 		return ctrl.Result{}, err
@@ -759,7 +841,22 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	needs := cell.PodMemory(daemon) + cell.PodMemory(&corev1.Pod{Spec: work.Spec.Template.Spec}) + 2*sandboxOverhead
 	building := func() { r.to(d, cellv1.DeployBuild, "The platform builds the image of "+d.Spec.Start.Name+".") }
 	var runs corev1.Pod
-	if err := r.Get(ctx, client.ObjectKeyFromObject(daemon), &runs); apierrors.IsNotFound(err) {
+	err = r.Get(ctx, client.ObjectKeyFromObject(daemon), &runs)
+	if client.IgnoreNotFound(err) != nil {
+		return ctrl.Result{}, err
+	}
+	gone := err != nil
+	switch {
+	case began && !is(batchv1.JobComplete) && (gone || runs.DeletionTimestamp != nil || stoppedFromOutside(runs)):
+		// Its BuildKit made room for an app, or went with the machine's
+		// power: what its Job says of that is no failure of the source.
+		building()
+		return ctrl.Result{RequeueAfter: 5 * time.Second}, r.anew(ctx, d, &job)
+	case !began && runs.DeletionTimestamp != nil:
+		// The one before still ends, under the same name.
+		building()
+		return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
+	case gone:
 		if !ended {
 			if free, ok, err := r.buildRoom(ctx); err != nil {
 				return ctrl.Result{}, err
@@ -776,8 +873,6 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 			}
 			runs = *daemon
 		}
-	} else if err != nil {
-		return ctrl.Result{}, err
 	}
 	// Its Job starts once it has a machine: it would give up on a BuildKit
 	// without one (E-912).
@@ -797,38 +892,26 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		d.Status.NeedsMemory = needs
 		return ctrl.Result{}, r.stopJobs(ctx, d)
 	}
-	if done {
-		// The build's BuildKit has nothing left to do.
-		if err := r.Delete(ctx, daemon); client.IgnoreNotFound(err) != nil {
-			return ctrl.Result{}, err
-		}
-	}
 	switch {
-	case err != nil && done && d.Spec.Adapts != nil:
-		// A published image would lack the changes (E-497).
-		return r.buildMisfit(d, msg)
 	case err != nil && done:
-		// The packer looks for a published image of the app (E-316).
-		if ok, err := r.agentRuns(ctx); err != nil || !ok {
-			if err != nil {
-				return ctrl.Result{}, err
-			}
-			return r.fail(d, "The build failed: "+lastLines(msg, 12))
+		if outOfMemory(runs) {
+			msg += "\nThe build ran out of memory: it may take " + health.Size(float64(daemon.Spec.Containers[0].Resources.Limits.Memory().Value())) + "."
 		}
-		brief, err := packerBrief(d, fmt.Sprintf("its source, which the platform could not build from %s:\n\n%s\n\nFind a published image of the app (its README, its registry) and write the manifest with it, or answer why it cannot run", d.Status.Detected.Path, lastLines(msg, 12)))
+		res, err := r.unbuilt(ctx, d, msg)
 		if err != nil {
-			return ctrl.Result{}, err
+			return res, err
 		}
-		if err := r.openPacker(ctx, d, brief, ""); err != nil {
-			return ctrl.Result{}, err
-		}
-		r.to(d, cellv1.DeployBuild, "The build failed: the packer looks for a published image of the app.")
-		return ctrl.Result{RequeueAfter: packerWait}, nil
+		// Last: a failed Job without its BuildKit reads as one that made room.
+		return res, client.IgnoreNotFound(r.Delete(ctx, daemon))
 	case err != nil:
 		return ctrl.Result{}, err
 	case !done:
-		r.to(d, cellv1.DeployBuild, "The platform builds the image of "+d.Spec.Start.Name+".")
+		building()
 		return ctrl.Result{}, nil
+	}
+	// The build's BuildKit has nothing left to do.
+	if err := r.Delete(ctx, daemon); client.IgnoreNotFound(err) != nil {
+		return ctrl.Result{}, err
 	}
 	var out struct {
 		Digest    string   `json:"digest"`
