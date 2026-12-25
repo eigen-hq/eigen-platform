@@ -97,6 +97,11 @@ type Caller struct {
 	Desk string `json:"-"`
 }
 
+// toModel tells whether what c reads goes on to a model or an app that is
+// not the cell's to answer for: an agent's reads, and those of an assistant
+// or app that acts for a person. No secret does (E-103).
+func (c *Caller) toModel() bool { return c.Role == RoleAgent || c.Via != "" }
+
 // ViaAssistant marks a call a person's assistant makes through the MCP
 // gateway (E-141).
 const ViaAssistant = "assistant"

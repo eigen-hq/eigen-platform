@@ -78,7 +78,7 @@ func (s *Server) mayAsk(ctx context.Context, c *Caller, req createTaskRequest) e
 			if err != nil {
 				return err
 			}
-			return errorf(http.StatusForbidden, "%s is not open to you yet | So there is nothing about it I could show you. | Ask for access, or just tell me what you need it for (createMyRequest) | raw: %s", app.Spec.Title, app.Name)
+			return errorf(http.StatusForbidden, "%s is not open to you yet | So there is nothing about it I could show you. | Ask for access, or just tell me what you need it for (createMyRequest) | raw: %s", calledTo(c.Username, app), app.Name)
 		}
 	}
 	var all cellv1.TaskList

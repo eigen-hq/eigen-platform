@@ -2,6 +2,7 @@ package cell
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -147,7 +148,42 @@ func withholdBare(text string) string {
 	for i, l := range lines {
 		if _, ok := bareValue(lines, i); ok {
 			lines[i] = strings.Replace(l, strings.TrimSpace(l), "<withheld>", 1)
+			continue
 		}
+		lines[i] = withholdSaid(l)
 	}
 	return strings.Join(lines, "\n")
+}
+
+var (
+	// saidWord calls a value a secret in a sentence; saidValue is what may
+	// be it behind that word: what comes next, or after a colon or "is".
+	saidWord  = regexp.MustCompile(`(?i)\b(?:passw(?:ord|ort|d)|kennwort|passphrase|token|(?:api|access|setup|licen[cs]e|recovery)[ -](?:key|code))\b["']?`)
+	saidValue = regexp.MustCompile(`(?i)(?:^|[:=]|\b(?:is|to|ist|lautet|auf)\b)[ \t]*(\S{8,})`)
+	aDay      = regexp.MustCompile(`^["'(\[]?\d{4}-\d\d-\d\d`)
+)
+
+// saidWithin is how far behind the word its value may stand, as in MySQL's
+// "A temporary password is generated for root@localhost: x".
+const saidWithin = 120
+
+// withholdSaid takes out of line the value a sentence calls a password or a
+// token ("The admin password is x", "--password x"), one that looks generated.
+func withholdSaid(line string) string {
+	at := saidWord.FindStringIndex(line)
+	if at == nil {
+		return line
+	}
+	head, rest := line[:at[1]], line[at[1]:]
+	for _, m := range slices.Backward(saidValue.FindAllStringSubmatchIndex(rest[:min(len(rest), saidWithin)], -1)) {
+		start, end := m[2], len(rest)
+		if i := strings.IndexAny(rest[start:], " \t"); i >= 0 {
+			end = start + i
+		}
+		v := strings.Trim(rest[start:end], "\"'`()[]{}.,;")
+		if random(v) && !aDay.MatchString(v) {
+			rest = rest[:start] + strings.Replace(rest[start:end], v, "<withheld>", 1) + rest[end:]
+		}
+	}
+	return head + rest
 }

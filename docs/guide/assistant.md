@@ -107,7 +107,7 @@ opencode:
 
 ## Another MCP client
 
-Any client that speaks MCP over HTTP and signs in with OAuth connects to the same address: it finds the cell's sign-in and either names itself by the description its maker publishes (a client ID metadata document, as Claude and Claude Code do) or registers by itself (dynamic client registration), and the cell gives it a sign-in of its own. The cell keeps no list of assistants. One known by its description is named by its name and the address that publishes it, such as "Claude Code (claude.ai)". One that registered and signs in on the web is named by the address it signs in at, such as `claude.ai` or `app.langdock.com`, never by the name it claims; one on your computer (Goose, Kiro, Cline, LM Studio, the MCP Inspector) by its own name, followed by "on this computer". A client that asks for a client ID and secret instead of registering by itself cannot sign in yet.
+Any client that speaks MCP over HTTP and signs in with OAuth connects to the same address: it finds the cell's sign-in and either names itself by the description its maker publishes (a client ID metadata document, as Claude and Claude Code do) or registers by itself (dynamic client registration), and the cell gives it a sign-in of its own. One known by its description is named by its name and the address that publishes it, such as "Claude Code (claude.ai)". One that registered and signs in on the web is named by the address it signs in at, such as `claude.ai` or `app.langdock.com`, never by the name it claims; one on your computer (Goose, Kiro, Cline, LM Studio, the MCP Inspector) by its own name, followed by "on this computer". A client that asks for a client ID and secret instead of registering by itself cannot sign in yet.
 
 Each access the client gets lasts five minutes, and it renews it by itself while its sign-in lasts; when that ends, it asks you to sign in again.
 
@@ -134,7 +134,7 @@ Everything you can do in the console, your assistant does for you when you ask: 
 Three things stay with you:
 
 - What cannot be undone or costs money. Your assistant tells you what it does and asks for your yes to exactly that, such as deleting an app's data or booking a machine.
-- Passwords and keys, and files the platform gives out. They never go through an assistant. It gives you a link, `https://console.{{domain}}/finish/...`: you enter the password there, or read the new token or download the file. The link works for a day and only for you.
+- Passwords and keys, and files the platform gives out. They never go through an assistant; a log shows it `<withheld>`. It gives you a link, `https://console.{{domain}}/finish/...`: you enter the password there, or read the new token or download the file. The link works for a day and only for you.
 - Your sign-in. It cannot sign in as you anywhere, and it never does more than your role allows.
 
 As an admin you can also let it look after the cell by itself, every hour or every morning (Guide: Let your own assistant do the agents' work).
