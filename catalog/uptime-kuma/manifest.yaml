@@ -119,7 +119,7 @@ spec:
     # It checks whatever people add to it: any port, and pings (E-386).
     outbound:
       - port: 0
-        purpose: checks the websites and services you add, on any port, and pings them
+        purpose: Monitoring
   # The cell's login is its only one (E-610).
   firstSignIn:
     way: cell

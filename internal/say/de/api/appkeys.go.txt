@@ -48,3 +48,6 @@ The app gives it to you.
 
 Enter it, then say yes.
   Trag ihn ein und sag dann Ja.
+
+the person's key for {title} is kept: calls there for them now go with it
+  der Schlüssel für {title} ist gespeichert. Aufrufe dort laufen jetzt damit

@@ -150,3 +150,6 @@ Change the apps' rules.
 
 place {name} removed
   Ort {name} entfernt
+
+the place {name} holds {addresses}; the apps whose rules name it follow
+  zum Ort {name} gehört jetzt {addresses}. Die Apps, deren Regeln ihn nennen, richten sich danach

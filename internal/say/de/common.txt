@@ -367,6 +367,9 @@ Open it again, then save.
 Or ask an admin for a mailbox of your own here.
   Oder frag einen Admin nach einem eigenen Postfach hier.
 
+Pending
+  =
+
 Personal apps get no backups
   Persönliche Apps bekommen keine Backups
 
@@ -475,6 +478,9 @@ Start a new one.
 Start it again from its page.
   Starte sie auf ihrer Seite neu.
 
+Succeeded
+  =
+
 Support
   =
 
@@ -526,7 +532,7 @@ The cell's own database does not answer
 The cell's own database is missing
   Die Datenbank der Plattform fehlt
 
-// {reason}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. |  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Asked for under Installs | Cancelled. | …
+// {reason}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. |  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Asked for under Installs | …
 The change: {~reason}
   Die Änderung: {reason}
 
@@ -833,6 +839,9 @@ backups
 before hook {failed}
   ein Schritt vorab hat nicht geklappt: {failed}
 
+body
+  =
+
 calls
   =
 
@@ -865,6 +874,9 @@ file
   Datei
 
 files
+  =
+
+group
   =
 
 has
@@ -979,6 +991,9 @@ proxy
 reconnect
   =
 
+rejected by {by}
+  {by|policy:exclusive=abgelehnt, weil eine andere Möglichkeit gewählt wurde|policy:revised=ersetzt durch eine neue Fassung der Änderung|abgelehnt von {by}}
+
 remove
   =
 
@@ -995,6 +1010,11 @@ restart
 restore
   =
 
+// {copyName}: …
+// {copyName}: none
+restoring {~copyName}
+  {copyName} wird zurückgeholt
+
 reuses the data (volumes, database, secrets) an earlier installation left in namespace app-{name}
   übernimmt die Daten (Volumes, Datenbank, Geheimnisse), die eine frühere Installation im Namespace app-{name} hinterlassen hat
 
@@ -1010,6 +1030,12 @@ settings
 
 start
   =
+
+started
+  läuft
+
+starting the direct access
+  der direkte Zugriff startet
 
 storage
   Speicher
@@ -1077,9 +1103,15 @@ version {ref}
 volumes
   =
 
-// {current}: a concurrent write
-waiting for {~current}
-  wartet auf {current|a concurrent write=eine andere Änderung|{current}}
+waiting for approval
+  wartet auf Freigabe
+
+waiting for the change to roll out
+  wartet, bis die App mit der Änderung läuft
+
+// {name}: a concurrent write
+waiting for {~name}
+  wartet auf {name|a concurrent write=eine andere Änderung|{name}}
 
 warn
   =

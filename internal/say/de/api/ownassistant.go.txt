@@ -13,7 +13,7 @@ about 400 MB
 It starts, which takes a few minutes the first time. It writes you as soon as it runs.
   Er startet. Beim ersten Mal dauert das ein paar Minuten. Sobald er läuft, schreibt er dir.
 
-// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
+// {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
 It could not be installed: {~message}. Try again, or ask an agent.
   Er ließ sich nicht installieren: {message}. Versuch es noch einmal, oder frag einen Agenten.
 

@@ -1,10 +1,21 @@
+next to the original
+  neben dem Original
+
 folder
   Ordner
+
+where it was
+  am alten Platz
 
 // {backup}: none
 // {one}: file | folder
 A {~one} of backup {~backup}
   {one|folder=Ein Ordner|Eine Datei} aus Backup {backup}
+
+// {backup}: none
+// {where}: next to the original | where it was
+brought back from backup {~backup}, {~where}
+  aus Backup {backup} zurückgeholt, {where}
 
 // {what}: …
 {~what} is back, but the app is not healthy after {@timeout}
@@ -29,6 +40,11 @@ the backup is gone
 
 the backup holds no files of the app
   in dem Backup sind keine Dateien der App
+
+// {backup}: none
+// {one}: file | folder
+bringing back a {~one} from backup {~backup}
+  {one|file=eine Datei|folder=ein Ordner|{one}} aus Backup {backup} wird zurückgeholt
 
 Nothing was overwritten
   Überschrieben wurde nichts

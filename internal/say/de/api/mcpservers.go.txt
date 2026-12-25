@@ -46,6 +46,16 @@ Its server refused the first call, often because its token is wrong or ran out.
 Check its address and token under AI, Outside tools.
   Prüf Adresse und Token unter „KI“, „Werkzeuge von außen“.
 
+the tool ran
+  das Werkzeug ist gelaufen
+
+the tool ran and reported an error
+  das Werkzeug ist gelaufen und hat einen Fehler gemeldet
+
+// {what}: the tool ran | the tool ran and reported an error
+{~what}; it answered: {a}
+  {what}. Seine Antwort: {a}
+
 The outside tool {name} describes {tool} in a way nobody can read
   Was das System {name} über sein Werkzeug {tool} sagt, lässt sich nicht lesen
 
