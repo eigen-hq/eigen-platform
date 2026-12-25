@@ -109,7 +109,7 @@ func limited(job *batchv1.Job, limit time.Duration, watch, restore bool) {
 			if !ok {
 				continue
 			}
-			c.Command = append([]string{"sh", "-c", watchdogScript, "watchdog", step}, append(c.Command, c.Args...)...)
+			c.Command = append([]string{"sh", "-c", literal(watchdogScript), "watchdog", step}, append(c.Command, c.Args...)...)
 			c.Args = nil
 			c.Env = append(c.Env, corev1.EnvVar{Name: "STALL", Value: strconv.Itoa(int(stallAfter / time.Second))})
 		}

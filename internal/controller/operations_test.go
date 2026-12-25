@@ -173,7 +173,7 @@ func readyDataApp(t *testing.T, name string) *cellv1.App {
 		ObjectMeta: metav1.ObjectMeta{Name: name},
 		Spec: cellv1.AppSpec{
 			Version: "1.0",
-			Source:  cellv1.Source{Image: &cellv1.ImageSource{Repository: "example/ledger"}},
+			Source:  cellv1.Source{Image: &cellv1.ImageSource{Repository: "example/ledger", Env: []corev1.EnvVar{{Name: "GREETING", Value: "Pay in $$(USD)"}}}},
 			Needs: cellv1.Needs{
 				Database: &cellv1.Database{Engine: "postgres"},
 				Volumes:  []cellv1.Volume{{Name: "files", Size: resource.MustParse("1Gi"), MountPath: "/files"}},
@@ -245,6 +245,10 @@ func TestScheduledBackup(t *testing.T) {
 	if env["RESTIC_REPOSITORY"] != "s3:http://backup-gateway.cell-system.svc:8080/volumes" ||
 		env["DB_BACKUP"] != "20261119T030000" || !strings.HasPrefix(env["DB_SERVER"], cryptArchive) {
 		t.Errorf("backup job env %v", env)
+	}
+	// Kubernetes makes one $ of two: the manifest has to come out of it whole.
+	if !strings.Contains(env["MANIFEST"], "Pay in $$$$(USD)") {
+		t.Errorf("the manifest in the backup: %s", env["MANIFEST"])
 	}
 	mounted := false
 	for _, m := range c.VolumeMounts {

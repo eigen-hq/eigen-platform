@@ -373,7 +373,7 @@ func (p *backupPass) volumesJob(ctx context.Context) (*batchv1.Job, string, erro
 	if manifest, err := cell.AppManifest(p.app); err != nil {
 		return nil, "", err
 	} else if len(manifest) <= maxManifestEnv {
-		job.Spec.Template.Spec.Containers[0].Env = append(job.Spec.Template.Spec.Containers[0].Env, corev1.EnvVar{Name: "MANIFEST", Value: string(manifest)})
+		job.Spec.Template.Spec.Containers[0].Env = append(job.Spec.Template.Spec.Containers[0].Env, corev1.EnvVar{Name: "MANIFEST", Value: literal(string(manifest))})
 	}
 	if p.app.Spec.Needs.Bucket && p.app.Spec.Owner == "" {
 		withBucket(job, p.ResticImage, p.RcloneImage, false, 0)

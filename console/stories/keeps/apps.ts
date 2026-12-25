@@ -71,6 +71,41 @@ async function vault(comes: Comes) {
   return page;
 }
 
+/** ERPNext as its own pages talk to it. */
+async function books(page: Page) {
+  await page.waitForURL(/\/(desk|app|apps|me)\b/);
+  const token = await page.waitForFunction(() => (globalThis as unknown as { frappe?: { csrf_token?: string } }).frappe?.csrf_token);
+  const headers = { "X-Frappe-CSRF-Token": await token.jsonValue() as string };
+  const to = (path: string) => new URL(path, page.url()).href;
+  const ok = async (r: Awaited<ReturnType<Page["request"]["get"]>>) => (expect(r.ok(), `${r.url()}: ${r.status()} ${(await r.text().catch(() => "")).slice(0, 2000)}`).toBe(true), r);
+  return {
+    get: async (path: string) => ok(await page.request.get(to(path))),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    post: async (path: string, data: object): Promise<any> => (await ok(await page.request.post(to(path), { data, headers, timeout: 300_000 }))).json(),
+  };
+}
+
+/** The signed document as somebody in the company downloads it, with the company's seal on it. */
+async function signed(comes: Comes, name: string, who = lea) {
+  const page = await comes(who);
+  await page.waitForURL(/\/t\/company\/documents/);
+  const row = page.getByRole("row", { name });
+  await expect(async () => {
+    await page.reload();
+    await expect(row).toContainText(/Abgeschlossen|Completed/, { timeout: 3000 });
+  }).toPass({ timeout: 60_000 });
+  const signed = page.getByRole("dialog").getByRole("button", { name: /^Sign/ });
+  await expect(async () => {
+    await row.getByRole("button", { name: /Herunterladen|Download/ }).click();
+    await signed.click({ timeout: 2000, trial: true });
+  }).toPass();
+  const down = page.waitForEvent("download");
+  await signed.click();
+  const file = readFileSync(await (await down).path());
+  expect(file.includes("/ByteRange"), "it is sealed").toBe(true);
+  return file;
+}
+
 export const apps: Record<string, Work> = {
   paperless: {
     before: "3.6.2",
@@ -126,6 +161,82 @@ export const apps: Record<string, Work> = {
       const down = page.waitForEvent("download");
       await item.getByRole("button", { name: /zugang\.txt/ }).and(item.getByRole("button", { name: /herunterladen/i })).click();
       expect(sum(readFileSync(await (await down).path())), "the file at the password").toBe(sum(Buffer.from(has.file)));
+    },
+  },
+  documenso: {
+    before: "2.22.0",
+    async fill(comes) {
+      const has = { name: word("Angebot-Meyer-"), file: "" };
+      const page = await comes();
+      await page.waitForURL(/\/t\/company\/documents/);
+      await page.locator("input[type=file]").first().setInputFiles({ name: `${has.name}.pdf`, mimeType: "application/pdf", buffer: pdf(has.name) });
+      await page.getByRole("button", { name: "Mich hinzufügen" }).click();
+      await expect(page.getByPlaceholder("E-Mail").first()).toHaveValue(lea.mail);
+      await page.getByRole("button", { name: /^Felder hinzufügen/ }).first().click();
+      await page.getByRole("button", { name: "Unterschrift", exact: true }).click();
+      // The paper is a picture to the page: she points at the same spot twice.
+      const spot = async () => {
+        const paper = page.locator("canvas").first();
+        await paper.waitFor();
+        const at = (await paper.boundingBox())!;
+        await page.mouse.move(at.x + at.width * 0.32, at.y + at.height * 0.283, { steps: 5 });
+        await page.mouse.down();
+        await page.mouse.up();
+      };
+      await spot();
+      await expect(page.getByText("1 Feld", { exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Dokument senden" }).first().click();
+      await page.getByRole("button", { name: "Senden", exact: true }).click();
+      await page.getByRole("link", { name: "Unterschreiben" }).click();
+      await page.getByRole("button", { name: "Nächstes Feld" }).click();
+      const sure = page.getByRole("dialog");
+      await expect(async () => {
+        await spot();
+        await expect(sure).toBeVisible({ timeout: 2000 });
+      }).toPass();
+      await sure.getByText("Tippen").click();
+      await sure.locator("input").fill(lea.name);
+      await sure.getByRole("button", { name: "Unterschreiben" }).click();
+      await page.getByRole("button", { name: "Abschließen" }).first().click();
+      await sure.getByRole("button", { name: "Unterschreiben" }).click();
+      await page.waitForURL(/\/complete$/);
+      has.file = sum(await signed(comes, has.name));
+      return has;
+    },
+    async see(comes, has: { name: string; file: string }) {
+      for (const who of [lea, anna]) expect(sum(await signed(comes, has.name, who)), "the signed document").toBe(has.file);
+    },
+  },
+  erpnext: {
+    before: "16.62.0",
+    async fill(comes) {
+      const { get, post } = await books(await comes(anna));
+      // The company sets itself up once, as the assistant of the first visit does.
+      const { message: done } = (await (await get("/api/method/frappe.client.get_value?doctype=System%20Settings&fieldname=setup_complete")).json()) as { message: { setup_complete: string } };
+      if (done.setup_complete !== "1")
+        await post("/api/method/frappe.desk.page.setup_wizard.setup_wizard.setup_complete", {
+          args: { language: "Deutsch", country: "Germany", timezone: "Europe/Berlin", currency: "EUR", company_name: "Mueller Bau", company_abbr: "MB", chart_of_accounts: "Standard", fy_start_date: "2026-01-01", fy_end_date: "2026-12-31", setup_demo: 0 },
+        });
+      const has = { customer: word("Familie Yilmaz "), invoice: "", file: "", url: "" };
+      await post("/api/resource/Customer", { customer_name: has.customer, customer_type: "Individual" });
+      const work = word("Dach decken ");
+      await post("/api/resource/Item", { item_code: work, item_group: "Services", stock_uom: "Hour", is_stock_item: 0 });
+      has.invoice = (await post("/api/resource/Sales Invoice", { customer: has.customer, company: "Mueller Bau", docstatus: 1, items: [{ item_code: work, qty: 12, rate: 68.5 }] })).data.name;
+      const paper = pdf(`Aufmass ${has.customer}`);
+      has.url = (await post("/api/method/upload_file", { is_private: 1, doctype: "Sales Invoice", docname: has.invoice, file_name: `${has.invoice}.pdf`, filedata: paper.toString("base64"), decode: 1 })).message.file_url;
+      has.file = sum(paper);
+      return has;
+    },
+    async see(comes, has: { customer: string; invoice: string; file: string; url: string }) {
+      const { get } = await books(await comes(anna));
+      const { data: bill } = (await (await get(`/api/resource/Sales Invoice/${has.invoice}`)).json()) as { data: Record<string, unknown> };
+      expect(bill).toMatchObject({ customer: has.customer, docstatus: 1, grand_total: 822, outstanding_amount: 822 });
+      const booked = (await (await get(`/api/resource/GL Entry?filters=${encodeURIComponent(JSON.stringify([["voucher_no", "=", has.invoice]]))}&fields=${encodeURIComponent('["debit","credit"]')}`)).json()) as { data: { debit: number; credit: number }[] };
+      expect(booked.data.map((e) => e.debit - e.credit).sort((a, b) => a - b), "what the books say of it").toEqual([-822, 822]);
+      expect(sum(await (await get(has.url)).body()), "the paper at the invoice").toBe(has.file);
+      const page = await comes(lea);
+      await books(page);
+      expect((await page.request.get(new URL(`/api/resource/Sales Invoice/${has.invoice}`, page.url()).href)).status(), "Lea, who does not keep the books").toBe(403);
     },
   },
 };
