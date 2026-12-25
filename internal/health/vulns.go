@@ -27,7 +27,8 @@ func checkVulns(ctx context.Context, rd client.Reader, now time.Time) []Result {
 		db.Detail = "reading the state of the vulnerability scan: " + err.Error()
 		out = append(out, db)
 	case st.Tried.IsZero():
-		// A new cell makes its first copy within minutes.
+		// The first app gets its copy within minutes; without one there is
+		// nothing to compare.
 	case st.Database.IsZero():
 		db.Grace = 6 * time.Hour
 		db.Detail = "the cell has no copy of the vulnerability database yet, so no image is scanned: " + cmp.Or(st.Error, "the first one is being made")

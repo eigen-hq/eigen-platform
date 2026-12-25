@@ -105,3 +105,35 @@ func TestVulnScanFailureNarrows(t *testing.T) {
 		}
 	}
 }
+
+// Without an app to scan the cell loads no database, and with the last one
+// gone it forgets the one it had; the first app gets one at once.
+func TestVulnDatabaseOnlyForApps(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(24 * time.Hour).Add(12 * time.Hour)
+	raw, _ := json.Marshal(cell.VulnState{Database: now.Add(-100 * time.Hour), Tried: now.Add(-90 * time.Hour)})
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.VulnStatus}, Data: map[string]string{cell.VulnStatusKey: string(raw)}}
+	base := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "data"}}
+	c := fakeClient(k8s.Scheme(), cm, base)
+	v := &VulnChecker{Client: c, Reader: c, Catalog: fstest.MapFS{}, Now: func() time.Time { return now }, Builder: &Builder{Source: "platform", Trivy: "trivy"}}
+	loads := func() bool {
+		t.Helper()
+		if err := v.Run(ctx); err != nil {
+			t.Fatal(err)
+		}
+		return c.Get(ctx, client.ObjectKey{Namespace: buildNamespace, Name: vulnDBJob}, &batchv1.Job{}) == nil
+	}
+	if loads() {
+		t.Error("a cell with nothing to scan loads the database")
+	}
+	if st, err := cell.ReadVulnState(ctx, c); err != nil || st != (cell.VulnState{}) {
+		t.Errorf("it still names the old one: %+v %v", st, err)
+	}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "first"}, Spec: cellv1.AppSpec{Version: "1", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "x"}}}}
+	if err := c.Create(ctx, app); err != nil {
+		t.Fatal(err)
+	}
+	if !loads() {
+		t.Error("the first app gets no database")
+	}
+}
