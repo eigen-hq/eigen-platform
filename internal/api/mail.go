@@ -782,6 +782,7 @@ func (s *Server) saveMail(w http.ResponseWriter, r *http.Request, m keycloak.Mai
 		return err
 	}
 	s.relayNow(r.Context())
+	s.bringMissed(r.Context(), cell.ByMail)
 	v, err := s.mailView(r.Context(), &m)
 	if err != nil {
 		return err

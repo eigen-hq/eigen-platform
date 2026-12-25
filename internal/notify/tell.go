@@ -184,9 +184,32 @@ type later struct {
 }
 
 // due: a way that is away is tried again after a minute, then after twice as
-// long each time, up to an hour.
+// long each time, up to a day: a service may show a message and answer with an
+// error all the same.
 func (l later) due(now time.Time) bool {
-	return !now.Before(l.Tried.Add(min(max(l.Tried.Sub(l.At), time.Minute), time.Hour)))
+	return !now.Before(l.Tried.Add(min(max(l.Tried.Sub(l.At), time.Minute), 24*time.Hour)))
+}
+
+// Retry makes what waits for way (cell.ByMail, or cell.ToChannel and its name)
+// due at once: a test just reached it, or its settings are new.
+func Retry(ctx context.Context, c client.Client, way string) error {
+	state, err := recall(ctx, c)
+	if err != nil {
+		return err
+	}
+	note := map[string]any{}
+	for key, raw := range state {
+		var l cell.Undelivered
+		if strings.HasPrefix(key, cell.UndeliveredKey) && json.Unmarshal(raw, &l) == nil &&
+			slices.ContainsFunc(l.Left, func(left string) bool { return left == way || strings.HasPrefix(left, way+" ") }) {
+			l.Tried = l.At
+			note[key] = l
+		}
+	}
+	if len(note) == 0 {
+		return nil
+	}
+	return remember(ctx, c, note)
 }
 
 // Later brings each way what it missed, once it takes messages again: several

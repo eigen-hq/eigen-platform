@@ -29,9 +29,9 @@ import (
 func TestTellAndLater(t *testing.T) {
 	type got struct{ Title, Message string }
 	var chat []got
-	chatAway := false
+	chatAway, tried := false, 0
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if chatAway {
+		if tried++; chatAway {
 			w.WriteHeader(http.StatusBadGateway)
 			return
 		}
@@ -122,7 +122,12 @@ func TestTellAndLater(t *testing.T) {
 	at := now.Format(cell.Stamp)
 	retry(3*time.Hour, true)
 	chatAway = false
-	retry(time.Hour, true)
+	retry(time.Hour, false) // not due yet
+	// A test reached the channel: what it missed comes at once.
+	if err := errors.Join(Retry(ctx, c, cell.ToChannel+"other"), Retry(ctx, c, cell.ToChannel+"ops")); err != nil {
+		t.Fatal(err)
+	}
+	retry(time.Minute, true)
 	if len(chat) != 1 || chat[0].Title != "Wiki has a problem" || !strings.HasPrefix(chat[0].Message, "This comes late: it is from "+at) {
 		t.Fatalf("late: %+v", chat)
 	}
@@ -144,6 +149,16 @@ func TestTellAndLater(t *testing.T) {
 	}
 	if told := tell(Message{Subject: "s", Body: "b", Waits: true}); told.Admins+told.Channels != 0 || told.Missed != nil || len(chat) != 3 {
 		t.Fatalf("every admin asleep: %+v", told)
+	}
+	// A channel that answers with an error may show the message all the same:
+	// in a week it gets it a few times, not every hour.
+	chatAway = true
+	tell(Message{Subject: "s", Body: "b"})
+	for tried = 0; kept() > 0; now = now.Add(time.Hour) {
+		_ = Later(ctx, c, send, asleep, who, now)
+	}
+	if tried < 5 || tried > 15 {
+		t.Fatalf("tried %d times in a week", tried)
 	}
 	for _, s := range []string{Secret, cell.MailSettings} {
 		if err := c.Delete(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: s}}); err != nil {
