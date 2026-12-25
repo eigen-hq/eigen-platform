@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"path"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -15,6 +14,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
 
 // Apps call the platform for the person signed in to them (E-445): the
@@ -56,7 +56,7 @@ var notForApps = map[string]bool{
 	"stopTask": true, "decideRequest": true, "findOperation": true, "callOperation": true, "getMyHandoff": true,
 }
 
-func forApps(op operation) bool { return (op.Assistant || op.App) && !notForApps[op.ID] }
+func forApps(op operation) bool { return (op.Assistant != nil || op.App) && !notForApps[op.ID] }
 
 func opList(ids []string) string {
 	if len(ids) == 0 {
@@ -145,14 +145,12 @@ func platformOpsOf(raw json.RawMessage) []platformOp {
 // firstSentence is a description's first sentence without the decisions
 // it names, which an admin does not need.
 func firstSentence(s string) string {
-	s = strings.Join(strings.Fields(decisionRef.ReplaceAllString(s, "")), " ")
+	s = strings.Join(strings.Fields(modeltext.Description(s)), " ")
 	if i := strings.Index(s, ". "); i >= 0 {
 		s = s[:i+1]
 	}
 	return s
 }
-
-var decisionRef = regexp.MustCompile(`\s*\(E-\d+[^)]*\)`)
 
 // myApp is an app as a person who may use it sees it: where to open it.
 type myApp struct {

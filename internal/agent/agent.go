@@ -27,6 +27,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	platform "github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
 
 //go:embed prompt.md
@@ -982,7 +983,7 @@ func settle(calls []toolCall, outputs []message) (answer, bool) {
 		return answer{Result: strings.Join(asked, "\n\n"), Waiting: true}, true
 	case final >= 0:
 		schema, _ := answerSchema()
-		return answer{Answer: listed(schema, calls[final].Args)}, true
+		return answer{Answer: modeltext.Args(schema, calls[final].Args)}, true
 	}
 	return answer{}, false
 }
@@ -1237,7 +1238,7 @@ func trim(msgs []message, window int) []message {
 		if &out[0] == &msgs[0] {
 			out = slices.Clone(msgs)
 		}
-		out[i].Text = cutMiddle(msgs[i].Text, most)
+		out[i].Text = modeltext.Cut(msgs[i].Text, most)
 		size -= len(msgs[i].Text) - len(out[i].Text)
 	}
 	return out
@@ -1343,7 +1344,7 @@ func run(ctx context.Context, tools []tool, c toolCall) string {
 	if i < 0 {
 		return "ERROR no tool " + c.Name
 	}
-	out, err := tools[i].Run(ctx, listed(tools[i].Params, c.Args))
+	out, err := tools[i].Run(ctx, modeltext.Args(tools[i].Params, c.Args))
 	if err != nil {
 		return "ERROR " + err.Error()
 	}

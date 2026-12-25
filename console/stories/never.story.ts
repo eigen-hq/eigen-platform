@@ -56,15 +56,25 @@ story("D1", async ({ must, as, browser, undo }) => {
     expect(await hers.locator("body").innerText()).not.toMatch(notHers);
     undo(() => api(hers, "DELETE", "/v0/me/assistants"));
     const assistant = await connectAssistant(hers);
-    const tools = assistant.tools.flatMap(({ name }) => {
-      const path = reads.get(name.replace("cell-api_", ""));
-      return path ? [{ name, path }] : [];
-    });
-    expect(tools.length).toBeGreaterThan(40);
-    for (const { name, path } of tools) {
-      const said = await assistant.call(name, { path: filled(path, there), query: { q: word } }).catch((e: Error) => e.message);
-      expect(said, name).not.toMatch(notHers);
-    }
+    // Her assistant gets the tools she can use, not the company's.
+    const tools = new Map(assistant.tools.map((t) => [t.name.replace("cell-api_", ""), t]));
+    expect([...tools.keys()]).toEqual(expect.arrayContaining(["whoami", "listMyApps", "findOperation", "readOperation", "createTask"]));
+    expect([...tools.keys()]).not.toEqual(expect.arrayContaining(["listNodes"]));
+    let answered = 0;
+    const todo = [...reads];
+    const ask = async () => {
+      for (let next = todo.shift(); next; next = todo.shift()) {
+        const [name, path] = next, parts = filled(path, there), own = tools.get(name);
+        const takes = Object.keys(own?.inputSchema.properties ?? {});
+        const { said, refused } = own
+          ? await assistant.call(own.name, { ...parts, ...(takes.includes("q") ? { q: word } : {}) })
+          : await assistant.call("cell-api_readOperation", { operation: name, path: parts });
+        expect(said, name).not.toMatch(notHers);
+        answered += refused ? 0 : 1;
+      }
+    };
+    await Promise.all([1, 2, 3, 4, 5, 6].map(ask));
+    expect(answered).toBeGreaterThan(20);
   });
   await must("Whoever is not signed in is told nothing at all.", async () => {
     const stranger = await (await browser.newContext()).newPage();

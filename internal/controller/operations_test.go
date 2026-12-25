@@ -443,6 +443,30 @@ func TestSelfAppliedRollbackKeepsData(t *testing.T) {
 	}
 }
 
+// A change after which the app would read what the cell has no value for ends
+// before its backup: the app runs on, Ready, and takes the next one (E-1171).
+func TestUnfilledChangeTouchesNothing(t *testing.T) {
+	ctx := context.Background()
+	app := readyDataApp(t, "inkwell")
+	defer removeApp(t, app)
+	was := app.Generation
+	if err := k8s.Create(ctx, &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "inkwell-form"},
+		Spec: cellv1.ChangeRequestSpec{
+			App: "inkwell", Action: "update", Requester: cellv1.Requester{Kind: "Operator", Name: operatorName}, Reason: "update",
+			Patch:    rawJSON(t, map[string]any{"source": map[string]any{"image": map[string]any{"env": []corev1.EnvVar{{Name: "ISSUER", Value: "{{ .auth.issuer }}"}}}}}),
+			Approval: cellv1.Approval{Required: true, Decision: "Approved", By: "admin"},
+		}}); err != nil {
+		t.Fatal(err)
+	}
+	cr := changePhase(t, "inkwell-form", cellv1.RunFailed)
+	if m := cr.Status.Message; !strings.HasPrefix(m, "Nothing was changed, and ") || !strings.Contains(m, "the cell's sign-in") || cr.Status.StartedAt != nil || cr.Status.Backup != "" {
+		t.Errorf("ended %+v", cr.Status)
+	}
+	if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil || app.Generation != was || app.Status.Phase != cellv1.PhaseReady || app.Annotations[lockKey] != "" {
+		t.Errorf("app at generation %d (was %d), %s, held by %q: %v", app.Generation, was, app.Status.Phase, app.Annotations[lockKey], err)
+	}
+}
+
 // A rollback whose data is back ends too when the app still does not come
 // up: it lets go of the app, an agent looks, and the platform's own update
 // no longer waits for it.
