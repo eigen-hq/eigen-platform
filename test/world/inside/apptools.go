@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
+	"unicode"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -57,6 +59,13 @@ func (a *apps) tools(w http.ResponseWriter, r *http.Request, name string) bool {
 		out["result"] = map[string]any{"tools": []json.RawMessage{json.RawMessage(playedTool)}}
 	case "tools/call":
 		says := fmt.Sprintf("%s used %s of %s with %s", who, in.Params.Name, name, in.Params.Arguments)
+		if t, ok := a.kept(name); ok {
+			says = `{"files":[]}`
+			if found(t.Title, string(in.Params.Arguments)) {
+				is, _ := json.Marshal(map[string]any{"files": []any{map[string]string{"title": t.Title, "url": app.Status.URL + thingPath}}})
+				says = string(is)
+			}
+		}
 		out["result"] = map[string]any{"content": []any{map[string]any{"type": "text", "text": says}}}
 	default:
 		out["error"] = map[string]any{"code": -32601, "message": "no method " + in.Method}
@@ -64,6 +73,13 @@ func (a *apps) tools(w http.ResponseWriter, r *http.Request, name string) bool {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(out)
 	return true
+}
+
+// found is whether one of the words somebody searches for is in a title.
+func found(title, asked string) bool {
+	return slices.ContainsFunc(strings.FieldsFunc(strings.ToLower(asked), func(r rune) bool { return !unicode.IsLetter(r) }), func(w string) bool {
+		return len(w) > 4 && w != "words" && strings.Contains(strings.ToLower(title), w)
+	})
 }
 
 // person is who a request to an app's tools is from: whom the cell's own

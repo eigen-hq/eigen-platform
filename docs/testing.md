@@ -49,7 +49,8 @@ A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 | `POST $WORLD_CONTROL/monday` | the agents' weekly round through the cell, now (in a story `mondayMorning`) |
 | `POST $WORLD_CONTROL/fill?namespace=app-office&percent=90` | fills what an app keeps, 0 takes it out again |
 | `POST $WORLD_CONTROL/host?planName=…` | the offer of the cell's host, as `cell.ReadHosting` takes it; without a word the company runs the cell on its own |
-| `POST $WORLD_CONTROL/microsoft` | the admin of the company at Microsoft 365 says yes to the move; `GET` answers whether anything was written there |
+| `POST $WORLD_CONTROL/microsoft` | the admin of the company at Microsoft 365 says yes to the move; `GET` answers whether anything was written there, `DELETE` takes the yes back |
+| `POST $WORLD_CONTROL/keep?app=office&title=…&text=…` | what people keep in a played app: its search finds it, its page shows it; without a title it is gone |
 | `$WORLD_FILES/<namespace>/<claim>` | the files an app keeps, as they lie in its volume: a test deletes or changes one as a person would in the app |
 | `GET $WORLD_CONTROL/mails?to=…` | the mails someone got, with the files that hang on them |
 | `POST $WORLD_CONTROL/model` | what the AI says once somebody says something: `{"when": "a pattern", "turns": […]}`, in a story `modelSays`. `{{left}}` in its words is what a tool just answered under "left", and a turn with `tokens` costs something. `GET` answers what it was asked and what the tools told it (`modelSaw`) |
@@ -112,7 +113,9 @@ problem("V2", {
 });
 ```
 
-It has to work twice in the same world, and beside the other problems: take names nobody else uses, count relative to what was there. Whoever builds a surface writes its situations and checks, and somebody else measures. Neither problem, target nor check changes to look better.
+It has to work twice in the same world, and beside the other problems: take names nobody else uses, count relative to what was there. The order counts in a new world. P1 is for a cell nobody has set up: `make problems RUN=P1`, alone and first. What a person meets without a wish (P6, P9, P12, P13) comes next, before the products are there, which have questions of their own for the first page. Problems of one app, or with the same person, run one after the other.
+
+Whoever builds a surface writes its situations and checks, and somebody else measures. Neither problem, target nor check changes to look better.
 
 ## An app of the catalog
 

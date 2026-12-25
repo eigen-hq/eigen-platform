@@ -137,10 +137,12 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string, registries []
 	// The company's old Microsoft 365: its admin says yes there, and it knows
 	// what a move changed on its side.
 	mux.HandleFunc("POST /microsoft", func(http.ResponseWriter, *http.Request) { old.Approve() })
+	mux.HandleFunc("DELETE /microsoft", func(http.ResponseWriter, *http.Request) { old.Forget() })
 	mux.HandleFunc("GET /microsoft", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{"writes": old.Writes(), "unknown": old.Unknown(), "apps": old.Apps()})
 	})
+	mux.HandleFunc("POST /keep", played.keep)
 	mux.HandleFunc("POST /registries", func(http.ResponseWriter, *http.Request) { fetches.Store(true) })
 	mux.HandleFunc("GET /open", open)
 	// Two ways in from the computer the world runs on: as somebody on the

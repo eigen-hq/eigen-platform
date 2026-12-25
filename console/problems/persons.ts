@@ -23,11 +23,11 @@ const lage = {
 };
 
 /** Everything a test person gets to read. */
-export const brief = (p: Entry, role: Role, dir: string, knows: string) => `${role.about}
+export const brief = (p: Entry, role: Role, dir: string, knows: string, out = false) => `${role.about}
 
 ${lage[p.start](p.says)}
 ${knows ? `\nDas weißt du außerdem: ${knows}\n` : ""}
-Du sitzt vor ${p.device === "phone" ? "deinem Handy" : "deinem Laptop"}, ${role.is === peter ? "und die Seite der Firma ist offen." : "bist angemeldet, und die Software deiner Firma ist offen. Du benutzt sie zum ersten Mal für so etwas."}
+Du sitzt vor ${p.device === "phone" ? "deinem Handy" : "deinem Laptop"}, ${role.is === peter ? "und die Seite der Firma ist offen." : out ? "und die Seite deiner Firma fragt, wer du bist." : "bist angemeldet, und die Software deiner Firma ist offen. Du benutzt sie zum ersten Mal für so etwas."}
 
 Regeln:
 - Verhalte dich wie dieser Mensch, nicht wie ein Fachmann für Software. Drück auf das, was dir als Erstes richtig vorkommt. Probier nichts nur aus Neugier.
