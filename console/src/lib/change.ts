@@ -39,6 +39,19 @@ function memoryTo(source: unknown): string {
 }
 const limits = (v: unknown): string[] => Object.entries(obj(v)).flatMap(([k, x]) => (k === "limits" && typeof obj(x).memory === "string" ? [obj(x).memory as string] : limits(x)));
 
+/** What a patch changes. A version comes with the digest it was fixed to and
+ * the machines its image runs on (E-417): they belong to it. */
+function changed(p: Record<string, unknown>): string[] {
+  const digests = Object.keys(obj(p.digests));
+  const own = typeof p.version === "string" && digests.length === 1 && digests[0] === p.version;
+  return Object.keys(p).filter((k) => !(own && (k === "digests" || k === "architectures")));
+}
+/** Whether all it does is take another version. */
+export const isUpdate = (c: Change) => {
+  const p = obj(c.patch);
+  return c.action === "update" && c.catalog !== "rights" && (changed(p).length === 1 || c.catalog === "update") && typeof p.version === "string";
+};
+
 /** One sentence for the change; title is the app's name for people. */
 export function headline(c: Change, title: string): string {
   const p = obj(c.patch);
@@ -84,14 +97,10 @@ export function headline(c: Change, title: string): string {
       return `Reach ${title}'s data directly: ${does[d?.kind ?? ""] ?? "access"}`;
     }
     case "update": {
-      // A version comes with the digest it was fixed to and the machines
-      // its image runs on (E-417).
-      const digests = Object.keys(obj(p.digests));
-      const own = typeof p.version === "string" && digests.length === 1 && digests[0] === p.version;
-      const keys = Object.keys(p).filter((k) => !(own && (k === "digests" || k === "architectures")));
+      const keys = changed(p);
       // The platform's question what an app may do more since its update (E-1170).
       if (c.catalog === "rights") return `Let ${title} do more since its update`;
-      if ((keys.length === 1 || c.catalog === "update") && typeof p.version === "string") return `Update ${title} to ${p.version}`;
+      if (isUpdate(c)) return `Update ${title} to ${p.version}`;
       if (keys.length === 1 && keys[0] === "access" && Object.keys(obj(p.access)).every((k) => k === "groups")) return `Change who can open ${title}`;
       // From where it opens (E-528); anyone may drop the groups with it.
       const reach = obj(p.access).reach;
@@ -133,28 +142,34 @@ export function headline(c: Change, title: string): string {
 /** Whether a change only gives an app more room (E-383): it needs no backup before, and a volume never gets smaller again. */
 export const roomOnly = (c: Pick<Change, "rollback">) => c.rollback?.kind === "stays";
 
+// Steps the trail below looks for.
+const HEALTH = "Health check";
+const CHECKS = "Checks";
+const BACKUP = "Backup";
+const BACKUP_FIRST = "Back up the current state";
+
 /** The steps the platform runs once the change is approved; checks (E-108) run after the health check. */
 export function steps(c: Change): string[] {
   const all = {
-    install: ["Check the manifest", "Install", "Health check", "Done"],
-    update: [...(roomOnly(c) ? [] : ["Backup"]), "Apply the change", "Health check", "Done"],
-    restore: ["Back up the current state", "Bring the backup back", "Health check", "Done"],
-    restart: ["Start it again", "Health check", "Done"],
+    install: ["Check the manifest", "Install", HEALTH, "Done"],
+    update: [...(roomOnly(c) ? [] : [BACKUP]), "Apply the change", HEALTH, "Done"],
+    restore: [BACKUP_FIRST, "Bring the backup back", HEALTH, "Done"],
+    restart: ["Start it again", HEALTH, "Done"],
     password: ["Set the new password", "Done"],
-    remove: ["Backup", "Remove", "Done"],
+    remove: [BACKUP, "Remove", "Done"],
     // A malicious package in a running app (E-463): first the cut, so
     // nothing leaves while the backup runs.
-    isolate: ["Cut off", "Stop what it ran", "Backup", "Done"],
+    isolate: ["Cut off", "Stop what it ran", BACKUP, "Done"],
     reconnect: ["Put back", "Done"],
     // A help, or a command an admin's rule says reads or adds, makes no
     // backup (E-531).
-    command: quiet(c) ? ["Run", "Done"] : ["Backup", "Run", "Health check", "Done"],
-    direct: ["list", "read", "query"].includes(c.direct?.kind ?? "") ? ["Read", "Done"] : ["Backup", "Write", "Health check", "Done"],
+    command: quiet(c) ? ["Run", "Done"] : [BACKUP, "Run", HEALTH, "Done"],
+    direct: ["list", "read", "query"].includes(c.direct?.kind ?? "") ? ["Read", "Done"] : [BACKUP, "Write", HEALTH, "Done"],
     // Sent as the person by a rule an admin gave (E-608), backed up first
     // like any change (E-618).
-    call: ["Backup", "Call", "Health check", "Done"],
+    call: [BACKUP, "Call", HEALTH, "Done"],
   }[c.action];
-  return c.checks?.length ? [...all.slice(0, -1), "Checks", "Done"] : all;
+  return c.checks?.length ? [...all.slice(0, -1), CHECKS, "Done"] : all;
 }
 
 /** How long a check runs past which it is watched after the change (the controller's verifyWindow). */
@@ -374,9 +389,9 @@ export function trail(c: Change): { step: string; state: "done" | "failed" | "op
   const all = steps(c);
   const last = all.length - 1;
   // The controller writes backup "none" when there was nothing to back up.
-  const ran = (step: string) => ({ step, state: /^Back ?up/.test(step) && c.backup === "none" ? ("skipped" as const) : ("done" as const) });
+  const ran = (step: string) => ({ step, state: (step === BACKUP || step === BACKUP_FIRST) && c.backup === "none" ? ("skipped" as const) : ("done" as const) });
   // A failed check means the health check passed; the checks failed the change.
-  const at = all.indexOf("Checks");
+  const at = all.indexOf(CHECKS);
   const checked = at >= 0 && c.checks.some((k) => k.state === "Failed");
   const upTo = (i: number) => [...all.slice(0, i).map((step) => ran(step)), { step: all[i]!, state: "failed" as const }];
   switch (c.phase) {
@@ -384,12 +399,12 @@ export function trail(c: Change): { step: string; state: "done" | "failed" | "op
       return all.map((step, i) => (i === at && !c.checkedFrom ? { step, state: "skipped" as const } : ran(step)));
     case "RolledBack":
       // The change ran and failed its health check or a check; the platform went back.
-      return [...upTo(checked ? at : all.indexOf("Health check")), { step: "Rolled back", state: "done" }];
+      return [...upTo(checked ? at : all.indexOf(HEALTH)), { step: "Rolled back", state: "done" }];
     case "Failed":
       if (checked) return upTo(at);
       return [...all.slice(0, last).map((step) => ({ step, state: "open" as const })), { step: "Failed", state: "failed" }];
     default:
-      if (rollingBack(c)) return [...upTo(checked ? at : all.indexOf("Health check")), { step: "Rolling back", state: "open" }];
+      if (rollingBack(c)) return [...upTo(checked ? at : all.indexOf(HEALTH)), { step: "Rolling back", state: "open" }];
       // Checks under way: everything before them ran.
       return all.map((step, i) => (c.phase === "Running" && c.checkedFrom && i < at ? ran(step) : { step, state: "open" }));
   }

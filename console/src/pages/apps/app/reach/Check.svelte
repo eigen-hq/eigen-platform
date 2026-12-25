@@ -58,7 +58,7 @@
       <optgroup label="Known to the cell">{#each spots.filter((o) => o.kind !== "country") as o (o.key)}<option value={o.key}>{o.kind === "world" ? "somewhere no rule names" : o.kind === "mesh" ? "a device in the cell's network" : o.title}</option>{/each}</optgroup>
       {#if web}<optgroup label="Countries">{#each countries as c (c.code)}<option value={c.code}>{c.name}</option>{/each}</optgroup>{/if}
     </select>{#if parts.length > 1}{" "}to
-    <select value={part} onchange={(e) => onpart(e.currentTarget.value)} aria-label="To what">{#each parts as [k, l] (k)}<option value={k}>{l === "The whole app" ? title : l}</option>{/each}</select>{/if}?
+    <select value={part} onchange={(e) => onpart(e.currentTarget.value)} aria-label="To what">{#each parts as [k, l] (k)}<option value={k}>{k ? l : title}</option>{/each}</select>{/if}?
   </p>
   {#if failed}<Failure error={failed} doing="checking who gets in to {title}" onretry={run} />
   {:else if answer}

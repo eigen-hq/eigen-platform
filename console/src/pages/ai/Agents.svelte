@@ -235,7 +235,7 @@
   <TaskPage name={open} {tasks} apps={d.apps ?? []} changes={d.changes ?? []} {title} onagent={(n) => (editing = n)} />
 {:else}
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={head.dot ?? ""} about="Agents">
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={reload.run}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now. <button class="lk" onclick={reload.run}>Try again</button></p>{/if}
   </Head>
 
   {#if waiting.length}

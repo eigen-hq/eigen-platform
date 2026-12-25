@@ -237,7 +237,7 @@
   const forward = $derived.by(() => {
     if (!d) return undefined;
     if (admin && d.apps.some((a) => a.cutOff)) return { href: "/malware", label: "Show me" };
-    if (admin && !d.apps.length && answer?.[0] === "The cell is ready.") return { href: "/catalog", label: "Find an app" };
+    if (admin && told?.empty) return { href: "/catalog", label: "Find an app" };
     const down = d.apps.find((a) => a.cutOff) ?? d.apps.find(isDown);
     if (down) return { href: `/apps/${encodeURIComponent(down.name)}`, label: `Open ${title(down.name)}` };
     if (d.findings?.problems.length) return { tile: "store", label: "Show me" };
@@ -274,8 +274,8 @@
   // The answer: what needs the person, in their words, when nothing is broken.
   const lines = $derived.by((): [string, string] | null => {
     if (!answer) return null;
-    if (d && !d.apps.length && !admin && answer[0] === "The cell is ready.") return [answer[0], "An admin adds the first app."];
-    if (answer[0] !== "Everything is running." || !cards.length) return answer;
+    if (told?.empty && !admin) return [answer[0], "An admin adds the first app."];
+    if (!told?.well || !cards.length) return answer;
     if (!waiting) return ["All done.", "Thanks."];
     return [`${Word(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.`, "Everything else runs."];
   });
@@ -456,7 +456,7 @@
         </div>
       {/if}
     {/if}
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}); the tiles for it come back on their own. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now. What is missing comes back by itself. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   {/if}
 </div>
 

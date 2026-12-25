@@ -13,7 +13,7 @@
   import { Doing } from "../../lib/doing.svelte";
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
-  import { ago, day } from "../../lib/time";
+  import { ago, day, dayIn } from "../../lib/time";
   import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
@@ -307,7 +307,7 @@
       {/if}
       {#if admin}
         {#each dns.v?.zones ?? [] as z (z.zone)}
-          <Row icon="key" title={z.zone} note="I hold its key since {day(z.connected).replace(/^(Today|Yesterday)/, (c) => c.toLowerCase())}">
+          <Row icon="key" title={z.zone} note="I hold its key since {dayIn(z.connected)}">
             {#snippet trail()}<button class="b" onclick={() => (forgetting = forgetting === z.zone ? "" : z.zone)}>Forget the key</button>{/snippet}
           </Row>
           {#if forgetting === z.zone}

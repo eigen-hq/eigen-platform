@@ -4,6 +4,7 @@ import type { IconName } from "@cell/ui/icons";
 import { api, must } from "./api/client";
 import type { components } from "./api/schema";
 import { Word } from "./layers";
+import { day, dayIn } from "./time";
 
 export type Summary = components["schemas"]["EvidenceSummary"];
 export type Section = components["schemas"]["EvidenceSection"];
@@ -43,7 +44,7 @@ export function headOf(s: Summary) {
 }
 
 /** A period in words, such as "Tue 22 Sept to today". */
-export const periodWords = (s: Summary, day: (iso: string) => string) => `${day(s.since)} to ${day(s.until).replace(/^(Today|Yesterday)$/, (w) => w.toLowerCase())}`;
+export const periodWords = (s: Summary) => `${day(s.since)} to ${dayIn(s.until)}`;
 
 /** The pill of a part: complete, how many to fix, or not yet. */
 export const stateWord = (x: Section) => (x.state === "covered" ? "Complete" : x.state === "gaps" ? `${x.gaps.length} to fix` : "Not yet");

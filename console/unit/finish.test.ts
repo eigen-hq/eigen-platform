@@ -13,10 +13,10 @@ test("a handoff reads as a person says it", () => {
   assert.equal(labelOf("timeZone"), "Time zone");
   assert.ok(long("privateKey") && !long("password"));
   assert.deepEqual(factsOf({ host: "smtp.example", port: 465, none: null, empty: "", groups: ["a", "b"], settings: { quiet: true } }), [
-    { label: "Goes to", value: "smtp.example" },
-    { label: "Port", value: "465" },
-    { label: "Groups", value: "a, b" },
-    { label: "Quiet", value: "yes" },
+    { name: "host", label: "Goes to", value: "smtp.example" },
+    { name: "port", label: "Port", value: "465" },
+    { name: "groups", label: "Groups", value: "a, b" },
+    { name: "quiet", label: "Quiet", value: "yes" },
   ]);
-  assert.ok(hidden("Password") && hidden("Token") && !hidden("Works until"));
+  assert.ok(hidden("password") && hidden("SMTP_TOKEN") && hidden("secretKey") && !hidden("accessKey") && !hidden("expiresAt"));
 });

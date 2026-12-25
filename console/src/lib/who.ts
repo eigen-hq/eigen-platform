@@ -16,11 +16,13 @@ export const tellPeople = (f: typeof look) => (look = f);
 export const personName = (account: string) => look(account);
 
 type Kind = "person" | "agent" | "operator" | "machine" | "Human" | "Agent" | "Operator";
-/** In the middle of a sentence: "the Ops agent", "the platform", "Anna Weber". Without a kind the account tells it. */
-export function byWhom(account: string, kind?: Kind): string {
-  if (kind === "agent" || kind === "Agent" || (!kind && agentOf(account))) return `the ${agentLabel(account)}`;
-  if (kind === "operator" || kind === "Operator" || (!kind && /^cell-(operator|api)$/.test(account))) return "the platform";
+// Without a kind the account tells it.
+function named(account: string, kind: Kind | undefined, agent: (name: string) => string, platform: string): string {
+  if (kind === "agent" || kind === "Agent" || (!kind && agentOf(account))) return agent(agentLabel(account));
+  if (kind === "operator" || kind === "Operator" || (!kind && /^cell-(operator|api)$/.test(account))) return platform;
   return personName(account);
 }
-/** At its start: "The Ops agent". A person's own name stays as it is. */
-export const Whom = (account: string, kind?: Kind) => byWhom(account, kind).replace(/^the /, "The ");
+/** After "by": "the Ops agent", "the platform", "Anna Weber". */
+export const byWhom = (account: string, kind?: Kind) => named(account, kind, (a) => `the ${a}`, "the platform");
+/** At the start of a sentence: "The Ops agent". A person's own name stays as it is. */
+export const Whom = (account: string, kind?: Kind) => named(account, kind, (a) => `The ${a}`, "The platform");

@@ -4,7 +4,7 @@
 import type { components } from "./api/schema";
 
 export type Handoff = components["schemas"]["Handoff"];
-export type Fact = { label: string; value: string };
+export type Fact = { name: string; label: string; value: string };
 
 // Each job in plain words: what it does, and its button. Any other says what
 // the platform's contract says.
@@ -95,10 +95,10 @@ function said(v: unknown): string {
 /** An object as facts to read, one line each; what is empty stays out. */
 export function factsOf(v: unknown, at = ""): Fact[] {
   if (v === null || v === undefined || v === "") return [];
-  if (Array.isArray(v) && v.every((x) => typeof x !== "object")) return v.length ? [{ label: labelOf(at), value: v.map(said).join(", ") }] : [];
+  if (Array.isArray(v) && v.every((x) => typeof x !== "object")) return v.length ? [{ name: at, label: labelOf(at), value: v.map(said).join(", ") }] : [];
   if (typeof v === "object") return Object.entries(v).flatMap(([k, x]) => factsOf(x, Array.isArray(v) ? at : k));
-  return [{ label: labelOf(at), value: said(v) }];
+  return [{ name: at, label: labelOf(at), value: said(v) }];
 }
 
-/** What of an answer only the person reads: it starts hidden. */
-export const hidden = (label: string) => /password|secret|token|key$|command|link/i.test(label) && label !== "Access key ID";
+/** What of an answer only the person reads, by its field: it starts hidden. */
+export const hidden = (name: string) => /password|secret|token|key$|command|link/i.test(name) && name !== "accessKey";

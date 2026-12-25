@@ -6,7 +6,7 @@
   import { Whom, personName } from "../../lib/who";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { ended, headline, type Change } from "../../lib/change";
+  import { ended, headline, isUpdate, type Change } from "../../lib/change";
   import { csv, download } from "../../lib/csv";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
@@ -162,7 +162,7 @@
     };
   });
   // Planned updates and the like that all do the same harmless thing: one yes for all (each names its app as seen, E-247).
-  const bulk = $derived(mine.filter((c) => !off.has(`change:${c.name}`) && c.action === "update" && c.risk !== "high" && /^Update /.test(headline(c, "x"))));
+  const bulk = $derived(mine.filter((c) => !off.has(`change:${c.name}`) && c.risk !== "high" && isUpdate(c)));
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
     return [
       bulk.length > 1 && {

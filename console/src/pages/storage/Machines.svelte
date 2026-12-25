@@ -197,7 +197,7 @@
   <Waiting title="Looking at your machines" />
 {:else}
   <Head title={h.title} sub={h.sub} dot={h.dot} acting={h.acting} about="Machines">
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
   {#if failed}<Unread what="your machines" error={failed} stale onretry={() => load()} />{/if}
 

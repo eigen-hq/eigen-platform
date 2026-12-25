@@ -122,7 +122,7 @@
   const road = $derived({
     past: items.filter((i) => i.kind === "done" || i.kind === "failed").slice(-5),
     running: items.filter((i) => i.kind === "run"),
-    nights: slots.filter((s) => s.when === "next" || s.when === "later").map((s) => ({ key: s.key, label: s.label, note: s.when === "next" ? (shown?.there.replace(/ to .*/, "") ? `from ${shown.there.replace(/ to .*/, "")}` : "") : "moved", dark: !!shown?.night, items: s.items })),
+    nights: slots.filter((s) => s.when === "next" || s.when === "later").map((s) => ({ key: s.key, label: s.label, note: s.when === "next" ? (shown?.from ? `from ${shown.from}` : "") : "moved", dark: !!shown?.night, items: s.items })),
     waits: items.filter((i) => i.kind === "wait" && i.change),
     held: items.filter((i) => i.kind === "wait" && i.behind),
   });

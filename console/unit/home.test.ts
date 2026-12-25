@@ -23,14 +23,14 @@ test("the headline names a down app and whether a fix waits", () => {
   assert.equal(hero([{ ...(app("notes", "NeedsAttention") as object), runningVersion: undefined } as never], [], title).lines[0], "Notes did not start.");
   assert.deepEqual(hero([app("a", "NeedsAttention"), app("b", "NeedsAttention")], [], title).lines[0], "2 apps are down.");
   assert.deepEqual(hero([app("wiki")], [change("wiki"), change("chat")], title).lines, ["Everything is running.", "2 changes wait for your OK."]);
-  assert.deepEqual(hero([app("wiki")], [change("wiki", "Succeeded")], title), { lines: ["Everything is running.", "Nothing waits for you."], mood: "good" });
+  assert.deepEqual(hero([app("wiki")], [change("wiki", "Succeeded")], title), { lines: ["Everything is running.", "Nothing waits for you."], mood: "good", well: true });
   assert.equal(hero([], [], title).lines[1], "Add the first app.");
   assert.deepEqual(hero([app("wiki")], [], title, 1), { lines: ["The cell has a problem.", "See what the checks found."], mood: "you" });
   assert.deepEqual(hero([], [change("wiki")], title, 2).lines, ["The cell has 2 problems.", "1 change waits for your OK."]);
 });
 
 test("a question counts as waiting for the person", () => {
-  assert.deepEqual(hero([app("wiki")], [], title, 0, undefined, 1), { lines: ["Everything is running.", "1 thing waits for you."], mood: "you" });
+  assert.deepEqual(hero([app("wiki")], [], title, 0, undefined, 1), { lines: ["Everything is running.", "1 thing waits for you."], mood: "you", well: true });
   assert.equal(hero([app("wiki")], [change("wiki")], title, 0, undefined, 2).lines[1], "3 things wait for you.");
 });
 

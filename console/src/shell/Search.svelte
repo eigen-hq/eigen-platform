@@ -35,7 +35,7 @@
     );
     if (ask.can)
       api.GET("/v0/tasks").then(
-        (r) => (talks = (r.data ?? []).filter((t) => t.kind === "ask").map((t) => ({ label: task(t, "").replace(/^About : /, ""), note: `Conversation · ${t.name} · ${ago(t.finishedAt ?? t.createdAt)}`, icon: "chat" as IconName, href: itemPath("/agents", t.name) }))),
+        (r) => (talks = (r.data ?? []).filter((t) => t.kind === "ask").map((t) => ({ label: task(t, "", false), note: `Conversation · ${t.name} · ${ago(t.finishedAt ?? t.createdAt)}`, icon: "chat" as IconName, href: itemPath("/agents", t.name) }))),
         (e: unknown) => console.error("search: the conversations did not load", e),
       );
   });

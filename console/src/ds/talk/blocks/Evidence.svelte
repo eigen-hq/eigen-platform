@@ -201,8 +201,7 @@
   // The end of a span: its time, and its day unless today.
   function until(end: number): string {
     const iso = new Date(end).toISOString();
-    const d = day(iso);
-    return d === "Today" ? clock24(iso) : `${d}, ${clock24(iso)}`;
+    return new Date(end).toDateString() === new Date().toDateString() ? clock24(iso) : `${day(iso)}, ${clock24(iso)}`;
   }
   // postgres:16 from docker.io/library/postgres:16: what a person recognizes.
   const product = (c: Container) => imageOf(c).split("@")[0]!.split(":")[0]!.split("/").at(-1) || c.name;

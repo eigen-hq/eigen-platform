@@ -75,11 +75,12 @@ export function find(list: Zone[], query: string): Zone[] {
 
 /** The update window in words: "01:00 to 05:00 Berlin time", the reader's own hours when theirs differ, and whether it is night there. */
 export function span(start: number, hours: number, zone: string, reader = browserZone(), at = new Date()) {
-  if (hours >= 24) return { there: "around the clock", yours: "", night: false };
+  if (hours >= 24) return { there: "around the clock", from: "", yours: "", night: false };
   const from = start * 60;
   const shift = offset(reader, at) - offset(zone, at);
   return {
     there: `${hm(from)} to ${hm(from + hours * 60)} ${zoneTime(zone)}`,
+    from: hm(from),
     yours: shift ? `${hm(from + shift)} to ${hm(from + hours * 60 + shift)} your time` : "",
     night: Array.from({ length: hours }, (_, i) => (start + i) % 24).every((h) => h >= 20 || h < 7),
   };
