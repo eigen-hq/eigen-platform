@@ -7,6 +7,7 @@ What the platform can do today and how it is verified. One line per capability: 
 - Last updated: 2026-12-05
 - `make demo` runs the target demo against the local cell (steps 2 to 6, each an end-to-end test with a log); step 1 on a fresh VM is `make vm-test`
 - What the product promises its people is in `stories.md`; `make stories` walks them in a whole cell on one computer, `make smoke` its first day and every page of the console (E-1030, `testing.md`); the tests of a server that need none run in it too (`make e2e-world RUN=TestMCPGateway`, E-1041)
+- How well somebody who has never seen the product solves their problem with it is measured with `make problems` (`problems.md`, E-1300)
 - Open questions are in `decisions.md`
 
 ## Demo

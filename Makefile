@@ -13,7 +13,7 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin world smoke stories catalog-test detection edge release mail-image platform-image catalog-malware evals
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin world smoke stories catalog-test detection edge release mail-image platform-image catalog-malware evals problems
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -129,6 +129,11 @@ smoke: tools console/node_modules ## Does it work at all: a new cell, its first 
 
 stories: tools console/node_modules ## The stories of docs/stories.md in a real browser, in a whole cell (RUN=B1 tells one, with a trace; KEYS=1 without a mouse)
 	KEYS=$(KEYS) $(call STORIES,--project stories $(if $(RUN),--grep "$(RUN)"))
+
+problems: tools console/node_modules ## How well a problem of docs/problems.md is solved: makes its situation and waits for a test person, a "READY" line says what to give them (RUN=P5; docs/testing.md)
+	@test -n "$(RUN)" || { echo "Which one? make problems RUN=P5"; exit 1; }
+	RUN=$(RUN) go run ./test/world/run sh -c 'cd console && npx playwright test --config problems/playwright.config.ts --project problems --grep "$(RUN) "'
+
 
 catalog-test: tools console/node_modules ## Do the catalog's apps keep what people put into them: the real app, an update, a backup, all gone, brought back (APP=paperless takes one; docs/testing.md)
 	$(call STORIES,--project keeps)
