@@ -63,7 +63,10 @@ func newApps(n *network, cfg *rest.Config, domain, ca string) (*apps, error) {
 func (a *apps) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	at, _ := r.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr)
 	ns := a.n.whose(at.AddrPort())
-	if name, ok := strings.CutPrefix(ns, "app-"); ok && r.Header.Get("Sec-Fetch-Mode") == "navigate" {
+	// What the ingress asks the cell's sign-in in front of an app is no visit
+	// to the app: here it lets everyone in, once the app is real it asks.
+	gate := strings.HasPrefix(r.Host, "login-proxy.")
+	if name, ok := strings.CutPrefix(ns, "app-"); ok && !gate && r.Header.Get("Sec-Fetch-Mode") == "navigate" {
 		title, who, to, err := a.visit(r, name)
 		switch {
 		case to != "":

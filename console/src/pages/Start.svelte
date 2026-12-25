@@ -302,7 +302,7 @@
     if (c) return { q: named(c, title(c.app)), means: goes(c), why: c.reason || (c.removal ? "" : safety(c)), lead };
     const t = todoOf(i);
     if (t) return { q: t.title, why: `${t.why}${t.who ? ` For ${t.who}.` : ""}`, lead };
-    if (i.kind === "request") return { q: i.title, why: i.why || `Asked by ${nameOf(i.by.name)}`, lead };
+    if (i.kind === "request") return { q: i.title, means: i.why, why: `Asked by ${nameOf(i.by.name)}`, lead };
     return { q: i.does ? `Shall I do these ${word(i.does.length)} things?` : stepSays({ says: i.title, means: i.means }), means: i.means && localTimes(i.means), why: i.why ?? "", lead };
   }
   // A plan of a few steps shows each on its card. A longer one is read as a whole before the yes: no button here says it blind (E-1035).
