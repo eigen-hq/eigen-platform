@@ -630,8 +630,11 @@ func (m *machine) podArgs(ctx context.Context, p *corev1.Pod, dir string) (at, a
 	if p.Spec.DNSPolicy == corev1.DNSDefault {
 		names = "nameserver " + insideIP + "\n"
 	}
-	if workload(p) == "kube-dns" {
+	switch workload(p) {
+	case "kube-dns":
 		at = append(at, "--ip", dnsIP)
+	case "cell-api", "cell-operator": // they look images up
+		at = append(at, "--network", internet)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "resolv.conf"), []byte(names), 0o644); err != nil {
 		return nil, nil, err

@@ -63,6 +63,9 @@ func newTestCell(t *testing.T) *testCell {
 // the identity's admin API.
 func forward(t *testing.T, service string, port int) string {
 	t.Helper()
+	if inWorld {
+		return fmt.Sprintf("http://%s.%s.svc.cluster.local:%d", service, cell.SystemNamespace, port)
+	}
 	cmd := exec.Command(filepath.Join(repoRoot(), "bin", "kubectl"), "-n", cell.SystemNamespace, "port-forward", "svc/"+service, fmt.Sprintf(":%d", port))
 	out, err := cmd.StdoutPipe()
 	if err != nil {

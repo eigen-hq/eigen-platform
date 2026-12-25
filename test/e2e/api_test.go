@@ -226,6 +226,9 @@ func (a *apiClient) working(t *testing.T, admin *apiClient, app string) *apiClie
 // themselves (E-692), and returns its name.
 func (a *apiClient) propose(t *testing.T, admin *apiClient, method, path string, in any) string {
 	t.Helper()
+	if name, ok := field(in, "name").(string); ok && path == "/v0/apps" {
+		forReal(t, name)
+	}
 	cr := a.do(t, method, path, in, http.StatusAccepted)
 	name := field(cr, "name").(string)
 	switch by := field(cr, "approval", "by"); {
