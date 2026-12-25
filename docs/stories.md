@@ -109,6 +109,7 @@ Lea forgot her password, and Jonas lost his phone.
 Lea opens an app that does not run.
 
 - She reads in plain words that it is down and that it is being looked after.
+- Her start page says so too.
 - The cell starts it again by itself, and the page she left open is the app again.
 - Anna reads what happened, not a log.
 

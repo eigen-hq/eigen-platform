@@ -110,6 +110,11 @@ story("B4", async ({ must, as, undo }) => {
     }).toPass({ timeout: 30_000 });
     await expect(hers.getByText("Du musst nichts tun: Sobald es wieder da ist, öffnet diese Seite es von selbst.")).toBeVisible();
   });
+  await must("Her start page says so too.", async () => {
+    const page = await as(lea);
+    await page.goto(start("/"));
+    await expect(page.getByText(/ (startet gerade neu|ist gerade gestört)\. Alles andere läuft\.$/)).toBeVisible();
+  });
   await must("Anna reads what happened, not a log.", async () => {
     const page = await as(anna);
     for (const at of ["/", "/apps/vaultwarden"]) {
