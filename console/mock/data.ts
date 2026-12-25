@@ -145,6 +145,7 @@ export function cell(now: number, domain: string): Cell {
   const day = (n: number) => new Date(now + n * DAY).toISOString().slice(0, 10);
   const ready: S["Condition"][] = [{ type: "Ready", status: "True", reason: "Healthy" }];
 
+  const tried = { at: at(4 * DAY), backup: "paperless-nightly-4", passed: true, message: "the copy came up healthy" };
   const app = (name: string, title: string, version: string, source: object, groups: string[] = [], more: Partial<S["App"]> = {}): S["App"] => ({
     name,
     uid: `uid-${name}`,
@@ -320,6 +321,7 @@ export function cell(now: number, domain: string): Cell {
       domain: { name: "notes.example.com", state: "Issuing", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
     }),
     app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance", "paperless-users"], {
+      restoreTest: tried,
       // The platform made its admin with Django's createsuperuser (E-420).
       firstSignIn: { way: "command", reset: false, pending: false },
       spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { volumes: [{ name: "media", size: "15Gi", mountPath: "/usr/src/paperless/media" }], database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com", appTools: [{ app: "memos", groups: ["finance"] }] } },
@@ -334,6 +336,12 @@ export function cell(now: number, domain: string): Cell {
       },
       // Stays in Helsinki, on trusted machines (E-350).
       data: { size: "8Gi", volumes: 2, copied: 0, secondCopy: "Off", machines: ["m3"] },
+    }),
+    // The same app a second time, under the same title and tried out on the
+    // same day: a list that tells two apps apart by their title breaks (E-1246).
+    app("paperless-hr", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
+      restoreTest: tried,
+      spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { volumes: [{ name: "media", size: "5Gi", mountPath: "/usr/src/paperless/media" }], database: { engine: "postgres" } }, access: { subdomain: "paperless-hr", auth: { mode: "oidc" } } },
     }),
     // An app with a MariaDB of its own (E-301), opened to a laptop (E-418).
     // Its pages arrive in Knowledge (E-479); MOCK_KNOWLEDGE shows another

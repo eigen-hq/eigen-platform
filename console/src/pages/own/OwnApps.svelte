@@ -28,6 +28,7 @@
   import Todo from "../deploy/Todo.svelte";
   import { titled } from "../deploy/words";
   import type { PageProps } from "../page";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type View = components["schemas"]["MyOwnApps"];
   type OwnApp = View["apps"][number];
@@ -146,7 +147,7 @@
       </Todo>
     {/each}
 
-    <section class="dsec" aria-label="Running for you">
+    <section class="dsec" aria-label="Running for you"><Fence>
       <div class="ch"><span class="ct"><Icon name="user" /><h2>Running for you</h2></span><a class="lk" href="/guide/personal-apps">In the guide ›</a></div>
       <ul class="rooms">
         {#each view.apps as a, i (a.name)}
@@ -163,7 +164,7 @@
             {:else}
               <div class="room">
                 <AppIcon title={a.title} mark={tile(a.name)} state={down ? "need" : ""} size={72} />
-                <span class="out" role="img" aria-label={a.reaches.join("; ") || "Reaches nothing past its walls"}>{#each a.reaches as r (r)}<i title={r}><Icon name={way(r)[1]} size={15} /></i>{/each}</span>
+                <span class="out" role="img" aria-label={a.reaches.join("; ") || "Reaches nothing past its walls"}>{#each a.reaches as r}<i title={r}><Icon name={way(r)[1]} size={15} /></i>{/each}</span>
               </div>
               <b>{a.title}</b>
               <small class:bad={down}>{going ? "Goes within a minute" : down ? "Does not run" : a.phase === "Ready" ? a.reaches.map((r) => way(r)[2]).join(", ") || `since ${ago(a.since)}` : appStatus(a.phase as components["schemas"]["App"]["phase"]).label}</small>
@@ -194,7 +195,7 @@
         {/if}
       </ul>
       {#if !view.may && view.why}<p class="why">{view.why}</p>{/if}
-    </section>
+    </Fence></section>
   </div>
 {/if}
 

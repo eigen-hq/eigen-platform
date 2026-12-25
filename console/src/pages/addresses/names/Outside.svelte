@@ -25,7 +25,7 @@
   {#snippet link()}{#if ports}<span class="cap2">{ago(ports.checked)}</span>{/if}{/snippet}
   {#if ports?.ports?.length}
     <ul class="prt">
-      {#each ports.ports as p, i (p.port)}<li class:bad={p.state !== "open"} style:--j={i}><i aria-hidden="true">{#if p.state === "open"}<Icon name="check" size={14} />{:else}!{/if}</i><b>{cap(p.for)}</b><small>{p.state === "open" ? "gets through" : "closed"}</small></li>{/each}
+      {#each ports.ports as p, i}<li class:bad={p.state !== "open"} style:--j={i}><i aria-hidden="true">{#if p.state === "open"}<Icon name="check" size={14} />{:else}!{/if}</i><b>{cap(p.for)}</b><small>{p.state === "open" ? "gets through" : "closed"}</small></li>{/each}
     </ul>
   {:else if !ports}
     {@const state = doing.busy === "ports" ? "works" : "rest"}

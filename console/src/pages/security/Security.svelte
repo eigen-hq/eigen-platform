@@ -43,6 +43,7 @@
   import LayerMore from "./LayerMore.svelte";
   import Protection from "./Protection.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { admin }: PageProps = $props();
   type S = components["schemas"];
@@ -296,7 +297,7 @@
 
 {#if loaded}
   <div class="dwrap top">
-    <section class="dsec pic">
+    <section class="dsec pic"><Fence>
       <div class="ch"><span class="ct"><Icon name="sec" /><h2>{Word(ls.length)} layers of protection</h2></span></div>
       {#if shells.length}
         <div class="two">
@@ -335,25 +336,25 @@
         <div class="ds-b"><b>{unknown.length === ORDER.length ? "I could not check any layer" : `I could not check ${unknown.length === 1 ? "one layer" : `${Word(unknown.length).toLowerCase()} layers`}`}</b><span>{names(unknown.map((k) => LABEL[k]))}</span></div>
         <div class="tfail"><Failure error={lost[FROM[unknown[0]!].find((p) => lost[p])!]} doing="reading {unknown.map((k) => LABEL[k].toLowerCase()).join(', ')}" onretry={() => load()} /></div>
       {/if}
-    </section>
+    </Fence></section>
   </div>
 
   <div class="dgrid">
     <Offers {offers} about="Security" />
 
     {#if protection}
-      <section class="dsec wide" id="gates">
+      <section class="dsec wide" id="gates"><Fence>
         <div class="ch"><span class="ct"><Icon name="shield" /><h2>Gates</h2></span></div>
         <div class="ds-b"><b>{open.length ? `${Word(open.length)} ${open.length === 1 ? "gate" : "gates"} should be closed` : "Every gate holds"}</b></div>
         <Protection {protection} {admin} onchanged={(p) => ((protection = p), void load())} />
-      </section>
+      </Fence></section>
     {/if}
 
     {#if edge}
       <Section icon="net" title="Kept out" statement={edge.caught ? `${plural(edge.caught, "attacker")} today` : "Nobody tried today"} >
         {#if edge.days.length}<Piles foes days={edge.days.map((n, i) => ({ when: i === edge.days.length - 1 ? "Today" : day(new Date(Date.now() - (edge.days.length - 1 - i) * 864e5).toISOString()), note: `${n} caught`, up: n }))} label="Caught in the last {edge.days.length} days: {edge.days.reduce((n, v) => n + v, 0)}, {edge.days.at(-1)} today" />{/if}
         <div class="why">
-          {#each edge.reasons as r (r.reason)}<div><b>{r.count}</b><span>{r.reason}</span></div>{/each}
+          {#each edge.reasons as r}<div><b>{r.count}</b><span>{r.reason}</span></div>{/each}
         </div>
         {#if bans?.bans?.length || attacked.length}<div class="pline0 end"><button type="button" class="lk" onclick={() => (sheet = "kept")}>{bans?.bans?.length ? `${plural(bans.bans.length, "address", "addresses")} kept out now ›` : "Apps that check their visitors ›"}</button></div>{/if}
       </Section>

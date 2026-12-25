@@ -41,7 +41,7 @@
         {:else}<text x={T / 2} y={T * 0.68} text-anchor="middle">{a.title.slice(0, 1).toUpperCase()}</text>{/if}
       </g>
     {/each}
-    {#each services as s, j (s)}
+    {#each services as s, j}
       <rect class="ds" x={sx(j) - 19} y={H - 37} width="38" height="31" rx="11" />
       <svg x={sx(j) - 8.5} y={H - 30} width="17" height="17" viewBox="0 0 256 256"><path class="icn" d={icons[s]} /></svg>
     {/each}

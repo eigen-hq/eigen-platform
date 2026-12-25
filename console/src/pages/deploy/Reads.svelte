@@ -36,16 +36,16 @@
 
 <Sheet title={plural(vars.length, "setting")} icon="sliders" wide {onclose}>
   <div class="bar" role="group" aria-label="Who fills them in">
-    {#each groups as x (x.key)}<button type="button" class="s-{x.key}" class:off={!!only && only !== x.key} aria-pressed={only === x.key} style:flex-grow={x.vars.length} onclick={() => (only = only === x.key ? "" : x.key)}><em>{#each x.vars as v (v.name)}<i></i>{/each}</em><b>{x.vars.length}</b><span>{x.title}</span></button>{/each}
+    {#each groups as x (x.key)}<button type="button" class="s-{x.key}" class:off={!!only && only !== x.key} aria-pressed={only === x.key} style:flex-grow={x.vars.length} onclick={() => (only = only === x.key ? "" : x.key)}><em>{#each x.vars as v}<i></i>{/each}</em><b>{x.vars.length}</b><span>{x.title}</span></button>{/each}
   </div>
   <label class="find"><Icon name="search" size={14} /><input bind:value={find} placeholder="Find a name" aria-label="Find a value" autocomplete="off" spellcheck="false" /></label>
   {#each listed as x (x.key)}
     <h3><i class="s-{x.key}"></i>{x.title}</h3>
-    {#each x.vars as v (v.name)}
+    {#each x.vars as v}
       <div class="vr">
         <b>{v.name}</b>
         <span>{CLASS[v.class]}{v.required ? ", needed" : ""}{v.example ? ` · ${v.example}` : ""}</span>
-        <span class="vf">{#each v.from ?? [] as f (f)}<button type="button" class="lk" onclick={() => onfile(f)}>{f.split("/").pop()}</button>{/each}</span>
+        <span class="vf">{#each v.from ?? [] as f}<button type="button" class="lk" onclick={() => onfile(f)}>{f.split("/").pop()}</button>{/each}</span>
       </div>
     {/each}
   {:else}

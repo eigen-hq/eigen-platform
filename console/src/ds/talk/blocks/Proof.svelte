@@ -30,7 +30,7 @@
         <b>{h.sub}</b>
         {#if fix(s).length}
           <ul>
-            {#each fix(s) as g (g.text)}<li><a class="lk" href={g.page}>{g.text}</a></li>{/each}
+            {#each fix(s) as g}<li><a class="lk" href={g.page}>{g.text}</a></li>{/each}
           </ul>
         {/if}
       </div>

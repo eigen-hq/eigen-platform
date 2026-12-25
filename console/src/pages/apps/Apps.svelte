@@ -49,6 +49,7 @@
   import AddOwn from "./AddOwn.svelte";
   import Page from "../../shell/Page.svelte";
   import { ONE_APP } from "./one";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
   type App = S["App"];
@@ -286,7 +287,7 @@
       {#if needs > 3 && !all}<p class="small lg-m"><button type="button" class="lk" onclick={() => (all = true)}>{plural(needs - 3, "more thing waits", "more things wait")} ›</button></p>{/if}
     </Need>
   {/if}
-  {#if !admin && hurt}<div class="dwrap dtop"><section class="dsec">{@render broken(99)}</section></div>{/if}
+  {#if !admin && hurt}<div class="dwrap dtop"><section class="dsec"><Fence>{@render broken(99)}</Fence></section></div>{/if}
 
   <div class="dgrid top">
     <Offers {offers} about="Apps" />
@@ -303,7 +304,7 @@
         why={admin ? "Try as many as you like. What you do not need, I take away again." : "As soon as an admin adds one, you open it from here with the account you have."}
       >{#if admin}<div class="start"><a class="b p" href="/catalog">Find an app</a><button type="button" class="b" onclick={() => (adding = true)}>Bring your own</button></div>{/if}</First>
     {:else}
-    <section class="dsec wide">
+    <section class="dsec wide"><Fence>
       <div class="ch bar">
         <span class="ct"><Icon name="apps" /><h2>{plural(apps.length, "app")}{#if map && apps.length > 1}, most used first{/if}</h2></span>
         <span class="br">
@@ -318,7 +319,7 @@
       {:else}
         <Wall apps={lie} {tasks} use={useOf} {week} {arriving} {find} {admin} onown={() => (adding = true)} />
       {/if}
-    </section>
+    </Fence></section>
     {/if}
 
     {#if !apps.length && admin}<AskBand title="Not sure what you need?" sub="" placeholder="What does your company do?" about="Apps" suggest={["We need shared files and calendars", "Which app fits for invoices?"]} />

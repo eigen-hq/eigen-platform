@@ -13,7 +13,7 @@
 </script>
 
 <ul>
-  {#each entries as e (e.type + e.name)}
+  {#each entries as e}
     <li class:set={e.set}>
       {#if e.set}
         <span class="ok"><Icon name="check" size={14} /></span><span class="t"><b>{e.type} {entryName(e.name, m.domain ?? "")}</b><small>is there</small></span>

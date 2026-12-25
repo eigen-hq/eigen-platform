@@ -28,6 +28,7 @@
   import Entries from "./Entries.svelte";
   import Who from "./Who.svelte";
   import { byWhom } from "../../lib/who";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let {}: PageProps = $props();
 
@@ -132,7 +133,7 @@
       <Connect {m} {busy} onway={(w) => start(m.provider, w)} ongive={give} />
       {#each ["start", "give"] as k (k)}{#if doing.tried[k]}<div class="wide1">{@render trouble(k, `letting me in at ${m.title}`)}</div>{/if}{/each}
     {:else}
-      <section class="dsec wide pic">
+      <section class="dsec wide pic"><Fence>
         <Passage from={{ title: m.title, note: m.stage === "done" && !m.stopped ? "no longer needed" : m.stage === "trail" ? "only late mail" : "everyone works there", marks: [{ title: m.title, mark: mark([p!.logo]) }] }} to={{ title: company || "Your cell", note: m.stage === "trail" || (m.stage === "done" && !m.stopped) ? "everyone works here" : m.copying ? "is here already" : "yours" }} loads={m.stage === "look" ? kindsOf(m, v.mail).map((k) => ({ ...k, title: { people: "People", mail: "Mail", dates: "Calendars, contacts", files: "Files" }[k.key], note: "looking …", state: "rest" as const })) : kindsOf(m, v.mail)} percent={m.copying ? m.percent : undefined} done={m.stage === "done" && !m.stopped} label={said} />
 
         {#if m.stage === "choose"}
@@ -161,7 +162,7 @@
           {/if}
           {@render trouble("finish", "finishing the move")}
         {/if}
-      </section>
+      </Fence></section>
 
       {#if m.stage === "choose" && m.suggest && !doing.said.app}
         <Section icon="files" title="Files" statement="The files need an app that keeps them" caption="{m.suggest.title} does, and it shares them between people and teams. It takes a few minutes; you can go on meanwhile." wide>
@@ -208,7 +209,7 @@
       {/if}
       {#if m.stays.length && (m.stage === "choose" || m.stage === "copy")}
         <Section icon="info" title="Good to know" statement="What does not come along" caption="No move brings these. Better to know it now than to miss it later." wide>
-          <ul class="stays">{#each m.stays as s (s)}<li>{s}</li>{/each}</ul>
+          <ul class="stays">{#each m.stays as s}<li>{s}</li>{/each}</ul>
         </Section>
       {/if}
     {/if}

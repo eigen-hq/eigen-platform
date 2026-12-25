@@ -8,6 +8,7 @@
   import { plain } from "../../lib/prose";
   import Prose from "../../lib/ui/Prose.svelte";
   import type { Mood } from "@cell/ui/mascot";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let {
     label = "",
@@ -38,7 +39,7 @@
   } = $props();
 </script>
 
-<section class="dsec todo" class:bad class:done aria-label={plain(question)}>
+<section class="dsec todo" class:bad class:done aria-label={plain(question)}><Fence>
   <div class="tq">
     {#if icon}<span class="fc"><Icon name={icon} size={20} /></span>{:else}<Mascot {mood} size={44} ring={!done} />{/if}
     <div>{#if label}<em>{label}</em>{/if}<h2><Prose inline text={question} /></h2>{#if sub}<small><Prose inline text={sub} /></small>{/if}</div>
@@ -46,7 +47,7 @@
   </div>
   {#if children}<div class="tb">{@render children()}</div>{/if}
   {#if buttons}<div class="btns">{@render buttons()}</div>{/if}
-</section>
+</Fence></section>
 
 <style>
   .todo {

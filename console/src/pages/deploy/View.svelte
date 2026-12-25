@@ -41,6 +41,7 @@
   import Stopped from "./Stopped.svelte";
   import Todo from "./Todo.svelte";
   import { imageName, WORDS } from "./words";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { name, me = "", onnavigate }: { name: string; me?: string; onnavigate: (href: string) => void } = $props();
   const s = untrack(() => new Install(name, me, onnavigate));
@@ -137,7 +138,7 @@
     {#if s.prepareProblem}<Failure error={s.prepareProblem} doing="preparing {s.title} by itself; set it up below" />{/if}
     {#if s.failed}<Failure error={s.failed} doing="reading the deploy again" onretry={() => s.load()} />{/if}
 
-    <section class="dsec way" aria-label="The way of {s.title}">
+    <section class="dsec way" aria-label="The way of {s.title}"><Fence>
       <Journey title={s.title} logo={s.logo} {tile} phases={s.steps} {from} {parts} waits={d.waitsFor === "no-room"} lasted={s.lasted} onopen={(k) => (opened = k)} />
       {#if d.stage === "Ready"}
         <div class="yay">
@@ -158,7 +159,7 @@
           {#if d.start?.appUID}<a class="lk" href="{itemPath('/apps', d.start.name)}#changes">How they stand ›</a>{:else}<a class="lk" href={projectPage(d.adapts.project)} target="_blank" rel="noopener noreferrer">Project ›</a>{/if}
         </div>
       {/if}
-    </section>
+    </Fence></section>
 
     <!-- The one thing that waits for the person. -->
     {#if d.waitsFor === "no-room" && d.room}<Room {d} title={s.title} onfreed={() => s.load()} />{/if}
@@ -185,14 +186,14 @@
     {/if}
 
     {#if d.task}
-      <section class="dsec work" id="work" aria-label="My work on it">
+      <section class="dsec work" id="work" aria-label="My work on it"><Fence>
         {#if talks}
           <div class="ch"><span class="ct"><Icon name="robot" /><h2>My work on it</h2></span><a class="lk" href={itemPath("/agents", d.task)}>Open the task ›</a></div>
           {#key d.task}<Talk task={d.task} at="page" />{/key}
         {:else}
           <button type="button" class="wk" aria-expanded="false" onclick={toWork}><Mascot mood={d.stage === "Failed" ? "sorry" : "happy"} size={36} ring /><b>My work on it</b>{#if s.packer?.stepCount}<small>{plural(s.packer.stepCount, "step")}</small>{/if}<span class="lk">Open ›</span></button>
         {/if}
-      </section>
+      </Fence></section>
     {/if}
     {#if s.treeFailed}<Failure error={s.treeFailed} doing="reading its files" onretry={() => ((s.tree = null), s.treeTry++)} />{/if}
   </div>
@@ -201,7 +202,7 @@
     {#if hasInside}
       <Inside bind:this={inside} {d} name={s.slug} entries={s.tree?.files ?? null} truncated={s.tree?.truncated} used={s.used} {domain} onadd={s.adds && !s.busy ? s.addService : undefined} />
     {/if}
-    <section class="dsec wide" aria-label="This install">
+    <section class="dsec wide" aria-label="This install"><Fence>
       <div class="from">
         <span class="fa" data-i={initials(by)}></span>
         <span class="ft"><b>{by}</b><small>{ago(d.createdAt)}</small></span>
@@ -225,7 +226,7 @@
           ["Deploy", d.name],
         ]}
       />
-    </section>
+    </Fence></section>
     <AskBand title="Something about {s.title}?" sub="" placeholder="Ask about {s.title} …" about="the deploy {d.name} of {s.title}" suggest={d.stage === "Failed" ? ["Why did it fail?", "What can I change to make it run?"] : ["What does it need from the cell?", "Who can open it once it runs?"]} />
     {#if latest}<Last text="{(s.update && UPDATES[latest.stage]) || WORDS[latest.stage] || latest.stage}, {ago(latest.at)}" href={d.change ? itemPath("/changes", d.change) : "/changes"} label={s.title} />{/if}
   </div>

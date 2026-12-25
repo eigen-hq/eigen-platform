@@ -426,7 +426,7 @@
 {#snippet picture(t: TileModel)}
   {@const v = t.visual}
   {#if v.kind === "apps" && !v.apps.length}
-    <div class="cnone" aria-hidden="true">{#each FIRST as f, i (f.title)}<span style:--j={i}><AppIcon title={f.title} mark={mark([f.logo])} size={56} /></span>{/each}</div>
+    <div class="cnone" aria-hidden="true">{#each FIRST as f, i}<span style:--j={i}><AppIcon title={f.title} mark={mark([f.logo])} size={56} /></span>{/each}</div>
   {:else if v.kind === "apps"}
     <div class="capps">
       {#each v.apps as a, i (i)}
@@ -573,7 +573,7 @@
             {:else}
               {#if i.kind === "app" && !taps.length}<a class="b p" {href} target="_blank" rel="noreferrer">Open {i.appTitle} <Icon name="out" size={13} /></a>{/if}
               {#if i.actions.some((a) => primary(a, i) && !taps.includes(a))}<a class="b p" {href}>{i.kind === "request" ? "Look at it" : "Look and decide"}</a>{/if}
-              {#each taps as a (a.answer + a.label)}
+              {#each taps as a}
                 <button class="b" class:p={primary(a, i)} disabled={busy === card.key} onclick={() => reply(card, a)}>{a.answer === "done" ? "It's done" : i.kind === "proposal" || i.kind === "change" ? (a.answer === "yes" ? "Yes, do it" : "No") : a.label}</button>
               {/each}
               {#if t?.page}<button class="b" onclick={() => go(t.page!)}>Show me how</button>{/if}

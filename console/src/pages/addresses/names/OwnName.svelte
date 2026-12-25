@@ -113,7 +113,7 @@
       {:else if st.state === "Waiting" && st.record}
         <div class="pcard x">
           <p>Add this in the DNS settings where you bought the domain.</p>
-          {#each [st.record, ...(st.record6 ? [st.record6] : [])] as r (r.type)}<div class="rec">{@render field("Type", r.type)}{@render field("Name", r.name)}{@render field("Value", r.value)}</div>{/each}
+          {#each [st.record, ...(st.record6 ? [st.record6] : [])] as r}<div class="rec">{@render field("Type", r.type)}{@render field("Name", r.name)}{@render field("Value", r.value)}</div>{/each}
           <p class="q">Or send it to whoever looks after your domain. I go on once it is there.</p>
         </div>
       {:else if st.state === "Live"}

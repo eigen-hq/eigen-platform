@@ -94,13 +94,13 @@
           </span>
         </li>
       {/each}
-      {#each rm.tools as t (t.app + t.uses)}
+      {#each rm.tools as t}
         <li>
           <span class="wr" class:cut={t.ends}></span>
           <span class="it"><b><Icon name="tools" size={16} />{t.title}</b><small>{t.ends ? `Stops using the tools of ${t.usesTitle} for ${g.title}.` : `Keeps using the tools of ${t.usesTitle} for the others.`}</small></span>
         </li>
       {/each}
-      {#each rm.rules as r (r.app + r.rule)}
+      {#each rm.rules as r}
         <li>
           <span class="wr" class:cut={r.ends}></span>
           <span class="it"><b><Icon name="lock" size={16} />{r.title}</b><small>{r.ends ? `The rule "${r.rule}" held only for ${g.title}, so it goes.` : `The rule "${r.rule}" stays for the others.`}</small></span>

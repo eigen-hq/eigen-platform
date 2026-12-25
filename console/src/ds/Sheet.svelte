@@ -9,6 +9,7 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import { dialog } from "@cell/ui/keyboard";
   import { more } from "./more";
+  import Fence from "./page/Fence.svelte";
 
   let {
     title,
@@ -58,7 +59,7 @@
       <button class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
     </span>
   </div>
-  <div class="body" use:more={"y"}>{@render children()}</div>
+  <div class="body" use:more={"y"}><Fence>{@render children()}</Fence></div>
   {#if ask.can && asks}<form class="ask" onsubmit={(e) => (e.preventDefault(), send())}>
     <Mascot mood={q ? "listen" : "neutral"} size={28} ring />
     <input bind:value={q} type="text" autocomplete="off" enterkeyhint="send" placeholder="Ask about this …" aria-label="Ask the agent about {title}" />

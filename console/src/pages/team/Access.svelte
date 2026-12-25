@@ -33,6 +33,7 @@
   import SignIn from "./SignIn.svelte";
   import Sso from "./Sso.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let { admin, me, open, onnavigate }: PageProps = $props();
 
@@ -134,9 +135,9 @@
     {#if apps.length}<button class="b sm" onclick={exportList}><Icon name="files" />Export as a list</button>{/if}
   </div>
   <div class="dwrap">
-    <section class="dsec">
+    <section class="dsec"><Fence>
       {#key lifted?.n}<Board {d} {admin} start={lifted?.app} ongroup={show} onnew={() => (sheet = "new")} onchanged={() => load()} />{/key}
-    </section>
+    </Fence></section>
   </div>
 
   <div class="dgrid">

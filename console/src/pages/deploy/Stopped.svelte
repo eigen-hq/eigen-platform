@@ -20,6 +20,7 @@
   import Choice from "./Choice.svelte";
   import Limits from "./Limits.svelte";
   import Todo from "./Todo.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   let {
     d,
@@ -62,7 +63,7 @@
       <div class="fd">
         <Wires wires={[{ from: "files", to: "bad", color: "var(--bad)" }, { from: "bad", to: "stop", color: "var(--bad)" }, { from: "stop", to: "app", state: "rest", dashed: true }]} />
         <span class="fls" data-at="files">
-          {#each f.files.slice(0, 3) as p (p)}
+          {#each f.files.slice(0, 3) as p}
             {@const m = fileMark(p)}
             {#if onfile && !f.image}<button class="fl" onclick={() => onfile(p)}>{#if m}<Mark mark={m} size={14} />{:else}<Icon name="files" size={14} />{/if}{p.split("/").pop()}</button>{:else}<span class="fl">{#if m}<Mark mark={m} size={14} />{:else}<Icon name="files" size={14} />{/if}{p.split("/").pop()}</span>{/if}
           {/each}
@@ -101,7 +102,7 @@
     {#snippet buttons()}<button class="b" onclick={() => (edits = true)}>{r.edits.length === 1 ? "See the change" : `See the ${r.edits.length} changes`}</button>{/snippet}
   </Todo>
 {:else if check.decision && check.found.length}
-  <section class="dsec passed"><Row icon="shield" title="{check.decision.by} let {badPackages(check.found.length)} through {ago(check.decision.at)}" note={check.decision.reason} /></section>
+  <section class="dsec passed"><Fence><Row icon="shield" title="{check.decision.by} let {badPackages(check.found.length)} through {ago(check.decision.at)}" note={check.decision.reason} /></Fence></section>
 {/if}
 
 {#if edits && r}

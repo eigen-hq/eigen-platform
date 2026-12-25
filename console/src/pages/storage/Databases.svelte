@@ -37,6 +37,7 @@
   import BackTo from "./BackTo.svelte";
   import { reach, when, type Client, type Db } from "./databases";
   import DbSheet from "./DbSheet.svelte";
+  import Fence from "../../ds/page/Fence.svelte";
 
   type App = components["schemas"]["App"];
   type Data = { dbs: Db[]; apps: App[]; clients?: Client[]; changes?: Change[] };
@@ -168,7 +169,7 @@
     <Offers {offers} about="Databases" />
 
     {#if dbs.length}
-      <section class="dsec wide">
+      <section class="dsec wide"><Fence>
         <div class="ch"><span class="ct"><Icon name="db" /><h2>{plural(dbs.length, "database")}, by size</h2></span><Seg bind:value={view} options={[["shelf", "Side by side"], ["map", "Areas"]]} label="Show as" /></div>
         <div class="ds-b"><b>{total ? `${big(total)} together` : "No size is read yet"}</b></div>
         {#if view === "shelf"}
@@ -177,7 +178,7 @@
           <DbAreas items={sized.map((x) => ({ key: x.app, title: named(x), size: x.size!, text: big(x.size!) }))} onopen={open} {lead} label="Databases by size" />
           {#if sized.length < dbs.length}<p class="small">Not measured: {#each dbs.filter((x) => !x.size) as x, i (x.app)}{i ? ", " : ""}<button class="lk" onclick={() => open(x.app)}>{named(x)}</button>{/each}.</p>{/if}
         {/if}
-      </section>
+      </Fence></section>
     {:else}
       <First
         stops={[
@@ -195,7 +196,7 @@
     {:else}<AskBand title="Moving from another system?" sub="" placeholder="Where are your records today?" about="Databases" suggest={["Our records are in Excel lists", "Can you take over our old database?"]} />{/if}
 
     {#if timed.length && chosen}
-      <section class="dsec wide" id="back">
+      <section class="dsec wide" id="back"><Fence>
         <div class="ch"><span class="ct"><Icon name="backup" /><h2>Bring back</h2></span></div>
         <div class="ds-b"><b>To the minute before it broke</b></div>
         <div class="pick" role="group" aria-label="The database">
@@ -204,7 +205,7 @@
         </div>
         {#key chosen.app}<BackTo db={chosen} title={named(chosen)} changes={d.changes ?? []} ondone={() => load()} />{/key}
         <Tech cells={[...ENGINES.filter((e) => dbs.some((x) => x.engine === e.key)).map((e): [string, string] => [e.name, plural(dbs.filter((x) => x.engine === e.key).length, "database")]), ["Together", big(total)], ["Earliest minute", earliest ? when(earliest) : "none"]]} />
-      </section>
+      </Fence></section>
     {:else if whole.length}
       <Section icon="backup" title="Bring back" statement="With its app's backup, night by night">{#snippet link()}<a class="lk" href="/backups">Backups ›</a>{/snippet}</Section>
     {/if}
@@ -219,7 +220,7 @@
         {/if}
       </Section>
 
-      <section class="dsec" id="tools">
+      <section class="dsec" id="tools"><Fence>
         <div class="ch"><span class="ct"><Icon name="key" /><h2>Tools outside the cell</h2></span></div>
         <div class="ds-b"><b>{clients.length ? `${plural(clients.length, "tool")} with a login of ${clients.length === 1 ? "its" : "their"} own` : "No outside tool has a login"}</b></div>
         {#each clients as c (`${c.app}/${c.name}`)}
@@ -239,7 +240,7 @@
           <span class="cap2">Which database may it read?</span>
           <div class="pick">{#each dbs as x (x.app)}<button type="button" class="b" onclick={() => ((giving = false), open(x.app, true))}>{@render lead(x.app)}{named(x)}</button>{/each}<button type="button" class="b" onclick={() => (giving = false)}>Cancel</button></div>
         {:else}<div class="pact"><button class="b" onclick={() => (dbs.length === 1 ? open(dbs[0]!.app, true) : (giving = true))}><Icon name="plus" size={14} />Give a tool access</button></div>{/if}
-      </section>
+      </Fence></section>
     {/if}
 
     {#if dbs.length}<Last text={lastBack ? `${named(lastBack)} went back to a minute ${ago(lastBack.createdAt)}.` : "No database was brought back yet."} label="databases" did={(d.changes ?? []).filter((c) => c.action === "restore" && !!c.at)} />{/if}

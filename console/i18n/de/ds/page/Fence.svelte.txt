@@ -1,0 +1,8 @@
+I could not draw this part.
+  Diesen Teil kann ich nicht zeigen.
+
+The mistake is in the console. The rest of the page works, and your data is fine.
+  Der Fehler liegt in der Console. Der Rest der Seite funktioniert, und deine Daten sind in Ordnung.
+
+showing a part of this page
+  einen Teil dieser Seite zeigen

@@ -23,7 +23,7 @@
 <div class="pw"><div class="pass" role={label ? "img" : undefined} aria-label={label || undefined}>
   <Wires mid wires={loads.flatMap((l) => [{ from: "old", to: l.key, state: state(l), dashed: l.state === "waits" }, ...(l.state === "waits" ? [] : [{ from: l.key, to: "here", state: state(l) } as const])])} />
   <div class="end old">
-    <span class="o" class:pile={from.marks.length > 1} data-at="old">{#each from.marks as m, j (m.title)}<span class="t" style:--j={j}><AppIcon title={m.title} mark={m.mark} size={52} /></span>{/each}</span>
+    <span class="o" class:pile={from.marks.length > 1} data-at="old">{#each from.marks as m, j}<span class="t" style:--j={j}><AppIcon title={m.title} mark={m.mark} size={52} /></span>{/each}</span>
     <span class="w"><b>{from.title}</b><small>{from.note}</small></span>
   </div>
   <div class="loads">

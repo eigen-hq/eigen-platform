@@ -75,12 +75,12 @@
   <h3 class="ax-h">What is read</h3>
   {#if k.shared}<p class="only">Only what everyone in {title} sees. What someone keeps to themselves there stays out.</p>{/if}
   <div class="ax-card">
-    {#each shown as p (p.name)}
+    {#each shown as p}
       <Row icon={p.kind === "files" ? "files" : "db"} title={p.title} note={says(p)}>
         {#snippet trail()}{#if !asked}<button class="b" disabled={busy} aria-label="Keep {p.title} out" onclick={() => leave(p.name, p.title)}>Keep out</button>{/if}{/snippet}
       </Row>
     {/each}
-    {#each left as o (o.name)}
+    {#each left as o}
       <Row icon="eye" title={o.title} note="Stays out, nobody finds it" off>
         {#snippet trail()}{#if !asked}<button class="b" disabled={busy} aria-label="Bring {o.title} in" onclick={() => bring(o.name, o.title)}>Bring in</button>{/if}{/snippet}
       </Row>
