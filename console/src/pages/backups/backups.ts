@@ -25,9 +25,13 @@ export function sentenceOf(message?: string): string {
   const t = said.trim();
   return (t ? `${t[0]!.toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : "It gave no reason.") + (raw ? ` Details: ${raw}` : "");
 }
-/** A failure in our own words, with what an outside server or an app answered kept apart after "Details:".
- * Failure hands only that part to the agent as quoted data, so a server's answer never reads as the person's words. */
-export const quoted = (said: string, message?: string) => (message?.trim() ? `${said} Details: ${message.trim()}` : said);
+/** A failure in our own words, with the cause right after what happened: that is what one reads and hears next.
+ * What an outside server or an app answered stays apart after "Details:". Failure hands all of it to the agent as quoted data. */
+export function quoted(said: string, message?: string) {
+  if (!message?.trim()) return said;
+  const [, what = said, then = ""] = /^(.*?[.?!])(?: (?=\p{Lu})(.*))?$/su.exec(said) ?? [], [cause = "", raw] = sentenceOf(message).split(/ Details: (.*)$/s);
+  return [what, cause, then].filter(Boolean).join(" ") + (raw ? ` Details: ${raw}` : "");
+}
 /** Why the place outside takes nothing: the cell's plain words where it has them (E-907). */
 export const causeOf = (t: Target | undefined, message?: string) => (message?.trim() ? sentenceOf(plainOf(message)) : `${t ? kindTitle(t) : "The target"} did not answer the last check.`);
 /** A place that did not pass its check, as Failure reads it. */

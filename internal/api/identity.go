@@ -292,6 +292,9 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	back := calling("removeUser", u.Username, nil)
 	back.Query = strs{"now": "true"}
 	did(r.Context(), back, "createUser", "user/"+u.Username)
+	if req.Invite {
+		did(r.Context(), nil, "inviteUser", "user/"+u.Username)
+	}
 	writeJSON(w, http.StatusCreated, v)
 	return nil
 }

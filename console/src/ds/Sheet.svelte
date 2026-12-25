@@ -51,13 +51,13 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="back" onclick={onclose}></div>
 <div class="sheet" class:wide class:mid role="dialog" aria-label={title} tabindex="-1" use:dialog>
-  <header>
+  <div class="hd">
     <span class="t">{#if lead}{@render lead()}{:else}<Icon name={icon} size={18} />{/if}<h2>{title}</h2></span>
     <span class="r">
       {#if page}<a class="lk" href={page} onclick={onclose}>{page.startsWith("/guide") ? "In the guide" : "Open page"} ›</a>{/if}
       <button class="x" aria-label="Close" onclick={onclose}><Icon name="x" size={14} /></button>
     </span>
-  </header>
+  </div>
   <div class="body" use:more={"y"}>{@render children()}</div>
   {#if ask.can && asks}<form class="ask" onsubmit={(e) => (e.preventDefault(), send())}>
     <Mascot mood={q ? "listen" : "neutral"} size={28} ring />
@@ -98,7 +98,7 @@
   .sheet.mid {
     width: min(520px, calc(100vw - var(--nav-w) - 2 * var(--s5)));
   }
-  header {
+  .hd {
     display: flex;
     align-items: center;
     justify-content: space-between;

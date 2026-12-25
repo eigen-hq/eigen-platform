@@ -5,7 +5,7 @@
   import { asked, change, finishSignIn, lasts, signIn, signOut } from "./lib/api/auth";
   import { api, ApiError, isEnded, must, noAnswer, onEnded, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
-  import { turned } from "@cell/ui/keyboard";
+  import { say, turned } from "@cell/ui/keyboard";
   import { onAway } from "./lib/api/starts";
   import { newest, STALE } from "@cell/ui/newest";
   import { speak } from "./lib/languages";
@@ -335,6 +335,19 @@
   };
   bring(location.pathname); // beside the sign-in, not after it
 
+  /** The first setup has the screen to itself, and speaks for itself. */
+  const first = $derived(admin && (section === "/setup" || (section === "/" && setup.opens)));
+  // Loaded by the browser, the console has its name and its page only a while later: then both are said.
+  onMount(() => {
+    const t = setInterval(() => {
+      const head = document.querySelector("main h1");
+      if (screen.kind !== "ready" || (!click && !first && (!head || head.closest("[aria-busy=true]")))) return;
+      clearInterval(t);
+      if (!click && !first) say(`${document.title}. ${head!.textContent!.trim()}`);
+    }, 250);
+    return () => clearInterval(t);
+  });
+
   const page = $derived(PAGES[section] && (!PAGES[section]!.for || PAGES[section]!.for!.includes(role)) ? PAGES[section]!.page : undefined);
 </script>
 
@@ -353,7 +366,7 @@
       <button class="b p" onclick={() => location.reload()}>Try again</button>
     {:else}<button class="b p" onclick={() => leave(() => signIn())}>Sign in again</button>{/if}
   </div>
-{:else if admin && (section === "/setup" || (section === "/" && setup.opens))}
+{:else if first}
   <!-- The first setup has the screen to itself (E-680). -->
   {@const me = screen.me}
   <Page of={SETUP}>{#snippet children(P)}<P {me} onnavigate={navigate} />{/snippet}</Page>

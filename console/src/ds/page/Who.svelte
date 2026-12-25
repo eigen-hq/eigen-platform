@@ -5,6 +5,7 @@
   // it is picked already, to take away.
   import Icon from "@cell/ui/Icon.svelte";
   import { toPick, whoOpens, type Opens } from "../../lib/access";
+  import { adds } from "../../lib/adds";
   import { andList } from "../../lib/deploy";
   import { groupName } from "../../lib/groupname";
   import { initials, nameOf, staffOf, type Group, type User } from "../../lib/team";
@@ -26,11 +27,11 @@
     <button type="button" class:on={to.everyone} aria-pressed={to.everyone} onclick={() => (to = { everyone: true, groups: [], people: [] })}>{#if to.everyone}<Icon name="check" size={12} />{/if}Everyone who works here</button>
     {#each toPick(groups, roles) as g (g.name)}
       {@const on = to.groups.includes(g.name)}
-      <button type="button" class:on aria-pressed={on} onclick={() => pick({ groups: flip(to.groups, g.name) })}>{#if on}<Icon name="check" size={12} />{/if}{groupName(g.name)}<small>{g.members.length}</small></button>
+      <button type="button" class:on aria-pressed={on} onclick={() => pick({ groups: flip(to.groups, g.name) })}>{#if on}<Icon name="check" size={12} />{/if}{groupName(g.name)}<small>{g.members.length}<span class="vh"> {g.members.length === 1 ? "person" : "people"}</span></small></button>
     {/each}
     {#each to.people as u (u)}<button type="button" class="on" aria-label="{called(u)}, take away" onclick={() => pick({ people: flip(to.people, u) })}><Icon name="user" size={12} />{called(u)}<Icon name="x" size={10} /></button>{/each}
     {#if more.length}
-      <select value="" aria-label="Add a person" onchange={(e) => (pick({ people: [...to.people, e.currentTarget.value] }), (e.currentTarget.value = ""))}>
+      <select value="" aria-label="Add a person" use:adds={(u) => pick({ people: [...to.people, u] })}>
         <option value="">+ Person</option>
         {#each more as u (u.username)}<option value={u.username}>{nameOf(u)}</option>{/each}
       </select>
