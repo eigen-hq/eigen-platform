@@ -95,6 +95,13 @@ func TestUndoKeepsRoom(t *testing.T) {
 	if _, body := h.do("GET", "/v0/changes/room-notes-2", "admin", nil); field(body, "rollback", "kind") != "stays" {
 		t.Errorf("the change says %v", field(body, "rollback"))
 	}
+	// The log says it too: its Undo button would only be refused.
+	_, body = h.do("GET", "/v0/changes", "admin", nil)
+	for _, x := range body.([]any) {
+		if more := field(x, "name") != "notes-update"; more != (field(x, "rollback", "kind") == "stays") {
+			t.Errorf("the log says of %v: %v", field(x, "name"), field(x, "rollback"))
+		}
+	}
 	code, body = h.do("POST", "/v0/changes/notes-update/undo", "admin", nil)
 	if code != 202 || field(body, "patch", "version") != "1.0" || field(body, "patch", "needs") != nil {
 		t.Errorf("undo of what was before: %d %v", code, body)

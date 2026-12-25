@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -692,8 +693,12 @@ func (s *Server) grewSince(ctx context.Context, name string, gen int64) (int64, 
 
 // onlyGrew tells whether cr gave its app more room and did nothing else.
 func onlyGrew(cr *cellv1.ChangeRequest) bool {
+	// Asked of every change in the log, so what names no size is out at once.
+	if p := cr.Spec.Patch; p == nil || cr.Status.PreviousSpec == nil || !bytes.Contains(p.Raw, []byte(`"needs"`)) {
+		return false
+	}
 	var before cellv1.AppSpec
-	return cr.Status.PreviousSpec != nil && json.Unmarshal(cr.Status.PreviousSpec.Raw, &before) == nil && cr.Spec.OnlyGrows(before)
+	return json.Unmarshal(cr.Status.PreviousSpec.Raw, &before) == nil && cr.Spec.OnlyGrows(before)
 }
 
 // undoRestore is the restore that undoes restore cr of app (E-527): it
