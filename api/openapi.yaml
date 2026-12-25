@@ -15752,7 +15752,7 @@ components:
         model: {type: string, description: "The cell's model, which agents get by default: the first provider's, by its name in the gateway (<provider>/<model>, or the open model's)."}
         providers:
           type: array
-          description: "The providers in their order (E-280): the first serves the cell's model; while it fails (5xx, 429 or no connection twice in a row) it pauses a minute and the next one serves it."
+          description: "The providers in their order (E-280): the first serves the cell's model; while it fails (5xx, 429, 401, 402, 403, no connection or nine minutes without a word, twice in a row) it pauses a minute and the next one serves it."
           items: {$ref: "#/components/schemas/ModelProviderView"}
         tokensPerHour: {type: integer, format: int64, description: "Tokens each agent and app may use per hour; absent means no limit."}
         longContext: {$ref: "#/components/schemas/LongContext"}
