@@ -5,7 +5,7 @@ import type { Change } from "./change";
 import type { Task } from "./task";
 
 const DAY = 864e5;
-/** The lists without a time hold everything of the last 30 days. */
+/** The list of tasks without a time holds everything of the last 30 days, that of changes at least 7 (E-1069). */
 const LISTED = 30 * DAY;
 
 type Row = { name: string; createdAt: string };
@@ -41,7 +41,7 @@ export class Older<T extends Row> {
   };
 }
 
-export const olderChanges = (shown?: number) => new Older<Change>(async (before) => must(await api.GET("/v0/changes", { params: { query: { before } } })), shown);
+export const olderChanges = (shown: number) => new Older<Change>(async (before) => must(await api.GET("/v0/changes", { params: { query: { before } } })), shown);
 export const olderTasks = () => new Older<Task>(async (before) => must(await api.GET("/v0/tasks", { params: { query: { before } } })));
 
 /** The list and what is older, each once: the list knows how things stand now. */
@@ -50,9 +50,8 @@ export const together = <T extends Row>(list: T[], older: T[]): T[] => {
   return [...list, ...older.filter((r) => !have.has(r.name))];
 };
 
-/** The changes, and those of an old conversation the list has no more. */
+/** The changes, and those of a conversation the list has no more. */
 export async function withItsChanges(t: Task, changes: Change[]): Promise<Change[]> {
-  if (!t.readOnly) return changes;
   const have = new Set(changes.map((c) => c.name));
   const own = await Promise.all((t.changes ?? []).filter((n) => !have.has(n)).map(async (name) => (await api.GET("/v0/changes/{name}", { params: { path: { name } } })).data));
   return [...changes, ...own.filter((c) => !!c)];

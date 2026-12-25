@@ -6955,7 +6955,7 @@ paths:
           What was changed here, the newest first: what, why, for whom and how
           it ended, and what still waits for a yes. getChange has the details.
       x-agent: true
-      description: "The change log, newest first: proposed and finished, with risk and outcome. Ended ones lack output, rollback and the whole manifest; getChange shows all. An agent on an app sees that app's, who has no role their own apps'. It holds the last month and what still counts of before; before goes back further."
+      description: "The change log, newest first: proposed and finished, with risk and outcome. Ended ones lack output, rollback and the whole manifest; getChange shows all. An agent on an app sees that app's, who has no role their own apps'. It holds the last month (a busy cell at least the last week) and what still counts of before; before goes back further."
       parameters:
         - {name: app, in: query, schema: {type: string}}
         - {$ref: "#/components/parameters/before"}
