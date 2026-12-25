@@ -376,7 +376,27 @@ export function tiles(d: Data, admin: boolean, markOf: MarkOf): TileModel[] {
 }
 
 /** Something that waits for a person and is answered on its own page. */
-export type Wait = { key: string; lead: Lead; head: string; question: string; sub: string; href: string; go: string };
+export type Wait = { key: string; lead: Lead; head: string; question: string; sub: string; href: string; go: string; /** Something of the cell stops before long without it. */ soon?: boolean };
+/** What waits: an item of the inbox, or a step that is taken on its page. */
+export type Card = { key: string; i: S["InboxItem"] } | { key: string; w: Wait };
+
+/**
+ * All that waits, in the order it is told: an app cut off; what asks for a
+ * yes or an answer about the cell, and an app's urgent matter; what stops
+ * something before long; the everyday matters of the apps; what has time.
+ * A full disk never stands behind a form somebody has to fill in.
+ */
+export function inOrder(items: S["InboxItem"][], waits: Wait[]): Card[] {
+  const cut = (w: Wait) => w.key.startsWith("cut/"), everyday = (i: S["InboxItem"]) => i.kind === "app" && i.priority !== 1;
+  const card = { i: (i: S["InboxItem"]): Card => ({ key: i.id, i }), w: (w: Wait): Card => ({ key: w.key, w }) };
+  return [
+    ...waits.filter(cut).map(card.w),
+    ...items.filter((i) => !everyday(i)).map(card.i),
+    ...waits.filter((w) => w.soon).map(card.w),
+    ...items.filter(everyday).map(card.i),
+    ...waits.filter((w) => !w.soon && !cut(w)).map(card.w),
+  ];
+}
 
 /** What waits for you and is no item of the inbox: an app cut off, own
  * changes that do not fit, an AI provider that refuses, the malware scanner, the next step of the setup. Each is answered on its page. */
@@ -388,7 +408,7 @@ export function waits(d: Data, admin: boolean): Wait[] {
   })) : [];
   // An AI provider that refuses (E-1055): the agents' work waits for it, and none of them can end that.
   const refuses = admin ? (d.findings?.all ?? []).filter((f) => f.id.startsWith("models/")).map((f): Wait => ({
-    key: f.id, lead: { icon: "ai" }, head: "The brain of your agents", question: what(f), sub: (f.detail ?? "").split(" What to do:")[0]!, href: "/ai", go: "See what to do",
+    key: f.id, lead: { icon: "ai" }, head: "The brain of your agents", question: what(f), sub: (f.detail ?? "").split(" What to do:")[0]!, href: "/ai", go: "See what to do", soon: true,
   })) : [];
   // Own changes that do not fit a new version (E-497).
   const misfit = d.apps.filter((a) => a.adapted && misfits(a.adapted.state)).map((a): Wait => ({
@@ -404,13 +424,13 @@ export function waits(d: Data, admin: boolean): Wait[] {
         key: "malware", lead: { icon: "shield" }, head: "Malware protection",
         question: noRoom ? `${scans(q.scanner)} ${are(q.scanner)} not checked for malware` : q.scanner.old ? "The malware scanner does not know the newest malware" : held.length === 1 ? `${heldName(held[0]!)} is in quarantine` : `${held.length} files with malware are in quarantine`,
         sub: noRoom ? "No machine has the room for the scanner. Add one, start it anyway, or go without it." : q.scanner.old ? "Its signatures do not renew. See why, and have Ops repair it." : `${heldFrom(held[0]!)}. Nobody got it.`,
-        href: !noRoom && !q.scanner.old && held.length === 1 ? `${MALWARE}/${encodeURIComponent(held[0]!.id)}` : MALWARE, go: "See what to do",
+        href: !noRoom && !q.scanner.old && held.length === 1 ? `${MALWARE}/${encodeURIComponent(held[0]!.id)}` : MALWARE, go: "See what to do", soon: true,
       }]
     : [];
   // The disks fill up: the Storage tile says so, and so does the page's one answer.
   const disk = d.capacity?.disk, days = disk && disk.growth > 0 ? (disk.size - disk.used + disk.images) / disk.growth : Infinity;
   const full: Wait[] = admin && days < 14
-    ? [{ key: "storage", lead: { icon: "server" }, head: "Machines and storage", question: `The storage is full in about ${plural(Math.max(1, Math.round(days)), "day")}`, sub: "Then apps can save nothing new. I know what helps.", href: "/storage", go: "See what helps" }]
+    ? [{ key: "storage", lead: { icon: "server" }, head: "Machines and storage", question: `The storage is full in about ${plural(Math.max(1, Math.round(days)), "day")}`, sub: "Then apps can save nothing new. I know what helps.", href: "/storage", go: "See what helps", soon: true }]
     : [];
   // The move from the old provider (E-960), where it goes on only with a person: the API says it in their words.
   const m = d.switchover?.move;
