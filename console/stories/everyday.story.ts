@@ -151,8 +151,11 @@ story("B6", async ({ must, as, undo }) => {
     await expect(hers.getByRole("option", { name: /^Passwords Gibt es hier, ist aber noch nicht für dich offen/ })).toBeVisible();
   });
   await must("Its address does not open for her.", async () => {
-    await hers.goto(app("passwords"));
-    await expect(hers.getByRole("heading", { name: "Diese App ist nicht für dich offen." })).toBeVisible();
+    // The sign-in hears of it a second or two after the start page.
+    await expect(async () => {
+      await hers.goto(app("passwords"));
+      await expect(hers.getByRole("heading", { name: "Diese App ist nicht für dich offen." })).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
   });
   await must("Jonas goes on working in it.", async () => {
     const his = await as(jonas);
