@@ -221,7 +221,7 @@ ${open.length} waiting
   ${open.length} ${open.length === 1 ? "wartet" : "warten"}
 
 Encrypted
-  Verschlüsselt
+  Geschützt
 
 [plural] address
   Adresse

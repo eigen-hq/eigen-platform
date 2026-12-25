@@ -1,0 +1,8 @@
+a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [contenteditable], [tabindex]
+  =
+
+[role="radiogroup"], [role="tablist"]
+  =
+
+[role="radio"], [role="tab"]
+  =

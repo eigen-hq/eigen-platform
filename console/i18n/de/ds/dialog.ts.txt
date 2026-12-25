@@ -1,2 +1,0 @@
-a[href], button:not([disabled]), input:not([disabled]), select, textarea, summary, [tabindex="0"]
-  =

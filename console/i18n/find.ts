@@ -44,8 +44,9 @@ const SAID = new Set("about again alt answer ask back body button caption cap co
 // Those that never hold one, and those where a lone word is a name.
 const NEVER = new Set("animation background border class classes color cursor d dashoffset easing fill filter font gradient href icon mask path points rel src stroke style transform transition url viewBox width height z".split(" "));
 const NAMED = new Set("id key kind role target type".split(" "));
-// Functions that take names of the code.
-const NAMES = /^(GET|POST|PUT|PATCH|DELETE|HEAD|querySelector(All)?|closest|matches|getElementById|getElementsBy\w+|(add|remove)EventListener|(get|set|has|remove|toggle)Attribute|createElement(NS)?|getContext|matchMedia|startsWith|endsWith|includes|indexOf|lastIndexOf|split|has|get|set|delete|getItem|setItem|removeItem|localeCompare|RegExp|Event|CustomEvent|URL|URLSearchParams|fetch|log|warn|error|info|debug|getPropertyValue|setProperty|removeProperty|animate|observe|test|match|matchAll|search|padStart|padEnd|normalize|import|scrollIntoView|focus|dispatchEvent|supports|append|importKey|deriveBits|digest|encrypt|decrypt|sign|logoKeys)$/;
+// Functions of an object that take names of the code, and those that stand alone: a sign() or has() of ours is neither.
+const NAMES = /^(GET|POST|PUT|PATCH|DELETE|HEAD|querySelector(All)?|closest|matches|getElementById|getElementsBy\w+|(add|remove)EventListener|(get|set|has|remove|toggle)Attribute|createElement(NS)?|getContext|matchMedia|startsWith|endsWith|includes|indexOf|lastIndexOf|split|has|get|set|delete|getItem|setItem|removeItem|localeCompare|log|warn|error|info|debug|getPropertyValue|setProperty|removeProperty|animate|observe|test|match|matchAll|search|padStart|padEnd|normalize|scrollIntoView|focus|dispatchEvent|supports|append|importKey|deriveBits|digest|encrypt|decrypt|sign)$/;
+const ALONE = /^(RegExp|Event|CustomEvent|URL|URLSearchParams|fetch|matchMedia|addEventListener|removeEventListener|import|logoKeys)$/;
 const WRITTEN = /^(toLocale\w+|DateTimeFormat|NumberFormat|ListFormat|RelativeTimeFormat|PluralRules|Collator)$/;
 
 /** Every text of a file. enums are the API's own words: alone they are values, unless they are given to something that shows them. */
@@ -268,7 +269,7 @@ function place(x: ts.Node, into?: string): Slot {
       if (n === p.expression) continue;
       const to = called(p);
       if (WRITTEN.test(to)) return n === p.arguments?.[0] ? LOCALE : null;
-      if (NAMES.test(to)) return null;
+      if ((ts.isPropertyAccessExpression(p.expression) ? NAMES : ALONE).test(to)) return null;
       if (!/^replace(All)?$/.test(to)) return to || "?";
       if (n === p.arguments?.[0]) return null;
     } else if (ts.isElementAccessExpression(p)) {

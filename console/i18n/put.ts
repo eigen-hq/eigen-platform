@@ -1,4 +1,5 @@
 // Puts the words of another language in the place of a file's texts.
+import ts from "typescript";
 import { find, type Tag, type Text } from "./find.ts";
 import type { Words } from "./words.ts";
 
@@ -20,6 +21,7 @@ export function put(file: string, code: string, own: Words, common: Words, local
   const out: Put = { code: "", keys: [], missing: [], wrong: [], compared: [] };
   type Change = { start: number; end: number; to: (piece: (start: number, end: number) => string) => string };
   const changes: Change[] = locales.map((l) => ({ ...l, to: () => locale }));
+  const names = new Set(code.match(/[A-Za-z_$][\w$]*/g));
 
   for (const t of texts) {
     out.keys.push(t.key);
@@ -27,7 +29,7 @@ export function put(file: string, code: string, own: Words, common: Words, local
     if (said === undefined || said === "?") out.missing.push(t.key);
     if (said === undefined || said === "?" || said === "=") continue;
     if (t.quote && compared.has(t.key)) out.compared.push(t.key);
-    const w = wrong(t, said);
+    const w = wrong(t, said, names);
     if (w) out.wrong.push({ key: t.key, why: w });
     else changes.push({ ...t, to: (piece) => apart(t.key, t.as === "run" ? run(said, t.tags, piece) : quoted(said, t.quote)) });
   }
@@ -117,9 +119,40 @@ function run(said: string, tags: Tag[], piece: (start: number, end: number) => s
 /** The names a piece of source stands for by itself: {name}, ${a.b}. */
 const values = (s: string) => new Set([...s.matchAll(/\{([\w.!?]+)\}/g)].map((m) => m[1]!));
 
+/** The code in the words: what stands between { and }, without the {#if and {:else if around a condition. */
+function codeIn(said: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < said.length; i++) {
+    if (said[i] !== "{") continue;
+    const end = closing(said, i);
+    out.push(said.slice(i + 1, end - 1).replace(/^(#if|#each|:else if|@render|@html|@const)\s|^(:else|\/if|\/each)$/, ""));
+    i = end - 1;
+  }
+  return out.filter((c) => c.trim());
+}
+const GLOBAL = new Set(["Date", "Intl", "Math", "Number", "String", "undefined"]);
+/** A name in the words' code that the file does not know: it would only fail when a person opens the page. */
+function stranger(said: string, names: ReadonlySet<string>): string | undefined {
+  for (const c of codeIn(said)) {
+    const own = new Set<string>(), used: string[] = [];
+    const walk = (n: ts.Node): void => {
+      if (ts.isParameter(n) && ts.isIdentifier(n.name)) own.add(n.name.text);
+      const p = n.parent;
+      if (ts.isIdentifier(n) && !(p && ((ts.isPropertyAccessExpression(p) && p.name === n) || (ts.isPropertyAssignment(p) && p.name === n)))) used.push(n.text);
+      ts.forEachChild(n, walk);
+    };
+    walk(ts.createSourceFile("x.ts", `(${c})`, ts.ScriptTarget.Latest, true));
+    const odd = used.find((x) => !names.has(x) && !own.has(x) && !GLOBAL.has(x));
+    if (odd) return odd;
+  }
+  return undefined;
+}
+
 /** What is wrong with the words of a text. */
-function wrong(t: Text, said: string): string {
+function wrong(t: Text, said: string, names: ReadonlySet<string>): string {
   for (const v of values(t.key)) if (!said.includes(v)) return `{${v}} is missing`;
+  const odd = t.as === "string" ? undefined : stranger(said, names);
+  if (odd) return `the file knows no ${odd}`;
   if (t.as !== "run") return "";
   const count = (names: string[]) => [...new Set(names)].sort().map((n) => `${names.filter((x) => x === n).length} ${n}`).join(", ");
   const has = count(tokens(said).flatMap((x) => ("tag" in x ? [x.tag] : [])));

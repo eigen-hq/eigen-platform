@@ -256,6 +256,7 @@
     letter-spacing: var(--tr-s);
     color: var(--mute);
     margin-left: 0.4em;
+    white-space: nowrap;
   }
   .chs {
     font-size: var(--t-title);

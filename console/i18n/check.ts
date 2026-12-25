@@ -11,7 +11,7 @@ import { globSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parse } from "svelte/compiler";
 import { find } from "./find.ts";
-import { commonFile, enums, LOCALES, ownModule, said, source, textFiles, words, wordsFile } from "./files.ts";
+import { commonFile, enums, LANGUAGES, ownModule, said, source, textFiles, words, wordsFile } from "./files.ts";
 import { write, type Words } from "./words.ts";
 
 const api = enums();
@@ -44,8 +44,8 @@ function carried(key: string, gone: Words): string | undefined {
   return undefined;
 }
 
-let bad = 0;
-for (const lang of Object.keys(LOCALES)) {
+let [bad, missing] = [0, 0];
+for (const [lang, { ready }] of Object.entries(LANGUAGES)) {
   const common = words(commonFile(lang));
   const all = new Map<string, string>();
   const used = new Set<string>();
@@ -74,8 +74,10 @@ for (const lang of Object.keys(LOCALES)) {
       } else rmSync(path, { force: true });
       continue;
     }
+    const none = ownModule(lang, file) ? [] : put.missing;
+    if (!ready) missing += none.length;
     const says = [
-      ...(ownModule(lang, file) ? [] : put.missing.map((k) => `has no words: ${k}`)),
+      ...(ready ? none.map((k) => `has no words: ${k}`) : []),
       ...[...gone.keys()].map((k) => `is no text any more: ${k}`),
       ...put.wrong.map((w) => `${w.why}: ${w.key}`),
       ...put.compared.map((k) => `the code compares with it, so its words need another way: ${k}`),
@@ -101,4 +103,4 @@ if (bad) {
   console.error(`\nThe console speaks more than English (i18n/words.ts). "npm run words" writes what is missing into these files as "?": put the words there.`);
   process.exit(1);
 }
-if (mode !== "--write") console.log("Every text of the console has its words.");
+if (mode !== "--write") console.log(missing ? `${missing} texts have no words yet, in a language that is not ready (i18n/files.ts).` : "Every text of the console has its words.");

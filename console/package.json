@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "gen": "openapi-typescript ../api/openapi.yaml -o src/lib/api/schema.d.ts",
-    "check": "npm run gen && svelte-check --fail-on-warnings && node --test unit/*.test.ts",
-    "build": "npm run check && vite build",
+    "words": "node i18n/check.ts --write",
+    "check": "npm run gen && node i18n/check.ts && svelte-check --fail-on-warnings && node --test unit/*.test.ts",
+    "build": "npm run check && node i18n/build.ts",
     "mock": "npm run gen && vite --mode mock --port 5210 --strictPort",
     "e2e": "playwright test",
     "a11y": "npm run gen && playwright test --config a11y/playwright.config.ts"

@@ -24,7 +24,7 @@ const lang = process.env.CELL_LANG ?? "en";
 // only returns there. `npm run mock` shows it without a cell, on made-up data.
 export default defineConfig(({ mode }) => ({
   plugins: [...(lang === "en" ? [] : [inLanguage(lang)]), svelte(), packed, ...(mode === "mock" ? [mock()] : [])],
-  // No data: URLs: the CSP allows fonts only from the console itself.
-  build: { assetsInlineLimit: 0, emptyOutDir: lang === "en" },
+  // No data: URLs: the CSP allows fonts only from the console itself. The pages of all languages lie in one folder, which i18n/build.ts empties.
+  build: { assetsInlineLimit: 0, emptyOutDir: false },
   cacheDir: `node_modules/.vite${lang === "en" ? "" : `-${lang}`}`,
 }));

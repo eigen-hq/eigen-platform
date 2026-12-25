@@ -3,13 +3,13 @@ import { existsSync, globSync, readFileSync } from "node:fs";
 import { put, type Put } from "./put.ts";
 import { read, type Words } from "./words.ts";
 
-/** The languages besides English, and how each writes dates and numbers. */
-export const LOCALES: Record<string, string> = { de: "de-DE" };
+/** The languages besides English: how each writes dates and numbers, and whether all its words are there. Until then only CELL_LANG shows it, and what is missing fails nothing. */
+export const LANGUAGES: Record<string, { locale: string; ready: boolean }> = { de: { locale: "de-DE", ready: false } };
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const UI = "node_modules/@cell/ui/dist/src/";
-// Names of products and of code: nothing in them is ours to say.
-const SKIP = /\/(logos[\w-]*|highlight|schema\.d|icons)\.(ts|js)$|\.d\.ts$/;
+// Names of products and of code, and the tests of the shared parts: nobody reads them on a page.
+const SKIP = /\/(logos[\w-]*|highlight|schema\.d|icons)\.(ts|js)$|\.d\.ts$|\/a11y\//;
 
 /** A source file by its path below console/, undefined when nobody reads anything in it. */
 export function textFile(path: string): string | undefined {
@@ -35,4 +35,4 @@ export const enums = (): Set<string> =>
   new Set([...readFileSync(`${ROOT}../api/openapi.yaml`, "utf8").matchAll(/\benum: *\[([^\]]*)\]/g)].flatMap((m) => m[1]!.split(",").map((w) => w.trim().replace(/^["']|["']$/g, ""))));
 
 /** A file in another language. */
-export const said = (lang: string, file: string, code: string, api: ReadonlySet<string>): Put => put(file, code, words(wordsFile(lang, file)), words(commonFile(lang)), LOCALES[lang]!, api);
+export const said = (lang: string, file: string, code: string, api: ReadonlySet<string>): Put => put(file, code, words(wordsFile(lang, file)), words(commonFile(lang)), LANGUAGES[lang]!.locale, api);

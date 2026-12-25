@@ -2,6 +2,7 @@
 // language's words in it (words.ts), as files of its own. So nobody loads a
 // dictionary, English stays as it was, and what people and apps wrote never
 // goes through it.
+import { existsSync } from "node:fs";
 import type { Plugin } from "vite";
 import { commonFile, enums, ownModule, said, textFile, wordsFile } from "./files.ts";
 
@@ -20,7 +21,7 @@ export function inLanguage(lang: string): Plugin {
     transform(code, id) {
       const file = textFile(id);
       if (!file) return null;
-      for (const f of [wordsFile(lang, file), commonFile(lang)]) this.addWatchFile(f);
+      for (const f of [wordsFile(lang, file), commonFile(lang)]) if (existsSync(f)) this.addWatchFile(f);
       return { code: said(lang, file, code, api).code, map: null };
     },
     transformIndexHtml: (html) => html.replace('<html lang="en">', `<html lang="${lang}">`),
