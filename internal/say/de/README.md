@@ -31,6 +31,8 @@ Remove {~what} of {title}
   {what|the key=Den Schlüssel|the file=Die Datei|{what}} von {title} entfernen
 ```
 
+A page to read from top to bottom (the emergency sheet, the summary of the audit evidence) has its words in `internal/api/papers/<name>.de.html`: change both languages together.
+
 ## So that a sentence is found
 
 - Write it in one piece, with `fmt.Sprintf` or `+`: a sentence glued together from halves has no German for its halves. For numbers there is `count(n, "app", "apps")`, for lists `cell.AndList`.

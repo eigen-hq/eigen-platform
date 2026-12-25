@@ -205,7 +205,17 @@
     }
     .back span {
       position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
       clip-path: inset(50%);
+    }
+  }
+  /* Large letters: an answer takes a line of its own rather than two halves. */
+  @media (max-width: 21.25em) {
+    .of-t > .of-b {
+      flex-wrap: wrap;
+      align-items: center;
     }
   }
   /* While the agent does it, its gradient runs around the card. */

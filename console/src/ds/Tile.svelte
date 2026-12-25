@@ -191,11 +191,11 @@
     font-size: var(--t-sm);
     font-weight: 500;
     color: var(--t2);
-    white-space: nowrap;
+    text-align: left;
   }
   .ct span {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .rt {
     display: flex;

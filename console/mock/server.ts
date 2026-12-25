@@ -3546,7 +3546,7 @@ export function mock(): Plugin {
           res.writeHead(200, { "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="evidence-2026-q3.zip"' });
           return void setTimeout(() => res.end(evidenceZip("evidence-2026-q3", "The audit evidence of July to September.")), 900);
         }
-        // The emergency sheet (E-905), as the API draws it (internal/api/emergency.html).
+        // The emergency sheet (E-905), as the API draws it (internal/api/papers/emergency.html).
         if (path === "/v0/emergency-sheet" && req.method === "POST") {
           if (role !== "admin") return send(403, { error: "Only admins take the emergency sheet" });
           state.backupTarget.sheet = { at: new Date().toISOString(), by: "anna", current: true };

@@ -128,9 +128,7 @@
   .n b {
     font-size: var(--t-sm);
     font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   /* Everyone who may open it, the ones who did lit. */
   .ppl {

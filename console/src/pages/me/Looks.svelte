@@ -43,7 +43,7 @@
 <style>
   .looks {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
     gap: 12px;
     margin: var(--s4) 0;
   }

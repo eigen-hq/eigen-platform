@@ -4,9 +4,6 @@ signed in
 signed in as {/people}
   angemeldet als {people}
 
-from the company network
-  aus dem Firmennetz
-
 a device in the mesh
   mit einem Gerät im Netz der Plattform
 

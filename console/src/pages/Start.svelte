@@ -1017,7 +1017,7 @@
   .capps {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
     gap: var(--s4) var(--s2);
     padding-top: var(--s5);
   }
@@ -1058,10 +1058,14 @@
     animation: rise 0.3s var(--ease) both;
     animation-delay: calc(var(--j) * 24ms);
   }
+  /* A name may reach into the gap beside it; a longer one breaks between syllables. */
   .ca span {
     font-size: var(--t-cap);
     color: var(--t2);
-    max-width: 100%;
+    max-width: calc(100% + var(--s2) - 2px);
+    text-align: center;
+    hyphens: auto;
+    hyphenate-limit-chars: 9 4 3;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;

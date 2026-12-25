@@ -410,7 +410,7 @@
     place-items: center;
     background: var(--ink);
     color: var(--bg-page);
-    font-size: var(--t-sm);
+    font-size: min(var(--t-sm), 20px);
     font-weight: 600;
     flex: none;
   }
@@ -418,8 +418,9 @@
     min-width: 0;
   }
 
-  /* Beside the sidebar on a tablet the tabs need the room: search is its sign, the area is named in the sidebar. */
-  @media (max-width: 1000px) {
+  /* Beside the sidebar on a tablet the tabs need the room: search is its sign, the area is named in the sidebar.
+     In em, since large letters take the room as a narrow window does. */
+  @media (max-width: 62.5em) {
     .srch {
       min-width: 0;
       width: 40px;

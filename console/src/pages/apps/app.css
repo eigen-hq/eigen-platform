@@ -337,7 +337,7 @@ button.lk,
 /* A picture with one or two words under it, that opens what is behind it. */
 .ax-lys {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
   gap: 8px;
 }
 :is(.dsec, .body) .ax-ly {

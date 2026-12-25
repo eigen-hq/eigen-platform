@@ -882,6 +882,9 @@ file
 files
   =
 
+from the company network
+  aus dem Firmennetz
+
 group
   =
 
@@ -1042,6 +1045,9 @@ started
 
 starting the direct access
   der direkte Zugriff startet
+
+still waiting
+  wartet noch
 
 storage
   Speicher

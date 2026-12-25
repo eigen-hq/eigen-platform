@@ -119,7 +119,7 @@
   }
   .dv {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
     gap: 8px;
     margin-top: 8px;
   }

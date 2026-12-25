@@ -312,7 +312,7 @@
   .ns {
     flex: 1;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
     grid-auto-rows: minmax(96px, 1fr);
     gap: 6px;
   }

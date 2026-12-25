@@ -95,7 +95,7 @@
   }
   .alist {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
     gap: var(--s3) var(--s2);
   }
   .it {
