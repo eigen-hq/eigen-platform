@@ -10,6 +10,7 @@
   import { csv, download } from "../../lib/csv";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
+  import { olderChanges } from "../../lib/older.svelte";
   import { visit } from "../../lib/visit";
   import { wholeChange } from "../../lib/wholechange.svelte";
   import { initials } from "../../lib/team";
@@ -188,7 +189,6 @@
   let area = $state<Area | "">("");
   let picked = $state("");
   let full7 = $state(false);
-  let older = $state(false);
   let opened = $state<string[]>([]);
   const areasOf = (x: Entry) => (isNote(x) ? x.areas : areas(x));
   const hit = (c: Entry) => (whoView === "all" || byAgent(c) === (whoView === "ag")) && (!area || areasOf(c).includes(area));
@@ -209,7 +209,9 @@
     if (picked) return all.filter((g) => g.key === picked);
     return full7 || filtering ? all : all.slice(0, 2);
   });
-  const old = $derived(older ? byDay((changes ?? []).filter((c) => !weekly.includes(c) && hit(c)), (c) => c.createdAt) : []);
+  const past = olderChanges(7 * 864e5);
+  const now = $derived(new Map((changes ?? []).map((c) => [c.name, c])));
+  const old = $derived(byDay(past.rows.map((c) => now.get(c.name) ?? c).filter((c) => !weekly.includes(c) && hit(c)), (c) => c.createdAt));
   const night = $derived(atNight(weekly));
   const showPlan = $derived(picked === "" || picked === "plan");
   const lede = $derived.by(() => {
@@ -271,7 +273,7 @@
 
   // One change, or one request.
   const request = $derived(open?.startsWith("requests/") ? open.slice("requests/".length) : undefined);
-  const shown = wholeChange(() => (open && !request ? changes?.find((c) => c.name === open) : undefined));
+  const shown = wholeChange(() => (request ? undefined : open), () => changes && (changes.find((c) => c.name === open) ?? null));
   const current = $derived(shown.change);
   const status = (c: Change) => {
     if (c.phase === "WaitingForApproval") return { text: c.mayDecide ? "Waits for you" : "Waits for an admin", tone: "warn" };
@@ -356,8 +358,8 @@
     <OneChange change={c} changes={changes ?? []} {tasks} app={byName.get(c.app)} {title} {admin} busy={busy === c.name} tried={tried[c.name]} {up} onundo={() => undo(c, true)} ondecided={() => load()} />
   {:else if failed}
     <Unread what="this change" error={failed} onretry={() => load()} />
-  {:else if changes}
-    <Head title="I cannot find this change." sub="It may be older than the log keeps.">{@render up()}</Head>
+  {:else if shown.none}
+    <Head title="I cannot find this change." sub="The link is old, or it was never made.">{@render up()}</Head>
   {:else}
     <Reading title="Looking at this change" />
   {/if}
@@ -399,15 +401,15 @@
           {/if}
           {#each groups as g (g.key)}{@render day_(g)}{/each}
           {#if !groups.length && !(showPlan && shownPlans.length)}<p class="small lg-m">{entries.length ? "Nothing here matches." : "Nothing changed in the last seven days."}</p>{/if}
-          {#if older}
-            {#each old as g (g.key)}{@render day_(g)}{/each}
-          {/if}
+          {#each old as g (g.key)}{@render day_(g)}{/each}
         </div>
         <p class="small lg-m">
           {#if picked}<button class="lk" onclick={() => (picked = "")}>Show every day</button>
           {:else if !full7 && !filtering && byDay(weekly, (c) => c.createdAt).length > 2}<button class="lk" onclick={() => (full7 = true)}>Show the whole week</button>
-          {:else if !older && changes.length > weekly.length}<button class="lk" onclick={() => (older = true)}>Show older changes</button>{/if}
+          {:else if past.end}That is everything.
+          {:else}<button class="lk" disabled={past.busy} onclick={past.more}>{past.busy ? "Reading …" : "Show older changes"}</button>{/if}
         </p>
+        {#if past.failed}<Failure error={past.failed} doing="reading older changes" onretry={past.more} />{/if}
       </div>
     </div>
     <div class="dgrid">

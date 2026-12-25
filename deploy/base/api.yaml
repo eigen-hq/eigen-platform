@@ -27,9 +27,10 @@ rules:
     resources: [backups]
     # update: an admin keeps or releases a backup (E-403).
     verbs: [create, update]
+  # delete: what ended long ago, once the platform database has it (E-1057).
   - apiGroups: [cell.internal]
     resources: [changerequests]
-    verbs: [get, list, watch, create, update]
+    verbs: [get, list, watch, create, update, delete]
   # Deploys (E-186): what a person dropped in, their start and cancel, the
   # packer's manifests. Only the API writes their spec (cell-deploy-spec).
   - apiGroups: [cell.internal]
@@ -55,10 +56,11 @@ rules:
     resources: [namespaces]
     verbs: [get]
   # Tasks for agents: created by admins, claimed, recorded and finished by
-  # agents through the API; patched to mark an assistant's reply (E-205).
+  # agents through the API; patched to mark an assistant's reply (E-205);
+  # deleted like changes (E-1057).
   - apiGroups: [cell.internal]
     resources: [tasks]
-    verbs: [get, list, watch, create, patch]
+    verbs: [get, list, watch, create, patch, delete]
   - apiGroups: [cell.internal]
     resources: [tasks/status]
     verbs: [update]

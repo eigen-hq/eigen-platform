@@ -16,6 +16,7 @@ import (
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -329,10 +330,10 @@ func (s *Server) task(ctx context.Context, name string) (*cellv1.Task, error) {
 	var t cellv1.Task
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &t); err != nil {
 		if apierrors.IsNotFound(err) {
-			if old, err := s.restoredTask(ctx, name); err != nil {
+			if old, why, err := s.closedTask(ctx, name); err != nil {
 				return nil, err
 			} else if old != nil {
-				return nil, errReadOnly(name)
+				return nil, errReadOnly(why)
 			}
 			return nil, errorf(http.StatusNotFound, "This conversation is not there any more | It was cleared away, or the link is old. | Ask again in a new one. | raw: %q", name)
 		}
@@ -341,15 +342,14 @@ func (s *Server) task(ctx context.Context, name string) (*cellv1.Task, error) {
 	return &t, nil
 }
 
-// taskToRead is task name, or one a restore brought (readOnly).
-func (s *Server) taskToRead(ctx context.Context, name string) (t *cellv1.Task, readOnly bool, err error) {
+// taskToRead is task name, or one that is only there to read, with why.
+func (s *Server) taskToRead(ctx context.Context, name string) (t *cellv1.Task, readOnly string, err error) {
 	t, err = s.task(ctx, name)
 	var e *Error
 	if errors.As(err, &e) && e.Code == "task-read-only" {
-		t, err = s.restoredTask(ctx, name)
-		return t, true, err
+		return s.closedTask(ctx, name)
 	}
-	return t, false, err
+	return t, "", err
 }
 
 type stepView struct {
@@ -423,9 +423,10 @@ type taskView struct {
 	Ratings []ratingView `json:"ratings,omitempty"`
 	// Attachments are the files the person sent with the task (E-209).
 	Attachments []cellv1.TaskAttachment `json:"attachments,omitempty"`
-	// ReadOnly: the task came back from a lost cell's backup and no longer
-	// runs (E-537).
-	ReadOnly bool `json:"readOnly,omitempty"`
+	// ReadOnly: the task came back from a lost cell's backup (E-537) or
+	// ended long ago (E-1057) and no longer runs; ReadOnlyWhy says which.
+	ReadOnly    bool   `json:"readOnly,omitempty"`
+	ReadOnlyWhy string `json:"readOnlyWhy,omitempty"`
 	// Reaches are the agent's tools that reach something in a conversation
 	// with someone who is no admin (E-892), only for its agent on a single
 	// task.
@@ -533,36 +534,72 @@ func begin(s string, n int) string {
 }
 
 func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) error {
+	before, err := readBefore(r)
+	if err != nil {
+		return err
+	}
 	var list cellv1.TaskList
 	if err := s.Kube.List(r.Context(), &list); err != nil {
 		return err
 	}
 	q := r.URL.Query()
+	shown := func(t *cellv1.Task) bool {
+		return (q.Get("app") == "" || t.Spec.App == q.Get("app")) && agentSees(r.Context(), c, t) && seesTask(c, t)
+	}
+	inPhase := func(p cellv1.RunPhase) bool {
+		return q.Get("phase") == "" || cmp.Or(p, cellv1.RunPending) == cellv1.RunPhase(q.Get("phase"))
+	}
 	out := []taskView{}
-	for i := range list.Items {
-		v := taskFor(r.Context(), c, &list.Items[i])
-		if (q.Get("app") == "" || v.App == q.Get("app")) && (q.Get("phase") == "" || v.Phase == q.Get("phase")) && agentSees(r.Context(), c, &list.Items[i]) && seesTask(c, &list.Items[i]) {
-			out = append(out, v)
-		}
-	}
 	uids := map[string]string{}
-	for _, t := range list.Items {
-		uids[t.Name] = string(t.UID)
-	}
-	// What a restore brought, unless a task of the cell took its name.
-	old, err := s.restoredTasks(r.Context())
-	if err != nil {
-		return err
-	}
-	for i := range old {
-		t := &old[i]
-		if _, taken := uids[t.Name]; taken {
-			continue
-		}
-		v := readOnlyView(r.Context(), c, t)
-		if (q.Get("app") == "" || v.App == q.Get("app")) && (q.Get("phase") == "" || v.Phase == q.Get("phase")) && agentSees(r.Context(), c, t) && seesTask(c, t) {
+	add := func(t *cellv1.Task, v taskView) {
+		if inPhase(cellv1.RunPhase(v.Phase)) {
 			out = append(out, v)
 			uids[t.Name] = string(t.UID)
+		}
+	}
+	if before.IsZero() {
+		taken := map[string]bool{}
+		for i := range list.Items {
+			t := &list.Items[i]
+			taken[t.Name] = true
+			if shown(t) {
+				add(t, taskFor(r.Context(), c, t))
+			}
+		}
+		// What a restore brought, unless a task of the cell took its name.
+		old, err := s.restoredTasks(r.Context())
+		if err != nil {
+			return err
+		}
+		for i := range old {
+			t := &old[i]
+			if !taken[t.Name] && shown(t) {
+				taken[t.Name] = true
+				add(t, readOnlyView(r.Context(), c, t, whyRestored))
+			}
+		}
+	} else {
+		here := map[types.UID]bool{}
+		for _, t := range list.Items {
+			here[t.UID] = true
+		}
+		f := store.PastFilter{Before: before}
+		if app := q.Get("app"); app != "" {
+			f.Apps = []string{app}
+		}
+		if onlyTheirs(c) {
+			f.Person = c.ID
+		}
+		page, err := pageBefore(r.Context(), list.Items, s.pastTasks, f, func(t *cellv1.Task) bool { return shown(t) && inPhase(t.Status.Phase) })
+		if err != nil {
+			return err
+		}
+		for i := range page {
+			if t := &page[i]; here[t.UID] {
+				add(t, taskFor(r.Context(), c, t))
+			} else {
+				add(t, readOnlyView(r.Context(), c, t, whyPast))
+			}
 		}
 	}
 	for i := range out {
@@ -601,8 +638,8 @@ func (s *Server) getTask(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		return mayTakeTask(agentOf(r.Context()), t)
 	}
 	v := taskFor(r.Context(), c, t)
-	if readOnly {
-		v = readOnlyView(r.Context(), c, t)
+	if readOnly != "" {
+		v = readOnlyView(r.Context(), c, t, readOnly)
 	}
 	steps, err := s.steps(r.Context(), t, false)
 	if err != nil {
@@ -634,6 +671,13 @@ func (s *Server) getTask(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	var changes cellv1.ChangeRequestList
 	if err := s.Kube.List(r.Context(), &changes); err != nil {
 		return err
+	}
+	if readOnly != "" {
+		left, err := s.pastChanges(r.Context(), store.PastFilter{Task: t.Name})
+		if err != nil {
+			return err
+		}
+		changes.Items = withPast(changes.Items, left)
 	}
 	v.Changes = []string{}
 	for _, cr := range changes.Items {

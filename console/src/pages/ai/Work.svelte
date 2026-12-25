@@ -11,6 +11,7 @@
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import type { components } from "../../lib/api/schema";
+  import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { ask } from "../../shell/ask.svelte";
@@ -18,7 +19,7 @@
   import { failed, shelves, when, type Shelf } from "./team";
   import { cap } from "./words";
 
-  let { tasks, all, apps, title, flat = false }: { /** One shelf's tasks, as rows at once. */ flat?: boolean; /** What shows, the newest first. */ tasks: Task[]; /** Every task, for whose question waits for whom. */ all: Task[]; apps: components["schemas"]["App"][]; title: (app: string) => string } = $props();
+  let { tasks, all, apps, title, flat = false, older }: { /** What is long over, read when asked for. */ older?: { more: () => Promise<void>; end: boolean; busy: boolean; failed: unknown }; /** One shelf's tasks, as rows at once. */ flat?: boolean; /** What shows, the newest first. */ tasks: Task[]; /** Every task, for whose question waits for whom. */ all: Task[]; apps: components["schemas"]["App"][]; title: (app: string) => string } = $props();
   const SHOWN = 8;
   const ROWS = 6;
   const DOTS = 10;
@@ -84,6 +85,8 @@
     </div>
   {/if}
 {/if}
+{#if older && !older.end}<p class="small more"><button type="button" class="lk" disabled={older.busy} onclick={older.more}>{older.busy ? "Reading …" : "Look further back"}</button></p>{/if}
+{#if older?.failed}<Failure error={older.failed} doing="reading what is older" onretry={older.more} />{/if}
 {/if}
 {#if !tasks.length}<div class="none"><Mascot mood="hello" size={36} /><p class="small">{ask.brain || ask.duty ? "Nothing yet. Ask below, or from any app's page." : "What they do shows up here, once they can think."}</p></div>{/if}
 

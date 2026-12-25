@@ -7,6 +7,7 @@
   import type { Change } from "../../lib/change";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
+  import { olderTasks, together } from "../../lib/older.svelte";
   import { visit } from "../../lib/visit";
   import { plain } from "../../lib/prose";
   import { itemPath } from "../../lib/route";
@@ -105,6 +106,7 @@
   });
 
   const tasks = $derived(d?.tasks ?? []);
+  const past = olderTasks();
   const title = (app: string) => d?.apps?.find((a) => a.name === app)?.title || (app && cap(app));
   const appMark = (app: string) => {
     const a = d?.apps?.find((x) => x.name === app);
@@ -268,7 +270,7 @@
     </Section>
 
     <Section icon="todo" title="Their work" wide statement={doneWeek ? `${Word(doneWeek)} done this week` : "Nothing done yet this week"}>
-      <Work tasks={tasks.slice().sort(newest)} all={tasks} apps={d.apps ?? []} {title} />
+      <Work tasks={together(tasks, past.rows).sort(newest)} all={tasks} apps={d.apps ?? []} {title} older={past} />
     </Section>
 
     {#if d.report?.tasks}

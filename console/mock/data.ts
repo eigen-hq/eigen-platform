@@ -872,6 +872,9 @@ export function cell(now: number, domain: string): Cell {
     change("paperless-access-2d19", "paperless", "update", "Succeeded", 12 * DAY, { patch: { access: { groups: ["finance"] } }, reason: "Only finance reads the invoices." }),
     change("nextcloud-restore-c0de", "nextcloud", "restore", "Succeeded", 17 * DAY, { restores: "nextcloud-nightly-3", reason: "A folder was removed by mistake.", approval: { required: true, decision: "Approved", by: "anna", at: at(17 * DAY - 2 * MIN) } }),
     change("memos-install-a1f3", "memos", "install", "Succeeded", 24 * DAY),
+    // Over for so long that the lists no longer carry it (E-1057).
+    change("nextcloud-memory-1x4d", "nextcloud", "update", "Succeeded", 41 * DAY, { requester: { kind: "Agent", name: "ops" }, reason: "It ran out of memory twice on one morning.", patch: { size: { maxMemory: "2Gi" } } }),
+    change("nextcloud-install-3e8b", "nextcloud", "install", "Succeeded", 76 * DAY),
     // A busy day: the agents tuned every app at once, so the chart must scale.
     ...Array.from({ length: 48 }, (_, i) =>
       change(`tune-${i}`, apps[i % apps.length]!.name, "update", i % 9 === 4 ? "RolledBack" : i % 13 === 7 ? "Rejected" : "Succeeded", 6 * DAY + i * 7 * MIN, {
@@ -1743,6 +1746,14 @@ export function cell(now: number, domain: string): Cell {
         { at: at(50 * MIN - 20_000), call: "GET /v0/context/guide-assistant" },
         { at: at(50 * MIN - 30_000), call: "GET /v0/me/assistants" },
       ],
+    }),
+    task("ask-nextcloud-slow-2k7v", "ask", "nextcloud", "Succeeded", 41 * DAY, {
+      input: "Nextcloud is slow this morning. What is going on?",
+      result: "It ran out of memory twice since eight, so it started again each time. I gave it more room, and it has been quick since.",
+      changes: ["nextcloud-memory-1x4d"],
+      readOnly: true,
+      readOnlyWhy: "It ended more than a month ago. You can still read all of it here, but it no longer goes on.",
+      replyClosed: true,
     }),
     task("diagnose-paperless-m0vc", "diagnose", "paperless", "Failed", 2 * DAY, {
       requester: { kind: "Operator", name: "operator" },
