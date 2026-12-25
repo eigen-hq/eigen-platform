@@ -98,7 +98,7 @@ Copy it and open Microsoft
   Kopieren und Microsoft öffnen
 
 Paste the code there, sign in and agree to what I may read. {#if c.expires}The code works until {clock24(c.expires)}.{/if}
-  Füg den Code dort ein, melde dich an und erlaube mir das Lesen. {#if c.expires}Der Code gilt bis {clock24(c.expires)} Uhr.{/if}
+  Füg den Code dort ein, melde dich an und erlaube mir das Lesen. {#if c.expires}Der Code gilt bis {clock24(c.expires)} Uhr.{/if}
 
 {refused ? "Your browser did not let me copy it: type it over. " : ""}I notice when you are signed in, and go on by myself.
   {refused ? "Dein Browser hat mich nicht kopieren lassen. Tipp den Code ab. " : ""}Ich merke, wenn du angemeldet bist, und mache von selbst weiter.

@@ -50,10 +50,10 @@ now, the window is open
   jetzt, das Zeitfenster ist offen
 
 ${day(runsAt, now)} at ${hhmm}
-  am ${day(runsAt, now)} um ${hhmm} Uhr
+  am ${day(runsAt, now)} um ${hhmm} Uhr
 
 ${night === later(new Date(now).toISOString()) ? "tonight" : night} at ${hhmm}
-  ${night === later(new Date(now).toISOString()) ? "heute Nacht" : night} um ${hhmm} Uhr
+  ${night === later(new Date(now).toISOString()) ? "heute Nacht" : night} um ${hhmm} Uhr
 
 ${d.toLocaleDateString("en", { weekday: "short" })} night
   ${d.toLocaleDateString("de-DE", { weekday: "long" })}nacht

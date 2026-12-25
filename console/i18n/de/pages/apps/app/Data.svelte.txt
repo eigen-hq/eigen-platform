@@ -1,8 +1,8 @@
 today at ${clock}
-  heute um ${clock} Uhr
+  heute um ${clock} Uhr
 
 yesterday at ${clock}
-  gestern um ${clock} Uhr
+  gestern um ${clock} Uhr
 
 on ${d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
   am ${d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}

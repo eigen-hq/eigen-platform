@@ -167,7 +167,7 @@ Put off
   {put.length === 1 ? 'Eine Sache wartet' : `${Word(put.length)} Sachen warten`} auf später
 
 Comes back {i.later ? when(i.later) : "soon"}
-  Kommt {i.later ? `${when(i.later)} Uhr` : "bald"} wieder
+  Kommt {i.later ? `${when(i.later)} Uhr` : "bald"} wieder
 
 Want something taken back?
   Möchtest du etwas zurücknehmen?

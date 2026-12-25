@@ -110,7 +110,7 @@ own
   eigene App
 
 {first} leaves {whenAt(u.leave.at)}
-  {first} geht {whenAt(u.leave.at).replace(/^(?=\w+\.)/, "am ").replace(/ (?=\d\d:)/, " um ")} Uhr
+  {first} geht {whenAt(u.leave.at).replace(/^(?=\w+\.)/, "am ").replace(/ (?=\d\d:)/, " um ")} Uhr
 
 ${called(u.leave.reader)} reads the mail on
   ${called(u.leave.reader)} liest die Mails weiter

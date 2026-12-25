@@ -8,7 +8,7 @@ ${named(back)}'s database comes back.
   Die Datenbank von ${named(back)} kommt zurück.
 
 I am bringing it back to ${when(back.at!)} and check that the app starts.
-  Ich hole sie auf den Stand von ${when(back.at!)} Uhr zurück und prüfe, ob die App startet.
+  Ich hole sie auf den Stand von ${when(back.at!)} Uhr zurück und prüfe, ob die App startet.
 
 No database to look after yet.
   Noch gibt es keine Datenbank.
@@ -119,7 +119,7 @@ Something broken?
   Ist etwas kaputt?
 
 Bring ${named(chosen)} back to yesterday 17:00
-  Hol ${named(chosen)} zurück auf gestern 17 Uhr
+  Hol ${named(chosen)} zurück auf gestern 17 Uhr
 
 What grows fastest?
   Was wächst am schnellsten?

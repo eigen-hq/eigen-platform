@@ -24,8 +24,8 @@ export default defineConfig({
   projects: [
     { name: "desktop", testMatch: "pages.spec.ts" },
     { name: "phone", testMatch: "pages.spec.ts", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
-    // Last: these answer what waits, and the other pages would show it.
-    { name: "keyboard", testMatch: "keyboard.spec.ts", dependencies: ["desktop", "phone"] },
+    // Last: these answer what waits, and the other pages would show it. They find everything by its English name.
+    ...(process.env.CELL_LANG ? [] : [{ name: "keyboard", testMatch: "keyboard.spec.ts", dependencies: ["desktop", "phone"] }]),
   ],
   webServer: {
     command: `npx vite --mode mock --port ${port} --strictPort --logLevel error`,

@@ -86,7 +86,7 @@ Next window
   Zeitfenster
 
 from ${shown.from}
-  ab ${shown.from} Uhr
+  ab ${shown.from} Uhr
 
 moved
   verschoben

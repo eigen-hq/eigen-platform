@@ -197,7 +197,7 @@ caught by the detection
   von der Erkennung abgewehrt
 
 kept out until ${clock24(b.until)}
-  ausgesperrt bis ${clock24(b.until)} Uhr
+  ausgesperrt bis ${clock24(b.until)} Uhr
 
 kept out for now
   vorerst ausgesperrt
@@ -209,7 +209,7 @@ Nobody is kept out right now. An address that attacks is refused for 4 hours and
   {u.title} prüft Besucher
 
 · until ${clock24(u.until)}
-  · Prüfung bis ${clock24(u.until)} Uhr
+  · Prüfung bis ${clock24(u.until)} Uhr
 
 Stop checking
   Nicht mehr prüfen

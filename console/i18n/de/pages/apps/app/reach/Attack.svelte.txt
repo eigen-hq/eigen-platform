@@ -5,7 +5,7 @@ switched off in the console
   in der Console ausgeschaltet
 
 Every browser is checked until {clock(on.until)}
-  Bis {clock(on.until)} Uhr wird jeder Browser geprüft
+  Bis {clock(on.until)} Uhr wird jeder Browser geprüft
 
 Since {ago(on.since)}{on.by ? `, switched on by ${s.names[on.by] ?? byWhom(on.by)}` : ""}{on.paths?.length ? `, only ${either(on.paths)}` : ""}
   Eingeschaltet {ago(on.since)}{on.by ? ` von ${s.names[on.by] ?? byWhom(on.by)}` : ""}{on.paths?.length ? `, nur für ${either(on.paths)}` : ""}

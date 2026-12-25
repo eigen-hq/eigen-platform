@@ -166,3 +166,5 @@
 }
 /* A question beside the answers: on a phone the icon alone, so that it stays in their row. */
 @media (max-width:720px){.pact:has(.askq){gap:6px}.pact:has(.askq) .b{padding-inline:10px}.pact .b.askq,.askq{width:28px;padding:0;justify-content:center}.askq span{display:none}}
+/* 320 pixels, or 400 % zoom: a long word breaks and a choice takes a second row, instead of leaving the page. */
+@media (max-width:340px){h1{hyphens:auto;overflow-wrap:anywhere}.seg2{flex-wrap:wrap}}

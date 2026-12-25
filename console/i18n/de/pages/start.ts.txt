@@ -254,7 +254,7 @@ ${plural(d.databases.length, "database")} by size
   ${plural(d.databases.length, "Datenbank", "Datenbanken")} nach Größe
 
 Bring ${sorted[0]?.title || sorted[0]?.app || "a database"} back to yesterday 5 pm
-  Hol ${sorted[0]?.title || sorted[0]?.app || "eine Datenbank"} auf den Stand von gestern 17 Uhr zurück
+  Hol ${sorted[0]?.title || sorted[0]?.app || "eine Datenbank"} auf den Stand von gestern 17 Uhr zurück
 
 What grows fastest?
   Was wächst am schnellsten?

@@ -3,7 +3,7 @@
 The console is written in English and built once more in German (E-1133). The words stand here, one file per source file: `src/pages/backups/Backups.svelte` has its words in `i18n/de/pages/backups/Backups.svelte.txt`. How a file reads is at the top of [`words.ts`](words.ts).
 
 - You changed a text: `npm run words` writes what is missing as `?` into these files. Put the German there. `make check` fails while one is missing (once a language is `ready` in [`files.ts`](files.ts); until then nobody gets it).
-- See it: `CELL_LANG=de make console-mock`.
+- See it: `CELL_LANG=de make console-mock`. `CELL_LANG=de make a11y` looks at its pages, without what opens over them.
 - The words are source: keep every `{name}`, `${name}` and tag, put them where German wants them, and choose forms with the same code: `${n === 1 ? "App ist" : "Apps sind"}`. Code that uses a name the file does not know is refused.
 - `plural(n, "app")` puts an s behind the noun in English. In German both forms stand there: `App|Apps`, in the dative `${plural(n, "Server|Servern")}`.
 - A text that starts with a comma may lose it: `, and ${n} more` becomes ` und ${n} weitere`.

@@ -23,7 +23,7 @@ Where your company is
   Wo deine Firma ist
 
 ${zoneTime(win.timeZone)}, ${clockIn(win.timeZone)} there now
-  ${zoneTime(win.timeZone)}, dort ist es jetzt ${clockIn(win.timeZone)} Uhr
+  ${zoneTime(win.timeZone)}, dort ist es jetzt ${clockIn(win.timeZone)} Uhr
 
 Not set yet, so UTC counts
   Noch nicht eingestellt, deshalb gilt UTC

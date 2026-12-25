@@ -8,10 +8,10 @@ An hour ago
   Vor einer Stunde
 
 This morning at eight
-  Heute um 8 Uhr
+  Heute um 8 Uhr
 
 Yesterday at five
-  Gestern um 17 Uhr
+  Gestern um 17 Uhr
 
 [reach] reads
   liest

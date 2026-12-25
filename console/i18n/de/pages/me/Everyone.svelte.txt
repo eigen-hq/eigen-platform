@@ -47,10 +47,10 @@ Each may spend at most a month
   Was jeder höchstens im Monat ausgeben darf
 
 {form.quietFrom === form.quietTo ? "No quiet hours" : `Quiet from ${form.quietFrom} until ${form.quietTo}`}, unless they choose
-  {form.quietFrom === form.quietTo ? "Keine Ruhezeiten" : `Ruhig von ${form.quietFrom} bis ${form.quietTo} Uhr`}, solange jemand nichts anderes wählt
+  {form.quietFrom === form.quietTo ? "Keine Ruhezeiten" : `Ruhig von ${form.quietFrom} bis ${form.quietTo} Uhr`}, solange jemand nichts anderes wählt
 
 Quiet from 20:00 until 07:00 ›
-  Ruhig von 20:00 bis 07:00 Uhr ›
+  Ruhig von 20:00 bis 07:00 Uhr ›
 
 saving the assistants' settings
   das Speichern der Einstellungen
@@ -71,7 +71,7 @@ Up to {fmt(all.settings.limit)} a month
   Bis zu {fmt(all.settings.limit)} im Monat
 
 {all.settings.quietFrom} to {all.settings.quietTo}
-  {all.settings.quietFrom} bis {all.settings.quietTo} Uhr
+  {all.settings.quietFrom} bis {all.settings.quietTo} Uhr
 
 Their mail stays theirs
   Ihre Mails bleiben privat

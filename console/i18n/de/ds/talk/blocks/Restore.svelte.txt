@@ -1,8 +1,8 @@
 brought back to the backup of ${when(x)}, from an agent's answer in the console
-  zurück auf das Backup von ${when(x).replace(/^(Heute|Gestern)/, (d) => d.toLowerCase())} Uhr, aus der Antwort eines Agenten in der Console
+  zurück auf das Backup von ${when(x).replace(/^(Heute|Gestern)/, (d) => d.toLowerCase())} Uhr, aus der Antwort eines Agenten in der Console
 
 On its way: ${app.title || app.name} comes back to ${when(x)}. What it holds now stays in a safety backup, so this can be undone.
-  Läuft: ${app.title || app.name} geht auf den Stand von ${when(x).replace(/^(Heute|Gestern)/, (d) => d.toLowerCase())} Uhr zurück. Was jetzt darin steht, bleibt in einem eigenen Backup. So kannst du es rückgängig machen.
+  Läuft: ${app.title || app.name} geht auf den Stand von ${when(x).replace(/^(Heute|Gestern)/, (d) => d.toLowerCase())} Uhr zurück. Was jetzt darin steht, bleibt in einem eigenen Backup. So kannst du es rückgängig machen.
 
 reading the backups of {b.subject}
   das Laden der Backups von {b.subject}

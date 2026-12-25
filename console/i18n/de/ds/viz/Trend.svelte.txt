@@ -8,7 +8,7 @@ of {format(limit)}
   , Grenze ${format(limit)}
 
 ${read(sel)} at ${moment(sel.at)}
-  ${read(sel)}, ${moment(sel.at)} Uhr
+  ${read(sel)}, ${moment(sel.at)} Uhr
 
 limit
   Grenze

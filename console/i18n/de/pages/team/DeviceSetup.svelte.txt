@@ -113,7 +113,7 @@ Nothing happens
   Es passiert nichts
 
 ${l.days} days to put it right
-  ${l.days} Tage, um es zu beheben
+  ${l.days} Tage Zeit
 
 Apps close
   Apps schließen sich

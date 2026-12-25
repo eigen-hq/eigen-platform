@@ -1006,7 +1006,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         const apps = [
           { name: "quote-calc", title: "Quote calculator", owner: me.username, phase: "Ready", url: "https://quote-calc.example-apps.com", since: day(2), reaches: ["Uses the cell's AI models, which can cost money"] },
           { name: "trip-costs", title: "Trip costs", owner: me.username, phase: "Ready", url: "https://trip-costs.example-apps.com", since: day(9), reaches: [] },
-          { name: "price-watch", title: "Price watch", owner: me.username, phase: "Failed", url: "https://price-watch.example-apps.com", since: day(16), reaches: ["Reaches websites and services on the internet"] },
+          { name: "price-watch", title: "Price watch", owner: me.username, phase: "NeedsAttention", url: "https://price-watch.example-apps.com", since: day(16), reaches: ["Reaches websites and services on the internet"] },
         ].filter((a) => !c.ended?.includes(a.name));
         const lea = c.deploys.filter((d) => d.start?.owner === "lea");
         const mine = lea.filter((d) => !d.cancelled && !["Ready", "Failed", "Cancelled"].includes(d.stage));

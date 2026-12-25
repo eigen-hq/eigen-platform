@@ -29,7 +29,7 @@ Instructions
   Anweisungen
 
 Restarts only after 18:00.
-  Neustarts nur nach 18 Uhr.
+  Neustarts nur nach 18 Uhr.
 
 {form.instructions.length} of {MAX} characters
   {form.instructions.length} von {MAX} Zeichen

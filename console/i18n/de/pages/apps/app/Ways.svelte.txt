@@ -50,7 +50,7 @@ Under attack
   Wird angegriffen
 
 Every browser is checked until {new Date(s.attack.until).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}, since {ago(s.attack.since)}
-  Bis {new Date(s.attack.until).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr wird jeder Browser geprüft, begonnen hat es {ago(s.attack.since)}
+  Bis {new Date(s.attack.until).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr wird jeder Browser geprüft, begonnen hat es {ago(s.attack.since)}
 
 The door ›
   Die Tür ›

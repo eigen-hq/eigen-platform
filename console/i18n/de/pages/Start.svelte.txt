@@ -263,7 +263,7 @@ Nothing waits for you now.
   Gerade wartet nichts auf dich.
 
 Comes back {i.later ? when(i.later) : "soon"}
-  Kommt {i.later ? `${when(i.later)} Uhr` : "bald"} wieder
+  Kommt {i.later ? `${when(i.later)} Uhr` : "bald"} wieder
 
 Bring back
   Zurückholen

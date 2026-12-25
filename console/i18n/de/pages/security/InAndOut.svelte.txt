@@ -53,7 +53,7 @@ used by ${e.who.join(", ")}
   genutzt von ${e.who.join(", ")}
 
 until ${new Date(e.until).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
-  bis ${new Date(e.until).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })} Uhr
+  bis ${new Date(e.until).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })} Uhr
 
 no sign-in
   ohne Anmeldung

@@ -50,7 +50,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 92px;
+    width: 104px;
     font-size: var(--t-sm);
     font-weight: 600;
   }

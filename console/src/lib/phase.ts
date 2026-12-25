@@ -36,7 +36,8 @@ export const reachLine = (r: string) =>
 /** A light as a Tag or Tile tone: bad needs a look, everything not ok is neutral. */
 export const tagTone = (t: Tone) => (t === "ok" ? "ok" : t === "bad" ? "warn" : "neutral");
 
+/** A phase this console does not know, from a newer cell, reads as one on its way. */
 export const appStatus = (phase: App["phase"]) => {
-  const [label, tone] = app[phase];
+  const [label, tone] = app[phase] ?? app[""];
   return { label, tone };
 };

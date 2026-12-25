@@ -59,7 +59,7 @@ Planned work
   Geplante Arbeiten
 
 Until {clock24(m.planned.until!)}
-  Bis {clock24(m.planned.until!)} Uhr
+  Bis {clock24(m.planned.until!)} Uhr
 
 No alarm meanwhile.
   In dieser Zeit gibt es keinen Alarm.

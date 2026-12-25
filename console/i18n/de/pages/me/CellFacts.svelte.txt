@@ -2,7 +2,7 @@ Runs the machines
   Zuständig für die Server
 
 In until ${clock24(inside[0]!.until ?? "")}
-  Zugang bis ${clock24(inside[0]!.until ?? "")} Uhr
+  Zugang bis ${clock24(inside[0]!.until ?? "")} Uhr
 
 In from outside
   Zugang von außen
