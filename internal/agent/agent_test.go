@@ -2338,7 +2338,7 @@ func TestAnswer(t *testing.T) {
 		case 0:
 			return agenttest.Turn{Calls: []agenttest.Call{{Tool: "getApp", Input: map[string]any{"name": "board"}}}}, nil
 		case 1:
-			if err := want(slices.Equal(conv.Steps, []int{1}) && strings.HasPrefix(conv.Results[0], "{"), "steps %v, results %q", conv.Steps, conv.Results); err != nil {
+			if err := want(slices.Equal(conv.Steps, []int{1}) && strings.HasPrefix(conv.Results[0], "[without the fields that hold nothing]\n{"), "steps %v, results %q", conv.Steps, conv.Results); err != nil {
 				return agenttest.Turn{}, err
 			}
 			bad := map[string]any{"summary": "x", "findings": []any{map[string]any{"claim": "c", "status": "confirmed", "steps": []int{2}}}}

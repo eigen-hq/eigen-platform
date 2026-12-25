@@ -41,11 +41,39 @@ var (
 	clearYes = regexp.MustCompile(` (?:yes|yep|confirmed?|do (?:it|that|this)|approved?|ja|jawohl|bestätigt?e?|mach (?:das|es)|genehmigt?e?|freigegeben) `)
 )
 
+// yesIn are the yes of languages the platform does not speak, alone or with a
+// please or a thank you, and whether it is a clear one: people type it to an
+// agent that answered them in their language. Only as the whole message, since
+// what else is in it only the agent understands. A word that says another
+// thing elsewhere is a passing one ("tak" is thanks in Danish).
+var yesIn = func() map[bool]*regexp.Regexp {
+	of := func(words string) *regexp.Regexp {
+		return regexp.MustCompile(`^ (?:` + words + `)(?: (?:merci|s il (?:te|vous) plaît|por favor|gracias|per favore|grazie|obrigad[oa]|alstublieft|alsjeblieft|bedankt|proszę|dziękuję|dzięki|lütfen|teşekkürler|пожалуйста|спасибо|будь ласка|дякую|prosím|děkuji))? $`)
+	}
+	return map[bool]*regexp.Regexp{
+		true:  of(`oui|sí|sì|si|sim|evet|да|так|igen|ano|oui confirme|sí confirmo|sì confermo|sim confirmo`),
+		false: of(`d accord|vale|de acuerdo|va bene|d accordo|está bem|akkoord|tak|dobrze|tamam|хорошо|добре|bien sûr|claro`),
+	}
+}()
+
+// inOurWords is a yes of another language as ours, clear or passing, and any
+// other text as it is.
+func inOurWords(text string) string {
+	switch p := spoken(text); {
+	case strings.Contains(text, "?"):
+	case yesIn[true].MatchString(p):
+		return "Yes"
+	case yesIn[false].MatchString(p):
+		return "Ok"
+	}
+	return text
+}
+
 // plainYes tells whether what a person wrote starts with a sentence that
 // says yes and nothing else, with nothing after it that takes it back, and
 // answers that sentence and what they wrote after it. What waits is called by the names it goes by.
 func plainYes(text string, names ...string) (yes, rest string) {
-	all := sentences(strings.TrimSpace(text))
+	all := sentences(strings.TrimSpace(inOurWords(text)))
 	p := spoken(all[0])
 	for _, n := range names {
 		if w := wordsOf(n); strings.TrimSpace(w) != "" {
@@ -148,7 +176,7 @@ func (s *Server) namesOther(ctx context.Context, text string, t *cellv1.Task) (b
 // together; what cannot be undone, a setting or a right goes only when
 // nothing else waits.
 func (s *Server) sayYes(ctx context.Context, c *Caller, name, text string, check func(*cellv1.Task) error) (*cellv1.Task, error) {
-	if c.Role == RoleAgent || c.Via == ViaApp || agentsTask(ctx) != "" || !saysYes.MatchString(spoken(text)) && !deletes.MatchString(spoken(text)) {
+	if c.Role == RoleAgent || c.Via == ViaApp || agentsTask(ctx) != "" || !saysYes.MatchString(spoken(inOurWords(text))) && !deletes.MatchString(spoken(text)) {
 		return nil, nil
 	}
 	t, err := s.task(ctx, name)

@@ -43,3 +43,39 @@ func TestStart(t *testing.T) {
 		}
 	}
 }
+
+// The arguments of a tool keep what a model writes by; what only the API
+// checks goes, and a text of several properties stands once.
+func TestLean(t *testing.T) {
+	long := "The variable the app reads it from, such as DATABASE_URL or REDIS_URL for a cache, by default the usual one."
+	block := `{"type":"object","additionalProperties":false,"required":["use"],"properties":{"use":{"type":"boolean"},"env":{"type":"string","description":"` + long + `"}}}`
+	var schema map[string]any
+	if err := json.Unmarshal([]byte(`{"type":"object","additionalProperties":false,"required":["title"],"properties":{
+		"title":{"type":"string","minLength":1,"maxLength":120,"description":"What to do."},
+		"pattern":{"type":"string","pattern":"^[a-z]+$","maxLength":63},
+		"name":{"type":"string","pattern":"^[a-z]+$","description":"Its name."},
+		"since":{"type":"string","format":"date-time","default":"now"},
+		"hours":{"type":"integer","format":"int64","minimum":1,"maximum":720},
+		"labels":{"type":"object","additionalProperties":{"type":"string","minLength":1}},
+		"kinds":{"type":"array","uniqueItems":true,"minItems":1,"maxItems":8,"items":{"type":"string","enum":["a","b"],"maxLength":5}},
+		"cache":`+block+`,"database":`+block+`}}`), &schema); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := json.Marshal(Lean(schema))
+	var want any
+	if err := json.Unmarshal([]byte(`{"type":"object","required":["title"],"properties":{
+		"title":{"type":"string","maxLength":120,"description":"What to do."},
+		"pattern":{"type":"string","pattern":"^[a-z]+$"},
+		"name":{"type":"string","description":"Its name."},
+		"since":{"type":"string","format":"date-time","default":"now"},
+		"hours":{"type":"integer","minimum":1,"maximum":720},
+		"labels":{"type":"object","additionalProperties":{"type":"string"}},
+		"kinds":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"string","enum":["a","b"]}},
+		"cache":{"type":"object","required":["use"],"properties":{"use":{"type":"boolean"},"env":{"type":"string","description":"`+long+`"}}},
+		"database":{"type":"object","required":["use"],"properties":{"use":{"type":"boolean"},"env":{"type":"string"}}}}}`), &want); err != nil {
+		t.Fatal(err)
+	}
+	if w, _ := json.Marshal(want); string(got) != string(w) {
+		t.Errorf("got  %s\nwant %s", got, w)
+	}
+}

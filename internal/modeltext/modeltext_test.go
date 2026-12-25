@@ -116,3 +116,30 @@ func TestArgs(t *testing.T) {
 		}
 	}
 }
+
+// An answer comes without what holds nothing, in its own order; false, 0 and
+// what stands in a list are answers.
+func TestLight(t *testing.T) {
+	for in, want := range map[string]string{
+		`{"name":"erp","groups":[],"open":false,"count":0,"answer":null,"placement":{},"note":"","in":{"b":[],"a":{"c":null}}}`: `{"name":"erp","open":false,"count":0}`,
+		`[{"z":1,"a":null},{},null,"",[]]`:                            `[{"z":1},{},null,"",[]]`,
+		`{"secret":"\u003cwithheld\u003e","id":12345678901234567890}`: `{"secret":"<withheld>","id":12345678901234567890}`,
+		`{"groups":[]}`:   `{}`,
+		`{"a":1} {"b":2}`: "", `{"a":`: "", `not JSON`: "", ``: "", `"text"`: "", `{"a":1}`: "",
+	} {
+		same := want == ""
+		if same {
+			want = in
+		}
+		got, left := Light([]byte(in), nil)
+		if string(got) != want || left != (!same && !strings.Contains(in, "withheld")) {
+			t.Errorf("%s: %s, %v", in, got, left)
+		}
+	}
+
+	in := `{"next":"7","actions":[{"id":"1","actor":"anna","app":{"name":"erp","at":1,"open":false},"paused":false,"why":{"asked":false,"by":[]}}]}`
+	want := `{"actions":[{"actor":"anna","app":{"name":"erp"},"why":{"asked":false}}]}`
+	if got, left := Light([]byte(in), Keep([]string{"actions.actor", "actions.app.name", "actions.app.open", "actions.paused", "actions.why"})); string(got) != want || !left {
+		t.Errorf("kept %s", got)
+	}
+}

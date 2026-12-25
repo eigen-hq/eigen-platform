@@ -22,6 +22,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // An agent ends a task with its answer in parts (E-100). Each of its calls
@@ -516,5 +517,23 @@ func TestApprovalOfAnOption(t *testing.T) {
 	}
 	if code, _ := h.approve("fix-b", "admin"); code != 409 {
 		t.Errorf("approve the other option too: %d", code)
+	}
+}
+
+// A quote is found as the model read the result: without the empty fields the
+// API answered in between, and with < as it is.
+func TestQuotedAsRead(t *testing.T) {
+	st := store.Step{Call: "GET /v0/apps/board", Excerpt: `{"name":"board","groups":[],"hosts":[],"aliases":[],"clients":[],"downloads":[],"ports":[],"without":[],"credentials":[],"open":true,"message":"got \u003chtml\u003e \u0026 more"}`}
+	for quote, want := range map[string]bool{
+		`"name": "board", "open": true`: true,
+		`"groups":[],"hosts":[]`:        true,
+		`got <html> & more`:             true,
+		`got \u003chtml\u003e`:          true,
+		`"open":false`:                  false,
+		" ":                             false,
+	} {
+		if got := quoted(st, quote); got != want {
+			t.Errorf("%s: %v", quote, got)
+		}
 	}
 }

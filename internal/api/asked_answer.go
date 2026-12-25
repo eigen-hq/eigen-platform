@@ -78,7 +78,7 @@ const maxNamed = 8
 // answered is the request that answer makes together with the question in
 // what the agent said before it; "" when it is none.
 func answered(said, answer string) string {
-	question, p := questionIn(said), spoken(answer)
+	question, p := questionIn(said), spoken(inOurWords(answer))
 	if question == "" || takesBack.MatchString(p) || strings.Contains(answer, "?") {
 		return ""
 	}

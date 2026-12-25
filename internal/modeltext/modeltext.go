@@ -4,6 +4,7 @@
 package modeltext
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -192,6 +193,118 @@ func Answer(body []byte, n int) string {
 		body = short
 	}
 	return said + "[too long, so every entry is here without: " + strings.Join(left, ", ") + ". Read one alone for those]\n" + Cut(string(body), n)
+}
+
+// Fields are the fields an answer keeps, each with what it keeps of its own
+// object; nil keeps everything.
+type Fields map[string]Fields
+
+// Keep is the fields named, "a.b" for b in the object or the objects of a.
+func Keep(names []string) Fields {
+	out := Fields{}
+	for _, name := range names {
+		at := out
+		for {
+			head, rest, deeper := strings.Cut(name, ".")
+			if !deeper {
+				at[head] = nil
+				break
+			}
+			if at[head] == nil {
+				at[head] = Fields{}
+			}
+			at, name = at[head], rest
+		}
+	}
+	return out
+}
+
+// Light is a JSON answer without the fields that hold nothing (null, "", []
+// and {}) and with <, > and & as they are, in the order it came. keep, when
+// it is not nil, leaves only its fields, and of those none that is no
+// (false). What is no JSON stays as it is. The second result says that a
+// field is missing. Otherwise false and 0 stay: they are answers.
+func Light(body []byte, keep Fields) ([]byte, bool) {
+	dec := json.NewDecoder(bytes.NewReader(body))
+	dec.UseNumber()
+	var out bytes.Buffer
+	left, err := light(dec, &out, keep)
+	if err != nil || dec.More() || out.Len() == 0 {
+		return body, false
+	}
+	return out.Bytes(), left
+}
+
+// light copies the next value of dec to out and tells whether it left a
+// field out.
+func light(dec *json.Decoder, out *bytes.Buffer, keep Fields) (bool, error) {
+	t, err := dec.Token()
+	if err != nil {
+		return false, err
+	}
+	open, ok := t.(json.Delim)
+	if !ok {
+		return false, plain(out, t)
+	}
+	left, first := false, true
+	out.WriteByte(byte(open))
+	for dec.More() {
+		before, of, drop := out.Len(), keep, false
+		if !first {
+			out.WriteByte(',')
+		}
+		if open == '{' {
+			t, err := dec.Token()
+			if err != nil {
+				return false, err
+			}
+			name := t.(string)
+			if keep != nil {
+				_, kept := keep[name]
+				of, drop = keep[name], !kept
+			}
+			if err := plain(out, name); err != nil {
+				return false, err
+			}
+			out.WriteByte(':')
+		}
+		at := out.Len()
+		in, err := light(dec, out, of)
+		if err != nil {
+			return false, err
+		}
+		if open == '{' {
+			switch string(out.Bytes()[at:]) {
+			case "null", `""`, "[]", "{}":
+				drop = true
+			case "false":
+				drop = drop || keep != nil
+			}
+		}
+		left = left || in || drop
+		if drop {
+			out.Truncate(before)
+			continue
+		}
+		first = false
+	}
+	end, err := dec.Token()
+	if err != nil {
+		return false, err
+	}
+	out.WriteByte(byte(end.(json.Delim)))
+	return left, nil
+}
+
+// plain writes v as JSON without the escapes HTML needs.
+func plain(out *bytes.Buffer, v any) error {
+	enc := json.NewEncoder(out)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return err
+	}
+	out.Truncate(out.Len() - 1) // the line's end
+	return nil
 }
 
 // counts says how many entries each longer list of a JSON object has, or
