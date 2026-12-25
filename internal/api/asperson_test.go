@@ -283,6 +283,12 @@ func TestFindAppAPI(t *testing.T) {
 	if field(top, "method") != "PATCH" || field(top, "path") != "/api/v1/repos/{owner}/{repo}/issues/{index}" || field(top, "body", "state") != "string" {
 		t.Errorf("top: %v", top)
 	}
+	// What an operation is about counts more than what it mentions.
+	about := func(summary, path string) apiOp { return apiOp{Summary: summary, Path: path, text: strings.ToLower(summary + " " + path)} }
+	create, comment := about("Create task", "/task/{project}"), about("Create comment", "/task/{task}/comment")
+	if words := []string{"create", "tasks"}; create.fits(words) <= comment.fits(words) || comment.fits(words) == 0 || comment.fits([]string{"invoice"}) != 0 {
+		t.Errorf("create tasks: %d for making one, %d for a comment", create.fits(words), comment.fits(words))
+	}
 	// The description is read once and kept; it asked for no sign-in.
 	n := len(*reqs)
 	if code, body := h.do("GET", "/v0/apps/tasks/api", "admin", nil); code != 200 || field(nth(field(body, "tags"), 0), "tag") != "issue" {

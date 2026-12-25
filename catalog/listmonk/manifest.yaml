@@ -153,6 +153,9 @@ spec:
         - path: /cell/door.js
           content: |
             (() => {
+              // Its front page has nothing but a button to come in, so whoever
+              // opens the app goes on; a reader who presses the logo stays.
+              if (location.pathname === "/" && !document.referrer.startsWith(location.origin)) return location.replace("/admin");
               const door = location.pathname === "/admin/login" && document.querySelector('form[action="/auth/oidc"]');
               if (!door || Date.now() - sessionStorage.getItem("cell-door") < 10000) return;
               sessionStorage.setItem("cell-door", Date.now());

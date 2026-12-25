@@ -417,23 +417,38 @@ func (s *Server) findAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	var hits []scored
 	for _, op := range d.ops {
-		n := 0
-		for _, w := range words {
-			if strings.Contains(op.text, w) {
-				n++
-			}
-		}
-		if n > 0 {
+		if n := op.fits(words); n > 0 {
 			hits = append(hits, scored{op, n})
 		}
 	}
-	slices.SortStableFunc(hits, func(a, b scored) int { return b.score - a.score })
+	slices.SortStableFunc(hits, func(a, b scored) int {
+		return cmp.Or(b.score-a.score, len(a.op.Summary)-len(b.op.Summary), len(a.op.Path)-len(b.op.Path))
+	})
 	for _, h := range hits[:min(len(hits), 15)] {
 		out.Found = append(out.Found, h.op)
 	}
 	actionDetail(ctx, fmt.Sprintf("searched %s of %s for %q: %d of %d", d.doc, app.Name, strings.Join(words, " "), len(out.Found), len(d.ops)))
 	writeJSON(w, http.StatusOK, out)
 	return nil
+}
+
+// fits is how well op does what the words of a job say, 0 for not at all: a
+// word anywhere in it counts, one in its summary more, so that "create task"
+// finds Create task before Create task comment.
+func (op apiOp) fits(words []string) int {
+	named := strings.FieldsFunc(strings.ToLower(op.Summary), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	one := func(w string) string { return strings.TrimSuffix(w, "s") }
+	n := 0
+	for _, w := range words {
+		if !strings.Contains(op.text, one(w)) {
+			continue
+		}
+		n += 2
+		if slices.ContainsFunc(named, func(s string) bool { return one(s) == one(w) }) {
+			n++
+		}
+	}
+	return n
 }
 
 // apiDoc reads the API description app serves at doc, or at the first of
