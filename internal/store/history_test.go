@@ -4,12 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
 
 type history interface {
-	KeepPast(ctx context.Context, ps []Past) error
+	KeepPast(ctx context.Context, ps []Past, at time.Time) error
+	KeptPast(ctx context.Context, uids []string) (map[string]Kept, error)
 	Past(ctx context.Context, f PastFilter) ([]Past, error)
 }
 
@@ -28,14 +30,18 @@ func testPast(t *testing.T, s history) {
 	if err := s.KeepPast(ctx, []Past{
 		past("a", "wiki-1", "wiki", "", at, at), past("b", "wiki-2", "wiki", "talk", at.Add(day), at.Add(5*day)),
 		past("c", "crm-1", "crm", "", at.Add(day), at.Add(day)), past("d", "crm-2", "crm", "", at.Add(2*day), at.Add(2*day)), talk,
-	}); err != nil {
+	}, at.Add(30*day)); err != nil {
 		t.Fatal(err)
 	}
-	// Written again after a try that did not get to the end.
+	// Written again, as it changed since.
 	again := past("a", "wiki-1", "wiki", "", at, at)
-	again.Object = json.RawMessage(`{"n": "again"}`)
-	if err := s.KeepPast(ctx, []Past{again}); err != nil {
+	again.Object = json.RawMessage(`{"n": "again", "metadata": {"resourceVersion": "7"}}`)
+	if err := s.KeepPast(ctx, []Past{again}, at.Add(31*day)); err != nil {
 		t.Fatal(err)
+	}
+	kept, err := s.KeptPast(ctx, []string{"a", "b", "never"})
+	if err != nil || len(kept) != 2 || kept["a"].Version != "7" || !kept["a"].At.Equal(at.Add(31*day)) || !kept["b"].At.Equal(at.Add(30*day)) {
+		t.Errorf("what is written, and since when: %+v %v", kept, err)
 	}
 	for _, x := range []struct {
 		what string
@@ -71,7 +77,7 @@ func testPast(t *testing.T, s history) {
 			}
 		}
 	}
-	if got, _ := s.Past(ctx, PastFilter{Kind: PastChange, Name: "wiki-1"}); len(got) != 1 || string(got[0].Object) != `{"n": "again"}` || !got[0].Ended.Equal(at) {
+	if got, _ := s.Past(ctx, PastFilter{Kind: PastChange, Name: "wiki-1"}); len(got) != 1 || !strings.Contains(string(got[0].Object), `"n": "again"`) || !got[0].Ended.Equal(at) {
 		t.Errorf("what was written again: %+v", got)
 	}
 }

@@ -29,14 +29,20 @@ import (
 
 // History keeps the changes and tasks that left the cluster.
 type History interface {
-	KeepPast(ctx context.Context, ps []store.Past) error
+	KeepPast(ctx context.Context, ps []store.Past, at time.Time) error
+	KeptPast(ctx context.Context, uids []string) (map[string]store.Kept, error)
 	Past(ctx context.Context, f store.PastFilter) ([]store.Past, error)
 }
 
 const (
 	// leaveAfter is how long what ended stays in the cluster.
 	leaveAfter = 30 * 24 * time.Hour
-	// leaveAtOnce bounds how many of a kind leave in one pass.
+	// inBoth is how long it lies in the cluster and in the database before it
+	// goes from the first: a database that is lost comes back from its archive,
+	// which is some minutes behind.
+	inBoth = 24 * time.Hour
+	// leaveAtOnce bounds how many of a kind are written, and how many leave,
+	// in one pass.
 	leaveAtOnce = 300
 	// lastChanges of an app stay whatever their age: one is undone after the
 	// other, and the operator goes by how the last ones went.
@@ -46,9 +52,9 @@ const (
 )
 
 // archive moves what ended long ago and nothing needs any more from the
-// cluster into the platform database. It is written there first: a pass that
-// breaks off, or a database that is away, loses nothing, and the next one
-// goes on.
+// cluster into the platform database. It is written there first and leaves a
+// day later: a pass that breaks off, or a database that is away or lost, loses
+// nothing, and the next one goes on.
 func (s *Server) archive(ctx context.Context) error {
 	if s.History == nil {
 		return nil
@@ -78,39 +84,59 @@ func (s *Server) archive(ctx context.Context) error {
 	})
 }
 
-// leave writes the first of old into the database and then takes them out of
-// the cluster, each as it was read: one that changed meanwhile stays.
+// leave writes the first of old into the database, and takes those out of the
+// cluster that lie there for long enough as they are here: one that changed
+// since is written again.
 func leave[T any, P interface {
 	*T
 	client.Object
 }](ctx context.Context, s *Server, kind string, old []T, about func(P) store.Past) error {
-	old = old[:min(len(old), leaveAtOnce)]
 	if len(old) == 0 {
 		return nil
 	}
-	ps := make([]store.Past, len(old))
+	uids := make([]string, len(old))
+	for i := range old {
+		uids[i] = string(P(&old[i]).GetUID())
+	}
+	kept, err := s.History.KeptPast(ctx, uids)
+	if err != nil {
+		return err
+	}
+	var ps []store.Past
+	var leaves []P
 	for i := range old {
 		o := P(&old[i])
+		k, ok := kept[uids[i]]
+		if ok && k.Version == o.GetResourceVersion() {
+			if s.now().Sub(k.At) >= inBoth && len(leaves) < leaveAtOnce {
+				leaves = append(leaves, o)
+			}
+			continue
+		}
+		if len(ps) == leaveAtOnce {
+			continue
+		}
 		o.SetManagedFields(nil)
 		raw, err := json.Marshal(o)
 		if err != nil {
 			return err
 		}
 		p := about(o)
-		p.Kind, p.UID, p.Name, p.Created, p.Object = kind, string(o.GetUID()), o.GetName(), o.GetCreationTimestamp().UTC(), raw
-		ps[i] = p
+		p.Kind, p.UID, p.Name, p.Created, p.Object = kind, uids[i], o.GetName(), o.GetCreationTimestamp().UTC(), raw
+		ps = append(ps, p)
 	}
-	if err := s.History.KeepPast(ctx, ps); err != nil {
+	if err := s.History.KeepPast(ctx, ps, s.now()); err != nil {
 		return err
 	}
-	for i := range old {
-		o := P(&old[i])
+	for _, o := range leaves {
 		uid, version := o.GetUID(), o.GetResourceVersion()
 		if err := s.Kube.Delete(ctx, o, client.Preconditions{UID: &uid, ResourceVersion: &version}); client.IgnoreNotFound(err) != nil && !apierrors.IsConflict(err) {
 			return err
 		}
 	}
-	s.log().Info("what ended long ago left the cluster for the platform database", "kind", kind, "count", len(old))
+	if len(ps)+len(leaves) > 0 {
+		s.log().Info("what ended long ago goes from the cluster to the platform database", "kind", kind, "written", len(ps), "left", len(leaves))
+	}
 	return nil
 }
 

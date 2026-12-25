@@ -164,7 +164,7 @@ func sameNames(got, want []string) bool {
 // noHistory is a platform database that is away.
 type noHistory struct{ store.Memory }
 
-func (*noHistory) KeepPast(context.Context, []store.Past) error {
+func (*noHistory) KeepPast(context.Context, []store.Past, time.Time) error {
 	return errors.New("connection refused")
 }
 
@@ -200,15 +200,31 @@ func TestHistoryIsOneLog(t *testing.T) {
 	if err := h.server.archive(ctx); err == nil || inCluster() != all {
 		t.Fatalf("with the database away: %v, %d of %d changes left", err, inCluster(), all)
 	}
+	// It lies in both for a day, and one that changes meanwhile for longer.
 	h.server.History = mem
-	for range 2 {
+	pass := func(at time.Time, want int) {
+		t.Helper()
+		h.server.Now = func() time.Time { return at }
 		if err := h.server.archive(ctx); err != nil {
 			t.Fatal(err)
 		}
+		if left := all - inCluster(); left != want {
+			t.Fatalf("%d changes left the cluster, want %d", left, want)
+		}
 	}
-	if left := all - inCluster(); left != 121 {
-		t.Fatalf("%d changes left the cluster", left)
+	pass(historyNow, 0)
+	pass(historyNow.Add(inBoth-time.Minute), 0)
+	touched, err := h.server.findChange(ctx, "old-007")
+	if err != nil {
+		t.Fatal(err)
 	}
+	touched.Status.Message = "said later"
+	if err := h.kube.Update(ctx, touched); err != nil {
+		t.Fatal(err)
+	}
+	pass(historyNow.Add(inBoth), 120)
+	pass(historyNow.Add(2*inBoth), 121)
+	h.server.Now = func() time.Time { return historyNow }
 
 	names := func(v any) (out []string) {
 		for _, x := range v.([]any) {
@@ -236,7 +252,7 @@ func TestHistoryIsOneLog(t *testing.T) {
 	if code, v := h.do("GET", "/v0/changes?before=yesterday", "admin", nil); code != 400 {
 		t.Errorf("no time: %d %v", code, v)
 	}
-	if code, v := h.do("GET", "/v0/changes/old-007", "admin", nil); code != 200 || field(v, "phase") != "Succeeded" || field(v, "app") != "left" {
+	if code, v := h.do("GET", "/v0/changes/old-007", "admin", nil); code != 200 || field(v, "message") != "said later" || field(v, "app") != "left" {
 		t.Errorf("one change: %d %v", code, v)
 	}
 	if code, _ := h.do("GET", "/v0/changes/never", "admin", nil); code != 404 {
