@@ -28,6 +28,7 @@ const GroupGuests = cell.GuestGroup
 var guestCalls = map[string]bool{
 	"GET /v0/whoami":                    true,
 	"GET /v0/me/apps":                   true,
+	"POST " + toolsPath:                 true,
 	"GET /v0/me/preferences":            true,
 	"PUT /v0/me/preferences":            true,
 	"GET /v0/me/mail-address":           true,

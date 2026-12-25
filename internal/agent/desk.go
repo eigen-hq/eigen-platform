@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
 
 // Desk is this harness without a model of its own (E-893): an assistant from
@@ -109,7 +111,7 @@ func line(x tool) string {
 		}
 		return strings.Compare(a, b)
 	})
-	return fmt.Sprintf("- `%s(%s)`: %s\n", x.Name, strings.Join(args, ", "), firstSentence(x.Description))
+	return fmt.Sprintf("- `%s(%s)`: %s\n", x.Name, strings.Join(args, ", "), modeltext.FirstSentence(x.Description))
 }
 
 // told is a conversation as text, its newest n bytes: what an earlier run
@@ -123,13 +125,13 @@ func told(msgs []message, n int) string {
 		case m.Role == "user":
 			parts = append(parts, m.Text)
 		case m.Role == "tool":
-			parts = append(parts, "It answered: "+cutMiddle(m.Text, 2000))
+			parts = append(parts, "It answered: "+modeltext.Cut(m.Text, 2000))
 		default:
 			if m.Text != "" {
 				parts = append(parts, "You said: "+m.Text)
 			}
 			for _, c := range m.Calls {
-				parts = append(parts, fmt.Sprintf("You called %s with %s", c.Name, cutMiddle(string(c.Args), 1000)))
+				parts = append(parts, fmt.Sprintf("You called %s with %s", c.Name, modeltext.Cut(string(c.Args), 1000)))
 			}
 		}
 	}
@@ -142,7 +144,7 @@ func told(msgs []message, n int) string {
 	out := ""
 	if first > 0 {
 		// What the task is stays, whatever the middle was.
-		out = cutMiddle(parts[0], 4000) + "\n\n[what came in between is left out]\n\n"
+		out = modeltext.Cut(parts[0], 4000) + "\n\n[what came in between is left out]\n\n"
 	}
 	return out + strings.Join(parts[max(first, 0):], "\n\n")
 }

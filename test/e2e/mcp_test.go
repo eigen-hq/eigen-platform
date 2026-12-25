@@ -98,15 +98,14 @@ func TestMCPGateway(t *testing.T) {
 	tc.assistantSignIn(t)
 
 	// A person's own assistant (E-141, E-142): the API's tools act as the person,
-	// with the person's token, and only for the operations the contract
-	// opens to assistants.
+	// with the person's token.
 	code, msg = tc.mcp(t, memberToken, "tools/call", map[string]any{"name": "cell-api_whoami", "arguments": map[string]any{}})
 	if text, _ := json.Marshal(field(msg, "result", "content")); code != http.StatusOK || field(msg, "result", "isError") == true ||
 		!strings.Contains(string(text), "e2e-mcp-member") || !strings.Contains(string(text), "assistant") {
 		t.Errorf("member calls cell-api_whoami: HTTP %d %v", code, msg)
 	}
-	// A path parameter reaches the API: a viewer reads one app.
-	code, msg = tc.mcp(t, memberToken, "tools/call", map[string]any{"name": "cell-api_getApp", "arguments": map[string]any{"path": map[string]any{"name": "notes"}}})
+	// Its arguments reach the API: a viewer reads one app.
+	code, msg = tc.mcp(t, memberToken, "tools/call", map[string]any{"name": "cell-api_getApp", "arguments": map[string]any{"name": "notes"}})
 	if text, _ := json.Marshal(field(msg, "result", "content")); code != http.StatusOK || field(msg, "result", "isError") == true ||
 		!strings.Contains(string(text), "phase") || !strings.Contains(string(text), "notes.") {
 		t.Errorf("member calls cell-api_getApp for notes: HTTP %d %v", code, msg)

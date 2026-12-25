@@ -8,8 +8,10 @@ import { app } from "./people.ts";
 export type Tool = { name: string; description?: string; inputSchema: { properties?: Record<string, unknown>; required?: string[] }; annotations?: { readOnlyHint?: boolean } };
 export type Assistant = {
   tools: Tool[];
-  /** What the tool answers, as the text the assistant reads. */
-  call(tool: string, input?: Record<string, unknown>): Promise<string>;
+  /** What the cell says of itself and of whom the assistant works for. */
+  hello: string;
+  /** What the tool answers, as the text the assistant reads, and whether that is a refusal. */
+  call(tool: string, input?: Record<string, unknown>): Promise<{ said: string; refused: boolean }>;
 };
 
 const back = "http://localhost:33418/callback";
@@ -63,14 +65,15 @@ export async function connectAssistant(page: Page, name = "Claude"): Promise<Ass
     if (said.error) throw new Error(`${method}: ${said.error.message}`);
     return said.result;
   };
-  await say("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name, version: "1" } });
+  const { instructions: hello = "" } = await say<{ instructions?: string }>("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name, version: "1" } });
   await say("notifications/initialized");
   const { tools } = await say<{ tools: Tool[] }>("tools/list");
   return {
     tools,
+    hello,
     call: async (tool, input = {}) => {
-      const { content } = await say<{ content: { text?: string }[] }>("tools/call", { name: tool, arguments: input });
-      return content.map((c) => c.text ?? "").join("\n");
+      const { content, isError } = await say<{ content: { text?: string }[]; isError?: boolean }>("tools/call", { name: tool, arguments: input });
+      return { said: content.map((c) => c.text ?? "").join("\n"), refused: isError === true };
     },
   };
 }

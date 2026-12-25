@@ -22,6 +22,7 @@ import (
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -85,22 +86,12 @@ func (op *callable) read(doc, item, o map[string]any) error {
 		if raw, _ := p.(map[string]any); raw["x-agent"] == false {
 			continue // for people only
 		}
-		v, err := apidoc.Inline(doc, p, 0)
+		name, in, schema, required, err := apidoc.Param(doc, p, op.Path)
 		if err != nil {
 			return err
 		}
-		p, _ := v.(map[string]any)
-		in, _ := p["in"].(string)
 		if in != "path" && in != "query" {
 			continue
-		}
-		name, _ := p["name"].(string)
-		schema, _ := p["schema"].(map[string]any)
-		if schema == nil {
-			schema = map[string]any{}
-		}
-		if d, ok := p["description"].(string); ok {
-			schema["description"] = d
 		}
 		at, _ := op.takes[in].(map[string]any)
 		if at == nil {
@@ -108,7 +99,7 @@ func (op *callable) read(doc, item, o map[string]any) error {
 			op.takes[in] = at
 		}
 		at["properties"].(map[string]any)[name] = schema
-		if in == "path" || p["required"] == true {
+		if required {
 			at["required"] = append(at["required"].([]any), name)
 		}
 	}
@@ -336,13 +327,9 @@ func (s *Server) routeFor(op *callable) (route, error) {
 	return route{}, fmt.Errorf("no route for operation %s", op.ID)
 }
 
-// forTheRecord is what a description notes for those who build the platform:
-// "(admins, E-359)". Who decides reads the sentence without it.
-var forTheRecord = regexp.MustCompile(` \([^()]*\bE-\d+[^()]*\)`)
-
 // inWords is what the operation does, in a sentence for a person.
 func (op *callable) inWords() string {
-	return strings.TrimSuffix(forTheRecord.ReplaceAllString(firstSentence(op.Description), ""), ".")
+	return strings.TrimSuffix(firstSentence(modeltext.Description(op.Description)), ".")
 }
 
 // onOff reads a call that only switches something: "on" or "off".
@@ -1010,7 +997,13 @@ type operationFound struct {
 	Closed    string         `json:"closed,omitempty"`
 	TakesFile bool           `json:"takesFile,omitempty"`
 	Tool      bool           `json:"tool,omitempty"`
+	// Reads says that it changes nothing.
+	Reads bool `json:"reads,omitempty"`
 }
+
+// notTheirs is why an operation is closed to somebody whose role does not
+// reach it; next says who does it.
+const notTheirs = "not with this person's role"
 
 const (
 	// maxFound is how many operations a search answers, maxTakes how many
@@ -1026,34 +1019,36 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 	if err != nil {
 		return err
 	}
-	roles := map[string]string{}
-	for _, rt := range s.routes() {
-		roles[rt.method+" "+rt.path] = rt.role
-	}
-	role := c.Role
+	who, handOver := *c, "createTask"
 	if c.Role == RoleAgent {
-		role = cmp.Or(c.For, RoleAdmin)
+		who.Role, handOver = cmp.Or(c.For, RoleAdmin), "handOver"
 	}
+	can, err := s.reachOf(r.Context(), &who)
+	if err != nil {
+		return err
+	}
+	others := []Step{{Text: "What this person's role does not reach, those who run the IT here do: hand it to them in the person's words.", Operation: handOver}}
+	out := struct {
+		Total int                 `json:"total"`
+		Found []operationFound    `json:"found"`
+		Next  []Step              `json:"next,omitempty"`
+		Areas map[string][]string `json:"areas,omitempty"`
+	}{Total: len(ops), Found: []operationFound{}}
 	view := func(op *callable, takes bool) operationFound {
-		key := op.Method + " " + op.Path
-		f := operationFound{Operation: op.ID, Method: op.Method, Path: op.Path, Says: strings.TrimSpace(op.Description), Enter: op.enter, ForPerson: op.ForPerson, TakesFile: op.file,
-			NeedsYes: op.NeedsYes, Closed: op.Closed, Tool: c.Role == RoleAgent && op.Agent || c.Role != RoleAgent && op.Assistant}
-		if need, ok := roles[key]; f.Closed == "" && ok && need != "" && rank[role] < rank[need] && !granted[role][key] && !memberDeploys[key] {
-			f.Closed = "it needs role " + need + ", and the person you work for is " + cmp.Or(role, "in none")
+		f := operationFound{Operation: op.ID, Method: op.Method, Path: op.Path, Says: strings.Join(strings.Fields(modeltext.Description(op.Description)), " "), Enter: op.enter, ForPerson: op.ForPerson, TakesFile: op.file,
+			NeedsYes: op.NeedsYes, Closed: op.Closed, Tool: c.Role == RoleAgent && op.Agent || c.Role != RoleAgent && op.Assistant != nil, Reads: op.reads() && !op.ForPerson}
+		if f.Closed == "" && !can(op) {
+			f.Closed = notTheirs
+			out.Next = others
 		}
-		if takes {
+		if takes && f.Closed == "" {
 			f.Takes = op.takes
 		} else {
 			f.Says = firstSentence(op.Description)
 		}
 		return f
 	}
-	out := struct {
-		Total int                 `json:"total"`
-		Found []operationFound    `json:"found"`
-		Areas map[string][]string `json:"areas,omitempty"`
-	}{Total: len(ops), Found: []operationFound{}}
-	q := r.URL.Query()
+	q, all := r.URL.Query(), false
 	if id := q.Get("operation"); id != "" {
 		op, err := callableOf(id)
 		if err != nil {
@@ -1065,12 +1060,14 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 		for i, op := range hits {
 			out.Found = append(out.Found, view(op, i < maxTakes))
 		}
-		if !sure {
-			// Whoever asks picks from all there is.
-			out.Areas = areasOf(ops)
-		}
+		all = !sure // Whoever asks picks from all there is.
 	} else {
-		out.Areas = areasOf(ops)
+		all = true
+	}
+	if all {
+		if out.Areas = areasOf(ops, can); who.Role != RoleAdmin {
+			out.Next = others
+		}
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil

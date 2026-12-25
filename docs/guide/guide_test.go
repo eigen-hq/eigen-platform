@@ -49,6 +49,9 @@ func TestReferences(t *testing.T) {
 	for _, m := range regexp.MustCompile(`(?m)^\s*operationId:\s*(\w+)`).FindAllSubmatch(api.OpenAPI, -1) {
 		ops[string(m[1])] = true
 	}
+	// The tools of people's assistants that only read, beside the operations
+	// they call (E-1200).
+	ops["readOperation"], ops["readAppApi"] = true, true
 	// The router names the pages it serves; the sidebar's table names its areas and tabs.
 	var routes []byte
 	for _, f := range []string{"../../console/src/App.svelte", "../../console/src/shell/nav.ts"} {

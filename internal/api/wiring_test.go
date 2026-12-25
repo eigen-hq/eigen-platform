@@ -278,10 +278,10 @@ func TestWiring(t *testing.T) {
 	}
 }
 
-// The MCP gateway gets the contract through YAML 1.1 (the operator's
-// assistantContract), which reads names such as n, y, on and off as
-// booleans: a property or required entry so named breaks the gateway's
-// reading of every tool (found with getWiring's n, E-530).
+// The agents and people's assistants get the contract through YAML 1.1
+// (sigs.k8s.io/yaml), which reads names such as n, y, on and off as booleans:
+// a property or required entry so named would be lost to them (found with
+// getWiring's n, E-530).
 func TestContractReadsAsYAML11(t *testing.T) {
 	spec, err := os.ReadFile("../../api/openapi.yaml")
 	if err != nil {
