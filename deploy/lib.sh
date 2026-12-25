@@ -77,15 +77,28 @@ apply() { render "$1" | new_claims | kubectl apply -f - >/dev/null; }
 
 # apply_stopped <file> <deployment>... applies a file with services that run
 # only once something uses them (E-797): the first time they come stopped, and
-# the operator starts them. Their files name no replicas.
+# the operator starts them. Their files name no replicas. A service made
+# running and stopped right after would still have its image downloaded
+# (E-1112), so it is made with none, and then the file is noted as applied:
+# the next run finds no replicas in either and leaves them alone.
 apply_stopped() {
   local file=$1 name new=()
   shift
   for name in "$@"; do
     [ -n "$(kubectl -n cell-system get deployment "$name" --ignore-not-found -o name)" ] || new+=("$name")
   done
-  apply "$file"
-  [ "${#new[@]}" = 0 ] || kubectl -n cell-system scale deployment "${new[@]}" --replicas=0 >/dev/null
+  if [ "${#new[@]}" = 0 ]; then apply "$file"; return; fi
+  render "$file" | new_claims | without_pods "${new[@]}" | kubectl apply -f - >/dev/null
+  render "$file" | new_claims | kubectl apply set-last-applied -f - >/dev/null
+}
+# without_pods <deployment>... gives these Deployments of the manifests on
+# stdin no replicas.
+without_pods() {
+  local d name
+  d=$(mktemp -d)
+  cat >"$d/all.yaml"
+  { printf 'resources: [all.yaml]\nreplicas:\n'; for name in "$@"; do printf '  - {name: %s, count: 0}\n' "$name"; done; } >"$d/kustomization.yaml"
+  kubectl kustomize "$d" && rm -rf "$d"
 }
 
 # bring_format runs base/format.yaml to its end, takes away what the release
@@ -369,7 +382,7 @@ known_settings=" CELL_DOMAIN CELL_APPS_DOMAIN CELL_NAME CELL_NAMES_URL CELL_NAME
   CELL_STORAGE CELL_INGRESS_IP CELL_INGRESS_IP6 CELL_NODE_IP CELL_PUBLIC_IP CELL_IPV6
   CELL_BACKUP_S3_ENDPOINT CELL_BACKUP_S3_REGION CELL_BACKUP_S3_BUCKET CELL_BACKUP_S3_ACCESS_KEY CELL_BACKUP_S3_SECRET_KEY
   CELL_BACKUP_S3_PRIVATE_NETWORK CELL_BACKUP_PREFIX CELL_BACKUP_PASSWORD CELL_LLM_API_KEY CELL_AGENT_MODEL
-  CELL_COMPANY_NAME CELL_ADMIN_NAME CELL_ADMIN_EMAIL CELL_MAIL_HOST CELL_MAIL_PORT CELL_MAIL_USERNAME CELL_MAIL_PASSWORD CELL_MAIL_FROM CELL_MAIL_TLS
+  CELL_COMPANY_NAME CELL_LANGUAGE CELL_ADMIN_NAME CELL_ADMIN_EMAIL CELL_MAIL_HOST CELL_MAIL_PORT CELL_MAIL_USERNAME CELL_MAIL_PASSWORD CELL_MAIL_FROM CELL_MAIL_TLS
   CELL_NAMES_ZONE CELL_NAMES_COPIES CELL_NAMES_BLOCKED CELL_NAMES_PORT_CONTROL
   CELL_PLAN_NAME CELL_PLAN_URL CELL_PLAN_BACKUPS CELL_BOOKING_URL CELL_BOOKING_TOKEN CELL_SUPPORT_NAME CELL_SUPPORT_EMAIL CELL_HOSTING CELL_RESULT_URL CELL_RESULT_TOKEN
   CELL_UPDATES CELL_REPO CELL_MOVE_IN CELL_NAMES_LABEL CELL_NAMES_DOMAIN CELL_NAMES_TOKEN CELL_RECOVERY_CODE "
@@ -446,6 +459,10 @@ settings_ok() {
     "" | false) ;;
     true) [ -n "${CELL_BACKUP_S3_ENDPOINT:-}" ] && [ -n "${CELL_PLAN_URL:-}" ] || refuse "CELL_PLAN_BACKUPS=true says that the backup target is part of the plan: it needs CELL_BACKUP_S3_* and CELL_PLAN_URL" ;;
     *) refuse "CELL_PLAN_BACKUPS is true (the backup target ends with the plan) or false" ;;
+  esac
+  case ${CELL_LANGUAGE:-} in
+    "" | en | de) ;;
+    *) refuse "CELL_LANGUAGE is en (English) or de (German), the language the company reads" ;;
   esac
   case ${CELL_UPDATES:-} in
     "" | early | default) ;;
@@ -551,14 +568,18 @@ keep_config() {
   kubectl -n cell-system get configmap "$1" >/dev/null 2>&1 || kubectl -n cell-system create configmap "$1" >/dev/null
 }
 
-# company_name makes the place for the company's name (E-544) and fills it
-# from CELL_COMPANY_NAME while nobody decided on one: what an admin set in
-# the console stays, an emptied name too.
-company_name() {
+# company makes the place for what the cell knows of its company and fills
+# in its name (E-544) and its language (E-1130) from CELL_COMPANY_NAME and
+# CELL_LANGUAGE, each while nobody decided on it: what an admin set in the
+# console stays, an emptied name too.
+company() {
+  local has pair
   keep_config cell-company
-  [ -n "${CELL_COMPANY_NAME:-}" ] || return 0
-  [ -z "$(kubectl -n cell-system get configmap cell-company -o 'jsonpath={.data}')" ] || return 0
-  kubectl -n cell-system patch configmap cell-company --type merge -p "{\"data\": {\"name\": $(json "$CELL_COMPANY_NAME")}}" >/dev/null
+  has=$(kubectl -n cell-system get configmap cell-company -o 'jsonpath={.data}')
+  for pair in name="${CELL_COMPANY_NAME:-}" language="${CELL_LANGUAGE:-}"; do
+    [ -n "${pair#*=}" ] && [[ $has != *"\"${pair%%=*}\":"* ]] || continue
+    kubectl -n cell-system patch configmap cell-company --type merge -p "{\"data\": {\"${pair%%=*}\": $(json "${pair#*=}")}}" >/dev/null
+  done
 }
 
 # invite_first asks the API to make the first person of the settings an

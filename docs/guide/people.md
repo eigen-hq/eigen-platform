@@ -31,7 +31,7 @@ Tip: to give someone a role in the cell, open them after the invite and tap the 
 
 ## Send the invite
 
-The invite lets the person choose their own password, and set up a second factor when the cell asks for one. It comes one of two ways:
+The invite lets the person choose their own password, and set up a second factor when the cell asks for one. It is in your company's language, German or English (Guide: Choose your language). It comes one of two ways:
 
 - By mail: when the cell sends mail and the person has an email, they get a link that works for 7 days. The mail names their username and where they sign in. The sheet says where the mail went and until when the link works.
 - As a one-time password: without mail or an email, or when their mail goes to a mailbox on the cell, which opens only once they are signed in, the sheet shows it once. Press **Copy** and hand it to the person with the address it names. At their first sign-in they choose a password of their own.

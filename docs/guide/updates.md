@@ -58,6 +58,8 @@ Your assistant can do all of this for you: "keep the platform as it is until Jan
 
 An app installed from the catalog takes new versions by itself, one update a night. The cell asks once an hour whether the project has published one, and takes it once it has been out for a few days, so that a bad release is found before it reaches you. A bigger step, such as a new major version, comes with an update of the platform, once its way over is checked. **Versions** on the app's page says under **Where new versions come from** which rule the app has, what is out and when it comes.
 
+An update brings what the new version needs with it, such as a new setting or more space. What you set yourself stays. When the new version could do more than the app may do now, such as using another app in people's names or reaching something outside the cell, the app works on without that and an admin is asked: "Let Eigen HR do more since its update" stands under **Waits for you** on Start, with what is new. Press **Yes** or **No**. A no stands, and the question does not come back.
+
 Apps you brought yourself, personal apps and copies do not do this, and neither does an app that has left the catalog: it keeps running with its data and people, but takes no new versions by itself. **Update now** still works with a version you name, or move it to its repository (below). A version that rolled back is not tried again: you decide. Under **Who decides** an admin taps an app to move it between **By itself** and **Ask me first**, or sets all at once with **All by themselves** or **Ask me for all**. Once a day the admins get a mail of what applied itself.
 
 ## Hold an app at its version

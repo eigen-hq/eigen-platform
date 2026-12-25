@@ -79,6 +79,9 @@ type Caller struct {
 	Via string `json:"via,omitempty"`
 	// App is the app whose client the token is from, for ViaApp (E-445).
 	App string `json:"app,omitempty"`
+	// Language is the one of cell.Languages they read (E-1130); empty until
+	// their browser or they themselves said one.
+	Language string `json:"language,omitempty"`
 	// Checked is when the identity last vouched for the login; zero when not known.
 	Checked time.Time `json:"-"`
 	// Token is the bearer token of the request, which the platform
@@ -202,6 +205,11 @@ type Identity interface {
 	AdminChanges(ctx context.Context, since time.Time) ([]keycloak.AdminChange, error)
 	// SetPreferences keeps a person's preferences on their account (E-554).
 	SetPreferences(ctx context.Context, username string, p cell.Preferences) (keycloak.User, error)
+	// SetLanguage keeps the language a person reads; EnsureCompany has the
+	// sign-in show the company's name and speak its language where nobody's
+	// own is known (E-1130).
+	SetLanguage(ctx context.Context, username, language string) error
+	EnsureCompany(ctx context.Context, name, language string) error
 	// A person's own mail address (E-785).
 	SetAddress(ctx context.Context, username, address string, mailbox bool, next *keycloak.NewAddress) (keycloak.User, error)
 	SetNewAddress(ctx context.Context, username string, next *keycloak.NewAddress) (keycloak.User, error)

@@ -70,6 +70,8 @@ func TestSetupPlanOf(t *testing.T) {
 		{"", nil, nil, 4 << 30, "drive(basic:file-storage,basic:calendar) board(basic:projects) suite(basic:office-editing)"},
 		{"", nil, nil, 1 << 30, "drive(basic:file-storage,basic:calendar) board(basic:projects) suite!(basic:office-editing)"},
 		{"We share files and write invoices", nil, nil, 4 << 30, "drive(said:file-storage) -invoices"},
+		// No app is made for pictures alone: they lie with the files.
+		{"Fotos und Angebote", nil, nil, 4 << 30, "drive(said:photos) -invoices"},
 		{"We write invoices", nil, nil, 4 << 30, "drive(basic:file-storage,basic:calendar) board(basic:projects) suite(basic:office-editing) -invoices"},
 		{"We are carpenters and lose track of tasks", nil, []string{"notes"}, 4 << 30, "board(said:projects) pad(picked:notes) drive(trade:file-storage,trade:calendar)"},
 		// The model only adds: what the page named while they typed stays, and

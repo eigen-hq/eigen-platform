@@ -507,7 +507,7 @@ export function cell(now: number, domain: string): Cell {
   const catalog: S["CatalogEntry"][] = [
     entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.1.6", "crm", { database: undefined, storage: "5Gi" }),
     entry("documenso", "Documenso", "Files and documents", "Send contracts and offers to sign, and get them back signed the same day. People sign in the browser, without an account, and you see who still has to.", "2.23.1", "sign", { storage: "1Gi" }),
-    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.1.7", "erp", { database: undefined, storage: "5Gi" }),
+    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.1.8", "erp", { database: undefined, storage: "5Gi" }),
     entry("erpnext", "ERPNext", "Finance", "Run the whole business in one place, from the offer and the stock to the invoice, the payment and the books. For companies that buy, store or make things.", "16.63.0", "erpnext", { database: "mariadb", storage: "10Gi" }),
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),
     entry("hermes", "Hermes Agent", "AI assistant", "Your own AI assistant. It writes you by mail, remembers, learns your recurring work and does it in your apps, with your rights.", "1.0.2", "assistant", { auth: "proxy", database: undefined, storage: "2Gi", perPerson: true }),
@@ -571,6 +571,17 @@ export function cell(now: number, domain: string): Cell {
   const checked = (packages: number, more: Partial<S["MalwareCheck"]> = {}): S["MalwareCheck"] => ({ at: at(6 * HOUR), index: at(7 * HOUR), packages, unread: [], found: [], open: 0, ...more });
 
   const changes = [
+    // Its new version works with Nextcloud too: that waits for a yes, and
+    // Paperless-ngx runs on without it meanwhile (E-1170).
+    change("rights-paperless-4f1c2a9b7d", "paperless", "update", "WaitingForApproval", 7 * HOUR, {
+      requester: { kind: "Operator", name: "cell-operator" },
+      catalog: "rights",
+      reason: "The version of Paperless-ngx that runs now could do more if you allow it: it uses Nextcloud in the name of the person who works with it.",
+      whyYou: "only a person lets an app do more than before. Until you say yes, Paperless-ngx works on without it",
+      approval: { required: true, at: null },
+      risk: "medium",
+      patch: { access: { appTools: [{ app: "memos", groups: ["finance"] }, { app: "crm" }, { app: "nextcloud" }] } },
+    }),
     // Jonas paused the survey app between two surveys (E-569).
     change("survey-update-p4u5", "survey", "update", "Succeeded", 3 * DAY + 2 * HOUR + 5 * MIN, {
       requester: { kind: "Human", name: "jonas" },

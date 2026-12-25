@@ -236,14 +236,15 @@ func (p *installPass) backups(ctx context.Context) (string, error) {
 // values are what every manifest may name: the app, the cell, its addresses
 // and its own secrets.
 func (p *installPass) values(ctx context.Context) (string, error) {
-	// The company's name to show, "" while unset (#603).
-	company, err := cell.ReadCompany(ctx, p.Client)
+	// The company's name to show (#603) and its language (E-1130), "" while
+	// unset.
+	company, language, err := cell.ReadCompanyProfile(ctx, p.Client)
 	if err != nil {
 		return "", err
 	}
 	p.data = map[string]any{
 		"app":    map[string]any{"name": p.app.Name, "version": p.app.Spec.Version, "digest": versionDigest(p.app), "namespace": p.ns},
-		"cell":   map[string]any{"domain": p.cfg.Domain, "caConfigMap": caConfigMap, "address": p.cfg.PublicAddress, "company": company},
+		"cell":   map[string]any{"domain": p.cfg.Domain, "caConfigMap": caConfigMap, "address": p.cfg.PublicAddress, "company": company, "language": language},
 		"access": map[string]any{"host": p.addr, "url": "https://" + p.addr, "cellHost": p.host, "hosts": hostNames(p.extra)},
 	}
 	secrets := map[string]any{}
@@ -807,10 +808,11 @@ func (p *installPass) answers(ctx context.Context) (string, error) {
 		path = "/"
 	}
 	url := fmt.Sprintf("http://%s.%s.svc.cluster.local:%d%s", p.svc, p.ns, p.app.Spec.Access.Port, path)
-	if err := p.probe(ctx, url, p.host); err != nil {
+	err := p.probe(ctx, url, p.host)
+	p.calm.change(p.app.Name, func(a *calmApp) { a.url, a.host, a.silent = url, p.host, err != nil })
+	if err != nil {
 		return "health check: " + err.Error(), nil
 	}
-	p.calm.change(p.app.Name, func(a *calmApp) { a.url, a.host = url, p.host })
 	if p.callWait != "" {
 		return p.callWait, nil
 	}

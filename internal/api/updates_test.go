@@ -1,11 +1,16 @@
 package api
 
 import (
+	"context"
+	"strings"
 	"testing"
+	"testing/fstest"
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -102,5 +107,51 @@ func TestNoPlaceForBackups(t *testing.T) {
 	notes.Spec.Needs.Volumes = nil
 	if code, body := patch(newHarness(t, notes), map[string]any{"version": "1.1"}); code != 202 {
 		t.Errorf("an app without data: %d %v", code, body)
+	}
+}
+
+// A person's update to the catalog's version brings what that needs beside
+// it, as nobody's setting, and leaves what would let the app do more to a
+// question of its own; another version goes alone, and so does an agent's
+// (E-1170).
+func TestUpdateBringsTheForm(t *testing.T) {
+	notes := installed("notes", "oidc")
+	h := newHarness(t, notes, backupsSet())
+	entry := notes.DeepCopy()
+	entry.Spec.Version = "1.1"
+	entry.Spec.Source.Image.Env = append(entry.Spec.Source.Image.Env, corev1.EnvVar{Name: "TOOLS_URL", Value: "{{ .auth.appTools.url }}"})
+	entry.Spec.Access.AppTools = []cellv1.AppTools{{App: "office"}}
+	manifest, err := yaml.Marshal(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.server.Catalog = fstest.MapFS{"notes/manifest.yaml": {Data: manifest}}
+	update := func(who, version string) cellv1.ChangeRequest {
+		t.Helper()
+		code, body := h.do("PATCH", "/v0/apps/notes", who, map[string]any{"patch": map[string]any{"version": version}, "reason": "newer"})
+		if code != 202 {
+			t.Fatalf("%s to %s: %d %v", who, version, code, body)
+		}
+		var cr cellv1.ChangeRequest
+		if err := h.kube.Get(context.Background(), client.ObjectKey{Name: field(body, "name").(string)}, &cr); err != nil {
+			t.Fatal(err)
+		}
+		return cr
+	}
+	cr := update("admin", "1.1")
+	next, _, err := cr.Spec.Next(notes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if env := next.Source.Image.Env; next.Version != "1.1" || len(env) == 0 || env[len(env)-1].Name != "TOOLS_URL" || len(next.Access.AppTools) != 0 {
+		t.Errorf("the update makes %+v", next)
+	}
+	if cr.Labels[cell.LabelUpdateForm] == "" || cr.Annotations[cellv1.AnnotationAppGeneration] == "" || changeTitle(&cr, nil) != "Update notes to 1.1" {
+		t.Errorf("recorded as %q: %+v", changeTitle(&cr, nil), cr.ObjectMeta)
+	}
+	for who, version := range map[string]string{"admin": "1.0.9", "agent": "1.1"} {
+		if cr := update(who, version); cr.Labels[cell.LabelUpdateForm] != "" || strings.Contains(string(cr.Spec.Patch.Raw), "TOOLS_URL") {
+			t.Errorf("%s to %s brings %s", who, version, cr.Spec.Patch.Raw)
+		}
 	}
 }

@@ -247,6 +247,9 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 	if leftover {
 		cr.Labels = map[string]string{cellv1.LabelLeftover: "true"}
 	}
+	if form, ok := ctx.Value(updateFormKey{}).(string); ok {
+		metav1.SetMetaDataLabel(&cr.ObjectMeta, cell.LabelUpdateForm, form)
+	}
 	for _, a := range pin {
 		cr.Annotations = map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(a.Generation, 10), cellv1.AnnotationAppUID: string(a.UID)}
 	}

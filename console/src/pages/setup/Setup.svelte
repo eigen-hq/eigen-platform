@@ -152,7 +152,7 @@
   // What the picture shows.
   let door = $state.raw<Guest[]>([]);
   let inside = $state<string[]>([]);
-  const logo = (name: string, spec?: unknown) => mark(logoKeys({ name, spec: spec ?? on.entry(name)?.manifest }));
+  const logo = (name: string, spec?: unknown) => mark(logoKeys({ name, title: on.entry(name)?.title, spec: spec ?? on.entry(name)?.manifest }));
   const apps = $derived.by((): CellApp[] => {
     const out: CellApp[] = on.here.map((a) => ({ id: a.name, name: a.usedFor || a.title || a.name, title: a.title || a.name, mark: logo(a.name, a.spec), phase: a.phase === "Ready" ? "ready" : "work" }));
     const add = (id: string, phase: CellApp["phase"], failed = false) => void (out.some((a) => a.id === id) || out.push({ id, name: on.titleOf(id), title: on.entry(id)?.title ?? id, mark: logo(id), phase, failed }));

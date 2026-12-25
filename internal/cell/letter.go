@@ -67,16 +67,16 @@ func (l Letter) Text() string {
 }
 
 // mailStyle is how every mail of the cell looks: one quiet sheet in the
-// console's ink and paper, in the reader's own light or dark.
-const mailStyle = `body{margin:0;padding:32px 16px;background:#f3f2ef;color:#0e0f12;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-.s{max-width:560px;margin:0 auto;padding:36px 36px 28px;background:#ffffff;border-radius:16px}
-h1{margin:0 0 20px;font-size:24px;line-height:1.25;letter-spacing:-0.02em;font-weight:600}
+// console's ink and paper, in the reader's own light or dark. The mails of
+// the sign-in look the same (email.template.html.ftl).
+const mailStyle = `body{margin:0;padding:32px 16px;background:#f1f2f5;color:#121317;font:16px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.s{max-width:464px;margin:0 auto;padding:28px;background:#ffffff;border-radius:20px}
+h1{margin:0 0 16px;font-size:26px;line-height:1.2;letter-spacing:-0.025em;font-weight:700}
 p{margin:0 0 16px}ul{margin:0 0 16px;padding-left:20px}li{margin:0 0 8px}
-.b{display:inline-block;margin:8px 0 12px;padding:12px 20px;border-radius:10px;background:#0e0f12;color:#ffffff;text-decoration:none;font-weight:600}
-.t{margin:20px 0 0;padding-top:16px;border-top:1px solid #e4e2dc;color:#66656a;font-size:13px;overflow-wrap:anywhere}
-.f{max-width:560px;margin:16px auto 0;padding:0 36px;color:#66656a;font-size:13px}
-@media (prefers-color-scheme:dark){body{background:#0e0f12;color:#f3f2ef}.s{background:#1a1b20}.b{background:#f3f2ef;color:#0e0f12}.t{border-color:#303137;color:#a3a2a8}.f{color:#a3a2a8}}
-@media (max-width:480px){.s{padding:28px 22px 22px}.f{padding:0 22px}}`
+.b{display:inline-block;margin:8px 0;padding:12px 22px;border-radius:999px;background:#121317;color:#ffffff;text-decoration:none;font-weight:600}
+.t{margin:12px 0 0;padding-top:16px;border-top:1px solid #e3e4e8;color:#5c5e63;font-size:14px;overflow-wrap:anywhere}
+.f{max-width:464px;margin:16px auto 0;padding:0 28px;color:#5c5e63;font-size:14px}
+@media (prefers-color-scheme:dark){body{background:#0e0f11;color:#f1f2f4}.s{background:#1b1c1f}.b{background:#f1f2f4;color:#121317}.t{border-color:#33343a;color:#a4a5a8}.f{color:#a4a5a8}}`
 
 // letterHTML draws a mail's text (Letter.Text, or any plain text) as a
 // page: the subject as its headline, lists as lists, the link it ends with

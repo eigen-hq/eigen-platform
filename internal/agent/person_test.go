@@ -30,6 +30,20 @@ func TestPersonPrompt(t *testing.T) {
 	if p, err := promptFor(task{}, "", nil); err != nil || personPrompt(nil) != "" || strings.Contains(p, "## The person") {
 		t.Error("a task without a person")
 	}
+	// The language of who reads the answer (E-1130), none while unknown.
+	for _, c := range []struct {
+		t    task
+		says string
+	}{
+		{task{Language: "de", Person: &person{Name: "Anna", Length: "short", Words: "plain"}}, "This person reads German."},
+		{task{Language: "de"}, "The people of this company read German."},
+		{task{}, ""},
+		{task{Language: "tlh"}, ""},
+	} {
+		if s := languagePrompt(c.t); !strings.Contains(s, c.says) || (s == "") != (c.says == "") {
+			t.Errorf("language %q: %q", c.t.Language, s)
+		}
+	}
 	n := note{ID: "7", Kind: "word", Text: "The cloud is Files.", WriterKind: "person", Writer: "anna", CreatedAt: time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC)}
 	n.Scope.Kind = "person"
 	if got := notesPrompt([]note{n}); !strings.Contains(got, "- note 7 (word, the person of this task; a person, anna, 2026-12-14): The cloud is Files.\n") {

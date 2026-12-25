@@ -18,10 +18,11 @@ const list: S["CapabilityMap"]["capabilities"] = entries.map((e) => {
   const cell = text(e, "Cell");
   return { id: text(e, "ID") as Id, group: text(e, "Group")!, title: text(e, "Title")!, says: text(e, "Says")!, ...(cell ? { cell } : {}) };
 });
+const goesWith = new Map(entries.map((e) => [text(e, "ID") as Id, text(e, "With") as Id | undefined]));
 const words = new Map(entries.map((e) => [text(e, "ID") as Id, [...(/words: \[\]string\{([^}]*)\}/.exec(e)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]!)]));
 
 /** Each job with its title and every phrase that asks for it, as the setup's plan reads them (plan.ts). */
-export const jobsWords = list.map((c) => ({ id: c.id, title: c.title, cell: c.cell, words: [c.id as string, c.title, ...(words.get(c.id) ?? [])] }));
+export const jobsWords = list.map((c) => ({ id: c.id, title: c.title, cell: c.cell, with: goesWith.get(c.id), words: [c.id as string, c.title, ...(words.get(c.id) ?? [])] }));
 
 const job = (id: Id, file?: string): Job => ({ capability: id, title: list.find((c) => c.id === id)!.title, ...(file ? { file } : {}) });
 export const jobs = (...ids: Id[]) => list.filter((c) => ids.includes(c.id)).map((c) => job(c.id));

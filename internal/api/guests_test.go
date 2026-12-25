@@ -143,7 +143,7 @@ func TestGuest(t *testing.T) {
 	// Her invite names what opens, in the words on her screen; the picture of
 	// what comes in shows her at that app and counts her among nobody's people.
 	want("PUT", "/v0/users/lena.steuer/apps", "admin", map[string]any{"apps": []string{"books", "wiki"}}, 200, "")
-	if apps, until, err := h.server.letInWords(context.Background(), ident.users["lena.steuer"]); err != nil || apps != "Notes and The Books" || until != "31 January 2027" {
+	if apps, until, err := h.server.letInWords(context.Background(), ident.users["lena.steuer"]); err != nil || apps != "Notes\nThe Books" || until != "2027-01-31" {
 		t.Errorf("her invite says %q until %q, %v", apps, until, err)
 	}
 	if err := h.kube.Create(context.Background(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.org"}}); err != nil {

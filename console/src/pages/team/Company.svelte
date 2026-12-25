@@ -1,17 +1,20 @@
 <script lang="ts">
-  // The company itself (E-544, E-416): the plate at its door with the name
-  // apps show, and the clock mails and the update window go by. The zone is
-  // set where the update window is.
+  // The company itself (E-544, E-416, E-1130): the plate at its door with the
+  // name apps show, the clock mails and the update window go by, and the
+  // language new people are greeted in. The zone is set where the update
+  // window is.
   import { api, must } from "../../lib/api/client";
+  import { LANGUAGE, LANGUAGES, type Language } from "../../lib/languages";
   import { city, clockIn, isUTC } from "../../lib/zone";
   import Failure from "../../lib/ui/Failure.svelte";
   import { moment } from "../../shell/moment.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../ds/page/Section.svelte";
+  import Seg from "../../ds/page/Seg.svelte";
   import Clock from "../../ds/viz/Clock.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
 
-  let { name, zone, admin, onchanged }: { name?: string; zone?: string; admin: boolean; onchanged: () => Promise<void> } = $props();
+  let { name, language, zone, admin, onchanged }: { name?: string; language?: Language; zone?: string; admin: boolean; onchanged: () => Promise<void> } = $props();
   let form = $state<string | null>(null);
   let busy = $state(false);
   let failed = $state<unknown>(null);
@@ -25,15 +28,13 @@
   const place = $derived(zone && !isUTC(zone) ? city(zone) : "UTC");
   const at = $derived(clockIn(zone ?? "", new Date(now)));
 
-  async function save(e: SubmitEvent) {
-    e.preventDefault();
-    if (form === null || busy) return;
+  async function put(body: { name: string; language?: Language }, done: () => string) {
+    if (busy) return;
     busy = true;
     failed = null;
     try {
-      const n = must(await api.PUT("/v0/company", { body: { name: form.trim() } })).name;
-      form = null;
-      said = n ? "Your apps show it within a minute." : "Apps show their own name again.";
+      must(await api.PUT("/v0/company", { body }));
+      said = done();
       moment.show("happy");
       await onchanged();
     } catch (err) {
@@ -42,6 +43,13 @@
       busy = false;
     }
   }
+  function save(e: SubmitEvent) {
+    e.preventDefault();
+    if (form === null) return;
+    const n = form.trim();
+    void put({ name: n }, () => ((form = null), n ? "Your apps show it within a minute." : "Apps show their own name again."));
+  }
+  const speak = (l: Language) => void put({ name: name ?? "", language: l }, () => `Done. The next invite is in ${LANGUAGE[l]}.`);
 </script>
 
 {#if name !== undefined || zone !== undefined}
@@ -67,6 +75,12 @@
         </svelte:element>
       {/if}
     </div>
+    {#if name !== undefined && (language || admin)}
+      <div class="tongue">
+        <span><b>{language ? `I greet new people in ${LANGUAGE[language]}.` : "I greet new people in English."}</b> <small>Then everyone in the language they read.</small></span>
+        {#if admin}<Seg label="The language new people are greeted in" options={LANGUAGES} bind:value={() => language ?? "en", speak} />{/if}
+      </div>
+    {/if}
     {#if said}<Notice>{said}</Notice>{/if}
     {#if failed}<Failure error={failed} />{/if}
   </Section>
@@ -178,6 +192,28 @@
     font-variant-numeric: tabular-nums;
   }
   .zone small {
+    font-size: var(--t-sm);
+    color: var(--mute);
+  }
+  .tongue {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s3) var(--s4);
+    margin-top: var(--s3);
+    padding: var(--s4);
+    border-radius: var(--r-md);
+    background: var(--bg-page);
+  }
+  .tongue > span:first-child {
+    flex: 1 1 200px;
+    display: grid;
+    gap: 2px;
+  }
+  .tongue b {
+    font-weight: 500;
+  }
+  .tongue small {
     font-size: var(--t-sm);
     color: var(--mute);
   }
