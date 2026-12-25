@@ -389,9 +389,11 @@ int main(void) {
 THREADS
   kc -n outage delete deploy eater --wait=false >/dev/null
   kc -n outage run threads --restart=Never --image=busybox --overrides='{"spec":{"containers":[{"name":"threads","image":"'"$(umami get deploy umami -o jsonpath='{.spec.template.spec.containers[?(@.name=="app")].image}')"'","command":["/outage/threads"],"volumeMounts":[{"name":"o","mountPath":"/outage"}]}],"volumes":[{"name":"o","hostPath":{"path":"/var/lib/outage"}}]}}' >/dev/null
-  works_on 2
+  # The machine takes no new pods for some minutes after it was short of memory.
   local n
-  n=$(kc -n outage logs threads)
+  got() { n=$(kc -n outage logs threads 2>/dev/null) && [ -n "$n" ]; }
+  within 12 "the program that starts processes never ran" got
+  works_on 2
   echo "it got $n processes, the machine has $(ps -eLf | wc -l) and could have $(cat /proc/sys/kernel/threads-max)"
   [ "${n:-0}" -gt 10000 ] && [ "$n" -le 16384 ] || fail "nothing held it at 16384 processes: ${n:-none}"
   short() { kc -n cell-system get configmap cell-health -o jsonpath='{.data}' | grep -q 'pressure/\|evicted/'; }
