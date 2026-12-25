@@ -32,7 +32,8 @@ function entry(name: string, version?: string): App {
 /** Fetches its images before the cell waits for them. */
 function fetchImages({ spec }: App) {
   const image = spec.source.image!;
-  for (const { repository = image.repository, tag } of [image, ...(image.containers ?? [])]) {
+  // A container without an image of its own takes the app's.
+  for (const { repository, tag } of [image, ...(image.containers ?? []).filter((c) => c.repository)] as { repository: string; tag?: string }[]) {
     const name = `${repository}:${(tag ?? spec.version).replace(/{{ *\.app\.version *}}/, spec.version)}`;
     const pinned = repository === image.repository && spec.digests?.[spec.version] ? `${name}@${spec.digests[spec.version]}` : name;
     try {
