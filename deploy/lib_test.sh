@@ -549,8 +549,31 @@ check "fetch fails when it cannot pass the file on" "1:1:" "$rc:$(grep -c 'could
 mkdir "$tmp/downloads"
 echo damaged >"$tmp/downloads/$pin"
 check "a damaged file on the disk is downloaded again" "kind: List" "$(CELL_DOWNLOADS=$tmp/downloads TMPDIR=$tmp/fetch fetch https://example.invalid/m "$pin" 2>&1)"
-curl() { return 22; }
+# ahead downloads what a later step fetches (E-1120): fetch takes that file,
+# and downloads one that did not come, or came wrong, again.
+printf '#!/bin/sh\necho "%s https://example.invalid/m"\necho "%s https://example.invalid/other once"\n' "$pin" "${pin//[0-9]/0}" >"$tmp/list"
+chmod +x "$tmp/list"
+curl() { echo x >>"$tmp/asked"; while [ $# -gt 1 ]; do [ "$1" = -o ] && cp "$tmp/served" "$2"; shift; done; }
+fetched_ahead() { # what ahead leaves; prints the file, the downloads and what stays
+  (
+    CELL_STEP_DIR=$(mktemp -d "$tmp/ahead.XXXX") CELL_DOWNLOADS_LIST=$tmp/list
+    export CELL_DOWNLOADS=${KEPT:-$tmp/none}
+    exec() { "$@"; }
+    : >"$tmp/asked"
+    ahead /m$
+    ahead /m$
+    wait
+    "$@" "$CELL_STEP_DIR/ahead.$pin"
+    echo "$(fetch https://example.invalid/m "$pin"):$(grep -c x "$tmp/asked" || true):$(ls "$CELL_STEP_DIR")"
+  )
+}
+check "fetch takes a file that came ahead" "kind: List:1:" "$(fetched_ahead true)"
+check "and downloads one again that did not come" "kind: List:2:" "$(fetched_ahead rm)"
+check "or was cut short" "kind: List:2:" "$(fetched_ahead truncate -s 3)"
 cp "$tmp/served" "$tmp/downloads/$pin"
+check "what get.sh had ahead does not come twice" "kind: List:0:" "$(KEPT=$tmp/downloads fetched_ahead true)"
+unset -f fetched_ahead
+curl() { return 22; }
 check "what get.sh had ahead needs no internet (E-1052)" "kind: List" "$(CELL_DOWNLOADS=$tmp/downloads TMPDIR=$tmp/fetch fetch https://example.invalid/m "$pin" 2>&1)"
 out=$(: >"$CELL_STEP_FILE"; TMPDIR=$tmp/fetch fetch https://example.invalid/m "$pin" 2>&1) && rc=0 || rc=$?
 check "fetch fails when the download fails" "1:1:" "$rc:$(grep -c 'could not download' <<<"$out"):$(ls "$tmp/fetch")"
@@ -564,7 +587,7 @@ called() {
     file=k3s arch=amd64 sum="" flux_sum=""
     kubectl() { echo "x $2"; }
     export CELL_DOWNLOADS=$tmp/none
-    grep -hoE 'fetch "https[^"]*" "[^"]*"|\bsnapshotter [a-z][a-z/-]+' "$here"/{node,bootstrap,install}.sh | while read -r c; do
+    grep -hv '^ *#' "$here"/{node,bootstrap,install,lib}.sh | grep -oE 'fetch "https[^"]*" "[^"]*"|\bsnapshotter [a-z][a-z/-]+' | while read -r c; do
       fetch() { echo "$2 $1"; }
       eval "$c"
     done)
@@ -576,6 +599,45 @@ check "the snapshots' manifests only where Longhorn runs" "0 2" "$(names local-p
 printf 'kind: CRD\n' >"$tmp/downloads/$(names longhorn | sed -n 's/^\([^ ]*-crd\) .*/\1/p')"
 check "and bootstrap.sh finds them by the same name" "kind: CRD" "$(source "$here/versions.env"; CELL_DOWNLOADS=$tmp/downloads snapshotter client/config/crd)"
 unset -f called names
+
+# flux_manifest (E-1120): the program writes it once a version and goes again.
+source "$here/versions.env"
+fluxes() { # prints the manifest and how often the program was downloaded
+  (
+    uname() { echo x86_64; }
+    flux() { return 1; } # not one of this computer
+    fetch() {
+      echo x >>"$tmp/asked"
+      printf '#!/bin/sh\necho "manifest $*"\n' >"$tmp/flux"
+      chmod +x "$tmp/flux"
+      tar cz -C "$tmp" flux
+    }
+    flux_kept=$tmp/kept/flux
+    : >"$tmp/asked"
+    flux_manifest >/dev/null
+    echo "$(flux_manifest):$(grep -c x "$tmp/asked"):$(ls "$tmp/kept")"
+  )
+}
+mkdir "$tmp/kept"
+: >"$tmp/kept/flux-0.1.0.yaml"
+check "Flux's program is downloaded once a version" \
+  "manifest install --version=v$FLUX_VERSION --components=source-controller,helm-controller --export:1:flux-$FLUX_VERSION.yaml" "$(fluxes)"
+unset -f fluxes
+
+# alone (E-1121): the building blocks' three ways to elect a leader, and what
+# must stay as it is.
+elected() { # <kind> <argument> [<line under spec>]: the argument afterwards, and how the update goes
+  printf 'kind: Other\nspec:\n  args:\n  - --leader-elect\n---\napiVersion: apps/v1\nkind: %s\nmetadata:\n  name: x\nspec:\n%s  template:\n    spec:\n      containers:\n        - args:\n            - --one\n            - %s\n            - --two\n' \
+    "$1" "${3:+  $3$'\n'}" "$2" | alone | awk '/^---/ {d = 1} d && /leader/ {a = $2} d && /strategy:/ {s = $0} !d && /leader/ {o = $2} END {print o, a, s}' | tr -s ' '
+}
+once="strategy: {type: RollingUpdate, rollingUpdate: {maxSurge: 0, maxUnavailable: 1}}"
+check "a part that runs alone elects no leader" "--leader-elect --leader-elect=false $once" "$(elected Deployment --leader-elect)"
+check "Flux's neither" "--leader-elect --enable-leader-election=false $once" "$(elected Deployment --enable-leader-election)"
+check "the snapshot controller's neither" "--leader-elect --leader-election=false $once" "$(elected Deployment '"--leader-election=true"')"
+check "cert-manager's neither" "--leader-elect --leader-elect=false $once" "$(elected Deployment --leader-election-namespace=kube-system)"
+check "one that says how it updates keeps that" "--leader-elect --leader-elect=false strategy: {type: Recreate}" "$(elected Deployment --leader-elect 'strategy: {type: Recreate}')"
+check "a DaemonSet stays as it is" "--leader-elect --leader-elect " "$(elected DaemonSet --leader-elect)"
+unset -f elected
 
 # install_k3s replaces k3s only when its binary and install script both
 # match their pins; a failed download keeps the old one, so a rerun

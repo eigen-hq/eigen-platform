@@ -37,12 +37,28 @@ pin_images() {
     print $out;
   ' "${CELL_IMAGES_LOCK:-$BASE_DIR/../images.lock}" "$1"
 }
-# on_server pins every Deployment of a manifest to the first machine, with
-# the platform (E-240).
+# alone switches the election of a leader off in the Deployments on stdin that
+# hold one: each of these programs wrote to the cluster every few seconds that
+# it still leads, though it is the only one (E-1121). An update stops the old
+# pod before it starts the new one.
+alone() {
+  perl -0777 -pe '
+    $_ = join "---\n", map {
+      if (/^kind: Deployment$/m) {
+        my $n = s/^( *- )"?--(leader-elect|enable-leader-election|leader-election)(=true)?"?$/$1--$2=false/mg;
+        $n += s/^( *- )--leader-election-namespace=\S+$/$1--leader-elect=false/mg;
+        s/^spec:\n/spec:\n  strategy: {type: RollingUpdate, rollingUpdate: {maxSurge: 0, maxUnavailable: 1}}\n/m if $n && !/^  strategy:/m;
+      }
+      $_
+    } split /^---\n/m;
+  '
+}
+# on_server runs every Deployment of a manifest on the first machine, with the
+# platform (E-240), as one pod, alone.
 on_server() {
   local d
   d=$(mktemp -d)
-  cat >"$d/all.yaml"
+  alone >"$d/all.yaml"
   cat >"$d/kustomization.yaml" <<'EOF'
 resources: [all.yaml]
 patches:
@@ -51,7 +67,7 @@ patches:
       apiVersion: apps/v1
       kind: Deployment
       metadata: {name: any}
-      spec: {template: {spec: {nodeSelector: {node-role.kubernetes.io/control-plane: "true"}}}}
+      spec: {replicas: 1, template: {spec: {nodeSelector: {node-role.kubernetes.io/control-plane: "true"}}}}
 EOF
   kubectl kustomize "$d" && rm -rf "$d"
 }
@@ -74,6 +90,35 @@ new_claims() {
   '
 }
 apply() { render "$1" | new_claims | kubectl apply -f - >/dev/null; }
+
+# flux_manifest prints the two controllers of Flux the cell uses, as Flux's own
+# program writes them. The program has 80 MB and no other use here, so it does
+# not stay; what it wrote does, for the next run (E-1120).
+flux_kept=/var/lib/cell/flux
+flux_manifest() {
+  local kept=$flux_kept-$FLUX_VERSION.yaml dir arch flux_sum flux=flux
+  if [ -s "$kept" ]; then
+    cat "$kept"
+    return
+  fi
+  dir=$(mktemp -d)
+  if [ "$(flux version --client 2>/dev/null | awk '{print $2}')" != "v$FLUX_VERSION" ]; then
+    case $(uname -m) in
+      x86_64) arch=amd64 flux_sum=$FLUX_SHA256_AMD64 ;;
+      aarch64 | arm64) arch=arm64 flux_sum=$FLUX_SHA256_ARM64 ;;
+      *) refuse "Flux has no pinned build for $(uname -m)" ;;
+    esac
+    fetch "https://github.com/fluxcd/flux2/releases/download/v$FLUX_VERSION/flux_${FLUX_VERSION}_linux_$arch.tar.gz" "$flux_sum" | tar xz -C "$dir" flux || return
+    flux=$dir/flux
+  fi
+  "$flux" install --version="v$FLUX_VERSION" --components=source-controller,helm-controller --export >"$dir/manifest" || return
+  if [ -d "${kept%/*}" ]; then
+    rm -f "$flux_kept"-*.yaml
+    cp "$dir/manifest" "$kept.new" && mv "$kept.new" "$kept"
+  fi
+  cat "$dir/manifest"
+  rm -rf "$dir"
+}
 
 # apply_stopped <file> <deployment>... applies a file with services that run
 # only once something uses them (E-797): the first time they come stopped, and
@@ -125,13 +170,14 @@ bring_format() {
   done < <(sed -n 's/^gone //p' <<<"$out")
 }
 
-# retry covers webhooks and CRDs that need a moment after install.
+# retry covers webhooks and CRDs that need a moment after install: it tries
+# again after a second at first, then every five.
 retry() {
   local n=1
-  while [ "$n" -lt "${RETRY_ATTEMPTS:-60}" ]; do
+  while [ "$n" -lt "${RETRY_ATTEMPTS:-64}" ]; do
     "$@" 2>/dev/null && return 0
+    sleep "${RETRY_DELAY:-$((n > 5 ? 5 : 1))}"
     n=$((n + 1))
-    sleep "${RETRY_DELAY:-5}"
   done
   "$@" && return 0 # the last attempt shows its errors
   local rc=$?
@@ -181,7 +227,7 @@ wait_ready() {
 Why: $why}
 Run the installation again: it keeps what is done and goes on here. If it stops here again, look at: kubectl -n $ns get pods"
     fi
-    sleep 3
+    sleep 1
   done
 }
 

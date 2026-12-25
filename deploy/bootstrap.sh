@@ -127,6 +127,34 @@ for ns in cert-manager cnpg-system cell-system; do
 done | kubectl apply --server-side --field-manager=cell-bootstrap -f - >/dev/null
 # Before any pod that names one (E-601).
 apply priority.yaml
+apply lean.yaml
+
+# On a new cell nothing runs that a part which fails could harm, so the parts
+# start side by side (E-1120): each step waits only for what the next ones
+# need, and the rest is waited for at the end. An update takes one part after
+# the other.
+new_cell=""
+[ -n "$(kubectl get crd apps.cell.internal --ignore-not-found -o name)" ] || new_cell=1
+waits=()
+rolled_out() { kubectl -n cell-system rollout status "$1" --timeout=5m >/dev/null; }
+# later <command>... waits now, or at the end on a new cell.
+later() { if [ -n "$new_cell" ]; then waits+=("$(printf '%q ' "$@")"); else "$@"; fi; }
+
+# What Longhorn is made of. It takes longest to come up, so on a new cell it
+# starts first.
+storage_parts() {
+  snapshotter client/config/crd | kubectl apply -f - >/dev/null
+  # The kustomization sets the controller's image tag itself (v8.6.0 for v8.7.0).
+  snapshotter deploy/kubernetes/snapshot-controller |
+    pin_images strict | on_server | kubectl -n kube-system apply -f - >/dev/null
+  apply storage-longhorn.yaml
+}
+storage_pid=""
+if [ -n "$new_cell" ] && [ "$CELL_STORAGE" = longhorn ]; then
+  # Its step does it again if this fails, and then says why.
+  (trap - ERR && storage_parts) &
+  storage_pid=$!
+fi
 
 step "Certificates and databases"
 progress "downloading components"
@@ -142,7 +170,7 @@ on_server <<<"$cm" | kubectl apply --server-side -f - >/dev/null
 fetch "https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v$CNPG_VERSION/cnpg-$CNPG_VERSION.yaml" "$CNPG_SHA256" |
   pin_images strict | on_server | kubectl apply --server-side -f - >/dev/null
 wait_ready cert-manager cert-manager 10
-wait_ready CloudNativePG cnpg-system 10
+later wait_ready CloudNativePG cnpg-system 10
 # The databases' backups (barman-cloud plugin).
 progress "database backup plugin"
 # The plugin's sidecar image sits base64-encoded in a Secret and stays tag-pinned (E-76).
@@ -150,24 +178,22 @@ barman=$(fetch "https://github.com/cloudnative-pg/plugin-barman-cloud/releases/d
 # Each attempt applies the whole manifest again.
 apply_barman() { kubectl apply --server-side -f - <<<"$barman" >/dev/null; }
 retry apply_barman
-wait_ready CloudNativePG cnpg-system 10
+later wait_ready CloudNativePG cnpg-system 10
 
 case $CELL_STORAGE in longhorn) step "Storage (Longhorn $LONGHORN_VERSION)" ;; *) step "Storage ($CELL_STORAGE)" ;; esac
 case $CELL_STORAGE in
   local-path) ;; # k3s default StorageClass, no snapshots
   longhorn)
     progress "snapshot controller"
-    snapshotter client/config/crd | kubectl apply -f - >/dev/null
-    # The kustomization sets the controller's image tag itself (v8.6.0 for v8.7.0).
-    snapshotter deploy/kubernetes/snapshot-controller |
-      pin_images strict | on_server | kubectl -n kube-system apply -f - >/dev/null
     longhorn_kept
-    apply storage-longhorn.yaml
+    if [ -z "$storage_pid" ] || ! wait "$storage_pid"; then storage_parts; fi
     longhorn_runs 20
     wait_ready Longhorn longhorn-system 20
     retry apply storage-longhorn-classes.yaml
-    # Longhorn is the default StorageClass; local-path stays for k3s internals.
-    kubectl annotate storageclass local-path storageclass.kubernetes.io/is-default-class=false --overwrite >/dev/null
+    # Longhorn is the default StorageClass, also where k3s's own stays (node.sh).
+    if [ -n "$(kubectl get storageclass local-path --ignore-not-found -o name)" ]; then
+      kubectl annotate storageclass local-path storageclass.kubernetes.io/is-default-class=false --overwrite >/dev/null
+    fi
     ;;
   *) refuse "unknown CELL_STORAGE=$CELL_STORAGE" ;;
 esac
@@ -261,7 +287,13 @@ gw=$(render backup-gateway.yaml | kubectl apply -f -)
 if [[ $changed != *unchanged* ]] || configured "$gw" configmap/backup-gateway; then
   kubectl -n cell-system rollout restart deployment/backup-gateway >/dev/null
 fi
-wait_ready "Backup gateway" cell-system 10 backup-gateway
+# The platform's databases look for a lost cell's archive in the target and
+# write their own to it from their first minute.
+target_answers() {
+  wait_ready "Backup gateway" cell-system 10 backup-gateway
+  wait_ready CloudNativePG cnpg-system 10
+}
+if [ -n "$conf" ]; then target_answers; else later target_answers; fi
 
 step "Ingress"
 retry apply tls-options.yaml
@@ -336,12 +368,12 @@ step "App delivery (Flux $FLUX_VERSION)"
 # HelmReleases. A release that names no ServiceAccount therefore runs as its
 # namespace's helm-deployer (only app namespaces have one, E-45), and
 # releases use sources of their own namespace only.
-flux=$(flux install --version="v$FLUX_VERSION" --components=source-controller,helm-controller --export |
+flux=$(flux_manifest |
   perl -0777 -pe 's{(- --enable-leader-election\n)((?:(?!\n---\n).)*?image: ghcr\.io/fluxcd/helm-controller:)}{$1        - --default-service-account=helm-deployer\n        - --no-cross-namespace-refs=true\n$2}s')
 flux=$(pin_images strict <<<"$flux" | on_server)
 grep -q -- '^ *- --default-service-account=helm-deployer$' <<<"$flux" || die "could not lock helm-controller to the apps' deployers"
 kubectl apply --server-side -f - <<<"$flux" >/dev/null
-wait_ready Flux flux-system 10
+later wait_ready Flux flux-system 10
 
 step "Cluster DNS"
 # Pods reach cell hosts (e.g. the OIDC issuer) through the ingress, like
@@ -511,7 +543,7 @@ EOF
 kubectl -n kube-system patch deployment coredns --type merge \
   -p '{"spec":{"template":{"spec":{"nodeSelector":{"node-role.kubernetes.io/control-plane":"true"}}}}}' >/dev/null
 case $dns in *unchanged*) ;; *) kubectl -n kube-system rollout restart deployment/coredns >/dev/null ;; esac
-wait_ready "Name lookup (CoreDNS)" kube-system 10 coredns
+later wait_ready "Name lookup (CoreDNS)" kube-system 10 coredns
 
 # The registry the cell builds into and the builder's account (E-188). One
 # password: cell-system holds it for the operator and the API, cell-build
@@ -525,7 +557,7 @@ registry_pw=$(secret_value cell-system registry-builder password)
 changed=$(data_manifest cell-build registry-builder password="$registry_pw" | apply_secret)
 unset registry_pw
 case $changed in *unchanged*) ;; *) kubectl -n cell-build rollout restart deployment/cell-registry >/dev/null ;; esac
-wait_ready Registry cell-build 10 cell-registry
+later wait_ready Registry cell-build 10 cell-registry
 
 step "Operator"
 # What the cell stores comes into this release's format before its CRDs:
@@ -538,8 +570,12 @@ apply operator.yaml
 apply host-ports.yaml
 # The object storage the operator starts for the first app with a bucket (E-300).
 apply bucket.yaml
-wait_ready Operator cell-system 10 cell-operator
-[ -z "$backup_request" ] || request_backup_target
+if [ -n "$backup_request" ]; then
+  wait_ready Operator cell-system 10 cell-operator
+  request_backup_target
+else
+  later wait_ready Operator cell-system 10 cell-operator
+fi
 if [ -n "${CELL_MAIL_HOST:-}" ]; then
   data_manifest cell-system cell-mail host="$CELL_MAIL_HOST" port="$CELL_MAIL_PORT" username="${CELL_MAIL_USERNAME:-}" \
     password="${CELL_MAIL_PASSWORD:-}" from="$CELL_MAIL_FROM" tls="$CELL_MAIL_TLS" | apply_secret >/dev/null
@@ -616,7 +652,7 @@ login_ready() {
 # the whole installation waits for then (E-604).
 certhost=auth.$CELL_DOMAIN
 [ -z "$wildcard" ] || certhost=$CELL_DOMAIN
-for i in $(seq 120); do
+for i in $(seq 300); do
   login_ready 2>/dev/null && break
   why=""
   # A failed query is tried again with the next round; its error is in the log.
@@ -625,11 +661,11 @@ for i in $(seq 120); do
     invalid:*) cert_failed "${why#invalid: }" ;;
     limit:*) cert_limit "${why#limit: }" ;;
   esac
-  if [ "$i" -eq 120 ]; then
+  if [ "$i" -eq 300 ]; then
     [ -z "$why" ] || cert_failed "${why#*: }"
     login_ready || die "https://auth.$CELL_DOMAIN did not answer within 10 minutes: kubectl -n cell-system get pods,certificates"
   fi
-  sleep 5
+  sleep 2
 done
 wait_ready Keycloak cell-system 10 keycloak
 # Apps give up their own certificates only once the wildcard serves.
@@ -684,21 +720,21 @@ else
   export CELL_MAIL_IP=$mail_ip
   own_cert mail
   apply_stopped mail.yaml mail
-  wait_ready "Mail server" cell-system 10 mail
+  later wait_ready "Mail server" cell-system 10 mail
 fi
 
 # Every machine sends its load to the store; nothing dials the machines
 # (E-87). node.sh turns off the metrics server k3s brings.
 step "Metrics (VictoriaMetrics $VICTORIAMETRICS_VERSION)"
 apply metrics.yaml
-wait_ready Metrics cell-system 10 cell-metrics cell-probes cell-probes-inside
-kubectl -n cell-system rollout status ds/cell-metrics-collector --timeout=5m >/dev/null
+later wait_ready Metrics cell-system 10 cell-metrics cell-probes cell-probes-inside
+later rolled_out ds/cell-metrics-collector
 
 # The apps' logs, for the checks on a change (E-317).
 step "Logs (VictoriaLogs $VICTORIALOGS_VERSION)"
 apply logs.yaml
-wait_ready Logs cell-system 10 cell-logs
-kubectl -n cell-system rollout status ds/cell-logs-collector --timeout=5m >/dev/null
+later wait_ready Logs cell-system 10 cell-logs
+later rolled_out ds/cell-logs-collector
 
 step "Platform database"
 retry apply cell-db.yaml
@@ -715,7 +751,7 @@ if [ "$CELL_INGRESS_IP" != 127.0.0.1 ] && [ -z "$(secret_value cell-system mesh-
 fi
 apply api.yaml
 [ "$mesh_new" = 0 ] || kubectl -n cell-system rollout restart deployment/cell-api >/dev/null
-wait_ready "Platform API" cell-system 10 cell-api
+later wait_ready "Platform API" cell-system 10 cell-api
 
 # The naming service, in the cell that runs it for others (E-55). A rerun
 # without the settings keeps the stored ones; keys and secret stay.
@@ -787,9 +823,14 @@ if [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
   step "Mesh (Headscale $HEADSCALE_VERSION)"
   export HEADSCALE_VERSION TAILSCALE_VERSION
   export CELL_RELAY_IP=${CELL_PUBLIC_IP:-$CELL_INGRESS_IP} CELL_RELAY_IP6=${CELL_INGRESS_IP6:-none}
-  out=$(render mesh.yaml | new_claims | kubectl apply -f -)
-  # Headscale reads its configuration (relay address, policy) only at start.
-  if configured "$out" configmap/cell-mesh; then kubectl -n cell-system rollout restart deployment/cell-mesh >/dev/null; fi
+  if [ -n "$(kubectl -n cell-system get deployment cell-mesh-router --ignore-not-found -o name)" ]; then
+    out=$(render mesh.yaml | new_claims | kubectl apply -f -)
+    # Headscale reads its configuration (relay address, policy) only at start.
+    if configured "$out" configmap/cell-mesh; then kubectl -n cell-system rollout restart deployment/cell-mesh >/dev/null; fi
+  else
+    # The router starts once it has its key, below.
+    apply_stopped mesh.yaml cell-mesh-router
+  fi
   wait_ready Mesh cell-system 10 cell-mesh
   # A cell that moved to another domain (E-151): the router's state names
   # the old mesh address, and once logged in it never takes the new one.
@@ -826,7 +867,7 @@ print(json.loads(base64.b64decode(d[p])).get("ControlURL", "") if p in d else ""
     kubectl -n cell-system exec deployment/cell-mesh -c headscale -- headscale nodes list-routes -o json |
       python3 -c 'import json, sys; sys.exit(not any(sys.argv[1] in (n.get("subnet_routes") or []) for n in json.load(sys.stdin)))' "$CELL_INGRESS_IP/32"
   }
-  RETRY_ATTEMPTS=24 retry mesh_joined || die "the cell's router did not join the mesh: kubectl -n cell-system logs deployment/cell-mesh-router"
+  RETRY_ATTEMPTS=28 retry mesh_joined || die "the cell's router did not join the mesh: kubectl -n cell-system logs deployment/cell-mesh-router"
 
   # The TURN server for the apps' calls (E-252), like the mesh only on a
   # cell with an address of its own.
@@ -845,7 +886,7 @@ print(json.loads(base64.b64decode(d[p])).get("ControlURL", "") if p in d else ""
   export COTURN_VERSION TURN_EXTERNAL_IP TURN_ARGS6
   own_cert turn
   apply_stopped turn.yaml cell-turn
-  wait_ready "TURN server" cell-system 10 cell-turn
+  later wait_ready "TURN server" cell-system 10 cell-turn
 fi
 
 step "Model gateway and ops agent"
@@ -893,11 +934,16 @@ apply agent.yaml
 # needs sign-in: it is waited for here too, as it may have gone down since its
 # step (E-622). The gateway reloads its configuration and an agent asks for
 # the provider: a new key needs no restart.
-wait_ready "Sign-in, model gateway and agents" cell-system 10 keycloak cell-models cell-agent-ops cell-agent-packer
+later wait_ready "Sign-in, model gateway and agents" cell-system 10 keycloak cell-models cell-agent-ops cell-agent-packer
 
 step "MCP gateway"
 apply mcp.yaml
 # Up once the operator wrote its configuration (ConfigMap cell-mcp), which
 # needs sign-in as well.
-wait_ready "Sign-in and MCP gateway" cell-system 10 keycloak cell-mcp
+later wait_ready "Sign-in and MCP gateway" cell-system 10 keycloak cell-mcp
+
+if [ -n "$new_cell" ]; then
+  step "Everything comes up"
+  for command in "${waits[@]}"; do eval "$command"; done
+fi
 step_end
