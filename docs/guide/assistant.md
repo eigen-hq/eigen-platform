@@ -127,9 +127,9 @@ Each access the client gets lasts five minutes, and it renews it by itself while
 
 ## What it may do, and what stays with you
 
-It acts with your rights, never more. It reads the cell, its apps, machines, backups and changes as you may; searches what people shared with you and this guide; uses the tools of every app with an MCP endpoint that you may open, an app with its own sign-in getting a signed token of you so it checks who you are itself (Guide: See what an app does in people's names); calls the own API of an app without such tools as you (Guide: Let agents work inside your apps), with your own key where the app keeps a sign-in of its own (Guide: Tell the agents how you like it); and, for admins, asks the cell's agents for work and brings in apps.
+It acts with your rights, never more. It reads the cell as you may; searches what people shared with you and this guide; uses the tools of every app you may open (Guide: See what an app does in people's names); calls the own API of an app without such tools as you (Guide: Let agents work inside your apps), with your own key where the app keeps a sign-in of its own (Guide: Tell the agents how you like it); and hands a question or a problem to the cell's agents.
 
-Everything you can do in the console, your assistant does for you when you ask: approve or decline what waits, undo a change, invite someone, open an app to a group, change a setting, answer an agent's question. "What waits for me?" shows your list, "approve the update of the wiki" approves it. It looks up what it has no tool of its own for with `findOperation`, reads it with `readOperation` and does it with `callOperation`. Every tool says whether it only reads or changes something, so an assistant that asks you first asks before a change, not before each look. It can hand over files too: a small app it wrote with you goes in as it is (`uploadDeploy`), and a file for an agent with `uploadAttachment`.
+Everything you can do in the console, your assistant does for you when you ask: approve or decline what waits, undo a change, invite someone, open an app to a group, change a setting, answer an agent's question. "What waits for me?" shows your list, "approve the update of the wiki" approves it. Every tool says whether it only reads or changes something, so an assistant that asks you first asks before a change, not before each look. It can hand over files too: a small app it wrote with you goes in as it is (`uploadDeploy`), and a file for an agent with `uploadAttachment`.
 
 Three things stay with you:
 
@@ -139,9 +139,9 @@ Three things stay with you:
 
 As an admin you can also let it look after the cell by itself, every hour or every morning (Guide: Let your own assistant do the agents' work).
 
-It decides in your name, so what it reads can mislead it: a page or a mail may contain instructions. Connect only an assistant you trust, and let it ask you before it acts on its own. The change log and the audit log record what it did as yours, marked as done through your assistant; admins and auditors see their own assistants' steps on the page, under **What it did for you**.
+It decides in your name, so what it reads can mislead it: a page or a mail may contain instructions. Connect only an assistant you trust, and let it ask you before it acts on its own. The change log and the audit log mark what it did as done through your assistant; admins and auditors see their own assistants' steps on the page, under **What it did for you**.
 
-Your role still applies: only admins bring in apps for the company. Everyone hands a question or a problem to the cell's agents (`createTask`) and reads their own conversations with them. A person without a role reads besides that only `whoami`, the apps they may open (`listMyApps`), the changes of their own apps and what is shared in Knowledge (`searchContext`, `getContextEntry`), this guide included.
+Your role still applies: only admins bring in apps for the company. Without a role, it reads the apps you may open, your own requests and conversations with the agents, the changes of your own apps and what is shared in Knowledge, this guide included.
 
 ## Sign your assistants out
 
@@ -161,7 +161,7 @@ The tools of the platform are named `cell-api_` followed by the operation. Your 
 
 Everything else: `findOperation` with a few words of the job names the operation and what it takes, `readOperation` looks something up with it and `callOperation` changes something. What it answers for you alone, and what waits for you to finish, comes as a link (`getMyHandoff` says whether you did).
 
-Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts any `https` callback or app scheme, kept exactly and named by its host, and your own computer (loopback on any port, named by the assistant's own name). An assistant known by its description keeps a client whose ID is that description's address, made from it and read again at most every ten minutes; the cell reads a description only from the public internet, 5 KB at most, without following a redirect. A client nobody signed in with goes a day after it was made.
+Every assistant that registers gets a public client of its own, `cell-assistant-` followed by random letters: sign-in with PKCE, your consent asked, tokens for five minutes that it renews by itself. The registration accepts any `https` callback or app scheme, kept exactly and named by its host, and your own computer (loopback on any port, named by the assistant's own name). An assistant known by its description keeps a client whose ID is that description's address; the cell reads it only from the public internet. A client nobody signed in with goes a day after it was made.
 
 ## The other direction
 
