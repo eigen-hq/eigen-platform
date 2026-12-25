@@ -80,9 +80,11 @@ type World struct {
 	// onlyIPv4 is whether the computer's kernel has no IPv6 at all, as in some
 	// sandboxes.
 	onlyIPv4 bool
-	// base is the image our programs run in, own what is mounted into it.
-	base string
-	own  []string
+	// base is the image our programs run in, own what is mounted into it, and
+	// links the binary that holds each program, by the program's name.
+	base  string
+	own   []string
+	links map[string]string
 
 	// stop ends everything the world does, doing is what has to end by itself
 	// first, and place is its place on this computer: there is one.
@@ -221,8 +223,11 @@ func (w *World) build(ctx context.Context) error {
 		w.own = append(w.own, "-v", filepath.Join(image, name)+":/"+name+":ro")
 	}
 	// Each program is a link to the binary that holds it (E-1111).
+	w.links = map[string]string{}
 	for _, l := range links {
-		w.own = append(w.own, "-v", filepath.Join(image, string(l[1]))+":/"+string(l[2])+":ro")
+		in, name := string(l[1]), string(l[2])
+		w.links[name] = in
+		w.own = append(w.own, "-v", filepath.Join(image, in)+":/"+name+":ro")
 	}
 	return errors.Join(errs...)
 }
@@ -304,6 +309,9 @@ func (w *World) sums() map[string]string {
 			out[filepath.Base(at)] = string(h.Sum(nil))
 		}
 		_ = f.Close()
+	}
+	for name, in := range w.links {
+		out[name] = out[in]
 	}
 	return out
 }
