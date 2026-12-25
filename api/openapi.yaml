@@ -216,7 +216,7 @@ paths:
       x-agent: true
       description: "The cell's apps with phase and conditions."
       parameters:
-        - {name: for, in: query, description: "What somebody wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the company apps that do that job (E-464), and every app with those words in its title or name (E-845). None found does not mean that the app is not there, it may be called otherwise: look through all before you say so. Empty: all.", schema: {type: string, maxLength: 200}}
+        - {name: for, in: query, description: "What somebody wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the company apps that do that job (E-464), and every app with those words in its title or name (E-845) or in what it is for (E-1135). None found does not mean that the app is not there, it may be called otherwise: look through all before you say so. Empty: all.", schema: {type: string, maxLength: 200}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -8647,7 +8647,7 @@ paths:
         app: one may be there already (E-464). An agent gets the apps of the person its
         task works for. Open to everyone signed in.
       parameters:
-        - {name: for, in: query, description: "What the person wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the apps that do that job, and every app with those words in its title or name (E-845). None found does not mean that the app is not there, it may be called otherwise: look through all before you say so. Empty: all.", schema: {type: string, maxLength: 200}}
+        - {name: for, in: query, description: "What the person wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the apps that do that job, and every app with those words in its title or name (E-845) or in what it is for (E-1135). None found does not mean that the app is not there, it may be called otherwise: look through all before you say so. Empty: all.", schema: {type: string, maxLength: 200}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -10400,7 +10400,7 @@ components:
         title: {type: string, description: "The app's title; its name when it has none."}
         url: {type: string, description: Where the person opens it; absent when it is closed to them.}
         closed: {type: boolean, description: "It runs here but is not open to them: they can ask for access to it (createMyRequest, kind access). Only in an answer to `for`, and for an app they named to the agent that asks (E-945)."}
-        usedFor: {type: string, description: "What it is for in a word, such as Files (E-562)."}
+        usedFor: {type: string, description: "What it is for in a word, such as Files (E-562), in the language the call asks for (Accept-Language), else the caller's: the catalog's word has it in each (E-1135), one the company chose stays as it is."}
         capabilities: {type: array, description: "The jobs it does (E-464); empty when nobody said.", items: {$ref: "#/components/schemas/AppJob"}}
         personal: {type: boolean, description: "The caller's own app, which they can ask to share with the company (createMyRequest, kind share)."}
         down: {type: boolean, description: "It has a problem right now, for everyone: the platform knows and is at it, so nobody has to report it."}
@@ -10665,11 +10665,11 @@ components:
       properties:
         name: {type: string}
         title: {type: string}
-        usedFor: {type: string, description: "The short word people use for what the app is for, such as Passwords or Files (E-562); absent without one."}
+        usedFor: {type: string, description: "The short word people use for what the app is for, such as Passwords or Files (E-562), in the language the call asks for (Accept-Language), else the caller's (E-1135); absent without one."}
         capabilities: {type: array, description: "The jobs it does (E-464).", items: {$ref: "#/components/schemas/AppJob"}}
         follows: {$ref: "#/components/schemas/CatalogFollows"}
         perPerson: {type: boolean, description: "Each person switches their own copy on under Your assistant; nobody installs it for the company (E-502)."}
-        description: {type: string, description: "What the app is for, in one plain sentence."}
+        description: {type: string, description: "What the app is for, in one plain sentence, in the language usedFor is in."}
         category: {type: string, description: "Where the catalog files it, such as Files and documents."}
         version: {type: string}
         source: {type: string, enum: [helm, image]}
@@ -10834,7 +10834,7 @@ components:
               effect: {type: string, enum: [read, add, change, delete], description: "As the admin approved it: read and add make no backup. A call's is change."}
               call: {type: boolean, description: "A rule for calls inside the app, of its API or its tools (E-608), not for commands."}
         title: {type: string}
-        usedFor: {type: string, description: "The short word people use for what the app is for, such as Passwords or Files (E-562); absent when nobody named one. An admin names their own app's with PATCH /v0/apps/{name} and patch {usedFor}."}
+        usedFor: {type: string, description: "The short word people use for what the app is for, such as Passwords or Files (E-562); absent when nobody named one. The catalog's word comes in the language the call asks for (Accept-Language), else the caller's (E-1135). An admin chooses the company's own with PATCH /v0/apps/{name} and patch {usedFor}: it is the same in every language, unless the patch has it in others too, such as {usedFor: Vault, words: {de: {usedFor: Tresor}}}."}
         version: {type: string, description: Version the manifest asks for.}
         digest: {type: string, description: "The image digest the asked version runs as (E-417), fixed when the version was set; absent when it runs by tag."}
         runningVersion: {type: string, description: Version of the last passed health check.}

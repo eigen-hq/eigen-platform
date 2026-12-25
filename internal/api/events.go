@@ -58,7 +58,7 @@ func toEvent(e watch.Event) (event, bool) {
 	return ev, true
 }
 
-// workplace is the event that tells a person that what they see at their
+// workplaceMoved is the event that tells a person that what they see at their
 // workplace may have moved (E-1135): the apps they may open, or one of their
 // requests. It names none, so it is for everybody who works here.
 func workplaceMoved(what string) event {

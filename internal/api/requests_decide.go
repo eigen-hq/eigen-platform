@@ -519,7 +519,7 @@ func (s *Server) viewRequest(ctx context.Context, d *requestDesk, g []*cellv1.Re
 	v.Plan = plan
 	for _, e := range d.choices(first) {
 		if d.running(e) == nil {
-			v.Choices = append(v.Choices, catalogChoice{Name: e.Name, Title: titleOf(e), Description: e.Annotations[cellv1.AnnotationDescription]})
+			v.Choices = append(v.Choices, catalogChoice{Name: e.Name, Title: titleOf(e), Description: entryWords(e, languageOf(ctx)).Description})
 		}
 	}
 	if v.Same, err = s.same(ctx, d, open, plan); err != nil {
@@ -615,7 +615,7 @@ func (s *Server) plan(ctx context.Context, d *requestDesk, g []*cellv1.Request, 
 		return p, nil
 	case wayCatalog:
 		e := t.Entry
-		p.App, p.Title, p.Description = e.Name, titleOf(e), e.Annotations[cellv1.AnnotationDescription]
+		p.App, p.Title, p.Description = e.Name, titleOf(e), entryWords(e, languageOf(ctx)).Description
 		p.Gets, p.Room, p.Access = gains(e.Name, &e.Spec), d.fits(&e.Spec), d.access(g, nil, e.Spec.Access.Groups)
 		// What it runs and offers is the catalog's, which we tested.
 		p.Gets = slices.DeleteFunc(p.Gets, func(x gain) bool {

@@ -1,0 +1,138 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+)
+
+const vaultEntry = `apiVersion: cell.internal/v1alpha1
+kind: App
+metadata:
+  name: vault
+  annotations: {cell.internal/description: Keep passwords., cell.internal/category: IT}
+spec:
+  title: Vaultwarden
+  usedFor: Passwords
+  words: {de: {usedFor: Passwörter, description: Passwörter aufheben.}}
+  version: "2"
+  source: {image: {repository: example/vault}}
+  access: {subdomain: vault, port: 80, auth: {mode: oidc}}
+`
+
+// What an app is for reads in the language of who asks and is found by it in
+// any (E-1135). It is the catalog's word that changes: one a person chose, or
+// an app of the company's own brings, is theirs.
+func TestAppsSpeakTheirLanguage(t *testing.T) {
+	app := func(name, image, usedFor string, chosen bool, words map[string]cellv1.Words) *cellv1.App {
+		a := installed(name, "oidc")
+		a.Spec.Title, a.Spec.UsedFor, a.Spec.Words = "App "+name, usedFor, words
+		a.Spec.Source.Image.Repository = image
+		if chosen {
+			a.Annotations = map[string]string{cellv1.AnnotationChosen: `["usedFor"]`}
+		}
+		return a
+	}
+	h := newHarness(t, app("vault", "example/vault", "Passwords", false, nil), app("safe", "example/vault", "Passwords", true, nil), app("keys", "example/vault", "Our keys", false, nil),
+		app("times", "example/times", "Time sheets", false, map[string]cellv1.Words{"de": {UsedFor: "Stundenzettel"}}))
+	h.server.Catalog = fstest.MapFS{"vault/manifest.yaml": {Data: []byte(vaultEntry)}}
+	h.server.Identity.(*fakeIdentity).access = map[[2]string]bool{{"none-user", "vault"}: true, {"none-user", "safe"}: true, {"none-user", "keys"}: true, {"none-user", "times"}: true}
+	account, own := h.server.Authenticate, ""
+	h.server.Authenticate = func(ctx context.Context, token string) (*Caller, error) {
+		c, err := account(ctx, token)
+		if c != nil {
+			c.Language = own
+		}
+		return c, err
+	}
+	get := func(who, path, reads string) any {
+		t.Helper()
+		req, _ := http.NewRequest("GET", h.srv.URL+path, nil)
+		req.Header.Set("Authorization", "Bearer "+who)
+		req.Header.Set("Accept-Language", reads)
+		resp, err := h.srv.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		var out any
+		if err := json.NewDecoder(resp.Body).Decode(&out); err != nil || resp.StatusCode != 200 {
+			t.Fatalf("%s: %d %v", path, resp.StatusCode, err)
+		}
+		return out
+	}
+	for _, tc := range []struct{ reads, own, want string }{
+		{"de-DE,de;q=0.9", "", "keys: Our keys, safe: Passwords, times: Stundenzettel, vault: Passwörter"},
+		{"", "de", "keys: Our keys, safe: Passwords, times: Stundenzettel, vault: Passwörter"},
+		{"en", "de", "keys: Our keys, safe: Passwords, times: Time sheets, vault: Passwords"},
+		{"fr", "", "keys: Our keys, safe: Passwords, times: Time sheets, vault: Passwords"},
+	} {
+		own = tc.own
+		for _, q := range []struct{ who, path string }{{"none", "/v0/me/apps"}, {"admin", "/v0/apps"}} {
+			var says []string
+			for _, a := range get(q.who, q.path, tc.reads).([]any) {
+				says = append(says, fmt.Sprint(field(a, "name"), ": ", field(a, "usedFor")))
+			}
+			if slices.Sort(says); strings.Join(says, ", ") != tc.want {
+				t.Errorf("%s in %q, on their account %q: %v, want %s", q.path, tc.reads, tc.own, says, tc.want)
+			}
+		}
+	}
+	if got := field(get("admin", "/v0/apps/vault", "de"), "usedFor"); got != "Passwörter" {
+		t.Errorf("the app alone: %v", got)
+	}
+	for _, path := range []string{"/v0/catalog", "/v0/catalog/vault"} {
+		got := get("admin", path, "de")
+		if path == "/v0/catalog" {
+			got = nth(got, 0)
+		}
+		if field(got, "usedFor") != "Passwörter" || field(got, "description") != "Passwörter aufheben." {
+			t.Errorf("%s: %v, %v", path, field(got, "usedFor"), field(got, "description"))
+		}
+	}
+	for asked, want := range map[string]string{"passw%C3%B6rter": "vault", "Zeiten": "", "stundenzettel": "times", "our+keys": "keys", "time": "times"} {
+		var got []string
+		for _, a := range get("none", "/v0/me/apps?for="+asked, "en").([]any) {
+			got = append(got, field(a, "name").(string))
+		}
+		if strings.Join(got, " ") != want {
+			t.Errorf("asked for %s: %v, want %s", asked, got, want)
+		}
+	}
+	if named, err := h.server.calledApps(context.Background(), "Wer kommt an die Stundenzettel?"); err != nil || !slices.Equal(named, []string{"times"}) {
+		t.Errorf("named by its word in German: %v %v", named, err)
+	}
+
+	// A person's word is one for all languages, and what comes from the
+	// catalog leaves its words there.
+	patchOf := func(code int, body any) (string, string) {
+		t.Helper()
+		var cr cellv1.ChangeRequest
+		if code != 202 || h.kube.Get(context.Background(), client.ObjectKey{Name: field(body, "name").(string)}, &cr) != nil {
+			t.Fatalf("%d %v", code, body)
+		}
+		return string(cr.Spec.Patch.Raw), cr.Spec.Risk
+	}
+	for _, tc := range []struct{ app, patch, want string }{
+		{"times", `{"usedFor":"Hours"}`, `{"usedFor":"Hours","words":null}`},
+		{"times", `{"usedFor":"Hours","words":{"de":{"usedFor":"Stunden"}}}`, `{"usedFor":"Hours","words":{"de":{"usedFor":"Stunden"}}}`},
+		{"vault", `{"usedFor":"Safe"}`, `{"usedFor":"Safe"}`},
+	} {
+		got, risk := patchOf(h.do("PATCH", "/v0/apps/"+tc.app, "admin", map[string]any{"patch": json.RawMessage(tc.patch)}))
+		if got != tc.want || risk != "low" {
+			t.Errorf("%s of %s: %s, risk %s", tc.patch, tc.app, got, risk)
+		}
+	}
+	if got, _ := patchOf(h.do("POST", "/v0/apps", "admin", map[string]any{"catalog": "vault", "name": "second", "subdomain": "second"})); strings.Contains(got, `"words"`) || !strings.Contains(got, `"usedFor":"Passwords"`) {
+		t.Errorf("installed with %s", got)
+	}
+}

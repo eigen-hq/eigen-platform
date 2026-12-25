@@ -90,6 +90,12 @@ type AppSpec struct {
 	// own app's.
 	// +kubebuilder:validation:MaxLength=40
 	UsedFor string `json:"usedFor,omitempty"`
+	// Words are what the app is for in other languages, by language tag,
+	// such as de (E-1135): whoever reads one of them gets these words, and
+	// finds the app by them. A person who names what the app is for says it
+	// for every language, so their word drops these.
+	// +kubebuilder:validation:MaxProperties=16
+	Words map[string]Words `json:"words,omitempty"`
 	// Version of the app; templates see it as {{ .app.version }}.
 	// +kubebuilder:validation:MinLength=1
 	Version string `json:"version"`
@@ -330,6 +336,17 @@ func (s *AppSpec) OwnTrial() bool { return s.Owner != "" && s.Assistant == nil }
 // AssistantPaused tells whether the app is an assistant its owner
 // stopped (E-506).
 func (s *AppSpec) AssistantPaused() bool { return s.IsAssistant() && s.Assistant.Paused }
+
+// Words are what an app is for, in one language.
+type Words struct {
+	// UsedFor is AppSpec.UsedFor in it.
+	// +kubebuilder:validation:MaxLength=40
+	UsedFor string `json:"usedFor,omitempty"`
+	// Description is the catalog's sentence on what the app does
+	// (AnnotationDescription) in it.
+	// +kubebuilder:validation:MaxLength=300
+	Description string `json:"description,omitempty"`
+}
 
 // CopyOf names the original of a copy and the backup it came from.
 type CopyOf struct {

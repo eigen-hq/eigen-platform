@@ -21,6 +21,10 @@ metadata:
 spec:
   title: Vaultwarden
   usedFor: Passwords
+  words:
+    de:
+      usedFor: Passwörter
+      description: Die Passwörter der Firma an einem sicheren Ort, geteilt mit den richtigen Leuten. Geht mit den Bitwarden-Apps für Browser, Telefon und Computer.
   version: "1.37.5"
   autoUpdate: true
   digests:

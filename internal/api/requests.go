@@ -121,7 +121,7 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 		}
 		jobs := does(a).seenBy(&Caller{Role: RoleNone}).Capabilities
 		byName := named(a)
-		if !asks(a, jobs) && !byName {
+		if !asks(a, jobs, now.entries) && !byName {
 			continue
 		}
 		it := software{State: softwareOpen, Name: a.Name, Title: titleOf(a), Capabilities: jobs, URL: a.Status.URL}
@@ -141,11 +141,11 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 	for i := range now.entries {
 		e := &now.entries[i]
 		jobs := jobsOf(catalogJobs(e))
-		if runs[e.Name] || !asks(e, jobs) {
+		if runs[e.Name] || !asks(e, jobs, now.entries) {
 			continue
 		}
 		out.Items = append(out.Items, software{State: softwareAvailable, Name: e.Name, Title: titleOf(e), Capabilities: jobs,
-			Description: e.Annotations[cellv1.AnnotationDescription], Ask: &createRequest{Kind: cellv1.RequestApp, Catalog: e.Name},
+			Description: entryWords(e, languageOf(ctx)).Description, Ask: &createRequest{Kind: cellv1.RequestApp, Catalog: e.Name},
 			Request: mine[target{Way: wayCatalog, Entry: e}.key(nil)]})
 	}
 	order := []string{softwareOpen, softwareClosed, softwareAvailable}

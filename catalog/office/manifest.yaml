@@ -17,6 +17,10 @@ metadata:
 spec:
   title: Eigen Office
   usedFor: Office
+  words:
+    de:
+      usedFor: Office
+      description: Dateien, Chat, Aufgaben, Notizen, Kalender, Anrufe und Mail für das ganze Team, mit Agenten, die überall mithelfen.
   version: '0.1.5'
   # Digest of the multi-arch index of the image for this version, verified
   # 2026-12-13 (amd64 and arm64). A new version needs a new entry.

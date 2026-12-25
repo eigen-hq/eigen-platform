@@ -51,14 +51,21 @@ func (s *Server) calledApps(ctx context.Context, text string) ([]string, error) 
 	if err != nil {
 		return nil, err
 	}
+	entries, err := s.catalog()
+	if err != nil {
+		return nil, err
+	}
+	words := appWords(entries)
 	of := map[string][]string{} // job to the apps that do it
 	for i := range apps {
 		a := &apps[i]
 		for _, j := range does(a).Capabilities {
 			of[j.Capability] = append(of[j.Capability], a.Name)
 		}
-		if mentions(text, a.Spec.UsedFor) {
-			of["used for "+strings.ToLower(a.Spec.UsedFor)] = append(of["used for "+strings.ToLower(a.Spec.UsedFor)], a.Name)
+		for _, w := range words.all(a) {
+			if mentions(text, w) {
+				of["used for "+w] = append(of["used for "+w], a.Name)
+			}
 		}
 	}
 	var out []string

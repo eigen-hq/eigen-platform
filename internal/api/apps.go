@@ -32,7 +32,8 @@ type appView struct {
 	Name  string `json:"name"`
 	UID   string `json:"uid"`
 	Title string `json:"title,omitempty"`
-	// UsedFor is the short word for what it is for (E-562).
+	// UsedFor is the short word for what it is for (E-562), in the language
+	// of who reads it (E-1135).
 	UsedFor string `json:"usedFor,omitempty"`
 	Version string `json:"version"`
 	// Digest fixes the image of Version (E-417); "" when it runs by tag.
@@ -409,7 +410,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 			if v.Purpose != nil {
 				does = v.Purpose.Capabilities
 			}
-			if !asks(a, does) {
+			if !asks(a, does, entries) {
 				continue
 			}
 		}
@@ -417,6 +418,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 			v.Adapted = s.adaptedSummary(a, deploys.Items)
 		}
 		v.Catalog = catalogVersionOf(a, deploys.Items, entries, follows)
+		v.UsedFor = appWords(entries).usedFor(a, languageOf(r.Context()))
 		v.AppTools, v.UsedBy = s.appToolsOf(a, list.Items)
 		v.Paused = pausedOf(c, a, changes)
 		out = append(out, v)
@@ -471,6 +473,7 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 		return err
 	}
 	v.Catalog = catalogVersionOf(a, deploys.Items, entries, follows)
+	v.UsedFor = appWords(entries).usedFor(a, languageOf(r.Context()))
 	if !forViewer(c) {
 		v.Vulnerabilities = a.Status.Vulnerabilities
 	}

@@ -19,6 +19,10 @@ metadata:
 spec:
   title: Paperless-ngx
   usedFor: Letters and receipts
+  words:
+    de:
+      usedFor: Briefe und Belege
+      description: Briefe, Rechnungen und Verträge einscannen oder hineinziehen und jedes Stück über ein Wort darin wiederfinden. Die App liest und sortiert alles und beantwortet Fragen dazu.
   version: "3.6.3"
   autoUpdate: true
   digests:

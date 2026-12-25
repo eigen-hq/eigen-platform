@@ -424,6 +424,10 @@ spec.title string
 spec.traceModels boolean
 spec.usedFor string
 spec.version string required
+spec.words object
+spec.words{} object
+spec.words{}.description string
+spec.words{}.usedFor string
 status object
 status.aliases array
 status.aliases[] object

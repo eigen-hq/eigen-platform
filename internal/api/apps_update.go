@@ -259,6 +259,9 @@ func (s *Server) prepareUpdate(ctx context.Context, app *cellv1.App, req *update
 	if req.pinned || !bytes.Equal(sent, req.Patch) {
 		pin = append(pin, app)
 	}
+	if req.Patch, err = oneWord(app, req.Patch); err != nil {
+		return nil, err
+	}
 	spec, err := checkPatch(app, req.Patch, req.held...)
 	if err != nil {
 		return nil, err
@@ -526,17 +529,21 @@ func patchRisk(patch json.RawMessage) string {
 	if json.Unmarshal(obj["version"], &version) == nil && json.Unmarshal(obj["digests"], &digests) == nil && len(digests) == 1 && digests[version] != nil {
 		delete(obj, "digests")
 	}
+	// What the app is called for is a label (E-562), one word in several
+	// languages (E-1135).
+	if _, ok := obj["usedFor"]; ok {
+		delete(obj, "words")
+	}
 	if len(obj) != 1 {
 		return "high"
 	}
 	if _, ok := obj["version"]; ok {
 		return "medium"
 	}
-	// What the app is called for is a label (E-562); a pause or a start
-	// changes no data and the other undoes it (E-569).
-	if _, ok := obj["usedFor"]; ok {
+	if obj["usedFor"] != nil || obj["words"] != nil {
 		return "low"
 	}
+	// A pause or a start changes no data and the other undoes it (E-569).
 	if _, ok := obj["paused"]; ok {
 		return "low"
 	}

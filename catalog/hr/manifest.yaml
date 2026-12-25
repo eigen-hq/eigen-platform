@@ -14,6 +14,10 @@ metadata:
 spec:
   title: Eigen HR
   usedFor: People and working time
+  words:
+    de:
+      usedFor: Personal und Arbeitszeit
+      description: Personalakten, Urlaub, Krankmeldungen, Arbeitszeit nach Projekten, Verträge und Bewerbungen. Die App erledigt den Papierkram und fragt nur, wo ein Mensch entscheiden muss.
   version: '0.1.5'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:

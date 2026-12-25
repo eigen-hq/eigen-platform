@@ -25,6 +25,10 @@ metadata:
 spec:
   title: Hermes Agent
   usedFor: Assistant
+  words:
+    de:
+      usedFor: Assistent
+      description: Dein eigener KI-Assistent. Er schreibt dir per Mail, merkt sich, was wichtig ist, lernt, was sich wiederholt, und erledigt es in deinen Apps, mit deinen Rechten.
   version: "1.0.2"
   autoUpdate: true
   # Digest of the multi-arch index of the image for this version, verified

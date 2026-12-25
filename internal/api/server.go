@@ -1067,6 +1067,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			s.fail(w, r, err)
 			return
 		}
+		r = r.WithContext(readIn(r, c))
 		if rt.method == http.MethodGet {
 			// From here on lists come from memory (kept); who may read was
 			// decided on the cluster itself.

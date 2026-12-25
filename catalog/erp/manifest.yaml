@@ -14,6 +14,10 @@ metadata:
 spec:
   title: Eigen ERP
   usedFor: Invoices, expenses and projects
+  words:
+    de:
+      usedFor: Rechnungen, Ausgaben und Projekte
+      description: Schreibt deine Angebote und Rechnungen, liest, was du bezahlen musst, gleicht das Bankkonto ab und gibt jeden Monat fertig an die Steuerberatung. Du schaust drüber und sagst ja.
   version: '0.1.8'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:

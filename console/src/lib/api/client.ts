@@ -5,6 +5,7 @@
 import createClient, { type Middleware } from "openapi-fetch";
 import type { components, paths } from "./schema";
 import { fresh, justSignedIn, LoginError, signIn } from "./auth.ts";
+import { LANG } from "../languages.ts";
 import { forget, read, remember } from "./memory.ts";
 import { untilStarted } from "./starts.ts";
 
@@ -20,6 +21,10 @@ const auth: Middleware = {
     const t = await fresh();
     if (!t) return signIn();
     request.headers.set("Authorization", `Bearer ${t}`);
+    // The answers speak the language of this page (E-1135). What the browser
+    // itself reads is how the platform learns the person's at their first
+    // whoami (E-1130), so that one stays.
+    if (!request.url.endsWith("/v0/whoami")) request.headers.set("Accept-Language", LANG);
     return request;
   },
   async onResponse({ request, response }) {
@@ -54,7 +59,7 @@ export const api = client((r) => read(r));
 export type Api = typeof api;
 
 /** The API for who has no account yet: the link they hold is their token (E-681). */
-export const linked = (token: string) => createClient<paths>({ baseUrl: location.origin, headers: { Authorization: `Bearer ${token}` } });
+export const linked = (token: string) => createClient<paths>({ baseUrl: location.origin, headers: { Authorization: `Bearer ${token}`, "Accept-Language": LANG } });
 
 /**
  * The same API for a page that opens: first answers with what is kept in

@@ -17,7 +17,7 @@ import (
 
 // ownKeys are what the catalog leaves to the app: whose it is, what it is
 // called, where it runs, who opens it, and the version, which updates bring.
-var ownKeys = []string{"owner", "copyOf", "assistant", "title", "usedFor", "version", "digests", "architectures", "autoUpdate", "paused", "placement", "secondCopy",
+var ownKeys = []string{"owner", "copyOf", "assistant", "title", "usedFor", "words", "version", "digests", "architectures", "autoUpdate", "paused", "placement", "secondCopy",
 	"access.subdomain", "access.domain", "access.aliases", "access.groups", "access.reach"}
 
 // Brings is what entry, the catalog's, has that app lacks, as merge patches

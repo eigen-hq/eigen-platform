@@ -522,6 +522,7 @@ func (s *Server) installAssistant(ctx context.Context, c *Caller, name string) e
 		return err
 	}
 	spec := entry.Spec
+	spec.Words = nil // they stay in the catalog (E-1135)
 	spec.Owner, spec.Assistant = c.Username, &cellv1.AssistantSettings{}
 	spec.Access.Subdomain = name
 	raw, err := json.Marshal(spec)

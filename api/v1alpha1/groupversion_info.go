@@ -47,7 +47,8 @@ var (
 	// (E-564): it never touches an app installed since.
 	LabelLeftover = GroupVersion.Group + "/leftover"
 	// AnnotationDescription and AnnotationCategory on a catalog entry say in
-	// plain words what the app is for and where the catalog files it.
+	// plain words what the app is for and where the catalog files it. In
+	// other languages the first is AppSpec.Words.
 	AnnotationDescription = GroupVersion.Group + "/description"
 	AnnotationCategory    = GroupVersion.Group + "/category"
 	// AnnotationSource on a catalog entry is the address of the project's

@@ -226,7 +226,9 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		if err != nil {
 			return err
 		}
-		// The operator has no catalog: the deploy carries the entry.
+		// The operator has no catalog: the deploy carries the entry. Its words
+		// in other languages stay here (E-1135).
+		entry.Spec.Words = nil
 		raw, err := yaml.Marshal(map[string]any{"apiVersion": cellv1.GroupVersion.String(), "kind": "App",
 			"metadata": map[string]string{"name": entry.Name}, "spec": entry.Spec})
 		if err != nil {
