@@ -362,7 +362,7 @@
       {@render sending(false)}
     {/if}
     {#if server && (!asleep || copies.length)}
-      <Section icon="backup" title="Mail backup" statement={backup.v?.error ? "The last backup failed" : backup.v?.at ? `Backed up ${ago(backup.v.at)}` : backup.v ? "Not backed up yet" : "Mail backup"} caption={backup.v?.error ?? ""} need={!!backup.v?.error}>
+      <Section icon="backup" title="Mail backup" statement={backup.v?.error && backup.v.at !== backup.v.tried ? "The last backup failed" : backup.v?.at ? `Backed up ${ago(backup.v.at)}` : backup.v ? "Not backed up yet" : "Mail backup"} caption={backup.v?.error ?? ""} need={!!backup.v?.error}>
         {#if backup.err}<Failure error={backup.err} onretry={() => load()} />{/if}
         {#if copies.length}
           <div class="nights" role="group" aria-label="Nights kept">{#each [...copies].reverse() as c, i (c.name)}<button type="button" class:on={night === c.name} aria-pressed={night === c.name} title={day(c.taken)} aria-label="The night of {day(c.taken)}" onclick={() => ((night = night === c.name ? undefined : c.name), delete doing.said.restore)}><Moon state="ok" size={20} p={i / Math.max(1, copies.length - 1)} /></button>{/each}</div>

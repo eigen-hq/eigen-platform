@@ -119,6 +119,7 @@ func (m *MailBackup) follow(ctx context.Context, status *corev1.ConfigMap, st ce
 	}
 	st.Done, st.Error = st.Tried, ""
 	// The copy it took, then the copies the target holds.
+	msg, cleanup, _ := strings.Cut(msg, "\ncleanup failed: ")
 	lines := strings.Fields(msg)
 	lines = append(lines, "")
 	copied, parsed := cell.MailCopyTime(lines[0])
@@ -132,6 +133,10 @@ func (m *MailBackup) follow(ctx context.Context, status *corev1.ConfigMap, st ce
 		st.At, st.Copy = st.Tried, lines[0]
 		if held := lines[1 : len(lines)-1]; len(held) > 0 {
 			st.Copies = held
+		}
+		// The next try, within the hour, clears them.
+		if cleanup != "" {
+			st.Error = "The copy is safe, but older ones past their time could not be cleared from the backup target yet. The cell tries again within the hour." + cell.CauseDetails + strings.TrimSpace(cleanup)
 		}
 	}
 	return m.saveStatus(ctx, status, st)
@@ -158,11 +163,14 @@ func mailBackupJobName(run time.Time) string {
 	return "mail-backup-" + strconv.FormatInt(run.Unix(), 10)
 }
 
-// mailBackupScript uploads the newest copy the server wrote, forgets what
-// the retention lets go, and keeps only that copy on the server's volume.
-// Its message is the copy's name, none while the server wrote none, then
-// the copies the target holds, newest first, for a restore to pick from
-// (at most 100: 2.5 KB of the message's 4096 bytes).
+// mailBackupScript uploads the newest copy the server wrote, keeps only
+// that copy on the server's volume, and forgets what the retention lets go:
+// last, as a target that lets nothing go must not fill the mail server's
+// volume (E-1051). Its message is the copy's name, none while the server
+// wrote none, then the copies the target holds, newest first, for a restore
+// to pick from (at most 100: 2.5 KB of the message's 4096 bytes), then why
+// the forget failed. A run after that one adds no second snapshot of the
+// copy.
 const mailBackupScript = `set -eu
 [ -d /data/backup ] || exit 0
 cd /data/backup
@@ -170,14 +178,14 @@ newest=$(ls -d backup-* 2>/dev/null | sort | tail -n 1)
 [ -n "$newest" ] || exit 0
 # Listed before the upload: a copy the server starts meanwhile stays.
 older=$(ls -d backup-* | grep -vx "$newest" || true)
-restic cat config >/dev/null 2>&1 || restic init >/dev/null
-# Each copy has its own folder name: grouped by host, not paths.
-restic backup --host cell-mail --tag mail --group-by host "$newest" >/dev/null 2> /tmp/backup.err ||
+` + resticOpen + `# Each copy has its own folder name: grouped by host, not paths.
+restic backup --host cell-mail --tag mail --group-by host --skip-if-unchanged "$newest" >/dev/null 2> /tmp/backup.err ||
   { tail -c 1000 /tmp/backup.err > /dev/termination-log; exit 1; }
-restic forget --host cell-mail --group-by host --keep-within "${KEEP_DAYS}d" --keep-last "$KEEP_COPIES" --prune >/dev/null 2> /tmp/forget.err ||
-  { tail -c 1000 /tmp/forget.err > /dev/termination-log; exit 1; }
 for d in $older; do rm -rf "$d"; done
-{ echo "$newest"; restic snapshots --host cell-mail --json | grep -oE 'backup-[0-9]{8}T[0-9]{6}Z' | sort -ru | head -n 100; } > /dev/termination-log`
+clean=0
+restic forget --host cell-mail --group-by host --keep-within "${KEEP_DAYS}d" --keep-last "$KEEP_COPIES" --prune >/dev/null 2> /tmp/forget.err || clean=$?
+{ echo "$newest"; restic snapshots --no-lock --host cell-mail --json | grep -oE 'backup-[0-9]{8}T[0-9]{6}Z' | sort -ru | head -n 100; } > /dev/termination-log
+[ "$clean" -eq 0 ] || printf 'cleanup failed: exit %s: %s\n' "$clean" "$(tail -c 500 /tmp/forget.err)" >> /dev/termination-log`
 
 // mailBackupJob runs the upload next to the mail server, on its volume.
 func mailBackupJob(image string, run time.Time, days, copies int) *batchv1.Job {

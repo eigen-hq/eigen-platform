@@ -2,7 +2,11 @@ package controller
 
 import (
 	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -140,6 +144,18 @@ func TestMailBackup(t *testing.T) {
 	if err := c.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: mailBackupJobName(now)}, &j); err != nil {
 		t.Fatal(err)
 	}
+	// A copy that went up counts, also when the older ones there could not
+	// be cleared: that is tried again within the hour (E-1051).
+	end(&j, true, "backup-20261207T023000Z\nbackup-20261207T023000Z\ncleanup failed: exit 11: locked by PID 7\n")
+	run()
+	if st := status(); st.Copy != "backup-20261207T023000Z" || !st.At.Equal(now) || len(st.Copies) != 1 || !strings.HasSuffix(st.Error, " Details: exit 11: locked by PID 7") {
+		t.Fatalf("not cleaned up: %+v", st)
+	}
+	now = now.Add(61 * time.Minute)
+	run()
+	if err := c.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: mailBackupJobName(now)}, &j); err != nil {
+		t.Fatal(err)
+	}
 	end(&j, true, "backup-20261207T023000Z\n")
 	run()
 
@@ -157,12 +173,43 @@ func TestMailBackup(t *testing.T) {
 	run()
 	now = time.Date(2026, 12, 8, 8, 0, 0, 0, time.UTC)
 	run()
-	if len(jobs()) != 5 {
+	if len(jobs()) != 6 {
 		t.Fatal("uploaded at 03:30 UTC, not 03:30 in New York")
 	}
 	now = time.Date(2026, 12, 8, 8, 40, 0, 0, time.UTC)
 	run()
-	if len(jobs()) != 6 {
+	if len(jobs()) != 7 {
 		t.Fatal("not uploaded at 03:40 in New York")
+	}
+}
+
+// The upload leaves only its copy on the mail server's volume, also when
+// the target lets no older copy go: they would fill it night by night.
+func TestMailBackupScript(t *testing.T) {
+	const locked, copies = "{ echo locked >&2; exit 11; }", "backup-2\nbackup-20261207T023000Z\n"
+	for _, c := range []struct{ forget, want string }{
+		{"exit 0", copies},
+		{locked, copies + "cleanup failed: exit 11: locked\n"},
+	} {
+		dir := t.TempDir()
+		for _, d := range []string{"data/backup/backup-1", "data/backup/backup-2", "tmp"} {
+			if err := os.MkdirAll(filepath.Join(dir, d), 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		stub := "#!/bin/sh\ncase $1 in\nforget) " + c.forget + " ;;\nsnapshots) echo '[{\"paths\":[\"/data/backup/backup-20261207T023000Z\"]}]' ;;\nesac\n"
+		if err := os.WriteFile(filepath.Join(dir, "restic"), []byte(stub), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command("sh", "-c", strings.NewReplacer("/data/", dir+"/data/", "/tmp/", dir+"/tmp/", "/dev/termination-log", dir+"/out").Replace(mailBackupScript))
+		cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin", "KEEP_DAYS=30", "KEEP_COPIES=3"}
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+		left, _ := filepath.Glob(filepath.Join(dir, "data/backup/*"))
+		out, _ := os.ReadFile(filepath.Join(dir, "out"))
+		if len(left) != 1 || filepath.Base(left[0]) != "backup-2" || string(out) != c.want {
+			t.Errorf("forget %q: on the volume %v, message %q", c.forget, left, out)
+		}
 	}
 }

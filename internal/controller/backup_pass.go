@@ -485,13 +485,16 @@ func (p *backupPass) copied(ctx context.Context, job *batchv1.Job, out string, j
 	if p.b.Status.Bucket {
 		msg += " and the bucket"
 	}
+	left := pruneErr
 	switch {
-	case pruneErr != "":
-		msg += "; prune failed: " + pruneErr
+	case left != "":
 	case hit != nil:
-		msg += "; the cleanup stopped: " + hit.Why
+		left = hit.Why
 	case jobErr != nil:
-		msg += "; the prune did not finish (job " + job.Name + " failed)"
+		left = "job " + job.Name + " failed"
+	}
+	if left != "" {
+		msg += "; copies past their time were not all cleaned up, a later backup goes on with it" + cell.CauseDetails + left
 	}
 	return p.end(ctx, cellv1.RunCompleted, msg)
 }

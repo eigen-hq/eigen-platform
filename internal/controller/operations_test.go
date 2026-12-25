@@ -2192,9 +2192,9 @@ func TestLookupScript(t *testing.T) {
 	}
 	script := resticPrelude + strings.ReplaceAll(lookupScript, "/dev/termination-log", `"$DIR/out"`)
 	for env, want := range map[string]string{
-		"SNAPSHOT=snap-1": "snapshots --json snap-1",
-		"BACKUP=latest":   "snapshots --json --host notes --latest 1",
-		"BACKUP=nightly":  "snapshots --json --host notes --tag backup=nightly --latest 1",
+		"SNAPSHOT=snap-1": "snapshots --no-lock --json snap-1",
+		"BACKUP=latest":   "snapshots --no-lock --json --host notes --latest 1",
+		"BACKUP=nightly":  "snapshots --no-lock --json --host notes --tag backup=nightly --latest 1",
 	} {
 		cmd := exec.Command("sh", "-c", script)
 		cmd.Env = []string{"PATH=" + dir + ":" + os.Getenv("PATH"), "DIR=" + dir, "APP=notes", env}

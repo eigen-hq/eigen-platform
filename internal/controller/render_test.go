@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -751,6 +752,9 @@ func TestPlacement(t *testing.T) {
 	}
 }
 
+// resticCall is a call of restic in a script, up to the line's end.
+var resticCall = regexp.MustCompile(`\brestic (?:snapshots|dump|restore|diff)\b.*`)
+
 // A copy reads its original's backups with keys that only read, writes
 // no WAL archive, keeps the original's database and release names, and
 // reaches only its namespace, DNS and, for its backup jobs, the gateway
@@ -772,8 +776,17 @@ func TestCopyResources(t *testing.T) {
 	for _, e := range job.Spec.Template.Spec.Containers[0].Env {
 		env[e.Name] = e.Value
 	}
-	if env["APP"] != "notes" || env["NO_LOCK"] != "--no-lock" || job.Spec.Template.Labels[componentLabel] != backupClient {
+	if env["APP"] != "notes" || job.Spec.Template.Labels[componentLabel] != backupClient {
 		t.Errorf("restic job: %v %v", env, job.Spec.Template.Labels)
+	}
+	// Whatever only reads a repository writes no lock into it: a copy's key
+	// cannot, and one left behind would stand in the way (E-1051).
+	for _, script := range []string{lookupScript, restoreScript, keysDump, diffScript, fileScript, bucketOldestScript, mailFetchScript} {
+		for _, call := range resticCall.FindAllString(script, -1) {
+			if !strings.Contains(call, " --no-lock") {
+				t.Errorf("a reading job locks the repository: %s", call)
+			}
+		}
 	}
 	for _, j := range []*batchv1.Job{job, barmanJob(app, "barman", "j", "true", nil), purgeJob(app, "rclone", "a")} {
 		if _, ok := j.Spec.Template.Labels[cellv1.LabelApp]; ok {

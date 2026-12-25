@@ -309,8 +309,19 @@ restic() {
     restore) printf %s "the copy back from the backup target" ;;
     *) printf %s "reaching the backup target" ;;
   esac > /tmp/step
-  command restic ${NO_LOCK:-} "$@" & child=$!; wait "$child"
+  command restic "$@" & child=$!; wait "$child"
 }
+`
+
+// resticOpen starts the script of every job that writes to a repository
+// (E-1051): it makes one that is not there yet (exit 10) and takes away the
+// lock a killed restic left, or a lost target: one not refreshed for half an
+// hour, which nobody holds any more. Anything else ends the script with
+// restic's own words, such as a wrong password. The jobs that only read use
+// --no-lock: they neither wait for such a lock nor leave one, and a copy's
+// key could not write one (E-318). Nothing prunes beside them, or, for the
+// list of what changed, they fail and are asked again.
+const resticOpen = `restic unlock > /dev/null || { rc=$?; [ "$rc" -eq 10 ] || exit "$rc"; restic init > /dev/null; }
 `
 
 // resticJob runs a restic script in the app namespace with the given
@@ -335,10 +346,6 @@ func resticJob(app *cellv1.App, image, name, script string, claims []string, rea
 		VolumeMounts: []corev1.VolumeMount{{Name: "cell", MountPath: resticDataRoot + "/.cell"}},
 		// restic's error is on stderr: a failed job reports its log tail.
 		TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
-	}
-	if app.Spec.CopyOf != nil {
-		// A copy's key only reads (E-318): restic must not write a lock.
-		container.Env = append(container.Env, corev1.EnvVar{Name: "NO_LOCK", Value: "--no-lock"})
 	}
 	// In memory: a backup stages the app's keys there (E-501).
 	volumes := []corev1.Volume{{Name: "cell", VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{Medium: corev1.StorageMediumMemory}}}}
@@ -430,11 +437,16 @@ func barmanJob(app *cellv1.App, image, name, command string, args []string) *bat
 // killed, or a forget that fails partway, before that line loses the IDs.
 // Next come up to 3 kept backups on the app's list that the cell has no
 // record of (E-403). A list it cannot read skips the forget. Its forgets
-// and prune wait for the short lock of a keep job (forget locks the
-// repository also for a dry run).
+// and prune wait for the short lock of a keep job.
+//
+// What a run before left behind never keeps the copy from being made
+// (E-1051). The lock of a killed copy blocks only forget and prune: they
+// wait for the next backup, and the message says so. The lock of a killed
+// prune blocks the copy too, until it is half an hour old and unlock takes
+// it away: the copy waits that long, so neither the backup nor the change
+// behind it fails. Only a backup job prunes, and an app has one at a time.
 const (
-	backupScript = `restic cat config >/dev/null 2>&1 || restic init
-printf '{"app":"%s","backup":"%s"}' "$APP" "$BACKUP" > /data/.cell/backup.json
+	backupScript = resticOpen + `printf '{"app":"%s","backup":"%s"}' "$APP" "$BACKUP" > /data/.cell/backup.json
 [ -z "${MANIFEST:-}" ] || printf '%s' "$MANIFEST" > /data/.cell/app.yaml
 mkdir -p /data/.cell/keys
 [ ! -d ` + keysMount + ` ] || cp -RL ` + keysMount + `/. /data/.cell/keys/
@@ -442,55 +454,61 @@ keep=""
 for k in $KEEP_BACKUPS; do keep="$keep --keep-tag backup=$k"; done
 listed=""
 : > /tmp/keeps
-if restic snapshots --json --host "$APP.keeps" > /tmp/keeps.json 2> /dev/null; then
+if restic snapshots --no-lock --json --host "$APP.keeps" > /tmp/keeps.json 2> /dev/null; then
   listed=1
-  if grep -q '"id"' /tmp/keeps.json; then restic dump --host "$APP.keeps" latest /keeps > /tmp/keeps || { listed=""; : > /tmp/keeps; }; fi
+  if grep -q '"id"' /tmp/keeps.json; then restic dump --no-lock --host "$APP.keeps" latest /keeps > /tmp/keeps || { listed=""; : > /tmp/keeps; }; fi
 fi
 for k in $(cat /tmp/keeps); do keep="$keep --keep-tag backup=$k"; done
 set --
+clean=0
 if [ -n "$listed" ]; then
-  restic forget --dry-run --json --retry-lock 5m --host "$APP" --keep-within "${KEEP_DAYS}d" $keep > /tmp/forget.json
+  restic forget --dry-run --no-lock --json --host "$APP" --keep-within "${KEEP_DAYS}d" $keep > /tmp/forget.json
   set -- $(awk '{ n = split($0, g, /"remove":/); for (i = 2; i <= n; i++) { sub(/"reasons":.*/, "", g[i]); print g[i] } }' /tmp/forget.json | grep -o '"id":"[0-9a-f]*"' | cut -d'"' -f4 | head -n 23)
-  [ $# -eq 0 ] || restic forget --retry-lock 5m "$@"
-  [ "$(grep -o '"id"' /tmp/keeps.json | wc -l)" -le 1 ] || restic forget --retry-lock 5m --host "$APP.keeps" --keep-last 1 > /dev/null
+  [ $# -eq 0 ] || restic forget --retry-lock 5m "$@" 2> /tmp/clean.err || { clean=$?; set --; }
+  [ "$clean" -ne 0 ] || [ "$(grep -o '"id"' /tmp/keeps.json | wc -l)" -le 1 ] || restic forget --retry-lock 5m --host "$APP.keeps" --keep-last 1 > /dev/null 2> /tmp/clean.err || clean=$?
 fi
 printf 'removed %s: %s\n' $# "$*" > /dev/termination-log
 n=0
 for k in $(cat /tmp/keeps); do
   case " $KNOWN " in *" $k "*) continue ;; esac
   [ "$n" -lt 3 ] || break
-  restic snapshots --json --host "$APP" --tag "backup=$k" --latest 1 > /tmp/kept.json 2> /dev/null || continue
+  restic snapshots --no-lock --json --host "$APP" --tag "backup=$k" --latest 1 > /tmp/kept.json 2> /dev/null || continue
   grep -q '"id"' /tmp/kept.json || continue
   n=$((n + 1))
   printf 'kept %s %s\n' "$k" "$(grep -oE '"(id|time)":"[^"]*"|"db-(server|backup)=[^"]*"|"keys=recorded"' /tmp/kept.json | tr -d '"' | tr '\n' ' ')" >> /dev/termination-log
 done
 claims=""
 for c in $CLAIMS; do claims="$claims --tag claim=$c"; done
-copy=0
 [ -z "${BUCKET:-}" ] || claims="$claims --tag bucket=$(cat /data/.bucket/at)"
 [ -z "${DUMP:-}" ] || claims="$claims --tag dump=$DUMP"
-restic backup --host "$APP" --tag "backup=$BACKUP" --tag "db-server=$DB_SERVER" --tag "db-backup=$DB_BACKUP" --tag claims=recorded --tag keys=recorded $claims /data 2> /tmp/backup.err || copy=$?
+for try in 1 2 3 4 5 6 7 8 9; do
+  copy=0
+  restic backup --retry-lock 4m --host "$APP" --tag "backup=$BACKUP" --tag "db-server=$DB_SERVER" --tag "db-backup=$DB_BACKUP" --tag claims=recorded --tag keys=recorded $claims /data 2> /tmp/backup.err || copy=$?
+  [ "$copy" -eq 11 ] || break
+  restic unlock > /dev/null || :
+done
 if [ "$copy" -ne 0 ]; then
   printf 'backup failed: exit %s: %s\n' "$copy" "$(tail -c 500 /tmp/backup.err)" >> /dev/termination-log
 else
-  restic snapshots --json --host "$APP" --tag "backup=$BACKUP" --latest 1 >> /dev/termination-log
+  restic snapshots --no-lock --json --host "$APP" --tag "backup=$BACKUP" --latest 1 >> /dev/termination-log
 fi
-if [ $# -gt 0 ] || [ "$copy" -ne 0 ] || [ -n "${PRUNE:-}" ]; then
-  restic prune --retry-lock 5m 2> /tmp/prune.err || { rc=$?; printf '\nprune failed: exit %s: %s\n' "$rc" "$(tail -c 500 /tmp/prune.err)" >> /dev/termination-log; }
+if [ "$clean" -eq 0 ] && { [ $# -gt 0 ] || [ "$copy" -ne 0 ] || [ -n "${PRUNE:-}" ]; }; then
+  restic prune --retry-lock 5m 2> /tmp/clean.err || clean=$?
 fi
+[ "$clean" -eq 0 ] || printf '\nprune failed: exit %s: %s\n' "$clean" "$(tail -c 500 /tmp/clean.err)" >> /dev/termination-log
 exit "$copy"`
 	lookupScript = `if [ -n "${SNAPSHOT:-}" ]; then
-  restic snapshots --json "$SNAPSHOT" > /dev/termination-log
+  restic snapshots --no-lock --json "$SNAPSHOT" > /dev/termination-log
 elif [ "$BACKUP" = latest ]; then
-  restic snapshots --json --host "$APP" --latest 1 > /dev/termination-log
+  restic snapshots --no-lock --json --host "$APP" --latest 1 > /dev/termination-log
 else
-  restic snapshots --json --host "$APP" --tag "backup=$BACKUP" --latest 1 > /dev/termination-log
+  restic snapshots --no-lock --json --host "$APP" --tag "backup=$BACKUP" --latest 1 > /dev/termination-log
 fi`
 	restoreScript = `for claim in $CLAIMS; do
-  restic restore "$SNAPSHOT:/data/$claim" --target "/data/$claim" --delete
+  restic restore --no-lock "$SNAPSHOT:/data/$claim" --target "/data/$claim" --delete
 done
-[ -z "${BUCKET:-}" ] || restic restore "$SNAPSHOT:/data/.bucket" --target /data/.bucket
-[ -z "${DUMP:-}" ] || restic restore "$SNAPSHOT:/data/.database" --target /data/.database
+[ -z "${BUCKET:-}" ] || restic restore --no-lock "$SNAPSHOT:/data/.bucket" --target /data/.bucket
+[ -z "${DUMP:-}" ] || restic restore --no-lock "$SNAPSHOT:/data/.database" --target /data/.database
 echo '[]' > /dev/termination-log`
 )
 

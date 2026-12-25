@@ -36,7 +36,7 @@ const (
 	// bucketOldestScript notes the oldest run a snapshot of the app still
 	// needs. Without an answer nothing is cleaned up.
 	bucketOldestScript = `set -eu
-restic snapshots --json --host "$APP" 2>/dev/null | grep -o '"bucket=[^"]*"' | cut -d= -f2 | tr -d '"' | sort | head -n 1 > "$STAGE/oldest" || :`
+restic snapshots --no-lock --json --host "$APP" 2>/dev/null | grep -o '"bucket=[^"]*"' | cut -d= -f2 | tr -d '"' | sort | head -n 1 > "$STAGE/oldest" || :`
 
 	// bucketBackupScript copies the bucket. A try that failed may have set
 	// objects aside already, so each try has a folder of its own: a later

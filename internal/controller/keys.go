@@ -39,7 +39,7 @@ const (
 	keysScript = `sleep 86400 & child=$!; wait "$child"`
 	// keysFailed starts a restore's message while the step is tried again.
 	keysFailed = "the app's keys, trying again: "
-	keysDump   = `exec restic ${NO_LOCK:-} dump "$SNAPSHOT:` + keysPath + `" /`
+	keysDump   = `exec restic dump --no-lock "$SNAPSHOT:` + keysPath + `" /`
 )
 
 // holdsKeys tells whether a backup of app takes s along and a restore puts

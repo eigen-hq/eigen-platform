@@ -30,7 +30,8 @@ Note: you do not have to watch this page. A failure is tried again after 10 minu
 - **Incomplete**: the copy was made before backups took the app's keys along. The next backup on schedule has them; press **Back up now** to have it at once.
 - **restore test failed**: the backup is there, but the app did not come back from it. Read the line below it, start a new backup with **Back up now**, and ask the agents about the cause. The cell tests the newest backup again within a day, and the warning ends once a test passes.
 - **Not tested** under **Restore test**: nothing is wrong with the backup, and the cell tries again within a day. When it names missing disk space or memory each time, the machines are too full for a second app beside yours (Guide: Add a machine).
-- A backup stays **Running** for long: it waits for another backup, a change or a restore of the same app, which run one at a time. Wait, or look in Changes, `https://console.{{domain}}/changes`. A running backup never holds the app for good: it stops once it made no progress for 10 minutes, and after 12 hours at the latest.
+- "Copies past their time were not all cleaned up", at a backup that worked: the copy is safe, only older ones are still there. The next backup goes on with it; nothing to do.
+- A backup stays **Running** for long: it waits for another backup, a change or a restore of the same app, which run one at a time. Wait, or look in Changes, `https://console.{{domain}}/changes`. After a machine or the cell stopped in the middle of a backup, the next one can wait up to half an hour until the target lets it write again; it needs nothing from you. A running backup never holds the app for good: it stops once it made no progress for 10 minutes, and after 12 hours at the latest.
 - The target is full: the cell deletes old copies by the retention, but a full target can block even that. Make room at the target, or shorten the retention under **How long they stay**.
 
 ## Details
