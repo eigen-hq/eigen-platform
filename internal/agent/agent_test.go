@@ -512,16 +512,34 @@ func TestOutage(t *testing.T) {
 		t.Fatal(err)
 	}
 	var calls atomic.Int32
-	var away atomic.Bool
+	var away, breaks, full atomic.Bool
 	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if calls.Add(1); calls.Load() > 1 && away.Load() {
+		calls.Add(1)
+		switch {
+		case calls.Load() > 1 && away.Load():
 			w.Header().Set(platform.ProviderHeader, "first")
 			http.Error(w, "upstream connect error", http.StatusServiceUnavailable)
-			return
+		case breaks.Load():
+			w.Header().Set("Content-Type", "text/event-stream")
+			_, _ = io.WriteString(w, `data: {"choices":[{"delta":{"content":"It is"}}]}`+"\n\n")
+		default:
+			httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
 		}
-		httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
 	}))
 	t.Cleanup(gateway.Close)
+	platformAt, err := url.Parse(c.agent.API.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if full.Load() && r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/items") {
+			http.Error(w, "nothing can be stored", http.StatusTooManyRequests)
+			return
+		}
+		httputil.NewSingleHostReverseProxy(platformAt).ServeHTTP(w, r)
+	}))
+	t.Cleanup(api.Close)
+	c.agent.API.URL = api.URL
 	away.Store(true)
 	c.agent.Model.URL, c.agent.Model.Retries = gateway.URL, 1
 	c.agent.Model.Patience = 3 * time.Second
@@ -554,7 +572,17 @@ func TestOutage(t *testing.T) {
 	if got, tries = once(); got.Status.Waits == nil || got.Status.Waits.Tries != 2 || tries != 2 {
 		t.Fatalf("still away: %+v after %d tries", got.Status, tries)
 	}
+	// An answer that breaks off, or that the platform cannot keep, is paid for:
+	// it is asked for once, and counts.
 	away.Store(false)
+	for i, broken := range []*atomic.Bool{&breaks, &full} {
+		broken.Store(true)
+		due()
+		if got, tries = once(); got.Status.Waits == nil || got.Status.Waits.Reason != cellv1.WaitCut || got.Status.Waits.Cuts != int32(i+1) || tries != 1 {
+			t.Fatalf("an answer that got lost: %+v after %d tries", got.Status, tries)
+		}
+		broken.Store(false)
+	}
 	due()
 	got, _ = once()
 	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "It is well again." || got.Status.Waits != nil {
@@ -1366,9 +1394,11 @@ func TestTokenLimit(t *testing.T) {
 	if a := noAnswer(err); a.Again == nil || *a.Again != (later{Reason: cellv1.WaitLimit, After: 3000}) {
 		t.Errorf("limit: the task waits %+v", a.Again)
 	}
+	// One that asks for no wait still gets the pauses.
+	start = time.Now()
 	n, err = ask(map[string]string{"Retry-After": "0", "X-Ratelimit-Limit": "30", "X-Ratelimit-Remaining": "5"})
-	if err == nil || n != 3 || strings.Contains(modelError(err), "tokens per hour") {
-		t.Errorf("provider's 429: %v after %d calls", err, n)
+	if err == nil || n != 3 || strings.Contains(modelError(err), "tokens per hour") || time.Since(start) < 1500*time.Millisecond {
+		t.Errorf("provider's 429: %v after %d calls in %v", err, n, time.Since(start))
 	}
 }
 

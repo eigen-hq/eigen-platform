@@ -40,6 +40,9 @@ type Model struct {
 	// Patience is how long a call goes on asking while nobody answers for a
 	// reason that passes and costs nothing; then its task waits (E-1055).
 	Patience time.Duration
+	// once asks no second time for an answer that broke off, which costs: the
+	// run waited, and its task counts these (E-1055).
+	once bool
 	// Wait, if set, runs before each retry and tells the model to ask for
 	// then: a gateway that restarts for another provider cuts calls (E-211),
 	// and the agent's own model may change meanwhile (E-201).
@@ -326,10 +329,7 @@ func (m *Model) post(ctx context.Context, body func() ([]byte, error), on func(d
 			}
 			m.refused[why.provider] = why.reason
 		}
-		wait := pause(attempt)
-		if why.after >= 0 {
-			wait = why.after
-		}
+		wait := max(why.after, pause(attempt))
 		tries := attempt
 		if slices.Contains([]string{cellv1.WaitCut, cellv1.WaitRefused, cellv1.WaitCredit}, why.reason) {
 			tries = tried[why.reason+why.provider]
@@ -337,7 +337,7 @@ func (m *Model) post(ctx context.Context, body func() ([]byte, error), on func(d
 		} else if time.Since(began)+wait < m.Patience {
 			tries = 0
 		}
-		if why.reason == "" || why.reason == cellv1.WaitUnknown || tries >= m.Retries || wait > time.Minute {
+		if why.reason == "" || why.reason == cellv1.WaitUnknown || why.reason == cellv1.WaitCut && m.once || tries >= m.Retries || wait > time.Minute {
 			return nil, err
 		}
 		select {
