@@ -67,6 +67,9 @@ type Conversation struct {
 	// Files are the images and documents of the user messages, in order:
 	// an image's URL, a document's "name: data URL" (E-209).
 	Files []string
+	// Raw is the request as the agent sent it, for who answers in the
+	// model's place and has to read all of it.
+	Raw json.RawMessage `json:"-"`
 }
 
 // stepped is the step number before a tool result, after "ERROR " for an
@@ -232,10 +235,14 @@ func stream(w http.ResponseWriter, turn map[string]any, usage bool) {
 
 func (m *Model) answer(r *http.Request, script Script) (map[string]any, request, error) {
 	var req request
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	var raw json.RawMessage
+	if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
 		return nil, req, err
 	}
-	c := Conversation{Effort: req.Effort, Model: req.Model}
+	if err := json.Unmarshal(raw, &req); err != nil {
+		return nil, req, err
+	}
+	c := Conversation{Effort: req.Effort, Model: req.Model, Raw: raw}
 	for _, t := range req.Tools {
 		c.Tools = append(c.Tools, t.Function.Name)
 	}

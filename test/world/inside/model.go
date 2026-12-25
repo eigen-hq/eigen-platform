@@ -28,7 +28,23 @@ type model struct {
 	cues []cue
 	// asked is what people and platform asked it, the newest last.
 	asked []agenttest.Conversation
+	// live hands every question to a stand-in, which reads it and answers in
+	// the model's place (make problems), instead of to the cues.
+	live bool
+	open []*question
+	last int
 }
+
+// question waits for the stand-in.
+type question struct {
+	ID int `json:"id"`
+	// Asked is the request as a provider gets it.
+	Asked  json.RawMessage `json:"asked"`
+	answer chan agenttest.Turn
+}
+
+// patience is how long a question waits for the stand-in.
+const patience = 4 * time.Minute
 
 // cue is what the model does once somebody says something: turn by turn, each
 // a few tool calls or its last words.
@@ -70,9 +86,80 @@ func no(w http.ResponseWriter, status int, kind, code, words string) {
 
 // next is the model's next turn.
 func (m *model) next(c agenttest.Conversation) (agenttest.Turn, error) {
+	if turn, ok := m.standIn(c); ok {
+		return turn, nil
+	}
 	turn, slow := m.turn(c)
 	time.Sleep(time.Duration(slow) * time.Second)
 	return turn, nil
+}
+
+// standIn is what the stand-in answers, if there is one.
+func (m *model) standIn(c agenttest.Conversation) (agenttest.Turn, bool) {
+	m.mu.Lock()
+	if !m.live {
+		m.mu.Unlock()
+		return agenttest.Turn{}, false
+	}
+	m.last++
+	q := &question{ID: m.last, Asked: c.Raw, answer: make(chan agenttest.Turn, 1)}
+	m.open, m.asked = append(m.open, q), append(m.asked, c)
+	m.mu.Unlock()
+	select {
+	case turn := <-q.answer:
+		return turn, true
+	case <-time.After(patience):
+		m.take(q.ID)
+		return agenttest.Turn{Text: "I have nothing to add."}, true
+	}
+}
+
+// take takes a question off the list, nil when it is not open any more.
+func (m *model) take(id int) *question {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	i := slices.IndexFunc(m.open, func(q *question) bool { return q.ID == id })
+	if i < 0 {
+		return nil
+	}
+	q := m.open[i]
+	m.open = slices.Delete(m.open, i, i+1)
+	return q
+}
+
+// questions answers what waits for the stand-in; with live=true in the
+// question one is there from now on, with live=false no more.
+func (m *model) questions(w http.ResponseWriter, r *http.Request) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if v := r.FormValue("live"); v != "" {
+		if m.live = v == "true"; !m.live {
+			for _, q := range m.open {
+				q.answer <- agenttest.Turn{Text: "I have nothing to add."}
+			}
+			m.open = nil
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(append([]*question{}, m.open...))
+}
+
+// answered takes the stand-in's answer to one question.
+func (m *model) answered(w http.ResponseWriter, r *http.Request) {
+	var a struct {
+		ID   int            `json:"id"`
+		Turn agenttest.Turn `json:"turn"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&a); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	q := m.take(a.ID)
+	if q == nil {
+		http.Error(w, "that question is not open", http.StatusNotFound)
+		return
+	}
+	q.answer <- a.Turn
 }
 
 func (m *model) turn(c agenttest.Conversation) (turn agenttest.Turn, slow int) {

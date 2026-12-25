@@ -13,6 +13,7 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | Our client understands the real Keycloak, mail server or S3 gateway | `TestLive…` beside the client | `make live-test` | 1 min |
 | It works at all | the smoke test: a new cell, its first day, every page of the console | `make smoke` | 2 min |
 | A person reaches what they came for, over every part of the cell | a story: its line in [stories.md](stories.md), its test in `console/stories` | `make stories RUN=B1` | 2 min |
+| How well somebody who has never seen the product solves their problem with it | a problem: its lines in [problems.md](problems.md), its situation and check in `console/problems/of` | `make problems RUN=P5` and a test person | 5 min a run |
 | An app of the catalog keeps what people put into it: over an update, and from its backup alone | its lines in `console/stories/keeps/apps.ts` | `make catalog-test APP=paperless`, weekly the workflow `catalog-test` | 5 to 15 min an app |
 | It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | `make e2e`, the workflows in `.github/workflows` | 10 to 60 min |
 | The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks, a new Longhorn and Kubernetes, no memory left, a second machine that dies | `test/outage.sh` | the workflow `outage-test`, each night on main, or by hand with the `parts` you want, on a branch too | 15 to 40 min a machine |
@@ -82,6 +83,35 @@ A story acts as Anna, who runs the cell, Jonas, who helps her, or as Lea and Mir
 `make stories RUN=B1 KEYS=1` tells the same story to somebody who sees nothing and has no mouse (`byKeys` of `@cell/ui/a11y`, the same for every surface of ours): each click becomes a way there with Tab and the arrows, and a press. It fails where that way does not lead, where the keyboard falls back to the top of the page after a press, and where a press says nothing to a screen reader. Run it when you changed what a story presses; there is nothing to write for it. What is said it does not judge: whether it can be understood, listen to yourself (Orca on Linux, VoiceOver on a Mac, NVDA on Windows).
 
 The page may say a sentence a second time, in a line only a screen reader reads. So look a text up where a person sees it: `page.locator("main").getByText(…)`, or by its role.
+
+## Measure a problem
+
+A story proves that a way leads there. It does not say whether somebody who does not know the way finds it. `make problems RUN=P5` does (E-1300): it makes the situation in the world, opens the page the person has in front of them, and prints `READY P5 <folder>/brief.md`. Whoever plays the person gets that text and nothing else, and acts through one program, `<folder>/tu`: it shows a picture and the words on what can be pressed, and presses, types and goes back. After 25 steps it is over. Then the run looks at the cell, not at what the person believes, and says the level.
+
+- **The person** is an AI (Sonnet) without access to the repo, this guide or the names of our buttons, or a human being at the same program. The same model before and after a change.
+- **The AI in the product** is a stand-in here: another agent answers through `<folder>/model/denk` what the product asks its model, and may use only the tools the product offers it. The protocol says so. While it thinks, the person's clock stands still.
+- **The level** comes from `level` in `console/problems/problem.ts`, by counting alone: solved in the cell or not, first press right, steps against the shortest way, turning round, words not understood, sentences and presses of their own. A problem runs three times, and the middle one counts.
+- **The protocol** is `<folder>/index.html`: every step with its picture and the person's reason, so that anybody can follow why it is this level.
+
+To tell a problem, write it into [problems.md](problems.md), then its situation and check in `console/problems/of/<surface>.ts`:
+
+```ts
+problem("V2", {
+  at: () => app("crm"),                        // the page in front of her
+  async given({ browser, undo }) {             // makes the situation, and takes it back
+    await has(browser, "crm");
+    …
+    return { due };                            // what the others below need
+  },
+  knows: () => "…",                            // what is in her head, in her words, never in ours
+  solved: async ({ due }, { answer }) =>       // looks at the cell; for a question, holds the answer against the truth
+    answer.includes(due) || "she does not name the day",
+  way: 2,                                      // presses and entries of the shortest way today
+  first: /Sommer/,                             // what a right first press says, or where it leads
+});
+```
+
+It has to work twice in the same world, and beside the other problems: take names nobody else uses, count relative to what was there. Whoever builds a surface writes its situations and checks, and somebody else measures. Neither problem, target nor check changes to look better.
 
 ## An app of the catalog
 

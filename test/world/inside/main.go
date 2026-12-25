@@ -111,6 +111,9 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
 	mux.HandleFunc("DELETE /mails", mails.clear)
 	mux.HandleFunc("GET /model", ai.told)
 	mux.HandleFunc("POST /model", ai.cue)
+	mux.HandleFunc("GET /model/open", ai.questions)
+	mux.HandleFunc("POST /model/open", ai.questions)
+	mux.HandleFunc("POST /model/answer", ai.answered)
 	// The company's old Microsoft 365: its admin says yes there, and it knows
 	// what a move changed on its side.
 	mux.HandleFunc("POST /microsoft", func(http.ResponseWriter, *http.Request) { old.Approve() })
