@@ -210,6 +210,21 @@ func (a *around) databases(ctx context.Context) error {
 	for i := range all {
 		c := &all[i]
 		ns, name := c.GetNamespace(), c.GetName()
+		// A paused app's sleeps. A real one keeps its data in its pod, which stays.
+		if c.GetAnnotations()["cnpg.io/hibernation"] == "on" && !a.w.isReal(ns) {
+			pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name + "-1"}}
+			if err := a.kube.Delete(ctx, pod); client.IgnoreNotFound(err) != nil {
+				return err
+			}
+			if up, _, _ := unstructured.NestedInt64(c.Object, "status", "readyInstances"); up > 0 {
+				was := c.DeepCopy()
+				c.Object["status"] = map[string]any{"instances": int64(0), "readyInstances": int64(0), "phase": "Cluster is hibernated"}
+				if err := a.kube.Status().Patch(ctx, c, client.MergeFrom(was)); err != nil {
+					return err
+				}
+			}
+			continue
+		}
 		image, _, _ := unstructured.NestedString(c.Object, "spec", "imageName")
 		db, _, _ := unstructured.NestedString(c.Object, "spec", "bootstrap", "initdb", "database")
 		owner, _, _ := unstructured.NestedString(c.Object, "spec", "bootstrap", "initdb", "owner")
