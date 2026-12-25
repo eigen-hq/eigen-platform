@@ -4,7 +4,7 @@
 import { chmodSync, copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { test } from "@playwright/test";
-import { fresh, mailsTo, open } from "../stories/people.ts";
+import { digits, fresh, mailsTo, open, stranger } from "../stories/people.ts";
 import { german, silent } from "./given.ts";
 import { hand } from "./hands.ts";
 import { brief, persons, peter } from "./persons.ts";
@@ -43,7 +43,8 @@ for (const [id, how] of problems) {
         await german(browser, role.is);
         await silent(browser, role.is);
       }
-      const page = await (role.is === peter ? fresh : open)(browser, { ...role.is, language: "de-DE" }, p.device);
+      const page = await (role.is === peter ? fresh : how.out ? stranger : open)(browser, { ...role.is, language: "de-DE" }, p.device);
+      await how.arrive?.(page, facts);
       await page.goto(how.at());
       // From here on a stand-in answers for the AI in the product: one for all
       // runs that go on side by side.
@@ -69,15 +70,16 @@ for (const [id, how] of problems) {
         for (let quiet = 0; quiet < 3; await wait(500)) quiet = (await mine()) ? 0 : quiet + 1;
       };
       const from = Date.now();
-      const { steps, answer } = await hand(
-        { page, dir, home: how.at(), phone: p.device === "phone", mails: () => mailsTo(role.is), files: how.files?.(facts) ?? {}, thinking },
+      const end = await hand(
+        { page, dir, home: how.at(), phone: p.device === "phone", mails: () => mailsTo(role.is), code: () => digits(role.is), files: how.files?.(facts) ?? {}, thinking },
         () => {
-          writeFileSync(`${dir}/brief.md`, brief(p, role, dir, how.knows?.(facts) ?? ""));
+          writeFileSync(`${dir}/brief.md`, brief(p, role, dir, how.knows?.(facts) ?? "", how.out));
           console.log(`READY ${id} ${dir}/brief.md`);
         },
       );
+      const { steps, answer } = end;
       let state: true | string = "";
-      for (const until = Date.now() + 30_000; state !== true && Date.now() < until; await wait(1000)) state = await how.solved(facts, { answer }).catch((e: Error) => e.message.split("\n")[0]!);
+      for (const until = Date.now() + 30_000; state !== true && Date.now() < until; await wait(1000)) state = await how.solved(facts, end).catch((e: Error) => e.message.split("\n")[0]!);
       const solved = state === true, counted = count(steps, how.first, solved);
       const itself = solved && !!(await how.itself?.(facts));
       const result = { id, run, says: p.says, who: p.who, device: p.device, start: p.start, target: p.target, criterion: p.solved, way: how.way, solved: state, itself, ...counted, ...level(counted, solved, itself, how.way), answer, seconds: Math.round((Date.now() - from) / 1000), modelTurns: asked.size };

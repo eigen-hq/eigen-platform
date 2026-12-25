@@ -3,7 +3,7 @@
 // here makes the situation and looks at the cell afterwards. Who builds a
 // surface does not measure it (docs/testing.md).
 import { readFileSync } from "node:fs";
-import type { Browser } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
 /** knows: the person knows what they want. feels: only that something is off. nothing: the product has to come to it by itself. */
 export type Start = "knows" | "feels" | "nothing";
@@ -35,14 +35,27 @@ export type Given = {
   /** Does this after the run, also when it failed. Leave the cell as you found it. */
   undo(what: () => Promise<unknown>): void;
 };
-/** How the person ended: what they say came out of it, in their words. */
-export type End = { answer: string };
+/** How the person ended. */
+export type End = {
+  /** What they say came out of it, in their words. */
+  answer: string;
+  /** What they did, up to there. */
+  steps: Step[];
+  /** The page they were on last. */
+  page: Page;
+  /** The files they have on their computer now, by name. */
+  loaded: string[];
+};
 
 export type Problem<F> = {
   /** Where the person is when it begins, such as app("crm"). */
   at: () => string;
   /** Makes the situation. What it returns, the others below get. */
   given: (hands: Given) => Promise<F>;
+  /** Just before the person sits down: what their browser has to know, such as a page of somebody else's. */
+  arrive?: (page: Page, facts: F) => Promise<unknown>;
+  /** They are not signed in, and that is the problem. */
+  out?: boolean;
   /** What the person has in their head besides the sentence, in German, in their words: names, amounts, days. Never a word of our screens. */
   knows?: (facts: F) => string;
   /** Files on the person's computer: name and path. */
@@ -67,7 +80,7 @@ export function problem<F>(id: string, how: Problem<F>) {
 /** One thing the person did. */
 export type Step = {
   n: number;
-  /** press, type, choose, file, key, scroll, back, home, mail, unclear, done, giveup. */
+  /** press, type, choose, file, key, scroll, back, home, mail, code, unclear, done, giveup. */
   did: string;
   /** What stood on the thing they pressed, or what they typed or said. */
   what: string;

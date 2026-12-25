@@ -67,13 +67,14 @@ const help = `So handelst du. Hinter -- steht immer kurz, warum du das tust (was
   ./tu zurueck -- "warum"              geht eine Seite zurück
   ./tu anfang -- "warum"               geht zur Seite, auf der du begonnen hast
   ./tu post -- "warum"                 öffnet dein Mail-Postfach (das ist bei einem anderen Anbieter)
+  ./tu code -- "warum"                 sieht auf deinem Handy in der App mit den sechsstelligen Codes nach
   ./tu datei "Name" -- "warum"         gibt eine deiner Dateien, wenn danach gefragt wird
   ./tu warten                          wartet zehn Sekunden
   ./tu unklar "Wort"                   merkt ein Wort oder einen Satz auf dem Bildschirm an, den du nicht verstehst (kostet nichts)
   ./tu fertig "was herauskam"          du bist fertig: sag in deinen Worten, was herausgekommen ist
   ./tu aufgeben "warum"                du gibst auf`;
 
-export type Session = { steps: Step[]; answer: string };
+export type Session = { steps: Step[]; answer: string; page: Page; loaded: string[] };
 
 export type Wants = {
   page: Page;
@@ -81,20 +82,22 @@ export type Wants = {
   home: string;
   phone: boolean;
   mails: () => Promise<Mail[]>;
+  /** The six digits their phone shows. */
+  code: () => Promise<string>;
   files: Record<string, string>;
   /** Waits until the AI in the product has said what it has to say. */
   thinking: () => Promise<void>;
 };
 
 /** Lets a test person at the browser until they end; begun gets what they need to begin. */
-export async function hand({ page: first, dir, home, phone, mails, files, thinking }: Wants, begun: () => void): Promise<Session> {
+export async function hand({ page: first, dir, home, phone, mails, code, files, thinking }: Wants, begun: () => void): Promise<Session> {
   mkdirSync(dir, { recursive: true });
-  const steps: Step[] = [], context: BrowserContext = first.context();
+  const steps: Step[] = [], loaded: string[] = [], context: BrowserContext = first.context();
   let page = first, seen: Thing[] = [], news: string[] = [], asksFile: FileChooser | undefined, end: (s: Session) => void, over = false;
   const ended = new Promise<Session>((r) => (end = r));
   const watch = (p: Page) => {
     p.on("filechooser", (c) => ((asksFile = c), news.push(`Du wirst nach einer Datei gefragt. Du hast: ${Object.keys(files).join(", ") || "keine passende"}. (./tu datei "Name")`)));
-    p.on("download", (d: Download) => news.push(`Eine Datei wurde auf dein Gerät geladen: ${d.suggestedFilename()}`));
+    p.on("download", (d: Download) => (loaded.push(d.suggestedFilename()), news.push(`Eine Datei wurde auf dein Gerät geladen: ${d.suggestedFilename()}`)));
     p.on("dialog", (d) => (news.push(`Der Browser fragte: ${d.message()} – du hast OK gedrückt.`), void d.accept()));
     p.on("close", () => (page = context.pages().at(-1) ?? page));
   };
@@ -177,6 +180,9 @@ export async function hand({ page: first, dir, home, phone, mails, files, thinki
         news.length = 0;
         return { did: "mail", what: "Postfach" };
       }
+      case "code":
+        news.push(`Auf deinem Handy steht gerade: ${await code()}`);
+        return { did: "code", what: "Code vom Handy" };
       case "datei":
         if (!asksFile) return "Gerade fragt niemand nach einer Datei.";
         if (!files[args[0] ?? ""]) return `Diese Datei hast du nicht. Du hast: ${Object.keys(files).join(", ")}`;
@@ -214,7 +220,7 @@ export async function hand({ page: first, dir, home, phone, mails, files, thinki
     const used = steps.filter((s) => !["unclear", "wait"].includes(s.did)).length;
     if (last || used >= patience) {
       over = true;
-      setTimeout(() => end({ steps, answer: done.did === "done" ? done.what : "" }), 100);
+      setTimeout(() => end({ steps, answer: done.did === "done" ? done.what : "", page, loaded }), 100);
       return last ? "Danke, das war es." : "Deine Zeit ist um. Danke, das war es.";
     }
     return done.did === "unclear" ? "Notiert." : `${now.text}\nSchritt ${used} von ${patience}.`;

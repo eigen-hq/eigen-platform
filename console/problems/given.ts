@@ -4,10 +4,11 @@ import type { Browser } from "@playwright/test";
 import { anna, api, ask, has, open, phaseOf, removeApp, type Person } from "../stories/people.ts";
 
 /** A page of this person, whom the platform speaks German to from now on. */
-export async function german(browser: Browser, who: Person) {
+export const german = (browser: Browser, who: Person) => speaks(browser, who, "de");
+export async function speaks(browser: Browser, who: Person, tongue: "de" | "en") {
   const page = await open(browser, who);
   const { length, words, quietFrom, quietUntil, emergency, language } = await ask(page, "GET", "/v0/me/preferences");
-  if (language !== "de") await ask(page, "PUT", "/v0/me/preferences", { length, words, quietFrom, quietUntil, emergency, language: "de" });
+  if (language !== tongue) await ask(page, "PUT", "/v0/me/preferences", { length, words, quietFrom, quietUntil, emergency, language: tongue });
   return page;
 }
 

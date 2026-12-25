@@ -132,7 +132,7 @@ stories: tools console/node_modules ## The stories of docs/stories.md in a real 
 
 problems: tools console/node_modules ## How well a problem of docs/problems.md is solved: makes its situation and waits for a test person, a "READY" line says what to give them (RUN=P5; docs/testing.md)
 	@test -n "$(RUN)" || { echo "Which one? make problems RUN=P5"; exit 1; }
-	RUN=$(RUN) go run ./test/world/run sh -c 'cd console && npx playwright test --config problems/playwright.config.ts --project problems --grep "$(RUN) "'
+	RUN=$(RUN) go run ./test/world/run sh -c 'cd console && npx playwright test --config problems/playwright.config.ts --project problems $(if $(filter P1,$(RUN)),--no-deps) --grep "$(RUN) "'
 
 
 catalog-test: tools console/node_modules ## Do the catalog's apps keep what people put into them: the real app, an update, a backup, all gone, brought back (APP=paperless takes one; docs/testing.md)
