@@ -14,10 +14,10 @@ metadata:
 spec:
   title: Eigen ERP
   usedFor: Invoices, expenses and projects
-  version: '0.1.7'
+  version: '0.1.8'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:
-    '0.1.7': sha256:0e9be89659ed3261943d6059f21151cf1a07bda3cf37066a19cb33e5f161ae7c
+    '0.1.8': sha256:759175e4660f47e18138b3c858e396317cfd5c45b0107f4aad9691df8a3b3f89
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
