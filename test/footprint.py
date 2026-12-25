@@ -26,7 +26,7 @@ def when(stamp):
 
 def installation(folder):
     """How long the installation took, step by step, and what it waited for."""
-    read = lambda name: open(os.path.join(folder, name)).read()
+    read = lambda name: open(os.path.join(folder, name), newline="\n").read()
     start, end = float(read("started")), float(read("finished"))
     steps = []
     for line in read("output").splitlines():
@@ -39,7 +39,7 @@ def installation(folder):
         for i, (at, name) in enumerate(steps)
     ]
     # Where the installer's log stood still.
-    log = [(float(line.split(" ", 1)[0]), line.split(" ", 1)[1]) for line in read("log").splitlines() if " " in line]
+    log = [(float(line.split(" ", 1)[0]), line.split(" ", 1)[1]) for line in read("log").split("\n") if " " in line]
     slow = [
         {"after": re.sub(r"\x1b\[[0-9;]*m", "", text).strip()[:120], "at": round(at - start), "s": round(log[i + 1][0] - at, 1)}
         for i, (at, text) in enumerate(log[:-1])
