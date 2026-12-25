@@ -503,8 +503,9 @@ fi
 # there that do not stop (a runtime that lost track of its containers, which
 # answers all the same): "<began> <checked>", renewed with every check, so a
 # mark older than 5 minutes is no longer the operator's. It heals in steps: restart k3s; if that did not
-# heal within 10 minutes, reboot. node.sh writes the watchdog from these
-# functions; lib_test.sh tests watchdog_next.
+# heal within 10 minutes, reboot, but never with a full disk (disk_full).
+# node.sh writes the watchdog from these functions; lib_test.sh tests
+# watchdog_next.
 #
 # watchdog_next <now> <failures> <restarted> prints what the watchdog does
 # about a problem <failures> checks in a row found: wait, restart, reboot, or
@@ -551,6 +552,11 @@ planned_work() {
     echo shutdown
   fi
 }
+# disk_full <root> tells whether less than 5 % of the disk under k3s or the
+# volumes is free, room or files. A reboot frees none of it, and at that
+# line Longhorn brings no volume back after one (storage-longhorn.yaml): the
+# apps would stay down until a person made room (E-1053).
+disk_full() { { df --output=pcent,ipcent "$1/var/lib/rancher" "$1/var/lib/longhorn" 2>/dev/null || :; } | tr -d % | awk '$1 + 0 > 95 || $2 + 0 > 95 {full = 1} END {exit !full}'; }
 # certificate_ends <root> prints the first of k3s' own certificates that ends
 # within 100 days, nothing when none does. k3s renews them only as it starts
 # (a joined machine's each time, the server's from 120 days before they end):
@@ -590,13 +596,14 @@ watchdog_kubectl() { timeout 30 k3s kubectl --kubeconfig /var/lib/rancher/k3s/ag
 # watchdog_run <k3s service> [server] checks once and takes the next step.
 # On a machine that joined, server is the k3s server's address: while it
 # does not answer, a restart here cannot bring k3s back, and the server's
-# machine heals itself. What it did (a reboot, or a stop at its limit) it
+# machine heals itself. What it did (a reboot, or a stop at its limit or on a
+# full disk) it
 # leaves on its Node for the operator to mail (E-212). WATCHDOG_ROOT moves
 # its files for lib_test.sh.
 watchdog_run() {
   local service=$1 server=${2:-} root=${WATCHDOG_ROOT:-}
   local state=$root/var/lib/cell/watchdog run=$root/run/cell-watchdog
-  local now node problem='' mark='' began checked failures restarted until work kind since addrs renewed ends
+  local now node problem='' mark='' began checked failures restarted until work kind since addrs renewed ends next
   # node.sh restarts k3s itself while it runs; one that hangs for 15
   # minutes counts as over.
   if [ -n "$(find "$root/run/cell-node.updating" -mmin -15 2>/dev/null)" ] && kill -0 "$(cat "$root/run/cell-node.updating")" 2>/dev/null; then
@@ -674,7 +681,7 @@ watchdog_run() {
     fi
   fi
   if [ -z "$problem" ]; then
-    rm -f "$run/failures" "$run/restarted" "$run/stopped" "$run/mark"
+    rm -f "$run/failures" "$run/restarted" "$run/stopped" "$run/full" "$run/mark"
     # Between 5 and 6, past the window for updates, a start renews k3s'
     # certificates in time. One that did not help is tried again a week
     # later: the API is away for a moment each time.
@@ -699,7 +706,17 @@ watchdog_run() {
   echo "$failures" >"$run/failures"
   restarted=$(cat "$run/restarted" 2>/dev/null || echo 0)
   [ -e "$state/reboots" ] || : >"$state/reboots"
-  case $(watchdog_next "$now" "$failures" "$restarted" <"$state/reboots") in
+  next=$(watchdog_next "$now" "$failures" "$restarted" <"$state/reboots")
+  # On a full disk it waits for a person instead of rebooting, and starts
+  # over with k3s once there is room.
+  if [ "$next" = reboot ] && disk_full "$root"; then
+    [ ! -e "$run/full" ] || return 0
+    next=full
+  elif [ "$next" = reboot ] && [ -e "$run/full" ]; then
+    rm "$run/full"
+    next=restart
+  fi
+  case $next in
     restart)
       echo "$problem: restarting $service"
       echo "$now" >"$run/restarted"
@@ -715,6 +732,14 @@ watchdog_run() {
       echo "$problem: restarting $service did not heal it, rebooting"
       # A shutdown that hangs: systemd forces the reboot after 30 minutes.
       systemctl reboot
+      ;;
+    full)
+      touch "$run/full"
+      # A disk with no room at all takes no report: then it goes to the Node
+      # right away.
+      echo "$now full $problem" >>"$state/reports" ||
+        watchdog_kubectl annotate --overwrite node "$node" "cell.internal/watchdog=$now full $problem" >/dev/null
+      echo "$problem: no reboot, the disk is full"
       ;;
     stop)
       touch "$run/stopped"
@@ -736,7 +761,7 @@ watchdog_shutdown() {
 # watchdog_script prints the watchdog's program.
 watchdog_script() {
   printf '#!/usr/bin/env bash\n# The machine'"'"'s watchdog (E-212), written by node.sh.\nset -uo pipefail\n'
-  declare -f watchdog_next planned_work certificate_ends machine_addresses6 stable_ip6s watchdog_kubectl watchdog_run watchdog_shutdown
+  declare -f watchdog_next planned_work disk_full certificate_ends machine_addresses6 stable_ip6s watchdog_kubectl watchdog_run watchdog_shutdown
   printf 'if [ "${1:-}" = --shutdown ]; then shift; watchdog_shutdown "$@"; else watchdog_run "$@"; fi\n'
 }
 # planned_unit <watchdog arguments> prints the unit whose stop says a

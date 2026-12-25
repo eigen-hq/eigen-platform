@@ -571,7 +571,7 @@ check "node.sh turns the boot step on for both roles" 1 "$(grep -c '^systemctl e
 unset -f apparmor_parser name_k3s_runc k3s_apparmor apparmor_script apparmor_unit sysctl
 
 # The machine's watchdog heals in steps and stops at its limits (E-212).
-source <(sed -n '/^watchdog_next()/,/^}/p; /^planned_work()/,/^}/p; /^certificate_ends()/,/^}/p; /^machine_addresses6()/,/^}/p; /^stable_ip6s()/,/^}/p; /^watchdog_kubectl()/p; /^watchdog_run()/,/^}/p; /^watchdog_shutdown()/,/^}/p; /^watchdog_script()/,/^}/p; /^planned_unit()/p' "$here/node.sh")
+source <(sed -n '/^watchdog_next()/,/^}/p; /^planned_work()/,/^}/p; /^disk_full()/p; /^certificate_ends()/,/^}/p; /^machine_addresses6()/,/^}/p; /^stable_ip6s()/,/^}/p; /^watchdog_kubectl()/p; /^watchdog_run()/,/^}/p; /^watchdog_shutdown()/,/^}/p; /^watchdog_script()/,/^}/p; /^planned_unit()/p' "$here/node.sh")
 # The machine's own IPv6 addresses, on all its interfaces (E-435).
 ip() {
   case $* in
@@ -609,6 +609,9 @@ systemctl() {
     *) echo "systemctl $*" >>"$wlog" ;;
   esac
 }
+# FULL is the use of the disk's room and of its files, in percent.
+# Like df where one of the folders is missing, it fails all the same.
+df() { printf 'Use%% IUse%%\n%s\n' "${FULL:- 60%   3%}"; return 1; }
 curl() {
   case $* in
     *healthz) [ -z "${HUNG:-}" ] ;;
@@ -755,6 +758,24 @@ sh -c 'echo $$' >"$WATCHDOG_ROOT/run/cell-node.updating"
 watch 3
 check "a node.sh that failed leaves it no longer alone" "systemctl --no-block restart k3s-agent" "$(did)"
 unset DOWN
+# A full disk (E-1053): k3s restarts, the machine never, until there is room.
+rm -r "$WATCHDOG_ROOT/run/cell-watchdog" "$WATCHDOG_ROOT/var/lib/cell/watchdog"
+FULL=' 96%   3%' HUNG=1
+watch 3
+check "on a full disk k3s restarts as ever" "systemctl --no-block restart k3s-agent" "$(did)"
+t=$((n + 540))
+watch 13
+check "but the machine does not, and says why, once" "annotate cell.internal/watchdog=$t full the kubelet does not answer" "$(did)"
+MAILED=$report
+FULL=' 40% 100%' watch 3
+check "a disk that can hold no more files is full too" "" "$(did)"
+unset FULL
+watch 1
+check "once there is room it starts over with k3s" "systemctl --no-block restart k3s-agent" "$(did)"
+watch 10
+check "and reboots when that did not help" "systemctl reboot" "$(did)"
+unset HUNG
+rm -r "$WATCHDOG_ROOT/run/cell-watchdog" "$WATCHDOG_ROOT/var/lib/cell/watchdog"
 # Certificates that end within 100 days (E-1053): one start of k3s at night
 # renews them.
 tls=$WATCHDOG_ROOT/var/lib/rancher/k3s
@@ -837,7 +858,7 @@ SYSTEM=stopping watchdog_shutdown k3s-agent https://server:6443
 check "at a shutdown the Node says it is planned" "planned cell.internal/planned=$n shutdown $n" "$(did)"
 check "the unit that says so stops before k3s" "After=network-online.target k3s.service k3s-agent.service:ExecStop=/usr/local/sbin/cell-watchdog --shutdown k3s https://s:6443" "$(planned_unit 'k3s https://s:6443' | grep -E '^(After|ExecStop)=' | paste -sd: -)"
 unset WATCHDOG_ROOT MAILED report
-unset -f date hostname sync timeout systemctl curl k3s watch did watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
+unset -f date hostname sync timeout systemctl df curl k3s watch did watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
 
 # install.sh starts node.sh as a process of its own: it passes every pin
 # node.sh needs.
