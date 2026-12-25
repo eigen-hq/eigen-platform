@@ -5776,14 +5776,14 @@ paths:
     parameters: [{$ref: "#/components/parameters/task"}]
     get:
       operationId: getTask
-      x-asked: what came out of a task; is the agent done
+      x-asked: what came out of a task; is the agent done; who looked at my conversation; who read what I wrote to the agent
       x-assistant:
         title: How far an agent is
         says: >-
           What an agent was asked, how far it is, its answer, and what it waits
           for: a question (replyTask), a proposal (approveProposal) or a to-do
           (answerTodo).
-      description: "An agent's task with the changes proposed in it."
+      description: "An agent's task with the changes proposed in it. Its person and admins also get who else looked at it (lookedBy, E-1080)."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -15419,6 +15419,16 @@ components:
         replyClosed: {type: boolean, description: "The caller may not reply to the task or decide its proposal: it is private and works for someone else (E-236)."}
         readOnly: {type: boolean, description: "The task is only there to read: it ended more than a month ago (E-1057), or came back from the backup of a lost cell (E-537). Its conversation reads as it was, and it no longer runs; a change to it answers 409 task-read-only. One of a lost cell that had not ended shows as Failed."}
         readOnlyWhy: {type: string, description: "With readOnly: why, in a sentence for the person."}
+        lookedBy:
+          type: array
+          description: "Who else looked at this conversation, newest first (E-1080): only its person and admins get it, so a person sees who read what they wrote to the agents. A person reading their own, and the agents, are nobody looking."
+          items:
+            type: object
+            additionalProperties: false
+            required: [who, at]
+            properties:
+              who: {type: string, description: "The account name of who looked."}
+              at: {type: string, format: date-time, description: "The last time they looked."}
         createdAt: {type: string, format: date-time}
         startedAt: {type: string, format: date-time, nullable: true}
         finishedAt: {type: string, format: date-time, nullable: true}
