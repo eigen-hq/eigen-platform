@@ -61,8 +61,11 @@ const (
 	maxTried = 8
 )
 
+// searchSpent is what a person reads of the search at its budget.
+const searchSpent = "It has used up its budget for this month. It understands meaning again when the month ends or its budget on the AI page is raised."
+
 // errSearchSpent is the search at its budget.
-var errSearchSpent = errors.New("the search is at its budget for this month: it finds words alone until its budget on the AI page is changed or the month ends")
+var errSearchSpent = errors.New("the search is at its budget for this month")
 
 // atOnce is how many texts go to model in one call.
 func atOnce(model string) int {
@@ -592,7 +595,7 @@ type knowledgeSearch struct {
 	State string `json:"state"`
 	Read  int    `json:"read"`
 	// Problem is why it does not go on.
-	Problem string `json:"problem,omitempty"`
+	Problem string `json:"problem,omitempty" said:"mixed"`
 	// Model, Memory and Free are of the model the cell runs itself: its
 	// name, the bytes it takes, and the most a machine has free for it
 	// (Machine); Room says why none can take it.
@@ -748,7 +751,7 @@ func (s *Server) knowledgeSearch(ctx context.Context) (knowledgeSearch, error) {
 		v.Problem = *p
 	}
 	if s.searchSpent.Load() && v.With != cell.SearchInCell {
-		v.Problem = errSearchSpent.Error()
+		v.Problem = searchSpent
 	}
 	if m := s.meaning.Load(); m != nil && m.model == with {
 		read, err := s.ContextIndex.ContextRead(ctx, with, guideOwner)

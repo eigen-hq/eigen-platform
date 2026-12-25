@@ -82,10 +82,10 @@ func TestEvidence(t *testing.T) {
 		return 0
 	}
 	// The old change ended before the period; a rule's decision is no person's.
-	if fact("changes", "changes") != 2 || fact("changes", "approved by a person") != 1 || fact("changes", "decided by a rule") != 1 || fact("changes", "rolled back") != 1 {
+	if fact("changes", "changes in all") != 2 || fact("changes", "approved by a person") != 1 || fact("changes", "decided by a rule") != 1 || fact("changes", "rolled back") != 1 {
 		t.Errorf("changes: %v", sections["changes"])
 	}
-	if fact("audit", "actions") != 2 || fact("audit", "security events") != 1 || fact("access", "changes to rights") != 1 {
+	if fact("audit", "actions in all") != 2 || fact("audit", "security events") != 1 || fact("access", "changes to rights") != 1 {
 		t.Errorf("audit or rights: %v %v", sections["audit"], sections["access"])
 	}
 	gaps := func(key string) string {
@@ -103,7 +103,7 @@ func TestEvidence(t *testing.T) {
 		t.Errorf("access gaps: %q", g)
 	}
 	// An admin service account is no admin person; a rolled back update was not applied.
-	if fact("access", "admins") != 1 || fact("access", "service accounts with admin rights") != 1 {
+	if fact("access", "with admin rights") != 1 || fact("access", "service accounts with admin rights") != 1 {
 		t.Errorf("admins: %v", sections["access"])
 	}
 	if fact("patches", "updates applied") != 1 || !strings.HasPrefix(sections["patches"]["says"].(string), "1 update applied") {
@@ -177,7 +177,7 @@ func TestEvidence(t *testing.T) {
 			t.Errorf("%s: sum %s, file %s", name, sum, hash(files[name]))
 		}
 	}
-	if !strings.Contains(string(files["summary.html"]), "Notes&#39;s last restore test failed.") || !strings.Contains(string(files["summary.html"]), "rule: the catalog&#39;s update in the update window") {
+	if !strings.Contains(string(files["summary.html"]), "Notes&#39;s last restore test failed.") || !strings.Contains(string(files["summary.html"]), "by rule: the catalog&#39;s update in the update window") {
 		t.Errorf("summary.html: %s", files["summary.html"])
 	}
 	// A reason that starts a formula stays text in a spreadsheet.

@@ -864,6 +864,9 @@ file
 files
   =
 
+from the company network
+  aus dem Firmennetz
+
 has
   =
 
@@ -1007,6 +1010,9 @@ settings
 
 start
   =
+
+still waiting
+  wartet noch
 
 storage
   Speicher

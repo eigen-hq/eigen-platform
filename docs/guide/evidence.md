@@ -30,7 +30,7 @@ You can also just ask the agent, for example "Our auditor wants proof for the la
 
 ## What is in the zip
 
-- `summary.html`: the summary to read and hand over. Open it in a browser; print it to keep it as a PDF.
+- `summary.html`: the summary to read and hand over, in your company's language. Open it in a browser; print it to keep it as a PDF.
 - The data for the auditor's tools: `evidence.json` with everything, and one CSV per part: the changes with who approved each, the audit log, backups, restore tests, each app's backups now, people, who opens each app, changes to rights, updates applied and waiting, the machines, and each app's known vulnerabilities from the nightly scan.
 - `manifest.json` and `SHA256SUMS`: the fingerprint of every file.
 
@@ -50,5 +50,5 @@ An auditor may ask whether the file is the one the cell made. In the zip's folde
 - Left out: an agent's reason for a change and what a command printed, since both can quote logs; mail addresses; passwords and keys never.
 - Each part names the controls of SOC 2 and ISO 27001 it supports. Your auditor decides whether a control is met.
 - Restore tests are kept one by one from this release on; for the time before, each app shows its last test.
-- Times in the summary are in your company's time with UTC beside; in the data they are UTC.
+- Times in the summary are in your company's time; in the data they are UTC.
 - The API behind it is `getEvidence` for the parts and `createEvidence` for the zip. Agents read the parts in a task an admin gave them; only people download the zip.
