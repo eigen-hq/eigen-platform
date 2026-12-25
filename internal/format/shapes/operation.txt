@@ -74,6 +74,7 @@ listBackupGaps name
 listBackups name
 listBans name
 listBookings name
+listBreaches name
 listCatalog name
 listCellModels name
 listCertificates name

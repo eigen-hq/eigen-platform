@@ -61,6 +61,7 @@ func TestAuditor(t *testing.T) {
 			strings.HasPrefix(rt.path, "/v0/operations") || // each operation asks for its own role (E-710)
 			rt.path == toolsPath || // each tool too (E-1200)
 			rt.path == "/v0/room" || // a question too (E-791)
+			rt.method+" "+rt.path == "POST /v0/breaches" || // everyone says what went wrong (E-1263)
 			ownTaskCalls[rt.method+" "+rt.path] || // everyone asks the agents (TestEveryoneAsks)
 			rt.path == "/v0/malware/check" || // a question, for which a body fits (E-463)
 			rt.path == "/v0/apps/{name}/rules/check" { // so is whether a visitor gets in (E-545)
