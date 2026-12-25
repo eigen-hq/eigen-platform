@@ -1376,7 +1376,7 @@ func (s *Server) finishTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err != nil {
 		return err
 	}
-	s.noteProviders(r.Context(), "", req.Refused)
+	s.noteProviders(r.Context(), t, "", req.Refused)
 	writeJSON(w, http.StatusOK, viewTask(t))
 	return nil
 }

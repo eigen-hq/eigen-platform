@@ -186,7 +186,7 @@ func (h *HealthChecker) mailModels(ctx context.Context, st *health.Status, now t
 	if !slices.ContainsFunc(st.Findings, open) {
 		return false, nil
 	}
-	refused, err := cell.RefusedProviders(ctx, h.Reader)
+	refused, err := cell.RefusedProviders(ctx, h.Reader, now)
 	if err != nil {
 		return false, err
 	}
