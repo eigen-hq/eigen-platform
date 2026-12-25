@@ -211,6 +211,21 @@ func (w *World) remove(names ...string) error {
 		return err
 	}
 	defer func() { _ = own.Close() }()
+	err = own.RemoveAll(at)
+	if !errors.Is(err, fs.ErrPermission) {
+		return err
+	}
+	// An app writes as whoever its image says, which only root could delete.
+	// A container that sees this folder alone hands it over; what deletes
+	// stays the line above.
+	if is, err := own.Lstat(at); err != nil || !is.IsDir() {
+		return errors.Join(fmt.Errorf("%s is no folder of the world", at), err)
+	}
+	mine := fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid())
+	if _, err := docker(context.Background(), "run", "--rm", "--label", label, "--network", "none", "-v", filepath.Join(w.dir, at)+":/theirs",
+		"busybox:"+w.version("BUSYBOX_VERSION"), "sh", "-c", `chown -hR "$1" /theirs && chmod -R u+rwX /theirs`, "sh", mine); err != nil {
+		return err
+	}
 	return own.RemoveAll(at)
 }
 
