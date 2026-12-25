@@ -217,7 +217,7 @@ func TestAnswer(t *testing.T) {
 	}
 	ready := "It is ready"
 	in := &inner{Says: []string{ready, "Anna"}, By: map[string]string{"a": ready}}
-	v := view{Base: Base{Note: ready}, Title: ready, Name: ready, Why: &ready, In: in, All: []inner{*in, {}}, Any: map[string]any{"x": in, "y": ready}, Self: &view{Name: ready, Ours: true, Why: &ready}}
+	v := view{Base: Base{Note: ready}, Title: ready, Name: ready, Why: &ready, In: in, All: []inner{*in, {}}, Any: map[string]any{"x": in, "y": ready}, Self: &view{Name: ready, Ours: true, Why: &ready}, when: time.Now()}
 	before, _ := json.Marshal(v)
 	got, _ := json.Marshal(Answer("xx", v))
 	want := strings.ReplaceAll(string(before), ready, "Es ist bereit")
