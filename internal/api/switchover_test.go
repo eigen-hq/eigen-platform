@@ -14,6 +14,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -454,6 +455,99 @@ func TestMoveFromGoogle(t *testing.T) {
 	}
 	if w := m.old.Writes(); len(w) != 1 || !strings.HasPrefix(w[0], "DELETE iam.googleapis.com") {
 		t.Error("the move changed something there:", w)
+	}
+}
+
+// starts begins a move from Microsoft and leaves it where people are chosen.
+func (m *movingCell) starts() map[string]any {
+	m.t.Helper()
+	m.ok("POST", "/v0/switchover", map[string]any{"provider": "microsoft"})
+	m.old.Approve()
+	m.later(5 * time.Second)
+	m.later(time.Second)
+	return m.stage("choose")
+}
+
+// The app for the files is updated or stumbles while the files come: the move
+// waits for it. It neither says that everything is here nor makes the app's
+// volume larger once more.
+func TestMoveWaitsForItsApp(t *testing.T) {
+	m := movingOver(t)
+	ctx := t.Context()
+	change := func(f func(*cellv1.App)) {
+		t.Helper()
+		var app cellv1.App
+		if err := m.kube.Get(ctx, client.ObjectKey{Name: "files"}, &app); err != nil {
+			t.Fatal(err)
+		}
+		f(&app)
+		if err := m.kube.Update(ctx, &app); err != nil {
+			t.Fatal(err)
+		}
+	}
+	size := resource.MustParse("1Gi")
+	change(func(a *cellv1.App) {
+		a.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data", MountPath: "/data", Size: size}}
+		a.Annotations[cellv1.AnnotationDAV] = `{"files":"/dav/{username}","volume":"data"}`
+	})
+	change(func(a *cellv1.App) { a.Status.Data = &cellv1.DataStatus{} })
+	m.starts()
+	if _, err := m.server.inSwitch(ctx, func(v *switchRun) error { v.person("anna.berger@nordlicht.example").FileBytes = 20 << 30; return nil }, switchChoose); err != nil {
+		t.Fatal(err)
+	}
+	m.ok("POST", "/v0/switchover/copy", nil)
+	m.later(time.Second)
+	grown := func() int {
+		t.Helper()
+		var crs cellv1.ChangeRequestList
+		if err := m.kube.List(ctx, &crs); err != nil {
+			t.Fatal(err)
+		}
+		return len(crs.Items)
+	}
+	if n := grown(); n != 1 {
+		t.Fatalf("%d changes give the files room, want one", n)
+	}
+	change(func(a *cellv1.App) { a.Spec.Needs.Volumes[0].Size = resource.MustParse("40Gi") })
+	m.later(time.Minute)
+
+	change(func(a *cellv1.App) { a.Status.Phase = cellv1.PhaseUpdating })
+	m.later(time.Minute)
+	if e := errandOf(m.ask(switchover.Done), "anna.berger@nordlicht.example"); e["files"] != nil {
+		t.Error("files go into an app that is being updated:", e)
+	}
+	m.later(time.Minute)
+	if v := m.stage("copy"); v["here"] != nil || v["suggest"] != nil || field(v["app"], "name") != "files" {
+		t.Error("while the app is updated:", v["says"], v["here"], v["app"], v["suggest"])
+	}
+	if code, _ := m.do("POST", "/v0/switchover/switch", "admin", nil); code != 409 {
+		t.Error("switched without the files:", code)
+	}
+
+	change(func(a *cellv1.App) { a.Status.Phase = cellv1.PhaseReady })
+	m.later(time.Minute)
+	if e := errandOf(m.ask(switchover.Done), "anna.berger@nordlicht.example"); e["files"] == nil {
+		t.Error("the files do not go on:", e)
+	}
+	m.later(time.Minute)
+	if n := grown(); n != 1 {
+		t.Errorf("%d changes give the files room, want the one", n)
+	}
+	if v := m.stage("copy"); v["here"] == nil {
+		t.Error("everything came, and the page does not say so:", v["says"])
+	}
+
+	// Once it is removed, the move goes on without it.
+	var app cellv1.App
+	if err := m.kube.Get(ctx, client.ObjectKey{Name: "files"}, &app); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.kube.Delete(ctx, &app); err != nil {
+		t.Fatal(err)
+	}
+	m.later(time.Minute)
+	if v := m.stage("copy"); v["app"] != nil {
+		t.Error("the app is gone:", v["app"])
 	}
 }
 

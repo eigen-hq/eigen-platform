@@ -676,7 +676,7 @@ func (s *Server) readyFiles(ctx context.Context, v *switchRun) error {
 	if !s.soon("files", switchAgain) {
 		return nil
 	}
-	app, dav, err := s.filesApp(ctx)
+	app, dav, err := s.filesApp(ctx, v.App)
 	if err != nil {
 		return err
 	}
