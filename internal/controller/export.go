@@ -79,7 +79,7 @@ func (r *ExportReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		}
 		return nil
 	})
-	return ctrl.NewControllerManagedBy(mgr).For(&cellv1.Export{}).
+	return ctrl.NewControllerManagedBy(mgr).For(&cellv1.Export{}).WithOptions(withHooks).
 		Named("export").
 		Watches(&batchv1.Job{}, byExport).
 		Complete(r)
