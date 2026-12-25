@@ -1051,6 +1051,14 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     edgeBans = edgeBans.filter((x) => x.address !== d);
     return undefined;
   }
+  // A backup that began ends a little later, with what the app's others hold.
+  const completes = (k: Cell["backups"][number], a: S["App"]) =>
+    setTimeout(() => {
+      Object.assign(k, { phase: "Completed", completedAt: new Date().toISOString(), holds: c.backups.find((x) => x.app === a.name && x.holds)?.holds });
+      a.lastBackup = { name: k.name, at: k.completedAt! };
+      tell({ type: "MODIFIED", kind: "Backup", name: k.name, app: a.name, phase: k.phase });
+    }, 4000);
+
   switch (key) {
     case "GET whoami":
       if (guest) return { ...me, agentReady: undefined, outside: { company: c.company?.name || "Example GmbH", invitedBy: "Anna Weber", until: c.users.find((u) => u.username === me.username)?.leave?.at } };
@@ -1426,6 +1434,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
         .filter((a) => !a.owner && !a.copyOf)
         .map((a) => ({ name: `${a.name}-${Date.now()}`, app: a.name, reason: `manual, by anna, ${named.length ? `${pick.length} apps` : "all apps"} at once`, phase: "Running" as const, createdAt: new Date().toISOString(), completedAt: null, batch }));
       c.backups.unshift(...made);
+      for (const k of made) completes(k, find(c.apps, k.app, "app"));
       return { batch, backups: made, skipped: pick.filter((a) => a.owner || a.copyOf).map((a) => ({ app: a.name, reason: a.owner ? "it is personal: the platform keeps no backups of it" : "it is a copy and reads its original's backups" })) };
     }
     // A restore, a restore to a minute (E-534) and a copy from a backup
@@ -1503,11 +1512,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const a = find(c.apps, b!, "app");
       const k: Cell["backups"][number] = { name: `${a.name}-now-${Math.random().toString(36).slice(2, 7)}`, app: a.name, phase: "Running", createdAt: now, completedAt: null, reason: String(body.reason ?? "backed up from the console") };
       c.backups.unshift(k);
-      setTimeout(() => {
-        Object.assign(k, { phase: "Completed", completedAt: new Date().toISOString() });
-        a.lastBackup = { name: k.name, at: k.completedAt! };
-        tell({ type: "MODIFIED", kind: "Backup", name: k.name, app: a.name, phase: k.phase });
-      }, 4000);
+      completes(k, a);
       return k;
     }
     // What changed in an app's files since a backup (E-570): admins only;
