@@ -117,19 +117,22 @@ func (r *AppReconciler) keepCopies(ctx context.Context, app *cellv1.App) error {
 			held[node] = true
 		}
 		spec := map[string]any{}
-		if n, _, _ := unstructured.NestedInt64(v.Object, "spec", "numberOfReplicas"); n != want {
+		n, _, _ := unstructured.NestedInt64(v.Object, "spec", "numberOfReplicas")
+		if n != want {
 			spec["numberOfReplicas"] = want
-			if want > n && len(copies) < 2 {
-				if disks == nil {
-					if disks, _, err = health.Disks(ctx, rd); err != nil {
-						return err
-					}
+		}
+		// A copy Longhorn still builds takes its room too, which the disk does
+		// not show yet.
+		if want == 2 && len(copies) < 2 {
+			if disks == nil {
+				if disks, _, err = health.Disks(ctx, rd); err != nil {
+					return err
 				}
-				holds, _, _ := unstructured.NestedFieldNoCopy(v.Object, "status", "actualSize")
-				if !takeCopy(disks, wholeNumber(holds), func(node string) bool { return allowed(node) && copies[node] == "" }) {
-					delete(spec, "numberOfReplicas")
-					full = true
-				}
+			}
+			holds, _, _ := unstructured.NestedFieldNoCopy(v.Object, "status", "actualSize")
+			if !takeCopy(disks, wholeNumber(holds), func(node string) bool { return allowed(node) && copies[node] == "" }) && n < want {
+				delete(spec, "numberOfReplicas")
+				full = true
 			}
 		}
 		if have, _, _ := unstructured.NestedStringSlice(v.Object, "spec", "nodeSelector"); !slices.Equal(have, sel) && len(have)+len(sel) > 0 {

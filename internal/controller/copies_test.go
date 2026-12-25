@@ -131,12 +131,13 @@ func TestSecondCopyWaitsForDisk(t *testing.T) {
 		sized(claim("app-notes", "files", "pv-a", nil), "10Gi"), sized(claim("app-notes", "db-1", "pv-b", nil), "10Gi"),
 		a, b, replica("pv-a", "m1", ""), replica("pv-b", "m1", ""), longhornNode("m1", 100*giB, 90*giB, 0), other)
 	r := &AppReconciler{Client: c}
-	// 9 GiB are free above the last quarter: one volume of 6 fits, not both.
+	// 9 GiB are free above the last quarter: one volume of 6 fits, not both,
+	// also on the next pass, while Longhorn still builds the first copy.
 	for _, step := range []struct {
 		free         int64
 		pvA, pvB     int64
 		copyStandsAt string
-	}{{34, 2, 1, cellv1.CopyWaiting}, {44, 2, 2, cellv1.CopyCopying}} {
+	}{{34, 1, 2, cellv1.CopyWaiting}, {34, 1, 2, cellv1.CopyWaiting}, {44, 2, 2, cellv1.CopyCopying}} {
 		if err := c.Get(ctx, client.ObjectKeyFromObject(other), other); err != nil {
 			t.Fatal(err)
 		}
