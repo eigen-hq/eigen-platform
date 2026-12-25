@@ -47,7 +47,7 @@ Your computer {name} is not safe for company apps yet. You have until {@day}; af
   Dein Computer {name} ist noch nicht sicher genug für Firmen-Apps. Du hast bis {day} Zeit. Danach bleiben sie darauf geschlossen, bis das hier erledigt ist:
 
 On every other computer and on your phone nothing changes.
-  Auf jedem anderen Computer und auf deinem Telefon ändert sich nichts.
+  Auf jedem anderen Computer und auf deinem Handy ändert sich nichts.
 
 If you need more time, tell your admin: they can let the computer in with one click.
   Brauchst du mehr Zeit, sag deinem Admin Bescheid: Ein Klick, und der Computer ist trotzdem zugelassen.
