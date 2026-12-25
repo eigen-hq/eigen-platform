@@ -11,7 +11,7 @@ Everyone signs in to the cell with one account: the console, the apps that use t
 
 ## The sign-in page
 
-When someone opens the console or an app and is not signed in, the cell's sign-in page appears. They type their username or their mail address and their password, and land where they were going.
+When someone opens the console or an app and is not signed in, the cell's sign-in page appears. They type their username or their mail address and their password, and land where they were going. It speaks the language of their browser, German or English; the other one stands at the foot (Guide: Choose your language).
 
 Nobody can register on their own: an admin adds people and sends them an invite (Guide: Add a person).
 

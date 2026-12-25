@@ -15,6 +15,8 @@ Before you start: you need an admin role. Auditors read the name too.
 2. Under **Your company**, press the plate with the name.
 3. Type the name as people know it, such as `Mueller Bau GmbH`, and press **Save**.
 
-Apps that show the name get it within a minute; an app whose settings change restarts once. Empty the field to clear it.
+Apps that show the name get it within a minute; an app whose settings change restarts once. The sign-in page and the mails about people's passwords carry it too. Empty the field to clear it.
+
+Right below the name stands the language new people are greeted in (Guide: Choose your language).
 
 When you install a cell, `CELL_COMPANY_NAME` sets it from the start. A later install keeps the name you set here.
