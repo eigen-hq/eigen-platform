@@ -404,7 +404,10 @@ kubelet_conf() { printf 'apiVersion: kubelet.config.k8s.io/v1beta1\nkind: Kubele
 # (256 MiB to 1 GiB), and after a minute at twice that: long before the
 # kernel must kill. k3s' own disk lines stay as they are. The kubelet's own
 # for a disk that can hold no more files, however much room it has, count
-# only when named here (E-1053): k3s' list leaves them out.
+# only when named here (E-1053): k3s' list leaves them out. No app starts more
+# than 16384 processes and threads, and all of them leave the machine 2000
+# (E-1068): one that starts them without end would else stop k3s and the sign-in
+# to the machine too, long before it reaches its memory limit.
 # kubelet_room <role> <memory in KiB> <cores> prints that drop-in.
 kubelet_room() {
   awk -v role="$1" -v kib="$2" -v cores="$3" 'BEGIN {
@@ -416,7 +419,7 @@ kubelet_room() {
     for (i = 1; i <= 4 && left > 0; i++) { take = left < csize[i] ? left : csize[i]; cpu += take * cshare[i]; left -= take }
     if (role == "server") { mem += 1024; cpu += 250 }
     hard = mib * 0.04; if (hard < 256) hard = 256; if (hard > 1024) hard = 1024
-    printf "apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nkubeReserved:\n  cpu: %dm\n  memory: %dMi\n", cpu, mem
+    printf "apiVersion: kubelet.config.k8s.io/v1beta1\nkind: KubeletConfiguration\nkubeReserved:\n  cpu: %dm\n  memory: %dMi\n  pid: \"2000\"\npodPidsLimit: 16384\n", cpu, mem
     printf "evictionHard:\n  memory.available: %dMi\n  nodefs.available: 5%%\n  imagefs.available: 5%%\n  nodefs.inodesFree: 5%%\n  imagefs.inodesFree: 5%%\n", hard
     printf "evictionSoft:\n  memory.available: %dMi\nevictionSoftGracePeriod:\n  memory.available: 1m\nevictionMaxPodGracePeriod: 30\n", 2 * hard
   }'

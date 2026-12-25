@@ -13,7 +13,7 @@
 #   damaged   the backup target loses files of the app's backups
 #   failing   one of two mirrored disks fails, and another one meets damage
 #   memory    the app takes more memory than it may, then others take all the
-#             machine has, for ten minutes
+#             machine has, for ten minutes, and all the processes it can have
 #   second    a second machine, which the app runs on, loses its power and comes
 #             back, then never comes back; only by itself
 # After each, and with nobody touching the cell, the person signs in, the app
@@ -366,6 +366,28 @@ memory_short() {
   kc -n outage get pods | sed -n 1,12p
   kc -n outage get deploy eater -o jsonpath='{.status}{"\n"}'
   diff <(echo "$before") <(critical) || fail "something everybody needs was stopped for memory"
+  log "something starts processes without end"
+  mkdir -p /var/lib/outage
+  gcc -static -O1 -pthread -o /var/lib/outage/threads -x c - <<'THREADS' || fail "the program that starts processes was not built"
+#include <pthread.h>
+#include <stdio.h>
+#include <unistd.h>
+static void *wait_(void *x) { pause(); return x; }
+int main(void) {
+  pthread_attr_t a; pthread_t t; int n = 0;
+  pthread_attr_init(&a); pthread_attr_setstacksize(&a, 16384);
+  while (n < 1000000 && !pthread_create(&t, &a, wait_, 0)) n++;
+  printf("%d\n", n); fflush(stdout);
+  for (;;) pause();
+}
+THREADS
+  kc -n outage delete deploy eater --wait=false >/dev/null
+  kc -n outage run threads --restart=Never --image=busybox --overrides='{"spec":{"containers":[{"name":"threads","image":"'"$(umami get deploy umami -o jsonpath='{.spec.template.spec.containers[?(@.name=="app")].image}')"'","command":["/outage/threads"],"volumeMounts":[{"name":"o","mountPath":"/outage"}]}],"volumes":[{"name":"o","hostPath":{"path":"/var/lib/outage"}}]}}' >/dev/null
+  works_on 2
+  local n
+  n=$(kc -n outage logs threads)
+  echo "it got $n processes, the machine has $(ps -eLf | wc -l) and could have $(cat /proc/sys/kernel/threads-max)"
+  [ "${n:-0}" -gt 10000 ] && [ "$n" -le 16384 ] || fail "nothing held it at 16384 processes: ${n:-none}"
   short() { kc -n cell-system get configmap cell-health -o jsonpath='{.data}' | grep -q 'pressure/\|evicted/'; }
   within 10 "nobody is told that the machine is short of memory" short
   kc delete namespace outage >/dev/null

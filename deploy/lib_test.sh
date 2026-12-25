@@ -167,6 +167,7 @@ check "an 8 GiB server holds back GKE's share and the control plane's" "330m 286
 check "pods stop at 4 % free, gently at 8 % after a minute" "327Mi 655Mi 1m" "$(awk '$1 == "memory.available:" {printf "%s%s", s, $2; s = " "}' <<<"$room")"
 check "k3s' disk lines stay" 2 "$(grep -c '^  \(nodefs\|imagefs\).available: 5%$' <<<"$room")"
 check "a disk that can hold no more files stops pods too" 2 "$(grep -c '^  \(nodefs\|imagefs\).inodesFree: 5%$' <<<"$room")"
+check "one app cannot take all processes, nor can all of them" "2000 16384" "$(awk '$1 == "pid:" {gsub("\"", "", $2); r = $2} $1 == "podPidsLimit:" {print r, $2}' <<<"$room")"
 check "a joining machine holds back no control plane" "1843Mi" "$(kubelet_room agent 8388608 4 | awk '$1 == "memory:" {print $2; exit}')"
 check "a small machine keeps 256 MiB free" "256Mi" "$(kubelet_room agent 2097152 1 | awk '$1 == "memory.available:" {print $2; exit}')"
 mkdir -p "$tmp/net/eth0/device" "$tmp/net/enp7s0/device" "$tmp/net/docker0"
