@@ -368,6 +368,17 @@ if ! private_ip "$CELL_INGRESS_IP" && [ "$CELL_INGRESS_IP" != 127.0.0.1 ]; then
       cache 30
     }"
 fi
+# A pod tries a name with fewer than five dots with each search domain
+# first, the machine's own last. That try left the cell, also for the cell's
+# own names, and without an answer (the internet is away) many images take
+# the name itself for unreachable (musl): apps lost their database (E-1058).
+searched=
+for d in $(sed -n 's/^search[[:space:]]//p' /etc/resolv.conf); do
+  [[ $d =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || continue
+  d=${d%.}
+  searched="$searched
+      match (^|\\.)$domain_re\\.${d//./\\.}\\.\$"
+done
 # What an app wrote into its data names its database inside the cell
 # (Nextcloud's config.php): in a copy the original's names, app-<name>, are
 # the copy's own (E-476). The copy's network policy keeps it off the
@@ -409,6 +420,13 @@ data:
   log.override: |
     log . "cell-out {remote} {type} {name} {rcode}" {
       class success
+    }
+  # The cell's own names with something behind them: nobody outside is asked.
+  search.override: |
+    template ANY ANY {
+      match \.cluster\.local\..+\.\$$searched
+      rcode NXDOMAIN
+      fallthrough
     }
   cluster.server: |
     cluster.local:53 {

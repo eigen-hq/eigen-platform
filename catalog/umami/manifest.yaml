@@ -107,7 +107,7 @@ spec:
             set -u
             geo=/app/cell-geo
             release=https://github.com/sapics/ip-location-db/releases/download
-            want=$(curl -fsSL --max-time 30 "$release/checksum/iptoasn-country.mmdb.sha256" | cut -d' ' -f1)
+            want=$(curl -fsSL --connect-timeout 5 --max-time 30 "$release/checksum/iptoasn-country.mmdb.sha256" | cut -d' ' -f1)
             if [ -n "$want" ] && [ "$want" != "$(cat "$geo/countries.sha256" 2>/dev/null)" ]; then
               if curl -fsSL --max-time 300 -o "$geo/countries.new" "$release/latest/iptoasn-country.mmdb" &&
                 [ "$(sha256sum "$geo/countries.new" | cut -d' ' -f1)" = "$want" ]; then
