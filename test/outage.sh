@@ -449,9 +449,12 @@ OWN
   stage_is() { [ "$(deploy_says stage)" = "$1" ]; }
   within 10 "the app's files are not understood" stage_is Understood
   person ask POST "/v0/deploys/$d/start" '{"name":"hello","mode":"personal"}' >/dev/null || fail "the app cannot be started"
-  # In the middle: both of its pods run, and the Dockerfile has begun.
-  builds() { [ "$(kc -n cell-build get pods -l "$1" -o jsonpath='{.items[*].status.phase}')" = Running ]; }
-  building() { builds app.kubernetes.io/name=cell-build-daemon && builds "batch.kubernetes.io/job-name=$d-build"; }
+  # In the middle: BuildKit runs, and the Job's part that builds with it. That
+  # one comes before the Job's last container, so its pod is still Pending.
+  building() {
+    [ "$(kc -n cell-build get pods -l app.kubernetes.io/name=cell-build-daemon -o jsonpath='{.items[*].status.phase}')" = Running ] &&
+      [ -n "$(kc -n cell-build get pods -l "batch.kubernetes.io/job-name=$d-build" -o jsonpath='{.items[*].status.initContainerStatuses[?(@.name=="build")].state.running.startedAt}')" ]
+  }
   within 15 "the app is not built" building
   sleep 15
   # What the scheduler does to it for an app that needs the room.
