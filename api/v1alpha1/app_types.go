@@ -366,6 +366,12 @@ type MCP struct {
 	// Path of the endpoint, e.g. /mcp.
 	// +kubebuilder:validation:Pattern=`^/[A-Za-z0-9._~/-]*$`
 	Path string `json:"path"`
+	// Waiting names the tool that lists what waits for the person who asks,
+	// as JSCalendar tasks (RFC 8984, E-1131). It takes no arguments and only
+	// reads: the platform calls it as each of the app's people and shows
+	// them in one place what waits in all their apps.
+	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9_.-]{1,128}$`
+	Waiting string `json:"waiting,omitempty"`
 }
 
 // Traces is where an app takes OpenTelemetry traces: OTLP over HTTP with
