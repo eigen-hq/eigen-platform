@@ -13,7 +13,7 @@ permissions:
   contents: read
   packages: write
 concurrency:
-  group: footprint-${{ github.ref }}
+  group: footprint-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 jobs:
   footprint:
