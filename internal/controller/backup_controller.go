@@ -45,7 +45,7 @@ func (r *BackupReconciler) hooks(ctx context.Context, b *cellv1.Backup, app *cel
 }
 
 func (r *BackupReconciler) SetupWithManager(mgr ctrl.Manager) error {
-	return ctrl.NewControllerManagedBy(mgr).For(&cellv1.Backup{}).
+	return ctrl.NewControllerManagedBy(mgr).For(&cellv1.Backup{}).WithOptions(withHooks).
 		Watches(&batchv1.Job{}, byRunLabel(labelBackup)).
 		Watches(&batchv1.Job{}, byRunLabel(labelKeep)).
 		Complete(r)

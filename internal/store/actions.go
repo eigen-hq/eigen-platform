@@ -132,9 +132,16 @@ func orNil(t time.Time) *time.Time {
 	return &t
 }
 
+// startLimit is how long the record of an action may take to begin. Nothing
+// happens in the cell before it stands: while the database takes the question
+// and stays silent, whoever clicked would wait without a word (E-1244).
+var startLimit = 10 * time.Second
+
 // StartAction records a (actor, action, targets, task, start) as begun and
 // returns its id; EndAction ends it.
 func (d *DB) StartAction(ctx context.Context, a Action) (int64, error) {
+	ctx, cancel := context.WithTimeout(ctx, startLimit)
+	defer cancel()
 	if err := d.migrate(ctx); err != nil {
 		return 0, err
 	}

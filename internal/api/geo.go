@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -31,13 +32,18 @@ var (
 	geoSumURL = "https://github.com/sapics/ip-location-db/releases/download/checksum/iptoasn-country.mmdb.sha256"
 )
 
+// geoWait is how long a visitor waits for data that is on its way: the ingress
+// asks for every request, and a page that says why beats one that never comes.
+var geoWait = 3 * time.Second
+
 // geoData holds the country data once loaded.
 type geoData struct {
 	mu      sync.Mutex
 	db      *maxminddb.Reader
-	sum     string // the data's published SHA-256
-	checked time.Time
-	loading bool
+	sum     string    // the data's published SHA-256
+	checked time.Time // when the last fetch began
+	// loading closes when the fetch under way ends, nil without one.
+	loading chan struct{}
 	err     error
 }
 
@@ -58,38 +64,46 @@ func (s *Server) country(ctx context.Context, addr netip.Addr) (string, error) {
 	return code, nil
 }
 
-// reader is the country data. The first lookup waits for it; then a newer
-// one loads beside it, checked once a day. With no data, a failed fetch is
-// tried again after a minute.
+// reader is the country data. It loads beside the visitors, one fetch at a time
+// (E-1244): the first ones wait for it, geoWait at most. Then a newer one is
+// looked for once a day, and what is there stays in use until one came. With no
+// data, a failed fetch is tried again after a minute.
 func (g *geoData) reader(ctx context.Context) (*maxminddb.Reader, error) {
 	g.mu.Lock()
-	defer g.mu.Unlock()
-	now := time.Now()
-	if g.db != nil {
-		if !g.loading && now.Sub(g.checked) >= 24*time.Hour {
-			g.loading, g.checked = true, now
-			go g.refresh(g.sum)
-		}
-		return g.db, nil
+	again := 24 * time.Hour
+	if g.db == nil {
+		again = time.Minute
 	}
-	if now.Sub(g.checked) < time.Minute {
-		return nil, g.err
+	if now := time.Now(); g.loading == nil && now.Sub(g.checked) >= again {
+		g.checked, g.loading = now, make(chan struct{})
+		go g.load(g.sum)
 	}
-	g.checked = now
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
-	defer cancel()
-	g.db, g.sum, g.err = fetchGeo(ctx, "")
-	return g.db, g.err
+	db, loading, err := g.db, g.loading, g.err
+	g.mu.Unlock()
+	if db != nil || loading == nil {
+		return db, err
+	}
+	select {
+	case <-loading:
+		g.mu.Lock()
+		defer g.mu.Unlock()
+		return g.db, g.err
+	case <-time.After(geoWait):
+		return nil, errors.New("the country data is still on its way")
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
-// refresh loads the data again beside the one in use, if it changed.
-func (g *geoData) refresh(had string) {
+// load fetches the data if it differs from had.
+func (g *geoData) load(had string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	db, sum, err := fetchGeo(ctx, had)
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	g.loading = false
+	close(g.loading)
+	g.loading, g.err = nil, err
 	if err == nil && db != nil {
 		g.db, g.sum = db, sum
 	}

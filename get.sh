@@ -32,6 +32,11 @@ settings=/etc/cell/install.env
 result=/var/lib/cell/install.json
 downloads=/var/lib/cell/downloads
 fail() { printf '\n  error: %s\n\n' "$*" >&2; exit 1; }
+# web asks the internet, with curl's own options. A server that takes the call
+# and then stays silent holds nothing up for good (E-1244): it is over without a
+# connection after 20 seconds, or after a minute with less than 1 KB a second.
+# A slow line has all the time it needs.
+web() { curl -fsSL --connect-timeout 20 --speed-limit 1024 --speed-time 60 "$@"; }
 
 # setting <name> prints a setting as the installer will read it: this run's,
 # the one in its settings file, or the saved one.
@@ -75,10 +80,10 @@ pick() {
   if [ "$(setting CELL_UPDATES)" = early ]; then
     # Every release is in the feed, also one that is not the latest yet. A tag
     # is there before its release is signed.
-    url=$(curl -fsSL "https://github.com/$repo/releases.atom") || fail "could not reach github.com to find the newest release"
+    url=$(web "https://github.com/$repo/releases.atom") || fail "could not reach github.com to find the newest release"
     for c in $(grep -oE "/releases/tag/v[0-9]+\.[0-9]+\.[0-9]+\"" <<<"$url" | tr -d '"' | sed 's|.*/||' | sort -urV); do
       rc=0
-      curl -fsSL -o /dev/null "https://github.com/$repo/releases/download/$c/SHA256SUMS.sig" 2>/dev/null || rc=$?
+      web -o /dev/null "https://github.com/$repo/releases/download/$c/SHA256SUMS.sig" 2>/dev/null || rc=$?
       case $rc in
         0) v=$c; break ;;
         22) ;; # not there
@@ -87,7 +92,7 @@ pick() {
     done
   else
     # From GitHub's redirect: no API call, no rate limit.
-    url=$(curl -fsSIL -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest") ||
+    url=$(web -I -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest") ||
       fail "could not reach github.com to find the latest release"
     v=${url##*/}
   fi
@@ -115,7 +120,7 @@ release() {
   local v=$1 dl=$2 to=$3 file=cell-$1.tar.gz image=cell-$1.image sum a
   command -v ssh-keygen >/dev/null || fail "ssh-keygen is missing, it checks the release (apt-get install openssh-client)"
   for a in SHA256SUMS SHA256SUMS.sig "$file" "$image"; do
-    curl -fsSL -o "$dl/$a" "https://github.com/$repo/releases/download/$v/$a" ||
+    web -o "$dl/$a" "https://github.com/$repo/releases/download/$v/$a" ||
       fail "could not download $a of release $v"
   done
   printf '%s\n' "$signers" >"$dl/signers"
@@ -159,7 +164,7 @@ load() {
         [ -s "$downloads/$name" ] || kubectl kustomize "$url" >"$downloads/.new" || fail "could not download $url" ;;
       *)
         [ "$(sha256 "$downloads/$name" 2>/dev/null)" = "$name" ] || {
-          curl -fsSL --retry 3 -o "$downloads/.new" "$url" || fail "could not download $url"
+          web --retry 3 -o "$downloads/.new" "$url" || fail "could not download $url"
           [ "$(sha256 "$downloads/.new")" = "$name" ] || fail "$url is not the pinned file: refusing it"
         } ;;
     esac
