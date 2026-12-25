@@ -22,6 +22,9 @@ Or let people reach it only when signed in to the cell, so its groups apply.
 Or add a rule that lets them in after the cell's sign-in.
   Oder füg eine Regel hinzu, die Leute nach der Anmeldung der Plattform hineinlässt.
 
+a look at what waits for them
+  für einen Blick auf das, was wartet
+
 no sign-in (the app has none)
   ohne Anmeldung, die App hat keine
 
@@ -35,15 +38,15 @@ the key of the app's admin
   Anmeldung von {username}
 
 // {how}: …
-// {word}: the move | …
+// {word}: a look at what waits for them | the move | …
 {~how}, on {~word}
   {how}, {word}
 
-// {word}: the move | …
+// {word}: a look at what waits for them | the move | …
 the key of the app's admin, on {~word}
   Schlüssel des Admins der App, {word}
 
-// {word}: the move | …
+// {word}: a look at what waits for them | the move | …
 the cell's sign-in, on {~word}
   Anmeldung der Plattform, {word}
 

@@ -126,7 +126,7 @@ spec:
             fi
             # The morning brief at the end of the quiet hours, made anew when
             # they change or this text does.
-            BRIEF="Write $EMAIL_HOME_ADDRESS_NAME their morning brief, in the language they read: what waits for them (listInbox, and listWaiting of every app that has it), what is due today and this week, what changed since yesterday in the apps they use, and how their requests stand. The most important first, each in a sentence with its link; leave out what needs nothing from them. When nothing waits, say so in one line."
+            BRIEF="Write $EMAIL_HOME_ADDRESS_NAME their morning brief, in the language they read: what waits for them (listInbox: it asks their apps too), what is due today and this week, what changed since yesterday in the apps they use, and how their requests stand. The most important first, each in a sentence with its link; leave out what needs nothing from them. When nothing waits, say so in one line."
             if [ "$(cat "$H/.cell-brief" 2>/dev/null || true)" != "$CELL_BRIEF_CRON $BRIEF" ]; then
               setpriv --reuid=10000 --regid=10000 --init-groups /opt/hermes/.venv/bin/python3 -c 'import json, os, sys
             p = os.path.join(sys.argv[1], "cron", "jobs.json")

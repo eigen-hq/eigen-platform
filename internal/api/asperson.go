@@ -192,6 +192,10 @@ type whom struct {
 	// Token is their own token when they call themselves; empty for a call
 	// they are not here for (E-1211).
 	Token string
+	// Asks: they are not here, and the platform only asks an app what waits
+	// for them there, to tell nobody but them (E-1214). It takes no word of
+	// theirs, and what it reaches the app with opens nothing else.
+	Asks bool
 }
 
 // personOf is the caller, or the person an agent's task works for.
@@ -257,7 +261,13 @@ func (s *Server) asPerson(ctx context.Context, req *http.Request, app *cellv1.Ap
 	// a sign-in knows nobody.
 	word := ""
 	if p.Token == "" && signedIn(app) {
-		if word, err = s.mayActFor(ctx, app, p); err != nil {
+		if p.Asks {
+			_, err = s.worksHere(ctx, app, p)
+			word = "a look at what waits for them"
+		} else {
+			word, err = s.mayActFor(ctx, app, p)
+		}
+		if err != nil {
 			return "", err
 		}
 	}
@@ -410,7 +420,11 @@ func (s *Server) personToken(ctx context.Context, app *cellv1.App, p whom) (toke
 		return "", notHere(app, p.Username, "this platform exchanges no tokens")
 	}
 	if p.Token == "" {
-		return s.onBehalf(ctx, app, p)
+		of := app.Name
+		if p.Asks {
+			of = keycloak.WaitingOf(of)
+		}
+		return s.onBehalf(ctx, app, p, of)
 	}
 	if token, err = s.Exchange.ForApp(ctx, p.Token, app.Name); err != nil {
 		return "", upstream(http.StatusBadGateway, err, "%s could not be signed in to %s", p.Username, app.Name)

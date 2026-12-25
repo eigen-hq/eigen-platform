@@ -230,10 +230,8 @@ func (s *Server) toolOf(ctx context.Context, app *cellv1.App, p whom, name strin
 			return nil, err
 		}
 		for _, n := range []string{name, strings.TrimPrefix(name, ownName(app.Name, ""))} {
-			for i := range o.tools {
-				if o.tools[i].name == n {
-					return &o.tools[i], nil
-				}
+			if t := o.named(n); t != nil {
+				return t, nil
 			}
 		}
 		// It may be new since the app was asked.
@@ -241,6 +239,16 @@ func (s *Server) toolOf(ctx context.Context, app *cellv1.App, p whom, name strin
 			return nil, noTool(app, name, o)
 		}
 	}
+}
+
+// named is the tool called name, nil when there is none.
+func (o *appTools) named(name string) *appTool {
+	for i := range o.tools {
+		if o.tools[i].name == name {
+			return &o.tools[i]
+		}
+	}
+	return nil
 }
 
 // askOffer asks app what it offers p.

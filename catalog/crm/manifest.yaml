@@ -19,10 +19,10 @@ spec:
     de:
       usedFor: Kunden und Verkauf
       description: Liest, was du mit deiner Kundschaft schreibst, hält Firmen, Geschäfte und Zusagen von selbst fest und legt dir den nächsten Schritt hin. Du sagst nur noch ja.
-  version: '0.2.1'
+  version: '0.3.0'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:
-    '0.2.1': sha256:aa3fc8eca99f18a71e64c9e14ba7bb15ec60fa9045d706ba18c372f49e244415
+    '0.3.0': sha256:a2dfd2c05e050d6a2a2ca435f2b046f08e42bcdae60b93adb88c6168d57cce47
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
@@ -51,6 +51,8 @@ spec:
         - { name: MODEL_FAST, value: '{{ .models.names.fast }}' }
         - name: MODEL_KEY
           valueFrom: { secretKeyRef: { name: '{{ .models.secretName }}', key: apiKey } }
+        # What someone says into the line is written down at the same address, with the same key.
+        - { name: SPEECH_MODEL, value: '{{ .speech.transcriptionModel }}' }
         # The mailboxes of the people who sign in: it reads and sends as them, with their login.
         # Empty on a cell without a mail server; then people connect a mailbox elsewhere.
         - { name: MAILBOX_DOMAIN, value: '{{ .mailboxes.domain }}' }
@@ -85,6 +87,7 @@ spec:
     models:
       - { name: default, model: default }
       - { name: fast, model: fast }
+    speech: true
     outbound:
       - { port: 993, purpose: Mail (IMAP) }
       - { port: 465, purpose: Mail (SMTP) }

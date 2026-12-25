@@ -137,16 +137,17 @@ func (s *Server) behalfKeys(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	return nil
 }
 
-// onBehalf is a token of p for app alone, without a sign-in of theirs. That it
-// may be had, asPerson asked before (mayActFor).
-func (s *Server) onBehalf(ctx context.Context, app *cellv1.App, p whom) (string, error) {
-	token, err := s.Exchange.ForPerson(ctx, p.ID, app.Name)
+// onBehalf is a token of p for of alone, which is app or what waits in it,
+// without a sign-in of theirs. That it may be had, asPerson asked before
+// (mayActFor, worksHere).
+func (s *Server) onBehalf(ctx context.Context, app *cellv1.App, p whom, of string) (string, error) {
+	token, err := s.Exchange.ForPerson(ctx, p.ID, of)
 	if errors.Is(err, errNotThem) {
 		// The identity has to know them first, once per account.
 		if err := s.Identity.KnowPerson(ctx, p.ID); err != nil {
 			return "", identityError(err)
 		}
-		token, err = s.Exchange.ForPerson(ctx, p.ID, app.Name)
+		token, err = s.Exchange.ForPerson(ctx, p.ID, of)
 	}
 	if errors.Is(err, keycloak.ErrAway) {
 		return "", identityError(err)
@@ -161,12 +162,9 @@ func (s *Server) onBehalf(ctx context.Context, app *cellv1.App, p whom) (string,
 // is for a conversation of theirs in which their word still holds, or for
 // something of actingFor's. It answers what allows it, for the record.
 func (s *Server) mayActFor(ctx context.Context, app *cellv1.App, p whom) (string, error) {
-	u, err := s.requesterOf(ctx, cellv1.Requester{Kind: "Human", Name: p.Username, ID: p.ID})
+	u, err := s.worksHere(ctx, app, p)
 	if err != nil {
 		return "", err
-	}
-	if u == nil || u.Machine || u.Support != nil || isGuest(u.Groups) {
-		return "", errorf(http.StatusForbidden, "Nothing works in %s for %s | Their account is locked, or it is none of somebody who works here. | An admin sees it under Team (listUsers).", titleOf(app), p.Username)
 	}
 	if id, _ := ctx.Value(actingFor{}).(string); id != "" && id == p.ID {
 		return "the move", nil
@@ -205,6 +203,19 @@ func (s *Server) mayActFor(ctx context.Context, app *cellv1.App, p whom) (string
 		return "", notHere(app, u.Username, why)
 	}
 	return u.Username + "'s word of " + word.At.UTC().Format(cell.Stamp), nil
+}
+
+// worksHere is the account of p, for whom something is to work in app: one
+// that is open, of somebody who works here.
+func (s *Server) worksHere(ctx context.Context, app *cellv1.App, p whom) (*keycloak.User, error) {
+	u, err := s.requesterOf(ctx, cellv1.Requester{Kind: "Human", Name: p.Username, ID: p.ID})
+	if err != nil {
+		return nil, err
+	}
+	if u == nil || u.Machine || u.Support != nil || isGuest(u.Groups) {
+		return nil, errorf(http.StatusForbidden, "Nothing works in %s for %s | Their account is locked, or it is none of somebody who works here. | An admin sees it under Team (listUsers).", titleOf(app), p.Username)
+	}
+	return u, nil
 }
 
 // wordUntil is how long word holds, unless it ends before (wordEnds).
