@@ -11,8 +11,8 @@ export type Comes = (who?: Person) => Promise<Page>;
 export type Work = {
   /** The version the company has before the update. */
   before: string;
-  /** What it fetches from the internet at its first start, which this cell does not have: folders of its volume, and the archives that go in there. */
-  fetches?: { image: string; volume: string; into: string; from: string[] };
+  /** What it fetches from the internet at its first start, which this cell does not have: the archives that go into a folder of its volume, or the one file and its name there. */
+  fetches?: { image: string; volume: string; into: string; from: string[]; as?: string };
   /** Puts something into the app, a file among it, and says what. */
   fill(comes: Comes): Promise<unknown>;
   /** Finds it again. */
@@ -103,6 +103,38 @@ async function board(page: Page) {
       if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`);
       return r.json();
     }, [method, path, body && JSON.stringify(body)] as const)) as T;
+}
+
+/** An app as its own page talks to it, by the session it has. */
+function pageOf(page: Page) {
+  const to = (path: string) => new URL(path, page.url()).href;
+  const ok = async (r: Awaited<ReturnType<Page["request"]["get"]>>) => (expect(r.ok(), `${r.url()}: ${r.status()} ${(await r.text().catch(() => "")).slice(0, 1000)}`).toBe(true), r);
+  return {
+    get: async (path: string) => ok(await page.request.get(to(path))),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    post: async (path: string, how: object): Promise<any> => (await ok(await page.request.post(to(path), how))).json(),
+  };
+}
+
+/** Umami as its own page talks to it, with the key the page keeps. A visit counts only from a browser somebody uses. */
+async function counts(page: Page) {
+  const auth = await page.waitForFunction(() => localStorage.getItem("umami.auth"));
+  const Authorization = `Bearer ${JSON.parse((await auth.jsonValue())!)}`;
+  return async <T>(method: string, path: string, data?: object) => {
+    const r = await page.request.fetch(new URL(path, page.url()).href, { method, data, headers: { Authorization, "User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0" } });
+    expect(r.ok(), `${path}: ${r.status()} ${(await r.text()).slice(0, 500)}`).toBe(true);
+    return (await r.json()) as T;
+  };
+}
+
+/** Says something to Uptime Kuma over the line its own page has open. */
+async function kuma(page: Page, ...says: unknown[]) {
+  const answer = await page.evaluate(
+    (says) => new Promise<{ ok: boolean; msg?: string }>((done) => {
+      const app = document.querySelector("#app") as unknown as { __vue_app__: { _instance: { proxy: { getSocket(): { emit(...a: unknown[]): void } } } } };
+      app.__vue_app__._instance.proxy.getSocket().emit(...says, done);
+    }), says);
+  expect(answer.ok, `${says[0]}: ${answer.msg}`).toBe(true);
 }
 
 /** ERPNext as its own pages talk to it. */
@@ -325,6 +357,107 @@ export const apps: Record<string, Work> = {
       const page = await comes(lea);
       await books(page);
       expect((await page.request.get(new URL(`/api/resource/Sales Invoice/${has.invoice}`, page.url()).href)).status(), "Lea, who does not keep the books").toBe(403);
+    },
+  },
+  listmonk: {
+    before: "6.1.0",
+    async fill(comes) {
+      const page = await comes(lea);
+      await page.waitForURL(/\/admin/);
+      const { post } = pageOf(page);
+      const has = { list: word("Bauherren "), reader: `${word("leser")}@example.test`, letter: word("Winterpause "), body: word("Wir bauen weiter ab "), picture: "", file: sum(dot) };
+      const list = (await post("/api/lists", { data: { name: has.list, type: "private", optin: "single" } })).data.id;
+      await post("/api/subscribers", { data: { email: has.reader, name: "Familie Yilmaz", status: "enabled", lists: [list] } });
+      has.picture = (await post("/api/media", { multipart: { file: { name: `${word("plan")}.png`, mimeType: "image/png", buffer: dot } } })).data.url;
+      await post("/api/campaigns", { data: { name: has.letter, subject: has.letter, lists: [list], type: "regular", content_type: "html", body: `<p>${has.body}</p><img src="${has.picture}">`, messenger: "email" } });
+      return has;
+    },
+    async see(comes, has: { list: string; reader: string; letter: string; body: string; picture: string; file: string }) {
+      for (const who of [lea, anna]) {
+        const page = await comes(who);
+        await page.waitForURL(/\/admin/);
+        const { get } = pageOf(page);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const all = async (path: string) => ((await (await get(path)).json()) as { data: { results: any[] } }).data.results;
+        const [reader] = await all(`/api/subscribers?search=${has.reader}`);
+        expect(reader?.lists.map((l: { name: string }) => l.name), "the reader in the list").toEqual([has.list]);
+        const [letter] = await all(`/api/campaigns?query=${encodeURIComponent(has.letter)}`);
+        expect(((await (await get(`/api/campaigns/${letter?.id}`)).json()) as { data: { body: string } }).data.body, "the letter").toContain(has.body);
+        expect(letter?.from_email, "who it is from").toMatch(/^.+ <.+@.+>$/);
+        expect(sum(await (await get(has.picture)).body()), "its picture").toBe(has.file);
+      }
+    },
+  },
+  umami: {
+    before: "3.5.0",
+    fetches: { image: "ghcr.io/umami-software/umami:3.5.1", volume: "geo", into: "", from: ["https://github.com/sapics/ip-location-db/releases/download/latest/iptoasn-country.mmdb"], as: "countries.mmdb" },
+    async fill(comes) {
+      const ask = await counts(await comes(anna));
+      const has = { name: word("Mueller Bau "), site: "", path: `/${word("angebot-")}` };
+      has.site = (await ask<{ id: string }>("POST", "/api/websites", { name: has.name, domain: "mueller-bau.example" })).id;
+      const payload = { website: has.site, hostname: "mueller-bau.example", url: has.path, title: "Angebot", language: "de-DE", screen: "1280x720", referrer: "" };
+      for (let i = 0; i < 3; i++) await ask("POST", "/api/send", { type: "event", payload });
+      return has;
+    },
+    async see(comes, has: { name: string; site: string; path: string }) {
+      const page = await comes(anna), ask = await counts(page);
+      const all = `startAt=${Date.now() - 86_400_000}&endAt=${Date.now() + 60_000}`;
+      expect(await ask<{ x: string; y: number }[]>("GET", `/api/websites/${has.site}/metrics?${all}&type=path`), "who saw the page").toEqual([expect.objectContaining({ x: has.path })]);
+      expect((await ask<{ pageviews: number }>("GET", `/api/websites/${has.site}/stats?${all}`)).pageviews, "how often").toBe(3);
+      await page.goto(new URL("/websites", page.url()).href);
+      await expect(page.getByText(has.name)).toBeVisible();
+    },
+  },
+  "uptime-kuma": {
+    before: "2.5.12",
+    async fill(comes) {
+      const page = await comes(anna);
+      await page.waitForURL(/\/dashboard/);
+      const has = { name: word("Website "), slug: word("stand"), title: word("Mueller Bau "), file: sum(dot) };
+      await page.goto(new URL("/add", page.url()).href);
+      await page.locator("#name").fill(has.name);
+      await page.locator("#url").fill("https://mueller-bau.example");
+      await page.getByRole("button", { name: /^(Save|Speichern)$/ }).click();
+      await page.waitForURL(/\/dashboard\/\d+/);
+      const monitor = Number(/\d+$/.exec(new URL(page.url()).pathname)![0]);
+      await kuma(page, "addStatusPage", has.title, has.slug);
+      const config = { slug: has.slug, title: has.title, description: "", theme: "auto", published: true, showTags: false, domainNameList: [], customCSS: "", footerText: "", showPoweredBy: false, showCertificateExpiry: false, analyticsType: null, showOnlyLastHeartbeat: false, autoRefreshInterval: 300, rssTitle: "" };
+      await kuma(page, "saveStatusPage", has.slug, config, `data:image/png;base64,${dot.toString("base64")}`, [{ name: "Website", monitorList: [{ id: monitor }] }]);
+      return has;
+    },
+    async see(comes, has: { name: string; slug: string; title: string; file: string }) {
+      const page = await comes(anna);
+      await expect(page.getByText(has.name).first()).toBeVisible();
+      await page.goto(new URL(`/status/${has.slug}`, page.url()).href);
+      await expect(page.getByText(has.title).first()).toBeVisible();
+      await expect(page.getByText(has.name).first()).toBeVisible();
+      const logo = await page.locator("img.logo, .logo img").first().getAttribute("src");
+      expect(sum(await (await page.request.get(new URL(logo!, page.url()).href)).body()), "its logo").toBe(has.file);
+    },
+  },
+  penpot: {
+    before: "2.19.5",
+    async fill(comes) {
+      const page = await comes(lea);
+      await page.waitForURL(/dashboard/);
+      const { post } = pageOf(page);
+      const ask = (name: string, how: object) => post(`/api/rpc/command/${name}`, { headers: { Accept: "application/json" }, ...how });
+      const has = { name: word("Flyer "), file: "", note: word("Logo größer "), picture: "", sum: sum(dot) };
+      const { defaultProjectId } = await ask("get-profile", { data: {} });
+      const made = await ask("create-file", { data: { name: has.name, projectId: defaultProjectId } });
+      has.file = made.id;
+      await ask("create-comment-thread", { data: { fileId: has.file, pageId: made.data.pages[0], position: { x: 10, y: 10 }, content: has.note, frameId: "00000000-0000-0000-0000-000000000000" } });
+      has.picture = (await ask("upload-file-media-object", { multipart: { "file-id": has.file, "is-local": "true", name: "Logo.png", content: { name: "Logo.png", mimeType: "image/png", buffer: dot } } })).id;
+      return has;
+    },
+    async see(comes, has: { name: string; file: string; note: string; picture: string; sum: string }) {
+      const page = await comes(lea);
+      await page.waitForURL(/dashboard/);
+      await expect(page.getByText(has.name).first()).toBeVisible();
+      const { get, post } = pageOf(page);
+      const [thread] = await post("/api/rpc/command/get-comment-threads", { headers: { Accept: "application/json" }, data: { fileId: has.file } });
+      expect(thread?.content, "the note at the drawing").toBe(has.note);
+      expect(sum(await (await get(`/assets/by-file-media-id/${has.picture}`)).body()), "the picture in it").toBe(has.sum);
     },
   },
 };

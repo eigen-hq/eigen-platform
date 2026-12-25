@@ -44,10 +44,11 @@ function fetchImages({ spec }: App) {
 }
 
 /** Lays what the app fetches at its first start into its volume, as soon as it is there. */
-function lay(name: string, { image, volume, into, from }: NonNullable<Work["fetches"]>) {
+function lay(name: string, { image, volume, into, from, as }: NonNullable<Work["fetches"]>) {
   const to = new URL(`../../../bin/world/claims/app-${name}/${volume}`, import.meta.url).pathname;
-  const unpack = 'curl -fsSL "$1" | docker run --rm -i --entrypoint sh -v "$2:/to" "$3" -c "until [ -d /to/$4 ]; do sleep 1; done; tar xz -C /to/$4"';
-  for (const url of from) execFileSync("bash", ["-o", "pipefail", "-c", unpack, "lay", url, to, image, into], { stdio: ["ignore", "ignore", "inherit"] });
+  const put = `until [ -d /to/${into} ]; do sleep 1; done; ${as ? `cat >/to/${into}/${as}` : `tar xz -C /to/${into}`}`;
+  const fetched = 'curl -fsSL "$1" | docker run --rm -i --entrypoint sh -v "$2:/to" "$3" -c "$4"';
+  for (const url of from) execFileSync("bash", ["-o", "pipefail", "-c", fetched, "lay", url, to, image, put], { stdio: ["ignore", "ignore", "inherit"] });
 }
 
 const wanted = process.env.APP?.split(" ").filter(Boolean) ?? Object.keys(apps);

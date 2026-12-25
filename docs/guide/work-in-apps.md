@@ -39,7 +39,9 @@ To have every call wait for you again for a while without taking the rules back:
 
 ## When an app wants a key of yours
 
-Some apps take only keys they make themselves, not the cell's sign-in: Forgejo among them. Ops then says so and asks for one, once per app:
+Most apps from the catalog make you a key by themselves the first time an agent works in them for you: Documenso, ERPNext, Forgejo, Kaneo, listmonk and Paperless among them. Open the app once before, so that it knows you. There is nothing else to do.
+
+An app that takes only keys you make in it is left, such as one you brought yourself. Ops then says so and asks for one, once per app:
 
 1. In the app, make a key in your own settings: an API token, access token or app password, with the rights the jobs need.
 2. Ops's card has a field for it: paste the key there and press **Yes, apply it**. The key goes to the app only; Ops never sees it.
@@ -50,6 +52,7 @@ Result: from then on, agents and your own assistant work in that app as you, wit
 
 - "No sign-in of ... to act with": the cell keeps your sign-in for the agents from your last message in the task, as long as you stay signed in. Reply to the task, and Ops goes on. A task you opened through your own assistant needs one reply in the console first.
 - "... does not take the cell's sign-in": the app wants a key of yours (above).
+- "... does not know you yet", with your name: open the app once, then ask again.
 - "... refused ...'s key": the key was deleted in the app or lacks a right. Make a new one.
 - "... asks first": what the step does reads differently by now, because somebody changed the invoice, for example, or an earlier step of the plan had to come first. Nothing of that step happened. Ops shows you the step again as it is now.
 - The app refuses a step: you have no right for it in that app. Ask the app's owner, or an admin of the app.
@@ -64,6 +67,6 @@ Result: from then on, agents and your own assistant work in that app as you, wit
 - The change of a call that ran by a rule holds the call itself, never what the app answered beyond its status: that stays in the task. To undo one, restore the backup the change names (Guide: Restore data from a backup); an app that turns unhealthy after the call keeps its data for you to decide, with that backup named.
 - An app that asks before it sends or deletes something is asked for its words when Ops plans the step, and your yes answers it: one yes, no second one in the app. Such a step always waits for you, also when you asked for the job. An assistant of yours that can put a question to you shows you the app's own; for any other the step waits as a card in the app.
 - A body or tool arguments with a key twice are refused: the app might read the other one.
-- An app behind the cell's sign-in knows you by it, or by your key once you gave one. Nextcloud takes the cell's sign-in as yours, and makes your account there if you never opened it: that first call takes about half a minute. Other apps with their own sign-in get a token of you meant for that app alone, or your key once you gave one.
+- An app behind the cell's sign-in knows you by it, or by your key once you gave one. Nextcloud takes the cell's sign-in as yours, and makes your account there if you never opened it: that first call takes about half a minute. Other apps with their own sign-in get a token of you meant for that app alone, a key the app makes for you, or your key once you gave one. A key the app makes has your rights in the app and no more; the cell keeps it, and no agent or assistant ever sees it.
 - Your own assistant calls the same operations through the cell's MCP address, and its calls run at once: it is yours. It never sees a key: it gives you a link to enter one; `listMyAppKeys` lists the apps you gave one for and `removeMyAppKey` drops one.
 - Work an app does for another app while nobody is signed in is not covered: there is nobody to act as.
