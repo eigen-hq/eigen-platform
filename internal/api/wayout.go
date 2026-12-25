@@ -84,7 +84,14 @@ func (s *Server) cameUp(ctx context.Context, raw string, ways ...string) (bool, 
 		return false, err
 	}
 	if slices.ContainsFunc(wrote, func(text string) bool {
-		return slices.ContainsFunc(append(ways, raw), func(w string) bool { return mentions(text, w) })
+		return slices.ContainsFunc(append(ways, raw), func(w string) bool {
+			// An address counts as it is written: git-partner.example is
+			// somebody else's.
+			if w = strings.TrimSpace(w); addressIn(w) == w {
+				return stands(text, w)
+			}
+			return mentions(text, w)
+		})
 	}) {
 		return true, nil
 	}

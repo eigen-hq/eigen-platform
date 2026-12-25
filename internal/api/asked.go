@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -207,7 +208,40 @@ func (q request) names(ways ...string) bool {
 }
 
 func (q request) namesIn(text string, ways ...string) bool {
-	return slices.ContainsFunc(ways, func(w string) bool { return mentions(text, w) || mentions(text, q.titles[w]) })
+	return slices.ContainsFunc(ways, func(w string) bool {
+		// Whoever wants to be taken for git.partner.example registers
+		// git-partner.example: an address counts as it is written.
+		if at := addressIn(w); at != "" && stands(text, at) || at == "" && mentions(text, w) {
+			return true
+		}
+		return mentions(text, q.titles[w])
+	})
+}
+
+// stands tells whether text holds address at as it is written, in any case,
+// and not as a part of another one: partner.example is in
+// https://git.partner.example/x, but not in partner.example.org.
+func stands(text, at string) bool {
+	text, at = strings.ToLower(text), strings.TrimRight(strings.ToLower(at), "/")
+	if at == "" {
+		return false
+	}
+	part := func(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-' || r == '_' }
+	for from := 0; ; {
+		i := strings.Index(text[from:], at)
+		if i < 0 {
+			return false
+		}
+		i += from
+		before, _ := utf8.DecodeLastRuneInString(text[:i])
+		rest := text[i+len(at):]
+		after, n := utf8.DecodeRuneInString(rest)
+		next, _ := utf8.DecodeRuneInString(rest[n:])
+		if inName := part(before) || strings.Contains(at, "@") && strings.ContainsRune(".+", before); !inName && !part(after) && (after != '.' || !part(next)) && after != '@' {
+			return true
+		}
+		from = i + 1
+	}
 }
 
 // about tells whether the request is about app, called title.
