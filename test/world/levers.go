@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -44,7 +45,7 @@ func (w *World) Env() []string {
 }
 
 // serve offers the levers and the mails over HTTP, for tests that are not
-// written in Go, and leaves the way to this world in a file for Running.
+// written in Go.
 func (w *World) serve(ctx context.Context) error {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -76,25 +77,37 @@ func (w *World) serve(ctx context.Context) error {
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = srv.Serve(ln) }()
 	go func() { <-ctx.Done(); _ = srv.Close() }()
-	return os.WriteFile(envFile(w.root), []byte(strings.Join(w.Env(), "\n")+"\n"), 0o600)
+	return nil
 }
 
 func envFile(root string) string { return filepath.Join(root, "bin", "world", "env") }
 
-// Running is the environment of a world that is up already (make world), or
-// nil.
+// Stay leaves the way to this world in a file, so that what is started later
+// runs in it (Running) instead of bringing up its own.
+func (w *World) Stay() error {
+	return os.WriteFile(envFile(w.root), []byte(strings.Join(w.Env(), "\n")+"\n"), 0o600)
+}
+
+// Running is the environment of the world that stays up for this checkout
+// (make world), nil without one. While another is up on this computer it
+// waits: that one is about to stay, or has to end before the next comes up.
 func Running(ctx context.Context, root string) []string {
-	data, err := os.ReadFile(envFile(root))
-	if err != nil {
-		return nil
-	}
-	env := strings.Split(strings.TrimSpace(string(data)), "\n")
-	for _, e := range env {
-		if at, ok := strings.CutPrefix(e, "WORLD_CONTROL="); ok && get(ctx, at) == nil {
-			return env
+	for said := false; ; sleep(ctx, time.Second) {
+		data, _ := os.ReadFile(envFile(root))
+		env := strings.Split(strings.TrimSpace(string(data)), "\n")
+		for _, e := range env {
+			if at, ok := strings.CutPrefix(e, "WORLD_CONTROL="); ok && get(ctx, at) == nil {
+				return env
+			}
+		}
+		if ctx.Err() != nil || !taken() {
+			return nil
+		}
+		if !said {
+			said = true
+			slog.Info("another world is up on this computer or comes up: waiting for it")
 		}
 	}
-	return nil
 }
 
 func get(ctx context.Context, at string) error {

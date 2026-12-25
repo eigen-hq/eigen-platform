@@ -1,0 +1,76 @@
+# Testing
+
+Which test belongs where, how to run it, and the rules. Read it before you write a test. What the product promises is in [stories.md](stories.md).
+
+## Where a test goes
+
+Every behavior is proven once, at the lowest place in this table that can show it.
+
+| You want to know | It goes to | Run it | Takes |
+|---|---|---|---|
+| A rule, a number, a text, a parser is right | a unit test beside the code: `*_test.go`, `console/unit` | `make check`, only for what you changed | seconds |
+| A controller or an operation of the API does its job in Kubernetes | envtest, beside the code in `internal/controller`, `internal/api` | `make test-pkg PKG=./internal/api RUN=TestName` | up to a minute |
+| Our client understands the real Keycloak, mail server or S3 gateway | `TestLive…` beside the client | `make live-test` | 1 min |
+| It works at all | the smoke test: a new cell, its first day, every page of the console | `make smoke` | 2 min |
+| A person reaches what they came for, over every part of the cell | a story: its line in [stories.md](stories.md), its test in `console/stories` | `make stories RUN=B1` | 2 min |
+| It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | `make e2e`, the workflows in `.github/workflows` | 10 to 60 min |
+| It is fast and small enough | a limit in `test/perf/limits.json` | `make perf`, `test/footprint.sh` | 2 min |
+| Everyone can use it | `console/a11y` | `make a11y` | 4 min |
+| An attacker is caught or gets nowhere | `test/detection`, `TestOwnAppAttack` in `test/e2e`; what one person may do to another is a story | `make detection` | 30 s |
+| The agents do good work | `test/evals`, with a real model: costs money, so only when asked | `make evals` | minutes |
+
+How a page looks in all its states is looked at, in `make console-mock`. The mock is for eyes: no test of a flow runs on made-up data when a story can walk it for real.
+
+**While you work:** `make check`. **When you changed what a person meets:** its story as well, or `make smoke` if it has none. **On the test server:** only what is marked *(real cell)*.
+
+## The world
+
+`make world` is a whole cell on your computer, in Docker, up in under two minutes and gone without a trace on Ctrl-C (`test/world`). `make smoke` and `make stories` run in it while it is up, so a story takes seconds; without one they bring up their own and take it down.
+
+- **Real:** the installer, Kubernetes, the operator, the API, the console, Eigen Start, Keycloak, the platform's databases, the mail server, the S3 store, the ingress, the cell's DNS. A person signs in, gets rights and mails exactly as in a customer's cell.
+- **Played:** the apps (each one signs people in with the cell's real identity and then says who it sees), their databases, volumes and snapshots, certificates, Flux, CrowdSec. The internet is played too: nothing leaves your computer, and every mail lands in one mailbox a test reads.
+- So it cannot show what an app does, what a backup holds or how a disk behaves. That is a *(real cell)* line.
+
+A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
+
+| Lever | Does |
+|---|---|
+| `POST $WORLD_CONTROL/break?namespace=app-office` | everything in it falls over and stays down; with `&workload=` one of its programs, such as `cell-system` and `keycloak` |
+| `POST $WORLD_CONTROL/heal?namespace=…` | lets it come back |
+| `GET $WORLD_CONTROL/mails?to=…` | the mails someone got |
+| `$WORLD_OUTSIDE`, `$WORLD_INSIDE` | two HTTP proxies: as somebody on the internet, and as one of the cell's pods, for whom every address inside works |
+| `KUBECONFIG` | the cell's Kubernetes |
+
+Go tests take the same with `world.Running` or bring up their own with `world.Up`. When something does not come up, look into `bin/world/logs`.
+
+## Write a story
+
+1. Write it into [stories.md](stories.md), from the person's side: one sentence, then what they must see, one line each. If the product does not keep a line yet, end it with *(not yet)*; who builds it takes the mark away.
+2. Tell it in `console/stories/*.story.ts`. Each line is quoted word for word where it is proven; a line nobody proves fails the story.
+
+```ts
+story("B6", async ({ must, as }) => {
+  const page = await as(anna); // her browser, signed in; as(lea, "phone") is Lea's phone
+  …
+  await must("Its address does not open for her.", async () => {
+    const hers = await as(lea);
+    await hers.goto(app("passwords"));
+    await expect(hers.getByText("Signed in as")).toBeHidden();
+  });
+});
+```
+
+3. `make world` in one terminal, `make stories RUN=B6` in another until it passes. It writes a trace: `npx playwright show-trace` shows every step.
+
+It finds things as a person does, by role and visible name. It leaves the cell as it found it, or works with an app or a person of its own, so the others do not depend on it. Only the first day (`first-day.story.ts`) opens the cell for all.
+
+## Rules
+
+- **A new promise starts with its story, a bug with the test that would have caught it.** Then the code.
+- **Nothing twice.** Look for the test that is there before you add one, and add a row to its table rather than a test beside it. When a story proves something, no browser test on made-up data proves it again. A test that never found anything another one would have missed goes.
+- **Test what it does, not how.** A refactoring that changes nothing for anyone breaks no test.
+- **Wait for the thing, never for time.** No `sleep`, no fixed pause: wait until what you need is there.
+- **Every test runs alone, in any order, on any computer.** No internet beyond pulling images, no account, no real model. What needs one is a target of its own and says so in `make help`.
+- **Red means broken.** No test is skipped, loosened or run again until it is green. One that fails now and then is a bug, in the product or in itself: find it.
+- **A failure says in one sentence what a person would miss.**
+- **What deletes runs only in the world, in a container or in a temporary folder**, never against a path that came from a variable alone.

@@ -1,7 +1,7 @@
 // The first day. These open the cell, in this order; every other test starts
 // in the cell they leave: Office is set up, mail goes out through a provider,
 // Jonas runs the cell with Anna, Lea and Mira work in it.
-import { anna, connectPhone, consoleURL, expect, fresh, isIn, jonas, lea, link, mailsTo, mira, remember, setPassword, startURL } from "./people.ts";
+import { anna, app, comeIn, connectPhone, consoleURL, expect, fresh, isIn, jonas, lea, mailsTo, mira, remember, setPassword } from "./people.ts";
 import { story } from "./story.ts";
 
 const inEnglish = "We are a building company with 15 people. We share plans and files, need a calendar, a place for our passwords and signatures on contracts.";
@@ -32,6 +32,7 @@ story("A1", async ({ must, browser, skip }) => {
 });
 
 story("A2", async ({ must, as, skip }) => {
+  skip(isIn(lea), "the company has its apps already");
   const page = await as(anna);
   await page.goto("/setup");
   await page.locator("main h1:not([aria-busy=true])").waitFor();
@@ -46,24 +47,26 @@ story("A2", async ({ must, as, skip }) => {
   };
   await must("Every app names the words that asked for it.", async () => {
     const said = await plan(inEnglish);
-    expect(said).toMatch(/Nextcloud\s+You said “files”, “plans” and “calendar”/);
+    expect(said).toMatch(/Eigen Office\s+You said “files”, “plans” and “calendar”/);
     expect(said).toMatch(/Vaultwarden\s+You said “passwords”/);
     expect(said).toMatch(/Documenso\s+You said “signatures”/);
   });
   await page.getByRole("button", { name: "Change what I said" }).click();
   await must("The same sentence in German gives the same apps.", async () => {
     const said = await plan(inGerman);
-    expect(said).toMatch(/Nextcloud\s+You said “Dateien”, “Pläne” and “Kalender”/);
+    expect(said).toMatch(/Eigen Office\s+You said “Dateien”, “Pläne” and “Kalender”/);
     expect(said).toMatch(/Vaultwarden\s+You said “Passwörter”/);
     expect(said).toMatch(/Documenso\s+You said “Unterschriften”/);
   });
   await must("One yes sets them up, and what she took out stays out.", async () => {
     await page.getByRole("button", { name: "Leave out Signatures" }).click();
     await page.getByRole("button", { name: "Set it all up" }).click();
+    await page.getByRole("button", { name: /^Later/ }).waitFor();
     await page.goto("/apps");
-    await expect(page.locator("main")).toContainText("Nextcloud");
-    await expect(page.locator("main")).toContainText("Vaultwarden");
-    await expect(page.locator("main")).not.toContainText("Documenso");
+    const main = page.locator("main");
+    await expect(main).toContainText("Office");
+    await expect(main).toContainText("Passwords");
+    await expect(main).not.toContainText("Signatures");
   });
 });
 
@@ -71,23 +74,24 @@ story("A6", async ({ must, as, skip }) => {
   skip(isIn(lea), "Lea is in this cell already");
   const page = await as(anna);
   await page.goto("/setup");
-  const people = page.getByLabel(/^Names or mail/), server = page.getByLabel("Server"), later = page.getByRole("button", { name: /^Later/ });
   // The AI and the backups can wait; mail goes out through their provider.
+  const people = page.getByLabel(/^Names or mail/), later = page.getByRole("button", { name: /^Later/ });
+  const server = page.getByLabel("Server"), other = page.getByText("Send through another server");
   for (;;) {
-    await people.or(server).or(later).first().waitFor();
+    await people.or(later).first().waitFor();
     if (await people.isVisible()) break;
-    const step = page.url();
-    const own = page.getByRole("button", { name: "Send through another server" });
-    if (await own.isVisible()) await own.click();
-    if (await server.isVisible()) {
+    const step = new URL(page.url()).hash;
+    if (step === "#mail") {
+      await server.or(other).first().waitFor();
+      if (await other.isVisible()) await other.click();
       await server.fill("smtp.provider.example");
       await page.getByLabel("Port", { exact: true }).fill("587");
       await page.getByLabel("Login").fill(anna.mail);
-      await page.getByLabel("Password").fill("the mailbox's own");
+      await page.getByLabel("Password", { exact: true }).fill("the mailbox's own");
       await page.getByLabel("Sender").fill(anna.mail);
       await page.getByRole("button", { name: "Check and save" }).click();
     } else await later.click();
-    await page.waitForURL((u) => u.href !== step);
+    await expect.poll(async () => new URL(page.url()).hash !== step || (await people.isVisible())).toBe(true);
   }
   await people.fill(`Jonas Keller <${jonas.mail}>, Lea Hoffmann <${lea.mail}>\nMira Schulz ${mira.mail}\nJonas Keller <${jonas.mail}>`);
   await must("Names and addresses are read right, and nobody twice.", async () => {
@@ -101,14 +105,32 @@ story("A6", async ({ must, as, skip }) => {
     await expect(page.getByText(/^I recommend that one of them runs the cell with you/)).toBeVisible();
     await page.getByRole("button", { name: "Runs the cell too" }).first().click();
   });
-  await must("Everyone gets one mail that names Anna and the company, with one link.", async () => {
+  await must("Everyone gets one mail, in German, that says who invites them and to which company.", async () => {
     await page.getByRole("button", { name: "Invite all 3" }).click();
     for (const who of [jonas, lea, mira]) {
-      await expect.poll(async () => (await mailsTo(who)).length).toBe(1);
-      const [mail] = await mailsTo(who);
-      expect(mail!.text).toContain(anna.name);
-      expect(mail!.text).toContain("Mueller Bau");
-      expect(mail!.text.match(/https:\/\/\S+/g)).toHaveLength(1);
+      await expect.poll(async () => (await mailsTo(who)).map((m) => m.text)).toEqual([expect.stringMatching(/^Anna Weber hat dich eingeladen\. .*Mueller Bau/)]);
     }
   });
+  // Everything is asked: the setup ends, and her cell begins.
+  await page.getByRole("button", { name: "Go on" }).click();
+  await page.getByRole("button", { name: "Open my cell" }).click();
+  await expect(page.getByRole("heading", { name: /running\.$/ })).toBeVisible();
+});
+
+story("A7", async ({ must, browser, skip }) => {
+  skip(isIn(lea), "Lea is in this cell already");
+  const page = await fresh(browser, lea, "phone");
+  await must("She sets a password of her own and scans nothing: the code would be on the phone she holds.", async () => {
+    await comeIn(page, lea);
+  });
+  await must("Then she is on her start page, in German, with the apps she may open.", async () => {
+    await expect(page.getByRole("heading", { name: "Willkommen bei Mueller Bau." })).toBeVisible();
+    await expect(page.getByText("2 Apps stehen für dich bereit.")).toBeVisible();
+    for (const name of ["office", "passwords"]) await expect(page.locator(`a[href="${app(name)}"]`)).toBeVisible();
+  });
+  await must("She sees no console, and no word from it.", async () => {
+    expect(await page.locator("body").innerText()).not.toMatch(/console|konsole/i);
+    await expect(page.locator(`a[href^="${consoleURL}"]`)).toHaveCount(0);
+  });
+  await remember(page, lea);
 });

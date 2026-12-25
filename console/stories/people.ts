@@ -8,25 +8,22 @@ import { expect, type Browser, type Page } from "@playwright/test";
 export { expect };
 
 const domain = process.env.WORLD_DOMAIN!;
-export const consoleURL = `https://console.${domain}`;
-export const startURL = `https://start.${domain}`;
+/** The address of an app of the cell, by its subdomain. */
+export const app = (name: string) => `https://${name}.${domain}`;
+export const consoleURL = app("console");
+export const startURL = app("start");
+/** A page of Eigen Start; a path alone is one of the console. */
+export const start = (path: string) => startURL + path;
 /** Where the company has its mail, at a provider. */
 export const mailDomain = "mueller-bau.example";
 
-export type Person = { id: string; name: string; mail: string; password: string; locale: string; home: string };
-const person = (id: string, name: string, locale = "de-DE", home = startURL): Person => ({
-  id,
-  name,
-  mail: `${id}@${mailDomain}`,
-  password: `Ein Kran und ${name} am Montag`,
-  locale,
-  home,
-});
+export type Person = { id: string; name: string; mail: string; password: string; home: string };
+const person = (id: string, name: string, home = startURL): Person => ({ id, name, mail: `${id}@${mailDomain}`, password: `Ein Kran und ${name} am Montag`, home });
 
 /** Runs the company, and the cell. */
-export const anna = person("anna", "Anna Weber", "en-US", consoleURL);
+export const anna = person("anna", "Anna Weber", consoleURL);
 /** Keeps the books and runs the cell with her. */
-export const jonas = person("jonas", "Jonas Keller", "en-US", consoleURL);
+export const jonas = person("jonas", "Jonas Keller", consoleURL);
 /** Works in the office. */
 export const lea = person("lea", "Lea Hoffmann");
 /** Works on site, with a phone. */
@@ -48,7 +45,7 @@ export const isIn = (who: Person) => existsSync(memory(who)) || existsSync(phone
 
 /** An empty page in this person's browser, on their computer or their phone. */
 export async function fresh(browser: Browser, who: Person, device: Device = "desk"): Promise<Page> {
-  const context = await browser.newContext({ ...devices[device], locale: who.locale, storageState: existsSync(memory(who)) ? memory(who) : undefined });
+  const context = await browser.newContext({ ...devices[device], locale: "de-DE", storageState: existsSync(memory(who)) ? memory(who) : undefined });
   return context.newPage();
 }
 
@@ -58,19 +55,33 @@ export async function remember(page: Page, who: Person) {
   await page.context().storageState({ path: memory(who) });
 }
 
-/** A page of a person who is in the cell, signed in. */
+/** A page of this person, signed in. Who has not come by yet does so now, over the mail that invited them. */
 export async function open(browser: Browser, who: Person, device?: Device): Promise<Page> {
-  if (!isIn(who)) throw new Error(`${who.name} is not in the cell yet`);
   const page = await fresh(browser, who, device);
+  if (!isIn(who)) await comeIn(page, who);
   // A sign-in lasts half an hour without use.
-  if (!existsSync(memory(who)) || Date.now() - statSync(memory(who)).mtimeMs > 20 * 60_000) {
+  else if (!existsSync(memory(who)) || Date.now() - statSync(memory(who)).mtimeMs > 20 * 60_000) {
     await page.goto(who.home);
-    await page.waitForLoadState("networkidle");
-    if (page.url().includes("/realms/")) await signIn(page, who);
+    const name = page.locator("#username");
+    await name.or(page.locator("main h1")).first().waitFor();
+    if (await name.isVisible()) await signIn(page, who);
     await page.waitForURL((u) => u.href.startsWith(who.home));
-    await remember(page, who);
   }
+  await remember(page, who);
   return page;
+}
+
+/** The way in from the mail that invites someone, up to their first page. */
+export async function comeIn(page: Page, who: Person) {
+  const invite = (await mailsTo(who)).map((m) => /https:\S+\/action-token\S+/.exec(m.text)?.[0]).findLast(Boolean);
+  if (!invite) throw new Error(`nobody invited ${who.name} yet`);
+  await page.goto(invite);
+  await page.getByRole("link", { name: "Passwort wählen" }).click();
+  await setPassword(page, who);
+  await page.getByRole("link", { name: "Weiter" }).click();
+  await signIn(page, who);
+  await connectPhone(page, who);
+  await page.waitForURL((u) => u.href.startsWith(who.home));
 }
 
 /** The six digits a person's phone shows for a key (RFC 6238). */
@@ -94,10 +105,16 @@ async function digits(who: Person): Promise<string> {
 
 const done = (page: Page) => page.locator("button[type=submit], input[type=submit]").first().click();
 
-/** The sign-in's page that connects a phone. */
+/** The sign-in's page that connects a phone: on a computer with the key to type, on the phone itself with the link that opens its app. */
 export async function connectPhone(page: Page, who: Person) {
-  await page.locator("#mode-manual").click();
-  const key = (await page.locator("#kc-totp-secret-key").innerText()).replace(/\s/g, "").toUpperCase();
+  const here = page.locator('a[href^="otpauth:"]'), typed = page.locator("#mode-manual");
+  await here.or(typed).first().waitFor();
+  let key: string;
+  if (await here.isVisible()) key = new URL((await here.getAttribute("href"))!).searchParams.get("secret")!;
+  else {
+    await typed.click();
+    key = (await page.locator("#kc-totp-secret-key").innerText()).replace(/\s/g, "").toUpperCase();
+  }
   mkdirSync(kept, { recursive: true });
   writeFileSync(phone(who), JSON.stringify({ key, used: 0 }));
   await page.locator("#totp").fill(await digits(who));
@@ -116,10 +133,8 @@ export async function signIn(page: Page, who: Person) {
   await page.locator("#username").fill(who.id);
   await page.locator("#password").fill(who.password);
   await done(page);
-  if (existsSync(phone(who))) {
-    await page.locator("#otp").fill(await digits(who));
-    await done(page);
-  }
+  // The last digit sends the form by itself.
+  if (existsSync(phone(who))) await page.locator("#otp").fill(await digits(who));
 }
 
 export type Mail = { at: string; to: string[]; subject: string; text: string; html: string };
@@ -127,11 +142,4 @@ export type Mail = { at: string; to: string[]; subject: string; text: string; ht
 /** The mails a person got at their provider, the newest last. */
 export async function mailsTo(who: Person): Promise<Mail[]> {
   return (await fetch(`${process.env.WORLD_CONTROL}/mails?to=${encodeURIComponent(who.mail)}`)).json() as Promise<Mail[]>;
-}
-
-/** The first link of a mail that leads into the cell. */
-export function link(mail: Mail): string {
-  const found = /https:\/\/[^\s"<>]+/.exec(mail.text)?.[0];
-  if (!found) throw new Error(`the mail "${mail.subject}" has no link`);
-  return found;
 }

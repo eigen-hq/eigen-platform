@@ -30,7 +30,7 @@ type trade struct {
 
 // trades are in no order that matters: a text may name several.
 var trades = []trade{
-	{[]string{"construction", "builder", "builders", "build houses", "timber", "carpenter", "carpenters", "carpentry", "plumber", "plumbers", "plumbing", "electrician", "electricians", "roofer", "roofers", "roofing", "painter", "painters", "joinery", "craftsmen", "trades", "landscaping", "gardener", "gardeners", "heating",
+	{[]string{"construction", "builder", "builders", "building company", "building firm", "building contractor", "build houses", "timber", "carpenter", "carpenters", "carpentry", "plumber", "plumbers", "plumbing", "electrician", "electricians", "roofer", "roofers", "roofing", "painter", "painters", "joinery", "craftsmen", "trades", "landscaping", "gardener", "gardeners", "heating",
 		"bau", "bauen", "holzbau*", "baufirma", "bauunternehm*", "bauleit*", "handwerk*", "zimmerei*", "zimmerer", "tischler*", "schreiner*", "dachdeck*", "elektrik*", "elektro*", "maler*", "sanitär*", "heizung*", "klempner*", "installateur*", "gartenbau*", "galabau", "metallbau*", "fliesenleger*"},
 		[]string{"file-storage", "projects", "calendar"}},
 	{[]string{"architect", "architects", "architecture", "engineering", "engineers", "surveyor", "surveyors", "architekt*", "ingenieur*", "planungsbüro", "statiker*", "vermess*"},

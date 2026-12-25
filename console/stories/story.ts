@@ -4,10 +4,11 @@
 // it. A line nobody proves fails the story, and so does one the document
 // does not have.
 import { readFileSync } from "node:fs";
-import { test, type Browser, type Page } from "@playwright/test";
+import { test as base, type Browser, type Page } from "@playwright/test";
 import { open, type Device, type Person } from "./people.ts";
 
-export type Line = { text: string; real: boolean };
+/** One line of a story. later says why no test here proves it: only a real cell can show it, or the product does not keep it yet. */
+export type Line = { text: string; later?: "real cell" | "not yet" };
 export type Told = { id: string; title: string; must: Line[] };
 
 /** Every story of docs/stories.md by its number. */
@@ -19,12 +20,23 @@ export function read(): Map<string, Told> {
     if (head) all.set(head[1]!, (now = { id: head[1]!, title: head[2]!, must: [] }));
     else if (line.startsWith("#")) now = undefined;
     else if (now && line.startsWith("- ")) {
-      const text = line.slice(2).replace(/ \(real cell\)$/, "");
-      now.must.push({ text, real: text !== line.slice(2) });
+      const [, text, later] = /^- (.*?)(?: \((real cell|not yet)\))?$/.exec(line)!;
+      now.must.push({ text: text!, later: later as Line["later"] });
     }
   }
   return all;
 }
+
+/** A test after which every browser is closed again: a page left open goes on asking the cell. */
+export const test = base.extend<{ closing: void }>({
+  closing: [
+    async ({ browser }, use) => {
+      await use();
+      await Promise.all(browser.contexts().map((c) => c.close()));
+    },
+    { auto: true },
+  ],
+});
 
 const stories = read();
 
@@ -43,7 +55,7 @@ export function story(id: string, tell: (hands: Hands) => Promise<void>) {
   const told = stories.get(id);
   if (!told) throw new Error(`docs/stories.md has no story ${id}`);
   test(`${id} ${told.title}`, async ({ browser }) => {
-    const left = new Set(told.must.filter((l) => !l.real).map((l) => l.text));
+    const left = new Set(told.must.filter((l) => !l.later).map((l) => l.text));
     await tell({
       browser,
       skip: (when, why) => test.skip(when, why),

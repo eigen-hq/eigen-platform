@@ -9,7 +9,6 @@ package main
 import (
 	"context"
 	"crypto/tls"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -40,13 +39,14 @@ func main() {
 	kubeconfig := flag.String("kubeconfig", "", "how to reach the cell's Kubernetes")
 	cert := flag.String("cert", "", "the certificate the outside world shows")
 	key := flag.String("key", "", "its key")
+	ca := flag.String("ca", "", "the authority the cell's own certificates come from")
 	flag.Parse()
-	if err := run(netip.MustParseAddr(*own), *domain, *kubeconfig, *cert, *key); err != nil {
+	if err := run(netip.MustParseAddr(*own), *domain, *kubeconfig, *cert, *key, *ca); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(own netip.Addr, domain, kubeconfig, cert, key string) error {
+func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
 	// Every address of the cell's Services and pods is this container's own,
 	// and it says so to whoever asks on the network. The containers that run
 	// for real have theirs in 10.42.255.0/24.
@@ -78,7 +78,13 @@ func run(own netip.Addr, domain, kubeconfig, cert, key string) error {
 		7443: func(c net.Conn) { n.forward(c, n.service("kube-system", "traefik", "websecure")) },
 		7080: func(c net.Conn) { n.forward(c, n.service("kube-system", "traefik", "web")) },
 	}
-	go func() { log.Fatal((&http.Server{Handler: app{}, ReadHeaderTimeout: 10 * time.Second}).Serve(n.played)) }()
+	played, err := newApps(n, cfg, domain, ca)
+	if err != nil {
+		return err
+	}
+	go func() {
+		log.Fatal((&http.Server{Handler: played, ReadHeaderTimeout: 10 * time.Second}).Serve(n.played))
+	}()
 	go n.follow(context.Background(), kube)
 	for _, proto := range []string{"udp", "tcp"} {
 		go func() {
@@ -192,9 +198,10 @@ type network struct {
 
 	mu sync.RWMutex
 	// services are the pods behind each address and port of a Service, pods
-	// the ones only played, and named the Services by "namespace/name/port".
+	// the namespaces of the ones only played, and named the Services by
+	// "namespace/name/port".
 	services map[netip.AddrPort][]netip.AddrPort
-	pods     map[netip.AddrPort]bool
+	pods     map[netip.AddrPort]string
 	named    map[string]netip.AddrPort
 	open     map[int]bool
 }
@@ -235,7 +242,7 @@ var real = netip.MustParsePrefix("10.42.255.0/24")
 
 func (n *network) set(services []*corev1.Service, slices []*discoveryv1.EndpointSlice) {
 	behind := map[string][]netip.AddrPort{}
-	pods := map[netip.AddrPort]bool{}
+	pods := map[netip.AddrPort]string{}
 	ports := map[int]bool{}
 	for _, s := range slices {
 		if s.AddressType != discoveryv1.AddressTypeIPv4 {
@@ -262,7 +269,7 @@ func (n *network) set(services []*corev1.Service, slices []*discoveryv1.Endpoint
 					k := s.Namespace + "/" + s.Labels[discoveryv1.LabelServiceName] + "/" + name
 					behind[k] = append(behind[k], at)
 					if !real.Contains(ip) {
-						pods[at], ports[int(*p.Port)] = true, true
+						pods[at], ports[int(*p.Port)] = s.Namespace, true
 					}
 				}
 			}
@@ -330,12 +337,19 @@ func (n *network) service(ns, name, port string) netip.AddrPort {
 	return n.named[ns+"/"+name+"/"+port]
 }
 
+// whose is the namespace of a played pod.
+func (n *network) whose(at netip.AddrPort) string {
+	n.mu.RLock()
+	defer n.mu.RUnlock()
+	return n.pods[at]
+}
+
 // forward passes a connection on to one of the pods behind at, or to the
 // played pod that has this address.
 func (n *network) forward(c net.Conn, at netip.AddrPort) {
 	n.mu.RLock()
 	to := n.services[at]
-	if n.pods[at] {
+	if n.pods[at] != "" {
 		to = []netip.AddrPort{at}
 	}
 	n.mu.RUnlock()
@@ -374,24 +388,3 @@ type played struct {
 }
 
 func (p *played) LocalAddr() net.Addr { return p.at }
-
-// app is what every played app answers: that it is well.
-type app struct{}
-
-func (app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	host := strings.Split(r.Host, ".")[0]
-	if strings.Contains(r.Header.Get("Accept"), "text/html") {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = fmt.Fprintf(w, "<!doctype html><title>%[1]s</title><h1>%[1]s</h1>", host)
-		return
-	}
-	var says any = map[string]any{"status": "ok", "installed": true, "maintenance": false}
-	switch { // the detection fetches its rules from the internet when it starts, so it is played: it has caught nobody
-	case host == "cell-crowdsec" && r.URL.Path == "/v1/watchers/login":
-		says = map[string]any{"token": "world", "expire": time.Now().Add(time.Hour)}
-	case host == "cell-crowdsec":
-		says = nil
-	}
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(says)
-}

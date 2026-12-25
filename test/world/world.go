@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
@@ -76,61 +77,81 @@ type World struct {
 	base string
 	own  []string
 
+	// stop ends everything the world does, and place is its place on this
+	// computer: there is one.
+	stop  context.CancelFunc
+	place *os.File
+
 	mu     sync.Mutex
 	breaks map[string]bool
 }
 
 // Up builds a cell from this checkout and returns once the installer is done.
-// It takes away what an earlier world left behind.
+// It takes away what an earlier world left behind; one that is still up is
+// waited for. Down ends it, also after an error.
 func Up(ctx context.Context, root string) (*World, error) {
 	w := &World{root: root, dir: filepath.Join(root, "bin", "world"), breaks: map[string]bool{}}
-	if err := dockerRuns(ctx); err != nil {
-		return nil, err
+	ctx, w.stop = context.WithCancel(ctx)
+	if err := w.alone(ctx); err != nil {
+		return w, err
 	}
-	if err := Down(ctx); err != nil {
-		return nil, err
+	if err := dockerRuns(ctx); err != nil {
+		return w, err
+	}
+	if err := clean(ctx); err != nil {
+		return w, err
 	}
 	for _, old := range []string{"pods", "claims", "logs", "people"} {
 		if err := os.RemoveAll(filepath.Join(w.dir, old)); err != nil {
-			return nil, err
+			return w, err
 		}
 	}
 	if err := os.MkdirAll(filepath.Join(w.dir, "logs"), 0o755); err != nil {
-		return nil, err
+		return w, err
 	}
 	var err error
 	if w.arch, err = docker(ctx, "info", "-f", "{{.Architecture}}"); err != nil {
-		return nil, err
+		return w, err
 	}
 	w.arch = strings.NewReplacer("x86_64", "amd64", "aarch64", "arm64").Replace(w.arch)
 	if w.ca, err = newAuthority(); err != nil {
-		return nil, err
+		return w, err
 	}
 	// The programs and Kubernetes come up side by side.
 	built := make(chan error, 1)
 	go func() { built <- w.build(ctx) }()
 	kubeErr := w.kubernetes(ctx)
 	if err := errors.Join(<-built, kubeErr); err != nil {
-		return nil, err
+		return w, err
 	}
 	if err := w.network(ctx); err != nil {
-		return nil, err
+		return w, err
 	}
 	m := &machine{w: w, kube: w.kube, pods: map[types.UID]*pod{}}
 	if err := m.join(ctx); err != nil {
-		return nil, fmt.Errorf("the machine: %w", err)
+		return w, fmt.Errorf("the machine: %w", err)
 	}
 	go m.run(ctx)
 	go (&around{w: w, kube: w.kube, ca: w.ca}).run(ctx)
 	if err := w.install(ctx); err != nil {
-		return nil, err
+		return w, err
 	}
 	var link corev1.Secret
 	if err := w.kube.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: "cell-first-link"}, &link); err != nil {
-		return nil, err
+		return w, err
 	}
 	w.Link = "https://console." + Domain + "/welcome#" + string(link.Data["token"])
 	return w, w.serve(ctx)
+}
+
+// Down ends the world and takes everything of it away that Docker holds.
+func (w *World) Down(ctx context.Context) error {
+	w.stop()
+	err := clean(ctx)
+	if w.place != nil {
+		err = errors.Join(err, w.place.Close())
+	}
+	return err
 }
 
 // version is a pinned version of deploy/versions.env.
@@ -300,7 +321,7 @@ func (w *World) network(ctx context.Context) error {
 	if _, err := docker(ctx, "run", "-d", "--name", label+"-inside", "--label", label, "--network", label, "--ip", insideIP, "--cap-add", "NET_ADMIN",
 		"-p", "127.0.0.1::7000", "-p", "127.0.0.1::7001", "-p", "127.0.0.1::7443", "-v", w.dir+":/world:ro", "-v", filepath.Join(w.dir, "resolv.conf")+":/etc/resolv.conf:ro",
 		busybox, "/world/inside", "-ip", insideIP, "-domain", Domain, "-kubeconfig", "/world/kubeconfig.inside",
-		"-cert", "/world/outside.crt", "-key", "/world/outside.key"); err != nil {
+		"-cert", "/world/outside.crt", "-key", "/world/outside.key", "-ca", "/world/ca.crt"); err != nil {
 		return err
 	}
 	for port, to := range map[string]*string{"7000": &w.Inside, "7001": &w.Outside, "7443": &w.front} {
@@ -458,6 +479,13 @@ case " $* " in
   *) exec "$WORLD_KUBECTL" "$@" ;;
 esac
 `
+
+// warn says what went wrong around the cell, unless the world is ending.
+func warn(ctx context.Context, what string, args ...any) {
+	if ctx.Err() == nil {
+		slog.Warn(what, args...)
+	}
+}
 
 // keepLog writes what a container said to the world's logs.
 func (w *World) keepLog(ctx context.Context, container, name string) {

@@ -47,8 +47,8 @@ func dockerRuns(ctx context.Context) error {
 	return fmt.Errorf("dockerd does not come up here: start Docker and try again")
 }
 
-// Down takes everything of a world away that Docker holds.
-func Down(ctx context.Context) error {
+// clean takes everything of a world away that Docker holds.
+func clean(ctx context.Context) error {
 	ids, err := docker(ctx, "ps", "-aq", "--filter", "label="+label)
 	if err != nil {
 		return err

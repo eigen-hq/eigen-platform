@@ -30,13 +30,13 @@ func run() int {
 		return failed(err)
 	}
 	command := os.Args[1:]
-	env := world.Running(ctx, root)
+	env, w := world.Running(ctx, root), (*world.World)(nil)
 	if env == nil {
 		start := time.Now()
 		fmt.Println("The cell comes up; the first time takes longer, since it fetches the images.")
-		w, err := world.Up(ctx, root)
+		w, err = world.Up(ctx, root)
 		defer func() {
-			if err := world.Down(context.Background()); err != nil {
+			if err := w.Down(context.Background()); err != nil {
 				failed(err)
 			}
 		}()
@@ -49,6 +49,9 @@ func run() int {
 		return failed(errors.New("a world is up already"))
 	}
 	if len(command) == 0 {
+		if err := w.Stay(); err != nil {
+			return failed(err)
+		}
 		for _, e := range env {
 			fmt.Println("export", e)
 		}

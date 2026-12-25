@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
-	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -51,8 +50,8 @@ func (a *around) run(ctx context.Context) {
 		for what, do := range map[string]func(context.Context) error{
 			"webhooks": a.webhooks, "certificates": a.certificates, "databases": a.databases, "volumes": a.volumes, "addresses": a.addresses, "delivery": a.delivery,
 		} {
-			if err := do(ctx); err != nil && ctx.Err() == nil && !apierrors.IsConflict(err) && !apierrors.IsNotFound(err) {
-				slog.Warn("around the platform", "what", what, "error", err)
+			if err := do(ctx); err != nil && !apierrors.IsConflict(err) && !apierrors.IsNotFound(err) {
+				warn(ctx, "around the platform", "what", what, "error", err)
 			}
 		}
 	}

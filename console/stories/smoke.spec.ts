@@ -1,14 +1,14 @@
 // The smoke test (make smoke): a new cell stands, every page of its console
 // opens, and an app gets from the catalog to a colleague. The first person's
 // way in, story A1, runs before it.
-import { test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { AREAS, MOVE, SETTINGS, START_TABS } from "../src/shell/nav.ts";
-import { anna, consoleURL, expect, open } from "./people.ts";
+import { anna, consoleURL, expect, jonas, open } from "./people.ts";
+import { test } from "./story.ts";
 
 const pages = [...new Set([...START_TABS, ...AREAS.flatMap((a) => (typeof a === "string" ? [] : [a, ...a.tabs])), SETTINGS, MOVE].map((p) => p.href))];
 
 test("every page of the console opens", async ({ browser }) => {
-  const first = await open(browser, anna);
   const todo = [...pages];
   const wrong: string[] = [];
   const look = async (page: Page) => {
@@ -29,6 +29,7 @@ test("every page of the console opens", async ({ browser }) => {
       page.off("console", listen[0]).off("pageerror", listen[1]).off("response", listen[2]);
     }
   };
-  await Promise.all([look(first), look(await first.context().newPage()), look(await first.context().newPage())]);
+  // Two people side by side: nobody opens pages faster than the cell answers one.
+  await Promise.all([look(await open(browser, anna)), look(await open(browser, jonas))]);
   expect(wrong).toEqual([]);
 });

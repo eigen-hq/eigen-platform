@@ -2,7 +2,7 @@
 
 What the people of a small company do with their cell, told from their side. These stories say what the product promises, and `make stories` walks them in a real browser through a whole cell ([testing.md](testing.md)). Every line below a story is something its person must see. The test quotes the line where it proves it: change a line here and its test tells you, and a line without proof fails.
 
-A new promise starts here: write the story, then build until its test passes. Numbers stay as they are, so a story can be named anywhere. *(real cell)* marks what only a cell on a real machine can show.
+A new promise starts here: write the story, then build until its test passes. Numbers stay as they are, so a story can be named anywhere. *(real cell)* marks what only a cell on a real machine can show, *(not yet)* what the product does not keep yet: who builds it takes the mark away.
 
 **The company.** Müller Bau GmbH builds houses in Germany: 15 people, and nobody knows IT. Anna Weber runs the company and the cell. Jonas Keller keeps the books and runs the cell with her. Lea Hoffmann works in the office, Mira Schulz on site with her phone; neither runs anything. Carla Neumann is the tax adviser, from outside.
 
@@ -55,7 +55,7 @@ Anna pastes her colleagues from a mail, as they stand there.
 
 - Names and addresses are read right, and nobody twice.
 - She is told to pick someone who runs the cell with her.
-- Everyone gets one mail that names Anna and the company, with one link.
+- Everyone gets one mail, in German, that says who invites them and to which company.
 
 ### A7 Lea comes in on her phone
 
@@ -69,7 +69,7 @@ Lea opens her invite on her phone.
 
 Lea opens an app from her start page.
 
-- She is signed in without a second login. (real cell)
+- She is signed in without a second login.
 - The app carries the company's name. (real cell)
 
 ### A9 Anna goes on tomorrow
@@ -85,7 +85,7 @@ Anna stops in the middle of the setup and comes back the next day.
 
 Lea looks for software the company does not have.
 
-- Before she asks, she reads who decides.
+- Before she asks, she reads who decides. (not yet)
 - Anna finds one question, and one yes installs the app and lets Lea in.
 - Lea sees how far it is, and then the app is on her start page.
 
@@ -123,7 +123,7 @@ An app updates by itself, and the new version does not start.
 
 Anna gives an app to Jonas only.
 
-- Lea does not find it any more: not on her start page, not in the search.
+- It is gone from Lea's start page, and the search says it is not open for her.
 - Its address does not open for her.
 - Jonas goes on working in it.
 

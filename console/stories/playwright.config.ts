@@ -6,7 +6,6 @@ import { chromium, defineConfig } from "@playwright/test";
 // says in WORLD_* how to reach it.
 export default defineConfig({
   testDir: ".",
-  testMatch: ["*.story.ts", "smoke.spec.ts"],
   outputDir: "../test-results/stories",
   timeout: 120_000,
   expect: { timeout: 15_000 },
@@ -26,8 +25,9 @@ export default defineConfig({
     launchOptions: { executablePath: existsSync(chromium.executablePath()) ? undefined : "/opt/pw-browsers/chromium" },
   },
   projects: [
-    // The first day opens the cell, one story after the other; every other test starts from there.
+    // The first day opens the cell, one story after the other; everything else starts from there.
     { name: "first day", testMatch: "first-day.story.ts" },
-    { name: "stories", testIgnore: "first-day.story.ts", dependencies: ["first day"] },
+    { name: "smoke", testMatch: "smoke.spec.ts", dependencies: ["first day"] },
+    { name: "stories", testMatch: "*.story.ts", testIgnore: "first-day.story.ts", dependencies: ["first day"] },
   ],
 });

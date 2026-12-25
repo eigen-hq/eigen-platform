@@ -121,7 +121,7 @@ func (m *machine) run(ctx context.Context) {
 			return
 		case <-beats.C:
 			if err := m.beat(ctx); err != nil {
-				slog.Warn("the machine could not say that it is there", "error", err)
+				warn(ctx, "the machine could not say that it is there", "error", err)
 			}
 		case <-looks.C:
 			m.look(ctx)
@@ -133,9 +133,7 @@ func (m *machine) run(ctx context.Context) {
 func (m *machine) look(ctx context.Context) {
 	var all corev1.PodList
 	if err := m.kube.List(ctx, &all, client.MatchingFields{"spec.nodeName": machineName}); err != nil {
-		if ctx.Err() == nil {
-			slog.Warn("list pods", "error", err)
-		}
+		warn(ctx, "list pods", "error", err)
 		return
 	}
 	m.mu.Lock()
@@ -222,8 +220,8 @@ func (m *machine) play(ctx context.Context, p *corev1.Pod, have *pod) {
 		up = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff", Message: "back-off 40s restarting failed container"}}
 	}
 	setStatus(p, want, up, have.restarts, !broken && !job)
-	if err := m.kube.Status().Patch(ctx, p, client.MergeFrom(was)); client.IgnoreNotFound(err) != nil && ctx.Err() == nil {
-		slog.Warn("play pod", "pod", p.Namespace+"/"+p.Name, "error", err)
+	if err := m.kube.Status().Patch(ctx, p, client.MergeFrom(was)); client.IgnoreNotFound(err) != nil {
+		warn(ctx, "play pod", "pod", p.Namespace+"/"+p.Name, "error", err)
 	}
 }
 
@@ -292,7 +290,7 @@ func (m *machine) start(ctx context.Context, p *corev1.Pod) {
 			break
 		}
 		if tries%100 == 0 {
-			slog.Warn("a pod waits", "pod", name, "for", err)
+			warn(ctx, "a pod waits", "pod", name, "for", err)
 		}
 		if !sleep(ctx, 300*time.Millisecond) {
 			return
@@ -308,7 +306,7 @@ func (m *machine) start(ctx context.Context, p *corev1.Pod) {
 			if err == nil {
 				break
 			}
-			slog.Warn("init container", "pod", name, "error", err)
+			warn(ctx, "init container", "pod", name, "error", err)
 			if !sleep(ctx, time.Second) {
 				return
 			}
@@ -323,7 +321,7 @@ func (m *machine) start(ctx context.Context, p *corev1.Pod) {
 		if err == nil {
 			break
 		}
-		slog.Warn("start container", "pod", name, "error", err)
+		warn(ctx, "start container", "pod", name, "error", err)
 		_, _ = docker(ctx, "rm", "-fv", container)
 		if !sleep(ctx, time.Second) {
 			return
@@ -346,7 +344,7 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container,
 			return
 		}
 		if err != nil {
-			slog.Warn("inspect", "pod", p.Name, "error", err)
+			warn(ctx, "inspect", "pod", p.Name, "error", err)
 			continue
 		}
 		f := append(strings.Fields(out), "", "")
@@ -395,7 +393,7 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container,
 				Reason: map[bool]string{true: "Completed", false: "Error"}[code == 0], FinishedAt: metav1.Now()}}
 		default:
 			tail, _ := docker(ctx, "logs", "--tail", "15", container)
-			slog.Warn("a container ended and starts again", "pod", p.Name, "code", code, "log", tail)
+			warn(ctx, "a container ended and starts again", "pod", p.Name, "code", code, "log", tail)
 			m.w.keepLog(ctx, container, p.Name)
 			restarts++
 			well, every, next, dead, alive = false, 250*time.Millisecond, time.Time{}, 0, time.Time{}
@@ -417,8 +415,8 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container,
 		}
 		setStatus(&cur, phase, state, restarts, isReady)
 		if err := m.kube.Status().Patch(ctx, &cur, client.MergeFrom(old)); err != nil {
-			if client.IgnoreNotFound(err) != nil && ctx.Err() == nil {
-				slog.Warn("say how a pod is", "pod", p.Name, "error", err)
+			if client.IgnoreNotFound(err) != nil {
+				warn(ctx, "say how a pod is", "pod", p.Name, "error", err)
 			}
 			continue
 		}
