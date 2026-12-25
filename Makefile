@@ -150,10 +150,13 @@ mail-image: ## Build the mail server image (Stalwart without its enterprise code
 
 # Tags of the push; the workflow adds main or the release tag.
 PLATFORM_TAGS ?= $(shell git rev-parse HEAD)
+PLATFORMS ?= linux/amd64,linux/arm64
 
 platform-image: ## Build the platform image for amd64 and arm64 and push it as PLATFORM_IMAGE:<commit> (E-216); the workflow runs it on main and release tags
 	docker buildx inspect cell-build >/dev/null 2>&1 || docker buildx create --name cell-build --driver docker-container >/dev/null
-	docker buildx build --builder cell-build --platform linux/amd64,linux/arm64 --target operator $(foreach t,$(PLATFORM_TAGS),-t $(PLATFORM_IMAGE):$(t)) --push .
+	@# Packed as small as it gets, and with one time for every file: a layer whose content did not change stays the same, and an update downloads only the others (E-1111).
+	docker buildx build --builder cell-build --platform $(PLATFORMS) --target operator $(foreach t,$(PLATFORM_TAGS),-t $(PLATFORM_IMAGE):$(t)) --build-arg SOURCE_DATE_EPOCH=1767225600 \
+		--output type=image,push=true,oci-mediatypes=true,compression=zstd,compression-level=19,force-compression=true,rewrite-timestamp=true .
 
 db-test: ## Platform database queries against a throwaway Postgres (Docker)
 	@docker rm -f cell-db-test >/dev/null 2>&1 || true

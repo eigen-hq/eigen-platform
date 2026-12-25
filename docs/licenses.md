@@ -19,7 +19,8 @@ How to read the columns:
 | gVisor | 20261207.3 | Apache-2.0 (LICENSE) | yes | none | none known |
 | cert-manager | v1.21.3 | Apache-2.0 (LICENSE) | yes | none | function: ACME at the chosen CA |
 | CloudNativePG, barman-cloud plugin | 1.30.2, v0.16.0 | Apache-2.0 (LICENSE) | yes | none | function: backups to the admin's target |
-| PostgreSQL operand image | 18.7-system-trixie | PostgreSQL License (not read) | yes | none | none known |
+| PostgreSQL operand image | 18.7-minimal-trixie, for apps' databases 18.7-standard-trixie | PostgreSQL License (COPYRIGHT) | yes | none | none known |
+| pgvector, as CloudNativePG's extension image | 1.0.0-18-trixie | PostgreSQL License (LICENSE); the image's build files Apache-2.0 (LICENSE) | yes | none | none: a library PostgreSQL loads |
 | PgBouncer | 1.26.1 | ISC (COPYRIGHT) | yes | keep notice | none known |
 | Keycloak | 26.8.3 | Apache-2.0 (LICENSE.txt) | yes | none | none known |
 | oauth2-proxy | v7.15.6 | MIT (LICENSE) | yes | none | none known |
@@ -61,7 +62,7 @@ How to read the columns:
 | ClamAV | 1.5.5_base | GPL-2.0 (COPYING.txt) | yes | as Knot | function: signatures from Cisco's mirror; freshclam sends ClamAV's version, OS, CPU and a random install ID in its User-Agent (source read) |
 | ClamAV signatures | daily | GPL-2.0 (COPYING inside the database) | yes | none for use | as above |
 | Falco | 0.45.2 | Apache-2.0 (LICENSE) | yes | none | none: modern eBPF, our own rules, no rule downloads (config) |
-| CrowdSec | v1.8.3 | MIT (LICENSE) | yes | none | central API, usage data and console off unless the admin takes the community blocklist (config, start script read); hub index and the collections the cell names from CrowdSec's CDN at start; no hub upgrade (E-548) |
+| CrowdSec | v1.8.3-slim | MIT (LICENSE) | yes | none | central API, usage data and console off unless the admin takes the community blocklist (config, start script read); hub index and the collections the cell names from CrowdSec's CDN at start; no hub upgrade (E-548) |
 | CrowdSec hub content (parsers, scenarios, AppSec rules) | CDN, unpinned | MIT (crowdsecurity/hub LICENSE) | yes | none | as above |
 | MaxMind GeoLite2 (in the CrowdSec image, through its linux collection) | with the image | MaxMind's EULA: **fails** guardrail 12 | **no** | | its parser is **off** and the files stay out of the data folder, so nothing loads them (E-548, checked: CrowdSec warns that GeoIP is off and still bans); they remain inside upstream's image |
 | Anubis | v1.29.0 | MIT (LICENSE) | yes | none | none known; Techaro's Thoth needs a key, none set (search) |
