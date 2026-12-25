@@ -891,3 +891,53 @@ func TestLiveGuests(t *testing.T) {
 		t.Errorf("into an app without a sign-in: %v", err)
 	}
 }
+
+// TestLiveRecordEnds: the identity's record of who changed what in it ends
+// after a time on a cell set up before too, and nothing else of the realm
+// changes with it; a time somebody set there stays (E-1078). It runs as
+// TestLive does.
+func TestLiveRecordEnds(t *testing.T) {
+	base := os.Getenv("KEYCLOAK_TEST_URL")
+	if base == "" {
+		t.Skip("KEYCLOAK_TEST_URL is not set")
+	}
+	ctx := context.Background()
+	c := &Client{BaseURL: base, ClientSecret: os.Getenv("KEYCLOAK_TEST_SECRET"), HTTP: http.DefaultClient}
+	realm := func() (r map[string]any, kept any) {
+		t.Helper()
+		if err := c.do(ctx, http.MethodGet, "", nil, &r); err != nil {
+			t.Fatal(err)
+		}
+		attributes, _ := r["attributes"].(map[string]any)
+		kept = attributes[adminEventsKept]
+		delete(attributes, adminEventsKept)
+		return r, kept
+	}
+	set := func(to string) map[string]any {
+		t.Helper()
+		r, _ := realm()
+		attributes := r["attributes"].(map[string]any)
+		if to != "" {
+			attributes[adminEventsKept] = to
+		}
+		if err := c.do(ctx, http.MethodPut, "", map[string]any{"attributes": attributes}, nil); err != nil {
+			t.Fatal(err)
+		}
+		r, _ = realm()
+		return r
+	}
+	for from, want := range map[string]string{"": adminEventsKeptIs, "0": adminEventsKeptIs, "31536000": "31536000"} {
+		before := set(from)
+		if _, err := c.adminEventsOn(ctx); err != nil {
+			t.Fatal(err)
+		}
+		after, kept := realm()
+		if kept != want {
+			t.Errorf("from %q: kept for %v, want %s", from, kept, want)
+		}
+		if !reflect.DeepEqual(before, after) {
+			t.Errorf("from %q: more of the realm changed:\n%v\n%v", from, before, after)
+		}
+	}
+	set(adminEventsKeptIs)
+}

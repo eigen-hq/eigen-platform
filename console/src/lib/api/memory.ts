@@ -1,9 +1,11 @@
 // What the API answered, kept in memory while the console is open (E-584):
 // a page a person comes back to shows what it last knew at once and reads
 // again behind it. Two readers of the same thing share one request. Never
-// on disk: it is the company's data. Anything a person changes drops all of
-// it, so nobody sees the state from before their own click.
-type Kept = { body: string; type: string; at: number };
+// on disk: it is the company's data. Anything a person changes puts all of it
+// out of sight, so nobody sees the state from before their own click. What is
+// asked again comes only when it is another than before (E-1230): the API
+// knows an answer by its tag and says "the same" without sending it.
+type Kept = { body: string; type: string; at: number; tag?: string; /** From before the person's own change: only good to compare with. */ gone?: boolean };
 
 const kept = new Map<string, Kept>();
 const flying = new Map<string, Promise<Kept | null>>();
@@ -26,14 +28,22 @@ export function changed() {
 /** The person changed something: nothing from before it shows again. */
 export function forget() {
   writes++;
-  kept.clear();
+  for (const [url, k] of kept) {
+    if (k.tag && Date.now() - k.at < OLD) k.gone = true;
+    else kept.delete(url);
+  }
   changed();
 }
+/** What is kept and may show. */
+const shown = (url: string) => {
+  const k = kept.get(url);
+  return k?.gone ? undefined : k;
+};
 
 /** Asks the API, or shares the answer of the same question asked just now (or since a moment given). */
 export async function read(r: Request, young = Date.now() - FRESH): Promise<Response> {
   if (passes(r)) return fetch(r);
-  const k = kept.get(r.url);
+  const k = shown(r.url);
   if (k && k.at >= since && k.at >= young) return say(k);
   // No await without one under way: two that ask in the same moment would both find none.
   const going = flying.get(r.url), same = going && (await going.catch(() => null));
@@ -41,10 +51,18 @@ export async function read(r: Request, young = Date.now() - FRESH): Promise<Resp
   let raw: Response | undefined;
   const at = Date.now(), mine = writes;
   const ask = (async () => {
-    raw = await fetch(r);
+    const before = kept.get(r.url);
+    const q = new Request(r, { cache: "no-store" });
+    if (before?.tag) q.headers.set("If-None-Match", before.tag);
+    raw = await fetch(q);
+    if (raw.status === 304 && before) {
+      const a = { ...before, at, gone: false };
+      if (mine === writes) kept.set(r.url, a);
+      return a;
+    }
     const type = raw.headers.get("Content-Type") ?? "";
     if (raw.status !== 200 || !type.includes("json") || raw.headers.get("Cache-Control")?.includes("no-store")) return null;
-    const a = { body: await raw.text(), type, at };
+    const a: Kept = { body: await raw.text(), type, at, tag: raw.headers.get("ETag") ?? undefined };
     if (mine === writes) kept.set(r.url, a);
     return a;
   })();
@@ -58,7 +76,7 @@ export async function read(r: Request, young = Date.now() - FRESH): Promise<Resp
 /** Answers with what is kept, however old (old() then hears of it), else asks. */
 export function remember(r: Request, old: () => void): Promise<Response> {
   learn(r.url);
-  const k = kept.get(r.url);
+  const k = shown(r.url);
   if (!k || Date.now() - k.at > OLD) return read(r);
   if (k.at < since || Date.now() - k.at >= FRESH) old();
   return Promise.resolve(say(k));
@@ -104,7 +122,7 @@ function learn(url: string) {
 /** What a page will read that is not kept yet. */
 export function needs(path: string): string[] {
   const to = split(path);
-  return (learnt[to.page] ?? []).map((p) => location.origin + p.replace("*", to.item)).filter((u) => !kept.has(u) && !flying.has(u));
+  return (learnt[to.page] ?? []).map((p) => location.origin + p.replace("*", to.item)).filter((u) => !shown(u) && !flying.has(u));
 }
 /** The pages opened before, without those of a single item. */
 export const pages = () => Object.keys(learnt).filter((p) => !p.endsWith("*"));

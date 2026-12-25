@@ -25,6 +25,24 @@ export function awayAI(c: Cell, reason: "away" | "limit" | "refused" | "credit" 
   p.refused = { reason, since, detail, next: next! };
   c.health.findings.push({ id: `models/${p.name}`, layer: "platform", component: p.name, severity: "warn", detail: `${detail} ${next}`, since, confirmed: false });
 }
+
+/** The AI budget of the month is used up (E-1037): what the agents work on waits, and the admins decide whether it goes on. */
+export function brokeAI(c: Cell): void {
+  const now = new Date(), since = new Date(Date.now() - 25 * 60_000).toISOString();
+  const until = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString();
+  const b = c.modelsBudget;
+  b.monthly = 130;
+  b.spent = { ...b.spent, reached: true, nearly: true };
+  for (const t of c.tasks) if (t.phase === "Running") Object.assign(t, { phase: "Pending", waits: { for: "the next month, because the budget for AI is used up for this one; an admin can raise it on the AI page, under Models and budgets", reason: "budget", since, until } });
+}
+
+/** There is money again: what waited for it goes on. */
+export function paidAgain(c: Cell): S["Task"][] {
+  const on = c.tasks.filter((t) => t.waits?.reason === "budget");
+  for (const t of on) Object.assign(t, { phase: "Running", waits: undefined });
+  return on;
+}
+
 const SCHEMES = ["Bearer", "token", "Token", "Basic"];
 
 // Whoever signs in gave one key, three weeks ago.

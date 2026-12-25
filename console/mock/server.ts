@@ -26,7 +26,7 @@ import { requests, withInstead } from "./requests.ts";
 import { moves, outPlan } from "./moveout.ts";
 import { switchover } from "./switchover.ts";
 import { identity, soul } from "./soul.ts";
-import { ai, awayAI } from "./ai.ts";
+import { ai, awayAI, brokeAI, paidAgain } from "./ai.ts";
 import { doors, underAttack } from "./app.ts";
 import { askBudget, book, bookings, endBudget, joins, machines } from "./care.ts";
 import { vulnDatabase, vulnLimits } from "./vulns.ts";
@@ -40,6 +40,7 @@ import { memoryOf, stepWaits, ways, weigh, wishOf } from "./room.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
 import { after, mockState, shaped } from "./state.ts";
 import { play } from "./talk.ts";
+import { headline } from "../src/lib/change.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -566,7 +567,7 @@ const withSetup = (a: S["App"]): S["App"] => ({
   setup: { database: { use: true, engine: "postgres" }, cache: { use: !!a.owner }, bucket: { use: false }, turn: { use: false }, models: { use: false }, login: "proxy", storage: [{ path: "/data", size: "10Gi" }], settings: [{ name: "TZ", value: "Europe/Berlin" }, { name: "HOSTING_ACCESS", value: "web42:sunflower" }], secrets: a.credentials.map((k) => ({ name: k.name, description: k.description, optional: k.optional })) },
   ...a,
 });
-const openToAll = ["GET guide", "GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "GET context/:name/similar", "PUT context/:name", "DELETE context/:name", "PUT context/:name/links/:id", "DELETE context/:name/links/:id", "GET tasks", "POST tasks", "GET tasks/:name", "GET tasks/:name/items", "POST tasks/:name/reply", "POST tasks/:name/stop", "PUT tasks/:name/ratings/:id", "POST tasks/:name/handover", "GET changes"];
+const openToAll = ["GET guide", "GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "GET context/:name/similar", "PUT context/:name", "DELETE context/:name", "PUT context/:name/links/:id", "DELETE context/:name/links/:id", "GET tasks", "POST tasks", "GET tasks/:name", "DELETE tasks/:name", "GET tasks/:name/items", "POST tasks/:name/reply", "POST tasks/:name/stop", "PUT tasks/:name/ratings/:id", "POST tasks/:name/handover", "GET changes"];
 
 /** An RFC 3339 instant as Go reads a time.Time: its milliseconds since 1970 and a key that is equal for the same instant at any precision; undefined if it is none. */
 function instant(t: unknown) {
@@ -2292,11 +2293,11 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "GET models/budget":
       return c.modelsBudget;
     case "PUT models/budget": {
-      // The mock checks nothing; the spend stays.
-      const { currency, monthly = 0, agents = {}, keys = {}, apps = {}, ownApps = 0, departments = {}, knowledge = 0, prices = {} } = body as S["ModelsBudget"];
-      const spent = { ...c.modelsBudget.spent, knowledgeReached: knowledge > 0 && c.modelsBudget.spent.knowledge >= knowledge };
-      c.modelsBudget = { currency, monthly, agents, keys, apps, ownApps, departments, knowledge, prices, spent };
-      return c.modelsBudget;
+      // The mock checks nothing; the spend stays, and so does what the call leaves out.
+      const b = (c.modelsBudget = { ...c.modelsBudget, ...(body as S["ModelsBudget"]) });
+      b.spent = { ...b.spent, reached: b.monthly > 0 && b.spent.all >= b.monthly, knowledgeReached: b.knowledge > 0 && b.spent.knowledge >= b.knowledge };
+      if (!b.spent.reached) for (const t of paidAgain(c)) tell({ type: "MODIFIED", kind: "Task", name: t.name, phase: t.phase });
+      return b;
     }
     case "GET backup-gaps":
       return c.backupGaps;
@@ -3227,6 +3228,22 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (task.kind === "ask") play(task, c.items, tell, text);
       return task;
     }
+    case "DELETE tasks/:name": {
+      const task = find(c.tasks, b!, "task");
+      const mine = task.requester.kind === "Human" && task.requester.name === me.username;
+      if (role !== "admin" && !mine) throw new Refused(403, "This conversation is not yours | You see and answer your own.", { next: [{ text: "Start one of your own, and tell me what you need.", operation: "createTask" }] });
+      const waits = c.changes.find((x) => x.phase === "WaitingForApproval" && (task.changes ?? []).includes(x.name));
+      if (waits) throw new Refused(409, "Something in this conversation still waits for a yes", { detail: `“${headline(waits, c.apps.find((x) => x.name === waits.app)?.title || waits.app)}” rests on what is said in it.`, next: [{ text: "Say yes or no to it first, then delete the conversation.", operation: "rejectChange" }] });
+      // As the API: what its agent asked other agents for goes along.
+      const drop = (name: string) => {
+        c.tasks.filter((x) => x.parent === name).forEach((x) => drop(x.name));
+        c.tasks = c.tasks.filter((x) => x.name !== name);
+        delete c.items[name];
+        tell({ type: "DELETED", kind: "Task", name });
+      };
+      drop(task.name);
+      return undefined;
+    }
     case "GET todos":
       return c.tasks.flatMap((t) => t.todos.filter((d) => d.state === "open" || d.state === "done"));
     case "POST tasks/:name/stop": {
@@ -3292,7 +3309,8 @@ export function mock(): Plugin {
           if (process.env.MOCK_SCANNER) scanner(state.quarantine.scanner, process.env.MOCK_SCANNER);
           if (process.env.MOCK_NEW) newCell(state, process.env.MOCK_NEW, me.username);
           withoutModel(state);
-          if (process.env.MOCK_MODELS) awayAI(state, process.env.MOCK_MODELS as Parameters<typeof awayAI>[1]);
+          if (process.env.MOCK_MODELS === "budget") brokeAI(state);
+          else if (process.env.MOCK_MODELS) awayAI(state, process.env.MOCK_MODELS as Parameters<typeof awayAI>[1]);
           // The guide's sections, as the API writes them into the index at start.
           const at = new Date(Date.now() - 2 * 86_400_000).toISOString();
           const { sections } = guide(domain);

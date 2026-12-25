@@ -20,7 +20,7 @@
   import { turn } from "./ds/alive";
   import Shell from "./shell/Shell.svelte";
   import Page from "./shell/Page.svelte";
-  import { Code } from "./shell/code.svelte";
+  import { Code, TALK } from "./shell/code.svelte";
   import { ONE_APP } from "./pages/apps/one";
   import { inbox } from "./shell/inbox.svelte";
   import { moment } from "./shell/moment.svelte";
@@ -106,7 +106,7 @@
       const worst = (a: "warn" | "bad" | undefined, b: "warn" | "bad" | undefined) => (a === "bad" || b === "bad" ? "bad" : a ?? b);
       const next: Record<string, "warn" | "bad" | undefined> = {
         "/apps": down ? "bad" : busy.some((x) => x.app) ? "warn" : undefined,
-        "/ai": waits("question", "proposal", "right", "todo") ? "bad" : busy.length ? "warn" : undefined,
+        "/ai": waits("question", "proposal", "right", "todo", "budget") ? "bad" : busy.length ? "warn" : undefined,
         "/team": waits("request") ? "bad" : undefined,
         "/security": waits("alert", "attack") ? "bad" : undefined,
         "/addresses": waits("hold") ? "bad" : waits("pause") ? "warn" : undefined,
@@ -147,6 +147,7 @@
     if (admin) teach(READS); // recorded as an admin: others learn theirs as they go
     const idle = setTimeout(async () => {
       warm();
+      await TALK.bring();
       for (const [at, p] of Object.entries(PAGES)) if (!p.for || p.for.includes(role)) await Promise.all([p.page.bring(), p.one?.bring()]);
       for (const at in OTHERS) if (at !== "/welcome") await bring(at);
       await draw();

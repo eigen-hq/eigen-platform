@@ -3,12 +3,15 @@
 # with its default. For an image that is nothing, which its own check refuses:
 # on a fast machine it did not see yet what it had just written, ended and
 # started again (E-1224). On a new cell they are there before it starts; after
-# that they are the manager's alone.
+# that they are the manager's alone. The empty mark is its own: "written from
+# no list of defaults". Without it the manager writes them again while another
+# part of it notes that they apply, and ends when the two meet (E-1233).
 apiVersion: longhorn.io/v1beta2
 kind: Setting
 metadata:
   name: default-engine-image
   namespace: longhorn-system
+  annotations: {longhorn.io/configmap-resource-version: ""}
 value: docker.io/longhornio/longhorn-engine:v${LONGHORN_VERSION}
 ---
 apiVersion: longhorn.io/v1beta2
@@ -16,6 +19,7 @@ kind: Setting
 metadata:
   name: default-instance-manager-image
   namespace: longhorn-system
+  annotations: {longhorn.io/configmap-resource-version: ""}
 value: docker.io/longhornio/longhorn-instance-manager:v${LONGHORN_VERSION}
 ---
 apiVersion: longhorn.io/v1beta2
@@ -23,6 +27,7 @@ kind: Setting
 metadata:
   name: default-backing-image-manager-image
   namespace: longhorn-system
+  annotations: {longhorn.io/configmap-resource-version: ""}
 value: docker.io/longhornio/backing-image-manager:v${LONGHORN_VERSION}
 ---
 # The cell makes no support bundles. The kit has versions of its own; should
@@ -32,4 +37,5 @@ kind: Setting
 metadata:
   name: support-bundle-manager-image
   namespace: longhorn-system
+  annotations: {longhorn.io/configmap-resource-version: ""}
 value: docker.io/longhornio/support-bundle-kit:v0.0.98

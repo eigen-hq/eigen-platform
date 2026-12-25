@@ -78,7 +78,7 @@ A story acts as Anna, who runs the cell, Jonas, who helps her, or as Lea and Mir
 
 ### Without a mouse, by ear
 
-`make stories RUN=B1 KEYS=1` tells the same story to somebody who sees nothing and has no mouse (`console/stories/keys.ts`): each click becomes a way there with Tab and the arrows, and a press. It fails where that way does not lead, where the keyboard falls back to the top of the page after a press, and where a press says nothing to a screen reader. Run it when you changed what a story presses; there is nothing to write for it. What is said it does not judge: whether it can be understood, listen to yourself (Orca on Linux, VoiceOver on a Mac, NVDA on Windows).
+`make stories RUN=B1 KEYS=1` tells the same story to somebody who sees nothing and has no mouse (`byKeys` of `@cell/ui/a11y`, the same for every surface of ours): each click becomes a way there with Tab and the arrows, and a press. It fails where that way does not lead, where the keyboard falls back to the top of the page after a press, and where a press says nothing to a screen reader. Run it when you changed what a story presses; there is nothing to write for it. What is said it does not judge: whether it can be understood, listen to yourself (Orca on Linux, VoiceOver on a Mac, NVDA on Windows).
 
 The page may say a sentence a second time, in a line only a screen reader reads. So look a text up where a person sees it: `page.locator("main").getByText(…)`, or by its role.
 

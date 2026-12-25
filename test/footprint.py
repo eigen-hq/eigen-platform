@@ -60,8 +60,13 @@ def installation(folder):
                 "at": round(when(e.get("eventTime") or e["firstTimestamp"]) - start),
                 "for": f'{e["involvedObject"]["namespace"]}/{e["involvedObject"]["name"]}',
             }
-    pods = []
+    pods, again = [], []
     for p in json.loads(read("pods"))["items"]:
+        for c in p["status"].get("initContainerStatuses", []) + p["status"].get("containerStatuses", []):
+            if c["restartCount"]:
+                space, name = p["metadata"]["namespace"], p["metadata"]["name"]
+                said = sh(f'k3s kubectl -n {space} logs {name} -c {c["name"]} --previous --tail=3 2>/dev/null').strip()
+                again.append({"container": f'{space}/{name}/{c["name"]}', "times": c["restartCount"], "said": said[-900:]})
         ready = {c["type"]: c for c in p["status"].get("conditions", [])}
         moment = lambda kind: round(when(ready[kind]["lastTransitionTime"]) - start) if ready.get(kind, {}).get("status") == "True" else None
         pods.append(
@@ -82,6 +87,7 @@ def installation(folder):
         "received_mb": round((number("net-after") - number("net-before")) / MB),
         "pulls": sorted(pulls.values(), key=lambda p: p["at"]),
         "pods": sorted(pods, key=lambda p: p["made"]),
+        "again": again,
     }
 
 
@@ -223,6 +229,7 @@ def table(r):
         (("Part at rest", "programs", "MB", "CPU m", "MB written an hour"), [(p["part"], p["count"], p["mb"], p["cpu_m"], p["written_mb_h"]) for p in rest["parts"]]),
         (("Image", "MB", "pulled at s", "took", "waited", "for"), [(p["image"], p["mb"], p["at"], p["took"], p["waited"], p["for"]) for p in sorted(i["pulls"], key=lambda p: -p["mb"])]),
         (("Pod", "made at s", "placed", "started", "ready"), [(p["pod"], p["made"], p["placed"], p["started"], p["ready"]) for p in i["pods"]]),
+        (("Ended and started again", "times", "its last words"), [(a["container"], a["times"], a["said"].replace("|", "/").replace("\n", "<br>")) for a in i["again"]]),
         (("Folder", "MB"), sorted(disk["folders_mb"].items(), key=lambda f: -f[1])),
         (("Request", "a minute"), rest["requests"].items()),
         (("Who asks the cluster", "a minute"), rest["asked"]["who"].items()),

@@ -14,7 +14,7 @@ Eigen HR does the paperwork around the people who work for you, and asks only wh
 1. Install Eigen HR (Guide: Install an app), open `https://hr.{{domain}}` as an admin and say who looks after your staff. Only they see files and pay from then on; being an admin of the cell is no reason to.
 2. Bring in the list your payroll office has, as Excel, PDF or a photo. Everyone's file is there at once, and you look it over. For an account of nobody who works here, such as your IT partner's or your tax advisor's, press "Does not work here", and it does not ask again.
 3. Everyone who works here opens the same address, says once a day whether the proposed hours are right, and asks for leave there. Leave that is in nobody's way is settled at once.
-4. For applications, enter a name such as jobs under Hiring and press **Connect**. Mail to that address is taken in by itself. If an answer to an applicant does not arrive, Eigen HR tells you and helps to correct the address. This needs the cell's mail (Guide: Set up the cell's mail).
+4. For applications, enter a name such as jobs under Hiring and press **Connect**. Mail to that address is taken in by itself, and scanned papers and photos of a certificate are read too. When a file is locked with a password or arrived damaged, Eigen HR says so and prepares the mail that asks for it again. If an answer to an applicant does not arrive, Eigen HR tells you and helps to correct the address. This needs the cell's mail (Guide: Set up the cell's mail).
 
 When someone starts, it makes their account and sends the invite; when they leave, the account closes with their last day. An admin of the cell presses the button for both. Groups stay with you (Guide: Add a person).
 
@@ -35,9 +35,11 @@ People outside the cell use the links for interviews, your page with open jobs a
 
 Colleagues see that someone is away, never why. Whoever leads a team sees its leave and hours, not its pay. Everyone sees in their own file on which days someone else opened it.
 
+Everyone gets all that is stored about them with one press, in the settings of Eigen HR under "Privacy": their file with its papers, their account, their talks with the assistant and what they did there. Nobody else can open that copy. For someone who left, whoever looks after your staff makes it on their page ("Hand over all data").
+
 When someone who left, or an applicant, wants their data deleted, open them and choose "Delete on request". It says what goes, what the law makes you keep and until when. Everything else goes by itself when its time is over.
 
-Everyone's own assistant can do for them what they can do on the pages. What gives rights, leaves the company or is gone for good waits for a yes (Guide: Connect your own assistant).
+Everyone's own assistant can do for them what they can do on the pages. What gives rights, leaves the company or is gone for good waits for a yes, and before the yes the whole mail or letter is there to read. Whether somebody gets their leave, or an applicant a no, is asked of the person and never decided by the assistant (Guide: Connect your own assistant).
 
 ## If it does not work
 

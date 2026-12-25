@@ -92,6 +92,15 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
       actions: [act("release", "Release, it was wanted", "releaseMailSender", p), act("lock", "Lock the mailbox", "lockMailSender", p)],
     });
   }
+  const broke = c.tasks.filter((t) => t.waits?.reason === "budget"), money = c.modelsBudget;
+  if (broke.length) {
+    const more = `${money.spent.enough} ${money.currency}`;
+    out.push({
+      id: `budget:2026-12:all/:${money.monthly}`, kind: "budget", title: "The AI budget for this month is used up",
+      means: `Lea Vogt waits for an answer, and ${broke.length} jobs of the agents wait. With more money this goes on at once, otherwise at the start of next month. Your apps, backups and updates keep running.`,
+      by: { kind: "operator", name: "Operator" }, at: broke[0]!.waits!.since, open: { operation: "getModelsBudget" }, actions: [act("yes", `Raise it to ${more} a month`, "setModelsBudget", {}, { monthly: money.spent.enough })],
+    });
+  }
   const own = c.mail.ownServer;
   if (own?.pausedSince) {
     out.push({

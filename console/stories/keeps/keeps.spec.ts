@@ -118,7 +118,8 @@ for (const name of wanted) {
         await see(comes, await fill(comes));
       });
     } finally {
-      if (!process.env.KEEP && (await phaseOf(boss, name))) await removeApp(boss, name);
+      // What does not go here must not hide what went wrong above; the next run takes it away.
+      if (!process.env.KEEP && (await phaseOf(boss, name))) await removeApp(boss, name).catch(console.error);
     }
   });
 }

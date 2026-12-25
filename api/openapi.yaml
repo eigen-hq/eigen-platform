@@ -24,6 +24,10 @@ info:
     with Retry-After instead of 401: the token may be good, nothing of the
     call was done, and the same call works once the identity is back.
 
+    An answer in JSON that is sent compressed carries an `ETag`. Who asks
+    again with it in `If-None-Match` gets 304 and no body while the answer
+    is the same.
+
     Roles come from identity groups: members of `cell-admins` may do
     everything, members of `cell-agents` work through the tools of their
     Agent (below), members of `cell-viewers` read the state of the cell only:
@@ -290,7 +294,7 @@ paths:
         keep: [name, title, usedFor, version, runningVersion, phase, trouble, paused, cutOff, url, owner, copyOf, expiresAt, groups, reach, open, sealed, lastBackup.at, purpose.capabilities.title, purpose.gaps, catalog.version, catalog.newer, without]
         whole: getApp
       x-agent: true
-      description: "The cell's apps with phase and conditions."
+      description: "The cell's apps with phase and conditions. Files in an app's `spec` come without their `content`: getApp has it."
       parameters:
         - {name: for, in: query, description: "What somebody wants to do, or what they call the app or product, in a few words, such as invoices, Trello or notes: the company apps that do that job, and every app with those words in its title, its name or what it is for. None found: it may be called otherwise, so look through all before you say it is not there. Empty: all.", schema: {type: string, maxLength: 200}}
       responses:
@@ -1710,7 +1714,7 @@ paths:
     get:
       operationId: listDeploys
       x-asked: state of a deploy; what is being deployed; did the installation go through
-      description: "Deploys, newest first: every way an app arrived or is arriving (E-186)."
+      description: "Deploys, newest first: every way an app arrived or is arriving (E-186). Files in a `manifest` come without their `content`: getDeploy has it."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4189,7 +4193,7 @@ paths:
         or backups are controlled, say in a sentence or two what is covered and
         what to fix first, and show the block Proof with the period's start as
         subject: its Download makes the package. Admins, and agents in a task of
-        an admin.
+        an admin. The record goes back to 1 January three years ago.
       parameters:
         - {name: since, in: query, required: true, description: "The period's first moment.", schema: {type: string, format: date-time}}
         - {name: until, in: query, description: "The period's end; now if left out or later.", schema: {type: string, format: date-time}}
@@ -5259,8 +5263,10 @@ paths:
         departments, prices) replaces that list. In another currency the
         amounts you leave out are converted, so "50 euros" needs only
         currency and monthly. An agent that reached its own budget or the
-        one of all agents makes no more model calls this month: its task
-        fails, and new tasks wait. Nobody has to enter a price: the cell
+        one of all agents makes no more model calls this month: its tasks
+        wait, and go on with the next month or at once when you raise the
+        budget. How much would last: `spent.enough` of getModelsBudget.
+        Nobody has to enter a price: the cell
         knows those of the usual models, a server of the company's own costs
         nothing, and any other model counts at a guess (`guess`) until an
         admin sets its price.
@@ -5758,6 +5764,27 @@ paths:
         "200": {description: The task with the changes proposed in it., content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: deleteTask
+      x-asked: delete this conversation; delete what I asked the agent; erase our chat; nobody should read this conversation any more
+      x-needs-yes: "deletes the conversation for good"
+      description: |
+        Deletes a conversation with the agents for good (E-1078): every word,
+        step, file and rating, also what its agent asked other agents for. The
+        person it is with deletes it, and an admin where they can read it. One
+        that runs is stopped first. What it changed stays, with the words the
+        change rests on, and the audit log says who deleted it. 409 while a
+        change from it waits or runs. Unless someone does so, it goes by
+        itself a year after its last word.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Deleted.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/tasks/{name}/claim:
     parameters: [{$ref: "#/components/parameters/task"}]
     post:
@@ -15188,7 +15215,7 @@ components:
       required: [id, kind, title, by, at, actions]
       properties:
         id: {type: string, description: "Names the item for snoozeInbox; a new question of the same task gets a new one."}
-        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, pause, app], description: "app: it waits inside an app, which says so itself."}
+        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, pause, app, budget], description: "app: it waits inside an app, which says so itself. budget: a budget for AI is used up, and work of the agents waits for it."}
         title: {type: string, description: "What it is about, in plain words; for kind app in the app's words and language."}
         means: {type: string, description: "What a yes takes for good and what stays, in the platform's words: tell the person before they say it."}
         why: {type: string, description: "Why it was asked, when that is known: words of the day it was asked. An assistant and an agent get them with that date (E-844). For kind app what the app says now."}
@@ -15419,7 +15446,7 @@ components:
           required: [for, reason, since, until]
           properties:
             for: {type: string, description: "What it waits for, in words that go on from \"waits for\"."}
-            reason: {type: string, enum: [away, busy, limit, platform, refused, credit, unknown, cut], description: "limit: the cell's own limit of tokens per hour is used up. refused, credit and unknown need a person: the key, the account or the model at the AI provider."}
+            reason: {type: string, enum: [away, busy, limit, platform, budget, refused, credit, unknown, cut], description: "limit: the cell's own limit of tokens per hour is used up. budget: the money for AI this month is spent, so it goes on with the next month, or at once when an admin raises the budget (E-1037). refused, credit and unknown need a person: the key, the account or the model at the AI provider."}
             since: {type: string, format: date-time}
             until: {type: string, format: date-time, description: When it is tried again.}
         stepCount: {type: integer, description: "How many API calls the agent made in the task, over all its runs (E-245)."}
@@ -15454,6 +15481,7 @@ components:
               properties:
                 app: {type: string}
                 name: {type: string, description: What its person calls it.}
+        clock: {type: string, description: "Only in the answer to a claim: what the clock shows where the company is (E-945); absent while nobody told the cell where that is."}
         language:
           allOf: [{$ref: "#/components/schemas/Language"}]
           description: "Only in the answer to a claim: the language of who reads the task's answer (E-1130), its person or, for a task nobody asked for, the company."
@@ -15966,7 +15994,7 @@ components:
           description: "With failed: what stopped the run may pass (E-1055). The task waits, longer each time, and goes on where it was; the result is what it ends with if that takes too long."
           required: [reason]
           properties:
-            reason: {type: string, enum: [away, busy, limit, platform, refused, credit, unknown, cut]}
+            reason: {type: string, enum: [away, busy, limit, platform, budget, refused, credit, unknown, cut]}
             after: {type: integer, minimum: 0, description: "How many seconds the AI provider asked to wait."}
         refused: {$ref: "#/components/schemas/RefusedProviders"}
         answer: {$ref: "#/components/schemas/TaskAnswer"}
@@ -16678,6 +16706,7 @@ components:
         tokensPerHour: {type: integer, format: int64, description: "Tokens each agent and app may use per hour; absent means no limit."}
         longContext: {$ref: "#/components/schemas/LongContext"}
         budgetReached: {type: string, description: "Only to an agent, always: why it may make no model call now, or empty (E-169)."}
+        othersMay: {type: boolean, description: "Only to an agent that reached its budget and asks about a task nobody took: another agent may take it and has money left (E-1037)."}
         agentModel: {type: string, description: "Only to an agent: the model its task or it names, which it asks the gateway for at its next call; absent for the cell's model (E-201, E-280)."}
         context: {type: integer, description: "Only to an agent whose next call goes to a model the cell runs: how many tokens that model reads and writes in one call."}
     ModelProviderView:
@@ -16911,7 +16940,7 @@ components:
         spent:
           type: object
           additionalProperties: false
-          required: [since, timeZone, all, agents, keys, apps, unpriced, guess, reached, agentsReached, nearly, agentsNearly, keysReached, keysNearly, appsReached, appsNearly, people, peopleReached, peopleNearly, departments, departmentsReached, departmentsNearly, knowledge, knowledgeReached, knowledgeNearly]
+          required: [since, timeZone, all, agents, keys, apps, unpriced, guess, enough, reached, agentsReached, nearly, agentsNearly, keysReached, keysNearly, appsReached, appsNearly, people, peopleReached, peopleNearly, departments, departmentsReached, departmentsNearly, knowledge, knowledgeReached, knowledgeNearly]
           properties:
             since: {type: string, format: date-time, description: "The start of this month: midnight on the 1st in timeZone, in UTC like every time (E-426)."}
             timeZone: {type: string, description: "The zone the month is counted in: the cell's time zone (E-416), UTC while it has none."}
@@ -16928,6 +16957,7 @@ components:
               properties:
                 input: {type: number}
                 output: {type: number}
+            enough: {type: number, description: "The monthly budget that would last to the end of the month if the agents go on as they did so far, with a tenth to spare: what to set where the one there is does not last."}
             reached: {type: boolean, description: All agents together reached the monthly budget.}
             agentsReached: {type: array, items: {type: string}, description: The agents that reached their own budget.}
             nearly: {type: boolean, description: All agents together spent 80 percent or more of the monthly budget.}

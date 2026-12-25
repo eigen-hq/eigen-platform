@@ -470,6 +470,9 @@ func (s *Server) callOperation(w http.ResponseWriter, r *http.Request, c *Caller
 			return s.handOff(w, r, op, p, in.Enter, handoff{Account: c.ID, By: c.Via})
 		}
 		if op.NeedsYes != "" && !in.Confirmed {
+			if err := s.noYesHelps(r.Context(), c, op, p); err != nil {
+				return err
+			}
 			return saidYes(r.Context(), c, s.deedOf(r.Context(), c, op, p).whole())
 		}
 	}
@@ -644,6 +647,9 @@ func (s *Server) mayCallFor(ctx context.Context, c *Caller, op *callable, p plan
 	if op.Closed != "" {
 		return nil, errorf(http.StatusForbidden, "%s is for no AI: %s", op.ID, op.Closed)
 	}
+	if op.ID == "deleteTask" && p.Path["name"] == task.Name {
+		return nil, errorf(http.StatusForbidden, "This is the conversation we are in | It cannot go while you answer in it. | Tell them where they delete it themselves: behind the sliders in the box under it, Delete this conversation. | raw: %s", task.Name)
+	}
 	if op.Method != http.MethodGet && strings.HasPrefix(op.Path, "/v0/tasks/{name}") && p.Path["name"] == task.Name {
 		return nil, errorf(http.StatusForbidden, "%s decides about your own task: the person you answer does that, with a yes or a word right here", op.ID)
 	}
@@ -707,6 +713,9 @@ func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation
 	if op.ID == "undoAction" {
 		says, err := s.undoSays(ctx, p.Path["id"])
 		return deed{Says: says}, err
+	}
+	if err := s.noYesHelps(ctx, as, op, *p); err != nil {
+		return none, err
 	}
 	return s.deedOf(ctx, as, op, *p), nil
 }

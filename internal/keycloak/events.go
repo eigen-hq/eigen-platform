@@ -185,13 +185,19 @@ func adminChangeOf(e kevent, names, paths map[string]string) (AdminChange, bool)
 	return ch, ch.Kind != ""
 }
 
+// adminEventsKept is how long the realm keeps its admin events, in seconds: as
+// long as the sign-ins (deploy/base/identity.yaml). They hold names and
+// addresses, of people whose account was deleted too (E-1078).
+const adminEventsKept, adminEventsKeptIs = "adminEventsExpiration", "10368000"
+
 // adminEventsOn makes sure the realm records admin events with their
-// details. wasOff: they were off although this process had seen them on,
-// so someone turned them off since.
+// details, and not for ever. wasOff: they were off although this process had
+// seen them on, so someone turned them off since.
 func (c *Client) adminEventsOn(ctx context.Context) (wasOff bool, err error) {
 	var realm struct {
-		Admin   bool `json:"adminEventsEnabled"`
-		Details bool `json:"adminEventsDetailsEnabled"`
+		Admin      bool              `json:"adminEventsEnabled"`
+		Details    bool              `json:"adminEventsDetailsEnabled"`
+		Attributes map[string]string `json:"attributes"`
 	}
 	if err := c.do(ctx, http.MethodGet, "", nil, &realm); err != nil {
 		return false, err
@@ -201,6 +207,18 @@ func (c *Client) adminEventsOn(ctx context.Context) (wasOff bool, err error) {
 	c.mu.Unlock()
 	if !realm.Admin || !realm.Details {
 		if err := c.do(ctx, http.MethodPut, "", map[string]bool{"adminEventsEnabled": true, "adminEventsDetailsEnabled": true}, nil); err != nil {
+			return false, err
+		}
+	}
+	if v := realm.Attributes[adminEventsKept]; v == "" || v == "0" {
+		// Attributes are written all at once: one that is left out goes.
+		all := map[string]string{adminEventsKept: adminEventsKeptIs}
+		for k, v := range realm.Attributes {
+			if k != adminEventsKept {
+				all[k] = v
+			}
+		}
+		if err := c.do(ctx, http.MethodPut, "", map[string]any{"attributes": all}, nil); err != nil {
 			return false, err
 		}
 	}

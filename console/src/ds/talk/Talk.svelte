@@ -12,15 +12,16 @@
   import type { components } from "../../lib/api/schema";
   import { accept, MAX_FILES, upload } from "../../lib/attach";
   import { boxOf, keep, recall } from "../../lib/draft";
-  import { trail } from "../../lib/looking";
   import { plain } from "../../lib/prose";
   import { headline } from "../../lib/change";
   import { itemPath } from "../../lib/route";
   import { heard, newsOf, said as spoken } from "../../lib/said";
   import { MAX_ASK, task as line } from "../../lib/task";
-  import { clock24 } from "../../lib/time";
+  import { clock24, dayMonth } from "../../lib/time";
   import { lasted, turns } from "../../lib/thread";
   import { ask } from "../../shell/ask.svelte";
+  import { renew, TALK } from "../../shell/code.svelte";
+  import { give, inbox, type Answer as Yes } from "../../shell/inbox.svelte";
   import { voiceAway, voiceOff, type Extra } from "../../lib/extras";
   import { canSpeak, listen, type Listening } from "../../lib/voice";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -34,8 +35,6 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import type { Mood } from "@cell/ui/mascot";
   import Ok from "../page/Ok.svelte";
-  import Answer from "./Answer.svelte";
-  import Changed from "./Changed.svelte";
   import { waiting } from "./proposal";
   import { Followed, running } from "./follow.svelte";
   import Trail from "./Trail.svelte";
@@ -55,6 +54,7 @@
     before,
     after,
     followed = $bindable(null),
+    ongone,
   }: {
     /** The task the conversation is; empty until the first message. */
     task?: string;
@@ -78,6 +78,8 @@
     after?: Snippet;
     /** The task as it is followed, for what stands around the conversation. */
     followed?: Followed | null;
+    /** The person deleted the conversation: what stands around it goes too. */
+    ongone?: () => void;
   } = $props();
 
   // A failure in here needs no button to the agent: the box is right below.
@@ -98,6 +100,16 @@
   const t = $derived(f?.t ?? null);
   $effect(() => {
     followed = f;
+  });
+  // What draws it comes with the first conversation.
+  const drawn = $derived(TALK.page);
+  let undrawn = $state(false);
+  async function bring() {
+    await TALK.bring();
+    undrawn = !TALK.page && !(await renew());
+  }
+  $effect(() => {
+    if (task && !drawn) void bring();
   });
   const live = $derived(t && t.phase === "Running" && f?.entries ? t.name : "");
   $effect(() => {
@@ -124,8 +136,25 @@
   const asking = $derived(!!t && t.phase === "WaitingForInput" && !f?.toAgent);
   const choices = $derived(asking && !closed && current?.outcome?.kind === "ask" ? current.outcome.options : []);
   // What the agent does right now and what is behind it, in words.
-  const path = $derived(trail(current?.steps ?? [], f?.title));
+  const path = $derived(drawn?.trail(current?.steps ?? [], f?.title));
   const waits = $derived(t ? waiting(t) : []);
+  // The yes that raises the used-up budget, unless several are and only their page tells which (E-1037).
+  const broke = $derived(admin && t?.waits?.reason === "budget" ? inbox.items.filter((i) => i.kind === "budget") : []);
+  const raise = $derived(broke.length === 1 ? broke[0]!.actions[0] : undefined);
+  let raising = $state(false);
+  let raiseFailed = $state<unknown>(null);
+  async function more(yes: Yes) {
+    raising = true;
+    raiseFailed = null;
+    try {
+      await give(yes);
+      await Promise.all([inbox.load(), f?.load()]);
+    } catch (e) {
+      raiseFailed = e;
+    } finally {
+      raising = false;
+    }
+  }
 
   // The words of the agent's latest turn: the answer's summary, else what it said.
   const said = $derived.by(() => {
@@ -365,8 +394,30 @@
       hand.busy = undefined;
     }
   }
+  // Deleting it for good (E-1078): one question, right here, and nothing of it
+  // is left. What came of it stays.
+  let parting = $state<{ busy?: boolean; failed?: unknown } | null>(null);
+  let deleted = $state(false);
+  const whose = $derived(t && t.requester.kind === "Human" && t.requester.name !== me() ? personName(t.requester.name) : "");
+  async function part() {
+    parting = { busy: true };
+    try {
+      must(await api.DELETE("/v0/tasks/{name}", { params: { path: { name: task } } }));
+      draft = "";
+      files = [];
+      hand = parting = null;
+      deleted = true;
+      task = "";
+      say("The conversation is deleted.");
+      ongone?.();
+    } catch (e) {
+      parting = { failed: e };
+    }
+  }
   // It opens below what one was reading, and the box covers the end of it.
   const sight = (el: HTMLElement) => el.scrollIntoView({ block: "center" });
+  // And whoever goes by keyboard or ear is at the question, not yet at its yes.
+  const here = (el: HTMLElement) => (sight(el), el.focus({ preventScroll: true }));
   const STATUS = { confirmed: "Confirmed", suspected: "Suspected", ruledOut: "Ruled out" } as const;
   const and = (n: string[]) => (n.length > 2 ? `${n.slice(0, -1).join(", ")} and ${n.at(-1)}` : n.join(" and "));
 
@@ -376,7 +427,7 @@
   const follow = $derived(
     !t || running(t) || choices.length || waits.length ? [] : t.answer?.followUps?.length ? t.answer.followUps : (t.answer?.unchecked ?? []).slice(0, 2).map((x) => `Look at this too: ${x.charAt(0).toLowerCase()}${x.slice(1)}`),
   );
-  const ideas = $derived(sending || closed || pending ? [] : task ? follow : suggest);
+  const ideas = $derived(sending || closed || pending || parting ? [] : task ? follow : suggest);
 
   $effect(() => {
     mood = mic ? "listen" : sending || (t && running(t) && !t.waits) ? "think" : sendFailed || (t?.phase === "Failed" && !t.stopped) ? "sorry" : choices.length || waits.length ? "ask" : t?.answer?.receipt?.outcome === "worked" ? "happy" : draft ? "listen" : task ? "neutral" : "hello";
@@ -432,7 +483,8 @@
 >
   <div class="tk-th">
     {#if before && !task && !pending}{@render before()}{/if}
-    {#if first && !task && !pending && ask.brain}<div class="tk-a"><span class="tx">{first}</span></div>{/if}
+    {#if deleted && !task && !pending}<div class="tk-a"><span class="tx">Our conversation is deleted, every word and file of it. What can I do for you now?</span></div>
+    {:else if first && !task && !pending && ask.brain}<div class="tk-a"><span class="tx">{first}</span></div>{/if}
 
     {#if !task && pending}
       {@render q(pending)}
@@ -443,7 +495,8 @@
       {/if}
     {/if}
 
-    {#if f && t}
+    {#if f && t && drawn}
+      {@const { Answer, Changed } = drawn}
       {#each earlier as turn, i (i)}
         {#if turn.from}{@render opened(turn.from)}{/if}
         <div class="tk-a past">
@@ -457,7 +510,19 @@
 
       {#key running(t)}
       <div class="tk-a" class:came={!running(t)}>
-        {#if t.waits}
+        {#if t.waits?.reason === "budget"}
+          {@const ahead = Date.parse(t.waits.until) > Date.now()}
+          <span class="tx" role="status">{#if !ahead}There is AI budget again. I go on in a moment, where I was.{:else if admin}The AI budget for this month is used up, so this waits. As soon as you raise it, I go on where I was. Otherwise I go on by myself on {dayMonth(t.waits.until)}.{:else}The AI budget for this month is used up, so this waits. The people who look after your IT know about it: as soon as they raise it, I go on where I was. Otherwise I go on by myself on {dayMonth(t.waits.until)}.{/if}</span>
+          {#if ahead}
+            <div class="btns">
+              {#if raise}<button type="button" class="b sm p" disabled={raising} onclick={() => more(raise!)}>{raise.label}</button>{/if}
+              {#if admin}<a class="b sm" class:p={!raise} href="/ai">See the budget</a>{/if}
+              {#if !closed}<button type="button" class="b sm" disabled={stopping} onclick={stop}>{stopping ? "Stopping" : "Stop"}</button>{/if}
+            </div>
+          {/if}
+          {#if raiseFailed}<Failure error={raiseFailed} doing="raising the budget" onretry={raise && (() => more(raise!))} />{/if}
+          {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
+        {:else if t.waits}
           {@const need = ["refused", "credit", "unknown"].includes(t.waits.reason)}
           <span class="tx" role="status">I wait for {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `At ${clock24(t.waits.until)}` : "In a moment"} I try again by myself and go on where I was.{need ? (admin ? "" : " The people who look after your IT know about it.") : " You need to do nothing."}</span>
           <div class="btns">
@@ -466,7 +531,7 @@
           </div>
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
         {:else if running(t)}
-          <Trail trail={path} since={current?.start ?? t.reply?.at ?? t.createdAt} {stopping} onstop={closed ? undefined : stop} />
+          <Trail trail={path!} since={current?.start ?? t.reply?.at ?? t.createdAt} {stopping} onstop={closed ? undefined : stop} />
           {#if f.heard.text}<div class="tx streaming"><Prose text={f.heard.text} /></div>{/if}
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
         {:else if t.phase === "Failed" && !t.answer && t.result && !t.stopped}
@@ -491,6 +556,8 @@
       {#each queued as x, i (i)}{@render q(x.text, x.by, x.attachments ?? [], true)}{/each}
     {:else if f?.failed}
       <div class="tk-a"><Failure error={f.failed} doing="reading the conversation" onretry={() => f?.load()} /></div>
+    {:else if undrawn}
+      <div class="tk-a"><Failure error={new ApiError({ error: "I could not open our conversation.", code: "", detail: "Your cell did not send all of it. Nothing that was said is lost.", raw: TALK.why })} doing="opening the conversation" onretry={bring} /></div>
     {:else if task}
       <div class="tk-a">{@render dots("Reading the conversation")}</div>
     {/if}
@@ -539,6 +606,18 @@
         {/if}
       </div>
     {/if}
+
+    {#if parting && t}
+      {@render q("Delete this conversation")}
+      <div class="tk-a tk-end" tabindex="-1" role="group" aria-label="Delete this conversation?" use:here>
+        <span class="tx">{whose ? `This deletes the conversation of ${whose} for good: every word, every file and every step in it. Nothing brings it back. What I changed for ${whose} stays as it is.` : "This deletes our conversation for good: every word, every file and every step in it. Nothing brings it back. What I changed for you stays as it is."}</span>
+        {#if parting.failed}<Failure error={parting.failed} doing="deleting the conversation" />{/if}
+        <div class="btns">
+          <button type="button" class="b sm" class:p={!parting.failed} disabled={!!parting.busy} onclick={part}>{parting.busy ? "Deleting it …" : parting.failed ? "Try again" : "Delete it for good"}</button>
+          <button type="button" class="b sm" disabled={!!parting.busy} onclick={() => ((parting = null), input?.focus())}>Keep it</button>
+        </div>
+      </div>
+    {/if}
   </div>
 
   {#if !ask.brain && !task && at !== "page"}
@@ -551,7 +630,7 @@
   {#if after && !task && !pending}{@render after()}{/if}
 
   {#if closed}
-    <p class="tk-n">{#if t?.readOnly}<span>{t.readOnlyWhy}{#if ask.can}{" "}<button type="button" class="lk" onclick={() => ask.open()}>Start a new conversation</button>{/if}</span>{:else}Only {personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.{/if}</p>
+    <p class="tk-n"><span>{#if t?.readOnly}{t.readOnlyWhy}{#if ask.can}{" "}<button type="button" class="lk" onclick={() => ask.open()}>Start a new conversation</button>{/if}{:else}Only {personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.{/if}{" "}<button type="button" class="lk" onclick={() => (parting = {})}>Delete this conversation</button></span></p>
   {:else}
     <div class="tk-box">
       {#if opt}
@@ -568,6 +647,7 @@
           {/if}
           <button type="button" class="tk-att" onclick={() => picker?.click()}><Icon name="clip" size={14} />Add a file</button>
           <button type="button" class="tk-att" onclick={human}><Icon name="team" size={14} />Talk to a person</button>
+          {#if t}<button type="button" class="tk-att" onclick={() => ((opt = false), (parting = {}))}><Icon name="x" size={14} />Delete this conversation</button>{/if}
           <input bind:this={picker} type="file" multiple {accept} class="vh" tabindex="-1" aria-hidden="true" onchange={(e) => (add(e.currentTarget.files), (e.currentTarget.value = ""))} />
         </div>
       {/if}
@@ -580,15 +660,15 @@
         </div>
         {#each files.filter((x) => x.error) as x (x)}<Notice kind="note">{x.error}</Notice>{/each}
       {/if}
-      <form class="tk-in" class:rec={!!mic} onsubmit={(e) => (e.preventDefault(), send(), e.submitter?.matches(":focus-visible") && input?.focus())}>
+      <form class="tk-in" class:rec={!!mic} onsubmit={(e) => (e.preventDefault(), send())}>
         {#if face}<Mascot {mood} size={24} />{/if}
-        <textarea bind:this={input} bind:value={draft} rows="1" autocomplete="off" enterkeyhint="send" placeholder={placeholderNow} aria-label="Message to the agent" aria-invalid={long} onpaste={paste} onkeydown={(e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.preventDefault(), send())}></textarea>
+        <textarea bind:this={input} bind:value={draft} rows="1" autocomplete="off" enterkeyhint="send" placeholder={placeholderNow} aria-label="Message to the agent" aria-invalid={long} onfocus={() => TALK.bring()} onpaste={paste} onkeydown={(e) => e.key === "Enter" && !e.shiftKey && !e.isComposing && (e.preventDefault(), send())}></textarea>
         {#if canSpeak}
           <button type="button" class="tk-b mic" class:on={!!mic} aria-label={mic ? "Stop listening" : "Speak"} aria-pressed={!!mic} onclick={speak}>
             {#if mic}<span class="wavebar" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{:else}<Icon name="mic" />{/if}
           </button>
         {/if}
-        <button type="button" class="tk-b" class:on={opt} aria-label={admin ? "How thoroughly, model, files, a person" : "How thoroughly, files, a person"} aria-expanded={opt} onclick={() => (opt = !opt)}><Icon name="opt" /></button>
+        <button type="button" class="tk-b" class:on={opt} aria-label={task ? "A file, a person, delete the conversation" : admin ? "How thoroughly, model, files, a person" : "How thoroughly, files, a person"} aria-expanded={opt} onclick={() => (opt = !opt)}><Icon name="opt" /></button>
         <button type="submit" class="tk-b send" aria-label="Send" disabled={!draft.trim() || sending || long || uploading}><Icon name="up" /></button>
       </form>
       {#if long}<Notice kind="note">That is more than {MAX_ASK} characters. Say it shorter, or add it as a file.</Notice>{/if}

@@ -36,7 +36,13 @@ func deedsHarness(t *testing.T) *harness {
 		a.Spec.Title, a.Spec.Access.Groups = title, groups
 		return a
 	}
-	h := yesHarness(t, backup, open("crm", "CRM", "sales"), open("wiki", "Wiki", "sales", "support"),
+	talk := func(name, with, input string, private bool) *cellv1.Task {
+		x := askOf(name, with, input, cellv1.RunSucceeded)
+		x.CreationTimestamp, x.Status.Private = night, private
+		return x
+	}
+	h := yesHarness(t, backup, open("crm", "CRM", "sales"), open("wiki", "Wiki", "sales", "support"), talk("mine", "admin-user", "How do I share a calendar?", false),
+		talk("bens", "ben", "Why does the printer on the second floor not take my file, and who can help me with it today?", false), talk("private", "ben", "What do I earn?", true),
 		config(cell.Budget, cell.BudgetKey, Budget{Currency: "USD", Monthly: 50}),
 		config(cell.BackupTargetStatus, cell.BackupTargetStatusKey, cell.BackupTarget{Configured: true, Places: []cell.BackupPlace{{Name: "nas", Title: "Office NAS", Where: "10.0.0.4"}}}))
 	mem := h.server.Transcripts.(*store.Memory)
@@ -118,6 +124,10 @@ func TestFinalDeeds(t *testing.T) {
 		{op: "purgeNote", path: "id=1", want: "Delete the forgotten note of " + notes[0].CreatedAt.UTC().Format(cell.Stamp) + " for good. Nothing brings it back."},
 		{op: "deleteContextEntry", path: "id=2", want: "Delete “How we book trips” from the company's knowledge. It is gone for good, also for everyone it is shared with."},
 		{op: "deleteContextEntry", path: "id=3", want: "Delete an entry of the company's knowledge. It is gone for good, also for everyone it is shared with."},
+
+		{op: "deleteTask", path: "name=mine", want: "Delete the conversation “How do I share a calendar?” from 2026-11-18 02:00 UTC for good. Every word, file and step in it goes, and nothing brings them back. What came of it stays as it is."},
+		{op: "deleteTask", path: "name=bens", want: "Delete the conversation of Ben “Why does the printer on the second floor not take my file, and who can help me…” from 2026-11-18 02:00 UTC for good. Every word, file and step in it goes, and nothing brings them back. What came of it stays as it is."},
+		{op: "deleteTask", path: "name=private", want: "Delete a conversation with the agents for good. Every word, file and step in it goes, and nothing brings them back. What came of it stays as it is."},
 
 		{op: "removeMachine", path: "name=node-2", want: "Take the machine node-2 out of the cell. What runs on it moves to the other machines first. After that nothing of the cell is on it."},
 		{op: "declareGone", path: "name=node-2", want: "Give up the machine node-2 for good. Its apps start again on the other machines. What only it held comes back from the newest backup, and is lost where there is none."},

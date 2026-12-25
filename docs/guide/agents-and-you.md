@@ -70,6 +70,8 @@ Agents keep notes about you when you tell them something about how you work, for
 
 Admins also see the company's words and rules there, correct a note with **Correct**, and write a new one on the empty slip that ends each group (**Something about me**, **A word of ours**, **A rule**), as you would tell a new colleague. **Every note of the cell ›** opens all notes, the ones about each app too (Guide: Read what the agents remember).
 
+Your conversations with the agents go by themselves a year after their last word. You can delete one at any time: press the sliders in its box, then **Delete this conversation** (Guide: Know what is kept about people, and for how long).
+
 ## What the agents learn from you
 
 Admins see under **Learned from you** what an agent noticed in their decisions: after 5 yeses in a row to the same kind of change, it offers to do it alone where the platform can undo it; after an admin undid 2 of its own changes, it offers to ask first. The ticks are the decisions it rests on.

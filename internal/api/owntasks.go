@@ -12,14 +12,14 @@ import (
 )
 
 // Everyone who works here asks the agents (E-892), not only the admins: a
-// conversation is its person's, who opens it, reads it, answers in it and
-// stops it. Its agent works with their rights (forRequester), so it gives
+// conversation is its person's, who opens it, reads it, answers in it, stops
+// it and deletes it. Its agent works with their rights (forRequester), so it gives
 // nobody more than they have.
 
 // ownTaskCalls are the calls of a conversation its person makes whatever
 // their role is.
 var ownTaskCalls = map[string]bool{
-	"GET /v0/tasks": true, "POST /v0/tasks": true, "GET /v0/tasks/{name}": true,
+	"GET /v0/tasks": true, "POST /v0/tasks": true, "GET /v0/tasks/{name}": true, "DELETE /v0/tasks/{name}": true,
 	"GET /v0/tasks/{name}/items": true, "GET /v0/tasks/{name}/attachments/{id}": true, "GET /v0/tasks/{name}/stream": true,
 	"POST /v0/tasks/{name}/reply": true, "POST /v0/tasks/{name}/stop": true, "POST /v0/tasks/{name}/proposal/approve": true,
 	// A human instead of the agent (E-556).

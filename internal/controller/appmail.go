@@ -18,6 +18,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/room"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 )
 
@@ -238,7 +239,18 @@ func (r *AppReconciler) ensureMail(ctx context.Context, app *cellv1.App) (map[st
 		case errors.Is(err, stalwart.ErrTaken):
 			r.calm.by(app.Name, r.now()) // it comes free in the mail server
 			return without(fmt.Sprintf("%s@%s is a person's mailbox or kept for the mail server: the app needs another name to send mail", app.Name, domain))
-		case errors.Is(err, stalwart.ErrNotReady), errors.Is(err, stalwart.ErrDown):
+		case errors.Is(err, stalwart.ErrDown):
+			// The server sleeps and starts for this app only where it has room
+			// (E-801), which the app itself may have taken: each would wait for
+			// the other (E-1243).
+			if no, nerr := r.mailWithoutRoom(ctx, app); nerr != nil {
+				return nil, "", nerr
+			} else if no {
+				r.calm.by(app.Name, r.now()) // nothing tells the app of room
+				return without("the cell's mail server starts once there is room for it")
+			}
+			return nil, err.Error(), nil
+		case errors.Is(err, stalwart.ErrNotReady):
 			return nil, err.Error(), nil
 		case err != nil:
 			return nil, "", fmt.Errorf("the cell's mail server did not make the app's mail login %s@%s (%w); "+
@@ -321,6 +333,30 @@ func (r *AppReconciler) mailDomain(ctx context.Context) (string, error) {
 		return "", err
 	}
 	return cmp.Or(dns.Data[cell.OwnMailDomain], dns.Data["domain"]), nil
+}
+
+// mailWithoutRoom tells whether the mail server sleeps and finds no room to
+// start for app, which can do without it.
+func (r *AppReconciler) mailWithoutRoom(ctx context.Context, app *cellv1.App) (bool, error) {
+	if !app.Spec.Needs.IsOptional("mail") {
+		return false, nil
+	}
+	if asleep, err := r.mailSleeps(ctx); err != nil || !asleep {
+		return false, err
+	}
+	m, err := roomNow(ctx, apiReader(r.Reader, r))
+	if err != nil {
+		return false, err
+	}
+	return m.Judge(room.Wish{Mail: true})[0].Fits == room.No, nil
+}
+
+// mailSleeps tells whether the operator stopped the mail server because
+// nothing uses it (IdleReconciler).
+func (r *AppReconciler) mailSleeps(ctx context.Context) (bool, error) {
+	var own corev1.ConfigMap
+	err := r.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, &own)
+	return own.Data[cell.OwnMailAsleep] != "", client.IgnoreNotFound(err)
 }
 
 // removeMail takes the app's account off the mail server, if there is one.

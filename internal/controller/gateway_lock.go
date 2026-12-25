@@ -146,6 +146,19 @@ func releaseGateway(ctx context.Context, c client.Client, rd client.Reader, user
 	return l.write(ctx, c)
 }
 
+// liveUsers are the gateway's users that still run.
+func liveUsers(ctx context.Context, rd client.Reader, l *lockState) ([]string, error) {
+	var live []string
+	for _, u := range l.users {
+		if in, err := usesGateway(ctx, rd, u); err != nil {
+			return nil, err
+		} else if in {
+			live = append(live, u)
+		}
+	}
+	return live, nil
+}
+
 // usesGateway tells whether a listed user still runs: one whose object is
 // gone or finished left the lock behind (a crash between end and release).
 func usesGateway(ctx context.Context, rd client.Reader, user string) (bool, error) {

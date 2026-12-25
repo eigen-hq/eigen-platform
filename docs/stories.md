@@ -113,6 +113,7 @@ Lea opens an app that does not run.
 - Her start page says so too.
 - The cell starts it again by itself, and the page she left open is the app again.
 - Anna reads what happened, not a log.
+- What does not run can still be brought back, paused or removed, also when it cannot be backed up any more. (real cell)
 
 ### B5 A new version breaks an app
 
@@ -216,8 +217,11 @@ Anna reads one letter with her coffee.
 
 ### C9 The AI budget is used up
 
+Lea asks the agent something on a day the month's money for AI is gone.
+
 - The agents pause and say so, and everything else goes on.
-- One press raises it.
+- Anna hears of it once, with the budget that would last, and one press raises it.
+- Lea's question was not lost: she gets her answer without asking again.
 
 ### C10 A laptop is stolen
 

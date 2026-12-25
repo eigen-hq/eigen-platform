@@ -514,7 +514,7 @@ export const apps: Record<string, Work> = {
     },
   },
   hr: {
-    before: "0.1.5",
+    before: "0.2.0",
     async fill(comes) {
       const ask = await ours(await comes(anna));
       const staff = async () => (JSON.stringify(await ask("listStaff")).match(new RegExp(`\\{[^{}]*${lea.name}[^{}]*\\}`)) ?? [])[0];
@@ -531,7 +531,7 @@ export const apps: Record<string, Work> = {
     },
   },
   service: {
-    before: "0.6.0",
+    before: "0.7.0",
     async fill(comes) {
       const ask = await ours(await comes(lea));
       const has = { words: word("Wo bleibt mein Gerüst "), topic: word("Gerüste "), file: await ask.upload("Aufbau.png", dot), sum: sum(dot) };

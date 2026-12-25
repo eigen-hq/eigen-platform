@@ -16,6 +16,9 @@ ${text}\n\n(Asked about ${place})
 [name] voice-input
   =
 
+The conversation is deleted.
+  Das Gespräch ist gelöscht.
+
 ${n.slice(0, -1).join(", ")} and ${n.at(-1)}
   ${n.slice(0, -1).join(", ")} und ${n.at(-1)}
 
@@ -49,6 +52,9 @@ the change to ${f!.title(n.app)}
 The agent is thinking
   Der Agent denkt nach
 
+Our conversation is deleted, every word and file of it. What can I do for you now?
+  Unser Gespräch ist gelöscht, mit jedem Wort und jeder Datei. Was kann ich jetzt für dich tun?
+
 I could not take this on.
   Das konnte ich nicht annehmen.
 
@@ -61,6 +67,30 @@ Reading what you wrote
 That turn ended without an answer.
   Darauf kam keine Antwort mehr.
 
+There is AI budget again. I go on in a moment, where I was.
+  Das KI-Budget reicht wieder. Ich mache gleich da weiter, wo ich war.
+
+The AI budget for this month is used up, so this waits. As soon as you raise it, I go on where I was. Otherwise I go on by myself on {dayMonth(t.waits.until)}.
+  Das KI-Budget für diesen Monat ist aufgebraucht, deshalb wartet das hier. Sobald du es erhöhst, mache ich da weiter, wo ich war. Sonst geht es am {dayMonth(t.waits.until)} von selbst weiter.
+
+The AI budget for this month is used up, so this waits. The people who look after your IT know about it: as soon as they raise it, I go on where I was. Otherwise I go on by myself on {dayMonth(t.waits.until)}.
+  Das KI-Budget für diesen Monat ist aufgebraucht, deshalb wartet das hier. Wer sich um eure IT kümmert, weiß Bescheid: Sobald das Budget erhöht ist, mache ich da weiter, wo ich war. Sonst geht es am {dayMonth(t.waits.until)} von selbst weiter.
+
+See the budget
+  Budget ansehen
+
+Stopping
+  Wird gestoppt
+
+Stop
+  Stoppen
+
+raising the budget
+  das Erhöhen des Budgets
+
+stopping the agent
+  das Stoppen des Agenten
+
 I wait for {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `At ${clock24(t.waits.until)}` : "In a moment"} I try again by myself and go on where I was.{need ? (admin ? "" : " The people who look after your IT know about it.") : " You need to do nothing."}
   Ich warte auf {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `Um ${clock24(t.waits.until)}` : "Gleich"} versuche ich es von selbst noch einmal und mache da weiter, wo ich war.{need ? (admin ? "" : " Die Menschen, die sich um eure IT kümmern, wissen Bescheid.") : " Du musst nichts tun."}
 
@@ -72,15 +102,6 @@ Try again now
 
 Try now
   Jetzt versuchen
-
-Stopping
-  Wird gestoppt
-
-Stop
-  Stoppen
-
-stopping the agent
-  das Stoppen des Agenten
 
 I could not finish this.
   Das habe ich nicht geschafft.
@@ -172,6 +193,24 @@ Nobody else can be reached from here yet. Give a second person admin rights unde
 bringing in a person
   das Weitergeben deiner Frage
 
+Delete this conversation
+  Dieses Gespräch löschen
+
+Delete this conversation?
+  Dieses Gespräch löschen?
+
+This deletes the conversation of ${whose} for good: every word, every file and every step in it. Nothing brings it back. What I changed for ${whose} stays as it is.
+  Damit lösche ich das Gespräch von ${whose} für immer: jedes Wort, jede Datei und jeden Schritt darin. Zurückholen lässt es sich nicht. Was ich für ${whose} geändert habe, bleibt, wie es ist.
+
+This deletes our conversation for good: every word, every file and every step in it. Nothing brings it back. What I changed for you stays as it is.
+  Damit lösche ich unser Gespräch für immer: jedes Wort, jede Datei und jeden Schritt darin. Zurückholen lässt es sich nicht. Was ich für dich geändert habe, bleibt, wie es ist.
+
+deleting the conversation
+  das Löschen des Gesprächs
+
+Deleting it …
+  Ich lösche es …
+
 I can help here as soon as I have an AI model to think with.
   Ich kann hier helfen, sobald ich ein KI-Modell zum Denken habe.
 
@@ -243,6 +282,9 @@ Stop listening
 
 Speak
   Sprechen
+
+A file, a person, delete the conversation
+  Datei, Menschen dazuholen, Gespräch löschen
 
 How thoroughly, model, files, a person
   Gründlichkeit, Modell, Dateien, Menschen dazuholen
