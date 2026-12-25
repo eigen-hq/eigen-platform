@@ -13,7 +13,7 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y detection release mail-image platform-image catalog-malware evals
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e demo lima vm-test vm-unattended generate model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin detection release mail-image platform-image catalog-malware evals
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -105,6 +105,10 @@ perf-live: ## The same routes on a running cell, read only: CELL_PERF_URL (the A
 a11y: ## Accessibility of the console on made-up data, on purpose only (4 min; RUN=Team looks at one page; known problems in console/a11y/known.json, KNOWN=write takes today's; result in .a11y/report.json)
 	cd console && npm ci --no-audit --no-fund && npx playwright install chromium
 	@cd console && KNOWN=$(KNOWN) RUN='$(RUN)' npm run --silent a11y -- $(if $(RUN),--no-deps -g '$(RUN)')
+
+a11y-signin: ## Accessibility of the way in, on purpose only: invitation, sign-in pages and their mail from a real identity (Docker, 1 min; RUN=code looks at some pages)
+	cd console && npm ci --no-audit --no-fund && npx playwright install chromium
+	test/signin.sh $(if $(RUN),-g '$(RUN)')
 
 e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName runs one
 	go test -tags e2e -count=1 -timeout 90m -run '$(RUN)' ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status
