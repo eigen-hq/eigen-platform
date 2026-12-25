@@ -24,7 +24,11 @@ type playedApps struct {
 	mu    sync.Mutex
 	down  map[string]bool
 	fresh map[string]bool // the gateway does not know them yet
-	asked []string        // app method tool for whom
+	// waits is what an app's listWaiting answers, by person; hangs holds its
+	// answer back until it is closed.
+	waits map[string]map[string]string
+	hangs map[string]chan struct{}
+	asked []string // app method tool for whom
 }
 
 // inApps has the four apps of a company's daily work, with the tools they
@@ -64,6 +68,12 @@ func inApps(t *testing.T, names ...string) (*harness, *playedApps) {
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		p.mu.Lock()
+		hang := p.hangs[app]
+		p.mu.Unlock()
+		if hang != nil && in.Params.Name == "listWaiting" {
+			<-hang
+		}
+		p.mu.Lock()
 		defer p.mu.Unlock()
 		p.asked = append(p.asked, strings.TrimSpace(app+" "+in.Method+" "+in.Params.Name))
 		if p.fresh[app] {
@@ -87,6 +97,10 @@ func inApps(t *testing.T, names ...string) (*harness, *playedApps) {
 		case "tools/call":
 			if in.Params.Name == "gone" {
 				result = map[string]any{"isError": true}
+				break
+			}
+			if says, ok := p.waits[app][r.Header.Get(cell.UserHeader)]; ok && in.Params.Name == "listWaiting" {
+				result = map[string]any{"content": []any{map[string]any{"type": "text", "text": says}}}
 				break
 			}
 			result = map[string]any{"content": []any{map[string]any{"type": "text", "text": in.Params.Name + string(in.Params.Arguments)}, map[string]any{"type": "image", "data": "AA==", "mimeType": "image/png"}},
@@ -269,7 +283,7 @@ func TestGuestInApps(t *testing.T) {
 	for name := range tools {
 		if strings.HasPrefix(name, "service_") {
 			theirs++
-		} else if name != "whoami" && name != "listMyApps" {
+		} else if name != "whoami" && name != "listMyApps" && name != "listInbox" {
 			t.Errorf("a guest gets %s", name)
 		}
 	}

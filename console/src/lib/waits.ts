@@ -12,6 +12,8 @@ function lineOf(i: Item, first: (username: string) => string): string {
       return ended(`${first(i.by.name)} asks for ${i.title.replace(/^Access to /, "access to ")}`);
     case "question":
       return ended(`An agent asks you: ${i.title}`);
+    case "app":
+      return ended(`${i.appTitle}: ${i.title}`);
     case "alert":
     case "attack":
     case "hold":

@@ -88,6 +88,9 @@ func modernHeader(method, tool string) http.Header {
 // instead of doing it (questionOf); one that does not speak that version of
 // MCP never does.
 func (s *Server) useTool(ctx context.Context, app *cellv1.App, p whom, t *appTool, args map[string]json.RawMessage, ask *askBack) (json.RawMessage, error) {
+	if !t.reads() {
+		defer s.waits.forget(app.Name) // it may have settled what waited there
+	}
 	params := map[string]any{"name": t.name, "arguments": args}
 	if ask == nil || !t.modern {
 		return s.mcpCall(ctx, app, p, "tools/call", params, nil)

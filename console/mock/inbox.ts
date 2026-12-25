@@ -42,6 +42,7 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
       actions: [act("yes", "Approve", "approveChange", name, { revision: x.revision ?? "" }), act("no", "Decline", "rejectChange", name)],
     });
   }
+  if (!c.sample) out.push(...inApps());
   if (role !== "admin") return out;
   if (!c.requests.length && !c.sample) c.requests = requests(c, Date.now());
   for (const r of c.requests.filter((x) => x.waits)) {
@@ -99,7 +100,21 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
       by: { kind: "operator", name: "Move" }, at: own.pausedSince, open: { operation: "getMail" }, actions: [act("release", "Take mail again", "takeMailAgain")],
     });
   }
-  return out.sort((x, y) => y.at.localeCompare(x.at));
+  return out.sort((x, y) => when(x) - when(y) || y.at.localeCompare(x.at));
+}
+
+const when = (i: Item) => (i.kind === "alert" || i.kind === "attack" || i.priority === 1 ? 0 : (i.priority ?? 5) > 5 ? 2 : 1);
+
+// What two of the apps say waits in them (E-1210); an answer given is gone.
+const settled = new Set<string>();
+function inApps(): Item[] {
+  const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+  const does = (label: string, name: string, tool: string, id: number): Action => ({ answer: "do", label, operation: "callAppTool", params: { name, tool }, body: { arguments: { id } } });
+  const it = (app: string, appTitle: string, uid: string, title: string, why: string, h: number, more: Partial<Item> = {}): Item => ({ id: `app:${app}:${uid.replace("/", "")}`, kind: "app", app, appTitle, uid, title, why, priority: 5, by: { kind: "app", name: appTitle }, at: at(h), url: `https://${app}.example-apps.com/to/${uid}`, actions: [], ...more });
+  return [
+    it("erp", "Eigen ERP", "proposal/12", "Send invoice 2026-0031 of 1,240 euros to Berger Carpentry", "The job was finished yesterday. Without a yes it does not go out.", 3, { due: new Date(Date.now() + 26 * 3600_000).toISOString(), actions: [does("Send it", "erp", "acceptProposal", 12), does("Do not send", "erp", "declineProposal", 12)] }),
+    it("service", "Eigen Service", "request/1001", "Answer Mr Sommer about the scratched counter", "No answer is written yet.", 20, { priority: 7 }),
+  ].filter((i) => !settled.has(i.id));
 }
 
 /** The answer to a call about the inbox, or undefined when it is none of these. */
@@ -108,9 +123,13 @@ export function inbox(c: Cell, role: string, held: () => S["HeldSender"][], refu
   const all = (): S["Inbox"] => {
     const items = waiting(c, role, held(), alerts), off = (i: Item) => (later.get(i.id) ?? "") > new Date().toISOString();
     const now = items.filter((i) => !off(i));
-    return { count: now.length, items: now, later: items.filter(off).map((i) => ({ ...i, later: later.get(i.id)! })) };
+    return { count: now.length, items: now, later: items.filter(off).map((i) => ({ ...i, later: later.get(i.id)! })), unreached: c.sample ? [] : [{ app: "crm", title: "Eigen CRM" }] };
   };
   if (a === "inbox" && method === "GET" && !b) return { answer: all() };
+  if (a === "apps" && d === "tools" && method === "POST" && b === "erp") {
+    settled.add("app:erp:proposal12");
+    return { answer: { content: [{ type: "text", text: "Sent." }] } };
+  }
   if (a === "inbox" && method === "POST" && b === "snooze") {
     const v = all(), id = String(body.item ?? "");
     if (![...v.items, ...v.later].some((i) => i.id === id)) throw refuse(404, `nothing waits for you as "${id}": listInbox names what does`);

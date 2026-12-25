@@ -56,7 +56,7 @@ func (h *harness) useTool(token, tool string, args map[string]any) (string, bool
 // with findOperation.
 func TestToolsOfPerson(t *testing.T) {
 	staff := []string{"answerMyRequest", "approveProposal", "callAppApi", "callOperation", "createMyRequest", "createTask", "describeAppData", "findAppApi",
-		"findOperation", "findSoftware", "getContextEntry", "getMyHandoff", "getTask", "listChanges", "listMyApps", "listMyRequests", "listTasks", "queryAppData",
+		"findOperation", "findSoftware", "getContextEntry", "getMyHandoff", "getTask", "listChanges", "listInbox", "listMyApps", "listMyRequests", "listTasks", "queryAppData",
 		"readAppApi", "readOperation", "replyTask", "searchContext", "stopTask", "webSearch", "whoami", "withdrawMyRequest"}
 	owner := append(slices.Clone(staff), "approveChange", "getChange", "rejectChange")
 	deploys := append(slices.Clone(staff), "cancelDeploy", "createDeploy", "getDeploy", "startDeploy")
@@ -72,7 +72,7 @@ func TestToolsOfPerson(t *testing.T) {
 			t.Errorf("%s: the tools take %d bytes, at most %d", who, size, most)
 		}
 	}
-	check("someone from outside", "guest:gwen", []string{"listMyApps", "whoami"}, 2000)
+	check("someone from outside", "guest:gwen", []string{"listInbox", "listMyApps", "whoami"}, 2300)
 	check("staff", "none", staff, 24000)
 	check("support that was not let in", "support:sue", []string{"whoami"}, 1000)
 
