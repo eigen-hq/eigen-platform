@@ -1,7 +1,7 @@
 # Do the catalog's apps keep what people put into them (E-1195): the real app
 # in a played cell, an update from the version before, a backup, all of it
-# gone, brought back. Weekly on main, by hand for one app, and with a small
-# one on a pull request that changes the test itself.
+# gone, brought back. Weekly on main, by hand for one app, and on a pull
+# request that changes the test itself.
 name: catalog-test
 on:
   schedule:
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: apps
         env:
-          APP: ${{ github.event_name == 'pull_request' && 'vaultwarden' || inputs.app }}
+          APP: ${{ inputs.app }}
         run: |
           every=$(sed -n '/^export const apps/,$s/^  "\{0,1\}\([a-z-]*\)"\{0,1\}: {$/\1/p' console/stories/keeps/apps.ts)
           echo "apps=$(printf '%s\n' ${APP:-$every} | jq -Rnc '[inputs]')" | tee -a "$GITHUB_OUTPUT"
