@@ -1,6 +1,7 @@
 package world
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"fmt"
@@ -67,7 +68,7 @@ func workload(p *corev1.Pod) string {
 // both, the ingress and the cluster's name lookup.
 var runsForReal = map[string][]string{
 	"kube-system": {"coredns", "kube-dns", "traefik", "helm-install-traefik", "helm-install-traefik-crd", "helm-install-gateway-api-crd"},
-	"cell-system": {"cell-operator", "cell-api", "cell-format", "keycloak", "identity-db", "cell-db", "mail", "cell-metrics", "cell-logs", "cell-crowdsec"},
+	"cell-system": {"cell-operator", "cell-api", "cell-format", "keycloak", "identity-db", "cell-db", "mail", "cell-s3", "cell-metrics", "cell-logs"},
 }
 
 // join registers the machine, as k3s does when it starts one.
@@ -285,12 +286,14 @@ func (m *machine) start(ctx context.Context, p *corev1.Pod) {
 	}()
 	var args []string
 	// Until every Secret and ConfigMap it names is there, a pod waits.
-	for {
+	for tries := 1; ; tries++ {
 		var err error
 		if args, err = m.podArgs(ctx, p, dir); err == nil {
 			break
 		}
-		slog.Debug("pod waits", "pod", name, "for", err)
+		if tries%100 == 0 {
+			slog.Warn("a pod waits", "pod", name, "for", err)
+		}
 		if !sleep(ctx, 300*time.Millisecond) {
 			return
 		}
@@ -336,6 +339,7 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container,
 	// A program that starts is asked often, one that is up as seldom as a
 	// kubelet asks: the mail server counts the questions and refuses more.
 	well, every, next := false, 250*time.Millisecond, time.Time{}
+	dead, alive := 0, time.Time{} // how often the liveness probe failed, and when it is due
 	for ; ; sleep(ctx, 250*time.Millisecond) {
 		out, err := docker(ctx, "inspect", "-f", "{{.State.Running}} {{.State.ExitCode}} {{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", container)
 		if ctx.Err() != nil {
@@ -357,11 +361,11 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container,
 				_, _ = docker(ctx, "kill", container)
 				restarts++
 			}
-			well, every, next = false, 250*time.Millisecond, time.Time{}
+			well, every, next, dead, alive = false, 250*time.Millisecond, time.Time{}, 0, time.Time{}
 			state = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}
 		case running:
 			if time.Now().After(next) {
-				if well = m.answers(ctx, p, c, ip, container); well {
+				if well = m.answers(ctx, p, c, ip, container, c.StartupProbe, c.ReadinessProbe); well {
 					every = 10 * time.Second
 				} else {
 					every = min(every*21/20, 10*time.Second)
@@ -369,6 +373,18 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container,
 				next = time.Now().Add(every)
 			}
 			isReady = well
+			// A minute of a kubelet's patience is a few seconds here.
+			if l := c.LivenessProbe; l != nil && well && alive.IsZero() {
+				alive = time.Now().Add(time.Duration(l.InitialDelaySeconds) * time.Second / 4)
+			} else if l != nil && !alive.IsZero() && time.Now().After(alive) {
+				alive = time.Now().Add(time.Duration(cmp.Or(l.PeriodSeconds, 10)) * time.Second / 10)
+				if dead++; m.answers(ctx, p, c, ip, container, l) {
+					dead = 0
+				}
+				if dead >= int(cmp.Or(l.FailureThreshold, 3)) {
+					_, _ = docker(ctx, "kill", container) // the next look starts it again
+				}
+			}
 		case p.Spec.RestartPolicy != corev1.RestartPolicyAlways && (code == 0 || p.Spec.RestartPolicy == corev1.RestartPolicyNever):
 			phase = corev1.PodSucceeded
 			if code != 0 {
@@ -382,7 +398,7 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container,
 			slog.Warn("a container ended and starts again", "pod", p.Name, "code", code, "log", tail)
 			m.w.keepLog(ctx, container, p.Name)
 			restarts++
-			well, every, next = false, 250*time.Millisecond, time.Time{}
+			well, every, next, dead, alive = false, 250*time.Millisecond, time.Time{}, 0, time.Time{}
 			state = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}
 			_, _ = docker(ctx, "start", container)
 		}
@@ -414,10 +430,10 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container,
 	}
 }
 
-// answers asks a container's own probes, as the kubelet does, only more
-// often: a pod counts as ready once its startup and readiness probes pass.
-func (m *machine) answers(ctx context.Context, p *corev1.Pod, c *corev1.Container, ip, container string) bool {
-	for _, probe := range []*corev1.Probe{c.StartupProbe, c.ReadinessProbe} {
+// answers asks a container's own probes, as the kubelet does, and says
+// whether all of them pass.
+func (m *machine) answers(ctx context.Context, p *corev1.Pod, c *corev1.Container, ip, container string, probes ...*corev1.Probe) bool {
+	for _, probe := range probes {
 		if probe == nil {
 			continue
 		}
@@ -451,6 +467,9 @@ func (m *machine) answers(ctx context.Context, p *corev1.Pod, c *corev1.Containe
 // podArgs writes a pod's volumes to disk and returns what docker needs to
 // run any of its containers.
 func (m *machine) podArgs(ctx context.Context, p *corev1.Pod, dir string) ([]string, error) {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
 	if err := m.volumes(ctx, p, dir); err != nil {
 		return nil, err
 	}
@@ -726,14 +745,26 @@ func (m *machine) volumes(ctx context.Context, p *corev1.Pod, dir string) error 
 			return fmt.Errorf("volume %s: %w", v.Name, err)
 		}
 	}
-	// A volume mounted below another needs a directory to stand in there.
+	// A volume mounted below another needs something to stand on in there.
 	for _, c := range slices.Concat(p.Spec.InitContainers, p.Spec.Containers) {
 		for _, outer := range c.VolumeMounts {
 			for _, inner := range c.VolumeMounts {
-				if below, ok := strings.CutPrefix(inner.MountPath, strings.TrimSuffix(outer.MountPath, "/")+"/"); ok {
-					if err := os.MkdirAll(filepath.Join(m.volume(p, dir, outer.Name), outer.SubPath, below), 0o755); err != nil {
-						return err
-					}
+				below, ok := strings.CutPrefix(inner.MountPath, strings.TrimSuffix(outer.MountPath, "/")+"/")
+				if !ok {
+					continue
+				}
+				at := filepath.Join(m.volume(p, dir, outer.Name), outer.SubPath, below)
+				is, err := os.Stat(filepath.Join(m.volume(p, dir, inner.Name), inner.SubPath))
+				if _, there := os.Stat(at); err != nil || there == nil {
+					continue
+				}
+				if is.IsDir() {
+					err = os.MkdirAll(at, 0o755)
+				} else {
+					err = write(at, nil)
+				}
+				if err != nil {
+					return err
 				}
 			}
 		}
@@ -798,6 +829,9 @@ func (m *machine) files(ctx context.Context, ns, dir string, s *corev1.SecretPro
 		v, ok := data[i.Key]
 		if !ok && (optional == nil || !*optional) {
 			return fmt.Errorf("key %s is not there", i.Key)
+		}
+		if m.w.onlyIPv4 { // what listens on every address then has to say so for IPv4
+			v = bytes.ReplaceAll(v, []byte("[::]:"), []byte("0.0.0.0:"))
 		}
 		if err := write(filepath.Join(dir, i.Path), v); err != nil {
 			return err

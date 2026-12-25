@@ -1,0 +1,59 @@
+// The helper every story is told with. What a story is and what its person
+// must see stands in docs/stories.md, in words anybody reads; a test here
+// walks it in a real browser and quotes each of those lines where it proves
+// it. A line nobody proves fails the story, and so does one the document
+// does not have.
+import { readFileSync } from "node:fs";
+import { test, type Browser, type Page } from "@playwright/test";
+import { open, type Device, type Person } from "./people.ts";
+
+export type Line = { text: string; real: boolean };
+export type Told = { id: string; title: string; must: Line[] };
+
+/** Every story of docs/stories.md by its number. */
+export function read(): Map<string, Told> {
+  const all = new Map<string, Told>();
+  let now: Told | undefined;
+  for (const line of readFileSync(new URL("../../docs/stories.md", import.meta.url), "utf8").split("\n")) {
+    const head = /^### ([A-Z]\d+) (.+)$/.exec(line);
+    if (head) all.set(head[1]!, (now = { id: head[1]!, title: head[2]!, must: [] }));
+    else if (line.startsWith("#")) now = undefined;
+    else if (now && line.startsWith("- ")) {
+      const text = line.slice(2).replace(/ \(real cell\)$/, "");
+      now.must.push({ text, real: text !== line.slice(2) });
+    }
+  }
+  return all;
+}
+
+const stories = read();
+
+export type Hands = {
+  /** Proves one line of the story, word for word as docs/stories.md has it. */
+  must(line: string, see: () => Promise<unknown>): Promise<void>;
+  /** A page of this person's own browser, signed in. */
+  as(who: Person, device?: Device): Promise<Page>;
+  browser: Browser;
+  /** Leaves the story out where this cell cannot tell it, with the reason. */
+  skip(when: boolean, why: string): void;
+};
+
+/** Tells one story of docs/stories.md. */
+export function story(id: string, tell: (hands: Hands) => Promise<void>) {
+  const told = stories.get(id);
+  if (!told) throw new Error(`docs/stories.md has no story ${id}`);
+  test(`${id} ${told.title}`, async ({ browser }) => {
+    const left = new Set(told.must.filter((l) => !l.real).map((l) => l.text));
+    await tell({
+      browser,
+      skip: (when, why) => test.skip(when, why),
+      as: (who, device) => open(browser, who, device),
+      async must(line, see) {
+        if (!told.must.some((l) => l.text === line)) throw new Error(`story ${id} in docs/stories.md does not say: ${line}`);
+        await test.step(line, see);
+        left.delete(line);
+      },
+    });
+    if (left.size) throw new Error(`story ${id} says more than its test proves:\n- ${[...left].join("\n- ")}`);
+  });
+}

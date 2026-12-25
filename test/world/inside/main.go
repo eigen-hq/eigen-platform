@@ -379,11 +379,19 @@ func (p *played) LocalAddr() net.Addr { return p.at }
 type app struct{}
 
 func (app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	host := strings.Split(r.Host, ".")[0]
 	if strings.Contains(r.Header.Get("Accept"), "text/html") {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = fmt.Fprintf(w, "<!doctype html><title>%[1]s</title><h1>%[1]s</h1>", strings.Split(r.Host, ".")[0])
+		_, _ = fmt.Fprintf(w, "<!doctype html><title>%[1]s</title><h1>%[1]s</h1>", host)
 		return
 	}
+	var says any = map[string]any{"status": "ok", "installed": true, "maintenance": false}
+	switch { // the detection fetches its rules from the internet when it starts, so it is played: it has caught nobody
+	case host == "cell-crowdsec" && r.URL.Path == "/v1/watchers/login":
+		says = map[string]any{"token": "world", "expire": time.Now().Add(time.Hour)}
+	case host == "cell-crowdsec":
+		says = nil
+	}
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]any{"status": "ok", "installed": true, "maintenance": false})
+	_ = json.NewEncoder(w).Encode(says)
 }

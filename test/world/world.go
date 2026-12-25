@@ -36,9 +36,10 @@ import (
 )
 
 const (
-	// Domain is the cell's: the company of every story, a builder with 15
-	// people (docs/stories.md).
-	Domain = "mueller-bau.example"
+	// Domain is the cell's: the company of every story (docs/stories.md) got
+	// it with the cell. Its people have their mail elsewhere, at
+	// mueller-bau.example.
+	Domain = "mueller-bau.cell.example"
 	// Address is the public address of the cell's machine.
 	Address = "203.0.113.10"
 	// ownImage is what the installer is told to run as the platform.
@@ -68,6 +69,9 @@ type World struct {
 	kube   client.Client
 	ca     *authority
 	probes *http.Client
+	// onlyIPv4 is whether the computer's kernel has no IPv6 at all, as in some
+	// sandboxes.
+	onlyIPv4 bool
 	// base is the image our programs run in, own what is mounted into it.
 	base string
 	own  []string
@@ -314,6 +318,8 @@ func (w *World) network(ctx context.Context) error {
 	w.probes = &http.Client{Transport: &http.Transport{Proxy: http.ProxyURL(proxy), DisableKeepAlives: true, TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}} //nolint:gosec // see above
 	for end := time.Now().Add(20 * time.Second); time.Now().Before(end); sleep(ctx, 100*time.Millisecond) {
 		if err = w.ask(ctx, http.MethodGet, "/mails", nil); err == nil {
+			_, err = docker(ctx, "exec", label+"-inside", "test", "-e", "/proc/net/if_inet6")
+			w.onlyIPv4 = err != nil
 			return nil
 		}
 	}
@@ -365,11 +371,14 @@ func (w *World) answers(ctx context.Context, at string) bool {
 // it: our own programs come from this checkout, and the world's authority
 // signs what in a real cell a public one does.
 func (w *World) image(name string) (string, []string) {
+	trust := []string{"-v", filepath.Join(w.dir, "ca.crt") + ":/etc/ssl/certs/ca-certificates.crt:ro"}
 	switch {
 	case name == ownImage:
-		return w.base, append([]string{"-v", filepath.Join(w.dir, "ca.crt") + ":/etc/ssl/certs/ca-certificates.crt:ro"}, w.own...)
+		return w.base, append(trust, w.own...)
 	case strings.Contains(name, "/keycloak:"):
 		return name, []string{"-v", filepath.Join(w.dir, "ca.crt") + ":/opt/keycloak/conf/truststores/world.pem:ro"}
+	case strings.Contains(name, "/cell-mail:"):
+		return name, trust
 	}
 	return name, nil
 }

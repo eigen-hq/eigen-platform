@@ -1,0 +1,239 @@
+# Stories
+
+What the people of a small company do with their cell, told from their side. These stories say what the product promises, and `make stories` walks them in a real browser through a whole cell ([testing.md](testing.md)). Every line below a story is something its person must see. The test quotes the line where it proves it: change a line here and its test tells you, and a line without proof fails.
+
+A new promise starts here: write the story, then build until its test passes. Numbers stay as they are, so a story can be named anywhere. *(real cell)* marks what only a cell on a real machine can show.
+
+**The company.** Müller Bau GmbH builds houses in Germany: 15 people, and nobody knows IT. Anna Weber runs the company and the cell. Jonas Keller keeps the books and runs the cell with her. Lea Hoffmann works in the office, Mira Schulz on site with her phone; neither runs anything. Carla Neumann is the tax adviser, from outside.
+
+## A. The first day
+
+### A1 The first person comes in
+
+Anna opens the link the installation ended with and becomes the person who runs the cell.
+
+- Her name and mail address are asked once, then a second factor and a password of her own.
+- Then she is in the setup, and it knows her name.
+- The link opens nothing a second time: it says so and where to sign in.
+
+### A2 One sentence sets up the apps
+
+Anna writes one sentence about her company and gets the apps that fit.
+
+- Every app names the words that asked for it.
+- The same sentence in German gives the same apps.
+- One yes sets them up, and what she took out stays out.
+
+### A3 An app has no room
+
+The machine is too small for everything Anna wants.
+
+- It says so before anything starts, and names a way: add a machine, or leave one out.
+- What fits is set up all the same.
+- What waits starts by itself once there is room.
+
+### A4 The AI gets its key
+
+Anna connects an AI provider, first with a wrong key, then with the right one.
+
+- The wrong key is refused, with the reason in plain words, and nothing is saved.
+- The right one is tried with a real question.
+- It gets a spending limit by itself.
+
+### A5 The backups get a place
+
+Anna says where the copies of the company's data go.
+
+- A wrong password is named as the cause.
+- With the right one the cell checks the place and says when the first backup comes.
+- The emergency sheet is offered.
+- The first backup is there the next morning. (real cell)
+
+### A6 Everyone is invited
+
+Anna pastes her colleagues from a mail, as they stand there.
+
+- Names and addresses are read right, and nobody twice.
+- She is told to pick someone who runs the cell with her.
+- Everyone gets one mail that names Anna and the company, with one link.
+
+### A7 Lea comes in on her phone
+
+Lea opens her invite on her phone.
+
+- She sets a password of her own and scans nothing: the code would be on the phone she holds.
+- Then she is on her start page, in German, with the apps she may open.
+- She sees no console, and no word from it.
+
+### A8 One sign-in for every app
+
+Lea opens an app from her start page.
+
+- She is signed in without a second login. (real cell)
+- The app carries the company's name. (real cell)
+
+### A9 Anna goes on tomorrow
+
+Anna stops in the middle of the setup and comes back the next day.
+
+- The console offers the next open step, one at a time.
+- What she put off with Later stays put off.
+
+## B. Every day
+
+### B1 Lea wants an app
+
+Lea looks for software the company does not have.
+
+- Before she asks, she reads who decides.
+- Anna finds one question, and one yes installs the app and lets Lea in.
+- Lea sees how far it is, and then the app is on her start page.
+
+### B2 Anna hires someone in one sentence
+
+Anna tells the agent who starts on Monday, with name, address and team.
+
+- Account, group and invite are done without another yes: she named all of it.
+- She can undo it.
+
+### B3 Someone cannot sign in
+
+Lea forgot her password, and Jonas lost his phone.
+
+- Lea helps herself from the sign-in page.
+- Anna gives Jonas a new start in one press.
+- Each gets one link, and it works once.
+
+### B4 An app is down
+
+Lea opens an app that does not run.
+
+- She reads in plain words that it is down and that it is being looked after.
+- The cell starts it again by itself.
+- Anna reads what happened, not a log.
+
+### B5 A new version breaks an app
+
+An app updates by itself, and the new version does not start.
+
+- The cell goes back to the old version by itself, with the data as they were. (real cell)
+- Anna finds one line about it. (real cell)
+
+### B6 The books are for Jonas alone
+
+Anna gives an app to Jonas only.
+
+- Lea does not find it any more: not on her start page, not in the search.
+- Its address does not open for her.
+- Jonas goes on working in it.
+
+### B7 The tax adviser gets one app, for a while
+
+Carla may use one app until the end of February.
+
+- She sees this app and nothing else.
+- It closes by itself on the day.
+- Anna can move the day.
+
+### B8 Mira asks for her holidays
+
+Mira asks on her start page how many days she has left.
+
+- The answer comes from the HR app and is about her, never about anyone else. (real cell)
+
+### B9 Jonas has an invoice written
+
+Jonas says who gets an invoice, and for what.
+
+- A draft stands in the books, and nothing leaves before his yes. (real cell)
+- The yes sends exactly what he was shown. (real cell)
+
+### B10 A file carries malware
+
+A bad file comes into an app or by mail.
+
+- It is held, and Anna reads what it was and that nothing happened. (real cell)
+- She can let it out if it is harmless. (real cell)
+
+## C. Months later
+
+### C1 Tom leaves
+
+Tom's last day is the 31st.
+
+- On that day his account, his apps and his assistants close.
+- What he owned goes to someone who stays, and so does his mail.
+- It can be undone for 30 days.
+
+### C2 A folder was deleted three weeks ago
+
+- Anna finds the night before it went and brings back that one folder. (real cell)
+- Nothing else changes, and the app runs on. (real cell)
+
+### C3 The disk fills up
+
+- The cell warns early and says what takes the room and what can go.
+- It gives an app more room by itself.
+- It offers the next machine, with its price.
+
+### C4 The machine is gone
+
+The server burned. Anna has the emergency sheet and a new machine.
+
+- One command brings back people, passwords, second factors, apps and data. (real cell)
+
+### C5 Monday morning
+
+Anna reads one letter with her coffee.
+
+- It says what was looked after, with at most a few recommendations, each with one button.
+- There is no letter when there is nothing new to say.
+
+### C6 The company moves over from Microsoft 365
+
+- Mail, calendars, contacts and files come over, and the old side is only read.
+- The switch is one press, and it can wait.
+
+### C7 An auditor asks for proof
+
+- One download holds who may do what, the backups, the updates and the incidents.
+
+### C8 The company wants to leave
+
+- Everything comes out in open formats, in one place of their choice. (real cell)
+
+### C9 The AI budget is used up
+
+- The agents pause and say so, and everything else goes on.
+- One press raises it.
+
+### C10 A laptop is stolen
+
+Lea's laptop is gone, and she has her phone.
+
+- She locks it from there, and the apps are closed to it at once.
+- The lock reaches the laptop when it is online. (real cell)
+
+## D. Never
+
+### D1 Nobody sees what is not theirs
+
+- Lea opens no page of the console and none of its data.
+- She sees no app, mail or conversation of someone else, in no page, search or tool.
+
+### D2 Nothing final without a yes
+
+- Deleting for good, spending money and writing to strangers wait for a person's yes to exactly that.
+
+### D3 No page leaves anyone alone
+
+- No page is blank, waits for ever or shows a code.
+- No German page of the start page shows an English text.
+
+### D4 Every page fits every hand
+
+- Nothing overflows sideways on a phone, and every button is reached by thumb and by keyboard.
+
+### D5 Done means done
+
+- Nothing says it is done before it is.
