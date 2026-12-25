@@ -82,12 +82,11 @@ Its system stopped writing to the disk after errors, so nothing on this machine 
 A disk ({&d}) says of itself that it is about to fail
   Eine Festplatte ({d}) sagt von sich selbst, dass sie bald ausfällt
 
-last on {@utc}
-  zuletzt am {utc}
+Files on a disk ({&disks}) were damaged when they were read or written, the last time on {@utc}
+  Dateien auf einer Festplatte ({disks}) wurden beim Lesen oder Schreiben beschädigt, zuletzt am {utc}
 
-// {parts}: …
-Files on a disk were damaged when they were read or written ({~parts})
-  Dateien auf einer Festplatte wurden beim Lesen oder Schreiben beschädigt ({parts})
+Files on a disk ({&disks}) were damaged when they were read or written
+  Dateien auf einer Festplatte ({disks}) wurden beim Lesen oder Schreiben beschädigt
 
 One of the disks that hold the same data ({&d}) failed or is missing. Nothing is lost while the other one works
   Eine der Festplatten mit denselben Daten ({d}) ist ausgefallen oder fehlt. Solange die andere läuft, ist nichts verloren

@@ -1239,7 +1239,7 @@ func (s *Server) exportLeft(ctx context.Context, ex *cellv1.Export) ([]cellv1.Ex
 	}
 	if len(providers) > 0 {
 		left = append(left, cellv1.ExportLeft{What: "The keys of your model providers (" + strings.Join(providers, ", ") + ")", Why: "they belong to your accounts there, and the cell never reads them back",
-			Todo: "Enter them again under Models on the new cell"})
+			Todo: "Enter them again under AI on the new cell"})
 	}
 	if m, err := s.Identity.GetMail(ctx); err == nil && m != nil && m.Host != "" {
 		left = append(left, cellv1.ExportLeft{What: "The login of the mail server that sends the cell's mail (" + m.Host + ")", Why: "it is a password",

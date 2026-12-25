@@ -64,7 +64,7 @@ Everyone adds their own computer
 So it is sure whose it is.
   So ist klar, wem er gehört.
 
-Open Your account on that computer.
+Open Settings in the console on that computer.
   Öffne dafür auf dem Computer deine Einstellungen.
 
 This computer is reported lost, so it stays on the list

@@ -10,7 +10,7 @@ Change the rule and set the rules again.
 A personal app takes no rules
   Für eine persönliche App gibt es keine Regeln
 
-Only its owner opens it, through the cell's sign-in, and where it connects is their switch (E-491).
+Only its owner opens it, through the cell's sign-in, and where it connects is their switch.
   Nur wem sie gehört, kann sie öffnen, und zwar über die Anmeldung der Plattform. Wohin sie sich verbindet, stellt diese Person selbst ein.
 
 Two rules have one name
@@ -112,7 +112,7 @@ Rule "{name}" is about where the app connects: sign-ins, groups, people, the mes
 Name the devices in the company network
   Nenn die Geräte im Firmennetz
 
-An app reaches the company's devices one by one (E-419): the whole network would hold the office's computers too.
+An app reaches the company's devices one by one: the whole network would hold the office's computers too.
   Eine App erreicht die Geräte der Firma nur einzeln. Zum ganzen Netz gehören auch die Computer im Büro.
 
 Name the devices' addresses, or a place that holds them.
@@ -148,7 +148,7 @@ Allow the addresses or places that reach the port; the app checks who talks to i
 The mesh's devices always reach the web address
   Geräte im Netz der Plattform erreichen die Webadresse immer
 
-They arrive through the cell's own router, which every rule on the web lets in with the cell's health checks (E-528).
+They arrive through the cell's own router, which every rule on the web lets in with the cell's health checks.
   Sie kommen über den Router der Plattform, und den lässt jede Regel im Web herein, zusammen mit den Prüfungen der Plattform.
 
 Take the device out of the mesh, or ask for the sign-in.
@@ -169,7 +169,7 @@ Rule "{name}": name countries by their two capital letters (ISO 3166), such as D
 A name can let the app out, never keep it in
   Ein Name kann die App hinauslassen, aber nie aufhalten
 
-Rule "{name}" keeps the app from a name: while it reaches the internet it would still reach the addresses behind it, which serve many other names too (E-491).
+Rule "{name}" keeps the app from a name: while it reaches the internet it would still reach the addresses behind it, which serve many other names too.
   Die Regel „{name}“ sperrt der App einen Namen. Solange die App ins Internet darf, käme sie trotzdem an die Adressen dahinter, und die gehören auch zu vielen anderen Namen.
 
 Let the app out only to the names and addresses it needs; the rest stays closed.

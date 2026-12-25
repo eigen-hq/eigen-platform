@@ -1,4 +1,4 @@
-Personal app of {owner}, not opened for {#x} days (E-192).
+Personal app of {owner}, not opened for {#x} days.
   Persönliche App von {owner}, seit {x} Tagen nicht geöffnet.
 
 Do you still need {title}? It goes on {@loc}

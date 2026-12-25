@@ -196,10 +196,10 @@ visitor check on: {~why}
 the cell's flood rule
   Flut-Wächter der Plattform
 
-the app spent {#spent} of its {#aiDay} tokens a day on models (E-541); at the cap the model gateway answers 429 and its AI features stop until the day is over.
+the app spent {#spent} of its {#aiDay} tokens a day on models; at the cap the model gateway answers 429 and its AI features stop until the day is over.
   =
 
-the app spent {#spent} tokens on models in the last 24 hours, {#x} times its usual day of {#usual} (E-589).
+the app spent {#spent} tokens on models in the last 24 hours, {#x} times its usual day of {#usual}.
   =
 
 Find what draws it: the app's routes and their requests in appUsage and the ingress's callers, its log. If one route serves visitors who call it far more than people would (a script, a crawler), propose a tighter limit for that route with setRouteLimits (per visitor a minute and a day, and the largest upload). If the use is real and the cap too low, say so: an admin raises aiDay with setProtection.

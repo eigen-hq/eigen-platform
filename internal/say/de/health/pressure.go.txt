@@ -4,9 +4,20 @@
 it runs short now: the cell stops apps that use more than they asked for, the platform last
   jetzt wird es eng: Die Plattform hält Apps an, die mehr verbrauchen, als sie angefordert haben, sich selbst zuletzt
 
-// {top}: app builds | storage | the platform
-the most: {~top}
-  am meisten: {top}
+// {who}: app builds | storage | the platform
+the most: {~who} {bytes}
+  am meisten: {who|app builds=das Bauen von Apps|storage=der Speicher|the platform=die Plattform|{who}} {bytes}
+
+// {who}: app builds | storage | the platform
+// {who2}: app builds | storage | the platform
+the most: {~who} {bytes}, {~who2} {bytes2}
+  am meisten: {who|app builds=das Bauen von Apps|storage=der Speicher|the platform=die Plattform|{who}} {bytes}, {who2|app builds=das Bauen von Apps|storage=der Speicher|the platform=die Plattform|{who2}} {bytes2}
+
+// {who}: app builds | storage | the platform
+// {who2}: app builds | storage | the platform
+// {who3}: app builds | storage | the platform
+the most: {~who} {bytes}, {~who2} {bytes2}, {~who3} {bytes3}
+  am meisten: {who|app builds=das Bauen von Apps|storage=der Speicher|the platform=die Plattform|{who}} {bytes}, {who2|app builds=das Bauen von Apps|storage=der Speicher|the platform=die Plattform|{who2}} {bytes2}, {who3|app builds=das Bauen von Apps|storage=der Speicher|the platform=die Plattform|{who3}} {bytes3}
 
 app builds
   Bauen von Apps

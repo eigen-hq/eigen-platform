@@ -562,7 +562,7 @@ func (s *Server) mailsInvites(ctx context.Context, username, email string) error
 	}
 	return &Error{Status: http.StatusConflict, Code: "invite-without-mail", Msg: "The invite of " + username + " cannot go by mail",
 		Detail: "Without mail an invite is a one-time password, which a plan does not pass on: " + why + ".",
-		Next:   []Step{{Text: "Leave invite out; the admin invites " + username + " from People, which shows the password once."}, {Text: "Or give " + username + " an address outside the cell, once the cell sends mail."}}}
+		Next:   []Step{{Text: "Leave invite out; the admin invites " + username + " under Team, which shows the password once."}, {Text: "Or give " + username + " an address outside the cell, once the cell sends mail."}}}
 }
 
 func groupSays(g *planGroup, groups []keycloak.Group) string {
@@ -616,9 +616,12 @@ func membersSays(m *planMembers, groups []keycloak.Group) string {
 			parts = append(parts, "make "+strings.Join(m.Add, ", ")+" "+role+" of the cell")
 		}
 		if len(m.Remove) > 0 {
-			parts = append(parts, strings.Join(m.Remove, ", ")+" no longer "+role+" of the cell")
+			parts = append(parts, strings.Join(m.Remove, ", ")+" is no longer "+role+" of the cell")
 		}
 		s := strings.Join(parts, "; ")
+		if len(m.Add) == 0 { // it starts with a name, which stays as it is written
+			return s
+		}
 		return strings.ToUpper(s[:1]) + s[1:]
 	}
 	if len(m.Add) > 0 {
@@ -671,7 +674,7 @@ func accountDiffers(p *planPerson, u *keycloak.User) error {
 	}
 	return &Error{Status: http.StatusConflict, Code: "account-exists", Msg: fmt.Sprintf("%s already has an account (%s)", u.Username, now),
 		Detail: "A plan only creates accounts. It never changes the name or mail address of one that is there: the address is where a new password goes.",
-		Next:   []Step{{Text: "Leave this step out if the account is the right one."}, {Text: "Ask an admin to change the name or address in People."}}}
+		Next:   []Step{{Text: "Leave this step out if the account is the right one."}, {Text: "Ask an admin to change the name or address under Team."}}}
 }
 
 // accessSays is who opens app once the step ran, beside who does now.

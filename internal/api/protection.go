@@ -1063,9 +1063,9 @@ func (s *Server) aiCap(ctx context.Context, p cell.Protection) error {
 		var cause string
 		switch {
 		case p.AIDay > 0 && float64(spent[app]) >= aiCapNear*float64(p.AIDay):
-			cause = fmt.Sprintf("the app spent %d of its %d tokens a day on models (E-541); at the cap the model gateway answers 429 and its AI features stop until the day is over.", spent[app], p.AIDay)
+			cause = fmt.Sprintf("the app spent %d of its %d tokens a day on models; at the cap the model gateway answers 429 and its AI features stop until the day is over.", spent[app], p.AIDay)
 		case usual >= minUsualDay && spent[app] >= aiUnusualMin && float64(spent[app]) >= aiUnusual*usual:
-			cause = fmt.Sprintf("the app spent %d tokens on models in the last 24 hours, %.0f times its usual day of %.0f (E-589).", spent[app], float64(spent[app])/usual, usual)
+			cause = fmt.Sprintf("the app spent %d tokens on models in the last 24 hours, %.0f times its usual day of %.0f.", spent[app], float64(spent[app])/usual, usual)
 		default:
 			continue
 		}

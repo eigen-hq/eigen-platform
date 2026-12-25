@@ -63,16 +63,16 @@ Delete it now and add them again.
   {level|look=nur ansehen|{level}} bis {utc}: {reason}; {invite}
 
 // {error}: …
-the invite failed: {~error}; invite them from People
+the invite failed: {~error}; invite them under Team
   die Einladung hat nicht geklappt: {error}. Lade die Person unter „Team“ ein
 
-no invite went out: the cell sends no mail; invite them from People for a one-time password
+no invite went out: the cell sends no mail; invite them under Team for a one-time password
   es ging keine Einladung raus, weil die Plattform keine Mails verschickt. Lade die Person unter „Team“ ein, dann bekommt sie ein Einmalpasswort
 
-no invite went out: {username} has no address; invite them from People for a one-time password
+no invite went out: {username} has no address; invite them under Team for a one-time password
   es ging keine Einladung raus, weil {username} keine Adresse hat. Lade die Person unter „Team“ ein, dann bekommt sie ein Einmalpasswort
 
-no invite went out: the cell stopped sending mail; invite them from People for a one-time password
+no invite went out: the cell stopped sending mail; invite them under Team for a one-time password
   es ging keine Einladung raus, weil die Plattform keine Mails mehr verschickt. Lade die Person unter „Team“ ein, dann bekommt sie ein Einmalpasswort
 
 an invite went to {email}, valid until the access ends

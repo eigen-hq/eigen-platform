@@ -21,7 +21,7 @@ const RuleOrder = "A deny wins, also for every path below its own. Then the allo
 type RuleLine struct {
 	// Target: web, web:<path>, port:<name>, hosts (not covered) or out.
 	Target string   `json:"target"`
-	Text   string   `json:"text" said:"platform"`
+	Text   string   `json:"text" said:"mixed"`
 	Rules  []string `json:"rules,omitempty"`
 	Raw    []string `json:"raw,omitempty"`
 }

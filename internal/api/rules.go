@@ -10,6 +10,8 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -475,11 +477,11 @@ type placeProposal struct {
 }
 
 func placeFits(name string, q placeRequest) error {
-	if name == "" || len(name) > 63 || strings.ContainsFunc(name, func(c rune) bool {
-		return (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && (c < '0' || c > '9') && !strings.ContainsRune(" .-_&", c)
+	if name == "" || utf8.RuneCountInString(name) > 63 || strings.ContainsFunc(name, func(c rune) bool {
+		return !unicode.IsLetter(c) && !unicode.IsMark(c) && !unicode.IsDigit(c) && !strings.ContainsRune(" .-_&", c)
 	}) {
 		return &Error{Status: http.StatusBadRequest, Code: "place-name", Msg: "Name the place in words",
-			Detail: fmt.Sprintf("%q: up to 63 letters, digits, spaces and . - _ &, such as Office Berlin.", name)}
+			Detail: "Up to 63 letters, digits, spaces and . - _ & fit, such as Office Berlin.", Raw: fmt.Sprintf("name %q", name)}
 	}
 	if len(q.Addresses) == 0 || len(q.Addresses) > 64 {
 		return &Error{Status: http.StatusBadRequest, Code: "place-addresses", Msg: "A place holds 1 to 64 addresses or ranges",

@@ -18,7 +18,7 @@ App {name} wants to reach {&~texts}.
 It wants to reach {&~texts}. Allow it?
   Sie will {texts} erreichen. Erlaubst du das?
 
-Asked for on Deploy
+Asked for under Installs
   Angefragt unter „Installationen“
 
 // {name}: commit watch

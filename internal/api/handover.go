@@ -110,7 +110,7 @@ func (s *Server) handOver(w http.ResponseWriter, r *http.Request, c *Caller) err
 		if len(to) == 0 {
 			return &Error{Status: http.StatusConflict, Code: "no-admin", Msg: "No other admin can be reached by mail",
 				Detail: "A handover goes to the cell's other admins, and none has a mail address.",
-				Next:   []Step{{Text: "Hand it to the support of your cell's host.", Operation: "handOver"}, {Text: "Give a second person admin rights under People."}}}
+				Next:   []Step{{Text: "Hand it to the support of your cell's host.", Operation: "handOver"}, {Text: "Give a second person admin rights under Team."}}}
 		}
 	case "support":
 		cm, err := s.systemConfig(ctx, cell.HostingProfile)

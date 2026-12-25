@@ -41,7 +41,7 @@ This machine cannot go yet
 There is nothing to call off.
   Es gibt nichts abzubrechen.
 
-Look at Team again; it may have changed meanwhile.
+Look at Machines again; it may have changed meanwhile.
   Sieh noch einmal unter „Server“ nach, vielleicht hat sich inzwischen etwas geändert.
 
 It is too late to keep {name}

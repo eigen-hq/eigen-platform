@@ -62,7 +62,7 @@ const (
 )
 
 // errSearchSpent is the search at its budget.
-var errSearchSpent = errors.New("the search is at its budget for this month: it finds words alone until its budget on the AI page, under Models and budgets, is changed or the month ends")
+var errSearchSpent = errors.New("the search is at its budget for this month: it finds words alone until its budget on the AI page is changed or the month ends")
 
 // atOnce is how many texts go to model in one call.
 func atOnce(model string) int {
@@ -811,7 +811,7 @@ func (s *Server) searchAt(ctx context.Context, by string) (string, error) {
 	i := slices.IndexFunc(all, func(p searchProvider) bool { return p.Name == provider })
 	switch {
 	case i < 0 || named && model == "" || len(by) > 200:
-		return "", errorf(http.StatusBadRequest, "by: %s, %s, or a provider set on the AI page, under Models and budgets, with or without /<model>", cell.SearchOff, cell.SearchInCell)
+		return "", errorf(http.StatusBadRequest, "by: %s, %s, or a provider set on the AI page, with or without /<model>", cell.SearchOff, cell.SearchInCell)
 	case all[i].Has == "no" && (!named || viewOf(models, provider).Provider == cell.ProviderAnthropic):
 		return "", errorf(http.StatusBadRequest, "%s has no model for the search | It needs a special kind of model. | Choose another provider.", provider)
 	case named:

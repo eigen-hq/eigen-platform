@@ -117,8 +117,8 @@ an address the cell's detection caught is refused for 4 hours whatever the rules
 Name the place in words
   Gib dem Ort einen einfachen Namen
 
-"{name}": up to 63 letters, digits, spaces and . - _ &, such as Office Berlin.
-  „{name}“ geht nicht. Möglich sind bis zu 63 Buchstaben ohne Umlaute, Ziffern, Leerzeichen und . - _ &, etwa Zentrale Berlin.
+Up to 63 letters, digits, spaces and . - _ & fit, such as Office Berlin.
+  Möglich sind bis zu 63 Buchstaben, Ziffern, Leerzeichen und . - _ &, zum Beispiel Büro Berlin.
 
 A place holds 1 to 64 addresses or ranges
   Ein Ort hat 1 bis 64 Adressen oder Bereiche

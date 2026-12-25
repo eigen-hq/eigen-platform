@@ -4,7 +4,7 @@ the AI provider, which does not answer
 the AI provider, which takes no more requests for now
   den KI-Anbieter, der gerade keine weiteren Anfragen annimmt
 
-the next hour, because the cell's own limit of tokens per hour is used up; an admin can raise it on the AI page, under Models and budgets
+the next hour, because the cell's own limit of tokens per hour is used up; an admin can raise it on the AI page
   die nächste Stunde, denn das Limit der Plattform für Tokens je Stunde ist aufgebraucht; Admins können es unter KI erhöhen, bei Modelle und Budgets
 
 the platform, a part of which does not answer

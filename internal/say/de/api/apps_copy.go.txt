@@ -55,15 +55,6 @@ Try it at a quiet time in the app itself.
 Install it again instead.
   Installier sie stattdessen neu.
 
-The name of {name} is too long for a copy
-  Der Name von {name} ist zu lang für eine Kopie
-
-The copy would be called {name}, and 40 characters are the most.
-  Die Kopie hieße {name}, und möglich sind höchstens 40 Zeichen.
-
-Give the copy a shorter name.
-  Gib der Kopie einen kürzeren Namen.
-
 There is already a copy
   Es gibt schon eine Kopie
 

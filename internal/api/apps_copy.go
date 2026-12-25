@@ -82,8 +82,14 @@ func (s *Server) restoreFile(w http.ResponseWriter, r *http.Request, c *Caller, 
 	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "restore", Reason: req.Reason, Risk: "low", Backup: b.Name, Path: req.Path})
 }
 
-// copyName is the name of an app's copy: one per app (E-318).
-func copyName(app string) string { return app + "-copy" }
+// copyName is the name of an app's copy: one per app (E-318). A name has at
+// most 40 characters, so a long one is cut for it.
+func copyName(app string) string {
+	if len(app) > 35 {
+		app = strings.TrimRight(app[:35], "-")
+	}
+	return app + "-copy"
+}
 
 type copyRequest struct {
 	Backup string `json:"backup"`
@@ -120,9 +126,6 @@ func (s *Server) copyApp(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		return err
 	}
 	name := copyName(app.Name)
-	if !appName.MatchString(name) {
-		return errorf(http.StatusBadRequest, "The name of %s is too long for a copy | The copy would be called %s, and 40 characters are the most. | Give the copy a shorter name.", app.Name, name)
-	}
 	// One copy per app: the next replaces it once a person removed it.
 	if _, err := s.app(r.Context(), name); err == nil {
 		return errorf(http.StatusConflict, "There is already a copy | It is called %s. | Remove it before you make another copy of %s.", name, app.Name)

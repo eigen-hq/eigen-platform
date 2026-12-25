@@ -682,7 +682,7 @@ func (s *Server) restOn(ctx context.Context, d *cellv1.Deploy, files []*string) 
 		return nil
 	}
 	if s.Registry == nil {
-		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
+		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is missing. | Whoever set up this cell runs its installer once more: it adds what is missing.")
 	}
 	missing := map[string]bool{}
 	for _, f := range files {

@@ -193,7 +193,7 @@ The keys of your model providers ({providers})
 they belong to your accounts there, and the cell never reads them back
   sie gehören zu deinen Konten dort, und die Plattform gibt sie nie wieder heraus
 
-Enter them again under Models on the new cell
+Enter them again under AI on the new cell
   Trag sie auf der neuen Plattform unter „KI“ neu ein
 
 The login of the mail server that sends the cell's mail ({host})

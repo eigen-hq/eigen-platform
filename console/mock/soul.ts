@@ -188,7 +188,7 @@ export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string
       throw new Refused(409, "No other admin can be reached by mail", {
         code: "no-admin",
         detail: "A handover goes to the cell's other admins, and none has a mail address.",
-        next: [{ text: "Hand it to the support of your cell's host.", operation: "handOver" }, { text: "Give a second person admin rights under People." }],
+        next: [{ text: "Hand it to the support of your cell's host.", operation: "handOver" }, { text: "Give a second person admin rights under Team." }],
       });
     return { answer: { to, names, at: iso(now) } };
   }

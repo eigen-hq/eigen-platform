@@ -2,8 +2,11 @@ Not everyone can start own apps yet
   Noch können nicht alle eigene Apps starten
 
 // {missing}: …
-They need protection around them that is still missing: {~missing}.
-  Eigene Apps brauchen mehr Schutz, als hier eingerichtet ist: {missing}.
+Own apps answer under a domain of their own, so none of them reads along in the console: {~missing}.
+  Eigene Apps laufen unter einer eigenen Domain, damit keine in der Console mitlesen kann: {missing}.
+
+Whoever set up this cell gives its installer a second domain.
+  Wer die Plattform eingerichtet hat, gibt dem Installer eine zweite Domain an.
 
 deploy {x} is not yours: you see and change only the deploys of your own apps
   Die Installation {x} gehört nicht dir: Du siehst und änderst nur die deiner eigenen Apps

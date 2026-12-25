@@ -8,8 +8,8 @@ task {name} was not worked on by an agent
 agent {name} that worked on task {name2} is gone or no longer takes it
   den Agenten {name}, der an der Aufgabe {name2} gearbeitet hat, gibt es nicht mehr, oder er übernimmt sie nicht mehr
 
-the cell has no second domain for own apps (appsDomain)
-  der Plattform fehlt eine zweite Domain für eigene Apps (appsDomain)
+the cell has no second domain for own apps
+  der Plattform fehlt eine zweite Domain für eigene Apps
 
 the second domain {appsDomain} is no domain: {error}
   die zweite Domain {appsDomain} ist keine Domain: {error}

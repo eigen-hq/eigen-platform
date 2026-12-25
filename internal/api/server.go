@@ -1411,10 +1411,10 @@ var (
 // page outside the cell where the person does.
 func stepOf(text string) Step {
 	if m := stepOperation.FindStringSubmatchIndex(text); m != nil {
-		return Step{Text: text[:m[0]] + ".", Operation: text[m[2]:m[3]]}
+		return Step{Text: strings.TrimSuffix(text[:m[0]], ".") + ".", Operation: text[m[2]:m[3]]}
 	}
 	if m := stepLink.FindStringSubmatchIndex(text); m != nil {
-		return Step{Text: text[:m[0]] + ".", Link: text[m[2]:m[3]]}
+		return Step{Text: strings.TrimSuffix(text[:m[0]], ".") + ".", Link: text[m[2]:m[3]]}
 	}
 	return Step{Text: text}
 }

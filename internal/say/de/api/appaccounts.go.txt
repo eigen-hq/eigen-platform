@@ -4,7 +4,7 @@ An app only takes in people who work here
 What they open beyond what everyone has, and accounts for guests and programs, are not an app's to give.
   Zugänge, die nicht alle haben, und Konten für Gäste und Programme darf eine App nicht vergeben.
 
-Add the rest on the People page of the console.
+Add the rest in the console, under Team.
   Ergänze den Rest in der Console unter Team.
 
 // {name}: Support | person
@@ -14,7 +14,7 @@ Add the rest on the People page of the console.
 A new invitation would replace their password, and an app may not do that.
   Eine neue Einladung würde das Passwort ersetzen, und das darf eine App nicht.
 
-Did they lose it? Invite them again on the People page of the console.
+Did they lose it? Invite them again in the console, under Team.
   Ist es verloren gegangen? Lade die Person in der Console unter Team noch einmal ein.
 
 An app only says when someone leaves
@@ -23,5 +23,5 @@ An app only says when someone leaves
 What happens to their mail opens it to others, or deletes it.
   Über die Mails entscheidet ein Mensch, denn danach können andere sie lesen, oder sie sind gelöscht.
 
-Say it on the People page of the console.
+Say it in the console, under Team.
   Leg das in der Console unter Team fest.

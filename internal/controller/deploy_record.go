@@ -264,7 +264,7 @@ func (p *recordPass) propose(ctx context.Context) (ctrl.Result, error) {
 		Spec: cellv1.ChangeRequestSpec{
 			App: p.st.Name, Action: actionInstall, Patch: &apiextensionsv1.JSON{Raw: p.desired},
 			Requester: cellv1.Requester{Kind: "Human", Name: p.st.By, ID: p.st.ByID},
-			Reason:    cmp.Or(p.d.Status.Summary, "Asked for on Deploy"),
+			Reason:    cmp.Or(p.d.Status.Summary, "Asked for under Installs"),
 			Risk:      "high",
 			Approval:  cellv1.Approval{Required: true},
 		},

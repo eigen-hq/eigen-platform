@@ -140,6 +140,9 @@ func sample(key string, to []node) (text string, names []string) {
 		if codes.MatchString(p[3]) {
 			name = "calendar"
 		}
+		if sizes.MatchString(p[3]) {
+			return p[1] + fmt.Sprintf("%d GiB", n)
+		}
 		names = append(names, name)
 		return p[1] + name
 	})

@@ -71,13 +71,13 @@ This sign-in is over
 It waits a few minutes only.
   Sie wartet nur ein paar Minuten.
 
-Press Switch on again.
-  Schalte deinen Assistenten noch einmal ein.
+Press Switch on my assistant once more.
+  Klick noch einmal auf „Meinen Assistenten einschalten“.
 
 The sign-in did not come through
   Die Anmeldung kam nicht an
 
-The page of your AI did not pass it on.
+The sign-in page did not pass it on.
   Die Anmeldeseite hat sie nicht weitergegeben.
 
 That was someone else's sign-in

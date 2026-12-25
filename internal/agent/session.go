@@ -277,7 +277,7 @@ func (s *session) ready(ctx context.Context) (fits int, small bool, end *answer)
 	if why != "" {
 		f := platform.Failure{What: "The agent stopped before an answer", Why: why}
 		if v.BudgetReached != "" {
-			f.Next = "An admin can raise it on the AI page, under Models and budgets; then reply to let it go on"
+			f.Next = "An admin can raise it on the AI page; then reply to let it go on"
 		}
 		return 0, false, over(failed(f.String()))
 	}

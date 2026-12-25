@@ -1,7 +1,7 @@
-Update {name} from {version} to {v}, the newest version of its image the catalog lets it take, in the cell's update window (E-380).
+Update {name} from {version} to {v}, the newest version of its image the catalog lets it take, in the cell's update window.
   Bringt {name} im Zeitfenster für Updates von {version} auf {v}, die neueste Version, die der Katalog dafür zulässt.
 
-Run {name} the way the catalog runs it by now, in the cell's update window (E-944, E-1170). Its data and what people set stay.
+Run {name} the way the catalog runs it by now, in the cell's update window. Its data and what people set stay.
   Stellt {name} im Zeitfenster für Updates so ein, wie es der Katalog inzwischen vorsieht. Daten und eigene Einstellungen bleiben.
 
 // {reason}: …

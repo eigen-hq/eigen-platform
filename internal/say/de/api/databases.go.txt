@@ -4,13 +4,13 @@ Bring back a whole backup of the app.
 {title} is personal: the platform keeps no backups of it
   {title} ist eine persönliche App, davon gibt es keine Backups
 
-A personal app's data is its owner's (E-189), so nothing archives its database.
+A personal app's data is its owner's, so nothing archives its database.
   Die Daten einer persönlichen App gehören nur der Person selbst, deshalb hebt die Plattform ihre Datenbank nicht auf.
 
 {title} is a copy of {app} and has no backups of its own
   {title} ist eine Kopie von {app} und hat keine eigenen Backups
 
-A copy's database archives nowhere (E-318).
+A copy's database archives nowhere.
   Von der Datenbank einer Kopie wird nichts aufgehoben.
 
 Remove the copy and copy another backup of {app}.

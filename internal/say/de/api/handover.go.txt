@@ -60,7 +60,7 @@ A handover goes to the cell's other admins, and none has a mail address.
 Hand it to the support of your cell's host.
   Gib es an den Support deines Hostings.
 
-Give a second person admin rights under People.
+Give a second person admin rights under Team.
   Gib unter „Team“ einer zweiten Person Admin-Rechte.
 
 This cell has no support from a host

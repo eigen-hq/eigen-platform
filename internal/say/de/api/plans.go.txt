@@ -10,7 +10,7 @@ You make it for them only when they ask for it in this task, and only as it wait
 Say what waits, what it does and what you recommend, and ask them in one friendly sentence whether you should do it, by what it does and never by its number. Then call this with their yes in askedFor.
   =
 
-// {msg}:  and the bucket | , the database | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+// {msg}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
 Step {#x} of the plan: {~msg}
   Schritt {x} des Plans: {msg}
 
@@ -69,7 +69,7 @@ The invite of {username} cannot go by mail
 Without mail an invite is a one-time password, which a plan does not pass on: {~why}.
   Per Mail geht sie nicht: {why}. Dann bliebe nur ein Einmalpasswort, und das gibt ein Plan nicht weiter.
 
-Leave invite out; the admin invites {username} from People, which shows the password once.
+Leave invite out; the admin invites {username} under Team, which shows the password once.
   Lass die Einladung weg. Der Admin lädt {username} unter „Team“ ein und sieht das Passwort dort ein einziges Mal.
 
 Or give {username} an address outside the cell, once the cell sends mail.
@@ -127,7 +127,7 @@ make {add} {~role} of the cell
   die Rolle {role|an admin=Admin|a manager=Leitung|an auditor=Prüfung|a viewer=Einblick|{role}} geben: {add}
 
 // {role}: a manager | a viewer | an admin | an auditor
-{remove} no longer {~role} of the cell
+{remove} is no longer {~role} of the cell
   die Rolle {role|an admin=Admin|a manager=Leitung|an auditor=Prüfung|a viewer=Einblick|{role}} entziehen: {remove}
 
 // {called}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | people | …
@@ -176,7 +176,7 @@ A plan only creates accounts. It never changes the name or mail address of one t
 Leave this step out if the account is the right one.
   Lass diesen Schritt weg, wenn es das richtige Konto ist.
 
-Ask an admin to change the name or address in People.
+Ask an admin to change the name or address under Team.
   Bitte einen Admin, den Namen oder die Adresse unter „Team“ zu ändern.
 
 everyone
@@ -207,11 +207,11 @@ Open {title} to everyone who signs in to the cell (now: {~now})
 Open {title} to {~to} (now: {~now})
   {title} für {to} öffnen ({now|everyone=bisher für alle|bisher {now}})
 
-// {text}:  and the bucket | , the database | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+// {text}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
 Next: {~text}
   Als Nächstes: {text}
 
-// {link}:  and the bucket | , the database | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+// {link}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
 It is done at {~link}
   Das geht hier: {link}
 

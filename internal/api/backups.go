@@ -364,13 +364,13 @@ func (s *Server) createBackups(w http.ResponseWriter, r *http.Request, c *Caller
 		case !a.DeletionTimestamp.IsZero():
 			why = "it is being removed"
 		case a.Spec.Owner != "":
-			why = "it is personal: the platform keeps no backups of it (E-189)"
+			why = "it is personal: the platform keeps no backups of it"
 		case a.Spec.CopyOf != nil:
-			why = "it is a copy of " + a.Spec.CopyOf.App + " and reads its backups (E-318)"
+			why = "it is a copy of " + a.Spec.CopyOf.App + " and reads its backups"
 		case !a.HasData():
 			why = "it keeps no data"
 		case a.Spec.Paused:
-			why = "it is paused: the backup its pause took holds all of its data (E-569)"
+			why = "it is paused: the backup its pause took holds all of its data"
 		}
 		if why != "" {
 			out.Skipped = append(out.Skipped, skippedView{App: n, Reason: why})

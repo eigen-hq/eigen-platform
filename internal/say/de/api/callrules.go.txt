@@ -31,7 +31,7 @@ the app marks the tool as one that reaches outside the cell
 A rule of {titleOf} lets calls like {~like} run by themselves, but {~why}: a person approves this one.
   =
 
-// {failureText}:  and the bucket | , the database | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+// {failureText}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
 the platform could not read {titleOf}'s description of its API to check it ({~failureText})
   =
 
@@ -114,7 +114,7 @@ The rules did not go in: the plan's answer does not read
 approved in task {task}
   freigegeben in Aufgabe {task}
 
-// {failureText}:  and the bucket | , the database | . It waits for you:  | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
+// {failureText}:  and the bucket | , the database | . It waits for you:  | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
 The rule for calls like {&likes} did not go in: {~failureText}.
   =
 

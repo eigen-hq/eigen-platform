@@ -329,7 +329,7 @@ const maxUpload = 100 << 20
 // deploy of them; the operator unpacks and reads them as a repository.
 func (s *Server) uploadDeploy(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	if s.Registry == nil {
-		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
+		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is missing. | Whoever set up this cell runs its installer once more: it adds what is missing.")
 	}
 	q := r.URL.Query()
 	in := cellv1.DeployInput{Kind: "upload"}
@@ -905,7 +905,7 @@ func (s *Server) getDeployTree(w http.ResponseWriter, r *http.Request, _ *Caller
 		return errorf(http.StatusConflict, "There are no files to show | The platform never got the app's files, so it has nothing to look into. | Run it again. | raw: %s", d.Name)
 	}
 	if s.Registry == nil {
-		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
+		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is missing. | Whoever set up this cell runs its installer once more: it adds what is missing.")
 	}
 	out := struct {
 		Files     []treeEntry `json:"files"`
@@ -959,7 +959,7 @@ func (s *Server) listDeployFiles(w http.ResponseWriter, r *http.Request, _ *Call
 		return errorf(http.StatusConflict, "There are no files to show | The platform never got the app's files, so it has nothing to look into. | Run it again. | raw: %s", d.Name)
 	}
 	if s.Registry == nil {
-		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is switched off. | An admin switches it on under Machines (setExtra)")
+		return errorf(http.StatusServiceUnavailable, "This cell cannot build apps yet | The part that does it is missing. | Whoever set up this cell runs its installer once more: it adds what is missing.")
 	}
 	p := path.Clean("/" + r.URL.Query().Get("path"))
 	out := deployFiles{Path: strings.TrimPrefix(p, "/")}

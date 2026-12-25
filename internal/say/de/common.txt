@@ -46,14 +46,8 @@ All fields are empty.
 An admin can set up the cell's own under Mail.
   Ein Admin kann unter „Mail“ einen eigenen Mailserver einrichten.
 
-An admin can switch on shared storage under Machines.
-  Ein Admin kann unter „Server“ den gemeinsamen Speicher einschalten.
-
 An admin decides this one
   Das entscheidet ein Admin
-
-An admin switches it on under Machines.
-  Ein Admin schaltet ihn unter „Server“ ein.
 
 An answer may be 1 MB at most.
   Eine Antwort darf höchstens 1 MB groß sein.
@@ -93,6 +87,9 @@ Ask them.
 
 Ask whoever sent you the link.
   Frag die Person, von der du den Link hast.
+
+Ask whoever set up this cell: the storage its installer brings can do it.
+  Frag, wer die Plattform eingerichtet hat: Mit dem Speicher, den der Installer mitbringt, geht es.
 
 Attach it again.
   Hänge sie noch einmal an.
@@ -511,7 +508,7 @@ The agent stopped before an answer
 The agent stopped before it finished
   Der Agent hat aufgehört, bevor er fertig war
 
-The cell has no AI model yet: an admin adds one on the AI page, under Models and budgets.
+The cell has no AI model yet: an admin adds one on the AI page.
   Noch gibt es hier kein KI-Modell. Ein Admin fügt unter „KI“ eins hinzu.
 
 The cell runs no mail server of its own
@@ -526,7 +523,7 @@ The cell's own database does not answer
 The cell's own database is missing
   Die Datenbank der Plattform fehlt
 
-// {reason}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. |  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Asked for on Deploy | Cancelled. | Export again, or ask Ops | …
+// {reason}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. |  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Asked for under Installs | Cancelled. | Export again, or ask Ops | …
 The change: {~reason}
   Die Änderung: {reason}
 
@@ -557,8 +554,8 @@ The name is missing
 The packer's task is gone.
   Die Aufgabe von Agent Packer gibt es nicht mehr.
 
-The part that does it is switched off.
-  Der Teil, der das macht, ist ausgeschaltet.
+The part that does it is missing.
+  Der Teil, der das macht, fehlt.
 
 The password is missing
   Das Passwort fehlt
@@ -772,6 +769,9 @@ Waiting
 
 Whoever hosts the cell does not allow that
   Dein Hosting lässt das nicht zu
+
+Whoever set up this cell runs its installer once more: it adds what is missing.
+  Wer die Plattform eingerichtet hat, startet den Installer noch einmal. Er ergänzt, was fehlt.
 
 Yes
   Ja

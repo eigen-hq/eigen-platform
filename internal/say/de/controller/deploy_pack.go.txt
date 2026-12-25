@@ -10,7 +10,7 @@ The cell finds nothing in this repository it can run {name} from: it needs a cel
 Nothing to install.
   Es gibt nichts zu installieren.
 
-The agent packages this source, and this cell has no model provider: an admin sets one in Models, then deploy again.
+The agent packages this source, and this cell has no model provider: an admin chooses one under AI. Then start the install again.
   Aus dieser Quelle macht ein Agent eine App, aber hier ist noch keine KI eingerichtet. Ein Admin wählt unter „KI“ einen Anbieter. Starte die Installation danach noch einmal.
 
 the source of the scan below: rules found no cell.yaml, Compose file, Dockerfile or app the builder knows. Find how the app runs from its files, a published image its README or registry names for example, or answer why it cannot run
@@ -62,7 +62,7 @@ Read the files of source {artifact} with listDeployFiles: its README, example se
 The platform's scan of the source: files that say how the app runs, Compose services, the variables the source names with a class each, and what it needs. The classes are guesses by name: confirm them in the files.
   =
 
-The person chose this setup when they started it (E-255). The platform applies it to the manifest you write: a block switched on gets its need and its variable unless your manifest sets that variable, a block switched off loses both, and the ports, names, storage, settings and secrets are added or removed. Wire everything else the app reads as usual: {withholdText}
+The person chose this setup when they started it. The platform applies it to the manifest you write: a block switched on gets its need and its variable unless your manifest sets that variable, a block switched off loses both, and the ports, names, storage, settings and secrets are added or removed. Wire everything else the app reads as usual: {withholdText}
   =
 
 a personal app of {owner}

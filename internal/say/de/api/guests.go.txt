@@ -13,8 +13,8 @@ Ask the person who invited you for anything else.
 Only they open it.
   Nur sie kann die App öffnen.
 
-Share it with the company first, then let others in..
-  Teile die App zuerst mit der Firma und gib dann anderen Zugriff.
+Share it with the company first, then let others in.
+  Gib sie zuerst für die Firma frei, dann kannst du andere hereinlassen.
 
 {title} is nothing people open
   {title} ist keine App, die man öffnet
@@ -22,8 +22,8 @@ Share it with the company first, then let others in..
 It has no page to sign in to.
   Sie hat keine Seite, auf der man sich anmeldet.
 
-Choose an app they work in..
-  Wähle eine App, in der die Person arbeitet.
+Choose an app they work in.
+  Wähle eine App, in der sie arbeiten.
 
 {title} is still being set up
   {title} wird noch eingerichtet
@@ -31,8 +31,8 @@ Choose an app they work in..
 Until that is done only admins open it.
   Bis das erledigt ist, können nur Admins sie öffnen.
 
-Finish its setup, then let them in..
-  Richte sie fertig ein und gib der Person dann Zugriff.
+Finish its setup, then let them in.
+  Schließ zuerst die Einrichtung ab, dann kannst du sie hereinlassen.
 
 {title} needs nobody let in
   Für {title} braucht niemand eine Einladung
@@ -124,8 +124,8 @@ nothing changed
 Someone from outside has none.
   Wer von außen kommt, hat keine.
 
-Take the role from them first..
-  Nimm der Person zuerst die Rolle.
+Take the role from them first.
+  Nimm ihnen zuerst die Rolle.
 
 // {name}: Support | person
 {~name} is a program

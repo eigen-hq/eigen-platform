@@ -37,8 +37,8 @@ type piece struct {
 	// was reported lost.": its value is empty or brings its own space.
 	tight bool
 	// title is one that holds a name in the middle of a sentence, code one
-	// that has no space in it.
-	title, code bool
+	// that has no space in it, size what health.Bytes made.
+	title, code, size bool
 }
 
 // The kinds of arguments, as the words files show them.
@@ -93,6 +93,7 @@ func read(key string) ([]piece, error) {
 		// Behind a colon or in quotes people's words may stand too.
 		p.title = p.kind == "" && titles.MatchString(bare) && !strings.HasSuffix(rest[:at], ": ") && !strings.HasSuffix(rest[:at], `"`)
 		p.code = p.kind == "" && codes.MatchString(bare)
+		p.size = p.kind == "" && sizes.MatchString(bare)
 		out = append(out, p)
 		rest = rest[at+end+1:]
 	}
@@ -565,6 +566,9 @@ var (
 	// titles is what the code calls an argument that holds a name.
 	titles = regexp.MustCompile(`(?i)^(title|name|displayname|username|email|mail|host|hostname|url|address|domain|version|image|id|key|path|user|owner|model|repo|ref|branch|commit|file|folder|label|tag|app|agent|person|by|who|whose|group|server|machine|site|bucket|port|size|currency|country|component|tool|method|product|doc|data|stamped|lose|latest|without|place|zone)s?(of)?\d*$`)
 	codes  = regexp.MustCompile(`(?i)^(email|url|host|hostname|path|id|username|domain|image|port)\d*$`)
+	sizes  = regexp.MustCompile(`^bytes\d*$`)
+	// room is a size: "14.2 GiB".
+	room = regexp.MustCompile(`^\d+(\.\d+)? ([KMGTP]i?)?B$`)
 	// running is a stretch of a sentence, no name.
 	running = regexp.MustCompile(`^(is|are|was|were|has|have|had|will|can|could|does|did|its|they|their|your|not|never|if|that|which) |(?i:\S[;,.]? (is|are|was|were|be|been|has|have|had|will|would|can|could|may|must|does|did|it|its|they|them|their|you|your|then|not|never|because|when|while|which|that|these|nobody|somebody|everyone|so|if|than)\b|;|[.?!] |[.,:]$)`)
 )
@@ -575,6 +579,9 @@ func (p piece) takes(value string) bool {
 		return digits.MatchString(value)
 	}
 	if p.title && (running.MatchString(value) || opens.MatchString(value)) || p.code && strings.Contains(strings.TrimPrefix(value, " "), " ") {
+		return false
+	}
+	if p.size && !room.MatchString(value) {
 		return false
 	}
 	if p.tight {

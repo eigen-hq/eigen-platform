@@ -446,7 +446,7 @@ func growsOnly(app *cellv1.App, spec *cellv1.AppSpec) error {
 		return errorf(http.StatusBadRequest, "This can only get larger | In a smaller one data would be lost. | Take %s or more.", strings.Join(shrunk, ", "))
 	}
 	if grown := cellv1.Grown(app.Spec, *spec); len(grown) > 0 && app.Status.Data == nil {
-		return errorf(http.StatusConflict, "This disk cannot grow | %s keeps its data on one machine's own disk. | An admin can switch on shared storage under Machines (setExtra)", app.Name)
+		return errorf(http.StatusConflict, "This disk cannot grow | %s keeps its data on one machine's own disk. | Ask whoever set up this cell: the storage its installer brings can do it.", app.Name)
 	}
 	return nil
 }
@@ -460,7 +460,7 @@ func (s *Server) secondCopy(ctx context.Context, app *cellv1.App, spec *cellv1.A
 		return "", errorf(http.StatusConflict, "Personal apps keep one copy of their data | %s belongs to one person. | Make it a company app first; then it can have a second copy.", app.Name)
 	}
 	if app.Status.Data == nil {
-		return "", errorf(http.StatusConflict, "A second copy is not possible yet | %s keeps its data on one machine's own disk. | An admin can switch on shared storage under Machines (setExtra)", app.Name)
+		return "", errorf(http.StatusConflict, "A second copy is not possible yet | %s keeps its data on one machine's own disk. | Ask whoever set up this cell: the storage its installer brings can do it.", app.Name)
 	}
 	if app.Status.Data.Volumes == 0 {
 		return "", errorf(http.StatusConflict, "There is nothing to copy | %s keeps no files. | Install it a second time instead.", app.Name)

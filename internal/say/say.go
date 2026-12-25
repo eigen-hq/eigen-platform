@@ -272,18 +272,36 @@ func (t *round) apart(text string, parts []string, words int) (string, bool) {
 		return out, true
 	}
 	if strings.Contains(text, "; ") {
-		parts, all := strings.Split(text, "; "), true
-		for i, p := range parts {
-			if likeName(p) {
-				all = false
-				continue
-			}
-			out, ok := t.say(p, words)
-			parts[i], all = out, all && ok
-		}
-		return strings.Join(parts, "; "), all
+		return t.strung(strings.Split(text, "; "), words)
 	}
 	return text, !strings.ContainsFunc(text, unicode.IsLetter)
+}
+
+// strung says parts the code put in a row, the longest known stretch first:
+// one of them may have a "; " of its own.
+func (t *round) strung(parts []string, words int) (string, bool) {
+	var out []string
+	all := true
+	for i := 0; i < len(parts); {
+		next := i + 1
+		for j := min(len(parts)-1, i+3); j > next && t.left > 0; j-- { // all of them were looked at before
+			if s, ok, loose := t.look(strings.Join(parts[i:j], "; "), words); ok && !loose {
+				out, i = append(out, s), j
+				break
+			}
+		}
+		if i >= next {
+			continue
+		}
+		if s, ok := parts[i], false; likeName(s) {
+			out, all = append(out, s), false
+		} else {
+			s, ok = t.say(s, words)
+			out, all = append(out, s), all && ok
+		}
+		i = next
+	}
+	return strings.Join(out, "; "), all
 }
 
 // small says two sentences of which the second starts with a name in small

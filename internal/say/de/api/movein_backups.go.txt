@@ -25,7 +25,7 @@ People and groups
 they come back only while a cell is installed, and this one was installed without this backup target or found no accounts in it
   sie kommen nur beim Installieren einer Plattform zurück. Diese hier wurde ohne dieses Ziel für Backups installiert, oder dort waren keine Konten zu finden
 
-Install this cell once more and name the backup target and the backup key right away: everyone then signs in as before. If the lost cell made an export into this target, you can bring that in instead. Otherwise add the people under People: each app sees them as new, and an admin of the app gives them their old data
+Install this cell once more and name the backup target and the backup key right away: everyone then signs in as before. If the lost cell made an export into this target, you can bring that in instead. Otherwise add the people under Team: each app sees them as new, and an admin of the app gives them their old data
   Installier diese Plattform noch einmal und gib dabei gleich das Ziel und den Schlüssel der Backups an: Dann melden sich alle an wie vorher. Liegt an diesem Ziel ein Export der verlorenen Plattform, kannst du ihn stattdessen hierher holen. Sonst füg alle unter „Team“ neu hinzu: Für die Apps sind sie dann neu, und ein Admin der App gibt ihnen ihre alten Daten
 
 The mailboxes

@@ -29,10 +29,10 @@ Set one under Backups
 app {app} does not exist
   die App {app} gibt es nicht
 
-app {name} is personal: the platform keeps no backups of it (E-189)
+app {name} is personal: the platform keeps no backups of it
   {name} ist eine persönliche App, davon macht die Plattform keine Backups
 
-app {name} is a copy of {app}: the platform keeps no backups of it (E-318)
+app {name} is a copy of {app}: the platform keeps no backups of it
   {name} ist eine Kopie von {app}, davon macht die Plattform keine Backups
 
 its database ran out of room and stopped
