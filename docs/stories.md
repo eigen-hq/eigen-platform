@@ -177,6 +177,15 @@ Mira fed a parking meter for the company, and it gave no receipt. The books are 
 - Of the company's money she sees nothing there, and neither does her assistant.
 - Jonas says yes once, and she reads that the money comes back to her.
 
+### B13 Mira's phone says what waits
+
+Mira is on site all day. Lea sits in the office and wants nothing on her phone.
+
+- At seven on a working day Mira's phone says how many things wait for her and what comes first, and a tap opens the list. *(real cell)*
+- What cannot wait reaches her phone at once, and nothing does in her quiet hours. *(real cell)*
+- Lea gets the word in the morning by mail, and none when nothing new waits. *(real cell)*
+- One tap ends it, and a lost phone is taken out from another device.
+
 ## C. Months later
 
 ### C1 Tom leaves

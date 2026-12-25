@@ -559,6 +559,12 @@ Brings a forgotten note about the caller back
 Sets how the caller wants to be spoken to and when, such as in German instead of English
   Legt fest, wie und wann jemand angesprochen werden möchte, zum Beispiel auf Deutsch statt auf Englisch
 
+Takes one of the caller's phones or browsers out: nothing about what waits goes there any more
+  Nimmt eines der eigenen Handys oder einen Browser heraus: Was wartet, wird dort nicht mehr gemeldet
+
+Sends one of the caller's phones or browsers a message that shows how it looks
+  Schickt einem der eigenen Handys oder Browser eine Nachricht, die zeigt, wie es aussieht
+
 Takes one of the caller's own phones out of their sign-in: its codes open nothing any more
   Nimmt eines der eigenen Handys aus der Anmeldung: Seine Codes gelten nicht mehr
 

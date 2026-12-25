@@ -11,7 +11,7 @@ const MIN = 60_000;
 const HOUR = 60 * MIN;
 const iso = (t: number) => new Date(t).toISOString();
 
-const prefs: S["Preferences"] = { length: "short", words: "plain", language: process.env.CELL_LANG === "de" ? "de" : "en", quietFrom: 18, quietUntil: 8, emergency: "mail" };
+const prefs: S["Preferences"] = { length: "short", words: "plain", language: process.env.CELL_LANG === "de" ? "de" : "en", quietFrom: 18, quietUntil: 8, emergency: "mail", morning: "on" };
 let promises: S["Promise"][] | undefined;
 let offers: S["LearningOffer"][] | undefined;
 
@@ -80,10 +80,17 @@ export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string
       const p = body as S["Preferences"];
       const hour = (h: unknown) => Number.isInteger(h) && (h as number) >= 0 && (h as number) <= 23;
       if (!["short", "normal", "long"].includes(p.length) || !["plain", "technical"].includes(p.words) || !hour(p.quietFrom) || !hour(p.quietUntil) || !["mail", "channels"].includes(p.emergency)) throw new Refused(400, "length is short, normal or long; words plain or technical; quietFrom and quietUntil whole hours from 0 to 23");
-      Object.assign(prefs, { length: p.length, words: p.words, language: p.language ?? prefs.language, quietFrom: p.quietFrom, quietUntil: p.quietUntil, emergency: p.emergency });
+      Object.assign(prefs, { length: p.length, words: p.words, language: p.language ?? prefs.language, quietFrom: p.quietFrom, quietUntil: p.quietUntil, emergency: p.emergency, morning: p.morning ?? prefs.morning });
     } else if (method !== "GET") throw new Refused(404, `No route ${method} /v0/me/preferences.`);
     const user = c.users.find((u) => u.username === me.username);
-    return { answer: { ...prefs, timeZone: "Europe/Berlin", warned: me.role === "admin", mail: me.role === "admin" ? (user?.email ?? "") : "" } };
+    return { answer: { ...prefs, morning: prefs.morning ?? "on", timeZone: "Europe/Berlin", warned: me.role === "admin", mail: me.role === "admin" ? (user?.email ?? "") : "" } };
+  }
+  if (a === "me" && b === "notices" && method === "GET" && !d) {
+    let hour = 7;
+    while (prefs.quietFrom < prefs.quietUntil ? hour >= prefs.quietFrom && hour < prefs.quietUntil : prefs.quietFrom !== prefs.quietUntil && (hour >= prefs.quietFrom || hour < prefs.quietUntil)) hour = (hour + 1) % 24;
+    const email = c.users.find((u) => u.username === me.username)?.email;
+    const v: S["MyNotices"] = { key: "mock", hour, morning: prefs.morning === "off" ? "off" : assistant ? "assistant" : email ? "mail" : "nothing", connectAt: "https://start.cell.example/phone", browsers: [] };
+    return { answer: v };
   }
   if (a === "me" && b === "mail-address") return { answer: mailAddress(c, me, method, body, now, assistant) };
   if (a === "me" && b === "sign-in") {

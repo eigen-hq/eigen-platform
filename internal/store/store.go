@@ -396,6 +396,22 @@ var migrations = []string{
 	// Which run of its task an action with parts belongs to: what an agent did
 	// in one run goes back as one (E-1040).
 	`alter table actions add column run integer not null default 0`,
+	// The browsers people connected to hear what waits for them, and what
+	// each of them knows of it already (E-1140).
+	`create table notice_browsers (
+		id bigint generated always as identity primary key,
+		person_id text not null,
+		name text not null,
+		endpoint text not null unique,
+		key text not null,
+		auth text not null,
+		created_at timestamptz not null default now(),
+		last_at timestamptz);
+	create index notice_browsers_person on notice_browsers (person_id);
+	create table heard (
+		person_id text primary key,
+		items text[] not null default '{}',
+		morning date)`,
 }
 
 // usableFrom is the version of the schema whose code can still work with
@@ -922,6 +938,11 @@ type Memory struct {
 	reads []TalkRead
 	// devices are people's computers (E-623).
 	devices memDevices
+	// browsers hear what waits for their people, heard is what those know
+	// (E-1140); browser is the last id.
+	browsers []NoticeBrowser
+	browser  int64
+	heard    map[string]Heard
 	// expected are the names marked expected, by app.
 	expected map[string][]string
 	files    []memFile

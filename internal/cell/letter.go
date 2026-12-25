@@ -16,6 +16,7 @@ import (
 )
 
 const (
+	aboutMail   = "About this mail:"
 	technicians = "For technicians:"
 	sentBy      = "Sent by your cell"
 )
@@ -43,6 +44,9 @@ type Letter struct {
 	// See names what the page at Link shows ("See how it is going").
 	See  string `json:"see,omitempty"`
 	Link string `json:"link,omitempty"`
+	// About is why a mail that comes again and again comes, and how it ends:
+	// small, below the page to open.
+	About string `json:"about,omitempty"`
 	// Raw is the technical detail: what the platform saw, names, codes.
 	Raw string `json:"raw,omitempty"`
 	// Domain is the cell it comes from: some people look after several.
@@ -84,6 +88,9 @@ func (l Letter) text(lang string) string {
 	add(l.Quoted)
 	if l.Link != "" {
 		add(say.In(lang, cmp.Or(l.See, "Have a look")) + ":\n" + l.Link)
+	}
+	if l.About != "" {
+		add(say.In(lang, aboutMail) + " " + say.In(lang, l.About))
 	}
 	// Without blank lines, so nothing in it reads as a paragraph of ours.
 	if raw := blank.ReplaceAllString(strings.TrimSpace(l.Raw), "\n"); raw != "" {
@@ -168,7 +175,7 @@ func letterHTML(lang, subject, text string) string {
 		return strings.HasPrefix(part, end) || strings.HasPrefix(part, say.In(lang, end))
 	}
 	button := len(parts) - 1
-	for button > 0 && (is(parts[button], sentBy) || is(parts[button], technicians)) {
+	for button > 0 && (is(parts[button], sentBy) || is(parts[button], technicians) || is(parts[button], aboutMail)) {
 		button--
 	}
 	lines := func(s string) string { return strings.ReplaceAll(html.EscapeString(s), "\n", "<br>\n") }

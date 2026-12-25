@@ -76,6 +76,7 @@ var keptSettings = []keptSetting{
 	{kind: "Secret", name: "cell-mcp-servers"},
 	{kind: "Secret", name: "cell-remote-agents"},
 	{kind: "Secret", name: "cell-app-keys"},
+	{kind: "Secret", name: "cell-notices"},
 	{kind: "Secret", name: dnszone.ZonesSecret},
 	{kind: "Secret", name: cell.ReputationKey},
 	{kind: "Secret", name: cell.Devices},
