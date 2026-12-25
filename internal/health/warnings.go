@@ -1,6 +1,7 @@
 package health
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -52,16 +54,25 @@ const (
 	storeGrace = 30 * time.Minute
 )
 
-// store shares storeTime among all that one look asks query.
+// store shares storeTime among all that one look asks query, one question
+// after the other: some checks ask two at once.
 type store struct {
 	query Query
+	mu    sync.Mutex
 	left  time.Duration
 	// failed is why it did not answer, nil while it does.
 	failed error
 }
 
+// errSlow: the store answers, but not all of one look's questions in storeTime.
+var errSlow = fmt.Errorf("not all answers came within %s", cell.Took(storeTime))
+
 func (s *store) ask(ctx context.Context, q string) ([]cell.Series, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.left <= 0 {
+		// No answer is no all-clear.
+		s.failed = cmp.Or(s.failed, errSlow)
 		return nil, s.failed
 	}
 	began := time.Now()
@@ -81,12 +92,15 @@ func (s *store) result() []Result {
 	if s.failed == nil {
 		return nil
 	}
-	why := s.failed
+	why, does := s.failed, "does not answer"
 	if u := (*url.Error)(nil); errors.As(why, &u) {
 		why = u.Err // without the question, which is long
 	}
+	if errors.Is(why, errSlow) {
+		does = "answers too slowly"
+	}
 	return []Result{{ID: "metrics", Layer: Platform, Component: "metrics", Severity: Warn, Notify: true, Grace: storeGrace,
-		Detail: "The store that keeps what the cell measures does not answer." + cell.CauseDetails + why.Error(), Keep: []string{"memory/", "volume/", "pressure/"}}}
+		Detail: "The store that keeps what the cell measures " + does + "." + cell.CauseDetails + why.Error(), Keep: []string{"memory/", "volume/", "pressure/"}}}
 }
 
 const (

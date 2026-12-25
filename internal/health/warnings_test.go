@@ -538,37 +538,51 @@ func TestStoreHangs(t *testing.T) {
 	pod := limited("app-n", "n-1", "app", "1Gi", corev1.ContainerStatus{Name: "app"})
 	c := fake.NewClientBuilder().WithScheme(scheme).WithObjects(disk, &pod, &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1"},
 		Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}}).Build()
-	synctest.Test(t, func(t *testing.T) {
-		now := time.Now()
-		asked := 0
-		hangs := func(ctx context.Context, _ string) ([]cell.Series, error) {
-			asked++
-			ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-			defer cancel()
-			<-ctx.Done()
-			return nil, &url.Error{Op: "Get", URL: "http://metrics/a-long-question", Err: ctx.Err()}
-		}
-		rs := Run(context.Background(), c, cell.Config{Domain: "example.com", Storage: "longhorn"}, now, hangs)
-		if took := time.Since(now); took > storeTime || asked != 2 {
-			t.Errorf("the checks waited %s for %d questions", took, asked)
-		}
-		r := byID(rs, "metrics")
-		if !r.Notify || r.Grace != storeGrace || r.Detail != "The store that keeps what the cell measures does not answer. Details: context deadline exceeded" {
-			t.Errorf("the store's own warning: %+v", r)
-		}
-		open := Status{Checked: now}
-		for _, id := range []string{"memory/app-n", "volume/app-n", "pressure/m1", "disk/m1", "vulns/n"} {
-			open.Findings = append(open.Findings, Finding{Result: Result{ID: id, Severity: Warn}, Since: now.Add(-time.Hour), Warned: "mailed"})
-		}
-		var kept []string
-		for _, f := range Track(open, rs, now.Add(time.Minute)).Findings {
-			if f.Warned == "mailed" {
-				kept = append(kept, f.ID)
+	hangs := func(ctx context.Context) error {
+		ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+		defer cancel()
+		<-ctx.Done()
+		return &url.Error{Op: "Get", URL: "http://metrics/a-long-question", Err: ctx.Err()}
+	}
+	// It answers, but the time is up before the last question: no all-clear either.
+	slow := func(context.Context) error { time.Sleep(10 * time.Second); return nil }
+	for _, tc := range []struct {
+		name   string
+		does   func(context.Context) error
+		asked  int
+		detail string
+	}{
+		{"hangs", hangs, 2, "does not answer. Details: context deadline exceeded"},
+		{"is slow", slow, 3, "answers too slowly. Details: not all answers came within 30 seconds"},
+	} {
+		synctest.Test(t, func(t *testing.T) {
+			now := time.Now()
+			asked := 0
+			rs := Run(context.Background(), c, cell.Config{Domain: "example.com", Storage: "longhorn"}, now, func(ctx context.Context, _ string) ([]cell.Series, error) {
+				asked++
+				return nil, tc.does(ctx)
+			})
+			if took := time.Since(now); took > storeTime || asked != tc.asked {
+				t.Errorf("%s: the checks waited %s for %d questions", tc.name, took, asked)
 			}
-		}
-		slices.Sort(kept)
-		if got := strings.Join(kept, " "); got != "disk/m1 memory/app-n pressure/m1 volume/app-n" {
-			t.Errorf("kept: %s", got)
-		}
-	})
+			r := byID(rs, "metrics")
+			if !r.Notify || r.Grace != storeGrace || r.Detail != "The store that keeps what the cell measures "+tc.detail {
+				t.Errorf("%s: the store's own warning: %+v", tc.name, r)
+			}
+			open := Status{Checked: now}
+			for _, id := range []string{"memory/app-n", "volume/app-n", "pressure/m1", "disk/m1", "vulns/n"} {
+				open.Findings = append(open.Findings, Finding{Result: Result{ID: id, Severity: Warn}, Since: now.Add(-time.Hour), Warned: "mailed"})
+			}
+			var kept []string
+			for _, f := range Track(open, rs, now.Add(time.Minute)).Findings {
+				if f.Warned == "mailed" {
+					kept = append(kept, f.ID)
+				}
+			}
+			slices.Sort(kept)
+			if got := strings.Join(kept, " "); got != "disk/m1 memory/app-n pressure/m1 volume/app-n" {
+				t.Errorf("%s: kept: %s", tc.name, got)
+			}
+		})
+	}
 }
