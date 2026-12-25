@@ -129,7 +129,9 @@ story("D2", async ({ must, as, browser, undo }) => {
     expect(await now()).toEqual(before);
     await page.goto("/");
     await expect(page.locator("main").getByRole("button", { name: "Yes, do it" }).first()).toBeVisible();
-    await expect(await card("In Eigen ERP, send document")).toContainText("mails it to the customer");
+    // The app asks itself, with the whole mail as it would go out.
+    await expect(await card(`(mail to ${stranger.email})`)).toContainText("€571.20");
+    await expect(await card(`(mail to ${stranger.email})`)).toContainText("Freundliche Grüße");
     await expect(await card("Let the agents spend up to 5,000 USD a month")).toContainText(`Until now it was ${before.budget} USD.`);
     const gone = await card("Remove Umami and delete its data");
     await expect(gone).toContainText("deleted from the cell for good");

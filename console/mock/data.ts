@@ -516,7 +516,7 @@ export function cell(now: number, domain: string): Cell {
   const catalog: S["CatalogEntry"][] = [
     entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.2.1", "crm", { database: undefined, storage: "5Gi" }),
     entry("documenso", "Documenso", "Files and documents", "Send contracts and offers to sign, and get them back signed the same day. People sign in the browser, without an account, and you see who still has to.", "2.23.1", "sign", { storage: "1Gi" }),
-    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.4.0", "erp", { database: undefined, storage: "5Gi" }),
+    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.5.0", "erp", { database: undefined, storage: "5Gi" }),
     entry("erpnext", "ERPNext", "Finance", "Run the whole business in one place, from the offer and the stock to the invoice, the payment and the books. For companies that buy, store or make things.", "16.63.0", "erpnext", { database: "mariadb", storage: "10Gi" }),
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),
     entry("hermes", "Hermes Agent", "AI assistant", "Your own AI assistant. It writes you by mail, remembers, learns your recurring work and does it in your apps, with your rights.", "1.0.2", "assistant", { auth: "proxy", database: undefined, storage: "2Gi", perPerson: true }),
@@ -1293,6 +1293,30 @@ export function cell(now: number, domain: string): Cell {
       changes: ["paperless-nas-7h3c"],
     }),
     // Ops proposes a call of a tool not marked read-only; it goes once (E-203).
+    // An app that asks first shows all that goes out (E-1205, E-1161).
+    task("ask-invoice-linde-w5tc", "ask", "erp", "WaitingForInput", 4 * MIN, {
+      input: "Send Gasthof Linde the invoice for the terrace.",
+      result: "The invoice for the terrace is ready: 571.20 euros, due on 8 January. It goes to the address Gasthof Linde gave for invoices.",
+      steps: [
+        { at: at(4 * MIN), call: "POST /v0/apps/erp/tools/getPartner" },
+        { at: at(3 * MIN), call: "POST /v0/plans" },
+      ],
+      proposal: {
+        operation: "runPlan",
+        values: {
+          summary: "Gasthof Linde gets the invoice for the terrace.",
+          steps: [
+            {
+              tool: { app: "erp", tool: "sendDocument", arguments: { id: 31 } },
+              says: "Eigen ERP: Send invoice 2026-0031 to Gasthof Linde for €571.20 (mail to wirt@linde.example)\n\nInvoice 2026-0031 from Berger Carpentry\n\nDear Ms Linde,\n\nthank you for the order. Attached is our invoice 2026-0031 of 25 December 2026 for the new boards on your terrace.\n\nPlease pay €571.20 by 8 January 2027 to the account on the invoice. The code on it fills in your banking app.\n\nThe wood needs oil once a year, best in spring. If you like, we come by in April and do it for you.\n\nKind regards\nAnna Berger",
+            },
+          ],
+        },
+        credentials: [],
+        step: 2,
+        at: at(3 * MIN),
+      },
+    }),
     task("ask-wiki-edit-r2dn", "ask", "", "WaitingForInput", 9 * MIN, {
       input: "Put the new on-call rota on the wiki page On call.",
       attachments: [
