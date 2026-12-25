@@ -18,9 +18,9 @@ spec:
     de:
       usedFor: Kundenservice
       description: Beantwortet Mails und Fragen deiner Kundschaft von selbst, zeigt, woher jede Angabe in einer Antwort stammt, und fragt dich, wenn etwas unsicher ist.
-  version: '0.7.0'
+  version: '0.8.1'
   digests:
-    '0.7.0': sha256:a262fb655dfff87ccba4ef32a7221977c0c1303dda004674ba688a4d7ac7979f
+    '0.8.1': sha256:3ac77e8b10449f7c18f07705eddfb2eb7eed2f7540cbfd813845d5b5164bb6b2
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
@@ -49,6 +49,8 @@ spec:
         - { name: MODEL_FAST, value: '{{ .models.names.fast }}' }
         - name: MODEL_KEY
           valueFrom: { secretKeyRef: { name: '{{ .models.secretName }}', key: apiKey } }
+        # What someone says into the line, such as a call they just had, is written down at the same address.
+        - { name: SPEECH_MODEL, value: '{{ .speech.transcriptionModel }}' }
         # Mail: its own login on the cell's mail server, which also opens the shared mailboxes an
         # admin gives it. Empty on a cell without a mail server; then it takes a mailbox elsewhere.
         - { name: SMTP_HOST, value: '{{ .mail.host }}' }
@@ -87,6 +89,7 @@ spec:
     models:
       - { name: default, model: default }
       - { name: fast, model: fast }
+    speech: true
     outbound:
       - { port: 993, purpose: IMAP of a mailbox at another provider }
       - { port: 465, purpose: SMTP of a mailbox at another provider }
