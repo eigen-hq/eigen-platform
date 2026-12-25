@@ -31,6 +31,7 @@
   import People from "./People.svelte";
   import Plan from "./Plan.svelte";
   import Ready from "./Ready.svelte";
+  import Waits from "./Waits.svelte";
 
   type S = components["schemas"];
   let { me, onnavigate }: { me: Caller; onnavigate: (href: string) => void } = $props();
@@ -197,6 +198,10 @@
 
   const mine = $derived(on.users.find((u) => u.username === me.username));
   const first = $derived(me.username === "admin" || !mine?.name ? "" : firstName(mine));
+  const calls = (username: string) => {
+    const u = on.users.find((x) => x.username === username);
+    return u?.name ? firstName(u) : username;
+  };
   const ONE: Record<Key, string> = { models: "Your AI", backups: "Your backups", mail: "Your mail" };
   const stops = $derived(SCENES.filter((s) => s !== "keys" || keys.length));
   const named = (s: (typeof SCENES)[number]) => (s === "keys" && keys.length === 1 ? ONE[keys[0]!] : TITLES[s]);
@@ -227,6 +232,7 @@
     {#if !scene}
       {#if failed}<Failure error={failed} doing="reading the setup" onretry={load} />{:else}<h1 class="agentv" aria-busy="true">Waking up your cell</h1>{/if}
     {:else}
+      <Waits first={calls} onall={look} />
       {#key scene}
         <section class="scene">
           {#if scene === "hello"}
