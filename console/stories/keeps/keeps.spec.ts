@@ -43,7 +43,7 @@ function fetchImages({ spec }: App) {
   }
 }
 
-/** Lays what the app fetches at its first start into its volume, as soon as it is there. */
+/** Lays what the app fetches at its first start into its volume. */
 function lay(name: string, { image, volume, into, from, as }: NonNullable<Work["fetches"]>) {
   const claims = new URL("../../../bin/world/claims", import.meta.url).pathname;
   const to = ["/claims", `app-${name}`, volume, into].filter(Boolean).join("/");
@@ -85,7 +85,10 @@ for (const name of wanted) {
       await test.step(`people work in ${before}`, async () => {
         fetchImages(old);
         kubectl(["create", "-f", "-"], JSON.stringify(old));
-        if (fetches) lay(name, fetches);
+        if (fetches) {
+          await expect.poll(() => kubectl(["-n", `app-${name}`, "get", "pvc", fetches.volume, "--ignore-not-found", "-o", "jsonpath={.status.phase}"]), slow).toBe("Bound");
+          lay(name, fetches);
+        }
         await ready();
         has = await fill(comes);
         await see(comes, has);
