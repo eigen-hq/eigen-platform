@@ -39,7 +39,8 @@ func TestApproveWithAnEdit(t *testing.T) {
 		return &oci.Image{Digest: pinDigest, Platforms: []string{"linux/amd64", "linux/arm64"}}, nil
 	}
 	id := h.server.Identity.(*fakeIdentity)
-	id.groups["sales"], id.structure["sales"] = nil, keycloak.Group{Kind: keycloak.KindDepartment}
+	h.haveGroups("sales", "finance")
+	id.structure["sales"] = keycloak.Group{Kind: keycloak.KindDepartment}
 	get := func(name string) cellv1.ChangeRequest {
 		var cr cellv1.ChangeRequest
 		if err := h.kube.Get(t.Context(), client.ObjectKey{Name: name}, &cr); err != nil {

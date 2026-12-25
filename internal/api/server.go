@@ -998,7 +998,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					writeError(w, errorf(http.StatusUnauthorized, "You are not signed in | The cell does not know who asks. | Sign in."))
 					return
 				}
-				if c, err = s.Authenticate(r.Context(), token); err != nil {
+				if c, err = s.caller(r.Context(), token); err != nil {
 					writeError(w, errorf(http.StatusUnauthorized, "Your sign-in ran out | That happens after a while without use. | Sign in again. | raw: %v", err))
 					return
 				}

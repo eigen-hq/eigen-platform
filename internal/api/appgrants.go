@@ -11,6 +11,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // An app uses another app's tools for the person signed in to it, for the
@@ -69,7 +70,7 @@ func (s *Server) appToolsOf(a *cellv1.App, apps []cellv1.App) (uses, usedBy []ap
 // it keeps stays, so a grant whose app went can still be narrowed.
 func (s *Server) checkAppTools(ctx context.Context, app *cellv1.App, next *cellv1.AppSpec) error {
 	title := cmp.Or(next.Title, app.Name)
-	var groups map[string]bool
+	var groups []string
 	for _, t := range next.Access.AppTools {
 		i := slices.IndexFunc(app.Spec.Access.AppTools, func(b cellv1.AppTools) bool { return b.App == t.App })
 		if i >= 0 && !slices.ContainsFunc(t.Groups, func(g string) bool { return !slices.Contains(app.Spec.Access.AppTools[i].Groups, g) }) {
@@ -100,21 +101,31 @@ func (s *Server) checkAppTools(ctx context.Context, app *cellv1.App, next *cellv
 					Next:   []Step{{Text: "Ask Ops whether " + bt + " has an MCP server", Operation: "createTask"}}}
 			}
 		}
-		for _, g := range t.Groups {
-			if groups == nil {
-				all, err := s.Identity.ListGroups(ctx)
-				if err != nil {
-					return identityError(err)
-				}
-				groups = map[string]bool{}
-				for _, h := range all {
-					groups[h.Name] = true
-				}
-			}
-			if !groups[g] {
-				return &Error{Status: http.StatusBadRequest, Code: "no-such-group", Msg: "There is no group " + g + " in the cell",
-					Next: []Step{{Text: "Pick a department, team or group of the cell", Operation: "listGroups"}}}
-			}
+		groups = append(groups, t.Groups...)
+	}
+	return s.groupsThere(ctx, groups)
+}
+
+// accessFits refuses a group the cell does not have among those next lets in
+// anew: the app would wait for it and stay open to whoever could use it
+// before.
+func (s *Server) accessFits(ctx context.Context, app *cellv1.App, next []string) error {
+	return s.groupsThere(ctx, slices.DeleteFunc(slices.Clone(next), func(g string) bool { return slices.Contains(app.Spec.Access.Groups, g) }))
+}
+
+// groupsThere refuses names of groups the cell does not have.
+func (s *Server) groupsThere(ctx context.Context, names []string) error {
+	if len(names) == 0 {
+		return nil
+	}
+	all, err := s.Identity.ListGroups(ctx)
+	if err != nil {
+		return identityError(err)
+	}
+	for _, name := range names {
+		if !slices.ContainsFunc(all, func(g keycloak.Group) bool { return g.Name == name }) {
+			return &Error{Status: http.StatusBadRequest, Code: "no-such-group", Msg: "There is no group " + name + " in the cell",
+				Next: []Step{{Text: "Pick a department, team or group of the cell", Operation: "listGroups"}}}
 		}
 	}
 	return nil
