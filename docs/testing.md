@@ -44,8 +44,8 @@ A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 | `POST $WORLD_CONTROL/host?planName=…` | the offer of the cell's host, as `cell.ReadHosting` takes it; without a word the company runs the cell on its own |
 | `POST $WORLD_CONTROL/microsoft` | the admin of the company at Microsoft 365 says yes to the move; `GET` answers whether anything was written there |
 | `$WORLD_FILES/<namespace>/<claim>` | the files an app keeps, as they lie in its volume: a test deletes or changes one as a person would in the app |
-| `GET $WORLD_CONTROL/mails?to=…` | the mails someone got |
-| `POST $WORLD_CONTROL/model` | what the AI says once somebody says something: `{"when": "a pattern", "turns": […]}`, in a story `modelSays`; `GET` answers what it was asked |
+| `GET $WORLD_CONTROL/mails?to=…` | the mails someone got, with the files that hang on them |
+| `POST $WORLD_CONTROL/model` | what the AI says once somebody says something: `{"when": "a pattern", "turns": […]}`, in a story `modelSays`. `{{left}}` in its words is what a tool just answered under "left", and a turn with `tokens` costs something. `GET` answers what it was asked and what the tools told it (`modelSaw`) |
 | `$WORLD_OUTSIDE`, `$WORLD_INSIDE` | two HTTP proxies: as somebody on the internet, and as one of the cell's pods, for whom every address inside works |
 | `KUBECONFIG` | the cell's Kubernetes |
 
@@ -70,7 +70,7 @@ story("B6", async ({ must, as }) => {
 
 3. `make world` in one terminal, `make stories RUN=B6` in another until it passes. It writes a trace: `npx playwright show-trace` shows every step.
 
-A story acts as Anna, who runs the cell, Jonas, who helps her, or as Lea and Mira, who work there (`people.ts`). What one of them may do through the API or with their own assistant it asks as them: `api(page, "GET", "/v0/me/apps")`, `connectAssistant(page)`. It finds things as a person does, by role and visible name. It leaves the cell as it found it (`undo` does so also after a failure), or works with an app or a person of its own, so the others do not depend on it. Only the first day (`first-day.story.ts`) opens the cell for all.
+A story acts as Anna, who runs the cell, Jonas, who helps her, or as Lea and Mira, who work there (`people.ts`). What one of them may do through the API or with their own assistant it asks as them: `api(page, "GET", "/v0/me/apps")`, `connectAssistant(page)`; in a product of ours, `within(page, "hr", "listStaff")`. It finds things as a person does, by role and visible name. It leaves the cell as it found it (`undo` does so also after a failure), or works with an app or a person of its own, so the others do not depend on it. Only the first day (`first-day.story.ts`) opens the cell for all.
 
 ## Rules
 

@@ -1,7 +1,7 @@
 // The weeks and months after. Who and what comes and goes here is a story's own.
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { connectAssistant } from "./assistant.ts";
-import { addApp, anna, api, app, ask, comeIn, consoleURL, expect, fill, forget, fresh, host, lea, lever, machine, newcomer, phaseOf, removeApp, shutOut, signIn, start, tom } from "./people.ts";
+import { addApp, anna, api, app, ask, comeIn, consoleURL, expect, fill, forget, fresh, host, lea, lever, machine, newcomer, phaseOf, remember, removeApp, shutOut, signIn, start, tom } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A3", async ({ must, as, undo }) => {
@@ -167,8 +167,6 @@ story("C3", async ({ must, as, undo }) => {
 
 story("C10", async ({ must, as, browser, undo }) => {
   const hers = await as(anna);
-  // She is signed out everywhere, so whoever needs her next lets her in again.
-  undo(() => forget(lea));
   undo(async () => {
     const { devices } = await ask<{ devices: { id: string }[] }>(hers, "GET", "/v0/devices");
     for (const { id } of devices) {
@@ -198,6 +196,7 @@ story("C10", async ({ must, as, browser, undo }) => {
     await phone.goto(start("/computer"));
     // She slides the lock to its other end.
     const lock = phone.getByRole("button", { name: "Leas ThinkPad sperren" });
+    await forget(lea); // it signs her out everywhere
     await lock.hover();
     await phone.mouse.down();
     await phone.mouse.move(phone.viewportSize()!.width, (await lock.boundingBox())!.y, { steps: 5 });
@@ -212,6 +211,7 @@ story("C10", async ({ must, as, browser, undo }) => {
     await phone.getByRole("button", { name: "Neu anmelden" }).click();
     await signIn(phone, lea);
     await phone.getByRole("button", { name: /^Leas ThinkPad.*Gesperrt/ }).click();
+    await remember(phone, lea);
     await expect(phone.getByText("Er hat es gehört und ist zu.")).toBeVisible();
   });
 });
