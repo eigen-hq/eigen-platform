@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -32,7 +33,8 @@ func TestRounds(t *testing.T) {
 		return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name}, Data: data}
 	}
 	done, at := roundTask(), metav1.NewTime(time.Now().Add(-30*time.Minute))
-	done.Status = cellv1.TaskStatus{Phase: cellv1.RunSucceeded, FinishedAt: &at, Result: "All is well.", Answer: &cellv1.TaskAnswer{Summary: "**All** is well.", Options: []cellv1.TaskOption{{Title: "Pause the old wiki"}}}}
+	letter := cellv1.TaskAnswer{Summary: "**All** is well.", Options: []cellv1.TaskOption{{Title: "Pause the old wiki"}}}
+	done.Status = cellv1.TaskStatus{Phase: cellv1.RunSucceeded, FinishedAt: &at, Result: "All is well.", Answer: &letter, Letter: &cellv1.TaskLetter{Run: 1, At: at, Answer: letter}}
 	h := newHarness(t, done, installed("wiki", "oidc"), system(cell.Rounds, nil), system(cell.ModelsStatus, map[string]string{cell.ModelsStatusKey: `{"configured":true}`}))
 	agent := func(edit func(*cellv1.AgentSpec)) {
 		t.Helper()
@@ -177,8 +179,10 @@ func TestRoundOptionsStandAlone(t *testing.T) {
 		return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.ChangeRequestSpec{App: app, Action: "restart", Task: "round-1", Risk: "low", Requester: cellv1.Requester{Kind: "Agent", Name: "ops"}, Reason: "x"},
 			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunWaitingForApproval}}
 	}
+	// Also once the agent answered what somebody wrote back (E-1039).
 	round := roundTask()
-	round.Status = cellv1.TaskStatus{Phase: cellv1.RunSucceeded, Answer: &cellv1.TaskAnswer{Summary: "x", Options: []cellv1.TaskOption{{Title: "a", Change: "one"}, {Title: "b", Change: "same-app"}, {Title: "c", Change: "other-app"}}}}
+	round.Status = cellv1.TaskStatus{Phase: cellv1.RunSucceeded, Answer: &cellv1.TaskAnswer{Summary: "Gladly."}, Runs: []cellv1.TaskRun{{Number: 1}},
+		Letter: &cellv1.TaskLetter{Run: 1, Answer: cellv1.TaskAnswer{Summary: "x", Options: []cellv1.TaskOption{{Title: "a", Change: "one"}, {Title: "b", Change: "same-app"}, {Title: "c", Change: "other-app"}}}}}
 	h := newHarness(t, round, installed("wiki", "oidc"), installed("crm", "oidc"), change("one", "wiki"), change("same-app", "wiki"), change("other-app", "crm"))
 	if code, body := h.approve("one", "admin"); code != 200 {
 		t.Fatalf("the yes: %d %v", code, body)
@@ -247,18 +251,95 @@ func TestLookNow(t *testing.T) {
 		t.Error("the round is private")
 	}
 
-	// Who answers its letter goes on with their own hands, and what that
-	// reads stays out of what the other admins see.
+	// Somebody who writes into it while it works goes on with their own hands:
+	// what it reads then makes no letter for the other admins (E-1039).
 	r = round()
-	r.Status.Phase, r.Status.FinishedAt, r.Status.Answer = cellv1.RunSucceeded, &at, &cellv1.TaskAnswer{Summary: "Your doctor wrote."}
 	r.Status.SaidBy, r.Status.Private = &cellv1.Requester{Kind: "Human", Name: "boss", ID: "uid-boss"}, true
 	if err := h.kube.Status().Update(ctx, &r); err != nil {
 		t.Fatal(err)
 	}
-	if _, got := h.do("GET", "/v0/rounds", "admin", nil); strings.Contains(fmt.Sprint(got), "doctor") || !strings.Contains(fmt.Sprint(field(got, "letter", "summary")), "boss answered") {
+	if code, got := h.do("POST", "/v0/tasks/"+r.Name+"/finish", "agent", map[string]any{"answer": map[string]any{"summary": "Your doctor wrote."}}); code != 200 {
+		t.Fatalf("the answer: %d %v", code, got)
+	}
+	if _, got := h.do("GET", "/v0/rounds", "admin", nil); field(got, "letter") != nil {
 		t.Errorf("another admin reads the letter: %v", got)
 	}
-	if in := cell.RoundInput(&r); strings.Contains(in, "doctor") {
-		t.Errorf("the next round starts from %q", in)
+	if r = round(); strings.Contains(cell.RoundInput(&r), "doctor") {
+		t.Errorf("the next round starts from %q", cell.RoundInput(&r))
+	}
+}
+
+// A letter stays as it was written when somebody answers it (E-1039): each
+// thing it recommends can still be taken up, and every admin reads it, also
+// where what followed is between one of them and the agent.
+func TestLetterStays(t *testing.T) {
+	ctx := context.Background()
+	h := newHarness(t, roundTask(), installed("wiki", "oidc"), installed("crm", "oidc"), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus}, Data: map[string]string{cell.ModelsStatusKey: `{"configured":true}`}},
+		&cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "crm-1"}, Spec: cellv1.ChangeRequestSpec{App: "crm", Action: "restart", Task: "round-1", Risk: "low", Requester: cellv1.Requester{Kind: "Agent", Name: "ops"}, Reason: "x"},
+			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunWaitingForApproval}})
+	var ops cellv1.Agent
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: "ops"}, &ops); err != nil {
+		t.Fatal(err)
+	}
+	ops.Spec.Kinds = append(ops.Spec.Kinds, cellv1.TaskRound)
+	if err := h.kube.Update(ctx, &ops); err != nil {
+		t.Fatal(err)
+	}
+	h.agentTask = "round-1"
+	finish := func(answer map[string]any) {
+		t.Helper()
+		if code, body := h.do("POST", "/v0/tasks/round-1/finish", "agent", map[string]any{"answer": answer}); code != 200 {
+			t.Fatalf("the answer: %d %v", code, body)
+		}
+	}
+	say := func(text string) {
+		t.Helper()
+		if code, body := h.do("POST", "/v0/tasks/round-1/reply", "admin", map[string]any{"text": text}); code != 200 {
+			t.Fatalf("%q: %d %v", text, code, body)
+		}
+	}
+	// stands checks the letter in its task and in the rounds.
+	stands := func(when string, taken []any, recommends float64) {
+		t.Helper()
+		_, task := h.do("GET", "/v0/tasks/round-1", "admin", nil)
+		if l := field(task, "letter"); field(l, "answer", "summary") != "All runs." || len(field(l, "answer", "options").([]any)) != 3 || !reflect.DeepEqual(field(l, "taken"), taken) {
+			t.Errorf("%s: the letter is %v", when, l)
+		}
+		if _, r := h.do("GET", "/v0/rounds", "admin", nil); field(r, "letter", "summary") != "All runs." || field(r, "letter", "recommends") != recommends || field(r, "running") != nil {
+			t.Errorf("%s: the rounds say %v", when, r)
+		}
+	}
+
+	finish(map[string]any{"summary": "All runs.", "options": []map[string]any{{"title": "Close the wiki to guests", "recommended": true}, {"title": "Lock Ben's account"}, {"title": "Restart the CRM", "change": "crm-1"}}})
+	if _, body := h.do("GET", "/v0/tasks/round-1", "admin", nil); field(body, "letter") != nil || field(body, "answer", "summary") != "All runs." {
+		t.Errorf("before anybody answers, the answer is the letter: %v", body)
+	}
+	say("Go with option 1: Close the wiki to guests")
+	stands("while the agent is on the first", []any{1.0}, 2)
+	if code, body := h.do("POST", "/v0/tasks/round-1/claim", "agent", nil); code != 200 {
+		t.Fatalf("the agent takes it: %d %v", code, body)
+	}
+	finish(map[string]any{"summary": "Guests are out.", "options": []map[string]any{{"title": "Tell them why"}, {"title": "Write to Ben"}}})
+	say("Go with option 2: Write to Ben")
+	stands("after a yes to something newer", []any{1.0}, 2)
+	if code, body := h.approve("crm-1", "admin"); code != 200 {
+		t.Fatalf("the yes to the change: %d %v", code, body)
+	}
+	say("Go with option 2: Lock Ben's account")
+	stands("after a yes to all of it", []any{1.0, 2.0}, 0)
+
+	// What followed becomes private: the letter is still for every admin.
+	now := h.taskNow("round-1")
+	now.Status.SaidBy, now.Status.Private = &cellv1.Requester{Kind: "Human", Name: "boss", ID: "uid-boss"}, true
+	if err := h.kube.Status().Update(ctx, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, body := h.do("GET", "/v0/tasks/round-1", "admin", nil); field(body, "withheld") != true || field(body, "answer") != nil {
+		t.Errorf("what followed: %v", body)
+	}
+	stands("in private", []any{1.0, 2.0}, 0)
+	// A look right now is a new round, not this conversation.
+	if code, body := h.do("POST", "/v0/tasks", "admin", map[string]any{"kind": "round"}); code != 201 || field(body, "name") == "round-1" || !strings.Contains(fmt.Sprint(field(body, "input")), "Lock Ben's account (somebody said yes to this)") {
+		t.Errorf("a look right now: %d %v", code, body)
 	}
 }

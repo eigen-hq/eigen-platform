@@ -381,7 +381,10 @@ type taskView struct {
 	Result     string     `json:"result" said:"mixed"`
 	// Answer is the answer in parts, when the agent gave one (E-100).
 	Answer *answerView `json:"answer"`
-	Reply  *replyView  `json:"reply"`
+	// Letter is what a round had to say, once its conversation went on after
+	// it (E-1039): Answer is then the one to what somebody wrote back.
+	Letter *taskLetterView `json:"letter,omitempty"`
+	Reply  *replyView      `json:"reply"`
 	// Queued are people's messages the agent reads before its next model
 	// call (E-218), oldest first.
 	Queued []replyView `json:"queued"`
@@ -490,7 +493,7 @@ func viewTask(t *cellv1.Task) taskView {
 		Requester: requesterView{Kind: t.Spec.Requester.Kind, Name: t.Spec.Requester.Name}, Agent: t.Spec.Agent, Parent: t.Spec.Parent, Effort: t.Spec.Effort, Model: t.Spec.Model,
 		Phase: string(t.Status.Phase), Assignee: t.Status.Assignee, CreatedAt: t.CreationTimestamp.Time,
 		StartedAt: timePtr(t.Status.StartedAt), FinishedAt: timePtr(t.Status.FinishedAt), Result: t.Status.Result,
-		Answer: viewAnswer(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, About: t.Spec.About, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding], ReportedBy: t.Annotations[cellv1.AnnotationReported], AskedBy: t.Annotations[cellv1.AnnotationAskedBy], Desk: viewDesk(t), Todos: viewTodos(t), Rights: viewRights(t)}
+		Answer: viewAnswer(t.Status.Answer), Letter: viewLetter(t), Proposal: viewProposal(t.Status.Proposal), Attempt: t.Status.Attempts, Attachments: t.Spec.Attachments, About: t.Spec.About, Private: t.IsPrivate(), Finding: t.Annotations[cellv1.AnnotationFinding], ReportedBy: t.Annotations[cellv1.AnnotationReported], AskedBy: t.Annotations[cellv1.AnnotationAskedBy], Desk: viewDesk(t), Todos: viewTodos(t), Rights: viewRights(t)}
 	if v.Phase == "" {
 		v.Phase = string(cellv1.RunPending)
 	}
@@ -526,7 +529,7 @@ func (s *Server) taskFor(ctx context.Context, c *Caller, t *cellv1.Task) taskVie
 		v.withhold()
 	}
 	if agentOf(ctx) != nil && t.Status.Assignee != c.Username {
-		v.Reply, v.Proposal, v.Queued, v.Result, v.Answer, v.Todos, v.Rights = nil, nil, []replyView{}, "", nil, []todoView{}, []rightView{}
+		v.Reply, v.Proposal, v.Queued, v.Result, v.Answer, v.Letter, v.Todos, v.Rights = nil, nil, []replyView{}, "", nil, nil, []todoView{}, []rightView{}
 	}
 	return v
 }
@@ -556,8 +559,14 @@ func mayTakeTask(a *cellv1.Agent, t *cellv1.Task) error {
 // agent chooses the model by its length before it takes it.
 func inList(v taskView) taskView {
 	v.Input, v.Result = begin(v.Input, 4000), begin(v.Result, 300)
+	short := func(a *answerView) *answerView {
+		return &answerView{TaskAnswer: &cellv1.TaskAnswer{Summary: begin(a.Summary, 300), Receipt: a.Receipt}}
+	}
 	if v.Answer != nil {
-		v.Answer = &answerView{TaskAnswer: &cellv1.TaskAnswer{Summary: begin(v.Answer.Summary, 300), Receipt: v.Answer.Receipt}}
+		v.Answer = short(v.Answer)
+	}
+	if v.Letter != nil {
+		v.Letter.Answer = short(v.Letter.Answer)
 	}
 	return v
 }
@@ -869,7 +878,7 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 		if err != nil {
 			return nil, err
 		}
-		if st.Last != nil && underWay(st.Last) {
+		if st.Last != nil && cell.RoundUnderWay(st.Last) {
 			return st.Last, nil
 		}
 		req.App, req.Input, req.Effort = "", cell.RoundInput(st.Letter), cmp.Or(req.Effort, "medium")
@@ -1435,6 +1444,12 @@ func (s *Server) finishTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 			t.Status.Unsay()
 		} else {
 			t.Status.Phase, t.Status.Result, t.Status.Answer, t.Status.FinishedAt = cellv1.RunSucceeded, result, req.Answer, &now
+			// What a round says first is its letter to every admin (E-1039).
+			// Whoever wrote into it while it worked may have had it read what
+			// is theirs alone.
+			if t.Spec.Kind == cellv1.TaskRound && t.Status.Letter == nil && req.Answer != nil && !t.IsPrivate() {
+				t.Status.Letter = &cellv1.TaskLetter{Run: t.Status.Run(), At: now, Answer: *req.Answer}
+			}
 		}
 		if req.Failed {
 			t.Status.Phase = cellv1.RunFailed
@@ -2026,8 +2041,8 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 			via = ViaPlatform
 		}
 		r := cellv1.TaskReply{By: c.Username, ByID: c.ID, Via: via, At: metav1.NewTime(s.now()), Text: text, Attachments: files}
-		if words {
-			keepSaid(ctx, t, c, text, s.now())
+		if words && keepSaid(ctx, t, c, text, s.now()) {
+			takeUp(t, text)
 		}
 		if queue {
 			t.Status.Queued = append(t.Status.Queued, r)

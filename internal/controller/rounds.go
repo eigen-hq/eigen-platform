@@ -58,7 +58,7 @@ func (r *Rounds) start(ctx context.Context, st cell.RoundState, now time.Time) e
 		return nil
 	}
 	// One that still works or waits for its agent is this one.
-	if l := st.Last; l != nil && (l.Status.Phase == "" || l.Status.Phase == cellv1.RunPending || l.Status.Phase == cellv1.RunRunning) {
+	if st.Last != nil && cell.RoundUnderWay(st.Last) {
 		return nil
 	}
 	return createTask(ctx, r.Client, &cellv1.Task{
@@ -70,10 +70,9 @@ func (r *Rounds) start(ctx context.Context, st cell.RoundState, now time.Time) e
 }
 
 // post mails the letter of a round the platform started. One a person asked
-// for is read where they asked, and one that somebody answered and that read
-// something of theirs since stays with them.
+// for is read where they asked.
 func (r *Rounds) post(ctx context.Context, t *cellv1.Task, now time.Time) error {
-	if t == nil || t.Spec.Requester.Kind != "Operator" || t.Annotations[cellv1.AnnotationAskedBy] != "" || t.IsPrivate() || t.Annotations[LetterAnnotation] != "" || t.Status.FinishedAt == nil || now.Sub(t.Status.FinishedAt.Time) > letterFor {
+	if t == nil || t.Spec.Requester.Kind != "Operator" || t.Annotations[cellv1.AnnotationAskedBy] != "" || t.Annotations[LetterAnnotation] != "" || now.Sub(t.Status.Letter.At.Time) > letterFor {
 		return nil
 	}
 	m, err := cell.LoadMail(ctx, r.Reader)
@@ -94,10 +93,10 @@ func (r *Rounds) post(ctx context.Context, t *cellv1.Task, now time.Time) error 
 	return annotate(ctx, r.Client, t, LetterAnnotation, now.UTC().Format(time.RFC3339))
 }
 
-// roundLetter is a round's answer as a mail: how things are, what is new,
-// and what the agent recommends.
+// roundLetter is a round's letter as a mail: how things are, what is new, and
+// what the agent recommends.
 func roundLetter(t *cellv1.Task, cfg cell.Config) cell.Letter {
-	a := t.Status.Answer
+	a := t.Status.Letter.Answer
 	list := func(head string, items []string) string {
 		if len(items) == 0 {
 			return ""

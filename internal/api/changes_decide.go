@@ -486,8 +486,14 @@ func (s *Server) approving(ctx context.Context, c *Caller, mine func(*cellv1.Cha
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: cr.Spec.Task}, &t); err != nil {
 		return client.IgnoreNotFound(err)
 	}
-	a := t.Status.Answer
-	if a == nil || !slices.ContainsFunc(a.Options, func(o cellv1.TaskOption) bool { return o.Change == cr.Name }) {
+	// Its answer, or the letter the conversation went on from (E-1039).
+	var a *cellv1.TaskAnswer
+	named := func(o cellv1.TaskOption) bool { return o.Change == cr.Name }
+	if x := t.Status.Answer; x != nil && slices.ContainsFunc(x.Options, named) {
+		a = x
+	} else if l := t.Status.Letter; l != nil && slices.ContainsFunc(l.Answer.Options, named) {
+		a = &l.Answer
+	} else {
 		return nil
 	}
 	// What a round recommends stands each for itself (E-891): only two ways

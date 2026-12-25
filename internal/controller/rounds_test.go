@@ -77,11 +77,14 @@ func TestRounds(t *testing.T) {
 		t.Fatalf("a mail without a letter: %v", sent)
 	}
 
+	// Somebody answered it before the mail went out, in private: the others
+	// get the letter as it was written (E-1039).
 	at := metav1.NewTime(monday.Add(20 * time.Minute))
-	task.Status = cellv1.TaskStatus{Phase: cellv1.RunSucceeded, FinishedAt: &at, Answer: &cellv1.TaskAnswer{
-		Summary:  "All runs. **Paperless** fills its disk by the end of January [step 4].",
-		Findings: []cellv1.TaskFinding{{Claim: "I gave the wiki more memory [steps 7, 8].", Status: "confirmed"}, {Claim: "Nobody broke in.", Status: "ruledOut"}},
-		Options:  []cellv1.TaskOption{{Title: "Give Paperless 20 GB more", Why: "Else it takes no scans from then on."}}}}
+	task.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Private: true, SaidBy: &cellv1.Requester{Kind: "Human", Name: "anna", ID: "uid-anna"},
+		Answer: &cellv1.TaskAnswer{Summary: "Your doctor wrote."}, Letter: &cellv1.TaskLetter{Run: 1, At: at, Answer: cellv1.TaskAnswer{
+			Summary:  "All runs. **Paperless** fills its disk by the end of January [step 4].",
+			Findings: []cellv1.TaskFinding{{Claim: "I gave the wiki more memory [steps 7, 8].", Status: "confirmed"}, {Claim: "Nobody broke in.", Status: "ruledOut"}},
+			Options:  []cellv1.TaskOption{{Title: "Give Paperless 20 GB more", Why: "Else it takes no scans from then on."}}}}}
 	if err := c.Status().Update(ctx, task); err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +108,7 @@ func TestRounds(t *testing.T) {
 	if look(at.Add(65 * time.Minute)); len(sent) != 1 {
 		t.Errorf("a letter somebody asked for went out by mail: %v", sent[1:])
 	}
-	if strings.Contains(sent[0].body, "broke in") || strings.Contains(sent[0].body, "[step") {
+	if strings.Contains(sent[0].body, "broke in") || strings.Contains(sent[0].body, "[step") || strings.Contains(sent[0].body, "doctor") {
 		t.Errorf("the letter:\n%s", sent[0].body)
 	}
 }

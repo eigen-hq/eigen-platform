@@ -220,7 +220,7 @@ The server burned. Anna has the emergency sheet and a new machine.
 Anna reads one letter with her coffee.
 
 - It says what was looked after, with at most a few recommendations, each with one button.
-- There is no letter when there is nothing new to say.
+- When all is well, the letter is one sentence.
 
 ### C6 The company moves over from Microsoft 365
 

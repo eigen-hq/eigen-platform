@@ -132,6 +132,8 @@
   const current = $derived(fresh ? null : latest);
   const earlier = $derived(fresh ? thread : thread.slice(0, -1));
   const closed = $derived(!!t?.replyClosed || !!t?.readOnly);
+  // The turn a round's letter was written in, once the conversation went on (E-1039).
+  const letterAt = $derived(t?.letter ? thread.findIndex((x) => x.outcome?.kind === "answer") : -1);
   const stopped = (s: { by: string; why?: string }) => (s.why ? `This is over: ${s.why}.` : `Stopped by ${byWhom(s.by)}.`);
   const asking = $derived(!!t && t.phase === "WaitingForInput" && !f?.toAgent);
   const choices = $derived(asking && !closed && current?.outcome?.kind === "ask" ? current.outcome.options : []);
@@ -486,6 +488,10 @@
   {:else}{@render q(from.first ? t!.input : from.text, from.by || (from.first ? t!.requester.name : ""), from.files)}{/if}
 {/snippet}
 
+{#snippet letter()}
+  {#if f && t?.letter && drawn}{@const { Advice } = drawn}<Advice {f} a={t.letter.answer} letter taken={t.letter.taken} {closed} onreply={reply} />{/if}
+{/snippet}
+
 {#snippet dots(label = "")}
   <span class="tk-dots" role="status" aria-label={label || "The agent is thinking"}><i></i><i></i><i></i></span>
 {/snippet}
@@ -515,10 +521,15 @@
 
     {#if f && t && drawn}
       {@const { Answer, Changed } = drawn}
+      {#if t.letter && letterAt < 0}
+        <div class="tk-a past"><div class="tx"><Prose text={t.letter.answer.summary} /></div>{@render letter()}</div>
+      {/if}
+      {#if !t.withheld}
       {#each earlier as turn, i (i)}
         {#if turn.from}{@render opened(turn.from)}{/if}
         <div class="tk-a past">
           {#if turn.outcome}<div class="tx"><Prose text={turn.outcome.text} /></div>{:else}<span class="tx mute">That turn ended without an answer.</span>{/if}
+          {#if i === letterAt}{@render letter()}{/if}
           {#each f.didIn(turn.start, thread[i + 1]?.start) as go (go[0]!.id)}<Changed {go} title={f.title} onback={() => f!.load()} />{/each}
         </div>
       {/each}
@@ -572,6 +583,7 @@
       </div>
       {/key}
       {#each queued as x, i (i)}{@render q(x.text, x.by, x.attachments ?? [], true)}{/each}
+      {/if}
     {:else if f?.failed}
       <div class="tk-a"><Failure error={f.failed} doing="reading the conversation" onretry={() => f?.load()} /></div>
     {:else if undrawn}
@@ -648,7 +660,7 @@
   {#if after && !task && !pending}{@render after()}{/if}
 
   {#if closed}
-    <p class="tk-n"><span>{#if t?.readOnly}{t.readOnlyWhy}{#if ask.can}{" "}<button type="button" class="lk" onclick={() => ask.open()}>Start a new conversation</button>{/if}{:else}Only {personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.{/if}{" "}<button type="button" class="lk" onclick={() => (parting = {})}>Delete this conversation</button></span></p>
+    <p class="tk-n"><span>{#if t?.withheld}{personName(t.requester.name)} answered this letter. What we wrote since stays between the two of us: I opened something only they may read, such as a mail or a file. Do you want one of these done, or to ask about it?{:else if t?.readOnly}{t.readOnlyWhy}{:else}Only {personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.{/if}{#if (t?.withheld || t?.readOnly) && ask.can}{" "}<button type="button" class="lk" onclick={() => ask.open()}>Start a new conversation</button>{/if}{" "}<button type="button" class="lk" onclick={() => (parting = {})}>Delete this conversation</button></span></p>
   {:else}
     <div class="tk-box">
       {#if opt}

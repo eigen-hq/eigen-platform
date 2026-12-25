@@ -3,7 +3,8 @@
 // page opens with an empty box: it comes when someone goes to the box
 // (Talk.svelte), or while nothing else happens (App.svelte) (E-1231).
 import { trail } from "../../lib/looking";
+import Advice from "./Advice.svelte";
 import Answer from "./Answer.svelte";
 import Changed from "./Changed.svelte";
 
-export default { Answer, Changed, trail };
+export default { Advice, Answer, Changed, trail };

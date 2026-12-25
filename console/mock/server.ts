@@ -77,7 +77,9 @@ const signedIn = `sessionStorage.setItem("cell.tokens", JSON.stringify({ access:
 // How often the agent looks after everything (E-891): the next morning at six, a Monday or the first.
 function roundsView(c: Cell): S["Rounds"] {
   const rounds = c.tasks.filter((t) => t.kind === "round").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const under = rounds.find((t) => t.phase === "Running" || t.phase === "Pending"), last = rounds.find((t) => t.answer);
+  // What an answer to it set off is no round (E-1039).
+  const under = rounds.find((t) => !t.letter && (t.phase === "Running" || t.phase === "Pending")), last = rounds.find((t) => t.letter ?? t.answer);
+  const letter = last && (last.letter ?? { at: last.finishedAt!, answer: last.answer!, taken: [] });
   const next = new Date();
   next.setHours(6, 0, 0, 0);
   do next.setDate(next.getDate() + 1);
@@ -86,7 +88,7 @@ function roundsView(c: Cell): S["Rounds"] {
     every: c.roundsEvery,
     ...(c.roundsEvery === "off" ? { why: "The rounds are off." } : c.models.providers.length ? { next: next.toISOString() } : { why: "No AI is connected yet, so nobody can make a round." }),
     ...(under && { running: under.name }),
-    ...(last && { letter: { task: last.name, at: last.finishedAt!, summary: last.answer!.summary.replace(/\*\*/g, ""), recommends: last.answer!.options?.length ?? 0 } }),
+    ...(last && letter && { letter: { task: last.name, at: letter.at, summary: letter.answer.summary.replace(/\*\*/g, ""), recommends: (letter.answer.options?.length ?? 0) - letter.taken.length } }),
   };
 }
 
@@ -3231,6 +3233,12 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       // As the API: a reply, an approval's too, drops the proposal and sends the agent on.
       const task = find(c.tasks, b!, "task");
       const approved = path.endsWith("/approve");
+      // As the API: a round's letter stays when somebody answers it, and says what they took up (E-1039).
+      if (task.kind === "round") {
+        if (task.answer) task.letter ??= { at: task.finishedAt!, answer: task.answer, taken: [] };
+        const n = (task.letter?.answer.options ?? []).findIndex((o, i) => body.text === `Go with option ${i + 1}: ${o.title}`) + 1;
+        if (n && !task.letter!.taken.includes(n)) task.letter!.taken.push(n);
+      }
       // As the API: a message while the agent works waits for its next call (E-218).
       if (task.phase === "Pending" || task.phase === "Running") {
         if (approved || body.proposal !== undefined) throw new Refused(409, `task ${task.name} is ${task.phase}`);
@@ -3273,7 +3281,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       tell({ type: "MODIFIED", kind: "Task", name: task.name, phase: task.phase });
       // The agent goes on with what the person said; a stopped one too.
       task.stopped = null;
-      if (task.kind === "ask") play(task, c.items, tell, text);
+      if (task.kind === "ask" || task.kind === "round") play(task, c.items, tell, text);
       return task;
     }
     case "DELETE tasks/:name": {

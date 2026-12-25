@@ -11,6 +11,7 @@ import { goes } from "../../lib/deed";
 import { follow, hear, quiet, settled, type RunEvent } from "../../lib/live";
 import { coalesce, newest, STALE } from "@cell/ui/newest";
 import { withItsChanges } from "../../lib/older.svelte";
+import type { Known } from "../../lib/prose";
 import { asksAgent, transcriptHolds, withTranscript, type Task } from "../../lib/task";
 import { lookAgain } from "../../lib/visit";
 
@@ -55,6 +56,12 @@ export class Followed {
   titles = $state<Map<string, string>>(new Map());
   // The parent of a child that asks back: whether it still answers (E-170).
   parents = $state<Task[]>([]);
+  /** What a text of the agent's may link: the apps by their names, and the changes. */
+  known = $derived<Known[]>([
+    ...this.apps.map((a) => ({ text: this.title(a.name), kind: "app" as const, name: a.name })),
+    ...(onlyOwn() ? [] : this.changes).map((c) => ({ text: c.name, kind: "change" as const, name: c.name })),
+  ]);
+  byName = $derived(new Map(this.apps.map((a) => [a.name, a])));
   private guard = newest();
 
   constructor(readonly name: string) {}
