@@ -61,7 +61,7 @@ const (
 var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAuditor: 1, RoleAgent: 2, RoleAdmin: 3}
 
 var granted = map[string]map[string]bool{
-	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
+	RoleAuditor: {"GET /v0/users": true, "GET /v0/users/{name}": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
 		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/devices": true, "GET /v0/vulnerabilities": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/processing": true, "GET /v0/breaches": true, "GET /v0/wiring": true, "GET /v0/sign-ins": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true,
 		"GET /v0/protection": true, "GET /v0/protection/bans": true, "GET /v0/mail/senders": true, "GET /v0/certificates": true,
 		"GET /v0/apps/{name}/rules": true, "POST /v0/apps/{name}/rules/check": true, "GET /v0/places": true},
@@ -657,6 +657,7 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/users/{name}/apps", RoleAdmin, s.setGuestApps},
 		{"PUT", "/v0/users/{name}/leave", RoleAdmin, s.setLeave},
 		{"DELETE", "/v0/users/{name}/leave", RoleAdmin, s.cancelLeave},
+		{"GET", "/v0/users/{name}", RoleAdmin, s.getUser},
 		{"PATCH", "/v0/users/{name}", RoleAdmin, s.updateUser},
 		{"POST", "/v0/users/{name}/tokens", RoleAdmin, s.createUserToken},
 		{"POST", "/v0/users/{name}/invite", RoleAdmin, s.inviteUser},
