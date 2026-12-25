@@ -17,8 +17,9 @@ export function float(bodies: Body[], used: number, w: number, h: number, level:
   // A share of the liquid's area; all shrink or grow together where that does not fit, or is too small for a logo.
   const fair = (b: Body) => Math.sqrt((b.size / used) * ((w * level) / Math.PI)), most = fair(list[0]!), filled = list.reduce((s, b) => s + b.size, 0) / used;
   const k = Math.max(Math.min(1, Math.sqrt(0.45 / filled), Math.max(28, (level - 20) / 2) / most, (w * 0.3) / most), 26 / most);
-  const radii = list.map((b) => Math.max(13, fair(b) * k));
-  const from = w > 620 ? Math.max(0, ...keep.map((r) => r.x1)) : 0, top = h - level;
+  let radii = list.map((b) => Math.max(13, fair(b) * k));
+  const from = w > 620 ? Math.max(0, ...keep.map((r) => r.x1)) : 0;
+  let top = h - level;
   const clamp = (p: Place) => {
     const wall = Math.max(p.hw + 4, p.name === "under" ? (sunk.has(p.key) ? SUNK : NAME).wall * text : 0);
     p.x = Math.max(wall, Math.min(w - wall, p.x));
@@ -74,5 +75,14 @@ export function float(bodies: Body[], used: number, w: number, h: number, level:
       const { out, apart } = lay(n, start);
       if (apart) return out;
     }
+  // No room even without names, as on a phone: smaller, and out of a shallow liquid, until each can be pressed.
+  for (let turn = 0; turn < 12; turn++) {
+    for (let start = 0; start < 2; start++) {
+      const { out, apart } = lay(0, start);
+      if (apart) return out;
+    }
+    radii = radii.map((r) => Math.max(13, r * 0.88));
+    if (turn > 5) top = Math.max(0, top - 24);
+  }
   return lay(0, 0).out;
 }
