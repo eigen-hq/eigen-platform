@@ -1,5 +1,6 @@
 // What the cell's health checks found, in words.
 import type { components } from "./api/schema";
+import { SPOKEN } from "./spoken.ts";
 import { machineName } from "./text.ts";
 
 export type Finding = components["schemas"]["CellHealth"]["findings"][number];
@@ -65,9 +66,9 @@ export function what(f: Pick<Finding, "id" | "layer" | "component"> & Partial<Fi
   if (f.id.startsWith("backup/place-")) return `The copy of the backups to ${f.id.slice("backup/place-".length)} is behind`;
   if (kind === "backup") return names[f.id] ?? `${who} has no working backup`;
   if (kind === "restore-test") return `${who}'s backup did not come back as a working app`;
-  if (kind === "malware") return f.detail?.includes("false alarm") ? `${who} was cut off by a false alarm` : `${who} is cut off: it brings a malicious package`;
+  if (kind === "malware") return SPOKEN.falseAlarm.test(f.detail ?? "") ? `${who} was cut off by a false alarm` : `${who} is cut off: it brings a malicious package`;
   if (kind === "vulns") return `${who} has serious holes, and an update waits`;
   if (kind === "mail") return "The cell's mail is at risk";
-  if (kind === "backup-target" && f.severity === "warn" && f.detail?.startsWith("the hourly check")) return "Backup target failed its check";
+  if (kind === "backup-target" && f.severity === "warn" && SPOKEN.hourlyCheck.test(f.detail ?? "")) return "Backup target failed its check";
   return names[f.id] ?? f.id;
 }

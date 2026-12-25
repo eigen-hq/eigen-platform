@@ -5,6 +5,7 @@ import { money } from "./deploy.ts";
 import type { components } from "./api/schema";
 import { listed } from "./onboard.ts";
 import { sizeOf } from "./room.ts";
+import { SPOKEN } from "./spoken.ts";
 
 export type RoomCheck = components["schemas"]["RoomCheck"];
 export type Fit = RoomCheck["wishes"][number];
@@ -52,7 +53,7 @@ export function why(r: RoomCheck): string {
  */
 export function making(w: Way): { does: string; then: string } {
   const [does = "", ...rest] = w.text.replace(/\.$/, "").split(/\. (?=[A-Z])/);
-  return { does: does.replace(/ while nobody needs it$/, ""), then: rest.length ? `${rest.join(". ")}.` : w.memory ? `It frees ${sizeOf(w.memory)}.` : "" };
+  return { does: does.replace(SPOKEN.unneeded, ""), then: rest.length ? `${rest.join(". ")}.` : w.memory ? `It frees ${sizeOf(w.memory)}.` : "" };
 }
 
 /** What the machine that helps has to be, or costs. */
