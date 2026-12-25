@@ -1,0 +1,171 @@
+package modeltext
+
+import (
+	"encoding/json"
+	"maps"
+	"slices"
+	"strings"
+)
+
+// Shape is a JSON schema the way a model reads it with the fewest words: as
+// a type, with what each field is for behind it (E-1201).
+//
+//	{title: string /* What people call it. */, groups?: string[], mode?: 'auto' | 'on'}
+//
+// A part that comes again is told once. More than n bytes, n not 0, lose what
+// is deepest first, so the fields someone starts with are always there; cut
+// says that something is missing.
+func Shape(schema map[string]any, n int) (text string, cut bool) {
+	text = shape(schema, -1, map[string]string{}, "")
+	for depth := 2; n > 0 && len(text) > n && depth >= 0; depth-- {
+		text, cut = shape(schema, depth, map[string]string{}, ""), true
+	}
+	return text, cut
+}
+
+// startOf is how much of what a field is for stays where a schema is cut.
+const startOf = 160
+
+// toldOnce is from how many bytes on a part that comes again is not repeated.
+const toldOnce = 60
+
+// shape writes schema as a type; from depth 0 on, an object is only {…}. told
+// are the parts so far and the field each stands at.
+func shape(schema map[string]any, depth int, told map[string]string, at string) string {
+	if of, ok := schema["oneOf"].([]any); ok {
+		return either(of, depth, told, at)
+	}
+	if of, ok := schema["anyOf"].([]any); ok {
+		return either(of, depth, told, at)
+	}
+	if of, ok := schema["enum"].([]any); ok {
+		var out []string
+		for _, v := range of {
+			out = append(out, literal(v))
+		}
+		return strings.Join(out, " | ")
+	}
+	switch t := schema["type"].(type) {
+	case []any:
+		var out []string
+		for _, one := range t {
+			as := maps.Clone(schema)
+			as["type"] = one
+			out = append(out, shape(as, depth, told, at))
+		}
+		return strings.Join(out, " | ")
+	case string:
+		switch t {
+		case "array":
+			items, _ := schema["items"].(map[string]any)
+			of := shape(items, depth, told, at)
+			if strings.Contains(of, " | ") && !strings.HasPrefix(of, "{") {
+				of = "(" + of + ")"
+			}
+			return of + "[]"
+		case "object":
+			return object(schema, depth, told, at)
+		}
+		return t
+	}
+	if schema["properties"] != nil {
+		return object(schema, depth, told, at)
+	}
+	return "any"
+}
+
+func either(of []any, depth int, told map[string]string, at string) string {
+	var out []string
+	for _, v := range of {
+		one, _ := v.(map[string]any)
+		out = append(out, shape(one, depth, told, at))
+	}
+	return strings.Join(out, " | ")
+}
+
+func literal(v any) string {
+	if s, ok := v.(string); ok {
+		return "'" + s + "'"
+	}
+	raw, _ := json.Marshal(v)
+	return string(raw)
+}
+
+func object(schema map[string]any, depth int, told map[string]string, at string) string {
+	props, _ := schema["properties"].(map[string]any)
+	if len(props) == 0 {
+		if of, ok := schema["additionalProperties"].(map[string]any); ok && len(of) > 0 {
+			return "{[name]: " + shape(of, depth, told, at) + "}"
+		}
+		return "object"
+	}
+	if depth == 0 {
+		return "{…}"
+	}
+	raw, _ := json.Marshal(props)
+	if first, ok := told[string(raw)]; ok {
+		return "same as " + first
+	}
+	required, _ := schema["required"].([]any)
+	var out []string
+	// What it needs comes first.
+	names := slices.SortedFunc(maps.Keys(props), func(a, b string) int {
+		if x, y := slices.Contains(required, any(a)), slices.Contains(required, any(b)); x != y {
+			if x {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a, b)
+	})
+	for _, name := range names {
+		p, _ := props[name].(map[string]any)
+		field := name
+		if !slices.Contains(required, any(name)) {
+			field += "?"
+		}
+		field += ": " + shape(p, depth-1, told, name)
+		if says := about(p, depth); says != "" {
+			field += " /* " + says + " */"
+		}
+		out = append(out, field)
+	}
+	text := "{" + strings.Join(out, ", ") + "}"
+	if len(text) > toldOnce && at != "" {
+		told[string(raw)] = at
+	}
+	return text
+}
+
+// about is what a field is for and what it may hold.
+func about(p map[string]any, depth int) string {
+	var out []string
+	if s, _ := p["description"].(string); s != "" {
+		s = strings.Join(strings.Fields(Description(s)), " ")
+		if depth >= 0 {
+			s = Start(s, startOf)
+		}
+		out = append(out, strings.TrimSuffix(s, "."))
+	}
+	if v, ok := p["default"]; ok {
+		out = append(out, literal(v)+" by default")
+	}
+	least, most := p["minimum"], p["maximum"]
+	switch {
+	case least != nil && most != nil:
+		out = append(out, literal(least)+" to "+literal(most))
+	case least != nil:
+		out = append(out, literal(least)+" or more")
+	case most != nil:
+		out = append(out, literal(most)+" at most")
+	}
+	// How long a text or a list may be is seldom in the way, and then the
+	// API says so.
+	if s, _ := p["pattern"].(string); s != "" {
+		out = append(out, "matches "+s)
+	}
+	if s, _ := p["format"].(string); s != "" && s != "int32" && s != "int64" {
+		out = append(out, s)
+	}
+	return strings.Join(out, "; ")
+}

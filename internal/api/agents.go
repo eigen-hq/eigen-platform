@@ -26,7 +26,10 @@ import (
 type operation struct {
 	ID          string `json:"operationId"`
 	Description string `json:"description"`
-	Agent       bool   `json:"x-agent"`
+	// Asked is how people ask for it where they use other words than the
+	// description does, one way after the other, split by "; " (E-1201).
+	Asked string `json:"x-asked"`
+	Agent bool   `json:"x-agent"`
 	// Assistant makes it a tool of its own for people's assistants (E-141).
 	Assistant *assistantSays `json:"x-assistant"`
 	// Reads says that it only looks, though it takes a body.

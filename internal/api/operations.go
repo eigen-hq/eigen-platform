@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -986,17 +987,18 @@ func (s *Server) known(ctx context.Context) (inCell, error) {
 // --- finding one --------------------------------------------------------------
 
 type operationFound struct {
-	Operation string         `json:"operation"`
-	Method    string         `json:"method"`
-	Path      string         `json:"path"`
-	Says      string         `json:"says"`
-	Takes     map[string]any `json:"takes,omitempty"`
-	Enter     []string       `json:"enter,omitempty"`
-	ForPerson bool           `json:"forPerson,omitempty"`
-	NeedsYes  string         `json:"needsYes,omitempty"`
-	Closed    string         `json:"closed,omitempty"`
-	TakesFile bool           `json:"takesFile,omitempty"`
-	Tool      bool           `json:"tool,omitempty"`
+	Operation string `json:"operation"`
+	Method    string `json:"method"`
+	Path      string `json:"path"`
+	Says      string `json:"says"`
+	// Takes is what goes into path, query and body, each as a type.
+	Takes     map[string]string `json:"takes,omitempty"`
+	Enter     []string          `json:"enter,omitempty"`
+	ForPerson bool              `json:"forPerson,omitempty"`
+	NeedsYes  string            `json:"needsYes,omitempty"`
+	Closed    string            `json:"closed,omitempty"`
+	TakesFile bool              `json:"takesFile,omitempty"`
+	Tool      bool              `json:"tool,omitempty"`
 	// Reads says that it changes nothing.
 	Reads bool `json:"reads,omitempty"`
 }
@@ -1007,10 +1009,32 @@ const notTheirs = "not with this person's role"
 
 const (
 	// maxFound is how many operations a search answers, maxTakes how many
-	// of them with all they take.
+	// of them with what they take.
 	maxFound = 10
 	maxTakes = 4
+	// maxSays and maxTaken are about how many bytes of what one says and
+	// takes a search answers; by its name, one answers all of it.
+	maxSays  = 600
+	maxTaken = 900
 )
+
+// appNames are the names people call apps by, those that run here and those
+// of the catalog.
+func (s *Server) appNames(ctx context.Context) ([]string, error) {
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return nil, err
+	}
+	entries, err := s.catalog()
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, a := range slices.Concat(apps.Items, entries) {
+		out = append(out, a.Name, a.Spec.Title)
+	}
+	return out, nil
+}
 
 // findOperation finds operations by words of the job, one by its name, or
 // lists the names of all (E-710).
@@ -1027,47 +1051,64 @@ func (s *Server) findOperation(w http.ResponseWriter, r *http.Request, c *Caller
 	if err != nil {
 		return err
 	}
-	others := []Step{{Text: "What this person's role does not reach, those who run the IT here do: hand it to them in the person's words.", Operation: handOver}}
+	names, err := s.appNames(r.Context())
+	if err != nil {
+		return err
+	}
 	out := struct {
 		Total int                 `json:"total"`
 		Found []operationFound    `json:"found"`
 		Next  []Step              `json:"next,omitempty"`
 		Areas map[string][]string `json:"areas,omitempty"`
 	}{Total: len(ops), Found: []operationFound{}}
-	view := func(op *callable, takes bool) operationFound {
-		f := operationFound{Operation: op.ID, Method: op.Method, Path: op.Path, Says: strings.Join(strings.Fields(modeltext.Description(op.Description)), " "), Enter: op.enter, ForPerson: op.ForPerson, TakesFile: op.file,
+	theirs, short := true, false
+	view := func(op *callable, says, takes int) operationFound {
+		f := operationFound{Operation: op.ID, Method: op.Method, Path: op.Path, Enter: op.enter, ForPerson: op.ForPerson, TakesFile: op.file,
 			NeedsYes: op.NeedsYes, Closed: op.Closed, Tool: c.Role == RoleAgent && op.Agent || c.Role != RoleAgent && op.Assistant != nil, Reads: op.reads() && !op.ForPerson}
 		if f.Closed == "" && !can(op) {
-			f.Closed = notTheirs
-			out.Next = others
+			f.Closed, theirs = notTheirs, false
 		}
-		if takes && f.Closed == "" {
-			f.Takes = op.takes
-		} else {
+		if says == 0 || f.Closed != "" {
 			f.Says = firstSentence(op.Description)
+			return f
+		}
+		whole := strings.Join(strings.Fields(modeltext.Description(op.Description)), " ")
+		f.Says = modeltext.Start(whole, says)
+		short = short || f.Says != whole
+		f.Takes = map[string]string{}
+		for part, schema := range op.takes {
+			text, cut := modeltext.Shape(schema.(map[string]any), takes)
+			f.Takes[part], short = text, short || cut
 		}
 		return f
 	}
-	q, all := r.URL.Query(), false
+	q := r.URL.Query()
 	if id := q.Get("operation"); id != "" {
 		op, err := callableOf(id)
 		if err != nil {
 			return err
 		}
-		out.Found = append(out.Found, view(op, true))
-	} else if job := q.Get("for"); len(jobWords(job)) > 0 {
-		hits, sure := found(ops, job)
-		for i, op := range hits {
-			out.Found = append(out.Found, view(op, i < maxTakes))
-		}
-		all = !sure // Whoever asks picks from all there is.
+		out.Found = append(out.Found, view(op, math.MaxInt, 0))
 	} else {
-		all = true
-	}
-	if all {
-		if out.Areas = areasOf(ops, can); who.Role != RoleAdmin {
-			out.Next = others
+		for i, op := range found(ops, q.Get("for"), names) {
+			if i < maxTakes {
+				out.Found = append(out.Found, view(op, maxSays, maxTaken))
+			} else {
+				out.Found = append(out.Found, view(op, 0, 0))
+			}
 		}
+		if len(out.Found) == 0 {
+			out.Areas, theirs = areasOf(ops, can), theirs && who.Role == RoleAdmin
+		} else {
+			// No table knows all words: whoever asks picks from all there is.
+			out.Next = append(out.Next, Step{Text: "Does none of these do it? Ask without words for the names of everything there is.", Operation: "findOperation"})
+		}
+	}
+	if short {
+		out.Next = append(out.Next, Step{Text: "Where … stands, something is left out: ask for that operation by its name for all of it.", Operation: "findOperation"})
+	}
+	if !theirs {
+		out.Next = append(out.Next, Step{Text: "What this person's role does not reach, those who run the IT here do: hand it to them in the person's words.", Operation: handOver})
 	}
 	writeJSON(w, http.StatusOK, out)
 	return nil

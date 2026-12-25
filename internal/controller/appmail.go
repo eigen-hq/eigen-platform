@@ -40,8 +40,9 @@ func mailSends(app *cellv1.App) bool {
 
 // assistantData is what an assistant's templates see as .assistant
 // (E-503): its client at the identity, the MCP gateway, its person (home
-// address and name), its quiet hours, the cron schedule of its morning
-// brief (their end, on workdays) and the cell's time zone.
+// address, name and the language they read), its quiet hours, the cron
+// schedule of its morning brief (their end, on workdays) and the cell's time
+// zone.
 func (r *AppReconciler) assistantData(ctx context.Context, app *cellv1.App, cfg cell.Config) (map[string]any, error) {
 	set, err := cell.LoadAssistants(ctx, r)
 	if err != nil {
@@ -59,9 +60,13 @@ func (r *AppReconciler) assistantData(ctx context.Context, app *cellv1.App, cfg 
 	if err != nil {
 		return nil, err
 	}
+	company, err := cell.ReadCompanyLanguage(ctx, r)
+	if err != nil {
+		return nil, err
+	}
 	from, to := cmp.Or(app.Spec.Assistant.QuietFrom, set.QuietFrom), cmp.Or(app.Spec.Assistant.QuietTo, set.QuietTo)
 	return map[string]any{"name": cmp.Or(app.Spec.Title, app.Name), "client": keycloak.AssistantPrefix + app.Name, "mcpUrl": "https://" + cfg.Host("mcp") + "/mcp",
-		"person": person.addrs[0], "allowed": strings.Join(person.addrs, ","), "personName": person.name, "quietFrom": from, "quietTo": to,
+		"person": person.addrs[0], "allowed": strings.Join(person.addrs, ","), "personName": person.name, "language": cmp.Or(person.language, company, cell.Languages[0]), "quietFrom": from, "quietTo": to,
 		"briefCron": fmt.Sprintf("%d %d * * 1-5", atoi(to[3:]), atoi(to[:2])),
 		"timeZone":  loc.String()}, nil
 }
@@ -77,10 +82,12 @@ func atoi(s string) int {
 // first is where it writes: the mailbox in the cell when they have one, so
 // its mail stays in the cell, else their address in the identity. reads is
 // false for a person with neither: mail to them reaches nobody (E-953).
+// language is the one they chose, "" while they did not (E-1130).
 type person struct {
-	name  string
-	addrs []string
-	reads bool
+	name     string
+	language string
+	addrs    []string
+	reads    bool
 }
 
 // personOf is the person of the assistant app.
@@ -116,7 +123,7 @@ func (r *AppReconciler) lookUpPerson(ctx context.Context, owner, domain string) 
 			if u.Username != owner {
 				continue
 			}
-			p.name = cmp.Or(u.Name, p.name)
+			p.name, p.language = cmp.Or(u.Name, p.name), u.Preferences.Language
 			if !strings.EqualFold(u.Email, box) {
 				email = strings.ToLower(u.Email)
 			}
