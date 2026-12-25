@@ -1009,8 +1009,15 @@ spec:
             # The voice for apps (E-447): only the model gateway reaches it.
             - name: voice
               containerPort: 8081
+            # The page of an app that does not answer (E-1061): a port of its
+            # own, since any path of the app's address leads to it.
+            - name: door
+              containerPort: 8082
+          # Asked often, so that it is back a moment after a start (E-1123).
           readinessProbe:
             httpGet: {path: /readyz, port: http}
+            periodSeconds: 2
+            failureThreshold: 15
           livenessProbe:
             httpGet: {path: /healthz, port: http}
             timeoutSeconds: 10 # a busy machine is no hang (E-622)
@@ -1066,6 +1073,9 @@ spec:
     - name: voice
       port: 8081
       targetPort: voice
+    - name: door
+      port: 8082
+      targetPort: door
 ---
 # People's keys for apps that take only keys they make themselves (E-535),
 # one entry per app and account; the API fills it. No data here, so an
@@ -1122,6 +1132,7 @@ spec:
   ingress:
     - ports:
         - port: 8080
+        - port: 8082
     - from:
         - podSelector:
             matchLabels:

@@ -234,6 +234,7 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 		idle,
 		&controller.SearchReconciler{Client: kube, Image: os.Getenv("SEARCH_IMAGE")},
 		&controller.CertificateReconciler{Client: kube, Reader: live},
+		&controller.DoorReconciler{Client: kube},
 		&controller.JoinKeyReconciler{Client: kube, Reader: live},
 		&controller.MeshReconciler{Client: kube},
 		&controller.BackupTargetReconciler{Client: kube, Reader: live, RcloneImage: s.rclone},

@@ -33,6 +33,7 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          startupProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 1, failureThreshold: 86400}
           readinessProbe:
             httpGet: {path: /healthz, port: http}
           resources:

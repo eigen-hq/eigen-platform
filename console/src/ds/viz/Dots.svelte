@@ -36,7 +36,7 @@
         ctx.drawImage(is ? red! : lit(sparks, 0.03 + k * 0.3), x - z / 2, y - z / 2, z, z);
       }
       ctx.globalAlpha = 1;
-    });
+    }, 20);
     return () => (drawn?.stop(), at.stop());
   });
   $effect(() => (void all, void cols, void hit, drawn?.kick()));

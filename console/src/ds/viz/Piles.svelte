@@ -132,7 +132,7 @@
         }
       }
       ctx.globalAlpha = 1;
-    });
+    }, 20);
     return () => (drawn?.stop(), at.stop());
   });
   $effect(() => (void days, void over, void picked, drawn?.kick()));

@@ -1,0 +1,77 @@
+# What a part of the platform holds or downloads without using it stays away
+# (E-1121). Two rules the cluster applies to a new pod, instead of a change to
+# each project's own manifests, some of whose pods Longhorn and CloudNativePG
+# make themselves. A pod that runs already takes them with its next start; if
+# a rule fails, the pod starts as its project ships it.
+#
+# Go programs let their memory grow to twice what they use before they clean
+# up. These do little and wait most of the time, so they clean up at one and a
+# half times. Not Longhorn's instance managers, which carry every read and
+# write of the volumes, not jobs, and nothing that sets its own pace. A
+# program in another language takes no notice.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: cell-lean-memory
+spec:
+  failurePolicy: Ignore
+  reinvocationPolicy: Never
+  matchConstraints:
+    # Never an app's: how it uses its memory is its own.
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [kube-system, cell-system, cell-build, cert-manager, cnpg-system, flux-system, longhorn-system]
+    resourceRules:
+      - {apiGroups: [""], apiVersions: [v1], operations: [CREATE], resources: [pods]}
+  matchConditions:
+    - name: no-job
+      expression: "!has(object.metadata.ownerReferences) || object.metadata.ownerReferences.all(o, o.kind != 'Job')"
+    - name: no-volumes
+      expression: "!has(object.metadata.labels) || !('longhorn.io/component' in object.metadata.labels) || object.metadata.labels['longhorn.io/component'] != 'instance-manager'"
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{spec: Object.spec{containers: object.spec.containers
+            .filter(c, !has(c.env) || c.env.all(e, !(e.name in ['GOGC', 'GOMEMLIMIT'])))
+            .map(c, Object.spec.containers{name: c.name, env: [Object.spec.containers.env{name: 'GOGC', value: '50'}]})}}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: cell-lean-memory
+spec:
+  policyName: cell-lean-memory
+---
+# Longhorn downloads the image for volumes that several machines write to at
+# once (126 MB) ahead of the first one, in a container that then sleeps. The
+# cell makes no such volume; one an app's chart asks for downloads it then.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+metadata:
+  name: cell-lean-longhorn
+spec:
+  failurePolicy: Ignore
+  reinvocationPolicy: Never
+  matchConstraints:
+    namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: longhorn-system}}
+    resourceRules:
+      - {apiGroups: [""], apiVersions: [v1], operations: [CREATE], resources: [pods]}
+  matchConditions:
+    - name: downloads-ahead
+      expression: "object.spec.containers.size() > 1 && object.spec.containers.exists(c, c.name == 'pre-pull-share-manager-image')"
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          [JSONPatch{op: 'remove', path: '/spec/containers/' +
+            string(object.spec.containers.map(c, c.name).indexOf('pre-pull-share-manager-image'))}]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+metadata:
+  name: cell-lean-longhorn
+spec:
+  policyName: cell-lean-longhorn

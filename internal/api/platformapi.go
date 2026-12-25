@@ -171,6 +171,9 @@ type myApp struct {
 	Personal bool `json:"personal,omitempty"`
 	// Down says that it has a problem for everyone right now (E-981).
 	Down bool `json:"down,omitempty"`
+	// State says why they cannot use it right now, empty for one that runs
+	// (E-1061).
+	State string `json:"state,omitempty"`
 	// Logo is the product's name its logo is filed under (E-981).
 	Logo string `json:"logo,omitempty"`
 }
@@ -227,7 +230,7 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 			continue
 		}
 		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, UsedFor: a.Spec.UsedFor, Capabilities: jobs(a).seenBy(c).Capabilities, Personal: a.Spec.Owner == username,
-			Down: isDown(a), Logo: logoOf(a)}
+			Down: isDown(a), State: awayState(a), Logo: logoOf(a)}
 		byName := named(a)
 		if asks != nil && !asks(a, m.Capabilities) && !byName {
 			continue

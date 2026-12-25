@@ -6,6 +6,9 @@ import (
 	"net/http"
 	"time"
 
+	corev1 "k8s.io/api/core/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/room"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
@@ -25,7 +28,7 @@ const codeMailStarts = "mail-starts"
 
 func mailStarts(err error) *Error {
 	e := &Error{Status: http.StatusServiceUnavailable, Code: codeMailStarts, Msg: "The mail server is starting",
-		Detail: "It runs only once somebody needs it. The first start takes up to five minutes, later ones less than one.",
+		Detail: "It runs only once somebody needs it. The first start takes up to two minutes, later ones less than one.",
 		Next:   []Step{{Text: "Try again in a minute."}}, Retry: 10 * time.Second}
 	if err != nil {
 		e.Raw = err.Error()
@@ -92,6 +95,35 @@ func (s *Server) startMail(ctx context.Context, o *ownMail) error {
 		return nil
 	}
 	return mailStarts(nil)
+}
+
+// MailSetUp says that the mail server is set up. A server opens a new port
+// only when it starts, so after its first setup it needs one more start: the
+// operator gives it that at once (E-1124).
+func (s *Server) MailSetUp(ctx context.Context) error {
+	a, ok := s.Mailboxes.(interface {
+		AppsPortOpen(ctx context.Context) bool
+	})
+	if !ok {
+		return nil
+	}
+	// One that has just started may still be about to open them.
+	for range 5 {
+		if a.AppsPortOpen(ctx) {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Second):
+		}
+	}
+	// While mail passwords wait to be revoked, its ports stay closed (E-215).
+	var sec corev1.Secret
+	if closed, err := cell.MailClosed(&sec, s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.MailRevoke}, &sec)); closed || err != nil {
+		return err
+	}
+	return s.patchConfig(ctx, cell.OwnMail, map[string]string{cell.OwnMailSetUp: s.now().UTC().Format(time.RFC3339)})
 }
 
 // mailRuns starts the mail server if it sleeps, and waits until it is set up

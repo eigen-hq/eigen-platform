@@ -165,6 +165,7 @@ spec:
           ports:
             - name: s3
               containerPort: 8080
+          startupProbe: {tcpSocket: {port: s3}, periodSeconds: 1, failureThreshold: 86400}
           readinessProbe:
             tcpSocket: {port: s3}
           # A gateway that hangs is started again after five minutes without

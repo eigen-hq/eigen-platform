@@ -39,9 +39,6 @@ jobs:
           echo "::group::footprint.json"
           python3 -c 'import json; print("footprint.json", json.dumps(json.load(open("footprint.json"))))'
           echo "::endgroup::"
-          echo "::group::profiles"
-          cat footprint.json.profiles
-          echo "::endgroup::"
       - name: The installer's log
         if: failure()
         run: sudo tail -n 200 /var/log/cell-install.log || true

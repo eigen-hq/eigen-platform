@@ -74,6 +74,10 @@ rules:
   - apiGroups: [apps]
     resources: [deployments]
     verbs: [get, list, watch]
+  # Whether anything answers behind an app's address (E-1061).
+  - apiGroups: [discovery.k8s.io]
+    resources: [endpointslices]
+    verbs: [list, watch]
   # The mesh admits the ports the apps' port Services hold open (E-214).
   - apiGroups: [""]
     resources: [services]
@@ -267,6 +271,10 @@ rules:
   - apiGroups: [barmancloud.cnpg.io]
     resources: [objectstores]
     verbs: [get, create, patch]
+  # The page at the address of an app that does not answer (E-1061).
+  - apiGroups: [traefik.io]
+    resources: [ingressroutes]
+    verbs: [get, create, patch, delete]
   # The volume of the cell's object storage, made once and grown with the
   # room for files (E-642); the platform's others, the mailboxes' among them,
   # grow before they run full (E-942).
@@ -761,8 +769,11 @@ spec:
           ports:
             - name: health
               containerPort: 8081
+          # Asked often, so that it is back a moment after a start (E-1123).
           readinessProbe:
             httpGet: {path: /readyz, port: health}
+            periodSeconds: 2
+            failureThreshold: 15
           livenessProbe:
             httpGet: {path: /healthz, port: health}
             timeoutSeconds: 10 # a busy machine is no hang (E-622)

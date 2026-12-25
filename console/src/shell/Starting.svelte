@@ -20,7 +20,7 @@
   {#if signin}
     <p><Icon name="key" size={18} /><span><b>The sign-in is restarting.</b> {#if !brief}That takes a minute or two. You stay signed in, what you wrote is kept, and I go on by myself.{:else}I go on by myself.{/if}</span></p>
   {:else if mail}
-    <p><Icon name="mail" size={18} /><span><b>Your mail server is starting.</b> {#if !brief}The first time takes up to five minutes. I go on by myself, just keep this page open.{:else}Keep this page open.{/if}</span></p>
+    <p><Icon name="mail" size={18} /><span><b>Your mail server is starting.</b> {#if !brief}The first time takes up to two minutes. I go on by myself, just keep this page open.{:else}Keep this page open.{/if}</span></p>
   {/if}
 </div>
 
