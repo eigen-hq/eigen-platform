@@ -38,7 +38,7 @@ func TestFormats(t *testing.T) {
 		"ConfigMap/cell-platform-updates/wish": cell.PlatformUpdateWish{},
 		"ConfigMap/cell-platform-updates/run":  cell.PlatformUpdateRun{},
 		"ConfigMap/cell-updates/postponed":     map[string]cell.Postponement{},
-		"Secret/cell-app-keys/*":               appKey{},
+		"Secret/cell-app-keys/*":               cell.AppKey{},
 		"Secret/cell-mail-revoke/revoked":      map[string]mailRevoked{},
 		"Secret/cell-mcp-servers/*":            remoteCred{},
 		"Secret/cell-remote-agents/*":          remoteCred{},

@@ -20,6 +20,7 @@ import (
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/format"
 )
 
@@ -162,21 +163,36 @@ func publicHost(req *http.Request, app *cellv1.App) {
 }
 
 // callApp sends a call to app as p and reads its answer. An app that
-// refuses the person's sign-in fails the call with what to do instead.
+// refuses the person's sign-in fails the call with what to do instead; one
+// that refuses a key it made itself (it came back from a backup, or was
+// installed anew) makes another, and the call goes once more.
 func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall) (*apiAnswer, error) {
-	if err := a.check(); err != nil {
+	ans, how, err := s.callAppOnce(ctx, app, p, a)
+	var e *Error
+	if how != madeKeyHow || !errors.As(err, &e) || e.Code != "app-refused-key" {
+		return ans, err
+	}
+	if err := s.patchAppKeys(ctx, cell.AppKeyName(app.Name, p.ID), nil); err != nil {
 		return nil, err
+	}
+	ans, _, err = s.callAppOnce(ctx, app, p, a)
+	return ans, err
+}
+
+func (s *Server) callAppOnce(ctx context.Context, app *cellv1.App, p whom, a apiCall) (ans *apiAnswer, how string, err error) {
+	if err := a.check(); err != nil {
+		return nil, how, err
 	}
 	base, err := s.appBase(app)
 	if err != nil {
-		return nil, err
+		return nil, how, err
 	}
 	u, err := url.Parse(base + a.Path)
 	if err != nil {
-		return nil, errorf(http.StatusBadRequest, "path %q: %v", a.Path, err)
+		return nil, how, errorf(http.StatusBadRequest, "path %q: %v", a.Path, err)
 	}
 	if b, _ := url.Parse(base); b == nil || u.Host != b.Host {
-		return nil, errorf(http.StatusBadRequest, "path %q leaves the app", a.Path)
+		return nil, how, errorf(http.StatusBadRequest, "path %q leaves the app", a.Path)
 	}
 	var body io.Reader
 	contentType := "application/json"
@@ -190,7 +206,7 @@ func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall
 	}
 	req, err := http.NewRequestWithContext(ctx, a.Method, u.String(), body)
 	if err != nil {
-		return nil, err
+		return nil, how, err
 	}
 	req.Header.Set("Accept", "application/json, */*;q=0.5")
 	if body != nil && contentType != "" {
@@ -200,26 +216,26 @@ func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall
 		req.Header.Set(k, v)
 	}
 	publicHost(req, app)
-	how, err := s.asPerson(ctx, req, app, p, u.Path)
+	how, err = s.asPerson(ctx, req, app, p, u.Path)
 	if err != nil {
-		return nil, err
+		return nil, how, err
 	}
 	if err := s.readsAs(ctx, app); err != nil {
-		return nil, err
+		return nil, how, err
 	}
 	res, err := appAPIClient.Do(req)
 	if err != nil {
-		return nil, upstream(http.StatusBadGateway, err, "%s did not answer", titleOf(app))
+		return nil, how, upstream(http.StatusBadGateway, err, "%s did not answer", titleOf(app))
 	}
 	defer func() { _ = res.Body.Close() }()
 	data, err := io.ReadAll(io.LimitReader(res.Body, maxAppAnswer+1))
 	if err != nil {
-		return nil, upstream(http.StatusBadGateway, err, "%s's answer broke off", titleOf(app))
+		return nil, how, upstream(http.StatusBadGateway, err, "%s's answer broke off", titleOf(app))
 	}
 	if res.StatusCode == http.StatusUnauthorized && signedIn(app) {
-		return nil, refusedSignIn(app, p.Username, res.StatusCode, how)
+		return nil, how, refusedSignIn(app, p.Username, res.StatusCode, how)
 	}
-	ans := &apiAnswer{Status: res.StatusCode, ContentType: res.Header.Get("Content-Type"), As: p.Username + ", with " + how}
+	ans = &apiAnswer{Status: res.StatusCode, ContentType: res.Header.Get("Content-Type"), As: p.Username + ", with " + how}
 	if len(data) > maxAppAnswer {
 		data, ans.Cut = data[:maxAppAnswer], true
 	}
@@ -230,7 +246,7 @@ func (s *Server) callApp(ctx context.Context, app *cellv1.App, p whom, a apiCall
 			ans.Body, _ = json.Marshal(strings.ToValidUTF8(string(data), ""))
 		}
 	}
-	return ans, nil
+	return ans, how, nil
 }
 
 // callAppAPI calls the app's own API as the person (E-535).
@@ -441,6 +457,9 @@ func (s *Server) apiDoc(ctx context.Context, app *cellv1.App, p whom, doc string
 	tried := []string{doc}
 	if doc == "" {
 		tried = docPaths
+		if own := app.Spec.Access.APIDocs; own != "" {
+			tried = []string{own}
+		}
 	}
 	for _, path := range tried {
 		ans, err := s.readDoc(ctx, app, p, path)
