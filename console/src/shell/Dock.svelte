@@ -4,7 +4,7 @@
   // person moves through the console, so a question asked on one page goes
   // on on the next. What an agent noticed comes first, once (E-557).
   import { tick } from "svelte";
-  import { dialog } from "../ds/dialog";
+  import { dialog } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import type { Mood } from "@cell/ui/mascot";

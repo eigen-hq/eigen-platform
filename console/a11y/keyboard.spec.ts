@@ -1,7 +1,7 @@
 // What a person does without a mouse (E-591): the main tasks, and what opens
 // over a page takes the keyboard, keeps it, and gives it back.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { calm, Found, moving, visit } from "./checks";
+import { calm, Found, moving, visit } from "@cell/ui/a11y";
 import { OPENED } from "./places";
 
 /** Presses Tab until the keyboard is there; false when it never gets there. */
@@ -44,6 +44,26 @@ test("Answering what waits", async ({ page, context, baseURL }, info) => {
     await calm(page);
     if (await page.evaluate(() => document.activeElement === document.body)) found.say("focus-lost", "after answering a to-do");
   } else found.say("not-by-keyboard", "the answer to a to-do");
+  await found.save(info);
+});
+
+test("The first questions of the setup", async ({ page }, info) => {
+  const found = new Found("Setup"), lost = () => page.evaluate(() => document.activeElement === document.body);
+  await visit(page, { name: "Setup", path: "/setup#company" });
+  const first = await page.title();
+  await page.keyboard.type("A bakery that needs a calendar and a place for files.");
+  await page.keyboard.press("Enter");
+  // The new question has the keyboard; what is above it is said.
+  await page.getByRole("status").filter({ hasText: "Here is what I would set up." }).waitFor();
+  if (await lost()) found.say("focus-lost", "after the first answer");
+  if ((await page.title()) === first) found.say("same-title", `"${first}"`, true);
+  for (const name of [/^Leave out/, /^Put back/]) {
+    const button = page.getByRole("button", { name }).first();
+    if (!(await tabTo(page, button))) found.say("not-by-keyboard", String(name));
+    await page.keyboard.press("Enter");
+    await calm(page);
+    if (await lost()) found.say("focus-lost", `after ${name}`);
+  }
   await found.save(info);
 });
 

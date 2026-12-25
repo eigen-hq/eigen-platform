@@ -1,10 +1,11 @@
 <script lang="ts">
   // The console: login, then the shell (cell, tabs, account) with the view
   // the path picks.
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { asked, change, finishSignIn, lasts, signIn, signOut } from "./lib/api/auth";
   import { api, ApiError, must, noAnswer, onStarting, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
+  import { turned } from "@cell/ui/keyboard";
   import { newest, STALE } from "@cell/ui/newest";
   import { route } from "./lib/route";
   import { teach } from "./lib/api/memory";
@@ -208,7 +209,11 @@
   async function go(to: string, show: () => void, from?: Element) {
     const mine = ++click;
     await soon(to);
-    if (mine === click) turn(show, from);
+    if (mine !== click) return;
+    turn(() => {
+      show();
+      void tick().then(() => turned()); // its name is said, and the keyboard goes on there
+    }, from);
   }
   function navigate(href: string, from?: Element) {
     const to = moved(href);

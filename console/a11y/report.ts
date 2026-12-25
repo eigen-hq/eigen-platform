@@ -3,7 +3,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { FullResult, Reporter, Suite, TestCase, TestError, TestResult } from "@playwright/test/reporter";
-import { gather, judge, list, SERIOUS, type Finding, type Known, type Problem } from "./judge";
+import { gather, judge, list, SERIOUS, type Finding, type Known, type Problem } from "@cell/ui/a11y";
 
 const KNOWN = new URL("known.json", import.meta.url);
 const OUT = new URL("../../.a11y/report.json", import.meta.url);
