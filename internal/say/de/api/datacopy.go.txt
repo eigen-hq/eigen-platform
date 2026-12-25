@@ -1,0 +1,27 @@
+This is not your own app
+  ?
+
+{name} belongs to someone else, and only they ask for company data in it.
+  ?
+
+Company data cannot come into this app
+  ?
+
+// {engine}: postgres
+{name} keeps its data in {~engine}, and the copy comes for PostgreSQL.
+  ?
+
+Use an app or a version that works with PostgreSQL.
+  ?
+
+There is no room for a full copy
+  ?
+
+A copy of {title} takes {size}, more than any machine has left.
+  ?
+
+Free some room, or add a disk.
+  ?
+
+Put a copy of the data of {title}, from its backup of {@utc} ({size}), into {name}, the own app of {owner}. Only {owner2} opens it; it replaces what its database holds now, and goes when the app goes.
+  ?

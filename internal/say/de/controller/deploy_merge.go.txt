@@ -1,0 +1,14 @@
+source.image.repository changed on the app since its last deploy, and the new source brings another image
+  ?
+
+source.image.repository changed on the app since its last deploy, and the new source changes a container of the app's image
+  ?
+
+changed on the app since its last deploy, and the new source changes it too
+  ?
+
+{at} changed on the app since its last deploy, and the new source changes it too
+  ?
+
+the order of {at} changed on the app since its last deploy, and the new source changes it too
+  ?

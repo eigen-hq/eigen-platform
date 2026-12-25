@@ -1,0 +1,176 @@
+This conversation is not there any more
+  ?
+
+It was cleared away, or the link is old.
+  ?
+
+Ask again in a new one.
+  ?
+
+Shorten it, or attach it as a file.
+  ?
+
+I cannot pick this up where it stopped
+  ?
+
+Nothing was kept of how far it got.
+  ?
+
+Ask again in a new conversation.
+  ?
+
+// {error}: …
+The reply was not taken: {~error}. Ask again in a new task.
+  ?
+
+// {name}: commit watch
+the account of {~name} is no longer active
+  ?
+
+// {name}: commit watch
+{~name} may no longer see everything this was about
+  ?
+
+// {what}: …
+{~what} names more than 20 steps
+  ?
+
+// {what}: …
+{~what} names step {#n}; the task has steps 1 to {#all}
+  ?
+
+// {what}: …
+{~what} needs text
+  ?
+
+the answer needs a summary
+  ?
+
+an answer has at most 12 findings and 4 options
+  ?
+
+finding {#x} needs a claim
+  ?
+
+finding {#x}: status must be confirmed, suspected or ruledOut
+  ?
+
+finding {#x}
+  ?
+
+finding {#x} quotes what none of its steps' results holds: quote word for word from the start or end of a result, or drop the quote
+  ?
+
+an answer lists at most 8 affected, 8 healthy and 8 unchecked items
+  ?
+
+affected item {#x}
+  ?
+
+healthy item {#x}
+  ?
+
+unchecked item {#x}
+  ?
+
+an answer offers at most 3 follow-ups
+  ?
+
+follow-up {#x}
+  ?
+
+option {#x} needs a title
+  ?
+
+option {#x} names change "{change}", which this task did not propose
+  ?
+
+option {#x} names change {name} again: one option per change
+  ?
+
+at most one option is recommended
+  ?
+
+change {name} was decided already: only changes that wait for a person can be options against each other, name it in the summary instead
+  ?
+
+the answer to the news of change {change} needs a receipt for it
+  ?
+
+the receipt's outcome must be worked, didNotWork or unclear
+  ?
+
+the receipt names change "{change}", which this task did not propose
+  ?
+
+change {change} has not ended yet: a receipt follows its news
+  ?
+
+// {phase}: Failed | Pending | Rejected | Running | Succeeded
+change {change} ended {~phase}, so it did not work as proposed
+  ?
+
+Change: {change}
+  ?
+
+// {risk}: high | low | medium
+Risk: {~risk}.
+  ?
+
+Effort: {unmark}
+  ?
+
+Done when: {unmark}
+  ?
+
+Receipt for change {change}: {outcome}
+  ?
+
+Checked and healthy
+  ?
+
+Not checked
+  ?
+
+This proposal is gone
+  ?
+
+The agent changed its plan meanwhile.
+  ?
+
+Someone else is answering this right now
+  ?
+
+Two answers would get in each other's way.
+  ?
+
+Look at it again in a moment.
+  ?
+
+Write your answer first.
+  ?
+
+It cannot take a message right now.
+  ?
+
+One file belongs to another conversation
+  ?
+
+It cannot be used in two.
+  ?
+
+Attach it again here.
+  ?
+
+This is over already
+  ?
+
+There is nothing left to stop.
+  ?
+
+// {who}: the platform | …
+Stopped by {~who}.
+  ?
+
+the task was stopped
+  ?

@@ -1,0 +1,302 @@
+The sign-in service did not accept this
+  ?
+
+Something in it does not fit its rules.
+  ?
+
+Check what you entered.
+  ?
+
+This account or group is not there any more
+  ?
+
+It was renamed or removed.
+  ?
+
+This account cannot be changed here
+  ?
+
+It holds the highest rights over the sign-in itself.
+  ?
+
+Change it in the sign-in service, under Apps.
+  ?
+
+It has characters nobody can see.
+  ?
+
+Type it again instead of pasting it.
+  ?
+
+Only people can do this.
+  ?
+
+People have no app password for this
+  ?
+
+They sign in with their own password and second factor.
+  ?
+
+Make an account for the program instead.
+  ?
+
+This password is too short
+  ?
+
+Someone could guess it.
+  ?
+
+Take a longer one; three or four words are easy to remember.
+  ?
+
+This name is reserved
+  ?
+
+The platform needs it itself.
+  ?
+
+This name is taken
+  ?
+
+There is one of this name already.
+  ?
+
+This account is locked
+  ?
+
+So it cannot do this.
+  ?
+
+Teams and departments do not fit like this
+  ?
+
+A team belongs to one department, and a department stands by itself. A department with teams stays one.
+  ?
+
+Move its teams first.
+  ?
+
+Name or username is missing
+  ?
+
+Both are needed for an account.
+  ?
+
+Fill in both.
+  ?
+
+Programs have no password of their own
+  ?
+
+They sign in with an app password.
+  ?
+
+Make one for it instead.
+  ?
+
+Small letters, digits, dots, dashes and underscores, 3 to 63 of them.
+  ?
+
+{username} was removed and is deleted on {@removeAfter}
+  ?
+
+Until then the name stays theirs, so they can be restored.
+  ?
+
+Restore them
+  ?
+
+Delete them now to use the name again
+  ?
+
+The name {username} is still held by their own deploy {name}, which is under way
+  ?
+
+A new person of the name would get the app it starts.
+  ?
+
+Cancel the deploy, or add the person again once it has ended
+  ?
+
+Pick another username
+  ?
+
+The name {username} is still held by their own app {titleOf}
+  ?
+
+A new person of the name would own it and its data.
+  ?
+
+Remove the app first; it goes with its data
+  ?
+
+Its removal, change {name}, is under way
+  ?
+
+waiting for ChangeRequest/
+  ?
+
+// {before}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+waits for change {~before} to end first
+  ?
+
+Add the person again once that removal has ended
+  ?
+
+This account belongs to an agent
+  ?
+
+It goes when the agent goes.
+  ?
+
+Remove the agent instead.
+  ?
+
+// {name}: Support | person
+{~name} is still here, because their computers could not be locked
+  ?
+
+{name} is removed
+  ?
+
+// {name}: Support | person
+{~name} is locked out, but their computers are not locked yet
+  ?
+
+locked
+  ?
+
+deleted on {@deleteAt}
+  ?
+
+with the mailbox
+  ?
+
+// {computers}: a new computer
+locks once it is on: {~computers}
+  ?
+
+{title} goes with {person}, who was removed: an own app is its owner's alone
+  ?
+
+removed {person}
+  ?
+
+nothing is removed
+  ?
+
+Nothing changed yet
+  ?
+
+Name and mail are as before.
+  ?
+
+Change one of them, then save.
+  ?
+
+This address belongs to an app
+  ?
+
+{email} is where the app {name} sends from, and answers go back to it.
+  ?
+
+Give the person another address.
+  ?
+
+// {what}: cancel the leave of | lock | remove | replace the password of | reset the second factor of | set the leave of | sign out | unlock
+You cannot {~what} yourself
+  ?
+
+So nobody locks themselves out.
+  ?
+
+unlock
+  ?
+
+{name} is a support account
+  ?
+
+Support gets in for a while, not for good.
+  ?
+
+Let them in under Support, for as long as you need them.
+  ?
+
+// {name}: Support | person
+{~name} can sign in again, but their computers are still locked
+  ?
+
+sign out
+  ?
+
+reset the second factor of
+  ?
+
+the second factor is reset
+  ?
+
+replace the password of
+  ?
+
+The old password of {name} opens nothing any more, but no way to a new one went out yet; send it again with inviteUser
+  ?
+
+the password of {name} is replaced
+  ?
+
+This length does not work
+  ?
+
+A password has 8 to 128 characters here.
+  ?
+
+Pick a number in between.
+  ?
+
+{name} belongs to an agent
+  ?
+
+The platform keeps its password itself, so there is none to set.
+  ?
+
+Only teams belong to a department
+  ?
+
+This is not a team.
+  ?
+
+Make it a team, or leave the department out.
+  ?
+
+Every group needs one.
+  ?
+
+Lists have room for 60 letters.
+  ?
+
+Take a shorter one.
+  ?
+
+Nothing is chosen yet
+  ?
+
+The group would stay as it is.
+  ?
+
+Give it a new name, or say what it is: a department, a team or a group.
+  ?
+
+Nothing would change.
+  ?
+
+Choose who comes in or goes.
+  ?
+
+{u} is on both lists
+  ?
+
+They cannot come in and go at once.
+  ?
+
+Take them off one of the two.
+  ?

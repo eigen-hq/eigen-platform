@@ -1,0 +1,20 @@
+Nothing is asked here any more
+  ?
+
+Someone answered already, or it went on by itself.
+  ?
+
+Look at the install again.
+  ?
+
+{name} belongs to {owner}, and only they say what it may reach.
+  ?
+
+Your yes or no is missing
+  ?
+
+The question is: {key}
+  ?
+
+This is not your app
+  ?

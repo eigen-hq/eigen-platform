@@ -1,0 +1,29 @@
+Until then, type your question.
+  ?
+
+This recording is too long
+  ?
+
+Say it in two parts.
+  ?
+
+I heard nothing
+  ?
+
+The recording is empty.
+  ?
+
+Check the microphone, then say it again.
+  ?
+
+The speech model does not answer
+  ?
+
+I could not turn this into words
+  ?
+
+The speech model sent an error.
+  ?
+
+Try again in a minute, or type it.
+  ?

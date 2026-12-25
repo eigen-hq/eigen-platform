@@ -1,0 +1,21 @@
+The version of {title} that runs now could do more if you allow it: {&moreRights}.
+  ?
+
+only a person lets an app do more than before. Until you say yes, {title} works on without it
+  ?
+
+it uses {&tools} in the name of the person who works with it
+  ?
+
+// {purpose}: …
+it reaches {~purpose} outside the cell
+  ?
+
+it reads what people and agents write to each other
+  ?
+
+agents run more of its own commands without asking
+  ?
+
+it makes a new admin password in another way
+  ?

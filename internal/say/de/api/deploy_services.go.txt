@@ -1,0 +1,32 @@
+Calls run straight between the browsers instead, which holds up for a few people at a time.
+  ?
+
+The cell's call server is LiveKit; this app's calls need another one.
+  ?
+
+Incoming mail is not checked for spam.
+  ?
+
+Pictures cannot have their background removed.
+  ?
+
+Office documents do not open for editing in the browser.
+  ?
+
+Searching the app's content is slower or not there.
+  ?
+
+Documents do not turn into PDFs.
+  ?
+
+The text inside documents is not read for search and previews.
+  ?
+
+Pictures show without previews or smaller copies.
+  ?
+
+Recordings are not turned into text.
+  ?
+
+The cell can run one for the app, but its manifest does not ask for it.
+  ?

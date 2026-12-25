@@ -1,0 +1,24 @@
+// {min}: high
+min "{~min}" is no severity
+  ?
+
+Only vulnerabilities someone reported are known. Holes of the Linux kernel an image carries are left out: no app runs its own kernel. A fix in a newer package reaches the app with a version of the app that carries it.
+  ?
+
+No app {asked} whose images are scanned
+  ?
+
+Copies and databases on their own are not scanned.
+  ?
+
+List the apps that are scanned.
+  ?
+
+This cell keeps no reports of its images
+  ?
+
+It runs without the builder, which stores what the scan found.
+  ?
+
+The report of {image} cannot be read right now
+  ?

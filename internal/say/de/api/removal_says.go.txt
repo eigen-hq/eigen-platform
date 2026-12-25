@@ -1,0 +1,41 @@
+The data {app} left in the cell is deleted for good.
+  ?
+
+No backup holds it, so nothing brings it back.
+  ?
+
+No new backup is made first. The backups it has stay.
+  ?
+
+{title} is a copy. It goes with everything in it; the original and its backups stay.
+  ?
+
+{title} goes. It keeps no data the cell knows of.
+  ?
+
+its files
+  ?
+
+stay
+  ?
+
+all its data
+  ?
+
+stays
+  ?
+
+{&x} are deleted from the cell for good.
+  ?
+
+{title} goes; {&holds}{~stay} in the cell for when you install it again.
+  ?
+
+Right before, the platform makes one more backup, and removes nothing if that fails. The backups stay.
+  ?
+
+No backup holds it.
+  ?
+
+The last one is of {@lastBackup}.
+  ?

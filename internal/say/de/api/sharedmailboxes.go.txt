@@ -1,0 +1,123 @@
+This shared mailbox is not there any more
+  ?
+
+It takes small letters, digits, dots, dashes and underscores.
+  ?
+
+Try one like contact.
+  ?
+
+// {name2}: Support | person
+{name}@{domain} belongs to {~name2}
+  ?
+
+Their own mailbox has, or would get, this address.
+  ?
+
+Turn their mailbox into the shared one: the mail stays, and their mail passwords end.
+  ?
+
+Or pick another address, such as team-{name}.
+  ?
+
+// {name}: Support | person
+{email} is the address of {~name}
+  ?
+
+Their mail would land in the shared mailbox, the links to set their password included.
+  ?
+
+The name is missing or too long
+  ?
+
+People see it beside the address.
+  ?
+
+Enter one like Contact.
+  ?
+
+{name}@{domain} belongs to a mailbox, a shared mailbox or an app.
+  ?
+
+// {name}: Support | person
+{~name} has no mailbox here
+  ?
+
+It was removed, or never made.
+  ?
+
+An admin makes one under Mail.
+  ?
+
+The mailbox of {name} did not become a shared one
+  ?
+
+{username} does not use this mailbox
+  ?
+
+So there is nothing to take away.
+  ?
+
+Look at its people again.
+  ?
+
+{title} does not answer mail by itself
+  ?
+
+It was not made to read a shared mailbox, so mail to the address would wait there unseen.
+  ?
+
+Let people read it instead.
+  ?
+
+Or pick an app that can: its page names it under Mail.
+  ?
+
+This app only decides about itself
+  ?
+
+It wants to change which mail "{app}" reads.
+  ?
+
+Do it on the Mail page of the console.
+  ?
+
+{name} does not read this mailbox
+  ?
+
+Look at who reads it again.
+  ?
+
+The change is saved, but the mail server does not have it yet; the platform tries again within a minute
+  ?
+
+This account gets no mail
+  ?
+
+People read a shared mailbox with the login of their own mailbox.
+  ?
+
+Give them a mailbox, then add them again.
+  ?
+
+{username}@ holds the mail of an earlier person of that name
+  ?
+
+A shared mailbox opens only with the login of a person's own mailbox.
+  ?
+
+Remove that mailbox, or turn it into a shared one to keep its mail.
+  ?
+
+// {name}: Support | person
+Then give {~name} their own and add them again.
+  ?
+
+{addr} is a shared mailbox
+  ?
+
+Everyone who reads it would get this person's mail, the links to set their password included.
+  ?
+
+Pick another username or address for the person.
+  ?

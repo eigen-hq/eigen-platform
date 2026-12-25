@@ -1,0 +1,14 @@
+The platform API
+  ?
+
+The platform's health checks
+  ?
+
+The cell's usual model
+  ?
+
+The cell's fast model
+  ?
+
+something else in the cell
+  ?

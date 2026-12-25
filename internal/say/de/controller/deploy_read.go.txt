@@ -1,0 +1,81 @@
+Image {repository}, version {version}.
+  ?
+
+It names no port: the packer looks it up.
+  ?
+
+It names no port: say which one it listens on.
+  ?
+
+An App manifest for {title}, version {version}.
+  ?
+
+{title} {version} from the catalog.
+  ?
+
+The Compose file does not read: {error}
+  ?
+
+// {servicesText}: …
+A Compose file with {~servicesText}: the packer turns it into an app once you start it.
+  ?
+
+App {app} is a company app already.
+  ?
+
+App {app} is another app than the one shared: share it anew.
+  ?
+
+App {app} runs image {img} by tag, so what was tested is not known: update it from its image, then share it.
+  ?
+
+Personal app {name} of {owner}, as tested: a company app once an admin approves it.
+  ?
+
+// {kind}: git | upload
+The platform does not deploy from {~kind}.
+  ?
+
+The image does not resolve: {error}
+  ?
+
+Asking the registry again: {error}
+  ?
+
+Waits for the image {awaitsImage} to be built: its registry does not have it yet.
+  ?
+
+The image {awaitsImage} is not in its registry
+  ?
+
+The app stays on the version it runs
+  ?
+
+Check in the repository that its build ran. The platform looks for the image again for a day; after that, update the app from its source once the image is there
+  ?
+
+Add a machine, or pause an app nobody needs right now, then deploy it again
+  ?
+
+Pause an app nobody needs right now, then deploy it again
+  ?
+
+Add a machine or a bigger disk, or make room on the disks, then deploy it again
+  ?
+
+App {name} does not fit on the cell's machines
+  ?
+
+Nothing was installed
+  ?
+
+// {error}: …
+The manifest does not read as an app manifest: {~error}.
+  ?
+
+// {error}: …
+An image name does not render: {~error}
+  ?
+
+App {app} names its images by its own name, so as {name} it would run other images than were tested.
+  ?

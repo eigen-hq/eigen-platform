@@ -1,0 +1,27 @@
+its engine is being set up
+  ?
+
+no machine has the memory it needs
+  ?
+
+no machine can run it: {message}
+  ?
+
+// {e}: ERROR:  | signatures
+it cannot download its signatures: {~e}
+  ?
+
+it downloads its signatures, which takes a few minutes the first time
+  ?
+
+it starts
+  ?
+
+its image cannot be downloaded
+  ?
+
+it ran out of memory and starts again
+  ?
+
+signatures
+  ?

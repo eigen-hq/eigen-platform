@@ -1,0 +1,53 @@
+Free only for non-commercial use at modest volume, and never through a public DNS resolver such as 8.8.8.8, which Spamhaus refuses. A company's mail is commercial use: take Spamhaus's Data Query Service (zen.dq.spamhaus.net) with a key instead.
+  ?
+
+Free only for non-commercial use at modest volume, and never through a public DNS resolver, which Spamhaus refuses. A company's mail is commercial use: take dbl.dq.spamhaus.net with a key instead.
+  ?
+
+Needs the key of a Spamhaus Data Query Service account. The free account is for non-commercial use at modest volume; a company's mail needs a paid one.
+  ?
+
+SpamCop publishes no terms of use for its list. Read its page before you switch it on.
+  ?
+
+Free for an organisation with fewer than 1,000 people or 250,000 mails a day, never for a provider that filters mail for others; past that, a paid data feed.
+  ?
+
+Free only for non-commercial use at fewer than 100,000 queries a day; past that, a paid data feed.
+  ?
+
+The cell does not know this list's terms: read them at the list's site before you switch it on.
+  ?
+
+{#maxReputationLists} lists are the most
+  ?
+
+The cell asks each one about every mail.
+  ?
+
+Take one out first.
+  ?
+
+"{zone}" is not the address of a list
+  ?
+
+It looks like zen.dq.spamhaus.net.
+  ?
+
+Copy it from the list's page.
+  ?
+
+{zone} is in there twice
+  ?
+
+The cell asks each list once.
+  ?
+
+Take one of the two out.
+  ?
+
+A list's key has letters, digits and dashes, 63 at most.
+  ?
+
+Copy it from your account with the list.
+  ?

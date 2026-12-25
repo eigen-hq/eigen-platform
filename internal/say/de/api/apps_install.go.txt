@@ -1,0 +1,75 @@
+Every database needs one.
+  ?
+
+{name} is a name {engineName} keeps for itself
+  ?
+
+A database cannot have it.
+  ?
+
+Pick another one, such as {name}-data.
+  ?
+
+add database {name}, for apps and clients to share
+  ?
+
+Everyone has their own copy of {title}
+  ?
+
+So none is installed for all.
+  ?
+
+Each person switches theirs on under Your assistant.
+  ?
+
+install {catalog} from the catalog
+  ?
+
+install {name} from a manifest that is not in the catalog
+  ?
+
+Another install of this app is under way
+  ?
+
+{name} is being installed.
+  ?
+
+Finish it, or stop it first.
+  ?
+
+the manifest's images
+  ?
+
+Check their names and tags
+  ?
+
+{sub} leads to the app {name}.
+  ?
+
+The address {domain} cannot be used
+  ?
+
+Pick another one, or free it there first.
+  ?
+
+The cell could not ask public DNS whether {address} is a public name
+  ?
+
+A device's name is followed only when the office's own DNS answers it, not public DNS: whoever runs a public name could point it at another device in your office.
+  ?
+
+Or give the device's address, and reserve that address for it in your router.
+  ?
+
+// {why}: …
+needs.outbound: {~why}
+  ?
+
+The description of this app cannot be read
+  ?
+
+It does not have the form the platform knows.
+  ?
+
+Check it, or take the app from the catalog.
+  ?

@@ -1,0 +1,26 @@
+How much memory the apps use could not be read, so nobody knows whether it climbs.
+  ?
+
+// {size}: …
+// {size2}: …
+// {size3}: …
+{title} needs more memory every day: {~size} six days ago, {~size2} now. At this pace it reaches its limit of {~size3} around {@by}, and then it is stopped and starts anew.
+  ?
+
+has not signed in since {@last}
+  ?
+
+never signed in since the account was made on {@last}
+  ?
+
+from outside
+  ?
+
+// {name}:  from outside
+// {said}: …
+{~name} {~said}, and the account is open. If they left, lock it.
+  ?
+
+// {title}: An app | Call a tool outside the cell | Carry out a plan | Change DNS records | Change how the cell protects itself | Give a mail sender a limit of its own | Let support in for a while | Let the cell set its DNS records | Mail from outside waits at its senders | Move the mail domain | Prepare an app to install | Run a model in the cell | …
+“{~title}” has waited for an admin for {#days} days.
+  ?

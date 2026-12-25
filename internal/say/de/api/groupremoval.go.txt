@@ -1,0 +1,66 @@
+Who is an admin, manager, auditor or viewer of the cell is set in People; the role groups stay.
+  ?
+
+Take a person out of the role in People instead.
+  ?
+
+It may be gone already.
+  ?
+
+Look at the cell's departments, teams and groups.
+  ?
+
+{name} still has teams: {teams}
+  ?
+
+A department's teams get their apps through it, so they go first; their people stay in the cell.
+  ?
+
+Remove the teams, then the department.
+  ?
+
+remove the group {name}
+  ?
+
+// {phase}: Failed | Pending | Rejected | Running | Succeeded | still waiting
+its change did not go through ({~phase})
+  ?
+
+still waiting
+  ?
+
+Look at the change.
+  ?
+
+// {msg}: A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | A rule names them by their username. | …
+Removing {group} stopped at {app}: {~msg}
+  ?
+
+The group is still there; the apps before this one are cleaned up. Fix this and remove it again.
+  ?
+
+// {kind}: group
+Remove the {~kind} {name}
+  ?
+
+{#n} people stay
+  ?
+
+1 person stays
+  ?
+
+// {stay}: 1 person stays | …
+{~stay} in the cell with their accounts
+  ?
+
+{title} opens only to admins afterwards
+  ?
+
+{lose} lose {title}
+  ?
+
+{title} stops using the tools of {usesTitle} for it
+  ?
+
+the rule {rule} of {title} goes
+  ?

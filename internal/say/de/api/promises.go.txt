@@ -1,0 +1,29 @@
+This promise is not there any more
+  ?
+
+It was kept or taken back meanwhile.
+  ?
+
+This promise is settled already
+  ?
+
+Nothing is left to change.
+  ?
+
+This promise is not open any more
+  ?
+
+It was kept or let go.
+  ?
+
+There is no such promise to you
+  ?
+
+It may be kept already.
+  ?
+
+It is time: {what} (promise {#id}, made {@utc} for {@utc2}).
+  ?
+
+See how it stands. Is it settled, with nothing new for them and nothing you did about it, answer with the one word quiet: they see nothing of it then.
+  ?

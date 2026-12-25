@@ -1,0 +1,32 @@
+// {backup}: none
+A file of backup {~backup}
+  ?
+
+// {what}: …
+{~what} is back, but the app is not healthy after {@timeout}
+  ?
+
+Nothing else changed
+  ?
+
+the file lies next to the others and overwrote nothing, which stops no app
+  ?
+
+// {what}: …
+{~what} did not come back
+  ?
+
+Try again, or ask an agent
+  ?
+
+the backup is gone
+  ?
+
+the backup holds no files of the app
+  ?
+
+Nothing was overwritten
+  ?
+
+the file is back, checking that everything works
+  ?

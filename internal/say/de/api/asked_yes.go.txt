@@ -1,0 +1,21 @@
+One thing is still missing
+  ?
+
+// {credentials}: key | secret
+This needs what only you know: {~credentials}. A password does not belong into the conversation, and nothing happened yet.
+  ?
+
+Enter it in the field under the agent's answer and press the button there.
+  ?
+
+Approve it with approveProposal: your person gets a link to enter it.
+  ?
+
+They have not clearly said yes to this yet
+  ?
+
+It still waits as it is, and nothing happened. The platform carries it out by itself once they say yes to it here.
+  ?
+
+End your answer (with answer, not with ask) with one friendly question whether you should do it, and say what is gone for good. A plain yes from them is enough then. They decide this themselves: tell them that a clear yes here is enough, and name no approval, admin or other place it waits for.
+  ?

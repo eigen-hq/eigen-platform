@@ -1,0 +1,23 @@
+The AI models are closed to people's own apps: an admin opens them with a monthly limit per person, on the AI page.
+  ?
+
+Your own apps have no AI yet
+  ?
+
+Your own apps used up this month's AI budget
+  ?
+
+They had {#limit} {currency} and get no answers until next month.
+  ?
+
+An admin can raise it under AI.
+  ?
+
+That is one app too many
+  ?
+
+{person} has {#theirs} own apps already, the most one person can have: {theirs2}.
+  ?
+
+Remove one under Your own apps first.
+  ?

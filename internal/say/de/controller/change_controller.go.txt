@@ -1,0 +1,104 @@
+// {subject}: …
+{~subject} stopped
+  ?
+
+the data did not come back from the backup
+  ?
+
+bringing back its data did not begin
+  ?
+
+The app stays installed, so an agent can find out why
+  ?
+
+{of} itself was not touched. The copy stays, so an agent can find out why; remove it to try again
+  ?
+
+// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | health check passed | hostnossl all /^outside_ all reject | it did not get ready | its cache did not start | its certificate is not there yet | …
+the app did not become healthy, because {~why}
+  ?
+
+// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | health check passed | hostnossl all /^outside_ all reject | it did not get ready | its cache did not start | its certificate is not there yet | …
+the platform could not prepare the app ({~why}), so the change never reached it
+  ?
+
+// {backup}: none
+backup {~backup}
+  ?
+
+the database as of {@utc}
+  ?
+
+// {what}: …
+{~what} restored
+  ?
+
+// {backup}: none
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+{~message}; backup {~backup} restored
+  ?
+
+no condition
+  ?
+
+// {restored}: …
+{~restored}, but the app is not healthy after {@timeout}
+  ?
+
+// {backup}: none
+Backup {~backup} holds the state before the restore
+  ?
+
+change {name}: unhealthy again while checked
+  ?
+
+its new pods did not become ready
+  ?
+
+its health check did not pass after its new pods started
+  ?
+
+Its settings and data are as before, so there is nothing to roll back
+  ?
+
+decided by {by}, but no agent made the change: a person decides
+  ?
+
+// {whyPerson}: it changes where the app keeps its data | it changes whose app it is | it deletes the app's data for good | it puts older data in place of today's | it replaces the app's whole manifest | nobody asked to remove the app | only a person starts it | the app is not installed | the app reads and sends people's mail | the app's spec cannot be read | the command deletes something in the app | the spec it writes cannot be read | …
+decided by {by}, but {~whyPerson}: a person decides
+  ?
+
+{by} only cuts an app off and puts it back after a false alarm
+  ?
+
+app {app} was installed again after {by} decided
+  ?
+
+{by} puts an app back only after a false alarm: an admin decides
+  ?
+
+{by} only cuts an app off: an admin puts it back
+  ?
+
+app {app} exists already
+  ?
+
+decided by {by}, but app {app} is not personal: an admin decides
+  ?
+
+// {forAdmin}: the spec it writes cannot be read | …
+decided by {by}, but {~forAdmin}: an admin decides
+  ?
+
+{by} only removes an app
+  ?
+
+{by} decided too long ago; the operator looks again
+  ?
+
+// {name}: commit watch
+app {app} belongs to {owner}, not to {~name}: an admin decides
+  ?
+
+This was meant for the {name} from before. It was installed again meanwhile. Make the change again.
+  ?

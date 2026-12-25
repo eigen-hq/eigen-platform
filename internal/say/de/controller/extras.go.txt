@@ -1,0 +1,8 @@
+it loads its model
+  ?
+
+no machine has that much left
+  ?
+
+less than a fifth of the memory would stay free, which the cell needs when an app gets busy or moves to another machine
+  ?

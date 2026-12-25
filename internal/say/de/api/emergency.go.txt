@@ -1,0 +1,17 @@
+There are no backups to come back from yet
+  ?
+
+The emergency sheet brings a lost cell back from its backups, and yours have no place outside the cell.
+  ?
+
+Set one first.
+  ?
+
+You need no emergency sheet
+  ?
+
+{host} runs this cell for you and keeps what it takes to bring it back.
+  ?
+
+If the cell is ever gone, write to them.
+  ?

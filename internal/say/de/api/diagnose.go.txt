@@ -1,0 +1,41 @@
+{name} is {owner}'s own assistant, and nobody else reads along.
+  ?
+
+This is someone else's assistant
+  ?
+
+{name} belongs to {owner}, and nobody else reads along. The assistant of the person you answer is {name2}.
+  ?
+
+Read that one.
+  ?
+
+{name} belongs to {owner}, and nobody else reads along. The person you answer has none of their own.
+  ?
+
+Tell them so, and how they get one.
+  ?
+
+This part of the app does not run any more
+  ?
+
+{x} started anew since.
+  ?
+
+Open it again to see what runs now.
+  ?
+
+{x} does not run right now
+  ?
+
+So there is nothing to look into.
+  ?
+
+See on its page what holds it up.
+  ?
+
+Only an admin reads this log
+  ?
+
+{x} works with passwords and keys, and they may show up in it.
+  ?

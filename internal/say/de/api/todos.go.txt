@@ -1,0 +1,16 @@
+A few sentences are the most.
+  ?
+
+// {username}: the installation
+{~username} says to-do {#id} is done: {title}. Check with your tools whether it is, report it with checkTodo, then go on with the task.
+  ?
+
+// {username}: the installation
+{~username} will not do to-do {#id}: {title}. It is off the list. Go on without it, and say in your answer what that means.
+  ?
+
+They say: {reason}
+  ?
+
+This is off the list already
+  ?

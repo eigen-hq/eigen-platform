@@ -1,0 +1,126 @@
+Nobody asked to pass on that other conversation
+  ?
+
+You pass on your own, and another one only when your person asks for it.
+  ?
+
+Call it again with their words in askedFor.
+  ?
+
+It has {#n} characters, and 1000 is the most.
+  ?
+
+Your own IT comes first
+  ?
+
+They know your company, and they bring in the support of the host where it takes that.
+  ?
+
+Pass it on to them.
+  ?
+
+This conversation stays with its person
+  ?
+
+// {name}: commit watch
+{~name} read things in it that only they may see.
+  ?
+
+// {name}: commit watch
+Ask {~name} to pass it on.
+  ?
+
+Tell them in person that you need help.
+  ?
+
+They find our conversation under Agents, so you do not have to explain it again.
+  ?
+
+I cannot reach anyone from here yet
+  ?
+
+The people who look after your IT get no mail from me.
+  ?
+
+The cell cannot send mail yet, so nobody can be brought in
+  ?
+
+A handover goes out by mail, and the cell has no mail server set.
+  ?
+
+Set up how the cell sends mail.
+  ?
+
+No other admin can be reached by mail
+  ?
+
+A handover goes to the cell's other admins, and none has a mail address.
+  ?
+
+Hand it to the support of your cell's host.
+  ?
+
+Give a second person admin rights under People.
+  ?
+
+This cell has no support from a host
+  ?
+
+Nobody hosts this cell for you, so there is no support address to write to.
+  ?
+
+Let the person who supports you in for a while.
+  ?
+
+Hand it to another admin instead.
+  ?
+
+The platform
+  ?
+
+// {oneLine}: \nWhat people wrote back:\n\n | Look at the attached file. | This is the first round in this cell. | …
+// {who}: The platform
+{~who} needs your help: {~oneLine}
+  ?
+
+// {who}: The platform
+{~who} asked an agent for help, and the agent could not solve it alone. Can you take over?
+  ?
+
+// {who}: The platform
+What {~who} asked:
+  ?
+
+How the agent understood it: {oneLine}
+  ?
+
+What it has checked so far:
+  ?
+
+Where it stands: {oneLine}
+  ?
+
+This is it
+  ?
+
+Not the reason
+  ?
+
+Not sure
+  ?
+
+// {username}: the installation
+{~username} adds: {oneLine}
+  ?
+
+To open it, ask an admin of the cell to let you in (Settings, Let someone in).
+  ?
+
+Read the whole conversation and answer there
+  ?
+
+Read the whole conversation
+  ?
+
+The mail with the handover did not go out
+  ?

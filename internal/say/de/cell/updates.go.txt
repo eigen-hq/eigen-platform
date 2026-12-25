@@ -1,0 +1,26 @@
+apply
+  ?
+
+This update window does not work
+  ?
+
+It starts at a full hour and is 1 to 24 hours long.
+  ?
+
+Choose it again.
+  ?
+
+This time zone is not known
+  ?
+
+"{timeZone}" is none.
+  ?
+
+Choose one like Europe/Berlin or America/New_York.
+  ?
+
+How new versions come in is not chosen
+  ?
+
+They come in by themselves or wait for a yes.
+  ?

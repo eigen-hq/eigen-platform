@@ -1,0 +1,53 @@
+call {tool} in a task about the whole cell
+  ?
+
+call {tool} about app {app}
+  ?
+
+Nothing waits here.
+  ?
+
+// {rightWords}: …
+// {username}: the installation
+{~username} gave you the right to {~rightWords}, in this task only. Make the call again and go on with the task.
+  ?
+
+// {rightWords}: …
+// {username}: the installation
+{~username} gave you the right to {~rightWords}, in every task from now on. Make the call again and go on with the task.
+  ?
+
+// {rightWords}: …
+// {username}: the installation
+{~username} said no to your request to {~rightWords}. Do not ask for it again: go on without it, and say in your answer what that means.
+  ?
+
+This agent does not exist any more
+  ?
+
+It was removed, so nobody goes on with this.
+  ?
+
+Ask again; another agent takes it.
+  ?
+
+This right belongs to the agent itself
+  ?
+
+It counts everywhere, not only here.
+  ?
+
+Take it back on the agent's page under AI.
+  ?
+
+This right does not count any more
+  ?
+
+It was taken back or ran out.
+  ?
+
+Ask again if it is still needed.
+  ?
+
+If the task needs it, ask for the right: requestRight with step {#step}.
+  ?

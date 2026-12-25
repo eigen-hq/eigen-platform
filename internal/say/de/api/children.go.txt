@@ -1,0 +1,17 @@
+The agent does not wait for an answer
+  ?
+
+It went on by itself.
+  ?
+
+Open the conversation to see how far it is.
+  ?
+
+This agent takes a break
+  ?
+
+{name} was paused.
+  ?
+
+An admin wakes it up under AI.
+  ?

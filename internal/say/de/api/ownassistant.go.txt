@@ -1,0 +1,144 @@
+An admin switched assistants off for this cell. Ask an admin to switch them on under Your assistant, Everyone's assistants.
+  ?
+
+This cell has no mail server of its own, and the assistant talks to you by mail. An admin sets one up under Addresses and mail.
+  ?
+
+This cell's catalog has no assistant.
+  ?
+
+about 400 MB
+  ?
+
+It starts, which takes a few minutes the first time. It writes you as soon as it runs.
+  ?
+
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+It could not be installed: {~message}. Try again, or ask an agent.
+  ?
+
+the change failed
+  ?
+
+It talks to you by mail, and I do not know yet where you read yours. Tell me, then switch it on.
+  ?
+
+It is being removed with its memory.
+  ?
+
+An admin switched assistants off for this cell. Its memory stays; it starts again when they switch them on.
+  ?
+
+It does nothing and answers no mail until you start it again. Its memory stays.
+  ?
+
+It talks to you by mail, and I do not know where you read yours. Tell me, and it is back within a minute or two. Its memory stays.
+  ?
+
+It is signed out of your account, so it cannot work in your apps. Sign it in again.
+  ?
+
+It used this month's limit and gets no answers from the AI models until next month.
+  ?
+
+It does not start. Try switching it off and on, or ask an agent.
+  ?
+
+Your assistant is just being removed
+  ?
+
+That takes a minute or two.
+  ?
+
+Switch it on again once it is gone.
+  ?
+
+Your assistant cannot start yet
+  ?
+
+Your assistant does not know where to write you
+  ?
+
+It talks to you by mail, and you have no mailbox and no mail address here yet.
+  ?
+
+Say where you read your mail, then switch it on.
+  ?
+
+This sign-in is over
+  ?
+
+It waits a few minutes only.
+  ?
+
+Press Switch on again.
+  ?
+
+The sign-in did not come through
+  ?
+
+The page of your AI did not pass it on.
+  ?
+
+That was someone else's sign-in
+  ?
+
+It was {who}'s.
+  ?
+
+Sign in as yourself.
+  ?
+
+sign {name} in again as its person
+  ?
+
+It is called {name}, and each app needs a name of its own.
+  ?
+
+// {username}: the installation
+switch on {~username}'s own assistant
+  ?
+
+You have no assistant yet
+  ?
+
+It waits until you want one.
+  ?
+
+Switch it on under Your assistant.
+  ?
+
+A name has 1 to 60 characters on one line.
+  ?
+
+Pick a shorter one, such as Ada.
+  ?
+
+call it {name}
+  ?
+
+pause
+  ?
+
+This is more than you may set
+  ?
+
+Between 0 and {#limit} is possible.
+  ?
+
+Pick less, or ask an admin for more.
+  ?
+
+set the monthly limit
+  ?
+
+set quiet hours
+  ?
+
+// {username}: the installation
+set {~username}'s assistant:
+  ?
+
+// {username}: the installation
+remove {~username}'s own assistant with its memory
+  ?

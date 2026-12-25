@@ -1,0 +1,15 @@
+// {action}: call | command | direct | direct access | install | isolate | new admin password | password | reconnect | reconnection | removal | remove | …
+The {~action} of {title}
+  ?
+
+removal
+  ?
+
+reconnection
+  ?
+
+direct access
+  ?
+
+new admin password
+  ?

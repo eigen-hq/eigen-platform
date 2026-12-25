@@ -1,0 +1,23 @@
+There is no place for backups yet. An export is written there. Choose where backups go under Backups.
+  ?
+
+writing kubernetes.yaml: {error}
+  ?
+
+no data of its own: its manifest and how it runs are all it needs
+  ?
+
+copying
+  ?
+
+The export of {title}
+  ?
+
+The app runs as before; this export holds no complete copy of it
+  ?
+
+what the copy reported: {error}
+  ?
+
+copied and checked
+  ?

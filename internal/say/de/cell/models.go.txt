@@ -1,0 +1,95 @@
+It takes small letters, digits and dashes, 24 at most, and does not start with cell.
+  ?
+
+Try one like the provider's own name.
+  ?
+
+This model's name does not work
+  ?
+
+Names that start with cell- belong to the models the cell runs itself.
+  ?
+
+Copy the name from the provider's list.
+  ?
+
+This model needs no address and no key
+  ?
+
+It runs in the cell itself.
+  ?
+
+Leave those fields empty.
+  ?
+
+This kind of provider is not known
+  ?
+
+The cell cannot talk to it.
+  ?
+
+The model is missing
+  ?
+
+The cell has to know which one to use.
+  ?
+
+Choose one from the provider's list.
+  ?
+
+The address is missing
+  ?
+
+The cell has to know where the provider is.
+  ?
+
+Copy it from the provider's page. It looks like https://api.openai.com/v1.
+  ?
+
+It is no web address of a provider.
+  ?
+
+Copy it from the provider's page. It looks like https://models.example.com/v1.
+  ?
+
+There are two providers named {name}
+  ?
+
+Each needs a name of its own.
+  ?
+
+Give one of them another name.
+  ?
+
+The open model runs already
+  ?
+
+One is enough for the whole cell.
+  ?
+
+Leave {name} out.
+  ?
+
+It is a whole number above 0.
+  ?
+
+Change it, or leave it empty for no limit.
+  ?
+
+The model for long conversations is not complete
+  ?
+
+It needs the model and how much it can read.
+  ?
+
+Fill in both, or leave both empty.
+  ?
+
+The model for long conversations is gone
+  ?
+
+None of your providers has it.
+  ?
+
+Choose another one first.
+  ?

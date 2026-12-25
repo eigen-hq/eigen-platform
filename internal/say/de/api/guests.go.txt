@@ -1,0 +1,141 @@
+This is only for people who work here
+  ?
+
+You were let in to single apps. They are on your start page.
+  ?
+
+Ask the person who invited you for anything else.
+  ?
+
+{title} belongs to one person
+  ?
+
+Only they open it.
+  ?
+
+Share it with the company first, then let others in..
+  ?
+
+{title} is nothing people open
+  ?
+
+It has no page to sign in to.
+  ?
+
+Choose an app they work in..
+  ?
+
+{title} is still being set up
+  ?
+
+Until that is done only admins open it.
+  ?
+
+Finish its setup, then let them in..
+  ?
+
+{title} needs nobody let in
+  ?
+
+The cell's sign-in does not guard it: whoever has the address opens it.
+  ?
+
+// {url}: it comes once the app runs
+Send them the address: {~url}
+  ?
+
+it comes once the app runs
+  ?
+
+Single apps are for people from outside
+  ?
+
+Who works here opens what their groups open.
+  ?
+
+Add them to a group, or say that they are from outside.
+  ?
+
+A program is not from outside
+  ?
+
+It gets an account of its own, with a key.
+  ?
+
+Leave one of the two out.
+  ?
+
+The mail address is missing
+  ?
+
+Someone from outside gets their invite there.
+  ?
+
+Enter the address they read.
+  ?
+
+Nobody from outside can come in yet
+  ?
+
+The sign-in still learns to keep them to their apps, which takes a minute after a start.
+  ?
+
+{who} is from outside
+  ?
+
+They open single apps and get no part in running the platform.
+  ?
+
+If they work here now, say so first, then give them the role.
+  ?
+
+No app is chosen
+  ?
+
+It would stay as it is.
+  ?
+
+Say which apps they open; none closes them all.
+  ?
+
+// {name}: Support | person
+{~name} works here
+  ?
+
+They open what everyone here opens, and what their groups open. Single apps are for people from outside.
+  ?
+
+Open the app to one of their groups.
+  ?
+
+Add them to a group that opens it.
+  ?
+
+// {name}: Support | person
+{~name} has a part in running the platform
+  ?
+
+Someone from outside has none.
+  ?
+
+Take the role from them first..
+  ?
+
+// {name}: Support | person
+{~name} is a program
+  ?
+
+Only people are from outside.
+  ?
+
+Leave it out.
+  ?
+
+from outside, opens only {&names}
+  ?
+
+from outside, opens no app yet
+  ?
+
+until {@utc}
+  ?

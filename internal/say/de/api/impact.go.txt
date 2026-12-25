@@ -1,0 +1,8 @@
+There is no such entry
+  ?
+
+The record knows nothing under number {#id}.
+  ?
+
+Look for it in the audit log.
+  ?

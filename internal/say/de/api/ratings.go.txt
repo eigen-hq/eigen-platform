@@ -1,0 +1,44 @@
+Only a person rates an answer
+  ?
+
+It says whether the answer helped them.
+  ?
+
+Sign in with an account of your own.
+  ?
+
+The answer is named by its position
+  ?
+
+That is a number from 0, as in the conversation's list.
+  ?
+
+Take seq from listTaskItems.
+  ?
+
+The rating is up or down
+  ?
+
+Nothing was kept.
+  ?
+
+Send one of the two.
+  ?
+
+Your comment is too long
+  ?
+
+It has {#n} characters, and {#maxRatingComment} fit.
+  ?
+
+Shorten it a little.
+  ?
+
+There is no answer to rate here
+  ?
+
+The agent said nothing at this place of the conversation.
+  ?
+
+Open the conversation again and rate the answer there.
+  ?

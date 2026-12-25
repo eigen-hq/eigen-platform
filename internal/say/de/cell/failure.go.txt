@@ -1,0 +1,30 @@
+// {step}: The look into the backup target | …
+{~step} stopped after {@after}
+  ?
+
+less than a second
+  ?
+
+hour
+  ?
+
+minute
+  ?
+
+second
+  ?
+
+1 volume
+  ?
+
+1 commit
+  ?
+
+{#n} volumes
+  ?
+
+{#n} commits
+  ?
+
+{#n} files
+  ?

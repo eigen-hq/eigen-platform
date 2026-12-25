@@ -1,0 +1,9 @@
+The app's images run on different platforms ({each}): no machine runs them all.
+  ?
+
+// {platforms}: no known platform
+The image runs on {~platforms}; the cell's machines are {machines}.
+  ?
+
+no known platform
+  ?

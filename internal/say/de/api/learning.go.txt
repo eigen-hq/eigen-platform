@@ -1,0 +1,7 @@
+// {kind}: restart | update
+{name} asked {#learnYes} times whether to {~kind} an app, and an admin said yes each time. It could do it alone where the platform can undo it.
+  ?
+
+// {kind}: restart | update
+An admin undid {#count} of the {~kind}s {name} made alone. It could ask first.
+  ?

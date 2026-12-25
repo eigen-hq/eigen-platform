@@ -1,0 +1,225 @@
+It waits for you:
+  ?
+
+This decision is the person's, and it waits for them
+  ?
+
+You make it for them only when they ask for it in this task, and only as it waits: with nothing but its revision. For what deletes something for good, their words must say that too.
+  ?
+
+Say what waits, what it does and what you recommend, and ask them in one friendly sentence whether you should do it, by what it does and never by its number. Then call this with their yes in askedFor.
+  ?
+
+// {msg}: A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | A rule names them by their username. | …
+Step {#x} of the plan: {~msg}
+  ?
+
+The group has no name yet
+  ?
+
+People find it by its name.
+  ?
+
+Give it one, such as Sales.
+  ?
+
+The platform's role groups stay as they are: nobody makes, changes or removes one. Who is in them can change.
+  ?
+
+To give or take a role, use a step with members.
+  ?
+
+{name} is not there, so there is nothing to remove
+  ?
+
+Small letters, digits, dots, dashes and underscores, 2 to 63 of them.
+  ?
+
+Colleagues see it everywhere.
+  ?
+
+Enter it as they are called.
+  ?
+
+They need their account back first.
+  ?
+
+An admin brings them back under Team.
+  ?
+
+{username} is not a person.
+  ?
+
+An admin looks after it under Team.
+  ?
+
+the cell sends no mail yet
+  ?
+
+{username} has no mail address in the plan
+  ?
+
+{email} is a mailbox in the cell, which opens only once {username} can sign in
+  ?
+
+The invite of {username} cannot go by mail
+  ?
+
+// {why}: the cell sends no mail yet | …
+Without mail an invite is a one-time password, which a plan does not pass on: {~why}.
+  ?
+
+Leave invite out; the admin invites {username} from People, which shows the password once.
+  ?
+
+Or give {username} an address outside the cell, once the cell sends mail.
+  ?
+
+a plain group
+  ?
+
+a department
+  ?
+
+// {calledAll}:  users | app | people
+a team of {~calledAll}
+  ?
+
+// {what}: a department | a plain group | …
+Create {title} as {~what}
+  ?
+
+// {title}:  users | app
+// {what}: a department | a plain group | …
+Call {~title} {title2} from now on, as {~what}
+  ?
+
+// {title}:  users | app
+// {what}: a department | a plain group | …
+{~title} stays {~what} (it is so already)
+  ?
+
+// {title}:  users | app
+// {what}: a department | a plain group | …
+Make {~title} {~what}
+  ?
+
+an admin
+  ?
+
+a manager
+  ?
+
+an auditor
+  ?
+
+a viewer
+  ?
+
+{add} counts as from outside: opens only the apps they are let in to
+  ?
+
+{remove} works here from now on
+  ?
+
+// {role}: a manager | a viewer | an admin | an auditor
+make {add} {~role} of the cell
+  ?
+
+// {role}: a manager | a viewer | an admin | an auditor
+{remove} no longer {~role} of the cell
+  ?
+
+// {called}:  users | app | people
+add {add} to {~called}
+  ?
+
+// {called}:  users | app | people
+take {remove} out of {~called}
+  ?
+
+Create an account for {name} ({username}
+  ?
+
+mail an invite
+  ?
+
+their access ends on {@utc}
+  ?
+
+{username} has an account as planned (nothing to change)
+  ?
+
+// {name}: Support | person
+{~name} already has an account
+  ?
+
+This step only makes new accounts. It would change nothing about the apps they open or when their access ends.
+  ?
+
+Say which apps they open in a step of its own.
+  ?
+
+Set when their access ends in a step of its own.
+  ?
+
+Someone who works here becomes a person from outside, or the other way round, through the group cell-guests.
+  ?
+
+{username} already has an account ({now})
+  ?
+
+A plan only creates accounts. It never changes the name or mail address of one that is there: the address is where a new password goes.
+  ?
+
+Leave this step out if the account is the right one.
+  ?
+
+Ask an admin to change the name or address in People.
+  ?
+
+everyone
+  ?
+
+// {was}: now: everyone
+Open {app} to everyone who signs in to the cell ({~was})
+  ?
+
+// {calledAll}:  users | app | people
+// {was}: now: everyone
+Open {app} to {~calledAll} ({~was})
+  ?
+
+// {text}: A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | A rule names them by their username. | …
+Next: {~text}
+  ?
+
+There is no such group
+  ?
+
+Pick one from Team.
+  ?
+
+{titleOf} could not do this step
+  ?
+
+Let an agent adjust the plan.
+  ?
+
+This account cannot be used for that
+  ?
+
+{username} was removed, or belongs to a program.
+  ?
+
+An admin decides on it under Team.
+  ?
+
+The account is there, only the invite is not
+  ?
+
+The mail to {username} did not go out.
+  ?
+
+Invite {username} again under Team.
+  ?

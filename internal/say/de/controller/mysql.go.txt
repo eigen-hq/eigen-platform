@@ -1,0 +1,16 @@
+an app named {name} cannot have a MariaDB or MySQL database: the server has a schema of that name
+  ?
+
+volume cell-mysql is the database's: give the app's volume another name
+  ?
+
+// {e}: database of unknown engine | postgres
+// {engine}: postgres
+volume cell-mysql holds a {~e} database, not {~engine}: remove it to start afresh
+  ?
+
+database of unknown engine
+  ?
+
+starting
+  ?

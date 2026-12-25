@@ -1,0 +1,63 @@
+// {name}: commit watch
+the agent {~name}
+  ?
+
+the cell, in the update window
+  ?
+
+the cell, from the repository the app follows
+  ?
+
+the cell, before it ran out of room
+  ?
+
+// {by}: the cell, before it ran out of room | the cell, in the update window | …
+// {didTo}: brought back to an earlier state | changed | cut off from the network | installed | put back on the network | removed | restarted | worked on
+{app} was {~didTo} by {~by} on {@utc}.
+  ?
+
+That did not work out, so it is as it was before.
+  ?
+
+That did not work.
+  ?
+
+// {reason}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Asked for on Deploy | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | …
+Why: {~reason}
+  ?
+
+Your cell made one change for you
+  ?
+
+One change ran by itself since the last mail.
+  ?
+
+Your cell made {#due} changes for you
+  ?
+
+{#due} changes ran by themselves since the last mail.
+  ?
+
+Not happy with one? Open it and undo it. You also decide there what agents may do alone and where they ask you first.
+  ?
+
+See all changes
+  ?
+
+brought back to an earlier state
+  ?
+
+changed
+  ?
+
+installed
+  ?
+
+put back on the network
+  ?
+
+restarted
+  ?
+
+worked on
+  ?

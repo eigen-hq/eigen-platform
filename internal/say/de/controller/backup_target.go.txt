@@ -1,0 +1,21 @@
+This check was stopped halfway. Try again.
+  ?
+
+This check could not start. Try again.
+  ?
+
+// {msg}: …
+the check passed; {~msg}
+  ?
+
+switching once {#live} running backups, restores or changes are done
+  ?
+
+the backup gateway restarts with the new target
+  ?
+
+first backup to the new backup target
+  ?
+
+It failed without saying why. Try again in a few minutes.
+  ?

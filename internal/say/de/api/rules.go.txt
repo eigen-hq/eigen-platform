@@ -1,0 +1,146 @@
+There is no group "{g}"
+  ?
+
+A rule names it; groups are the cell's departments, teams and plain groups.
+  ?
+
+Name one of the cell's groups.
+  ?
+
+Nobody in the cell is called "{name}"
+  ?
+
+A rule names them by their username.
+  ?
+
+Name a username of the cell.
+  ?
+
+{titleOf} cannot run where its port sees who connects
+  ?
+
+A port limited by address keeps each visitor's own address only on the machine that holds the cell's address, so the app runs there; its placement (site or trusted machines) rules that machine out.
+  ?
+
+Let the app run on the cell's first machine.
+  ?
+
+Or leave the port open to everyone and let the app check who connects.
+  ?
+
+A deny wins, also for every path below its own. Then the allow rules of the most specific path or port that has any are its whole list: one that holds lets the visitor in, and the least it asks of them wins. Without allow rules the app's reach decides who opens it and what it needs decides where it connects. Limits and the visitor check add up. The cell's own on the web, its health checks and the devices of its mesh, which arrive through its router, count as being in every place and pass every deny and limit, but sign in where the rules ask it.
+  ?
+
+{titleOf} has these rules already
+  ?
+
+See them in words.
+  ?
+
+// {count}: …
+set who reaches {titleOf} and where it connects: {~count}
+  ?
+
+take {titleOf}'s reach rules away: its reach and needs decide again
+  ?
+
+Say who asks, or where the app connects
+  ?
+
+from (an address, a country, or the mesh, and the person if it matters) with a path or a port, or to (an address or the cell's apps, with a port).
+  ?
+
+the app's rules
+  ?
+
+the rules sent, not set
+  ?
+
+"{address}": give one such as 203.0.113.7.
+  ?
+
+"{country}": give its two letters, such as DE or US.
+  ?
+
+The cell cannot tell where the address is
+  ?
+
+// {error}: …
+Its country data did not load: {~error}
+  ?
+
+Name the visitor's country in from.country, or try again in a minute.
+  ?
+
+{titleOf} has no port {port}
+  ?
+
+Name one of its ports, or a path of its web address.
+  ?
+
+"{name}": give one such as api.example.com.
+  ?
+
+"{address}": give one such as 203.0.113.7, or app true for the cell's other apps.
+  ?
+
+That is inside the cell
+  ?
+
+The cell's services an app needs are no destination: no rule touches them.
+  ?
+
+the app is cut off for a malicious package: it reaches nothing outside the cell until an admin puts it back
+  ?
+
+Name them by their username.
+  ?
+
+See the cell's people.
+  ?
+
+the app is cut off for a malicious package: nobody reaches it until an admin puts it back
+  ?
+
+until an admin marks its setup done, only the cell's admins open it
+  ?
+
+it is under attack: every browser passes the visitor check first
+  ?
+
+its limit on {path} holds for each visitor (setRouteLimits)
+  ?
+
+an address the cell's detection caught is refused for 4 hours whatever the rules say (listBans)
+  ?
+
+Name the place in words
+  ?
+
+"{name}": up to 63 letters, digits, spaces and . - _ &, such as Office Berlin.
+  ?
+
+A place holds 1 to 64 addresses or ranges
+  ?
+
+Give the office's or partner's addresses, such as 203.0.113.7 or 203.0.113.0/28, IPv6 alike.
+  ?
+
+{a} lies in the cell's own networks, which every rule lets in.
+  ?
+
+// {msg}: A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | Limits and the check go by address | Name the devices in the company network | Only a limit rule has a limit | That is no address or range | That is no country's code | That is no path a rule can hold | …
+Changed so, {name} breaks the rules of {titleOf}: {~msg}
+  ?
+
+See the places.
+  ?
+
+{name} is named by the rules of {users}
+  ?
+
+A rule without its place would let in, or keep out, nobody: change those rules first.
+  ?
+
+Change the apps' rules.
+  ?

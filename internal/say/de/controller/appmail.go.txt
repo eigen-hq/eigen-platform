@@ -1,0 +1,15 @@
+// {why}: this cell has no mail server of its own | …
+Sends no mail: {~why}
+  ?
+
+this cell has no mail server of its own
+  ?
+
+{addr} is {username}'s address: the app needs another name to send mail
+  ?
+
+{name}@{domain} is a person's mailbox or kept for the mail server: the app needs another name to send mail
+  ?
+
+Reaches no mailbox of the cell: this cell has no mail server of its own. A mail account from elsewhere works, if the app takes one.
+  ?

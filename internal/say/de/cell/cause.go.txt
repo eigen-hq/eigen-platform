@@ -1,0 +1,76 @@
+its program cannot run in the sandbox.
+  ?
+
+// {rest}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | health check passed | hostnossl all /^outside_ all reject | mysql | no Helm release yet | no condition | …
+its certificate is not there yet: {~rest}
+  ?
+
+its certificate is not there yet
+  ?
+
+its certificate was not issued
+  ?
+
+its program did not start
+  ?
+
+its program runs, but answers with an error
+  ?
+
+its program does not answer
+  ?
+
+its database did not start
+  ?
+
+its cache did not start
+  ?
+
+the cell's file storage does not answer
+  ?
+
+the cell's mail server did not set up its mail
+  ?
+
+its sign-in could not be set up
+  ?
+
+// {rest}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | health check passed | hostnossl all /^outside_ all reject | mysql | no Helm release yet | no condition | …
+keys it needs are missing: {~rest}
+  ?
+
+the sign-in in front of it did not start
+  ?
+
+it did not get ready
+  ?
+
+The provider has closed the account there, often because of an unpaid bill. Sign in at the provider and see what it asks for.
+  ?
+
+It is full. Book more room at the provider, or make some.
+  ?
+
+The key may write there but not list what is there. Give it the right to read, write, list and delete.
+  ?
+
+It does not accept the access key or password. It may have been renewed or deleted there: make a new one at the provider and enter it here.
+  ?
+
+A different server answers there than the one you chose. If it was set up anew, enter it here again; if nobody did that, ask who looks after it.
+  ?
+
+The bucket or folder is not there. Check its name, or make it anew at the provider.
+  ?
+
+The key is known there, but may not write. Give it the right to read, write, list and delete.
+  ?
+
+The connection to it is not safe: its certificate is not valid. Whoever runs it has to renew that.
+  ?
+
+It does not answer. Check that its address is right, that it is switched on and that the cell can reach it.
+  ?
+
+It answered with something I cannot place. What it said is in the details.
+  ?

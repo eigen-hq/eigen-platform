@@ -1,0 +1,14 @@
+the tool {tool}
+  ?
+
+it deletes (DELETE), and a backup brings that back only with the whole app
+  ?
+
+it does not read as JSON with each key once ({error})
+  ?
+
+it names a place outside the cell ({s})
+  ?
+
+it names a mail address ({s}), which the app may write to
+  ?

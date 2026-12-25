@@ -1,0 +1,86 @@
+The place for backups takes long to answer
+  ?
+
+Its check did not end within {@backupWait}.
+  ?
+
+See under Backups how it went; if it failed, approve it again.
+  ?
+
+The cell tried it and did not get through. Check address, folder and keys.
+  ?
+
+Backups cannot go there yet
+  ?
+
+It leads to the repository or the image of the app.
+  ?
+
+An admin, with the button under your answer.
+  ?
+
+Not the person you answer: an admin has to. Offer to pass it on, and do that with handOver.
+  ?
+
+The person this is for, with the button in their inbox. Pass that on.
+  ?
+
+// {credentials}: key | secret
+The person you answer, right here: under your answer they enter what only they know ({~credentials}) and press the button. Say that, and never ask for it in the conversation.
+  ?
+
+There is nothing to approve here any more
+  ?
+
+It was decided or taken back meanwhile.
+  ?
+
+The agent took this proposal back
+  ?
+
+The agent proposes something else by now
+  ?
+
+Your answer was for the earlier plan.
+  ?
+
+It is not sent twice.
+  ?
+
+Tell the agent if something is missing.
+  ?
+
+There is nothing to say yes to yet.
+  ?
+
+// {err}: …
+it went out of the cell and failed, so it may have run: {~err}
+  ?
+
+{operation} is applied
+  ?
+
+{operation} went out of the cell, which cannot undo it
+  ?
+
+// {done}: …
+Approved your proposal of step {#step}: {~done}.
+  ?
+
+Approved your proposal of step {#step}: it went out once, and call {id} holds what came back.
+  ?
+
+It is done, but the agent was stopped meanwhile
+  ?
+
+The agent does not know it yet.
+  ?
+
+Write to it if it should go on.
+  ?
+
+It is done, but the agent has moved on meanwhile
+  ?
+
+Write to it if it matters.
+  ?

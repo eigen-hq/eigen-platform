@@ -1,0 +1,1162 @@
+"{name}" does not work as a name
+  ?
+
+"{name}" does not work as an address
+  ?
+
+"{name}" left, or was renamed.
+  ?
+
+"{name}" was removed already.
+  ?
+
+"{name}" was removed or renamed.
+  ?
+
+"{name}" was renamed or removed.
+  ?
+
+"{username}" does not work as a username
+  ?
+
+1 app
+  ?
+
+1 day
+  ?
+
+1 file
+  ?
+
+1 file collides
+  ?
+
+1 person
+  ?
+
+100 characters are the most.
+  ?
+
+Add a machine first.
+  ?
+
+All fields are empty.
+  ?
+
+An admin can set up the cell's own under Mail.
+  ?
+
+An admin can switch on shared storage under Machines.
+  ?
+
+An admin decides this one
+  ?
+
+An admin switches it on under Machines.
+  ?
+
+An answer may be 1 MB at most.
+  ?
+
+An app
+  Eine App
+
+An app asked for it in your name.
+  ?
+
+App {name} is gone.
+  ?
+
+Approved
+  ?
+
+Ask an admin for it.
+  ?
+
+Ask an admin.
+  ?
+
+Ask an agent why the app does not start
+  ?
+
+Ask another admin.
+  ?
+
+Ask it for less at once.
+  ?
+
+Ask the Ops agent to check the installation.
+  ?
+
+Ask them.
+  ?
+
+Ask whoever sent you the link.
+  ?
+
+Attach it again.
+  ?
+
+Backup
+  ?
+
+Build
+  ?
+
+Cancelled
+  ?
+
+// {cause}: …
+Cause: {~cause}
+  ?
+
+Certificate
+  ?
+
+Change the original instead.
+  ?
+
+Change {change} is gone.
+  ?
+
+// {does}: installs | updates
+Change {name} {~does} the app.
+  ?
+
+Check it for a typo.
+  ?
+
+Checking the packages again: {error}
+  ?
+
+Choose another one.
+  ?
+
+Choose one from the list.
+  ?
+
+Choose one of the two.
+  ?
+
+Choose one.
+  ?
+
+Cluster
+  ?
+
+Copy it again, all of it at once.
+  ?
+
+Copy it from the page of the repository.
+  ?
+
+Copy it from the project's page.
+  ?
+
+Copy it from your provider's page.
+  ?
+
+// {detail}: no condition | no log | …
+// {detail}: the copy came up healthy | …
+Details: {~detail}
+  ?
+
+Enter it as you got it.
+  ?
+
+Everyone in the company
+  ?
+
+Export again, or ask Ops
+  ?
+
+Failed
+  ?
+
+Fill in one, then save.
+  ?
+
+For technicians:
+  Für die Technik:
+
+// {name}: Support | person
+Give {~name} another address first.
+  ?
+
+Go back and start from the overview.
+  ?
+
+I cannot tell whose mail passwords are still being switched off
+  ?
+
+I do not speak this language yet
+  ?
+
+I need a few words.
+  ?
+
+I speak English and German.
+  ?
+
+If it stays like this, let the Ops agent look into it.
+  ?
+
+It becomes part of the address: small letters, digits and dashes, 40 at most, a letter first.
+  ?
+
+It cannot be called back.
+  ?
+
+It does not run again
+  ?
+
+It has {#n} characters, and {#maxAsk} is the most.
+  ?
+
+It is a number between 1 and 65535.
+  ?
+
+It is called "{name}".
+  ?
+
+It is empty, or has spaces or line breaks in it.
+  ?
+
+It is one fixed version, so there is nothing to follow.
+  ?
+
+It is still being installed
+  ?
+
+It is the name of a branch, a release or a change in the repository.
+  ?
+
+It keeps the company's computers.
+  ?
+
+It keeps what agents and people note down.
+  ?
+
+It lets agents act in an app without asking.
+  ?
+
+It looks like example.com, without https:// and without a path.
+  ?
+
+It looks like ghcr.io/owner/app:1.2.
+  ?
+
+It may be deleted already.
+  ?
+
+It may be old or mistyped.
+  ?
+
+It offers no tool called {tool}.
+  ?
+
+It starts with https://.
+  ?
+
+It takes small letters, digits and dashes, 40 at most, a letter first.
+  ?
+
+It takes small letters, digits and dashes, 40 at most.
+  ?
+
+It takes {#maxCredential} characters at most.
+  ?
+
+// {names}: critical | high | low | medium | unknown
+It takes {&~names}.
+  ?
+
+It was older than you keep them, or deleted.
+  ?
+
+It was renamed, or there is a typo.
+  ?
+
+It was set up that way, so no second one can join.
+  ?
+
+It was taken back, or the link is old.
+  ?
+
+Load the page again.
+  ?
+
+Look at it again, then decide.
+  ?
+
+Look at it again.
+  ?
+
+Look at the repository for its name.
+  ?
+
+Look at your open requests.
+  ?
+
+Mail
+  ?
+
+Mail from outside waits at its senders
+  ?
+
+Make it a company app first.
+  ?
+
+Make it a company app if its data matters.
+  ?
+
+Make it shorter.
+  ?
+
+Malware scan
+  ?
+
+Nobody here has this name
+  ?
+
+Nobody is chosen yet
+  ?
+
+Nobody opens it in a browser: the apps that use it reach it inside the cell.
+  ?
+
+Nothing changed
+  ?
+
+Nothing is entered yet
+  ?
+
+Nothing is written yet
+  ?
+
+Nothing to change.
+  ?
+
+Nothing to do here.
+  ?
+
+Nothing was changed.
+  ?
+
+Nothing was installed.
+  ?
+
+One sentence is missing
+  ?
+
+Only those it is shared with can read it.
+  ?
+
+Open it again, then save.
+  ?
+
+Or ask an admin for a mailbox of your own here.
+  ?
+
+Personal apps get no backups
+  ?
+
+Pick a person.
+  ?
+
+Pick another name, or remove the old one first.
+  ?
+
+Pick another name.
+  ?
+
+Pick another night.
+  ?
+
+Pick another one.
+  ?
+
+Pick someone from Team.
+  ?
+
+Propose it as a step of a plan, with the other changes of the job: {step}
+  ?
+
+Read the app's state, or ask an agent to
+  ?
+
+Reading
+  ?
+
+Reading aloud
+  ?
+
+Ready
+  ?
+
+Rejected
+  ?
+
+Say it shorter.
+  ?
+
+Search for it under Knowledge.
+  ?
+
+See on its page what agents can do with it.
+  ?
+
+See what is there under AI.
+  ?
+
+See what is there.
+  ?
+
+See what runs under Apps.
+  ?
+
+See who is there under AI.
+  ?
+
+See who is there.
+  ?
+
+See yours under Your own apps.
+  ?
+
+Send it again.
+  ?
+
+Set that place again to use it.
+  ?
+
+Sign out and in again.
+  ?
+
+So there are no mailboxes here.
+  ?
+
+Someone changed this agent at the same time
+  ?
+
+Someone changed this at the same time
+  ?
+
+Someone changed {name} meanwhile. This was made for how it was before. Make the change again.
+  ?
+
+Someone deleted it, or the link is old.
+  ?
+
+Someone was faster.
+  ?
+
+Start
+  ?
+
+Start a new one.
+  ?
+
+Start it again from its page.
+  ?
+
+Tell the agent if something should be different.
+  ?
+
+That is no address
+  ?
+
+That is no address or range
+  ?
+
+That is no country's code
+  ?
+
+That is no server's name
+  ?
+
+That is the cell's own network
+  ?
+
+The admins who read your letter, with the button under it.
+  ?
+
+The agent has a lot to read already
+  ?
+
+The agent is still at work
+  ?
+
+The agent stopped before an answer
+  ?
+
+The agent stopped before it finished
+  ?
+
+// {excerpt}: A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | A rule names them by their username. | …
+The app itself said no: {~excerpt}
+  ?
+
+The cell has no AI model yet: an admin adds one on the AI page, under Models and budgets.
+  ?
+
+The cell runs no mail server of its own
+  ?
+
+The cell tried to cut the app off and could not, so it still runs. Please remove it now, or let someone who knows it look at it right away.
+  ?
+
+The cell's own database does not answer
+  ?
+
+The cell's own database is missing
+  ?
+
+// {reason}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Asked for on Deploy | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | …
+The change: {~reason}
+  ?
+
+The file did not arrive whole
+  ?
+
+The key is missing
+  ?
+
+The largest upload is more than 0
+  ?
+
+The link is missing
+  ?
+
+The mail server does not answer
+  ?
+
+The mail server needs {name}@ itself.
+  ?
+
+The measurements do not answer right now
+  ?
+
+The name is missing
+  ?
+
+The packer's task is gone.
+  ?
+
+The part that does it is switched off.
+  ?
+
+The password is missing
+  ?
+
+The person you answer, right here: a yes from them is enough. Ask for it at the end of your answer (with answer, not with ask), without a change number. They decide this themselves: tell them that a clear yes here is enough, and name no approval, admin or other place it waits for. If they write something else first, propose it again before you ask again.
+  ?
+
+The place your backups go to did not hand over this export
+  ?
+
+The platform tries again by itself.
+  ?
+
+The program's documentation names it.
+  ?
+
+The record of what happened cannot be read right now
+  ?
+
+The value for {name} is empty or too long
+  ?
+
+There is already an app of this name
+  ?
+
+There is no group {name}
+  ?
+
+There is no place "{name}"
+  ?
+
+There is no such agent
+  ?
+
+There is no such app
+  ?
+
+There is no such export
+  ?
+
+There is nothing at this address
+  ?
+
+There is nothing to bring back
+  ?
+
+These quiet hours do not work
+  ?
+
+This account belongs to a program
+  ?
+
+This account cannot do this
+  ?
+
+This address does not work
+  ?
+
+This address is reserved
+  ?
+
+This address is taken
+  ?
+
+This backup is not there any more
+  ?
+
+This backup lies in the place you used before
+  ?
+
+This backup was not finished
+  ?
+
+This belongs to one person alone
+  ?
+
+This cell cannot build apps yet
+  ?
+
+This cell runs on one machine only
+  ?
+
+This cell sends its mail through another server
+  ?
+
+This conversation cannot go on
+  ?
+
+This conversation is full
+  ?
+
+This entry is not there any more
+  ?
+
+This entry is not there, or not for you
+  ?
+
+This install is over already
+  ?
+
+This is no app image
+  ?
+
+This is no domain
+  ?
+
+This is no link to a repository
+  ?
+
+This is no port
+  ?
+
+This is only a copy
+  ?
+
+This is someone's own app
+  ?
+
+This is too long
+  ?
+
+This key does not work
+  ?
+
+This limit does not work
+  ?
+
+This machine is not there any more
+  ?
+
+This moment has not come yet
+  ?
+
+This name does not work
+  ?
+
+This name is too long
+  ?
+
+This needs an admin
+  ?
+
+This needs an admin in person
+  ?
+
+This request is not there any more
+  ?
+
+This version does not exist there
+  ?
+
+This was decided already
+  ?
+
+This went out already
+  ?
+
+To grow, move it to a new server: Backups, Take it along.
+  ?
+
+Try again in a few minutes.
+  ?
+
+Try again in a minute.
+  Versuch es in einer Minute noch einmal.
+
+Try again, or ask Ops
+  ?
+
+Try again.
+  ?
+
+Try one like anna.weber.
+  ?
+
+Try one like my-app.
+  ?
+
+Try one like office-1.
+  ?
+
+Two at once would get in each other's way.
+  ?
+
+Type a name.
+  ?
+
+Type it again.
+  ?
+
+Understood
+  ?
+
+Unlock it under Team first.
+  ?
+
+Voice input
+  ?
+
+Wait until it has answered or asks you.
+  ?
+
+Wait until it is done; it shows here.
+  ?
+
+Waiting
+  ?
+
+Whoever hosts the cell does not allow that
+  ?
+
+You cannot open this app
+  ?
+
+You do not have to do anything.
+  ?
+
+You see an older state.
+  ?
+
+a lost cell's backups
+  ?
+
+a machine
+  ?
+
+a machine in site {site}
+  ?
+
+a trusted machine
+  ?
+
+a trusted machine in site {site}
+  ?
+
+admin
+  ?
+
+after hook {failed}
+  ?
+
+agent
+  ?
+
+any
+  ?
+
+anyone who reaches the cell
+  ?
+
+app
+  ?
+
+app {name} is being removed
+  ?
+
+assistant
+  ?
+
+at {doc}
+  ?
+
+backups
+  ?
+
+before hook {failed}
+  ?
+
+calls
+  ?
+
+cell
+  ?
+
+change
+  ?
+
+checking that everything works
+  ?
+
+cut off from the network
+  ?
+
+database
+  ?
+
+day
+  ?
+
+// {export}: backups
+export {~export}
+  ?
+
+fail
+  ?
+
+files
+  ?
+
+group
+  ?
+
+has
+  ?
+
+have
+  ?
+
+high
+  ?
+
+// {count}: …
+in {/~count}
+  ?
+
+install
+  ?
+
+isolate
+  ?
+
+it changes where the app keeps its data
+  ?
+
+it lets commands run in the app without anyone deciding
+  ?
+
+it ran longer than its limit of {@exportPartLimit}
+  ?
+
+its database
+  ?
+
+its job did not run
+  ?
+
+kubernetes
+  ?
+
+listing the apps: {error}
+  ?
+
+lock
+  ?
+
+longhorn
+  ?
+
+low
+  ?
+
+machine
+  ?
+
+mail
+  ?
+
+making a new admin password
+  ?
+
+medium
+  ?
+
+memory
+  ?
+
+mysql
+  ?
+
+none
+  ?
+
+npm
+  ?
+
+off
+  ?
+
+ok
+  ?
+
+on
+  ?
+
+on {@utc}
+  ?
+
+people
+  ?
+
+platform
+  ?
+
+port {#port}
+  ?
+
+postgres
+  ?
+
+postgresql
+  ?
+
+proxy
+  ?
+
+reconnect
+  ?
+
+remove
+  ?
+
+removed
+  ?
+
+restart
+  ?
+
+restore
+  ?
+
+reuses the data (volumes, database, secrets) an earlier installation left in namespace app-{name}
+  ?
+
+rule "{name}" keeps it out
+  ?
+
+// {says}: …
+running {~says}
+  ?
+
+start
+  ?
+
+switchover
+  ?
+
+the app is not installed
+  ?
+
+the app's spec cannot be read
+  ?
+
+the cell cannot make a copy of it: {error}
+  ?
+
+the cell has no backup target
+  ?
+
+the cell's checks no longer find the problem
+  ?
+
+the database
+  ?
+
+the default branch
+  ?
+
+the first one is being made
+  ?
+
+the internet
+  ?
+
+the machine does not say which image it runs
+  ?
+
+the operator cannot run commands in apps
+  ?
+
+the operator restarted while it ran, so how it ended is not known
+  ?
+
+the platform
+  ?
+
+the spec it writes cannot be read
+  ?
+
+update
+  ?
+
+updates
+  ?
+
+volume
+  ?
+
+volumes
+  ?
+
+// {current}: a concurrent write
+waiting for {~current}
+  ?
+
+warn
+  ?
+
+with {text}
+  ?
+
+{#maxAbout} characters are the most.
+  ?
+
+{#maxQueued} messages wait for it.
+  ?
+
+{#n} a day
+  ?
+
+{#n} days
+  ?
+
+{#x} MB
+  ?
+
+{#x} MB is the most.
+  ?
+
+{name} belongs to one person, who tries it alone.
+  ?
+
+{name} belongs to someone else or to everyone.
+  ?
+
+{name} belongs to the system or a program.
+  ?
+
+{name} belongs to {owner}, and only they change where it comes from.
+  ?
+
+{name} belongs to {owner}, and only they enter its keys.
+  ?
+
+{name} belongs to {owner}.
+  ?
+
+{name} cannot do this
+  ?
+
+{name} has no backup yet.
+  ?
+
+{name} has no database
+  ?
+
+{name} is a copy of {app}, made to try things on.
+  ?
+
+{name} is locked
+  ?
+
+{name} is one of the platform's roles
+  ?
+
+{name} is there to try things on.
+  ?
+
+{name} looks different by now.
+  ?
+
+{name} was removed
+  ?
+
+{name} was removed or renamed.
+  ?
+
+{titleOf} did not answer
+  ?
+
+{title} has no web address
+  ?
+
+// {group}: agents | assistant | backups | cell | dns | files | longhorn | machines | mail | metrics | names | operator | …
+{~group} was renamed or removed.
+  ?
+
+// {items}: …
+{~items} and {#x} more
+  ?
+
+// {ref}: the default branch
+{~ref} never changes
+  ?
+
+// {size}: …
+{~size} of disk
+  ?
+
+// {size}: …
+{~size} of memory
+  ?
+
+// {subject}: …
+{~subject} did not start
+  ?
+
+// {username}: the installation
+{~username} has no access to {name}.
+  ?
+
+// {username}: the installation
+{~username} was not made by the cell's sign-in.
+  ?
+
+// {what}: …
+{~what} did not run
+  ?
+
+// {what}: …
+{~what} failed
+  ?
+
+// {what}: …
+{~what} may have run
+  ?

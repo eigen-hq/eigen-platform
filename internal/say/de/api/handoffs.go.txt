@@ -1,0 +1,30 @@
+This link does not work for you
+  ?
+
+It ended, it was made for someone else, or it is not complete. A link works for one day and only for the person it was made for.
+  ?
+
+Ask your assistant or the agent for a new one.
+  ?
+
+This is done already
+  ?
+
+This is running already
+  ?
+
+It started a moment ago.
+  ?
+
+// {username}: the installation
+{~username} finished {id} with your link; it succeeded.
+  ?
+
+One thing is missing
+  ?
+
+{enter} is still empty.
+  ?
+
+Enter it first.
+  ?

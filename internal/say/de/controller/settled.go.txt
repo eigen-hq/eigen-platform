@@ -1,0 +1,11 @@
+the cell is healthy again
+  ?
+
+the app has been healthy since {@utc}
+  ?
+
+a newer version went in on {@utc}
+  ?
+
+a later build of {name} went in
+  ?

@@ -1,0 +1,69 @@
+The rules make too many ways in
+  ?
+
+They take more than {#maxRoutes} routes: each limit, check and group that holds for part of the visitors doubles them.
+  ?
+
+Join rules that say the same, or name fewer groups and limits per path.
+  ?
+
+Too many sets of countries for one path
+  ?
+
+// {pathWords}: the whole app | …
+The rules of {~pathWords} treat more than 5 sets of countries differently.
+  ?
+
+Name the same countries in the rules that go together.
+  ?
+
+A country can let visitors in or keep them out, not choose how
+  ?
+
+// {countryWords}: the rest of the world | …
+// {countryWords2}: the rest of the world | …
+// {pathWords}: the whole app | …
+At {~pathWords} visitors from the same place would get in one way from {~countryWords} and another way from {~countryWords2}: the cell tells the country only after it chose the way in.
+  ?
+
+Let the countries in, or keep them out, the same way for each place; ask for the sign-in by where or by group instead.
+  ?
+
+the rest of the world
+  ?
+
+addresses registered in {/countryNames}
+  ?
+
+Too many groups and people for one path
+  ?
+
+// {pathWords}: the whole app | …
+{~pathWords} names more than 6 lists of groups or people.
+  ?
+
+Name the groups in one rule, or make a group of them.
+  ?
+
+The sign-in lets in groups or people, not either
+  ?
+
+// {pathWords}: the whole app | …
+At {~pathWords} some visitors would get in as members of {groups} or as {people}: the cell's sign-in checks one list of groups or one of people at a time.
+  ?
+
+Put those people into a group and name the group.
+  ?
+
+Too many limits for one path
+  ?
+
+// {pathWords}: the whole app | …
+{~pathWords} has more than 4 limit and check rules.
+  ?
+
+Join limits that hold for the same visitors.
+  ?
+
+no rule names the path
+  ?

@@ -1,0 +1,62 @@
+This is for the cell itself
+  ?
+
+Only the part of the cell that copies a move asks here.
+  ?
+
+See where the move stands instead.
+  ?
+
+The report cannot be read
+  ?
+
+Nothing of it counts, and the copy goes on.
+  ?
+
+See where the move stands.
+  ?
+
+Nothing is copied into an app now
+  ?
+
+The move is past that, or no app takes files.
+  ?
+
+This is no part of copying
+  ?
+
+A move puts files and appointments into an app and does nothing else there.
+  ?
+
+The app for the files is gone
+  ?
+
+Somebody removed it; the files are still at the old place.
+  ?
+
+This is no place in the app
+  ?
+
+The copy named a path that does not read.
+  ?
+
+Only their own sign-in opens their account in {titleOf}
+  ?
+
+Nobody like this moves now
+  ?
+
+They were left out, or the move is over.
+  ?
+
+See who comes along.
+  ?
+
+the platform cannot sign in as {username}
+  ?
+
+The app did not share the folder
+  ?
+
+The files are there, and one person has them.
+  ?

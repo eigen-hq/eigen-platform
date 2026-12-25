@@ -1,0 +1,259 @@
+the whole app
+  ?
+
+paths starting with {t}
+  ?
+
+Change the rule and set the rules again.
+  ?
+
+A personal app takes no rules
+  ?
+
+Only its owner opens it, through the cell's sign-in, and where it connects is their switch (E-491).
+  ?
+
+Two rules have one name
+  ?
+
+"{name}" is named twice: answers name the rule that decided.
+  ?
+
+A deny on some ports cuts into a destination reached on every port
+  ?
+
+The network names the ports an app reaches, never "every port but these": where the app may reach every port, a deny takes whole addresses.
+  ?
+
+Deny the addresses on every port.
+  ?
+
+Or name the ports the app reaches there instead of every port.
+  ?
+
+Where an app connects is allowed or denied
+  ?
+
+Rule "{name}" says {effect}: limits, checks and sign-ins are for who reaches the app.
+  ?
+
+A rule on where the app connects names no path or port of its own
+  ?
+
+Rule "{name}": name the ports it connects to in its conditions (ports).
+  ?
+
+A rule holds for a path or a port, not both
+  ?
+
+Rule "{name}" names both.
+  ?
+
+A limit rule says its limit
+  ?
+
+Rule "{name}": give perMinute, perDay or maxBody.
+  ?
+
+Only a limit rule has a limit
+  ?
+
+Rule "{name}" is {effect}.
+  ?
+
+Rule "{name}": give a size such as 2Mi, or leave maxBody out.
+  ?
+
+That is no path a rule can hold
+  ?
+
+"{path}": a path starts with / and holds letters, digits and . _ ~ % / - only; /oauth2 is the cell's sign-in.
+  ?
+
+The app has no web address
+  ?
+
+The app has no port of that name
+  ?
+
+Rule "{name}" names port "{port}"; its ports are: {append}.
+  ?
+
+A port is allowed or denied by address
+  ?
+
+Port {#port} sees only addresses and ports, no request: no sign-in, limit or check stands in front of it.
+  ?
+
+Allow or deny the addresses that reach it; the app checks who talks to it.
+  ?
+
+The app cannot stand behind the cell's sign-in
+  ?
+
+The cell's sign-in in front of it would turn away its apps on phones and computers, or the devices on its extra names, which sign in by themselves.
+  ?
+
+Let people in by where they are instead: its own sign-in stays.
+  ?
+
+That condition is for where the app connects
+  ?
+
+Rule "{name}" is about who reaches the app: internet, apps, names and ports say where it connects (direction out).
+  ?
+
+That condition is for who reaches the app
+  ?
+
+Rule "{name}" is about where the app connects: sign-ins, groups, people, the mesh and countries say who reaches it.
+  ?
+
+Name the devices in the company network
+  ?
+
+An app reaches the company's devices one by one (E-419): the whole network would hold the office's computers too.
+  ?
+
+Name the devices' addresses, or a place that holds them.
+  ?
+
+The cell's sign-in lets people in; it keeps nobody out
+  ?
+
+Rule "{name}" keeps out by who is signed in. The sign-in can let in groups and people, never all but some.
+  ?
+
+Allow the groups and people who may open it instead.
+  ?
+
+Limits and the check go by address
+  ?
+
+Rule "{name}": a visitor is counted and checked by their address, before any sign-in.
+  ?
+
+Name the addresses or places the limit holds for.
+  ?
+
+A port sees addresses, not people
+  ?
+
+Rule "{name}": the port takes connections, not requests, so no sign-in stands in front of it.
+  ?
+
+Allow the addresses or places that reach the port; the app checks who talks to it.
+  ?
+
+The mesh's devices always reach the web address
+  ?
+
+They arrive through the cell's own router, which every rule on the web lets in with the cell's health checks (E-528).
+  ?
+
+Take the device out of the mesh, or ask for the sign-in.
+  ?
+
+A port is held by address, and a country is too many of them
+  ?
+
+Rule "{name}" names a country at a port: the network rule in front of a port lists addresses, and a country holds hundreds of thousands.
+  ?
+
+Name the addresses, or a place that holds them, such as a partner's.
+  ?
+
+Rule "{name}": name countries by their two capital letters (ISO 3166), such as DE, AT or US.
+  ?
+
+A name can let the app out, never keep it in
+  ?
+
+Rule "{name}" keeps the app from a name: while it reaches the internet it would still reach the addresses behind it, which serve many other names too (E-491).
+  ?
+
+Let the app out only to the names and addresses it needs; the rest stays closed.
+  ?
+
+A name is a destination of its own
+  ?
+
+Rule "{name}" names servers and addresses, places, the internet or the cell's apps in one condition: a connection goes to a name or to an address, never to both.
+  ?
+
+Put the names in a condition of their own, beside the others.
+  ?
+
+A name is reached over TCP
+  ?
+
+Rule "{name}" names a UDP port: the relay tells the name from the start of a TLS connection, which UDP does not carry.
+  ?
+
+"{n}": give a full name in small letters, such as api.example.com, or *.example.com for every name below it.
+  ?
+
+That name is inside the cell
+  ?
+
+"{n}" is one of the cell's own names: an app reaches the cell's apps and services through what it needs, never by a rule.
+  ?
+
+To reach the cell's other apps, allow apps instead.
+  ?
+
+Rule "{name}" names it.
+  ?
+
+Make the place with its addresses.
+  ?
+
+"{a}": {err}. Give an address such as 203.0.113.7 or a range such as 203.0.113.0/24, IPv6 alike.
+  ?
+
+{a} lies in the cell's own networks, which the rules never touch: its pods, its health checks and its mesh.
+  ?
+
+The app cannot reach that address
+  ?
+
+The rule holds for nobody
+  ?
+
+Rule "{name}": no address meets its conditions together (a place outside the company network, an exception that covers all it names, or a place without addresses).
+  ?
+
+A deny keeps out everyone the rule lets in
+  ?
+
+// {pathWords}: the whole app | …
+Rule "{name}" lets in only visitors that a deny of {~pathWords} keeps out: a deny always wins.
+  ?
+
+Add the visitors as an exception to the deny.
+  ?
+
+Nobody would reach port {port}
+  ?
+
+The rules keep out every address and the mesh: the app's clients could not connect, the admins' neither.
+  ?
+
+Allow at least the places that use it.
+  ?
+
+Or take the port away in its setup.
+  ?
+
+// {pathWords}: the whole app | …
+Nobody would open {~pathWords}
+  ?
+
+The rules keep out every visitor, the admins too; only the cell's own health checks would pass.
+  ?
+
+Allow at least the places or groups that work with it.
+  ?
+
+To take the app away, remove it instead.
+  ?

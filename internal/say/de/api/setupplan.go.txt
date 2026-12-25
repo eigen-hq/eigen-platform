@@ -1,0 +1,23 @@
+Say it in a few sentences.
+  ?
+
+Checks each file before anyone opens it.
+  ?
+
+Files come in from outside, and one bad one is enough.
+  ?
+
+Say what you need instead of typing it.
+  ?
+
+What you say is written down here and never leaves your cell.
+  ?
+
+Read aloud
+  ?
+
+Reads my answers to you.
+  ?
+
+For anyone who would rather listen than read.
+  ?

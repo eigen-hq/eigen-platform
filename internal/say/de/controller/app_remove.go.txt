@@ -1,0 +1,11 @@
+waiting for {holder} to end
+  ?
+
+Removing
+  ?
+
+waiting for the Helm release to be uninstalled
+  ?
+
+Uninstalling
+  ?

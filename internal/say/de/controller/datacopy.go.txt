@@ -1,0 +1,18 @@
+// {msg}: …
+copying the data of {app}: {~msg}
+  ?
+
+replacing its database with the copy of {app}
+  ?
+
+waiting for its old database volumes to go
+  ?
+
+the cell has no backup target, so it has no copy of {app}
+  ?
+
+backup {backup} of {app} is gone: ask for the copy again on the app's page
+  ?
+
+copying the data of {app}
+  ?

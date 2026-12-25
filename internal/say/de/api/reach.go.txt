@@ -1,0 +1,70 @@
+only people signed in to the cell
+  ?
+
+only devices in the company network and the mesh
+  ?
+
+// {reachWords}: anyone who reaches the cell | only people signed in to the cell | …
+open {title} to {~reachWords}
+  ?
+
+// {groups}: people
+its groups {~groups} no longer apply
+  ?
+
+Choose another reach.
+  ?
+
+Choose who opens the app
+  ?
+
+reach is anyone, signedIn or network.
+  ?
+
+{title} keeps the cell's sign-in
+  ?
+
+{title} is {owner}'s personal app: only they open it, through the cell's sign-in.
+  ?
+
+Make it a company app first, then choose its reach.
+  ?
+
+// {reachWords}: anyone who reaches the cell | only people signed in to the cell | …
+{title} already opens to {~reachWords}
+  ?
+
+the name {subdomain}
+  ?
+
+its call server's media ports
+  ?
+
+{title} answers the internet past its web address
+  ?
+
+// {past}: its call server's media ports | …
+{title} takes {~past} on the cell's address for its devices and calls; the limit to the company network covers only the web, so it would stay open there.
+  ?
+
+Take those away first, in its setup.
+  ?
+
+Or let only people signed in to the cell open its web address.
+  ?
+
+its apps on phones and computers
+  ?
+
+the devices on its extra names
+  ?
+
+{title} cannot stand behind the cell's sign-in
+  ?
+
+// {what}: its apps on phones and computers | the devices on its extra names
+The cell's sign-in in front of {title} would turn away {~what}, which sign in by themselves.
+  ?
+
+Open it only in the company network and the mesh instead: its own sign-in stays.
+  ?

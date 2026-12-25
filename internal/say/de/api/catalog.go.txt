@@ -1,0 +1,8 @@
+The catalog does not have this app
+  ?
+
+"{name}" was renamed or taken out.
+  ?
+
+Search the catalog again.
+  ?

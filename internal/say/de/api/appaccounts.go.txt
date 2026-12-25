@@ -1,0 +1,27 @@
+An app only takes in people who work here
+  ?
+
+What they open beyond what everyone has, and accounts for guests and programs, are not an app's to give.
+  ?
+
+Add the rest on the People page of the console.
+  ?
+
+// {name}: Support | person
+{~name} already has a way in
+  ?
+
+A new invitation would replace their password, and an app may not do that.
+  ?
+
+Did they lose it? Invite them again on the People page of the console.
+  ?
+
+An app only says when someone leaves
+  ?
+
+What happens to their mail opens it to others, or deletes it.
+  ?
+
+Say it on the People page of the console.
+  ?

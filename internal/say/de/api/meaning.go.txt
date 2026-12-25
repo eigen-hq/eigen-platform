@@ -1,0 +1,53 @@
+About the same
+  ?
+
+{name} has no model that works for this
+  ?
+
+The cell tried those it knows, and none answered as it should.
+  ?
+
+Choose another provider, or name the model yourself.
+  ?
+
+{name} has no model the cell knows for this
+  ?
+
+The search needs one that understands German and English alike.
+  ?
+
+Name the model yourself, or choose another provider.
+  ?
+
+{provider} has no model for the search
+  ?
+
+It needs a special kind of model.
+  ?
+
+Choose another provider.
+  ?
+
+This model does not work for the search
+  ?
+
+{by} is of another kind.
+  ?
+
+The cell does not know which model of {provider} to take
+  ?
+
+The search needs a special kind.
+  ?
+
+Name it yourself.
+  ?
+
+The search needs this model
+  ?
+
+Your knowledge is searched with it.
+  ?
+
+Choose another way to search under Knowledge, and it goes by itself.
+  ?

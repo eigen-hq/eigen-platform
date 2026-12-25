@@ -1,0 +1,119 @@
+// {who}: cell | mail | switchover
+{~who} left, but may still have access
+  ?
+
+// {who}: cell | mail | switchover
+{~who} left as planned and has no access any more
+  ?
+
+a person
+  ?
+
+an agent
+  ?
+
+// {who}: a person | an agent
+The second step to sign in was reset for {users} by {~who}
+  ?
+
+// {who}: a person | an agent
+{users} is a new admin, added by {~who}
+  ?
+
+// {detail}: , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+// {who}: a person | an agent
+The list of admins was changed by {~who} ({~detail})
+  ?
+
+// {who}: a person | an agent
+{users} may now manage how everyone signs in, allowed by {~who}
+  ?
+
+// {who}: a person | an agent
+{users} may no longer manage how everyone signs in, taken back by {~who}
+  ?
+
+// {who}: a person | an agent
+A way to sign in was removed for {users} by {~who}
+  ?
+
+// {who}: a person | an agent
+The password of {users} was set by {~who}
+  ?
+
+// {who}: a person | an agent
+The account of {users} was used by {~who}
+  ?
+
+// {detail}: , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+// {guardWho}: a person | an admin of the identity | an agent | the cell's flood rule | the cell's mail guard
+// {targets}: cell | mail | switchover
+Mail from {~targets} is held back by {~guardWho}: {~detail}
+  ?
+
+// {detail}: , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+// {guardWho}: a person | an admin of the identity | an agent | the cell's flood rule | the cell's mail guard
+// {targets}: cell | mail | switchover
+{~targets} now checks its visitors, switched on by {~guardWho} ({~detail})
+  ?
+
+now open:
+  ?
+
+// {open}: , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+// {who}: a person | an agent
+The cell is less protected now, changed by {~who}: {~open}
+  ?
+
+The record of who changes sign-ins was off, and the cell turned it on again
+  ?
+
+an admin of the identity
+  ?
+
+in the identity's own admin console
+  ?
+
+// {x}: added  | removed 
+{~x}{user}, in the identity's own admin console
+  ?
+
+added
+  ?
+
+{roles}, in the identity's own admin console
+  ?
+
+the identity recorded no admin changes; switched back on
+  ?
+
+someone
+  ?
+
+the cell itself
+  ?
+
+// {who}: an admin of the identity | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | …
+It was done by {~who} on {@utc}.
+  ?
+
+If you know about it, all is well. If not, ask whoever did it. If nobody knows, tell the Ops agent right away: it checks what else happened and helps you undo it.
+  ?
+
+See what happened before and after
+  ?
+
+Did you know?
+  ?
+
+Something could not be closed, so they may still get in somewhere. Open Team and look at them: it says what is still open.
+  ?
+
+mailed {#to} admins
+  ?
+
+sent to {#sent} channels
+  ?
+
+no admin has a mail address
+  ?

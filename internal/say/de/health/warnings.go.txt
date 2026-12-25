@@ -1,0 +1,119 @@
+oom
+  ?
+
+restarts
+  ?
+
+{who} killed at {@utc}{limits}
+  ?
+
+{who}, {#restartCount} restarts
+  ?
+
+{rest} not running for 5 minutes yet
+  ?
+
+count_over_time(count_over_time(container_memory_working_set_bytes\{container!=""}[30s])[5m:30s]) >= 10
+  ?
+
+metrics
+  ?
+
+// {error}: …
+the metrics store does not answer, memory near its limit is not checked: {~error}
+  ?
+
+{m}/{m2} at {bytes} of {bytes2}
+  ?
+
+{rest} not measured right now
+  ?
+
+// {days}: 1 day | less than a day | …
+expires {@utc}, in {~days}; cert-manager has not renewed it
+  ?
+
+expired {@utc}
+  ?
+
+but got:
+  ?
+
+less than a day
+  ?
+
+volume {claim}: {#x}% of {bytes} used, {bytes2} left
+  ?
+
+reading Longhorn's disks: {error}
+  ?
+
+{#x}% of {bytes} used; past 75% no new data fits there
+  ?
+
+about {bytes} of it are old images, which the machine removes by itself
+  ?
+
+grows {bytes} a day
+  ?
+
+past 75% in about {@hour}
+  ?
+
+reading the room for files: {error}
+  ?
+
+the apps' files take {bytes} and {bytes2} more fit
+  ?
+
+the apps' files take {bytes} and nothing more fits: apps cannot save new files
+  ?
+
+their limit is {bytes}, but the disk of {machine} is too full for it. Free some of it or give the machine a larger disk
+  ?
+
+give them more room on Storage, up to {bytes}
+  ?
+
+that is all the plan includes. Delete files or book more
+  ?
+
+the disk of {machine} holds no more for them. Delete files or give the machine a larger disk
+  ?
+
+volumes {bytes}
+  ?
+
+images {bytes} packed
+  ?
+
+the rest {bytes} (unpacked images, logs, the system, files outside the cell)
+  ?
+
+reading the mail check: {error}
+  ?
+
+ask {list} to remove it at its site.
+  ?
+
+ask {list} to remove it: {lookup}
+  ?
+
+// {ask}: …
+{list} lists {of} ({code}), so many receivers refuse or bin the cell's mail. Find what sent spam from it, then {~ask}
+  ?
+
+// {value}: v=DMARC1; p=quarantine | …
+// {why}: …
+DNS no longer answers with the {type} record {name}, which it did before: {~why} Set it again: {~value}
+  ?
+
+// {for}: certificates and web links (HTTP) | mail apps reading mail | mail apps sending mail | mail from other mail servers | the console and the apps (HTTPS)
+So {~for} cannot reach the cell.
+  ?
+
+(Checked from outside at {@utc}.)
+  ?
+
+the MTA-STS policy of {domain} names {mx}, not this server, while MX sends mail here: senders that follow it refuse mail to {domain2}. Change its mx lines or remove the policy.
+  ?

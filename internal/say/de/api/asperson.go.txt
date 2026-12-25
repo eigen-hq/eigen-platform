@@ -1,0 +1,124 @@
+{username} may not open {name}
+  ?
+
+So no agent works in it for them.
+  ?
+
+Give them access first, if they should have it.
+  ?
+
+App {titleOf} opens only from certain places and has no sign-in, so nobody works in it through the platform
+  ?
+
+Without a sign-in the app cannot tell who calls it; where people are is its only gate, and a call through the platform would pass it from anywhere.
+  ?
+
+Open the app from one of those places.
+  ?
+
+Or let people reach it only when signed in to the cell, so its groups apply.
+  ?
+
+Or add a rule that lets them in after the cell's sign-in.
+  ?
+
+no sign-in (the app has none)
+  ?
+
+{username}'s own key
+  ?
+
+the key of the app's admin
+  ?
+
+the cell's sign-in
+  ?
+
+{username}'s sign-in
+  ?
+
+{titleOf}'s rules keep {username} from {path}, so nobody works there for them
+  ?
+
+// {why}: it does not need that device | its reach is the company network alone | no rule names the path | …
+The platform keeps to the rules the app's address keeps: {~why}.
+  ?
+
+Check who the rules let in there.
+  ?
+
+Or ask an admin to change the rules.
+  ?
+
+{titleOf}'s admin key is not made yet
+  ?
+
+The cell makes it while it installs the app.
+  ?
+
+Try again once the app is installed.
+  ?
+
+No key of {username} for {titleOf}
+  ?
+
+{titleOf} takes only keys it makes itself. The cell's key for it serves the cell's admins alone.
+  ?
+
+{username} makes a key in {titleOf}'s own settings and gives it to the platform once; agents then work there as them.
+  ?
+
+Or an admin of the cell asks for it.
+  ?
+
+this platform exchanges no tokens
+  ?
+
+the platform holds none of {username}'s now: it keeps one from their last word to a task while they stay signed in, and they gave none yet
+  ?
+
+{username}'s sign-in at the cell has ended (signed out, or 12 hours without use)
+  ?
+
+{username} could not be signed in to {name}
+  ?
+
+No sign-in of {username} to act with in {titleOf}
+  ?
+
+// {why}: this platform exchanges no tokens | …
+{titleOf} has its own sign-in, so it sees a person only through a token or key of theirs, and {~why}.
+  ?
+
+Ask {username} to reply to this task: their reply brings their sign-in back for the agents.
+  ?
+
+{username} gives the platform a key of theirs for {titleOf} once; agents then always work there as them.
+  ?
+
+{titleOf} refused the key the cell made for its admin ({#status})
+  ?
+
+{titleOf} takes that key at its start; it was removed in the app since, or the app has not started with it yet.
+  ?
+
+Restart the app: its start puts the key back.
+  ?
+
+{titleOf} refused {username}'s key ({#status})
+  ?
+
+The key {username} gave for it no longer works there, or lacks the right for this.
+  ?
+
+{username} makes a new key in {titleOf} with the rights the job needs and gives it again.
+  ?
+
+{titleOf} does not take the cell's sign-in as {username} ({#status})
+  ?
+
+{titleOf} checks only keys it makes itself, not the cell's sign-in. Many apps make them in their settings: API tokens, access tokens or app passwords.
+  ?
+
+Or do the job with the app's CLI as an admin (readAppHelp, runAppCommand).
+  ?

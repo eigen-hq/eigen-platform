@@ -1,0 +1,23 @@
+This length is not known
+  ?
+
+Answers can be short, normal or long.
+  ?
+
+This way of speaking is not known
+  ?
+
+The words can be plain or technical.
+  ?
+
+This way to reach you is not known
+  ?
+
+An emergency comes by mail or by the cell's channels.
+  ?
+
+They are whole hours from 0 to 23.
+  ?
+
+Choose them again.
+  ?

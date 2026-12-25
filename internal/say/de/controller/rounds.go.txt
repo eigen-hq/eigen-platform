@@ -1,0 +1,23 @@
+What I found:
+  ?
+
+What I recommend:
+  ?
+
+I looked after your IT: all is well
+  ?
+
+Read it in the console
+  ?
+
+I looked after your IT and recommend something
+  ?
+
+Say yes, or ask me about it
+  ?
+
+I looked after your IT and recommend {#advice} things
+  ?
+
+I looked after your IT: here is what I found
+  ?

@@ -1,0 +1,17 @@
+Tell me what this is about.
+  ?
+
+This is too long to read aloud
+  ?
+
+Read it on the screen instead.
+  ?
+
+Until then, read the answer here.
+  ?
+
+The voice did not answer
+  ?
+
+I need a few words to start.
+  ?

@@ -1,0 +1,274 @@
+Is open to anyone on the internet, without the cell's sign-in
+  ?
+
+Opens port {#port} ({proto}) to the internet{purpose}
+  ?
+
+Answers at a second address without the cell's sign-in: {subdomain}
+  ?
+
+Answers at {name}
+  ?
+
+Lets its program {name} on people's devices sign them in
+  ?
+
+Learns the name and mail address of everyone who may open it, before they sign in
+  ?
+
+Starts with a copy of another app's data
+  ?
+
+Works on a copy of the data of {app}, from its backup {backup}
+  ?
+
+Offers people programs to install on their devices
+  ?
+
+Lets agents change some of its settings without asking
+  ?
+
+Gets a call server, which opens ports for video and voice
+  ?
+
+Reaches websites and services on the internet
+  ?
+
+Reaches {purpose} in your own network, port {#port}
+  ?
+
+Reaches every port on the internet{purpose}
+  ?
+
+Reaches port {#port} on the internet{purpose}
+  ?
+
+Sends out up to {#bandwidth} Mbit/s, more than the cell lets an app ({#defaultBandwidth})
+  ?
+
+Reads and sends mail in people's mailboxes when they use it
+  ?
+
+Reads the shared mailboxes you give it by itself, and answers there
+  ?
+
+Reads what people and the cell's agents write to each other, and what the agents did
+  ?
+
+Shows what people write to its AI, and what it answers, to whoever opens the app for looking into AI
+  ?
+
+Everything in it goes into Knowledge, also what people keep private there: whoever may open the app finds it
+  ?
+
+Asks the platform in the name of who uses it: {says}
+  ?
+
+Hears when a request of someone who may open it changes
+  ?
+
+everyone who may open both
+  ?
+
+// {whom}: everyone who may open both
+Reads and writes in {app} as the person who uses it, for {~whom}
+  ?
+
+Shares the database {sharedDatabase} with other apps
+  ?
+
+Uses the cell's AI models, which can cost money
+  ?
+
+Uses the cell's speech models
+  ?
+
+Puts its content into Knowledge, for those who may open it
+  ?
+
+Hands out links to its files that work without a sign-in
+  ?
+
+Offers its tools to people's own assistants
+  ?
+
+Sends mail as {app}
+  ?
+
+Asks you for a key: {description}
+  ?
+
+Runs the chart {chart} of {repo}
+  ?
+
+Runs {repo}
+  ?
+
+Stands behind the cell's sign-in
+  ?
+
+Signs people in with their cell account
+  ?
+
+Opens only from the company's network
+  ?
+
+A database of its own
+  ?
+
+// {size}: …
+{~size} of storage, backed up
+  ?
+
+A place for files of its own, backed up
+  ?
+
+A cache of its own
+  ?
+
+Has its uploads checked for malware
+  ?
+
+Uses the cell's relay for calls
+  ?
+
+It does not run right now: look at it on its page, or have Ops repair it. They get in once it runs.
+  ?
+
+Its first setup is not done: until then only the cell's admins get in.
+  ?
+
+An earlier {titleOf} left its data here. The new one takes it over, and who gets in finds it there.
+  ?
+
+It needs a first setup by an admin before anyone else gets in.
+  ?
+
+An app named {name} runs already: remove it first, or install this one by hand under another name.
+  ?
+
+// {name}: commit watch
+It was built by {~name} or their coding tool, and nobody else has reviewed it.
+  ?
+
+It starts without the data of the personal app.
+  ?
+
+It is not from the catalog: nobody tested it here. Check who makes it before you say yes.
+  ?
+
+What it needs shows as it is prepared. If that reaches past the app itself, you are asked about it then.
+  ?
+
+// {summary}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | …
+The platform could not read it: {~summary}
+  ?
+
+It brings {name}, a package known as malicious.
+  ?
+
+There is no room.
+  ?
+
+// {size}: …
+// {size2}: …
+{~size} of memory of {~size2} free
+  ?
+
+// {size}: …
+// {size2}: …
+{~size} of disk of {~size2}
+  ?
+
+It fits.
+  ?
+
+// {needs}: …
+It fits: {~needs}.
+  ?
+
+// {people}: nobody | …
+Only {&~people}
+  ?
+
+// {people}: nobody | …
+// {x}: people
+{&~people} joins {~x}
+  ?
+
+// {count}: …
+Everyone in {x} ({~count})
+  ?
+
+This is not possible any more
+  ?
+
+The request moved on.
+  ?
+
+It is not clear yet what this would be
+  ?
+
+Nobody has said which app it is.
+  ?
+
+Choose one from the catalog, one that runs already, or say where it comes from.
+  ?
+
+This request changed since you looked at it
+  ?
+
+Your decision might mean something else now.
+  ?
+
+I am still reading {url}
+  ?
+
+That takes a few seconds.
+  ?
+
+Try again in a moment.
+  ?
+
+This choice is not there any more
+  ?
+
+Who gets access was changed meanwhile.
+  ?
+
+Load the page again and choose.
+  ?
+
+{app} runs here, and each app needs a name of its own.
+  ?
+
+// {people}: nobody | …
+asked for by {&~people} ({name})
+  ?
+
+There is no such company app
+  ?
+
+"{app}" was removed, or belongs to one person.
+  ?
+
+Everyone already includes all groups
+  ?
+
+A group beside it changes nothing.
+  ?
+
+Choose everyone, or the groups.
+  ?
+
+users
+  ?
+
+The group {name} does not open {name2}
+  ?
+
+So it cannot be given to this person.
+  ?
+
+Choose one of the groups shown.
+  ?

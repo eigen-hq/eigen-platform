@@ -1,0 +1,11 @@
+It stopped over a technical problem. Open it to see which.
+  ?
+
+The report looks back 1 to 90 days
+  ?
+
+"{q}" is not in that range.
+  ?
+
+Leave days out for the last 30.
+  ?

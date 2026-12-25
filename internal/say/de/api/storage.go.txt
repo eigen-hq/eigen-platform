@@ -1,0 +1,41 @@
+A limit is not possible here
+  ?
+
+This cell does not measure how much room files take.
+  ?
+
+This size does not fit here
+  ?
+
+Between {bytes} and {bytes2} is possible. The rest stays free so the cell keeps running.
+  ?
+
+Pick a size in between, or let the cell decide.
+  ?
+
+This data is still in use
+  ?
+
+{name} runs with it.
+  ?
+
+Remove the app together with its data if you need neither.
+  ?
+
+There is no such data any more
+  ?
+
+Nothing of {name} is left here.
+  ?
+
+Its backups may still hold it.
+  ?
+
+no backup holds it, so it is gone for good
+  ?
+
+its newest backup, of {@at}, stays
+  ?
+
+delete the data {name} left when it was removed
+  ?

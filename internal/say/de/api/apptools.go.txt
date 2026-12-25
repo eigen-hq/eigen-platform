@@ -1,0 +1,47 @@
+Tool {tool} of {name} reaches outside the cell, so a person says where to
+  ?
+
+The app says so of it, or the call names an address there. It runs at once when the person named every address it goes to.
+  ?
+
+Propose it as a step of a plan, with their words in askedFor if they asked for exactly this: {step}
+  ?
+
+Tool {tool} of {name} may change or destroy data, so a person approves it
+  ?
+
+The app marks it neither read-only nor only adding; MCP counts such a tool as destructive.
+  ?
+
+{titleOf} offers no MCP tools
+  ?
+
+Use its own API: find the operation in the description it serves, then call it.
+  ?
+
+Or its CLI.
+  ?
+
+App {name} did not answer as it should
+  ?
+
+The app {name} did not do this
+  ?
+
+It answered with an error of its own.
+  ?
+
+The app {name} sent an answer nobody can read
+  ?
+
+It does not speak MCP, the language agents use tools in.
+  ?
+
+See on its page whether an update waits.
+  ?
+
+{name} could not do this
+  ?
+
+Try again with other values.
+  ?

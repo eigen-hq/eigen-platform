@@ -1,0 +1,98 @@
+// {short}: handed a command line to a connection | mined a cryptocurrency | ran a program it did not bring | read the system's password file | started a command line | …
+// {why}: …
+The app {~short}: {~why}
+  ?
+
+The platform did nothing yet: your verdict decides. Malicious cuts the app off from the network, unsure asks an admin, harmless keeps the alert with your reason.
+  ?
+
+The platform cut the app off from the network at once, as no app does this for its work. Your verdict and reason go to the admins, who decide whether it comes back.
+  ?
+
+// {did}: …
+// {rule}: miner | secrets | shell
+Alert {name}, rule {~rule}: {~did}
+  ?
+
+// {why}: …
+Why it matters: {~why}
+  ?
+
+What the sensor saw (the app's own words, quoted):
+  ?
+
+Look at it and decide
+  ?
+
+The cell has done nothing yet: the app runs as before, and you decide.
+  ?
+
+// {short}: handed a command line to a connection | mined a cryptocurrency | ran a program it did not bring | read the system's password file | started a command line | …
+{title} {~short} and still runs: please act now
+  ?
+
+// {short}: handed a command line to a connection | mined a cryptocurrency | ran a program it did not bring | read the system's password file | started a command line | …
+{title} is cut off: it {~short}
+  ?
+
+The cell cut the app off at once: it sends nothing out, and nobody can open it.
+  ?
+
+Its data stays as it is; the app has no backups.
+  ?
+
+Its data is kept, and there is a backup of how it is now.
+  ?
+
+Its data is kept, and a backup of how it is now is made.
+  ?
+
+// {short}: handed a command line to a connection | mined a cryptocurrency | ran a program it did not bring | read the system's password file | started a command line | …
+{title} {~short}: is that its work?
+  ?
+
+The cell saw it {#count} times since {@utc}.
+  ?
+
+// {reason}: An admin judged it harmless | An admin judged it malicious
+The agent could not tell whether this is an attack: {~reason}
+  ?
+
+The agent has not looked at it yet. What it thinks will be on the page below.
+  ?
+
+// {reason}: An admin judged it harmless | An admin judged it malicious
+The agent thinks this is the app's normal work, not an attack: {~reason}
+  ?
+
+// {reason}: An admin judged it harmless | An admin judged it malicious
+The agent thinks this is an attack: {~reason}
+  ?
+
+What to do:
+  ?
+
+The app does this for its work? Open the alert and press Let it run again, or Allow it for good, so it is not stopped for this again.
+  ?
+
+It does not, or you are not sure?
+  ?
+
+Bring back a backup from before it started, update the app, or remove it.
+  ?
+
+Update the app or remove it.
+  ?
+
+Then change what it could read:
+  ?
+
+The app does this for its work? Open the alert and press It is harmless, or Allow it for good.
+  ?
+
+It does not, or you are not sure? Press Cut it off there. Nothing is lost by that, and you can put it back any time.
+  ?
+
+// {did}: …
+{title} did something apps rarely do. {~did}
+  ?

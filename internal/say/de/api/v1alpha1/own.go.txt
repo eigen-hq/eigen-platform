@@ -1,0 +1,21 @@
+// {what}: the database | …
+room beyond {string} for {~what}
+  ?
+
+volume {name}
+  ?
+
+database memory beyond {string}
+  ?
+
+any server on the internet on port {#port}
+  ?
+
+{address} in the company's own network on port {#port}
+  ?
+
+any server on the internet on every port
+  ?
+
+the company's AI models
+  ?

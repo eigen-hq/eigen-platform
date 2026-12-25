@@ -1,0 +1,38 @@
+a copy of it needs {bytes} of disk on one machine, and the most any has free for it is {bytes2}
+  ?
+
+there is no room for a copy of it right now.
+  ?
+
+the copy came up healthy
+  ?
+
+the data could not be brought back
+  ?
+
+bringing the data back took longer than a day
+  ?
+
+the copy was not ready within an hour
+  ?
+
+no machine had room for a copy of the app
+  ?
+
+the app could not be downloaded again to try it
+  ?
+
+the copy ran out of memory
+  ?
+
+the data came back, but the app does not start with it
+  ?
+
+time
+  ?
+
+the data came back, but the app does not work with it
+  ?
+
+the copy was still starting an hour after its data came back
+  ?

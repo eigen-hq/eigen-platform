@@ -1,0 +1,283 @@
+Has an account here that only they can open. Files and appointments come by themselves once {name} signs in at console.{apiHost}.
+  ?
+
+// {title}: Google Workspace | Microsoft 365
+Not all of it came over. It is still at {~title}, and people can bring it along by hand.
+  ?
+
+// {title}: Google Workspace | Microsoft 365
+Let the cell in at {~title}
+  ?
+
+// {title}: Google Workspace | Microsoft 365
+It only reads there. Nobody notices anything, and nothing changes at {~title}.
+  ?
+
+One click at Google is left
+  ?
+
+The key is here. Google wants you to allow it once; the page it opens is filled in already.
+  ?
+
+Open the page and press Authorize. The platform sees it by itself.
+  ?
+
+Open {page} and press "Open the page at Google".
+  ?
+
+Press "Authorize" there. It takes Google up to a few minutes to apply it, and the platform goes on by itself.
+  ?
+
+Paste the command into Google's own window. It runs for about two minutes there.
+  ?
+
+Open {page} and press "Copy the command and open Google". Sign in there as a super administrator of your company.
+  ?
+
+Paste the command into the black window at Google and press Enter. Google asks once whether its window may do this: press "Authorize". It runs for about two minutes and hands the cell a key that may only read.
+  ?
+
+Back on the page, press "Open the page at Google" and there "Authorize". The platform goes on by itself.
+  ?
+
+Choose the key file and enter the address you manage Google with.
+  ?
+
+Open {page}, choose the key file and enter the address you manage Google with.
+  ?
+
+Enter the tenant, the client id and the secret of the registration you made.
+  ?
+
+Open {page} and enter the tenant, the client id and the secret of the registration you made.
+  ?
+
+Sign in with the link, then paste the address your browser ends at.
+  ?
+
+Open {page}, press "Open Microsoft", sign in as a global administrator of your company and agree to what the cell may read.
+  ?
+
+Your browser then ends at a page that does not open. That is right: copy its address, paste it on the cell's page and press "Go on".
+  ?
+
+Enter the code at Microsoft and sign in as an administrator. The platform goes on by itself.
+  ?
+
+// {codeLasts}: …
+Open {url} and enter the code {code}.{~codeLasts}
+  ?
+
+Sign in as a global administrator of your company and agree to what the cell may read. The platform goes on by itself.
+  ?
+
+If Microsoft does not take the code, {page} has another way.
+  ?
+
+Start again: you get a new code.
+  ?
+
+Looking at what you have there
+  ?
+
+Who works there, how much mail and which files. This takes a minute or two, longer for a large company. You can close this page.
+  ?
+
+// {count}: …
+{~count} can come along
+  ?
+
+// {count}: …
+// {count2}: …
+{~count} and {~count2} can come along
+  ?
+
+// {title}: Google Workspace | Microsoft 365
+Everything is copied in the background while everyone goes on working at {~title}. Nobody notices, and you decide later when to switch.
+  ?
+
+All of it needs about {bytes}, and {bytes2} are free on this server. Connect or book another one first, or leave something out.
+  ?
+
+Start copying
+  ?
+
+{#percent} % is here
+  ?
+
+// {title}: Google Workspace | Microsoft 365
+Everyone goes on working at {~title}. What is new there comes over too.
+  ?
+
+// {spell}: a minute | …
+About {~spell} to go.
+  ?
+
+Almost everything is here
+  ?
+
+// {some}: …
+// {title}: Google Workspace | Microsoft 365
+Still missing: {~some}. The platform tries again every few minutes. Nothing is lost, all of it is still at {~title}.
+  ?
+
+Give it a little time. If it stays like this, let the assistant look into it.
+  ?
+
+Everything is here
+  ?
+
+One entry at your domain is missing. It changes nothing yet: it only shows that {domain} is yours, so that your mail is trusted from the first day.
+  ?
+
+Add the entry where you manage your domain. The platform sees it within a minute or two.
+  ?
+
+Everything is here. Switch when it suits you
+  ?
+
+// {title}: Google Workspace | Microsoft 365
+What is new at {~title} keeps coming over until then. Evenings and Fridays are good moments: people find an invite in their mailbox and start here the next morning.
+  ?
+
+Switch now
+  ?
+
+Bringing over the last of it
+  ?
+
+Then everyone gets an invite in the mailbox they know. This takes up to half an hour.
+  ?
+
+Your company works here now
+  ?
+
+Everything is here.
+  ?
+
+Finish the move
+  ?
+
+Now send your mail here
+  ?
+
+// {title}: Google Workspace | Microsoft 365
+New mail from outside still arrives at {~title}, and the platform brings it over every few minutes. Change the entries at your domain, and it arrives here right away.
+  ?
+
+Change the entries where you manage your domain. The platform sees it by itself.
+  ?
+
+// {title}: Google Workspace | Microsoft 365
+New mail arrives here. What still lands at {~title} comes over for another week, then the platform removes its access there and the move is done.
+  ?
+
+// {some}: …
+Still on the way: {~some}.
+  ?
+
+The move is done
+  ?
+
+// {title}: Google Workspace | Microsoft 365
+Everything that came along is yours and stays here. You can end the contract with {~title} when you are ready.
+  ?
+
+The move was stopped
+  ?
+
+// {title}: Google Workspace | Microsoft 365
+Who and what came over until then is here. At {~title} nothing has changed.
+  ?
+
+The cell's access there could not be removed by itself: please take it away.
+  ?
+
+The mail stands still right now
+  ?
+
+Nothing is lost. The platform tries again every few minutes.
+  ?
+
+If it stays like this, let the assistant look into it.
+  ?
+
+The copying pauses
+  ?
+
+The part that copies has not reported for a while. It goes on where it was once it is back.
+  ?
+
+It has run out, so ask for a new one first.
+  ?
+
+// {count}: …
+It works for {~count}.
+  ?
+
+// {what}: appointments and contacts | files | mail
+the {~what} of {whose}
+  ?
+
+appointments and contacts
+  ?
+
+Passwords: everyone chooses a new one with their invite.
+  ?
+
+Messages in Google Chat, and Google Forms and Sites.
+  ?
+
+Google Docs, Sheets and Slides come as Word, Excel and PowerPoint files.
+  ?
+
+Messages in Teams.
+  ?
+
+OneNote notebooks come as files, not as notes to open here.
+  ?
+
+Who else may open a single file or folder, and links for people outside: its owner shares it again here. Teams keep their files together.
+  ?
+
+// {some}: …
+Bookable rooms and devices: {~some}.
+  ?
+
+// {some}: …
+Mail to addresses on your other domains, such as {~some}. This cell takes mail for {domain} alone.
+  ?
+
+// {some}: …
+People outside the company on your lists ({~some}): they get no copy any more.
+  ?
+
+// {title}: Google Workspace | Microsoft 365
+Can no longer sign in at {~title}, so probably left the company.
+  ?
+
+Has no mailbox and no files there.
+  ?
+
+// {title}: Google Workspace | Microsoft 365
+{~title} does not tell who reads it. Choose them under Mail once it is here.
+  ?
+
+May not open the app for files, so their files wait. Give them access to it.
+  ?
+
+// {some}: …
+Here. {~some} can open it as soon as they have signed in once.
+  ?
+
+Something does not come over yet. The platform tries again every few minutes, and nothing is lost: it is still there.
+  ?
+
+a minute
+  ?
+
+{#x} minutes
+  ?
+
+{#hours} hours
+  ?

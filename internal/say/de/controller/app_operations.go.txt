@@ -1,0 +1,36 @@
+a concurrent write
+  ?
+
+Restoring
+  ?
+
+restore {name} is replacing the app's data
+  ?
+
+{&holding} is
+  ?
+
+{&holding} are
+  ?
+
+// {deleted}: …
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+restore {name} failed while replacing data ({~message}); the app stays stopped until a restore succeeds or {~deleted} deleted
+  ?
+
+Installing
+  ?
+
+Updating
+  ?
+
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+// {phase}: Failed | Pending | Rejected | Running | Succeeded
+change {name}: {~phase} ({~message})
+  ?
+
+scheduled
+  ?
+
+retry
+  ?

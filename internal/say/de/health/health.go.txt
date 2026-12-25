@@ -1,0 +1,237 @@
+listing the pods: {error}
+  ?
+
+no machines
+  ?
+
+reading planned work: {error}
+  ?
+
+{namespace}/{name} does not stop
+  ?
+
+{reason} on {namespace}/{name}
+  ?
+
+pods stop, runtime answers
+  ?
+
+{use}, past the line where unused images go, and none is left to remove
+  ?
+
+// {summary}: …
+no machine takes {~summary}
+  ?
+
+ready, {kubeletVersion}
+  ?
+
+not ready for {@time}: {message}
+  ?
+
+no ready report yet
+  ?
+
+takes no new pods (cordoned)
+  ?
+
+none found
+  ?
+
+{name} waits for a machine with room; it starts by itself once one has it
+  ?
+
+missing
+  ?
+
+{#items} deployments, {#items2} daemonsets ready
+  ?
+
+rollout not observed yet
+  ?
+
+{#availableReplicas}/{#desiredNumberScheduled} available, {#updatedNumberScheduled} updated
+  ?
+
+{#x} old pods still run
+  ?
+
+// {kind}: Backup | Certificate | Challenge | Cluster | Middleware | Pooler
+{~kind} {name}: no Ready condition yet
+  ?
+
+the platform database is not there: {error}
+  ?
+
+no instance of the platform database serves: {why}
+  ?
+
+{#ready} of {#want} instances of the platform database run: without its standby, a lost primary stops changes until it is back ({why})
+  ?
+
+platform database, {#ready} instances
+  ?
+
+the platform's records
+  ?
+
+the accounts and passwords
+  ?
+
+// {what}: the accounts and passwords | the platform's records
+{~what} are archived
+  ?
+
+// {what}: the accounts and passwords | the platform's records
+{~what} do not reach the backup target: {why}
+  ?
+
+// {what}: the accounts and passwords | the platform's records
+the backup of {~what} cannot be read: {error}
+  ?
+
+// {what}: the accounts and passwords | the platform's records
+the backup target holds no full copy of {~what} yet, so they could not be brought back
+  ?
+
+// {what}: the accounts and passwords | the platform's records
+the last base backup of {~what} failed: {failed}
+  ?
+
+storage
+  ?
+
+no default StorageClass
+  ?
+
+list VolumeSnapshotClasses: {error}
+  ?
+
+{def}, snapshots via {getName}
+  ?
+
+{def}, no snapshots (local cell)
+  ?
+
+{def}, no VolumeSnapshotClass
+  ?
+
+// {summary}: …
+degraded: {~summary}
+  ?
+
+// {count}: …
+{~count} healthy
+  ?
+
+not configured (console: Backups, or CELL_BACKUP_S3_*)
+  ?
+
+backup target status: {error}
+  ?
+
+// {message}:  | raw:  | This check could not start. Try again. | …
+the hourly check failed: {~message}
+  die stündliche Prüfung hat nicht geklappt: {message}
+
+the backup target changes
+  ?
+
+reading the backups: {error}
+  ?
+
+// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
+the last backup failed: {~message}
+  ?
+
+no reason given
+  ?
+
+// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
+the last backup failed, also when tried again: {~message}
+  ?
+
+no backup yet, installed {@utc}
+  ?
+
+// {schedule}: daily
+the last backup is from {@utc}; the schedule is {~schedule}
+  ?
+
+daily
+  ?
+
+// {message}: the copy came up healthy | …
+the restore test of backup {backup} failed: {~message}
+  ?
+
+the copy to {title} lacks the backups since {@utc}
+  ?
+
+// {message}: no reason given | …
+its last copy failed: {~message}
+  ?
+
+the copy to {title} holds no backup yet, added {@utc}
+  ?
+
+reading the naming service's backups: {error}
+  ?
+
+names
+  ?
+
+the naming service's zone went into no backup since {@utc}
+  ?
+
+Job {failed} in cell-system says why
+  ?
+
+reading what the naming service took: {error}
+  ?
+
+the cell moved: another server holds its name since {@utc}. End this one: sudo cell-remove on each of its machines. To stay here instead, run on its first machine sudo k3s kubectl -n cell-system delete configmap cell-names-address and it takes its name back within ten minutes
+  ?
+
+the naming service did not take the cell's address since {@utc}; it takes the cell's name away after 30 days
+  ?
+
+reading how the platform's update went: {error}
+  ?
+
+// {error}: …
+the platform's update to {version} failed, and so did going back to {from}: {~error}. The first machine tries again every hour; sudo journalctl -u cell-update on it says more
+  ?
+
+reading whether mail is paused: {error}
+  ?
+
+mail from outside waits at its senders since the final export of {@utc}, and senders give up after a few days, some after one: finish the move, or take mail again on the mail page
+  ?
+
+reading the DNS records' status: {error}
+  ?
+
+dns
+  ?
+
+the cell could not set {#n} of its records at its DNS, first {type} {name} in {zone}: {error}
+  ?
+
+{#waiting} DNS records wait for an admin: they replace what someone else set, or add a new app's domain (getDNS, setDNSRecords)
+  ?
+
+reading the mail backup: {error}
+  ?
+
+the mailboxes went into no backup since {@utc}
+  ?
+
+the operator has not checked the cell yet
+  ?
+
+the operator last checked the cell {@minute} ago
+  ?
+
+operator
+  ?

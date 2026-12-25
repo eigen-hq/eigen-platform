@@ -1,0 +1,63 @@
+This one cannot follow a repository
+  ?
+
+{name} is a package of several parts, a database or someone's assistant.
+  ?
+
+It gets its updates from where it came from.
+  ?
+
+{name} runs with your changes
+  ?
+
+An update from its makers would undo them.
+  ?
+
+Go back to the original first, on its page.
+  ?
+
+{name} comes from this repository already
+  ?
+
+So there is nothing to switch.
+  ?
+
+Choose on its page what it follows: releases or every change.
+  ?
+
+This is a changed copy of {project}
+  ?
+
+Added as it is, it would miss the updates of the original.
+  ?
+
+Choose Your own changes on the app's page, so both stay together.
+  ?
+
+This project publishes no releases
+  ?
+
+There are no versions like v1.4.0.
+  ?
+
+Follow every change instead.
+  ?
+
+Name a branch, or follow the releases.
+  ?
+
+// {ref}: of its own yet
+The repository has no version {~ref}
+  ?
+
+of its own yet
+  ?
+
+This version is older than the one that runs
+  ?
+
+{name} runs {version}, the repository offers {ref}. Its data may not open in an older version.
+  ?
+
+Take a newer release, or a branch.
+  ?

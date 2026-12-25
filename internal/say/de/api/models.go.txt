@@ -1,0 +1,74 @@
+This name is taken by the cell
+  ?
+
+default stands for the cell's own choice.
+  ?
+
+Leave the field empty to use it.
+  ?
+
+There is no model of this name
+  ?
+
+A model the cell runs itself starts with cell-, then small letters, digits and dashes.
+  ?
+
+Pick one from the list.
+  ?
+
+None of your providers has it, and the cell does not run it itself.
+  ?
+
+Pick one from the list, or leave the field empty for the usual one.
+  ?
+
+Without it the provider does not answer.
+  ?
+
+Copy it from your account there.
+  ?
+
+{name} is still in use
+  ?
+
+These agents think with it: {own}.
+  ?
+
+Give them another model first, under AI.
+  ?
+
+Someone changed the models at the same time
+  ?
+
+Open them again, then enter the key once more.
+  ?
+
+This provider is not connected
+  ?
+
+See what is connected.
+  ?
+
+This provider is still needed
+  ?
+
+Long conversations go to one of its models.
+  ?
+
+Choose another model for them first, then remove it.
+  ?
+
+One provider is missing or there twice
+  ?
+
+The order needs each of them once: {order}.
+  ?
+
+Put them in order again.
+  ?
+
+The AI does not answer right now
+  ?
+
+The part of the cell that talks to the models sent an error.
+  ?

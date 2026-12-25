@@ -1,0 +1,269 @@
+Pick the period again: a start, and an end after it, at most a year apart.
+  ?
+
+The end of the period is no time
+  ?
+
+until "{until}" is not in RFC 3339, such as 2026-12-21T00:00:00Z.
+  ?
+
+The period has no start
+  ?
+
+since is the first moment of the period, in RFC 3339, such as 2026-12-14T00:00:00Z.
+  ?
+
+The start of the period is no time
+  ?
+
+since "{since}" is not in RFC 3339, such as 2026-12-14T00:00:00Z.
+  ?
+
+The period ends before it starts
+  ?
+
+It starts {@from} and ends {@to}.
+  ?
+
+The period is longer than a year
+  ?
+
+It spans {#x} days; a package covers at most {#evidenceMaxDays}. Ask for one year at a time.
+  ?
+
+The cell has no action record
+  ?
+
+The record of what was done lives in the platform database, which this cell does not have.
+  ?
+
+No report was made: the state of the cell cannot be read right now
+  ?
+
+No report was made: who may do what cannot be read right now
+  ?
+
+No report was made: the record of what happened cannot be read right now
+  ?
+
+Changes
+  ?
+
+// {count}: …
+{~count} in the period, each with who asked for it, who decided and how it ended; a change to an app runs with a backup first and goes back if the app is not healthy.
+  ?
+
+approved by a person
+  ?
+
+decided by a rule
+  ?
+
+rolled back
+  ?
+
+Audit log
+  ?
+
+// {count}: …
+// {count2}: …
+{~count} recorded in the period: who did what, a person, an agent or the platform, written before it ran; {~count2}.
+  ?
+
+by people
+  ?
+
+by agents
+  ?
+
+by the platform
+  ?
+
+refused or failed
+  ?
+
+security events
+  ?
+
+{title}'s last backup failed.
+  ?
+
+{title}'s newest backup is older than its schedule allows.
+  ?
+
+{title}'s newest backup lacks the app's keys.
+  ?
+
+{title}'s last restore test failed.
+  ?
+
+No restore test has proven {title}'s backup yet.
+  ?
+
+Backups and restore tests
+  ?
+
+// {count}: …
+// {count2}: …
+// {count3}: …
+// {provenWords}: no app has data to back up | no restore test has proven a backup yet | …
+{~count} backed up outside the cell; {~count2} and {~count3} in the period; {~provenWords}.
+  ?
+
+apps backed up
+  ?
+
+backups failed
+  ?
+
+restore tests
+  ?
+
+restore tests failed
+  ?
+
+apps with a proven restore
+  ?
+
+A second factor is not required at sign-in.
+  ?
+
+// {count}: …
+{~count} in without a second factor.
+  ?
+
+// {count}: …
+{~count} unused for 90 days, still open.
+  ?
+
+Access review
+  ?
+
+// {count}: …
+// {count2}: …
+// {count3}: …
+Who may do what as it stands now: {~count}, {~count2}, the apps each group opens and the sign-in rules; {~count3} to rights in the period.
+  ?
+
+people from outside
+  ?
+
+service accounts with admin rights
+  ?
+
+without a second factor
+  ?
+
+unused for 90 days
+  ?
+
+service accounts
+  ?
+
+changes to rights
+  ?
+
+{title} stays on {from} while {to} is out: it does not update by itself.
+  ?
+
+{title} {to} went back once and waits for a person.
+  ?
+
+Updates
+  ?
+
+// {count}: …
+// {count2}: …
+{~count} applied in the period; {~count2} waiting now, each with when it comes; the machines' systems and versions.
+  ?
+
+updates applied
+  ?
+
+{title} has not been scanned yet.
+  ?
+
+// {count}: …
+{title} has {~count} with a fix.
+  ?
+
+// {count}: …
+{~count} of {title} could not be scanned.
+  ?
+
+Vulnerability scan
+  ?
+
+// {count}: …
+// {count2}: …
+The apps' images as the last nightly scan found them: {~count} of {#vulnerabilities} scanned; {~count2} critical or high known, {#fixable} of them with a fix.
+  ?
+
+apps scanned
+  ?
+
+apps not scanned yet
+  ?
+
+critical or high
+  ?
+
+critical or high with a fix
+  ?
+
+images not scanned
+  ?
+
+no app has data to back up
+  ?
+
+no restore test has proven a backup yet
+  ?
+
+a restore has proven the backup of every app
+  ?
+
+a restore has proven the backup of {#proven} of them
+  ?
+
+The summary to read and hand over; print it to keep it as a PDF.
+  ?
+
+Everything below in one JSON document (format cell-evidence/1).
+  ?
+
+The change log: each change, who asked, who decided and how it ended.
+  ?
+
+The action record: every action of a person, an agent or the platform.
+  ?
+
+Every backup the platform ran in the period.
+  ?
+
+Every restore test of the period.
+  ?
+
+Each app's backups as they stand now, and its last proven restore.
+  ?
+
+Every account now: role, groups, admin, second factor, last sign-in; who is from outside and their apps.
+  ?
+
+Who may open each app now.
+  ?
+
+The actions of the period that changed who may do what.
+  ?
+
+The updates of the period.
+  ?
+
+The updates waiting now and when each comes.
+  ?
+
+The machines now: system, kernel and Kubernetes version.
+  ?
+
+Each app's known vulnerabilities by severity, as the last scan found them.
+  ?

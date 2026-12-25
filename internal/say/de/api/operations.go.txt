@@ -1,0 +1,62 @@
+object
+  ?
+
+There is no operation "{id}"
+  ?
+
+Look for it with a few English words of the job.
+  ?
+
+list or an object
+  ?
+
+// {begin}: object
+It takes: {~begin}
+  ?
+
+it takes no file
+  ?
+
+{id} takes a file: give it in file
+  ?
+
+Name one the person attached here (attachment), or give its text, its bytes (base64) or a folder of texts (files). If you have none, ask the person to attach it.
+  ?
+
+path
+  ?
+
+query
+  ?
+
+body
+  ?
+
+// {in}: body | path | query
+it takes no {name} in {~in}
+  ?
+
+// {in}: body | path | query
+{name} is missing in {~in}
+  ?
+
+{name} is missing in path
+  ?
+
+It waits for you: {needsYes}
+  ?
+
+The person has to say yes to exactly this first
+  ?
+
+Tell them what it does and that it cannot be undone or costs money. Once they said yes, call it with confirmed.
+  ?
+
+The answer to this is for you alone
+  ?
+
+It holds a password to hand over, because no mail reaches them.
+  ?
+
+Do it from their sheet under Team, which shows it to you once.
+  ?

@@ -1,0 +1,73 @@
+Bring back a whole backup of the app.
+  ?
+
+{title} is personal: the platform keeps no backups of it
+  ?
+
+A personal app's data is its owner's (E-189), so nothing archives its database.
+  ?
+
+{title} is a copy of {app} and has no backups of its own
+  ?
+
+A copy's database archives nowhere (E-318).
+  ?
+
+Remove the copy and copy another backup of {app}.
+  ?
+
+{title} keeps its data in the shared database {shared}
+  ?
+
+Bringing it back to a minute changes it for every app that uses it, so it is the shared database that goes back.
+  ?
+
+Bring the shared database {shared} back to the minute.
+  ?
+
+Only a database goes back to a minute.
+  ?
+
+The {engineName} database of {title} comes back only as a whole backup
+  ?
+
+Only PostgreSQL keeps an archive of every change that a restore replays to a minute; MariaDB and MySQL are backed up as a dump.
+  ?
+
+The time is missing
+  ?
+
+The database goes back to a certain minute.
+  ?
+
+{@at} lies ahead.
+  ?
+
+Pick one that has passed.
+  ?
+
+now
+  ?
+
+// {to}: now
+{@from} to {@~to}
+  ?
+
+// {reach}: …
+It reaches {~reach}: a restore starts from a base backup in its archive and replays the changes after it.
+  ?
+
+Choose a minute inside that.
+  ?
+
+It has no base backup in its archive yet: the first comes with the app's next backup, also after each restore.
+  ?
+
+Back the app up now; from then on its database goes back to any minute.
+  ?
+
+The database of {title} cannot go back to {@at}
+  ?
+
+Bring the database of {title} back to {@at}, from base backup {name}. What was written to it after that minute is gone; its files stay as they are.
+  ?

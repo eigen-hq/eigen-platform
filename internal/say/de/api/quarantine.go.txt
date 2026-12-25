@@ -1,0 +1,32 @@
+This file is not locked away any more
+  ?
+
+It was released, or deleted for good after 30 days.
+  ?
+
+This file is free already
+  ?
+
+Someone released it.
+  ?
+
+The mail server did not take the mail, it stays in quarantine
+  ?
+
+This file is still locked away
+  ?
+
+It looked dangerous.
+  ?
+
+Release it first if you are sure about it.
+  ?
+
+This file is gone for good
+  ?
+
+Locked away files stay for 30 days, less when the room is full.
+  ?
+
+Look for it in a backup.
+  ?

@@ -1,0 +1,8 @@
+The mail server is starting
+  ?
+
+It runs only once somebody needs it. The first start takes up to five minutes, later ones less than one.
+  ?
+
+There is no room for the mail server yet
+  ?

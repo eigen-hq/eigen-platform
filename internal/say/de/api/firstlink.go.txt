@@ -1,0 +1,41 @@
+Your name is missing
+  ?
+
+It goes without the signs < and >.
+  ?
+
+Type it as people know you.
+  ?
+
+"{email}" is no mail address
+  ?
+
+It needs an @ and a domain, like anna@example.com.
+  ?
+
+Someone here has the address {email} already
+  ?
+
+Take another address of yours.
+  ?
+
+This link does not work any more
+  ?
+
+Sign in, if you have an account.
+  ?
+
+Else run the installation again on the server: it shows a new link as long as nobody runs the cell in their own name.
+  ?
+
+Someone made their account with it.
+  ?
+
+A newer one took its place, or a part of it is missing.
+  ?
+
+It worked for seven days.
+  ?
+
+Someone runs this cell already.
+  ?

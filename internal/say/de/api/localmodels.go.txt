@@ -1,0 +1,29 @@
+Try one like small-1.
+  ?
+
+The memory is missing
+  ?
+
+The model needs it to think.
+  ?
+
+Enter one like 8 GB.
+  ?
+
+The size is missing
+  ?
+
+The model needs room on the disk.
+  ?
+
+This model is not there
+  ?
+
+// {gib}: …
+a copy needs {~gib}; no machine takes new copies now
+  ?
+
+// {gib}: …
+// {left}: …
+a copy needs {~gib}; the most a machine has free is {~left} ({at})
+  ?

@@ -1,0 +1,134 @@
+it replaces the app's whole manifest
+  ?
+
+it runs a command in the app that nobody asked for
+  ?
+
+the command deletes something in the app
+  ?
+
+the app has no backup to go back to after the command
+  ?
+
+it deletes the app's data for good
+  ?
+
+nobody asked to remove the app
+  ?
+
+it puts older data in place of today's
+  ?
+
+only a person starts it
+  ?
+
+the app reads and sends people's mail
+  ?
+
+the app reads what people and agents write to each other
+  ?
+
+it shows others what people write to the app's AI
+  ?
+
+everything in the app becomes findable for all who may open it
+  ?
+
+the app uses other apps' tools in people's names
+  ?
+
+a new version may change the app's data, which has no backup
+  ?
+
+// {inWords}: from where people reach the app | how much memory and processor it gets | how much room the app has | how much the app sends | how much the app takes on | how people reach the app | how the platform checks the app | the app's name | the app's settings | the version it stays at | what of the app goes to Knowledge | what the app gets from the cell | …
+a person set {~inWords}
+  ?
+
+// {inWords}: from where people reach the app | how much memory and processor it gets | how much room the app has | how much the app sends | how much the app takes on | how people reach the app | how the platform checks the app | the app's name | the app's settings | the version it stays at | what of the app goes to Knowledge | what the app gets from the cell | …
+nobody asked to change {~inWords}
+  ?
+
+it changes whose app it is
+  ?
+
+it changes what runs in the app without anyone deciding
+  ?
+
+it changes how long the app's backups are kept
+  ?
+
+spec
+  ?
+
+who may open the app
+  ?
+
+from where people reach the app
+  ?
+
+how much the app takes on
+  ?
+
+what the app may do in the platform
+  ?
+
+which other apps it uses
+  ?
+
+how people reach the app
+  ?
+
+how much room the app has
+  ?
+
+what the app reaches outside
+  ?
+
+whether the app reads people's mail
+  ?
+
+how much the app sends
+  ?
+
+what the app gets from the cell
+  ?
+
+where the app runs
+  ?
+
+whether the app runs
+  ?
+
+who sees what people write to the app's AI
+  ?
+
+what of the app goes to Knowledge
+  ?
+
+the version it stays at
+  ?
+
+whether it updates by itself
+  ?
+
+the app's name
+  ?
+
+whether it keeps a second copy
+  ?
+
+how the platform checks the app
+  ?
+
+the app's settings
+  ?
+
+what the app runs
+  ?
+
+// {k}: spec
+the setting {~k}
+  ?
+
+how much memory and processor it gets
+  ?

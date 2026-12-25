@@ -1,0 +1,54 @@
+{name} is the one the whole cell runs on. To change servers, move the cell: Backups, Take it along
+  ?
+
+{name} is on its way out already
+  ?
+
+{name} does not answer. If it is away for good, declare it gone instead
+  ?
+
+// {placeWords}: a machine | a machine that is not trusted | a trusted machine | …
+The app {app} has nowhere else to run: it needs {~placeWords}. Change where it runs, or add such a machine first
+  ?
+
+{app} needs {need} of memory; the most another machine it may run on has left is {x} ({best}). Add a machine first
+  ?
+
+Its data takes {data}, and the other machines have room for {left}. Add disk or a machine first
+  ?
+
+Each app on it restarts once on another machine: about a minute without it.
+  ?
+
+{data} of data is copied over the network; the apps run meanwhile, a little slower.
+  ?
+
+{name} loses its second copy: no two other machines may hold it.
+  ?
+
+{name} may then run only on {to}: if that machine fails, it waits for it.
+  ?
+
+a machine that is not trusted
+  ?
+
+This machine cannot go yet
+  ?
+
+{name} is not on its way out
+  ?
+
+There is nothing to call off.
+  ?
+
+Look at Team again; it may have changed meanwhile.
+  ?
+
+It is too late to keep {name}
+  ?
+
+The machine is already being shut down for the cell.
+  ?
+
+Wait until it is out, then add it again.
+  ?

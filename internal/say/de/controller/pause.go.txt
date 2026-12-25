@@ -1,0 +1,11 @@
+{#left} of its pods still stopping
+  ?
+
+Pausing
+  ?
+
+nothing of it runs, its data stays
+  ?
+
+Paused
+  ?

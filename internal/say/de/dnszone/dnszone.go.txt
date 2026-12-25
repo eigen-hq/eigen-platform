@@ -1,0 +1,59 @@
+Copy the key's name, algorithm and secret again from where your DNS shows them.
+  ?
+
+{server} does not accept the key {keyName}
+  ?
+
+Ask the ops agent to check the time on the cell's machines.
+  ?
+
+{server} says the cell's clock is off by more than 5 minutes, so it does not trust the signature
+  ?
+
+Allow the key to update {zone} at your DNS (BIND: update-policy; Knot: an ACL with action update).
+  ?
+
+{server} refuses changes of {zone} with this key
+  ?
+
+Check the zone's name, and that the server is its primary.
+  ?
+
+{server} does not hold the zone {zone}
+  ?
+
+Check the server's name and port (53 by default), and that it lets the cell's address in.
+  ?
+
+{server} did not answer on TCP
+  ?
+
+Try again; if it fails again, ask the ops agent.
+  ?
+
+{server} did not take the update
+  ?
+
+every address of the cell
+  ?
+
+the app {name} at {name2}
+  ?
+
+who may send for {domain} (SPF)
+  ?
+
+the key receivers check (DKIM)
+  ?
+
+what receivers do with forged mail (DMARC)
+  ?
+
+the mail server's name
+  ?
+
+the address's name back (PTR, set at your hosting provider)
+  ?
+
+where mail for {domain} goes
+  ?

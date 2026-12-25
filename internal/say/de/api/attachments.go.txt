@@ -1,0 +1,71 @@
+This file is too large
+  ?
+
+{#x} MB is the most, and {#x2} MB for an archive.
+  ?
+
+Send a smaller one, or a part of it.
+  ?
+
+The connection may have broken off.
+  ?
+
+This file is empty
+  ?
+
+There is nothing in it.
+  ?
+
+I cannot read this kind of file
+  ?
+
+I read pictures (PNG, JPEG, GIF, WebP), PDFs and plain text, and I take an app as a .zip or .tar.gz.
+  ?
+
+Save it as one of these and send it again.
+  ?
+
+This text is too long
+  ?
+
+The agent reads all of it, and {#x} KB is the most.
+  ?
+
+Send only the part that matters.
+  ?
+
+There is no room for more files
+  ?
+
+{err} ({#x} MB). Files go by themselves: after 30 days, or a day when nobody uses them.
+  ?
+
+Try a smaller file, or try again tomorrow.
+  ?
+
+That is one file too many
+  ?
+
+A message takes {#maxFiles} at most.
+  ?
+
+Send the rest in a second message.
+  ?
+
+It holds {#maxTaskFiles} files and {#x} MB at most.
+  ?
+
+Go on in a new one.
+  ?
+
+This file is gone
+  ?
+
+Files nobody sends are cleared away after a day.
+  ?
+
+This file is not there any more
+  ?
+
+It went with its conversation, or never arrived.
+  ?

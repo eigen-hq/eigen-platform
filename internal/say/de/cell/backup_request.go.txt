@@ -1,0 +1,143 @@
+This kind of storage is not known
+  ?
+
+The cell cannot write there.
+  ?
+
+This folder does not work
+  ?
+
+It takes letters, digits, dots, dashes and slashes.
+  ?
+
+Try one like backups/cell.
+  ?
+
+This region does not work
+  ?
+
+It takes small letters, digits and dashes.
+  ?
+
+Copy it from your provider's page. It looks like fsn1.
+  ?
+
+This bucket's name does not work
+  ?
+
+It has 3 to 63 small letters, digits, dots and dashes.
+  ?
+
+It is empty, or something came along when it was copied.
+  ?
+
+Copy both parts of the key again.
+  ?
+
+The password or key is missing
+  ?
+
+The storage lets nobody in without one.
+  ?
+
+Enter one of the two.
+  ?
+
+This is no private key
+  ?
+
+It is far too long for one.
+  ?
+
+Choose the key's file again.
+  ?
+
+This key asks for a password of its own
+  ?
+
+At night nobody is there to type it.
+  ?
+
+Make a key without one, only for the backups.
+  ?
+
+The cell cannot read it.
+  ?
+
+Paste the whole file, from the first line to the last.
+  ?
+
+This kind of cloud is not known
+  ?
+
+It can be Nextcloud, ownCloud or another.
+  ?
+
+Enter it.
+  ?
+
+This address does not work for a network drive
+  ?
+
+The cell goes only to one in your own network, as the way there is not safe on the internet.
+  ?
+
+Enter its number, such as 192.168.1.20.
+  ?
+
+This Windows domain does not work
+  ?
+
+It takes letters, digits, dots and dashes.
+  ?
+
+Leave it empty if you are not sure.
+  ?
+
+This name of the shared folder does not work
+  ?
+
+Enter only its name, not the whole path.
+  ?
+
+This port does not work
+  ?
+
+It is a number from 1 to 65535.
+  ?
+
+Leave it empty for the usual one.
+  ?
+
+This user name does not work
+  ?
+
+It takes letters, digits and the signs . _ @ + - .
+  ?
+
+Copy it from your storage's page.
+  ?
+
+This password does not work
+  ?
+
+It is too long, or something came along when it was copied.
+  ?
+
+It is no address of a cloud folder.
+  ?
+
+Copy it from your cloud's settings. It looks like https://cloud.example.com/remote.php/dav/files/backup/.
+  ?
+
+It is no address of a storage, or has too much behind it.
+  ?
+
+Copy it from your provider's page. It looks like https://fsn1.your-objectstorage.com.
+  ?
+
+It is no name of a server.
+  ?
+
+Copy it from your provider's page. It looks like u123456.your-storagebox.de.
+  ?

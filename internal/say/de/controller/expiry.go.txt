@@ -1,0 +1,14 @@
+Personal app of {owner}, not opened for {#x} days (E-192).
+  ?
+
+Do you still need {title}? It goes on {@loc}
+  Brauchst du {title} noch? Am {loc} entferne ich die App
+
+You have not opened your app {title} for {#x} days. To keep things tidy, the cell removes it with its data on {@day}.
+  Du hast deine App {title} seit {x} Tagen nicht geöffnet. Damit hier Ordnung bleibt, entferne ich sie am {day} mitsamt ihren Daten.
+
+Want to keep it? Just open it once before then. If you do not need it any more, you do not have to do anything.
+  Willst du sie behalten? Öffne sie bis dahin einfach einmal. Brauchst du sie nicht mehr, musst du nichts tun.
+
+Open it and keep it
+  Öffnen und behalten

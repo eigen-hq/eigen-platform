@@ -1,0 +1,120 @@
+signed in
+  ?
+
+signed in as {/people}
+  ?
+
+from the company network
+  ?
+
+a device in the mesh
+  ?
+
+from {/addresses}
+  ?
+
+from addresses registered in {/countryNames}
+  ?
+
+on port {/ps}
+  ?
+
+on port 443
+  ?
+
+over TLS
+  ?
+
+anyone
+  ?
+
+except {/ex}
+  ?
+
+Its extra hosts ({names}) keep the reach they had: the rules do not cover them yet.
+  ?
+
+Port {port} ({#port2}/{protocol})
+  ?
+
+// {words}: anyone | the internet | …
+nobody {/~words} gets in (rule "{name}")
+  ?
+
+after the cell's sign-in
+  ?
+
+only
+  ?
+
+of the rest, only
+  ?
+
+// {lead}: of the rest, only | only
+// {who}: , after the cell's sign-in | anyone | the internet | …
+{~lead} {~who} (rule {quoted})
+  ?
+
+of the rest,
+  ?
+
+// {lead}: of the rest, 
+{~lead}anyone who reaches the cell's address (no allow rule)
+  ?
+
+// {lead}: of the rest, 
+{~lead}{~reachText} (its reach)
+  ?
+
+// {limitWords}: no limit | …
+// {words}: anyone | the internet | …
+{/~words}: {~limitWords} (rule "{name}")
+  ?
+
+// {words}: anyone | the internet | …
+{/~words}: first the visitor check in the browser (rule "{name}")
+  ?
+
+where the cell's sign-in stands, only {/groups} (its groups)
+  ?
+
+no limit
+  ?
+
+at most {#perMinute} a minute
+  ?
+
+uploads up to {string}
+  ?
+
+// {parts}: …
+{~parts} per visitor
+  ?
+
+// {words}: anyone | the internet | …
+never {/~words} (rule "{name}")
+  ?
+
+only {/where} (rule {quoted}), besides the cell's services it needs
+  ?
+
+websites and services on the internet (ports 80 and 443)
+  ?
+
+the cell's other apps
+  ?
+
+nothing outside the cell
+  ?
+
+otherwise
+  ?
+
+// {lead}: otherwise 
+// {need}: any server on the internet on every port | nothing outside the cell | the cell's other apps | …
+{~lead}what it needs: {~need}
+  ?
+
+// {parts}: …
+Where it connects: {~parts}.
+  ?

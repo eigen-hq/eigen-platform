@@ -1,0 +1,79 @@
+mined a cryptocurrency
+  ?
+
+It ran a program that mines a cryptocurrency.
+  ?
+
+Mining burns the company's machines to earn money for someone else. No app does it for its work; it is what attackers do first with an app they took over.
+  ?
+
+handed a command line to a connection
+  ?
+
+It started a command line whose input and output go over a network connection.
+  ?
+
+Whoever is at the other end can run any command in the app, read what it holds and reach on from there. Software does not do this for its work; attackers do.
+  ?
+
+read the system's password file
+  ?
+
+It read the file that holds the system's passwords.
+  ?
+
+An app never needs it. Programs that steal passwords look there first.
+  ?
+
+started a command line
+  ?
+
+Its own program started a command line (a shell).
+  ?
+
+Many apps do this for their work, such as to convert a file. Someone who found a hole in the app does it too, to run commands of their own.
+  ?
+
+reached very many servers on the internet
+  ?
+
+In one minute it opened connections to more servers on the internet than the cell allows an app.
+  ?
+
+An app talks to a few known services. Reaching thousands of addresses is what a taken-over app does when it scans the internet or joins a flood against someone else.
+  ?
+
+ran a program it did not bring
+  ?
+
+It ran a program that was not part of the app when it was installed.
+  ?
+
+Apps run what they brought. A program added while the app runs is often one an attacker downloaded.
+  ?
+
+Program: "{program}"
+  ?
+
+Command line: "{command}"
+  ?
+
+Started by: "{parent}"
+  ?
+
+File: "{file}"
+  ?
+
+// {connection}: …
+Connection to: {~connection}
+  ?
+
+in the app's pod {pod}
+  ?
+
+in the sandbox of own apps
+  ?
+
+// {where}: , in the sandbox of own apps | …
+Where: {~where}
+  ?

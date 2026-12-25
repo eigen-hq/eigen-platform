@@ -1,0 +1,110 @@
+Only you change your mail address
+  ?
+
+Change it in Settings.
+  ?
+
+No address came with this
+  ?
+
+An empty one takes yours out.
+  ?
+
+Say which address I should write to.
+  ?
+
+That does not look like a mail address
+  ?
+
+It needs a name, an @ and where the mail is, such as anna@example.com.
+  ?
+
+Check it for a typo and try again.
+  ?
+
+{address} is not your mailbox
+  ?
+
+Mail to it would reach somebody else here, or nobody.
+  ?
+
+Take an address outside this cell.
+  ?
+
+Take your own mailbox, {box}.
+  ?
+
+Or an address outside this cell.
+  ?
+
+I cannot check that this address is yours yet
+  ?
+
+I would send you a code, but this cell sends no mail so far.
+  ?
+
+Ask an admin to change your address under Team.
+  ?
+
+A code is on its way to {address}
+  ?
+
+Mail can take a minute.
+  ?
+
+Look into your spam folder, then ask for a new code.
+  ?
+
+Your code: {shown}
+  Dein Code: {shown}
+
+Your code is {shown}.
+  Dein Code ist {shown}.
+
+Type it where you changed your mail address. From then on the platform writes to you here. The code works for {@codeValid}.
+  Gib ihn dort ein, wo du deine Mail-Adresse geändert hast. Ab dann schreibe ich dir hierher. Der Code gilt {codeValid}.
+
+You did not ask for this? Then ignore this mail: without the code nothing changes.
+  Das warst nicht du? Dann kannst du diese Mail vergessen: Ohne den Code ändert sich nichts.
+
+The code did not reach {address}
+  ?
+
+Your address stays as it was.
+  ?
+
+Check the address for a typo and try again.
+  ?
+
+If it fails again, ask an admin whether the cell's mail works.
+  ?
+
+Send a new code.
+  ?
+
+This code no longer works
+  ?
+
+A code works for {#minutes} minutes and {#codeTries} tries. Your address stays as it was.
+  ?
+
+That is not the code I sent
+  ?
+
+It has six digits and is in the newest mail to {address}.
+  ?
+
+Compare it with the mail and type it again.
+  ?
+
+{address} belongs to another account here
+  ?
+
+Apps tell people apart by their address, so two accounts cannot share one.
+  ?
+
+Take another address.
+  ?
+
+If the other account is yours too, ask an admin to change its address first.
+  ?

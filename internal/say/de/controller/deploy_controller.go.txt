@@ -1,0 +1,44 @@
+This app describes itself in too many words. The cell cannot keep a description that long. Make it shorter.
+  ?
+
+Deploy {name} names no account it runs for: start it again.
+  ?
+
+The packages it brings are fine now: it goes on.
+  ?
+
+{by} let it go on: {reason}
+  ?
+
+You decided what it reaches: the platform records the install.
+  ?
+
+You decided what it reaches: the platform records the manifest.
+  ?
+
+App {name} is removed or replaced: deploy it again.
+  ?
+
+Credentials entered: the platform records the install.
+  Zugangsdaten sind da: Die Plattform hält die Installation fest.
+
+Credentials entered: the platform records the manifest.
+  Zugangsdaten sind da: Die Plattform hält den Bauplan fest.
+
+App {name} needs credentials only you know.
+  {name} braucht Zugangsdaten, die nur du kennst.
+
+Enter the credentials app {name} needs: {missing}.
+  Gib die Zugangsdaten ein, die {name} braucht: {missing}.
+
+Cancelling: change {name} ends first.
+  ?
+
+Cancelled after change {name} installed app {app}: it stays installed; remove it if it is not wanted.
+  ?
+
+Cancelled after change {name} updated app {app}: the new version stays.
+  ?
+
+Cancelled.
+  ?

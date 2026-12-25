@@ -1,0 +1,69 @@
+"{site}" does not work as a place
+  ?
+
+Letters, digits, dashes and dots, 63 at most, no spaces.
+  ?
+
+Try one like berlin.
+  ?
+
+{name} cannot stay where it is
+  ?
+
+// {why}: its images do not run on this machine | …
+It runs on {name}: {~why}.
+  ?
+
+Change where {name} runs first.
+  ?
+
+For at most 24 hours, so nobody forgets that the cell repairs nothing meanwhile.
+  ?
+
+Pick an earlier end.
+  ?
+
+it stays in site {site}
+  ?
+
+it is sensitive and runs only on trusted machines
+  ?
+
+it is a personal app, and those never run on trusted machines
+  ?
+
+its images do not run on this machine
+  ?
+
+This machine cannot go
+  ?
+
+{name} is the one the cell runs on.
+  ?
+
+To change servers, move the whole cell: Backups, Take it along.
+  ?
+
+{name} is there and works
+  ?
+
+Only a machine that no longer answers can be given up.
+  ?
+
+To take it out, remove it: its apps move first.
+  ?
+
+Too early to give this machine up
+  ?
+
+{name} is away only since {@utc} and may come back.
+  ?
+
+Wait until it has been away for {@goneAfter}.
+  ?
+
+The apps have nowhere to go
+  ?
+
+{name} is the only machine that can run them right now.
+  ?

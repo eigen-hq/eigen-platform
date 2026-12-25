@@ -1,0 +1,23 @@
+The address for the sign-in is missing
+  ?
+
+The other service shows it, often as redirect or callback.
+  ?
+
+Copy it from there.
+  ?
+
+"{raw}" cannot take a sign-in
+  ?
+
+It must be one full address that starts with https://, without a star.
+  ?
+
+Copy it from the other service.
+  ?
+
+Someone has to be able to sign in.
+  ?
+
+Choose groups, or everyone.
+  ?

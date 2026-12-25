@@ -1,0 +1,47 @@
+the DNS server that takes updates for the zone, such as ns1.example.com or ns1.example.com:53
+  ?
+
+keyName: the name of the key (TSIG), as your DNS shows it
+  ?
+
+one of {dnsAlgorithms}
+  ?
+
+the key's secret in base64, as your DNS shows it
+  ?
+
+secret
+  ?
+
+This key is not complete
+  ?
+
+It is a long word that often ends in =.
+  ?
+
+Copy it again from your DNS.
+  ?
+
+The cell cannot update {zone}
+  ?
+
+Then connect the zone again.
+  ?
+
+The cell has no key for {zone}
+  ?
+
+See the zones it can update.
+  ?
+
+Nothing to set for {keys}
+  ?
+
+Each record named must be one the cell needs, in a zone it can update, that waits to be added or changed.
+  ?
+
+See what waits.
+  ?
+
+The cell could not set {#failed} of the records
+  ?

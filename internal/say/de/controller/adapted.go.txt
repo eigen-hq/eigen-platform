@@ -1,0 +1,105 @@
+The cell may not read the repository: it is private, or the link is wrong. Give the cell read access on this page, then try again.
+  ?
+
+// {lastLines}: …
+The repository does not fetch: {~lastLines}
+  ?
+
+The copy shares no history with its project, so nobody can tell what was changed in it. Say on the app's page which version the copy started from.
+  ?
+
+{#collisionCount} files collide
+  ?
+
+// {what}: 1 file collides | …
+Your changes do not fit {version}: {~what} ({names}). The app stays on the version it runs.
+  ?
+
+// {withChanges}: Your changed copy | …
+{~withChanges} does not build.
+  ?
+
+{version} with your changes
+  ?
+
+Your changed copy
+  ?
+
+The app stays on the version it runs.
+  ?
+
+// {withChanges}: Your changed copy | …
+{~withChanges} runs on a copy of the app with the data of its last backup.
+  ?
+
+the copy was removed before it was done
+  ?
+
+// {stays}: Nothing was installed. | The app stays on the version it runs.
+// {why}: the copy came up healthy | …
+// {withChanges}: Your changed copy | …
+{~withChanges} does not run with the app's data: {~why}. {~stays}
+  ?
+
+Try
+  ?
+
+the app keeps no data
+  ?
+
+the cell keeps no backups of this app
+  ?
+
+its database is shared with other apps, and a copy would change it
+  ?
+
+the app's name is too long for a copy
+  ?
+
+the app has no backup yet
+  ?
+
+Waits for a restore test of {labels} to end: the cell runs one copy at a time.
+  ?
+
+the cell was not well for an hour
+  ?
+
+Waits until the cell is well again before it tries the new version on a copy.
+  ?
+
+a copy needs {bytes} of disk on one machine, and the most any has free is {bytes2}
+  ?
+
+no machine has the memory free for a copy
+  ?
+
+the deploy ended first
+  ?
+
+Runs the changed copy {url} in place of the original; its data and settings stay.
+  ?
+
+// {count}: …
+// {count2}: …
+Takes {version} of its project and keeps your changes ({~count}, {~count2}).
+  ?
+
+commit
+  ?
+
+file
+  ?
+
+Takes what is new in your changed copy (commit {copy}).
+  ?
+
+The project names security holes it closes: {security}.
+  ?
+
+It ran healthy on a copy of the app with the data of backup {backup}.
+  ?
+
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+Not tried on a copy: {~message}.
+  ?

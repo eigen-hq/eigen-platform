@@ -1,0 +1,74 @@
+sent a request that attacks a known weakness of web apps; the web firewall stopped it
+  ?
+
+tried a known weakness of a web app
+  ?
+
+guessed passwords
+  ?
+
+asked for secret files such as .env or backups
+  ?
+
+looked for backdoors that earlier attacks leave
+  ?
+
+looked for admin pages
+  ?
+
+looked for weaknesses of WordPress
+  ?
+
+tried to read files outside the website
+  ?
+
+tried to break into a database through a web form
+  ?
+
+tried to plant scripts in pages
+  ?
+
+came as a known attack tool
+  ?
+
+crawled pages much faster than any person reads
+  ?
+
+asked for many pages that do not exist, as a scan does
+  ?
+
+scanned the cell for weaknesses
+  ?
+
+acted as attackers do ({scenario})
+  ?
+
+"{x}" is no IPv4 or IPv6 address.
+  ?
+
+Pick the address from the list of bans.
+  ?
+
+{string} is not banned
+  ?
+
+The ingress lets it in already; a ban ends by itself after 4 hours.
+  ?
+
+See who is banned now.
+  ?
+
+This cell has no detection at its edge
+  ?
+
+A cell on one computer for trying it out runs without it: it is not reachable from the internet.
+  ?
+
+The detection does not answer
+  ?
+
+The cell's detection at its edge (CrowdSec) did not answer. Bans that hold go on holding in the ingress.
+  ?
+
+Try again in a minute; it may be starting.
+  ?

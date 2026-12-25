@@ -1,0 +1,32 @@
+something on the platform's side went wrong
+  ?
+
+Reply to let it try again
+  ?
+
+its model {agentModel} does not answer yet
+  ?
+
+the model provider starts
+  ?
+
+no model provider set (PUT /v0/models)
+  ?
+
+its model {agentModel} has no provider: an admin sets the provider again or names another model
+  ?
+
+budget reached: {budgetReached}
+  ?
+
+it restarted or lost the platform's answer, and could not take the task up again
+  ?
+
+Reply to let it go on, or ask again
+  ?
+
+The agent's answer was not taken
+  ?
+
+the platform could not keep it as it was
+  ?

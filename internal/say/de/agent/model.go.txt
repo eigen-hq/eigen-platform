@@ -1,0 +1,24 @@
+HTTP {#code}: {body}
+  ?
+
+The agent stopped
+  ?
+
+Reply to let it try again; if this keeps happening, check the model provider on the AI page, under Models and budgets
+  ?
+
+the model did not answer
+  ?
+
+later
+  ?
+
+in a minute
+  ?
+
+in {#x} minutes
+  ?
+
+// {wait}: in a minute | later | …
+the cell's limit of {limit} tokens per hour is used up; ask again {~wait}, or raise the limit on the AI page, under Models and budgets
+  ?

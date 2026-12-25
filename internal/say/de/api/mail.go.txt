@@ -1,0 +1,118 @@
+The cell checks no blocklists: none is switched on, as most lists' terms allow only some uses. Look the server up by hand on the lists' pages, or ask an agent to switch on a list whose terms fit your company.
+  ?
+
+// {count}: …
+{~count} (an admin sees who under Addresses and mail)
+  ?
+
+the domain {d}
+  ?
+
+{email} of {username}, the app {app}'s address
+  ?
+
+{email} of {username}
+  ?
+
+One record is missing at your domain
+  ?
+
+Without {selector}._domainkey.{d} nobody can tell that {d2} is yours, and mail from it lands in spam.
+  ?
+
+Add that TXT record where you manage your domain, then try again.
+  ?
+
+Their mail would go to someone else
+  ?
+
+// {taken}: …
+{~taken} leads into a mailbox that is not theirs.
+  ?
+
+Give them another address, or a mailbox of their own.
+  ?
+
+The mail domain is {d} now; the mail server takes it on its next pass within 10 minutes
+  ?
+
+This is the cell's own mail server
+  ?
+
+It is not entered like one from outside.
+  ?
+
+Choose the cell's own mail server instead.
+  ?
+
+This is no server address
+  ?
+
+It looks like smtp.example.com.
+  ?
+
+This is no address to send from
+  ?
+
+It looks like cell@example.com.
+  ?
+
+Server or name changed, so the old one is not sent there.
+  ?
+
+Enter it again.
+  ?
+
+Give a person a mail address outside {domain} first.
+  ?
+
+The cell has nobody to try it with
+  ?
+
+It tests whether mail gets out by reaching the mail server of a person's outside address.
+  ?
+
+None of the outside addresses it knows takes mail.
+  ?
+
+This server may not send mail to others yet
+  ?
+
+Most hosts keep that way closed on new servers until you ask them to open port 25 for outgoing mail. Nothing was changed.
+  ?
+
+Until then, send through a mailbox you have.
+  ?
+
+The cell's own mail server does not answer
+  ?
+
+The mail server does not take this name or password
+  ?
+
+It answers, but it refuses the login.
+  ?
+
+Enter the password again. Some providers want one made for programs, an app password from the settings of your mailbox.
+  ?
+
+This login may not send as {from}
+  ?
+
+The mail server took the password and refused the sender.
+  ?
+
+Send from the address the login belongs to.
+  ?
+
+There is no mail server called {host}
+  ?
+
+The internet does not know this name.
+  ?
+
+The cell found no way in at {host}, port {#port}.
+  ?
+
+Check server and port; your mail provider shows both under SMTP.
+  ?

@@ -1,0 +1,190 @@
+Computers cannot join yet
+  ?
+
+Your company has not switched devices on.
+  ?
+
+An admin switches them on, on the Devices page.
+  ?
+
+This computer is not on the list
+  ?
+
+It was removed, or it belongs to somebody else.
+  ?
+
+Look at the list again.
+  ?
+
+A screen can lock after 1 to 120 minutes
+  ?
+
+0 leaves it to each person.
+  ?
+
+Choose a time in between.
+  ?
+
+The Wi-Fi's name is missing or too long
+  ?
+
+Computers look for exactly this name, and it has at most 32 characters.
+  ?
+
+Copy it from the list of networks on a computer.
+  ?
+
+This cannot be the Wi-Fi's password
+  ?
+
+It has 8 to 63 letters, digits and signs, without a space at its start or end.
+  ?
+
+Look on the router or ask who set it up.
+  ?
+
+No app in the store goes by {plain}
+  ?
+
+An app is named by its id, such as org.mozilla.firefox.
+  ?
+
+Look for it by its name.
+  ?
+
+Groups say whose computers get the app.
+  ?
+
+Choose one that is there, or leave them out for everyone.
+  ?
+
+Computers take at most 100 company apps
+  ?
+
+The list is full.
+  ?
+
+Take off one that nobody needs.
+  ?
+
+This app is not on the list any more
+  ?
+
+Computers do not get it from the company.
+  ?
+
+Nothing is left to do.
+  ?
+
+you
+  du
+
+// {who}: you
+The computer is locked as soon as it is on, but {~who} may still be signed in on it
+  Der Computer sperrt sich, sobald er an ist, aber {who|you=du bist|{who} ist} darauf vielleicht noch angemeldet
+
+Your computer{name} was reported lost.
+  Dein Computer{name} wurde als verloren gemeldet.
+
+You reported your computer{name} lost.
+  Du hast deinen Computer{name} als verloren gemeldet.
+
+// {name}: Support | person
+{~name} reported your computer{name2} lost.
+  {name} hat deinen Computer{name2} als verloren gemeldet.
+
+Give your mail programs a new password.
+  Gib deinen Mail-Programmen ein neues Passwort.
+
+If you read mail in a mail program, it needs a new password. An admin makes one for you.
+  Liest du Mails in einem Mail-Programm, braucht es ein neues Passwort. Ein Admin macht dir eins.
+
+If you have the computer, open Devices, click it and press It turned up. It unlocks within a minute of being on.
+  Hast du den Computer, öffne Geräte, klick ihn an und drück auf „Er ist wieder da“. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
+
+Sign in and see your computers
+  Anmelden und deine Computer ansehen
+
+If you have the computer, open its page with the link below and slide the lock back. It unlocks within a minute of being on.
+  Hast du den Computer, öffne seine Seite mit dem Link hier unten und schieb das Schloss zurück. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
+
+Sign in and see your computer
+  Anmelden und deinen Computer ansehen
+
+Your computer is reported lost, so you are signed out everywhere
+  Dein Computer ist als verloren gemeldet, deshalb bist du überall abgemeldet
+
+It locks itself as soon as it is on and online.
+  Er sperrt sich selbst, sobald er an und online ist.
+
+You are signed out on your phone and other computers too, because nobody can tell which sign-in was on the lost one. Your account and your files on the cell are safe.
+  Du bist auch auf deinem Telefon und anderen Computern abgemeldet, weil niemand sagen kann, welche Anmeldung auf dem verlorenen war. Dein Konto und deine Dateien hier sind sicher.
+
+What to do now:
+  Was jetzt zu tun ist:
+
+Sign in again on the devices you still have.
+  Melde dich auf den Geräten, die du noch hast, neu an.
+
+{name} is signed out
+  {name} ist abgemeldet
+
+This computer is erased
+  ?
+
+Everything on it is gone, the system too, so there is nothing left to unlock.
+  ?
+
+Install a system on it, then add it again.
+  ?
+
+Take it off the list.
+  ?
+
+a new computer
+  ?
+
+Only a locked computer can be erased
+  ?
+
+Reporting it lost locks it first, which can be undone. Erasing cannot.
+  ?
+
+Report it lost.
+  ?
+
+That is not this computer's name
+  ?
+
+Its name says that you mean this one and no other.
+  ?
+
+Nobody said whether to let it in
+  ?
+
+allowed is true or false.
+  ?
+
+Send it again with one of the two.
+  ?
+
+This kind of computer cannot join yet
+  ?
+
+Ubuntu, Debian, Fedora and their relatives can, on Intel, AMD and ARM.
+  ?
+
+Take one of those.
+  ?
+
+This computer's report cannot be read
+  ?
+
+It is not in the form a cell expects.
+  ?
+
+Nothing to do: it tries again by itself.
+  ?
+
+the app store for these words
+  ?

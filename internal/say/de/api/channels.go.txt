@@ -1,0 +1,29 @@
+The cell cannot send there.
+  ?
+
+Copy the whole webhook address from the service again.
+  ?
+
+This channel is not there any more
+  ?
+
+{name} was removed.
+  ?
+
+Connect it again if you want messages there.
+  ?
+
+It works: your cell reaches you here
+  ?
+
+This is only a test. From now on you hear here when your cell needs you.
+  ?
+
+The test message did not reach {name}
+  ?
+
+The server is there, but it did not take it.
+  ?
+
+Check the address and what the server allows.
+  ?

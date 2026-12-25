@@ -1,0 +1,81 @@
+The platform restarted in the middle of this: it goes on by itself within two minutes.
+  ?
+
+The platform restarted {#x} times in the middle of this move, so it stopped here. Start it again: it takes only what is not here yet.
+  ?
+
+The platform restarted in the middle of this move, and it cannot go on.
+  ?
+
+// {error}: …
+The platform restarted in the middle of this, and it goes on once this works again: {~error}
+  ?
+
+One app in this export cannot be read
+  ?
+
+The description of {name} is damaged.
+  ?
+
+Make a new export on the server it came from.
+  ?
+
+this cell runs no mail server of its own: install it with its own mail server to bring the mail in
+  ?
+
+the mail was for {mailDomain} and this cell's mail server is for {domain}: install it for {mailDomain2} to bring the mail in
+  ?
+
+an app of this name runs here already: it stays as it is
+  ?
+
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+its part of the export failed: {~message}
+  ?
+
+its program was built in the old cell: deploy it here again from its source; its data stays in the export
+  ?
+
+its program was built in the old cell: deploy it here again from its source under the same name, then bring back its backup on its page
+  ?
+
+An export
+  ?
+
+Something is coming in right now
+  ?
+
+// {what}: An export | a lost cell's backups | …
+{~what} is being brought in, and only one thing comes in at a time.
+  ?
+
+Wait until it is done; its progress shows here.
+  ?
+
+groups
+  ?
+
+settings
+  ?
+
+knowledge
+  ?
+
+apps
+  ?
+
+bring {name} in from export {folder} of {cell}
+  ?
+
+bring {name} back from its backup {b} of a lost cell
+  ?
+
+// {cell}: a lost cell's backups
+brought in with the move from {~cell}
+  ?
+
+Nobody waits for an invite
+  ?
+
+Everyone who came along has signed in, or nobody came along.
+  ?

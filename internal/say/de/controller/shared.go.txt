@@ -1,0 +1,24 @@
+a database on its own runs no workload
+  ?
+
+database {name} is not there
+  ?
+
+app {name} is not a database of the cell on its own
+  ?
+
+// {placed}: on trusted machines | …
+database {name} keeps its data {~placed}: the app must run there too (placement)
+  ?
+
+database {name} is starting
+  ?
+
+at site {site} on trusted machines
+  ?
+
+at site {site}
+  ?
+
+on trusted machines
+  ?

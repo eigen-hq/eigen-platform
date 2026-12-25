@@ -1,0 +1,15 @@
+// {name}: commit watch
+A message from {by} was dropped: this task read what only {~name} reads.
+  ?
+
+They say:
+  ?
+
+This stays in the conversation until {person} says otherwise
+  ?
+
+The conversation read what only {person} reads, and this would take it further: to the web, an outside tool or agent, a note or another person.
+  ?
+
+If they asked for exactly this, call it again with their words as askedFor: words that say where it goes, not only what they want to know. If not, go on without it, or ask them once whether you should.
+  ?

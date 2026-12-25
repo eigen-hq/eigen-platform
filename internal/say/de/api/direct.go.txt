@@ -1,0 +1,75 @@
+Say why the app's own ways cannot do it
+  ?
+
+Direct access skips the app's own checks, side effects and sign-in. An admin approves it after reading why the app's API, its command line and its tools cannot do the job.
+  ?
+
+Give reason: what you tried through the app, and why it does not work (the app does not start, its data is broken).
+  ?
+
+{name} keeps no files on volumes of its own here.
+  ?
+
+{name} keeps its files on {mounts}.
+  ?
+
+{p} is on none of {name}'s volumes
+  ?
+
+Only those hold its data; the rest of a container is its image, which a restart brings back.
+  ?
+
+Name a path on one of its volumes (getApp: needs.volumes).
+  ?
+
+direct
+  ?
+
+Edit {#x} holds a secret you did not see
+  ?
+
+Where the read showed <withheld>, the file holds a secret that never reached you. An edit with it would put that text in its place.
+  ?
+
+Replace only text around the secret; the platform leaves it as it is.
+  ?
+
+{name} uses the database {sharedDatabase}
+  ?
+
+Its data lives in the database {sharedDatabase} shares with other apps, and a rollback would take all of them back.
+  ?
+
+Run it on {sharedDatabase} itself, whose rollback is its own.
+  ?
+
+{name} has no database of the cell
+  ?
+
+Only a database the cell runs for the app is reachable here; an app may keep its data in files instead.
+  ?
+
+Look at its files.
+  ?
+
+// {engine}: postgres
+A read in {~engine} starts with {mysqlReads}
+  ?
+
+A read runs at once without a backup. MariaDB runs a block (BEGIN NOT ATOMIC ... END) or a procedure as one statement that may commit and write, so a read is a query that only reads, without an executable comment (/*! */).
+  ?
+
+Ask with SELECT, SHOW or DESCRIBE.
+  ?
+
+Or set write: true, which backs the app up first.
+  ?
+
+A read is one statement
+  ?
+
+A read runs at once without a backup, so the platform makes sure it only reads: one statement in a read-only transaction. A second could end that transaction.
+  ?
+
+Send one statement per read.
+  ?

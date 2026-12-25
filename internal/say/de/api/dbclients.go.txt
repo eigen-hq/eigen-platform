@@ -1,0 +1,44 @@
+It takes small letters, digits and dashes, 30 at most, a letter first.
+  ?
+
+The database of a copy stays inside
+  ?
+
+Open the one of the original instead.
+  ?
+
+So there is nothing to open.
+  ?
+
+Its page shows where it keeps its data.
+  ?
+
+{name} belongs to {owner}, and nobody else looks into its data.
+  ?
+
+A personal app stays off the internet
+  ?
+
+Its database opens only to its owner's own computers.
+  ?
+
+Make it a company app if it must be reached from outside.
+  ?
+
+The database takes 24 characters at most.
+  ?
+
+Pick a shorter one.
+  ?
+
+There is already an access of this name
+  ?
+
+{name} has one called "{name2}".
+  ?
+
+This access is not there any more
+  ?
+
+"{x}" of {x2} was removed already.
+  ?

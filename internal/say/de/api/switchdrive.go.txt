@@ -1,0 +1,61 @@
+This way in has closed
+  ?
+
+Nobody came through it for two hours.
+  ?
+
+Start again.
+  ?
+
+{username} was removed here before
+  ?
+
+The account waits to be deleted, and the address belongs to it until then.
+  ?
+
+Restore it or delete it for good under Team.
+  ?
+
+{username} is locked here
+  ?
+
+Nobody can sign in with the account.
+  ?
+
+Unlock it under Team.
+  ?
+
+// {name}: Support | person
+{~name} cannot have a mailbox under this name
+  ?
+
+The mail server does not take {username} as an address.
+  ?
+
+Leave them out here and make them a new account under Team.
+  ?
+
+Somebody else's mail lies under this name
+  ?
+
+The mailbox {username} was made for an earlier person.
+  ?
+
+Share it with a team or delete it under Mail, then they get their own.
+  ?
+
+sends
+  ?
+
+{titleOf} got no more room
+  ?
+
+The files wait until it has {bytes}. Mail goes on.
+  ?
+
+Give it the room on its page.
+  ?
+
+// {title}: Google Workspace | Microsoft 365
+Room for the files that come over from {~title}
+  ?

@@ -1,0 +1,35 @@
+The manifest's firstSignIn.login cannot be read: {error}
+  ?
+
+The setup command failed {#tries} times, so the platform stopped trying. Ask the agent why: it reads the app's logs.
+  ?
+
+The setup command failed (try {#tries} of {#signInTries}); the platform tries again in a few minutes.
+  ?
+
+This operator cannot run commands in apps.
+  ?
+
+// {container}: app
+Waiting for container {~container} to run, to make the first admin in it.
+  ?
+
+The setup command did not end within {@signInRun} (try {#tries} of {#signInTries}).
+  ?
+
+The setup command failed: {err} (try {#tries} of {#signInTries}).
+  ?
+
+This operator cannot read files in apps.
+  ?
+
+// {container}: app
+Waiting for container {~container} to run, to read {path} in it.
+  ?
+
+// {container}: app
+Could not read {path} in container {~container} ({err}). The app may not have written it yet, or keeps it elsewhere: the platform reads again, and the agent can look into it.
+  ?
+
+{path} is empty: the app has not written its first password yet.
+  ?

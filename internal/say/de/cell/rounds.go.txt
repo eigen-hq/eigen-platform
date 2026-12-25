@@ -1,0 +1,26 @@
+week
+  ?
+
+The rounds are off.
+  ?
+
+The first round comes the morning after the first app.
+  ?
+
+No AI is connected yet, so nobody can make a round.
+  ?
+
+No agent makes rounds: Ops is paused, or rounds were taken from it.
+  ?
+
+This is the first round in this cell.
+  ?
+
+The last round with a letter was on {@at}. Somebody answered it, and what followed stays between them and the agent. listChanges and listTasks say what was done since.
+  ?
+
+The last round with a letter was on {@at}. It said, as things were then:
+  ?
+
+What people wrote back:
+  ?

@@ -1,0 +1,54 @@
+the help of {help}
+  ?
+
+list the folder {path}
+  ?
+
+read the file {path}
+  ?
+
+1 edit
+  ?
+
+{#edits} edits
+  ?
+
+// {n}: 1 edit | …
+edit the file {path} ({~n})
+  ?
+
+read the database: {sql}
+  ?
+
+change the database: {sql}
+  ?
+
+it is no update of an installed app
+  ?
+
+it changes more than the app's build
+  ?
+
+it puts an app with a malicious package back on the network
+  ?
+
+it reaches the app's data past the app's own sign-in and rights
+  ?
+
+it may send mail straight to the internet on port 25
+  ?
+
+it gets a copy of the data of {app}
+  ?
+
+it uses the tools of {b} for people, in their names
+  ?
+
+it reaches {address} in the company's own network
+  ?
+
+volume {name} from {string} to {string2}
+  ?
+
+the database from {string} to {string2}
+  ?

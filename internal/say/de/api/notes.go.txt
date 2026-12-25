@@ -1,0 +1,56 @@
+The notes cannot be read right now
+  ?
+
+This note does not fit
+  ?
+
+It has {#n} characters, and 1 to {#maxNoteText} go in.
+  ?
+
+Keep it to one fact.
+  ?
+
+This note is not there any more
+  ?
+
+Someone deleted it.
+  ?
+
+It was forgotten or changed meanwhile.
+  ?
+
+There is no room for another note
+  ?
+
+The agents keep only so many, so that they stay useful.
+  ?
+
+Change or forget one that no longer helps.
+  ?
+
+This note was changed meanwhile
+  ?
+
+What you wanted no longer fits it.
+  ?
+
+Load the page again and look at it.
+  ?
+
+It was deleted.
+  ?
+
+A note does not rename their assistant
+  ?
+
+It is an app of its own, {name}, and still called {titleOf}.
+  ?
+
+Give it the name they want. No note is needed then.
+  ?
+
+There is no such note about you
+  ?
+
+It may be forgotten already.
+  ?

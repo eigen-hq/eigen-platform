@@ -1,0 +1,26 @@
+There is already a place of this name
+  ?
+
+This place is not there any more
+  ?
+
+Another place is being checked right now
+  ?
+
+One at a time, so each gets a clear result.
+  ?
+
+Wait for it: two minutes at most.
+  ?
+
+This number of days does not work
+  ?
+
+It lies between {#keepCopiesMin} and {#keepCopiesMax}.
+  ?
+
+Pick one in between.
+  ?
+
+This number of copies does not work
+  ?

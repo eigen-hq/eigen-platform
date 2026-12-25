@@ -1,0 +1,26 @@
+the first machine did not take it up: its timer cell-update does not run
+  ?
+
+it did not come up
+  ?
+
+a change of {app} is running
+  ?
+
+a backup of {app} is running
+  ?
+
+a restore of {app} is running
+  ?
+
+an export is running
+  ?
+
+an app is being set up
+  ?
+
+the cell is not well right now
+  ?
+
+it closes a hole
+  ?

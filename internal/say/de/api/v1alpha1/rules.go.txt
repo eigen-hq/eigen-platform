@@ -1,0 +1,72 @@
+the cell's own pods reach its ports past its rules
+  ?
+
+// {groups}: people
+{person} is in none of the app's groups ({~groups})
+  ?
+
+rule "{name}" lets it in
+  ?
+
+rule "{name}" lets {person} in, signed in
+  ?
+
+rule "{name}" lets in who signs in
+  ?
+
+signed in as {person}, but no allow rule of this target lets them in ({names})
+  ?
+
+only the allow rules of this target let people in ({names}), and none holds
+  ?
+
+its port is open to everyone who reaches the cell's address
+  ?
+
+its reach is the company network alone
+  ?
+
+// {reachText}: anyone who reaches the cell | people signed in to the cell | the company network and the mesh
+its reach: {~reachText}
+  ?
+
+people signed in to the cell
+  ?
+
+the company network and the mesh
+  ?
+
+rule "{name}" lets it connect to {name2}, over TLS through its relay
+  ?
+
+// {why}: it does not need that device | its reach is the company network alone | no rule names the path | …
+no rule names {name}, so the addresses behind it decide: {~why}
+  ?
+
+rule "{name}" keeps it from there
+  ?
+
+rule "{name}" lets it connect
+  ?
+
+only its allow rules say where it connects ({names}), and none holds
+  ?
+
+every company app reaches the cell's other apps at their addresses
+  ?
+
+a personal app and a copy reach no other app
+  ?
+
+it needs the internet on ports 80 and 443
+  ?
+
+// {purpose}: any server on the internet on every port | …
+it needs {~purpose}
+  ?
+
+it does not need that port on the internet
+  ?
+
+it does not need that device
+  ?

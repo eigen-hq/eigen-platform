@@ -1,0 +1,53 @@
+It sends no mail until the cell's mail server has room.
+  ?
+
+None of the cell's machines is one it may run on: it needs another processor type, place or level of trust.
+  ?
+
+The machine it may run on does not answer right now, or is leaving.
+  ?
+
+It needs the cell's mail server.
+  ?
+
+// {left}: …
+// {size}: …
+It needs {~size} of memory, and {~left} is free.
+  ?
+
+// {left}: …
+// {size}: …
+One part of it needs {~size} of memory on a single machine, and none has more than {~left} left for it.
+  ?
+
+// {left}: …
+// {size}: …
+It needs {~size} of disk in one piece, and the disks have at most {~left} free for it.
+  ?
+
+It comes as a package whose parts show only once they run, so how much memory it needs is known only then.
+  ?
+
+The first machine takes nothing new right now.
+  ?
+
+// {left}: …
+// {size}: …
+Its next step needs {~size} of memory for a while on the first machine, which has {~left} free.
+  ?
+
+// {left}: …
+// {size}: …
+The mail server starts when somebody needs it and takes {~size} of memory on the first machine, which has {~left} free.
+  ?
+
+No machine takes anything new right now.
+  ?
+
+// {left}: …
+// {size}: …
+It needs {~size} of memory, and no machine has more than {~left} free.
+  ?
+
+It would leave less than a fifth of the memory free, which the apps need when they get busy.
+  ?

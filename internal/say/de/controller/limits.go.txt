@@ -1,0 +1,13 @@
+the copy
+  ?
+
+// {step}: the copy
+{~step} made no progress for {@idle}
+  ?
+
+// {why}: no machine took it
+its job did not start within {@startWithin}: {~why}
+  ?
+
+no machine took it
+  ?

@@ -1,0 +1,35 @@
+pausing the app
+  ?
+
+pausing the app's updates
+  ?
+
+waiting for a running step of the app to finish
+  ?
+
+waiting for the app to stop
+  ?
+
+removing the current database
+  ?
+
+waiting for the old database volumes to go
+  ?
+
+recovering the database
+  ?
+
+CloudNativePG cannot recover the database: {reason}
+  ?
+
+the database was not recovered within {@recoveryDeadline}
+  ?
+
+The recovery to {@utc} failed {#failed} times
+  ?
+
+the database's archive has nothing from after that minute, or a part of it is damaged
+  ?
+
+Choose an earlier minute, or bring back a whole backup
+  ?

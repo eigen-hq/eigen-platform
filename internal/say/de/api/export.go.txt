@@ -1,0 +1,206 @@
+There is no place for backups yet
+  ?
+
+An export is written there, beside them.
+  ?
+
+Choose where backups go.
+  ?
+
+This export is not there
+  ?
+
+Its folder {folder} was deleted, or the export never finished.
+  ?
+
+Make a new export
+  ?
+
+An export is still being written
+  ?
+
+Only one runs at a time, so each is complete in itself.
+  ?
+
+Wait until it is done; its progress shows under Backups.
+  ?
+
+It
+  ?
+
+It is from {@utc} and
+  ?
+
+On the server it came from, open Backups and press Export everything. The new export shows up here by itself.
+  ?
+
+Only need the files? Download it: it holds everything except those keys.
+  ?
+
+This export is too old to bring in
+  ?
+
+// {made}: It | …
+{~made} was made by an early version of the platform, which did not save the apps' keys yet. Without its key, an app cannot open its own data.
+  ?
+
+Update this cell first, then bring the export in
+  ?
+
+// {made}: It | …
+{~made} was made by a newer version of the platform than this cell runs, so parts of it are unknown here.
+  ?
+
+Update this cell, then look inside the export again.
+  ?
+
+This export was never finished
+  ?
+
+Parts of it are missing, so it would bring in only half of the company's data.
+  ?
+
+This export is damaged
+  ?
+
+The file that lists what it holds cannot be read.
+  ?
+
+It was never finished or was deleted halfway, or another cell is writing it right now.
+  ?
+
+An export just started
+  ?
+
+Only one runs at a time.
+  ?
+
+// {who}: the platform | …
+by {~who}
+  ?
+
+This export is not there any more
+  ?
+
+It was deleted, or belongs to another cell.
+  ?
+
+Make a new one.
+  ?
+
+This export is being brought in right now
+  ?
+
+Deleting it would stop the move halfway.
+  ?
+
+Wait until everything is in.
+  ?
+
+the copy to the backup target made no progress for {@exportStall}
+  ?
+
+The rest of the export goes on without it
+  ?
+
+The export of the {name}
+  ?
+
+the cell keeps no knowledge
+  ?
+
+the cell runs no mail server of its own: the mail stays with the mail provider
+  ?
+
+volume {v} is not in the backup target
+  ?
+
+the database dump is not in the backup target
+  ?
+
+its manifest is not in the backup target
+  ?
+
+not complete: {failed} failed; the rest is in the folder
+  ?
+
+Every person's password and second factor
+  ?
+
+nothing that signs in leaves a cell
+  ?
+
+On the new cell, press Send the invites: each person sets a new password and second factor
+  ?
+
+The backup target and the backup key
+  ?
+
+they belong to where this cell keeps its backups
+  ?
+
+Install the new cell with the same backup target to bring this export in; its backups then start anew
+  ?
+
+The programs of {built}
+  ?
+
+they were built in this cell; their data and settings are in the export
+  ?
+
+On the new cell, deploy each again from its source under the same name before you bring the export in
+  ?
+
+Personal apps: {personal}
+  ?
+
+each belongs to its person, who tries it alone
+  ?
+
+Each person installs theirs again on the new cell
+  ?
+
+App passwords of mail programs
+  ?
+
+they are passwords
+  ?
+
+Each person makes new ones under their account on the new cell
+  ?
+
+The address {data}
+  ?
+
+it is a name from the naming service, which this cell's server holds
+  ?
+
+To keep it, download names.env under Move to a new server and copy it to /etc/cell/names.env on the new one before you install there; otherwise the new cell gets a name of its own
+  ?
+
+DNS records of {domains}
+  ?
+
+they point at this cell's address
+  ?
+
+Point them at the new cell: its Mail page and each app's page show every record
+  ?
+
+The keys of your model providers ({providers})
+  ?
+
+they belong to your accounts there, and the cell never reads them back
+  ?
+
+Enter them again under Models on the new cell
+  ?
+
+The login of the mail server that sends the cell's mail ({host})
+  ?
+
+it is a password
+  ?
+
+Enter it again under Mail on the new cell
+  ?

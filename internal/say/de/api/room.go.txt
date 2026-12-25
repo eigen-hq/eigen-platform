@@ -1,0 +1,94 @@
+Nothing to check, or too much at once
+  ?
+
+One question takes 1 to {#maxWishes} apps and services.
+  ?
+
+Name them in apps and services.
+  ?
+
+It is not clear which app is meant
+  ?
+
+Each one is from the catalog, brings its own description or is a copy of an app here.
+  ?
+
+Give one of the three.
+  ?
+
+Mail server
+  ?
+
+This cell has no mail server of its own
+  ?
+
+It was installed to send through another one.
+  ?
+
+Send through a mailbox you have.
+  ?
+
+The cell has no service called {name}
+  ?
+
+It knows voice input, reading aloud, the malware scan and its mail server.
+  ?
+
+Pick one of them.
+  ?
+
+Connect a server it can run on
+  ?
+
+Book one more machine
+  ?
+
+from about {#price} {currency} a month
+  ?
+
+// {size}: …
+Connect a server of your own with at least {~size}
+  ?
+
+See what fills the disks
+  ?
+
+// {extraTitles}: Malware scan | Reading aloud | Voice input
+Switch off {~extraTitles}
+  ?
+
+// {size}: …
+Pause {title} while nobody needs it. Its data stays, and it frees {~size}
+  {title} pausieren, solange niemand sie braucht. Die Daten bleiben, und {size} werden frei
+
+See what uses the memory
+  ?
+
+{title} already waits for room
+  ?
+
+It installs by itself once there is room.
+  ?
+
+To try something else, call the waiting install off first.
+  ?
+
+// {title}: Mail server | Malware scan | Reading aloud | Voice input
+{~title} runs on none of your machines
+  ?
+
+Connect a server it can run on.
+  ?
+
+// {title}: Mail server | Malware scan | Reading aloud | Voice input
+There is no room for {~title} yet
+  ?
+
+Or let it wait: it starts by itself once there is room.
+  ?
+
+waits for room.
+  ?
+
+wait for room.
+  ?

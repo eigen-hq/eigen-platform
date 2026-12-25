@@ -1,0 +1,49 @@
+// {size}: …
+// {size2}: …
+Disks: {~size} of {~size2} full
+  ?
+
+// {size}: …
+// {when}: already | today | …
+growing {~size} a day: past {#x}% {~when}
+  ?
+
+// {size}: …
+If {machine} failed, {&apps} would not fit on the other machines: {~size} of memory short.
+  ?
+
+Room enough: memory at {#pct}% at its peak, processor at {#pct2}%
+  ?
+
+disks {#pct}% full
+  ?
+
+{#cpu} cores
+  ?
+
+// {what}: …
+Add a machine with at least {~what}.
+  ?
+
+// {size}: …
+// {size2}: …
+Memory: the cell needs {~size} at its peak, {#pct}% of {~size2}.
+  ?
+
+Processor: the cell needs {#need} cores at its peak, {#pct}% of {#size}.
+  ?
+
+{#x} GB
+  ?
+
+machines
+  ?
+
+reading the machines' room: {error}
+  ?
+
+already
+  ?
+
+today
+  ?

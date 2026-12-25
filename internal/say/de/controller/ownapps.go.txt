@@ -1,0 +1,26 @@
+The app needs more memory than it may take, so it was stopped. Ask an agent to give it more, or choose a smaller setting in the app.
+  ?
+
+The app needs something of the machine that own apps do not get, as they run in a sandbox ("{m}"). An admin can run this one as a company app.
+  Die App braucht etwas vom Server, das eigene Apps nicht bekommen, weil sie abgeschirmt laufen („{m}“). Ein Admin kann sie als App der Firma laufen lassen.
+
+It wants to reach {host} on the internet, which is closed for it until its owner allows it.
+  ?
+
+no machine has room for it
+  ?
+
+its program could not be downloaded
+  ?
+
+a setting it needs is missing
+  ?
+
+it needs more memory than it may take
+  ?
+
+its program stops again right after it starts
+  ?
+
+its program stops again and again
+  ?

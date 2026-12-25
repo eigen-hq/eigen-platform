@@ -1,0 +1,47 @@
+mail from other mail servers
+  ?
+
+mail apps sending mail
+  ?
+
+mail apps reading mail
+  ?
+
+certificates and web links (HTTP)
+  ?
+
+the console and the apps (HTTPS)
+  ?
+
+The check reached {address}, not {want}: the cell's traffic leaves from another address, so it cannot tell how port {n} stands.
+  ?
+
+Port {n} reaches the cell from the internet.
+  ?
+
+The cell's mail server is not running, so nothing takes port {n}.
+  ?
+
+Ask the ops agent why the mail server does not start.
+  ?
+
+Port {n} is blocked before your cell: nothing answered at {address} within 5 seconds, so a firewall on the way drops it.
+  ?
+
+Open port {n} (TCP) towards the cell on your firewall or router, or ask your hosting provider to unblock it.
+  ?
+
+{address} refused port {n}: something answers at that address, but nothing takes the port there.
+  ?
+
+Check the firewall on the cell's machine, or ask the ops agent.
+  ?
+
+Forward port {n} (TCP) on your router to the cell's machine {machine}.
+  ?
+
+The checker cannot tell how port {n} stands: its own way out on that port is not proven.
+  ?
+
+Try again later.
+  ?

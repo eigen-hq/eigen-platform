@@ -1,0 +1,23 @@
+What people write in {name} stays with its owner
+  ?
+
+Only a company app can show what it asks AI models.
+  ?
+
+{name} asks no AI model through the cell
+  ?
+
+If it uses a provider of its own, the cell does not see those calls.
+  ?
+
+Send them from the app itself (getContextEntry with id guide-ai-quality)
+  ?
+
+There is no app here yet that shows it
+  ?
+
+What {name} asks its AI needs a place to be looked at, such as Langfuse from the catalog.
+  ?
+
+Install Langfuse first.
+  ?

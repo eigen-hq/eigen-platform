@@ -1,0 +1,14 @@
+{title} is down
+  ?
+
+Its data stays where it is, and the cell keeps trying by itself.
+  ?
+
+The cell keeps trying by itself, and {title} opens as soon as that works.
+  ?
+
+The last change to {title} did not go through
+  ?
+
+It still runs.
+  ?

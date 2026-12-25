@@ -1,0 +1,80 @@
+support, not let in
+  ?
+
+// {level}: look
+support ({~level} until {@utc}, let in by {by})
+  ?
+
+Whom to let in is not chosen
+  ?
+
+There are {#all} support accounts.
+  ?
+
+{name} is not from support
+  ?
+
+Only support accounts get in this way.
+  ?
+
+An admin adds them to the group cell-support first.
+  ?
+
+Support should know where to look.
+  ?
+
+Say in a few words what it is about.
+  ?
+
+look
+  ?
+
+This is no time they can stay
+  ?
+
+{#x} minutes are the most.
+  ?
+
+Choose a shorter time.
+  ?
+
+The sign-in is still getting ready
+  ?
+
+Support would get further than it should right now.
+  ?
+
+You cannot let yourself in
+  ?
+
+// {username}: the installation
+Someone else has to agree, so {~username} cannot do it alone.
+  ?
+
+Their account waits to be deleted.
+  ?
+
+Delete it now and add them again.
+  ?
+
+// {error}: …
+the invite failed: {~error}; invite them from People
+  ?
+
+no invite went out: the cell sends no mail; invite them from People for a one-time password
+  ?
+
+no invite went out: {username} has no address; invite them from People for a one-time password
+  ?
+
+no invite went out: the cell stopped sending mail; invite them from People for a one-time password
+  ?
+
+an invite went to {email}, valid until the access ends
+  ?
+
+Support comes in with an account of its own.
+  ?
+
+Pick one.
+  ?

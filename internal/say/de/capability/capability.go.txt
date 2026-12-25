@@ -1,0 +1,296 @@
+Communication
+  ?
+
+Files and documents
+  ?
+
+Work
+  ?
+
+Customers
+  ?
+
+Finance
+  ?
+
+People
+  ?
+
+Data and AI
+  ?
+
+Media
+  ?
+
+Development
+  ?
+
+IT and security
+  ?
+
+Send, receive and sort mail: a mail server or a mail program.
+  ?
+
+The cell can give people mailboxes itself.
+  ?
+
+Team chat
+  ?
+
+Write to colleagues in channels and direct messages.
+  ?
+
+Video calls
+  ?
+
+Talk by video or voice and share a screen.
+  ?
+
+Calendar
+  ?
+
+Keep appointments and share calendars with colleagues.
+  ?
+
+Contacts
+  ?
+
+A shared address book of people and companies.
+  ?
+
+Files and sharing
+  ?
+
+Store files, keep them the same on every device and share them.
+  ?
+
+Office documents
+  ?
+
+Write texts, spreadsheets and slides in the browser, also several people at once.
+  ?
+
+Document archive
+  ?
+
+Keep scans, letters and receipts and find them again by their text.
+  ?
+
+Wiki and handbook
+  ?
+
+Pages that hold what the company knows: handbooks, how-tos, processes.
+  ?
+
+Notes and shared drafts
+  ?
+
+Write things down quickly, alone or together in one text.
+  ?
+
+Forms and surveys
+  ?
+
+Ask people something and collect the answers.
+  ?
+
+E-signatures
+  ?
+
+Have contracts and papers signed online.
+  ?
+
+Projects and tasks
+  ?
+
+Plan work, hand out tasks and see how far they are, as a list or a board.
+  ?
+
+Time tracking
+  ?
+
+Record hours worked, by person, project or customer.
+  ?
+
+Whiteboard and diagrams
+  ?
+
+Draw and think together on one canvas, or make diagrams.
+  ?
+
+Customer relations
+  ?
+
+Keep customers, deals and what was agreed with them.
+  ?
+
+Helpdesk
+  ?
+
+Answer customers' or colleagues' questions as tickets.
+  ?
+
+Newsletter
+  ?
+
+Send mailings to many people and see what was read.
+  ?
+
+Website
+  ?
+
+The company's pages on the internet, or a blog.
+  ?
+
+Visitor analytics
+  ?
+
+See who visits a website or uses a product, and what they do there.
+  ?
+
+Online shop
+  ?
+
+Sell goods or services on the internet.
+  ?
+
+Booking
+  ?
+
+Let others book an appointment, a room or a seat.
+  ?
+
+Invoices
+  ?
+
+Write offers and invoices and see which are paid.
+  ?
+
+Accounting
+  ?
+
+Keep the books: accounts, taxes, the year's figures.
+  ?
+
+Expenses
+  ?
+
+Hand in receipts and travel costs and get them back.
+  ?
+
+Stock and orders
+  ?
+
+Goods, stock, purchases and orders in one place (ERP).
+  ?
+
+Staff records
+  ?
+
+Who works here, in which role, with their papers.
+  ?
+
+Absences
+  ?
+
+Ask for leave, report sick and see who is away.
+  ?
+
+Recruiting
+  ?
+
+Open positions, applications and interviews.
+  ?
+
+Courses and training
+  ?
+
+Teach: courses, lessons and tests.
+  ?
+
+Dashboards and reports
+  ?
+
+Turn numbers from other systems into charts and reports.
+  ?
+
+Tables and small databases
+  ?
+
+Build lists and simple tools on a database without code.
+  ?
+
+Automation
+  ?
+
+Let one system start work in another by itself.
+  ?
+
+AI assistant
+  ?
+
+Ask a language model questions and work with it on texts.
+  ?
+
+AI quality
+  ?
+
+See what an AI did for each answer, score the answers and compare versions.
+  ?
+
+Photos and videos
+  ?
+
+Keep pictures and videos, sort them and show them.
+  ?
+
+Design
+  ?
+
+Draw screens, graphics and print.
+  ?
+
+Code
+  ?
+
+Keep source code, with its history and reviews.
+  ?
+
+Builds and tests
+  ?
+
+Build, test and ship software by itself (CI).
+  ?
+
+Issues
+  ?
+
+Collect bugs and wishes for software and work them off.
+  ?
+
+Package registry
+  ?
+
+Keep finished builds, packages and container images.
+  ?
+
+Passwords
+  ?
+
+Keep passwords safe and share them with the right people.
+  ?
+
+Monitoring
+  ?
+
+Watch websites and systems and warn when one is down.
+  ?
+
+The cell watches its own machines and apps and warns you.
+  ?
+
+Copy data of computers and systems to a safe place.
+  ?
+
+The cell backs up its own apps every day.
+  ?

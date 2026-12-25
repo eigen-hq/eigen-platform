@@ -1,0 +1,62 @@
+It starts with https://, or looks like git@host:team/app.git.
+  ?
+
+There is a password in this link
+  ?
+
+It would be readable for everyone who sees the link.
+  ?
+
+Take it out, and give the cell its own access to the repository instead.
+  ?
+
+The cell does not get to this repository
+  ?
+
+Its link leads through a door the cell does not use.
+  ?
+
+Take the link that starts with https://, and add a token.
+  ?
+
+Something in this link is wrong
+  ?
+
+It has characters no repository has.
+  ?
+
+Copy it again from the page of the repository.
+  ?
+
+The host shows another key than when the cell first met it. If its operator changed it, make a new key for this repository.
+  ?
+
+a repository at {host}
+  ?
+
+This link needs no token
+  ?
+
+The cell makes a key for it.
+  ?
+
+Leave the token empty.
+  ?
+
+{hostname} does not answer over ssh
+  ?
+
+The token is missing
+  ?
+
+The cell needs one to read this repository.
+  ?
+
+Make one where the repository lives, with the right to read.
+  ?
+
+There is nothing to take away
+  ?
+
+The cell has no key of its own for {u}.
+  ?

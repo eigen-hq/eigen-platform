@@ -1,0 +1,384 @@
+{name} is for the company already
+  ?
+
+There is nothing to change.
+  ?
+
+They or an admin can share it.
+  ?
+
+The file is empty
+  ?
+
+Nothing can be made from it.
+  ?
+
+Paste its whole content.
+  ?
+
+This file cannot be read
+  ?
+
+Something in it is not written the way such a file has to be.
+  ?
+
+Copy it again, whole.
+  ?
+
+This is no folder of the repository
+  ?
+
+It looks like apps/web, without a slash in front.
+  ?
+
+This was started again already
+  ?
+
+There is a newer try.
+  ?
+
+Go on with the newer one.
+  ?
+
+There is already an install of this name
+  ?
+
+{name} is on its way or done.
+  ?
+
+Open it, or pick another name.
+  ?
+
+upload
+  ?
+
+This file's name is too long
+  ?
+
+200 characters are the most.
+  ?
+
+Rename it and try again.
+  ?
+
+This is no archive
+  ?
+
+An app comes as one .zip or .tar.gz file.
+  ?
+
+Pack its folder and send that.
+  ?
+
+This is too large
+  ?
+
+Send less at once.
+  ?
+
+The cell could not take in your files
+  ?
+
+This app gets its updates from the catalog
+  ?
+
+It needs no repository.
+  ?
+
+This note is too long
+  ?
+
+About 2000 characters are the most.
+  ?
+
+This was never started
+  ?
+
+So there is nothing to repeat.
+  ?
+
+Start it.
+  ?
+
+Wait until it is done.
+  ?
+
+{name} belongs to {owner}, and only they start it again.
+  ?
+
+{name} is another app by now
+  ?
+
+The one made here is gone, and a new one took its name.
+  ?
+
+Install this as a new app.
+  ?
+
+This install is not there any more
+  ?
+
+The link is old, or it was cleared away.
+  ?
+
+See what is being installed under Apps.
+  ?
+
+A file of this app cannot be read
+  ?
+
+It points to something outside, or is damaged.
+  ?
+
+Fix it where the app comes from, then run it again.
+  ?
+
+There are no files to show
+  ?
+
+The platform never got the app's files, so it has nothing to look into.
+  ?
+
+Run it again.
+  ?
+
+The file may hold credentials, which do not go to the model: ask for what the app needs as credentials.
+  ?
+
+The file is a Kubernetes Secret, whose values do not go to the model: ask for what the app needs as credentials.
+  ?
+
+Only the names: the values of an env file do not go to the model.
+  ?
+
+Values set under names of secrets, URL passwords and private keys do not go to the model: ask for what the app needs as credentials.
+  ?
+
+This file is not there
+  ?
+
+The app's files have no such path.
+  ?
+
+Go back to the list and pick one.
+  ?
+
+This is someone else's install
+  ?
+
+{by} started it.
+  ?
+
+Ask them, or an admin.
+  ?
+
+This install was stopped
+  ?
+
+So it does not go on.
+  ?
+
+This install did not work
+  ?
+
+Start it again once the cause is fixed.
+  ?
+
+I am still reading it
+  ?
+
+I do not know yet what it needs.
+  ?
+
+Start it once it says what I found.
+  ?
+
+I will not install this
+  ?
+
+It brings {name}, which is known to be malicious.
+  ?
+
+Let me replace it, or have an admin decide that it is a false alarm.
+  ?
+
+A personal app is for one person
+  ?
+
+Groups cannot open it.
+  ?
+
+{name} looks like a password
+  ?
+
+Settings can be read by others, secrets cannot.
+  ?
+
+Add it under secrets; its value comes after the start.
+  ?
+
+Sharing makes {app} an app for the company
+  ?
+
+It cannot stay personal then.
+  ?
+
+Choose company.
+  ?
+
+Only an admin adds apps for everyone
+  ?
+
+You can try it for yourself first.
+  ?
+
+Start it as your own app.
+  ?
+
+The number of the app's port is missing
+  ?
+
+The app does not say it itself.
+  ?
+
+Its documentation names it, often 80, 3000 or 8080.
+  ?
+
+This has not started yet
+  ?
+
+There is nothing to run again.
+  ?
+
+Start it with this setup.
+  ?
+
+{name} belongs to {owner}, and only they change it.
+  ?
+
+This belongs to an app that runs
+  ?
+
+It is an update of {name}.
+  ?
+
+Start it again on the app's page.
+  ?
+
+It is too late to change this
+  ?
+
+// {summary}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | …
+The install is through: {~summary}.
+  ?
+
+Change the app on its page.
+  ?
+
+App "{name}" is already installed
+  ?
+
+The name is the app's address, so each app needs its own.
+  ?
+
+Give this one another name, such as {name}-2.
+  ?
+
+Another install is setting up {name} right now
+  ?
+
+The name is the app's address, so two apps cannot share it.
+  ?
+
+Look at the other install and wait until it ends, or stop it.
+  ?
+
+Or give this one another name.
+  ?
+
+Start it as your own app, or ask an admin.
+  ?
+
+Only an admin adds apps here
+  ?
+
+Only admins start own apps in this cell. An admin can let everyone, on the Apps page under People's own apps.
+  ?
+
+This app follows no repository
+  ?
+
+It was made from files, so nothing new comes by itself.
+  ?
+
+Run it again with the new files.
+  ?
+
+This install does not run yet
+  ?
+
+Nobody started it.
+  ?
+
+Start it first.
+  ?
+
+{name} belongs to {owner}, and only they decide on its updates.
+  ?
+
+There is a newer try of this
+  ?
+
+Changes belong there.
+  ?
+
+Change the newer one.
+  ?
+
+The repository does not say which versions it has
+  ?
+
+Follow the releases, or start it again from a branch.
+  ?
+
+This install does not run
+  ?
+
+It was stopped, or nobody started it.
+  ?
+
+Start it from its page.
+  ?
+
+So there is nothing to change.
+  ?
+
+Install it again; its last backup can come back with it.
+  ?
+
+There is a newer install of {name}
+  ?
+
+It is the one that waits for keys.
+  ?
+
+Enter them there.
+  ?
+
+An update is on its way in
+  ?
+
+{name} already gets {name2} with it.
+  ?
+
+Change it once the update is done.
+  ?
+
+This install did not work, so nothing takes this key
+  ?
+
+{name} does not ask for {name2}.
+  ?
+
+Install it again.
+  ?

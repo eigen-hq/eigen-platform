@@ -1,0 +1,111 @@
+The Ops agent
+  ?
+
+An agent looked into it and could not solve it, so it needs you.
+  ?
+
+By now the app does not answer any more.
+  ?
+
+No agent has solved it so far, so please have a look yourself.
+  ?
+
+An agent found nothing for you to do, but it is still there a day later. Please have a look whether you see it the same way.
+  ?
+
+found
+  ?
+
+What the agent found: {oneLine}
+  ?
+
+What the agent found:
+  ?
+
+See what the agent did and answer it there
+  ?
+
+// {who}: The Ops agent | The agent that proposed the change
+{~who} is already looking into it and repairs what it can undo. If it needs your yes, it asks you there.
+  ?
+
+An agent is already looking into it and repairs what it can undo. If it needs your yes, it asks you there.
+  ?
+
+The AI assistant of {name} looks into it on its next visit and repairs what it can undo. If this cannot wait, tell it now: "Look after our IT."
+  ?
+
+Nobody looks into it by themselves, because the cell has no AI. The page shows what is known and what you can do.
+  ?
+
+// {oneLine}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+An agent is working on it and has a question for you: {~oneLine}
+  ?
+
+An agent knows what helps: a setting it may not change without you. It waits for your yes.
+  ?
+
+An agent could go on if you allow it this: {oneLine}. Say yes or no there.
+  ?
+
+There is one thing only a person can do: {oneLine} ({oneLine2}). The agent wrote down how.
+  ?
+
+An agent knows what helps: a change to {app} that waits for your yes.
+  ?
+
+The agent that proposed the change
+  ?
+
+A change to {title} did not work out.
+  ?
+
+A change to {app} did not work out, so the cell put the app back as it was before.
+  ?
+
+// {describe}: …
+Expected was: {~describe}. That did not hold.
+  ?
+
+// {describe}: …
+Expected was: {~describe}. The cell could not find out whether that holds.
+  ?
+
+The cell watched {title} after its last change, and not all is well.
+  ?
+
+since {stamped}
+  ?
+
+// {from}: …
+Something in your cell has not been working{~from}. Apps may be slow or may not open.
+  ?
+
+// {from}: …
+{app} has not been answering properly{~from}. People may not be able to use it.
+  ?
+
+Bringing back an earlier state of {app} did not work, so the app is stopped to protect its data. The backup is still there.
+  ?
+
+The last change to {app} did not turn out well.
+  ?
+
+{app} uses far more AI than usual, or is close to what it may use in a day. At the limit its AI features pause until tomorrow.
+  ?
+
+{app} has a problem.
+  ?
+
+// {called}: agents | assistant | backups | cell | dns | files | longhorn | machines | mail | metrics | names | operator | …
+{~called} has a problem
+  ?
+
+See how it is going
+  ?
+
+the cell
+  ?
+
+Your cell has a problem
+  ?

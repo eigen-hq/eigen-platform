@@ -1,0 +1,38 @@
+the cell has no backup target: set the one the lost cell used
+  ?
+
+the backup target could not be read: {error}
+  ?
+
+The look into the backup target
+  ?
+
+reading the backups took too long
+  ?
+
+The list shows what the look before found
+  ?
+
+It looks again within 6 hours, or press Look again
+  ?
+
+The look into the backup target did not finish
+  ?
+
+its job ended without a list
+  ?
+
+Press Look again
+  ?
+
+no log
+  ?
+
+its list could not be read
+  ?
+
+its backups are locked with another backup key: install this cell with the lost cell's backup key (CELL_BACKUP_PASSWORD) to read them
+  ?
+
+Its backups could not be read
+  ?

@@ -1,0 +1,42 @@
+Only a person can give a key
+  ?
+
+// {username}: the installation
+{~username} belongs to a program.
+  ?
+
+Do it from your own account.
+  ?
+
+This needs no key
+  ?
+
+{titleOf} has no sign-in.
+  ?
+
+Leave the key empty.
+  ?
+
+You cannot open this
+  ?
+
+key
+  ?
+
+This is not a whole key
+  ?
+
+This key needs two parts
+  ?
+
+A name and a password with a colon between, like anna:app-password.
+  ?
+
+Enter both.
+  ?
+
+The app gives it to you.
+  ?
+
+Enter it, then say yes.
+  ?

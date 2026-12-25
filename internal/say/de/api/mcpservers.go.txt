@@ -1,0 +1,92 @@
+You now see how {name} stands.
+  ?
+
+Look at it again, then save.
+  ?
+
+This outside tool is not there any more
+  ?
+
+{name} is being changed right now
+  ?
+
+Or its last change stopped halfway.
+  ?
+
+Try again in a minute. If it stays like this, an admin saves it once more.
+  ?
+
+The outside tool {name} did not say what it can do
+  ?
+
+{name} was changed after the agent asked
+  ?
+
+This yes would go to another place than the one you saw.
+  ?
+
+Say no. The agent can ask again.
+  ?
+
+The outside tool {name} and this cell do not understand each other
+  ?
+
+It speaks a version of MCP this cell does not know.
+  ?
+
+Update that tool, or this cell if an update waits.
+  ?
+
+The outside tool {name} did not let the cell in
+  ?
+
+Its server refused the first call, often because its token is wrong or ran out.
+  ?
+
+Check its address and token under AI, Outside tools.
+  ?
+
+The outside tool {name} describes {tool} in a way nobody can read
+  ?
+
+The outside tool {name} offers more than the cell can read
+  ?
+
+It lists more than 20 pages of tools.
+  ?
+
+Ask its maker for an address with fewer tools.
+  ?
+
+The outside tool {name} said no
+  ?
+
+Its server refused the call.
+  ?
+
+Check under AI, Outside tools, whether its token may do this.
+  ?
+
+At this address no outside tool answers
+  ?
+
+The server of {name} is there, but it does not speak MCP, the language agents use tools in.
+  ?
+
+Check the address: it often ends in /mcp.
+  ?
+
+The outside tool {name} did not answer
+  ?
+
+The outside tool {name} sent an answer nobody can read
+  ?
+
+The outside tool {name} sent more than the cell takes in
+  ?
+
+The outside tool {name} did not do this
+  ?
+
+Its server answered with an error of its own.
+  ?

@@ -1,0 +1,85 @@
+The cell cannot count money in {currency}
+  ?
+
+AI providers take US dollars, and the cell has no rate for this currency.
+  ?
+
+Choose dollars, euros or another of the currencies it knows.
+  ?
+
+agent {agent} spent {#agents} of its {#own} {currency} this month{guessed}
+  ?
+
+the agents spent {#all} of their {#monthly} {currency} this month{guessed}
+  ?
+
+the tasks of department {d} spent {#departments} of its {#departments2} {currency} this month{guessed}
+  ?
+
+There is no agent {name}
+  ?
+
+It may have been removed meanwhile.
+  ?
+
+There is no key {name}
+  ?
+
+{name} cannot get an AI budget
+  ?
+
+Only an app of the company that uses AI has one.
+  ?
+
+Load the page again to see which do.
+  ?
+
+There is no department {name}
+  ?
+
+It may have been removed or renamed.
+  ?
+
+// {what}: All agents together | The search of the knowledge | …
+{~what}: {#spent} of {#cap} {currency} spent this month.
+  ?
+
+All agents together
+  ?
+
+The agent {name}
+  ?
+
+The key from outside {name}
+  ?
+
+The app {name}
+  ?
+
+The own apps of {name}
+  ?
+
+The tasks of department {name}
+  ?
+
+The search of the knowledge
+  ?
+
+An AI budget for this month is nearly used up:
+  ?
+
+Everything still works. Once a budget is used up, agents, apps and tools that use it pause until next month, and the search of the knowledge finds exact words only.
+  ?
+
+Is that fine for you? Then you do not have to do anything. If they should go on, raise the budget.
+  ?
+
+// {unpriced}: any
+I do not know what {~unpriced} costs, so I count it as expensive and may warn you too early. Your provider's page has the price; enter it under "What a model costs".
+  ?
+
+An AI budget is nearly used up
+  ?
+
+See what the AI was used for and change the budget
+  ?

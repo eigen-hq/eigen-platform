@@ -1,0 +1,35 @@
+The first sign-in to {name} opens everything in it.
+  ?
+
+Ask an admin, or whoever owns the app.
+  ?
+
+The setup is done already
+  ?
+
+{name} does not wait for anything.
+  ?
+
+Open it on its page.
+  ?
+
+setup done: open the app to the people its access names
+  ?
+
+A new password for {name} opens everything in it.
+  ?
+
+nobody told the platform yet how {title} sets a new admin password
+  ?
+
+Every app has its own way, and the manifest of {title} names none.
+  ?
+
+Ask an agent: it looks the way up in the app's own documentation and proposes it for the manifest.
+  ?
+
+password
+  ?
+
+a new password for its admin
+  ?

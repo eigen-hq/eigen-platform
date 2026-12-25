@@ -1,0 +1,28 @@
+Update {name} from {version} to {v}, the newest version of its image the catalog lets it take, in the cell's update window (E-380).
+  ?
+
+Run {name} the way the catalog runs it by now, in the cell's update window (E-944, E-1170). Its data and what people set stay.
+  ?
+
+// {reason}: …
+{~reason}It backs the app up first and rolls back with that backup if the app is not healthy.
+  ?
+
+policy:updates only updates an installed app, for the operator
+  ?
+
+app {app} was installed again after policy:updates decided
+  ?
+
+app {app} no longer updates itself: a person decides
+  ?
+
+policy:updates cannot read what the update writes
+  ?
+
+// {beyondCatalog}: it changes where the app keeps its data | it lets the app do more than before | the app's spec cannot be read | …
+policy:updates only brings what gives the app nothing new: {~beyondCatalog}
+  ?
+
+policy:updates decided too long ago; the update runs another night
+  ?

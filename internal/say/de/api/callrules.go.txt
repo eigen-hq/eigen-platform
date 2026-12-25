@@ -1,0 +1,123 @@
+the app's description of the call names callbacks: it calls an address of the caller's, outside the cell
+  ?
+
+// {outsideFormats}: a host name | a link | a mail address
+the app's description says {name} is {~outsideFormats}, which reaches outside the cell
+  ?
+
+a POST asks the app to act, and the app describes no API that says this one only makes something (201 Created)
+  ?
+
+a POST asks the app to act, and the app's description says this one makes nothing (no 201 Created), so only the app knows what it does
+  ?
+
+{titleOf} keeps no backups, so nothing would bring back what such a call changes
+  ?
+
+the app marks the tool as one that may destroy data
+  ?
+
+the app does not mark the tool as one that stays inside the cell (MCP's openWorldHint), so it may reach outside
+  ?
+
+the app marks the tool as one that reaches outside the cell
+  ?
+
+App {name} listed no tools
+  ?
+
+// {like}: …
+// {why}: …
+A rule of {titleOf} lets calls like {~like} run by themselves, but {~why}: a person approves this one.
+  ?
+
+// {failureText}: A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | A rule names them by their username. | …
+the platform could not read {titleOf}'s description of its API to check it ({~failureText})
+  ?
+
+an admin set that {name}, or an agent above it, asks first before calls in apps (Agents, Ask first)
+  ?
+
+call
+  ?
+
+// {callSays}: …
+// {like}: …
+{~callSays} (an admin let calls like `{~like}` run by themselves)
+  ?
+
+this task has a change that failed, was declined or has not ended, or the task is not for an active admin, or came through an assistant
+  ?
+
+A rule of {titleOf} covers this call: change {name} backs {titleOf2} up first, then sends it as {username} and checks the app. You hear how it went when the change ends; what {titleOf3} answers beyond its status is not kept, so read what you need from it afterwards.
+  ?
+
+{titleOf}'s tool {tool} said it failed
+  ?
+
+{titleOf} answered {#status}
+  ?
+
+In {titleOf}, use the tool {tool}{~arguments}
+  ?
+
+In {titleOf}, call {method} {path}{~body}
+  ?
+
+Step {#step} offers no such rule
+  ?
+
+Open only places of the step's offer, or approve the plan without the rule.
+  ?
+
+Only a plan's steps that call an app or use its tool offer a rule.
+  ?
+
+The plan has steps 1 to {#steps}.
+  ?
+
+Only a step that calls an app or uses its tool offers a rule.
+  ?
+
+// {never}: …
+Calls like it are never learned: {~never}.
+  ?
+
+The rule step {#by} offers covers it.
+  ?
+
+Only places of the step's offer ({openable}) may take other values.
+  ?
+
+The rules did not go in: the plan's answer does not read
+  ?
+
+approved in task {task}
+  ?
+
+// {failureText}:  and mail an invite | . It waits for you:  | ; from outside, opens no app yet | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
+The rule for calls like {&likes} did not go in: {~failureText}.
+  ?
+
+From now on calls like {&likes} run by themselves in {app}, each after a backup of the app: send them as they are, with callAppApi or callAppTool.
+  ?
+
+No rule went in: the steps it was for did not go through
+  ?
+
+That is one rule too many
+  ?
+
+{titleOf} would have {#n}, and 32 is the most.
+  ?
+
+Take back one it no longer needs, on its page.
+  ?
+
+commands
+  ?
+
+// {kind}: calls | commands
+// {with}: …
+Let {~kind} like {&likes} run by themselves in {name} ({~with})
+  ?

@@ -1,0 +1,78 @@
+Manifest {revision} is empty.
+  ?
+
+Manifest {revision} does not read: {error}
+  ?
+
+// {why}: …
+Manifest {#revision}: {~why}
+  ?
+
+An image of manifest {#revision} does not resolve: {err}
+  ?
+
+Asking the registry again for the image of manifest {revision}: {error}
+  ?
+
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+Change {name} waits to run: {~message}.
+  ?
+
+it starts soon
+  ?
+
+App {app} is ready to install: look at what it gets, then install it.
+  ?
+
+// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | certificate:  | creating the database | health check passed | hostnossl all /^outside_ all reject | mysql | no Helm release yet | …
+The app runs; its address waits for its certificate: {~why}.
+  ?
+
+Check
+  ?
+
+The app starts; the platform checks that it answers.
+  ?
+
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+An admin rejected change {name}: {~message}.
+  ?
+
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+Change {name}: {~message}
+  ?
+
+Run the deploy again.
+  ?
+
+// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | certificate:  | creating the database | health check passed | hostnossl all /^outside_ all reject | mysql | no Helm release yet | …
+The app runs; its address waits for its certificate: {~why}. The deploy is done by itself once it is there.
+  ?
+
+That was the last of five manifests.
+  ?
+
+// {mode}: a company app | …
+Deploy {name}: the platform installed app {name2} ({~mode}) from what it found, and it does not run.
+  ?
+
+Find out why from the app's state and logs (and the source's files with listDeployFiles, if it has any), then write a manifest that runs with setDeployManifest, or answer why it cannot run.
+  ?
+
+The manifest it installed:
+  ?
+
+The packer looks into it.
+  ?
+
+App {name} was removed and installed anew while the platform checked it.
+  ?
+
+App {name} runs, but {path} does not answer 2xx: {error}. The app stays installed for diagnosis; remove it or set its health path.
+  ?
+
+The app runs; the platform waits for {path} to answer 2xx ({error}).
+  ?
+
+App {name} runs.
+  ?

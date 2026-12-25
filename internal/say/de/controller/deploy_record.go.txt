@@ -1,0 +1,101 @@
+The manifest does not read: {error}
+  ?
+
+The manifest's image names do not render: {error}
+  ?
+
+An own app runs images from outside the cell or its own build: {repo} is another app's.
+  ?
+
+The manifest does not make an app: {error}
+  ?
+
+App {name} wants to reach {&texts}.
+  ?
+
+It wants to reach {&texts}. Allow it?
+  ?
+
+Asked for on Deploy
+  ?
+
+// {name}: commit watch
+Set up the way {~name} wrote it, version {#rev}
+  ?
+
+Manifest {rev} came from no agent's task.
+  ?
+
+Set up the way the packer agent worked it out, version {#rev}
+  ?
+
+As an app of one person it goes without {&left}
+  ?
+
+Change {name} belongs to another deploy.
+  ?
+
+App {name} is gone: run the deploy again to install it.
+  ?
+
+App {name} exists already, and this deploy did not install it.
+  ?
+
+// {owner}: the company
+App {name} belongs to {~owner} now.
+  ?
+
+the company
+  ?
+
+No earlier deploy of app {name} put it in place to compare with: change the app itself, or remove it and deploy again.
+  ?
+
+Nothing changed.
+  ?
+
+// {why}: …
+App {name}: {~why}. Change the app itself, or remove it and deploy again.
+  ?
+
+App {name} with its changes and the new source does not make an app: {error}
+  ?
+
+The app has these changes already.
+  ?
+
+The update is larger than {#x} MiB as the cluster stores it, where each <, > and & takes six characters: the manifest, the app as it is and the patch, together.
+  ?
+
+The deploy with its manifest is larger than {#x} MiB: make the manifest smaller.
+  ?
+
+Subdomain {sub} is taken by app {name}.
+  ?
+
+Domain {dom} is taken by app {name}.
+  ?
+
+Keeps {&kept}.
+  ?
+
+Starts a call server for the app, with a TCP and a UDP port on the cell's address.
+  ?
+
+The platform refused the change: {error}
+  ?
+
+installs
+  ?
+
+App {name} is not the one deploy {follows} made.
+  ?
+
+App {name} runs what this deploy installs, but it is not healthy: fix the app, or remove it and deploy again.
+  ?
+
+App {name} runs what this deploy installs, but {path} does not answer 2xx: {error}. Fix the app or set its health path, then run the deploy again.
+  ?
+
+App {name} stays as it is.
+  ?

@@ -1,0 +1,2 @@
+the mail server wrote no copy of its store since {@copied}
+  ?

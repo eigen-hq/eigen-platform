@@ -1,0 +1,91 @@
+The AI assistant of {name} looked after the cell's work. It was last here on {@utc}, and it should have come again since.
+  ?
+
+What to do: {name} opens the assistant and looks whether its plan still runs and whether it is still connected to the cell. If nobody wants to keep that up, give the cell an AI of its own.
+  ?
+
+See what waits, and the other way
+  ?
+
+The machine {machine} needs a look
+  ?
+
+See the machine
+  ?
+
+The machine {machine} restarted itself
+  ?
+
+The machine {machine} did not work properly any more, so it restarted itself on {@at}. Apps on it were away for a few minutes.
+  ?
+
+You do not have to do anything. If it does not help, the machine tries again, at most three times a day, and then tells you.
+  ?
+
+The machine {machine} needs you
+  ?
+
+The machine {machine} has not been working properly since {@at}. It restarted itself, and that did not help.
+  ?
+
+To do no harm, it does not try again for now.
+  ?
+
+What to do: restart the machine yourself, for example on your hosting provider's page. If the problem is still there after that, ask your provider to check the machine.
+  ?
+
+So this does not happen again, ask your internet or server provider for a fixed address.
+  ?
+
+See the cell
+  ?
+
+Your cell has a new address
+  ?
+
+Your internet or server provider gave the cell another address on {@at}.
+  ?
+
+You do not have to do anything. The cell enters the new address at your domain by itself, within 10 minutes. Until then it may not be reachable. If something gets in the way, you hear from it.
+  ?
+
+Your cell has a new address: please change it at your domain
+  ?
+
+If there is an AAAA record for *.{domain}, remove it.
+  ?
+
+*.{domain} AAAA {ip6}
+  ?
+
+Your internet or server provider gave the cell another address on {@at}. Your domain still points to the old one, so people may not reach the cell.
+  ?
+
+What to do: sign in where you manage the domain, and under DNS set
+  ?
+
+The machine {machine} reported something the cell does not know. Please have a look at it.
+  ?
+
+// {component}: agents | backups | cell | dns | files | longhorn | machines | mail | metrics | names | operator | storage | …
+// {detail}: apps refuse uploads | cut off from the network | mail waits at its sender | no default StorageClass | no machines | no ready report yet | none found | pods stop, runtime answers | takes no new pods (cordoned) | the backup target changes | …
+// {layer}: app | kubernetes | machine | platform
+// {severity}: fail | ok | warn
+{~severity} {id} ({~layer}, {~component} since {@utc}): {~detail}
+  ?
+
+the cell is degraded since {@utc}: {causes}
+  ?
+
+the planned work on {name} that {by} set ran out at {@utc}
+  ?
+
+The findings of the cell's health checks then (cellHealth has them as they are now):
+  ?
+
+cellHealth has the finding as it is now.
+  ?
+
+// {headline}: Another server holds the cell's name | Mail from outside waits at its senders | Something waits for room on a machine | The backup target failed its check | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | The mailboxes have no working backup | The room for the apps' files fills up | The storage of some apps has a problem | …
+{~headline}, found {@utc}
+  ?

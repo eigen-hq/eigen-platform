@@ -1,0 +1,8 @@
+its database is not set up yet (no Secret {name})
+  ?
+
+a read starts with {mysqlReads}, and holds no executable comment
+  ?
+
+it could not reach the database: {error}
+  ?

@@ -1,0 +1,18 @@
+// {what}: the app store for these words | …
+I do not look at {~what} on my own
+  ?
+
+Nobody named it in this conversation. A text I read may be sending me there to carry something out of the cell.
+  ?
+
+Ask the person whether they mean it. Once they write it, look again.
+  ?
+
+This address in the app cannot be read
+  ?
+
+Something in it is not written the way such an address has to be.
+  ?
+
+an address at {host}
+  ?

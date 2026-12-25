@@ -1,0 +1,228 @@
+It removes {app} and deletes its data for good
+  ?
+
+Only an admin decides on this change as you edited it
+  ?
+
+Your edit makes this update of {app} reach further than you decide on: more people, a port, the platform, other apps or people's mail.
+  ?
+
+Approve it as proposed, or edit less.
+  ?
+
+Ask an admin to decide.
+  ?
+
+Only an admin decides on this change
+  ?
+
+// {action}: call | command | direct | install | isolate | password | reconnect | remove | restart | restore | update
+You decide on updates, restarts and restores of apps open only to your departments. This {~action} of {app} needs an admin.
+  ?
+
+This change was replaced
+  ?
+
+// {reason}: the cell is healthy again | …
+The agent proposed another change for the app in a later turn of its task: {~reason}.
+  ?
+
+Decide on the revised change instead.
+  ?
+
+This change is not needed any more
+  ?
+
+// {reason}: the cell is healthy again | …
+The problem it was for is gone: {~reason}. Nothing was changed.
+  ?
+
+If you want it anyway, ask the agent for it again.
+  ?
+
+This change was already decided
+  ?
+
+// {decision}: Approved | Rejected
+{by} {~decision} it, so your decision changes nothing.
+  ?
+
+This change already ended
+  ?
+
+The decision did not go through
+  ?
+
+The platform updated this change at the same moment, again and again.
+  ?
+
+Try again in a few seconds.
+  ?
+
+These checks do not fit
+  ?
+
+One of them has a value it cannot take.
+  ?
+
+Look at them again.
+  ?
+
+This change does not fit the app
+  ?
+
+One of the values has a form it cannot take. Nothing was changed.
+  ?
+
+This change offers no such rule
+  ?
+
+Only a command an agent found out can run by itself again, and only words it lists in ruleOffer.openable ({openable}) may take other values.
+  ?
+
+Open only words of ruleOffer.openable, or approve it without the rule.
+  ?
+
+approved with change {change}
+  ?
+
+An install cannot be edited
+  ?
+
+The install of {app} brings a whole manifest, which an edit would no longer match.
+  ?
+
+Approve it as it is and change the app afterwards, or decline it and say what you want instead.
+  ?
+
+This change has no settings to edit
+  ?
+
+// {action}: call | command | direct | install | isolate | password | reconnect | remove | restart | restore | update
+A {~action} of {app} changes no version or setting.
+  ?
+
+Approve it as it is, or decline it and say what you want instead.
+  ?
+
+This change cannot be edited
+  ?
+
+It puts a whole manifest of {app} in place, from a deploy or an undo, which an edit would no longer match.
+  ?
+
+Decline it and run the deploy again with the setting you want.
+  ?
+
+Look at this change once more first
+  ?
+
+A yes counts only for exactly what you saw.
+  ?
+
+Load the page and decide again.
+  ?
+
+{name} changed since you looked at this change
+  ?
+
+Another change reached the app after you opened this one, so an approval now could cover something you did not see.
+  ?
+
+Look at the change again, then decide.
+  ?
+
+It is one of several ways, and another of them needs an admin.
+  ?
+
+Another way was chosen already
+  ?
+
+Only one of these can happen.
+  ?
+
+Look at what was chosen.
+  ?
+
+A restore of the mailboxes has no undo
+  ?
+
+The mailboxes come back from their nightly copy, not from a backup of an app.
+  ?
+
+Bring back the copy from the night before on the Mail page, under Mail backup.
+  ?
+
+A file brought back has no undo
+  ?
+
+It came back next to the original and overwrote nothing. If it is not needed, delete it in the app.
+  ?
+
+Change {name} has nothing to undo
+  ?
+
+Only an update or a restore that went through is undone. A restart changed nothing; an install is undone by removing the app.
+  ?
+
+Remove the app to undo an install.
+  ?
+
+Something newer builds on this change
+  ?
+
+{name} was changed again after it.
+  ?
+
+Undo the newer changes first, starting with the last.
+  ?
+
+{titleOf} keeps the room it got
+  ?
+
+All this change did was give it more room, and a volume never gets smaller again. It does no harm: the app works as before.
+  ?
+
+See what else takes room on the machines.
+  ?
+
+Undo of {name}
+  ?
+
+Restore {name} did not go through
+  ?
+
+Only a restore that brought its backup back is undone; a failed one rolled back by itself.
+  ?
+
+{title} was installed again after restore {name}
+  ?
+
+The app the restore changed is gone, and with it what the restore replaced.
+  ?
+
+Nothing was kept from before restore {name}
+  ?
+
+The restore took no backup first, so there is no state to go back to.
+  ?
+
+The backup from before restore {name} is gone
+  ?
+
+// {pre}: none
+Backup {~pre} held {title} as it was before the restore. It is no longer kept, so the state before cannot come back.
+  ?
+
+Bring back another backup of the app.
+  ?
+
+{title} changed after restore {name}
+  ?
+
+// {action}: call | command | direct | install | isolate | password | reconnect | remove | restart | restore | update
+Change {name} ({~action}) ran after the restore. Going back to the state before the restore would lose it.
+  ?
+
+Undo the later changes first, newest first.
+  ?

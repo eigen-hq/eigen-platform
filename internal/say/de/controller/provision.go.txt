@@ -1,0 +1,12 @@
+{#people} people
+  ?
+
+Provisioned
+  ?
+
+// {who}: 1 person | …
+{~who} may use it, as the identity has them
+  ?
+
+The app does not know its newest people yet. The platform tries again every minute. {error}
+  ?

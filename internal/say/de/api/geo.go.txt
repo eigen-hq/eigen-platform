@@ -1,0 +1,20 @@
+Say the visitor and the countries
+  ?
+
+The ingress asks with the visitor's address in X-Forwarded-For and allow or deny with country codes.
+  ?
+
+The cell cannot tell where visitors come from
+  ?
+
+Its country data did not load, so the rules by country keep everyone out for now.
+  ?
+
+Try again in a minute; the cell fetches the data again then.
+  ?
+
+Not from where you are
+  Von deinem Ort aus geht das nicht
+
+This page does not take visitors whose internet address is registered in your country. If you should reach it, ask whoever sent you here.
+  Diese Seite nimmt keine Besuche aus dem Land an, in dem deine Internetadresse gemeldet ist. Solltest du trotzdem hier hineinkommen, frag nach, wo du den Link herhast.

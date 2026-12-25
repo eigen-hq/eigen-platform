@@ -1,0 +1,64 @@
+That is one header too many
+  ?
+
+Eight are the most.
+  ?
+
+Leave out what the server does not need.
+  ?
+
+The value of {k} does not work
+  ?
+
+It is too long, or has characters nobody can see.
+  ?
+
+Copy it again without line breaks.
+  ?
+
+{titleOf}'s answer broke off
+  ?
+
+// {how}: no sign-in (the app has none) | the cell's sign-in | the key of the app's admin | …
+{username}, with {~how}
+  ?
+
+A {method} call may change {titleOf}, so a person approves it
+  ?
+
+Only GET and HEAD read without changing anything; the platform cannot tell what this call does.
+  ?
+
+at any of the usual places ({docPaths})
+  ?
+
+// {where}: …
+{titleOf} describes no API {~where}
+  ?
+
+The platform reads OpenAPI and Swagger descriptions the app serves itself.
+  ?
+
+Find in the app's docs where it describes its API, and search there with doc.
+  ?
+
+Or call the operations its docs name directly.
+  ?
+
+Or do the job with its CLI.
+  ?
+
+{titleOf} failed to serve its API description
+  ?
+
+{titleOf} did not finish saying what it can do
+  ?
+
+a mail address
+  ?
+
+a link
+  ?
+
+a host name
+  ?

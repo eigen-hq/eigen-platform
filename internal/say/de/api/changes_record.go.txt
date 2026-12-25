@@ -1,0 +1,90 @@
+An admin, on the console's Changes page.
+  ?
+
+Not the person you answer: an admin has to, on the console's Changes page.
+  ?
+
+The person this is for: a clear yes from them in their own conversation is enough. Pass that on.
+  ?
+
+The person you answer, right here: ask them in one friendly sentence, by what it does and never by its number. Once they say yes, call approveChange with their words in askedFor. They decide this themselves: tell them that a clear yes here is enough, and name no approval, admin or other place it waits for.
+  ?
+
+{title} is paused
+  ?
+
+Nothing of it runs while it is paused, so it cannot be changed, restarted, backed up or brought back. Its data is as it was when it was paused.
+  ?
+
+Start {title} again, then try once more.
+  ?
+
+{title} cannot take this yet
+  ?
+
+Before a step like this I copy the app's data, so that I can bring it back if something goes wrong. There is no place for such copies yet. {title} keeps running as it is.
+  ?
+
+Choose where the copies go, then try once more.
+  ?
+
+This is someone's own assistant
+  ?
+
+Only they change it, or an agent they ask to.
+  ?
+
+a person said no to a change of this task
+  ?
+
+another change of the app or the task has not ended
+  ?
+
+the app's last change applied itself and failed
+  ?
+
+a person set the agent to ask first
+  ?
+
+// {action}: call | command | direct | install | isolate | password | reconnect | remove | restart | restore | update
+// {name2}: commit watch
+// {warn}: …
+{~action} of {app} by task {name}, which read what only {~name2} reads: its reasons stay in the task{~warn}
+  ?
+
+replaced by change {name}
+  ?
+
+it is no app of the catalog as the catalog has it
+  ?
+
+the machines have no room for the copy, or it is not of the newest backup
+  ?
+
+an earlier installation's data goes to the app
+  ?
+
+the task works for nobody who could decide it
+  ?
+
+the machines' disks have no room for that much more
+  ?
+
+Nobody asked for this app
+  ?
+
+On your round you look after what is there. A new app is an idea for your letter.
+  ?
+
+// {installTitle}: assistant
+Recommend it as an option with what they gain, and give a follow-up they can say, such as "Install {~installTitle}".
+  ?
+
+{titleOf} is {o}'s own app, and nobody asked for this
+  ?
+
+In someone else's own app you do only what the person you work for asked for by the app's name.
+  ?
+
+If they did, call it again with their sentence in askedFor. Else ask them in one short question.
+  ?

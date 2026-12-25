@@ -1,0 +1,92 @@
+manager
+  ?
+
+auditor
+  ?
+
+viewer
+  ?
+
+You are not signed in
+  ?
+
+The cell does not know who asks.
+  ?
+
+Sign in.
+  ?
+
+Your sign-in ran out
+  ?
+
+That happens after a while without use.
+  ?
+
+Sign in again.
+  ?
+
+// {username}: the installation
+{~username} may not do this as support
+  ?
+
+The access an admin gave does not cover it.
+  ?
+
+Ask an admin for more, or ask them to do it.
+  ?
+
+You cannot open this yet
+  ?
+
+// {username}: the installation
+{~username} is in none of the groups that can: {x}.
+  ?
+
+Ask an admin for access.
+  ?
+
+You cannot do this
+  ?
+
+// {role}: admin | agent | none | viewer
+// {role2}: admin | agent | auditor | manager | none | viewer
+It takes the role {~role}, and yours is {~role2}.
+  ?
+
+Ask an admin to do it, or for the role.
+  ?
+
+That did not work
+  ?
+
+A part of the platform failed, not you. What was there before is still there.
+  ?
+
+This cannot be saved as it is
+  ?
+
+One of the entries does not fit. Nothing was changed.
+  ?
+
+Check what you entered and try again.
+  ?
+
+The request body does not fit this call
+  ?
+
+unknown field
+  ?
+
+This call needs a JSON body
+  ?
+
+// {field}: A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | A rule names them by their username. | …
+It has the field {~field}, which this call does not take.
+  ?
+
+// {value}: list or an object
+The field "{field}" holds a {~value}, which does not fit it.
+  ?
+
+It is not valid JSON.
+  ?

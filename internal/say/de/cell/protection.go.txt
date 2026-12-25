@@ -1,0 +1,61 @@
+// {what}: mail a sender sends in a day | mail a sender sends in an hour | the bandwidth of an app (Mbit/s) | the servers an app reaches in a minute | …
+{~what} stays on: whoever hosts the cell allows at most {#ceiling}
+  ?
+
+// {what}: mail a sender sends in a day | mail a sender sends in an hour | the bandwidth of an app (Mbit/s) | the servers an app reaches in a minute | …
+{~what} is at most {#ceiling}, as whoever hosts the cell allows
+  ?
+
+mail a sender sends in an hour
+  ?
+
+mail a sender sends in a day
+  ?
+
+the bandwidth of an app (Mbit/s)
+  ?
+
+the servers an app reaches in a minute
+  ?
+
+holding a sender who spams stays on, as whoever hosts the cell sets limits for mail
+  ?
+
+mail {addr} sends in an hour
+  ?
+
+mail {addr} sends in a day
+  ?
+
+{s} is no address
+  ?
+
+An office has an address such as 203.0.113.7, or a range such as 203.0.113.0/28.
+  ?
+
+{s} is no range
+  ?
+
+A range is named by its first address.
+  ?
+
+Enter {masked} instead.
+  ?
+
+{s} is no address on the internet
+  ?
+
+It is one inside a network, and others have it too. The cell needs the one your office reaches the internet from.
+  ?
+
+Open a "what is my IP" page in the office and copy what it shows.
+  ?
+
+{s} is more than an office
+  ?
+
+So many addresses belong to others too.
+  ?
+
+Name a smaller range.
+  ?

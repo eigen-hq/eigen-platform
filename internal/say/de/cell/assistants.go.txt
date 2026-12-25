@@ -1,0 +1,11 @@
+It is an amount from 0 to 1000000 a month.
+  ?
+
+Change it.
+  ?
+
+They are times like 20:00 and 07:00.
+  ?
+
+Type them again.
+  ?

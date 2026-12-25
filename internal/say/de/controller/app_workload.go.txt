@@ -1,0 +1,24 @@
+deployment rolling out: {#updatedReplicas} updated, {#availableReplicas} available
+  ?
+
+Flux: {getKind} generation {#getGeneration} not done yet
+  ?
+
+// {msg}: …
+chart source: {~msg}
+  ?
+
+no Helm release yet
+  ?
+
+Helm release has chart {latest} ({latest2}), want {chartVersion}
+  ?
+
+deployed chart {latest} is not the source artifact {revision}
+  ?
+
+{getKind} generation {#getGeneration} not observed yet
+  ?
+
+{getKind} not ready yet
+  ?

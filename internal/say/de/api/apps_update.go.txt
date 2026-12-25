@@ -1,0 +1,167 @@
+{name} keeps how people sign in
+  ?
+
+How people sign in is set when an app is installed and cannot change while it runs.
+  ?
+
+Leave sign-in as it is and change the rest.
+  ?
+
+To put the cell's sign-in in front or take it away, or to open it only in the company network, choose its reach.
+  ?
+
+To change the app's own sign-in, remove the app and install it again with the new sign-in.
+  ?
+
+Nothing to change
+  ?
+
+{name} is set up like this already.
+  ?
+
+Change something first, then save.
+  ?
+
+change the setup of {name}
+  ?
+
+An agent enters no secrets
+  ?
+
+Only a person types a password or a key.
+  ?
+
+Leave the value out: a setting that becomes a secret keeps its own.
+  ?
+
+{name} would not see {name2}
+  ?
+
+It is installed from a package that says itself which values it reads.
+  ?
+
+Ask the Packer agent to add it.
+  ?
+
+The value for {name} is too long
+  ?
+
+{name} has no value yet
+  ?
+
+{name} would stop and wait for it.
+  ?
+
+Enter it with the name.
+  ?
+
+{name} is no new secret
+  ?
+
+Its value can only come with a secret this change adds.
+  ?
+
+A key the app has already is replaced under Keys.
+  ?
+
+version {version}
+  ?
+
+Check the version's tag at the registry
+  ?
+
+Someone changed this app at the same time
+  ?
+
+// {what}: the manifest's images | …
+The cell cannot fetch {~what}
+  ?
+
+Nothing changed: it runs as before.
+  ?
+
+Check the version's name.
+  ?
+
+// {what}: the manifest's images | …
+The place {~what} comes from did not answer
+  ?
+
+This can only get larger
+  ?
+
+In a smaller one data would be lost.
+  ?
+
+// {shrunk}: …
+Take {~shrunk} or more.
+  ?
+
+This disk cannot grow
+  ?
+
+{name} keeps its data on one machine's own disk.
+  ?
+
+Personal apps keep one copy of their data
+  ?
+
+{name} belongs to one person.
+  ?
+
+Make it a company app first; then it can have a second copy.
+  ?
+
+A second copy is not possible yet
+  ?
+
+There is nothing to copy
+  ?
+
+{name} keeps no files.
+  ?
+
+Install it a second time instead.
+  ?
+
+A second copy needs a second machine
+  ?
+
+It protects {name} when a machine fails, so it must lie on another one. Machines that fit now: {#n}.
+  ?
+
+// {reason}: …
+{~reason} (second copy: another {string} of disk on a second machine, every write goes to both)
+  ?
+
+No machine fits this choice
+  ?
+
+// {where}: a machine | a trusted machine | …
+{name} needs {~where}.
+  ?
+
+Say under Machines where a machine stands or that you trust it.
+  ?
+
+Two machines are needed for this
+  ?
+
+// {where}: a machine | a trusted machine | …
+{name} keeps a second copy of its data on another machine, and only one here fits: {~where}.
+  ?
+
+Add a machine, or give up the second copy first.
+  ?
+
+its data, up to {string}, is copied there
+  ?
+
+{name} is open to everyone
+  ?
+
+Without a sign-in nobody can tell who comes.
+  ?
+
+Put the cell's sign-in in front first.
+  ?

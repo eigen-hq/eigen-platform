@@ -1,0 +1,40 @@
+// {is}: …
+The install of {app} (deploy {name}) {~is}.
+  ?
+
+The install of {app} (deploy {name}) is read.
+  ?
+
+The install of {app} (deploy {name}) waits for the person.
+  ?
+
+The install of {app} (deploy {name}) did not work.
+  ?
+
+Do not start it. Tell the person what this means and recommend one way on.
+  ?
+
+stands still: it brings {name}, which is known to be malicious
+  ?
+
+Start it now with startDeploy: the name and the groups they gave, else the name above, and mode company unless they want it for themselves alone. Their asking for it is the yes: pass their whole message as askedFor and do not ask again. If one thing is missing that only they know, ask for that. You hear here how it goes on: never ask them to write to you for it.
+  ?
+
+Tell them in one sentence what is missing and where they give it. A password goes into its field on the install's page, never into this conversation.
+  ?
+
+If they asked for it, that is the yes: call approveChange for this change with their whole message as askedFor, and with the revision if getChange gives one. If it still waits after that, say what the app would get that they did not ask for (getChange), and ask them for a yes right here. They decide this themselves: tell them that a clear yes here is enough, and name no approval, admin or other place it waits for.
+  ?
+
+is prepared as change {change}
+  ?
+
+Tell them, with the address and who can open it.
+  ?
+
+// {at}: …
+is done: it runs{~at}
+  ?
+
+Find out why, solve what you can and tell them what happened and how it goes on.
+  ?

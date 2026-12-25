@@ -1,0 +1,175 @@
+Only people of the company ask for software
+  Nach Software fragen nur Leute aus der Firma
+
+// {username}: the installation
+{~username} is not one of them.
+  {username|the installation=Die Installation|{username}} gehört nicht dazu.
+
+Ask from your own account.
+  Frag mit deinem eigenen Konto.
+
+Just me
+  Nur ich
+
+Sent. An admin of your company looks at it next.
+  Abgeschickt. Als Nächstes sieht ein Admin deiner Firma sie sich an.
+
+It is being looked at.
+  Jemand sieht sie sich gerade an.
+
+Setting it up did not work at the first try. An admin looks at it again.
+  Das Einrichten hat beim ersten Mal nicht geklappt. Ein Admin sieht es sich noch einmal an.
+
+There is a question for you.
+  Es gibt eine Frage an dich.
+
+{name} asks: {text}
+  {name} fragt: {text}
+
+Approved. It goes on by itself, and you hear when it is ready.
+  Freigegeben. Es geht von selbst weiter, und ich melde mich, wenn es fertig ist.
+
+Approved, and being set up now. You hear when it is ready.
+  Freigegeben, und ich richte es gerade ein. Ich melde mich, wenn es fertig ist.
+
+// {title}: An app | …
+{~title} is ready.
+  {title} ist fertig.
+
+You can open {title} now.
+  Du kannst {title} jetzt öffnen.
+
+// {why}: …
+Declined: {~why}
+  Abgelehnt: {why}
+
+You took it back.
+  Du hast sie zurückgenommen.
+
+An app needs at least one group that opens it.
+  Eine App braucht mindestens eine Gruppe, die sie öffnen darf.
+
+You are not in the group {g}
+  Du bist nicht in der Gruppe {g}
+
+You can ask only for your own groups.
+  Du kannst nur für deine eigenen Gruppen fragen.
+
+Say in your own words who else needs it.
+  Sag in deinen Worten, wer es noch braucht.
+
+This day is over
+  Dieser Tag ist schon vorbei
+
+It should be one to come.
+  Es sollte einer sein, der noch kommt.
+
+Pick a later day.
+  Nimm einen späteren Tag.
+
+Say what you need it for
+  Sag, wofür du es brauchst
+
+Then the right thing comes back.
+  Dann kommt das Richtige dabei heraus.
+
+A few words are enough.
+  Ein paar Worte reichen.
+
+You can open {titleOf} already
+  Du kannst {titleOf} schon öffnen
+
+It is at {url}.
+  Die Adresse ist {url}.
+
+Open it.
+  Öffnen.
+
+{titleOf} runs here already
+  {titleOf} läuft hier schon
+
+You only cannot open it yet.
+  Du kannst es nur noch nicht öffnen.
+
+Ask for access to it instead of a new app.
+  Frag nach Zugriff darauf, statt nach einer neuen App.
+
+You have no such app of your own
+  So eine eigene App hast du nicht
+
+"{app}" belongs to someone else, or is gone.
+  „{app}“ gehört jemand anderem oder ist weg.
+
+See what is yours under Your own apps.
+  Unter „Eigene Apps“ siehst du, was deins ist.
+
+{titleOf} is yours already
+  {titleOf} gehört dir schon
+
+You asked to share it, but not with whom.
+  Du willst sie teilen, hast aber nicht gesagt, mit wem.
+
+Choose some groups or everyone.
+  Wähl Gruppen aus oder alle.
+
+{titleOf} is for you alone
+  {titleOf} ist nur für dich
+
+It is your assistant and knows your mail and your notes.
+  Es ist dein Assistent und kennt deine Mails und deine Notizen.
+
+A colleague can get one of their own.
+  Wer mit dir arbeitet, kann einen eigenen bekommen.
+
+You asked for this already
+  Danach hast du schon gefragt
+
+Your request is on its way.
+  Deine Anfrage ist unterwegs.
+
+Look at it under your requests.
+  Du findest sie bei deinen Anfragen.
+
+You have {#open} requests open already
+  Du hast schon {open} offene Anfragen
+
+That is the most one person can have at a time.
+  Mehr gehen nicht gleichzeitig.
+
+Add this to one of them, or take one back first.
+  Schreib es zu einer davon dazu, oder nimm erst eine zurück.
+
+You have no such request
+  So eine Anfrage hast du nicht
+
+It was taken back, or belongs to someone else.
+  Sie wurde zurückgenommen oder gehört jemand anderem.
+
+This request is closed
+  Diese Anfrage ist abgeschlossen
+
+Nothing can be added or taken back.
+  Dazuschreiben oder zurücknehmen geht nicht mehr.
+
+Make a new one if something is still open.
+  Stell eine neue, wenn noch etwas offen ist.
+
+A request holds {#maxRequestMessages} messages at most.
+  Eine Anfrage fasst höchstens {maxRequestMessages} Nachrichten.
+
+Make a new request for what is still open.
+  Stell eine neue Anfrage für das, was noch offen ist.
+
+// {what}: An app
+Access to {~what}
+  Zugriff auf {what|An app=eine App|{what}}
+
+// {what}: An app
+{~what} for the company
+  {what|An app=Eine App|{what}} für die Firma
+
+nobody
+  niemand
+
+{names} and {#x} others
+  {names} und {x} weitere

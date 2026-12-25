@@ -1,0 +1,65 @@
+The cell is still getting ready
+  ?
+
+It has not looked for backups yet.
+  ?
+
+Every app with a backup in this place runs here already.
+  ?
+
+none of its backups holds its keys: they were made before backups did, so only the lost cell could open them
+  ?
+
+it is {owner}'s own app: they install it again themselves
+  ?
+
+it is a copy of {app}: bring the original back instead
+  ?
+
+its backups do not say how it was installed: install it again under the same name, then bring back its backup on its page
+  ?
+
+People and groups
+  ?
+
+they come back only while a cell is installed, and this one was installed without this backup target or found no accounts in it
+  ?
+
+Install this cell once more and name the backup target and the backup key right away: everyone then signs in as before. If the lost cell made an export into this target, you can bring that in instead. Otherwise add the people under People: each app sees them as new, and an admin of the app gives them their old data
+  ?
+
+The mailboxes
+  ?
+
+their nightly copy is not an app's backup
+  ?
+
+On a cell with its own mail server, restore a copy on the Mail page, under Mail backup
+  ?
+
+The knowledge and the cell's settings
+  ?
+
+they come back with the people, or with an export
+  ?
+
+Share the knowledge again and set backups, updates and sign-in rules under their pages
+  ?
+
+The cell's settings
+  ?
+
+this target holds no copy of them that this cell could take back whole
+  ?
+
+Look through Agents, Mail and Settings, and set again what is missing there
+  ?
+
+DNS records
+  ?
+
+they point at the lost cell's address
+  ?
+
+Point them at this cell: each app's page shows its records
+  ?

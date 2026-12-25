@@ -1,0 +1,57 @@
+It would be of no use later.
+  ?
+
+Keep another night, or back up now.
+  ?
+
+The cell no longer reads or changes anything there.
+  ?
+
+Its backups stay as they are; none of them is deleted by itself.
+  ?
+
+A copy gets no backups
+  ?
+
+Back up the original instead.
+  ?
+
+// {who}: the platform | …
+manual, by {~who}
+  ?
+
+The backup is running already
+  ?
+
+One of {name} started just now.
+  ?
+
+Wait until it is done; it shows under Backups.
+  ?
+
+// {count}: …
+// {who}: the platform | …
+manual, by {~who}, {~count} at once
+  ?
+
+// {who}: the platform | …
+manual, by {~who}, all apps at once
+  ?
+
+it is being removed
+  ?
+
+it is personal: the platform keeps no backups of it (E-189)
+  ?
+
+it is a copy of {app} and reads its backups (E-318)
+  ?
+
+it keeps no data
+  ?
+
+it is paused: the backup its pause took holds all of its data (E-569)
+  ?
+
+a backup of it started this second already
+  ?

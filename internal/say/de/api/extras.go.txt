@@ -1,0 +1,39 @@
+The malware scan has its own setting
+  ?
+
+Set it under Malware protection.
+  ?
+
+// {what}: Reading aloud | Voice input
+{~what} is off in this cell
+  ?
+
+It runs once an admin switches it on.
+  ?
+
+Switch it on under Machines
+  ?
+
+// {what}: Reading aloud | Voice input
+{~what} waits for a machine with room
+  ?
+
+// {gib}: …
+// {left}: …
+// {why}: it loads its model | it ran out of memory and starts again | it starts | its engine is being set up | its image cannot be downloaded | no machine has that much left | no machine has the memory it needs | …
+It needs {~gib} of memory, and {~why}; the most a machine has free is {~left} ({machine}). It starts by itself once there is room: add a machine, or remove an app nobody needs.
+  ?
+
+See what helps under Machines
+  ?
+
+It is ready in a few minutes.
+  ?
+
+// {why}: it loads its model | it ran out of memory and starts again | it starts | its engine is being set up | its image cannot be downloaded | no machine has that much left | no machine has the memory it needs | …
+Not ready yet: {~why}.
+  ?
+
+// {what}: Reading aloud | Voice input
+{~what} is starting
+  ?

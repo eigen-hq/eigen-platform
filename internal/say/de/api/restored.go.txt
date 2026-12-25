@@ -1,0 +1,11 @@
+Ended with the cell it ran in; the conversation came back from that cell's backup.
+  ?
+
+Task {name} is read-only
+  ?
+
+It came back from the backup of a cell that was lost, and it no longer runs.
+  ?
+
+Start a new task to go on
+  ?

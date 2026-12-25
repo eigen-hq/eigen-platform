@@ -1,0 +1,87 @@
+// {span}: less than a second
+memory below {checkValue} for {@~span}
+  ?
+
+// {span}: less than a second
+processor below {checkValue} for {@~span}
+  ?
+
+// {span}: less than a second
+response time below {checkValue} for {@~span}
+  ?
+
+// {span}: less than a second
+no log line with {text} for {@~span}
+  ?
+
+// {span}: less than a second
+no restarts for {@~span}
+  ?
+
+container {metric} of pod {metric2}
+  ?
+
+// {who}: …
+{#v} container restarts, the most in {~who}
+  ?
+
+a probe of the public address failed
+  ?
+
+reached {checkValue}, limit {checkValue2}
+  ?
+
+no container restarted
+  ?
+
+Passed
+  ?
+
+at most {checkValue}, limit {checkValue2}
+  ?
+
+the metrics store does not answer: {error}
+  ?
+
+Inconclusive
+  ?
+
+the metrics store measured {#n} of {#expected} minutes
+  ?
+
+// {describe}: …
+// {state}: Ended | Failed | Inconclusive | Passed
+change {name}: check {~describe} {~state}
+  ?
+
+// {subject}: …
+{~subject} failed while it was checked
+  ?
+
+// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | health check passed | hostnossl all /^outside_ all reject | it did not get ready | its cache did not start | its certificate is not there yet | …
+the app turned unhealthy again, because {~why}
+  ?
+
+// {describe}: …
+// {subject}: …
+{~subject} failed its check {~describe}
+  ?
+
+// {open}: …
+checking {~open}
+  ?
+
+checking until {@utc}
+  ?
+
+checks done, waiting for the app to be healthy again
+  ?
+
+Ended
+  ?
+
+the app was removed
+  ?
+
+change {name} came after
+  ?

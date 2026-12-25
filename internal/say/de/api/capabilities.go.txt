@@ -1,0 +1,85 @@
+it has no sign-in with the cell's accounts
+  ?
+
+Most people use it.
+  ?
+
+Most people may open it: {#mayOpen}.
+  ?
+
+It is from the catalog, so it was tested and gets its updates by itself.
+  ?
+
+It does more jobs than the others.
+  ?
+
+Nothing the platform knows speaks for one of them: this one is here the longest. You may know better.
+  ?
+
+// {more}: AI assistant | AI quality | Absences | Accounting | Automation | Backup | Booking | Builds and tests | Calendar | Code | Contacts | Courses and training | …
+It also does what {title} does not: {~more}.
+  ?
+
+{title} does every job it does.
+  ?
+
+Ask around first: the platform cannot tell whether people use it.
+  ?
+
+Nobody signed in to it within 30 days.
+  ?
+
+Nobody signed in to it yet, but it is here for less than 30 days.
+  ?
+
+// {count}: …
+{~count} who may open it may not open {title} yet.
+  ?
+
+1 rule
+  ?
+
+1 change
+  ?
+
+1 action
+  ?
+
+1 security event
+  ?
+
+1 backup
+  ?
+
+1 restore test
+  ?
+
+1 admin
+  ?
+
+1 update
+  ?
+
+1 hole
+  ?
+
+1 person signs
+  ?
+
+1 account
+  ?
+
+1 critical or high hole
+  ?
+
+1 image
+  ?
+
+1 shared mailbox
+  ?
+
+1 more minute
+  ?
+
+The source could not be read
+  ?

@@ -1,0 +1,17 @@
+The admins see why, and the cell keeps trying by itself.
+  ?
+
+This database is in use
+  ?
+
+Remove them or give them another database first.
+  ?
+
+remove {name}
+  ?
+
+restart {name}
+  ?
+
+set who may use the app
+  ?

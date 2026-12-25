@@ -1,0 +1,20 @@
+The mail server does not put mail off, so the final export did not start
+  ?
+
+Mail that arrived after the export would stay behind on this cell.
+  ?
+
+Mail may be put off all the same: the mail page says so, and takes mail again with one tap.
+  ?
+
+Its mail provider takes the mail, and never paused.
+  ?
+
+The mail server did not answer; it takes mail again on its next pass within 10 minutes
+  ?
+
+Since the final export this cell answers other mail servers "try again later", so no mail stays behind here. They deliver to the new server once {domain} points there. If you stay, take mail again: what waits then comes here. Senders give up after a few days.
+  ?
+
+Take mail again
+  ?

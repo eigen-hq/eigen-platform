@@ -1,0 +1,79 @@
+the installation
+  ?
+
+There is no export to bring in
+  ?
+
+The place for backups holds none of {domain} that was finished.
+  ?
+
+Make the final export on the old cell first.
+  ?
+
+The newest export is old
+  ?
+
+The last one of {domain} is from {@utc}, and what people did since would be missing.
+  ?
+
+Make the final export on the old cell first. To bring in the old one anyway, name its folder: {folder}.
+  ?
+
+Your cell is back, but something is missing
+  ?
+
+Your cell is back, with everything from its backups
+  ?
+
+Your cell has moved, but something is missing
+  ?
+
+Your cell has moved, and everything is here
+  ?
+
+// {plural}: …
+{~plural} came with their data
+  ?
+
+no app came yet
+  ?
+
+1 app came with its data
+  ?
+
+// {came}: 1 app came with its data | no app came yet | …
+Everything from your old cell {from} is here: {~came}.
+  ?
+
+See how the move went
+  ?
+
+// {came}: 1 app came with its data | no app came yet | …
+Your old cell {from} has moved here, but not all of it: {~came}. This is missing:
+  ?
+
+It is not lost: your export still holds it. Open Backups, then Move or bring a cell here. It shows what to do for each.
+  ?
+
+// {came}: 1 app came with its data | no app came yet | …
+Your cell {domain} runs again on its new server: {~came}, as of their last backup. Everyone signs in as before.
+  ?
+
+This did not come back by itself:
+  ?
+
+Its backups are still there. Open Backups: it shows what to do for each.
+  ?
+
+The emergency sheet you used names the old server. Get a new one under Backups and keep it where the old one was.
+  ?
+
+// {plural}: …
+{~plural} got an invite by mail to set a new password.
+  ?
+
+These people get no mail before they first sign in: {byHand}. Under Backups, Move or bring a cell here, press Send the invites and hand each of them their one-time password.
+  ?
+
+Please keep the old cell until you have looked around here.
+  ?

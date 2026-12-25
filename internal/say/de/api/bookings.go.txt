@@ -1,0 +1,29 @@
+The host has not answered since {@utc}. The cell keeps asking.
+  ?
+
+This size makes no sense for a machine
+  ?
+
+Memory and disk cannot be less than nothing.
+  ?
+
+Leave them out, and the cell says what it needs.
+  ?
+
+{planName} answered with a booking the cell cannot use
+  ?
+
+{planName} does not answer, so the budget still stands
+  ?
+
+Machines cannot be bought here
+  ?
+
+This cell runs on your own servers, without a host.
+  ?
+
+Add a machine of your own.
+  ?
+
+{planName} does not answer, so nothing can be booked now
+  ?

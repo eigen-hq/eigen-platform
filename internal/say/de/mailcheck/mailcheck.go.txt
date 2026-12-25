@@ -1,0 +1,29 @@
+v=spf1 {spfMech} -all
+  ?
+
+v=DKIM1; k=rsa; p={dkim}
+  ?
+
+v=DMARC1; p=quarantine
+  ?
+
+no STSv1 policy at https://mta-sts.{domain}/.well-known/mta-sts.txt
+  ?
+
+mail to {domain} no longer reaches the cell.
+  ?
+
+many receivers refuse mail from an address whose name does not lead back to the server.
+  ?
+
+mail apps and receivers find the server by this name.
+  ?
+
+receivers read in it how to treat mail that fails SPF and DKIM.
+  ?
+
+receivers check the cell's DKIM signature with it; without it they file mail from {domain} as spam.
+  ?
+
+receivers check with it that the cell may send for {domain}.
+  ?

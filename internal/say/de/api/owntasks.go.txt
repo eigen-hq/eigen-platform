@@ -1,0 +1,38 @@
+Tell me in your own words instead
+  ?
+
+This kind of work an admin starts.
+  ?
+
+Write what you need or what does not work.
+  ?
+
+{title} is not open to you yet
+  ?
+
+So there is nothing about it I could show you.
+  ?
+
+Ask for access, or just tell me what you need it for.
+  ?
+
+I am still on what you asked before
+  ?
+
+I work on {#busy} things for you already, which is the most at once.
+  ?
+
+Wait until one is done, or write to me there.
+  ?
+
+It changes more than what is yours.
+  ?
+
+This conversation is not yours
+  ?
+
+You see and answer your own.
+  ?
+
+Start one of your own, and tell me what you need.
+  ?

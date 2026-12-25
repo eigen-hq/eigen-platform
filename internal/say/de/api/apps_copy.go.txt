@@ -1,0 +1,74 @@
+A copy has no backups of its own
+  ?
+
+To see another day, remove it and copy that backup.
+  ?
+
+There is no finished backup of {name} here
+  ?
+
+So there is nothing to go back to.
+  ?
+
+Back it up first.
+  ?
+
+restore backup {backup}
+  ?
+
+This backup belongs to another app
+  ?
+
+It holds {app}, not {name}.
+  ?
+
+Pick one from the list of {name}.
+  ?
+
+bring back one file of backup {name} next to the original
+  ?
+
+{name} is {owner}'s own assistant, and nobody gets a copy of it.
+  ?
+
+This is a copy already
+  ?
+
+Copy the original, {app}, instead.
+  ?
+
+This app cannot be copied safely
+  ?
+
+{name} works on the shared database {sharedDatabase}, and a copy would change the real data.
+  ?
+
+Try it at a quiet time in the app itself.
+  ?
+
+{name} keeps no data.
+  ?
+
+Install it again instead.
+  ?
+
+The name of {name} is too long for a copy
+  ?
+
+The copy would be called {name}, and 40 characters are the most.
+  ?
+
+Give the copy a shorter name.
+  ?
+
+There is already a copy
+  ?
+
+It is called {name}.
+  ?
+
+Remove it before you make another copy of {name}.
+  ?
+
+restore backup {backup} of {name} as a copy
+  ?

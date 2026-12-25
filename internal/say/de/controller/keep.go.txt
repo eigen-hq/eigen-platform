@@ -1,0 +1,19 @@
+release
+  ?
+
+keep
+  ?
+
+it is on the cell's former backup target, which the cell no longer writes to
+  ?
+
+app {app} is removed
+  ?
+
+// {problem}: …
+// {want}: keep | release
+{~want} failed: {~problem}
+  ?
+
+kept, found in the backup target
+  ?

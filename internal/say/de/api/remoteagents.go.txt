@@ -1,0 +1,89 @@
+It starts with https:// and has no name, password or # in it.
+  ?
+
+Copy it again from the service.
+  ?
+
+1024 characters are the most.
+  ?
+
+This is not a whole token
+  ?
+
+This outside agent is not there any more
+  ?
+
+The address of {name} changed
+  ?
+
+Its key was meant for the old one, so the cell does not send it to the new one.
+  ?
+
+An admin enters the key again under AI.
+  ?
+
+The outside agent {name} did not answer
+  ?
+
+The outside agent {name} did not answer properly
+  ?
+
+Its server sent an error.
+  ?
+
+The outside agent {name} sent more than the cell takes in
+  ?
+
+At this address no outside agent answers
+  ?
+
+The server of {name} is there, but it does not speak A2A, the language agents talk to each other in.
+  ?
+
+Check its address under AI, Outside agents.
+  ?
+
+{name} does not know this conversation any more
+  ?
+
+It may have ended it.
+  ?
+
+{name} said no
+  ?
+
+It did not take the request.
+  ?
+
+Say it another way, or ask whoever runs it.
+  ?
+
+{name} sent an answer nobody can read
+  ?
+
+It did not say what became of the request.
+  ?
+
+Try again later, or ask whoever runs it.
+  ?
+
+The outside agent {name} sent an answer nobody can read
+  ?
+
+It does not follow A2A, the language agents talk to each other in.
+  ?
+
+Check its address, or ask its maker.
+  ?
+
+Remote task {id} (context {contextID}) was accepted, but this task could not record it, so it cannot read it later
+  ?
+
+The other agent takes longer than expected
+  ?
+
+It is still at work, and nothing is lost.
+  ?
+
+Ask for its answer again in a few minutes.
+  ?

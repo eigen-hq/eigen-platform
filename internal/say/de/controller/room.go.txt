@@ -1,0 +1,33 @@
+// {has}: has | have
+// {what}: its database | …
+{~what} filled {percent} of {#x} GB and {~has} {#x2} GB now
+  ?
+
+its files ({claim})
+  ?
+
+// {said}: …
+{title} was running out of room, so it got more before it stopped: {~said}.
+  ?
+
+it is one person's own app
+  ?
+
+it is a copy
+  ?
+
+policy:room only gives an installed app more room, for the operator
+  ?
+
+app {app} was installed again after policy:room decided
+  ?
+
+// {roomNotOurs}: it is a copy | it is one person's own app
+policy:room leaves {app} as it is: {~roomNotOurs}
+  ?
+
+policy:room gives more room and changes nothing else
+  ?
+
+policy:room decided too long ago; the operator looks again
+  ?

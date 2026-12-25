@@ -1,0 +1,177 @@
+// {step}: check | database | keys | lookup | start | stop | volumes
+unknown step {~step}
+  ?
+
+app {app} does not exist; install it first
+  ?
+
+waiting for the app to be set up
+  ?
+
+app {name} has no data to restore
+  ?
+
+getting the key to the app's backups
+  ?
+
+not a rollback of change {change}: that change is not running on {name} or names another restore
+  ?
+
+finding the backup
+  ?
+
+lookup
+  ?
+
+nothing was moved: the declaration of {machine} as gone that made this move no longer stands
+  ?
+
+waiting for a ready machine the app may run on (its architecture, site and trust) to move to
+  ?
+
+app {name} was removed and reinstalled while the restore ran
+  ?
+
+nothing of the app was lost with {machine}
+  ?
+
+the database was lost with {machine} and no backup has it
+  ?
+
+// {backup}: …
+backup {~backup} has no database backup
+  ?
+
+app {name} has no PostgreSQL database to bring back to a moment
+  ?
+
+finding the base backup in its archive
+  ?
+
+check
+  ?
+
+// {backup}: …
+// {engine}: postgres
+backup {~backup} has no dump of a {~engine} database
+  ?
+
+volume {c} of the backup does not exist in the app
+  ?
+
+// {backup}: …
+backup {~backup} holds no keys of the app, so this installation may not open its data: only the one that made the backup can restore it
+  ?
+
+stopping the app
+  ?
+
+stop
+  ?
+
+// {backupID}: …
+// {serverName}: …
+base backup {~backupID} of archive {~serverName}: {error}
+  ?
+
+{gone} were lost with {machine}, which is declared gone; the app moves off it from its backup
+  ?
+
+putting the app's keys back
+  ?
+
+keys
+  ?
+
+restoring volumes
+  ?
+
+// {error}: …
+the app's keys, trying again: {~error}
+  ?
+
+// {why}: …
+the app's keys: {~why}
+  ?
+
+making room for the lost data
+  ?
+
+restoring the database
+  ?
+
+The app stays stopped until a restore succeeds
+  ?
+
+{claims} stay empty and the app stopped until the move is retried: declare {machine} gone again
+  ?
+
+The restore of {title}
+  ?
+
+{gone} were lost with {machine}, which is declared gone; the app moves off it and stays stopped until a restore succeeds
+  ?
+
+// {claims}: the app's data
+// {why}: no room on the machines?
+the restore of {~claims} did not start within {@restoreStartWait} ({~why})
+  ?
+
+the app's data
+  ?
+
+no room on the machines?
+  ?
+
+// {msg}: …
+{~msg}; they stay empty and the app stopped until the move is retried: declare {machine} gone again
+  ?
+
+// {msg}: …
+{~msg}; the app stays stopped until a restore succeeds
+  ?
+
+the app stays stopped until the move is retried: declare {machine} gone again
+  ?
+
+waiting for the app to be configured for its spec
+  ?
+
+brought back from its backup
+  ?
+
+// {backup}: …
+data as it was on {@utc} from base backup {~backup}
+  ?
+
+brought back from the export
+  ?
+
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+{~message}; the app was removed before it started again
+  ?
+
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+{~message}; the app stays stopped: restore {held} failed while replacing data
+  ?
+
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+{~message}; the app also lost {gone} with {machine}, which is declared gone: the move off it goes on from here
+  ?
+
+Flux could not deploy the app's spec ({msg}); the app was not started
+  ?
+
+the operator did not take the app back
+  ?
+
+// {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | creating the database | health check passed | hostnossl all /^outside_ all reject | it did not get ready | its cache did not start | its certificate is not there yet | …
+the platform could not prepare the app for its spec ({~why}), so it was not started
+  ?
+
+// {backup}: …
+Its data is back from {~backup}; the app starts once the platform can prepare it
+  ?
+
+Fix the cause on the app's page, or ask an agent
+  ?

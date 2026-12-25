@@ -1,0 +1,56 @@
+calls from your address
+  ?
+
+mails to people
+  ?
+
+changes of your mail address
+  ?
+
+builds
+  ?
+
+backups and restores
+  ?
+
+tasks for agents
+  ?
+
+requests
+  ?
+
+voice requests
+  ?
+
+calls to services outside the cell
+  ?
+
+assistant registrations from your address
+  ?
+
+assistant sign-ins from your address
+  ?
+
+// {what}: assistant sign-ins from your address | backups and restores | builds | calls | calls from your address | calls to services outside the cell | changes of your mail address | mails to people | requests | tasks for agents | voice requests | …
+Too many {~what}
+  ?
+
+// {per}: …
+The cell takes at most {~per}.
+  ?
+
+// {waitText}: …
+Try again in {~waitText}.
+  ?
+
+{#n} an hour
+  ?
+
+{#n} a second
+  ?
+
+{#n} in {#window}
+  ?
+
+{#minutes} min
+  ?

@@ -1,0 +1,142 @@
+Your backups and exports lie in storage of {name}, which ends with your plan. Set one of your own under Backups first: the final export goes there, and the new cell uses it too.
+  ?
+
+Your backups and exports lie in storage of {name}, which ends with your plan. Set one of your own under Backups first, or download the export below before you end the plan.
+  ?
+
+Set a backup target of your own
+  ?
+
+The export is lost with your plan at {name} while it lies in its storage.
+  ?
+
+Take the final export
+  ?
+
+Everything goes into your backup target in open formats. Tell people to stop working now: what they change after it stays behind.
+  ?
+
+From then on mail from outside waits at its senders, so none is lost.
+  ?
+
+Your export from {@utc} is complete. What people changed since stays behind: export again right before you go on.
+  ?
+
+Mail from outside waits at its senders since {@utc}; they try again for a few days. If you stay after all, take mail again.
+  ?
+
+On each machine in this order, the joined ones first and the server last. Each removes everything of the cell there and proves that nothing is left.
+  ?
+
+On the server. It removes everything of the cell there and proves that nothing is left.
+  ?
+
+End your plan at {name}
+  ?
+
+Look around the new cell first. Then end the plan there: {name} deletes this cell with its servers and what is on them. On a machine of your own that joined this cell, run sudo cell-remove before.
+  ?
+
+Your plan goes on until you end it there. {name} then deletes this cell with its servers and what is on them. On a machine of your own that joined this cell, run sudo cell-remove before.
+  ?
+
+Keep the export where you want it
+  ?
+
+It stays in your backup target under exports/. Download gives it as one zip. Its README says what is where, and each app's kubernetes.yaml how it runs without us.
+  ?
+
+Point your mail elsewhere
+  ?
+
+Set the MX record of {mail} to your new mail provider within a day or two: what waits at its senders arrives there. Then bring the mailboxes there from the export's mail folder.
+  ?
+
+Remove the cell from your servers
+  ?
+
+// {people}: …
+Sign-in, every app, the agents and this console end for {~people}.
+  ?
+
+Mail to {mail} waits at its senders from the final export on and arrives at your new mail provider once the MX record names it; without one, senders get it back after a few days.
+  ?
+
+The address {domain} ends with the cell.
+  ?
+
+Removing the cell cannot be undone: afterwards only the export is left.
+  ?
+
+What people change after the final export is lost.
+  ?
+
+End the cell here
+  ?
+
+Point {domain} at the new server
+  ?
+
+At your DNS provider, set *.{domain} to the new server's address (A, and AAAA if it has one). From here on this console is away.
+  ?
+
+Install the cell on the new server
+  ?
+
+As root on the new server, or let your host install a cell for {domain}. Give it the same backup target in its console under Backups.
+  ?
+
+Give the new server this cell's name
+  ?
+
+Download names.env here and copy it to the new server, root's alone, before you install there, or give its lines to the host that installs it for you. The install takes the name over: from then on it leads to the new server, this one leaves it alone, and this console is away.
+  ?
+
+Get the new server ready
+  ?
+
+Ubuntu 24.04 with root over SSH, at least as much memory and disk as this cell has now, and the ports of the installation guide open.
+  ?
+
+Bring everything in
+  ?
+
+In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites. A host can have the new cell do all this by itself while it installs.
+  ?
+
+From the final export until the new cell runs, about {@x}: apps, sign-in and this console are away.
+  ?
+
+Apps, sign-in and this console are away from the final export until the new cell runs; the export measures how long.
+  ?
+
+// {people}: …
+Each of the {~people} sets a new password and second factor from an invite; accounts, groups and data stay as they are.
+  ?
+
+Mail to {mail} sent during the move waits at its senders and arrives at the new cell by itself, within hours of its address pointing there.
+  ?
+
+The address {domain} stays, when the new server gets this cell's name.
+  ?
+
+The address {domain} stays; only its DNS record changes.
+  ?
+
+What people change after the final export stays behind.
+  ?
+
+Senders keep trying for a few days, some for only one: point {domain} at the new server within a day of the final export.
+  ?
+
+The newest export holds no complete copy of {failed}: export again once they work.
+  ?
+
+There is no name to take along
+  ?
+
+{domain} is your company's own domain.
+  ?
+
+Point its DNS record at the new server.
+  ?

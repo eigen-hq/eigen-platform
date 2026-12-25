@@ -1,0 +1,59 @@
+opens once the app is no longer cut off
+  ?
+
+opens once an admin says the app's setup is done
+  ?
+
+port {#port}/{protocol}
+  ?
+
+// {tmpl}: assistant
+service {~tmpl}: a port's service reads only the app's name and namespace: {error}
+  ?
+
+service {name} is not a service name: {errs}
+  ?
+
+waiting for another part of the app to start
+  ?
+
+service {name} selects no pods of its own: name one that does in the port's service
+  ?
+
+the app has a service or network rule port-{name} of its own: give the port another name
+  ?
+
+the cell has no outside address: reached inside it at port-{name}.{ns}:{#port}
+  ?
+
+pod port {#target} is the web port behind the cell login: opened, it would skip the login
+  ?
+
+waiting for service {web}
+  ?
+
+service {web} picks its pods without a selector: the cell cannot tell whether a TCP port would skip its login
+  ?
+
+waiting for the pods of service {web}
+  ?
+
+waiting for service {web} to serve TCP port {#port}, the web port
+  ?
+
+waiting for the cell's machine to report the ports it listens on itself at {addresses}
+  ?
+
+the cell's machine listens on port {#port}/{protocol} itself: opened, the app would take its traffic; pick another port
+  ?
+
+opens once the app runs its change
+  ?
+
+// {what}: …
+{~what} is taken by app {owner}
+  ?
+
+// {what}: …
+{~what} is still reserved by an earlier installation of {name}
+  ?

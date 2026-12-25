@@ -1,0 +1,50 @@
+an answer has at most 6 blocks
+  ?
+
+block {#x}: an id is a letter or _ and up to 31 letters, digits or _
+  ?
+
+the answer has id {id} twice
+  ?
+
+block {id}: component must be one of {names}
+  ?
+
+block {id}: {component} names a thing by its subject, not a step
+  ?
+
+block {id}: {component} shows a step's reading and takes no subject, person or group
+  ?
+
+block {id}: {component} takes no {name}
+  ?
+
+block {id}: the {name} has {#n} characters, at most {#most}
+  ?
+
+block {id}: figure must be memory or cpu
+  ?
+
+block {id} names step {#step}; the task has steps 1 to {#steps}
+  ?
+
+block {id}: step {#step} reads nothing
+  ?
+
+block {id}: {component} shows {ops}, step {#step} is {operation}
+  ?
+
+block {id}: step {#step} did not succeed (status {#code}): show a reading that did
+  ?
+
+block {id}: step {#step} reads entry {params}, which is no section of the platform's guide: show only a guide section as Guide
+  ?
+
+block {id}: step {#step} reads change {params}, which does not exist
+  ?
+
+block {id}: step {#step} reads change {name} of app {app}; the task is about {app2}
+  ?
+
+block {id}: step {#step} reads app {app}; the task is about {app2}
+  ?

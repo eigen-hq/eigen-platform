@@ -1,0 +1,186 @@
+Bans are off: addresses that scan the cell or guess passwords keep trying, for as long as they like.
+  ?
+
+The web firewall is off: requests that attack known weaknesses of web apps reach the apps.
+  ?
+
+Mail limits are off: a mailbox someone took over sends spam without bound, and the cell's address lands on blocklists.
+  ?
+
+Holding a sender is off: a sender who spams goes on until a person notices.
+  ?
+
+The bandwidth cap is off: an app someone took over can flood others at the machine's full speed, and the host may cut the cell off.
+  ?
+
+The fan-out rule is off: an app someone took over can scan the internet without being cut off.
+  ?
+
+The daily cap on apps' model use is off: an app's AI feature abused by a script spends without bound until the month's budget.
+  ?
+
+This cell runs without the detection at its edge.
+  ?
+
+The detection does not answer: what it caught today is not known.
+  ?
+
+The metrics do not answer: how many requests the limits turned away is not known.
+  ?
+
+Every protection is on.
+  ?
+
+{#off} of the cell's protections are off.
+  ?
+
+The ingress refuses {#banned} addresses now; the detection caught {#caught} in the last day.
+  ?
+
+Most {reason}.
+  ?
+
+{title} checks its visitors until {@until}.
+  ?
+
+Mail of {#held} senders is held for you to decide.
+  ?
+
+{what} is a number from 0 (off) up
+  ?
+
+{what} {#v} is out of range.
+  ?
+
+bandwidth is from 0 (off) to 10000 Mbit/s
+  ?
+
+bandwidth {#bandwidth} is out of range.
+  ?
+
+aiDay is a number of tokens from 0 (off) up
+  ?
+
+aiDay {#aiDay} is out of range.
+  ?
+
+At most 32 office addresses
+  ?
+
+Name the office's ranges instead of each address.
+  ?
+
+Correct it and set it again.
+  ?
+
+One cell that floods or spams gets the addresses every cell of its host shares blocked.
+  ?
+
+Stay within the host's limits.
+  ?
+
+Give a sender a higher limit of its own, up to the host's.
+  ?
+
+Enter the list's key
+  ?
+
+{&names} take the key of your account with the list in every query. Enter it with every change that adds such a list: the cell sends it only to the lists it was entered for.
+  ?
+
+Set the lists again with reputationKey, the key your account with the list shows.
+  ?
+
+Or choose a list that takes no key.
+  ?
+
+Only visitors of a web address can be checked.
+  ?
+
+The check lasts from a minute to a week
+  ?
+
+{#minutes} minutes is out of range; it ends by itself and can be switched on again.
+  ?
+
+That is no path of the app
+  ?
+
+"{p}": a path starts with / and holds letters, digits and . _ ~ % / - only.
+  ?
+
+At most 8 paths
+  ?
+
+Check the whole app instead: leave paths out.
+  ?
+
+Limits hold for visitors of a web address; the apps that use it reach it inside the cell.
+  ?
+
+A path has one limit
+  ?
+
+{path} is named twice.
+  ?
+
+{path}: give a size such as 2Mi, or leave maxBody out for none.
+  ?
+
+A limit names perMinute, perDay or maxBody
+  ?
+
+{path} has none.
+  ?
+
+limit what one visitor does on {title}
+  ?
+
+An app sends at most {#most} Mbit/s
+  ?
+
+{#mbit} Mbit/s is out of range; 0 takes the cell's own, {#bandwidth} Mbit/s.
+  ?
+
+let {titleOf} send at most {#bandwidthOf} Mbit/s
+  ?
+
+Too many requests
+  Zu viele Aufrufe
+
+You sent more requests than this page takes from one visitor in a while. Wait a minute and try again.
+  Das waren mehr Aufrufe, als diese Seite von einer Person in so kurzer Zeit annimmt. Warte eine Minute und versuch es noch einmal.
+
+Too large
+  Zu groß
+
+What you sent is larger than this page takes. Send a smaller file or a shorter recording.
+  Was du geschickt hast, ist größer, als diese Seite annimmt. Schick eine kleinere Datei oder eine kürzere Aufnahme.
+
+This page does not exist
+  ?
+
+"{x}" was moved, or the link is old.
+  ?
+
+Look for it in the guide.
+  ?
+
+{#rate} requests a second over five minutes, {#x} times its usual rate
+  ?
+
+// {why}: …
+visitor check on: {~why}
+  ?
+
+the cell's flood rule
+  ?
+
+the app spent {#spent} of its {#aiDay} tokens a day on models (E-541); at the cap the model gateway answers 429 and its AI features stop until the day is over.
+  ?
+
+the app spent {#spent} tokens on models in the last 24 hours, {#x} times its usual day of {#usual} (E-589).
+  ?
+
+Find what draws it: the app's routes and their requests in appUsage and the ingress's callers, its log. If one route serves visitors who call it far more than people would (a script, a crawler), propose a tighter limit for that route with setRouteLimits (per visitor a minute and a day, and the largest upload). If the use is real and the cap too low, say so: an admin raises aiDay with setProtection.
+  ?

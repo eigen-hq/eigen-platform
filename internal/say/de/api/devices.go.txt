@@ -1,0 +1,89 @@
+The computer's name, maker, model and serial number
+  ?
+
+to tell which one it is
+  ?
+
+The system and its version
+  ?
+
+to know what runs on it
+  ?
+
+Whether the disk is encrypted
+  ?
+
+so a lost computer gives nothing away
+  ?
+
+When the system was last updated, and whether a restart waits
+  ?
+
+so known holes are closed
+  ?
+
+How much room the disk has left
+  ?
+
+so updates still fit
+  ?
+
+Whether the company's own apps and settings are in place
+  ?
+
+so you see what still comes
+  ?
+
+Install the company's apps and the system's updates
+  ?
+
+so everything is there and safe without anyone's work
+  ?
+
+Lock the screen after a while and know the office Wi-Fi
+  ?
+
+so nobody has to set that up
+  ?
+
+Keep company apps closed on it while it is not safe
+  ?
+
+after fair warning; everything else on it works on
+  ?
+
+Lock it when it is reported lost or its person leaves, and erase it if it does not come back
+  ?
+
+so nobody gets at what is on it
+  ?
+
+Everyone adds their own computer
+  ?
+
+So it is sure whose it is.
+  ?
+
+Open Your account on that computer.
+  ?
+
+This computer is reported lost, so it stays on the list
+  ?
+
+Off the list, nobody could unlock or erase it any more.
+  ?
+
+If it turned up, say so; then remove it.
+  ?
+
+If it will not come back, erase it; then remove it.
+  ?
+
+This computer is still locked, so it stays on the list
+  ?
+
+{person} left, and nobody said yet that the computer is back. Off the list, nobody could unlock or erase it any more.
+  ?
+
+If you have it back, say so: it unlocks and leaves the list by itself.
+  ?

@@ -1,0 +1,32 @@
+It takes small letters, digits and dashes, 30 at most.
+  ?
+
+Try one like office-nas.
+  ?
+
+This title does not work
+  ?
+
+Make it shorter, or type it again.
+  ?
+
+It is no web address.
+  ?
+
+It has to start with https://.
+  ?
+
+This address is not safe
+  ?
+
+It starts with http://, so others could read your backups on the way.
+  ?
+
+Use the address with https://. Is the storage in your own network? Then say so below.
+  ?
+
+Without https the storage has to be in your own network, and named by its number.
+  ?
+
+Enter an address like http://192.168.1.20:9000.
+  ?

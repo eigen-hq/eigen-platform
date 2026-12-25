@@ -1,0 +1,11 @@
+The cell has no checker outside it
+  ?
+
+Only a service outside the cell sees its ports as the internet does, and this cell names no naming service.
+  ?
+
+Set CELL_NAMES_URL to the naming service's https address and run the installer again.
+  ?
+
+The check from outside the cell did not answer
+  ?

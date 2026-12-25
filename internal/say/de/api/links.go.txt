@@ -1,0 +1,31 @@
+This entry refers to it
+  ?
+
+This entry links to it
+  ?
+
+// {ours}: …
+This entry {~ours}
+  ?
+
+It refers to this entry
+  ?
+
+It links to this entry
+  ?
+
+// {theirs}: …
+It {~theirs}
+  ?
+
+names {key}
+  ?
+
+Both link to {key}
+  ?
+
+The same person, {key}
+  ?
+
+Connected by {author}
+  ?

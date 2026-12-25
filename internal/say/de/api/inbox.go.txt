@@ -1,0 +1,198 @@
+// {why}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Asked for on Deploy | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | …
+Reason given: {~why}
+  ?
+
+// {why}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Asked for on Deploy | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | …
+Written on {@utc}, how things were then: “{~why}”
+  ?
+
+Approve
+  ?
+
+Decline
+  ?
+
+Let {title} do more since its update
+  ?
+
+Install {title}
+  ?
+
+Remove {title} and delete its data
+  ?
+
+Remove {title}, keep its data
+  ?
+
+Bring back a file of {title} from a backup
+  ?
+
+Bring back {title} from a backup
+  ?
+
+Restart {title}
+  ?
+
+Make a new admin password for {title}
+  ?
+
+Cut {title} off from the network
+  ?
+
+Put {title} back on the network
+  ?
+
+Run a command in {title}
+  ?
+
+Read the help of {help} in {title}
+  ?
+
+Run {argvText} in {title} as {user}
+  ?
+
+Run {argvText} in {title}
+  ?
+
+// {s}: …
+Reach {title}'s data directly: {~s}
+  ?
+
+Reach {title}'s data directly
+  ?
+
+Change the settings of {title}
+  ?
+
+Update {title} to {version}
+  ?
+
+// {memoryTo}: …
+Give {title} {~memoryTo} of memory
+  ?
+
+Change who can open {title}
+  ?
+
+Open {title} to anyone who reaches the cell
+  ?
+
+Open {title} only from the company's network
+  ?
+
+Open {title} only to people signed in to the cell
+  ?
+
+Change the ports of {title}
+  ?
+
+Change which apps {title} uses for people
+  ?
+
+Give {title} more room
+  ?
+
+Let {title} reach {onlyAddress}
+  ?
+
+Change what {title} reaches outside the cell
+  ?
+
+Change what one visitor may do on {title}
+  ?
+
+Change what {title} sends out at most
+  ?
+
+Keep a second copy of the data of {title}
+  ?
+
+Drop the second copy of the data of {title}
+  ?
+
+{#g} people ask for it
+  ?
+
+Yes
+  ?
+
+No
+  ?
+
+Set the backup target
+  ?
+
+Set the mail server
+  ?
+
+Move the mail domain
+  ?
+
+Set when someone leaves
+  ?
+
+Let the cell set its DNS records
+  ?
+
+Change DNS records
+  ?
+
+Set the model provider
+  ?
+
+Run a model in the cell
+  ?
+
+Call a tool outside the cell
+  ?
+
+Prepare an app to install
+  ?
+
+Let support in for a while
+  ?
+
+Carry out a plan
+  ?
+
+Change how the cell protects itself
+  ?
+
+Give a mail sender a limit of its own
+  ?
+
+The agent asks you something
+  ?
+
+Reply
+  ?
+
+Yes, for this task
+  ?
+
+Yes, always
+  ?
+
+Done
+  ?
+
+Will not do it
+  ?
+
+Cut it off
+  ?
+
+The app was removed, and its data is still in the cell.
+  ?
+
+Delete its data
+  ?
+
+It is harmless
+  ?
+
+This does not wait for you any more
+  ?
+
+Someone took care of it, or it settled itself.
+  ?
