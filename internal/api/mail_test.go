@@ -547,7 +547,7 @@ func TestAccountWithInvite(t *testing.T) {
 		t.Errorf("an account with its invite: %d %v", code, body)
 	}
 	// No mail reaches her: the password is made when somebody reads it.
-	if code, body := add("berta", ""); code != 201 || field(body, "invite") != nil || !there("berta") {
+	if code, body := add("berta", ""); code != 201 || field(body, "invite") != nil || field(body, "notInvited") != "No invitation went out: there is no mail address for berta." || !there("berta") {
 		t.Errorf("without an address: %d %v", code, body)
 	}
 	// The mail does not go out: no account, and the reason comes from the

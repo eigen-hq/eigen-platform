@@ -100,6 +100,9 @@ type task struct {
 		By          string `json:"by"`
 		Text        string `json:"text"`
 		Attachments []file `json:"attachments"`
+		// Platform says that the platform wrote it, such as for a yes that was
+		// a press of a button.
+		Platform bool `json:"platform"`
 	} `json:"reply"`
 	// Notes are what agents and people kept from earlier tasks (E-105);
 	// only the claim's answer has them.
@@ -176,6 +179,9 @@ func personPrompt(p *person) string {
 // (E-1130): a press of a button and an alert show it no words of theirs.
 func languagePrompt(t task) string {
 	name := platform.LanguageName(t.Language)
+	if name == "" && t.Person != nil {
+		return "\n\n## Language\n\nWrite everything this person sees in the language of their own words. What a button or the platform wrote is English for everyone and no sign of it.\n"
+	}
 	if name == "" {
 		return ""
 	}
@@ -1188,7 +1194,7 @@ func next(t task, said []item) (msgs, more []message, made int, err error) {
 	if t.Parent != "" && strings.HasPrefix(t.Reply.By, "cell-agent-") {
 		text = fmt.Sprintf("The agent of task %s answers, not a person:\n\n%s", t.Parent, text)
 	}
-	more = append(more, message{Role: "user", Name: t.Reply.By, Text: text, Files: t.Reply.Attachments})
+	more = append(more, message{Role: "user", Name: t.Reply.By, Text: text, Files: t.Reply.Attachments, Platform: t.Reply.Platform})
 	return msgs, more, 0, nil
 }
 
@@ -1200,6 +1206,7 @@ func (a *Agent) queued(ctx context.Context, task string) ([]message, []note, err
 			By          string `json:"by"`
 			Text        string `json:"text"`
 			Attachments []file `json:"attachments"`
+			Platform    bool   `json:"platform"`
 		} `json:"queued"`
 		Notes []note `json:"notes"`
 	}
@@ -1208,7 +1215,7 @@ func (a *Agent) queued(ctx context.Context, task string) ([]message, []note, err
 	}
 	out := make([]message, len(v.Queued))
 	for i, q := range v.Queued {
-		out[i] = message{Role: "user", Name: q.By, Text: q.Text, Files: q.Attachments}
+		out[i] = message{Role: "user", Name: q.By, Text: q.Text, Files: q.Attachments, Platform: q.Platform}
 	}
 	return out, v.Notes, nil
 }

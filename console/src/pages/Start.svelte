@@ -295,8 +295,10 @@
   // An item in the person's words: the question, why, and who asks.
   function say(i: Item): { q: string; means?: string; why: string; lead: Row["lead"] } {
     const c = changeOf(i);
-    const a = i.kind === "app" ? d?.apps.find((x) => x.name === i.app) : undefined;
-    const lead: Row["lead"] = i.kind === "app" ? { app: { title: i.appTitle ?? "", mark: a && markOf(a), state: "" } } : i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" ? { icon: "shield" } : i.kind === "hold" || i.kind === "pause" ? { icon: "mail" } : { agent: true };
+    // What happens inside an app wears its sign, whoever asks (E-1216).
+    const inApp = i.kind === "app" || i.inApp;
+    const a = inApp ? d?.apps.find((x) => x.name === i.app) : undefined;
+    const lead: Row["lead"] = inApp ? { app: { title: i.appTitle ?? a?.title ?? i.app ?? "", mark: a && markOf(a), state: "" } } : i.by.kind === "person" ? { face: initials(nameOf(i.by.name)) } : i.kind === "alert" || i.kind === "attack" ? { icon: "shield" } : i.kind === "hold" || i.kind === "pause" ? { icon: "mail" } : { agent: true };
     if (c) return { q: named(c, title(c.app)), means: goes(c), why: c.reason || (c.removal ? "" : safety(c)), lead };
     const t = todoOf(i);
     if (t) return { q: t.title, why: `${t.why}${t.who ? ` For ${t.who}.` : ""}`, lead };
