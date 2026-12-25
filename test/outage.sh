@@ -97,20 +97,36 @@ db_pod() { umami get cluster db -o jsonpath='{.status.currentPrimary}'; }
 db_exec() { umami exec "$(db_pod)" -c postgres -- "$@"; }
 db_used() { db_exec df --output=pcent /var/lib/postgresql/data | tail -1 | tr -dc 0-9; }
 
+# crash <namespace>/<label> kills the container's own processes, not the pod:
+# a crash, not a deletion.
+crash() {
+  local pid
+  [ -n "$(kc -n "${1%%/*}" get pods -l "${1#*/}" -o name)" ] || fail "no pod is ${1}: the test looks for something that is not there"
+  echo "- $1"
+  for pid in $(kc -n "${1%%/*}" get pods -l "${1#*/}" -o jsonpath='{range .items[*].status.containerStatuses[*]}{.containerID}{"\n"}{end}' | sed 's|containerd://||' | xargs -n1 -r k3s crictl inspect -o go-template --template '{{.info.pid}}' 2>/dev/null); do
+    kill -KILL "$pid" 2>/dev/null || true
+  done
+}
+
 parts_die() {
   log "every part of the platform is killed, one after the other"
-  local p pid
+  local p i said=
   for p in cell-system/app.kubernetes.io/name=cell-operator cell-system/app.kubernetes.io/name=cell-api cell-system/app.kubernetes.io/name=keycloak \
     cell-system/cnpg.io/cluster=identity-db cell-system/cnpg.io/cluster=cell-db kube-system/app.kubernetes.io/name=traefik kube-system/k8s-app=kube-dns \
     cnpg-system/app.kubernetes.io/name=cloudnative-pg app-umami/cnpg.io/cluster=db; do
-    [ -n "$(kc -n "${p%%/*}" get pods -l "${p#*/}" -o name)" ] || fail "no pod is ${p}: the test looks for something that is not there"
-    echo "- $p"
-    # The container's own processes, not the pod: a crash, not a deletion.
-    for pid in $(kc -n "${p%%/*}" get pods -l "${p#*/}" -o jsonpath='{range .items[*].status.containerStatuses[*]}{.containerID}{"\n"}{end}' | sed 's|containerd://||' | xargs -n1 -r k3s crictl inspect -o go-template --template '{{.info.pid}}' 2>/dev/null); do
-      kill -KILL "$pid" 2>/dev/null || true
-    done
+    crash "$p"
   done
   back 10 "after its parts were killed"
+  # Who wants to sign in while only the sign-in is away reads so (E-1061).
+  crash cell-system/app.kubernetes.io/name=keycloak
+  for i in {1..120}; do
+    said=$(curl -sk -m 5 -H 'Accept: text/html' "https://auth.$domain/realms/cell" | grep -o '<h1>.*</h1>' || true)
+    [ -z "$said" ] || break
+    sleep 0.5
+  done
+  echo "at the sign-in's address: ${said:-nothing to read}"
+  [ -n "$said" ] || fail "whoever wants to sign in while the sign-in restarts reads nothing"
+  back 10 "after the sign-in was killed"
 }
 
 power_goes() {

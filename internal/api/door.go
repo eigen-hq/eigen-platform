@@ -13,9 +13,12 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -185,7 +188,9 @@ type Door struct {
 	Console string
 	// SignIn is the host of the cell's sign-in.
 	SignIn string
-	Now     func() time.Time
+	Now    func() time.Time
+	// looked is when the page last looked at each address (release).
+	looked sync.Map
 }
 
 func (d *Door) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -193,7 +198,8 @@ func (d *Door) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	host := onHost(r)
 	if d.SignIn != "" && host == d.SignIn {
 		d.release(ctx, host, nil)
-		d.answer(w, r, appRestarting, d.signIn(doorLanguage(r)), errorf(http.StatusServiceUnavailable, "Signing in is not possible right now | The sign-in is starting again. | Try again in a minute."))
+		en := signInDoor("en")
+		d.answer(w, r, appRestarting, signInDoor(doorLanguage(r)), errorf(http.StatusServiceUnavailable, "%s | %s | Try again in a minute.", en.Title, en.Why))
 		return
 	}
 	app := d.appOn(ctx, host)
@@ -244,9 +250,9 @@ func (d *Door) answer(w http.ResponseWriter, r *http.Request, mark string, v doo
 	}
 }
 
-// signIn is the page at the sign-in's address. The root there is nothing's:
-// what is asked is the realm.
-func (d *Door) signIn(lang string) doorView {
+// signInDoor is the page at the sign-in's address. The root there is
+// nothing's: what is asked is the realm.
+func signInDoor(lang string) doorView {
 	says := doorSays[lang].signIn
 	return doorView{Lang: lang, Face: "think", Title: says[0], Why: says[1], Text: says[2:], Asks: "/realms/cell"}
 }
@@ -255,9 +261,9 @@ func (d *Door) signIn(lang string) doorView {
 // where it stands.
 const doorLook = 2 * time.Second
 
-// release takes the page away from host once something answers there: the
+// release takes the page away once everything answers there again: the
 // operator does it within a second, but not while it is updated or down
-// itself, and an app that runs must not wait for that.
+// itself, and what runs must not stay behind the page for that.
 func (d *Door) release(ctx context.Context, host string, app *cellv1.App) {
 	now := d.Now()
 	if at, ok := d.looked.Load(host); ok && now.Sub(at.(time.Time)) < doorLook {
@@ -275,8 +281,8 @@ func (d *Door) release(ctx context.Context, host string, app *cellv1.App) {
 		}
 		route.SetName(cell.SignInDoor)
 	} else {
-		silent, _, err := cell.SilentHosts(ctx, d.Kube, cell.AppNamespace(app.Name), app.Name)
-		if err != nil || slices.Contains(silent, host) {
+		silent, _, err := cell.SilentHosts(ctx, d.Kube, "app-"+app.Name, app.Name)
+		if err != nil || len(silent) > 0 {
 			d.unseen(host, err)
 			return
 		}
@@ -287,7 +293,7 @@ func (d *Door) release(ctx context.Context, host string, app *cellv1.App) {
 
 func (d *Door) unseen(host string, err error) {
 	if err != nil {
-		d.Log.Info("the page of an app that does not answer: whether it answers again", "host", host, "error", err)
+		d.Log.Info("the page at an address where nothing answers: whether something does again", "host", host, "error", err)
 	}
 }
 
