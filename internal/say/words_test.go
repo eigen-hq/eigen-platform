@@ -284,7 +284,7 @@ var notForPeople = func() map[string]bool {
 		// Agents, ours and others.
 		"answer.Result wireMessage.Content wireMessage.ReasoningContent wireTool.Description wireTool.Parameters item.Output item.Text part.Text",
 		"adaptTask.Title adaptTask.Text changeView.AskedFor deployView.GoesOn workView.Says doneView.Says handoffView.Next webSearch().Next taskView.Input createTaskRequest.Input",
-		"toolView.Title toolView.Description toolView.InputSchema toolHints.Title tracePart.Content tracePart.Response a2aPart.Text a2aWait.Title a2aWait.Why a2aAnswer.Label remoteRun.Text replyView.Text letterView.Summary",
+		"toolView.Title toolView.Description toolView.InputSchema toolHints.Title tracePart.Content tracePart.Response a2aPart.Text a2aWait.Title a2aWait.Means a2aWait.Why a2aAnswer.Label remoteRun.Text replyView.Text letterView.Summary",
 		"ContextEntry.Body contextRequest.Body exportEntry.Body Document.Body Document.More",
 		// Programs, IT and files.
 		"rpcError.Message RuleLine.Raw trouble.Raw zip().Check updateRequest.Reason booking.Why booked.Why SignInValue.Where",

@@ -80,7 +80,9 @@ func TestRemovalSays(t *testing.T) {
 	if err := h.kube.Update(context.Background(), cr); err != nil {
 		t.Fatal(err)
 	}
-	if _, body := h.do("GET", "/v0/inbox", "admin", nil); !strings.Contains(fmt.Sprint(body), "The last one is of 2026-12-21 03:00 UTC. Reason given: No backup is needed.") {
+	// Who decides reads the platform's words, and the agent's beside them.
+	_, body = h.do("GET", "/v0/inbox", "admin", nil)
+	if it := nth(field(body, "items"), 0); field(it, "title") != "Remove Notes and delete its data" || !strings.HasSuffix(fmt.Sprint(field(it, "means")), "The backups stay. The last one is of 2026-12-21 03:00 UTC.") || field(it, "why") != "No backup is needed." {
 		t.Errorf("the inbox: %v", body)
 	}
 }

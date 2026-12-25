@@ -1,7 +1,7 @@
 <script lang="ts">
   // What waits for the person about this app, right under the head: a way
   // to the internet it asked for, a change to decide on, something wrong.
-  import { headline, safety } from "../../../lib/change";
+  import { goes, headline, safety } from "../../../lib/change";
   import { culprit } from "../../../lib/weeklog";
   import { ask } from "../../../shell/ask.svelte";
   import { ago, localTimes } from "../../../lib/time";
@@ -41,7 +41,7 @@
     {/if}
     {#each s.waiting as c (c.name)}
       {@const said = s.said[c.name]}
-      <Row icon="todo" title={s.short(c)} note={first(plain(c.reason || safety(c)))} href={said?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
+      <Row icon="todo" title={s.short(c)} note={goes(c) || first(plain(c.reason || safety(c)))} href={said?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
         {#snippet trail()}
           {#if said?.word}<span class="okm"><Icon name="check" size={14} />{said.word}</span>
           {:else}

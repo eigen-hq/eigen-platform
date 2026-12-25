@@ -22,11 +22,11 @@ the most: {~who} {bytes}, {~who2} {bytes2}, {~who3} {bytes3}
 app builds
   Bauen von Apps
 
-evicted
-  =
-
 memory or disk
   Arbeitsspeicher oder Platte
+
+memory
+  =
 
 disk
   Platte

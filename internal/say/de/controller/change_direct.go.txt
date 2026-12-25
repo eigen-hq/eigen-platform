@@ -14,9 +14,6 @@ the operator cannot run commands in pods
 its pod did not start within {@directStart}{waiting}
   der Pod dafür ist nicht innerhalb von {directStart} gestartet{waiting}
 
-[cut at 32 KiB]
-  [nach 32 KiB abgeschnitten]
-
 // {backup}: none
 Backup {~backup} holds it from right before: restore it
   Backup {backup} enthält den Stand von direkt davor. Hol es zurück

@@ -44,7 +44,7 @@ When an agent's change did not work, it says so itself: the row starts with "My 
 What needs a password or key, such as the backup target, mail and models, is a proposal on the agent's task, not on Changes. So is a call of an outside tool you did not ask for.
 
 1. On the task, check the values and fill in the fields only you can fill, such as a password or a key.
-2. Press **Yes, apply it**, or **No**.
+2. Press **Yes, do it**, or **No**.
 
 Result: the keys go straight to the setting's secret, never to the task or the agent.
 

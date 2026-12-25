@@ -372,19 +372,12 @@ func onOff(p planOperation) (string, bool) {
 	return "", false
 }
 
-// waitsForYou begins what says adds for a call that needs them.
-const waitsForYou = ". It waits for you: "
-
 // says is the call for the person who decides on it: what the operation
-// does, with what, and why it needs them.
+// does, and with what. One that needs a yes has words of its own (deedOf).
 func (op *callable) says(p planOperation) string {
 	out := op.inWords()
 	if on, ok := onOff(p); ok {
-		out += ": " + on
-		if op.NeedsYes != "" {
-			out += waitsForYou + op.NeedsYes
-		}
-		return out
+		return out + ": " + on
 	}
 	var with []string
 	for _, k := range slices.Sorted(maps.Keys(p.Path)) {
@@ -411,9 +404,6 @@ func (op *callable) says(p planOperation) string {
 	}
 	if len(with) > 0 {
 		out += " (" + strings.Join(with, "; ") + ")"
-	}
-	if op.NeedsYes != "" {
-		out += waitsForYou + op.NeedsYes
 	}
 	return out
 }
@@ -478,7 +468,7 @@ func (s *Server) callOperation(w http.ResponseWriter, r *http.Request, c *Caller
 			return s.handOff(w, r, op, p, in.Enter, handoff{Account: c.ID, By: c.Via})
 		}
 		if op.NeedsYes != "" && !in.Confirmed {
-			return saidYes(r.Context(), c, op.says(p))
+			return saidYes(r.Context(), c, s.deedOf(r.Context(), c, op, p).whole())
 		}
 	}
 	if in.Confirmed {
@@ -516,12 +506,13 @@ func forGood(p *cellv1.TaskProposal) string {
 	}
 	var out []string
 	for _, st := range pl.Steps {
+		does := deed{st.Says, st.Means}.whole()
 		if st.Command != nil && st.Command.Effect == cellv1.EffectDelete {
-			out = append(out, st.Says)
+			out = append(out, does)
 		}
 		if st.Operation != nil {
 			if op, err := callableOf(st.Operation.Operation); err == nil && op.NeedsYes != "" {
-				out = append(out, st.Says)
+				out = append(out, does)
 			}
 		}
 	}
@@ -680,39 +671,42 @@ func (s *Server) mayCallFor(ctx context.Context, c *Caller, op *callable, p plan
 
 // checkOperation checks an operation step of a plan as far as it goes
 // before it runs, and says it in the platform's words.
-func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation) (string, error) {
+func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation) (deed, error) {
+	var none deed
 	op, err := callableOf(p.Operation)
 	if err != nil {
-		return "", err
+		return none, err
 	}
 	hand, err := s.byHand(ctx, op, *p, nil)
 	if err != nil {
-		return "", err
+		return none, err
 	}
 	switch {
 	case op.Method == http.MethodGet:
-		return "", errorf(http.StatusBadRequest, "%s only reads: a plan is for what changes something", op.ID)
+		return none, errorf(http.StatusBadRequest, "%s only reads: a plan is for what changes something", op.ID)
 	case op.ID == "runPlan" || op.ID == "callOperation":
-		return "", errorf(http.StatusBadRequest, "%s is no step of a plan", op.ID)
+		return none, errorf(http.StatusBadRequest, "%s is no step of a plan", op.ID)
 	case hand:
-		return "", errorf(http.StatusBadRequest, "%s answers what only the person reads: call it alone with callOperation, which gives them a link", op.ID)
+		return none, errorf(http.StatusBadRequest, "%s answers what only the person reads: call it alone with callOperation, which gives them a link", op.ID)
 	case c.Via != "" && op.Closed != "":
-		return "", errorf(http.StatusForbidden, "%s is for no AI: %s", op.ID, op.Closed)
+		return none, errorf(http.StatusForbidden, "%s is for no AI: %s", op.ID, op.Closed)
 	case c.Via != "" && op.NeedsYes != "" && ctx.Value(confirmedKey{}) == nil:
-		return "", errorf(http.StatusBadRequest, "%s needs the person's yes to exactly this: call it alone with callOperation", op.ID)
+		return none, errorf(http.StatusBadRequest, "%s needs the person's yes to exactly this: call it alone with callOperation", op.ID)
 	}
+	as := c
 	if c.Role == RoleAgent {
-		if _, err := s.mayCallFor(ctx, c, op, *p); err != nil {
-			return "", err
+		if as, err = s.mayCallFor(ctx, c, op, *p); err != nil {
+			return none, err
 		}
 	}
 	if err := op.check(*p, nil); err != nil {
-		return "", err
+		return none, err
 	}
 	if op.ID == "undoAction" {
-		return s.undoSays(ctx, p.Path["id"])
+		says, err := s.undoSays(ctx, p.Path["id"])
+		return deed{Says: says}, err
 	}
-	return op.says(*p), nil
+	return s.deedOf(ctx, as, op, *p), nil
 }
 
 // perform runs an operation as person c inside the call or the decision

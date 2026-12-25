@@ -642,8 +642,13 @@ func (n node) way(value string) []node {
 	return nil
 }
 
-// amount is a number with its unit, as sizes come.
-var amount = regexp.MustCompile(`^\d+\.\d+ ?([KMGT]i?B|%|h|s)$`)
+var (
+	// amount is a number with its unit, as sizes come.
+	amount = regexp.MustCompile(`^\d+\.\d+ ?([KMGT]i?B|%|h|s)$`)
+	// money is what something costs: 5,000 USD, 12.50 EUR.
+	money  = regexp.MustCompile(`^\d{1,3}(,\d{3})*(\.\d\d)? [A-Z]{3}$`)
+	points = strings.NewReplacer(",", ".", ".", ",")
+)
 
 // argument says a value after what stands before it.
 func (t *round) argument(v held, before string) string {
@@ -652,6 +657,8 @@ func (t *round) argument(v held, before string) string {
 		return ""
 	case v.kind == number, amount.MatchString(v.value):
 		return strings.Replace(v.value, ".", ",", 1)
+	case money.MatchString(v.value):
+		return points.Replace(v.value)
 	case strings.HasPrefix(v.kind, moment), v.kind == ours:
 		if out, ok := t.lasts(v.value, before); ok {
 			return out

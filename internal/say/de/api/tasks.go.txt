@@ -133,6 +133,12 @@ change {change} has not ended yet: a receipt follows its news
 change {change} ended {~phase}, so it did not work as proposed
   =
 
+worked
+  hat geklappt
+
+unclear
+  unklar
+
 Change: {change}
   Änderung: {change}
 
@@ -146,7 +152,8 @@ Effort: {unmark}
 Done when: {unmark}
   Ziel: {unmark}
 
-Receipt for change {change}: {outcome}
+// {outcome}: unclear | worked
+Receipt for change {change}: {~outcome}
   Ergebnis der Änderung {change}: {outcome|worked=hat geklappt|didNotWork=hat nicht geklappt|unclear=unklar|{outcome}}
 
 Checked and healthy

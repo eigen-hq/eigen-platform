@@ -44,9 +44,6 @@ The mailbox {username} was made for an earlier person.
 Share it with a team or delete it under Mail, then they get their own.
   Teile es mit einem Team, oder lösch es unter „Mail“. Dann bekommt die Person ein eigenes.
 
-sends
-  =
-
 {titleOf} got no more room
   Der Platz für {titleOf} ließ sich nicht vergrößern
 

@@ -11,7 +11,7 @@
   import MalwareLine from "./list/Malware.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { appsHead, appsWith, byUse, hardlyUsed, outage, perDay, workOn } from "../../lib/apps";
-  import { ended, headline, obj, open as isOpen, safety, type Change } from "../../lib/change";
+  import { ended, goes, headline, obj, open as isOpen, safety, type Change } from "../../lib/change";
   import { andList, deployState, ended as deployEnded, type Deploy } from "../../lib/deploy";
   import { mb } from "../../lib/container";
   import { downSaid, isDown } from "../../lib/home";
@@ -265,7 +265,7 @@
       {#if admin}{@render broken(all ? 99 : 3)}{/if}
       {#each waiting.slice(0, all ? 99 : Math.max(0, 3 - hurt)) as c (c.name)}
         {@const s = said[c.name]}
-        <Row icon="todo" title={short(c)} note={first(plain(c.reason || safety(c)))} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
+        <Row icon="todo" title={short(c)} note={goes(c) || first(plain(c.reason || safety(c)))} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
           {#snippet trail()}
             {#if s?.word}<span class="okm"><Icon name="check" size={14} />{s.word}</span>
             {:else}

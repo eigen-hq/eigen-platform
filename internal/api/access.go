@@ -289,7 +289,11 @@ func calledUsers(names []string, users []keycloak.User) []string {
 	out := make([]string, 0, len(names))
 	for _, n := range names {
 		u, _ := userNamed(users, n)
-		out = append(out, cmp.Or(u.Name, n))
+		called := cmp.Or(u.Name, n)
+		if u.Name != "" && slices.ContainsFunc(users, func(o keycloak.User) bool { return o.Name == u.Name && o.Username != u.Username }) {
+			called += " (" + n + ")"
+		}
+		out = append(out, called)
 	}
 	return out
 }

@@ -471,6 +471,9 @@ type spring struct {
 	x  ast.Expr
 	in *call
 	by filled
+	// near is one that what holds a name can be: its own words count, not
+	// what others put into it.
+	near bool
 }
 
 type visited struct {
@@ -492,7 +495,7 @@ type walk struct {
 // comes from there.
 var names = regexp.MustCompile(`^(Name|GenerateName|Namespace|ID|UID|Username|Email|Mail|Host|Hostname|URL|Address|Domain|Version|Image|Digest|Key|Path|Repo|Ref|Branch|Commit|File|Folder|Tag|Labels|Annotations|Subdomain|Phase|Kind|Type|APIVersion|Data|StringData|Command|Args|Operation|Code|Raw)$`)
 
-const deepest = 2
+const deepest = 3
 
 func (w *walk) variable(v *types.Var, in *call) {
 	if v == nil || w.seen[visited{v: v, in: in}] || v.IsField() && len(w.seen) > 0 && (w.near || names.MatchString(v.Name())) {
@@ -576,14 +579,14 @@ func (w *walk) value(e ast.Expr, in *call, by filled) {
 	if s, ok := w.constant(e); ok {
 		// "%d %s" has its words from what fills it.
 		if wordy.MatchString(s) || by.by != nil && strings.Contains(s, "%s") {
-			w.found(spring{e, in, by})
+			w.found(spring{x: e, in: in, by: by})
 		}
 		return
 	}
 	switch x := e.(type) {
 	case *ast.BinaryExpr:
 		if x.Op == token.ADD && textual(w.info.TypeOf(x)) {
-			w.found(spring{x, in, by})
+			w.found(spring{x: x, in: in, by: by})
 		}
 	case *ast.Ident, *ast.SelectorExpr, *ast.IndexExpr, *ast.SliceExpr, *ast.StarExpr:
 		if v := w.slot(x); v != nil {

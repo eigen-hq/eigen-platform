@@ -10,6 +10,9 @@ It may be gone already.
 Look at the cell's departments, teams and groups.
   Sieh dir die Abteilungen, Teams und Gruppen an.
 
+group
+  =
+
 {name} still has teams: {teams}
   Zu {name} gehören noch Teams: {teams}
 
@@ -42,28 +45,33 @@ Removing {group} stopped at {app}: {~msg}
 The group is still there; the apps before this one are cleaned up. Fix this and remove it again.
   Die Gruppe gibt es noch, aus den Apps davor ist sie schon heraus. Bring das in Ordnung und entferne sie dann noch einmal.
 
+// {called}: …
 // {kind}: group
-Remove the {~kind} {name}
-  {kind|department=Die Abteilung|team=Das Team|group=Die Gruppe|{kind}} {name} entfernen
+Remove the {~kind} {~called}
+  {kind|department=Die Abteilung|team=Das Team|group=Die Gruppe|{kind}} {called} entfernen
 
-{#n} people stay
-  {n} Personen bleiben
+// {called}: …
+{~called} stays in the company
+  {called} bleibt in der Firma
 
-1 person stays
-  1 Person bleibt
-
-// {stay}: 1 person stays | …
-{~stay} in the cell with their accounts
-  {stay} mit ihrem Konto hier
+Its {#n} people stay in the company
+  Die {n} Personen darin bleiben in der Firma
 
 {title} opens only to admins afterwards
   {title} ist danach nur noch für Admins offen
 
-{lose} lose {title}
-  {title} schließt sich für {lose}
+// {called}: …
+{~called} loses {title}
+  {called} verliert den Zugang zu {title}
 
-{title} stops using the tools of {usesTitle} for it
-  {title} nutzt dafür die Werkzeuge von {usesTitle} nicht mehr
+{#lose} of them lose {title}
+  {lose} von ihnen verlieren den Zugang zu {title}
 
-the rule {rule} of {title} goes
-  die Regel {rule} von {title} fällt weg
+{title} no longer works with {usesTitle} for it
+  {title} arbeitet für diese Gruppe nicht mehr mit {usesTitle} zusammen
+
+The rule {rule} of {title} goes with it
+  Die Regel {rule} von {title} fällt damit weg
+
+A new one of this name starts empty
+  Eine neue mit diesem Namen fängt leer an

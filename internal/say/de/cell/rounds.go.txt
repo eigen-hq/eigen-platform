@@ -1,6 +1,3 @@
-week
-  =
-
 The rounds are off.
   Die Rundgänge sind ausgeschaltet.
 

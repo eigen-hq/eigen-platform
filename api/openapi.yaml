@@ -13070,6 +13070,7 @@ components:
             headers: {type: object, additionalProperties: {type: string, maxLength: 512}, description: "Headers the app's API asks for (such as OCS-APIRequest: true); never a sign-in."}
             body: {description: "The JSON body; a string is sent as it is, with its Content-Type in headers."}
         says: {type: string, readOnly: true, description: "The step in the platform's words."}
+        means: {type: string, readOnly: true, description: "What follows from it that nothing takes back, in the platform's words: only for a step that needs the person's yes to exactly it."}
         offer:
           type: object
           readOnly: true
@@ -15174,7 +15175,9 @@ components:
         id: {type: string, description: "Names the item for snoozeInbox; a new question of the same task gets a new one."}
         kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, pause]}
         title: {type: string, description: "What it is about, in plain words."}
+        means: {type: string, description: "What a yes takes for good and what stays, in the platform's words: tell the person before they say it."}
         why: {type: string, description: "Why it was asked, when that is known: words of the day it was asked. An assistant and an agent get them with that date (E-844)."}
+        does: {type: array, items: {$ref: "#/components/schemas/InboxStep"}, description: "The steps a yes carries out, in order, when it takes several: tell the person each before they say yes."}
         app: {type: string, description: "The app it is about; none for the cell."}
         task: {type: string, description: "The task it came up in, if one."}
         by:
@@ -15189,6 +15192,13 @@ components:
         open: {allOf: [{$ref: "#/components/schemas/InboxCall"}], description: "The call that reads the item; left out where you may not make it."}
         actions: {type: array, description: "The answers you may give, each one call.", items: {$ref: "#/components/schemas/InboxAction"}}
         later: {type: string, format: date-time, description: "Until when you put it off; only in later."}
+    InboxStep:
+      type: object
+      additionalProperties: false
+      required: [says]
+      properties:
+        says: {type: string, description: "What the step does, in the platform's words."}
+        means: {type: string, description: "What follows from it that nothing takes back."}
     InboxCall:
       type: object
       additionalProperties: false

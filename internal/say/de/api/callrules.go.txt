@@ -76,9 +76,9 @@ In {title}, call {method} {path}: {~sent}
 In {title}, call {method} {path}
   In {title} {method} {path} aufrufen
 
-// {start}: The app's name in the catalog. | The app's name. | The machine's name, as listNodes has it. | The person's account, by its username. | object | string | …
-What that does, in the app's words: {~start}
-  Was das tut, sagt die App so: {start}
+// {quote}: …
+What that does, in the app's words: {~quote}
+  Was das tut, sagt die App so: {quote}
 
 empty
   leer
@@ -114,7 +114,7 @@ The rules did not go in: the plan's answer does not read
 approved in task {task}
   freigegeben in Aufgabe {task}
 
-// {failureText}:  and the bucket | , the database | . It waits for you:  | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
+// {failureText}:  and the bucket | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
 The rule for calls like {&likes} did not go in: {~failureText}.
   =
 

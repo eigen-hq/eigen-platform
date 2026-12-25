@@ -25,6 +25,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/room"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
 // The admin's side of what staff ask for (E-496): the requests for the same
@@ -1028,7 +1029,8 @@ func requestReason(g []*cellv1.Request) string {
 			names = append(names, q.Spec.Person.Name)
 		}
 	}
-	return "asked for by " + people(names) + " (" + g[0].Name + ")"
+	// It reaches the change as JSON, so the source does not show the way.
+	return say.Ours("asked for by " + people(names) + " (" + g[0].Name + ")")
 }
 
 // instead is what an admin wants done in place of the plan.

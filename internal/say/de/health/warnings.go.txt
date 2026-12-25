@@ -11,12 +11,6 @@ metrics
 The store that keeps what the cell measures {~does}.
   Der Speicher für die Messwerte der Plattform {does}.
 
-oom
-  =
-
-restarts
-  =
-
 {who} killed at {@utc}{limits}
   {who} wurde am {utc} beendet, weil der Arbeitsspeicher nicht reichte{limits}
 
@@ -44,9 +38,6 @@ but got:
 
 less than a day
   weniger als ein Tag
-
-volume
-  =
 
 volume {claim}: {#x}% of {bytes} used, {bytes2} left
   Volume {claim}: zu {x} % voll, von {bytes} sind noch {bytes2} frei

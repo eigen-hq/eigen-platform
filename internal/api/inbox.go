@@ -53,8 +53,14 @@ type inboxItem struct {
 	ID    string `json:"id"`
 	Kind  string `json:"kind"`
 	Title string `json:"title" said:"platform,Ours"`
+	// Means is what a yes takes for good, or what it leaves behind, in the
+	// platform's own words (E-1035); Why is what whoever asks says.
+	Means string `json:"means,omitempty" said:"platform"`
 	Why   string `json:"why,omitempty" said:"mixed"`
-	App   string `json:"app,omitempty"`
+	// Does are the steps of what waits, when it takes several: nobody says
+	// yes to a list they have not seen.
+	Does []inboxStep `json:"does,omitempty"`
+	App  string      `json:"app,omitempty"`
 	// Task is the task it came up in.
 	Task    string        `json:"task,omitempty"`
 	By      inboxBy       `json:"by"`
@@ -66,12 +72,16 @@ type inboxItem struct {
 	// Ours says that the platform wrote the title: it is no name of an app
 	// and not what an agent or a person wrote.
 	Ours bool `json:"-"`
-	// today is what the platform itself knows now; it comes before Why.
-	today string
 	// asked is the turn in which its agent asks for the yes once more.
 	asked string
 	// deploy is the deploy a change belongs to.
 	deploy string
+}
+
+// inboxStep is one thing a yes does: what, and what follows from it for good.
+type inboxStep struct {
+	Says  string `json:"says" said:"platform"`
+	Means string `json:"means,omitempty" said:"platform"`
 }
 
 type inboxView struct {
@@ -167,9 +177,6 @@ func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, erro
 		}
 		if model && it.Why != "" {
 			it.Why = saidThen(it.Why, it.At)
-		}
-		if it.today != "" {
-			it.Why = it.today + " Reason given: " + cmp.Or(it.Why, "none")
 		}
 		it.Actions = slices.DeleteFunc(it.Actions, func(a inboxAction) bool { return !offered(c, a.Operation) })
 		if it.Open != nil && !offered(c, it.Open.Operation) {
@@ -268,13 +275,13 @@ func (s *Server) waitingChanges(ctx context.Context, who *Caller, add func(inbox
 			continue
 		}
 		name := ref("", "name", cr.Name)
-		today := ""
+		means := ""
 		if goes, err := s.removal(ctx, cr, a); err != nil {
 			return err
 		} else if goes != nil {
-			today = goes.line()
+			means = goes.line()
 		}
-		add(inboxItem{ID: "change:" + cr.Name, asked: cr.Annotations[askedAgainAnnotation], deploy: cr.Labels[cellv1.LabelDeploy], Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, a), Ours: true, Why: cr.Spec.Reason, today: today, App: cr.Spec.App,
+		add(inboxItem{ID: "change:" + cr.Name, asked: cr.Annotations[askedAgainAnnotation], deploy: cr.Labels[cellv1.LabelDeploy], Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, a), Ours: true, Means: means, Why: cr.Spec.Reason, App: cr.Spec.App,
 			By: byOf(cr.Spec.Requester), At: cr.CreationTimestamp.UTC(), Open: refp("getChange", "name", cr.Name),
 			Actions: []inboxAction{
 				act("yes", "Approve", with(name, "approveChange"), map[string]any{"revision": revisionOf(a)}),
@@ -506,20 +513,26 @@ var proposalTitles = map[string]string{
 	"setProtection": "Change how the cell protects itself", "setSenderLimit": "Give a mail sender a limit of its own",
 }
 
-// proposalSays is what an agent's proposal does: a plan of one step is that
-// step, not a plan.
-func proposalSays(p *cellv1.TaskProposal) string {
-	if p.Operation == "runPlan" {
-		var plan struct {
-			Steps []struct {
-				Says string `json:"says"`
-			} `json:"steps"`
-		}
-		if json.Unmarshal([]byte(p.Values), &plan) == nil && len(plan.Steps) == 1 && plan.Steps[0].Says != "" {
-			return begin(strings.ReplaceAll(plan.Steps[0].Says, "`", ""), 200)
-		}
+// proposalSays puts what an agent's proposal does into its item: a plan of
+// one step is that step, one of several names the first and lists them all.
+func (it *inboxItem) proposalSays(p *cellv1.TaskProposal) {
+	var plan struct {
+		Steps []inboxStep `json:"steps"`
 	}
-	return cmp.Or(proposalTitles[p.Operation], p.Operation)
+	if p.Operation == "runPlan" {
+		_ = json.Unmarshal([]byte(p.Values), &plan)
+	}
+	for i := range plan.Steps {
+		plan.Steps[i].Says = strings.ReplaceAll(plan.Steps[i].Says, "`", "")
+	}
+	switch n := len(plan.Steps); {
+	case n == 0 || plan.Steps[0].Says == "":
+		it.Title = cmp.Or(proposalTitles[p.Operation], p.Operation)
+	case n == 1:
+		it.Title, it.Means = begin(plan.Steps[0].Says, 200), plan.Steps[0].Means
+	default:
+		it.Title, it.Does = begin(plan.Steps[0].Says, 160)+", and "+count(n-1, "more step", "more steps"), plan.Steps
+	}
 }
 
 // waitingInTasks are what agents' tasks wait for: a question, a proposal,
@@ -553,12 +566,14 @@ func (s *Server) taskWaits(t *cellv1.Task, add func(inboxItem)) {
 		if len(p.Credentials) > 0 {
 			input = []string{"credentials"}
 		}
-		add(inboxItem{ID: "proposal:" + t.Name + ":" + strconv.Itoa(step), Kind: "proposal", Task: t.Name, Title: proposalSays(p), Ours: true,
+		it := inboxItem{ID: "proposal:" + t.Name + ":" + strconv.Itoa(step), Kind: "proposal", Task: t.Name, Ours: true,
 			Why: summaryOf(t), App: t.Spec.App, By: by, At: p.At.UTC(), Open: open,
 			Actions: []inboxAction{
 				act("yes", "Approve", with(task, "approveProposal"), map[string]any{"step": step}, input...),
 				act("no", "Decline", with(task, "replyTask"), map[string]any{"text": "Rejected.", "proposal": step}),
-			}})
+			}}
+		it.proposalSays(p)
+		add(it)
 	} else if p == nil && t.Status.Phase == cellv1.RunWaitingForInput && t.Spec.Parent == "" {
 		at := t.CreationTimestamp.UTC()
 		if t.Status.FinishedAt != nil {

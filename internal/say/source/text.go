@@ -170,7 +170,7 @@ func (t *Tree) makes(c *ast.CallExpr) string {
 var (
 	// named is what the code calls something that holds a name. Only words the
 	// same function puts there ("an app that is gone") are then the platform's.
-	named = regexp.MustCompile(`(?i)^(title|name|displayname|username|email|mail|host|hostname|url|address|domain|version|image|id|uid|key|path|user|owner|model|namespace|repo|ref|branch|commit|file|folder|raw|output|label|tag|app|agent|person|by|group|server|machine|site|bucket|port|error|err|size|email|currency|country)s?(of)?$`)
+	named = regexp.MustCompile(`(?i)^(title|name|displayname|username|email|mail|host|hostname|url|address|domain|version|image|id|uid|key|path|user|owner|model|namespace|repo|ref|branch|commit|file|folder|raw|output|label|tag|app|agent|person|by|group|server|machine|site|bucket|port|error|err|size|email|currency|country|subject|quote)s?(of)?$`)
 	// plain is a word people read, not one of the code.
 	plain = regexp.MustCompile(`^(\p{Lu}\p{Ll}*([-'’]\p{L}+)?[.,!?…]?|\p{Ll}+)$`)
 	// item starts one of a list.
@@ -208,7 +208,11 @@ func (t *Tree) Texts() []Text {
 			continue
 		}
 		seen[s] = true
-		for _, x := range t.said(s, add) {
+		next := add
+		if s.near {
+			next = func(spring) {}
+		}
+		for _, x := range t.said(s, next) {
 			at := [2]string{x.File, x.Key}
 			i, ok := known[at]
 			if !ok {
@@ -658,6 +662,7 @@ func (t *Tree) holds(p part, more func(spring), near bool) []string {
 				}
 			}
 		}
+		s.near = near
 		more(s)
 	})
 	w.near = near

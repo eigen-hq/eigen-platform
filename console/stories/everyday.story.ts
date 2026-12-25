@@ -317,7 +317,7 @@ story("B9", async ({ must, as, browser }) => {
   await page.keyboard.press("Enter");
   await must("A draft stands in the books, and nothing leaves before his yes.", async () => {
     await expect(page.getByText("The invoice is written. Shall I send it?").first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Yes, apply it" })).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Yes, do it" })).toBeVisible();
     expect(await drafts()).toHaveLength(had + 1);
     expect(await theirs()).toBe(before);
   });

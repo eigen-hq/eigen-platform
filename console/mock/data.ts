@@ -1095,9 +1095,9 @@ export function cell(now: number, domain: string): Cell {
             { group: { name: "Sales", kind: "department" }, says: "Make Sales a department" },
             { group: { name: "Support", kind: "department" }, says: "Create Support as a department" },
             { group: { name: "Finance", kind: "department" }, says: "Create Finance as a department" },
-            { members: { group: "Finance", add: ["anna"] }, says: "Add anna to Finance", why: "Anna moves from Sales to Finance" },
-            { members: { group: "Sales", remove: ["anna"] }, says: "Take anna out of Sales" },
-            { access: { app: "crm", groups: ["Sales"] }, says: "Open crm to Sales (now: everyone)" },
+            { members: { group: "Finance", add: ["anna"] }, says: "Add Anna Weber to Finance", why: "Anna moves from Sales to Finance" },
+            { members: { group: "Sales", remove: ["anna"] }, says: "Take Anna Weber out of Sales" },
+            { access: { app: "crm", groups: ["Sales"] }, says: "Open CRM to Sales (now: everyone)" },
             {
               command: { app: "nextcloud", argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change" },
               says: "In nextcloud, run `/var/www/html/occ group:adduser editors anna` as www-data (the agent expects it to change)",
@@ -1108,6 +1108,46 @@ export function cell(now: number, domain: string): Cell {
         credentials: [],
         step: 4,
         at: at(MIN),
+      },
+    }),
+    // A few steps: the start page shows each before the yes (E-1035).
+    task("ask-mia-starts-n8wd", "ask", "", "WaitingForInput", 7 * MIN, {
+      input: "Mia Krüger starts on Monday in accounting. Get everything ready, and Paul's old exports can go",
+      result: "Everything is ready for Mia's first day. She gets her invite on Sunday evening.",
+      steps: [
+        { at: at(7 * MIN), call: "GET /v0/users" },
+        { at: at(6 * MIN), call: "POST /v0/plans" },
+      ],
+      proposal: {
+        operation: "runPlan",
+        values: {
+          steps: [
+            { person: { username: "mia", name: "Mia Krüger", email: "mia@example.com", invite: true }, says: "Create an account for Mia Krüger (mia, mia@example.com) and mail an invite" },
+            { members: { group: "finance", add: ["mia"] }, says: "Add Mia Krüger to Finance" },
+            { operation: { operation: "deleteExport", path: { folder: "example.com-2026-05-04-080000" } }, says: "Delete the export of 2026-05-04 08:00 UTC", means: "It is gone from the backup storage for good.", why: "Paul left, and nobody has fetched it" },
+          ],
+        },
+        credentials: [],
+        step: 2,
+        at: at(6 * MIN),
+      },
+    }),
+    // What nothing takes back: the card says it before the yes.
+    task("ask-tom-mailbox-z4hn", "ask", "", "WaitingForInput", 9 * MIN, {
+      input: "Tom left in May. Clean up what he left behind",
+      result: "Tom's mailbox is the last thing left. Nobody has opened it since June, and his open invoices are with Lea.",
+      steps: [
+        { at: at(9 * MIN), call: "GET /v0/mail/boxes" },
+        { at: at(8 * MIN), call: "POST /v0/operations/removeMailbox" },
+      ],
+      proposal: {
+        operation: "runPlan",
+        values: {
+          steps: [{ operation: { operation: "removeMailbox", path: { name: "tom" } }, says: "Delete the mailbox of Tom Brandt with all its mail", means: "Nothing brings it back, and mail to it bounces from then on." }],
+        },
+        credentials: [],
+        step: 2,
+        at: at(8 * MIN),
       },
     }),
     // A plan nobody answered before its app was removed: the platform took it back.
@@ -1150,7 +1190,7 @@ export function cell(now: number, domain: string): Cell {
       steps: [{ at: at(6 * DAY), call: "POST /v0/plans" }],
       proposal: {
         operation: "runPlan",
-        values: { summary: "Marketing sees the board.", steps: [{ access: { app: "kanboard", groups: ["Marketing"] }, says: "Open kanboard to Marketing (now: nobody)" }] },
+        values: { summary: "Marketing sees the board.", steps: [{ access: { app: "kanboard", groups: ["Marketing"] }, says: "Open Kanboard to Marketing (now: nobody)" }] },
         credentials: [],
         step: 1,
         at: at(6 * DAY),

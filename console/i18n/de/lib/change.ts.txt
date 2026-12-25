@@ -361,6 +361,9 @@ Tried on a copy first: it failed${checks}${t.message ? ` (${t.message})` : ""}
 Being tried on a copy: ${t.phase.toLowerCase() || "waiting"}
   Wird gerade an einer Kopie ausprobiert
 
+${says} The last one is from ${dayIn(last)} at ${clock24(last)}.
+  ${says} Das letzte ist von ${dayIn(last)} um ${clock24(last)} Uhr.
+
 Counts as running only once its health check passes
   Die App gilt erst als installiert, wenn sie wirklich läuft
 

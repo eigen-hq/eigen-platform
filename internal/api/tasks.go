@@ -1309,9 +1309,19 @@ func (s *Server) finishTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return err
 		}
 		// The news of a change is answered with a receipt (E-109); a plain
-		// result would end the task as if the change were seen to.
+		// result would end the task as if the change were seen to. For one
+		// that went well the platform writes it (E-1036).
 		if news := t.Status.Reply; req.Answer == nil && !req.Failed && !req.Waiting && news != nil && news.Change != "" {
-			return errorf(http.StatusBadRequest, "the news of change %s needs an answer with a receipt for it", news.Change)
+			cr, err := s.taskChange(r.Context(), t, news.Change)
+			if err != nil {
+				return err
+			}
+			outcome := wentWell(cr)
+			if outcome == "" || strings.TrimSpace(req.Result) == "" {
+				return errorf(http.StatusBadRequest, "the news of change %s needs an answer with a receipt for it", news.Change)
+			}
+			req.Answer = &cellv1.TaskAnswer{Summary: begin(req.Result, 1900), Receipt: &cellv1.TaskReceipt{Change: cr.Name, Outcome: outcome}}
+			req.Result = ""
 		}
 		result := req.Result
 		if req.Answer != nil {
@@ -1597,6 +1607,29 @@ func (s *Server) checkReceipt(ctx context.Context, t *cellv1.Task, rc *cellv1.Ta
 		return bad("change %s ended %s, so it did not work as proposed", rc.Change, cr.Status.Phase)
 	}
 	return nil
+}
+
+// wentWell is what the platform itself can say in a receipt for cr: it
+// worked, or its watch still goes on. Empty where somebody has to look: it
+// did not succeed, or one of its checks failed or saw too little.
+func wentWell(cr *cellv1.ChangeRequest) string {
+	if cr == nil || cr.Status.Phase != cellv1.RunSucceeded {
+		return ""
+	}
+	outcome := "worked"
+	if len(cr.Status.Checks) < len(cr.Spec.Checks) {
+		outcome = "unclear"
+	}
+	for _, c := range cr.Status.Checks {
+		switch c.State {
+		case "Failed", "Inconclusive":
+			return ""
+		case "Passed":
+		default:
+			outcome = "unclear"
+		}
+	}
+	return outcome
 }
 
 // quoted tells whether the step's result holds quote, whitespace aside (a

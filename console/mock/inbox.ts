@@ -5,7 +5,7 @@
 import type { components } from "../src/lib/api/schema";
 import { headline } from "../src/lib/change.ts";
 import { agentName, type Task } from "../src/lib/task.ts";
-import { onlyStep } from "../src/ds/talk/proposal.ts";
+import { planSteps, type Proposal } from "../src/ds/talk/proposal.ts";
 import type { Cell } from "./data.ts";
 import { requests } from "./requests.ts";
 
@@ -22,6 +22,14 @@ const PROPOSES: Record<string, string> = {
   runPlan: "Carry out a plan", setProtection: "Change how the cell protects itself", setSenderLimit: "Give a mail sender a limit of its own",
 };
 
+// As the API (E-1035): a plan of one step is that step, one of several says each.
+function proposes(p: Proposal): Pick<Item, "title" | "means" | "does"> {
+  const steps = planSteps(p).map((s) => ({ says: (s.says ?? "").replaceAll("`", ""), ...(s.means && { means: s.means }) }));
+  const [first, ...more] = steps;
+  if (!first) return { title: PROPOSES[p.operation] ?? p.operation };
+  return more.length ? { title: `${first.says}, and ${more.length} more ${more.length === 1 ? "step" : "steps"}`, does: steps } : { title: first.says, means: first.means };
+}
+
 function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Alert"][]): Item[] {
   const title = (app: string) => c.apps.find((a) => a.name === app)?.title || app;
   const out: Item[] = [];
@@ -29,7 +37,7 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
     if (x.phase !== "WaitingForApproval" || !x.mayDecide) continue;
     const name = { name: x.name };
     out.push({
-      id: `change:${x.name}`, kind: "change", title: headline(x, title(x.app)), why: x.reason, app: x.app, at: x.createdAt, open: { operation: "getChange", params: name },
+      id: `change:${x.name}`, kind: "change", title: headline(x, title(x.app)), means: x.removal?.says, why: x.reason, app: x.app, at: x.createdAt, open: { operation: "getChange", params: name },
       by: x.requester.kind === "Human" ? { kind: "person", name: x.requester.name } : x.requester.kind === "Agent" ? { kind: "agent", name: x.requester.name } : { kind: "operator", name: "Operator" },
       actions: [act("yes", "Approve", "approveChange", name, { revision: x.revision ?? "" }), act("no", "Decline", "rejectChange", name)],
     });
@@ -50,7 +58,7 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
     if (t.proposal && !t.proposal.sent && !t.proposal.ended && ended) {
       const p = t.proposal;
       out.push({
-        id: `proposal:${t.name}:${p.step}`, kind: "proposal", title: onlyStep(p)?.says?.replaceAll("`", "") ?? PROPOSES[p.operation] ?? p.operation, why: says, app, by, at: p.at, open,
+        id: `proposal:${t.name}:${p.step}`, kind: "proposal", ...proposes(p), why: says, app, by, at: p.at, open,
         actions: [act("yes", "Approve", "approveProposal", name, { step: p.step }, p.credentials.length ? ["credentials"] : undefined), act("no", "Decline", "replyTask", name, { text: "Rejected.", proposal: p.step })],
       });
     } else if ((!t.proposal || t.proposal.ended) && t.phase === "WaitingForInput" && !t.parent) {

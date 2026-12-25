@@ -506,7 +506,8 @@ func toolSays(app *cellv1.App, t *appTool, c cellv1.AppCall, asks string) string
 	if asks != "" {
 		return titleOf(app) + ": " + asks
 	}
-	return callSays(app, c) + ". What that does, in the app's words: " + modeltext.Start(firstSentence(t.what()), 300)
+	quote := modeltext.Start(firstSentence(t.what()), 300)
+	return callSays(app, c) + ". What that does, in the app's words: " + quote
 }
 
 // maxSaysBody is how much of a call's body or arguments its words show.

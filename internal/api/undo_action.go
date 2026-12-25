@@ -291,8 +291,7 @@ func (n peopleNow) called(target string) string {
 	kind, name, _ := strings.Cut(target, "/")
 	switch kind {
 	case "user":
-		u, _ := userNamed(n.users, name)
-		return cmp.Or(u.Name, name)
+		return calledUsers([]string{name}, n.users)[0]
 	case "group":
 		g, _ := n.group(name)
 		return cmp.Or(g.Title, name)

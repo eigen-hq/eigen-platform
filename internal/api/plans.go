@@ -45,8 +45,10 @@ type planStep struct {
 	// Operation is one call of the platform's own API as the person who
 	// approves the plan, for what is no tool of the agent's (E-710).
 	Operation *planOperation `json:"operation,omitempty"`
-	// Says is the step in the platform's words, for the person who decides.
-	Says string `json:"says,omitempty" said:"platform"`
+	// Says is the step in the platform's words, for the person who decides,
+	// and Means what follows from it that nothing takes back (E-1035).
+	Says  string `json:"says,omitempty" said:"platform"`
+	Means string `json:"means,omitempty" said:"platform"`
 	// Offer is the rule an admin's yes on a call or tool step of an agent's
 	// plan may make (E-608): the places that may differ, or why calls like
 	// it are never learned. The platform writes it, as it writes Says.
@@ -172,9 +174,6 @@ func (s *Server) planFor(w http.ResponseWriter, r *http.Request, c *Caller, p pl
 		}
 		if q := taskOf(ctx).Asked; ok {
 			actionDetail(ctx, q.says())
-			for i := range p.Steps {
-				p.Steps[i].Says, _, _ = strings.Cut(p.Steps[i].Says, waitsForYou)
-			}
 			writeJSON(w, http.StatusOK, s.runSteps(s.asAsked(ctx), q.person(), p))
 			return nil
 		}
@@ -222,11 +221,11 @@ func (s *Server) checkPlan(ctx context.Context, c *Caller, p *plan) error {
 	for i := range p.Steps {
 		st := &p.Steps[i]
 		st.Offer = nil
-		says, err := s.checkStep(ctx, c, st, k)
+		does, err := s.checkStep(ctx, c, st, k)
 		if err != nil {
 			return stepError(i, err)
 		}
-		st.Says = says
+		st.Says, st.Means = does.Says, does.Means
 		k.makes(st)
 	}
 	groupOffers(p.Steps)
@@ -277,7 +276,7 @@ func (k *planKnows) makes(st *planStep) {
 }
 
 // checkStep checks a step and gives what it says.
-func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, k *planKnows) (string, error) {
+func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, k *planKnows) (deed, error) {
 	kinds := 0
 	for _, set := range []bool{st.Group != nil, st.Members != nil, st.Person != nil, st.Access != nil, st.Command != nil, st.Tool != nil, st.Call != nil, st.Operation != nil} {
 		if set {
@@ -285,25 +284,26 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, k *plan
 		}
 	}
 	if kinds != 1 {
-		return "", errorf(http.StatusBadRequest, "a step is exactly one of group, members, person, access, command, tool, call or operation")
+		return deed{}, errorf(http.StatusBadRequest, "a step is exactly one of group, members, person, access, command, tool, call or operation")
 	}
+	says := func(line string, err error) (deed, error) { return deed{Says: line}, err }
 	switch {
 	case st.Group != nil:
 		return s.checkGroupStep(ctx, st.Group, k)
 	case st.Members != nil:
-		return checkMembersStep(st.Members, k)
+		return says(checkMembersStep(st.Members, k))
 	case st.Person != nil:
-		return s.checkPersonStep(ctx, st.Person, k)
+		return says(s.checkPersonStep(ctx, st.Person, k))
 	case st.Access != nil:
-		return s.checkAccessStep(ctx, c, st.Access, k)
+		return says(s.checkAccessStep(ctx, c, st.Access, k))
 	case st.Tool != nil:
-		return s.checkToolStep(ctx, c, st, k.acts[st.Tool.App])
+		return says(s.checkToolStep(ctx, c, st, k.acts[st.Tool.App]))
 	case st.Call != nil:
-		return s.checkCallStep(ctx, c, st)
+		return says(s.checkCallStep(ctx, c, st))
 	case st.Operation != nil:
 		return s.checkOperation(ctx, c, st.Operation)
 	}
-	return s.checkCommandStep(ctx, c, st.Command)
+	return says(s.checkCommandStep(ctx, c, st.Command))
 }
 
 // mayMake tells whether a step may make, change or remove a group so named.
@@ -319,32 +319,32 @@ func mayMake(name string) error {
 	return nil
 }
 
-func (s *Server) checkGroupStep(ctx context.Context, g *planGroup, k *planKnows) (string, error) {
+func (s *Server) checkGroupStep(ctx context.Context, g *planGroup, k *planKnows) (deed, error) {
 	if err := mayMake(g.Name); err != nil {
-		return "", err
+		return deed{}, err
 	}
 	if g.Remove {
 		if g.Title != "" || g.Kind != "" || g.Parent != "" {
-			return "", errorf(http.StatusBadRequest, "a step that removes a group names only the group")
+			return deed{}, errorf(http.StatusBadRequest, "a step that removes a group names only the group")
 		}
 		if !k.hasGroup(g.Name) {
-			return g.Name + " is not there, so there is nothing to remove", nil
+			return deed{Says: g.Name + " is not there, so there is nothing to remove"}, nil
 		}
 		rm, _, err := s.removalOf(ctx, g.Name)
 		if err != nil {
-			return "", err
+			return deed{}, err
 		}
-		return removalSays(rm), nil
+		return rm.deed(peopleNow{users: k.users, groups: k.groups}), nil
 	}
 	kind, err := groupKind(g.Kind, g.Parent)
 	if err != nil {
-		return "", err
+		return deed{}, err
 	}
 	g.Kind = kind
 	if g.Parent != "" && !k.hasGroup(g.Parent) {
-		return "", errorf(http.StatusBadRequest, "department %s does not exist, nor does a step before this one make it", g.Parent)
+		return deed{}, errorf(http.StatusBadRequest, "department %s does not exist, nor does a step before this one make it", g.Parent)
 	}
-	return groupSays(g, k.groups), nil
+	return deed{Says: groupSays(g, k.groups)}, nil
 }
 
 func checkMembersStep(m *planMembers, k *planKnows) (string, error) {
@@ -367,7 +367,7 @@ func checkMembersStep(m *planMembers, k *planKnows) (string, error) {
 			return "", errorf(http.StatusBadRequest, "nobody is called %s, nor does a step before this one make them: a person step makes the account", u)
 		}
 	}
-	return membersSays(m, k.groups), nil
+	return membersSays(m, k), nil
 }
 
 func (s *Server) checkPersonStep(ctx context.Context, p *planPerson, k *planKnows) (string, error) {
@@ -599,36 +599,37 @@ func calledAll(names []string, groups []keycloak.Group) []string {
 	return out
 }
 
-func membersSays(m *planMembers, groups []keycloak.Group) string {
-	called := calledAll([]string{m.Group}, groups)[0]
+func membersSays(m *planMembers, k *planKnows) string {
+	called := calledAll([]string{m.Group}, k.groups)[0]
+	come, leave := cell.AndList(calledUsers(m.Add, k.users)), cell.AndList(calledUsers(m.Remove, k.users))
+	role := roleSays[strings.ToLower(m.Group)]
+	as := func(who []string) string {
+		if len(who) == 1 {
+			return role
+		}
+		_, one, _ := strings.Cut(role, " ")
+		return one + "s"
+	}
 	var parts []string
-	if m.Group == GroupGuests {
-		if len(m.Add) > 0 {
-			parts = append(parts, strings.Join(m.Add, ", ")+" counts as from outside: opens only the apps they are let in to")
+	say := func(who []string, line string) {
+		if len(who) > 0 {
+			parts = append(parts, line)
 		}
-		if len(m.Remove) > 0 {
-			parts = append(parts, strings.Join(m.Remove, ", ")+" works here from now on")
-		}
-		return strings.Join(parts, "; ")
 	}
-	if role := roleSays[strings.ToLower(m.Group)]; role != "" {
-		if len(m.Add) > 0 {
-			parts = append(parts, "make "+strings.Join(m.Add, ", ")+" "+role+" of the cell")
+	switch {
+	case m.Group == GroupGuests:
+		say(m.Add, "count "+come+" as from outside: they open only the apps they are let in to")
+		say(m.Remove, "count "+leave+" as working here from now on")
+	case role != "":
+		say(m.Add, "make "+come+" "+as(m.Add)+" of the cell")
+		if len(m.Remove) == 1 {
+			say(m.Remove, leave+" is no longer "+role+" of the cell")
+		} else {
+			say(m.Remove, leave+" are no longer "+as(m.Remove)+" of the cell")
 		}
-		if len(m.Remove) > 0 {
-			parts = append(parts, strings.Join(m.Remove, ", ")+" is no longer "+role+" of the cell")
-		}
-		s := strings.Join(parts, "; ")
-		if len(m.Add) == 0 { // it starts with a name, which stays as it is written
-			return s
-		}
-		return strings.ToUpper(s[:1]) + s[1:]
-	}
-	if len(m.Add) > 0 {
-		parts = append(parts, "add "+strings.Join(m.Add, ", ")+" to "+called)
-	}
-	if len(m.Remove) > 0 {
-		parts = append(parts, "take "+strings.Join(m.Remove, ", ")+" out of "+called)
+	default:
+		say(m.Add, "add "+come+" to "+called)
+		say(m.Remove, "take "+leave+" out of "+called)
 	}
 	s := strings.Join(parts, "; ")
 	return strings.ToUpper(s[:1]) + s[1:]
@@ -685,7 +686,7 @@ func accessSays(a *planAccess, app *cellv1.App, k *planKnows) string {
 	}
 	title, to := titleOf(app), calledOpen(app, a.Groups, k)
 	if p := a.People; p != nil {
-		come, left := people(calledUsers(p.Add, k.users)), people(calledUsers(p.Remove, k.users))
+		come, left := cell.AndList(calledUsers(p.Add, k.users)), cell.AndList(calledUsers(p.Remove, k.users))
 		switch {
 		case a.Groups == nil && len(p.Add) == 0:
 			return "Close " + title + " for " + left + " (now: " + now + ")"

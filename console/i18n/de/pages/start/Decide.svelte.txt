@@ -22,8 +22,8 @@ to change something
 to delete something
   etwas löscht
 
-What goes, and what stays<small>{c.removal.says}{#if c.removal.lastBackup}{" "}The last one is from {full(c.removal.lastBackup)}.{/if}</small>
-  Was geht und was bleibt<small>{c.removal.says}{#if c.removal.lastBackup}{" "}Das letzte ist vom {full(c.removal.lastBackup)} Uhr.{/if}</small>
+What goes, and what stays<small>{goes(c)}</small>
+  Was geht und was bleibt<small>{goes(c)}</small>
 
 recommends it
   empfiehlt das

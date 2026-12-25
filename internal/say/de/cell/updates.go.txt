@@ -1,6 +1,3 @@
-apply
-  =
-
 This update window does not work
   Dieses Zeitfenster für Updates geht nicht
 

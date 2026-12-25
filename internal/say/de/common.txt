@@ -316,6 +316,9 @@ Make it shorter.
 Malware scan
   Prüfung auf Schadsoftware
 
+No backup holds it, so nothing brings it back.
+  Davon gibt es kein Backup. Danach lässt sich also nichts mehr zurückholen.
+
 Nobody here has this name
   So heißt hier niemand
 
@@ -864,9 +867,6 @@ file
 files
   =
 
-group
-  =
-
 has
   =
 
@@ -929,9 +929,6 @@ making a new admin password
   ein neues Admin-Passwort wird angelegt
 
 medium
-  =
-
-memory
   =
 
 mysql

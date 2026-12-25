@@ -1,6 +1,3 @@
-It waits for you:
-  Es wartet auf dich:
-
 This decision is the person's, and it waits for them
   =
 
@@ -81,7 +78,7 @@ a plain group
 a department
   Abteilung
 
-// {calledAll}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | people | …
+// {calledAll}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | …
 a team of {~calledAll}
   Team in {calledAll}
 
@@ -116,27 +113,31 @@ an auditor
 a viewer
   jemand mit der Rolle Einblick
 
-{add} counts as from outside: opens only the apps they are let in to
-  {add} als Gast führen, nur mit den dafür freigegebenen Apps
+count {&come} as from outside: they open only the apps they are let in to
+  {come} als Gast führen, nur mit den dafür freigegebenen Apps
 
-{remove} works here from now on
-  {remove} ab jetzt zum Team zählen, nicht mehr als Gast
+count {&leave} as working here from now on
+  {leave} ab jetzt zum Team zählen, nicht mehr als Gast
+
+// {add}: a manager | a viewer | an admin | an auditor
+make {&come} {~add} of the cell
+  die Rolle {add|an admin=Admin|a manager=Leitung|an auditor=Prüfung|a viewer=Einblick|admins=Admin|managers=Leitung|auditors=Prüfung|viewers=Einblick|{add}} geben: {come}
 
 // {role}: a manager | a viewer | an admin | an auditor
-make {add} {~role} of the cell
-  die Rolle {role|an admin=Admin|a manager=Leitung|an auditor=Prüfung|a viewer=Einblick|{role}} geben: {add}
+{&leave} is no longer {~role} of the cell
+  die Rolle {role|an admin=Admin|a manager=Leitung|an auditor=Prüfung|a viewer=Einblick|{role}} entziehen: {leave}
 
-// {role}: a manager | a viewer | an admin | an auditor
-{remove} is no longer {~role} of the cell
-  die Rolle {role|an admin=Admin|a manager=Leitung|an auditor=Prüfung|a viewer=Einblick|{role}} entziehen: {remove}
+// {remove}: a manager | a viewer | an admin | an auditor
+{&leave} are no longer {~remove} of the cell
+  die Rolle {remove|admins=Admin|managers=Leitung|auditors=Prüfung|viewers=Einblick|{remove}} entziehen: {leave}
 
-// {called}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | people | …
-add {add} to {~called}
-  zu {called} hinzufügen: {add}
+// {called}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | …
+add {&come} to {~called}
+  zu {called} hinzufügen: {come}
 
-// {called}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | people | …
-take {remove} out of {~called}
-  aus {called} herausnehmen: {remove}
+// {called}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | …
+take {&leave} out of {~called}
+  aus {called} herausnehmen: {leave}
 
 {username} has an account as planned (nothing to change)
   {username} hat schon ein Konto, genau wie geplant (nichts zu ändern)
@@ -182,28 +183,24 @@ Ask an admin to change the name or address under Team.
 everyone
   alle
 
-// {left}: nobody | …
-// {now}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | everyone | nobody | people | …
-Close {title} for {&~left} (now: {~now})
+// {now}: Admins | Auditors | Everyone from outside | Mail server | Malware scan | Managers | Reading aloud | Support | The agents | Viewers | Voice input | all its data | …
+Close {title} for {&left} (now: {~now})
   {title} für {left} schließen ({now|everyone=bisher für alle|bisher {now}})
 
-// {come}: nobody | …
-// {now}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | everyone | nobody | people | …
-Let {&~come} open {title} (now: {~now})
+// {now}: Admins | Auditors | Everyone from outside | Mail server | Malware scan | Managers | Reading aloud | Support | The agents | Viewers | Voice input | all its data | …
+Let {&come} open {title} (now: {~now})
   {title} für {come} öffnen ({now|everyone=bisher für alle|bisher {now}})
 
-// {come}: nobody | …
-// {left}: nobody | …
-// {now}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | everyone | nobody | people | …
-Let {&~come} open {title}, and no longer {&~left} (now: {~now})
+// {now}: Admins | Auditors | Everyone from outside | Mail server | Malware scan | Managers | Reading aloud | Support | The agents | Viewers | Voice input | all its data | …
+Let {&come} open {title}, and no longer {&left} (now: {~now})
   {title} für {come} öffnen, für {left} schließen ({now|everyone=bisher für alle|bisher {now}})
 
-// {now}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | everyone | nobody | people | …
+// {now}: Admins | Auditors | Everyone from outside | Mail server | Malware scan | Managers | Reading aloud | Support | The agents | Viewers | Voice input | all its data | …
 Open {title} to everyone who signs in to the cell (now: {~now})
   {title} für alle öffnen, die sich hier anmelden ({now|everyone=bisher für alle|bisher {now}})
 
-// {now}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | everyone | nobody | people | …
-// {to}: Admins | Auditors | Everyone from outside | Managers | Support | The agents | Viewers | nobody | people | …
+// {now}: Admins | Auditors | Everyone from outside | Mail server | Malware scan | Managers | Reading aloud | Support | The agents | Viewers | Voice input | all its data | …
+// {to}: Admins | Auditors | Everyone from outside | Mail server | Malware scan | Managers | Reading aloud | Support | The agents | Viewers | Voice input | all its data | …
 Open {title} to {~to} (now: {~now})
   {title} für {to} öffnen ({now|everyone=bisher für alle|bisher {now}})
 

@@ -1,9 +1,6 @@
 The data {app} left in the cell is deleted for good.
   Die Daten, die {app} hier hinterlassen hat, werden endgültig gelöscht.
 
-No backup holds it, so nothing brings it back.
-  Davon gibt es kein Backup. Danach lässt sich also nichts mehr zurückholen.
-
 No new backup is made first. The backups it has stay.
   Vorher wird kein neues Backup gemacht. Die vorhandenen bleiben.
 
