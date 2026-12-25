@@ -17,6 +17,7 @@ import (
 	"net/url"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -33,6 +34,7 @@ import (
 // the catalog, one for everyone, one for a group.
 func TestMCPGateway(t *testing.T) {
 	tc := newTestCell(t)
+	tc.assistantSignIn(t)
 	tc.passwordOnly(t)
 	admin := tc.adminAPI(t)
 	member := admin.account(t, "e2e-mcp-member", e2ePassword, "e2e-mcp-team", "cell-viewers")
@@ -47,54 +49,49 @@ func TestMCPGateway(t *testing.T) {
 		admin.installedAs(t, name, install, 10*time.Minute)
 	}
 
-	memberToken, outsiderToken, since := member.gatewayToken(t), outsider.gatewayToken(t), time.Now()
 	// Tokens for the gateway are short-lived (E-74).
-	if d := lifetime(t, memberToken); d <= 0 || d > 5*time.Minute {
+	if d := lifetime(t, member.gatewayToken(t)); d <= 0 || d > 5*time.Minute {
 		t.Errorf("a token for the gateway lasts %s, want at most 5m", d)
 	}
-	offers := func(token, app string) (bool, string) {
-		return tc.tool(t, token, "readOperation", map[string]any{"operation": "listAppTools", "path": map[string]any{"name": app}})
+	offers := func(who *apiClient, app string) (bool, string) {
+		return tc.tool(t, who.gatewayToken(t), "readOperation", map[string]any{"operation": "listAppTools", "path": map[string]any{"name": app}})
 	}
 	// The operator writes the gateway's configuration; the kubelet takes
 	// about a minute to hand it to the gateway.
 	waitFor(t, 3*time.Minute, func() error {
 		for _, app := range []string{notes, journal} {
-			if ok, says := offers(memberToken, app); !ok || !strings.Contains(says, tool) {
+			if ok, says := offers(member, app); !ok || !strings.Contains(says, tool) {
 				return fmt.Errorf("the tools of %s for a member of its group: %s", app, says)
 			}
 		}
 		return nil
 	})
-	// The wait may have used up most of the tokens' lifetime.
-	if time.Since(since) > 2*time.Minute {
-		memberToken, outsiderToken = member.gatewayToken(t), outsider.gatewayToken(t)
-	}
-	if ok, says := offers(outsiderToken, journal); ok {
+	if ok, says := offers(outsider, journal); ok {
 		t.Errorf("the tools of %s for someone outside its group: %s", journal, says)
 	}
 	// What an assistant gets to read first names the apps with their tools: as
 	// tools of its own while they are few, else by name (E-1204). Which of the
 	// two depends on what else the cell runs.
-	for who, token := range map[string]string{"member": memberToken, "outsider": outsiderToken} {
-		code, msg := tc.mcp(t, token, "tools/list", nil)
+	for _, who := range []*apiClient{member, outsider} {
+		code, msg := tc.mcp(t, who.gatewayToken(t), "tools/list", nil)
 		list, _ := json.Marshal(msg)
-		if n := len(toolNames(msg)); code != http.StatusOK || !strings.Contains(string(list), notes) || strings.Contains(string(list), journal) != (who == "member") {
-			t.Errorf("%s: HTTP %d, %d tools in %d bytes, names %s: %t, %s: %t", who, code, n, len(list), notes, strings.Contains(string(list), notes), journal, strings.Contains(string(list), journal))
+		if n := len(toolNames(msg)); code != http.StatusOK || !strings.Contains(string(list), notes) || strings.Contains(string(list), journal) != (who == member) {
+			t.Errorf("%s: HTTP %d, %d tools in %d bytes, names %s: %t, %s: %t", who.username, code, n, len(list), notes, strings.Contains(string(list), notes), journal, strings.Contains(string(list), journal))
 		} else {
-			t.Logf("through https://%s/mcp the %s's assistant has %d tools in %d bytes", tc.cfg.Host("mcp"), who, n, len(list))
+			t.Logf("through https://%s/mcp the assistant of %s has %d tools in %d bytes", tc.cfg.Host("mcp"), who.username, n, len(list))
 		}
 	}
 
 	// A call to an app the account may not use does not reach the app.
 	const wantsToken = "authentication required"
-	if ok, says := tc.tool(t, outsiderToken, journal+"_"+tool, map[string]any{}); ok || strings.Contains(says, wantsToken) {
+	if ok, says := tc.tool(t, outsider.gatewayToken(t), journal+"_"+tool, map[string]any{}); ok || strings.Contains(says, wantsToken) {
 		t.Errorf("outsider calls %s of %s: %s", tool, journal, says)
 	}
 	// The member's call reaches Memos, by either way. Memos wants a token of
 	// its own, which the gateway does not have (O-18), and says so as the
 	// tool's answer; the user's token for the gateway does not reach the app.
 	for name, args := range map[string]map[string]any{journal + "_" + tool: {}, "readAppTool": {"name": journal, "tool": tool, "arguments": map[string]any{}}} {
-		if ok, says := tc.tool(t, memberToken, name, args); ok || !strings.Contains(says, wantsToken) {
+		if ok, says := tc.tool(t, member.gatewayToken(t), name, args); ok || !strings.Contains(says, wantsToken) {
 			t.Errorf("member calls %s of %s with %s: %s", tool, journal, name, says)
 		}
 	}
@@ -106,21 +103,20 @@ func TestMCPGateway(t *testing.T) {
 			t.Errorf("tools/list with token %.10q: HTTP %d, want 401", token, code)
 		}
 	}
-	tc.assistantSignIn(t)
 
 	// A person's own assistant (E-141, E-142): the API's tools act as the person,
 	// with the person's token.
-	if ok, says := tc.tool(t, memberToken, "whoami", map[string]any{}); !ok || !strings.Contains(says, "e2e-mcp-member") || !strings.Contains(says, "assistant") {
+	if ok, says := tc.tool(t, member.gatewayToken(t), "whoami", map[string]any{}); !ok || !strings.Contains(says, "e2e-mcp-member") || !strings.Contains(says, "assistant") {
 		t.Errorf("member calls whoami: %s", says)
 	}
 	// Its arguments reach the API: a viewer reads one app.
-	if ok, says := tc.tool(t, memberToken, "readOperation", map[string]any{"operation": "getApp", "path": map[string]any{"name": notes}}); !ok || !strings.Contains(says, "phase") || !strings.Contains(says, notes+".") {
+	if ok, says := tc.tool(t, member.gatewayToken(t), "readOperation", map[string]any{"operation": "getApp", "path": map[string]any{"name": notes}}); !ok || !strings.Contains(says, "phase") || !strings.Contains(says, notes+".") {
 		t.Errorf("member reads getApp for %s: %s", notes, says)
 	}
 	// Only what no assistant has a use for is closed to it (E-710).
 	for path, want := range map[string]int{"/v0/whoami": http.StatusOK, "/v0/events": http.StatusForbidden} {
 		req, _ := http.NewRequest(http.MethodGet, "https://"+tc.cfg.Host("api")+path, nil)
-		req.Header.Set("Authorization", "Bearer "+memberToken)
+		req.Header.Set("Authorization", "Bearer "+member.gatewayToken(t))
 		resp, err := tc.hc.Do(req)
 		if err != nil {
 			t.Fatal(err)
@@ -168,23 +164,18 @@ func TestMCPGateway(t *testing.T) {
 		}
 	}
 	worker = worker.working(t, boss, notes)
-	var named string
-	for _, v := range field(worker.do(t, http.MethodGet, "/v0/apps/"+notes+"/tools", nil, http.StatusOK), "tools").([]any) {
-		if n, _ := field(v, "name").(string); strings.HasSuffix(n, tool) {
-			named = n
-		}
+	offered := asList(field(worker.do(t, http.MethodGet, "/v0/apps/"+notes+"/tools", nil, http.StatusOK), "tools"))
+	if !slices.ContainsFunc(offered, func(v any) bool { return field(v, "tool") == tool }) {
+		t.Errorf("the API lists no %s of %s: %v", tool, notes, offered)
 	}
-	if named == "" {
-		t.Fatalf("the API lists no %s of %s", tool, notes)
-	}
-	out := worker.do(t, http.MethodPost, "/v0/apps/"+notes+"/tools/"+named, map[string]any{"arguments": map[string]any{}}, http.StatusOK)
+	out := worker.do(t, http.MethodPost, "/v0/apps/"+notes+"/tools/"+tool, map[string]any{"arguments": map[string]any{}}, http.StatusOK)
 	if text, _ := json.Marshal(field(out, "content")); field(out, "isError") != true || !strings.Contains(string(text), wantsToken) {
-		t.Errorf("agent calls %s of %s: %v", named, notes, out)
+		t.Errorf("agent calls %s of %s: %v", tool, notes, out)
 	}
 	if code, out := worker.call(t, http.MethodGet, "/v0/apps/"+journal+"/tools", nil); code != http.StatusForbidden {
 		t.Errorf("agent lists the tools of another app than its task's: HTTP %d %v", code, out)
 	}
-	t.Logf("in task %s the agent calls %s of %s through the API; its own token gets nowhere at the gateway", worker.task, named, notes)
+	t.Logf("in task %s the agent calls %s of %s through the API; its own token gets nowhere at the gateway", worker.task, tool, notes)
 }
 
 // tool calls a tool as an assistant with token does: whether it went well,
@@ -279,12 +270,8 @@ func (tc *testCell) assistantSignIn(t *testing.T) {
 	if id := tc.registerAssistant(t, "http://localhost:4711/callback"); !strings.HasPrefix(id, keycloak.AssistantPrefix) {
 		t.Errorf("client registration: %q", id)
 	}
-	resp, err = tc.hc.Post(metadata+"/client-registration", "application/json", strings.NewReader(`{"redirect_uris":["http://example.com/cb"]}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if body := readBody(t, resp); resp.StatusCode != http.StatusBadRequest || !strings.Contains(body, "invalid_redirect_uri") {
-		t.Errorf("registration of a plain http address: HTTP %d %.300s", resp.StatusCode, body)
+	if code, body := tc.register(t, "http://example.com/cb"); code != http.StatusBadRequest || !strings.Contains(body, "invalid_redirect_uri") {
+		t.Errorf("registration of a plain http address: HTTP %d %.300s", code, body)
 	}
 	// The gateway reads the identity's metadata at its public address, which
 	// a pod cannot reach on a cell under .localhost.
@@ -302,29 +289,35 @@ func (tc *testCell) assistantSignIn(t *testing.T) {
 	}
 }
 
-// registerAssistant registers an MCP client at the cell (RFC 7591) and
-// returns its client ID. The cell takes 30 an hour from one address, and the
-// tests that ran before count: then it waits for its turn.
-func (tc *testCell) registerAssistant(t *testing.T, redirect string) string {
+// register asks the cell to know an MCP client (RFC 7591). It takes 30 an hour
+// from one address, ten of them at once, and the tests that ran before count:
+// then this waits for its turn.
+func (tc *testCell) register(t *testing.T, redirect string) (code int, says string) {
 	t.Helper()
 	body, _ := json.Marshal(map[string]any{"client_name": "e2e", "redirect_uris": []string{redirect}})
-	var reg struct {
-		ClientID string `json:"client_id"`
-	}
 	waitFor(t, 3*time.Minute, func() error {
 		resp, err := tc.hc.Post("https://"+tc.cfg.Host("auth")+"/.well-known/oauth-authorization-server/realms/"+keycloak.Realm+"/client-registration", "application/json", bytes.NewReader(body))
 		if err != nil {
 			t.Fatal(err)
 		}
-		data := readBody(t, resp)
-		if resp.StatusCode == http.StatusTooManyRequests {
-			return fmt.Errorf("client registration: %s", data)
-		}
-		if resp.StatusCode != http.StatusCreated || json.Unmarshal([]byte(data), &reg) != nil {
-			t.Fatalf("client registration: HTTP %d %.300s", resp.StatusCode, data)
+		if code, says = resp.StatusCode, readBody(t, resp); code == http.StatusTooManyRequests {
+			return fmt.Errorf("client registration: %s", says)
 		}
 		return nil
 	})
+	return code, says
+}
+
+// registerAssistant registers an MCP client for the test and returns its
+// client ID.
+func (tc *testCell) registerAssistant(t *testing.T, redirect string) string {
+	t.Helper()
+	var reg struct {
+		ClientID string `json:"client_id"`
+	}
+	if code, says := tc.register(t, redirect); code != http.StatusCreated || json.Unmarshal([]byte(says), &reg) != nil {
+		t.Fatalf("client registration: HTTP %d %.300s", code, says)
+	}
 	t.Cleanup(func() {
 		if err := tc.ident.Delete(context.Background(), reg.ClientID); err != nil {
 			t.Errorf("remove client %s: %v", reg.ClientID, err)
@@ -333,10 +326,11 @@ func (tc *testCell) registerAssistant(t *testing.T, redirect string) string {
 	return reg.ClientID
 }
 
-// gatewayToken signs the account in to the MCP gateway as a person's
-// assistant does (E-430): registration, code with PKCE at the identity, the
-// password form, the consent page, back to a loopback address. An
-// assistant's client takes no password grant.
+// gatewayToken is the token of the account's own assistant for the MCP
+// gateway, got as an assistant gets it (E-430): registration, code with PKCE at
+// the identity, the password form, the consent page, back to a loopback
+// address. An assistant's client takes no password grant. It lasts five
+// minutes; one that is two old is got anew.
 func (a *apiClient) gatewayToken(t *testing.T) string {
 	t.Helper()
 	return a.gatewayTokenIn(t, a.tc.browser(t))
@@ -345,8 +339,15 @@ func (a *apiClient) gatewayToken(t *testing.T) string {
 // gatewayTokenIn is gatewayToken in a browser that may be signed in already.
 func (a *apiClient) gatewayTokenIn(t *testing.T, b *http.Client) string {
 	t.Helper()
+	mine := &a.assistant
+	if mine.token != "" && time.Since(mine.at) < 2*time.Minute {
+		return mine.token
+	}
 	const redirect = "http://127.0.0.1/callback"
-	client := a.tc.registerAssistant(t, redirect)
+	if mine.client == "" {
+		mine.client = a.tc.registerAssistant(t, redirect)
+		t.Cleanup(func() { mine.client, mine.token = "", "" })
+	}
 	b.CheckRedirect = func(req *http.Request, _ []*http.Request) error {
 		if req.URL.Hostname() == "127.0.0.1" {
 			return http.ErrUseLastResponse
@@ -356,7 +357,7 @@ func (a *apiClient) gatewayTokenIn(t *testing.T, b *http.Client) string {
 	issuer := keycloak.Issuer("https://" + a.tc.cfg.Host("auth"))
 	verifier := rand.Text() + rand.Text()
 	sum := sha256.Sum256([]byte(verifier))
-	resp, err := b.Get(issuer + "/protocol/openid-connect/auth?" + url.Values{"response_type": {"code"}, "client_id": {client},
+	resp, err := b.Get(issuer + "/protocol/openid-connect/auth?" + url.Values{"response_type": {"code"}, "client_id": {mine.client},
 		"redirect_uri": {redirect}, "scope": {"openid profile"}, "state": {"e2e"},
 		"code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}}.Encode())
 	if err != nil {
@@ -369,7 +370,7 @@ func (a *apiClient) gatewayTokenIn(t *testing.T, b *http.Client) string {
 		t.Fatalf("signing %s in to the gateway ended at HTTP %d, %v %v", a.username, resp.StatusCode, back, err)
 	}
 	resp, err = a.tc.hc.PostForm(issuer+"/protocol/openid-connect/token", url.Values{"grant_type": {"authorization_code"},
-		"code": {back.Query().Get("code")}, "redirect_uri": {redirect}, "client_id": {client}, "code_verifier": {verifier}})
+		"code": {back.Query().Get("code")}, "redirect_uri": {redirect}, "client_id": {mine.client}, "code_verifier": {verifier}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -380,7 +381,8 @@ func (a *apiClient) gatewayTokenIn(t *testing.T, b *http.Client) string {
 	if err := json.Unmarshal([]byte(data), &tok); err != nil || tok.AccessToken == "" {
 		t.Fatalf("gateway token for %s: HTTP %d %s", a.username, resp.StatusCode, data)
 	}
-	return tok.AccessToken
+	mine.token, mine.at = tok.AccessToken, time.Now()
+	return mine.token
 }
 
 // signIn goes through the identity's pages as the person does, from the one

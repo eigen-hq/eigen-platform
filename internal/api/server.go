@@ -1280,7 +1280,10 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	var apiErr *Error
 	if !errors.As(err, &apiErr) {
-		s.log().Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
+		// Whoever asked may have gone meanwhile, by closing the page: no error.
+		if gone := r.Context().Err(); gone == nil || !errors.Is(err, gone) {
+			s.log().Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
+		}
 		if apiErr = unexpected(err); errors.Is(err, keycloak.ErrAway) {
 			if apiErr = signInAway(err); r.Method != http.MethodGet {
 				apiErr.Code = "" // it had begun, so it is not repeated blindly

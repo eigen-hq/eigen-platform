@@ -129,17 +129,13 @@ func TestTokenExchange(t *testing.T) {
 	// The person's assistant calls the app's tool. The kubelet takes about
 	// a minute to hand the gateway its configuration.
 	const tool = app + "_act"
-	var token string
-	var since time.Time
 	act := func() (out any, err error) {
-		if time.Since(since) > 2*time.Minute { // it lasts five
-			token, since = who.gatewayTokenIn(t, b), time.Now()
-		}
-		ok, says := tc.tool(t, token, tool, map[string]any{})
+		ok, says := tc.tool(t, who.gatewayTokenIn(t, b), tool, map[string]any{})
 		if !ok {
 			return nil, fmt.Errorf("%s: %.300s", tool, says)
 		}
-		return out, json.Unmarshal([]byte(says), &out)
+		err = json.Unmarshal([]byte(says), &out)
+		return out, err
 	}
 	waitFor(t, 4*time.Minute, func() (err error) { out, err = act(); return err })
 	claims("a tool call through the gateway", field(out, "claims"), app, "cell-mcp")
@@ -173,12 +169,13 @@ func TestTokenExchange(t *testing.T) {
 		return nil
 	})
 
-	// The API calls tools for agents without a token of the person: the app
-	// refuses, and the answer says what the person can do instead.
-	code, body := admin.call(t, http.MethodGet, "/v0/apps/"+app+"/tools", nil)
-	if says, _ := field(body, "error").(string); code != http.StatusBadGateway || !strings.Contains(says, "checks a token of the person") {
-		t.Errorf("the app's tools without a token of the person: HTTP %d %v", code, body)
+	// The API's own way to an app, which the cell's agents go too, brings the
+	// same token (E-1203): the app cannot tell the two apart.
+	ok, says := tc.tool(t, who.gatewayTokenIn(t, b), "callAppTool", map[string]any{"name": app, "tool": "act", "arguments": map[string]any{}})
+	if !ok || json.Unmarshal([]byte(says), &out) != nil {
+		t.Fatalf("the app's tool through the API: %.300s", says)
 	}
+	claims("a tool call through the API", field(out, "claims"), app, "cell-mcp")
 	// Nor can a caller name a person at the app's own address.
 	req, _ := http.NewRequest(http.MethodPost, "https://"+tc.cfg.Host(app)+"/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`))
 	req.Header.Set("X-Auth-Request-Preferred-Username", person)

@@ -40,6 +40,13 @@ type apiClient struct {
 	mu    sync.Mutex
 	token string
 	at    time.Time
+
+	// assistant is the account's own assistant: the client it registered as,
+	// and its token for the gateway (E-430).
+	assistant struct {
+		client, token string
+		at            time.Time
+	}
 }
 
 // adminAPI signs in as an admin of the cell: a machine account of its own
