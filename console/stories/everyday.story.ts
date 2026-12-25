@@ -1,6 +1,6 @@
 // Every day. Each story leaves the cell as it found it, or works with an app
 // of its own.
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { connectAssistant } from "./assistant.ts";
 import { anna, api, app, ben, carla, comeIn, expect, forget, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelHeard, modelSaw, modelSays, modelSaysSlowly, newcomer, remember, setPassword, shutOut, signIn, start, within, type Person } from "./people.ts";
 import { story } from "./story.ts";
@@ -460,6 +460,40 @@ story("B12", async ({ must, as, browser, undo }) => {
     await expect(card).toHaveCount(0);
     await page.goto(app("erp"));
     await expect(page.getByRole("link", { name: what })).toContainText("Bekommst du zurück");
+  });
+});
+
+story("B14", async ({ must, as, browser, undo }) => {
+  await as(lea); // who has been here before
+  undo(() => forget(lea));
+  const own = async (cookies: Awaited<ReturnType<BrowserContext["cookies"]>> = []) => (await browser.newContext({ locale: lea.language, storageState: { cookies, origins: [] } })).newPage();
+  const isIn = (page: Page) => expect(page.locator(`a[href="${app("office")}"]`)).toBeVisible();
+  let laptop = await own();
+  await laptop.goto(start("/"));
+  await laptop.getByLabel("Auf diesem Gerät angemeldet bleiben").check();
+  await signIn(laptop, lea);
+  await isIn(laptop);
+  await must("She closes the browser for the night, and in the morning her start page opens without a password.", async () => {
+    // What has no date is gone with the window.
+    const left = (await laptop.context().cookies()).filter((c) => c.expires > 0);
+    await laptop.context().close();
+    laptop = await own(left);
+    await laptop.goto(start("/"));
+    await isIn(laptop);
+  });
+  await must("Anna signs her out everywhere, and the laptop asks for the password again.", async () => {
+    const page = await as(anna);
+    await page.goto("/team");
+    await page.getByRole("button", { name: lea.name }).first().click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByRole("group", { name: /^Lea is still signed in at/ })).toContainText("stays signed in");
+    await sheet.getByRole("button", { name: "Sign out everywhere" }).click();
+    await expect(sheet.getByText(/^Lea is signed out/)).toBeVisible();
+    laptop = await laptop.context().newPage();
+    await laptop.goto(start("/"));
+    await expect(laptop.getByText("Ab und zu ist auch hier das Passwort dran.")).toBeVisible();
+    await expect(laptop.locator("#username")).toHaveValue(lea.id);
+    await expect(laptop.locator("#password")).toBeFocused();
   });
 });
 

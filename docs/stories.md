@@ -186,6 +186,13 @@ Mira is on site all day. Lea sits in the office and wants nothing on her phone.
 - Lea gets the word in the morning by mail, and none when nothing new waits. *(real cell)*
 - One tap ends it, and a lost phone is taken out from another device.
 
+### B14 Lea stays signed in on her own laptop
+
+Lea ticks on the sign-in page that she stays signed in on this device: nobody else uses it.
+
+- She closes the browser for the night, and in the morning her start page opens without a password.
+- Anna signs her out everywhere, and the laptop asks for the password again.
+
 ## C. Months later
 
 ### C1 Tom leaves

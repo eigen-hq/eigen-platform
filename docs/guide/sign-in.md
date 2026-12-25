@@ -1,6 +1,6 @@
 ---
 title: "How people sign in"
-summary: "One account for the console, the apps and outside services: the sign-in page, the second factor, and how long a sign-in lasts."
+summary: "One account for the console, the apps and outside services: the sign-in page, the second factor, how long a sign-in lasts, and how to stay signed in on a device of your own."
 area: How it works
 order: 5
 icon: lock
@@ -49,6 +49,13 @@ A second factor is a 6-digit code from an authenticator app on the person's phon
 
 A sign-in ends after 12 hours without use, and after 7 days at the most. Then people sign in again. Apps keep their own sessions, which can last longer than the cell's.
 
+On a device that only you use, tick "Stay signed in on this device" on the sign-in page. Then the console, your start page and the apps open there without a password for 30 days after you last came by, 90 days at the most, also when the browser was closed in between. Leave it out on a computer that others use too.
+
+- Whoever has a role in the cell, such as an admin or an auditor, signs in once a week all the same. So nobody who finds a laptop holds the cell's rights for months.
+- **Sign out** ends it on this device. On every other one it ends at once when you choose a new password or connect a new phone, unless you take the tick off "Sign me out on my other devices", and when an admin locks you or presses **Sign out everywhere** on your sheet.
+- Lost the device? A computer of the company you lock yourself (Guide: Look after everyone's computers); for any other one ask an admin for **Sign out everywhere** (Guide: Remove a person, or bring them back).
+- What the agents do for you in apps goes on for a week after you last wrote to them, however long you stay signed in.
+
 While the sign-in itself restarts, nobody is signed out. Most updates of the cell do without it: the new sign-in starts beside the old one. A bigger one, or a full machine, does not. The console says so and goes on by itself, usually within two minutes. What you wrote to the agent, or were about to share under Knowledge, waits in that browser tab until you send it, close it or sign out, also when the page loads again. Only someone who wants to sign in just then has to wait.
 
 ## Who sees what
@@ -70,6 +77,6 @@ It counts sign-ins, not use: a person who stays signed in, or an app that keeps 
 ## Details
 
 - Opening `https://console.{{domain}}` sends people to the sign-in page when they are not signed in, and back to the page they came from after.
-- Session times are as the cell ships. Access tokens last 5 minutes and are renewed behind the scenes. A lock, a role change or a group change made in the platform counts at once; one made in the identity's own console, up to 30 seconds later, or up to 5 minutes later when the sign-in goes away right after it.
+- Session times are as the cell ships: 12 hours without use and 7 days, or 30 and 90 days for who ticked to stay. Access tokens last 5 minutes and are renewed behind the scenes. A lock, a role change or a group change made in the platform counts at once; one made in the identity's own console, up to 30 seconds later, or up to 5 minutes later when the sign-in goes away right after it.
 - An app may keep its own session after a sign-out. **Sign out everywhere**, by an admin, ends the cell's sessions (Guide: Remove a person, or bring them back).
 - The sign-in rules are for people. A script's machine account signs in with an app password and no second factor; agents and apps sign in with tokens of their own.

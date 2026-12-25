@@ -1,5 +1,6 @@
-<#-- Whoever changes a password of their own accord says whether their other
-     devices stay signed in. One the cell asks for, with an invite or after a
+<#-- Whoever changes a password of their own accord may keep their other
+     devices signed in; without a word they are signed out, since a sign-in can
+     last for weeks (E-1141). One the cell asks for, with an invite or after a
      reset, always ends the old sign-ins: there is nothing to decide. -->
 <#macro logoutOtherSessions>
     <#if isAppInitiatedAction??>
@@ -7,7 +8,7 @@
         <div class="${properties.kcFormOptionsWrapperClass!}">
             <div class="checkbox">
                 <label>
-                    <input type="checkbox" id="logout-sessions" name="logout-sessions" value="on">
+                    <input type="checkbox" id="logout-sessions" name="logout-sessions" value="on" checked>
                     ${msg("logoutOtherSessions")}
                 </label>
             </div>

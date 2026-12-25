@@ -451,6 +451,9 @@ Send it again.
 Set that place again to use it.
   Richte den Ort wieder ein, wenn du es nutzen willst.
 
+Sign in.
+  Melde dich an.
+
 Sign out and in again.
   Melde dich ab und wieder an.
 
