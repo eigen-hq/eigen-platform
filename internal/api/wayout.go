@@ -51,12 +51,20 @@ func (s *Server) ownHost(host string) bool {
 }
 
 // asksFor tells whether request q asks for change spec of app, and for every
-// address outside its command names.
+// address outside its command names or it writes into the app's settings: a
+// mail server, a webhook or a proxy of somebody else's gets what the app
+// holds as well.
 func (s *Server) asksFor(ctx context.Context, q request, spec cellv1.ChangeRequestSpec, app *cellv1.App) (bool, error) {
 	if !q.covers(spec, app) {
 		return false, nil
 	}
-	return s.namesAll(ctx, q, spec.Command.Reaches())
+	to := spec.Command.Reaches()
+	if app != nil && spec.Action != "install" {
+		if next, writes, err := spec.Next(app); err == nil && writes {
+			to = append(to, cellv1.SettingsReach(app.Spec, next)...)
+		}
+	}
+	return s.namesAll(ctx, q, to)
 }
 
 // outward tells a tool that reaches outside the cell with call c, as far as

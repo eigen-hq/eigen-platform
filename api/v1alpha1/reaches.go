@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"golang.org/x/net/publicsuffix"
 )
 
 // Where a call or a command inside an app goes outside the cell (E-862): the
@@ -47,6 +49,13 @@ var (
 	sends  = regexp.MustCompile(`(?:^|[^\w.-])(?:curl|wget|aria2c|nc|ncat|netcat|socat|telnet|ssh|scp|sftp|rsync|rclone|l?ftp|tftp|openssl\s+s_client|dig|nslookup|host|ping6?)(?:$|[^\w.-])|/dev/(?:tcp|udp)/`)
 	toHost = regexp.MustCompile(`^(?:[^@/]*@)?(` + domain + `|[0-9A-Fa-f]*:[0-9A-Fa-f:]*:[0-9A-Fa-f.]*|0[xX][0-9A-Fa-f]+|\d{8,10})\.?(?:[:/?#].*)?$`)
 	number = regexp.MustCompile(`^(?:\d+|0[xX][0-9A-Fa-f]*)$`)
+	// setHost is a machine in a setting. takesHost are the names of settings
+	// that hold one, in any spelling (oneHost).
+	setHost   = regexp.MustCompile(`^(?:[^@/]*@)?(` + domain + `)\.?(?:[:/?#].*)?$`)
+	takesHost = regexp.MustCompile(`(?i)host|ur[il]|server|endpoint|domain|addr|proxy|relay|peer`)
+	oneHost   = regexp.MustCompile(`^[\w.:-]+$`)
+	field     = regexp.MustCompile(`\{\{-?\s*\.[a-z]\w*(?:\.\w+)+\s*-?\}\}`)
+	computed  = regexp.MustCompile(`\{\{[^}]*\}\}|\$\([^)]*\)`)
 	// dots are the full stops of other scripts, which a browser reads as one.
 	dots = strings.NewReplacer("\u3002", ".", "\uff0e", ".", "\uff61", ".")
 )
@@ -128,9 +137,15 @@ func (c *ChangeCommand) Reaches() []string {
 	if !sends.MatchString(line) {
 		return outside(out)
 	}
-	line = anyAddress.ReplaceAllString(anyLink.ReplaceAllString(line, " "), " ")
 	line = strings.NewReplacer("/dev/tcp/", " ", "/dev/udp/", " ").Replace(line)
-	for _, w := range strings.FieldsFunc(line, func(r rune) bool { return strings.ContainsRune(" \t\r\n\"'`<>|;&(){},", r) }) {
+	return outside(append(out, hostsIn(line, toHost)...))
+}
+
+// hostsIn are the machines the words of s name, as links; host reads one off
+// a word.
+func hostsIn(s string, host *regexp.Regexp) (out []string) {
+	s = anyAddress.ReplaceAllString(anyLink.ReplaceAllString(s, " "), " ")
+	for _, w := range strings.FieldsFunc(s, func(r rune) bool { return strings.ContainsRune(" \t\r\n\"'`<>|;&(){},", r) }) {
 		// --url=evil.example, HOST=evil.example, -xevil.example:80; a number
 		// there is a size or a time.
 		if _, v, ok := strings.Cut(w, "="); ok && number.MatchString(v) {
@@ -140,7 +155,7 @@ func (c *ChangeCommand) Reaches() []string {
 		} else if len(w) > 2 && w[0] == '-' {
 			w = w[2:]
 		}
-		if m := toHost.FindStringSubmatch(dots.Replace(w)); m != nil && !strings.HasPrefix(w, "@") {
+		if m := host.FindStringSubmatch(dots.Replace(w)); m != nil && !strings.HasPrefix(w, "@") && (host != setHost || onInternet(m[1])) {
 			at := m[1]
 			if ip, err := netip.ParseAddr(at); err == nil && ip.Is6() {
 				at = "[" + at + "]"
@@ -148,7 +163,73 @@ func (c *ChangeCommand) Reaches() []string {
 			out = append(out, "https://"+at)
 		}
 	}
-	return outside(out)
+	return out
+}
+
+// SettingsReach are the mail addresses, links and machines outside the cell
+// that next gives the app to write to or to open and cur does not: in its
+// settings and files, its chart's values, the commands it runs and what
+// people download for it. A value worked out as the app starts, from another
+// variable or by a template, counts too: nobody can say where it goes.
+func SettingsReach(cur, next AppSpec) []string {
+	had := cur.settingsReach()
+	return slices.DeleteFunc(next.settingsReach(), func(at string) bool { return slices.Contains(had, at) })
+}
+
+func (s AppSpec) settingsReach() []string {
+	// Where it comes from is Widens' to name.
+	from := s.Source.DeepCopy()
+	if i := from.Image; i != nil {
+		i.Repository, i.Tag = "", ""
+		for k := range i.Containers {
+			i.Containers[k].Repository, i.Containers[k].Tag = "", ""
+		}
+	}
+	if h := from.Helm; h != nil {
+		h.Repo, h.Chart, h.Version = "", "", ""
+	}
+	raw, err := json.Marshal([]any{from, s.FirstSignIn, s.Downloads})
+	var v any
+	if err != nil || json.Unmarshal(raw, &v) != nil {
+		return nil
+	}
+	return outside(settingReaches("", v))
+}
+
+// settingReaches is where the texts in v go, the value of the setting called
+// name.
+func settingReaches(name string, v any) []string {
+	var out []string
+	switch v := v.(type) {
+	case map[string]any:
+		of, _ := v["name"].(string) // a variable has its name beside its value
+		for k, x := range v {
+			out = append(append(out, mailsIn(k)...), linksIn(k)...)
+			if k == "value" && of != "" {
+				k = of
+			}
+			out = append(out, settingReaches(k, x)...)
+		}
+	case []any:
+		for _, x := range v {
+			out = append(out, settingReaches(name, x)...)
+		}
+	case string:
+		// What the platform fills in is the cell's own, but for the version,
+		// which is any text.
+		s := field.ReplaceAllStringFunc(v, func(f string) string {
+			if strings.Contains(f, ".app.version") {
+				return f
+			}
+			return "x.svc"
+		})
+		out = append(append(valueReaches(s), textReaches(s)...), hostsIn(s, setHost)...)
+		if takesHost.MatchString(name) && oneHost.MatchString(s) {
+			out = append(out, "https://"+s)
+		}
+		out = append(out, computed.FindAllString(s, -1)...)
+	}
+	return out
 }
 
 // jsonReaches is where the texts in v go, and its keys, since a call may say
@@ -291,6 +372,16 @@ func written(s string) string {
 	return cmp.Or(m[1], "https") + "://" + s[len(m[0]):]
 }
 
+// onInternet tells whether the internet knows an ending like host's: with
+// mail.html or spring.datasource.url a setting names a file or a field.
+func onInternet(host string) bool {
+	if _, err := netip.ParseAddr(strings.Trim(host, "[]")); err == nil {
+		return true
+	}
+	_, known := publicsuffix.PublicSuffix(strings.ToLower(host))
+	return known
+}
+
 // outside leaves out the links to the cell's own services.
 func outside(all []string) []string {
 	out := slices.DeleteFunc(all, func(s string) bool {
@@ -307,7 +398,7 @@ func outside(all []string) []string {
 // inside tells a host only the cell's network knows.
 func inside(host string) bool {
 	if ip, err := netip.ParseAddr(host); err == nil {
-		return ip.IsLoopback() || ip.IsPrivate()
+		return ip.IsLoopback() || ip.IsPrivate() || ip.IsUnspecified()
 	}
 	// A client reads a number as an address: 134744072 is 8.8.8.8.
 	if number.MatchString(host) {
