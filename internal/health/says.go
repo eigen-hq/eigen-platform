@@ -308,6 +308,9 @@ func Headline(r Result) string {
 		if strings.HasPrefix(r.Detail, noTarget) {
 			return "There is no place for backups outside the cell yet"
 		}
+		if rest == "rule" {
+			return "The place for the backups deletes them by itself"
+		}
 		return "The backup target failed its check"
 	case "files":
 		return "The room for the apps' files fills up"
@@ -347,6 +350,8 @@ func Matters(id string) string {
 		return "Everything keeps running, but until this works again a new threat may go unnoticed."
 	case "names-address", "names/held", "dns-records":
 		return "People may not reach the cell or some of its apps."
+	case "backup-target/rule":
+		return "Nothing is lost now. But a rule at the provider takes the older parts of each backup away, and then none can be brought back."
 	case "metrics":
 		return "Everything keeps running. But until it works again the cell does not notice in time when an app or a machine runs short of memory or room, and the charts have a gap."
 	case "admin-mail":

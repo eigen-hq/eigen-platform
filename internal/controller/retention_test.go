@@ -449,6 +449,99 @@ func TestBackupScriptRetention(t *testing.T) {
 	}
 }
 
+// A copy that knows of damage mends the target before it, and then reads all
+// files again (E-1064): what is gone leaves the index; only when nothing is,
+// the data is read back, and each file that changed is taken out, its whole
+// parts saved. The output is restic's own (0.19.1). None of it keeps the
+// copy from being made.
+func TestBackupScriptMends(t *testing.T) {
+	a, b := strings.Repeat("a", 64), strings.Repeat("b", 64)
+	index, check := "repair index --retry-lock 5m", "check --no-lock --read-data"
+	for name, c := range map[string]struct {
+		mend, index, check string
+		calls              []string
+		mended             int
+	}{
+		"no damage known": {},
+		"files gone and one cut short": {"1", "loading indexes...\nremoving not found pack file " + a + "\nreindexing pack file " + b + " with unexpected size 700000 instead of 18942902\nrebuilding index", "",
+			[]string{index}, 2},
+		"files changed": {"1", "loading indexes...\nrebuilding index\ndone", "pack " + a + " contains 1 errors\n\nThe repository contains damaged pack files. These damaged files must be removed to repair the repository. This can be done using the following commands. Please read the troubleshooting guide at https://restic.readthedocs.io/en/stable/077_troubleshooting.html first.\n\nrestic repair packs " + a + " " + b + "\nrestic repair snapshots --forget\n",
+			[]string{index, check, "repair packs --retry-lock 5m " + a, "repair packs --retry-lock 5m " + b}, 2},
+		"the target takes no mending": {"1", "repository is already locked", "no errors were found", []string{index, check}, 0},
+	} {
+		dir := t.TempDir()
+		stub := strings.Replace(resticStub, "case \"$*\" in\n", "case \"$*\" in\n\"repair index \"*) echo \"$INDEX\"; exit 1 ;;\ncheck*) echo \"$CHECK\" >&2; exit 1 ;;\n\"repair packs\"*) : > \"pack-$5\"; exit 1 ;;\n", 1)
+		if err := os.WriteFile(filepath.Join(dir, "restic"), []byte(stub), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		cell, scratch := filepath.Join(dir, "cell"), filepath.Join(dir, "tmp")
+		for _, d := range []string{cell, scratch} {
+			if err := os.Mkdir(d, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		script := strings.NewReplacer("/data/.cell/", cell+"/", keysMount, filepath.Join(dir, "none"), "/tmp/", scratch+"/", "/dev/termination-log", filepath.Join(dir, "out")).Replace(backupScript)
+		cmd := exec.Command("sh", "-c", resticPrelude+script)
+		cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin", "LOG=" + filepath.Join(dir, "log"), "APP=notes", "BACKUP=notes-3", "DB_SERVER=", "DB_BACKUP=",
+			"CLAIMS=", "KEEP_DAYS=10", "KEEP_BACKUPS=", "KNOWN=", "LISTS=fail", "MEND=" + c.mend, "READ=--read-data", "INDEX=" + c.index, "CHECK=" + c.check}
+		if run, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%s: %v: %s", name, err, run)
+		}
+		force := ""
+		if c.mend != "" {
+			force = "--force "
+		}
+		want := append(append([]string{"unlock"}, c.calls...), "snapshots --no-lock --json --host notes.keeps",
+			"backup --retry-lock 4m "+force+"--host notes --tag backup=notes-3 --tag db-server= --tag db-backup= --tag claims=recorded --tag keys=recorded /data",
+			"snapshots --no-lock --json --host notes --tag backup=notes-3 --latest 1")
+		if log, err := os.ReadFile(filepath.Join(dir, "log")); err != nil || string(log) != strings.Join(want, "\n")+"\n" {
+			t.Errorf("%s: restic calls:\n%s\nwant:\n%s\n%v", name, log, strings.Join(want, "\n"), err)
+		}
+		out, err := os.ReadFile(filepath.Join(dir, "out"))
+		if snap, pruneErr, bad := backupResult(string(out)); err != nil || bad != nil || snap.ID != "s3" || snap.mended != c.mended || pruneErr != "" {
+			t.Errorf("%s: report %q: %+v %q %v", name, out, snap, pruneErr, bad)
+		}
+		if left, _ := filepath.Glob(filepath.Join(scratch, "pack-*")); len(left) != 0 {
+			t.Errorf("%s: left on the machine: %v", name, left)
+		}
+	}
+}
+
+// A copy mends when the restore test could not read the app's files back,
+// until one after it did, or when the cleanup before missed files (E-1064).
+func TestDamaged(t *testing.T) {
+	now := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+	test := func(message string) *cellv1.RestoreTest {
+		return &cellv1.RestoreTest{At: metav1.NewTime(now), Backup: "quill-1", Passed: message == "", Message: message}
+	}
+	record := func(name, reason, message string, phase cellv1.RunPhase, after time.Duration) cellv1.Backup {
+		at := metav1.NewTime(now.Add(after))
+		return cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: name, CreationTimestamp: at}, Spec: cellv1.BackupSpec{App: "quill", Reason: reason},
+			Status: cellv1.BackupStatus{Phase: phase, Message: message, CompletedAt: &at}}
+	}
+	files := test(cell.DataNotBack + cell.OfFiles + "job restore-x failed: Fatal: There were 2 errors")
+	for name, c := range map[string]struct {
+		test    *cellv1.RestoreTest
+		backups []cellv1.Backup
+		want    bool
+	}{
+		"never tested":                    {},
+		"the test passed":                 {test: test("")},
+		"the files did not come back":     {files, []cellv1.Backup{record("quill-1", "scheduled", "", cellv1.RunCompleted, -time.Hour)}, true},
+		"the database did not come back":  {test: test(cell.DataNotBack + "database: no base backup")},
+		"mended since":                    {files, []cellv1.Backup{record("quill-2", "scheduled", "", cellv1.RunCompleted, time.Hour)}, false},
+		"a change's backup does not mend": {files, []cellv1.Backup{record("quill-2", preChange, "", cellv1.RunCompleted, time.Hour)}, true},
+		"the mending failed":              {files, []cellv1.Backup{record("quill-2", "scheduled", "", cellv1.RunFailed, time.Hour)}, true},
+		"the cleanup missed files": {nil, []cellv1.Backup{record("quill-1", "scheduled", "", cellv1.RunCompleted, -time.Hour),
+			record("quill-2", "scheduled", "1 volume; copies past their time were not all cleaned up Details: exit 1: Fatal: packs from index missing in repo", cellv1.RunCompleted, time.Hour)}, true},
+	} {
+		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill"}, Status: cellv1.AppStatus{RestoreTest: c.test}}
+		if got := damaged(app, c.backups, "quill-3"); got != c.want {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+}
+
 // The backup job keeps what the app's list of kept backups names, also
 // those of an earlier cell, forgets the lists before the newest, and
 // reports the kept backups the cell has no record of (at most 3, those it
@@ -867,22 +960,31 @@ func TestBackupRetry(t *testing.T) {
 		schedule string
 		reason   string        // of the backup it starts; "" for none
 		resumed  time.Duration // since its database began a new archive after a pause
+		damaged  time.Duration // since a restore test could not read its files back
 	}{
-		{failed("notes-1", "scheduled", 11*time.Minute), "", cellv1.BackupRetry, 0},
-		{failed("notes-1", "scheduled", 5*time.Minute), "", "", 0},
-		{failed("notes-1", cellv1.BackupRetry, 11*time.Minute), "", "", 0},
-		{failed("notes-1", cellv1.BackupRetry, 239*time.Minute), "", "", 0},
-		{failed("notes-1", cellv1.BackupRetry, 241*time.Minute), "", cellv1.BackupRetry, 0},
-		{failed("notes-1", cellv1.BackupRetry, 241*time.Minute), "weekly", cellv1.BackupRetry, 0},
-		{failed("notes-1", cellv1.BackupRetry, 61*time.Minute), "hourly", "scheduled", 0},
-		{failed("notes-1", "manual, by ann", time.Hour), "", cellv1.BackupRetry, 0},
-		{failed("notes-1", cellv1.BackupRetry, 11*time.Minute), "", "first backup after its history was paused", time.Minute},
-		{failed("notes-1", "first backup after its history was paused", 5*time.Minute), "", "", 7 * time.Minute},
+		{failed("notes-1", "scheduled", 11*time.Minute), "", cellv1.BackupRetry, 0, 0},
+		{failed("notes-1", "scheduled", 5*time.Minute), "", "", 0, 0},
+		{failed("notes-1", cellv1.BackupRetry, 11*time.Minute), "", "", 0, 0},
+		{failed("notes-1", cellv1.BackupRetry, 239*time.Minute), "", "", 0, 0},
+		{failed("notes-1", cellv1.BackupRetry, 241*time.Minute), "", cellv1.BackupRetry, 0, 0},
+		{failed("notes-1", cellv1.BackupRetry, 241*time.Minute), "weekly", cellv1.BackupRetry, 0, 0},
+		{failed("notes-1", cellv1.BackupRetry, 61*time.Minute), "hourly", "scheduled", 0, 0},
+		{failed("notes-1", "manual, by ann", time.Hour), "", cellv1.BackupRetry, 0, 0},
+		{failed("notes-1", cellv1.BackupRetry, 11*time.Minute), "", "first backup after its history was paused", time.Minute, 0},
+		{failed("notes-1", "first backup after its history was paused", 5*time.Minute), "", "", 7 * time.Minute, 0},
+		// The copy that mends the backup target does not wait for the night,
+		// and is not made again and again (E-1064).
+		{failed("notes-1", cellv1.BackupRetry, 11*time.Minute), "", "its last copy did not come back whole", 0, time.Minute},
+		{failed("notes-1", "its last copy did not come back whole", 5*time.Minute), "", "", 0, 7 * time.Minute},
 	} {
 		app.Spec.Backup.Schedule = tc.schedule
 		app.Status.Archives = nil
 		if tc.resumed > 0 {
 			app.Status.Archives = []cellv1.Archive{{Name: "crypt-a", Paused: ptr(metav1.NewTime(now.Add(-time.Hour)))}, {Name: "crypt-b", Since: metav1.NewTime(now.Add(-tc.resumed))}}
+		}
+		app.Status.RestoreTest = nil
+		if tc.damaged > 0 {
+			app.Status.RestoreTest = &cellv1.RestoreTest{At: metav1.NewTime(now.Add(-tc.damaged)), Message: cell.DataNotBack + cell.OfFiles + "Fatal: There were 2 errors"}
 		}
 		c := fakeClient(k8s.Scheme(), settings("30"), tc.b)
 		r := &AppReconciler{Client: c, Now: func() time.Time { return now }}

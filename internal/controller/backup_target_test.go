@@ -252,6 +252,23 @@ func TestBackupTargetCheck(t *testing.T) {
 			t.Errorf("plain http %d started a check: %v", i, err)
 		}
 	}
+	// A bucket that deletes by itself is no place for backups, however well it
+	// takes them (E-1064).
+	r.Rule = func(_ context.Context, conf, root string) string {
+		if !strings.Contains(conf, "s3cr3t") || root != "bkt/cell.test" {
+			t.Errorf("asked for the rules of %q", root)
+		}
+		return "deletes every file 30 days after it was written"
+	}
+	if err := c.Create(ctx, request("req-rule", "s3cr3t")); err != nil {
+		t.Fatal(err)
+	}
+	step()
+	finish(true, "")
+	if s = step(); s.Check.State != cell.CheckFailed || !strings.HasPrefix(s.Check.Message, "This bucket deletes every file 30 days after it was written, by a rule of its own. ") || answered != "req-rule" {
+		t.Errorf("a bucket that deletes: %+v", s.Check)
+	}
+	r.Rule = nil
 	if err := c.Create(ctx, plain("req-6", "http://10.0.0.5:9000", "true")); err != nil {
 		t.Fatal(err)
 	}
@@ -349,7 +366,10 @@ func TestBackupTargetRecheck(t *testing.T) {
 	}
 	finishJob(t, c, recheckJobName, true, "")
 	now = now.Add(time.Minute)
-	step()
+	r.Rule = func(context.Context, string, string) string { return "deletes every file at once" }
+	if rc, _ = step(); rc.State != cell.CheckPassed || rc.Deletes != "deletes every file at once" {
+		t.Errorf("a rule somebody set later: %+v", rc)
+	}
 	now = now.Add(20 * time.Minute)
 	if rc, _ = step(); rc.State != cell.CheckPassed || jobs() != 0 {
 		t.Errorf("checked again though it passed since the pause: %+v, %d jobs", rc, jobs())

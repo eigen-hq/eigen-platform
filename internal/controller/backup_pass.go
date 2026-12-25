@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -416,12 +417,39 @@ func (p *backupPass) retained(ctx context.Context) ([]corev1.EnvVar, error) {
 	if last := lastEnded(all.Items, p.app.Name, p.b.Name); last != nil && last.Status.Phase == cellv1.RunFailed {
 		prune = "1"
 	}
+	// A change waits for its backup: the mending is for the next one.
+	mend := ""
+	if p.b.Spec.Reason != preChange && damaged(p.app, all.Items, p.b.Name) {
+		mend = "1"
+	}
 	return []corev1.EnvVar{
+		{Name: "MEND", Value: mend},
+		{Name: "READ", Value: "--read-data"},
 		{Name: "KEEP_DAYS", Value: strconv.Itoa(days)},
 		{Name: "KEEP_BACKUPS", Value: strings.Join(keep, " ")},
 		{Name: "KNOWN", Value: strings.Join(known, " ")},
 		{Name: "PRUNE", Value: prune},
 	}, nil
+}
+
+// packsMissing is what a prune says that misses files at the target.
+const packsMissing = "packs from index missing"
+
+// preChange is the reason of the backup a change takes before it starts.
+const preChange = "pre-change"
+
+// damaged tells whether something at the backup target that the app's copies
+// need is gone or not as written, and no copy looked after it since (E-1064):
+// the restore test did not get the data back, or the cleanup of the backup
+// before name missed files.
+func damaged(app *cellv1.App, backups []cellv1.Backup, name string) bool {
+	if last := lastEnded(backups, app.Name, name); last != nil && strings.Contains(last.Status.Message, packsMissing) {
+		return true
+	}
+	return cell.FilesNotBack(app.Status.RestoreTest) && !slices.ContainsFunc(backups, func(b cellv1.Backup) bool {
+		return b.Spec.App == app.Name && b.Name != name && b.Status.Phase == cellv1.RunCompleted && b.Spec.Reason != preChange &&
+			b.CreationTimestamp.After(app.Status.RestoreTest.At.Time)
+	})
 }
 
 // copyVolumes runs the job that copies the volumes.
@@ -500,6 +528,9 @@ func (p *backupPass) copied(ctx context.Context, job *batchv1.Job, out string, j
 	}
 	if p.b.Status.Bucket {
 		msg += " and the bucket"
+	}
+	if snap.mended > 0 {
+		msg += "; damage in " + cell.Count(snap.mended, "file") + " at the backup target mended with what the app still has"
 	}
 	left := pruneErr
 	switch {

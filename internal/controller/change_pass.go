@@ -545,7 +545,7 @@ func (p *changePass) backUp(ctx context.Context) (ctrl.Result, error) {
 	// the same name is replaced, never taken as this change's.
 	b := &cellv1.Backup{
 		ObjectMeta: metav1.ObjectMeta{Name: p.cr.Status.Backup, Labels: runLabels(map[string]string{cellv1.LabelApp: p.app.Name}, labelChange, p.cr.Name)},
-		Spec:       cellv1.BackupSpec{App: p.app.Name, Reason: "pre-change"},
+		Spec:       cellv1.BackupSpec{App: p.app.Name, Reason: preChange},
 	}
 	if ok, err := ensureChild(ctx, p, b, string(p.cr.UID)); err != nil || !ok {
 		return ctrl.Result{RequeueAfter: changeWait}, err

@@ -17267,6 +17267,7 @@ components:
         message: {type: string, description: "Why it failed; while checking, what a passed check waits for (running backups, restores and changes, then the gateway's restart)."}
         target: {type: string, description: The target that was checked.}
         place: {type: string, description: "The name of the place the check is of (E-565); absent for the target."}
+        deletes: {type: string, description: "What a rule of the bucket's own does to the backups, read after \"the bucket\", such as: deletes every file 30 days after it was written (E-1064). Absent without such a rule, or when the store does not tell."}
         at: {type: string, format: date-time, description: "When it was asked for while checking, when it ended afterwards."}
         by: {type: string}
     BackupTargetRequest:

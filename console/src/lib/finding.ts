@@ -16,6 +16,7 @@ const names: Record<string, string> = {
   storage: "Storage",
   volumes: "Volumes",
   "backup-target": "Backup target",
+  "backup-target/rule": "The place for the backups deletes them by itself",
   "health-checks": "Health checks",
   metrics: "Metrics store",
   certificates: "Certificates",
