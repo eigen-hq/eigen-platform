@@ -2,6 +2,7 @@
 // as a tree (folders first), the grammar a file is highlighted with, and
 // sizes in a person's units.
 import type { components } from "./api/schema";
+import { decimal } from "./text.ts";
 
 export type Entry = components["schemas"]["DeployTree"]["files"][number];
 export type Node = { name: string; path: string; kind: Entry["kind"]; size?: number; children: Node[] };
@@ -60,5 +61,5 @@ export function languageOf(path: string): string {
 export function size(n = 0): string {
   if (n < 1000) return `${n} B`;
   if (n < 1e6) return `${Math.round(n / 1000)} KB`;
-  return `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`;
+  return `${decimal(n / 1e6, n < 1e7 ? 1 : 0, true)} MB`;
 }

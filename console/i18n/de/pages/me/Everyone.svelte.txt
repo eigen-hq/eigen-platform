@@ -1,0 +1,77 @@
+Off within a minute. Their memory stays.
+  In einer Minute sind sie aus. Ihr Gedächtnis bleibt.
+
+Starting
+  Startet
+
+Sleeps: no mail address of theirs
+  Schläft: keine Mailadresse bekannt
+
+Does not start
+  Startet nicht
+
+Being removed
+  Wird entfernt
+
+Assistants are off
+  Assistenten sind aus
+
+${Word(all.people.length)} ${all.people.length === 1 ? "assistant" : "assistants"}, ${fmt(spent)} this month
+  ${all.people.length === 1 ? "Ein Assistent" : `${Word(all.people.length)} Assistenten`}, ${fmt(spent)} diesen Monat
+
+Nobody has one yet
+  Noch hat niemand einen
+
+Everyone's assistants
+  Die Assistenten aller
+
+Everyone's assistants did not load
+  Die Assistenten aller ließen sich nicht laden
+
+reading everyone's assistants
+  das Laden der Assistenten aller
+
+Assistants in this cell
+  Assistenten hier
+
+On for everyone
+  Für alle an
+
+Each, at most a month
+  Jeder höchstens im Monat
+
+{form.quietFrom === form.quietTo ? "No quiet hours" : `Quiet from ${form.quietFrom} until ${form.quietTo}`}, unless they choose
+  {form.quietFrom === form.quietTo ? "Keine Ruhezeiten" : `Ruhig von ${form.quietFrom} bis ${form.quietTo} Uhr`}, solange jemand nichts anderes wählt
+
+Quiet from 20:00 until 07:00 ›
+  Ruhig von 20:00 bis 07:00 Uhr ›
+
+saving the assistants' settings
+  das Speichern der Einstellungen
+
+Stop {running === 1 ? "one assistant" : `${Word(running).toLowerCase()} assistants`}?
+  {running === 1 ? "Einen Assistenten" : `${Word(running)} Assistenten`} anhalten?
+
+They answer no mail until you switch them on again. Their memory stays.
+  Sie beantworten keine Mails, bis du sie wieder einschaltest. Ihr Gedächtnis bleibt.
+
+Yes, switch them off
+  Ja, ausschalten
+
+Off
+  Aus
+
+Up to {fmt(all.settings.limit)} a month
+  Bis zu {fmt(all.settings.limit)} im Monat
+
+{all.settings.quietFrom} to {all.settings.quietTo}
+  {all.settings.quietFrom} bis {all.settings.quietTo} Uhr
+
+Their mail stays theirs
+  Ihre Mails bleiben ihre
+
+, since ${ago(p.since)}
+  , eingeschaltet ${ago(p.since)}
+
+{" "}of {fmt(p.limit)}
+  {" "}von {fmt(p.limit)}

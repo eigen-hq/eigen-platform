@@ -1,0 +1,164 @@
+${name} did not start.
+  ${name} ist nicht gestartet.
+
+${name} is down.
+  ${name} ist ausgefallen.
+
+Cut off
+  Abgeschnitten
+
+Did not start
+  Nicht gestartet
+
+Down
+  Ausgefallen
+
+Waits for certificate
+  Wartet auf Zertifikat
+
+Starting again
+  Startet neu
+
+Not answering
+  Antwortet nicht
+
+is starting
+  startet
+
+is installing
+  wird eingerichtet
+
+is updating
+  wird aktualisiert
+
+is rolling back
+  geht auf die alte Version zurück
+
+is coming back from a backup
+  kommt aus einem Backup zurück
+
+is being removed
+  wird entfernt
+
+${plural(needs, "thing waits", "things wait")} for you.
+  ${plural(needs, "Sache wartet", "Sachen warten")} auf dich.
+
+${plural(waiting.length, "change waits", "changes wait")} for your OK.
+  ${plural(waiting.length, "Änderung wartet", "Änderungen warten")} auf dein Ja.
+
+${name(cut)} is cut off from the network.
+  ${name(cut)} ist vom Netz abgeschnitten.
+
+${cut.length} apps are cut off from the network.
+  ${cut.length} Apps sind vom Netz abgeschnitten.
+
+${cut.length === 1 ? "It brought" : "They brought"} a malicious package: see what to change.
+  ${cut.length === 1 ? "Ein schädliches Paket war dabei" : "Schädliche Pakete waren dabei"}. Sieh dir an, was zu ändern ist.
+
+planned work on ${planned.machine}
+  geplante Arbeiten an ${planned.machine}
+
+Planned work on ${planned.machine}.
+  Geplante Arbeiten an ${planned.machine}.
+
+${name(out)} waits for ${on}.
+  ${name(out)} wartet auf ${on}.
+
+${out.length} apps wait for ${on}.
+  ${out.length} Apps warten auf ${on}.
+
+A fix is waiting for your OK.
+  Eine Lösung wartet auf dein Ja.
+
+Ops can find out why.
+  Ops kann herausfinden, warum.
+
+See what I know about it.
+  Sieh dir an, was ich darüber weiß.
+
+${down.length} apps are down.
+  ${down.length} Apps sind ausgefallen.
+
+Open them to see why.
+  Öffne sie, um zu sehen, warum.
+
+${name(stuck)} needs a look.
+  ${name(stuck)} braucht einen Blick.
+
+${stuck.length} apps need a look.
+  ${stuck.length} Apps brauchen einen Blick.
+
+A change did not go through; it still runs.
+  Eine Änderung hat nicht geklappt. Die App läuft weiter.
+
+Changes did not go through; they still run.
+  Änderungen haben nicht geklappt. Die Apps laufen weiter.
+
+${moving.length} apps are changing.
+  ${moving.length} Apps werden gerade geändert.
+
+The platform is on it.
+  Die Plattform ist dran.
+
+${name(uncertified)} waits for its certificate.
+  ${name(uncertified)} wartet auf das Zertifikat.
+
+${uncertified.length} apps wait for their certificates.
+  ${uncertified.length} Apps warten auf ihre Zertifikate.
+
+${one ? "Its address opens" : "Their addresses open"} once the platform has it.
+  Sobald die Plattform ${one ? "es hat, geht die Adresse" : "sie hat, gehen die Adressen"} auf.
+
+${name(again)} is starting again.
+  ${name(again)} startet neu.
+
+${again.length} apps are starting again.
+  ${again.length} Apps starten neu.
+
+Usually done within a minute or two.
+  Meist dauert das ein, zwei Minuten.
+
+${name(silent)} does not answer.
+  ${name(silent)} antwortet nicht.
+
+${silent.length} apps do not answer.
+  ${silent.length} Apps antworten nicht.
+
+The platform keeps checking and acts if this goes on.
+  Die Plattform prüft weiter und greift ein, wenn es so bleibt.
+
+The cell has a problem.
+  Es gibt ein Problem.
+
+The cell has ${problems} problems.
+  Es gibt ${problems} Probleme.
+
+See what the checks found.
+  Sieh dir an, was die Prüfungen gefunden haben.
+
+Everything is running.
+  Alles läuft.
+
+The cell is ready.
+  Alles ist bereit.
+
+Add the first app.
+  Füg die erste App hinzu.
+
+Nothing waits for you.
+  Nichts wartet auf dich.
+
+${t.app ? title(t.app) : "The cell"} needed a look
+  ${t.app ? title(t.app) : "Die Plattform"} brauchte einen Blick
+
+Backed up ${l.length} apps
+  ${l.length} Apps gesichert
+
+[who] Operator
+  =
+
+Backed up ${title(b.app)}
+  ${title(b.app)} gesichert
+
+[label] Failed
+  Nicht geklappt

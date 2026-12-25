@@ -1,0 +1,62 @@
+reading how you sign in
+  das Laden deiner Anmeldung
+
+opening the sign-in
+  das Öffnen der Anmeldung
+
+taking the phone out
+  das Entfernen des Handys
+
+Your phone
+  Dein Handy
+
+How you sign in
+  Wie du dich anmeldest
+
+Your sign-in did not load
+  Deine Anmeldung ließ sich nicht laden
+
+Your password, then your phone
+  Dein Passwort, dann dein Handy
+
+Your password
+  Dein Passwort
+
+Forgot it one day? The sign-in page mails you a link.
+  Mal vergessen? Die Anmeldeseite schickt dir einen Link.
+
+Forgot it one day? An admin lets you in again.
+  Mal vergessen? Ein Admin lässt dich wieder hinein.
+
+Your new password is set.
+  Dein neues Passwort gilt.
+
+${named(v.phones.at(-1)?.name ?? "")} is connected.
+  ${named(v.phones.at(-1)?.name ?? "")} ist verbunden.
+
+{" "}You can take the old one out now.
+  {" "}Das alte kannst du jetzt entfernen.
+
+{out} is out. Its codes open nothing any more.
+  {out} ist entfernt. Die Codes von dort öffnen nichts mehr.
+
+Password<small>{v.passwordSet ? `since ${ago(v.passwordSet)}` : "none yet"}</small>
+  Passwort<small>{v.passwordSet ? `gesetzt ${ago(v.passwordSet)}` : "noch keins"}</small>
+
+Change it
+  Ändern
+
+since {ago(p.added)}
+  verbunden {ago(p.added)}
+
+Take it out
+  Entfernen
+
+New phone
+  Neues Handy
+
+No phone yet<small>With one, a stolen password alone opens nothing</small>
+  Noch kein Handy<small>Mit einem öffnet ein gestohlenes Passwort allein nichts</small>
+
+Connect it
+  Verbinden

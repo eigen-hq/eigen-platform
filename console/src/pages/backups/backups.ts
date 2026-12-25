@@ -4,9 +4,8 @@
 import type { components } from "../../lib/api/schema";
 import type { Change } from "../../lib/change.ts";
 import { incomplete, kindTitle } from "../../lib/backup.ts";
-import { list } from "../../lib/deed.ts";
 import { lastBackup } from "../../lib/home.ts";
-import { plural } from "../../lib/text.ts";
+import { list, plural } from "../../lib/text.ts";
 import { day, dayIn, onDay } from "../../lib/time.ts";
 import { nights as strip, went, type NightState } from "../start.ts";
 

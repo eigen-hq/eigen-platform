@@ -1,5 +1,6 @@
 // The usage history of a machine or an app (E-87).
 import type { components } from "./api/schema";
+import { decimal } from "./text.ts";
 
 export type Usage = components["schemas"]["Usage"];
 
@@ -20,13 +21,13 @@ export const series = (u: Usage, key: Figure) => u.points.flatMap((p) => (p[key]
 export const roof = (pts: { v: number }[]): number => 1.15 * pts.reduce((m, p) => Math.max(m, p.v), 0) || 1;
 
 /** A share as a percentage: 99.95% stays 99.95%, not 100%. */
-export const percent = (v: number) => `${v >= 1 ? 100 : v >= 0.999 ? (v * 100).toFixed(2) : (v * 100).toFixed(1)}%`;
+export const percent = (v: number) => `${v >= 1 ? 100 : decimal(v * 100, v >= 0.999 ? 2 : 1, true)}%`;
 
 /** Seconds as ms below one second. */
-export const seconds = (v: number) => (v < 1 ? `${Math.round(v * 1000)} ms` : `${v.toFixed(2)} s`);
+export const seconds = (v: number) => (v < 1 ? `${Math.round(v * 1000)} ms` : `${decimal(v, 2, true)} s`);
 
 /** A rate per second as per minute, the scale of a small cell's traffic. */
 export const perMinute = (pts: { at: string; v: number }[]) => pts.map((p) => ({ at: p.at, v: p.v * 60 }));
 
 /** A per-minute rate: "<0.1" for a trace, one decimal below 10. */
-export const rate = (v: number) => (v > 0 && v < 0.05 ? "<0.1" : v.toFixed(v < 10 ? 1 : 0));
+export const rate = (v: number) => (v > 0 && v < 0.05 ? "<0.1" : decimal(v, v < 10 ? 1 : 0, true));

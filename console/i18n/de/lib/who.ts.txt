@@ -1,0 +1,14 @@
+${cap(agentOf(name) ?? name)} agent
+  Agent ${cap(agentOf(name) ?? name)}
+
+the ${a}
+  ${a}
+
+the platform
+  der Plattform
+
+The ${a}
+  ${a}
+
+The platform
+  Die Plattform

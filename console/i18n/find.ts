@@ -40,11 +40,12 @@ const INLINE = new Set("a abbr b bdi br button code em i kbd mark q s small span
 // The attributes of an element that a browser or a screen reader reads out.
 const READ = /^(title|placeholder|alt|label|aria-(label|description|roledescription|valuetext|placeholder)|data-(label|title|text|say|note))$/;
 // Properties, attributes and functions that a lone word is a text for.
-const SAID = new Set("about again alt answer ask back body button caption cap counted ds doing did empty errors gone head hint label line link long meta more name no note now once out plain placeholder plural question reason said say says sentence short sub statement sum tag tags text texts tip title told unit was way what when where who why word words yes".split(" "));
-// And those that never hold one.
-const NEVER = new Set("animation background border class classes color cursor d dashoffset easing fill filter font gradient href icon id key kind mask path points rel role src stroke style target transform transition type url viewBox width height z".split(" "));
+const SAID = new Set("about again alt answer ask back body button caption cap counted ds doing did empty errors gone head hint join label line link long meta more name no note now once out plain placeholder plural question reason said say says sentence short sub statement sum tag tags text texts tip title told unit was way what when where who why word words yes".split(" "));
+// Those that never hold one, and those where a lone word is a name.
+const NEVER = new Set("animation background border class classes color cursor d dashoffset easing fill filter font gradient href icon mask path points rel src stroke style transform transition url viewBox width height z".split(" "));
+const NAMED = new Set("id key kind role target type".split(" "));
 // Functions that take names of the code.
-const NAMES = /^(GET|POST|PUT|PATCH|DELETE|HEAD|querySelector(All)?|closest|matches|getElementById|getElementsBy\w+|(add|remove)EventListener|(get|set|has|remove|toggle)Attribute|createElement(NS)?|getContext|matchMedia|startsWith|endsWith|includes|indexOf|lastIndexOf|split|join|has|get|set|delete|getItem|setItem|removeItem|localeCompare|RegExp|Event|CustomEvent|URL|URLSearchParams|fetch|log|warn|error|info|debug|getPropertyValue|setProperty|removeProperty|animate|observe|test|match|matchAll|search|padStart|padEnd|normalize|import|scrollIntoView|focus|dispatchEvent|supports|append|importKey|deriveBits|digest|encrypt|decrypt|sign|logoKeys)$/;
+const NAMES = /^(GET|POST|PUT|PATCH|DELETE|HEAD|querySelector(All)?|closest|matches|getElementById|getElementsBy\w+|(add|remove)EventListener|(get|set|has|remove|toggle)Attribute|createElement(NS)?|getContext|matchMedia|startsWith|endsWith|includes|indexOf|lastIndexOf|split|has|get|set|delete|getItem|setItem|removeItem|localeCompare|RegExp|Event|CustomEvent|URL|URLSearchParams|fetch|log|warn|error|info|debug|getPropertyValue|setProperty|removeProperty|animate|observe|test|match|matchAll|search|padStart|padEnd|normalize|import|scrollIntoView|focus|dispatchEvent|supports|append|importKey|deriveBits|digest|encrypt|decrypt|sign|logoKeys)$/;
 const WRITTEN = /^(toLocale\w+|DateTimeFormat|NumberFormat|ListFormat|RelativeTimeFormat|PluralRules|Collator)$/;
 
 /** Every text of a file. enums are the API's own words: alone they are values, unless they are given to something that shows them. */
@@ -230,6 +231,8 @@ function trimmed<T extends Span>(at: T, src: string): T {
 
 function place(x: ts.Node, into?: string): Slot {
   const K = ts.SyntaxKind;
+  // What a callback gives to run() is shown by it, also where nobody takes what run() gives.
+  let run = false;
   for (let n = x, p = x.parent; p; [n, p] = [p, p.parent]) {
     if (ts.isParenthesizedExpression(p)) {
       if (into !== undefined && ts.isExpressionStatement(p.parent) && ts.isSourceFile(p.parent.parent)) return into;
@@ -256,6 +259,7 @@ function place(x: ts.Node, into?: string): Slot {
       // What a callback gives goes where the value of its call goes.
       if (!ts.isCallExpression(by)) return "?";
       if (!/^(map|flatMap|by|run|untrack|then|derived)$/.test(called(by))) return called(by);
+      run ||= called(by) === "run";
       [n, p] = [f, by];
     } else if (ts.isCallExpression(p) || ts.isNewExpression(p)) {
       if (n === p.expression) continue;
@@ -269,7 +273,7 @@ function place(x: ts.Node, into?: string): Slot {
     } else if (ts.isCaseClause(p) || ts.isComputedPropertyName(p)) {
       return null;
     } else if (ts.isExpressionStatement(p) || ts.isStatement(p)) {
-      if (!ts.isThrowStatement(p)) return null;
+      if (!ts.isThrowStatement(p)) return run ? "?" : null;
     }
   }
   return "?";
@@ -286,7 +290,7 @@ const called = (c: ts.CallExpression | ts.NewExpression) => named(c.expression);
 function judge(said: string, slot: string, enums: ReadonlySet<string>): "text" | "word" | "doubt" | "" {
   const t = said.replaceAll("\0", " ").trim();
   if (!letters(t) || NEVER.has(slot)) return "";
-  if (/^(https?:|mailto:|tel:|data:|blob:|[/#@?&*]|\.{0,2}\/|--)/.test(t) || /^[\w-]+:\0/.test(said)) return "";
+  if (/^(https?:|mailto:|tel:|data:|blob:|[/#@?&*]|\.{0,2}\/|--)/.test(t) || /^[\w-]+[:/]\0/.test(said)) return "";
   if (/\s/.test(t) || /\0\s+\p{L}|\p{L}\s+\0/u.test(said)) {
     const drawn = /^[Mm][\d. -]/.test(t) || /\b(var\(|calc\(|translate|rotate\(|scale\(|rgba?\(|linear-gradient|cubic-bezier)|\dpx\b/.test(t);
     return drawn ? "" : "text";
@@ -294,6 +298,7 @@ function judge(said: string, slot: string, enums: ReadonlySet<string>): "text" |
   if (/^\p{L}+[.:,…!?]+$/u.test(t)) return "text";
   if (/[_/:=@<>{}()[\]|\\]|\w\.\w/.test(t)) return "";
   if (slot === "") return "text";
+  if (NAMED.has(slot)) return "";
   if (SAID.has(slot)) return enums.has(t) || /^[a-z]+[A-Z]|[a-z]-[a-z]/.test(t) ? "word" : "text";
   return /^\p{Lu}\p{Ll}+(-\p{L}+)*$/u.test(t) && !enums.has(t) ? "text" : "doubt";
 }

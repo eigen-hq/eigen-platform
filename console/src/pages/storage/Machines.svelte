@@ -13,7 +13,7 @@
   import { money } from "../../lib/deploy";
   import { healthOf, onMachine } from "../../lib/health";
   import { sizeOf as big } from "../../lib/room";
-  import { machineName } from "../../lib/text";
+  import { machineName, decimal } from "../../lib/text";
   import { ago } from "../../lib/time";
   import { visit } from "../../lib/visit";
   import { areas } from "../../lib/weeklog";
@@ -142,7 +142,7 @@
   const step = $derived([...(d?.usage.values() ?? [])][0]?.step ?? 300);
   const marks = $derived([...(d?.usage.values() ?? [])].flatMap((u) => (u.actions ?? []).map((a) => ({ at: Date.parse(a.startedAt), label: `${Whom(a.actor, a.actorKind)}: ${a.detail || said(a.action)}`, tone: a.actorKind === "person" ? ("plain" as const) : ("agent" as const) }))));
   const shifts = $derived((d?.trends?.shifts ?? []).filter((s) => s.target.startsWith("node/") && (s.figure === "cpu" || s.figure === "memory")));
-  const figure = (s: S["Trends"]["shifts"][number]) => (s.figure === "cpu" ? `processor ${+s.before.toFixed(1)} → ${+s.now.toFixed(1)} cores` : `memory ${big(s.before)} → ${big(s.now)}`);
+  const figure = (s: S["Trends"]["shifts"][number]) => (s.figure === "cpu" ? `processor ${decimal(s.before)} → ${decimal(s.now)} cores` : `memory ${big(s.before)} → ${big(s.now)}`);
   const oldest = $derived([...(d?.nodes ?? [])].sort((x, y) => x.joined.localeCompare(y.joined))[0]);
   const newest = $derived([...(d?.nodes ?? [])].sort((x, y) => y.joined.localeCompare(x.joined))[0]);
 

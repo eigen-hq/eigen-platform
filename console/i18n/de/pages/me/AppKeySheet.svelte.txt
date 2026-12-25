@@ -1,0 +1,107 @@
+An API key or access token
+  Ein API-Schlüssel oder Zugangstoken
+
+The usual way.
+  Der übliche Weg.
+
+An app password, with my login there
+  Ein App-Passwort mit meinem Login dort
+
+A token after the word "token"
+  Ein Token nach dem Wort „token“
+
+Its docs show "Authorization: token …".
+  Die Doku der App zeigt „Authorization: token …“.
+
+A token after the word "Token"
+  Ein Token nach dem Wort „Token“
+
+Its docs show "Authorization: Token …", with a capital T.
+  Die Doku der App zeigt „Authorization: Token …“, mit großem T.
+
+keeping your key for ${title}
+  das Speichern deines Schlüssels für ${title}
+
+taking back your key for ${title}
+  das Zurücknehmen deines Schlüssels für ${title}
+
+How do I make an API key or app password for myself in the app ${pick}?
+  Wie lege ich in der App ${pick} einen API-Schlüssel oder ein App-Passwort für mich an?
+
+the app ${pick}
+  die App ${pick}
+
+Your own key for ${title}
+  Dein eigener Schlüssel für ${title}
+
+In which app?
+  In welcher App?
+
+reading your apps
+  das Laden deiner Apps
+
+Looking for your apps …
+  Ich suche deine Apps …
+
+Search your apps
+  Deine Apps durchsuchen
+
+No app called "${q.trim()}".
+  Keine App heißt „${q.trim()}“.
+
+No app is open to you yet.
+  Noch steht dir keine App offen.
+
+I work there as you since {ago(has.at)}.
+  Ich arbeite dort in deinem Namen. Verbunden {ago(has.at)}.
+
+Delete it in {title} too: there it stays valid.
+  Lösch ihn auch in {title}, dort gilt er sonst weiter.
+
+Taking it back …
+  Wird zurückgenommen …
+
+Yes, take it back
+  Ja, zurücknehmen
+
+Replace it with a new one
+  Durch einen neuen ersetzen
+
+Make a key in {title}
+  Leg in {title} einen Schlüssel an
+
+In your settings there: API tokens, access tokens or app passwords.
+  Dort in deinen Einstellungen: API-Token, Zugangstoken oder App-Passwörter.
+
+Open {title}
+  {title} öffnen
+
+Kept.
+  Gespeichert.
+
+What {title} gave you
+  Was {title} dir gegeben hat
+
+Your login there
+  Dein Login dort
+
+The app password
+  Das App-Passwort
+
+The key
+  Der Schlüssel
+
+Keeping it …
+  Wird gespeichert …
+
+Replace the key
+  Schlüssel ersetzen
+
+Keep the key
+  Schlüssel speichern
+
+I work in {title} as you
+  Ich arbeite in {title} in deinem Namen
+
+The key goes to {title} only, never to an AI model.
+  Der Schlüssel geht nur an {title}, nie an ein KI-Modell.

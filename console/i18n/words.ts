@@ -16,6 +16,7 @@
 // nobody reads it or it is the same word. "?" waits for its words, and people
 // read English until then. A lone word the code may know as a name says where
 // it stands: [tag]. Words of common.txt hold in every file that has none.
+// A text that starts with a comma may lose it: ", and {n} more" is "und {n} weitere".
 export type Words = Map<string, string>;
 
 export function read(text: string, file: string): Words {

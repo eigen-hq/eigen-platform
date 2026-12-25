@@ -2,7 +2,7 @@
   // How full the cell's disks are (E-560, the design's Speicher): the share
   // used and how long the rest lasts at the growth of the last days. What
   // takes the room by kind follows once the API tells it.
-  import { plural } from "../../../lib/text";
+  import { plural, decimal } from "../../../lib/text";
   import { api, must } from "../../../lib/api/client";
   import Tank from "../../viz/Tank.svelte";
   import Frame from "./Frame.svelte";
@@ -18,7 +18,7 @@
     return { size: nodes.reduce((s, n) => s + n.disk, 0), used: nodes.reduce((s, n) => s + (n.diskUsed ?? 0), 0), growth: nodes.reduce((s, n) => s + (n.diskGrowth ?? 0), 0) };
   }, () => onhide());
 
-  const size = (b: number) => (b >= 1e12 ? `${+(b / 1e12).toFixed(1)} TB` : `${Math.round(b / 1e9)} GB`);
+  const size = (b: number) => (b >= 1e12 ? `${decimal(b / 1e12)} TB` : `${Math.round(b / 1e9)} GB`);
   function lasts(free: number, growth: number): string {
     if (growth <= 0) return "not growing";
     const days = free / growth;

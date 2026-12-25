@@ -1,0 +1,65 @@
+Look only
+  Nur ansehen
+
+Look and fix
+  Ansehen und reparieren
+
+Sees what a viewer sees, and the apps' logs and events.
+  Sieht, was die Rolle Einblick sieht, dazu Logs und Ereignisse der Apps.
+
+Also restarts, backs up and restores apps. Never changes people, rights or settings.
+  Darf außerdem Apps neu starten, sichern und zurückholen. Ändert nie Menschen, Rechte oder Einstellungen.
+
+4 hours
+  4 Stunden
+
+8 hours
+  8 Stunden
+
+1 day
+  1 Tag
+
+3 days
+  3 Tage
+
+This waits for an admin now. You find it under Changes.
+  Das wartet jetzt auf einen Admin. Du findest es unter Änderungen.
+
+${a.name || a.username} is in until ${until(a.until)}, then locked again by itself.${invite}
+  ${a.name || a.username} hat Zugang bis ${until(a.until)}, danach ist das Konto von selbst wieder gesperrt.${invite}
+
+${a.name || a.username} is locked again and signed out.
+  ${a.name || a.username} ist wieder gesperrt und abgemeldet.
+
+Let {form.name} in
+  {form.name} hereinlassen
+
+letting {form.name} in
+  das Hereinlassen von {form.name}
+
+What should they look at?
+  Was soll sich der Support ansehen?
+
+The wiki is slow since Monday
+  Das Wiki ist seit Montag langsam
+
+What they may do
+  Was erlaubt ist
+
+For how long
+  Wie lange
+
+Then they are locked again.
+  Danach ist das Konto wieder gesperrt.
+
+${a.level === "fix" ? "Looks and fixes" : "Looks"} until ${until(a.until)}: ${a.reason}, let in by ${a.by}
+  ${a.level === "fix" ? "Sieht nach und repariert" : "Sieht nach"} bis ${until(a.until)}: ${a.reason}, hereingelassen von ${a.by}
+
+End now
+  Jetzt beenden
+
+Change
+  Ändern
+
+Nobody yet. Add them under Team, in the group cell-support.
+  Noch niemand. Füge den Support unter Team hinzu, in der Gruppe cell-support.

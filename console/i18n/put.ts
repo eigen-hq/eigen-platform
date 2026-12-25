@@ -29,7 +29,7 @@ export function put(file: string, code: string, own: Words, common: Words, local
     if (t.quote && compared.has(t.key)) out.compared.push(t.key);
     const w = wrong(t, said);
     if (w) out.wrong.push({ key: t.key, why: w });
-    else changes.push({ ...t, to: (piece) => (t.as === "run" ? run(said, t.tags, piece) : quoted(said, t.quote)) });
+    else changes.push({ ...t, to: (piece) => apart(t.key, t.as === "run" ? run(said, t.tags, piece) : quoted(said, t.quote)) });
   }
   // A doubtful word is a text once it has words.
   for (const d of doubts) {
@@ -53,6 +53,9 @@ export function put(file: string, code: string, own: Words, common: Words, local
   out.code = piece(0, code.length);
   return out;
 }
+
+/** A text that starts with a comma (", and 2 more") stands right behind a word: words that start without one get the space between. */
+const apart = (key: string, said: string) => (/^[,.;:]/.test(key) && /^[^\s,.;:!?)]/.test(said) ? ` ${said}` : said);
 
 /** Words between the quotes of a literal. */
 const quoted = (said: string, quote: string) => (quote === '"' || quote === "'" ? said.replaceAll(new RegExp(`\\\\(?!n)|${quote}`, "g"), (x) => `\\${x}`) : said);

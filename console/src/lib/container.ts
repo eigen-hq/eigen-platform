@@ -2,6 +2,7 @@
 // container panel and any agent answer that shows one.
 import type { components } from "./api/schema";
 import { imageKey } from "./logos";
+import { decimal } from "./text.ts";
 
 export type Pod = components["schemas"]["Pod"];
 export type Container = Pod["containers"][number];
@@ -13,8 +14,8 @@ export function status(c: Container): { tone: "ok" | "warn" | "neutral"; icon: "
   return c.state === "terminated" || c.restarts > 0 ? { tone: "warn", icon: "alert", word } : { tone: "neutral", icon: "clock", word };
 }
 
-export const mb = (b: number) => (b >= 1 << 30 ? `${(b / (1 << 30)).toFixed(1)} GB` : `${Math.round(b / (1 << 20))} MB`);
-export const cores = (v: number) => (v < 0.1 ? v.toFixed(3) : v.toFixed(2)).replace(/\.?0+$/, "") || "0";
+export const mb = (b: number) => (b >= 1 << 30 ? `${decimal(b / (1 << 30), 1, true)} GB` : `${Math.round(b / (1 << 20))} MB`);
+export const cores = (v: number) => decimal(v, v < 0.1 ? 3 : 2);
 export const processor = (v: number) => `${cores(v)} ${cores(v) === "1" ? "core" : "cores"}`;
 
 /** Memory past the limit ends the container (OOMKilled): close to it counts as tight. */

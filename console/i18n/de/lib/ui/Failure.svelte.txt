@@ -1,0 +1,56 @@
+Something failed in the console${doing ? `: ${doing}` : ""}.
+  =
+
+Code: ${p.code}.
+  =
+
+Evidence: ${p.evidence}.
+  =
+
+Find the cause and fix it, or tell me what to do.
+  =
+
+I tried it again and it is still the same. Let me find out why.
+  Ich habe es noch einmal versucht, es ist dasselbe. Lass mich herausfinden, warum.
+
+It is still the same after another try.
+  Auch nach einem weiteren Versuch ist es dasselbe.
+
+Your answer …
+  Deine Antwort …
+
+Trying again …
+  Ich versuche es noch einmal …
+
+Try again
+  Noch einmal versuchen
+
+On my way …
+  Bin unterwegs …
+
+Fix it with me
+  Bring es mit mir in Ordnung
+
+Tell me below how you would like to go on.
+  Sag mir unten, wie es weitergehen soll.
+
+If it stays like this, tell whoever looks after your IT. They see here what happened.
+  Bleibt es so, sag deiner IT Bescheid. Hier steht, was passiert ist.
+
+I cannot take this on right now: the agents do not answer. Try again in a minute.
+  Ich kann das gerade nicht übernehmen, die Agenten antworten nicht. Versuch es in einer Minute noch einmal.
+
+Hide technical detail
+  Technik ausblenden
+
+Show for technicians
+  Technische Details
+
+Code
+  =
+
+Record
+  Eintrag
+
+Said by the system
+  Meldung des Systems
