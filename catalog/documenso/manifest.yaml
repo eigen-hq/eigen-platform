@@ -110,12 +110,15 @@ spec:
           content: |
             set -e
             # The seal on every signed document: a certificate of the
-            # company's own, made once and kept.
-            if [ ! -s "$NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH" ]; then
+            # company's own, kept until the company's name changes. What was
+            # signed before carries its old seal along and stays valid.
+            name=$(node -p '[...(process.env.CELL_COMPANY || "Documenso").replace(/[\/\\\n]/g, "")].slice(0, 60).join("").trim()')
+            sealed=$(openssl pkcs12 -in "$NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH" -passin env:NEXT_PRIVATE_SIGNING_PASSPHRASE -nokeys 2>/dev/null |
+              openssl x509 -noout -subject -nameopt multiline,utf8,-esc_msb 2>/dev/null | sed -n 's/^ *commonName *= //p') || true
+            if [ ! -s "$NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH" ] || { [ -n "$CELL_COMPANY" ] && [ -n "$sealed" ] && [ "$sealed" != "$name" ]; }; then
               cd /cert
               umask 077
-              name=$(printf %s "${CELL_COMPANY:-Documenso}" | tr -d '/\\\n' | cut -c1-60)
-              openssl req -x509 -newkey rsa:3072 -nodes -days 7300 -utf8 -subj "/CN=$name" -keyout key.pem -out cert.pem 2>/dev/null
+              openssl req -x509 -newkey rsa:3072 -nodes -days 7300 -utf8 -subj "/CN=$(printf %s "$name" | sed 's/+/\\+/g')" -keyout key.pem -out cert.pem 2>/dev/null
               openssl pkcs12 -export -inkey key.pem -in cert.pem -passout env:NEXT_PRIVATE_SIGNING_PASSPHRASE -out new.p12
               mv new.p12 "$NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH"
               rm key.pem cert.pem
