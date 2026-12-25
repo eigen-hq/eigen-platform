@@ -1,6 +1,7 @@
 package room
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -41,6 +42,14 @@ func TestJudge(t *testing.T) {
 	big.Needs.Volumes = []cellv1.Volume{{Name: "files", Size: resource.MustParse("30Gi")}}
 	files := app("256Mi")
 	files.Needs.Volumes = []cellv1.Volume{{Name: "a", Size: resource.MustParse("15Gi")}, {Name: "b", Size: resource.MustParse("15Gi")}}
+	wide := app("256Mi")
+	wide.Needs.Volumes = append(slices.Clone(big.Needs.Volumes), cellv1.Volume{Name: "small", Size: resource.MustParse("1Gi")})
+	// Five parts leave 5 GB of what the first disk may promise.
+	many := app("256Mi")
+	many.Needs.Volumes = []cellv1.Volume{{Name: "last", Size: resource.MustParse("6Gi")}}
+	for i := range 5 {
+		many.Needs.Volumes = append(many.Needs.Volumes, cellv1.Volume{Name: fmt.Sprint("v", i), Size: resource.MustParse("19Gi")})
+	}
 	uneven := []cell.MachineRoom{{Name: "a", Memory: 4 * gib, Requested: 2 * gib}, {Name: "b", Memory: 4 * gib, Requested: 3 * gib}}
 	arm := app("256Mi")
 	arm.Architectures = []cellv1.Architecture{"arm64"}
@@ -75,7 +84,9 @@ func TestJudge(t *testing.T) {
 		{"a copy takes what really lies idle", busy(3 * gib), Wish{Spec: look}, Yes, "", "", nil, false},
 		{"and nothing from what runs", busy(4*gib - gib/4), Wish{Spec: look}, No, Memory, "It needs 384 MB of memory, and 256 MB is free.", nil, false},
 		{"an app goes by what is asked for", busy(4 * gib), Wish{Spec: app("256Mi")}, Yes, "", "", nil, false},
-		{"disk", two, Wish{Spec: big}, No, Disk, "It needs 30 GB of disk in one piece, and the disks have at most 20 GB free for it.", nil, false},
+		{"disk", two, Wish{Spec: big}, No, Disk, "It needs 30 GB of disk for its data, and no disk has more than 20 GB free for it.", nil, false},
+		{"one volume of several is too large", two, Wish{Spec: wide}, No, Disk, "One part of its data alone needs 30 GB of disk, and no disk has more than 20 GB free for it.", nil, false},
+		{"what it needs in all, not the small one left over", two, Wish{Spec: many}, No, Disk, "It needs 101 GB of disk for its data, and there is room for 100 GB of it.", nil, false},
 		{"two volumes on one disk's free space", two, Wish{Spec: files}, Yes, "", "", nil, false},
 		{"the second pod finds the first one's room taken", uneven, Wish{Spec: app("1536Mi", "1536Mi")}, No, OneMachine, "none has more than 1 GB left for it", nil, false},
 		{"a chart's part that is off", two, Wish{Spec: chart(`{"db":{"enabled":false,"resources":{"requests":{"memory":"3Gi"}}}}`)}, Unknown, "", "", nil, false},

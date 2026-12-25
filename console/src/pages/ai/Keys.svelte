@@ -11,6 +11,7 @@
   import Row from "../../ds/page/Row.svelte";
   import { keepEscape } from "./words";
   import Notice from "../../lib/ui/Notice.svelte";
+  import { toClipboard } from "../../lib/clipboard";
 
   let { tokensPerHour, onclose }: { tokensPerHour?: number; onclose: () => void } = $props();
 
@@ -64,7 +65,7 @@
   let copied = $state("");
   async function copy(what: string, value: string) {
     try {
-      await navigator.clipboard.writeText(value);
+      await toClipboard(value);
       copied = what;
     } catch {
       note = { bad: new ApiError({ error: "This browser did not let me copy", code: "copy-refused", detail: "Select the text and copy it by hand." }) };

@@ -78,7 +78,7 @@
     <div class="by">
       {#if app}<AppIcon title={app.title} mark={app.mark} size={20} />{/if}
       <span class="w" role="img" aria-label="From {who}" title="From {who}">{#if n.writerKind === "agent"}<Mascot mood="neutral" size={20} />{:else}<i>{initials}</i>{/if}</span>
-      <time>{open ? `From ${who}, ` : ""}{ago(n.retiredAt ?? n.createdAt)}</time>
+      {#if n.retiredAt}<span class="vh">Forgotten</span>{/if}<time>{open ? `From ${who}, ` : ""}{ago(n.retiredAt ?? n.createdAt)}</time>
       {#if sign}<span class="sg" role="img" aria-label={sign === "you" ? "Only your conversations read it" : "For everyone"} title={sign === "you" ? "Only your conversations read it" : "For everyone"}><Icon name={sign === "you" ? "lock" : "team"} size={13} /></span>{/if}
       {#if n.retiredAt && onrestore}<button type="button" class="b" disabled={busy} onclick={() => act("bringing the note back", onrestore)}><Icon name="undo" size={12} />Bring back</button>{/if}
     </div>

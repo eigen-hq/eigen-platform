@@ -79,7 +79,7 @@
   <Need>
     {#each shown as c (c.name)}
       {@const s = said[c.name]}
-      <div class="prow">
+      <div class="prow" role="group" aria-label={named(c, title(c.app))}>
         <span class="ld">{#if s}<Mascot mood={s.mood} size={28} />{:else if byAgent(c)}<Mascot mood="ask" size={28} />{:else}<span class="fa" data-i={initials(personName(c.requester.name))}></span>{/if}</span>
         <a class="nm" href="/changes/{encodeURIComponent(c.name)}">{named(c, title(c.app))}<small>{#if s}{s.text}{:else}{(sentence(c.reason) || safety(c)).replace(/[.?!]$/, "").replace(/^./, (x) => x.toUpperCase())}. {who(c)}, {stop(ago(c.createdAt))}{/if}</small></a>
         <span class="tr">
@@ -94,7 +94,7 @@
       {#if tried[c.name]}<div class="tfail"><Failure error={tried[c.name]!.error} onretry={tried[c.name]!.again} /></div>{/if}
     {/each}
     {#each askers as r (r.id)}
-      <div class="prow">
+      <div class="prow" role="group" aria-label={r.title}>
         <span class="ld"><span class="fa" data-i={initials(personName(r.people[0]?.username ?? "?"))}></span></span>
         <a class="nm" href="/changes/requests/{encodeURIComponent(r.id)}">{r.title}<small>Asked by {names(r)}</small></a>
         <span class="tr"><a class="b" href="/changes/requests/{encodeURIComponent(r.id)}">Look</a></span>

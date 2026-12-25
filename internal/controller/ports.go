@@ -259,7 +259,7 @@ func (r *AppReconciler) skipsLogin(ctx context.Context, app *cellv1.App, web str
 }
 
 // hostPorts reads what the cell's machine listens on itself at the cell's
-// address (E-214), as cmd/hostports last reported it: an app port there
+// address (E-214), as internal/program/hostports last reported it: an app port there
 // would take its traffic. holds says whether the machine keeps port p closed
 // and why: it listens on it, or has not reported yet. A local cell opens no
 // port on the machine.
@@ -288,7 +288,7 @@ func (r *AppReconciler) hostPorts(ctx context.Context, cfg cell.Config) (holds f
 	}, nil
 }
 
-// hostPort is p as cmd/hostports reports it.
+// hostPort is p as internal/program/hostports reports it.
 func hostPort(p cellv1.Port) string {
 	return fmt.Sprintf("%s/%d", strings.ToLower(string(p.Protocol)), p.Port)
 }

@@ -82,7 +82,7 @@ func TestPerformance(t *testing.T) {
 	}
 	mem := &store.Memory{}
 
-	// start is an API that just started, as cmd/api starts it.
+	// start is an API that just started, as internal/program/api starts it.
 	start := func() *perf.Cell {
 		h := newHarness(t)
 		s := h.server
@@ -111,7 +111,7 @@ func TestPerformance(t *testing.T) {
 	}
 
 	// The first answers of an API that just started: nothing is known of the
-	// identity and the past days are not counted yet. cmd/api counts them
+	// identity and the past days are not counted yet. internal/program/api counts them
 	// while it starts; here the page is faster than that. And a stream that
 	// opens then tells nothing: what it tells makes the page read again.
 	var first []perf.Row

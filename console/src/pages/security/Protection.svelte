@@ -177,7 +177,7 @@
   input[type="text"] {
     height: 32px;
     padding: 0 10px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--edge);
     border-radius: var(--r-md);
     background: var(--surface);
     color: var(--ink);

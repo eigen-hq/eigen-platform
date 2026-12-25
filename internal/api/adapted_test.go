@@ -78,7 +78,7 @@ func adaptedRun(g *gitHosts, name, app, stage, take string) *cellv1.Deploy {
 	return d
 }
 
-// collided is the real find of cmd/source's test repositories, in the shape
+// collided is the real find of internal/program/source's test repositories, in the shape
 // the operator keeps it.
 func collided(d *cellv1.Deploy) *cellv1.Deploy {
 	d.Status.Summary = "Your changes do not fit v2.10.0: 2 files collide."

@@ -424,7 +424,7 @@ spec:
                         refuse the ports the cell's own services take on the address (the web,
                         mail, the TURN server and its relay ports, the mesh relay, node ports,
                         E-252); a port the machine itself listens on (SSH, the cluster, its
-                        network) stays closed by the live report of cmd/hostports (E-214).
+                        network) stays closed by the live report of internal/program/hostports (E-214).
                       properties:
                         description:
                           description: Description tells people what the port is for.

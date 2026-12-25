@@ -99,7 +99,7 @@ func (r *AppReconciler) ensureReader(ctx context.Context, app *cellv1.App, data 
 // readerWorkload is the connector of an app the platform reads itself. Files
 // belong to whatever user the app runs as, so it reads them as root, which
 // here may pass by file permissions and nothing else; a file's text is taken
-// by a child process of no user at all (cmd/connector).
+// by a child process of no user at all (internal/program/connector).
 func readerWorkload(app *cellv1.App, data map[string]any, address string, claims []string, node string) []client.Object {
 	pods := map[string]string{componentLabel: cell.Connector}
 	port := intstr.FromInt32(cell.ConnectorPort)

@@ -230,10 +230,27 @@ func (a *around) databases(ctx context.Context) error {
 		from := func(key string) *corev1.EnvVarSource {
 			return &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{LocalObjectReference: corev1.LocalObjectReference{Name: secret}, Key: key}}
 		}
+		// An extension the image lacks comes from an image of its own.
+		var volumes []corev1.Volume
+		var mounts []corev1.VolumeMount
+		controls, libraries := "$system", "$libdir"
+		extensions, _, _ := unstructured.NestedSlice(c.Object, "spec", "postgresql", "extensions")
+		for _, e := range extensions {
+			e, _ := e.(map[string]any)
+			extension, _, _ := unstructured.NestedString(e, "name")
+			from, _, _ := unstructured.NestedString(e, "image", "reference")
+			at := "/extensions/" + extension
+			volumes = append(volumes, corev1.Volume{Name: extension, VolumeSource: corev1.VolumeSource{Image: &corev1.ImageVolumeSource{Reference: from}}})
+			mounts = append(mounts, corev1.VolumeMount{Name: extension, MountPath: at, ReadOnly: true})
+			controls, libraries = controls+":"+at+"/share", libraries+":"+at+"/lib"
+		}
 		if err := a.keep(ctx, c, &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name + "-1", Labels: labels}, Spec: corev1.PodSpec{
+			Volumes:         volumes,
 			SecurityContext: &corev1.PodSecurityContext{RunAsNonRoot: ptr(true), RunAsUser: ptr(int64(26)), SeccompProfile: &corev1.SeccompProfile{Type: corev1.SeccompProfileTypeRuntimeDefault}},
 			Containers: []corev1.Container{{Name: "postgres", Image: image, Command: []string{"bash", "-ec", postgresScript},
-				Env:             []corev1.EnvVar{{Name: "DB", Value: db}, {Name: "DB_OWNER", ValueFrom: from("username")}, {Name: "DB_PASSWORD", ValueFrom: from("password")}},
+				Env: []corev1.EnvVar{{Name: "DB", Value: db}, {Name: "DB_OWNER", ValueFrom: from("username")}, {Name: "DB_PASSWORD", ValueFrom: from("password")},
+					{Name: "CONTROLS", Value: controls}, {Name: "LIBRARIES", Value: libraries}},
+				VolumeMounts:    mounts,
 				Ports:           []corev1.ContainerPort{{Name: "postgresql", ContainerPort: 5432}},
 				ReadinessProbe:  &corev1.Probe{ProbeHandler: corev1.ProbeHandler{TCPSocket: &corev1.TCPSocketAction{Port: intstr.FromInt32(5432)}}},
 				Resources:       corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceCPU: resource.MustParse("10m"), corev1.ResourceMemory: resource.MustParse("64Mi")}},
@@ -264,16 +281,18 @@ func (a *around) databases(ctx context.Context) error {
 }
 
 // postgresScript starts an empty database with its owner. Nothing in it is
-// kept, so nothing waits for the disk.
+// kept, so nothing waits for the disk. The knowledge's vectors (E-482) are
+// there where the Cluster brings them.
 const postgresScript = `cd /usr/lib/postgresql/*/bin
 ./initdb -D /tmp/data -U postgres -A trust -E UTF8 --locale=C.UTF-8 --no-sync >/dev/null
 echo "host all all all scram-sha-256" >>/tmp/data/pg_hba.conf
+printf "%s = '%s'\n" extension_control_path "$CONTROLS" dynamic_library_path "$LIBRARIES" >>/tmp/data/postgresql.conf
 ./pg_ctl -D /tmp/data -o "-c listen_addresses='' -c unix_socket_directories=/tmp" -w start >/dev/null
 ./psql -h /tmp -U postgres -v ON_ERROR_STOP=1 -v db="$DB" -v owner="$DB_OWNER" -v password="$DB_PASSWORD" <<'EOF' >/dev/null
 create role :"owner" login password :'password';
 create database :"db" owner :"owner";
 \c :"db"
-create extension if not exists vector;
+select 'create extension vector' from pg_available_extensions where name = 'vector' \gexec
 EOF
 ./pg_ctl -D /tmp/data -m fast -w stop >/dev/null
 exec ./postgres -D /tmp/data -c listen_addresses='*' -c unix_socket_directories=/tmp -c fsync=off -c max_connections=200

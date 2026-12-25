@@ -36,7 +36,8 @@
 {#if href}
   <a class="prow sr" class:off {href}>{@render body()}</a>
 {:else}
-  <div class="prow" class:off>{@render body()}</div>
+  <!-- What stands on the right (Change, Remove, a switch) is about this row: whoever hears it hears the row's title with it. -->
+  <div class="prow" class:off role={trail ? "group" : undefined} aria-label={trail ? title : undefined}>{@render body()}</div>
 {/if}
 
 <style>

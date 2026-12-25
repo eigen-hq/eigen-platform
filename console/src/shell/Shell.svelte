@@ -157,7 +157,7 @@
       {#if !guest}<button class="srch" onclick={() => (search = true)} aria-label="Search" title="Search, also with {mac ? '⌘K' : 'Ctrl K'} or /">
         <Icon name="search" size={15} /><span class="lbl">Search</span><kbd class="kbd" data-i={mac ? "⌘K" : "Ctrl K"}></kbd>
       </button>{/if}
-      <a class="av" href={SETTINGS.href} aria-label="Settings of {name}" title="{name}, {roleLine}">{initials(name)}</a>
+      <a class="av" href={SETTINGS.href} aria-label="Settings of {name}" title="{name}, {roleLine}" data-i={initials(name)}></a>
     </header>
     <main use:alive tabindex="-1">{@render children()}</main>
   </div>

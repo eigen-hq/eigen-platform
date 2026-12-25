@@ -103,6 +103,8 @@ export async function comeIn(page: Page, who: Person) {
   await signIn(page, who);
   await connectPhone(page, who);
   await page.waitForURL((u) => u.href.startsWith(who.home));
+  // The console loads once more to speak their language: a page opened before that would lose to it.
+  await page.locator("main h1:not([aria-busy=true])").first().waitFor();
 }
 
 /** The six digits a person's phone shows for a key (RFC 6238). */

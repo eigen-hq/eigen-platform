@@ -101,7 +101,7 @@ spec:
         sysctls:
           - name: net.ipv4.ip_unprivileged_port_start
             value: "0"
-      # The gate (cmd/mailgate) comes from the platform image, which is built
+      # The gate (internal/program/mailgate) comes from the platform image, which is built
       # on this machine; the server's image has no cluster client.
       initContainers:
         - name: gate

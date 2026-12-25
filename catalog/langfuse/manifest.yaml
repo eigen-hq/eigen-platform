@@ -33,7 +33,7 @@ spec:
       repository: docker.io/langfuse/langfuse
       # ClickHouse starts beside it, and the first start brings both
       # databases up to date.
-      command: [sh, /cell/after.sh, "http://127.0.0.1:8123/ping", dumb-init, --, ./web/entrypoint.sh, node, ./web/server.js]
+      command: [sh, /cell/after.sh, "http://127.0.0.1:8123/ping", sh, ./web/entrypoint.sh, node, ./web/server.js]
       env: &env
         - name: DB_PASSWORD
           valueFrom:
