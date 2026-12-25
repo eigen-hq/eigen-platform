@@ -4,8 +4,8 @@ Makes the account of the person who holds that link: it runs the cell (cell-admi
 Installs an app from the catalog, or from a manifest (an agent packaged it), which is high risk
   Installiert eine App aus dem Katalog oder nach einem Manifest, das ein Agent geschrieben hat; Letzteres gilt als hohes Risiko
 
-Changes an app's settings: a JSON merge patch on its manifest, such as `\{"version": "1.2.3"}`
-  Ändert die Einstellungen einer App: ein JSON Merge Patch auf ihr Manifest, zum Beispiel `\{"version": "1.2.3"}`
+Changes an app's settings: a JSON merge patch on its manifest, such as `\{"version": "1.2.3"}` (`listUpdates` names the newest)
+  Ändert die Einstellungen einer App: ein JSON Merge Patch auf ihr Manifest, zum Beispiel `\{"version": "1.2.3"}` (die neueste nennt `listUpdates`)
 
 Proposes to remove the app after a backup
   Schlägt vor, die App nach einem Backup zu entfernen
