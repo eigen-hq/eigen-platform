@@ -291,6 +291,11 @@ func TestFindAppAPI(t *testing.T) {
 	if words := []string{"create", "tasks"}; create.fits(words) <= comment.fits(words) || comment.fits(words) == 0 || comment.fits([]string{"invoice"}) != 0 {
 		t.Errorf("create tasks: %d for making one, %d for a comment", create.fits(words), comment.fits(words))
 	}
+	many := apiOp{Params: slices.Repeat([]apiParam{{Name: "filter"}}, maxParams+1)}
+	many.Params[maxParams] = apiParam{Name: "id", Required: true}
+	if s := many.short(); len(s.Params) != maxParams || s.Params[0].Name != "id" || !slices.Equal(s.More, []string{"filter"}) || len(many.Params) != maxParams+1 {
+		t.Errorf("many parameters: %+v", s)
+	}
 	// The description is read once and kept; it asked for no sign-in.
 	n := len(*reqs)
 	if code, body := h.do("GET", "/v0/apps/tasks/api", "admin", nil); code != 200 || field(nth(field(body, "tags"), 0), "tag") != "issue" {

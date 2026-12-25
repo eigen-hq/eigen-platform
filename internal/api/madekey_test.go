@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"slices"
 	"strings"
@@ -27,13 +28,14 @@ import (
 // and one the app no longer knows is made anew.
 func TestAppMakesThePersonsKey(t *testing.T) {
 	var good atomic.Value
-	good.Store("k1")
+	good.Store("key-one-1")
 	h, reqs, _ := appHarness(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Token "+good.Load().(string) {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
-		okJSON(w, r)
+		// As Paperless does, it shows people their key.
+		_, _ = io.WriteString(w, `{"ok":true,"auth_token":"`+good.Load().(string)+`"}`)
 	})
 	ctx, stop := context.WithCancel(t.Context())
 	defer stop()
@@ -54,7 +56,7 @@ func TestAppMakesThePersonsKey(t *testing.T) {
 	// The operator at its work, and what the app's command answers.
 	var mu sync.Mutex
 	var asked []string
-	says, fails := "a warning\nk1\n", error(nil)
+	says, fails := "a warning\nkey-one-1\n", error(nil)
 	operator := &controller.PersonKeyReconciler{Client: h.kube, Reader: h.kube, Input: func(_ context.Context, ns, pod, container string, command []string, input string, _ int64) ([]byte, error) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -81,7 +83,7 @@ func TestAppMakesThePersonsKey(t *testing.T) {
 	}
 
 	for range 2 { // made once, then kept
-		if code, body := read(); code != 200 || field(body, "status") != float64(200) || field(body, "as") != "admin-user, with "+madeKeyHow || strings.Contains(toJSON(body), "k1") {
+		if code, body := read(); code != 200 || field(body, "status") != float64(200) || field(body, "as") != "admin-user, with "+madeKeyHow || strings.Contains(toJSON(body), "key-one-1") {
 			t.Fatalf("call: %d %v", code, body)
 		}
 	}
@@ -93,8 +95,8 @@ func TestAppMakesThePersonsKey(t *testing.T) {
 		t.Errorf("their keys: %d %v", code, body)
 	}
 	// The app came back from a backup that did not know the key.
-	good.Store("k2")
-	set("k2\n", nil)
+	good.Store("key-two-2")
+	set("key-two-2\n", nil)
 	if code, body := read(); code != 200 || field(body, "status") != float64(200) {
 		t.Fatalf("after a restore: %d %v", code, body)
 	}
@@ -116,7 +118,7 @@ func TestAppMakesThePersonsKey(t *testing.T) {
 			t.Errorf("%q %v: %d %v", c.out, c.err, code, body)
 		}
 	}
-	set("k2\n", nil)
+	set("key-two-2\n", nil)
 	if code, body := read(); code != 200 {
 		t.Errorf("once it works again: %d %v", code, body)
 	}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -236,6 +237,7 @@ func (s *Server) callAppOnce(ctx context.Context, app *cellv1.App, p whom, a api
 		return nil, how, refusedSignIn(app, p.Username, res.StatusCode, how)
 	}
 	ans = &apiAnswer{Status: res.StatusCode, ContentType: res.Header.Get("Content-Type"), As: p.Username + ", with " + how}
+	data = withoutKey(data, req.Header.Get("Authorization"))
 	if len(data) > maxAppAnswer {
 		data, ans.Cut = data[:maxAppAnswer], true
 	}
@@ -247,6 +249,22 @@ func (s *Server) callAppOnce(ctx context.Context, app *cellv1.App, p whom, a api
 		}
 	}
 	return ans, how, nil
+}
+
+// withoutKey is what an app answered without the key it was asked with, which
+// some show in a person's own profile (Paperless): no model gets to read it.
+func withoutKey(data []byte, authorization string) []byte {
+	scheme, key, _ := strings.Cut(authorization, " ")
+	if raw, err := base64.StdEncoding.DecodeString(key); err == nil && strings.EqualFold(scheme, "Basic") {
+		key = string(raw)
+	}
+	if _, secret, ok := strings.Cut(key, ":"); ok {
+		key = secret
+	}
+	if len(key) < 8 {
+		return data
+	}
+	return bytes.ReplaceAll(data, []byte(key), []byte("(kept from you)"))
 }
 
 // callAppAPI calls the app's own API as the person (E-535).
@@ -337,6 +355,9 @@ type apiOp struct {
 	Path    string     `json:"path"`
 	Summary string     `json:"summary,omitempty"`
 	Params  []apiParam `json:"params,omitempty"`
+	// More names the parameters past the first ones: some lists take a
+	// hundred filters, which say what they are by their names.
+	More []string `json:"moreParams,omitempty"`
 	// Body names the fields of a JSON body and their types; * marks a
 	// required one.
 	Body map[string]string `json:"body,omitempty"`
@@ -396,6 +417,9 @@ func (s *Server) findAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	out := apiFound{Doc: d.doc, Title: d.title, Operations: len(d.ops), Found: []apiOp{}}
 	words := strings.Fields(strings.ToLower(r.URL.Query().Get("find")))
+	if telling := slices.DeleteFunc(slices.Clone(words), func(w string) bool { return len(w) < 3 }); len(telling) > 0 {
+		words = telling // "a", "of", "to" are in everything
+	}
 	if len(words) == 0 {
 		counts := map[string]int{}
 		for _, op := range d.ops {
@@ -425,11 +449,37 @@ func (s *Server) findAppAPI(w http.ResponseWriter, r *http.Request, c *Caller) e
 		return cmp.Or(b.score-a.score, len(a.op.Summary)-len(b.op.Summary), len(a.op.Path)-len(b.op.Path))
 	})
 	for _, h := range hits[:min(len(hits), 15)] {
-		out.Found = append(out.Found, h.op)
+		out.Found = append(out.Found, h.op.short())
 	}
 	actionDetail(ctx, fmt.Sprintf("searched %s of %s for %q: %d of %d", d.doc, app.Name, strings.Join(words, " "), len(out.Found), len(d.ops)))
 	writeJSON(w, http.StatusOK, out)
 	return nil
+}
+
+// maxParams is how many parameters of an operation are answered in full.
+const maxParams = 15
+
+// short is op with its first parameters in full, those it needs before the
+// others, and the rest by name.
+func (op apiOp) short() apiOp {
+	if len(op.Params) <= maxParams {
+		return op
+	}
+	all := slices.Clone(op.Params)
+	slices.SortStableFunc(all, func(a, b apiParam) int {
+		switch {
+		case a.Required == b.Required:
+			return 0
+		case a.Required:
+			return -1
+		}
+		return 1
+	})
+	op.Params = all[:maxParams]
+	for _, p := range all[maxParams:] {
+		op.More = append(op.More, p.Name)
+	}
+	return op
 }
 
 // fits is how well op does what the words of a job say, 0 for not at all: a

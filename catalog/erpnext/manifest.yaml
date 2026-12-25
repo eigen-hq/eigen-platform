@@ -95,6 +95,8 @@ spec:
               key: password
         - name: MODELS_URL
           value: "{{ .models.openaiUrl }}"
+        - name: COMPANY_LANGUAGE
+          value: "{{ .cell.language }}"
         - name: MODEL
           value: "{{ .models.names.default }}"
         - name: MODELS_KEY
@@ -250,6 +252,10 @@ spec:
             # Its assistant (Flow) thinks with the cell's model.
             save("Flow Provider", "custom_openai", provider="custom_openai", enabled=1, base_url=env["MODELS_URL"], api_key=env["MODELS_KEY"])
             save("Flow Model", "Cell model", title="Cell model", provider="custom_openai", model_id=env["MODEL"], enabled=1)
+            # Its setup, and whoever comes before it, reads the company's language.
+            if not frappe.is_setup_complete():
+                frappe.db.set_single_value("System Settings", "language", env["COMPANY_LANGUAGE"])
+                frappe.db.set_default("lang", env["COMPANY_LANGUAGE"])
             # Whoever signs in reaches the desk; what they may do there, an admin says.
             if not frappe.db.exists("Role", "Staff"):
                 save("Role", "Staff", role_name="Staff", desk_access=1)
@@ -261,12 +267,13 @@ spec:
             frappe.db.commit()
         - path: /cell/signin.py
           content: |
-            """ERPNext as it ships, with two things added to its sign-in: the cell's
-            admins are its admins, everybody else starts without rights to the books,
-            and nobody has to press the only button of its sign-in page."""
+            """ERPNext as it ships, with three things added to its sign-in: the cell's
+            admins are its admins, everybody else starts without rights to the books;
+            nobody has to press the only button of its sign-in page; and who comes
+            before an admin has set the company up reads that, not a refusal."""
             import frappe
             from frappe.utils import oauth
-            from frappe.www import login
+            from frappe.www import desk, login
 
             theirs = oauth.update_oauth_user
 
@@ -297,6 +304,21 @@ spec:
                 return context
 
             login.get_context = get_context
+            open_desk = desk.get_context
+            early = {
+                "de": ("Fast fertig", "Ein Admin richtet gerade noch die Firma in ERPNext ein. Das dauert ein paar Minuten, danach geht es hier weiter.", "Noch einmal öffnen"),
+                "en": ("Almost ready", "An admin still sets the company up in ERPNext. It takes a few minutes, and then you go on here.", "Open it again"),
+            }
+
+            def get_desk(context):
+                if frappe.session.user != "Guest" and not frappe.is_setup_complete() and "System Manager" not in frappe.get_roles():
+                    title, text, again = early["de" if (frappe.local.lang or "").startswith("de") else "en"]
+                    frappe.redirect_to_message(title, text, context={"primary_action": "/desk", "primary_label": again}, indicator_color="blue")
+                    frappe.local.flags.redirect_location = frappe.local.response["location"]
+                    raise frappe.Redirect(302)
+                return open_desk(context)
+
+            desk.get_context = get_desk
 
             from frappe.app import application
         - path: /cell/key.py
