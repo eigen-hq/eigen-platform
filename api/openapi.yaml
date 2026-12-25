@@ -2228,6 +2228,7 @@ paths:
       x-asked: >-
         record of processing activities; gdpr article 30; whose personal data do we keep and what for;
         which data processing contracts are missing; are we gdpr compliant; data protection officer
+      x-agent: true
       x-app: true
       description: |
         The company's record of processing (E-1262, GDPR Art. 30), written

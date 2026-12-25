@@ -1,6 +1,6 @@
 ---
 when: "Security: attacks, floods, limits, vulnerabilities, malware, what leaves the cell, who changed what, proof for an auditor, GDPR"
-tools: [getProtection, setProtection, listBans, setRouteLimits, setUnderAttack, setAppBandwidth, getVulnerabilities, getQuarantine, getMalware, getAlert, getEvidence]
+tools: [getProtection, setProtection, listBans, setRouteLimits, setUnderAttack, setAppBandwidth, getVulnerabilities, getQuarantine, getMalware, getAlert, getEvidence, getProcessing]
 covers: [protection, alerts, malware, quarantine, vulnerabilities, security, boundary, evidence, processing, actions, refused, sensor, "apps/*/sensor", "apps/*/limits", "apps/*/bandwidth", "apps/*/under-attack", "apps/*/expected-hosts"]
 ---
 - A flood or a crawler storm on one app: setUnderAttack for an hour, say what you saw, and switch it off once requests are back to usual. Tighter limits apply themselves; loosening a protection is a person's decision, and only an admin lifts a ban.
