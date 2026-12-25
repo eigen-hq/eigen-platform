@@ -39,9 +39,9 @@ To have every call wait for you again for a while without taking the rules back:
 
 ## When an app wants a key of yours
 
-Most apps from the catalog make you a key by themselves the first time an agent works in them for you: Documenso, ERPNext, Forgejo, Kaneo, listmonk and Paperless among them. Open the app once before, so that it knows you. There is nothing else to do.
+Several apps from the catalog make you a key by themselves the first time an agent works in them for you: Documenso, ERPNext, Kaneo, listmonk and Paperless among them. Open the app once before, so that it knows you. There is nothing else to do.
 
-An app that takes only keys you make in it is left, such as one you brought yourself. Ops then says so and asks for one, once per app:
+Some apps take only keys you make in them yourself: Forgejo, for example, or an app you brought. Ops then says so and asks for one, once per app:
 
 1. In the app, make a key in your own settings: an API token, access token or app password, with the rights the jobs need.
 2. Ops's card has a field for it: paste the key there and press **Yes, apply it**. The key goes to the app only; Ops never sees it.

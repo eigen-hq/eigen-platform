@@ -306,8 +306,8 @@ spec:
             login.get_context = get_context
             open_desk = desk.get_context
             early = {
-                "de": ("Fast fertig", "Ein Admin richtet gerade noch die Firma in ERPNext ein. Das dauert ein paar Minuten, danach geht es hier weiter.", "Noch einmal öffnen"),
-                "en": ("Almost ready", "An admin still sets the company up in ERPNext. It takes a few minutes, and then you go on here.", "Open it again"),
+                "de": ("Fast fertig", "Zuerst richtet ein Admin die Firma in ERPNext ein. Das dauert ein paar Minuten, danach geht es hier für dich weiter.", "Noch einmal öffnen"),
+                "en": ("Almost ready", "An admin sets the company up in ERPNext first. It takes a few minutes, and then you go on here.", "Open it again"),
             }
 
             def get_desk(context):

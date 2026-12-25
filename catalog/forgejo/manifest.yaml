@@ -275,17 +275,6 @@ spec:
       secretKeys:
         clientId: key
         clientSecret: secret
-      # Agents and assistants work here as the person they work for (E-1196).
-      personKey:
-        scheme: token
-        container: forgejo
-        command:
-          - sh
-          - -c
-          - |
-            IFS= read -r user
-            forgejo admin user list | awk -v user="$user" '$2 == user { there = 1 } END { exit !there }' || exit 0
-            forgejo admin user generate-access-token --raw --username "$user" --token-name "agents-$(date +%s)" --scopes all
   health:
     path: /api/healthz
     timeoutSeconds: 600
