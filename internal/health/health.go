@@ -803,7 +803,7 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 			continue
 		}
 		out = append(out, Result{ID: "restore-test/held-" + a.Name, Layer: App, Component: a.Name, Severity: Warn, Notify: true,
-			Detail: "no backup of it could be tried out since " + since.UTC().Format(cell.Stamp) + ": " + strings.TrimSuffix(held.Message, ".") + ". The cell tries again every day. If room is what is missing, one more machine gives it"})
+			Detail: "No backup of it could be tried out since " + since.UTC().Format(cell.Stamp) + ": " + strings.TrimSuffix(held.Message, ".") + ". The cell tries again every day. If room is what is missing, one more machine gives it"})
 	}
 	out = append(out, checkMailBackup(ctx, rd, now)...)
 	return append(out, checkNamesBackup(ctx, rd, now)...)

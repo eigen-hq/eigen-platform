@@ -42,6 +42,7 @@
   import Moon from "../../ds/viz/Moon.svelte";
   import Piles from "../../ds/viz/Piles.svelte";
   import { Word } from "../ai/words";
+  import { plainOf } from "../backups/backups";
   import type { PageProps } from "../page";
   import Protection from "../security/Protection.svelte";
   import AddBoxes from "./mail/AddBoxes.svelte";
@@ -188,6 +189,8 @@
 
   // The nightly backup (E-276): pick a night, propose bringing it back.
   const copies = $derived(backup.v?.copies ?? []);
+  // An error beside a copy that went up is about the clean-up only.
+  const mailLate = $derived(!!backup.v?.error && backup.v.at !== backup.v.tried);
   let night = $state<string>();
   const copy = $derived(copies.find((c) => c.name === night));
   const restore = (name: string) => doing.act("restore", async () => must(await api.POST("/v0/mail/restore", { body: { copy: name, reason: "bring the mailboxes back from the console" } })).name);
@@ -362,7 +365,7 @@
       {@render sending(false)}
     {/if}
     {#if server && (!asleep || copies.length)}
-      <Section icon="backup" title="Mail backup" statement={backup.v?.error && backup.v.at !== backup.v.tried ? "The last backup failed" : backup.v?.at ? `Backed up ${ago(backup.v.at)}` : backup.v ? "Not backed up yet" : "Mail backup"} caption={backup.v?.error ?? ""} need={!!backup.v?.error}>
+      <Section icon="backup" title="Mail backup" statement={mailLate ? "The last backup failed" : backup.v?.at ? `Backed up ${ago(backup.v.at)}` : backup.v ? "Not backed up yet" : "Mail backup"} caption={plainOf(backup.v?.error)} need={mailLate}>
         {#if backup.err}<Failure error={backup.err} onretry={() => load()} />{/if}
         {#if copies.length}
           <div class="nights" role="group" aria-label="Nights kept">{#each [...copies].reverse() as c, i (c.name)}<button type="button" class:on={night === c.name} aria-pressed={night === c.name} title={day(c.taken)} aria-label="The night of {day(c.taken)}" onclick={() => ((night = night === c.name ? undefined : c.name), delete doing.said.restore)}><Moon state="ok" size={20} p={i / Math.max(1, copies.length - 1)} /></button>{/each}</div>
