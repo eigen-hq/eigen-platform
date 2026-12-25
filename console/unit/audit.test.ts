@@ -1,7 +1,8 @@
 // The audit log's export, with a slow fake API.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { auditCsv, type Filter } from "../src/lib/audit.ts";
+import { auditCsv, fits, type Filter } from "../src/lib/audit.ts";
+import { readAsk } from "../src/lib/auditask.ts";
 
 const act = (id: string, actorKind: "person" | "agent" | "operator", outcome?: "succeeded" | "failed") => ({
   id, actorKind, actor: actorKind === "operator" ? "cell-operator" : "alice", action: "createUser", targets: ["user/bob"], startedAt: "2026-11-29T10:00:00Z", outcome,
@@ -33,4 +34,22 @@ test("an export reads every page with the period and filter it started with", as
   const ids = body.trim().split("\n").slice(1).map((l) => l.split(",")[0]);
   assert.deepEqual(ids, ['"4"', '"2"']);
   assert.ok(since && filter); // changed, and not read by the export
+});
+
+test("what broke is found by asking for it, by its filter, and an attack under security too", async () => {
+  const ctx = { people: { jonas: "Jonas Keller" }, apps: { nextcloud: "Nextcloud" } };
+  const asked = (q: string) => readAsk(q, ctx, Date.parse("2026-12-24T10:00:00Z"));
+  const night = asked("Was Nextcloud down last night?");
+  assert.deepEqual([night.kind, night.target, night.span?.label], ["incident", "app/nextcloud", "last night"]);
+  assert.ok(night.span!.to - night.span!.from <= 15 * 3_600_000);
+  assert.equal(asked("What broke this month?").kind, "incident");
+  assert.equal(asked("What did not go through this week?").kind, "failed");
+  assert.equal(asked("When did Jonas shut down his account?").kind, undefined);
+  const { readAsk: gefragt } = (await import("../i18n/de/lib/auditask.ts")) as typeof import("../src/lib/auditask.ts");
+  assert.equal(gefragt("Ist letzte Nacht etwas ausgefallen?", ctx).kind, "incident");
+  assert.equal(gefragt("Was hat diese Woche nicht geklappt?", ctx).kind, "failed");
+  const saw = (action: string) => (["incident", "security", "operator", "failed"] as Filter[]).filter((f) => fits({ ...act("1", "operator"), action }, f));
+  assert.deepEqual(saw("noticeOutage"), ["incident", "operator"]);
+  assert.deepEqual(saw("noticeAttack"), ["incident", "security", "operator"]);
+  assert.deepEqual(saw("backup"), ["operator"]);
 });

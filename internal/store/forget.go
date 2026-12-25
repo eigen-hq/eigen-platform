@@ -105,6 +105,7 @@ func (d *DB) DropTalks(ctx context.Context, uids, names []string) error {
 			"delete from task_items where task = any($1)",
 			"delete from task_steps where task = any($1)",
 			"delete from task_ratings where task = any($1)",
+			"delete from talk_reads where task = any($1)",
 			"delete from web_seen where task = any($1)",
 			"delete from live_turns where task = any($1)",
 			"delete from traces_sent where task = any($1)",
@@ -135,6 +136,7 @@ func (m *Memory) DropTalks(_ context.Context, uids, names []string) error {
 	}
 	gone := func(uid string) bool { return slices.Contains(uids, uid) }
 	m.ratings = slices.DeleteFunc(m.ratings, func(r Rating) bool { return gone(r.Task) })
+	m.reads = slices.DeleteFunc(m.reads, func(r TalkRead) bool { return gone(r.Task) })
 	m.traces = slices.DeleteFunc(m.traces, func(t TraceSent) bool { return gone(t.Task) })
 	m.files = slices.DeleteFunc(m.files, func(f memFile) bool { return gone(f.Task) })
 	m.headers = slices.DeleteFunc(m.headers, func(h memHeader) bool { return gone(h.UID) })

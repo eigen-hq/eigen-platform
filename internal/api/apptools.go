@@ -78,7 +78,7 @@ func (s *Server) callAppTool(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	tool = t.name
-	if err := t.fits(app, body.Arguments); err != nil {
+	if body.Arguments, err = t.fits(app, body.Arguments); err != nil {
 		return err
 	}
 	ask := canAsk(ctx)

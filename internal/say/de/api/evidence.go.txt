@@ -256,6 +256,9 @@ Every restore test of the period.
 Each app's backups as they stand now, and its last proven restore.
   Wie es jetzt um die Backups jeder App steht und wann zuletzt ein Probelauf geklappt hat.
 
+What broke or was at risk in the period: when it began, when it was over and what became of it.
+  Was im Zeitraum ausgefallen oder in Gefahr war: wann es anfing, wann es vorbei war und was daraus wurde.
+
 Every account now: role, groups, admin, second factor, last sign-in; who is from outside and their apps.
   Jedes Konto, wie es jetzt ist: Rolle, Gruppen, Admin-Rechte, zweiter Faktor, letzte Anmeldung. Dazu, wer von außen kommt und auf welche Apps diese Personen Zugriff haben.
 

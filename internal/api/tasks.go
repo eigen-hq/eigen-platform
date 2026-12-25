@@ -437,6 +437,15 @@ type taskView struct {
 	// with someone who is no admin (E-892), only for its agent on a single
 	// task.
 	Reaches []string `json:"reaches,omitempty"`
+	// LookedBy is who else looked at this conversation, newest first, for its
+	// person and for admins (E-1080): a person sees who read what they wrote.
+	LookedBy []lookView `json:"lookedBy,omitempty"`
+}
+
+// lookView is one person who looked at a conversation that is not their own.
+type lookView struct {
+	Who string    `json:"who"`
+	At  time.Time `json:"at"`
 }
 
 // waitsView is what a task waits for: For says it in words, Until when it is
@@ -658,6 +667,36 @@ func (s *Server) listTasks(w http.ResponseWriter, r *http.Request, c *Caller) er
 	return nil
 }
 
+// looked records that c read a conversation that is not their own, and fills
+// v.LookedBy for its person and for admins (E-1080). A person reading their
+// own, an agent, and a reader who got nothing (withheld) are nobody looking.
+func (s *Server) looked(ctx context.Context, c *Caller, t *cellv1.Task, v *taskView) error {
+	ts, err := s.transcripts()
+	if err != nil {
+		return err
+	}
+	p, uid := t.Person(), string(t.UID)
+	if c.Role != RoleAgent && c.ID != "" && p.Kind == "Human" && p.ID != "" && c.ID != p.ID && !v.Withheld && uid != "" {
+		if err := ts.NoteRead(ctx, uid, c.ID, c.Username, s.now()); err != nil {
+			return err
+		}
+	}
+	if c.ID != p.ID && c.Role != RoleAdmin || uid == "" {
+		return nil
+	}
+	reads, err := ts.ReadsOf(ctx, []string{uid})
+	if err != nil {
+		return err
+	}
+	v.LookedBy = []lookView{}
+	for _, read := range reads {
+		if read.Reader != c.ID { // not the one reading now
+			v.LookedBy = append(v.LookedBy, lookView{Who: read.Name, At: read.At})
+		}
+	}
+	return nil
+}
+
 func (s *Server) getTask(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	t, readOnly, err := s.taskToRead(r.Context(), r.PathValue("name"))
 	if err != nil {
@@ -695,6 +734,9 @@ func (s *Server) getTask(w http.ResponseWriter, r *http.Request, c *Caller) erro
 			until := wordUntil(word)
 			v.GoesOnUntil = &until
 		}
+	}
+	if err := s.looked(r.Context(), c, t, &v); err != nil {
+		return err
 	}
 	if c.Role == RoleAgent && inTheirHands(t) {
 		role, _, err := s.runsFor(r.Context(), t)

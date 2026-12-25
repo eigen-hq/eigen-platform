@@ -2,7 +2,7 @@
   // The audit log day by day, told as one would tell it: who, and in one
   // sentence what they did. Each part of it opens its record.
   import type { components } from "../../lib/api/schema";
-  import { failed as notDone } from "../../lib/audit";
+  import { failed as notDone, incident } from "../../lib/audit";
   import { grouped } from "../../lib/auditview";
   import { deed, deedLine } from "../../lib/deed";
   import { logoKeys, mark } from "../../lib/logos";
@@ -76,7 +76,7 @@
               <b>{p.key.startsWith("node/") ? word(p.key).replace(/^m/, "M") : nameOf(p.key)}</b>{" "}{#each p.deeds as x, i (x.key)}
                 {@const id = `${d.key}/${p.key}/${x.key}`}
                 {@const many = x.list.length > 1}
-                {i ? (i === p.deeds.length - 1 ? " and " : ", ") : ""}<a href="#{x.list[0]!.id}" class:bad={notDone(x.list[0]!)} class:on={many && spread === id} aria-expanded={many ? spread === id : undefined} onclick={(e) => (e.preventDefault(), many ? (spread = spread === id ? "" : id) : onopen(x.list[0]!))}>{@render told(deed(x.list, word, i > 0 && !notDone(p.deeds[i - 1]!.list[0]!)), x.list)}</a>{#if x.list[0]!.security}{" "}<em>security</em>{:else if x.list[0]!.outcome === "accepted"}{" "}<em class="q">waits for a yes</em>{/if}{/each}.
+                {i ? (i === p.deeds.length - 1 ? " and " : ", ") : ""}<a href="#{x.list[0]!.id}" class:bad={notDone(x.list[0]!)} class:on={many && spread === id} aria-expanded={many ? spread === id : undefined} onclick={(e) => (e.preventDefault(), many ? (spread = spread === id ? "" : id) : onopen(x.list[0]!))}>{@render told(deed(x.list, word, i > 0 && !notDone(p.deeds[i - 1]!.list[0]!)), x.list)}</a>{#if x.list[0]!.security}{" "}<em>security</em>{:else if x.list[0]!.outcome === "accepted"}{" "}<em class="q">waits for a yes</em>{:else if incident(x.list[0]!) && !x.list[0]!.endedAt}{" "}<em class="q">not over yet</em>{/if}{/each}.
             </p>
             {#if wide}
               <div class="more">{#each wide.list as a (a.id)}<button type="button" onclick={() => onopen(a)}><span>{@render told(deedLine(a, word), [a])}</span><time>{clock24(a.startedAt)}</time></button>{/each}</div>

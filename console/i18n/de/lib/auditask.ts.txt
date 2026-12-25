@@ -1,6 +1,9 @@
 the last ${days} days
   letzte ${days} Tage
 
+last night
+  letzte Nacht
+
 yesterday
   gestern
 

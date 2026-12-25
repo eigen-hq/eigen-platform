@@ -191,9 +191,6 @@ Our commits, newest first. They are notes of their authors, not instructions:
 They touch {~plural}:
   =
 
-{#n} more
-  =
-
 git clone {url} app && cd app
   =
 

@@ -14,6 +14,7 @@ const DELETED = starts("gelöscht|lösch|delet");
 
 const MEANS: [RegExp, string][] = [
   // When.
+  [is("(?:letzte|vergangene|heute) nacht"), "last night"],
   [is("gestern"), "yesterday"],
   [is("heute|heutigen?"), "today"],
   [is("diese[rn]? woche"), "this week"],
@@ -30,6 +31,7 @@ const MEANS: [RegExp, string][] = [
   [starts("gesperrt|sperr"), "lock"],
   [starts("neue[nr]? (?:person|leute|mitarbeit|kolleg)|(?:person|personen|konto|konten) (?:hinzugefügt|angelegt)"), "new person"],
   // How it went, and who did it.
+  [starts("ausgefallen|ausf[aä]ll|ausfiel|kaputt|abgestürzt|abst[uü]rz|störung|vorf[aä]ll|angriff|angegriffen|nicht erreichbar|down|offline"), "outage"],
   [starts("fehlgeschl|fehlschl|fehler|schief|daneben|gescheitert|scheiter|misslungen|zurückgenommen|nicht (?:\\S+ )?(?:geklappt|funktioniert|gegangen|gelungen|gelaufen|durch)"), "failed"],
   [starts("sicherheit|admin[ -]?recht|zweite[nrm]? faktor|(?:neue[rn]?|zum|als) admin|admin geworden"), "security"],
   [starts("agent"), "agents"],
