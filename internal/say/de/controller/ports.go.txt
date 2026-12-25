@@ -18,7 +18,7 @@ waiting for another part of the app to start
   wartet, bis ein anderer Teil der App startet
 
 service {name} selects no pods of its own: name one that does in the port's service
-  der Dienst {name} wählt keine eigenen Pods aus. Nenne beim Port einen Dienst, der das tut
+  der Dienst {name} wählt keine eigenen Pods aus. Nenn beim Port einen Dienst, der das tut
 
 the app has a service or network rule port-{name} of its own: give the port another name
   die App hat schon einen eigenen Dienst oder eine eigene Netzregel port-{name}. Gib dem Port einen anderen Namen

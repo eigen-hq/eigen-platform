@@ -80,10 +80,10 @@ Say where it may go.
   Sag, wohin sie darf.
 
 Pick a group.
-  Wähl eine Gruppe.
+  Wähle eine Gruppe.
 
 Pick a person.
-  Wähl eine Person.
+  Wähle eine Person.
 
 Say how much one visitor may do.
   Sag, wie viel ein Besucher darf.

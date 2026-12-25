@@ -49,7 +49,7 @@ It is one inside a network, and others have it too. The cell needs the one your 
   Sie gilt nur innerhalb eines Netzes, und andere haben sie auch. Die Plattform braucht die Adresse, mit der dein Büro im Internet unterwegs ist.
 
 Open a "what is my IP" page in the office and copy what it shows.
-  Öffne im Büro eine Seite, die deine IP-Adresse zeigt, und kopiere sie von dort.
+  Öffne im Büro eine Seite, die deine IP-Adresse zeigt, und kopier sie von dort.
 
 {s} is more than an office
   {s} ist mehr als ein Büro
@@ -58,4 +58,4 @@ So many addresses belong to others too.
   So viele Adressen gehören auch anderen.
 
 Name a smaller range.
-  Nenne einen kleineren Bereich.
+  Nenn einen kleineren Bereich.

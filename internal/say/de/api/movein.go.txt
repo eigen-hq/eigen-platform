@@ -21,10 +21,10 @@ Make a new export on the server it came from.
   Exportiere alles noch einmal auf dem Server, von dem dieser Export stammt.
 
 this cell runs no mail server of its own: install it with its own mail server to bring the mail in
-  diese Plattform hat keinen eigenen Mailserver. Installiere sie mit einem, dann kommen die Mails mit
+  diese Plattform hat keinen eigenen Mailserver. Installier sie mit einem, dann kommen die Mails mit
 
 the mail was for {mailDomain} and this cell's mail server is for {domain}: install it for {mailDomain2} to bring the mail in
-  die Mails gehören zu {mailDomain}, der Mailserver hier ist für {domain}. Installiere die Plattform für {mailDomain2}, dann kommen die Mails mit
+  die Mails gehören zu {mailDomain}, der Mailserver hier ist für {domain}. Installier die Plattform für {mailDomain2}, dann kommen die Mails mit
 
 an app of this name runs here already: it stays as it is
   eine App mit diesem Namen läuft hier schon und bleibt, wie sie ist
@@ -34,10 +34,10 @@ its part of the export failed: {~message}
   der Export dieser App hat nicht geklappt: {message}
 
 its program was built in the old cell: deploy it here again from its source; its data stays in the export
-  ihr Programm wurde auf der alten Plattform gebaut. Installiere sie hier noch einmal aus ihrem Quelltext. Ihre Daten bleiben im Export
+  ihr Programm wurde auf der alten Plattform gebaut. Installier sie hier noch einmal aus ihrem Quelltext. Ihre Daten bleiben im Export
 
 its program was built in the old cell: deploy it here again from its source under the same name, then bring back its backup on its page
-  ihr Programm wurde auf der alten Plattform gebaut. Installiere sie hier unter demselben Namen noch einmal aus ihrem Quelltext und hole dann auf ihrer Seite das Backup zurück
+  ihr Programm wurde auf der alten Plattform gebaut. Installier sie hier unter demselben Namen noch einmal aus ihrem Quelltext und hol dann auf ihrer Seite das Backup zurück
 
 An export
   Ein Export

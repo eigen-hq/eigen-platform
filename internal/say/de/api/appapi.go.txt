@@ -14,7 +14,7 @@ It is too long, or has characters nobody can see.
   Er ist zu lang oder enthält unsichtbare Zeichen.
 
 Copy it again without line breaks.
-  Kopiere ihn noch einmal, ohne Zeilenumbrüche.
+  Kopier ihn noch einmal, ohne Zeilenumbrüche.
 
 {titleOf}'s answer broke off
   Die Antwort von {titleOf} ist abgebrochen
@@ -47,10 +47,10 @@ The platform reads OpenAPI and Swagger descriptions the app serves itself.
   Lesen kann die Plattform nur, was die App selbst als OpenAPI oder Swagger bereitstellt.
 
 Find in the app's docs where it describes its API, and search there with doc.
-  Suche in der Dokumentation der App, wo sie ihre API beschreibt, und gib diese Stelle als doc an.
+  Such in der Dokumentation der App, wo sie ihre API beschreibt, und gib diese Stelle als doc an.
 
 Or call the operations its docs name directly.
-  Oder rufe direkt die Operationen auf, die in der Dokumentation stehen.
+  Oder ruf direkt die Operationen auf, die in der Dokumentation stehen.
 
 Or do the job with its CLI.
   Oder erledige es über die Befehlszeile der App.

@@ -39,7 +39,7 @@ Colleagues see it everywhere.
   Alle im Team sehen ihn überall.
 
 Enter it as they are called.
-  Trage ihn so ein, wie die Person heißt.
+  Trag ihn so ein, wie die Person heißt.
 
 They need their account back first.
   Zuerst muss das Konto zurückkommen.
@@ -159,10 +159,10 @@ This step only makes new accounts. It would change nothing about the apps they o
   Dieser Schritt legt nur neue Konten an. Welche Apps die Person öffnet und wann ihr Zugang endet, würde er nicht ändern.
 
 Say which apps they open in a step of its own.
-  Lege in einem eigenen Schritt fest, welche Apps die Person öffnet.
+  Leg in einem eigenen Schritt fest, welche Apps die Person öffnet.
 
 Set when their access ends in a step of its own.
-  Lege in einem eigenen Schritt fest, wann der Zugang endet.
+  Leg in einem eigenen Schritt fest, wann der Zugang endet.
 
 Someone who works here becomes a person from outside, or the other way round, through the group cell-guests.
   Wer hier arbeitet, wird über die Gruppe cell-guests zum Gast, und umgekehrt.

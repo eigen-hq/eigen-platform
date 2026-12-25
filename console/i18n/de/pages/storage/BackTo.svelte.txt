@@ -32,7 +32,7 @@ The exact minute
   Genaue Minute
 
 It reaches {spans.map((s) => `${when(s.from)} to ${s.to === now ? "now" : when(s.to)}`).join(", and ")}. Pick a minute in there.
-  Zurück geht es zu jeder Minute von {spans.map((s) => `${when(s.from)} Uhr bis ${s.to === now ? "jetzt" : `${when(s.to)} Uhr`}`).join(" und von ")}. Wähl eine davon.
+  Zurück geht es zu jeder Minute von {spans.map((s) => `${when(s.from)} Uhr bis ${s.to === now ? "jetzt" : `${when(s.to)} Uhr`}`).join(" und von ")}. Wähle eine davon.
 
 {title} stops for a few minutes. Its data goes back to <b>{when(at)}</b>, its files stay. What came after is kept in a safety backup.
   {title} ist ein paar Minuten weg. Die Daten gehen auf den Stand von <b>{when(at)} Uhr</b> zurück, die Dateien bleiben, wie sie sind. Was danach kam, bleibt in einem eigenen Backup.

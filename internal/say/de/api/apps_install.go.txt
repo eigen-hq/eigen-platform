@@ -50,13 +50,13 @@ Another install of this app is under way
   Die Installation von {name} läuft noch.
 
 Finish it, or stop it first.
-  Schließe sie zuerst ab oder stoppe sie.
+  Schließ sie zuerst ab oder stoppe sie.
 
 the manifest's images
   die Images aus dem Manifest
 
 Check their names and tags
-  Prüfe ihre Namen und Tags
+  Prüf ihre Namen und Tags
 
 {sub} leads to the app {name}.
   {sub} führt zur App {name}.
@@ -87,4 +87,4 @@ It does not have the form the platform knows.
   Sie ist anders aufgebaut, als die Plattform es kennt.
 
 Check it, or take the app from the catalog.
-  Prüfe sie oder nimm die App aus dem Katalog.
+  Prüf sie oder nimm die App aus dem Katalog.

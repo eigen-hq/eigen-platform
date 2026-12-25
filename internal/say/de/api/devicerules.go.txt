@@ -2,13 +2,13 @@ The disk is not encrypted
   Die Festplatte ist nicht verschlüsselt
 
 Linux encrypts the disk only while it is installed: save the files, then install it again with encryption switched on.
-  Linux verschlüsselt die Festplatte nur bei der Installation: Sichere die Dateien, dann installiere es neu und schalte dabei die Verschlüsselung ein.
+  Linux verschlüsselt die Festplatte nur bei der Installation: Sichere die Dateien, dann installier es neu und schalte dabei die Verschlüsselung ein.
 
 No system update since {@updated}
   Kein Update des Systems seit dem {updated}
 
 Open the system's updates and install what is there.
-  Öffne die Updates des Systems und installiere, was da ist.
+  Öffne die Updates des Systems und installier, was da ist.
 
 An update waits for a restart
   Ein Update wartet auf einen Neustart

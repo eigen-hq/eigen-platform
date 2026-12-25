@@ -106,7 +106,7 @@ Give them the app itself: it names them among its people.
   Gib ihr die App auf der Seite der App: Dort steht sie dann bei den einzelnen Personen.
 
 Add them to a group that opens it.
-  Füge die Person einer Gruppe hinzu, die die App öffnen darf.
+  Füg die Person einer Gruppe hinzu, die die App öffnen darf.
 
 let in to {name}
   hat jetzt Zugang zu {name}

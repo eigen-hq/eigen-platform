@@ -136,7 +136,7 @@ the hourly check failed: {~why}.
 
 // {deletes}: …
 The bucket {~deletes}, by a rule of its own. Every backup needs files older than that, so soon none can be brought back. Remove the rule at the provider, who may call it lifecycle or expiration, then make a new backup of every app. The cell removes old backups by itself
-  Der Bucket {deletes}. Das ist eine eigene Regel von ihm. Jedes Backup braucht aber auch ältere Dateien, bald lässt sich also keines mehr zurückholen. Entfern die Regel beim Anbieter, dort heißt sie oft Lifecycle oder Ablauf, und mach dann von jeder App ein neues Backup. Alte Backups entfernt die Plattform selbst
+  Der Bucket {deletes}. Das ist eine eigene Regel von ihm. Jedes Backup braucht aber auch ältere Dateien, bald lässt sich also keines mehr zurückholen. Entferne die Regel beim Anbieter, dort heißt sie oft Lifecycle oder Ablauf, und mach dann von jeder App ein neues Backup. Alte Backups entfernt die Plattform selbst
 
 No new backup is made until it works again
   Bis es wieder geht, gibt es kein neues Backup
@@ -191,7 +191,7 @@ the restore test of backup {backup} failed: {~message}
 
 // {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
 No backup of it could be tried out since {@utc}: {~message}. The cell tries again every day. If room is what is missing, one more machine gives it
-  Seit {utc} ließ sich kein Backup davon ausprobieren: {message}. Die Plattform versucht es jeden Tag wieder. Fehlt nur der Platz, hilft eine Maschine mehr
+  Seit {utc} ließ sich kein Backup davon ausprobieren: {message}. Die Plattform versucht es jeden Tag wieder. Fehlt nur der Platz, hilft ein Server mehr
 
 the copy to {title} lacks the backups since {@utc}
   in der Kopie bei {title} fehlen die Backups seit dem {utc}
@@ -228,13 +228,13 @@ reading how the platform's update went: {error}
   wie das Update der Plattform lief, ließ sich nicht lesen: {error}
 
 The first machine has to reach github.com and ghcr.io: sudo journalctl -u cell-update on it says more
-  Die erste Maschine muss github.com und ghcr.io erreichen: Mehr sagt dort sudo journalctl -u cell-update
+  Der erste Server muss github.com und ghcr.io erreichen: Mehr sagt dort sudo journalctl -u cell-update
 
 Free room on the first machine or give it a larger disk: Machines shows what fills it
-  Schaff Platz auf der ersten Maschine, oder gib ihr eine größere Festplatte: Unter Maschinen siehst du, was sie füllt
+  Schaff Platz auf dem ersten Server, oder gib ihm eine größere Festplatte: Unter „Server“ siehst du, was sie füllt
 
 Switch it on, on the first machine: sudo systemctl enable --now cell-update.timer
-  Schalte es ein, auf der ersten Maschine: sudo systemctl enable --now cell-update.timer
+  Schalte es ein, auf dem ersten Server: sudo systemctl enable --now cell-update.timer
 
 // {error}: …
 the platform's update did not even begin, {#n} times in a row. The last one, to {version}: {~error}. Everything runs on {from} as before, and it tries again every night.
@@ -248,7 +248,7 @@ reading whether mail is paused: {error}
   ob Mails angehalten sind, ließ sich nicht lesen: {error}
 
 mail from outside waits at its senders since the final export of {@utc}, and senders give up after a few days, some after one: finish the move, or take mail again on the mail page
-  Mails von außen warten seit dem letzten Export am {utc} beim Absender. Absender geben nach ein paar Tagen auf, manche schon nach einem. Schließe den Umzug ab, oder wähle auf der Seite Mail „Mails wieder annehmen“
+  Mails von außen warten seit dem letzten Export am {utc} beim Absender. Absender geben nach ein paar Tagen auf, manche schon nach einem. Schließ den Umzug ab, oder wähle auf der Seite Mail „Mails wieder annehmen“
 
 reading the DNS records' status: {error}
   der Stand der DNS-Einträge ließ sich nicht lesen: {error}

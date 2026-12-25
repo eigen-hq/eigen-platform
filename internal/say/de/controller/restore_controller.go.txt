@@ -32,4 +32,4 @@ the database's archive has nothing from after that minute, or a part of it is da
   das Archiv der Datenbank reicht nicht über diese Minute hinaus, oder ein Teil davon ist beschädigt
 
 Choose an earlier minute, or bring back a whole backup
-  Wähle eine frühere Minute oder hole ein ganzes Backup zurück
+  Wähle eine frühere Minute oder hol ein ganzes Backup zurück

@@ -83,7 +83,7 @@ Tonight
   Heute Nacht
 
 choose where the copies go
-  wähl, wohin die Kopien gehen
+  wähle, wohin die Kopien gehen
 
 the first backup
   das erste Backup

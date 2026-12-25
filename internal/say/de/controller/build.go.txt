@@ -9,7 +9,7 @@ It waits for memory: this step needs {~size} for a while on the first machine, w
   Wartet auf Arbeitsspeicher: Dieser Schritt braucht für eine Weile {size} auf dem ersten Server, und so viel ist dort gerade nicht frei. Sobald Platz ist, geht es von selbst weiter. Platz wird zum Beispiel frei, wenn du eine App pausierst, die gerade niemand braucht.
 
 This cell has no builder: deploy an image instead.
-  Diese Plattform hat keine App-Werkstatt. Installiere stattdessen ein fertiges Image.
+  Diese Plattform hat keine App-Werkstatt. Installier stattdessen ein fertiges Image.
 
 The upload {source} is not this deploy's.
   Die hochgeladenen Dateien {source} gehören nicht zu dieser Installation.
@@ -39,7 +39,7 @@ the top folder
 
 // {error}: …
 cell.yaml does not read as an app manifest: {~error}. Fix it in the repository, then deploy again.
-  cell.yaml lässt sich nicht als App-Manifest lesen: {error}. Korrigiere die Datei im Repository und installiere dann noch einmal.
+  cell.yaml lässt sich nicht als App-Manifest lesen: {error}. Korrigier die Datei im Repository und installier dann noch einmal.
 
 An App manifest ({path}) for {title}, version {version}.
   Ein App-Manifest ({path}) für {title}, Version {version}.
@@ -48,7 +48,7 @@ An App manifest ({path}) for {title}, version {version}.
   {path} lässt sich nicht lesen: {error}
 
 {path} is larger than {#x} KiB, more than the packer reads: deploy its app with a cell.yaml instead.
-  {path} ist größer als {x} KiB, mehr liest Agent Packer nicht. Installiere die App stattdessen mit einer cell.yaml.
+  {path} ist größer als {x} KiB, mehr liest Agent Packer nicht. Installier die App stattdessen mit einer cell.yaml.
 
 // {servicesText}: …
 A Compose file ({path}) with {~servicesText}: the packer turns it into an app once you start it.

@@ -6,7 +6,7 @@ This needs what only you know: {~credentials}. A password does not belong into t
   Dafür braucht es etwas, das nur du kennst: {credentials|key=den Schlüssel|password=das Passwort|token=das Token|secret=das Geheimnis|die Zugangsdaten}. Ein Passwort gehört nicht ins Gespräch, und passiert ist noch nichts.
 
 Enter it in the field under the agent's answer and press the button there.
-  Trage es in das Feld unter der Antwort des Agenten ein und klicke dort auf den Knopf.
+  Trag es in das Feld unter der Antwort des Agenten ein und klick dort auf den Knopf.
 
 Approve it with approveProposal: your person gets a link to enter it.
   =

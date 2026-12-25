@@ -3,7 +3,7 @@ unknown step {~step}
   unbekannter Schritt {step}
 
 app {app} does not exist; install it first
-  die App {app} gibt es nicht. Installiere sie zuerst
+  die App {app} gibt es nicht. Installier sie zuerst
 
 app {name} is being removed
   die App {name} wird gerade entfernt
@@ -180,4 +180,4 @@ Its data is back from {~backup}; the app starts once the platform can prepare it
   Ihre Daten sind aus {backup} zurück. Die App startet, sobald die Plattform sie vorbereiten kann
 
 Fix the cause on the app's page, or ask an agent
-  Behebe die Ursache auf der Seite der App oder frage einen Agenten
+  Behebe die Ursache auf der Seite der App oder frag einen Agenten

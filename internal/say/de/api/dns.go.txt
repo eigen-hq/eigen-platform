@@ -20,7 +20,7 @@ It is a long word that often ends in =.
   Er ist eine lange Reihe von Buchstaben und Ziffern, oft mit einem = am Ende.
 
 Copy it again from your DNS.
-  Kopiere ihn noch einmal bei deinem DNS-Anbieter.
+  Kopier ihn noch einmal bei deinem DNS-Anbieter.
 
 The cell cannot update {zone}
   Die Plattform kann {zone} nicht ändern

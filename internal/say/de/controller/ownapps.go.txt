@@ -1,5 +1,5 @@
 The app needs more memory than it may take, so it was stopped. Ask an agent to give it more, or choose a smaller setting in the app.
-  Die App braucht mehr Arbeitsspeicher, als sie bekommt, deshalb wurde sie gestoppt. Bitte einen Agenten, ihr mehr zu geben, oder stelle in der App etwas Kleineres ein.
+  Die App braucht mehr Arbeitsspeicher, als sie bekommt, deshalb wurde sie gestoppt. Bitte einen Agenten, ihr mehr zu geben, oder stell in der App etwas Kleineres ein.
 
 The app needs something of the machine that own apps do not get, as they run in a sandbox ("{m}"). An admin can run this one as a company app.
   Die App braucht etwas vom Server, das eigene Apps nicht bekommen, weil sie abgeschirmt laufen („{m}“). Ein Admin kann sie als App der Firma laufen lassen.

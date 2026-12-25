@@ -32,7 +32,7 @@ Link for code
   Passwort
 
 Pick the ${pg ? "PostgreSQL" : "MySQL"} database source${pg ? "" : " (MariaDB speaks MySQL)"}. Keep encryption on: the cell refuses the login without it. If the tool checks the certificate, turn that off; the database's certificate is its own.
-  Wähl als Quelle eine ${pg ? "PostgreSQL" : "MySQL"}-Datenbank${pg ? "" : " (MariaDB spricht MySQL)"}. Lass die Verschlüsselung an, ohne sie wird die Anmeldung abgelehnt. Prüft das Programm das Zertifikat, schalte das aus: Die Datenbank hat ihr eigenes.
+  Wähle als Quelle eine ${pg ? "PostgreSQL" : "MySQL"}-Datenbank${pg ? "" : " (MariaDB spricht MySQL)"}. Lass die Verschlüsselung an, ohne sie wird die Anmeldung abgelehnt. Prüft das Programm das Zertifikat, schalte das aus: Die Datenbank hat ihr eigenes.
 
 user=${encodeURIComponent(l.user)}&password=${encodeURIComponent(l.password)}
   =

@@ -20,4 +20,4 @@ What {name} asks its AI needs a place to be looked at, such as Langfuse from the
   Um zu sehen, was {name} die KI fragt, brauchst du eine App dafür, etwa Langfuse aus dem Katalog.
 
 Install Langfuse first.
-  Installiere zuerst Langfuse.
+  Installier zuerst Langfuse.

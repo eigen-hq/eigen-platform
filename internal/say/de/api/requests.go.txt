@@ -122,7 +122,7 @@ You asked to share it, but not with whom.
   Du willst sie teilen, hast aber nicht gesagt, mit wem.
 
 Choose some groups or everyone.
-  Wähl Gruppen aus oder alle.
+  Wähle Gruppen aus oder alle.
 
 {called} is for you alone
   {called} ist nur für dich

@@ -5,4 +5,4 @@ The catalog does not have this app
   „{name}“ wurde umbenannt oder herausgenommen.
 
 Search the catalog again.
-  Suche noch einmal im Katalog.
+  Such noch einmal im Katalog.

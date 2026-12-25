@@ -5,7 +5,7 @@ Something in it does not fit its rules.
   Etwas davon passt nicht zu seinen Regeln.
 
 Check what you entered.
-  Prüfe, was du eingegeben hast.
+  Prüf, was du eingegeben hast.
 
 This account or group is not there any more
   Dieses Konto oder diese Gruppe gibt es nicht mehr
@@ -38,7 +38,7 @@ They sign in with their own password and second factor.
   Sie melden sich mit ihrem eigenen Passwort und dem zweiten Faktor an.
 
 Make an account for the program instead.
-  Lege stattdessen ein Konto für das Programm an.
+  Leg stattdessen ein Konto für das Programm an.
 
 This password is too short
   Dieses Passwort ist zu kurz
@@ -92,7 +92,7 @@ They sign in with an app password.
   Sie melden sich mit einem App-Passwort an.
 
 Make one for it instead.
-  Erstelle dafür stattdessen ein App-Passwort.
+  Erstell dafür stattdessen ein App-Passwort.
 
 A program gets no invitation
   Ein Programm bekommt keine Einladung
@@ -122,7 +122,7 @@ Restore them
   Hol die Person zurück
 
 Delete them now to use the name again
-  Lösche die Person jetzt, dann ist der Name wieder frei
+  Lösch die Person jetzt, dann ist der Name wieder frei
 
 The name {username} is still held by their own deploy {name}, which is under way
   Unter dem Namen {username} wird gerade noch die eigene App {name} installiert
@@ -131,7 +131,7 @@ A new person of the name would get the app it starts.
   Eine neue Person mit diesem Namen bekäme die App, die dabei entsteht.
 
 Cancel the deploy, or add the person again once it has ended
-  Brich die Installation ab, oder füge die Person danach noch einmal hinzu
+  Brich die Installation ab, oder füg die Person danach noch einmal hinzu
 
 Pick another username
   Wähle einen anderen Anmeldenamen
@@ -156,7 +156,7 @@ waits for change {~before} to end first
   wartet noch auf das Ende der Änderung {before}
 
 Add the person again once that removal has ended
-  Füge die Person noch einmal hinzu, sobald die App entfernt ist
+  Füg die Person noch einmal hinzu, sobald die App entfernt ist
 
 This account belongs to an agent
   Dieses Konto gehört einem Agenten

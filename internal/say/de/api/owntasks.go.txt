@@ -5,7 +5,7 @@ This kind of work an admin starts.
   Solche Arbeiten startet ein Admin.
 
 Write what you need or what does not work.
-  Schreibe, was du brauchst oder was nicht geht.
+  Schreib, was du brauchst oder was nicht geht.
 
 {calledTo} is not open to you yet
   {calledTo} ist noch nicht für dich offen
@@ -23,7 +23,7 @@ I work on {#busy} things for you already, which is the most at once.
   Ich arbeite schon an {busy} Sachen für dich, mehr geht nicht gleichzeitig.
 
 Wait until one is done, or write to me there.
-  Warte, bis eine davon fertig ist, oder schreibe mir dort.
+  Warte, bis eine davon fertig ist, oder schreib mir dort.
 
 It changes more than what is yours.
   Das ändert mehr als nur das, was dir gehört.

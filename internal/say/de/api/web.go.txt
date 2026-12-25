@@ -5,7 +5,7 @@ It was switched on a moment ago, and its first start can take a few minutes.
   Sie wurde gerade erst eingeschaltet, und der erste Start kann ein paar Minuten dauern.
 
 Search again right away: the search waits until it runs.
-  Suche gleich noch einmal. Die Suche wartet dann, bis alles läuft.
+  Such gleich noch einmal. Die Suche wartet dann, bis alles läuft.
 
 The search on the web does not answer
   Die Suche im Web antwortet nicht
@@ -62,4 +62,4 @@ This is no address of a page
   Das ist nicht die Adresse einer Seite
 
 Copy it from the browser.
-  Kopiere sie aus dem Browser.
+  Kopier sie aus dem Browser.

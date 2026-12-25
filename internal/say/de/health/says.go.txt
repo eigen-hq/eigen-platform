@@ -174,16 +174,16 @@ Machine {rest} is short of memory
   Server {rest} hat zu wenig Arbeitsspeicher
 
 Machine {rest} does not update its system by itself
-  Maschine {rest} aktualisiert ihr System nicht von selbst
+  Server {rest} aktualisiert sein System nicht von selbst
 
 Machine {rest} waits for a restart
-  Maschine {rest} wartet auf einen Neustart
+  Server {rest} wartet auf einen Neustart
 
 Nothing sets the clock of machine {rest}
-  Niemand stellt die Uhr der Maschine {rest}
+  Niemand stellt die Uhr des Servers {rest}
 
 A disk of machine {rest} is failing
-  Eine Festplatte der Maschine {rest} geht kaputt
+  Eine Festplatte des Servers {rest} geht kaputt
 
 The AI provider {rest} refuses the cell
   Der KI-Anbieter {rest} weist die Plattform ab
@@ -198,7 +198,7 @@ The disk of machine {rest} fills up
   Die Platte von Server {rest} wird voll
 
 The system's disk of machine {rest} fills up
-  Die Systemplatte der Maschine {rest} wird voll
+  Die Systemplatte des Servers {rest} wird voll
 
 // {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
 {~who} has no working backup
@@ -251,10 +251,10 @@ By now nothing more fits: apps cannot save new files.
   Inzwischen passt nichts mehr hinein: Apps können keine neuen Dateien speichern.
 
 By now it is almost full. Soon apps on this machine stop.
-  Inzwischen ist sie fast voll. Bald bleiben Apps auf dieser Maschine stehen.
+  Inzwischen ist sie fast voll. Bald bleiben Apps auf diesem Server stehen.
 
 By now it is so full that the machine takes no new app and gives none more room.
-  Inzwischen ist sie so voll, dass die Maschine keine neue App aufnimmt und keiner mehr Platz gibt.
+  Inzwischen ist sie so voll, dass der Server keine neue App aufnimmt und keiner mehr Platz gibt.
 
 Everything keeps running, but until this works again a new threat may go unnoticed.
   Alles läuft weiter. Aber bis das wieder klappt, kann eine neue Bedrohung unbemerkt bleiben.
@@ -266,7 +266,7 @@ Nothing is lost now. But a rule at the provider takes the older parts of each ba
   Jetzt ist noch nichts verloren. Aber eine Regel beim Anbieter nimmt von jedem Backup die älteren Teile weg, und dann lässt sich keines mehr zurückholen.
 
 Everything keeps running. But until it works again the cell does not notice in time when an app or a machine runs short of memory or room, and the charts have a gap.
-  Alles läuft weiter. Aber bis das wieder geht, merkt die Plattform nicht rechtzeitig, wenn einer App oder Maschine Arbeitsspeicher oder Platz ausgeht, und die Kurven haben eine Lücke.
+  Alles läuft weiter. Aber bis das wieder geht, merkt die Plattform nicht rechtzeitig, wenn einer App oder einem Server Arbeitsspeicher oder Platz ausgeht, und die Kurven haben eine Lücke.
 
 If something breaks, this person does not hear of it. The other admins and the channels do.
   Geht etwas kaputt, erfährt diese Person nichts davon. Die anderen Admins und die Kanäle schon.
@@ -308,7 +308,7 @@ Everything runs. If it gets tighter, apps on this machine are stopped to make ro
   Alles läuft. Wird es noch enger, werden auf diesem Server Apps angehalten, um Platz zu schaffen.
 
 Everything runs. But someone could use a known hole in the machine's system to get in.
-  Alles läuft. Aber über eine bekannte Lücke im System der Maschine könnte jemand hereinkommen.
+  Alles läuft. Aber über eine bekannte Lücke im System des Servers könnte jemand hereinkommen.
 
 Everything runs. But once the clock is off, the codes from people's phones no longer fit, and backups may stop.
   Alles läuft. Aber sobald die Uhr falsch geht, passen die Codes aus den Handys nicht mehr, und Backups können ausbleiben.
@@ -323,7 +323,7 @@ It still runs. Once its room is full it cannot save anything new, and it may sto
   Noch läuft alles. Ist der Platz aufgebraucht, lässt sich nichts Neues mehr speichern, und es kann zum Stillstand kommen.
 
 The apps' data lies on another disk. But once this one is full, apps on the machine stop.
-  Die Daten der Apps liegen auf einer anderen Festplatte. Aber ist diese erst voll, bleiben Apps auf der Maschine stehen.
+  Die Daten der Apps liegen auf einer anderen Festplatte. Aber ist diese erst voll, bleiben Apps auf dem Server stehen.
 
 Once it is full, apps cannot save anything new.
   Ist der Platz aufgebraucht, können Apps nichts Neues mehr speichern.

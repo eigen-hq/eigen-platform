@@ -274,7 +274,7 @@ It leads to the repository with your changed copy.
   Er führt zum Repository mit deiner geänderten Kopie.
 
 Copy it from its page.
-  Kopiere ihn von der Seite des Repositorys.
+  Kopier ihn von der Seite des Repositorys.
 
 looked after by {keeper}
   {keeper} kümmert sich jetzt darum
@@ -302,7 +302,7 @@ Nothing says which project this is a copy of.
   Nirgends steht, von welchem Projekt das eine Kopie ist.
 
 Enter the link of the original.
-  Trage den Link zum Original ein.
+  Trag den Link zum Original ein.
 
 The project has no version {base}
   Im Projekt gibt es keine Version {base}
@@ -320,7 +320,7 @@ It is private, or the link is wrong.
   Es ist privat, oder der Link stimmt nicht.
 
 Check the link, or give the cell read access to it first.
-  Prüfe den Link, oder gib der Plattform zuerst Lesezugriff darauf.
+  Prüf den Link, oder gib der Plattform zuerst Lesezugriff darauf.
 
 The repository does not answer
   Das Repository antwortet nicht
@@ -332,7 +332,7 @@ You cannot change it, only a copy of it.
   Ändern kannst du nur eine Kopie davon.
 
 Copy it on its page first, change that, and enter its link here.
-  Kopiere es zuerst auf seiner Seite, ändere die Kopie und trage ihren Link hier ein.
+  Kopier es zuerst auf seiner Seite, ändere die Kopie und trag ihren Link hier ein.
 
 {name} runs unchanged
   {name} läuft unverändert

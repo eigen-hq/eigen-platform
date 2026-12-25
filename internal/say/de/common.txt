@@ -38,7 +38,7 @@
   Höchstens 100 Zeichen sind möglich.
 
 Add a machine first.
-  Füge zuerst einen Server hinzu.
+  Füg zuerst einen Server hinzu.
 
 All fields are empty.
   Alle Felder sind leer.
@@ -124,7 +124,7 @@ Change {name} {~does} the app.
   Die Änderung {name} {does|installs=installiert|updates=aktualisiert|{does}} die App.
 
 Check it for a typo.
-  Prüfe die Schreibweise.
+  Prüf die Schreibweise.
 
 Checking the packages again: {error}
   Die Pakete werden noch einmal geprüft: {error}
@@ -145,16 +145,16 @@ Cluster
   =
 
 Copy it again, all of it at once.
-  Kopiere alles noch einmal, in einem Stück.
+  Kopier alles noch einmal, in einem Stück.
 
 Copy it from the page of the repository.
-  Kopiere ihn von der Seite des Repositorys.
+  Kopier ihn von der Seite des Repositorys.
 
 Copy it from the project's page.
-  Kopiere ihn von der Seite des Projekts.
+  Kopier ihn von der Seite des Projekts.
 
 Copy it from your provider's page.
-  Kopiere den Wert von der Seite deines Anbieters.
+  Kopier den Wert von der Seite deines Anbieters.
 
 // {detail}: no condition | no log | …
 // {detail}: the copy came up healthy | …
@@ -296,7 +296,7 @@ Look at it again.
   Sieh es dir noch einmal an.
 
 Look at the repository for its name.
-  Suche im Repository nach dem richtigen Namen.
+  Such im Repository nach dem richtigen Namen.
 
 Look at your open requests.
   Sieh dir deine offenen Anfragen an.
@@ -413,7 +413,7 @@ Say it shorter.
   Schreib es kürzer.
 
 Search for it under Knowledge.
-  Suche unter „Wissen“ danach.
+  Such unter „Wissen“ danach.
 
 See how your cell is now
   Sehen, wie es deiner Plattform jetzt geht
@@ -1085,7 +1085,7 @@ warn
   =
 
 {#maxAbout} characters are the most.
-  Mehr als {maxAbout} Zeichen gehen nicht.
+  Höchstens {maxAbout} Zeichen sind möglich.
 
 {#maxQueued} messages wait for it.
   {maxQueued} Nachrichten warten schon auf ihn.

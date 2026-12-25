@@ -128,13 +128,13 @@ Still reading it
   =
 
 Pick who gets in.
-  Wähl aus, wer Zugriff bekommt.
+  Wähle aus, wer Zugriff bekommt.
 
 Looking at it …
   Ich sehe es mir an …
 
 Pick what does it.
-  Wähl aus, welche App es wird.
+  Wähle aus, welche App es wird.
 
 Needed by {dayIn(until)}.
   Gebraucht bis zum {dayIn(until)}.

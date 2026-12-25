@@ -35,7 +35,7 @@ Computers look for exactly this name, and it has at most 32 characters.
   Computer suchen genau nach diesem Namen. Er hat höchstens 32 Zeichen.
 
 Copy it from the list of networks on a computer.
-  Kopiere ihn aus der Liste der Netzwerke auf einem Computer.
+  Kopier ihn aus der Liste der Netzwerke auf einem Computer.
 
 This cannot be the Wi-Fi's password
   Das kann nicht das Passwort des WLANs sein
@@ -110,10 +110,10 @@ You reported your computer{name} lost.
   {name} hat deinen Computer{name2} als verloren gemeldet.
 
 Give your mail programs a new password.
-  Gib deinen Mail-Programmen ein neues Passwort.
+  Gib deinen Mailprogrammen ein neues Passwort.
 
 If you read mail in a mail program, it needs a new password. An admin makes one for you.
-  Liest du Mails in einem Mail-Programm, braucht es ein neues Passwort. Ein Admin macht dir eins.
+  Liest du Mails in einem Mailprogramm, braucht es ein neues Passwort. Ein Admin macht dir eins.
 
 If you have the computer, open Devices, click it and press It turned up. It unlocks within a minute of being on.
   Hast du den Computer, öffne Geräte, klick ihn an und drück auf „Er ist wieder da“. Er entsperrt sich innerhalb einer Minute, sobald er an ist.
@@ -155,7 +155,7 @@ Everything on it is gone, the system too, so there is nothing left to unlock.
   Alles darauf ist weg, auch das System. Zu entsperren gibt es nichts mehr.
 
 Install a system on it, then add it again.
-  Installiere ein System darauf und füge ihn dann neu hinzu.
+  Installier ein System darauf und füg ihn dann neu hinzu.
 
 Take it off the list.
   Nimm ihn von der Liste.

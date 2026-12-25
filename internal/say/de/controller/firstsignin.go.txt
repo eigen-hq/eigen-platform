@@ -2,7 +2,7 @@ The manifest's firstSignIn.login cannot be read: {error}
   firstSignIn.login im Manifest lässt sich nicht lesen: {error}
 
 The setup command failed {#tries} times, so the platform stopped trying. Ask the agent why: it reads the app's logs.
-  Der Befehl zum Einrichten hat {tries}-mal nicht geklappt, deshalb versucht die Plattform es nicht weiter. Frage den Agenten, woran es liegt. Er kann das Log der App lesen.
+  Der Befehl zum Einrichten hat {tries}-mal nicht geklappt, deshalb versucht die Plattform es nicht weiter. Frag den Agenten, woran es liegt. Er kann das Log der App lesen.
 
 The setup command failed (try {#tries} of {#signInTries}); the platform tries again in a few minutes.
   Der Befehl zum Einrichten hat nicht geklappt (Versuch {tries} von {signInTries}). In ein paar Minuten versucht die Plattform es noch einmal.

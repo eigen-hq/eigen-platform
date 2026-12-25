@@ -20,25 +20,25 @@ The key is here. Google wants you to allow it once; the page it opens is filled 
   Der Schlüssel ist da. Google will, dass du ihn einmal erlaubst. Auf der Seite dafür ist schon alles ausgefüllt.
 
 Open the page and press Authorize. The platform sees it by itself.
-  Öffne die Seite und klicke auf „Autorisieren“. Die Plattform merkt es von selbst.
+  Öffne die Seite und klick auf „Autorisieren“. Die Plattform merkt es von selbst.
 
 Open {page} and press "Open the page at Google".
-  Öffne {page} und klicke auf „Seite bei Google öffnen“.
+  Öffne {page} und klick auf „Seite bei Google öffnen“.
 
 Press "Authorize" there. It takes Google up to a few minutes to apply it, and the platform goes on by itself.
-  Klicke dort auf „Autorisieren“. Bis es gilt, kann es bei Google ein paar Minuten dauern. Die Plattform macht dann von selbst weiter.
+  Klick dort auf „Autorisieren“. Bis es gilt, kann es bei Google ein paar Minuten dauern. Die Plattform macht dann von selbst weiter.
 
 Paste the command into Google's own window. It runs for about two minutes there.
-  Füge den Befehl in das Fenster bei Google ein. Dort läuft er etwa zwei Minuten.
+  Füg den Befehl in das Fenster bei Google ein. Dort läuft er etwa zwei Minuten.
 
 Open {page} and press "Copy the command and open Google". Sign in there as a super administrator of your company.
-  Öffne {page} und klicke auf „Befehl kopieren und Google öffnen“. Melde dich dort als Super Admin deiner Firma an.
+  Öffne {page} und klick auf „Befehl kopieren und Google öffnen“. Melde dich dort als Super Admin deiner Firma an.
 
 Paste the command into the black window at Google and press Enter. Google asks once whether its window may do this: press "Authorize". It runs for about two minutes and hands the cell a key that may only read.
-  Füge den Befehl in das schwarze Fenster bei Google ein und drücke Enter. Google fragt einmal, ob das Fenster das darf. Klicke auf „Autorisieren“. Der Befehl läuft etwa zwei Minuten und gibt der Plattform einen Schlüssel, der nur lesen darf.
+  Füg den Befehl in das schwarze Fenster bei Google ein und drück Enter. Google fragt einmal, ob das Fenster das darf. Klick auf „Autorisieren“. Der Befehl läuft etwa zwei Minuten und gibt der Plattform einen Schlüssel, der nur lesen darf.
 
 Back on the page, press "Open the page at Google" and there "Authorize". The platform goes on by itself.
-  Geh zurück auf die Seite, klicke auf „Seite bei Google öffnen“ und dort auf „Autorisieren“. Die Plattform macht von selbst weiter.
+  Geh zurück auf die Seite, klick auf „Seite bei Google öffnen“ und dort auf „Autorisieren“. Die Plattform macht von selbst weiter.
 
 Choose the key file and enter the address you manage Google with.
   Wähle die Schlüsseldatei aus und gib die Adresse ein, mit der du Google verwaltest.
@@ -47,19 +47,19 @@ Open {page}, choose the key file and enter the address you manage Google with.
   Öffne {page}, wähle die Schlüsseldatei aus und gib die Adresse ein, mit der du Google verwaltest.
 
 Enter the tenant, the client id and the secret of the registration you made.
-  Trage die Verzeichnis-ID (Mandant), die Anwendungs-ID (Client) und den geheimen Clientschlüssel der Registrierung ein, die du angelegt hast.
+  Trag die Verzeichnis-ID (Mandant), die Anwendungs-ID (Client) und den geheimen Clientschlüssel der Registrierung ein, die du angelegt hast.
 
 Open {page} and enter the tenant, the client id and the secret of the registration you made.
-  Öffne {page} und trage die Verzeichnis-ID (Mandant), die Anwendungs-ID (Client) und den geheimen Clientschlüssel der Registrierung ein, die du angelegt hast.
+  Öffne {page} und trag die Verzeichnis-ID (Mandant), die Anwendungs-ID (Client) und den geheimen Clientschlüssel der Registrierung ein, die du angelegt hast.
 
 Sign in with the link, then paste the address your browser ends at.
-  Melde dich per Link an und füge dann die Adresse ein, bei der dein Browser landet.
+  Melde dich per Link an und füg dann die Adresse ein, bei der dein Browser landet.
 
 Open {page}, press "Open Microsoft", sign in as a global administrator of your company and agree to what the cell may read.
-  Öffne {page}, klicke auf „Microsoft öffnen“, melde dich als globaler Administrator deiner Firma an und erlaube der Plattform das Lesen.
+  Öffne {page}, klick auf „Microsoft öffnen“, melde dich als globaler Administrator deiner Firma an und erlaube der Plattform das Lesen.
 
 Your browser then ends at a page that does not open. That is right: copy its address, paste it on the cell's page and press "Go on".
-  Dein Browser landet dann auf einer Seite, die sich nicht öffnet. Das soll so sein. Kopiere ihre Adresse, füge sie auf der Seite der Plattform ein und klicke auf „Weiter“.
+  Dein Browser landet dann auf einer Seite, die sich nicht öffnet. Das soll so sein. Kopier ihre Adresse, füg sie auf der Seite der Plattform ein und klick auf „Weiter“.
 
 Enter the code at Microsoft and sign in as an administrator. The platform goes on by itself.
   Gib den Code bei Microsoft ein und melde dich als Admin an. Die Plattform macht von selbst weiter.
@@ -130,7 +130,7 @@ One entry at your domain is missing. It changes nothing yet: it only shows that 
   Bei deiner Domain fehlt ein Eintrag. Er ändert noch nichts, er zeigt nur, dass {domain} dir gehört. So vertrauen andere deinen Mails vom ersten Tag an.
 
 Add the entry where you manage your domain. The platform sees it within a minute or two.
-  Füge den Eintrag dort hinzu, wo du deine Domain verwaltest. Die Plattform merkt es nach ein, zwei Minuten.
+  Füg den Eintrag dort hinzu, wo du deine Domain verwaltest. Die Plattform merkt es nach ein, zwei Minuten.
 
 Everything is here. Switch when it suits you
   Alles ist hier. Wechsle, wann es dir passt

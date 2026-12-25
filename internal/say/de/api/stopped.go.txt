@@ -14,7 +14,7 @@ Since {@utc} your cell has not checked itself. Your apps keep running, but until
   Seit {utc} hat sich deine Plattform nicht mehr geprüft. Deine Apps laufen weiter, aber bis das wieder geht, wird nichts repariert, es gibt kein neues Backup und kein Update, und von anderen Problemen erfährst du nichts.
 
 What helps most often: restart the cell's first machine, with the restart button at your host or with sudo reboot on the machine. The apps on it are away for a few minutes. The cell tells you once it looks after itself again.
-  Meist hilft: Starte die erste Maschine der Plattform neu, mit dem Knopf zum Neustarten bei deinem Hosting-Anbieter oder mit sudo reboot auf der Maschine. Die Apps darauf sind ein paar Minuten weg. Sobald die Plattform sich wieder um sich selbst kümmert, meldet sie sich.
+  Meist hilft: Starte den ersten Server der Plattform neu, mit dem Knopf zum Neustarten bei deinem Hosting-Anbieter oder mit sudo reboot auf dem Server. Die Apps darauf sind ein paar Minuten weg. Sobald die Plattform sich wieder um sich selbst kümmert, meldet sie sich.
 
 See what else is known
   Sehen, was sonst bekannt ist

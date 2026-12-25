@@ -23,7 +23,7 @@ This cell runs on your own servers, without a host.
   Die Plattform läuft auf deinen eigenen Servern, ohne Hosting.
 
 Add a machine of your own.
-  Füge einen eigenen Server hinzu.
+  Füg einen eigenen Server hinzu.
 
 {planName} does not answer, so nothing can be booked now
   {planName} antwortet nicht, deshalb lässt sich gerade nichts buchen

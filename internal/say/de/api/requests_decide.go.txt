@@ -146,7 +146,7 @@ It needs a first setup by an admin before anyone else gets in.
   Ein Admin muss sie erst einrichten, vorher kommt sonst niemand herein.
 
 An app named {name} runs already: remove it first, or install this one by hand under another name.
-  Eine App namens {name} läuft schon. Entferne sie zuerst, oder installiere diese von Hand unter einem anderen Namen.
+  Eine App namens {name} läuft schon. Entferne sie zuerst, oder installier diese von Hand unter einem anderen Namen.
 
 // {name}: commit watch
 It was built by {~name} or their coding tool, and nobody else has reviewed it.
@@ -156,7 +156,7 @@ It starts without the data of the personal app.
   Sie startet ohne die Daten der persönlichen App.
 
 It is not from the catalog: nobody tested it here. Check who makes it before you say yes.
-  Sie ist nicht aus dem Katalog, hier hat sie niemand getestet. Prüfe, wer sie macht, bevor du Ja sagst.
+  Sie ist nicht aus dem Katalog, hier hat sie niemand getestet. Prüf, wer sie macht, bevor du Ja sagst.
 
 Is built from {url}
   Wird aus {url} gebaut

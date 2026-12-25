@@ -20,7 +20,7 @@ It takes small letters, digits and dashes.
   Möglich sind Kleinbuchstaben, Ziffern und Bindestriche.
 
 Copy it from your provider's page. It looks like fsn1.
-  Kopiere sie von der Seite deines Anbieters. Sie sieht aus wie fsn1.
+  Kopier sie von der Seite deines Anbieters. Sie sieht aus wie fsn1.
 
 This bucket's name does not work
   Dieser Name für den Bucket geht nicht
@@ -32,7 +32,7 @@ It is empty, or something came along when it was copied.
   Er ist leer, oder beim Kopieren kam etwas mit.
 
 Copy both parts of the key again.
-  Kopiere beide Teile des Schlüssels noch einmal.
+  Kopier beide Teile des Schlüssels noch einmal.
 
 The password or key is missing
   Das Passwort oder der Schlüssel fehlt
@@ -59,13 +59,13 @@ At night nobody is there to type it.
   Nachts ist niemand da, der es eingibt.
 
 Make a key without one, only for the backups.
-  Lege einen Schlüssel ohne Passwort an, nur für die Backups.
+  Leg einen Schlüssel ohne Passwort an, nur für die Backups.
 
 The cell cannot read it.
   Die Plattform kann ihn nicht lesen.
 
 Paste the whole file, from the first line to the last.
-  Füge die ganze Datei ein, von der ersten bis zur letzten Zeile.
+  Füg die ganze Datei ein, von der ersten bis zur letzten Zeile.
 
 This kind of cloud is not known
   Diese Art von Cloud ist nicht bekannt
@@ -116,7 +116,7 @@ It takes letters, digits and the signs . _ @ + - .
   Möglich sind Buchstaben, Ziffern und diese Zeichen: . _ @ + -
 
 Copy it from your storage's page.
-  Kopiere ihn von der Seite deines Speichers.
+  Kopier ihn von der Seite deines Speichers.
 
 This password does not work
   Dieses Passwort geht nicht
@@ -128,16 +128,16 @@ It is no address of a cloud folder.
   Das ist keine Adresse eines Cloud-Ordners.
 
 Copy it from your cloud's settings. It looks like https://cloud.example.com/remote.php/dav/files/backup/.
-  Kopiere sie aus den Einstellungen deiner Cloud. Sie sieht aus wie https://cloud.example.com/remote.php/dav/files/backup/.
+  Kopier sie aus den Einstellungen deiner Cloud. Sie sieht aus wie https://cloud.example.com/remote.php/dav/files/backup/.
 
 It is no address of a storage, or has too much behind it.
   Das ist keine Adresse eines Speichers, oder dahinter steht zu viel.
 
 Copy it from your provider's page. It looks like https://fsn1.your-objectstorage.com.
-  Kopiere sie von der Seite deines Anbieters. Sie sieht aus wie https://fsn1.your-objectstorage.com.
+  Kopier sie von der Seite deines Anbieters. Sie sieht aus wie https://fsn1.your-objectstorage.com.
 
 It is no name of a server.
   Das ist kein Name eines Servers.
 
 Copy it from your provider's page. It looks like u123456.your-storagebox.de.
-  Kopiere sie von der Seite deines Anbieters. Sie sieht aus wie u123456.your-storagebox.de.
+  Kopier sie von der Seite deines Anbieters. Sie sieht aus wie u123456.your-storagebox.de.

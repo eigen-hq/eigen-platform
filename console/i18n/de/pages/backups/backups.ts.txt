@@ -140,7 +140,7 @@ Nothing is backed up yet.
   Noch ist nichts gesichert.
 
 Choose a place outside the cell, and I back up everything every night.
-  Wähl einen Ort außerhalb der Plattform, dann sichere ich jede Nacht alles.
+  Wähle einen Ort außerhalb der Plattform, dann sichere ich jede Nacht alles.
 
 The backups cannot reach their target.
   Die Backups kommen nicht an ihrem Ziel an.

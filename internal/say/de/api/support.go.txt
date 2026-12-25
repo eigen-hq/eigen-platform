@@ -55,7 +55,7 @@ Their account waits to be deleted.
   Das Konto wartet darauf, gelöscht zu werden.
 
 Delete it now and add them again.
-  Lösche es jetzt, und füge die Person neu hinzu.
+  Lösch es jetzt, und füg die Person neu hinzu.
 
 // {invite}: …
 // {level}: look

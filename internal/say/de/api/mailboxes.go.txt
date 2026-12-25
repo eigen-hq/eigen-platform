@@ -94,4 +94,4 @@ The cell was already switching them off when it was interrupted.
   Die Plattform war schon dabei, sie abzuschalten, und wurde dabei unterbrochen.
 
 Check them under Mail, then try again.
-  Prüfe sie unter „Mail“, dann versuch es noch einmal.
+  Prüf sie unter „Mail“, dann versuch es noch einmal.

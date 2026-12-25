@@ -311,7 +311,7 @@ No other cell's export is in this backup target. Export the other cell into this
   An diesem Ziel liegt kein Export einer anderen Plattform. Exportiere die andere an dasselbe Ziel, dann erscheint sie hier.
 
 Set the backup target the other cell used: its exports show up here.
-  Wähl das Ziel, an das die andere Plattform gesichert hat. Dann erscheinen ihre Exporte hier.
+  Wähle das Ziel, an das die andere Plattform gesichert hat. Dann erscheinen ihre Exporte hier.
 
 Looking into the backup target for apps that do not run here …
   Ich suche am Ziel der Backups nach Apps, die hier nicht laufen …

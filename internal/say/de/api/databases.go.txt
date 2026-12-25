@@ -1,5 +1,5 @@
 Bring back a whole backup of the app.
-  Hole ein ganzes Backup der App zurück.
+  Hol ein ganzes Backup der App zurück.
 
 {title} is personal: the platform keeps no backups of it
   {title} ist eine persönliche App, davon gibt es keine Backups
@@ -14,7 +14,7 @@ A copy's database archives nowhere (E-318).
   Von der Datenbank einer Kopie wird nichts aufgehoben.
 
 Remove the copy and copy another backup of {app}.
-  Entferne die Kopie und kopiere ein anderes Backup von {app}.
+  Entferne die Kopie und kopier ein anderes Backup von {app}.
 
 {title} keeps its data in the shared database {shared}
   Die Daten von {title} liegen in der gemeinsamen Datenbank {shared}
@@ -23,7 +23,7 @@ Bringing it back to a minute changes it for every app that uses it, so it is the
   Geht sie auf den Stand einer bestimmten Minute zurück, gilt das für jede App, die sie nutzt. Zurückgeholt wird deshalb die gemeinsame Datenbank selbst.
 
 Bring the shared database {shared} back to the minute.
-  Hole die gemeinsame Datenbank {shared} auf die Minute genau zurück.
+  Hol die gemeinsame Datenbank {shared} auf die Minute genau zurück.
 
 Only a database goes back to a minute.
   Auf die Minute genau lässt sich nur eine Datenbank zurückholen.

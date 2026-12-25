@@ -98,7 +98,7 @@ People read a shared mailbox with the login of their own mailbox.
   Ein geteiltes Postfach liest man mit der Anmeldung des eigenen Postfachs.
 
 Give them a mailbox, then add them again.
-  Lege zuerst ein Postfach für die Person an, und füge sie dann noch einmal hinzu.
+  Leg zuerst ein Postfach für die Person an, und füg sie dann noch einmal hinzu.
 
 {username}@ holds the mail of an earlier person of that name
   In {username}@ liegen die Mails einer früheren Person mit diesem Namen
@@ -111,7 +111,7 @@ Remove that mailbox, or turn it into a shared one to keep its mail.
 
 // {name}: Support | person
 Then give {~name} their own and add them again.
-  Gib {name} dann ein eigenes, und füge die Person noch einmal hinzu.
+  Gib {name} dann ein eigenes, und füg die Person noch einmal hinzu.
 
 {addr} is a shared mailbox
   {addr} ist ein geteiltes Postfach

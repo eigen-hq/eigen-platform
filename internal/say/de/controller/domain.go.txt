@@ -11,13 +11,13 @@ Let's Encrypt, which gives out the certificates, has a problem of its own at the
 
 // {when}: …
 Let's Encrypt could not reach the cell at {name} on port 80: check that its DNS record points at the cell and that no router or firewall in front of the cell blocks port 80; the cell tries again by itself{~when}
-  Let's Encrypt hat die Plattform unter {name} auf Port 80 nicht erreicht. Prüfe, ob der DNS-Eintrag auf die Plattform zeigt und ob ein Router oder eine Firewall davor Port 80 sperrt. Die Plattform versucht es von selbst wieder{when}
+  Let's Encrypt hat die Plattform unter {name} auf Port 80 nicht erreicht. Prüf, ob der DNS-Eintrag auf die Plattform zeigt und ob ein Router oder eine Firewall davor Port 80 sperrt. Die Plattform versucht es von selbst wieder{when}
 
 Let's Encrypt does not issue certificates for {name}: its policy forbids this name; use another name
   Let's Encrypt stellt für {name} keine Zertifikate aus, denn die Regeln dort verbieten diesen Namen. Nimm einen anderen
 
 a CAA record of the domain does not allow Let's Encrypt: add letsencrypt.org to it, or remove it; the cell tries again by itself
-  ein CAA-Eintrag der Domain erlaubt Let's Encrypt nicht. Trage dort letsencrypt.org ein oder lösche den Eintrag. Die Plattform versucht es von selbst wieder
+  ein CAA-Eintrag der Domain erlaubt Let's Encrypt nicht. Trag dort letsencrypt.org ein oder lösch den Eintrag. Die Plattform versucht es von selbst wieder
 
 Let's Encrypt did not issue the certificate yet; the cell tries again by itself
   Let's Encrypt hat das Zertifikat noch nicht ausgestellt. Die Plattform versucht es von selbst wieder
@@ -32,10 +32,10 @@ DNS does not point {name} at the cell yet
   {name} zeigt im DNS noch nicht auf die Plattform
 
 the AAAA record of {name} points at {string}, and this cell has no IPv6 address yet: remove the AAAA record
-  der AAAA-Eintrag von {name} zeigt auf {string}, aber die Plattform hat noch keine IPv6-Adresse. Lösche den AAAA-Eintrag
+  der AAAA-Eintrag von {name} zeigt auf {string}, aber die Plattform hat noch keine IPv6-Adresse. Lösch den AAAA-Eintrag
 
 the AAAA record of {name} points at {string}, not at the cell: set it to {string2}, or remove it
-  der AAAA-Eintrag von {name} zeigt auf {string} und nicht auf die Plattform. Ändere ihn auf {string2} oder lösche ihn
+  der AAAA-Eintrag von {name} zeigt auf {string} und nicht auf die Plattform. Ändere ihn auf {string2} oder lösch ihn
 
 DNS has no record for {name} yet
   Für {name} gibt es im DNS noch keinen Eintrag

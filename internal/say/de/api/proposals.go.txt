@@ -8,7 +8,7 @@ See under Backups how it went; if it failed, approve it again.
   Sieh unter „Backups“ nach, wie es ausging. Hat es nicht geklappt, gib es noch einmal frei.
 
 The cell tried it and did not get through. Check address, folder and keys.
-  Die Plattform hat es versucht und kam nicht durch. Prüfe Adresse, Ordner und Schlüssel.
+  Die Plattform hat es versucht und kam nicht durch. Prüf Adresse, Ordner und Schlüssel.
 
 Backups cannot go there yet
   Dorthin können die Backups noch nicht
@@ -104,10 +104,10 @@ The agent does not know it yet.
   Der Agent weiß davon noch nichts.
 
 Write to it if it should go on.
-  Schreibe ihm, wenn er weitermachen soll.
+  Schreib ihm, wenn er weitermachen soll.
 
 It is done, but the agent has moved on meanwhile
   Es ist erledigt, aber der Agent ist inzwischen schon weiter
 
 Write to it if it matters.
-  Schreibe ihm, wenn es wichtig ist.
+  Schreib ihm, wenn es wichtig ist.

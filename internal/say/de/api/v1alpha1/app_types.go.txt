@@ -2,10 +2,10 @@
   {address} ist ein Name innerhalb der Plattform: Eine App erreicht deren eigene Dienste nur über das, was in ihrem Manifest steht, nie als Gerät
 
 {address} is no address: write one such as 192.168.1.20, a range such as 192.168.1.0/24, or the device's full name such as nas.office.lan
-  {address} ist keine Adresse: Schreibe eine wie 192.168.1.20, einen Bereich wie 192.168.1.0/24 oder den vollen Namen des Geräts wie nas.buero.lan
+  {address} ist keine Adresse: Schreib eine wie 192.168.1.20, einen Bereich wie 192.168.1.0/24 oder den vollen Namen des Geräts wie nas.buero.lan
 
 {address} is an IPv4 address written as IPv6: write it as {string}
-  {address} ist eine IPv4-Adresse in der Schreibweise von IPv6: Schreibe sie als {string}
+  {address} ist eine IPv4-Adresse in der Schreibweise von IPv6: Schreib sie als {string}
 
 {address} is an IPv6 address, and this cell runs IPv4 only: it was installed with CELL_IPV6=0; give the device's IPv4 address or its name
   {address} ist eine IPv6-Adresse, und diese Plattform läuft nur mit IPv4: Sie wurde mit CELL_IPV6=0 installiert. Nimm die IPv4-Adresse des Geräts oder seinen Namen
@@ -26,7 +26,7 @@
   {address} ist keine Adresse eines Geräts (Multicast, ein Tunnel oder ein reservierter Bereich): Nimm die Adresse, die das Gerät in deinem Netz hat
 
 {address} is not in a company's own network (10.x, 172.16 to 172.31, 192.168.x): for a server on the internet, leave the address out and name only the port
-  {address} liegt nicht in einem eigenen Firmennetz (10.x, 172.16 bis 172.31, 192.168.x): Lass bei einem Server im Internet die Adresse weg und nenne nur den Port
+  {address} liegt nicht in einem eigenen Firmennetz (10.x, 172.16 bis 172.31, 192.168.x): Lass bei einem Server im Internet die Adresse weg und nenn nur den Port
 
 {address} is more than one company's site: name a range of /{#siteBits} or narrower, such as the office network's /64
   {address} ist größer als das Netz einer einzelnen Firma: Nimm einen Bereich von /{siteBits} oder kleiner, zum Beispiel das /64 des Büronetzes
@@ -35,7 +35,7 @@
   {address} ist das eigene Netz der Plattform, in dem ihre Apps und Dienste laufen: Eine App erreicht sie nur über das, was in ihrem Manifest steht
 
 {address} is the network of the cell's own machines: name its devices one by one instead
-  {address} ist das Netz, in dem die Server der Plattform stehen: Nenne stattdessen die Geräte darin einzeln
+  {address} ist das Netz, in dem die Server der Plattform stehen: Nenn stattdessen die Geräte darin einzeln
 
 {address} is one of the cell's own machines: an app never reaches them
   {address} ist einer der Server der Plattform: Eine App erreicht sie nie

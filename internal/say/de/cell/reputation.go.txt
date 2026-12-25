@@ -35,7 +35,7 @@ It looks like zen.dq.spamhaus.net.
   Sie sieht aus wie zen.dq.spamhaus.net.
 
 Copy it from the list's page.
-  Kopiere sie von der Seite der Liste.
+  Kopier sie von der Seite der Liste.
 
 {zone} is in there twice
   {zone} steht doppelt darin
@@ -50,4 +50,4 @@ A list's key has letters, digits and dashes, 63 at most.
   Der Schlüssel einer Liste hat Buchstaben, Ziffern und Bindestriche, höchstens 63.
 
 Copy it from your account with the list.
-  Kopiere ihn aus deinem Konto bei der Liste.
+  Kopier ihn aus deinem Konto bei der Liste.

@@ -21,7 +21,7 @@ A copy of {title} takes {size}, more than any machine has left.
   Eine Kopie von {title} braucht {size}, und so viel ist auf keinem Server frei.
 
 Free some room, or add a disk.
-  Schaffe Platz oder füge eine Platte hinzu.
+  Schaff Platz oder füg eine Platte hinzu.
 
 Put a copy of the data of {title}, from its backup of {@utc} ({size}), into {name}, the own app of {owner}. Only {owner2} opens it; it replaces what its database holds now, and goes when the app goes.
   Eine Kopie der Daten von {title}, aus dem Backup vom {utc} ({size}), kommt in {name}, die eigene App von {owner}. Öffnen kann sie nur {owner2}. Die Kopie ersetzt, was jetzt in der Datenbank der App steht, und verschwindet mit der App.

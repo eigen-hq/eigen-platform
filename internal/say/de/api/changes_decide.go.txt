@@ -151,7 +151,7 @@ The mailboxes come back from their nightly copy, not from a backup of an app.
   Die Postfächer kommen aus ihrer nächtlichen Kopie, nicht aus dem Backup einer App.
 
 Bring back the copy from the night before on the Mail page, under Mail backup.
-  Hole auf der Seite „Mail“ unter „Backup der Mails“ die Kopie aus der Nacht davor zurück.
+  Hol auf der Seite „Mail“ unter „Backup der Mails“ die Kopie aus der Nacht davor zurück.
 
 What came back from a backup beside the rest has no undo
   Was aus einem Backup neben dem Rest zurückkam, lässt sich nicht rückgängig machen
@@ -215,7 +215,7 @@ Backup {~pre} held {title} as it was before the restore. It is no longer kept, s
   Im Backup {pre} lag {title} auf dem Stand von vor dem Zurückholen. Es wird nicht mehr aufbewahrt, deshalb kommt dieser Stand nicht mehr zurück.
 
 Bring back another backup of the app.
-  Hole ein anderes Backup der App zurück.
+  Hol ein anderes Backup der App zurück.
 
 {title} changed after restore {name}
   {title} wurde nach dem Zurückholen ({name}) geändert

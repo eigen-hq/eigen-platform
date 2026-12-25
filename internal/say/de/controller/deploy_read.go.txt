@@ -55,13 +55,13 @@ Check in the repository that its build ran. The platform looks for the image aga
   Sieh im Repository nach, ob der Build gelaufen ist. Die Plattform sucht noch einen Tag lang nach dem Image. Kommt es erst danach, aktualisiere die App aus ihrer Quelle
 
 Add a machine, or pause an app nobody needs right now, then deploy it again
-  Füge einen Server hinzu oder pausiere eine App, die gerade niemand braucht. Starte die Installation dann noch einmal
+  Füg einen Server hinzu oder pausiere eine App, die gerade niemand braucht. Starte die Installation dann noch einmal
 
 Pause an app nobody needs right now, then deploy it again
   Pausiere eine App, die gerade niemand braucht, und starte die Installation dann noch einmal
 
 Add a machine or a bigger disk, or make room on the disks, then deploy it again
-  Füge einen Server oder eine größere Platte hinzu, oder schaffe Platz auf den Platten. Starte die Installation dann noch einmal
+  Füg einen Server oder eine größere Platte hinzu, oder schaff Platz auf den Platten. Starte die Installation dann noch einmal
 
 App {name} does not fit on the cell's machines
   Für {name} ist auf den Servern kein Platz

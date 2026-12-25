@@ -66,14 +66,14 @@ Its backups are still there. Open Backups: it shows what to do for each.
   Die Backups davon sind noch da. Öffne „Backups“, dort steht zu jedem Punkt, was zu tun ist.
 
 The emergency sheet you used names the old server. Get a new one under Backups and keep it where the old one was.
-  Auf dem Notfallblatt, das du benutzt hast, steht der alte Server. Lade unter „Backups“ ein neues herunter und lege es dorthin, wo das alte lag.
+  Auf dem Notfallblatt, das du benutzt hast, steht der alte Server. Lade unter „Backups“ ein neues herunter und leg es dorthin, wo das alte lag.
 
 // {plural}: …
 {~plural} got an invite by mail to set a new password.
   {plural|1 person=Eine Person hat|{plural} haben} eine Einladung per Mail bekommen, um ein neues Passwort festzulegen.
 
 These people get no mail before they first sign in: {byHand}. Under Backups, Move or bring a cell here, press Send the invites and hand each of them their one-time password.
-  Diese Personen bekommen vor ihrer ersten Anmeldung keine Mail: {byHand}. Öffne „Backups“ und dort „Umziehen oder hierher holen“, klicke auf „Einladungen senden“ und gib jeder Person ihr Einmalpasswort.
+  Diese Personen bekommen vor ihrer ersten Anmeldung keine Mail: {byHand}. Öffne „Backups“ und dort „Umziehen oder hierher holen“, klick auf „Einladungen senden“ und gib jeder Person ihr Einmalpasswort.
 
 Please keep the old cell until you have looked around here.
   Behalte die alte Plattform bitte noch, bis du dich hier umgesehen hast.

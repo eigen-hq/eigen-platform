@@ -38,16 +38,16 @@ What to do: restart the machine yourself, for example on your hosting provider's
   Was zu tun ist: Starte den Server selbst neu, zum Beispiel auf der Seite deines Hosting-Anbieters. Ist das Problem danach noch da, bitte den Anbieter, den Server zu prüfen.
 
 The disk of the machine {machine} is full
-  Die Festplatte der Maschine {machine} ist voll
+  Die Festplatte des Servers {machine} ist voll
 
 See what can go
   Sehen, was weg kann
 
 The machine {machine} has not been working properly since {@at}, and its disk is full. It did not restart itself: that frees no room, and your apps might not come back after it.
-  Die Maschine {machine} arbeitet seit {at} nicht mehr richtig, und ihre Festplatte ist voll. Von selbst neu gestartet hat sie sich nicht: Das schafft keinen Platz, und deine Apps kämen danach vielleicht nicht wieder.
+  Der Server {machine} arbeitet seit {at} nicht mehr richtig, und seine Festplatte ist voll. Von selbst neu gestartet hat er sich nicht: Das schafft keinen Platz, und deine Apps kämen danach vielleicht nicht wieder.
 
 What to do: open Storage in the console and remove what nobody needs. If the console does not open, make the disk bigger on your hosting provider's page. As soon as there is room again, the machine goes on by itself.
-  Das hilft: Öffne in der Console Speicher, und entfern, was niemand mehr braucht. Öffnet sich die Console nicht, vergrößere die Festplatte auf der Seite deines Hosting-Anbieters. Sobald wieder Platz ist, macht die Maschine von selbst weiter.
+  Das hilft: Öffne in der Console Speicher, und entferne, was niemand mehr braucht. Öffnet sich die Console nicht, vergrößere die Festplatte auf der Seite deines Hosting-Anbieters. Sobald wieder Platz ist, macht der Server von selbst weiter.
 
 So this does not happen again, ask your internet or server provider for a fixed address.
   Damit das nicht wieder passiert, bitte deinen Internet- oder Hosting-Anbieter um eine feste Adresse.
@@ -65,10 +65,10 @@ You do not have to do anything. The cell enters the new address at your domain b
   Du musst nichts tun. Die Plattform trägt die neue Adresse innerhalb von 10 Minuten selbst bei deiner Domain ein. Bis dahin ist sie vielleicht nicht erreichbar. Kommt etwas dazwischen, meldet sie sich bei dir.
 
 Your cell has a new address: please change it at your domain
-  Deine Plattform hat eine neue Adresse: Bitte trage sie bei deiner Domain ein
+  Deine Plattform hat eine neue Adresse: Bitte trag sie bei deiner Domain ein
 
 If there is an AAAA record for *.{domain}, remove it.
-  Gibt es einen AAAA-Eintrag für *.{domain}, lösche ihn.
+  Gibt es einen AAAA-Eintrag für *.{domain}, lösch ihn.
 
 *.{domain} AAAA {ip6}
   =
@@ -77,7 +77,7 @@ Your internet or server provider gave the cell another address on {@at}. Your do
   Dein Internet- oder Hosting-Anbieter hat der Plattform am {at} eine andere Adresse gegeben. Deine Domain zeigt noch auf die alte. Deshalb erreicht vielleicht gerade niemand die Plattform.
 
 What to do: sign in where you manage the domain, and under DNS set
-  Was zu tun ist: Melde dich dort an, wo du die Domain verwaltest, und trage unter DNS das hier ein:
+  Was zu tun ist: Melde dich dort an, wo du die Domain verwaltest, und trag unter DNS das hier ein:
 
 The machine {machine} reported something the cell does not know. Please have a look at it.
   Der Server {machine} hat etwas gemeldet, das die Plattform nicht kennt. Bitte sieh es dir an.

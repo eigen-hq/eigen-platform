@@ -32,7 +32,7 @@ You chose {@utc}.
   Du hast {utc} gewählt.
 
 Check the year.
-  Prüfe die Jahreszahl.
+  Prüf die Jahreszahl.
 
 // {name}: Support | person
 {~name} is removed already
@@ -42,7 +42,7 @@ Their access is closed.
   Der Zugriff ist beendet.
 
 Bring them back first if they go later.
-  Geht die Person erst später, hole sie zuerst zurück.
+  Geht die Person erst später, hol sie zuerst zurück.
 
 What happens to the mailbox is not chosen
   Was mit dem Postfach passiert, ist noch offen

@@ -14,7 +14,7 @@ The mail server did not answer; it takes mail again on its next pass within 10 m
   Der Mailserver hat nicht geantwortet, nimmt Mails aber innerhalb von 10 Minuten wieder an
 
 Since the final export this cell answers other mail servers "try again later", so no mail stays behind here. They deliver to the new server once {domain} points there. If you stay, take mail again: what waits then comes here. Senders give up after a few days.
-  Seit dem letzten Export bittet die Plattform andere Mailserver, es später noch einmal zu versuchen. So bleibt hier keine Mail zurück. Sobald {domain} auf den neuen Server zeigt, kommen die Mails dort an. Bleibst du doch hier, klicke auf „Mails wieder annehmen“, dann kommt hierher, was wartet. Nach ein paar Tagen geben die Absender auf.
+  Seit dem letzten Export bittet die Plattform andere Mailserver, es später noch einmal zu versuchen. So bleibt hier keine Mail zurück. Sobald {domain} auf den neuen Server zeigt, kommen die Mails dort an. Bleibst du doch hier, klick auf „Mails wieder annehmen“, dann kommt hierher, was wartet. Nach ein paar Tagen geben die Absender auf.
 
 Take mail again
   Mails wieder annehmen

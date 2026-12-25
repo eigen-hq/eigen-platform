@@ -11,7 +11,7 @@ There are no single files in this backup
   Die Daten von {app} liegen in einer Datenbank.
 
 Bring back the whole app, or a copy of it next to the running one.
-  Hole die ganze App zurück oder öffne eine Kopie davon neben der laufenden.
+  Hol die ganze App zurück oder öffne eine Kopie davon neben der laufenden.
 
 The backups could not be compared: {lines}
   Die Backups ließen sich nicht vergleichen: {lines}

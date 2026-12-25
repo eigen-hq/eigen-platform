@@ -11,7 +11,7 @@ To put the cell's sign-in in front or take it away, or to open it only in the co
   Ändere den Zugriff auf die App, wenn die Anmeldung der Plattform dazukommen oder wegfallen soll oder wenn die App nur noch im Firmennetz erreichbar sein soll.
 
 To change the app's own sign-in, remove the app and install it again with the new sign-in.
-  Entferne die App und installiere sie mit der neuen Anmeldung, wenn sich ihre eigene Anmeldung ändern soll.
+  Entferne die App und installier sie mit der neuen Anmeldung, wenn sich ihre eigene Anmeldung ändern soll.
 
 Nothing to change
   Nichts zu ändern
@@ -53,7 +53,7 @@ The value for {name} is too long
   {name} würde stehen bleiben und darauf warten.
 
 Enter it with the name.
-  Trage ihn zusammen mit dem Namen ein.
+  Trag ihn zusammen mit dem Namen ein.
 
 {name} is no new secret
   {name} ist kein neues Geheimnis
@@ -65,7 +65,7 @@ A key the app has already is replaced under Keys.
   Ersetze einen Schlüssel, den die App schon hat, unter „Schlüssel“.
 
 Check the version's tag at the registry
-  Prüfe den Tag der Version in der Registry
+  Prüf den Tag der Version in der Registry
 
 {name} would stop with this change
   Mit dieser Änderung würde {name} stehen bleiben
@@ -88,7 +88,7 @@ Nothing changed: it runs as before.
   Nichts wurde geändert, die App läuft wie vorher.
 
 Check the version's name.
-  Prüfe den Namen der Version.
+  Prüf den Namen der Version.
 
 // {what}: the manifest's images | …
 The place {~what} comes from did not answer
@@ -129,7 +129,7 @@ There is nothing to copy
   {name} speichert keine Dateien.
 
 Install it a second time instead.
-  Installiere sie stattdessen ein zweites Mal.
+  Installier sie stattdessen ein zweites Mal.
 
 A second copy needs a second machine
   Eine zweite Kopie braucht einen zweiten Server
@@ -149,7 +149,7 @@ No machine fits this choice
   {where|a machine=Für {name} ist gerade kein Server bereit|a trusted machine=Für {name} muss es ein freigegebener Server sein|Für {name} muss es {where} sein}.
 
 Say under Machines where a machine stands or that you trust it.
-  Lege unter „Server“ fest, wo ein Server steht, oder gib ihn für sensible Daten frei.
+  Leg unter „Server“ fest, wo ein Server steht, oder gib ihn für sensible Daten frei.
 
 Two machines are needed for this
   Dafür braucht es zwei Server
@@ -159,7 +159,7 @@ Two machines are needed for this
   {name} hat eine zweite Kopie der Daten auf einem anderen Server, {where|a machine=und gerade ist nur einer bereit|a trusted machine=und hier passt nur einer. Es muss jeweils ein freigegebener Server sein|und hier passt nur einer. Es muss jeweils {where} sein}.
 
 Add a machine, or give up the second copy first.
-  Füge einen Server hinzu oder entferne zuerst die zweite Kopie.
+  Füg einen Server hinzu oder entferne zuerst die zweite Kopie.
 
 its data, up to {string}, is copied there
   die Daten, bis zu {string}, werden dorthin kopiert
@@ -171,4 +171,4 @@ Without a sign-in nobody can tell who comes.
   Ohne Anmeldung weiß niemand, wer kommt.
 
 Put the cell's sign-in in front first.
-  Setze zuerst die Anmeldung der Plattform davor.
+  Setz zuerst die Anmeldung der Plattform davor.

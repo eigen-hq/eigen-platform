@@ -18,7 +18,7 @@ Without {selector}._domainkey.{d} nobody can tell that {d2} is yours, and mail f
   Ohne {selector}._domainkey.{d} kann niemand erkennen, dass {d2} dir gehört, und Mails von dort landen im Spam.
 
 Add that TXT record where you manage your domain, then try again.
-  Trage diesen TXT-Eintrag dort ein, wo du deine Domain verwaltest, dann versuch es noch einmal.
+  Trag diesen TXT-Eintrag dort ein, wo du deine Domain verwaltest, dann versuch es noch einmal.
 
 Their mail would go to someone else
   Manche Mails kämen bei jemand anderem an
@@ -112,7 +112,7 @@ The cell found no way in at {host}, port {#port}.
   Bei {host} kam die Plattform über Port {port} nicht hinein.
 
 Check server and port; your mail provider shows both under SMTP.
-  Prüfe Server und Port. Dein Mailanbieter zeigt beides unter SMTP.
+  Prüf Server und Port. Dein Mailanbieter zeigt beides unter SMTP.
 
 There is no account yet either, so nothing is half done.
   Auch das Konto gibt es noch nicht, es ist also nichts halb fertig.

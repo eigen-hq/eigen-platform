@@ -2,10 +2,10 @@ Makes the account of the person who holds that link: it runs the cell (cell-admi
   Legt das Konto für die Person an, die diesen Link hat: Es verwaltet die Plattform (cell-admins) und bekommt ein Einmalpasswort, das bei der ersten Anmeldung einem eigenen weicht
 
 Proposes to install an app from the catalog or from a manifest (an agent packaged it)
-  Schlägt vor, eine App zu installieren: aus dem Katalog oder nach einem Bauplan, den ein Agent geschrieben hat
+  Schlägt vor, eine App zu installieren: aus dem Katalog oder nach einem Manifest, das ein Agent geschrieben hat
 
 Proposes a JSON merge patch on the app's manifest, for example a new version, or who may open the app: `\{"access": \{"groups": [...]}}` with every group that may, so keep the ones that stay
-  Schlägt eine Änderung am Bauplan der App vor (JSON Merge Patch), zum Beispiel eine neue Version oder wer die App öffnen darf: `\{"access": \{"groups": [...]}}` mit jeder Gruppe, die es darf, auch denen, die bleiben
+  Schlägt eine Änderung am Manifest der App vor (JSON Merge Patch), zum Beispiel eine neue Version oder wer die App öffnen darf: `\{"access": \{"groups": [...]}}` mit jeder Gruppe, die es darf, auch denen, die bleiben
 
 Proposes to remove the app after a backup
   Schlägt vor, die App nach einem Backup zu entfernen
@@ -128,16 +128,16 @@ Says yes or no to what a person's own app wants to reach outside its walls, each
   Sagt Ja oder Nein dazu, was eine persönliche App außerhalb erreichen will, zu jedem einmal; das entscheidet nur, wem sie gehört
 
 Runs an ended deploy again as a new deploy that starts by itself: the same repository, image or app read anew, or for a Compose file or manifest a new version of it (text; none: the same file; for a Git repository optionally another ref), with a note for the packer on what to do differently (400 for a deploy never started)
-  Führt eine beendete Installation noch einmal als neue aus, die von selbst startet: mit demselben Repository, demselben Image oder derselben App, neu gelesen, oder bei einer Compose-Datei oder einem Bauplan mit einer neuen Fassung (text; ohne: dieselbe Datei; bei einem Git-Repository auf Wunsch ein anderer Stand), dazu eine Notiz, was beim Packen anders werden soll (400 bei einer Installation, die nie gestartet wurde)
+  Führt eine beendete Installation noch einmal als neue aus, die von selbst startet: mit demselben Repository, demselben Image oder derselben App, neu gelesen, oder bei einer Compose-Datei oder einem Manifest mit einer neuen Fassung (text; ohne: dieselbe Datei; bei einem Git-Repository auf Wunsch ein anderer Stand), dazu eine Notiz, was beim Packen anders werden soll (400 bei einer Installation, die nie gestartet wurde)
 
 Says what a started Git deploy follows: hold (the app keeps its version until a person runs the deploy again; the default), commits (each new commit of its branch runs it again within 5 minutes) or releases (each new release, a version tag such as v1.4.0 or 2.1 above the newest one now, runs it again with that tag; pre-releases such as v2.0.0-rc.1 do not count; a deploy of a release tag takes each newer one, one of a branch or commit each one after the newest now, never an older one)
   Sagt, wem eine gestartete Installation aus Git folgt: hold (die App behält ihre Version, bis jemand die Installation wiederholt; so ist es ohne Angabe), commits (jeder neue Commit im Branch startet sie innerhalb von 5 Minuten noch einmal) oder releases (jede neue Veröffentlichung, ein Versions-Tag wie v1.4.0 oder 2.1 über der jetzt neuesten, startet sie mit diesem Tag; Vorabversionen wie v2.0.0-rc.1 zählen nicht; eine Installation aus einem Tag nimmt jeden neueren, eine aus einem Branch oder Commit jeden nach dem jetzt neuesten, nie einen älteren)
 
 Enters credentials the deploy's manifest asks for: values only the person knows, such as another service's API key
-  Trägt Zugangsdaten ein, nach denen der Bauplan der Installation fragt: Werte, die nur die Person kennt, etwa den API-Schlüssel eines anderen Dienstes
+  Trägt Zugangsdaten ein, nach denen das Manifest der Installation fragt: Werte, die nur die Person kennt, etwa den API-Schlüssel eines anderen Dienstes
 
 Gives a started deploy the App manifest to install (an App spec as JSON, or an App file as YAML)
-  Gibt einer gestarteten Installation den Bauplan der App (als JSON oder als YAML-Datei)
+  Gibt einer gestarteten Installation das Manifest der App (als JSON oder als YAML-Datei)
 
 Says what the app of a deploy is for, so the company sees which of its apps do the same
   Sagt, wofür die App einer Installation da ist, damit die Firma sieht, welche ihrer Apps dasselbe tun
@@ -188,7 +188,7 @@ Takes a computer off the list with everything it reported, for one that is no lo
   Nimmt einen Computer, der nicht mehr genutzt wird, mit allem, was er gemeldet hat, von der Liste
 
 Someone's computer is lost or stolen: locks it as soon as it is on and online, and at once signs its person out everywhere, their mail passwords and assistants included, since what is signed in on it cannot be told apart
-  Der Computer von jemandem ist verloren oder gestohlen: sperrt ihn, sobald er an und im Internet ist, und meldet die Person sofort überall ab, auch ihre Mail-Programme und ihre Assistenten, weil sich nicht unterscheiden lässt, was auf ihm angemeldet ist
+  Der Computer von jemandem ist verloren oder gestohlen: sperrt ihn, sobald er an und im Internet ist, und meldet die Person sofort überall ab, auch ihre Mailprogramme und ihre Assistenten, weil sich nicht unterscheiden lässt, was auf ihm angemeldet ist
 
 A lost computer turned up, or the company has the computer of someone who left back
   Ein verlorener Computer ist wieder da, oder die Firma hat den Computer von jemandem zurück, der gegangen ist
@@ -251,13 +251,13 @@ Takes a place away, once no app's rules name it (409 place-in-use names them)
   Entfernt einen Ort, sobald ihn keine App mehr in ihren Regeln nennt (409 place-in-use nennt sie)
 
 Holds a sender's outgoing mail for an admin to decide: its mail waits in the queue and never bounces while held; at most 100 more a day are taken in, then its mail program is asked to try later
-  Hält die ausgehenden Mails eines Absenders an, bis ein Admin entscheidet: Sie warten und kommen in der Zeit nie als unzustellbar zurück; höchstens 100 weitere am Tag werden angenommen, danach soll das Mail-Programm es später versuchen
+  Hält die ausgehenden Mails eines Absenders an, bis ein Admin entscheidet: Sie warten und kommen in der Zeit nie als unzustellbar zurück; höchstens 100 weitere am Tag werden angenommen, danach soll das Mailprogramm es später versuchen
 
 Releases a held sender: what waits goes out now, within its limits, and the guard leaves it alone for a day
   Gibt einen angehaltenen Absender frei: Was wartet, geht jetzt hinaus, innerhalb seiner Grenzen, und der Schutz lässt ihn einen Tag in Ruhe
 
 Locks the person whose mailbox sent spam: they can no longer sign in, their mail passwords end, and the mail waiting in the queue is deleted without a bounce
-  Sperrt die Person, deren Postfach Spam verschickt hat: Sie kann sich nicht mehr anmelden, ihre Mail-Programme kommen nicht mehr hinein, und die wartenden Mails werden gelöscht, ohne dass jemand eine Rückmeldung bekommt
+  Sperrt die Person, deren Postfach Spam verschickt hat: Sie kann sich nicht mehr anmelden, ihre Mailprogramme kommen nicht mehr hinein, und die wartenden Mails werden gelöscht, ohne dass jemand eine Rückmeldung bekommt
 
 Gives a mail sender a limit of its own, such as a newsletter to 3,000 people a month: `day` 3000 lets it go out in a day, `hour` spreads it
   Gibt einem Absender eine eigene Grenze, etwa für einen Newsletter an 3.000 Menschen im Monat: Mit `day` 3000 geht er an einem Tag hinaus, mit `hour` verteilt
@@ -293,7 +293,7 @@ the account is gone for good
   das Konto ist danach endgültig weg
 
 Changes a person's name or mail address; a field left out stays, an empty address takes it away: a person with a mailbox in the cell is mailed there from then on, anyone else nowhere (invites then are a one-time password)
-  Ändert den Namen oder die Mail-Adresse einer Person; was fehlt, bleibt, eine leere Adresse nimmt sie weg: Wer hier ein Postfach hat, bekommt seine Mails von da an dort, alle anderen gar keine (eine Einladung ist dann ein Einmalpasswort)
+  Ändert den Namen oder die Mailadresse einer Person; was fehlt, bleibt, eine leere Adresse nimmt sie weg: Wer hier ein Postfach hat, bekommt seine Mails von da an dort, alle anderen gar keine (eine Einladung ist dann ein Einmalpasswort)
 
 Creates a new app password of a script's machine account for API logins; the one before stops working
   Erstellt ein neues App-Passwort für das technische Konto eines Skripts; das bisherige gilt nicht mehr
@@ -302,7 +302,7 @@ Invites a person to set their password, and a second factor where one is require
   Lädt eine Person ein, ihr Passwort zu setzen, und einen zweiten Faktor, wo er Pflicht ist
 
 Which apps someone from outside opens: exactly these from now on, so name the ones that stay too
-  Welche Apps jemand von außen öffnet: von jetzt an genau diese, nenne also auch die, die bleiben
+  Welche Apps jemand von außen öffnet: von jetzt an genau diese, nenn also auch die, die bleiben
 
 Someone leaves the company: sets or moves their last day and the time
   Jemand verlässt die Firma: legt den letzten Tag mit Uhrzeit fest oder verschiebt ihn
@@ -311,7 +311,7 @@ Takes the date of a leave away: the person stays
   Nimmt den letzten Tag wieder zurück: Die Person bleibt
 
 Locks a person out at once: no sign-in, and their open invite, app passwords, mail passwords, tokens and identity sessions end; their mail stays
-  Sperrt eine Person sofort aus: Sie kann sich nicht mehr anmelden, und ihre offene Einladung, ihre App-Passwörter, Mail-Programme, Token und Sitzungen enden; ihre Mails bleiben
+  Sperrt eine Person sofort aus: Sie kann sich nicht mehr anmelden, und ihre offene Einladung, ihre App-Passwörter, Mailprogramme, Token und Sitzungen enden; ihre Mails bleiben
 
 Lets a locked person sign in again, and restores a removed one before their deletion (they keep their groups); their computers unlock too
   Lässt eine gesperrte Person sich wieder anmelden und holt eine entfernte vor der endgültigen Löschung zurück (sie behält ihre Gruppen); auch ihre Computer werden entsperrt
@@ -326,7 +326,7 @@ A stolen password, or one someone else may know: its person typed it into a fake
   Ein gestohlenes Passwort, oder eines, das jemand anderes kennen könnte: auf einer gefälschten Seite eingegeben (Phishing), auf einen Zettel geschrieben, anderswo benutzt und dort bekannt geworden, oder ein Konto tut Dinge, die die Person nicht getan hat
 
 The people's mailboxes on the cell's own mail server, by name, and the server mail clients use: IMAP and SMTP, both with TLS, the address as login and an app password of the mailbox
-  Die Postfächer auf dem eigenen Mailserver, nach Namen, und der Server für Mail-Programme: IMAP und SMTP, beide mit TLS, die Adresse als Anmeldename und ein App-Passwort des Postfachs
+  Die Postfächer auf dem eigenen Mailserver, nach Namen, und der Server für Mailprogramme: IMAP und SMTP, beide mit TLS, die Adresse als Anmeldename und ein App-Passwort des Postfachs
 
 Gives a person the mailbox `<username>@<cell domain>`, without a password yet
   Gibt einer Person das Postfach `<username>@<cell domain>`, noch ohne Passwort
@@ -335,10 +335,10 @@ Removes a mailbox with all its mail
   Entfernt ein Postfach mit allen Mails
 
 Makes a password for one mail client of the person's mailbox
-  Erstellt ein Passwort für ein Mail-Programm, das das Postfach der Person nutzt
+  Erstellt ein Passwort für ein Mailprogramm, das das Postfach der Person nutzt
 
 Ends one password of the mailbox; the mail client using it is out
-  Beendet ein Passwort des Postfachs; das Mail-Programm damit kommt nicht mehr hinein
+  Beendet ein Passwort des Postfachs; das Mailprogramm damit kommt nicht mehr hinein
 
 Turns a person's mailbox into a shared mailbox of the same address, for an address several people use, or the mailbox of someone who left
   Macht aus dem Postfach einer Person ein geteiltes Postfach mit derselben Adresse, für eine Adresse, die mehrere nutzen, oder das Postfach von jemandem, der gegangen ist
@@ -491,7 +491,7 @@ Marks the app's setup done: it stops waiting with the cell's admins, and the peo
   Vermerkt die Einrichtung der App als fertig: Sie wartet nicht mehr bei den Admins, und alle, für die sie offen ist, kommen hinein
 
 Makes a new password for the app's admin, for whoever lost it: a change that runs the command the manifest names (firstSignIn.reset) and then shows the new password at GET /v0/apps/\{name}/first-sign-in, never in the change itself
-  Erstellt ein neues Passwort für den Admin der App, wenn es verloren ging: eine Änderung, die den Befehl aus dem Bauplan ausführt (firstSignIn.reset) und das neue Passwort danach unter GET /v0/apps/\{name}/first-sign-in zeigt, nie in der Änderung selbst
+  Erstellt ein neues Passwort für den Admin der App, wenn es verloren ging: eine Änderung, die den Befehl aus dem Manifest ausführt (firstSignIn.reset) und das neue Passwort danach unter GET /v0/apps/\{name}/first-sign-in zeigt, nie in der Änderung selbst
 
 Brings a person into this task when you cannot solve it, or the person asks for a human: to admins, the cell's other admins, its own tech people; to support (only when an admin asks, askedFor), the support of the company that hosts the cell
   Holt einen Menschen in diese Aufgabe, wenn du sie nicht lösen kannst oder die Person einen Menschen möchte: admins für die anderen Admins, also die eigene IT; support (nur wenn ein Admin darum bittet, askedFor) für den Support der Firma, bei der die Plattform läuft
@@ -554,7 +554,7 @@ its codes sign them in no more
   mit seinen Codes klappt die Anmeldung nicht mehr
 
 Changes or takes away the caller's own mail address: "write to my company mailbox instead", "take my private mail out"
-  Ändert oder entfernt die eigene Mail-Adresse: „Schreib lieber an mein Postfach in der Firma“, „Nimm meine private Adresse heraus“
+  Ändert oder entfernt die eigene Mailadresse: „Schreib lieber an mein Postfach in der Firma“, „Nimm meine private Adresse heraus“
 
 Lets the agent off an open promise: its task is not woken
   Entbindet den Agenten von einem offenen Versprechen: Seine Aufgabe wird nicht geweckt
@@ -572,16 +572,16 @@ The cell no longer calls the ping address
   Die Plattform ruft die Ping-Adresse nicht mehr auf
 
 Sets what an admin says about a machine: its `site`, a short name the admin picks (a country, city, office or hoster; empty: none), and whether it is `trusted` (owned, or its hoster trusted with sensitive data)
-  Legt fest, was ein Admin über einen Server sagt: `site`, ein kurzer Name nach Wahl für den Standort (ein Land, eine Stadt, ein Büro oder ein Hoster; leer: keiner), und `trusted`, ob er als vertrauenswürdig gilt (ein eigener, oder einer, dessen Hoster auch heikle Daten haben darf)
+  Legt fest, was ein Admin über einen Server sagt: `site`, ein kurzer Name nach Wahl für den Standort (ein Land, eine Stadt, ein Büro oder ein Hosting-Anbieter; leer: keiner), und `trusted`, ob er als vertrauenswürdig gilt (ein eigener, oder einer, dessen Hoster auch heikle Daten haben darf)
 
 Planned work on a machine until a time at most 24 hours ahead: an OS upgrade, a hoster's maintenance, a disk swap
-  Geplante Arbeiten an einem Server, bis höchstens 24 Stunden im Voraus: ein Update des Systems, eine Wartung beim Hoster, ein Tausch der Festplatte
+  Geplante Arbeiten an einem Server, bis höchstens 24 Stunden im Voraus: ein Update des Systems, eine Wartung beim Hosting-Anbieter, ein Tausch der Festplatte
 
 Ends a machine's planned work now; its watchdog and the cell's health checks look after it again
   Beendet die geplanten Arbeiten an einem Server jetzt; die Plattform sieht bei ihm wieder nach dem Rechten
 
 Whether apps and services fit on the machines before anyone installs them, judged in order, each with the room those before it leave: apps of the catalog or by manifest, then services of GET /v0/extras, and the cell's own mail server as "mail"
-  Ob Apps und Dienste auf die Server passen, bevor jemand sie installiert, der Reihe nach geprüft, jeweils mit dem Platz, den die davor lassen: Apps aus dem Katalog oder nach Bauplan, dann Dienste von GET /v0/extras und der eigene Mailserver als "mail"
+  Ob Apps und Dienste auf die Server passen, bevor jemand sie installiert, der Reihe nach geprüft, jeweils mit dem Platz, den die davor lassen: Apps aus dem Katalog oder nach einem Manifest, dann Dienste von GET /v0/extras und der eigene Mailserver als "mail"
 
 Whether voice input or reading aloud runs: `auto` while a machine has the room, `on` also where it gets tight, which takes memory the apps may need, `off` never
   Ob Spracheingabe oder Vorlesen läuft: `auto`, solange ein Server Platz hat, `on` auch, wenn es eng wird, dann fehlt den Apps vielleicht Arbeitsspeicher, `off` nie
@@ -611,7 +611,7 @@ deletes an app's data for good
   löscht die Daten einer App endgültig
 
 Removes a machine that is still running: for replacing an old server, downsizing, or a machine the hoster retires
-  Nimmt einen laufenden Server heraus: um einen alten zu ersetzen, um kleiner zu werden oder weil ihn der Hoster abschaltet
+  Nimmt einen laufenden Server heraus: um einen alten zu ersetzen, um kleiner zu werden oder weil ihn der Hosting-Anbieter abschaltet
 
 takes a machine out of the cell
   nimmt einen Server aus der Plattform
@@ -737,7 +737,7 @@ How far the move into this cell got: each step of the cell's own parts, each app
   Wie weit der Umzug hierher ist: jeder Schritt der eigenen Teile der Plattform, jede App von der Installation bis zum Zurückholen ihrer Daten, und die mitgebrachten Menschen, die sich noch nicht angemeldet haben
 
 Brings a complete export in from the backup target: groups, people (with the account ids apps know them by, without passwords), settings, knowledge, mail, then each app, installed from its manifest and filled from its part of the export
-  Holt einen vollständigen Export vom Ziel der Backups herein: Gruppen, Menschen (mit den Konto-IDs, unter denen die Apps sie kennen, ohne Passwörter), Einstellungen, Wissen, Mails, dann jede App, installiert nach ihrem Bauplan und gefüllt aus ihrem Teil des Exports
+  Holt einen vollständigen Export vom Ziel der Backups herein: Gruppen, Menschen (mit den Konto-IDs, unter denen die Apps sie kennen, ohne Passwörter), Einstellungen, Wissen, Mails, dann jede App, installiert nach ihrem Manifest und gefüllt aus ihrem Teil des Exports
 
 What a move of the export, or of a lost cell's backups, would bring, and what it leaves, before anything changes
   Was ein Umzug mit dem Export oder den Backups einer verlorenen Plattform brächte und was er zurückließe, bevor sich etwas ändert

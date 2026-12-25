@@ -84,7 +84,7 @@ func TestPlan(t *testing.T) {
 	}}
 	code, body := h.do("POST", "/v0/plans", "agent", plan)
 	if code != 202 || field(body, "operation") != "runPlan" || field(nth(field(body, "values", "steps"), 0), "says") != "Create Finance as a department" ||
-		field(nth(field(body, "values", "steps"), 3), "says") != "Open crm to Finance (now: everyone)" {
+		field(nth(field(body, "values", "steps"), 3), "says") != "Open Notes to Finance (now: everyone)" {
 		t.Fatalf("plan: %d %v", code, body)
 	}
 	if _, ok := ident.groups["Finance"]; ok {
@@ -100,7 +100,7 @@ func TestPlan(t *testing.T) {
 	}
 	code, body = h.do("POST", "/v0/tasks/job/proposal/approve", "admin", map[string]any{"step": field(body, "step")})
 	reply := fmt.Sprint(field(body, "reply", "text"))
-	if code != 200 || !strings.Contains(reply, "1. Create Finance as a department: done") || !strings.Contains(reply, "4. Open crm to Finance (now: everyone): started as change") {
+	if code != 200 || !strings.Contains(reply, "1. Create Finance as a department: done") || !strings.Contains(reply, "4. Open Notes to Finance (now: everyone): started as change") {
 		t.Fatalf("approve: %d %v", code, body)
 	}
 	// The record keeps how each step went.

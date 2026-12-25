@@ -5,7 +5,7 @@ A rule names it; groups are the cell's departments, teams and plain groups.
   Eine Regel nennt sie. Gruppen sind die Abteilungen, Teams und einfachen Gruppen hier.
 
 Name one of the cell's groups.
-  Nenne eine Gruppe, die es hier gibt.
+  Nenn eine Gruppe, die es hier gibt.
 
 Nobody in the cell is called "{name}"
   „{name}“ heißt hier niemand
@@ -14,7 +14,7 @@ A rule names them by their username.
   Eine Regel nennt Personen mit ihrem Anmeldenamen.
 
 Name a username of the cell.
-  Nenne einen Anmeldenamen, den es hier gibt.
+  Nenn einen Anmeldenamen, den es hier gibt.
 
 {titleOf} cannot run where its port sees who connects
   {titleOf} kann nicht dort laufen, wo der Port sieht, wer sich verbindet
@@ -70,13 +70,13 @@ Its country data did not load: {~error}
   Die Daten zu den Ländern ließen sich nicht laden: {error}
 
 Name the visitor's country in from.country, or try again in a minute.
-  Nenne das Land des Besuchers in from.country, oder versuch es in einer Minute noch einmal.
+  Nenn das Land des Besuchers in from.country, oder versuch es in einer Minute noch einmal.
 
 {titleOf} has no port {port}
   {titleOf} hat keinen Port {port}
 
 Name one of its ports, or a path of its web address.
-  Nenne einen Port der App oder einen Pfad ihrer Webadresse.
+  Nenn einen Port der App oder einen Pfad ihrer Webadresse.
 
 "{name}": give one such as api.example.com.
   Statt „{name}“ geht zum Beispiel api.example.com.
@@ -94,7 +94,7 @@ the app is cut off for a malicious package: it reaches nothing outside the cell 
   die App ist wegen eines schädlichen Pakets abgeschnitten: Außerhalb der Plattform erreicht sie nichts, bis ein Admin sie wieder verbindet
 
 Name them by their username.
-  Nenne die Person bei ihrem Anmeldenamen.
+  Nenn die Person bei ihrem Anmeldenamen.
 
 See the cell's people.
   Sieh nach, wer hier ist.

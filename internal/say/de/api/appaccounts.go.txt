@@ -24,4 +24,4 @@ What happens to their mail opens it to others, or deletes it.
   Über die Mails entscheidet ein Mensch, denn danach können andere sie lesen, oder sie sind gelöscht.
 
 Say it on the People page of the console.
-  Lege das in der Console unter Team fest.
+  Leg das in der Console unter Team fest.

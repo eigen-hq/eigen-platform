@@ -41,4 +41,4 @@ Remove {~what} of {title}
 
 ## How it sounds
 
-As the console does: [`console/i18n/README.md`](../../../console/i18n/README.md). Du, short sentences, what one would say across a desk. The words for things are the same as there: Sicherheitslücke, Wächter, Bauplan, Server.
+As the console does: [`console/i18n/README.md`](../../../console/i18n/README.md). Du, short sentences, what one would say across a desk. The words for things are the same as there: Sicherheitslücke, Wächter, Manifest, Server.

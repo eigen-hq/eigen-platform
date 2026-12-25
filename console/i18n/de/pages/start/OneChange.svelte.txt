@@ -140,7 +140,7 @@ Risk
   Risiko
 
 ${c.risk} risk
-  ${{ low: "niedrig", medium: "mittel", high: "hoch" }[c.risk]}
+  ${{ low: "gering", medium: "mittel", high: "hoch" }[c.risk]}
 
 [cells] Ended
   Beendet

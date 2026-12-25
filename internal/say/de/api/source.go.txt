@@ -32,7 +32,7 @@ Added as it is, it would miss the updates of the original.
   So hinzugefügt, bekäme sie die Updates des Originals nicht.
 
 Choose Your own changes on the app's page, so both stay together.
-  Trage sie stattdessen auf der Seite der App ein, unter „Ändern, was … kann“. Dann bekommst du beides, die Updates und deine Änderungen.
+  Trag sie stattdessen auf der Seite der App ein, unter „Ändern, was … kann“. Dann bekommst du beides, die Updates und deine Änderungen.
 
 This project publishes no releases
   Dieses Projekt veröffentlicht keine Releases
@@ -44,7 +44,7 @@ Follow every change instead.
   Übernimm stattdessen jede Änderung.
 
 Name a branch, or follow the releases.
-  Nenne einen Branch, oder nimm die Releases.
+  Nenn einen Branch, oder nimm die Releases.
 
 // {ref}: of its own yet
 The repository has no version {~ref}

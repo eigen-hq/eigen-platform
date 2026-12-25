@@ -22,7 +22,7 @@ it starts soon
   gleich geht es los
 
 App {app} is ready to install: look at what it gets, then install it.
-  {app} ist bereit zum Installieren. Sieh dir an, was die App bekommt, und installiere sie dann.
+  {app} ist bereit zum Installieren. Sieh dir an, was die App bekommt, und installier sie dann.
 
 // {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | certificate:  | creating the database | de | en | health check passed | mysql | …
 The app runs; its address waits for its certificate: {~why}.

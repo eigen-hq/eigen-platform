@@ -26,7 +26,7 @@ It needs a name, an @ and where the mail is, such as anna@example.com.
   Sie besteht aus einem Namen, einem @ und dem Anbieter, zum Beispiel anna@example.com.
 
 Check it for a typo and try again.
-  Prüfe sie auf Tippfehler und versuch es noch einmal.
+  Prüf sie auf Tippfehler und versuch es noch einmal.
 
 {address} is not your mailbox
   {address} ist nicht dein Postfach
@@ -77,7 +77,7 @@ Your code is {shown}.
   Dein Code ist {shown}.
 
 Type it where you changed your mail address. From then on the platform writes to you here. The code works for {@codeValid}.
-  Gib ihn dort ein, wo du deine Mail-Adresse geändert hast. Ab dann schreibe ich dir hierher. Der Code gilt {codeValid}.
+  Gib ihn dort ein, wo du deine Mailadresse geändert hast. Ab dann schreibe ich dir hierher. Der Code gilt {codeValid}.
 
 You did not ask for this? Then ignore this mail: without the code nothing changes.
   Das warst nicht du? Dann kannst du diese Mail vergessen: Ohne den Code ändert sich nichts.
@@ -89,7 +89,7 @@ Your address stays as it was.
   Deine Adresse bleibt, wie sie war.
 
 Check the address for a typo and try again.
-  Prüfe die Adresse auf Tippfehler und versuch es noch einmal.
+  Prüf die Adresse auf Tippfehler und versuch es noch einmal.
 
 If it fails again, ask an admin whether the cell's mail works.
   Klappt es wieder nicht, frag einen Admin, ob die Plattform Mails verschicken kann.

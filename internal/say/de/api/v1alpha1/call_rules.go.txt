@@ -14,4 +14,4 @@ it names a place outside the cell ({s})
   der Aufruf nennt ein Ziel außerhalb der Plattform ({s})
 
 it names a mail address ({s}), which the app may write to
-  der Aufruf nennt eine Mail-Adresse ({s}), an die die App schreiben könnte
+  der Aufruf nennt eine Mailadresse ({s}), an die die App schreiben könnte

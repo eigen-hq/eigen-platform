@@ -36,7 +36,7 @@ A name and a password with a colon between, like anna:app-password.
   Ein Name und ein Passwort, dazwischen ein Doppelpunkt, etwa anna:app-passwort.
 
 Enter both.
-  Trage beides ein.
+  Trag beides ein.
 
 // {scheme}: Bearer
 // {username}: the installation
@@ -47,4 +47,4 @@ The app gives it to you.
   Du bekommst ihn von der App.
 
 Enter it, then say yes.
-  Trage ihn ein und sag dann Ja.
+  Trag ihn ein und sag dann Ja.

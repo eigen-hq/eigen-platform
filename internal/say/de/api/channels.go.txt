@@ -2,7 +2,7 @@ The cell cannot send there.
   Dorthin kann die Plattform nichts schicken.
 
 Copy the whole webhook address from the service again.
-  Kopiere die ganze Webhook-Adresse noch einmal aus dem Dienst.
+  Kopier die ganze Webhook-Adresse noch einmal aus dem Dienst.
 
 This channel is not there any more
   Diesen Kanal gibt es nicht mehr
@@ -26,4 +26,4 @@ The server is there, but it did not take it.
   Der Server ist da, hat sie aber nicht angenommen.
 
 Check the address and what the server allows.
-  Prüfe die Adresse und was der Server erlaubt.
+  Prüf die Adresse und was der Server erlaubt.

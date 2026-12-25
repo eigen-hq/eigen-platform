@@ -67,17 +67,17 @@ past 75% in about {@hour}
   in etwa {hour} sind 75 % erreicht
 
 Nobody installs the security updates of its system, so known holes stay open. To switch them on, run on the machine: sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades
-  Niemand installiert die Sicherheitsupdates ihres Systems, bekannte Lücken bleiben also offen. Zum Einschalten gib auf der Maschine ein: sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades
+  Niemand installiert die Sicherheitsupdates seines Systems, bekannte Lücken bleiben also offen. Zum Einschalten gib auf dem Server ein: sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades
 
 // {days}: 1 day | less than a day | …
 An update of its system has waited {~days} for a restart. Until then the old version runs, with holes that are known by now. Run sudo reboot on the machine at a quiet hour: its apps are away for a few minutes
-  Ein Update ihres Systems wartet seit {days|less than a day=weniger als einem Tag|{days}} auf einen Neustart. Bis dahin läuft die alte Version, mit Lücken, die inzwischen bekannt sind. Gib auf der Maschine zu einer ruhigen Stunde sudo reboot ein: Ihre Apps sind dann ein paar Minuten weg
+  Ein Update seines Systems wartet seit {days|less than a day=weniger als einem Tag|{days}} auf einen Neustart. Bis dahin läuft die alte Version, mit Lücken, die inzwischen bekannt sind. Gib auf dem Server zu einer ruhigen Stunde sudo reboot ein: Seine Apps sind dann ein paar Minuten weg
 
 Nothing sets its clock, so it drifts away from the real time. Half a minute off, the codes from people's phones no longer fit at the sign-in; a quarter of an hour off, the backup storage turns the cell away. To have it set, run on the machine: sudo apt-get install -y systemd-timesyncd && sudo timedatectl set-ntp true
-  Niemand stellt ihre Uhr, deshalb läuft sie der echten Zeit davon. Ab einer halben Minute passen die Codes aus den Handys bei der Anmeldung nicht mehr, ab einer Viertelstunde weist der Speicher der Backups die Plattform ab. Damit sie gestellt wird, gib auf der Maschine ein: sudo apt-get install -y systemd-timesyncd && sudo timedatectl set-ntp true
+  Niemand stellt seine Uhr, deshalb läuft sie der echten Zeit davon. Ab einer halben Minute passen die Codes aus den Handys bei der Anmeldung nicht mehr, ab einer Viertelstunde weist der Speicher der Backups die Plattform ab. Damit sie gestellt wird, gib auf dem Server ein: sudo apt-get install -y systemd-timesyncd && sudo timedatectl set-ntp true
 
 Its system stopped writing to the disk after errors, so nothing on this machine can be saved. Run sudo reboot on it: the check at the start repairs what can be repaired
-  Ihr System schreibt nach Fehlern nicht mehr auf die Festplatte, auf dieser Maschine lässt sich also nichts speichern. Gib dort sudo reboot ein: Die Prüfung beim Start repariert, was sich reparieren lässt
+  Sein System schreibt nach Fehlern nicht mehr auf die Festplatte, auf diesem Server lässt sich also nichts speichern. Gib dort sudo reboot ein: Die Prüfung beim Start repariert, was sich reparieren lässt
 
 A disk ({&d}) says of itself that it is about to fail
   Eine Festplatte ({d}) sagt von sich selbst, dass sie bald ausfällt
@@ -93,7 +93,7 @@ One of the disks that hold the same data ({&d}) failed or is missing. Nothing is
   Eine der Festplatten mit denselben Daten ({d}) ist ausgefallen oder fehlt. Solange die andere läuft, ist nichts verloren
 
 Have the disk replaced soon, by your hosting provider or whoever looks after the machine. Until then the backups are what your data hangs on: look on Backups that the last ones worked
-  Lass die Festplatte bald austauschen, von deinem Hosting-Anbieter oder wer sich um die Maschine kümmert. Bis dahin hängen deine Daten an den Backups: Sieh unter Backups nach, dass die letzten geklappt haben
+  Lass die Festplatte bald austauschen, von deinem Hosting-Anbieter oder wer sich um den Server kümmert. Bis dahin hängen deine Daten an den Backups: Sieh unter Backups nach, dass die letzten geklappt haben
 
 reading the room for files: {error}
   der Platz für Dateien ließ sich nicht lesen: {error}
@@ -111,10 +111,10 @@ give them more room on Storage, up to {bytes}
   gib ihnen unter „Speicher“ mehr Platz, bis zu {bytes}
 
 that is all the plan includes. Delete files or book more
-  mehr ist im Tarif nicht enthalten. Lösche Dateien oder buche mehr dazu
+  mehr ist im Tarif nicht enthalten. Lösch Dateien oder buche mehr dazu
 
 the disk of {machine} holds no more for them. Delete files or give the machine a larger disk
-  auf der Platte von {machine} ist für sie kein Platz mehr. Lösche Dateien oder gib dem Server eine größere Platte
+  auf der Platte von {machine} ist für sie kein Platz mehr. Lösch Dateien oder gib dem Server eine größere Platte
 
 volumes {bytes}
   Volumes {bytes}
@@ -126,7 +126,7 @@ the rest {bytes} (unpacked images, logs, the system, files outside the cell)
   der Rest {bytes} (entpackte Images, Logs, das System, Dateien außerhalb der Plattform)
 
 it ran out of room and stopped, and the machines' disks have none left to give; once one has room again, or a machine joins, it starts by itself
-  der Platz war aufgebraucht, und sie blieb stehen; auf den Festplatten der Maschinen ist keiner mehr frei; sobald eine wieder Platz hat oder eine Maschine dazukommt, startet sie von selbst
+  der Platz war aufgebraucht, und sie blieb stehen; auf den Festplatten der Server ist keiner mehr frei; sobald eine wieder Platz hat oder ein Server dazukommt, startet sie von selbst
 
 it ran out of room and stopped; it gets more and starts again by itself
   der Platz war aufgebraucht, und sie blieb stehen; sie bekommt mehr und startet von selbst wieder
@@ -141,7 +141,7 @@ channel
   Kanal
 
 Open Settings, press Channels and send it a test: once one arrives, the rest follows. If none does, remove the channel and add it again with a new address from the service.
-  Öffne Einstellungen, klick auf Kanäle, und schick ihm einen Test: Kommt einer an, folgt der Rest. Kommt keiner an, entfern den Kanal, und füg ihn mit einer neuen Adresse aus dem Dienst wieder hinzu.
+  Öffne Einstellungen, klick auf Kanäle, und schick ihm einen Test: Kommt einer an, folgt der Rest. Kommt keiner an, entferne den Kanal, und füg ihn mit einer neuen Adresse aus dem Dienst wieder hinzu.
 
 Open Mail and look at what your mail goes through. If its login or address changed, enter the new one: the cell tries it first, and the rest follows.
   Öffne Mail, und sieh nach, worüber deine Mails gehen. Haben sich Anmeldung oder Adresse geändert, trag die neue ein: Die Plattform probiert sie erst aus, und der Rest folgt.
@@ -166,7 +166,7 @@ ask {list} to remove it: {lookup}
 // {value}: v=DMARC1; p=quarantine | …
 // {why}: …
 DNS no longer answers with the {type} record {name}, which it did before: {~why} Set it again: {~value}
-  im DNS fehlt der {type}-Eintrag {name}, der vorher da war: {why} Trage ihn wieder ein: {value}
+  im DNS fehlt der {type}-Eintrag {name}, der vorher da war: {why} Trag ihn wieder ein: {value}
 
 // {for}: certificates and web links (HTTP) | mail apps reading mail | mail apps sending mail | mail from other mail servers | the console and the apps (HTTPS)
 So {~for} cannot reach the cell.

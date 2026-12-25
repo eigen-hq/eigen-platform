@@ -6,7 +6,7 @@ This check could not start. Try again.
 
 // {does}: …
 This bucket {~does}, by a rule of its own. A backup needs files older than that, so one day none could be brought back. Remove the rule at the provider, who may call it lifecycle or expiration, or choose another bucket. The cell removes old backups by itself.
-  Dieser Bucket {does}. Das ist eine eigene Regel von ihm. Ein Backup braucht aber auch ältere Dateien, irgendwann ließe sich also keines mehr zurückholen. Entfern die Regel beim Anbieter, dort heißt sie oft Lifecycle oder Ablauf, oder wähle einen anderen Bucket. Alte Backups entfernt die Plattform selbst.
+  Dieser Bucket {does}. Das ist eine eigene Regel von ihm. Ein Backup braucht aber auch ältere Dateien, irgendwann ließe sich also keines mehr zurückholen. Entferne die Regel beim Anbieter, dort heißt sie oft Lifecycle oder Ablauf, oder wähle einen anderen Bucket. Alte Backups entfernt die Plattform selbst.
 
 // {msg}: …
 the check passed; {~msg}

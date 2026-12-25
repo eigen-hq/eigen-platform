@@ -110,7 +110,7 @@ An admin can say so.
   {mine ? "Du bist" : `${first} ist`} überall abgemeldet
 
 Reported lost {ago(d.lost ?? d.seen)}. {mine ? "Sign in again on your other devices, and give mail programs a new password." : `${first} signs in again on the other devices.`}
-  Als verloren gemeldet: {ago(d.lost ?? d.seen)}. {mine ? "Melde dich auf deinen anderen Geräten neu an und gib Mail-Programmen ein neues Passwort." : `${first} meldet sich auf den anderen Geräten neu an.`}
+  Als verloren gemeldet: {ago(d.lost ?? d.seen)}. {mine ? "Melde dich auf deinen anderen Geräten neu an und gib Mailprogrammen ein neues Passwort." : `${first} meldet sich auf den anderen Geräten neu an.`}
 
 Nobody gets into it, and its screen says whom to tell when it is found.
   Niemand kommt hinein, und auf dem Bildschirm steht, an wen man sich wendet, wenn man ihn findet.

@@ -30,7 +30,7 @@ Nothing of it runs any more, only its data is still here.
   Davon läuft nichts mehr, nur die Daten sind noch da.
 
 Delete that data under Machines and storage if nobody needs it.
-  Lösche diese Daten unter Server und Speicher, wenn niemand sie braucht.
+  Lösch diese Daten unter Server und Speicher, wenn niemand sie braucht.
 
 This warning is about an earlier installation
   Diese Warnung stammt von einer früheren Installation

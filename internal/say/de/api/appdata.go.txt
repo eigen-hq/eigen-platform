@@ -32,7 +32,7 @@ Nobody can look into it until it runs again. What was read before is still in Kn
   Erst wenn sie wieder läuft, kann jemand hineinsehen. Was schon gelesen wurde, steht weiter im Wissen.
 
 Search there.
-  Suche dort.
+  Such dort.
 
 Nobody turned on yet that {titleOf} may be read
   {titleOf} ist noch nicht zum Lesen freigegeben
@@ -59,7 +59,7 @@ The part that reads it does not answer. It starts by itself within a minute or t
   Der Teil, der dort liest, antwortet nicht. In ein, zwei Minuten startet er von selbst.
 
 Search what was read before.
-  Suche im Wissen nach dem, was schon gelesen wurde.
+  Such im Wissen nach dem, was schon gelesen wurde.
 
 That is not in {titleOf}
   Das gibt es in {titleOf} nicht

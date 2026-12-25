@@ -24,7 +24,7 @@ the cell has no backup target yet
   es gibt noch keinen Ort für die Backups
 
 Set one under Backups
-  Lege unter „Backups“ einen Ort fest
+  Leg unter „Backups“ einen Ort fest
 
 app {app} does not exist
   die App {app} gibt es nicht

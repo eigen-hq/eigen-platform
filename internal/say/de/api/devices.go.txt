@@ -77,7 +77,7 @@ If it turned up, say so; then remove it.
   Ist er wieder da, sag das zuerst und entferne ihn dann.
 
 If it will not come back, erase it; then remove it.
-  Kommt er nicht zurück, lösche zuerst alles darauf und entferne ihn dann.
+  Kommt er nicht zurück, lösch zuerst alles darauf und entferne ihn dann.
 
 This computer is still locked, so it stays on the list
   Dieser Computer ist noch gesperrt und bleibt deshalb auf der Liste

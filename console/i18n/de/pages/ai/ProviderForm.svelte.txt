@@ -41,7 +41,7 @@ Make a new key {#if at}<a>at {at.title} ↗</a>{:else}in your account there{/if}
   Erstell {#if at}<a>bei {at.title} ↗</a>{:else}dort in deinem Konto{/if} einen neuen Schlüssel und trag ihn hier ein.
 
 It does not have {pretty(provider.model)}{provider.fast ? ` or ${pretty(provider.fast)}` : ""} any more. Choose another one below.
-  {pretty(provider.model)}{provider.fast ? ` oder ${pretty(provider.fast)}` : ""} gibt es dort nicht mehr. Wähl unten ein anderes Modell.
+  {pretty(provider.model)}{provider.fast ? ` oder ${pretty(provider.fast)}` : ""} gibt es dort nicht mehr. Wähle unten ein anderes Modell.
 
 There is nothing to change here. Add credit {#if at?.credit}<a>at {at.title} ↗</a>{:else}in your account there{/if}, or raise the limit there.
   Hier gibt es nichts zu ändern. Lade {#if at?.credit}<a>bei {at.title} ↗</a>{:else}dort in deinem Konto{/if} Guthaben auf oder erhöh dort das Limit.
@@ -98,7 +98,7 @@ Its models
   Modelle
 
 Choose the one that thinks.
-  Wähl das Modell, das nachdenkt.
+  Wähle das Modell, das nachdenkt.
 
 Thinking
   Nachdenken

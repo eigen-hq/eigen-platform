@@ -65,7 +65,7 @@ Like a colleague who knows IT, takes care of it and tells you about it. Read it 
 | address, domain, record, certificate | Adresse, Domain, Eintrag, Zertifikat |
 | mail, mailbox, sender | Mail, Postfach, Absender |
 | settings, guide, knowledge, overview, map | Einstellungen, Anleitung, Wissen, Überblick, Karte |
-| the company's IT | deine IT |
+| the company's IT (what runs); who looks after it | deine IT; „wer sich bei euch um die IT kümmert“, never „deine IT“: our customers have no IT department |
 | provider of the cell, plan | Hosting, Tarif |
 | cut off (what the platform did, a state), cut it off (what a person does) | abgeschnitten, vom Netz trennen |
 | shared mailbox, mailing list | geteiltes Postfach, Verteiler |

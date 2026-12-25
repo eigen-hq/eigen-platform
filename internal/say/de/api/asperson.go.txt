@@ -20,7 +20,7 @@ Or let people reach it only when signed in to the cell, so its groups apply.
   Oder öffne sie nur für Leute, die hier angemeldet sind. Dann gelten die Gruppen der App.
 
 Or add a rule that lets them in after the cell's sign-in.
-  Oder füge eine Regel hinzu, die Leute nach der Anmeldung der Plattform hineinlässt.
+  Oder füg eine Regel hinzu, die Leute nach der Anmeldung der Plattform hineinlässt.
 
 no sign-in (the app has none)
   ohne Anmeldung, die App hat keine
@@ -42,7 +42,7 @@ The platform keeps to the rules the app's address keeps: {~why}.
   Die Plattform hält sich an dieselben Regeln wie die Adresse der App: {why}.
 
 Check who the rules let in there.
-  Prüfe, wen die Regeln dort hineinlassen.
+  Prüf, wen die Regeln dort hineinlassen.
 
 Or ask an admin to change the rules.
   Oder bitte einen Admin, die Regeln zu ändern.

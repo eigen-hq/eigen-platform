@@ -26,7 +26,7 @@ Without it the provider does not answer.
   Ohne ihn antwortet der Anbieter nicht.
 
 Copy it from your account there.
-  Kopiere ihn aus deinem Konto beim Anbieter.
+  Kopier ihn aus deinem Konto beim Anbieter.
 
 {name} is still in use
   {name} wird noch gebraucht
@@ -65,7 +65,7 @@ The order needs each of them once: {order}.
   In der Reihenfolge muss jeder genau einmal vorkommen: {order}.
 
 Put them in order again.
-  Lege die Reihenfolge noch einmal fest.
+  Leg die Reihenfolge noch einmal fest.
 
 The AI does not answer right now
   Die KI antwortet gerade nicht

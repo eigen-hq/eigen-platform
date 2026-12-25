@@ -65,7 +65,7 @@ Give {first} until {whenAt(soon, opened)}
   {first} bis {whenAt(soon, opened)} Zeit geben
 
 This mailbox is not on the cell. Close it, or send its mail on to a colleague, where your company has its mail.
-  Dieses Postfach liegt nicht hier. Schließ es beim Mail-Anbieter deiner Firma, oder leite die Mails dort an jemanden im Team weiter.
+  Dieses Postfach liegt nicht hier. Schließ es beim Mailanbieter deiner Firma, oder leite die Mails dort an jemanden im Team weiter.
 
 Reported lost, stays locked
   Als verloren gemeldet, bleibt gesperrt
@@ -116,7 +116,7 @@ Set the date
   Termin festlegen
 
 Choose a day and a time.
-  Wähl einen Tag und eine Uhrzeit.
+  Wähle einen Tag und eine Uhrzeit.
 
 That time is over.
   Der Zeitpunkt ist schon vorbei.

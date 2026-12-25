@@ -27,7 +27,7 @@ The app marks it neither read-only nor only adding; MCP counts such a tool as de
   {calledTo} bietet keine MCP-Werkzeuge an
 
 Use its own API: find the operation in the description it serves, then call it.
-  Nutze die API der App: Suche die Operation in der Beschreibung, die sie bereitstellt, und rufe sie auf.
+  Nutze die API der App: Such die Operation in der Beschreibung, die sie bereitstellt, und ruf sie auf.
 
 Or its CLI.
   Oder nutze die Befehlszeile der App.

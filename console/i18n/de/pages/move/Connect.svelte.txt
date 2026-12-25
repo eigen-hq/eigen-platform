@@ -148,8 +148,8 @@ The address of that page
 That does not work either?
   Das geht auch nicht?
 
-Then your IT makes the registration by hand, and you enter it here.
-  Dann legt deine IT die Registrierung von Hand an, und du trägst sie hier ein.
+Then someone who looks after your Microsoft 365 makes the registration by hand, and you enter it here.
+  Dann legt jemand, der sich bei euch um Microsoft 365 kümmert, die Registrierung von Hand an, und du trägst sie hier ein.
 
 Enter a registration
   Registrierung eintragen

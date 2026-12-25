@@ -35,7 +35,7 @@ Open port {n} (TCP) towards the cell on your firewall or router, or ask your hos
   {address} hat Port {n} abgewiesen: Unter der Adresse antwortet etwas, aber diesen Port nimmt dort niemand an.
 
 Check the firewall on the cell's machine, or ask the ops agent.
-  Prüfe die Firewall auf dem Server oder frag Ops.
+  Prüf die Firewall auf dem Server oder frag Ops.
 
 Forward port {n} (TCP) on your router to the cell's machine {machine}.
   Leite Port {n} (TCP) in deinem Router an den Server {machine} weiter.

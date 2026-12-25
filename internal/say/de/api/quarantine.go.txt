@@ -38,4 +38,4 @@ Locked away files stay for 30 days, less when the room is full.
   Dateien bleiben 30 Tage in Quarantäne. Wird der Platz knapp, werden sie früher gelöscht.
 
 Look for it in a backup.
-  Suche sie in einem Backup.
+  Such sie in einem Backup.

@@ -140,7 +140,7 @@ they belong to where this cell keeps its backups
   sie gehören zu dem Ort, an dem diese Plattform ihre Backups hat
 
 Install the new cell with the same backup target to bring this export in; its backups then start anew
-  Installiere die neue Plattform mit demselben Ziel für Backups, dann kannst du diesen Export dort hereinholen. Ihre eigenen Backups fangen danach neu an
+  Installier die neue Plattform mit demselben Ziel für Backups, dann kannst du diesen Export dort hereinholen. Ihre eigenen Backups fangen danach neu an
 
 The programs of {built}
   Die Programme von {built}
@@ -149,7 +149,7 @@ they were built in this cell; their data and settings are in the export
   sie wurden hier gebaut. Ihre Daten und Einstellungen sind im Export
 
 On the new cell, deploy each again from its source under the same name before you bring the export in
-  Installiere jede auf der neuen Plattform unter demselben Namen noch einmal aus ihrer Quelle, bevor du den Export dort hereinholst
+  Installier jede auf der neuen Plattform unter demselben Namen noch einmal aus ihrer Quelle, bevor du den Export dort hereinholst
 
 Personal apps: {personal}
   Persönliche Apps: {personal}
@@ -176,7 +176,7 @@ it is a name from the naming service, which this cell's server holds
   sie kommt vom Namensdienst, und der Zugang dazu liegt auf dem Server dieser Plattform
 
 To keep it, download names.env under Move to a new server and copy it to /etc/cell/names.env on the new one before you install there; otherwise the new cell gets a name of its own
-  Willst du sie behalten, lade unter „Server wechseln“ die Datei names.env herunter und kopiere sie auf dem neuen Server nach /etc/cell/names.env, bevor du dort installierst. Sonst bekommt die neue Plattform einen eigenen Namen
+  Willst du sie behalten, lade unter „Server wechseln“ die Datei names.env herunter und kopier sie auf dem neuen Server nach /etc/cell/names.env, bevor du dort installierst. Sonst bekommt die neue Plattform einen eigenen Namen
 
 DNS records of {domains}
   DNS-Einträge von {domains}

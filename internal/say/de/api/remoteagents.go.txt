@@ -2,10 +2,10 @@ It starts with https:// and has no name, password or # in it.
   Sie muss mit https:// beginnen und darf keinen Namen, kein Passwort und kein # enthalten.
 
 Copy it again from the service.
-  Kopiere sie noch einmal von der Seite des Dienstes.
+  Kopier sie noch einmal von der Seite des Dienstes.
 
 1024 characters are the most.
-  Mehr als 1024 Zeichen gehen nicht.
+  Höchstens 1024 Zeichen sind möglich.
 
 This is not a whole token
   Dieses Token ist nicht vollständig
@@ -41,7 +41,7 @@ The server of {name} is there, but it does not speak A2A, the language agents ta
   Der Server von {name} ist da, spricht aber nicht A2A, die Sprache, in der Agenten miteinander reden.
 
 Check its address under AI, Outside agents.
-  Prüfe die Adresse unter „KI“, „Agenten von außen“.
+  Prüf die Adresse unter „KI“, „Agenten von außen“.
 
 {name} does not know this conversation any more
   {name} kennt dieses Gespräch nicht mehr
@@ -71,7 +71,7 @@ It does not follow A2A, the language agents talk to each other in.
   Sie ist nicht in A2A, der Sprache, in der Agenten miteinander reden.
 
 Check its address, or ask its maker.
-  Prüfe die Adresse, oder frag bei denen nach, die den Agenten gebaut haben.
+  Prüf die Adresse, oder frag bei denen nach, die den Agenten gebaut haben.
 
 remote task {id}
   Aufgabe {id} von außen

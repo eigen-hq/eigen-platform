@@ -5,7 +5,7 @@ The emergency sheet brings a lost cell back from its backups, and yours have no 
   Das Notfallblatt holt eine verlorene Plattform aus ihren Backups zurück, und deine Backups haben noch keinen Ort außerhalb der Plattform.
 
 Set one first.
-  Lege zuerst einen fest.
+  Leg zuerst einen fest.
 
 You need no emergency sheet
   Du brauchst kein Notfallblatt

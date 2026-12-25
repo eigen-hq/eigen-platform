@@ -61,7 +61,7 @@ One of the entries does not fit. Nothing was changed.
   Eine der Angaben passt nicht. Geändert wurde nichts.
 
 Check what you entered and try again.
-  Prüfe, was du eingetragen hast, und versuch es noch einmal.
+  Prüf, was du eingetragen hast, und versuch es noch einmal.
 
 The request body does not fit this call
   =

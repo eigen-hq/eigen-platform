@@ -44,7 +44,7 @@ Its server refused the first call, often because its token is wrong or ran out.
   Sein Server hat schon die erste Anfrage abgelehnt. Oft ist das Token falsch oder abgelaufen.
 
 Check its address and token under AI, Outside tools.
-  Prüfe Adresse und Token unter „KI“, „Werkzeuge von außen“.
+  Prüf Adresse und Token unter „KI“, „Werkzeuge von außen“.
 
 The outside tool {name} describes {tool} in a way nobody can read
   Was das System {name} über sein Werkzeug {tool} sagt, lässt sich nicht lesen
@@ -65,7 +65,7 @@ Its server refused the call.
   Sein Server hat die Anfrage abgelehnt.
 
 Check under AI, Outside tools, whether its token may do this.
-  Prüfe unter „KI“, „Werkzeuge von außen“, ob das Token das darf.
+  Prüf unter „KI“, „Werkzeuge von außen“, ob das Token das darf.
 
 At this address no outside tool answers
   Unter dieser Adresse gibt es keine Werkzeuge
@@ -74,7 +74,7 @@ The server of {name} is there, but it does not speak MCP, the language agents us
   Der Server von {name} ist da, spricht aber nicht MCP, die Sprache, in der Agenten Werkzeuge nutzen.
 
 Check the address: it often ends in /mcp.
-  Prüfe die Adresse. Oft endet sie auf /mcp.
+  Prüf die Adresse. Oft endet sie auf /mcp.
 
 The outside tool {name} did not answer
   Das System {name} hat nicht geantwortet

@@ -38,7 +38,7 @@ The cell brings it over from Microsoft 365 or Google Workspace.
   Die Plattform holt sie von Microsoft 365 oder Google Workspace hierher.
 
 Name one of the two.
-  Nenne eins von beiden.
+  Nenn eins von beiden.
 
 A move is under way already
   Es läuft schon ein Umzug
@@ -95,7 +95,7 @@ The key is there, the permission for it is missing. It takes a few minutes to co
   Der Schlüssel ist da, nur die Erlaubnis dafür fehlt noch. Hast du sie gerade gegeben, dauert es ein paar Minuten, bis sie gilt.
 
 Press Authorize on the page the button opens.
-  Klicke auf der Seite, die der Knopf öffnet, auf „Autorisieren“.
+  Klick auf der Seite, die der Knopf öffnet, auf „Autorisieren“.
 
 This address is no super administrator at Google
   Diese Adresse gehört bei Google keinem Super Admin
@@ -155,7 +155,7 @@ It is the one your browser shows after the sign-in, on the page that does not lo
   Gemeint ist die Adresse der Seite, die nach der Anmeldung nicht lädt. Sie steht oben im Browser und beginnt mit http://localhost.
 
 Copy all of it, or start again for a new link.
-  Kopiere die ganze Adresse, oder fang mit einem neuen Link noch einmal an.
+  Kopier die ganze Adresse, oder fang mit einem neuen Link noch einmal an.
 
 Something is missing
   Etwas fehlt noch
@@ -164,7 +164,7 @@ All three are needed: the tenant, the client id and the secret.
   Nötig sind alle drei: die Verzeichnis-ID (Mandant), die Anwendungs-ID (Client) und der geheime Clientschlüssel.
 
 Fill them in.
-  Trage sie ein.
+  Trag sie ein.
 
 This is not the key file
   Das ist nicht die Schlüsseldatei
@@ -191,7 +191,7 @@ It comes with the address of the administrator it belongs to.
   Zum Schlüssel gehört auch die Adresse des Admins, der ihn angelegt hat.
 
 Paste the command once more.
-  Füge den Befehl noch einmal ein.
+  Füg den Befehl noch einmal ein.
 
 {name} is here already
   {name} ist schon hier
@@ -255,7 +255,7 @@ Without it nobody can tell that {domain} belongs to this cell, and your mail wou
   Ohne ihn kann niemand erkennen, dass {domain} zu deiner Plattform gehört, und deine Mails würden im Spam landen.
 
 Add the entry the page shows where you manage your domain. The platform sees it within a minute or two.
-  Füge den Eintrag, den die Seite zeigt, dort hinzu, wo du deine Domain verwaltest. Die Plattform merkt es nach ein, zwei Minuten.
+  Füg den Eintrag, den die Seite zeigt, dort hinzu, wo du deine Domain verwaltest. Die Plattform merkt es nach ein, zwei Minuten.
 
 everyone works here now, {domain} included
   alle arbeiten jetzt hier, auch die Mails von {domain} kommen hier an
@@ -273,7 +273,7 @@ People get their way in at this moment.
   In diesem Moment bekommen alle ihren Zugang.
 
 Wait until it is done, then finish the move.
-  Warte, bis er fertig ist, und schließe dann den Umzug ab.
+  Warte, bis er fertig ist, und schließ dann den Umzug ab.
 
 // {title}: Google Workspace | Microsoft 365
 stop the move from {~title}

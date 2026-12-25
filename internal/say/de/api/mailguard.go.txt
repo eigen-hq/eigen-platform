@@ -80,7 +80,7 @@ Unlock them once they choose a new password.
   Entsperre das Konto, sobald die Person ein neues Passwort wählt.
 
 Set a limit within the host's.
-  Setze eine Grenze, die dein Hosting erlaubt.
+  Setz eine Grenze, die dein Hosting erlaubt.
 
 The limit is saved; the mail server takes it within a minute
   Die Grenze ist gespeichert, der Mailserver übernimmt sie innerhalb einer Minute

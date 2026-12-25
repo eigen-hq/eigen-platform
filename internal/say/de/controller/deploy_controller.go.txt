@@ -17,13 +17,13 @@ You decided what it reaches: the platform records the manifest.
   Du hast entschieden, was die App erreichen darf. Die Plattform speichert das Manifest.
 
 App {name} is removed or replaced: deploy it again.
-  Die App {name} wurde entfernt oder ersetzt. Installiere sie noch einmal.
+  Die App {name} wurde entfernt oder ersetzt. Installier sie noch einmal.
 
 Credentials entered: the platform records the install.
   Zugangsdaten sind da: Die Plattform hält die Installation fest.
 
 Credentials entered: the platform records the manifest.
-  Zugangsdaten sind da: Die Plattform hält den Bauplan fest.
+  Zugangsdaten sind da: Die Plattform hält das Manifest fest.
 
 App {name} needs credentials only you know.
   {name} braucht Zugangsdaten, die nur du kennst.

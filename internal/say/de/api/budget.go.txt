@@ -76,7 +76,7 @@ Is that fine for you? Then you do not have to do anything. If they should go on,
 
 // {unpriced}: any
 I do not know what {~unpriced} costs, so I count it as expensive and may warn you too early. Your provider's page has the price; enter it under "What a model costs".
-  Ich weiß nicht, was {unpriced} kostet. Deshalb rechne ich es als teuer und warne dich vielleicht zu früh. Der Preis steht auf der Seite deines Anbieters. Trage ihn unter „Was ein Modell kostet“ ein.
+  Ich weiß nicht, was {unpriced} kostet. Deshalb rechne ich es als teuer und warne dich vielleicht zu früh. Der Preis steht auf der Seite deines Anbieters. Trag ihn unter „Was ein Modell kostet“ ein.
 
 An AI budget is nearly used up
   Ein KI-Budget ist fast aufgebraucht

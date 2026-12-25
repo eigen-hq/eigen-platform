@@ -38,7 +38,7 @@ This is a copy already
   Das ist schon eine Kopie
 
 Copy the original, {app}, instead.
-  Kopiere stattdessen das Original, {app}.
+  Kopier stattdessen das Original, {app}.
 
 This app cannot be copied safely
   Diese App lässt sich nicht gefahrlos kopieren
@@ -47,19 +47,19 @@ This app cannot be copied safely
   {name} arbeitet mit der gemeinsamen Datenbank {sharedDatabase}, und eine Kopie würde die echten Daten ändern.
 
 Try it at a quiet time in the app itself.
-  Probiere es in einer ruhigen Stunde direkt in der App aus.
+  Probier es in einer ruhigen Stunde direkt in der App aus.
 
 {name} keeps no data.
   {name} speichert keine Daten.
 
 Install it again instead.
-  Installiere sie stattdessen neu.
+  Installier sie stattdessen neu.
 
 The name of {name} is too long for a copy
   Der Name von {name} ist zu lang für eine Kopie
 
 The copy would be called {name}, and 40 characters are the most.
-  Die Kopie hieße {name}, und mehr als 40 Zeichen gehen nicht.
+  Die Kopie hieße {name}, und möglich sind höchstens 40 Zeichen.
 
 Give the copy a shorter name.
   Gib der Kopie einen kürzeren Namen.

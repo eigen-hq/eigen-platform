@@ -49,14 +49,14 @@ App {name} belongs to {~owner} now.
   {name} gehört jetzt {owner|the company=der Firma|{owner}}.
 
 No earlier deploy of app {name} put it in place to compare with: change the app itself, or remove it and deploy again.
-  Von {name} gibt es keine frühere Installation zum Vergleichen. Ändere die App selbst, oder entferne sie und installiere sie neu.
+  Von {name} gibt es keine frühere Installation zum Vergleichen. Ändere die App selbst, oder entferne sie und installier sie neu.
 
 Nothing changed.
   Es hat sich nichts geändert.
 
 // {why}: …
 App {name}: {~why}. Change the app itself, or remove it and deploy again.
-  {name}: {why}. Ändere die App selbst, oder entferne sie und installiere sie neu.
+  {name}: {why}. Ändere die App selbst, oder entferne sie und installier sie neu.
 
 App {name} with its changes and the new source does not make an app: {error}
   Die Änderungen an {name} und die neue Quelle passen nicht zusammen: {error}
@@ -93,10 +93,10 @@ App {name} is not the one deploy {follows} made.
   {name} ist nicht die App, die mit {follows} installiert wurde.
 
 App {name} runs what this deploy installs, but it is not healthy: fix the app, or remove it and deploy again.
-  {name} läuft schon mit genau dem, was hier installiert würde, hat aber ein Problem. Behebe es, oder entferne die App und installiere sie neu.
+  {name} läuft schon mit genau dem, was hier installiert würde, hat aber ein Problem. Behebe es, oder entferne die App und installier sie neu.
 
 App {name} runs what this deploy installs, but {path} does not answer 2xx: {error}. Fix the app or set its health path, then run the deploy again.
-  {name} läuft schon mit genau dem, was hier installiert würde, aber {path} antwortet nicht, wie es soll (2xx): {error}. Behebe das Problem oder trage den richtigen Pfad für die Prüfung ein. Starte die Installation dann noch einmal.
+  {name} läuft schon mit genau dem, was hier installiert würde, aber {path} antwortet nicht, wie es soll (2xx): {error}. Behebe das Problem oder trag den richtigen Pfad für die Prüfung ein. Starte die Installation dann noch einmal.
 
 App {name} stays as it is.
   Die App {name} bleibt, wie sie ist.

@@ -14,7 +14,7 @@ The account waits to be deleted, and the address belongs to it until then.
   Das Konto wartet darauf, gelöscht zu werden, und bis dahin gehört ihm die Adresse.
 
 Restore it or delete it for good under Team.
-  Hol es unter „Team“ zurück, oder lösche es dort endgültig.
+  Hol es unter „Team“ zurück, oder lösch es dort endgültig.
 
 {username} is locked here
   {username} ist hier gesperrt
@@ -33,7 +33,7 @@ The mail server does not take {username} as an address.
   Der Mailserver nimmt {username} nicht als Adresse.
 
 Leave them out here and make them a new account under Team.
-  Lass die Person hier weg, und lege unter „Team“ ein neues Konto für sie an.
+  Lass die Person hier weg, und leg unter „Team“ ein neues Konto für sie an.
 
 Somebody else's mail lies under this name
   Unter diesem Namen liegen Mails von jemand anderem
@@ -42,7 +42,7 @@ The mailbox {username} was made for an earlier person.
   Das Postfach {username} wurde für eine frühere Person angelegt.
 
 Share it with a team or delete it under Mail, then they get their own.
-  Teile es mit einem Team, oder lösche es unter „Mail“. Dann bekommt die Person ein eigenes.
+  Teile es mit einem Team, oder lösch es unter „Mail“. Dann bekommt die Person ein eigenes.
 
 sends
   =

@@ -27,7 +27,7 @@ reach is anyone, signedIn or network.
   {title} ist die persönliche App von {owner}. Nur {owner} öffnet sie, mit der Anmeldung der Plattform.
 
 Make it a company app first, then choose its reach.
-  Mache sie zuerst zur Firmen-App und wähle dann, wer sie öffnen darf.
+  Mach sie zuerst zur Firmen-App und wähle dann, wer sie öffnen darf.
 
 // {reachWords}: anyone who reaches the cell | only people signed in to the cell | …
 {title} already opens to {~reachWords}

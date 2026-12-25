@@ -71,7 +71,7 @@ Name the office's ranges instead of each address.
   Gib statt jeder einzelnen Adresse die Bereiche deines Büros an.
 
 Correct it and set it again.
-  Korrigiere es und speichere noch einmal.
+  Korrigier es und speichere noch einmal.
 
 One cell that floods or spams gets the addresses every cell of its host shares blocked.
   Verschickt eine einzige Plattform Spam oder überflutet sie andere, werden die Adressen gesperrt, die sich alle Plattformen bei diesem Hosting teilen.
@@ -126,7 +126,7 @@ At most 8 paths
   Höchstens 8 Pfade
 
 Check the whole app instead: leave paths out.
-  Prüfe stattdessen die ganze App und lass die Pfade weg.
+  Prüf stattdessen die ganze App und lass die Pfade weg.
 
 every page
   jede Seite
@@ -184,7 +184,7 @@ This page does not exist
   „{x}“ wurde verschoben, oder der Link ist alt.
 
 Look for it in the guide.
-  Suche sie in der Anleitung.
+  Such sie in der Anleitung.
 
 {#rate} requests a second over five minutes, {#x} times its usual rate
   {rate} Aufrufe pro Sekunde über fünf Minuten, {x}-mal so viele wie sonst

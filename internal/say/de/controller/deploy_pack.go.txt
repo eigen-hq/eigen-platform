@@ -91,7 +91,7 @@ The packer asks you something.
   Agent Packer hat eine Frage an dich.
 
 Nobody found the port image {image} listens on. Deploy it again and give the port: its documentation names it, often 80, 3000 or 8080.
-  Auf welchem Port das Image {image} antwortet, ließ sich nicht herausfinden. Installiere es noch einmal und gib den Port an. Er steht in der Anleitung des Images, oft ist es 80, 3000 oder 8080.
+  Auf welchem Port das Image {image} antwortet, ließ sich nicht herausfinden. Installier es noch einmal und gib den Port an. Er steht in der Anleitung des Images, oft ist es 80, 3000 oder 8080.
 
 // {firstLine}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
 The packer found no manifest that fixes it: {~firstLine}

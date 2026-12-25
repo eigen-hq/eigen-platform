@@ -14,10 +14,10 @@ it is {owner}'s own app: they install it again themselves
   es ist die persönliche App von {owner}: {owner} installiert sie selbst wieder
 
 it is a copy of {app}: bring the original back instead
-  es ist eine Kopie von {app}: Hole stattdessen das Original zurück
+  es ist eine Kopie von {app}: Hol stattdessen das Original zurück
 
 its backups do not say how it was installed: install it again under the same name, then bring back its backup on its page
-  in ihren Backups steht nicht, wie sie installiert war: Installiere sie unter demselben Namen neu und hole dann auf ihrer Seite das Backup zurück
+  in ihren Backups steht nicht, wie sie installiert war: Installier sie unter demselben Namen neu und hol dann auf ihrer Seite das Backup zurück
 
 People and groups
   Konten und Gruppen
@@ -26,7 +26,7 @@ they come back only while a cell is installed, and this one was installed withou
   sie kommen nur beim Installieren einer Plattform zurück. Diese hier wurde ohne dieses Ziel für Backups installiert, oder dort waren keine Konten zu finden
 
 Install this cell once more and name the backup target and the backup key right away: everyone then signs in as before. If the lost cell made an export into this target, you can bring that in instead. Otherwise add the people under People: each app sees them as new, and an admin of the app gives them their old data
-  Installiere diese Plattform noch einmal und gib dabei gleich das Ziel und den Schlüssel der Backups an: Dann melden sich alle an wie vorher. Liegt an diesem Ziel ein Export der verlorenen Plattform, kannst du ihn stattdessen hierher holen. Sonst füge alle unter „Team“ neu hinzu: Für die Apps sind sie dann neu, und ein Admin der App gibt ihnen ihre alten Daten
+  Installier diese Plattform noch einmal und gib dabei gleich das Ziel und den Schlüssel der Backups an: Dann melden sich alle an wie vorher. Liegt an diesem Ziel ein Export der verlorenen Plattform, kannst du ihn stattdessen hierher holen. Sonst füg alle unter „Team“ neu hinzu: Für die Apps sind sie dann neu, und ein Admin der App gibt ihnen ihre alten Daten
 
 The mailboxes
   Die Postfächer
@@ -35,7 +35,7 @@ their nightly copy is not an app's backup
   sie werden jede Nacht für sich gesichert, nicht mit den Apps
 
 On a cell with its own mail server, restore a copy on the Mail page, under Mail backup
-  Wenn hier ein eigener Mailserver läuft, hole auf der Seite „Mail“ unter „Backup der Mails“ eine Kopie zurück
+  Wenn hier ein eigener Mailserver läuft, hol auf der Seite „Mail“ unter „Backup der Mails“ eine Kopie zurück
 
 The knowledge and the cell's settings
   Das Wissen und die Einstellungen der Plattform
@@ -44,7 +44,7 @@ they come back with the people, or with an export
   beides kommt mit den Konten zurück oder mit einem Export
 
 Share the knowledge again and set backups, updates and sign-in rules under their pages
-  Teile das Wissen neu und stelle Backups, Updates und die Regeln für die Anmeldung auf ihren Seiten wieder ein
+  Teile das Wissen neu und stell Backups, Updates und die Regeln für die Anmeldung auf ihren Seiten wieder ein
 
 The cell's settings
   Die Einstellungen der Plattform
@@ -53,7 +53,7 @@ this target holds no copy of them that this cell could take back whole
   an diesem Ziel liegt keine Kopie davon, die diese Plattform vollständig übernehmen könnte
 
 Look through Agents, Mail and Settings, and set again what is missing there
-  Gehe „Agenten“, „Mail“ und „Einstellungen“ durch und stelle neu ein, was dort fehlt
+  Geh „Agenten“, „Mail“ und „Einstellungen“ durch und stell neu ein, was dort fehlt
 
 DNS records
   DNS-Einträge

@@ -11,7 +11,7 @@ Names that start with cell- belong to the models the cell runs itself.
   Namen, die mit cell- beginnen, gehören zu den eigenen Modellen der Plattform.
 
 Copy the name from the provider's list.
-  Kopiere den Namen aus der Liste des Anbieters.
+  Kopier den Namen aus der Liste des Anbieters.
 
 This model needs no address and no key
   Dieses Modell braucht keine Adresse und keinen Schlüssel
@@ -44,13 +44,13 @@ The cell has to know where the provider is.
   Die Plattform muss wissen, wo sie den Anbieter erreicht.
 
 Copy it from the provider's page. It looks like https://api.openai.com/v1.
-  Kopiere sie von der Seite des Anbieters. Sie sieht aus wie https://api.openai.com/v1.
+  Kopier sie von der Seite des Anbieters. Sie sieht aus wie https://api.openai.com/v1.
 
 It is no web address of a provider.
   Das ist keine Webadresse eines Anbieters.
 
 Copy it from the provider's page. It looks like https://models.example.com/v1.
-  Kopiere sie von der Seite des Anbieters. Sie sieht aus wie https://models.example.com/v1.
+  Kopier sie von der Seite des Anbieters. Sie sieht aus wie https://models.example.com/v1.
 
 There are two providers named {name}
   Zwei Anbieter heißen {name}

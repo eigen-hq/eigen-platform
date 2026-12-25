@@ -552,7 +552,7 @@ func TestAnswerRuns(t *testing.T) {
 		t.Errorf("a new group by its title: %d %v", code, body)
 	}
 	talk("Soll ich das Wiki auch für Büro Süd öffnen?", "Ja")
-	if code, body := access(to("buero-sued")); code != 200 || !strings.HasPrefix(fmt.Sprint(field(nth(field(body, "steps"), 0), "says")), "Open wiki to Büro Süd, staff") {
+	if code, body := access(to("buero-sued")); code != 200 || !strings.HasPrefix(fmt.Sprint(field(nth(field(body, "steps"), 0), "says")), "Open Wiki to Büro Süd, staff (now: ") {
 		t.Errorf("a group by its title: %d %v", code, body)
 	}
 	if code, body := access(map[string]any{"group": map[string]any{"name": "lager", "title": "Büro Süd"}}, to("lager")); code == 200 {
@@ -575,7 +575,7 @@ func TestAnswerRuns(t *testing.T) {
 	if code, body := access(one("piet", "ute")); code == 200 || len(ident.groups["wiki-users"]) > 0 {
 		t.Errorf("someone nobody named: %d %v", code, body)
 	}
-	if code, body := access(one("piet")); code != 200 || !strings.HasPrefix(fmt.Sprint(field(nth(field(body, "steps"), 0), "says")), "Let Piet Krause open wiki (now: ") || !slices.Equal(ident.groups["wiki-users"], []string{"piet"}) {
+	if code, body := access(one("piet")); code != 200 || !strings.HasPrefix(fmt.Sprint(field(nth(field(body, "steps"), 0), "says")), "Let Piet Krause open Wiki (now: ") || !slices.Equal(ident.groups["wiki-users"], []string{"piet"}) {
 		t.Errorf("one person: %d %v %v", code, body, ident.groups)
 	}
 	talk("Soll Ute das Wiki auch bekommen?", "Ja")

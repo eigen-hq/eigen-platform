@@ -14,7 +14,7 @@ Nothing can be made from it.
   Daraus lässt sich nichts machen.
 
 Paste its whole content.
-  Füge den ganzen Inhalt ein.
+  Füg den ganzen Inhalt ein.
 
 This file cannot be read
   Diese Datei lässt sich nicht lesen
@@ -23,7 +23,7 @@ Something in it is not written the way such a file has to be.
   An einer Stelle stimmt die Schreibweise nicht.
 
 Copy it again, whole.
-  Kopiere sie noch einmal vollständig.
+  Kopier sie noch einmal vollständig.
 
 This is no folder of the repository
   Das ist kein Ordner im Repository
@@ -89,7 +89,7 @@ This note is too long
   Dein Hinweis ist zu lang
 
 About 2000 characters are the most.
-  Mehr als etwa 2000 Zeichen gehen nicht.
+  Höchstens etwa 2000 Zeichen sind möglich.
 
 This was never started
   Diese Installation wurde nie gestartet
@@ -113,7 +113,7 @@ The one made here is gone, and a new one took its name.
   Die App, die hier entstanden ist, gibt es nicht mehr. Eine neue trägt jetzt ihren Namen.
 
 Install this as a new app.
-  Installiere das hier als neue App.
+  Installier das hier als neue App.
 
 This install is not there any more
   Diese Installation gibt es nicht mehr
@@ -173,7 +173,7 @@ The app's files have no such path.
   Diesen Pfad gibt es in den Dateien der App nicht.
 
 Go back to the list and pick one.
-  Gehe zurück zur Liste und wähle eine aus.
+  Geh zurück zur Liste und wähle eine aus.
 
 This is someone else's install
   Diese Installation ist von jemand anderem
@@ -227,7 +227,7 @@ Settings can be read by others, secrets cannot.
   Einstellungen können andere lesen, Geheimnisse nicht.
 
 Add it under secrets; its value comes after the start.
-  Füge es bei den Geheimnissen hinzu. Den Wert trägst du nach dem Start ein.
+  Füg es bei den Geheimnissen hinzu. Den Wert trägst du nach dem Start ein.
 
 Sharing makes {app} an app for the company
   Mit dem Teilen wird {app} zur Firmen-App
@@ -363,7 +363,7 @@ So there is nothing to change.
   Es gibt also nichts zu ändern.
 
 Install it again; its last backup can come back with it.
-  Installiere die App noch einmal. Dabei kannst du ihr letztes Backup zurückholen.
+  Installier die App noch einmal. Dabei kannst du ihr letztes Backup zurückholen.
 
 There is a newer install of {name}
   Es gibt eine neuere Installation von {name}
@@ -372,7 +372,7 @@ It is the one that waits for keys.
   Auf die Schlüssel wartet nur noch die neuere.
 
 Enter them there.
-  Trage sie dort ein.
+  Trag sie dort ein.
 
 An update is on its way in
   Ein Update ist gerade unterwegs
@@ -390,4 +390,4 @@ This install did not work, so nothing takes this key
   {name} fragt nicht nach {name2}.
 
 Install it again.
-  Installiere die App noch einmal.
+  Installier die App noch einmal.

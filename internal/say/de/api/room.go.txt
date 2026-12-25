@@ -5,7 +5,7 @@ One question takes 1 to {#maxWishes} apps and services.
   Auf einmal gehen 1 bis {maxWishes} Apps und Dienste.
 
 Name them in apps and services.
-  Nenne sie unter „apps“ und „services“.
+  Nenn sie unter „apps“ und „services“.
 
 It is not clear which app is meant
   Es ist nicht klar, welche App gemeint ist

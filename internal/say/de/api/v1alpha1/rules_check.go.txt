@@ -29,7 +29,7 @@ Deny the addresses on every port.
   Sperre die Adressen auf allen Ports.
 
 Or name the ports the app reaches there instead of every port.
-  Oder nenne einzeln, welche Ports die App dort erreicht, statt alle freizugeben.
+  Oder nenn einzeln, welche Ports die App dort erreicht, statt alle freizugeben.
 
 Where an app connects is allowed or denied
   Wohin eine App sich verbindet, kann man nur erlauben oder sperren
@@ -41,7 +41,7 @@ A rule on where the app connects names no path or port of its own
   Eine Regel für Verbindungen nach außen hat keinen eigenen Pfad oder Port
 
 Rule "{name}": name the ports it connects to in its conditions (ports).
-  Regel „{name}“: Nenne die Ports, zu denen die App sich verbindet, in den Bedingungen (ports).
+  Regel „{name}“: Nenn die Ports, zu denen die App sich verbindet, in den Bedingungen (ports).
 
 A rule holds for a path or a port, not both
   Eine Regel gilt für einen Pfad oder einen Port, nicht für beides
@@ -110,13 +110,13 @@ Rule "{name}" is about where the app connects: sign-ins, groups, people, the mes
   Bei der Regel „{name}“ geht es darum, wohin die App sich verbindet. Anmeldung, Gruppen, Personen, das Netz der Plattform und Länder sagen, wer sie erreicht.
 
 Name the devices in the company network
-  Nenne die Geräte im Firmennetz
+  Nenn die Geräte im Firmennetz
 
 An app reaches the company's devices one by one (E-419): the whole network would hold the office's computers too.
   Eine App erreicht die Geräte der Firma nur einzeln. Zum ganzen Netz gehören auch die Computer im Büro.
 
 Name the devices' addresses, or a place that holds them.
-  Nenne die Adressen der Geräte, oder einen Ort, der sie enthält.
+  Nenn die Adressen der Geräte, oder einen Ort, der sie enthält.
 
 The cell's sign-in lets people in; it keeps nobody out
   Die Anmeldung der Plattform lässt Leute herein, sie sperrt niemanden aus
@@ -134,7 +134,7 @@ Rule "{name}": a visitor is counted and checked by their address, before any sig
   Regel „{name}“: Besucher werden nach ihrer Adresse gezählt und geprüft, noch vor jeder Anmeldung.
 
 Name the addresses or places the limit holds for.
-  Nenne die Adressen oder Orte, für die die Grenze gilt.
+  Nenn die Adressen oder Orte, für die die Grenze gilt.
 
 A port sees addresses, not people
   Ein Port sieht Adressen, keine Personen
@@ -161,10 +161,10 @@ Rule "{name}" names a country at a port: the network rule in front of a port lis
   Die Regel „{name}“ nennt ein Land für einen Port. Vor einem Port steht eine Liste von Adressen, und ein Land hat Hunderttausende.
 
 Name the addresses, or a place that holds them, such as a partner's.
-  Nenne die Adressen, oder einen Ort, der sie enthält, zum Beispiel den eines Partners.
+  Nenn die Adressen, oder einen Ort, der sie enthält, zum Beispiel den eines Partners.
 
 Rule "{name}": name countries by their two capital letters (ISO 3166), such as DE, AT or US.
-  Regel „{name}“: Nenne Länder mit ihren zwei Großbuchstaben (ISO 3166), zum Beispiel DE, AT oder US.
+  Regel „{name}“: Nenn Länder mit ihren zwei Großbuchstaben (ISO 3166), zum Beispiel DE, AT oder US.
 
 A name can let the app out, never keep it in
   Ein Name kann die App hinauslassen, aber nie aufhalten
@@ -182,7 +182,7 @@ Rule "{name}" names servers and addresses, places, the internet or the cell's ap
   Die Regel „{name}“ nennt in einer Bedingung Namen von Servern und dazu Adressen, Orte, das Internet oder Apps der Plattform. Eine Verbindung geht zu einem Namen oder zu einer Adresse, nie zu beidem.
 
 Put the names in a condition of their own, beside the others.
-  Setze die Namen in eine eigene Bedingung neben den anderen.
+  Setz die Namen in eine eigene Bedingung neben den anderen.
 
 A name is reached over TCP
   Ein Name ist nur über TCP erreichbar
@@ -206,7 +206,7 @@ Rule "{name}" names it.
   Die Regel „{name}“ nennt ihn.
 
 Make the place with its addresses.
-  Lege den Ort mit seinen Adressen an.
+  Leg den Ort mit seinen Adressen an.
 
 "{a}": {err}. Give an address such as 203.0.113.7 or a range such as 203.0.113.0/24, IPv6 alike.
   „{a}“: {err}. Gib eine Adresse wie 203.0.113.7 oder einen Bereich wie 203.0.113.0/24 an, bei IPv6 genauso.
@@ -231,7 +231,7 @@ Rule "{name}" lets in only visitors that a deny of {~pathWords} keeps out: a den
   Wen die Regel „{name}“ hereinlässt, den hält schon eine Sperre auf, und eine Sperre gewinnt immer. Diese gilt für {pathWords}.
 
 Add the visitors as an exception to the deny.
-  Trage diese Besucher bei der Sperre als Ausnahme ein.
+  Trag diese Besucher bei der Sperre als Ausnahme ein.
 
 Nobody would reach port {port}
   Niemand käme mehr an Port {port}
