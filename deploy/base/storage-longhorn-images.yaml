@@ -1,0 +1,35 @@
+# The images Longhorn runs, as its chart names them. Its manager writes these
+# four itself when it starts, and then fills up every setting it does not find
+# with its default. For an image that is nothing, which its own check refuses:
+# on a fast machine it did not see yet what it had just written, ended and
+# started again (E-1224). On a new cell they are there before it starts; after
+# that they are the manager's alone.
+apiVersion: longhorn.io/v1beta2
+kind: Setting
+metadata:
+  name: default-engine-image
+  namespace: longhorn-system
+value: docker.io/longhornio/longhorn-engine:v${LONGHORN_VERSION}
+---
+apiVersion: longhorn.io/v1beta2
+kind: Setting
+metadata:
+  name: default-instance-manager-image
+  namespace: longhorn-system
+value: docker.io/longhornio/longhorn-instance-manager:v${LONGHORN_VERSION}
+---
+apiVersion: longhorn.io/v1beta2
+kind: Setting
+metadata:
+  name: default-backing-image-manager-image
+  namespace: longhorn-system
+value: docker.io/longhornio/backing-image-manager:v${LONGHORN_VERSION}
+---
+# The cell makes no support bundles. The kit has versions of its own; should
+# this one be older than the chart's, the manager puts that right as it starts.
+apiVersion: longhorn.io/v1beta2
+kind: Setting
+metadata:
+  name: support-bundle-manager-image
+  namespace: longhorn-system
+value: docker.io/longhornio/support-bundle-kit:v0.0.98

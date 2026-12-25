@@ -455,6 +455,31 @@ check "wait_ready waits until no old pod is left" "1" "$rc"
 out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 1 1 1 1 1\n' wait_ready x ns 0 a b 2>&1) && rc=0 || rc=$?
 check "wait_ready waits for named deployments not created yet" "1:1 of 2" "$rc:$(grep -o '1 of 2' <<<"$out" | head -1)"
 check "wait_ready says what the operator failed at" "1" "$(grep -c 'not made yet: a, b (the operator said last: identity: "admin" refused)' <<<"$out")"
+# The sign-in (E-1225): the new one beside the old one only for the same version
+# and with room for it.
+sign_in() { # <version that runs> <memory asked for, %> <free, MiB>
+  (
+    kubectl() {
+      case "$*" in
+        *"get deployment keycloak"*) printf '%s' "quay.io/keycloak/keycloak:$RUNS@sha256:0123" ;;
+        *"describe node"*) printf 'Capacity:\n  memory:  16384000Ki\nAllocatable:\n  cpu:     4\n  memory:  8192000Ki\nAllocated resources:\n  Resource  Requests  Limits\n  cpu     1 (25%%)  0 (0%%)\n  memory  4000Mi (%s%%)  9Gi (110%%)\n' "$ASKED" ;;
+      esac
+    }
+    RUNS=$1 ASKED=$2 MEMINFO=$(mktemp) KEYCLOAK_VERSION=26.8.3
+    printf 'MemTotal: 16384000 kB\nMemFree: 1 kB\nMemAvailable: %s kB\n' $(($3 * 1024)) >"$MEMINFO"
+    echo "$(identity_strategy) $(mib_free)"
+    rm -f "$MEMINFO"
+  )
+}
+check "the new sign-in comes up beside the old one" "RollingUpdate 4000" "$(sign_in 26.8.3 50 6000)"
+check "a newer Keycloak waits until the old one is gone" "Recreate 4000" "$(sign_in 26.8.2 50 6000)"
+check "no room among what the parts asked for" "Recreate 800" "$(sign_in 26.8.3 90 6000)"
+check "no room in what is free" "Recreate 900" "$(sign_in 26.8.3 50 900)"
+check "a machine that says nothing gets no second one" "Recreate 0" "$(
+  kubectl() { case "$*" in *deployment*) echo keycloak:26.8.3 ;; *) return 1 ;; esac; }
+  KEYCLOAK_VERSION=26.8.3 MEMINFO=/nowhere
+  echo "$(identity_strategy) $(mib_free)"
+)"
 # Longhorn (E-1052): the release before names an older one, which Longhorn
 # refuses, and during an update the version before is ready too.
 longhorn() { # <version asked for> <function> [argument]: with the DaemonSet's version in $DS, "<node> <ready>" in $NODES, "<node> <version> <ready>" in $PODS

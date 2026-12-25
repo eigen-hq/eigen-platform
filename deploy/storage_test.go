@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -35,24 +34,61 @@ func TestLonghornUIOff(t *testing.T) {
 // free than this share. The kubelet starts pods down to 5 % free, so at any
 // higher share a disk could run the cell and keep its volumes down (E-1053).
 func TestLonghornHealsOnAFullDisk(t *testing.T) {
+	settings := longhornSettings(t)
+	kubelet := regexp.MustCompile(`nodefs\.available: (\d+)%`).FindStringSubmatch(read(t, "node.sh"))
+	if kubelet == nil {
+		t.Fatal("node.sh sets no nodefs.available")
+	}
+	if n := settings["storage-minimal-available-percentage"]; n != kubelet[1] {
+		t.Errorf("storage-minimal-available-percentage is %q, not the kubelet's line, %s", n, kubelet[1])
+	}
+}
+
+// longhornSettings are the settings of Longhorn the cell brings, by name.
+func longhornSettings(t *testing.T) map[string]string {
+	all := map[string]string{}
+	for _, doc := range strings.Split(read(t, "base/storage-longhorn-settings.yaml"), "\n---\n") {
+		var s struct {
+			Kind     string
+			Metadata struct{ Name string }
+			Value    string
+		}
+		if err := yaml.Unmarshal([]byte(doc), &s); err != nil || s.Kind != "Setting" {
+			t.Fatalf("not a setting (%v): %s", err, doc)
+		}
+		all[s.Metadata.Name] = s.Value
+	}
+	return all
+}
+
+// Longhorn takes the settings in its chart's values in twice at once when it
+// starts for the first time, and ends when the two get in each other's way.
+// So the cell brings its own, and none is left in the values (E-1224).
+func TestLonghornSettingsAreNotInTheChart(t *testing.T) {
 	var chart struct {
 		Spec struct{ ValuesContent string } `json:"spec"`
 	}
 	if err := yaml.Unmarshal([]byte(read(t, "base/storage-longhorn.yaml")), &chart); err != nil {
 		t.Fatal(err)
 	}
-	var values struct {
-		DefaultSettings struct{ StorageMinimalAvailablePercentage *int }
-	}
+	var values struct{ DefaultSettings map[string]any }
 	if err := yaml.Unmarshal([]byte(chart.Spec.ValuesContent), &values); err != nil {
 		t.Fatal(err)
 	}
-	kubelet := regexp.MustCompile(`nodefs\.available: (\d+)%`).FindStringSubmatch(read(t, "node.sh"))
-	if kubelet == nil {
-		t.Fatal("node.sh sets no nodefs.available")
+	for name, v := range values.DefaultSettings {
+		if v != nil {
+			t.Errorf("defaultSettings.%s belongs into storage-longhorn-settings.yaml", name)
+		}
 	}
-	if n := values.DefaultSettings.StorageMinimalAvailablePercentage; n == nil || strconv.Itoa(*n) != kubelet[1] {
-		t.Errorf("storageMinimalAvailablePercentage is not the kubelet's line, %s", kubelet[1])
+	// What the chart sets itself is switched off.
+	for _, name := range []string{"priorityClass", "disableRevisionCounter"} {
+		if _, ok := values.DefaultSettings[name]; !ok {
+			t.Errorf("defaultSettings.%s is left to the chart", name)
+		}
+	}
+	settings := longhornSettings(t)
+	if settings["upgrade-checker"] != "false" || settings["allow-collecting-longhorn-usage-metrics"] != "false" {
+		t.Error("Longhorn would call its makers (E-548)")
 	}
 }
 
@@ -106,13 +142,13 @@ func TestLonghornAsksForMemory(t *testing.T) {
 	type asks struct{ Requests struct{ Memory string } }
 	var values struct {
 		LonghornManager, LonghornGlobalManager struct{ Resources asks }
-		DefaultSettings                        struct{ SystemManagedCSIComponentsResourceLimits, PriorityClass string }
 	}
 	if err := yaml.Unmarshal([]byte(chart.Spec.ValuesContent), &values); err != nil {
 		t.Fatal(err)
 	}
+	settings := longhornSettings(t)
 	var csi map[string]asks
-	if err := json.Unmarshal([]byte(values.DefaultSettings.SystemManagedCSIComponentsResourceLimits), &csi); err != nil {
+	if err := json.Unmarshal([]byte(settings["system-managed-csi-components-resource-limits"]), &csi); err != nil {
 		t.Fatal(err)
 	}
 	csi["longhorn-manager"], csi["longhorn-global-manager"] = values.LonghornManager.Resources, values.LonghornGlobalManager.Resources
@@ -122,7 +158,7 @@ func TestLonghornAsksForMemory(t *testing.T) {
 		}
 	}
 	// The instance manager asks for none: its class keeps it (E-611).
-	if values.DefaultSettings.PriorityClass != "system-node-critical" {
-		t.Errorf("the parts Longhorn starts itself are %q, not system-node-critical", values.DefaultSettings.PriorityClass)
+	if c := settings["priority-class"]; c != "system-node-critical" {
+		t.Errorf("the parts Longhorn starts itself are %q, not system-node-critical", c)
 	}
 }

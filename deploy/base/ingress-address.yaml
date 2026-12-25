@@ -99,58 +99,6 @@ spec:
           defaultMode: drop
           names: {User-Agent: keep}
 ---
-# The flood guard (E-437): requests per visitor address, an IPv6 address by
-# its /64. A whole office shares one address, and a busy person makes about
-# ten requests a second, so it stops only a flood from one address; the
-# real limits are per account in the API.
-apiVersion: traefik.io/v1alpha1
-kind: Middleware
-metadata:
-  name: cell-flood-guard
-  namespace: kube-system
-spec:
-  rateLimit:
-    average: 200
-    period: 1s
-    burst: 1000
-    sourceCriterion:
-      ipStrategy:
-        ipv6Subnet: 64
----
-# The bouncer (E-541): it asks the cell's CrowdSec for its ban list every 15
-# seconds and hands each request to AppSec. When CrowdSec does not answer,
-# everyone passes: a broken guard must not close the cell. The client's
-# address is the connection's own (E-436), never a header a visitor sends.
-# The API sets enabled, crowdsecAppsecEnabled and clientTrustedIps from the
-# cell's settings: the cell's machines, the office and every address a
-# person signed in from in the last day are never refused.
-apiVersion: traefik.io/v1alpha1
-kind: Middleware
-metadata:
-  name: cell-crowdsec
-  namespace: kube-system
-spec:
-  plugin:
-    bouncer:
-      logLevel: WARN
-      crowdsecMode: stream
-      crowdsecLapiScheme: http
-      crowdsecLapiHost: cell-crowdsec.cell-system.svc.cluster.local:8080
-      crowdsecLapiKeyFile: /etc/traefik/crowdsec/key
-      updateIntervalSeconds: 15
-      updateMaxFailure: -1
-      streamStartupBlock: false
-      crowdsecAppsecHost: cell-crowdsec.cell-system.svc.cluster.local:7422
-      crowdsecAppsecKeyFile: /etc/traefik/crowdsec/key
-      crowdsecAppsecFailureBlock: false
-      crowdsecAppsecUnreachableBlock: false
-      crowdsecAppsecUnreadableBodyBlock: false
-      crowdsecAppsecBodyLimit: 1048576
-      crowdsecAppsecTimeoutMilliseconds: 500
-      forwardedHeadersTrustedIps: [127.0.0.1/32]
-      remediationStatusCode: 403
-      banFilePath: /etc/traefik/refused/ban.html
----
 # What a refused visitor sees (E-541): why, for how long, and whom to ask, in
 # the language of their browser (E-1130).
 # The bouncer fills it in (Go's text/template): LAPI is an address on the ban

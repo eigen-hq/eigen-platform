@@ -51,6 +51,11 @@ func (r *MeshReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Watches(&corev1.Service{}, one, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
 			return o.GetLabels()[portLabel] != "" || o.GetLabels()[outsideLabel] != ""
 		}))).
+		// The one just made names its rules at once: noticed only with the
+		// next change of the rules, it would start twice on a new cell.
+		Watches(&appsv1.Deployment{}, one, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
+			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == meshName
+		}))).
 		Complete(r)
 }
 
