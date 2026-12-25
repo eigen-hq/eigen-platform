@@ -24,11 +24,16 @@ const (
 	// the operator goes over all of them again. Whatever happens to the app
 	// goes over them at once; this heals what changed unnoticed.
 	calmFor = 5 * time.Minute
+	// illEvery is how often the operator looks after an app that does not
+	// run right; one that has not for longer than it may gets its whole pass
+	// less and less often, down to every illFor (E-1117).
+	illEvery = 10 * time.Second
+	illFor   = time.Minute
 )
 
 // calm remembers which apps a whole pass found well and nothing happened to
-// since (E-991): those get a glance instead of the next whole pass. It lives
-// in memory, so an operator that starts goes over every app once. A nil calm
+// since (E-991): those get a glance instead of the next whole pass. So do
+// those it finds ill again and again (E-1117). It lives in memory, so an operator that starts goes over every app once. A nil calm
 // remembers nothing: every pass is a whole one.
 type calm struct {
 	mu   sync.Mutex
@@ -37,13 +42,18 @@ type calm struct {
 
 type calmApp struct {
 	// news counts what happened to the app; known is the count before the
-	// last whole pass read anything, if it found the app well, else 0.
+	// last whole pass read anything, if it found the app well or ill for
+	// long, else 0.
 	news, known int
+	// ill is how long the operator waits between two whole passes over an
+	// app it finds ill for long; 0 for any other.
+	ill time.Duration
 	// until is when the next whole pass is due.
 	until time.Time
 	// url and host are where the app answers its health check; none for a
-	// database of its own.
+	// database of its own. silent says that it did not answer there.
 	url, host string
+	silent    bool
 	// told are the answers the last whole pass got where nothing tells the
 	// operator of a change: the identity, the mail server, DNS, and what
 	// people entered. The same answers again mean nothing changed (E-996).
@@ -87,7 +97,13 @@ func (c *calm) heard(app string) (news int) {
 
 // begin starts a whole pass.
 func (c *calm) begin(app string, now time.Time) {
-	c.change(app, func(a *calmApp) { *a = calmApp{news: a.news, until: now.Add(calmFor)} })
+	c.change(app, func(a *calmApp) {
+		ill := a.ill
+		if a.known != a.news {
+			ill = 0 // something happened: the app may be on its way back
+		}
+		*a = calmApp{news: a.news, until: now.Add(calmFor), ill: ill}
+	})
 }
 
 // by makes the next whole pass due at the given time at the latest: what the
@@ -114,7 +130,18 @@ func (c *calm) tell(app, about, was string, ask func(context.Context) (string, e
 // well says that a whole pass found the app well, which had heard news before
 // it read anything: what happened since counts as unseen.
 func (c *calm) well(app string, news int) {
-	c.change(app, func(a *calmApp) { a.known = news })
+	c.change(app, func(a *calmApp) { a.known, a.ill = news, 0 })
+}
+
+// sick says that a whole pass found the app ill, as it has been for long: the
+// next one waits twice as long as the last, illFor at most.
+func (c *calm) sick(app string, news int, now time.Time) {
+	c.change(app, func(a *calmApp) {
+		a.known, a.ill = news, min(max(2*a.ill, 2*illEvery), illFor)
+		if at := now.Add(a.ill); at.Before(a.until) {
+			a.until = at
+		}
+	})
 }
 
 // of returns what a glance needs, if one is enough now.
@@ -144,33 +171,40 @@ func (r *AppReconciler) wakes(f handler.MapFunc) handler.EventHandler {
 	})
 }
 
-// glance looks after an app that was well and that nothing happened to since:
-// it asks whether the app answers, whether it is told the same about the app
-// as before (calmApp.told), and where its second copies are. false when the
-// app needs a whole pass.
-func (r *AppReconciler) glance(ctx context.Context, app *cellv1.App) (bool, error) {
+// glance looks after an app that nothing happened to since its last whole
+// pass: it asks whether the app answers, whether it is told the same about the
+// app as before (calmApp.told), and where its second copies are. It returns
+// when to look again, 0 when the app needs a whole pass: one that was well and
+// does not answer, one that was ill and answers again.
+func (r *AppReconciler) glance(ctx context.Context, app *cellv1.App) (time.Duration, error) {
 	was, ok := r.calm.of(app.Name, r.now())
 	if !ok {
-		return false, nil
+		return 0, nil
 	}
 	for _, a := range was.told {
 		if now, err := a.ask(ctx); err != nil || now != a.was {
-			return false, nil // the whole pass says what an error means for the app
+			return 0, nil // the whole pass says what an error means for the app
 		}
 	}
+	if was.ill > 0 {
+		if was.silent && r.probe(ctx, was.url, was.host) == nil {
+			return 0, nil
+		}
+		return min(illEvery, max(was.until.Sub(r.now()), time.Second)), nil
+	}
 	if was.url != "" && r.probe(ctx, was.url, was.host) != nil {
-		return false, nil
+		return 0, nil
 	}
 	if app.Spec.SecondCopy {
 		before := app.Status.DeepCopy()
 		if err := r.keepCopies(ctx, app); err != nil {
-			return false, err
+			return 0, err
 		}
 		if !equality.Semantic.DeepEqual(before, &app.Status) {
-			return true, r.Status().Update(ctx, app)
+			return glanceEvery, r.Status().Update(ctx, app)
 		}
 	}
-	return true, nil
+	return glanceEvery, nil
 }
 
 // credentialStore is where the API keeps what people entered for the app;
