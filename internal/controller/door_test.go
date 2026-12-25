@@ -13,6 +13,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/client-go/util/retry"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -78,6 +79,25 @@ func TestDoorStandsWhileNothingAnswers(t *testing.T) {
 	}
 	turn(true)
 	stands(false)
+	// Paused: the page stands while the pods still answer, so nobody meets the
+	// ingress alone once they go.
+	pause := func(on bool) {
+		t.Helper()
+		if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
+			var now cellv1.App
+			if err := k8s.Get(ctx, client.ObjectKey{Name: "porch"}, &now); err != nil {
+				return err
+			}
+			now.Spec.Paused = on
+			return k8s.Update(ctx, &now)
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pause(true)
+	stands(true)
+	pause(false)
+	stands(false)
 	turn(false)
 	stands(true)
 	if err := k8s.Delete(ctx, pods); err != nil {
@@ -138,7 +158,7 @@ func TestDoorHosts(t *testing.T) {
 	} {
 		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm", UID: "u"}, Spec: cellv1.AppSpec{Access: c.access}}
 		r := &DoorReconciler{Client: fakeClient(k8s.Scheme(), c.has...)}
-		hosts, own, err := cell.SilentHosts(ctx, r, "app-crm", "crm")
+		hosts, own, err := cell.SilentHosts(ctx, r, "app-crm", &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm"}})
 		if err != nil {
 			t.Fatal(name, err)
 		}

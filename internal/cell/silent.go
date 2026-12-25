@@ -7,6 +7,8 @@ import (
 	discoveryv1 "k8s.io/api/discovery/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
 // The platform's page at an address where nothing answers (E-1061): the
@@ -52,10 +54,12 @@ func Answering(ctx context.Context, c client.Reader, ns string) (map[string]bool
 	return up, nil
 }
 
-// SilentHosts are the addresses of an app in ns behind which nothing answers,
+// SilentHosts are the addresses of app in ns behind which nothing answers,
 // and whether its own is one of them. An address behind the cell's sign-in
-// needs the sign-in's proxy too.
-func SilentHosts(ctx context.Context, c client.Reader, ns, app string) (hosts []string, own bool, err error) {
+// needs the sign-in's proxy too. Those of a paused app count from the moment
+// it is paused: the page stands before the pods go, so nobody meets the
+// ingress alone in between.
+func SilentHosts(ctx context.Context, c client.Reader, ns string, app *cellv1.App) (hosts []string, own bool, err error) {
 	var ings networkingv1.IngressList
 	if err := c.List(ctx, &ings, client.InNamespace(ns)); err != nil {
 		return nil, false, err
@@ -66,7 +70,7 @@ func SilentHosts(ctx context.Context, c client.Reader, ns, app string) (hosts []
 	}
 	for i := range ings.Items {
 		ing := &ings.Items[i]
-		if ing.Name != app && ing.Name != LoginProxy {
+		if ing.Name != app.Name && ing.Name != LoginProxy {
 			continue // a limited path leads where the address does
 		}
 		for n, rule := range ing.Spec.Rules {
@@ -75,7 +79,7 @@ func SilentHosts(ctx context.Context, c client.Reader, ns, app string) (hosts []
 			}
 			svc := rule.HTTP.Paths[0].Backend.Service.Name
 			// Under attack the check stands before the app, and answers for it.
-			if up[svc] && (svc != AttackCheck || up[ing.Annotations[EdgeService]]) {
+			if !app.Spec.Paused && up[svc] && (svc != AttackCheck || up[ing.Annotations[EdgeService]]) {
 				continue
 			}
 			hosts = append(hosts, rule.Host)
