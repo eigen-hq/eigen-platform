@@ -188,19 +188,36 @@ func TestInbox(t *testing.T) {
 	}
 }
 
-// A plan of one step waits as that step: nobody knows what "a plan" is.
+// A plan of one step waits as that step, with what nothing takes back. One of
+// several says each: nobody knows what "a plan" is or says yes to what they
+// have not seen (E-1035).
 func TestWhatAPlanWaitsAs(t *testing.T) {
 	for values, want := range map[string]string{
-		`{"steps":[{"says":"Eigen ERP: Send invoice 41 to Weber"}]}`:    "Eigen ERP: Send invoice 41 to Weber",
-		`{"steps":[{"says":"In notes, run ` + "`occ status`" + `"}]}`:   "In notes, run occ status",
-		`{"steps":[{"says":"Create Sales"},{"says":"Create Finance"}]}`: "Carry out a plan",
+		`{"steps":[{"says":"Eigen ERP: Send invoice 41 to Weber"}]}`:                                      "Eigen ERP: Send invoice 41 to Weber | Weber waits.",
+		`{"steps":[{"says":"In notes, run ` + "`occ status`" + `"}]}`:                                     "In notes, run occ status | Weber waits.",
+		`{"steps":[{"says":"Delete the export of notes","means":"It is gone for good."}]}`:                "Delete the export of notes (It is gone for good.) | Weber waits.",
+		`{"steps":[{"says":"Create Sales"},{"says":"Remove Finance","means":"A new one starts empty."}]}`: "Create Sales, and 1 more step | Weber waits. | Create Sales | Remove Finance (A new one starts empty.)",
+		`{"steps":[{"says":"Create Sales"},{"says":"Create Finance"},{"says":"Create Support"}]}`:         "Create Sales, and 2 more steps | Weber waits. | Create Sales | Create Finance | Create Support",
 	} {
-		if got := proposalSays(&cellv1.TaskProposal{Operation: "runPlan", Values: values}); got != want {
-			t.Errorf("%s: %q", values, got)
+		it := inboxItem{Why: "Weber waits."}
+		it.proposalSays(&cellv1.TaskProposal{Operation: "runPlan", Values: values})
+		says := func(st inboxStep) string {
+			if st.Means == "" {
+				return st.Says
+			}
+			return st.Says + " (" + st.Means + ")"
+		}
+		got := says(inboxStep{it.Title, it.Means}) + " | " + it.Why
+		for _, st := range it.Does {
+			got += " | " + says(st)
+		}
+		if got != want {
+			t.Errorf("%s:\n%s\nwant\n%s", values, got, want)
 		}
 	}
-	if got := proposalSays(&cellv1.TaskProposal{Operation: "setMail", Values: `{}`}); got != "Set the mail server" {
-		t.Errorf("a setting: %q", got)
+	var it inboxItem
+	if it.proposalSays(&cellv1.TaskProposal{Operation: "setMail", Values: `{}`}); it.Title != "Set the mail server" || it.Does != nil {
+		t.Errorf("a setting: %q %v", it.Title, it.Does)
 	}
 }
 

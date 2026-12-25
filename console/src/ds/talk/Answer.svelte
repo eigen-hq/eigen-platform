@@ -6,7 +6,7 @@
   // step it took are one click deeper.
   import { tick } from "svelte";
   import { api, must, signedIn } from "../../lib/api/client";
-  import { ended, headline, type Change } from "../../lib/change";
+  import { ended, goes, headline, type Change } from "../../lib/change";
   import { looked } from "../../lib/looking";
   import type { Step } from "../../lib/thread";
   import { copyable, pageName } from "../../lib/guide";
@@ -17,7 +17,7 @@
   import { itemPath } from "../../lib/route";
   import { findingState, looseChanges, optionKey, receiptWord } from "../../lib/task";
   import { plural } from "../../lib/text";
-  import { stamp } from "../../lib/time";
+  import { localTimes, stamp } from "../../lib/time";
   import { personName } from "../../lib/who";
   import CopyValue from "../../lib/ui/CopyValue.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -29,7 +29,7 @@
   import Changed from "./Changed.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { onlyOwn, running, type Followed } from "./follow.svelte";
-  import { credentialLabel, onlyStep, proposalTitle, shownValue, stepKind, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
+  import { credentialLabel, onlyStep, proposalTitle, shownValue, stepKind, stepSays, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
   import CallRule from "./CallRule.svelte";
   import type { components } from "../../lib/api/schema";
   import { asks } from "../../shell/nav";
@@ -219,6 +219,7 @@
   {#if c?.mayDecide && !closed}
     <div class="tk-card">
       <div class="tk-ch"><Icon name="todo" size={15} /><b>{headline(c, f.title(c.app))}</b></div>
+      {#if c.removal}<p class="mn">{goes(c)}</p>{/if}
       <div class="btns">
         <button type="button" class="b sm p" disabled={!!busy} onclick={() => decide(c, true)}>{busy === `change/${c.name}` ? "One moment" : "Yes, do it"}</button>
         <button type="button" class="b sm" disabled={!!busy} onclick={() => decide(c, false)}>No</button>
@@ -327,7 +328,8 @@
   {@const one = onlyStep(p)}
   <div class="tk-card">
     {#if one}
-      <div class="tk-ch one">{#if stepApp(one)}<AppIcon title={stepApp(one)} size={22} />{:else}<Icon name="team" size={15} />{/if}<b>{@render words(one.says ?? "")}</b></div>
+      <div class="tk-ch one">{#if stepApp(one)}<AppIcon title={stepApp(one)} size={22} />{:else}<Icon name="team" size={15} />{/if}<b>{@render words(stepSays(one))}</b></div>
+      {#if one.means}<p class="mn">{localTimes(one.means)}</p>{/if}
     {:else}
       <div class="tk-ch"><Icon name={call ? "globe" : p.operation === "setCellModel" ? "spark" : p.operation === "runPlan" ? "team" : "key"} size={15} /><b>{proposalTitle[p.operation]}</b></div>
     {/if}
@@ -340,7 +342,7 @@
         <ol class="tk-plan">
           {#each planSteps(p) as st, i (i)}
             <li>
-              <span>{@render words(st.says ?? "")}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.why}<small class="pw">{@render words(st.why)}</small>{/if}
+              <span>{@render words(stepSays(st))}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.means}<span class="mn">{localTimes(st.means)}</span>{/if}{#if st.why}<small class="pw">{@render words(st.why)}</small>{/if}
               {@render offer(p, st, i)}
             </li>
           {/each}
@@ -387,7 +389,7 @@
       <p class="cap">Only {personName(t.requester.name)} decides this: the task read what only they read.</p>
     {:else if !p.sent && !p.ended}
       <div class="btns">
-        <button type="button" class="b sm p" disabled={!!busy || running(t)} onclick={() => decideProposal(p, true)}>{busy === key ? "Applying" : "Yes, apply it"}</button>
+        <button type="button" class="b sm p" disabled={!!busy || running(t)} onclick={() => decideProposal(p, true)}>{busy === key ? "Applying" : "Yes, do it"}</button>
         <button type="button" class="b sm" disabled={!!busy || running(t)} onclick={() => decideProposal(p, false)}>No</button>
         {#if running(t)}<span class="cap">Decide once I have answered.</span>{/if}
       </div>

@@ -6,6 +6,7 @@ import { reachRows, type Outbound } from "./reach.ts";
 import type { components } from "./api/schema";
 import { groupNames } from "./groupname.ts";
 import { decimal } from "./text.ts";
+import { clock24, dayIn } from "./time.ts";
 
 export type Change = components["schemas"]["ChangeRequest"];
 type Check = Change["checks"][number];
@@ -285,6 +286,12 @@ export function triedLine(c: Change): string {
     default:
       return `Being tried on a copy: ${t.phase.toLowerCase() || "waiting"}`;
   }
+}
+
+/** What a removal takes for good and what stays, as the platform works it out (E-796). It stands beside every yes to one (E-1035). */
+export function goes(c: Change): string {
+  const { says = "", lastBackup: last } = c.removal ?? {};
+  return last ? `${says} The last one is from ${dayIn(last)} at ${clock24(last)}.` : says;
 }
 
 /** What keeps the app safe while the change runs. */
