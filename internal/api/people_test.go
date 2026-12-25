@@ -2,8 +2,12 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -332,6 +336,42 @@ func TestAccountHelp(t *testing.T) {
 	}
 	if code, body := h.do("POST", "/v0/users/alice/unlock", "admin", nil); code != 200 || field(body, "active") != true {
 		t.Fatalf("unlock: %d %v", code, body)
+	}
+}
+
+// Who is locked is out with their next call, on every API pod, however short
+// ago the identity vouched for their token.
+func TestLockedIsOutAtOnce(t *testing.T) {
+	h := newHarness(t)
+	h.do("POST", "/v0/users", "admin", map[string]any{"username": "alice", "name": "Alice"})
+	var locked atomic.Bool
+	identity := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"active": !locked.Load(), "typ": "Bearer", "sub": "uid-alice", "preferred_username": "alice",
+			"azp": "cell-assistant-x1", "aud": "cell-platform", "exp": time.Now().Add(time.Hour).Unix()})
+	}))
+	t.Cleanup(identity.Close)
+	pods := []*harness{h, h.pod()}
+	for _, p := range pods {
+		// Each remembers for itself, here for longer than the test runs.
+		tokens, others := &Tokens{Introspect: identity.URL, HTTP: identity.Client(), TTL: time.Hour, Now: p.server.now}, p.server.Authenticate
+		p.server.Authenticate = func(ctx context.Context, token string) (*Caller, error) {
+			if token == "alice's assistant" {
+				return tokens.Check(ctx, token)
+			}
+			return others(ctx, token)
+		}
+		if code, body := p.do("GET", "/v0/whoami", "alice's assistant", nil); code != 200 || field(body, "username") != "alice" {
+			t.Fatalf("before: %d %v", code, body)
+		}
+	}
+	locked.Store(true)
+	if code, body := h.do("POST", "/v0/users/alice/lock", "admin", nil); code != 200 {
+		t.Fatalf("lock: %d %v", code, body)
+	}
+	for i, p := range pods {
+		if code, body := p.do("GET", "/v0/whoami", "alice's assistant", nil); code != 401 {
+			t.Errorf("pod %d still lets them in: %d %v", i+1, code, body)
+		}
 	}
 }
 
