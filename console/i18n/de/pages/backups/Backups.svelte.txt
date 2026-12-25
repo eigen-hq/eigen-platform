@@ -115,9 +115,6 @@ The first backup is being made right now.
 The first backup comes as soon as an app runs.
   Das erste Backup kommt, sobald eine App läuft.
 
-There is no backup of it yet.
-  Davon gibt es noch kein Backup.
-
 Lost something?
   Fehlt etwas?
 
@@ -270,6 +267,9 @@ the backup of ${oneApp.title || oneApp.name}
 
 Last backed up ${when(newest.completedAt ?? newest.createdAt)}, ${plural(own.filter(restorable).length, "backup")} to go back to.
   Zuletzt gesichert: ${when(newest.completedAt ?? newest.createdAt)}. ${plural(own.filter(restorable).length, "Backup steht|Backups stehen")} zum Zurückholen bereit.
+
+There is no backup of it yet.
+  Davon gibt es noch kein Backup.
 
 A copy of it came up
   Beim Probelauf ist die Kopie gestartet

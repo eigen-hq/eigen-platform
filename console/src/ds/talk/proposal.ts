@@ -53,6 +53,13 @@ export const onlyStep = (p: Proposal) => {
 export const proposalSays = (p: Proposal) => onlyStep(p)?.says ?? proposalTitle[p.operation];
 export const stepKind = (st: PlanStep) => (st.group ? "Group" : st.members ? "Members" : st.person ? "Person" : st.access ? "Access" : st.command || st.call || st.tool ? "In the app" : st.operation ? "In the cell" : "");
 
+/** What of a task waits for a person, each by its title: a plan by its steps. */
+export const waiting = (t: Task): string[] => [
+  ...(t.proposal && proposed(t) && !t.proposal.sent ? [planSteps(t.proposal).flatMap((x) => x.says ?? []).join(", ") || proposalTitle[t.proposal.operation]] : []),
+  ...t.rights.filter((r) => r.state === "open").map((r) => r.what),
+  ...t.todos.filter((d) => d.state === "open").map((d) => d.title),
+];
+
 // A call or tool step part by part, each with its place as a rule names it
 // (path/2, query/page, body/title, arguments/id) and what stands before it.
 export type CallPart = { place: string; value: string; pre: string };

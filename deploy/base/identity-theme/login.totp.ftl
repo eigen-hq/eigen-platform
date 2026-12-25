@@ -15,7 +15,7 @@
                         <small>${msg("loginTotp." + totp.policy.type)}, ${totp.policy.getAlgorithmKey()}, ${totp.policy.digits} ${msg("cellDigits")}<#if totp.policy.type = "totp">, ${totp.policy.period} s</#if></small>
                     </div>
                 <#else>
-                    <img id="kc-totp-secret-qr-code" src="data:image/png;base64, ${totp.totpSecretQrCode}" alt="${msg("loginTotpStep2")}">
+                    <img id="kc-totp-secret-qr-code" src="data:image/png;base64, ${totp.totpSecretQrCode}" alt="QR code">
                 </#if>
                 <div>
                     <p><b><#if mode?? && mode = "manual">${msg("cellTypeKey")}<#else><span class="far">${msg("loginTotpStep2")}</span><span class="near">${msg("cellNeedApp")}</span></#if></b></p>

@@ -127,8 +127,8 @@ world: tools ## A whole cell on this computer, up in 2 min and kept until Ctrl-C
 smoke: tools console/node_modules ## Does it work at all: a new cell, its first day, every page of the console (2 min; 40 s in make world)
 	$(call STORIES,--project smoke)
 
-stories: tools console/node_modules ## The stories of docs/stories.md in a real browser, in a whole cell (RUN=B1 tells one, with a trace)
-	$(call STORIES,--project stories $(if $(RUN),--grep "$(RUN)"))
+stories: tools console/node_modules ## The stories of docs/stories.md in a real browser, in a whole cell (RUN=B1 tells one, with a trace; KEYS=1 without a mouse)
+	KEYS=$(KEYS) $(call STORIES,--project stories $(if $(RUN),--grep "$(RUN)"))
 
 e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName runs one
 	go test -tags e2e -count=1 -timeout 90m -run '$(RUN)' ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status

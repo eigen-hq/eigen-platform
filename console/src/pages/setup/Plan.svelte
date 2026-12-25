@@ -10,7 +10,7 @@
   import { arrived, say } from "@cell/ui/keyboard";
   import type { IconName } from "@cell/ui/icons";
   import { EXTRAS } from "../../lib/extras";
-  import { nowhere, takes, waiting } from "../../lib/fits";
+  import { nowhere, roomless, takes, waiting } from "../../lib/fits";
   import { because, callOf, listed, quoted, understood } from "../../lib/onboard";
   import { logoKeys, mark } from "../../lib/logos";
   import { sizeOf } from "../../lib/room";
@@ -42,6 +42,13 @@
     if (waiting(room).every(nowhere)) return `Add ${it} from the catalog once you have one.`;
     return on.chosen.length ? `I set up the rest now; ${one ? "this starts by itself" : "these start by themselves"} once there is room.` : `${one ? "It starts by itself" : "They start by themselves"} once there is room.`;
   });
+  // It shows further down: whoever listens hears it when it comes and when it is solved.
+  const short = $derived(waits ? roomless(waiting(room)) : "");
+  let missed = false;
+  $effect(() => {
+    if (short || missed) say(short || "There is room for all of it now.");
+    missed = !!short;
+  });
   const mail = $derived(on.steps.find((s) => s.id === "mail")?.found);
   let shelf = $state(false);
   const rest = $derived(on.catalog.filter((e) => !e.perPerson && !on.list.some((a) => a.name === e.name) && !on.here.some((a) => a.name === e.name)).sort((a, b) => callOf(a).localeCompare(callOf(b))));
@@ -64,7 +71,7 @@
         <span>{inside ? because(a) : "Left out."}{#if tight && inside}{" "}<i>{nowhere(how.get(`app/${a.name}`)) ? "None of your machines can run it yet." : "It waits for room."}</i>{:else if inside && how.get(`app/${a.name}`)?.fits === "unknown"}{" "}<i>How much room it takes shows once it runs.</i>{:else if inside && how.get(`app/${a.name}`)?.why}{" "}<i>{how.get(`app/${a.name}`)?.why}</i>{/if}</span>
         {#if inside && says(a.name)}<em>{says(a.name)}</em>{/if}
       </div>
-      {#if inside}<button type="button" class="x" use:arrived aria-label="Leave out {callOf(a)}" title="Leave it out" onclick={() => on.out.add(a.name)}><Icon name="x" size={14} /></button>
+      {#if inside}<button type="button" class="x" use:arrived aria-label="Leave out {callOf(a)}" onclick={() => on.out.add(a.name)}><Icon name="x" size={14} /></button>
       {:else}<button type="button" class="b sm" use:arrived onclick={() => on.out.delete(a.name)}><Icon name="undo" size={12} />Put back<span class="vh"> {callOf(a)}</span></button>{/if}
     </li>
   {/each}

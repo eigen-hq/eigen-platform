@@ -12,7 +12,7 @@
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import CopyTo from "./CopyTo.svelte";
-  import { checkFailed, placeName, placeTag, placeTitle, plainOf, quoted, sentenceOf, when } from "./backups";
+  import { checkFailed, placeName, placeTag, placeTitle, quoted, when } from "./backups";
   import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
@@ -113,7 +113,7 @@
     />
     {#if c?.state === "failed"}<p class="lead">The backups themselves are safe in {target.where}. I try again within the hour.</p>{/if}
     {#if c?.state === "failed" && c.message}
-      <div class="why"><Failure error={quoted(`The last copy to ${placeTitle(place)} failed.`, c.message)} doing={`the copy of the backups to ${placeTitle(place)}`} /><p>{sentenceOf(plainOf(c.message))}</p></div>
+      <div class="why"><Failure error={quoted(`The last copy to ${placeTitle(place)} failed.`, c.message)} doing={`the copy of the backups to ${placeTitle(place)}`} /></div>
     {/if}
     <Tech
       cells={[
@@ -146,7 +146,7 @@
 {:else}
   <form onsubmit={add}>
     <CopyTo title={title.trim() || "The new place"} state="none" note="another provider or city is best" />
-    {#if check?.state === "failed"}<div class="why"><Failure error={checkFailed(check.target, check.message)} doing="adding a place for the backups" /><p>{sentenceOf(plainOf(check.message))}</p></div>{/if}
+    {#if check?.state === "failed"}<div class="why"><Failure error={checkFailed(check.target, check.message)} doing="adding a place for the backups" /></div>{/if}
     {#if failed}<Failure error={failed} />{/if}
     <label>What do you call it?<input bind:value={title} required maxlength="60" autocomplete="off" placeholder="Office NAS, Second provider" /></label>
     <span class="cap2">Where</span>
@@ -199,11 +199,6 @@
   }
   .why {
     margin-bottom: var(--s3);
-  }
-  .why p {
-    margin: 8px 0 0;
-    font-size: var(--t-sm);
-    color: var(--mute);
   }
   .more {
     margin: var(--s3) 0 0;

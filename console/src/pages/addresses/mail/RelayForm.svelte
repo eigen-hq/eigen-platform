@@ -33,7 +33,7 @@
 <form class="frm" onsubmit={(e) => (e.preventDefault(), save())}>
   {#if short}
     <div class="two">
-      <label>Your mail address<input type="email" bind:value={f.from} oninput={() => (f.username = f.from)} required placeholder="it@example.com" autocomplete="email" /></label>
+      <label>Your mail address<input type="email" spellcheck="false" bind:value={f.from} oninput={() => (f.username = f.from)} required placeholder="it@example.com" autocomplete="email" /></label>
       <label>Your mail password<input type="password" bind:value={f.password} required autocomplete="current-password" /></label>
     </div>
     <p class="srv">{#if known}<AppIcon title={f.host} mark={known} size={20} />{/if}<span>Your mail is at {found!.at}, so I send through {f.host}. <button type="button" class="lk" onclick={() => (all = true)}>Another server</button></span></p>
@@ -46,7 +46,7 @@
     <label>Login<input bind:value={f.username} autocomplete="off" /></label>
     <label>Password<input type="password" bind:value={f.password} autocomplete="new-password" placeholder={m?.username ? "empty: keep the one set before" : ""} /></label>
   </div>
-  <label>Sender<input type="email" bind:value={f.from} required placeholder="it@example.com" autocomplete="off" /></label>
+  <label>Sender<input type="email" spellcheck="false" bind:value={f.from} required placeholder="it@example.com" autocomplete="off" /></label>
   <label class="tick"><input type="checkbox" bind:checked={f.tls} />TLS from the start (port 465)</label>
   {/if}
   <div class="acts"><button class="b p" disabled={doing.busy === "relay" || !f.host.trim() || !f.from.trim()}>{doing.busy === "relay" ? "Checking …" : "Check and save"}</button></div>
