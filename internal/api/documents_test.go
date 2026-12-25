@@ -7,6 +7,8 @@ import (
 	"net/netip"
 	"strings"
 	"testing"
+
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // The realm's metadata is Keycloak's with the cell's registration, the
@@ -19,6 +21,14 @@ func TestRealmMetadata(t *testing.T) {
 		field(body, "authorization_endpoint") != "https://auth.example.test"+AuthorizePath ||
 		field(body, "client_id_metadata_document_supported") != true || field(body, "token_endpoint") == nil {
 		t.Errorf("%d %v", code, body)
+	}
+	// What was read stands while the identity is away (E-1056).
+	old := *h.server.meta.Load()
+	old.at = old.at.Add(-documentFresh)
+	h.server.meta.Store(&old)
+	h.server.Identity.(*fakeIdentity).away = keycloak.ErrAway
+	if code, again := h.do("GET", MetadataPath, "", nil); code != 200 || field(again, "issuer") != field(body, "issuer") {
+		t.Errorf("away: %d %v", code, again)
 	}
 }
 

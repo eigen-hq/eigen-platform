@@ -441,8 +441,7 @@ type Server struct {
 	// the internet (E-438). Tests set it.
 	FetchDocument func(ctx context.Context, address string) ([]byte, error)
 	firstAccount  sync.Mutex
-	metaMu        sync.Mutex
-	meta          *metadata
+	meta          atomic.Pointer[metadata]
 	// RateLimits turns the rate limits on (E-437): the cell does, a test
 	// only when it tests them.
 	RateLimits bool

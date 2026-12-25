@@ -19,6 +19,8 @@ import (
 
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/singleflight"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Realm is the cell's realm; deploy/base/identity.yaml declares it.
@@ -57,6 +59,7 @@ type Client struct {
 	mu      sync.Mutex
 	token   string
 	expires time.Time
+	asking  singleflight.Group
 	// eventsOn: this process saw the realm's admin events on; selfID is
 	// the platform's own account (events.go).
 	eventsOn bool
@@ -141,10 +144,21 @@ func Endpoints(issuer string) (authorize, token, userinfo string) {
 // the old one expires.
 func (c *Client) accessToken(ctx context.Context) (string, error) {
 	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.token != "" && time.Now().Before(c.expires) {
-		return c.token, nil
+	token, good := c.token, time.Now().Before(c.expires)
+	c.mu.Unlock()
+	if good {
+		return token, nil
 	}
+	token, err := cell.Together(ctx, &c.asking, "token", c.newToken)
+	if err != nil && ctx.Err() != nil {
+		return "", fmt.Errorf("%w: %w", ErrAway, err)
+	}
+	return token, err
+}
+
+// newToken asks the identity for the platform's token. The lock is not held
+// meanwhile: a call that hangs would hold up everyone's.
+func (c *Client) newToken(ctx context.Context) (string, error) {
 	form := url.Values{"grant_type": {"client_credentials"}, "client_id": {PlatformClient}, "client_secret": {c.ClientSecret}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, Issuer(c.BaseURL)+"/protocol/openid-connect/token", strings.NewReader(form.Encode()))
 	if err != nil {
@@ -167,6 +181,8 @@ func (c *Client) accessToken(ctx context.Context) (string, error) {
 	if err := json.Unmarshal(body, &tok); err != nil || tok.AccessToken == "" {
 		return "", fmt.Errorf("keycloak: the platform's token: %v", err)
 	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	c.token, c.expires = tok.AccessToken, time.Now().Add(time.Duration(tok.ExpiresIn)*time.Second-30*time.Second)
 	return c.token, nil
 }

@@ -1,6 +1,7 @@
 package keycloak
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -271,5 +273,40 @@ func TestAway(t *testing.T) {
 	}
 	if _, err := (&Client{BaseURL: srv.URL, HTTP: srv.Client()}).ListUsers(t.Context()); !errors.Is(err, ErrAway) {
 		t.Errorf("no connection for the platform's token: %v", err)
+	}
+}
+
+// A token that takes long holds up nobody longer than they wait themselves,
+// and everyone gets the one asked for.
+func TestTokenTogether(t *testing.T) {
+	var asked atomic.Int32
+	come := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/token") {
+			asked.Add(1)
+			<-come
+			_, _ = w.Write([]byte(`{"access_token":"t","expires_in":300}`))
+		}
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client()}
+	patient := make(chan error, 2)
+	for range cap(patient) {
+		go func() { patient <- c.do(t.Context(), "GET", "users/u1", nil, nil) }()
+	}
+	soon, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	if err := c.do(soon, "GET", "users/u1", nil, nil); !errors.Is(err, ErrAway) || time.Since(start) > 5*time.Second {
+		t.Errorf("someone in a hurry: %v after %s", err, time.Since(start))
+	}
+	close(come)
+	for range cap(patient) {
+		if err := <-patient; err != nil {
+			t.Error(err)
+		}
+	}
+	if n := asked.Load(); n != 1 {
+		t.Errorf("%d tokens asked for, want 1", n)
 	}
 }
