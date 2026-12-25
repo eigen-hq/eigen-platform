@@ -82,6 +82,10 @@ status.attempts integer
 status.finishedAt string
 status.for string
 status.from integer
+status.lastWord object
+status.lastWord.at string required
+status.lastWord.via string
+status.lastWord.with string
 status.phase string enum=Completed|Failed|Pending|Rejected|RolledBack|Running|Succeeded|WaitingForApproval|WaitingForInput
 status.private boolean
 status.proposal object

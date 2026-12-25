@@ -168,6 +168,9 @@ func (f *fakeIdentity) CredentialsOf(_ context.Context, username string) (keyclo
 		return keycloak.Credentials{}, err
 	}
 	in := keycloak.Credentials{PasswordSet: time.Date(2026, 3, 1, 8, 0, 0, 0, time.UTC)}
+	if at := f.passwordSet[username]; !at.IsZero() {
+		in.PasswordSet = at
+	}
 	for i := range f.factors[username] {
 		in.Factors = append(in.Factors, keycloak.Factor{ID: fmt.Sprint("phone-", i), Name: fmt.Sprint("Phone ", i), Added: in.PasswordSet.AddDate(0, i, 0)})
 	}

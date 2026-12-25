@@ -112,7 +112,7 @@ func inApps(t *testing.T, names ...string) (*harness, *playedApps) {
 	t.Cleanup(gw.Close)
 	h.server.AppTools = gw.URL
 	h.server.Exchange = fakeExchange{}
-	h.signIn("uid-admin-user", "r1")
+	h.lastSaid(time.Now())
 	return h, p
 }
 

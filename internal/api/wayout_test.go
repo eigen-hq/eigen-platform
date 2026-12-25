@@ -23,7 +23,7 @@ import (
 func askedJob(input string) *cellv1.Task {
 	return &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", Annotations: map[string]string{assistantAnnotation: "false"}},
 		Spec:   cellv1.TaskSpec{Kind: "ask", Input: input, Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
-		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount, For: RoleAdmin}}
+		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount, For: RoleAdmin, LastWord: &cellv1.TaskWord{At: metav1.Now()}}}
 }
 
 // Text an agent read may tell it to send what else it read somewhere. A

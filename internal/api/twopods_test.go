@@ -94,12 +94,6 @@ func TestTwoPods(t *testing.T) {
 	if wait := other.server.spend(context.Background(), l, "account b"); wait != 0 {
 		t.Errorf("another caller waits %s", wait)
 	}
-
-	// The sign-in a person left the agents is the other pod's too.
-	h.signIn("uid-admin-user", "r1")
-	if got, err := other.server.signIn(context.Background(), "uid-admin-user"); err != nil || got != "r1" {
-		t.Errorf("the other pod's sign-in: %q %v", got, err)
-	}
 }
 
 // A stream shows the turn as it reads it: what came since, a new turn from

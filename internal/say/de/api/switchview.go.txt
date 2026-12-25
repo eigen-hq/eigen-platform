@@ -1,6 +1,3 @@
-Has an account here that only they can open. Files and appointments come by themselves once {name} signs in at console.{apiHost}.
-  Das Konto hier kann nur die Person selbst öffnen. Dateien und Termine kommen von selbst, sobald {name} sich unter console.{apiHost} anmeldet.
-
 // {title}: Google Workspace | Microsoft 365
 Not all of it came over. It is still at {~title}, and people can bring it along by hand.
   Nicht alles ist mitgekommen. Der Rest liegt noch bei {title} und lässt sich von Hand nachholen.

@@ -163,7 +163,7 @@ func TestAnswerToPlatform(t *testing.T) {
 	}
 
 	// Another admin's word takes the place of the first one's.
-	keepSaid(ctx, &task, &Caller{ID: "uid-boss", Username: "boss", Role: RoleAdmin}, "Leave it closed.")
+	keepSaid(ctx, &task, &Caller{ID: "uid-boss", Username: "boss", Role: RoleAdmin}, "Leave it closed.", time.Now())
 	if by := task.Person(); by.Name != "boss" || len(task.Status.Said) != 1 || task.Status.Said[0] != "Leave it closed." {
 		t.Errorf("after another admin: %+v, said %q", by, task.Status.Said)
 	}

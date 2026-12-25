@@ -430,6 +430,9 @@ type taskView struct {
 	// ended long ago (E-1057) and no longer runs; ReadOnlyWhy says which.
 	ReadOnly    bool   `json:"readOnly,omitempty"`
 	ReadOnlyWhy string `json:"readOnlyWhy,omitempty" said:"platform"`
+	// GoesOnUntil is until when its agent works on in apps for the person who
+	// reads it, also when they sign out (E-1211), on a single running task.
+	GoesOnUntil *time.Time `json:"goesOnUntil,omitempty"`
 	// Reaches are the agent's tools that reach something in a conversation
 	// with someone who is no admin (E-892), only for its agent on a single
 	// task.
@@ -683,6 +686,16 @@ func (s *Server) getTask(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	if v.Ratings, err = s.myRatings(r.Context(), c, t); err != nil {
 		return err
 	}
+	if !t.Status.Phase.Ended() && c.Role != RoleAgent && readOnly == "" {
+		word, err := s.lastWord(r.Context(), t.Name, c.ID)
+		if err != nil {
+			return err
+		}
+		if word != nil {
+			until := wordUntil(word)
+			v.GoesOnUntil = &until
+		}
+	}
 	if c.Role == RoleAgent && inTheirHands(t) {
 		role, _, err := s.runsFor(r.Context(), t)
 		if err != nil {
@@ -764,8 +777,6 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
-	// Before the agent starts: it works in apps with this sign-in (E-535).
-	s.keepSignIn(r.Context(), c)
 	t, err := s.newTask(r.Context(), c, req, "")
 	if err != nil {
 		return err
@@ -873,6 +884,9 @@ func (s *Server) newTask(ctx context.Context, c *Caller, req createTaskRequest, 
 	}
 	if c.Via != "" {
 		metav1.SetMetaDataAnnotation(&t.ObjectMeta, openedAnnotation, c.Via)
+		if c.Client != "" {
+			metav1.SetMetaDataAnnotation(&t.ObjectMeta, openedWithAnnotation, c.Client)
+		}
 	}
 	if err := s.Kube.Create(ctx, t); err != nil {
 		if apierrors.IsInvalid(err) {
@@ -1805,8 +1819,6 @@ func (s *Server) replyTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 			return nil
 		}
 	}
-	// A reply brings the person's sign-in back for the agent (E-535).
-	s.keepSignIn(r.Context(), c)
 	t, err := s.reply(r.Context(), c, r.PathValue("name"), req.Text, req.Attachments, check)
 	if err != nil {
 		return err
@@ -1969,7 +1981,7 @@ func (s *Server) replyClaimed(ctx context.Context, c *Caller, name, text string,
 		}
 		r := cellv1.TaskReply{By: c.Username, ByID: c.ID, Via: via, At: metav1.NewTime(s.now()), Text: text, Attachments: files}
 		if words {
-			keepSaid(ctx, t, c, text)
+			keepSaid(ctx, t, c, text, s.now())
 		}
 		if queue {
 			t.Status.Queued = append(t.Status.Queued, r)

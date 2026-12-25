@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/eigen-hq/eigen-platform/internal/agent/agenttest"
 )
@@ -35,6 +36,8 @@ type cue struct {
 	// When is a regular expression on the last thing somebody said.
 	When  string           `json:"when"`
 	Turns []agenttest.Turn `json:"turns"`
+	// Slow is how many seconds it thinks before each turn.
+	Slow int `json:"slow"`
 
 	when *regexp.Regexp
 }
@@ -67,15 +70,21 @@ func no(w http.ResponseWriter, status int, kind, code, words string) {
 
 // next is the model's next turn.
 func (m *model) next(c agenttest.Conversation) (agenttest.Turn, error) {
+	turn, slow := m.turn(c)
+	time.Sleep(time.Duration(slow) * time.Second)
+	return turn, nil
+}
+
+func (m *model) turn(c agenttest.Conversation) (turn agenttest.Turn, slow int) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.asked = append(m.asked, c)
 	for _, q := range slices.Backward(m.cues) {
 		if q.when.MatchString(c.Last) && c.Since < len(q.Turns) {
-			return read(q.Turns[c.Since], c.Results), nil
+			return read(q.Turns[c.Since], c.Results), q.Slow
 		}
 	}
-	return agenttest.Turn{Text: "I have nothing to add."}, nil
+	return agenttest.Turn{Text: "I have nothing to add."}, 0
 }
 
 // blank is a name in what the model says, such as {{left}}.

@@ -142,6 +142,25 @@ paths:
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         "200": {description: The API has finished its setup and takes requests., content: {text/plain: {schema: {type: string}}}}
+  /.well-known/jwks.json:
+    get:
+      operationId: getSigningKeys
+      security: []
+      description: >-
+        The public keys the identity checks the platform's word by, when it acts
+        for a person who is not signed in (RFC 7517). They are no secret.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        "200":
+          description: The keys that count now.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keys]
+                properties:
+                  keys: {type: array, items: {type: object, additionalProperties: {type: string}}}
+        default: {$ref: "#/components/responses/Error"}
   /openapi.yaml:
     get:
       operationId: openapi
@@ -15387,6 +15406,7 @@ components:
         reportedBy: {type: string, description: "Who told an agent of the problem the task is about (E-892); absent for any other task."}
         askedBy: {type: string, description: "Who asked for this round now (E-943); absent for one that came by itself and for any other task."}
         reaches: {type: array, items: {type: string}, description: "In a conversation with someone who is no admin, its agent's tools that reach something for them (E-892); only for that agent, on a single task."}
+        goesOnUntil: {type: string, format: date-time, description: "Until when the agent works on in apps for the caller, also when they close this and sign out (E-1211): their last message counts for a week. Only on a single running task that is a conversation of the caller's own. A new password or Sign out everywhere ends it before; stopTask ends it at once."}
         private: {type: boolean, description: "The task read what only the person it works for reads (E-236): only that person replies to it, and only they read it until they pass it on (handOver)."}
         desk:
           type: object

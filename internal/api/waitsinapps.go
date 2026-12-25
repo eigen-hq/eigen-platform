@@ -43,12 +43,8 @@ type quietApp struct {
 	Title string `json:"title"`
 }
 
-// waitsKey is whose answer of which app it is. A person who is here and the
-// platform acting for them while they are away fail for different reasons.
-type waitsKey struct {
-	person, app string
-	away        bool
-}
+// waitsKey is whose answer of which app it is.
+type waitsKey struct{ person, app string }
 
 // appWaits is one time an app was asked what waits for a person.
 type appWaits struct {
@@ -176,7 +172,7 @@ func (s *Server) waitsIn(ctx context.Context, app *cellv1.App, p whom, loc *time
 		return nil, mayNotOpen(app, p)
 	}
 	now := s.now()
-	w := s.waits.of(waitsKey{person: p.ID, app: app.Name, away: p.Token == ""}, now, func() ([]inboxItem, error) {
+	w := s.waits.of(waitsKey{person: p.ID, app: app.Name}, now, func() ([]inboxItem, error) {
 		// No action of its own, and for whoever asks next when this one left.
 		all, done := context.WithTimeout(context.WithValue(context.WithoutCancel(ctx), actionKey{}, struct{}{}), waitsAtMost)
 		defer done()
