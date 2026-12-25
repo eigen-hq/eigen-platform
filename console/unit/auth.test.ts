@@ -174,3 +174,25 @@ test("a session that ended needs a login", { timeout: 2000 }, async () => {
   assert.equal(await fresh(), undefined);
   assert.equal(n, 2, "a refused renewal is not tried again");
 });
+
+test("a token that ends while a call waits for the sign-in is renewed, and the call goes on (E-1056)", { timeout: 2000 }, async () => {
+  store.set("cell.login", JSON.stringify({ verifier: "v", state: "s", back: "/" }));
+  const { finishSignIn, fresh } = await import("../src/lib/api/auth.ts?waits");
+  const { untilStarted } = await import("../src/lib/api/starts.ts");
+  const gone = () => new Response(JSON.stringify({ error: "The sign-in does not answer right now", code: "sign-in-away" }), { status: 503, headers: { "Retry-After": "0.001" } });
+  // Its own login; away and back for the one that asks; away once more for the renewal.
+  const logins = [login, gone, login, gone, login];
+  const tokens = ["first", "second"], calls: string[] = [];
+  globalThis.fetch = (async (url: string) => {
+    if (url === "/") return new Response('<script type="module" src="/assets/index-a.js"></script>');
+    if (url === "/v0/login") return logins.shift()!();
+    return new Response(JSON.stringify({ access_token: tokens.shift(), refresh_token: "r", expires_in: 10 }));
+  }) as typeof fetch;
+  await finishSignIn();
+  const a = await untilStarted(
+    new Request("https://console.test/v0/apps"),
+    async (r) => (calls.push(r.headers.get("Authorization") ?? ""), calls.length === 1 ? gone() : new Response("{}")),
+    async (r) => r.headers.set("Authorization", `Bearer ${await fresh()}`),
+  );
+  assert.deepEqual([a.status, calls, logins.length], [200, ["", "Bearer second"], 0]);
+});
