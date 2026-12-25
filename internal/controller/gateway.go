@@ -228,12 +228,17 @@ func gatewayConfig(cfg cell.Config, company string, apps []cellv1.App) (string, 
 	rules = append(rules, "mcp.tool.target == "+strconv.Quote(apiTarget)+" && "+notAgent+" && "+notApp)
 	// The gateway passes the client's headers on to the app. Apps behind
 	// the login proxy may trust its headers, so the gateway sets them from
-	// the token: the username, the rest removed. The token itself stays at
-	// the gateway: the MCP login check takes it off after checking it, and
-	// only the API gets it back (passthrough).
+	// the token: the username, the rest removed, in each spelling an app may
+	// read as one of them. The token itself stays at the gateway: the MCP
+	// login check takes it off after checking it, and only the API gets it
+	// back (passthrough).
 	var remove []string
-	for _, h := range proxyHeaders[1:] {
-		remove = append(remove, strings.ToLower(h))
+	for _, h := range proxyHeaders {
+		for _, n := range spellings(h) {
+			if n != proxyHeaders[0] {
+				remove = append(remove, strings.ToLower(n))
+			}
+		}
 	}
 	issuer := keycloak.Issuer("https://" + cfg.Host("auth"))
 	jwks := map[string]any{"url": "http://" + keycloakHost + "/realms/" + keycloak.Realm + "/protocol/openid-connect/certs"}

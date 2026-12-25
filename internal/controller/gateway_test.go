@@ -212,7 +212,8 @@ func TestGatewayConfig(t *testing.T) {
 	// Headers of the login proxy come from the token, never the client.
 	tr := route.Policies.Transformations.Request
 	if len(tr.Set) != 1 || tr.Set["x-auth-request-preferred-username"] != "jwt.preferred_username" ||
-		!slices.Equal(tr.Remove, []string{"x-auth-request-user", "x-auth-request-email", "x-auth-request-groups"}) {
+		slices.Contains(tr.Remove, "x-auth-request-preferred-username") || !slices.Contains(tr.Remove, "x-auth-request-user") ||
+		!slices.Contains(tr.Remove, "x_auth_request_preferred_username") || !slices.Contains(tr.Remove, "x_auth_request_groups") {
 		t.Errorf("transformations: %+v", tr)
 	}
 
