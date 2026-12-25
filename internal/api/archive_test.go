@@ -167,11 +167,49 @@ func TestWhatLeavesTheCluster(t *testing.T) {
 	for _, x := range n.oldChanges(crs) {
 		left = append(left, x.Name)
 	}
-	if want := []string{"gone", "before-reinstall", "same-setting", "went-through-before", "had-backup", "in-old-talk", "alone", "crm-before", "push-1-r0"}; !sameNames(left, want) {
+	if want := []string{"gone", "before-reinstall", "same-setting", "went-through-before", "has-backup", "had-backup", "in-old-talk", "alone", "crm-before", "push-1-r0"}; !sameNames(left, want) {
 		t.Errorf("changes that left: %v, want %v", left, want)
 	}
 	if left[0] != "before-reinstall" {
 		t.Errorf("the oldest goes first: %v", left)
+	}
+
+	// On a busy cell the oldest go sooner, none within a week (E-1069).
+	busy := func(perDay, days int) []cellv1.ChangeRequest {
+		var crs []cellv1.ChangeRequest
+		for d := range days {
+			for i := range perDay {
+				crs = append(crs, *oldChange(fmt.Sprintf("day-%d-%d", d, i), "wiki", d, func(cr *cellv1.ChangeRequest) {
+					if cr.Spec.Task = fmt.Sprintf("talk-%d", d); d == 20 && i == 0 { // a new version stays the month
+						cr.Spec.Action, cr.Spec.Patch = "update", &apiextensionsv1.JSON{Raw: []byte(`{"version":"2.0"}`)}
+					}
+				}))
+			}
+		}
+		return crs
+	}
+	talks := func(ago ...int) (ts []cellv1.Task) {
+		for _, d := range ago {
+			ts = append(ts, *oldTask(fmt.Sprintf("talk-%d", d), "ask", "", d))
+		}
+		return ts
+	}
+	for _, c := range []struct{ perDay, days, left, youngest int }{{20, 30, 100, 25}, {200, 30, 23*200 - 1, 7}, {10, 40, 100, 30}} {
+		n, err := h.server.stillNeeded(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ts := n.oldTasks(talks(6, 10, 25)); len(ts) != 0 {
+			t.Errorf("a conversation goes within the month: %d", len(ts))
+		}
+		out := n.oldChanges(busy(c.perDay, c.days))
+		youngest := 0
+		if len(out) > 0 {
+			youngest = int(historyNow.Sub(changeEnd(&out[len(out)-1])).Hours() / 24)
+		}
+		if len(out) != c.left || youngest != c.youngest {
+			t.Errorf("%d a day for %d days: %d leave, the youngest %d days old; want %d and %d", c.perDay, c.days, len(out), youngest, c.left, c.youngest)
+		}
 	}
 }
 

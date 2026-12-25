@@ -188,7 +188,7 @@ func TestPlatformDBKeep(t *testing.T) {
 	}
 	// The lock of an API pod whose machine died goes within half a minute
 	// (E-1050).
-	if s, _, _ := unstructured.NestedStringMap(u.Object, "spec", "postgresql", "parameters"); s["tcp_keepalives_idle"] != "10" || s["tcp_keepalives_count"] != "3" {
+	if s, _, _ := unstructured.NestedStringMap(u.Object, "spec", "postgresql", "parameters"); s["tcp_keepalives_idle"] != "10" || s["tcp_keepalives_count"] != "3" || s["wal_keep_size"] != "512MB" {
 		t.Errorf("parameters %v", s)
 	}
 	if n, _, _ := unstructured.NestedInt64(u.Object, "spec", "probes", "startup", "periodSeconds"); n != 1 {
@@ -224,6 +224,9 @@ func TestPlatformDBKeep(t *testing.T) {
 	}
 	if s, _, _ := unstructured.NestedFieldNoCopy(u.Object, "spec", "postgresql", "synchronous"); s != nil {
 		t.Errorf("synchronous without a standby: %v", s)
+	}
+	if s, _, _ := unstructured.NestedString(u.Object, "spec", "postgresql", "parameters", "wal_keep_size"); s != "0" {
+		t.Errorf("without a standby it keeps %q of its log for one", s)
 	}
 }
 
@@ -311,6 +314,9 @@ func TestIdentityDBKeep(t *testing.T) {
 	u.SetGroupVersionKind(gvkCluster)
 	if err := c.Get(ctx, system("identity-db"), u); err != nil {
 		t.Fatal(err)
+	}
+	if s, _, _ := unstructured.NestedString(u.Object, "spec", "postgresql", "parameters", "wal_keep_size"); s != "0" {
+		t.Errorf("it keeps %q of its log for a standby it never has", s)
 	}
 	if sn := serverName(u); sn != "crypt-20261213t100000" {
 		t.Errorf("archive %q", sn)

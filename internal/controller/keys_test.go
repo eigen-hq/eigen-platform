@@ -5,11 +5,15 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	osexec "os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -18,6 +22,7 @@ import (
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/util/exec"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -386,5 +391,58 @@ func TestRestoreKeysFail(t *testing.T) {
 	}
 	if err := c.Get(ctx, req.NamespacedName, rs); err != nil || rs.Status.Phase != cellv1.RunFailed || !strings.Contains(rs.Status.Message, "bad call") {
 		t.Errorf("restore %s: %q %v", rs.Status.Phase, rs.Status.Message, err)
+	}
+}
+
+// Keys that are missing at the backup target end the restore within
+// minutes, so that the restore test says it and the next backup mends them
+// (E-1064). What may pass is tried again.
+func TestRestoreKeysDamaged(t *testing.T) {
+	now := time.Date(2026, 12, 25, 7, 0, 0, 0, time.UTC)
+	gone := "Fatal: cannot dump file: ReadFull(<data/3f2a>): open 3f2a: no such file or directory"
+	// restic says why on its other output, which the archive must not hold.
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "restic"), []byte("#!/bin/sh\nprintf 'half an archive\\0'; echo 'a warning' >&2; echo '"+gone+"' >&2; exit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cmd := osexec.Command("sh", "-c", strings.ReplaceAll(keysDump, "/tmp/", dir+"/"))
+	cmd.Env = []string{"PATH=" + dir + ":/usr/bin:/bin", "SNAPSHOT=s1"}
+	said, err := cmd.Output()
+	if code := cmd.ProcessState.ExitCode(); err == nil || code != 1 || !strings.HasPrefix(string(said), "half an archive") {
+		t.Fatalf("the dump ended with %d: %q %v", code, said, err)
+	}
+	for name, c := range map[string]struct {
+		code  int
+		after time.Duration
+		ends  bool
+	}{
+		"just began":       {1, time.Minute, false},
+		"still after that": {1, 5 * time.Minute, true},
+		"another key":      {12, 5 * time.Minute, false},
+	} {
+		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill", UID: "quill-uid"}}
+		rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "restore-quill", UID: "rs-uid", Finalizers: []string{restoreFinalizer}}, Spec: cellv1.RestoreSpec{App: "quill"},
+			Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: stepKeys, AppUID: "quill-uid",
+				Resolved: &cellv1.ResolvedBackup{Backup: "quill-1", VolumesSnapshot: "s1", ClaimsRecorded: true, Keys: true}}}
+		pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "keys-0", Labels: map[string]string{"batch.kubernetes.io/controller-uid": ""}},
+			Status: corev1.PodStatus{Phase: corev1.PodRunning, StartTime: ptr(metav1.NewTime(now.Add(-c.after)))}}
+		cl := fakeClient(k8s.Scheme(), app, rs, pod, longhornCell())
+		withTarget(t, cl, app)
+		r := &RestoreReconciler{Client: cl, Now: func() time.Time { return now }, Run: func(context.Context, string, string, string, []string, int64) ([]byte, error) {
+			return said, exec.CodeExitError{Err: errors.New("command terminated with exit code"), Code: c.code}
+		}}
+		_, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: client.ObjectKeyFromObject(rs)})
+		if (err == nil) != c.ends {
+			t.Errorf("%s: %v", name, err)
+		}
+		if err := cl.Get(context.Background(), client.ObjectKeyFromObject(rs), rs); err != nil {
+			t.Fatal(err)
+		}
+		if ended := rs.Status.Phase == cellv1.RunFailed; ended != c.ends || rs.Status.Blocked || !strings.HasSuffix(rs.Status.Message, gone) {
+			t.Errorf("%s: %s, blocked %v: %q", name, rs.Status.Phase, rs.Status.Blocked, rs.Status.Message)
+		}
+		if mends := cell.FilesNotBack(&cellv1.RestoreTest{Message: cell.DataNotBack + rs.Status.Message}); mends != c.ends {
+			t.Errorf("%s: the next backup mends: %v", name, mends)
+		}
 	}
 }

@@ -44,6 +44,11 @@ spec:
       # Nothing to Longhorn's upgrade server (E-548): no version checks, no
       # usage data. The cell's updates bring Longhorn's.
       upgradeChecker: false
+      # A new Longhorn takes the volumes along by itself, while they are in
+      # use, three at a time (E-1067). At its default of none they stay on the
+      # program that made them, and the version after the next cannot open
+      # them any more.
+      concurrentAutomaticEngineUpgradePerNodeLimit: 3
       allowCollectingLonghornUsageMetrics: false
       # Longhorn applies it to an instance manager only while it runs no
       # volume: at once on a new cell, on a running one when it restarts.

@@ -1,5 +1,5 @@
 # What the tests of a whole cell on a machine of its own share (restore.sh,
-# outage.sh): the machine becomes a cell with a backup target beside it, and
+# outage.sh, update.sh): the machine becomes a cell with a backup target beside it, and
 # someone works there. Sourced, with the platform image as $1: the image of
 # this commit, by digest.
 # shellcheck shell=bash disable=SC2034 # what the tests read
@@ -83,6 +83,44 @@ target_up() {
 }
 target_down() { kill "$s3" 2>/dev/null || true; }
 
+# box_new makes the target a storage box instead, as many small companies rent
+# one: SFTP with a key, and nothing but files. Someone enters it in the cell
+# with box_enter.
+box_new() {
+  useradd -M -d / -s /usr/sbin/nologin box
+  usermod -p '*' box # without a password, not locked
+  # sshd locks someone in only below folders that nobody else may write to,
+  # which /tmp is not.
+  mkdir -p /srv/box/files /run/sshd
+  chown box /srv/box/files
+  ssh-keygen -q -t ed25519 -N '' -f "$work/box-host"
+  ssh-keygen -q -t ed25519 -N '' -f "$work/box-key"
+  # sshd reads it as box, who cannot look into $work.
+  install -m 644 "$work/box-key.pub" /srv/box-key.pub
+  cat >"$work/sshd" <<SSHD
+Port 8022
+HostKey $work/box-host
+AuthorizedKeysFile /srv/box-key.pub
+StrictModes no
+UsePAM no
+PasswordAuthentication no
+AllowUsers box
+PidFile none
+ChrootDirectory /srv/box
+Subsystem sftp internal-sftp
+ForceCommand internal-sftp
+SSHD
+  /usr/sbin/sshd -D -e -f "$work/sshd" >"$work/sshd.log" 2>&1 &
+  box=$!
+  trap 'kill "$box" 2>/dev/null || true' EXIT
+}
+box_enter() {
+  person ask PUT /v0/backup-target "$(python3 -c 'import json, sys
+print(json.dumps({"type": "sftp", "host": sys.argv[1], "port": 8022, "user": "box", "prefix": "files/backups", "privateKey": open(sys.argv[2]).read()}))' "$ip" "$work/box-key")" || fail "the storage box could not be entered"
+  box_taken() { person ask GET /v0/backup-target | python3 -c 'import json, sys; sys.exit(json.load(sys.stdin)["check"]["state"] != "passed")'; }
+  within 10 "the cell does not reach the storage box" box_taken
+}
+
 cell_install() {
   CELL_DOMAIN=$domain OPERATOR_IMAGE=$image "$root/deploy/install.sh" </dev/null || fail "the cell did not install"
   authority
@@ -111,3 +149,20 @@ app_new() {
 }
 # holds_note: the app has its file and its record.
 holds_note() { [ "$(umami exec deploy/umami -c app -- cat /app/cell-geo/note.txt)" = "$note" ] && [ "$(app_sql 'select note from cell_note')" = "$note" ]; }
+
+# A power cut is every program of the cell killed at once and its mounts gone:
+# a machine that went off for real would take the test along.
+power_cut() {
+  # Killed first, so nothing of it is told to stop; the watchdog must not
+  # take the test for a broken machine.
+  systemctl stop cell-watchdog.timer cell-update.timer
+  systemctl kill -s KILL cell-update 2>/dev/null || true
+  systemctl kill -s KILL k3s || true
+  timeout 300 k3s-killall.sh >"$work/killall.log" 2>&1 || true
+  # A machine that boots has no iSCSI sessions; their servers are dead. And
+  # what the cell noted for this run of the machine only is gone.
+  timeout 60 iscsiadm -m session -u >/dev/null 2>&1 || true
+  rm -rf /run/cell-*
+  sleep 5
+}
+power_back() { systemctl start --no-block k3s; systemctl start cell-watchdog.timer cell-update.timer; }

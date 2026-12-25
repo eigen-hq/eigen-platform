@@ -48,7 +48,7 @@ The platform updates itself too, in the same window. **The platform itself** on 
 To keep it away from a bad week, or to have it sooner (admins only):
 
 - **Not now** moves it past tonight, three windows or a week, with your reason beside it.
-- **Hold this version** keeps the version until you press **Let it update by itself**. Hold it only for a short time: security fixes come this way too.
+- **Hold this version** keeps the version until you press **Let it update by itself**. Hold it only for a short time: security fixes come this way too. After many months it may need two or three nights to catch up, one version after the other.
 - **Update now** starts it within a few minutes, at any time of day.
 - **What changes?** shows what the version brings.
 

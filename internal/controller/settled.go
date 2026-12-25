@@ -180,7 +180,7 @@ func (r *TodoReconciler) lookAgain(ctx context.Context, t *cellv1.Task, now time
 // for: a newer version or build went in.
 func (r *TodoReconciler) madeUp(ctx context.Context, app, name string) (string, error) {
 	var all cellv1.ChangeRequestList
-	if err := r.List(ctx, &all); err != nil {
+	if err := r.List(ctx, &all, client.UnsafeDisableDeepCopy); err != nil {
 		return "", err
 	}
 	i := slices.IndexFunc(all.Items, func(cr cellv1.ChangeRequest) bool { return cr.Name == name && cr.Spec.App == app })

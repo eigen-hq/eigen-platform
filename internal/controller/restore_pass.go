@@ -490,7 +490,7 @@ func (p *restorePass) putKeys(ctx context.Context) (ctrl.Result, error) {
 		return ctrl.Result{}, err
 	}
 	if why != "" {
-		return p.fail(ctx, "the app's keys: "+why)
+		return p.fail(ctx, cell.OfKeys+why)
 	}
 	if !done {
 		return restoreAgain, nil

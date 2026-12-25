@@ -21,6 +21,10 @@ const (
 	// comesBack is how long a removed app keeps its own: an upload is nowhere
 	// else.
 	comesBack = 30 * 24 * time.Hour
+	// triedAgain is how long a start of an app that never came to be keeps the
+	// files it was sent: as long as it stays on the person's list, where they
+	// can try it again with them.
+	triedAgain = 7 * 24 * time.Hour
 )
 
 // ImageKeeper lets go of what the cell built and nothing can bring back any
@@ -135,13 +139,15 @@ func (k *ImageKeeper) old(ctx context.Context, now time.Time) ([]*cellv1.Deploy,
 		if d.Spec.Start != nil {
 			app = d.Spec.Start.Name
 		}
-		// One that failed or made the same again takes no other's place.
-		if digest := imageDigest(d); d.Status.Stage == cellv1.DeployReady && digest != "" && !same[app+digest] {
+		// One that failed or made the same again takes no other's place. One
+		// without an image of its own still has its source here.
+		if digest := imageDigest(d); d.Status.Stage == cellv1.DeployReady && (digest == "" || !same[app+digest]) {
 			same[app+digest] = true
 			built[app]++
 		}
 		over := slices.Contains([]string{cellv1.DeployReady, cellv1.DeployFailed, cellv1.DeployCancelled}, d.Status.Stage)
-		if over && now.Sub(d.CreationTimestamp.Time) > 24*time.Hour && (built[app] > lastBuilds || !back[app]) {
+		age := now.Sub(d.CreationTimestamp.Time)
+		if over && (built[app] > lastBuilds && age > 24*time.Hour || !back[app] && age > triedAgain) {
 			old = append(old, d)
 		} else if err := name(d); err != nil {
 			return nil, err

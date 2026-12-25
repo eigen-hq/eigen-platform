@@ -100,7 +100,7 @@ func copiedFrom(cr *cellv1.ChangeRequest) string {
 // copy it.
 func (r *ChangeReconciler) changesOf(ctx context.Context, o client.Object) []reconcile.Request {
 	var changes cellv1.ChangeRequestList
-	if err := r.List(ctx, &changes); err != nil {
+	if err := r.List(ctx, &changes, client.UnsafeDisableDeepCopy); err != nil {
 		return nil
 	}
 	var reqs []reconcile.Request
@@ -267,7 +267,7 @@ func (r *ChangeReconciler) install(ctx context.Context, cr *cellv1.ChangeRequest
 		// A removal outlives its app (deleting the data comes last); a new
 		// install of the name waits for it instead of adopting the data.
 		var changes cellv1.ChangeRequestList
-		if err := r.List(ctx, &changes); err != nil {
+		if err := r.List(ctx, &changes, client.UnsafeDisableDeepCopy); err != nil {
 			return ctrl.Result{}, err
 		}
 		for _, other := range changes.Items {
@@ -446,7 +446,7 @@ const makeWayEvery = 10 * time.Second
 // its turn.
 func (r *ChangeReconciler) nextWaits(ctx context.Context, cr *cellv1.ChangeRequest) (bool, error) {
 	var all cellv1.ChangeRequestList
-	if err := r.List(ctx, &all); err != nil {
+	if err := r.List(ctx, &all, client.UnsafeDisableDeepCopy); err != nil {
 		return false, err
 	}
 	for _, o := range all.Items {

@@ -7,39 +7,30 @@
 #      and everything is there as before
 #   2. to this commit, in the update window, with nobody asking for it
 #
-#   sudo test/update.sh <image>    on a fresh Ubuntu machine it may keep
+# With `power` instead of the first, the power goes twice in the middle of the
+# second, and the update goes on by itself each time the machine is back.
+#
+#   sudo test/update.sh <image> [power]    on a fresh Ubuntu machine it may keep
 #
 # <image> is the platform image of this commit, by digest. The releases come
 # from a server on this machine and are signed with a key made here: nothing
 # is published, and only their addresses and the key differ from real ones.
 # Until a release before this one can update itself, this commit is both.
 set -euo pipefail
-root=$(cd "$(dirname "$0")/.." && pwd)
-image=${1:?usage: test/update.sh <image>@sha256:<digest>}
-[[ $image == *@sha256:* ]] || { echo "the image needs a digest" >&2; exit 1; }
-[ "$(id -u)" -eq 0 ] || { echo "run as root" >&2; exit 1; }
-domain=cell.test
+source "$(dirname "$0")/machine.sh"
+mode=${2:-}
 repo=eigen-hq/eigen-platform
 bad=v98.0.0 good=v99.0.0
-work=$(mktemp -d)
-export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
-log() { printf '\n\033[1m==> %s (%s min)\033[0m\n' "$*" "$((SECONDS / 60))"; }
-fail() {
-  echo "FAIL: $*" >&2
-  echo "--- cell-platform-updates" >&2
-  kubectl -n cell-system get configmap cell-platform-updates -o jsonpath='{.data}' >&2 || true
-  for f in /var/lib/cell/update.log /var/lib/cell/install-failed.json /var/lib/cell/install.json; do echo "--- $f" >&2; tail -n 40 "$f" >&2 || true; done
-  journalctl -u cell-update --no-pager -n 40 >&2 || true
-  kubectl -n cell-system logs deploy/cell-operator --tail=40 >&2 || true
-  echo "--- the cell and its app" >&2
-  kubectl -n cell-system get configmap cell-health -o jsonpath='{.data}' 2>/dev/null | head -c 6000 >&2 || true
-  kubectl get apps,changerequests,alerts >&2 || true
-  kubectl get pods -A --no-headers 2>/dev/null | grep -v 'Running\|Completed' >&2 || true
-  exit 1
+fail_more() {
+  echo "--- cell-platform-updates"
+  kc -n cell-system get configmap cell-platform-updates -o jsonpath='{.data}' || true
+  for f in /var/lib/cell/update.log /var/lib/cell/install-failed.json /var/lib/cell/install.json; do echo "--- $f"; tail -n 40 "$f" || true; done
+  journalctl -u cell-update --no-pager -n 40 || true
+  echo "--- the cell's health"
+  kc -n cell-system get configmap cell-health -o jsonpath='{.data}' 2>/dev/null | head -c 6000 || true
+  kc get alerts || true
 }
-kc() { kubectl --request-timeout=30s "$@"; }
 
-ip=$(ip -4 route get 192.0.2.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
 from=http://$ip:8099
 pub=$work/pub
 mkdir -p "$pub"
@@ -148,12 +139,6 @@ spec:
 YAML
 in_app() { kc -n app-keeper exec deploy/keeper -c app -- sh -c "$1"; }
 ready() { [ "$(kc get app keeper -o jsonpath='{.status.phase}')" = Ready ]; }
-# within <minutes> <what> <command...> waits for it.
-within() {
-  local end=$((SECONDS + $1 * 60)) what=$2
-  shift 2
-  until "$@" >/dev/null 2>&1; do [ "$SECONDS" -lt "$end" ] || fail "$what"; sleep 5; done
-}
 within 10 "the app does not start" ready
 in_app 'echo "written before the update" > /data/note'
 
@@ -182,25 +167,27 @@ print(json.dumps({"data": {"state": json.dumps(st)}}))' >"$work/patch"
 }
 offered() { [ "$(view '.get("latest", "")')" = "$1" ]; }
 
-log "a release that does not come up: an admin takes it"
-src=$work/bad
-this "$src"
-# An image that is there and runs nothing of ours: the worst a release can
-# be. The machine has it already, as every pod needs it.
-pause=$(k3s crictl images -o json | python3 -c 'import json, sys; print(next(d for i in json.load(sys.stdin)["images"] for d in i.get("repoDigests", []) if "pause" in d))')
-make_release "$bad" "$src" "$pause"
-# Held first, so that the window does not take it before the admin does.
-api /v0/platform-update -X PUT -d '{"do":"hold"}' >/dev/null
-look_again
-within 5 "the cell does not see $bad" offered "$bad"
-[ "$(view '["state"]')" = held ] || fail "the cell does not hold: $(view '["says"]')"
-api /v0/platform-update -X PUT -d '{"do":"now"}' >/dev/null
-within 10 "the update to $bad does not begin" begun "$bad"
-within 60 "the update to $bad did not end" ended "$bad"
-[ "$(state)" = "$bad wentBack" ] || fail "after $bad: $(state)"
-[ "$(cat /opt/cell/VERSION)" = "$base" ] || fail "$(cat /opt/cell/VERSION) runs, not $base"
-all_there
-echo "it says: $(view '["says"]')"
+if [ "$mode" != power ]; then
+  log "a release that does not come up: an admin takes it"
+  src=$work/bad
+  this "$src"
+  # An image that is there and runs nothing of ours: the worst a release can
+  # be. The machine has it already, as every pod needs it.
+  pause=$(k3s crictl images -o json | python3 -c 'import json, sys; print(next(d for i in json.load(sys.stdin)["images"] for d in i.get("repoDigests", []) if "pause" in d))')
+  make_release "$bad" "$src" "$pause"
+  # Held first, so that the window does not take it before the admin does.
+  api /v0/platform-update -X PUT -d '{"do":"hold"}' >/dev/null
+  look_again
+  within 5 "the cell does not see $bad" offered "$bad"
+  [ "$(view '["state"]')" = held ] || fail "the cell does not hold: $(view '["says"]')"
+  api /v0/platform-update -X PUT -d '{"do":"now"}' >/dev/null
+  within 10 "the update to $bad does not begin" begun "$bad"
+  within 60 "the update to $bad did not end" ended "$bad"
+  [ "$(state)" = "$bad wentBack" ] || fail "after $bad: $(state)"
+  [ "$(cat /opt/cell/VERSION)" = "$base" ] || fail "$(cat /opt/cell/VERSION) runs, not $base"
+  all_there
+  echo "it says: $(view '["says"]')"
+fi
 
 log "this commit: it comes by itself in the update window"
 src=$work/good
@@ -210,6 +197,21 @@ api /v0/platform-update -X PUT -d '{"do":"auto"}' >/dev/null
 api /v0/update-settings -X PUT -d '{"start":0,"hours":24}' >/dev/null
 look_again
 within 20 "the update to $good does not come by itself" begun "$good"
+if [ "$mode" = power ]; then
+  half() { [ -d /opt/cell.old ]; }
+  # Early, while the release is unpacked and k3s may be replaced, and late,
+  # while the platform's parts are.
+  for after in 15 150; do
+    within 15 "the update to $good does not get to its files" half
+    sleep "$after"
+    half || fail "the update was done before the power went a second time: the test cuts too late"
+    log "the power goes, $after seconds in"
+    tail -n 3 /var/lib/cell/update.log
+    power_cut
+    power_back
+    log "the power is back"
+  done
+fi
 within 60 "the update to $good did not end" ended "$good"
 [ "$(state)" = "$good updated" ] || fail "after $good: $(state)"
 [ "$(cat /opt/cell/VERSION)" = "$good" ] || fail "$(cat /opt/cell/VERSION) runs, not $good"
@@ -217,7 +219,7 @@ all_there
 up_to_date() { [ "$(view '["version"]') $(view '["state"]')" = "$good current" ]; }
 within 5 "the cell does not say it is up to date" up_to_date
 in_history=$(view '["history"]')
-[[ $in_history == *wentBack* && $in_history == *updated* ]] || fail "the history says $in_history"
+[[ ($mode == power || $in_history == *wentBack*) && $in_history == *updated* ]] || fail "the history says $in_history"
 
 log "a key to the AI models holds at once, and stops at once when it is removed"
 # A real machine decides this: left alone, its kubelet brings a changed
@@ -245,4 +247,5 @@ for i in 1 2 3; do
   echo "let in after $took s, refused after $gone s"
 done
 
-log "passed: $base went back from $bad and updated itself to $good"
+if [ "$mode" = power ]; then log "passed: $base updated itself to $good, though the power went twice"
+else log "passed: $base went back from $bad and updated itself to $good"; fi

@@ -120,15 +120,17 @@ func podUsage(pods []podView, cpu, mem map[string]float64) {
 	}
 }
 
-// appList lists in an app's namespace. The API may read there once the
-// operator has set the namespace up (E-70); before, the app has nothing to
-// list.
+// appList lists in an app's namespace. The API may read there from when the
+// operator has set the namespace up (E-70) until that goes with the app;
+// before and after, the app has nothing to list.
 func (s *Server) appList(ctx context.Context, list client.ObjectList, ns string) error {
 	err := s.Kube.List(ctx, list, client.InNamespace(ns))
 	if !apierrors.IsForbidden(err) {
 		return err
 	}
-	if nerr := s.Kube.Get(ctx, client.ObjectKey{Name: ns}, &corev1.Namespace{}); apierrors.IsNotFound(nerr) {
+	var of corev1.Namespace
+	if nerr := s.Kube.Get(ctx, client.ObjectKey{Name: ns}, &of); apierrors.IsNotFound(nerr) ||
+		nerr == nil && (of.DeletionTimestamp != nil || s.now().Sub(of.CreationTimestamp.Time) < time.Minute) {
 		return nil
 	}
 	return err

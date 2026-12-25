@@ -59,6 +59,8 @@ type installPass struct {
 	// callWait is why the call server does not answer yet. It holds up
 	// nothing else of the app.
 	callWait string
+	// rests: nothing of the app runs, and nothing has to (stopped).
+	rests bool
 
 	// What leads people to the app: the routes the app made itself, the
 	// hosts open to them, and what stands in front.
@@ -96,6 +98,9 @@ func (r *AppReconciler) install(ctx context.Context, app *cellv1.App, target *ba
 		if err != nil || wait != "" {
 			return false, wait, err
 		}
+	}
+	if p.rests {
+		return true, resting, nil
 	}
 	return true, "", nil
 }
@@ -821,6 +826,7 @@ func (p *installPass) settle(ctx context.Context) (string, error) {
 func (p *installPass) answers(ctx context.Context) (string, error) {
 	if stop, err := p.stopped(ctx, p.app); err != nil || stop {
 		// Nothing runs to answer the health check (E-506).
+		p.rests = stop
 		return "", err
 	}
 	path := p.app.Spec.Health.Path
