@@ -9,7 +9,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { visit } from "../../lib/visit";
   import { project, standing, type Request } from "../../lib/request";
-  import { AGENTS, appsOf, chart, firstName, guestsOf, initials, isRoleGroup, justInvited, loudest, marks, nameOf, peopleOf, reach, staffOf, uninvited, untilWords, type App, type Mark, type User } from "../../lib/team";
+  import { AGENTS, appsOf, chart, firstName, guestsOf, initials, justInvited, loudest, marks, nameOf, peopleOf, reach, staffOf, teamsOf, uninvited, untilWords, type App, type Mark, type User } from "../../lib/team";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -146,7 +146,7 @@
       ...(agents.length ? [{ key: "/agents", name: "Agents", apps: [], members: agents.map((a) => ({ key: `agents/${a.key}`, name: a.name, agent: true, note: a.paused ? "paused" : undefined, tone: a.paused ? ("sleep" as const) : undefined, off: a.paused })) }] : []),
     ];
   });
-  const groupsLine = (u: User) => u.guest ? `From outside${u.leave ? `, ${untilWords(u)}` : ""}` : [groupNames(u.groups.filter((g) => !isRoleGroup(g))).join(", ") || "no group yet", admins.has(u.username) ? "Admin" : ""].filter(Boolean).join(" · ");
+  const groupsLine = (u: User) => u.guest ? `From outside${u.leave ? `, ${untilWords(u)}` : ""}` : [groupNames(teamsOf(d?.groups ?? []).filter((g) => u.groups.includes(g.name)).map((g) => g.name)).join(", ") || "no group yet", admins.has(u.username) ? "Admin" : ""].filter(Boolean).join(" · ");
   const pick = (key: string) => onnavigate(itemPath("/team", key));
 
   // The latest thing done to people or groups, from the record.

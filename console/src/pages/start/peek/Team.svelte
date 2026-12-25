@@ -3,7 +3,7 @@
   // second factor, then what stands out, each with what to do about it.
   import { api, ApiError, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
-  import { initials, staffOf } from "../../../lib/team";
+  import { initials, staffOf, teamsOf } from "../../../lib/team";
   import { plural } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -67,7 +67,7 @@
 {/if}
 {#if failed}<Failure error={failed} doing="reading the groups" onretry={load} />{/if}
 <div class="wf">
-  {#if groups}<div class="st"><span>Groups</span><b>{groups.filter((g) => !g.name.startsWith("cell-")).length}</b></div>{/if}
+  {#if groups}<div class="st"><span>Groups</span><b>{teamsOf(groups).length}</b></div>{/if}
   <div class="st"><span>Invitations</span><b>{invited ? `${invited} open` : "none open"}</b></div>
   {#if d.security}<div class="st"><span>Admins</span><b>{d.security.admins.length}</b></div>{/if}
 </div>

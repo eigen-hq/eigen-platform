@@ -8,6 +8,7 @@
   import { obj, open as isOpen } from "../../../../lib/change";
   import { waits } from "../../../../lib/decide";
   import { andList } from "../../../../lib/deploy";
+  import { ordered } from "../../../../lib/team";
   import Failure from "../../../../lib/ui/Failure.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Mascot from "@cell/ui/Mascot.svelte";
@@ -49,7 +50,7 @@
       await Promise.all([
         s.readRules(),
         (async () => (places = must(await api.GET("/v0/places")).places ?? []))(),
-        (async () => (groups = must(await api.GET("/v0/groups")).map((g) => g.name)))(),
+        (async () => (groups = [...ordered(must(await api.GET("/v0/groups"))).map((g) => g.name), "cell-admins"]))(),
       ]);
     } catch (e) {
       failed = e;
