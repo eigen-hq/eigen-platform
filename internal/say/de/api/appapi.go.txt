@@ -23,11 +23,18 @@ Copy it again without line breaks.
 {username}, with {~how}
   {username} ({how})
 
+// {as}: …
+{method} {path} as {~as}: {#status}
+  =
+
 A {method} call may change {titleOf}, so a person approves it
   =
 
 Only GET and HEAD read without changing anything; the platform cannot tell what this call does.
   =
+
+searched {doc} of {name} for "{words}": {#found} of {#ops}
+  {doc} von {name} nach „{words}“ durchsucht: {found} von {ops}
 
 at any of the usual places ({docPaths})
   an den üblichen Stellen ({docPaths})

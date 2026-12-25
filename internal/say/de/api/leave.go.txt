@@ -1,6 +1,12 @@
 set the leave of
   deinen eigenen Abschied festlegen
 
+leaves on {@utc}
+  verlässt die Firma am {utc}
+
+before on {@utc}
+  vorher am {utc}
+
 The day is missing
   Der Tag fehlt
 

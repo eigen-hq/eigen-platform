@@ -4,8 +4,12 @@
 it runs short now: the cell stops apps that use more than they asked for, the platform last
   jetzt wird es eng: Die Plattform hält Apps an, die mehr verbrauchen, als sie angefordert haben, sich selbst zuletzt
 
-the most: {top}
+// {top}: app builds | storage | the platform
+the most: {~top}
   am meisten: {top}
+
+app builds
+  Bauen von Apps
 
 evicted
   =

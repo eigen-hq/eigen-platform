@@ -37,6 +37,9 @@ There is already an access of this name
 {name} has one called "{name2}".
   {name} hat schon einen namens „{name2}“.
 
+write {write}, public {public}
+  =
+
 This access is not there any more
   Diesen Zugang gibt es nicht mehr
 

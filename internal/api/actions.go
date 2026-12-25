@@ -59,7 +59,7 @@ type actionKey struct{}
 type actionNote struct {
 	id      int64
 	targets []string
-	detail  string
+	detail  string `said:"mixed"` // it comes back as store.Action.Detail
 	failed  bool
 }
 

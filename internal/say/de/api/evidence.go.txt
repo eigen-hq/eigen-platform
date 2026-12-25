@@ -226,6 +226,9 @@ a restore has proven the backup of every app
 a restore has proven the backup of {#proven} of them
   bei {proven} davon hat ein Probelauf gezeigt, dass das Backup funktioniert
 
+{@since} to {@until}, manifest sha256:{fingerprint}
+  {since} bis {until}, Bauplan sha256:{fingerprint}
+
 The summary to read and hand over; print it to keep it as a PDF.
   Die Zusammenfassung zum Lesen und Weitergeben. Druck sie als PDF, wenn du sie behalten willst.
 

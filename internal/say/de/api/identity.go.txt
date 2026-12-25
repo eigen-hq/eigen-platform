@@ -136,7 +136,7 @@ Its removal, change {name}, is under way
 waiting for ChangeRequest/
   =
 
-// {before}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | Make a new password again | …
+// {before}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | …
 waits for change {~before} to end first
   wartet noch auf das Ende der Änderung {before}
 
@@ -151,6 +151,15 @@ It goes when the agent goes.
 
 Remove the agent instead.
   Entferne stattdessen den Agenten.
+
+a program's account, deleted at once
+  das Konto eines Programms, sofort gelöscht
+
+deleted at once
+  sofort gelöscht
+
+deleted at once, with the mailbox
+  sofort gelöscht, samt Postfach
 
 // {name}: Support | person
 {~name} is still here, because their computers could not be locked
@@ -178,9 +187,6 @@ locks once it is on: {~computers}
 
 {title} goes with {person}, who was removed: an own app is its owner's alone
   {title} geht mit {person}: Das Konto wurde entfernt, und eine eigene App gehört nur dieser einen Person
-
-removed {person}
-  {person} entfernt
 
 nothing is removed
   es wurde nichts entfernt
@@ -286,6 +292,10 @@ The group would stay as it is.
 Give it a new name, or say what it is: a department, a team or a group.
   Gib ihr einen neuen Namen, oder sag, was sie ist: eine Abteilung, ein Team oder eine Gruppe.
 
+// {title}:  users
+called {~title}
+  heißt jetzt {title}
+
 Nothing would change.
   Es würde sich nichts ändern.
 
@@ -300,3 +310,6 @@ They cannot come in and go at once.
 
 Take them off one of the two.
   Streich die Person von einer der beiden.
+
+added {add}
+  {add} hinzugefügt

@@ -639,7 +639,8 @@ func (t *Tree) holds(p part, more func(spring), near bool) []string {
 		return out
 	}
 	var out []string
-	w := t.walk(func(s spring) {
+	var w *walk
+	w = t.walk(func(s spring) {
 		c, ok := t.constant(s.x)
 		if ok && s.by.by == nil {
 			c, _, _ = strings.Cut(c, technical)
@@ -649,6 +650,13 @@ func (t *Tree) holds(p part, more func(spring), near bool) []string {
 			out = append(out, c)
 		} else if len(t.said(s, nil)) > 0 {
 			out = append(out, "…")
+		} else if ps := t.parts(s.x, s.in, s.by); joins.MatchString(bare(ps)) {
+			// What puts others together (cell.AndList) holds what they do.
+			for _, p := range ps {
+				if p.arg != nil {
+					w.value(p.arg, p.in, filled{})
+				}
+			}
 		}
 		more(s)
 	})

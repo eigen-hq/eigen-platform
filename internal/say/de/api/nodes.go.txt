@@ -23,6 +23,9 @@ For at most 24 hours, so nobody forgets that the cell repairs nothing meanwhile.
 Pick an earlier end.
   Wähle ein früheres Ende.
 
+until {@until}
+  bis {until}
+
 it stays in site {site}
   sie soll am Standort {site} bleiben
 

@@ -16,6 +16,9 @@ It was removed, or it belongs to somebody else.
 Look at the list again.
   Sieh dir die Liste noch einmal an.
 
+a computer of {person}
+  ein Computer von {person}
+
 A screen can lock after 1 to 120 minutes
   Ein Bildschirm kann sich nach 1 bis 120 Minuten sperren
 
@@ -43,6 +46,12 @@ It has 8 to 63 letters, digits and signs, without a space at its start or end.
 Look on the router or ask who set it up.
   Schau auf dem Router nach, oder frag die Person, die ihn eingerichtet hat.
 
+Wi-Fi {name}
+  WLAN {name}
+
+no Wi-Fi
+  kein WLAN
+
 No app in the store goes by {plain}
   Im App-Store gibt es {plain} nicht
 
@@ -67,6 +76,9 @@ The list is full.
 Take off one that nobody needs.
   Entferne eine, die niemand braucht.
 
+without {plain}
+  ohne {plain}
+
 This app is not on the list any more
   Diese App steht nicht mehr auf der Liste
 
@@ -75,6 +87,10 @@ Computers do not get it from the company.
 
 Nothing is left to do.
   Es ist nichts mehr zu tun.
+
+// {deviceName}: …
+{~deviceName} is reported lost
+  {deviceName} ist als verloren gemeldet
 
 you
   du
@@ -129,6 +145,9 @@ Sign in again on the devices you still have.
 {name} is signed out
   {name} ist abgemeldet
 
+is back
+  ist wieder da
+
 This computer is erased
   Dieser Computer ist gelöscht
 
@@ -143,6 +162,9 @@ Take it off the list.
 
 a new computer
   ein neuer Computer
+
+is to be erased
+  wird gelöscht
 
 Only a locked computer can be erased
   Nur ein gesperrter Computer lässt sich löschen
@@ -167,6 +189,12 @@ allowed is true or false.
 
 Send it again with one of the two.
   Schick es noch einmal, mit einem von beiden.
+
+may use company apps although it is not safe
+  darf die Apps der Firma nutzen, obwohl er nicht sicher ist
+
+follows the rule for company apps again
+  hält sich wieder an die Regel für die Apps der Firma
 
 This kind of computer cannot join yet
   Diese Art Computer kann noch nicht dazukommen

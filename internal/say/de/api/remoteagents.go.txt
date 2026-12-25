@@ -76,6 +76,9 @@ It does not follow A2A, the language agents talk to each other in.
 Check its address, or ask its maker.
   Prüfe die Adresse, oder frag bei denen nach, die den Agenten gebaut haben.
 
+remote task {id}
+  Aufgabe {id} von außen
+
 Remote task {id} (context {contextID}) was accepted, but this task could not record it, so it cannot read it later
   Der Agent von außen hat den Auftrag {id} (Kontext {contextID}) angenommen, aber diese Aufgabe konnte das nicht festhalten und kann die Antwort später nicht abrufen
 

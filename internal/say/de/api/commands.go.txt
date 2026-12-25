@@ -41,22 +41,18 @@ Or run the interpreter with the script and its help as a command, which an admin
 In {app}, read {~says}
   In {app} {says} lesen
 
-// {says}: …
-In {app}, run `{~says}`
-  In {app} `{says}` ausführen
-
 as {user}
   als {user}
 
+// {as}: …
 // {effectWord}: changes | deletes | only adds | only reads
-// {s}: …
-{~s} (an admin let commands like it run by themselves; it {~effectWord})
-  {s} (ein Admin hat erlaubt, dass solche Befehle von selbst laufen, und dieser {effectWord|only reads=liest nur|only adds=fügt nur etwas hinzu|changes=ändert etwas|deletes=löscht etwas|{effectWord}})
+In {app}, run `{run}`{~as} (an admin let commands like it run by themselves; it {~effectWord})
+  In {app} `{run}`{as} ausführen (ein Admin hat erlaubt, dass solche Befehle von selbst laufen, und dieser {effectWord|only reads=liest nur|only adds=fügt nur etwas hinzu|changes=ändert etwas|deletes=löscht etwas|{effectWord}})
 
+// {as}: …
 // {effect}: change | read
-// {s}: …
-{~s} (the agent expects it to {~effect})
-  {s} (der Agent rechnet damit, dass der Befehl {effect|read=nur liest|add=nur etwas hinzufügt|change=etwas ändert|delete=etwas löscht|{effect}})
+In {app}, run `{run}`{~as} (the agent expects it to {~effect})
+  In {app} `{run}`{as} ausführen (der Agent rechnet damit, dass der Befehl {effect|read=nur liest|add=nur etwas hinzufügt|change=etwas ändert|delete=etwas löscht|{effect}})
 
 only reads
   liest nur

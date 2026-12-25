@@ -53,6 +53,12 @@ The person has to say yes to exactly this first
 Tell them what it does and that it cannot be undone or costs money. Once they said yes, call it with confirmed.
   =
 
+{id}: a link for the person to finish it
+  {id}: ein Link, mit dem die Person es selbst abschließt
+
+{id}: read
+  {id}: gelesen
+
 The answer to this is for you alone
   Die Antwort hierauf ist nur für dich
 

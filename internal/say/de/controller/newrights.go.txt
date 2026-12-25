@@ -1,4 +1,5 @@
-The version of {title} that runs now could do more if you allow it: {&moreRights}.
+// {moreRights}: …
+The version of {title} that runs now could do more if you allow it: {&~moreRights}.
   Die Version von {title}, die jetzt läuft, könnte mehr, wenn du es erlaubst: {moreRights}.
 
 only a person lets an app do more than before. Until you say yes, {title} works on without it

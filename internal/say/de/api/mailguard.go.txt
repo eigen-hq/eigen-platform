@@ -52,6 +52,9 @@ The release is noted; the mail server takes it within a minute
 Released; the held mail goes out at the server's next try
   Die Mails sind freigegeben und gehen beim nächsten Versuch des Mailservers raus
 
+{#n} held mails sent
+  {n|1=1 zurückgehaltene Mail|{n} zurückgehaltene Mails} verschickt
+
 Give it a limit of its own.
   Gib dem Absender eine eigene Grenze.
 
@@ -70,6 +73,9 @@ Release it if the mail is wanted.
 {name} is locked; the mail waiting in the queue is still held
   {name} ist gesperrt, die wartenden Mails sind weiter angehalten
 
+locked {name}, {#dropped} queued mails deleted
+  {name} gesperrt, {dropped|1=1 wartende Mail|{dropped} wartende Mails} gelöscht
+
 Unlock them once they choose a new password.
   Entsperre das Konto, sobald die Person ein neues Passwort wählt.
 
@@ -78,6 +84,9 @@ Set a limit within the host's.
 
 The limit is saved; the mail server takes it within a minute
   Die Grenze ist gespeichert, der Mailserver übernimmt sie innerhalb einer Minute
+
+{a}: {#hour} an hour, {#day} a day: {why}
+  {a}: {hour} pro Stunde, {day} pro Tag: {why}
 
 A limit is a number from 0 (none) to 1,000,000
   Eine Grenze ist eine Zahl von 0 (keine) bis 1.000.000

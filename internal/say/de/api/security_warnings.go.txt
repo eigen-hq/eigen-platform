@@ -20,7 +20,7 @@ The second step to sign in was reset for {users} by {~who}
 {users} is a new admin, added by {~who}
   {who|a person=Jemand hat {users} als Admin hinzugefügt|an agent=Ein Agent hat {users} als Admin hinzugefügt|{users} ist jetzt Admin, gemacht hat das {who}}
 
-// {detail}: , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+// {detail}:  and the bucket | , the database | , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
 // {who}: a person | an agent
 The list of admins was changed by {~who} ({~detail})
   {who|a person=Jemand hat|an agent=Ein Agent hat|{who} hat} die Liste der Admins geändert ({detail})
@@ -45,13 +45,13 @@ The password of {users} was set by {~who}
 The account of {users} was used by {~who}
   {who|a person=Jemand hat das Konto von {users} benutzt|an agent=Ein Agent hat das Konto von {users} benutzt|Das Konto von {users} wurde benutzt, gemacht hat das {who}}
 
-// {detail}: , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+// {detail}:  and the bucket | , the database | , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
 // {guardWho}: a person | an admin of the identity | an agent | the cell's flood rule | the cell's mail guard
 // {targets}: cell | mail | switchover
 Mail from {~targets} is held back by {~guardWho}: {~detail}
   {guardWho|a person=Jemand hält|an agent=Ein Agent hält|an admin of the identity=Ein Admin der Anmeldung hält|the cell's flood rule=Der Flut-Wächter der Plattform hält|the cell's mail guard=Der Mail-Wächter der Plattform hält|{guardWho} hält} Mails von {targets} zurück: {detail}
 
-// {detail}: , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+// {detail}:  and the bucket | , the database | , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
 // {guardWho}: a person | an admin of the identity | an agent | the cell's flood rule | the cell's mail guard
 // {targets}: cell | mail | switchover
 {~targets} now checks its visitors, switched on by {~guardWho} ({~detail})
@@ -60,7 +60,7 @@ Mail from {~targets} is held back by {~guardWho}: {~detail}
 now open:
   jetzt offen:
 
-// {open}: , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+// {open}:  and the bucket | , the database | , with the mailbox | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
 // {who}: a person | an agent
 The cell is less protected now, changed by {~who}: {~open}
   {who|a person=Jemand hat|an agent=Ein Agent hat|{who} hat} etwas umgestellt, und die Plattform ist jetzt weniger geschützt: {open}

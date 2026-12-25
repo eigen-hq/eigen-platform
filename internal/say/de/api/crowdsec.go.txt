@@ -58,6 +58,9 @@ The ingress lets it in already; a ban ends by itself after 4 hours.
 See who is banned now.
   Sieh dir an, wer gerade ausgesperrt ist.
 
+lifted the ban of {string}
+  Sperre von {string} aufgehoben
+
 This cell has no detection at its edge
   Hier läuft keine Angriffserkennung
 

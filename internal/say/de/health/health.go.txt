@@ -98,9 +98,6 @@ the backup target holds no full copy of {~what} yet, so they could not be brough
 the last base backup of {~what} failed: {failed}
   das letzte vollständige Backup für {what} hat nicht geklappt: {failed}
 
-storage
-  Speicher
-
 no default StorageClass
   keine StorageClass als Standard
 

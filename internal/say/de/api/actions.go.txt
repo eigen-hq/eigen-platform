@@ -7,6 +7,3 @@ via {~via}
 
 by the assistant of {desk}
   vom Assistenten von {desk}
-
-HTTP {#status}
-  =

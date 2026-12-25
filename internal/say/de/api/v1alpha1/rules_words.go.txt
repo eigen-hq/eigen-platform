@@ -16,6 +16,12 @@ from {/addresses}
 from addresses registered in {/countryNames}
   von Adressen aus {countryNames}
 
+anyone
+  alle
+
+the cell's other apps
+  die anderen Apps
+
 on port {/ps}
   auf Port {ps}
 
@@ -25,10 +31,8 @@ on port 443
 over TLS
   über TLS
 
-anyone
-  alle
-
-except {/ex}
+// {ex}:  on port 443 | , over TLS | a device in the mesh | anyone | from the company network | signed in | the cell's other apps | the internet | …
+except {/~ex}
   außer {ex}
 
 Its extra hosts ({names}) keep the reach they had: the rules do not cover them yet.
@@ -37,7 +41,7 @@ Its extra hosts ({names}) keep the reach they had: the rules do not cover them y
 Port {port} ({#port2}/{protocol})
   Port {port} ({port2}/{protocol})
 
-// {words}: anyone | the internet | …
+// {words}:  on port 443 | , over TLS | a device in the mesh | anyone | from the company network | signed in | the cell's other apps | the internet | …
 nobody {/~words} gets in (rule "{name}")
   {words|anyone=alle|{words}}: kein Zugang (Regel „{name}“)
 
@@ -51,7 +55,7 @@ of the rest, only
   sonst nur
 
 // {lead}: of the rest, only | only
-// {who}: , after the cell's sign-in | anyone | the internet | …
+// {who}:  on port 443 | , after the cell's sign-in | , over TLS | a device in the mesh | anyone | from the company network | signed in | the cell's other apps | the internet | …
 {~lead} {~who} (rule {quoted})
   {lead|only=nur|of the rest, only=sonst nur|{lead}} {who|anyone=alle|anyone, after the cell's sign-in=alle, nach der Anmeldung der Plattform|{who}} (Regel {quoted})
 
@@ -68,15 +72,16 @@ of the rest,
   {lead|of the rest, =sonst |{lead}}{reachText} (so ist die App eingestellt)
 
 // {limitWords}: no limit | …
-// {words}: anyone | the internet | …
+// {words}:  on port 443 | , over TLS | a device in the mesh | anyone | from the company network | signed in | the cell's other apps | the internet | …
 {/~words}: {~limitWords} (rule "{name}")
   {words|anyone=alle|{words}}: {limitWords} (Regel „{name}“)
 
-// {words}: anyone | the internet | …
+// {words}:  on port 443 | , over TLS | a device in the mesh | anyone | from the company network | signed in | the cell's other apps | the internet | …
 {/~words}: first the visitor check in the browser (rule "{name}")
   {words|anyone=alle|{words}}: erst die Prüfung im Browser (Regel „{name}“)
 
-where the cell's sign-in stands, only {/groups} (its groups)
+// {groups}: people
+where the cell's sign-in stands, only {/~groups} (its groups)
   wo die Anmeldung der Plattform davorsteht, nur {groups} (die Gruppen der App)
 
 no limit
@@ -92,18 +97,16 @@ uploads up to {string}
 {~parts} per visitor
   pro Besucher {parts}
 
-// {words}: anyone | the internet | …
+// {words}:  on port 443 | , over TLS | a device in the mesh | anyone | from the company network | signed in | the cell's other apps | the internet | …
 never {/~words} (rule "{name}")
   nie {words} (Regel „{name}“)
 
-only {/where} (rule {quoted}), besides the cell's services it needs
+// {where}:  on port 443 | , over TLS | a device in the mesh | anyone | from the company network | signed in | the cell's other apps | the internet | …
+only {/~where} (rule {quoted}), besides the cell's services it needs
   nur {where} (Regel {quoted}), dazu die Dienste der Plattform, die sie braucht
 
 websites and services on the internet (ports 80 and 443)
   Websites und Dienste im Internet (Ports 80 und 443)
-
-the cell's other apps
-  die anderen Apps
 
 nothing outside the cell
   nichts außerhalb der Plattform

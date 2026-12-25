@@ -13,6 +13,12 @@ An empty one takes yours out.
 Say which address I should write to.
   Sag mir, an welche Adresse ich schreiben soll.
 
+mail goes to their mailbox on the cell
+  Mails gehen an das Postfach hier
+
+mail address taken away
+  Mailadresse entfernt
+
 That does not look like a mail address
   Das sieht nicht nach einer Mailadresse aus
 
@@ -36,6 +42,15 @@ Take your own mailbox, {box}.
 
 Or an address outside this cell.
   Oder eine Adresse außerhalb dieser Plattform.
+
+back to the mail address before
+  wieder die frühere Mailadresse
+
+new mail address, confirmed with a code
+  neue Mailadresse, mit einem Code bestätigt
+
+new mail address, not confirmed: the cell sends no mail
+  neue Mailadresse, nicht bestätigt: Hier gehen noch keine Mails raus
 
 I cannot check that this address is yours yet
   Ich kann noch nicht prüfen, ob diese Adresse dir gehört
@@ -78,6 +93,9 @@ Check the address for a typo and try again.
 
 If it fails again, ask an admin whether the cell's mail works.
   Klappt es wieder nicht, frag einen Admin, ob die Plattform Mails verschicken kann.
+
+code sent to a new mail address
+  Code an eine neue Mailadresse geschickt
 
 Send a new code.
   Lass dir einen neuen Code schicken.

@@ -11,9 +11,6 @@ the domain {d}
 {email} of {username}, the app {app}'s address
   {email} von {username} (Adresse der App {app})
 
-{email} of {username}
-  {email} von {username}
-
 One record is missing at your domain
   Bei deiner Domain fehlt ein Eintrag
 

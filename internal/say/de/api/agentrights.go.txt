@@ -1,5 +1,21 @@
+// {rightWords}: …
+asks to {~rightWords}
+  bittet um ein Recht: {rightWords}
+
+call {tool} in a task about the whole cell
+  {tool} in einer Aufgabe über die ganze Plattform aufrufen
+
+call {tool} about app {app}
+  {tool} für die App {app} aufrufen
+
 Nothing waits here.
   Hier wartet nichts mehr.
+
+for this task:
+  für diese Aufgabe:
+
+for good:
+  dauerhaft:
 
 This agent does not exist any more
   Diesen Agenten gibt es nicht mehr

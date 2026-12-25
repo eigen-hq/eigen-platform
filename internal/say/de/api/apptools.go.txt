@@ -22,6 +22,10 @@ Use its own API: find the operation in the description it serves, then call it.
 Or its CLI.
   Oder nutze die Befehlszeile der App.
 
+// {how}: no sign-in (the app has none) | the cell's sign-in | the key of the app's admin | …
+for {username}, with {~how}
+  für {username}: {how}
+
 App {name} did not answer as it should
   Die App {name} hat nicht so geantwortet, wie sie soll
 

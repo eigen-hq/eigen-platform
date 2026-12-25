@@ -56,6 +56,10 @@ Or stop it first.
 Somebody started it a moment ago.
   Jemand hat ihn gerade eben gestartet.
 
+// {title}: Google Workspace | Microsoft 365
+let the cell in at {~title}
+  Zugriff auf {title} erlaubt
+
 The code ran out
   Der Code ist abgelaufen
 
@@ -225,6 +229,10 @@ Connect or book another server first.
 Or leave out who has the most, or a team's files.
   Oder lass etwas weg: die Person mit den meisten Daten oder die Dateien eines Teams.
 
+// {title}: Google Workspace | Microsoft 365
+copy everything from {~title}
+  alles aus {title} kopieren
+
 There is nothing to switch now
   Gerade gibt es nichts zu wechseln
 
@@ -249,6 +257,9 @@ Without it nobody can tell that {domain} belongs to this cell, and your mail wou
 Add the entry the page shows where you manage your domain. The platform sees it within a minute or two.
   Füge den Eintrag, den die Seite zeigt, dort hinzu, wo du deine Domain verwaltest. Die Plattform merkt es nach ein, zwei Minuten.
 
+everyone works here now, {domain} included
+  alle arbeiten jetzt hier, auch die Mails von {domain} kommen hier an
+
 There is nothing to finish yet
   Noch gibt es nichts abzuschließen
 
@@ -263,3 +274,7 @@ People get their way in at this moment.
 
 Wait until it is done, then finish the move.
   Warte, bis er fertig ist, und schließe dann den Umzug ab.
+
+// {title}: Google Workspace | Microsoft 365
+stop the move from {~title}
+  den Umzug von {title} abbrechen

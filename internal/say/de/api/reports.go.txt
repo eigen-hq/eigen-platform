@@ -52,6 +52,9 @@ An agent is on it already and hears of this too. How it ends comes back here by 
 This is known: an agent found out what helps, and an admin has yet to say yes or do something. How it ends comes back here by itself, and by mail if they are away.
   Das ist schon bekannt. Ein Agent hat herausgefunden, was hilft, und ein Admin muss noch Ja sagen oder etwas tun. Wie es ausgeht, kommt von selbst in dieses Gespräch, und per Mail, wenn die Person nicht da ist.
 
+to task {name}
+  an die Aufgabe {name}
+
 Your `summary` goes to {name}, who is no admin and not technical: say whether it works again, or what happens next, in one to three plain sentences, with what they can do meanwhile. No other person's name, no line of a log, no address of a machine in it; that belongs in the findings, which only admins read.
   =
 

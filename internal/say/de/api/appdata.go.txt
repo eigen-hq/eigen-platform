@@ -72,3 +72,6 @@ See what there is to look at.
 
 Its database or its files are busy or away.
   An ihre Datenbank oder ihre Dateien kommt gerade niemand heran.
+
+looked into {place} of {name}: {#total} found
+  in {place} von {name} nachgesehen: {total} gefunden

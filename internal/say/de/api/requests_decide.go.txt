@@ -161,7 +161,7 @@ It is not from the catalog: nobody tested it here. Check who makes it before you
 What it needs shows as it is prepared. If that reaches past the app itself, you are asked about it then.
   Was sie braucht, zeigt sich beim Vorbereiten. Geht das über die App selbst hinaus, wirst du dann gefragt.
 
-// {summary}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | …
+// {summary}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
 The platform could not read it: {~summary}
   Die Plattform konnte es nicht lesen: {summary}
 

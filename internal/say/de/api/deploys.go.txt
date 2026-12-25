@@ -268,7 +268,7 @@ Start it again on the app's page.
 It is too late to change this
   Das lässt sich jetzt nicht mehr ändern
 
-// {summary}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | …
+// {summary}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
 The install is through: {~summary}.
   So steht es um die Installation: {summary|Cancelled=Sie wurde abgebrochen|{summary}}.
 
@@ -301,9 +301,6 @@ Start it as your own app, or ask an admin.
 
 Only an admin adds apps here
   Apps fügt hier nur ein Admin hinzu
-
-Only admins start own apps in this cell. An admin can let everyone, on the Apps page under People's own apps.
-  Eigene Apps dürfen hier nur Admins starten. Ein Admin kann es allen erlauben, auf der Seite „Apps“ unter „Persönliche Apps“.
 
 This app follows no repository
   Diese App folgt keinem Repository

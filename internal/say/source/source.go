@@ -574,7 +574,8 @@ func (t *Tree) formats(c *ast.CallExpr, at int) bool {
 func (w *walk) value(e ast.Expr, in *call, by filled) {
 	e = ast.Unparen(e)
 	if s, ok := w.constant(e); ok {
-		if wordy.MatchString(s) {
+		// "%d %s" has its words from what fills it.
+		if wordy.MatchString(s) || by.by != nil && strings.Contains(s, "%s") {
 			w.found(spring{e, in, by})
 		}
 		return

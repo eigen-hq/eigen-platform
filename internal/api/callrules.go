@@ -505,19 +505,22 @@ func (s *Server) sendRuled(ctx context.Context, cr *cellv1.ChangeRequest) cellv1
 // arguments cut, as the step shows them whole (E-614: a plan stays within
 // 16 KiB).
 func callSays(app *cellv1.App, c cellv1.AppCall) string {
-	with := func(text string) string {
-		if text == "" {
-			return ""
-		}
-		if r := []rune(text); len(r) > maxSaysBody {
-			text = string(r[:maxSaysBody]) + "..."
-		}
-		return " with " + text
-	}
+	title, sent := titleOf(app), c.Body
 	if c.Tool != "" {
-		return fmt.Sprintf("In %s, use the tool %s", titleOf(app), c.Tool) + with(c.Arguments)
+		sent = c.Arguments
 	}
-	return fmt.Sprintf("In %s, call %s %s", titleOf(app), c.Method, c.Path) + with(c.Body)
+	if r := []rune(sent); len(r) > maxSaysBody {
+		sent = string(r[:maxSaysBody]) + "..."
+	}
+	switch {
+	case c.Tool != "" && sent != "":
+		return fmt.Sprintf("In %s, use the tool %s with %s", title, c.Tool, sent)
+	case c.Tool != "":
+		return fmt.Sprintf("In %s, use the tool %s", title, c.Tool)
+	case sent != "":
+		return fmt.Sprintf("In %s, call %s %s with %s", title, c.Method, c.Path, sent)
+	}
+	return fmt.Sprintf("In %s, call %s %s", title, c.Method, c.Path)
 }
 
 // maxSaysBody is how much of a call's body or arguments its words show.

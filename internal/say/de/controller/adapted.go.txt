@@ -8,9 +8,6 @@ The repository does not fetch: {~lastLines}
 The copy shares no history with its project, so nobody can tell what was changed in it. Say on the app's page which version the copy started from.
   Deine Kopie hat mit dem Projekt keinen gemeinsamen Ursprung. Deshalb lässt sich nicht erkennen, was darin geändert wurde. Gib auf der Seite der App an, von welcher Version die Kopie stammt.
 
-{#collisionCount} files collide
-  {collisionCount} Dateien überschneiden sich
-
 // {what}: 1 file collides | …
 Your changes do not fit {version}: {~what} ({names}). The app stays on the version it runs.
   Deine Änderungen passen nicht zu {version}: {what|1 file collides=eine Datei überschneidet sich|{what}} ({names}). Die App bleibt auf ihrer jetzigen Version.

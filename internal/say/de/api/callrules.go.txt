@@ -31,7 +31,7 @@ App {name} listed no tools
 A rule of {titleOf} lets calls like {~like} run by themselves, but {~why}: a person approves this one.
   =
 
-// {failureText}: A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | A rule names them by their username. | …
+// {failureText}:  and the bucket | , the database | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
 the platform could not read {titleOf}'s description of its API to check it ({~failureText})
   =
 
@@ -49,6 +49,10 @@ call
 this task has a change that failed, was declined or has not ended, or the task is not for an active admin, or came through an assistant
   =
 
+// {like}: …
+by the rule "{~like}" of {name}, as change {name2}
+  nach der Regel „{like}“ von {name}, als Änderung {name2}
+
 A rule of {titleOf} covers this call: change {name} backs {titleOf2} up first, then sends it as {username} and checks the app. You hear how it went when the change ends; what {titleOf3} answers beyond its status is not kept, so read what you need from it afterwards.
   =
 
@@ -58,13 +62,17 @@ A rule of {titleOf} covers this call: change {name} backs {titleOf2} up first, t
 {titleOf} answered {#status}
   {titleOf} hat mit {status} geantwortet
 
-// {arguments}: …
-In {titleOf}, use the tool {tool}{~arguments}
-  In {titleOf} ein Werkzeug nutzen: {tool}{arguments}
+In {title}, use the tool {tool} with {sent}
+  In {title} das Werkzeug {tool} nutzen, mit {sent}
 
-// {body}: …
-In {titleOf}, call {method} {path}{~body}
-  In {titleOf} etwas aufrufen: {method} {path}{body}
+In {title}, use the tool {tool}
+  In {title} das Werkzeug {tool} nutzen
+
+In {title}, call {method} {path} with {sent}
+  In {title} {method} {path} aufrufen, mit {sent}
+
+In {title}, call {method} {path}
+  In {title} {method} {path} aufrufen
 
 Step {#step} offers no such rule
   Schritt {step} bietet so eine Regel nicht an
@@ -97,7 +105,7 @@ The rules did not go in: the plan's answer does not read
 approved in task {task}
   freigegeben in Aufgabe {task}
 
-// {failureText}: . It waits for you:  | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | …
+// {failureText}:  and the bucket | , the database | . It waits for you:  | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
 The rule for calls like {&likes} did not go in: {~failureText}.
   =
 

@@ -25,11 +25,13 @@ all its data
 stays
   bleibt
 
-{&x} are deleted from the cell for good.
+// {x}: all its data | its database | its files
+{&~x} are deleted from the cell for good.
   {x} werden hier endgültig gelöscht.
 
+// {holds}: all its data | its database | its files
 // {stay}:  stay |  stays
-{title} goes; {&holds}{~stay} in the cell for when you install it again.
+{title} goes; {&~holds}{~stay} in the cell for when you install it again.
   {title} wird entfernt. Ihre Daten {stay| stay=bleiben| stays=bleiben|{holds}} hier, falls du die App wieder installierst.
 
 Right before, the platform makes one more backup, and removes nothing if that fails. The backups stay.

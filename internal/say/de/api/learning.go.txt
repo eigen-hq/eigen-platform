@@ -5,3 +5,6 @@
 // {kind}: restart | update
 An admin undid {#count} of the {~kind}s {name} made alone. It could ask first.
   Ein Admin hat {count} {kind|restart=Neustarts|update=Updates|{kind}} rückgängig gemacht, die {name} allein entschieden hatte. {name} könnte vorher fragen.
+
+{name}: ask first before a {kind}: {askFirst}
+  =

@@ -1,3 +1,6 @@
+malware scanner: {mode}
+  Prüfung auf Schadsoftware: {mode}
+
 This file is not locked away any more
   Diese Datei ist nicht mehr in Quarantäne
 
@@ -12,6 +15,12 @@ Someone released it.
 
 The mail server did not take the mail, it stays in quarantine
   Der Mailserver hat die Mail nicht angenommen, sie bleibt in Quarantäne
+
+released from quarantine: {findName}
+  aus der Quarantäne freigegeben: {findName}
+
+deleted from quarantine: {findName}
+  aus der Quarantäne gelöscht: {findName}
 
 This file is still locked away
   Diese Datei ist noch in Quarantäne

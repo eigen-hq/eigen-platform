@@ -20,6 +20,9 @@ Leave the key empty.
 You cannot open this
   Das kannst du nicht öffnen
 
+Bearer
+  =
+
 key
   Schlüssel
 
@@ -34,6 +37,11 @@ A name and a password with a colon between, like anna:app-password.
 
 Enter both.
   Trage beides ein.
+
+// {scheme}: Bearer
+// {username}: the installation
+a key of {~username} for {name} ({~scheme})
+  ein Schlüssel von {username|the installation=der Installation|{username}} für {name} ({scheme})
 
 The app gives it to you.
   Du bekommst ihn von der App.

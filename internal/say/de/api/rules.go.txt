@@ -129,6 +129,9 @@ Give the office's or partner's addresses, such as 203.0.113.7 or 203.0.113.0/28,
 {a} lies in the cell's own networks, which every rule lets in.
   {a} liegt in den eigenen Netzen der Plattform, und die lässt jede Regel herein.
 
+place {name}: {addresses}
+  Ort {name}: {addresses}
+
 // {msg}: A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | Limits and the check go by address | Name the devices in the company network | Only a limit rule has a limit | That is no address or range | That is no country's code | That is no path a rule can hold | …
 Changed so, {name} breaks the rules of {titleOf}: {~msg}
   Mit dieser Änderung passt {name} nicht mehr zu den Regeln von {titleOf}: {msg}
@@ -144,3 +147,6 @@ A rule without its place would let in, or keep out, nobody: change those rules f
 
 Change the apps' rules.
   Ändere die Regeln der Apps.
+
+place {name} removed
+  Ort {name} entfernt

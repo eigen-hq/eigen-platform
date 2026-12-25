@@ -1,6 +1,3 @@
-{#people} people
-  {people} Personen
-
 Provisioned
   =
 

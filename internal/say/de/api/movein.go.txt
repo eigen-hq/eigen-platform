@@ -55,14 +55,16 @@ Wait until it is done; its progress shows here.
 groups
   Gruppen
 
-settings
-  Einstellungen
-
 knowledge
   Wissen
 
 apps
   Apps
+
+// {count}: …
+// {count2}: …
+from {cell}: {~count}, {~count2}
+  aus {cell}: {count}, {count2}
 
 bring {name} in from export {folder} of {cell}
   {name} aus dem Export {folder} von {cell} hierher holen

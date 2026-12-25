@@ -94,8 +94,21 @@ Set the lists again with reputationKey, the key your account with the list shows
 Or choose a list that takes no key.
   Oder wähle eine Liste, die keinen Schlüssel braucht.
 
+reputation key removed
+  Schlüssel für die Listen entfernt
+
+reputation key set
+  Schlüssel für die Listen gespeichert
+
+// {opened}: …
+now open: {~opened}
+  jetzt offen: {opened}
+
 Only visitors of a web address can be checked.
   Prüfen lassen sich nur Besucher einer Webadresse.
+
+visitor check off: {reason}
+  Prüfung der Besucher ausgeschaltet: {reason}
 
 The check lasts from a minute to a week
   Die Prüfung kann eine Minute bis eine Woche dauern
@@ -114,6 +127,13 @@ At most 8 paths
 
 Check the whole app instead: leave paths out.
   Prüfe stattdessen die ganze App und lass die Pfade weg.
+
+every page
+  jede Seite
+
+// {where}: every page
+visitor check on {~where} until {@until}: {reason}
+  Prüfung der Besucher für {where|every page=jede Seite|{where}} bis {until}: {reason}
 
 Limits hold for visitors of a web address; the apps that use it reach it inside the cell.
   Grenzen gelten nur für Besucher einer Webadresse. Diese App erreichen nur andere Apps hier auf der Plattform.

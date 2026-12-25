@@ -57,6 +57,11 @@ Their account waits to be deleted.
 Delete it now and add them again.
   Lösche es jetzt, und füge die Person neu hinzu.
 
+// {invite}: …
+// {level}: look
+{~level} until {@utc}: {reason}; {~invite}
+  {level|look=nur ansehen|{level}} bis {utc}: {reason}; {invite}
+
 // {error}: …
 the invite failed: {~error}; invite them from People
   die Einladung hat nicht geklappt: {error}. Lade die Person unter „Team“ ein

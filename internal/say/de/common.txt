@@ -186,6 +186,9 @@ Give {~name} another address first.
 Go back and start from the overview.
   Geh zurück und fang beim Überblick an.
 
+HTTP {#code}
+  =
+
 I cannot tell whose mail passwords are still being switched off
   Ich kann gerade nicht sagen, wessen Mail-Passwörter noch abgeschaltet werden
 
@@ -349,6 +352,9 @@ Nothing was installed.
 One sentence is missing
   Ein Satz fehlt noch
 
+Only admins start own apps in this cell. An admin can let everyone, on the Apps page under People's own apps.
+  Eigene Apps dürfen hier nur Admins starten. Ein Admin kann es allen erlauben, auf der Seite „Apps“ unter „Persönliche Apps“.
+
 Only those it is shared with can read it.
   Lesen können ihn nur die, mit denen er geteilt ist.
 
@@ -493,7 +499,7 @@ The agent stopped before an answer
 The agent stopped before it finished
   Der Agent hat aufgehört, bevor er fertig war
 
-// {excerpt}: A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | A rule names them by their username. | …
+// {excerpt}:  and the bucket | , the database | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
 The app itself said no: {~excerpt}
   Die App selbst hat Nein gesagt: {excerpt}
 
@@ -512,7 +518,7 @@ The cell's own database does not answer
 The cell's own database is missing
   Die Datenbank der Plattform fehlt
 
-// {reason}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Asked for on Deploy | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | …
+// {reason}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. |  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Asked for on Deploy | Cancelled. | Export again, or ask Ops | …
 The change: {~reason}
   Die Änderung: {reason}
 
@@ -838,6 +844,9 @@ export {~export}
 fail
   =
 
+file
+  Datei
+
 files
   =
 
@@ -956,6 +965,10 @@ remove
 removed
   =
 
+// {deviceName}: …
+removed {~deviceName}
+  {deviceName} entfernt
+
 restart
   =
 
@@ -972,8 +985,14 @@ rule "{name}" keeps it out
 running {~says}
   läuft gerade: {says}
 
+settings
+  Einstellungen
+
 start
   =
+
+storage
+  Speicher
 
 switchover
   =
@@ -1036,9 +1055,6 @@ waiting for {~current}
 warn
   =
 
-with {text}
-  mit {text}
-
 {#maxAbout} characters are the most.
   Mehr als {maxAbout} Zeichen gehen nicht.
 
@@ -1048,8 +1064,20 @@ with {text}
 {#n} a day
   {n} pro Tag
 
+{#n} apps
+  {n} Apps
+
 {#n} days
   {n} Tage
+
+{#n} files
+  {n} Dateien
+
+{#n} files collide
+  {n} Dateien überschneiden sich
+
+{#n} people
+  {n} Personen
 
 {#x} MB
   {x} MB
@@ -1098,6 +1126,9 @@ with {text}
 
 {name} looks different by now.
   {name} sieht inzwischen anders aus.
+
+{name} of {person}
+  {name} von {person}
 
 {name} was removed
   {name} wurde entfernt

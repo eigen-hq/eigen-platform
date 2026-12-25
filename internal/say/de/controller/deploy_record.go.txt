@@ -10,10 +10,12 @@ An own app runs images from outside the cell or its own build: {repo} is another
 The manifest does not make an app: {error}
   Aus diesem Manifest wird keine App: {error}
 
-App {name} wants to reach {&texts}.
+// {texts}: any server on the internet on every port | the company's AI models | the internet | …
+App {name} wants to reach {&~texts}.
   {name} will {texts} erreichen.
 
-It wants to reach {&texts}. Allow it?
+// {texts}: any server on the internet on every port | the company's AI models | the internet | …
+It wants to reach {&~texts}. Allow it?
   Sie will {texts} erreichen. Erlaubst du das?
 
 Asked for on Deploy
@@ -29,7 +31,8 @@ Manifest {rev} came from no agent's task.
 Set up the way the packer agent worked it out, version {#rev}
   Einrichtung, wie Agent Packer sie ausgearbeitet hat, Version {rev}
 
-As an app of one person it goes without {&left}
+// {left}: …
+As an app of one person it goes without {&~left}
   Als persönliche App läuft sie ohne {left}
 
 Change {name} belongs to another deploy.
@@ -76,7 +79,8 @@ Subdomain {sub} is taken by app {name}.
 Domain {dom} is taken by app {name}.
   Die Domain {dom} gehört schon zur App {name}.
 
-Keeps {&kept}.
+// {kept}: …
+Keeps {&~kept}.
   Unverändert bleibt: {kept}.
 
 Starts a call server for the app, with a TCP and a UDP port on the cell's address.

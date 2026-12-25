@@ -111,6 +111,15 @@ Open the app to one of their groups.
 Add them to a group that opens it.
   Füge die Person einer Gruppe hinzu, die die App öffnen darf.
 
+let in to {name}
+  hat jetzt Zugang zu {name}
+
+no longer in {gone}
+  hat keinen Zugang mehr zu {gone}
+
+nothing changed
+  nichts hat sich geändert
+
 // {name}: Support | person
 {~name} has a part in running the platform
   {name} hat eine Rolle auf der Plattform

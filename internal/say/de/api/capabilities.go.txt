@@ -81,5 +81,53 @@ Nobody signed in to it yet, but it is here for less than 30 days.
 1 more minute
   1 weitere Minute
 
+{#n} rules
+  {n} Regeln
+
+{#n} changes
+  {n} Änderungen
+
+{#n} actions
+  {n} Aktionen
+
+{#n} security events
+  {n} Sicherheitsereignisse
+
+{#n} backups
+  {n} Backups
+
+{#n} restore tests
+  {n} Probeläufe
+
+{#n} admins
+  {n} Admins
+
+{#n} updates
+  {n} Updates
+
+{#n} holes
+  {n} Sicherheitslücken
+
+{#n} people sign
+  {n} Personen melden sich
+
+{#n} accounts
+  {n} Konten
+
+{#n} critical or high holes
+  {n} kritische oder schwere Sicherheitslücken
+
+{#n} images
+  {n} Images
+
+{#n} shared mailboxes
+  {n} geteilte Postfächer
+
+{#n} more minutes
+  {n} weitere Minuten
+
+what it is for
+  wofür die App da ist
+
 The source could not be read
   Der Quelltext ließ sich nicht lesen

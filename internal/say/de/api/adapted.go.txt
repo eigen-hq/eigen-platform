@@ -16,6 +16,9 @@ It runs several images of one repository, and the cell builds one.
 1 security hole
   1 Sicherheitslücke
 
+{#n} security holes
+  {n} Sicherheitslücken
+
 Runs as its project makes it.
   Läuft so, wie sie vom Projekt kommt.
 
@@ -49,7 +52,7 @@ Your changed copy is built and waits for your yes.
 The last run was stopped.
   Der letzte Durchlauf wurde gestoppt.
 
-// {summary}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its scan ran out of memory | …
+// {summary}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
 The last run ended: {~summary}
   So endete der letzte Durchlauf: {summary}
 
@@ -272,6 +275,9 @@ It leads to the repository with your changed copy.
 
 Copy it from its page.
   Kopiere ihn von der Seite des Repositorys.
+
+looked after by {keeper}
+  {keeper} kümmert sich jetzt darum
 
 {name} cannot run from a changed copy
   {name} kann nicht aus einer geänderten Kopie laufen

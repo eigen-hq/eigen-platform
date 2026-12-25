@@ -1,3 +1,17 @@
+its answer is unknown: it may or may not have run
+  =
+
+it asked agent {agent} for task {name}: read it with getAgentTask
+  =
+
+// {ra}: cell | mail | switchover
+it started remote task {id} of agent {~ra}: read it with getRemoteTask
+  =
+
+// {ran}: …
+this call already ran as step {#n} ({~ran}) before the agent restarted: check what it did before you call it again
+  =
+
 This conversation is not there any more
   Dieses Gespräch gibt es nicht mehr
 

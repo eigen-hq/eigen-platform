@@ -19,6 +19,16 @@ See the warnings there are.
 An admin said: {verdict}.
   Ein Admin hat entschieden: {verdict|harmless=harmlos|malicious=schädlich|unsure=unklar|{verdict}}.
 
+sorted {name}: {verdict}
+  =
+
+// {allowed}: nothing
+sensor allows: {~allowed}
+  der Wächter erlaubt: {allowed|nothing=nichts|{allowed}}
+
+nothing
+  nichts
+
 Nothing of it runs any more, only its data is still here.
   Davon läuft nichts mehr, nur die Daten sind noch da.
 
@@ -48,3 +58,6 @@ Nobody opens it, and it reaches nothing.
 
 Look at it on its page, then put it back or remove it.
   Sieh sie dir auf ihrer Seite an. Dann kannst du sie wieder verbinden oder entfernen.
+
+decided {name}: {verdict}
+  =

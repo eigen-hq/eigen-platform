@@ -28,6 +28,3 @@ second
 
 {#n} commits
   {n} Commits
-
-{#n} files
-  {n} Dateien

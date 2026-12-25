@@ -10,7 +10,7 @@ You make it for them only when they ask for it in this task, and only as it wait
 Say what waits, what it does and what you recommend, and ask them in one friendly sentence whether you should do it, by what it does and never by its number. Then call this with their yes in askedFor.
   =
 
-// {msg}: A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | A rule names them by their username. | …
+// {msg}:  and the bucket | , the database | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
 Step {#x} of the plan: {~msg}
   Schritt {x} des Plans: {msg}
 
@@ -191,7 +191,7 @@ Open {app} to everyone who signs in to the cell ({~was})
 Open {app} to {~calledAll} ({~was})
   {app} für {calledAll} öffnen ({was|now: everyone=bisher für alle|{was}})
 
-// {text}: A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | A restore of the mailboxes has no undo | A rule names them by their username. | …
+// {text}:  and the bucket | , the database | A file brought back has no undo | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | A read is one statement | …
 Next: {~text}
   Als Nächstes: {text}
 
