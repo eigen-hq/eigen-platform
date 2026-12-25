@@ -1661,25 +1661,30 @@ func removeApp(t *testing.T, app *cellv1.App) {
 
 // A restore stops what else writes to the app's volumes: CronJobs are
 // suspended (and resumed only if they were active), the app's own Jobs
-// finish first. The operator's Jobs and the database do not count.
+// finish first, unless they cannot or take too long. The operator's Jobs and the database do not count.
 func TestRestoreStopsAppJobs(t *testing.T) {
 	ctx := context.Background()
 	ns := "app-cron"
 	running := func(name string, labels map[string]string) (*batchv1.Job, *corev1.Pod) {
-		return &batchv1.Job{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name, Labels: labels}},
-			&corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name + "-x", Labels: map[string]string{"job-name": name}},
+		return &batchv1.Job{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name, UID: types.UID("u-" + name), Labels: labels}},
+			&corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: name + "-x", Labels: map[string]string{"job-name": name, "batch.kubernetes.io/controller-uid": "u-" + name}},
 				Status: corev1.PodStatus{Phase: corev1.PodRunning}}
 	}
 	appJob, appPod := running("cleanup", nil)
+	slowJob, slowPod := running("report", nil)
+	// A migration whose image does not come never ends (E-1051).
+	stuckJob, stuckPod := running("migrate", nil)
+	stuckPod.Status = corev1.PodStatus{Phase: corev1.PodPending, ContainerStatuses: []corev1.ContainerStatus{{State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "ImagePullBackOff"}}}}}
 	opJob, opPod := running("restore-cron-r", map[string]string{labelRun: "some-run"})
 	db := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "db-1", Labels: map[string]string{"cnpg.io/cluster": "db"}},
 		Status: corev1.PodStatus{Phase: corev1.PodRunning}}
 	nightly := &batchv1.CronJob{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "nightly"}}
 	paused := &batchv1.CronJob{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "paused"}, Spec: batchv1.CronJobSpec{Suspend: ptr(true)}}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "cron"}, Status: cellv1.AppStatus{PausedBy: "cron-r"}}
-	c := fakeClient(k8s.Scheme(), app, appJob, appPod, opJob, opPod, db, nightly, paused)
-	r := &RestoreReconciler{Client: c}
-	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "cron-r"}, Spec: cellv1.RestoreSpec{App: "cron"}}
+	c := fakeClient(k8s.Scheme(), app, appJob, appPod, slowJob, slowPod, stuckJob, stuckPod, opJob, opPod, db, nightly, paused)
+	now := time.Date(2026, 12, 25, 2, 0, 0, 0, time.UTC)
+	r := &RestoreReconciler{Client: c, Now: func() time.Time { return now }}
+	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "cron-r"}, Spec: cellv1.RestoreSpec{App: "cron"}, Status: cellv1.RestoreStatus{StartedAt: ptr(metav1.NewTime(now))}}
 	if err := c.Create(ctx, rs); err != nil {
 		t.Fatal(err)
 	}
@@ -1696,6 +1701,14 @@ func TestRestoreStopsAppJobs(t *testing.T) {
 	if !suspended("nightly") {
 		t.Error("cron job not suspended")
 	}
+	exists := func(o client.Object) bool { return c.Get(ctx, client.ObjectKeyFromObject(o), o) == nil }
+	if exists(stuckJob) || !exists(appJob) {
+		t.Fatal("a job whose pod never ran goes at once, one that runs may finish")
+	}
+	// The garbage collector of a real cluster takes the pod with its job.
+	if err := c.Delete(ctx, stuckPod); err != nil {
+		t.Fatal(err)
+	}
 	appJob.Status.Conditions = []batchv1.JobCondition{{Type: batchv1.JobComplete, Status: corev1.ConditionTrue}}
 	appPod.Status.Phase = corev1.PodSucceeded
 	for _, o := range []client.Object{appJob, appPod} {
@@ -1703,8 +1716,19 @@ func TestRestoreStopsAppJobs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// One that never ends keeps the app stopped no longer than this.
+	if stopped, err := r.stop(ctx, rs, ns); err != nil || stopped || !exists(slowJob) {
+		t.Fatalf("a running job was not waited for: %v %v", stopped, err)
+	}
+	now = now.Add(stopWithin + time.Minute)
+	if stopped, err := r.stop(ctx, rs, ns); err != nil || stopped || exists(slowJob) || rs.Status.Message != "waiting for the app to stop" {
+		t.Fatalf("a job that never ends: %v %v %q", stopped, err, rs.Status.Message)
+	}
+	if err := c.Delete(ctx, slowPod); err != nil {
+		t.Fatal(err)
+	}
 	if stopped, err := r.stop(ctx, rs, ns); err != nil || !stopped {
-		t.Fatalf("not stopped after the app's job finished: %v %v %q", stopped, err, rs.Status.Message)
+		t.Fatalf("not stopped after the app's jobs ended: %v %v %q", stopped, err, rs.Status.Message)
 	}
 	if err := r.start(ctx, rs, ns); err != nil {
 		t.Fatal(err)
