@@ -123,6 +123,8 @@ export const TOLD: Record<string, string> = {
   setPlace: "den Ort {on} ändern",
   removePlace: "den Ort {on} entfernen",
   createEvidence: "die Nachweise für eine Prüfung erstellen",
+  createProcessingRecord: "das Verzeichnis der Verarbeitungen erstellen",
+  setProcessing: "das Verzeichnis der Verarbeitungen ändern",
   createMyData: "die eigenen Daten mitnehmen",
   createUserData: "die Daten über {on} mitnehmen",
   setLoginPolicy: "die Regeln für die Anmeldung ändern",
