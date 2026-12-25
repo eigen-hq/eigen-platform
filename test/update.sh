@@ -221,6 +221,12 @@ within 5 "the cell does not say it is up to date" up_to_date
 in_history=$(view '["history"]')
 [[ ($mode == power || $in_history == *wentBack*) && $in_history == *updated* ]] || fail "the history says $in_history"
 
+log "what the storage of the release before elected for nobody, it elects no more"
+# The rule meets Longhorn's helpers only when they change (E-1127).
+elects=$(kc -n longhorn-system get deployment -o json | python3 -c 'import json, sys
+print(*(d["metadata"]["name"] for d in json.load(sys.stdin)["items"] if d["spec"]["replicas"] == 1 and any("--leader-election" in c.get("args", []) for c in d["spec"]["template"]["spec"]["containers"])))')
+[ -z "$elects" ] || fail "still electing: $elects"
+
 log "a key to the AI models holds at once, and stops at once when it is removed"
 # A real machine decides this: left alone, its kubelet brings a changed
 # Secret into the running gateway about once a minute (E-875).

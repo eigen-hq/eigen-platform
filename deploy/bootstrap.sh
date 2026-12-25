@@ -232,6 +232,7 @@ case $CELL_STORAGE in
     if [ -z "$storage_pid" ] || ! wait "$storage_pid"; then storage_parts; fi
     longhorn_runs 20
     wait_ready Longhorn longhorn-system 20
+    if [ -z "$new_cell" ]; then longhorn_alone; wait_ready Longhorn longhorn-system 10; fi
     retry longhorn_settings
     retry apply storage-longhorn-classes.yaml
     # Longhorn is the default StorageClass, also where k3s's own stays (node.sh).
