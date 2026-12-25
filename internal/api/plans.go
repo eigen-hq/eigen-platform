@@ -471,31 +471,36 @@ func (s *Server) planApp(ctx context.Context, c *Caller, name string) (*cellv1.A
 	return app, nil
 }
 
-// mailsInvites refuses an invite a plan cannot send: without mail an invite
-// is a one-time password, which must not pass through a task.
-func (s *Server) mailsInvites(ctx context.Context, username, email string) error {
+// noInviteMail is why an invite cannot go by mail; "" when it can.
+func (s *Server) noInviteMail(ctx context.Context, username, email string) (string, error) {
 	m, err := s.Identity.GetMail(ctx)
 	if err != nil {
-		return identityError(err)
+		return "", identityError(err)
 	}
 	o, err := s.ownMail(ctx)
 	if err != nil {
-		return err
+		return "", err
 	}
 	kept, err := s.keepsMail(ctx, o, email)
-	if err != nil {
-		return err
-	}
-	why := ""
 	switch {
+	case err != nil:
+		return "", err
 	case m == nil:
-		why = "the cell sends no mail yet"
+		return "the cell sends no mail yet", nil
 	case email == "":
-		why = username + " has no mail address in the plan"
+		return username + " has no mail address in the plan", nil
 	case kept:
-		why = email + " is a mailbox in the cell, which opens only once " + username + " can sign in"
-	default:
-		return nil
+		return email + " is a mailbox in the cell, which opens only once " + username + " can sign in", nil
+	}
+	return "", nil
+}
+
+// mailsInvites refuses an invite a plan cannot send: without mail an invite
+// is a one-time password, which must not pass through a task.
+func (s *Server) mailsInvites(ctx context.Context, username, email string) error {
+	why, err := s.noInviteMail(ctx, username, email)
+	if err != nil || why == "" {
+		return err
 	}
 	return &Error{Status: http.StatusConflict, Code: "invite-without-mail", Msg: "The invite of " + username + " cannot go by mail",
 		Detail: "Without mail an invite is a one-time password, which a plan does not pass on: " + why + ".",
@@ -826,21 +831,13 @@ func (s *Server) runPerson(ctx context.Context, c *Caller, p *planPerson, r *ste
 			return err
 		}
 	}
-	if err := s.as(ctx, c, s.createUser, nil, userRequest{Username: p.Username, Name: p.Name, Email: p.Email, Guest: p.Guest, Apps: p.Apps, Until: p.Until}, nil); err != nil {
+	var made struct {
+		Invite *inviteState `json:"invite"`
+	}
+	if err := s.as(ctx, c, s.createUser, nil, userRequest{Username: p.Username, Name: p.Name, Email: p.Email, Guest: p.Guest, Apps: p.Apps, Until: p.Until, Invite: p.Invite}, &made); err != nil {
 		return err
 	}
-	if !p.Invite {
-		return nil
-	}
-	// Only whether it went by mail is read: a one-time password stays in
-	// the answer, which goes nowhere.
-	var inv struct {
-		Mailed bool `json:"mailed"`
-	}
-	if err := s.as(ctx, c, s.inviteUser, map[string]string{"name": p.Username}, nil, &inv); err != nil {
-		return err
-	}
-	if !inv.Mailed {
+	if p.Invite && made.Invite == nil {
 		return errorf(http.StatusConflict, "The account is there, only the invite is not | The mail to %s did not go out. | Invite %s again under Team (listUsers)", p.Username, p.Username)
 	}
 	return nil

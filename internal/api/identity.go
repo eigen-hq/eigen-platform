@@ -199,6 +199,8 @@ type userRequest struct {
 	Guest bool       `json:"guest"`
 	Apps  []string   `json:"apps"`
 	Until *time.Time `json:"until"`
+	// Invite mails their invite in the same step (E-1136).
+	Invite bool `json:"invite"`
 }
 
 func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -214,6 +216,12 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	if req.Machine && req.Password != "" {
 		return errorf(http.StatusBadRequest, "Programs have no password of their own | They sign in with an app password. | Make one for it instead.")
+	}
+	if req.Invite && req.Machine {
+		return errorf(http.StatusBadRequest, "A program gets no invitation | It signs in with an app password. | Make one for it instead (createUserToken)")
+	}
+	if req.Invite && req.Password != "" {
+		return errorf(http.StatusBadRequest, "A password and an invitation do not go together | With the invitation, people choose their own password. | Leave the password out.")
 	}
 	// Checked before the owner check: the identity provider trims and
 	// folds what it stores, so " ada " would become ada there.
@@ -243,6 +251,11 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return err
 		}
 	}
+	if req.Invite && s.RateLimits {
+		if err := s.within(r.Context(), c.account(), costly["POST /v0/users/{name}/invite"]); err != nil {
+			return err
+		}
+	}
 	affects(r.Context(), "user/"+req.Username)
 	for _, a := range apps {
 		affects(r.Context(), "app/"+a.Name)
@@ -250,21 +263,29 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	for _, g := range req.Groups {
 		affects(r.Context(), "group/"+g)
 	}
-	u, err := s.Identity.CreateUser(r.Context(), keycloak.User{Username: req.Username, Name: req.Name, Email: req.Email, Groups: req.Groups, Machine: req.Machine}, req.Password)
+	// From here on it goes to its end, also when who asked for it is gone:
+	// they would not know of an account somebody never hears of.
+	ctx, cancel := detached(r.Context())
+	defer cancel()
+	u, err := s.Identity.CreateUser(ctx, keycloak.User{Username: req.Username, Name: req.Name, Email: req.Email, Groups: req.Groups, Machine: req.Machine}, req.Password)
 	if err != nil {
 		return identityError(err)
 	}
 	// All of it, or no account: half of it would keep someone out, or in for
 	// longer than was said.
-	if err := s.finishUser(r.Context(), &u, apps, req.Until, c); err != nil {
-		undo, cancel := detached(r.Context())
+	err = s.finishUser(ctx, &u, apps, req.Until, c)
+	if err == nil && req.Invite {
+		err = s.inviteNew(ctx, &u, c)
+	}
+	if err != nil {
+		undo, cancel := detached(ctx)
 		defer cancel()
 		if e := s.Identity.RemoveUser(undo, u.Username); e != nil {
 			s.log().Warn("an account made halfway stays", "user", u.Username, "error", e)
 		}
 		return err
 	}
-	v, err := s.viewPerson(r.Context(), u)
+	v, err := s.viewPerson(ctx, u)
 	if err != nil {
 		return err
 	}

@@ -3,6 +3,7 @@ package api
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -81,6 +82,8 @@ type fakeIdentity struct {
 	// inviting and release, if set, hold InviteUser before it reads the
 	// person.
 	inviting, release chan struct{}
+	// inviteErr, if set, is what InviteUser answers.
+	inviteErr error
 	// changes are what admins changed in the identity itself.
 	changes []keycloak.AdminChange
 	// signedIn are the accounts that signed in to each app (E-464).
@@ -294,13 +297,16 @@ func (f *fakeIdentity) setMail(m keycloak.Mail) {
 	f.mail = &m
 }
 
-func (f *fakeIdentity) InviteUser(_ context.Context, username string, valid time.Duration, mail bool) (keycloak.Invite, error) {
+func (f *fakeIdentity) InviteUser(ctx context.Context, username string, valid time.Duration, mail bool) (keycloak.Invite, error) {
 	if f.inviting != nil {
 		f.inviting <- struct{}{}
 		<-f.release
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if err := cmp.Or(f.inviteErr, ctx.Err()); err != nil {
+		return keycloak.Invite{}, err
+	}
 	u, ok := f.users[username]
 	if !ok {
 		return keycloak.Invite{}, fmt.Errorf("user %q: %w", username, keycloak.ErrNotFound)

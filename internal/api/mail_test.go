@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/http/httptest"
 	"net/textproto"
 	"slices"
 	"strings"
@@ -523,5 +524,64 @@ func TestRemoveUserTakesOwnApps(t *testing.T) {
 	}
 	if err := h.kube.List(ctx, &crs); err != nil || len(crs.Items) != 2 {
 		t.Errorf("recorded again: %d %v", len(crs.Items), err)
+	}
+}
+
+// TestAccountWithInvite: an account and its invitation are one step (E-1136):
+// nobody has an account they never hear of.
+func TestAccountWithInvite(t *testing.T) {
+	h := newHarness(t)
+	f := h.server.Identity.(*fakeIdentity)
+	f.setMail(keycloak.Mail{Host: "smtp.example.org", From: "cell@example.org"})
+	h.server.CheckMail = func(context.Context, keycloak.Mail) error { return nil }
+	there := func(name string) bool {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		_, ok := f.users[name]
+		return ok
+	}
+	add := func(name, email string) (int, any) {
+		return h.do("POST", "/v0/users", "admin", map[string]any{"username": name, "name": "Anna Weber", "email": email, "invite": true})
+	}
+	if code, body := add("anna", "anna@example.com"); code != 201 || field(body, "invite", "expires") == nil || field(body, "invite", "by") != "admin-user" {
+		t.Errorf("an account with its invite: %d %v", code, body)
+	}
+	// No mail reaches her: the password is made when somebody reads it.
+	if code, body := add("berta", ""); code != 201 || field(body, "invite") != nil || !there("berta") {
+		t.Errorf("without an address: %d %v", code, body)
+	}
+	// The mail does not go out: no account, and the reason comes from the
+	// mail server.
+	f.inviteErr = &keycloak.Error{Status: 500, Body: `{"errorMessage":"Failed to send execute actions email"}`}
+	code, body := add("carla", "carla@example.com")
+	if code != 502 || field(body, "code") != "invite-not-sent" || field(body, "error") != "The invitation to Anna Weber did not go out" || !strings.Contains(fmt.Sprint(field(body, "detail")), "only not the one to carla@example.com. There is no account yet") || there("carla") {
+		t.Errorf("an address the mail server refuses: %d %v", code, body)
+	}
+	h.server.CheckMail = func(context.Context, keycloak.Mail) error {
+		return fmt.Errorf("%w: %w", cell.ErrMailLogin, &textproto.Error{Code: 535, Msg: "authentication failed"})
+	}
+	if code, body = add("carla", "carla@example.com"); code != 502 || !strings.HasPrefix(fmt.Sprint(field(body, "detail")), "The mail server does not take this name or password.") || !strings.Contains(fmt.Sprint(field(body, "next")), "setMail") {
+		t.Errorf("a login that went bad: %d %v", code, body)
+	}
+	f.inviteErr = nil
+	// Who asked is gone in the middle of it: it goes to its end.
+	f.inviting, f.release = make(chan struct{}), make(chan struct{})
+	ctx, leave := context.WithCancel(context.Background())
+	r := httptest.NewRequestWithContext(ctx, "POST", "/v0/users", strings.NewReader(`{"username": "dora", "name": "Dora", "email": "dora@example.com", "invite": true}`))
+	done := make(chan error, 1)
+	go func() {
+		done <- h.server.createUser(httptest.NewRecorder(), r, &Caller{Username: "admin", Role: RoleAdmin})
+	}()
+	<-f.inviting
+	leave()
+	close(f.release)
+	if err := <-done; err != nil || !there("dora") {
+		t.Errorf("a page closed halfway: %v, there %v", err, there("dora"))
+	}
+	f.inviting = nil
+	for _, extra := range []string{"machine", "password"} {
+		if code, body = h.do("POST", "/v0/users", "admin", map[string]any{"username": "eva", "name": "Eva", "invite": true, "machine": extra == "machine", "password": map[string]string{"password": "a-long-password"}[extra]}); code != 400 {
+			t.Errorf("an invite with %s: %d %v", extra, code, body)
+		}
 	}
 }

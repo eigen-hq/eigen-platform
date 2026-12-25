@@ -1773,6 +1773,8 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (c.users.some((u) => u.username === r.username)) throw new Refused(409, `${r.username} is taken`);
       const u: S["User"] = { username: r.username, name: r.name, ...(r.email ? { email: r.email } : {}), groups: [...(r.groups ?? []), ...(r.guest ? ["cell-guests"] : [])], active: true, ...(r.machine ? { machine: true } : {}), ...(r.guest ? { guest: true, apps: r.apps ?? [] } : {}), ...(r.until ? { leave: { at: r.until, mailbox: "stays" as const, by: me.username } } : {}) };
       if (r.guest && !u.email) throw new Refused(400, "Their mail address is missing | The invite goes there, and a new password when they forget theirs. | Type their address.");
+      // The invite goes along where mail reaches them (E-1136).
+      if (r.invite && u.email && c.mail.configured) u.invite = { state: "pending", sentAt: new Date().toISOString(), expires: new Date(Date.now() + 7 * 864e5).toISOString(), by: me.username };
       c.users.push(u);
       for (const g of c.groups) if (u.groups.includes(g.name)) g.members.push(u.username);
       return u;

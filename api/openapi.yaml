@@ -3320,10 +3320,16 @@ paths:
         from outside (a tax adviser, a freelancer, an agency, a customer) is
         a `guest`: they open only the `apps` named here, `until` a day if
         one is set. A person
-        needs no password here: inviteUser mails them a link to choose one. A
-        program's comes from createUserToken. An app calling for an admin
-        takes in people who work here, and nothing more: no groups, guests
-        or machine accounts (E-1020).
+        needs no password here: with `invite` their invitation goes out by
+        mail in the same step, and they choose one themselves. Then there is
+        an account with an invitation or no account, also when the caller is
+        gone before it ends (E-1136). Where no mail reaches them (the cell
+        sends none, they have no address, or their mailbox is in the cell),
+        the account comes without one, the answer has no `invite`, and
+        inviteUser gives the one-time password to hand over. A
+        program's password comes from createUserToken. An app calling for an
+        admin takes in people who work here, and nothing more: no groups,
+        guests or machine accounts (E-1020).
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: "#/components/schemas/UserRequest"}}}
@@ -13814,7 +13820,7 @@ components:
           type: object
           additionalProperties: false
           required: [state, sentAt]
-          description: "The last invite (`POST /v0/users/{name}/invite`, E-563). Left out for a person never invited. Read as `lastLogin` is."
+          description: "The last invite (`createUser` with `invite`, or `inviteUser`, E-563). Left out for a person never invited: with no `lastLogin` either they do not know of their account, so send them one. Read as `lastLogin` is."
           properties:
             state: {type: string, enum: [pending, expired, accepted], description: "pending: not used yet and still valid; expired: a mailed link ran out unused (send it again); accepted: the person signed in after it was sent."}
             sentAt: {type: string, format: date-time}
@@ -14017,6 +14023,7 @@ components:
         guest: {type: boolean, description: "Someone from outside the company: a tax adviser, a freelancer, a customer (E-939). They open only `apps` and what `groups` open, nothing else, not even what is open to everyone who works here. Needs email."}
         apps: {type: array, items: {type: string}, description: "With guest: the apps they open, by name."}
         until: {type: string, format: date-time, description: "When their access ends by itself, as with `setLeave`."}
+        invite: {type: boolean, description: "Mails their invitation in the same step. Not with password or machine."}
     UserChange:
       type: object
       additionalProperties: false
@@ -16648,7 +16655,7 @@ components:
       properties:
         at: {type: string, format: date-time}
         from: {type: string, enum: [you, admin], description: "you: the person who asked."}
-        name: {type: string, description: "The account's name."}
+        name: {type: string, description: "Who wrote it: what people call them, for the admins their username."}
         text: {type: string}
     RequestedApp:
       type: object

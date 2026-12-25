@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -901,9 +902,64 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration) (
 	}
 	inv, err := s.Identity.InviteUser(ctx, name, valid, !kept)
 	if err != nil {
-		return keycloak.Invite{}, identityError(err)
+		return keycloak.Invite{}, s.notInvited(ctx, u, err)
 	}
 	return inv, nil
+}
+
+// inviteNew mails the invite of an account just made, in the same step. An
+// account no mail reaches stays without one: its one-time password is made
+// when somebody is there to read it (inviteUser), and until then the account
+// shows that it has no invite.
+func (s *Server) inviteNew(ctx context.Context, u *keycloak.User, c *Caller) error {
+	if why, err := s.noInviteMail(ctx, u.Username, u.Email); err != nil || why != "" {
+		return err
+	}
+	company, err := cell.ReadCompany(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	send, cancel := detached(ctx)
+	defer cancel()
+	inv, err := s.invite(keycloak.WithInviter(send, c.Username, company), u.Username, inviteValid)
+	var said *Error
+	if errors.As(err, &said) && said.Code == inviteNotSent {
+		said.Detail += " There is no account yet either, so nothing is half done."
+	}
+	if err != nil || !inv.Mailed {
+		return err
+	}
+	u.Invite = &keycloak.InviteNote{At: s.now(), Expires: inv.Expires, By: c.Username}
+	return nil
+}
+
+// inviteNotSent is the code of an invite the mail server did not take.
+const inviteNotSent = "invite-not-sent"
+
+// notInvited says why a person got no invite. The sign-in only knows that its
+// mail did not go out, so the mail server is asked for the reason.
+func (s *Server) notInvited(ctx context.Context, u keycloak.User, err error) error {
+	var ke *keycloak.Error
+	if !errors.As(err, &ke) || ke.Status < 500 || !strings.Contains(ke.Body, "email") {
+		return identityError(err)
+	}
+	m, e := s.Identity.GetMail(ctx)
+	if e != nil || m == nil {
+		return identityError(err)
+	}
+	v := &Error{Status: http.StatusBadGateway, Code: inviteNotSent, Msg: "The invitation to " + cmp.Or(u.Name, u.Username) + " did not go out", Raw: err.Error(),
+		Detail: "The mail server takes the cell's mail, only not the one to " + u.Email + ".",
+		Next:   []Step{{Text: "Check the address for a typo, then send it again.", Operation: "updateUser"}}}
+	check := s.CheckMail
+	if check == nil {
+		check = checkSMTP
+	}
+	if e := check(ctx, *m); e != nil {
+		why := mailSaidNo(*m, e)
+		v.Detail, v.Raw = why.Msg+". "+why.Detail, why.Raw
+		v.Next = []Step{{Text: why.Next[0].Text, Operation: "setMail"}}
+	}
+	return v
 }
 
 // holds tells whether an address is on a domain of the cell's own mail
