@@ -762,7 +762,7 @@ func (s *Server) adminReach(ctx context.Context) (*outreach, error) {
 func (r *outreach) tell(ctx context.Context, s *Server, by string, l cell.Letter) error {
 	var to []cell.Reader
 	for _, u := range r.users {
-		if u.Active && u.Email != "" && slices.Contains(u.Groups, GroupAdmins) && (by == "" || u.UID != by) && !r.quiet(u) {
+		if u.Active && u.Email != "" && slices.Contains(u.Groups, GroupAdmins) && (by == "" || u.UID != by) && (r.quiet == nil || !r.quiet(u)) {
 			to = append(to, reader(u))
 		}
 	}

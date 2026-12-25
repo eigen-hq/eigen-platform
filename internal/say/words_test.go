@@ -279,7 +279,7 @@ var notForPeople = func() map[string]bool {
 	out := map[string]bool{}
 	for _, names := range []string{
 		// Resources of the cell; the API shows them in views of its own.
-		"doc.Object VulnState.Error VulnState.ScanError MalwareState.Error AlertStatus.Reason DeployStatus.Summary DeployStatus.Question ExportStatus.Message RequestStatus.Why",
+		"Breach.Reason doc.Object VulnState.Error VulnState.ScanError MalwareState.Error AlertStatus.Reason DeployStatus.Summary DeployStatus.Question ExportStatus.Message RequestStatus.Why",
 		"ChangeRequestSpec.Reason ChangeRequestSpec.AskedFor TaskSpec.Input TaskStatus.Result TaskStatus.Said TaskStatus.SaidTo TaskRun.Result TaskReply.Text TaskProposal.Outcome",
 		// Agents, ours and others.
 		"answer.Result wireMessage.Content wireMessage.ReasoningContent wireTool.Description wireTool.Parameters item.Output item.Text part.Text",

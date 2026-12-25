@@ -108,7 +108,7 @@
         "/apps": down ? "bad" : busy.some((x) => x.app) ? "warn" : undefined,
         "/ai": waits("question", "proposal", "right", "todo", "budget") ? "bad" : busy.length ? "warn" : undefined,
         "/team": waits("request") ? "bad" : undefined,
-        "/security": waits("alert", "attack") ? "bad" : undefined,
+        "/security": waits("alert", "attack", "breach") ? "bad" : undefined,
         "/addresses": waits("hold") ? "bad" : waits("pause") ? "warn" : undefined,
       };
       for (const f of h.response.ok ? (h.data?.findings ?? []) : []) {

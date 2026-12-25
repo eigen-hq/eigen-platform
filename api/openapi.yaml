@@ -2313,6 +2313,163 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
+  /v0/breaches:
+    get:
+      operationId: listBreaches
+      x-asked: >-
+        do we have to report the data breach; how long do we have to tell the authority; gdpr article 33;
+        was data stolen; open data protection incidents; 72 hours
+      x-agent: true
+      x-app: true
+      description: |
+        The cases in which people's data may have got out or got lost
+        (E-1263, GDPR Art. 33), the open ones first: what happened, what the
+        platform knows about it, since when the company knows and when its 72
+        hours to tell the authority end, whose data it is, what is still
+        open and, in `advice`, the one thing to do now. The platform opens a
+        case for an app it cut off after an attack and for a computer
+        reported lost; anybody opens one with `createBreach`. `guessed`
+        marks whose data it is as taken from the record of processing. Look
+        into an open case yourself before you ask about it, and put what you
+        find in with `updateBreach`. Admins and auditors.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The cases., content: {application/json: {schema: {$ref: "#/components/schemas/Breaches"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: createBreach
+      x-asked: >-
+        I sent the list to the wrong person; I lost a usb stick; someone saw data they should not; a customer
+        got another customer's invoice; I clicked a phishing link; report a data leak; data breach
+      x-app: true
+      description: |
+        Opens a case because somebody noticed that people's data may have
+        got out or got lost (E-1263): a mail to the wrong address, a lost
+        stick, a folder open to everybody. Anybody who works here may, and
+        should at once, since the 72 hours count from now. The admins hear
+        of it. Take the person's own words, thank them, and never blame
+        them. A lost computer is reported with loseMyDevice instead, which
+        opens the case too.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [what]
+              properties:
+                what: {type: string, minLength: 1, maxLength: 2000, description: "What happened, in the person's words."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201":
+          description: The case is open.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [id, knownAt, dueAt]
+                properties:
+                  id: {type: string}
+                  knownAt: {type: string, format: date-time}
+                  dueAt: {type: string, format: date-time, description: When the 72 hours end.}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/breaches/register:
+    post:
+      operationId: createBreachRegister
+      x-asked: list of all data breaches for the auditor; register of data protection incidents; gdpr article 33(5)
+      x-for-person: true
+      description: |
+        All cases as one page to print or hand to the authority (E-1263), in
+        the language of who asks: what happened, whose data, what was done and how each ended, with the reason. Nothing is
+        kept on the cell.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The page.
+          content: {text/html: {schema: {type: string}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/breaches/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    patch:
+      operationId: updateBreach
+      x-asked: >-
+        we reported the data breach to the authority; nobody got at the data, close the case; about 200
+        customers are affected; we told the people their data leaked
+      x-app: true
+      description: |
+        Puts into a case what was found out and what was decided (E-1263).
+        What is left out stays; an empty text takes an answer back. With
+        `state: reported` the authority was told, with `notNeeded` nobody
+        has to be, which takes a `reason` unless `advice.do` is close;
+        `open` takes either back. Say reported only when a person told you
+        that they sent it: this call sends nothing. What you found out
+        yourself about the data goes in with the evidence in your answer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                knownAt: {type: string, format: date-time, description: Since when somebody at the company knows; the 72 hours count from there.}
+                began: {type: string, maxLength: 2000, description: "When it happened, in words."}
+                gotOut: {type: string, enum: ["", "yes", "no", unknown], description: Whether somebody got at people's data or some of it is gone for good.}
+                sensitive: {type: string, enum: ["", "yes", "no", unknown], description: "Whether health, bank details, passwords, identity papers or the like are in it."}
+                people: {type: string, maxLength: 2000, description: "Whose data it is, such as customers."}
+                data: {type: string, maxLength: 2000, description: "Which data, such as names and addresses."}
+                count: {type: integer, minimum: 0, description: About how many people it concerns.}
+                effects: {type: string, maxLength: 2000, description: What it can mean for these people.}
+                done: {type: string, maxLength: 2000, description: What was done about it and what is planned.}
+                state: {type: string, enum: [open, reported, notNeeded]}
+                reason: {type: string, maxLength: 2000, description: "Why nobody has to be told, or why the report came late."}
+                informed: {type: boolean, description: Whether the people it is about were told.}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The case as it stands now., content: {application/json: {schema: {$ref: "#/components/schemas/Breach"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v0/breaches/{id}/report:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: createBreachReport
+      x-asked: write the report to the data protection authority; fill in the breach notification form
+      x-for-person: true
+      description: |
+        The report on a case as one page (E-1263), in the language of who asks,
+        with all the law asks for, in the order the authorities' forms ask for
+        it. What is not known yet is marked and may follow later. It sends
+        nothing: a person sends it, to the authority listBreaches names a
+        list of.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The page.
+          content: {text/html: {schema: {type: string}}}
+        "404": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/boundary:
     get:
       operationId: getBoundary
@@ -3851,7 +4008,7 @@ paths:
               additionalProperties: false
               required: [at]
               properties:
-                at: {type: string, format: date-time, description: "When their access closes."}
+                at: {type: string, format: date-time, description: "When their access closes. From an AI also a day alone, such as 2026-12-31: then at its end, in the cell's time zone (E-1219)."}
                 mailbox: {type: string, enum: [stays, goes, shared], default: stays, description: "stays: it is kept with its mail; goes: deleted with the account; shared: `reader` reads it on as a shared mailbox (E-573)."}
                 reader: {type: string, description: "The username of who reads a shared mailbox; only with shared."}
       responses:
@@ -5872,8 +6029,8 @@ paths:
         says: >-
           Hands work to the company's own IT agents, who look inside and repair:
           something is broken or slow, someone cannot sign in, an app should be
-          set up. Send kind ask with the person's words as input, and app when
-          it is about one. The agents work with the person's rights and pass on
+          set up. Send the person's words as input, and app when it is about
+          one. The agents work with the person's rights and pass on
           what those do not reach. getTask shows how far they are and what they
           answered; that takes a minute or more.
       description: |
@@ -13374,7 +13531,7 @@ components:
             invite: {type: boolean}
             guest: {type: boolean, description: "Someone from outside the company, such as a tax adviser or a freelancer: opens only apps, and what a group they are in opens."}
             apps: {type: array, items: {type: string}, description: "With guest: the apps they open, by name."}
-            until: {type: string, format: date-time, description: "Their access ends by itself then, if the person said when."}
+            until: {type: string, format: date-time, description: "Their access ends by itself then, if the person said when; a day alone means its end."}
         access:
           type: object
           additionalProperties: false
@@ -15201,9 +15358,9 @@ components:
     UserRequest:
       type: object
       additionalProperties: false
-      required: [username, name]
+      required: [name]
       properties:
-        username: {type: string, pattern: "^[a-z0-9][a-z0-9._-]{2,62}$"}
+        username: {type: string, pattern: "^[a-z0-9][a-z0-9._-]{2,62}$", description: "What they sign in with. Left out, it is made from the name: anna, or anna.weber where anna is taken (E-1219). The answer has it."}
         name: {type: string}
         email: {type: string}
         password: {type: string, x-credential: true, description: Initial password for web logins; not for a machine account.}
@@ -15211,7 +15368,7 @@ components:
         machine: {type: boolean, description: "A machine account for a script: it signs in with an app password (POST /v0/users/{name}/tokens) and no second factor."}
         guest: {type: boolean, description: "Someone from outside the company: a tax adviser, a freelancer, a customer (E-939). They open only `apps` and what `groups` open, nothing else, not even what is open to everyone who works here. Needs email."}
         apps: {type: array, items: {type: string}, description: "With guest: the apps they open, by name."}
-        until: {type: string, format: date-time, description: "When their access ends by itself, as with `setLeave`."}
+        until: {type: string, format: date-time, description: "When their access ends by itself, as with `setLeave`; from an AI also a day alone."}
         invite: {type: boolean, description: "Mails their invitation in the same step. Not with password or machine."}
     UserChange:
       type: object
@@ -15549,7 +15706,7 @@ components:
       required: [id, kind, title, by, at, actions]
       properties:
         id: {type: string, description: "Names the item for snoozeInbox; a new question of the same task gets a new one."}
-        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, pause, app, budget], description: "app: it waits inside an app, which says so itself. budget: a budget for AI is used up, and work of the agents waits for it."}
+        kind: {type: string, enum: [change, request, question, proposal, right, todo, alert, hold, attack, breach, pause, app, budget], description: "breach: people's data may have got out, and the time to report it runs. app: it waits inside an app, which says so itself. budget: a budget for AI is used up, and work of the agents waits for it."}
         title: {type: string, description: "What it is about, in plain words; for kind app in the app's words and language."}
         means: {type: string, description: "What a yes takes for good and what stays, in the platform's words: tell the person before they say it."}
         why: {type: string, description: "Why it was asked, when that is known: words of the day it was asked. An assistant and an agent get them with that date (E-844). For kind app what the app says now."}
@@ -15560,7 +15717,7 @@ components:
         appTitle: {type: string, description: "What people call the app; only for kind app."}
         uid: {type: string, description: "The app's own name for it, the same as long as it is the same matter; only for kind app."}
         priority: {type: integer, minimum: 1, maximum: 9, description: "1 is urgent and worth telling at once, 5 is usual, 9 can wait longest; only for kind app."}
-        due: {type: string, format: date-time, description: "By when it is to be done, where there is such a time; only for kind app."}
+        due: {type: string, format: date-time, description: "By when it is to be done, where there is such a time; only for kinds app and breach."}
         url: {type: string, description: "The page of the app that shows it; only for kind app."}
         task: {type: string, description: "The task it came up in, if one."}
         by:
@@ -15867,9 +16024,8 @@ components:
     TaskRequest:
       type: object
       additionalProperties: false
-      required: [kind]
       properties:
-        kind: {type: string, enum: [diagnose, package, ask, round], description: "round looks after the whole cell now, as the agent does by itself in the rhythm of getRounds (E-891); it takes no app and no input, and answers the round under way if there is one."}
+        kind: {type: string, enum: [diagnose, package, ask, round], default: ask, description: "Left out: ask. round looks after the whole cell now, as the agent does by itself in the rhythm of getRounds (E-891); it takes no app and no input, and answers the round under way if there is one."}
         app: {type: string, description: "The app to diagnose, the name of the app to package, or the app an ask is about (optional for ask)."}
         input: {type: string, maxLength: 65536, description: "package: the Compose file. ask: the request in plain words, at most 4000 characters; an ask without an app sees the cell (apps, machines, changes) and how each company app runs (containers, logs, events, usage, backups; E-780), but no app's files and not a person's own app; it proposes no app change, only a setting of the cell (backup target, mail, model provider; E-202)."}
         effort: {type: string, enum: [low, medium, high], description: "How hard the agent works (E-167): how long the model reasons and how much it checks before it answers. Default high. A task an agent asks for gets its parent's."}
@@ -16157,6 +16313,77 @@ components:
         data: {type: string}
         contract: {type: string, enum: [signed, notNeeded, missing]}
         signed: {type: string, format: date}
+    Breaches:
+      type: object
+      additionalProperties: false
+      required: [breaches, authorities]
+      properties:
+        breaches: {type: array, items: {$ref: "#/components/schemas/Breach"}}
+        authorities:
+          type: array
+          description: Pages that list the authorities; which is the company's depends on where it is based.
+          items:
+            type: object
+            additionalProperties: false
+            required: [title, url]
+            properties:
+              title: {type: string}
+              url: {type: string}
+    Breach:
+      type: object
+      additionalProperties: false
+      required: [id, kind, state, what, knownAt, dueAt, facts, guessed, advice, open]
+      properties:
+        id: {type: string}
+        kind: {type: string, enum: [attack, lost, told], description: "attack: an app was attacked and cut off; lost: a computer is lost; told: somebody said so."}
+        state: {type: string, enum: [open, reported, notNeeded]}
+        what: {type: string, description: "What happened; for told in the words of by."}
+        by: {type: string, description: Who said so; left out where the platform saw it.}
+        app: {type: string}
+        device: {type: string}
+        knownAt: {type: string, format: date-time}
+        dueAt: {type: string, format: date-time, description: When the 72 hours to tell the authority end.}
+        facts:
+          type: array
+          description: What the platform knows about it.
+          items:
+            type: object
+            additionalProperties: false
+            required: [says]
+            properties:
+              says: {type: string}
+        began: {type: string}
+        gotOut: {type: string, enum: ["yes", "no", unknown]}
+        sensitive: {type: string, enum: ["yes", "no", unknown]}
+        people: {type: string}
+        data: {type: string}
+        guessed: {type: boolean, description: Whether people and data are a guess by the kind of app.}
+        count: {type: integer}
+        effects: {type: string}
+        done: {type: string}
+        advice:
+          type: object
+          description: The one thing to do now.
+          additionalProperties: false
+          required: [do, title, why]
+          properties:
+            do: {type: string, enum: [find, report, inform, close, nothing]}
+            title: {type: string}
+            why: {type: string}
+        open:
+          type: array
+          description: What the report still lacks, by the field of updateBreach that takes it.
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, text]
+            properties:
+              key: {type: string, enum: [gotOut, sensitive, people, data, count, began, done]}
+              text: {type: string}
+        decidedAt: {type: string, format: date-time}
+        decidedBy: {type: string, description: Left out where the platform decided by itself.}
+        reason: {type: string}
+        informedAt: {type: string, format: date-time, description: When the people it is about were told.}
     EvidenceSummary:
       type: object
       additionalProperties: false

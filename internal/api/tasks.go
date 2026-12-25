@@ -832,6 +832,7 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := readJSON(r, &req); err != nil {
 		return err
 	}
+	req.Kind = cmp.Or(req.Kind, "ask")
 	t, err := s.newTask(r.Context(), c, req, "")
 	if err != nil {
 		return err

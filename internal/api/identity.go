@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -43,7 +44,7 @@ var identityRefusals = []struct {
 	status int
 	says   string
 }{
-	{keycloak.ErrNotFound, http.StatusNotFound, "This account or group is not there any more | It was renamed or removed. | See who is there (listUsers)"},
+	{keycloak.ErrNotFound, http.StatusNotFound, "Nobody and no group of this name is here | It has another name, or was removed. | See who is there (listUsers)"},
 	{keycloak.ErrSuperuser, http.StatusForbidden, "This account cannot be changed here | It holds the highest rights over the sign-in itself. | Change it in the sign-in service, under Apps."},
 	{keycloak.ErrInvalidName, http.StatusBadRequest, "This name does not work | It has characters nobody can see. | Type it again instead of pasting it."},
 	{keycloak.ErrNotPerson, http.StatusBadRequest, "This account belongs to a program | Only people can do this. | Pick a person (listUsers)"},
@@ -212,8 +213,8 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := appTakesIn(c, &req); err != nil {
 		return err
 	}
-	if req.Username == "" || req.Name == "" {
-		return errorf(http.StatusBadRequest, "Name or username is missing | Both are needed for an account. | Fill in both.")
+	if req.Name == "" {
+		return errorf(http.StatusBadRequest, "The name is missing | An account needs the name of who or what it is for. | Say the name, such as Anna Weber.")
 	}
 	if req.Machine && req.Password != "" {
 		return errorf(http.StatusBadRequest, "Programs have no password of their own | They sign in with an app password. | Make one for it instead.")
@@ -224,15 +225,23 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if req.Invite && req.Password != "" {
 		return errorf(http.StatusBadRequest, "A password and an invitation do not go together | With the invitation, people choose their own password. | Leave the password out.")
 	}
-	// Checked before the owner check: the identity provider trims and
-	// folds what it stores, so " ada " would become ada there.
-	if !userName.MatchString(req.Username) {
-		return errorf(http.StatusBadRequest, "%q does not work as a username | Small letters, digits, dots, dashes and underscores, 3 to 63 of them. | Try one like anna.weber.", req.Username)
-	}
 	// A removed person keeps their name until they are deleted (E-271).
 	users, err := s.Identity.ListUsers(r.Context())
 	if err != nil {
 		return identityError(err)
+	}
+	if req.Username == "" {
+		if req.Username, err = s.nameFor(r.Context(), req.Name, req.Email, users); err != nil {
+			return err
+		}
+		if req.Username == "" {
+			return errorf(http.StatusBadRequest, "%s needs a name to sign in with | None can be made from it: it takes the letters a to z. | Say one as username, such as anna.weber.", req.Name)
+		}
+	}
+	// Checked before the owner check: the identity provider trims and
+	// folds what it stores, so " ada " would become ada there.
+	if !userName.MatchString(req.Username) {
+		return errorf(http.StatusBadRequest, "%q does not work as a username | Small letters, digits, dots, dashes and underscores, 3 to 63 of them. | Try one like anna.weber.", req.Username)
 	}
 	if i := slices.IndexFunc(users, func(u keycloak.User) bool { return strings.EqualFold(u.Username, req.Username) }); i >= 0 && users[i].Removed != nil {
 		return &Error{Status: http.StatusConflict, Code: "removed-person",
@@ -303,6 +312,28 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	writeJSON(w, http.StatusCreated, v)
 	return nil
+}
+
+// nameFor is a free username for someone called name, the way the console
+// offers it: the first name, with the last one where it is taken or too short,
+// then numbers. It is empty where the name has no letter a username can hold.
+func (s *Server) nameFor(ctx context.Context, name, email string, users []keycloak.User) (string, error) {
+	first, _, _ := strings.Cut(strings.TrimSpace(name), " ")
+	short, long := keycloak.LocalPart(first, ""), keycloak.LocalPart(name, "")
+	var refused error
+	for n := range 50 {
+		as := []string{short, long}[min(n, 1)]
+		if n > 1 {
+			as += strconv.Itoa(n)
+		}
+		if !userName.MatchString(as) || slices.ContainsFunc(users, func(u keycloak.User) bool { return strings.EqualFold(u.Username, as) }) {
+			continue
+		}
+		if refused = s.nameFree(ctx, as, email); refused == nil {
+			return as, nil
+		}
+	}
+	return "", refused
 }
 
 // finishUser gives a new account its single apps and its last day.

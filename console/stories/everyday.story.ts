@@ -421,6 +421,16 @@ story("B11", async ({ must, as, browser, undo }) => {
     expect(apps.find((a: { app: string }) => a.app === "crm").found[0]).toMatchObject({ title: name, tool: "findCompanies" });
     // Of an app she may not open she hears nothing, not even that it exists.
     expect([...apps, ...unreached].map((a: { app: string }) => a.app)).not.toContain("erp");
+    // Jonas may: his assistant finds the draft in the books as well, said the way people say it, and the hit opens it.
+    const his = await as(jonas);
+    undo(() => api(his, "DELETE", "/v0/me/assistants"));
+    const jonass = await connectAssistant(his);
+    expect(await jonass.call("callAppTool", { name: "erp", tool: "createDocument", arguments: { customer: { name }, lines: [{ title: "Tisch", qty: 1, price: 300 }] } })).toMatchObject({ refused: false });
+    const found = await jonass.call("searchEverything", { q: `Rechnungen für ${name}` });
+    const erp = JSON.parse(found.said.slice(found.said.indexOf("{"))).apps.find((a: { app: string }) => a.app === "erp");
+    expect(erp.found[0]).toMatchObject({ title: `Invoice to ${name}`, tool: "search", url: expect.stringMatching(/\/to\/document\/\d+$/) });
+    await his.goto(erp.found[0].url);
+    await expect(his.getByRole("combobox", { name: "Customer" })).toHaveValue(name);
   });
   await must("What it gets wrong it can put right by itself, and nothing happens until then.", async () => {
     const name = `Schreinerei ${Date.now()}`;

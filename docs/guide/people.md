@@ -67,7 +67,7 @@ Someone who has an account and was never invited stands under **Stands out** on 
 
 ## Details
 
-- A username has 3 to 63 characters: lowercase letters, digits, dot, underscore and hyphen, starting with a letter or digit.
+- A username has 3 to 63 characters: lowercase letters, digits, dot, underscore and hyphen, starting with a letter or digit. Left out in `createUser`, it is made from the name: `anna`, or `anna.weber` where there is an anna already.
 - Scripts may give a first password with `createUser`, so the person signs in at once without an invite. It needs at least the cell's password length, 12 characters unless you changed it (Guide: Set the sign-in rules).
 - `createUser` with `invite` makes the account and mails the invite in one step (E-1136). Where no mail reaches the person, the answer has no `invite`; `inviteUser` then gives the one-time password to hand over.
 - Until a mailed link is used, the old password keeps working. A one-time password replaces the current password at once and signs in as that person, so give it only to them. Removed people, machine accounts and superusers (managed in the identity itself) get no invite.

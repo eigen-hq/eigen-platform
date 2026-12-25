@@ -180,7 +180,7 @@ func TestPlanStops(t *testing.T) {
 		t.Fatalf("outcomes %v: %+v", got, res)
 	}
 	text := planText(res)
-	if !strings.Contains(text, "2. Add anna to Ghost: failed: There is no such group. Ghost") || !strings.Contains(text, "3. Create Finance: skipped") {
+	if !strings.Contains(text, "2. Add anna to Ghost: failed: There is no such group. None here is called Ghost.") || !strings.Contains(text, "3. Create Finance: skipped") {
 		t.Errorf("what the agent hears: %s", text)
 	}
 	// An approval says that the plan begins before its first step (E-1242).

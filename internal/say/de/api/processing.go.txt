@@ -73,14 +73,14 @@ What people and apps write to the AI, and what it reads to answer
 Until somebody deletes it in the app
   Bis es jemand in der App löscht
 
+Staff and guests
+  Mitarbeiter und Gäste
+
 Accounts and sign-in
   Konten und Anmeldung
 
 So everyone gets into their apps, and nobody else does
   Damit jeder in seine Apps kommt und sonst niemand
-
-Staff and guests
-  Mitarbeiter und Gäste
 
 Names, mail addresses, groups, and when and from where each signed in
   Namen, Mailadressen, Gruppen und wann und von wo sich jeder angemeldet hat
@@ -100,14 +100,14 @@ What was asked and answered, files, and what an agent noted about a person
 A year after the last word, files 30 days; everyone can delete theirs sooner
   Ein Jahr nach dem letzten Wort, Dateien 30 Tage. Jeder kann seine früher löschen
 
+Staff, guests and support
+  Mitarbeiter, Gäste und Support
+
 Who changed what
   Wer was geändert hat
 
 So it can be settled later who did what
   Damit sich später klären lässt, wer was getan hat
-
-Staff, guests and support
-  Mitarbeiter, Gäste und Support
 
 Names, what each did and when
   Namen und was jeder wann getan hat
@@ -115,11 +115,11 @@ Names, what each did and when
 This year and the three before it
   Dieses Jahr und die drei davor
 
-So people and apps can write to others
-  Damit Menschen und Apps anderen schreiben können
-
 Staff and everyone they write with
   Mitarbeiter und alle, mit denen sie schreiben
+
+So people and apps can write to others
+  Damit Menschen und Apps anderen schreiben können
 
 Mail addresses and mails
   Mailadressen und Mails
@@ -127,14 +127,14 @@ Mail addresses and mails
 Until somebody deletes it in the mailbox
   Bis es jemand im Postfach löscht
 
+Staff with a computer
+  Mitarbeiter mit einem Computer
+
 Computers
   Computer
 
 So the company's data on computers is safe
   Damit die Daten der Firma auf Computern sicher sind
-
-Staff with a computer
-  Mitarbeiter mit einem Computer
 
 Whose computer it is, its system, and whether it is safe
   Wem der Computer gehört, welches System darauf läuft und ob er sicher ist
@@ -243,9 +243,6 @@ What
 Contract
   Vertrag
 
-not known
-  nicht bekannt
-
 outside the European Economic Area
   außerhalb des Europäischen Wirtschaftsraums
 
@@ -255,23 +252,8 @@ not needed
 signed on
   unterschrieben am
 
-still open
-  noch offen
-
 Who answers for it
   Wer dafür verantwortlich ist
-
-Company
-  Firma
-
-Contact
-  Kontakt
-
-Data protection officer
-  Datenschutzbeauftragter
-
-none, the company does not need one
-  keiner, die Firma braucht keinen
 
 What data is used for
   Wofür Daten verwendet werden
@@ -281,12 +263,6 @@ Each app, and what the platform itself keeps.
 
 What for
   Wofür
-
-Whose data
-  Wessen Daten
-
-Which data
-  Welche Daten
 
 How long
   Wie lange

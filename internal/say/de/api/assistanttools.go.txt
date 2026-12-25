@@ -16,9 +16,13 @@ Call it again with that.
 Call it again without it.
   Ruf es ohne das noch einmal auf.
 
-// {needs}: The app's name in the catalog. | The app's name. | The machine's name, as listNodes has it. | The person's account, by its username. | object | string | …
-Call it again with {~needs}{about} in its place.
-  Ruf es noch einmal auf, stattdessen mit {needs}{about}.
+// {miss}: The app's name in the catalog. | The app's name. | The machine's name, as listNodes has it. | The person's account, by its username. | object | string | …
+Call it again with {~miss}{about} in its place.
+  Ruf es noch einmal auf, stattdessen mit {miss}{about}.
+
+// {miss}: The app's name in the catalog. | The app's name. | The machine's name, as listNodes has it. | The person's account, by its username. | object | string | …
+Call it again without it, and with {~miss}.
+  =
 
 This tool has no argument "{name}"
   Dieses Werkzeug hat kein Argument „{name}“

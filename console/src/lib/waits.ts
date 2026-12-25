@@ -18,6 +18,8 @@ function lineOf(i: Item, first: (username: string) => string): string {
     case "attack":
     case "hold":
       return ended(`A warning: ${i.title}`);
+    case "breach":
+      return ended(`People's data may have got out. ${i.title}`);
     default:
       return ended(`Something waits for your yes: ${i.title}`);
   }
