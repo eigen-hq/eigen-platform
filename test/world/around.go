@@ -19,6 +19,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
@@ -39,6 +40,8 @@ type around struct {
 	measures time.Time
 	knows    int
 	told     bool
+	// cleared are the claims whose folder was emptied before their first use.
+	cleared map[types.UID]bool
 }
 
 // The kinds of theirs the platform uses.
@@ -366,6 +369,14 @@ func (a *around) volumes(ctx context.Context) error {
 		c := &claims.Items[i]
 		if c.Spec.VolumeName != "" || c.Annotations["volume.kubernetes.io/selected-node"] == "" || c.Spec.StorageClassName == nil {
 			continue
+		}
+		// A new volume is empty: what an app before it kept under the same
+		// name went with that one's volume.
+		if !a.cleared[c.UID] {
+			if err := os.RemoveAll(a.w.claim(c.Namespace, c.Name)); err != nil {
+				return err
+			}
+			a.cleared[c.UID] = true
 		}
 		if err := a.keep(ctx, nil, &corev1.PersistentVolume{ObjectMeta: metav1.ObjectMeta{Name: "pvc-" + string(c.UID)}, Spec: corev1.PersistentVolumeSpec{
 			Capacity: c.Spec.Resources.Requests, AccessModes: c.Spec.AccessModes, StorageClassName: *c.Spec.StorageClassName, PersistentVolumeReclaimPolicy: corev1.PersistentVolumeReclaimRetain,

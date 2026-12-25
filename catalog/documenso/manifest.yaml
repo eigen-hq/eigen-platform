@@ -68,6 +68,10 @@ spec:
             secretKeyRef:
               name: "{{ .auth.secretName }}"
               key: clientSecret
+        # Upstream asks for the password again ("login") from people who are
+        # signed in to the cell already.
+        - name: NEXT_PRIVATE_OIDC_PROMPT
+          value: select_account
         - name: NEXT_PRIVATE_OIDC_PROVIDER_LABEL
           value: Cell account
         - name: NEXT_PUBLIC_DISABLE_EMAIL_PASSWORD_SIGNUP
@@ -111,12 +115,13 @@ spec:
           content: |
             set -e
             # The seal on every signed document: a certificate of the
-            # company's own, kept until the company's name changes. What was
-            # signed before carries its old seal along and stays valid.
+            # company's own, kept until the company's name changes, or made anew
+            # when its key is gone: without one no document gets finished. What
+            # was signed before carries its old seal along and stays valid.
             name=$(node -p '[...(process.env.CELL_COMPANY || "Documenso").replace(/[\/\\\n]/g, "")].slice(0, 60).join("").trim()')
             sealed=$(openssl pkcs12 -in "$NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH" -passin env:NEXT_PRIVATE_SIGNING_PASSPHRASE -nokeys 2>/dev/null |
               openssl x509 -noout -subject -nameopt multiline,utf8,-esc_msb 2>/dev/null | sed -n 's/^ *commonName *= //p') || true
-            if [ ! -s "$NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH" ] || { [ -n "$CELL_COMPANY" ] && [ -n "$sealed" ] && [ "$sealed" != "$name" ]; }; then
+            if [ -z "$sealed" ] || { [ -n "$CELL_COMPANY" ] && [ "$sealed" != "$name" ]; }; then
               cd /cert
               umask 077
               openssl req -x509 -newkey rsa:3072 -nodes -days 7300 -utf8 -subj "/CN=$(printf %s "$name" | sed 's/+/\\+/g')" -keyout key.pem -out cert.pem 2>/dev/null

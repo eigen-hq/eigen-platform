@@ -861,11 +861,16 @@ func (m *machine) refresh(ctx context.Context, p *corev1.Pod, dir string) {
 	}
 }
 
+// claim is where a claim's volume is on disk.
+func (w *World) claim(namespace, name string) string {
+	return filepath.Join(w.dir, "claims", namespace, name)
+}
+
 // volume is where a pod's volume is on disk: a claim's outlives the pod.
 func (m *machine) volume(p *corev1.Pod, dir, name string) string {
 	for _, v := range p.Spec.Volumes {
 		if v.Name == name && v.PersistentVolumeClaim != nil {
-			return filepath.Join(m.w.dir, "claims", p.Namespace, v.PersistentVolumeClaim.ClaimName)
+			return m.w.claim(p.Namespace, v.PersistentVolumeClaim.ClaimName)
 		}
 	}
 	if name == archiveVolume {

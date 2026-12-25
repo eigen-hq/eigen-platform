@@ -169,7 +169,7 @@ func Up(ctx context.Context, root string) (*World, error) {
 		return w, fmt.Errorf("the machine: %w", err)
 	}
 	w.doing.Go(func() { m.run(ctx) })
-	w.doing.Go(func() { (&around{w: w, kube: w.kube, seen: w.seen, ca: w.ca}).run(ctx) })
+	w.doing.Go(func() { (&around{w: w, kube: w.kube, seen: w.seen, ca: w.ca, cleared: map[types.UID]bool{}}).run(ctx) })
 	if err := w.install(ctx); err != nil {
 		return w, err
 	}
