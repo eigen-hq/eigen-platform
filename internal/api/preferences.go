@@ -51,10 +51,12 @@ func (s *Server) viewPreferences(r *http.Request, u *keycloak.User) (preferences
 
 // preferencesOf are u's, the defaults where the identity gave none.
 func preferencesOf(u *keycloak.User) cell.Preferences {
-	if u.Preferences.Check() != nil {
-		return cell.DefaultPreferences
+	p := u.Preferences
+	if p.Check() != nil {
+		p = cell.DefaultPreferences
+		p.Language = cell.LanguageOf(u.Preferences.Language)
 	}
-	return u.Preferences
+	return p
 }
 
 func (s *Server) getMyPreferences(w http.ResponseWriter, r *http.Request, c *Caller) error {

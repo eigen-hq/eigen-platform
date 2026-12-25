@@ -13,7 +13,8 @@ import (
 // API writes it.
 const preferencesAttr = "cell-preferences"
 
-// preferences are the account's, the defaults for what it holds none of.
+// preferences are the account's, the defaults for what it holds none of. The
+// language is an attribute of its own, which the identity reads too (E-1130).
 func (u kuser) preferences() cell.Preferences {
 	p := cell.DefaultPreferences
 	if v := u.Attributes[preferencesAttr]; len(v) > 0 {
@@ -22,11 +23,12 @@ func (u kuser) preferences() cell.Preferences {
 			p = got
 		}
 	}
+	p.Language = u.language()
 	return p
 }
 
 // SetPreferences keeps p on a person's account; a superuser's too, since
-// preferences hand nothing over.
+// preferences hand nothing over. Without a language theirs stays.
 func (c *Client) SetPreferences(ctx context.Context, username string, p cell.Preferences) (User, error) {
 	u, err := c.user(ctx, username)
 	if err != nil {
@@ -35,18 +37,16 @@ func (c *Client) SetPreferences(ctx context.Context, username string, p cell.Pre
 	if u.machine() {
 		return User{}, fmt.Errorf("user %q: %w", username, ErrNotPerson)
 	}
+	set := map[string]string{}
+	if p.Language != "" {
+		set[localeAttr], p.Language = p.Language, ""
+	}
 	raw, err := json.Marshal(p)
 	if err != nil {
 		return User{}, err
 	}
-	if err := c.update(ctx, u.ID, func(rep map[string]any) {
-		attrs, _ := rep["attributes"].(map[string]any)
-		if attrs == nil {
-			attrs = map[string]any{}
-		}
-		attrs[preferencesAttr] = []string{string(raw)}
-		rep["attributes"] = attrs
-	}); err != nil {
+	set[preferencesAttr] = string(raw)
+	if err := c.update(ctx, u.ID, func(rep map[string]any) { attributes(rep, set) }); err != nil {
 		return User{}, err
 	}
 	return c.one(ctx, u.ID)

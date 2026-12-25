@@ -23,4 +23,12 @@ func TestPreferences(t *testing.T) {
 			t.Errorf("%q: %+v, want %+v", raw, got, want)
 		}
 	}
+	// Their language is the account's own attribute (E-1130), as Keycloak
+	// and the browsers write it; one the platform does not speak is none.
+	for locale, want := range map[string]string{"de": "de", "de-AT": "de", "en": "en", "fr": "", "": ""} {
+		u := kuser{Attributes: map[string][]string{localeAttr: {locale}}}
+		if got := u.view(nil, false, nil).Preferences.Language; got != want {
+			t.Errorf("locale %q: %q, want %q", locale, got, want)
+		}
+	}
 }

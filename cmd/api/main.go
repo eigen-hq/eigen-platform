@@ -461,6 +461,11 @@ func (s *setup) gates(ctx context.Context) {
 	go func() {
 		_ = cellapi.Retry(ctx, s.log, "forgotten passwords", func() error { return s.identity.EnsureForgotten(ctx) })
 	}()
+	// The sign-in pages and their mails speak for the company, in people's own
+	// language (E-1130).
+	go func() {
+		_ = cellapi.Retry(ctx, s.log, "the company on the sign-in pages", func() error { return s.platform.EnsureCompany(ctx) })
+	}()
 }
 
 // lead runs passes, with a context that ends with its lead, while this
