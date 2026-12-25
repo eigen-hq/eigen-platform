@@ -61,6 +61,9 @@ type RestoreTester struct {
 	// Early is how long after its data came back a copy that stops again and
 	// again has failed; 0: only when its hour is up.
 	Early time.Duration
+	// began is when this run of the operator first looked: what stood in the
+	// way before then may be gone, as after an update of the platform.
+	began time.Time
 }
 
 func (t *RestoreTester) Start(ctx context.Context) error {
@@ -92,6 +95,9 @@ func (t *RestoreTester) Test(ctx context.Context) error {
 		}
 	}
 	now := t.now()
+	if t.began.IsZero() {
+		t.began = now
+	}
 	st, err := health.Load(ctx, t.Reader, now)
 	if err != nil {
 		return err
@@ -132,7 +138,7 @@ func (t *RestoreTester) Test(ctx context.Context) error {
 		// refuses one, which would change the live data. An assistant's
 		// copy would act with its person's sign-in (E-503).
 		if !a.Backed() || a.Spec.Needs.SharedDatabase != "" || a.Spec.IsAssistant() || !a.DeletionTimestamp.IsZero() || a.Status.Phase != cellv1.PhaseReady || last == nil ||
-			!copyName.MatchString(a.Name+restoreTestSuffix) || !restoreTestDue(a, now) {
+			!copyName.MatchString(a.Name+restoreTestSuffix) || !restoreTestDue(a, now, t.began) {
 			continue
 		}
 		if size := copySize(a); longhorn && size > disk {
@@ -166,21 +172,21 @@ func (t *RestoreTester) Test(ctx context.Context) error {
 	err = t.Client.Create(ctx, cp)
 	if apierrors.IsInvalid(err) {
 		// The others get their turn.
-		return t.hold(ctx, due, "the cell cannot make a copy of it: "+err.Error())
+		return t.hold(ctx, due, "the platform could not make a copy of it to try. That is a mistake of the platform and says nothing about the backup"+cell.CauseDetails+err.Error())
 	}
 	return client.IgnoreAlreadyExists(err)
 }
 
 // restoreTestDue tells whether the app's next restore test may start: a
 // week after one that passed, a day after a failed one or a try that could
-// not run.
-func restoreTestDue(a *cellv1.App, now time.Time) bool {
+// not run, and such a try at once after the operator began anew.
+func restoreTestDue(a *cellv1.App, now, began time.Time) bool {
 	every := restoreTestEvery
 	if t := a.Status.RestoreTest; t != nil && !t.Passed {
 		every = restoreTestAgain
 	}
 	return (a.Status.RestoreTest == nil || now.Sub(a.Status.RestoreTest.At.Time) >= every) &&
-		(a.Status.RestoreTestHeld == nil || now.Sub(a.Status.RestoreTestHeld.At.Time) >= restoreTestAgain)
+		(a.Status.RestoreTestHeld == nil || a.Status.RestoreTestHeld.At.Time.Before(began) || now.Sub(a.Status.RestoreTestHeld.At.Time) >= restoreTestAgain)
 }
 
 // hold notes why the app's restore test could not run. The last result

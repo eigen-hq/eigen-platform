@@ -58,7 +58,7 @@ func TestJudge(t *testing.T) {
 	}
 	trial := app("1536Mi")
 	trial.CopyOf = &cellv1.CopyOf{}
-	look := app("256Mi")
+	look := app("128Mi")
 	look.CopyOf, look.Needs.Database = &cellv1.CopyOf{}, &cellv1.Database{}
 	// By what the pods ask for half of each is free; in truth one is full.
 	busy := func(b int64) []cell.MachineRoom {
