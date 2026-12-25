@@ -5,6 +5,7 @@
 // answers without asking while its own session lasts.
 import { LANG } from "../languages.ts";
 import type { components } from "./schema";
+import { inTurn } from "./starts.ts";
 
 type Login = components["schemas"]["Login"];
 type Tokens = { access: string; idToken: string; expires: number; obtained: number };
@@ -66,7 +67,7 @@ function depart(where: () => Promise<{ url: URL; keep?: () => void; named?: bool
 }
 
 async function login(): Promise<Login> {
-  const res = await fetch("/v0/login");
+  const res = await inTurn(() => fetch("/v0/login"));
   if (!res.ok) throw new LoginError(`The sign-in does not answer. The cell may be starting. Try again in a minute. Details: HTTP ${res.status} from /config`);
   return (await res.json()) as Login;
 }
