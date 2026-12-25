@@ -3,7 +3,7 @@
 import { createHmac } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
-import { expect, type Browser, type Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 export { expect };
 
@@ -17,8 +17,8 @@ export const start = (path: string) => startURL + path;
 /** Where the company has its mail, at a provider. */
 export const mailDomain = "mueller-bau.example";
 
-export type Person = { id: string; name: string; mail: string; password: string; home: string };
-const person = (id: string, name: string, home = startURL): Person => ({ id, name, mail: `${id}@${mailDomain}`, password: `Ein Kran und ${name} am Montag`, home });
+export type Person = { id: string; name: string; mail: string; home: string };
+const person = (id: string, name: string, home = startURL): Person => ({ id, name, mail: `${id}@${mailDomain}`, home });
 
 /** Runs the company, and the cell. */
 export const anna = person("anna", "Anna Weber", consoleURL);
@@ -35,13 +35,31 @@ const devices = {
   phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
 };
 
-// What a person's browser and phone remember, for as long as the world stands.
+// What a person's browser remembers, for as long as the world stands, and
+// what they know by heart and have on their phone.
 const kept = new URL("../../bin/world/people/", import.meta.url).pathname;
 const memory = (who: Person) => `${kept}${who.id}.json`;
-const phone = (who: Person) => `${kept}${who.id}.phone`;
+const ring = (who: Person) => `${kept}${who.id}.keys`;
+type Keys = {
+  password: string;
+  /** How many passwords they have chosen so far. */
+  chosen: number;
+  /** What their phone's codes come from; none without a phone. */
+  key?: string;
+  /** The step whose code they typed last. */
+  used?: number;
+};
+const keys = (who: Person): Keys => (existsSync(ring(who)) ? JSON.parse(readFileSync(ring(who), "utf8")) : { password: "", chosen: 0 });
+function keep(who: Person, more: Partial<Keys>) {
+  mkdirSync(kept, { recursive: true });
+  writeFileSync(ring(who), JSON.stringify({ ...keys(who), ...more }));
+}
 
 /** Whether this person has come into the cell already. */
-export const isIn = (who: Person) => existsSync(memory(who)) || existsSync(phone(who));
+export const isIn = (who: Person) => existsSync(memory(who)) || existsSync(ring(who));
+
+/** This person's phone is gone, and with it the codes. */
+export const losePhone = (who: Person) => keep(who, { key: undefined, used: undefined });
 
 /** An empty page in this person's browser, on their computer or their phone. */
 export async function fresh(browser: Browser, who: Person, device: Device = "desk"): Promise<Page> {
@@ -71,9 +89,12 @@ export async function open(browser: Browser, who: Person, device?: Device): Prom
   return page;
 }
 
+/** The links in a person's mails that set a password, the newest last. */
+export const linksTo = async (who: Person) => (await mailsTo(who)).flatMap((m) => /https:\S+\/action-token\S+/.exec(m.text)?.[0] ?? []);
+
 /** The way in from the mail that invites someone, up to their first page. */
 export async function comeIn(page: Page, who: Person) {
-  const invite = (await mailsTo(who)).map((m) => /https:\S+\/action-token\S+/.exec(m.text)?.[0]).findLast(Boolean);
+  const invite = (await linksTo(who)).at(-1);
   if (!invite) throw new Error(`nobody invited ${who.name} yet`);
   await page.goto(invite);
   await page.getByRole("link", { name: "Passwort wählen" }).click();
@@ -86,14 +107,14 @@ export async function comeIn(page: Page, who: Person) {
 
 /** The six digits a person's phone shows for a key (RFC 6238). */
 async function digits(who: Person): Promise<string> {
-  const { key, used } = JSON.parse(readFileSync(phone(who), "utf8")) as { key: string; used: number };
+  const { key = "", used = 0 } = keys(who);
   // Digits work once: after a use, the phone's next ones.
   let step = Math.floor(Date.now() / 30_000);
   if (step <= used) {
     step = used + 1;
     await wait(step * 30_000 - Date.now() + 200);
   }
-  writeFileSync(phone(who), JSON.stringify({ key, used: step }));
+  keep(who, { used: step });
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   const bits = [...key].map((c) => letters.indexOf(c).toString(2).padStart(5, "0")).join("");
   const secret = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
@@ -115,34 +136,51 @@ export async function connectPhone(page: Page, who: Person) {
     await typed.click();
     key = (await page.locator("#kc-totp-secret-key").innerText()).replace(/\s/g, "").toUpperCase();
   }
-  mkdirSync(kept, { recursive: true });
-  writeFileSync(phone(who), JSON.stringify({ key, used: 0 }));
+  keep(who, { key, used: 0 });
   await page.locator("#totp").fill(await digits(who));
   await done(page);
 }
 
-/** The sign-in's page for a password of one's own. */
+/** The sign-in's page for a password of one's own: each time another one. */
 export async function setPassword(page: Page, who: Person) {
-  await page.locator("#password-new").fill(who.password);
-  await page.locator("#password-confirm").fill(who.password);
+  const chosen = keys(who).chosen + 1, password = `Ein Kran und ${who.name} am ${chosen}. Montag`;
+  await page.locator("#password-new").fill(password);
+  await page.locator("#password-confirm").fill(password);
+  keep(who, { password, chosen });
   await done(page);
 }
 
 /** Signs in with name, password and, where the cell asks, the phone. */
 export async function signIn(page: Page, who: Person) {
   await page.locator("#username").fill(who.id);
-  await page.locator("#password").fill(who.password);
+  await page.locator("#password").fill(keys(who).password);
   await done(page);
   // The last digit sends the form by itself.
-  if (existsSync(phone(who))) await page.locator("#otp").fill(await digits(who));
+  if (keys(who).key) await page.locator("#otp").fill(await digits(who));
 }
 
-/** Asks the platform's API as the person whose browser this is, signed in to the console. */
+const signedIn = new WeakMap<BrowserContext, { at: number; headers: Record<string, string> }>();
+
+/** Asks the platform's API as the person whose browser this is, in or out of the console. */
 export async function api(page: Page, method: string, path: string, data?: unknown) {
-  const asked = page.waitForRequest((r) => r.url().includes("/v0/") && !!r.headers().authorization);
-  await page.goto(consoleURL);
-  const { authorization } = (await asked).headers();
-  return page.request.fetch(consoleURL + path, { method, data, headers: { authorization: authorization! } });
+  const context = page.context();
+  let known = signedIn.get(context);
+  if (!known || Date.now() - known.at > 60_000) {
+    // What the page of theirs sends along, seen in a tab beside this one.
+    const beside = await context.newPage();
+    const asked = beside.waitForRequest((r) => r.url().includes("/v0/") && !!r.headers().authorization);
+    await beside.goto(startURL);
+    known = { at: Date.now(), headers: { authorization: (await asked).headers().authorization! } };
+    signedIn.set(context, known);
+    await beside.close();
+  }
+  return page.request.fetch(consoleURL + path, { method, data, headers: known.headers });
+}
+
+/** Tells the played AI provider what its model says once somebody says something: turn by turn, each a few tool calls or its last words. */
+export async function modelSays(when: string, ...turns: { text?: string; calls?: { tool: string; input: unknown }[] }[]) {
+  const answer = await fetch(`${process.env.WORLD_CONTROL}/model`, { method: "POST", body: JSON.stringify({ when, turns }) });
+  if (!answer.ok) throw new Error(await answer.text());
 }
 
 /** Pulls a lever of the world (test/world/levers.go): an app falls over, goes on starting, or is well again. */

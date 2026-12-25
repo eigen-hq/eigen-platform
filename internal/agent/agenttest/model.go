@@ -46,6 +46,10 @@ type Conversation struct {
 	// Notes are the agent's messages after the task since the model's last
 	// turn.
 	Notes []string
+	// Last is the last user message, and Since counts the model's answers
+	// after it.
+	Last  string
+	Since int
 	// Turn counts the model's earlier answers.
 	Turn int
 	// Reasoned counts the earlier answers sent back with their reasoning;
@@ -254,12 +258,14 @@ func (m *Model) answer(r *http.Request, script Script) (map[string]any, request,
 				c.Reasoned++
 			}
 			c.Turn++
+			c.Since++
 			c.Results, c.Steps, c.Notes = nil, nil, nil
 			for _, call := range msg.ToolCalls {
 				open[call.ID] = true
 			}
 		case "user":
 			c.Files = append(c.Files, files...)
+			c.Last, c.Since = text, 0
 			if c.Task == "" {
 				c.Task = text
 			} else {

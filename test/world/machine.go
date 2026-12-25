@@ -69,7 +69,7 @@ func workload(p *corev1.Pod) string {
 // both, the ingress and the cluster's name lookup.
 var runsForReal = map[string][]string{
 	"kube-system": {"coredns", "kube-dns", "traefik", "helm-install-traefik", "helm-install-traefik-crd", "helm-install-gateway-api-crd"},
-	"cell-system": {"cell-operator", "cell-api", "cell-format", "keycloak", "identity-db", "cell-db", "mail", "cell-s3", "cell-metrics", "cell-logs"},
+	"cell-system": {"cell-operator", "cell-api", "cell-format", "keycloak", "identity-db", "cell-db", "mail", "cell-s3", "cell-metrics", "cell-logs", "cell-models", "cell-mcp", "cell-agent-ops", "cell-agent-packer"},
 }
 
 // join registers the machine, as k3s does when it starts one.
@@ -402,6 +402,7 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, c *corev1.Container,
 			restarts++
 			well, every, next, dead, alive = false, 250*time.Millisecond, time.Time{}, 0, time.Time{}
 			state = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}
+			sleep(ctx, min(time.Duration(restarts-1)*200*time.Millisecond, 5*time.Second))
 			_, _ = docker(ctx, "start", container)
 		}
 		now := fmt.Sprint(phase, isReady, restarts, ip)
@@ -668,13 +669,13 @@ func field(p *corev1.Pod, path string) string {
 
 func (m *machine) secret(ctx context.Context, ns, name string) (map[string][]byte, error) {
 	var s corev1.Secret
-	err := m.kube.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, &s)
+	err := m.seen.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, &s)
 	return s.Data, err
 }
 
 func (m *machine) configMap(ctx context.Context, ns, name string) (map[string][]byte, error) {
 	var c corev1.ConfigMap
-	if err := m.kube.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, &c); err != nil {
+	if err := m.seen.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, &c); err != nil {
 		return nil, err
 	}
 	data := maps.Clone(c.BinaryData)

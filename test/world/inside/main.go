@@ -67,13 +67,15 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
 	if err != nil {
 		return err
 	}
-	mails := &mailbox{}
+	mails, ai := &mailbox{}, newModel()
 	secure := &tls.Config{Certificates: []tls.Certificate{pair}, MinVersion: tls.VersionTLS12}
 	n := &network{own: own, played: &conns{ch: make(chan net.Conn)}, open: map[int]bool{}}
+	web := &conns{ch: make(chan net.Conn)}
 	n.self = map[uint16]func(net.Conn){
 		25:  func(c net.Conn) { mails.serve(c, secure) },
 		465: func(c net.Conn) { mails.serve(tls.Server(c, secure), nil) },
 		587: func(c net.Conn) { mails.serve(c, secure) },
+		443: func(c net.Conn) { web.ch <- tls.Server(c, secure) },
 		// What comes from the computer the world runs on: to the cell's ingress.
 		7443: func(c net.Conn) { n.forward(c, n.service("kube-system", "traefik", "websecure")) },
 		7080: func(c net.Conn) { n.forward(c, n.service("kube-system", "traefik", "web")) },
@@ -85,6 +87,9 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
 	go func() {
 		log.Fatal((&http.Server{Handler: played, ReadHeaderTimeout: 10 * time.Second}).Serve(n.played))
 	}()
+	go func() {
+		log.Fatal((&http.Server{Handler: theWeb(map[string]http.Handler{aiHost: ai}), ReadHeaderTimeout: 10 * time.Second}).Serve(web))
+	}()
 	go n.follow(context.Background(), kube)
 	for _, proto := range []string{"udp", "tcp"} {
 		go func() {
@@ -94,6 +99,8 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /mails", mails.list)
 	mux.HandleFunc("DELETE /mails", mails.clear)
+	mux.HandleFunc("GET /model", ai.told)
+	mux.HandleFunc("POST /model", ai.cue)
 	mux.HandleFunc("GET /open", open)
 	// Two ways in from the computer the world runs on: as somebody on the
 	// internet, who finds the cell's own addresses and nothing else, and as
@@ -112,6 +119,17 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
 	log.Print("inside is up")
 	pod := (&net.Dialer{Timeout: 5 * time.Second}).DialContext
 	return (&http.Server{Addr: net.JoinHostPort(own.String(), "7000"), Handler: proxy(pod, mux), ReadHeaderTimeout: 10 * time.Second}).ListenAndServe()
+}
+
+// theWeb is the internet's websites by their name.
+func theWeb(sites map[string]http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if site := sites[r.Host]; site != nil {
+			site.ServeHTTP(w, r)
+			return
+		}
+		http.NotFound(w, r)
+	})
 }
 
 // open says whether an address in the network takes connections.
@@ -169,9 +187,10 @@ func join(a, b net.Conn) {
 	_, _ = a.Close(), b.Close()
 }
 
-// outside answers for the internet: every name of a *.example domain is this
-// container, and no other name exists. So nothing a test does leaves the
-// computer, and a program that needs the internet shows it.
+// outside answers for the internet: every name of a *.example domain and the
+// AI provider's are this container, and no other name exists. So nothing a
+// test does leaves the computer, and a program that needs the internet shows
+// it.
 func outside(own netip.Addr) dns.HandlerFunc {
 	return func(w dns.ResponseWriter, q *dns.Msg) {
 		m := new(dns.Msg)
@@ -179,7 +198,7 @@ func outside(own netip.Addr) dns.HandlerFunc {
 		m.RecursionAvailable = true
 		if len(q.Question) == 1 {
 			name := strings.ToLower(q.Question[0].Name)
-			if !strings.HasSuffix(name, ".example.") {
+			if !strings.HasSuffix(name, ".example.") && name != aiHost+"." {
 				m.Rcode = dns.RcodeNameError
 			} else if q.Question[0].Qtype == dns.TypeA {
 				m.Answer = append(m.Answer, &dns.A{Hdr: dns.RR_Header{Name: q.Question[0].Name, Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 30}, A: own.AsSlice()})
