@@ -1,11 +1,11 @@
 Makes the account of the person who holds that link: it runs the cell (cell-admins) and gets a one-time password, which the first sign-in replaces with one of their own
   Legt das Konto für die Person an, die diesen Link hat: Es verwaltet die Plattform (cell-admins) und bekommt ein Einmalpasswort, das bei der ersten Anmeldung einem eigenen weicht
 
-Proposes to install an app from the catalog or from a manifest (an agent packaged it)
-  Schlägt vor, eine App zu installieren: aus dem Katalog oder nach einem Manifest, das ein Agent geschrieben hat
+Installs an app from the catalog, or from a manifest (an agent packaged it), which is high risk
+  Installiert eine App aus dem Katalog oder nach einem Manifest, das ein Agent geschrieben hat; Letzteres gilt als hohes Risiko
 
-Proposes a JSON merge patch on the app's manifest, for example a new version, or who may open the app: `\{"access": \{"groups": [...]}}` with every group that may, so keep the ones that stay
-  Schlägt eine Änderung am Manifest der App vor (JSON Merge Patch), zum Beispiel eine neue Version oder wer die App öffnen darf: `\{"access": \{"groups": [...]}}` mit jeder Gruppe, die es darf, auch denen, die bleiben
+Changes an app's settings: a JSON merge patch on its manifest, such as `\{"version": "1.2.3"}`
+  Ändert die Einstellungen einer App: ein JSON Merge Patch auf ihr Manifest, zum Beispiel `\{"version": "1.2.3"}`
 
 Proposes to remove the app after a backup
   Schlägt vor, die App nach einem Backup zu entfernen
@@ -34,14 +34,14 @@ Starts a backup now (admins, and an agent on a task about the app; it changes no
 Proposes to bring back the data of a backup; the current state is backed up first
   Schlägt vor, die Daten aus einem Backup zurückzuholen; vorher wird der jetzige Stand gesichert
 
-Proposes a copy of the app restored from one of its backups (the newest completed one if none is named) at an address of its own: an install of app <name>-copy
-  Schlägt eine Kopie der App aus einem ihrer Backups vor (ohne Angabe aus dem neuesten fertigen), unter einer eigenen Adresse: Installiert wird die App <name>-copy
+Makes a copy of the app, <name>-copy, from one of its backups (the newest if none is named) at an address of its own
+  Macht aus einem Backup der App (ohne Angabe aus dem neuesten) eine Kopie, <name>-copy, unter einer eigenen Adresse
 
 Asks for a copy of a company database in the owner's own app: an update change that fills its database from the source's newest backup, never the live one and never a login to it
   Bittet um die Kopie einer Datenbank der Firma in der eigenen App: eine Änderung, die deren Datenbank aus dem neuesten Backup der Quelle füllt, nie aus der laufenden und nie mit einem Zugang zu ihr
 
-Proposes a change of the app with the switches of a deploy's start: building blocks on or off with the variables they fill, ports and names, storage, settings and secrets
-  Schlägt eine Änderung der App mit den Schaltern vom Start vor: Bausteine an oder aus mit den Variablen, die sie füllen, Ports und Namen, Speicher, Einstellungen und Geheimnisse
+Changes the app with the switches of a deploy's start: building blocks with the variables they fill, ports and names, storage, settings and secrets
+  Ändert die App mit den Schaltern vom Start der Installation: Bausteine mit den Variablen, die sie füllen, Ports und Namen, Speicher, Einstellungen und Geheimnisse
 
 Proposes to roll out new pods of every workload of the app
   Schlägt vor, die App neu zu starten, mit neuen Pods für jeden ihrer Teile
@@ -64,8 +64,8 @@ An admin says what an app is for, by the fixed list; empty when it does none of 
 Goes back to what the catalog or the packer says an app is for
   Nimmt für den Zweck einer App wieder, was im Katalog oder in ihrem Paket steht
 
-Proposes from where people open an app that runs: `anyone` (whoever reaches the cell's address; on a cell with a public address the internet; the app's own sign-in, if it has one, still asks), `signedIn` (only people signed in to the cell: its sign-in stands in front, and the app's groups apply) or `network` (only devices in the company network and the mesh, with the app's own way in; an app without a sign-in of its own keeps the cell's)
-  Schlägt vor, von wo eine laufende App erreichbar ist: `anyone` (für alle, die die Adresse der Plattform erreichen; bei einer öffentlichen Adresse ist das das ganze Internet; hat die App eine eigene Anmeldung, fragt sie weiter danach), `signedIn` (nur für alle, die hier angemeldet sind: Die Anmeldung der Plattform steht davor, und die Gruppen der App gelten) oder `network` (nur für Geräte im Netz der Firma und der Plattform, mit der eigenen Anmeldung der App; eine App ohne eigene behält die der Plattform)
+Changes from where people open an app that runs (`reach` of getApp): `anyone` (whoever reaches the cell's address, the internet where that is public; the app's own sign-in, if it has one, still asks), `signedIn` (only people signed in to the cell, and the app's groups apply) or `network` (only devices in the company network and the mesh, with the app's own way in; an app without a sign-in keeps the cell's)
+  Ändert, von wo eine laufende App erreichbar ist (`reach` bei getApp): `anyone` (für alle, die die Adresse der Plattform erreichen, bei einer öffentlichen Adresse also aus dem ganzen Internet; hat die App eine eigene Anmeldung, fragt sie weiter danach), `signedIn` (nur für alle, die hier angemeldet sind, und die Gruppen der App gelten) oder `network` (nur für Geräte im Netz der Firma und der Plattform, mit der eigenen Anmeldung der App; eine App ohne eigene behält die der Plattform)
 
 An app's reach rules as the cell holds them: `rules`, and `lines`, the platform's own words for who reaches its web address (per path with rules) and each of its ports, and where it connects, each with the rules it comes from and, one step deeper in `raw`, the addresses and steps the cell sets
   Die Zugangsregeln einer App, wie die Plattform sie kennt: `rules` und `lines`, in den Worten der Plattform, wer ihre Webadresse (je Pfad mit Regeln) und jeden ihrer Ports erreicht und wohin sie sich verbindet, jeweils mit den Regeln dahinter und, eine Ebene tiefer in `raw`, den Adressen und Schritten, die die Plattform setzt
@@ -73,11 +73,11 @@ An app's reach rules as the cell holds them: `rules`, and `lines`, the platform'
 Replaces an app's reach rules: who reaches it and where it connects, beyond its reach (setReach) and what it needs
   Ersetzt die Zugangsregeln einer App: wer sie erreicht und wohin sie sich verbindet, zusätzlich zu ihrer Einstellung (setReach) und zu dem, was sie braucht
 
-Would this pass? The platform's answer under the app's reach rules, or under `rules` sent to try before setting them (they are checked as setReachRules checks them): `from` a visitor (an `address`, a `country` alone for anyone there, or `mesh`, and the `person` by username where it matters; with an address and no country the cell looks the address up when a rule names a country and answers the `country` it is registered in) at a `path` of its web address (default /) or a `port` (a name of its ports), or `to` where the app connects (a server's `name` such as api.example.com, an `address`, each with `port` and `protocol`, or `app` true for the cell's other apps)
-  Käme das durch? Die Antwort der Plattform nach den Zugangsregeln der App oder nach `rules`, die du zum Ausprobieren mitschickst, bevor du sie setzt (geprüft wie bei setReachRules): `from` für jemanden, der hereinwill (eine `address`, nur ein `country` für alle von dort oder `mesh`, dazu die `person` mit ihrem Anmeldenamen, wo es auf sie ankommt; bei einer Adresse ohne Land schlägt die Plattform sie nach, wenn eine Regel ein Land nennt, und antwortet mit dem `country`, in dem sie gemeldet ist) an einem `path` ihrer Webadresse (sonst /) oder einem `port` (mit dem Namen des Ports), oder `to` dafür, wohin sich die App verbindet (der `name` eines Servers wie api.example.com oder eine `address`, jeweils mit `port` und `protocol`, oder `app` true für die anderen Apps der Plattform)
+Would this pass? The platform's answer under the app's reach rules, or under `rules` to try before you set them
+  Käme das durch? Die Antwort der Plattform nach den Zugangsregeln der App oder nach `rules`, die du vor dem Setzen ausprobierst
 
-Sets how often and how much one visitor may call paths of an app's web address, such as "transcription: at most 10 a minute and 100 a day per visitor, recordings up to 60 seconds"
-  Legt fest, wie oft und wie viel jemand einzelne Pfade der Webadresse einer App aufrufen darf, zum Beispiel „Transkription: höchstens 10 in der Minute und 100 am Tag, Aufnahmen bis 60 Sekunden“
+Sets how often and how much one visitor (one address, an IPv6 /64) may call paths of an app's web address: "transcription: at most 10 a minute and 100 a day, recordings up to 60 seconds"
+  Legt fest, wie oft und wie viel jemand (eine Adresse, bei IPv6 ein /64) einzelne Pfade der Webadresse einer App aufrufen darf: „Transkription: höchstens 10 in der Minute und 100 am Tag, Aufnahmen bis 60 Sekunden“
 
 Sets what an app sends out at most, in Mbit/s; 0 takes the cell's own (`settings.bandwidth` of GET /v0/protection, 50 by default)
   Legt fest, wie viel eine App höchstens nach außen sendet, in Mbit/s; 0 nimmt den Wert der Plattform (`settings.bandwidth` von GET /v0/protection, sonst 50)
@@ -91,8 +91,8 @@ Says who may open the app
 Proposes which other apps' tools the app uses for the person signed in to it, and for whom: the whole list, `[]` for none
   Schlägt vor, welche Werkzeuge anderer Apps die App für die Person nutzt, die in ihr angemeldet ist, und für wen: die ganze Liste, `[]` für keine
 
-Runs a command you found out from the app's docs and its CLI's help in the app's container, as a change: argv is one program and its arguments, run as given (no shell; an interpreter runs a script of the app, never inline code; user runs it as that user of the container)
-  Führt einen Befehl, den du aus der Doku der App und der Hilfe ihrer Befehlszeile kennst, im Container der App aus, als Änderung: argv ist ein Programm mit seinen Argumenten, genau so ausgeführt (ohne Shell; ein Interpreter führt ein Skript der App aus, nie mitgegebenen Code; user führt es als dieser Benutzer des Containers aus)
+Runs a command from the app's docs or its CLI's help in the app's container: argv is one program and its arguments, run as given (no shell; an interpreter runs a script of the app, never inline code; user runs it as that user of the container)
+  Führt einen Befehl aus der Doku der App oder der Hilfe ihrer Befehlszeile im Container der App aus: argv ist ein Programm mit seinen Argumenten, genau so ausgeführt (ohne Shell; ein Interpreter führt ein Skript der App aus, nie mitgegebenen Code; user führt es als dieser Benutzer des Containers aus)
 
 Takes back a rule that lets commands run by themselves in the app: commands like it wait for a person again
   Nimmt eine Regel zurück, nach der Befehle in der App von selbst laufen: Solche Befehle warten wieder auf einen Menschen
@@ -109,8 +109,8 @@ Reads a file on the app's volumes, past the app, as listAppFiles: the last resor
 Edits a file on the app's volumes, past the app: the last resort, such as a broken config file that keeps the app from starting
   Ändert eine Datei im Speicher der App, an der App vorbei: das letzte Mittel, etwa bei einer kaputten Konfigurationsdatei, mit der die App nicht startet
 
-Runs SQL in the app's own database (PostgreSQL, MariaDB or MySQL) as the app's own role or login, past the app: the last resort, such as a migration that stopped halfway
-  Führt SQL in der Datenbank der App aus (PostgreSQL, MariaDB oder MySQL), mit dem Zugang der App und an der App vorbei: das letzte Mittel, etwa wenn eine Umstellung der Datenbank auf halbem Weg stehen geblieben ist
+Runs SQL in the app's own database as the app's own role, past the app: the last resort, such as a migration that stopped halfway
+  Führt SQL in der Datenbank der App aus, mit dem Zugang der App und an der App vorbei: das letzte Mittel, etwa wenn eine Umstellung der Datenbank auf halbem Weg stehen geblieben ist
 
 Marks the outside names the app looks up that are expected for it: they are no longer shown as new
   Merkt sich, welche Namen im Internet die App erwartbar nachschlägt: Sie gelten nicht mehr als neu
@@ -157,8 +157,8 @@ What the company's apps are for: the fixed list of jobs, which app does which an
 Who gets in and what leaves the cell, where the company's data goes, for admins and auditors
   Wer hereinkommt und was die Plattform verlässt, wohin also die Daten der Firma gehen, für Admins und die Prüfung
 
-The wiring of the cell: which app, agent or person's own assistant uses which app, shared database or model, as the apps and agents declare it and as the cell measured it over the range
-  Was hier womit verbunden ist: welche App, welcher Agent oder persönliche Assistent welche App, gemeinsame Datenbank oder welches Modell nutzt, so wie die Apps und Agenten es angeben und wie die Plattform es im gewählten Zeitraum gemessen hat
+Which app, agent or person's own assistant uses which app, shared database or model: as they declare it, and as the cell measured it over the range
+  Welche App, welcher Agent oder persönliche Assistent welche App, gemeinsame Datenbank oder welches Modell nutzt: so wie sie es angeben und wie die Plattform es im gewählten Zeitraum gemessen hat
 
 The malware check of the cell: how fresh its list of known malicious packages is, and every app with what the nightly check found in it, what was cut off from the network and what could not be read, the apps that need a person first
   Die Prüfung auf Schadsoftware: wie frisch die Liste bekannter bösartiger Pakete ist, und jede App mit dem, was die nächtliche Prüfung in ihr gefunden hat, was vom Netz abgeschnitten wurde und was sich nicht lesen ließ; zuerst die Apps, die einen Menschen brauchen
@@ -367,8 +367,8 @@ Lets an app read the shared mailbox by itself, also while nobody is signed in, a
 Takes the shared mailbox away from an app, reading and answering, at once
   Nimmt einer App sofort das geteilte Postfach, das Lesen und das Antworten
 
-What the platform can prove to an auditor about a period, in a few numbers per section: changes (who asked, who decided, how each ended), the audit log, backups and restore tests, the access review (people, admins, second factors, changes to rights) and updates (applied, waiting, the machines' versions), and what it cannot show yet
-  Was die Plattform einer Prüfung über einen Zeitraum nachweisen kann, in wenigen Zahlen je Abschnitt: Änderungen (wer darum bat, wer entschied, wie jede ausging), das Protokoll, Backups und Probeläufe, die Zugriffe (Menschen, Admins, zweite Faktoren, geänderte Rechte) und Updates (eingespielt, wartend, die Versionen der Server), und was sie noch nicht zeigen kann
+What the platform can prove to an auditor about a period (at most 366 days, the last 90 if none is given): changes, the audit log, backups and restore tests, the access review and updates, and what it cannot show yet
+  Was die Plattform einer Prüfung über einen Zeitraum nachweisen kann (höchstens 366 Tage, ohne Angabe die letzten 90): Änderungen, das Protokoll, Backups und Probeläufe, die Zugriffe und Updates, und was sie noch nicht zeigen kann
 
 The audit evidence of a period as one zip, made from what the platform recorded by itself, nothing kept on the cell: summary.html to read and hand over; evidence.json and a CSV per part for an auditor's tool (changes, audit log, backups, restore tests, backup state, people, app access, rights changes, updates applied and waiting, machines); manifest.json with each file's SHA-256, and SHA256SUMS
   Die Nachweise eines Zeitraums als eine ZIP-Datei, gemacht aus dem, was die Plattform von selbst festgehalten hat, ohne dass hier etwas davon liegen bleibt: summary.html zum Lesen und Weitergeben; evidence.json und eine CSV-Datei je Teil für das Werkzeug der Prüfung (Änderungen, Protokoll, Backups, Probeläufe, Stand der Backups, Menschen, Zugriff auf Apps, geänderte Rechte, eingespielte und wartende Updates, Server); manifest.json mit der SHA-256-Summe jeder Datei, und SHA256SUMS
@@ -379,8 +379,8 @@ Takes back what one action did with people, groups and who opens an app, all of 
 Changes how everyone signs in: whether a second factor is required and how long a password has to be
   Ändert, wie sich alle anmelden: ob ein zweiter Faktor Pflicht ist und wie lang ein Passwort sein muss
 
-Sets the SMTP server
-  Legt den Mailserver für ausgehende Mails fest (SMTP)
+Sets the SMTP server the cell sends through
+  Legt den Mailserver fest, über den die Plattform ihre Mails verschickt (SMTP)
 
 Lets the cell set its records in a zone of the company's DNS, by signed dynamic updates (RFC 2136 with a TSIG key), the standard any DNS server or provider that takes updates speaks
   Lässt die Plattform ihre Einträge in einer DNS-Zone der Firma selbst setzen, mit signierten Änderungen (RFC 2136 mit einem TSIG-Schlüssel), dem Standard, den jeder DNS-Server und Anbieter spricht, der Änderungen annimmt
@@ -466,8 +466,8 @@ the group and what it opened for its people are gone for good
 Puts people into a department, team or role (cell-admins makes them an admin) and takes them out; everyone else stays as they are, so two admins editing one group cannot undo each other
   Nimmt Menschen in eine Abteilung, ein Team oder eine Rolle auf (cell-admins macht sie zum Admin) und nimmt sie wieder heraus; alle anderen bleiben, wie sie sind, so nehmen sich zwei Admins bei derselben Gruppe nichts gegenseitig zurück
 
-Carries out the operations work of one job as one plan: departments, teams and groups, who is in them, people's accounts, which groups may open which app, and the apps' own commands that change or delete
-  Erledigt alles, was zu einer Sache gehört, in einem Plan: Abteilungen, Teams und Gruppen, wer in ihnen ist, Konten, welche Gruppen welche App öffnen dürfen, und Befehle der Apps selbst, die ändern oder löschen
+Carries out one job as one plan: departments, teams and groups, who is in them, people's accounts, which groups may open which app, and what is done inside the apps
+  Erledigt alles, was zu einer Sache gehört, in einem Plan: Abteilungen, Teams und Gruppen, wer in ihnen ist, Konten, welche Gruppen welche App öffnen dürfen, und was in den Apps selbst zu tun ist
 
 Lets a support account in for a while: it opens, and until its time is up it reads what a viewer reads and an app's pods, logs, events and usage (look), and with fix also restarts, backs up and restores apps
   Lässt ein Support-Konto eine Weile herein: Es geht auf und liest, bis seine Zeit um ist, was die Rolle Einblick sieht, dazu Pods, Logs, Ereignisse und Verbrauch der Apps (look), und mit fix darf es Apps auch neu starten, sichern und zurückholen
@@ -493,8 +493,8 @@ Marks the app's setup done: it stops waiting with the cell's admins, and the peo
 Makes a new password for the app's admin, for whoever lost it: a change that runs the command the manifest names (firstSignIn.reset) and then shows the new password at GET /v0/apps/\{name}/first-sign-in, never in the change itself
   Erstellt ein neues Passwort für den Admin der App, wenn es verloren ging: eine Änderung, die den Befehl aus dem Manifest ausführt (firstSignIn.reset) und das neue Passwort danach unter GET /v0/apps/\{name}/first-sign-in zeigt, nie in der Änderung selbst
 
-Brings a person into this task when you cannot solve it, or the person asks for a human: to admins, the cell's other admins, its own tech people; to support (only when an admin asks, askedFor), the support of the company that hosts the cell
-  Holt einen Menschen in diese Aufgabe, wenn du sie nicht lösen kannst oder die Person einen Menschen möchte: admins für die anderen Admins, also die eigene IT; support (nur wenn ein Admin darum bittet, askedFor) für den Support der Firma, bei der die Plattform läuft
+Brings a person into this task when you cannot solve it, or they ask for a human: admins are the cell's other admins, support is the company that hosts the cell, only when an admin asks (askedFor), and it reads the task once an admin lets it in
+  Holt einen Menschen in diese Aufgabe, wenn du sie nicht lösen kannst oder jemand einen Menschen möchte: admins sind die anderen Admins hier, support ist die Firma, bei der die Plattform läuft, nur wenn ein Admin darum bittet (askedFor), und sie liest die Aufgabe erst, wenn ein Admin sie hereinlässt
 
 Takes back a right given for this task: the agent's next call is refused again
   Nimmt ein Recht zurück, das für diese Aufgabe galt: Der nächste Aufruf des Agenten wird wieder abgelehnt
@@ -520,8 +520,8 @@ A file a person sent with the task or a reply, for its agent and for people
 Keeps a file a person sends to an agent with a new task or a reply: name its ID in the request's attachments
   Nimmt eine Datei auf, die jemand einem Agenten mit einer neuen Aufgabe oder einer Antwort schickt: Ihre ID gehört in die attachments der Anfrage
 
-Keeps a note for later tasks about the same app (or, in a task about the cell, for every later task)
-  Merkt sich eine Notiz für spätere Aufgaben zur selben App (oder bei einer Aufgabe zur ganzen Plattform für alle späteren)
+Keeps a note for later tasks about the same app or, in a task about the cell, for every later task: they start with it
+  Merkt sich eine Notiz für spätere Aufgaben zur selben App oder, bei einer Aufgabe zur ganzen Plattform, für alle späteren: Sie beginnen damit
 
 Corrects a note an agent kept, when you found it outdated or wrong: the new text replaces it for later tasks
   Berichtigt die Notiz eines Agenten, die veraltet oder falsch ist: Der neue Text ersetzt sie für spätere Aufgaben
@@ -580,8 +580,8 @@ Planned work on a machine until a time at most 24 hours ahead: an OS upgrade, a 
 Ends a machine's planned work now; its watchdog and the cell's health checks look after it again
   Beendet die geplanten Arbeiten an einem Server jetzt; die Plattform sieht bei ihm wieder nach dem Rechten
 
-Whether apps and services fit on the machines before anyone installs them, judged in order, each with the room those before it leave: apps of the catalog or by manifest, then services of GET /v0/extras, and the cell's own mail server as "mail"
-  Ob Apps und Dienste auf die Server passen, bevor jemand sie installiert, der Reihe nach geprüft, jeweils mit dem Platz, den die davor lassen: Apps aus dem Katalog oder nach einem Manifest, dann Dienste von GET /v0/extras und der eigene Mailserver als "mail"
+Whether apps and services fit on the machines before anyone installs them: for "can we also run X", and before you recommend an app
+  Ob Apps und Dienste auf die Server passen, bevor jemand sie installiert: für „Können wir auch noch X betreiben?“ und bevor du eine App empfiehlst
 
 Whether voice input or reading aloud runs: `auto` while a machine has the room, `on` also where it gets tight, which takes memory the apps may need, `off` never
   Ob Spracheingabe oder Vorlesen läuft: `auto`, solange ein Server Platz hat, `on` auch, wenn es eng wird, dann fehlt den Apps vielleicht Arbeitsspeicher, `off` nie

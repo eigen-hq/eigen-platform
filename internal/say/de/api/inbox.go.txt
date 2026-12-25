@@ -116,9 +116,6 @@ Drop the second copy of the data of {title}
 {#g} people ask for it
   {g} Personen fragen danach
 
-Yes
-  Ja
-
 No
   Nein
 

@@ -10,7 +10,7 @@
 # With `power` instead of the first, the power goes twice in the middle of the
 # second, and the update goes on by itself each time the machine is back.
 #
-#   sudo test/update.sh <image> [power]    on a fresh Ubuntu machine it may keep
+#   sudo CELL_TEST_MACHINE=throwaway test/update.sh <image> [power]    on a fresh Ubuntu machine it may keep
 #
 # <image> is the platform image of this commit, by digest. The releases come
 # from a server on this machine and are signed with a key made here: nothing

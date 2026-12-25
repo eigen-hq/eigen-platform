@@ -43,6 +43,28 @@ func TestPlainYes(t *testing.T) {
 	}
 }
 
+// People type their yes in their own language, and it counts as ours does: as
+// the whole message, and a passing one only for what can be undone.
+func TestYesInOtherLanguages(t *testing.T) {
+	for text, want := range map[string]string{
+		"Oui": "yes", "Sí, por favor.": "yes", "si": "yes", "Sì, grazie!": "yes", "Evet": "yes", "Да, пожалуйста": "yes", "Так": "yes",
+		"D’accord": "ok", "Vale": "ok", "va bene": "ok", "Tak, proszę": "ok",
+		"Oui, mais demain": "", "Oui. Mais seulement demain.": "", "Oui?": "", "Non": "", "Nie": "", "Si puedes": "", "Tak for hjælpen": "", "merci": "",
+	} {
+		if yes, _ := plainYes(text); strings.TrimSpace(yes) != want {
+			t.Errorf("%q: %q, want %q", text, yes, want)
+		}
+	}
+	for text, want := range map[string]bool{"Oui": true, "Vale": false, "Oui, mais demain": false} {
+		if got := answered("Shall I delete Notes for good?", text); (got != "") != want {
+			t.Errorf("%q to deleting: %q", text, got)
+		}
+	}
+	if got := answered("Shall I open the wiki to marketing?", "Vale"); got == "" {
+		t.Error("a passing yes to what can be undone is none")
+	}
+}
+
 // A yes that goes on counts when it says to do it, not when it asks for more
 // or only starts politely (E-934).
 func TestFullYes(t *testing.T) {

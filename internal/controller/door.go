@@ -2,7 +2,6 @@ package controller
 
 import (
 	"context"
-	"slices"
 	"strings"
 	"time"
 
@@ -37,15 +36,6 @@ type DoorReconciler struct {
 // reach rules too.
 const doorPriority = 2 * rulesPriority
 
-func doorRoute(app string) string { return "door-" + app }
-
-// taken says whether a pod behind s takes requests.
-func taken(s *discoveryv1.EndpointSlice) bool {
-	return slices.ContainsFunc(s.Endpoints, func(e discoveryv1.Endpoint) bool {
-		return len(e.Addresses) > 0 && (e.Conditions.Ready == nil || *e.Conditions.Ready)
-	})
-}
-
 func (r *DoorReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	if r.Now == nil {
 		r.Now = time.Now
@@ -55,7 +45,7 @@ func (r *DoorReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	turned := predicate.Funcs{UpdateFunc: func(e event.UpdateEvent) bool {
 		before, ok := e.ObjectOld.(*discoveryv1.EndpointSlice)
 		after, ok2 := e.ObjectNew.(*discoveryv1.EndpointSlice)
-		return ok && ok2 && taken(before) != taken(after)
+		return ok && ok2 && cell.Taken(before) != cell.Taken(after)
 	}}
 	// An app gets its address, or other ones, or its page has to go.
 	addressed := predicate.Funcs{UpdateFunc: func(e event.UpdateEvent) bool {
@@ -66,6 +56,9 @@ func (r *DoorReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).Named("door").
 		For(&cellv1.App{}, builder.WithPredicates(addressed)).
 		Watches(&discoveryv1.EndpointSlice{}, handler.EnqueueRequestsFromMapFunc(func(_ context.Context, o client.Object) []reconcile.Request {
+			if o.GetNamespace() == cell.SystemNamespace && o.GetLabels()[discoveryv1.LabelServiceName] == cell.SignInService {
+				return []reconcile.Request{{NamespacedName: system(cell.SignInDoor)}}
+			}
 			app, ok := strings.CutPrefix(o.GetNamespace(), Namespace(""))
 			if !ok {
 				return nil
@@ -76,11 +69,14 @@ func (r *DoorReconciler) SetupWithManager(mgr ctrl.Manager) error {
 }
 
 func (r *DoorReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	if req.NamespacedName == system(cell.SignInDoor) {
+		return ctrl.Result{}, r.signIn(ctx)
+	}
 	var app cellv1.App
 	if err := r.Get(ctx, req.NamespacedName, &app); err != nil || !app.DeletionTimestamp.IsZero() {
 		return ctrl.Result{}, client.IgnoreNotFound(err) // its page goes with it
 	}
-	hosts, own, err := r.silent(ctx, &app)
+	hosts, own, err := cell.SilentHosts(ctx, r, Namespace(app.Name), app.Name)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -100,51 +96,60 @@ func (r *DoorReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.
 		return ctrl.Result{}, err
 	}
 	if route == nil {
-		return ctrl.Result{}, client.IgnoreNotFound(r.Delete(ctx, obj(gvkRoute, cell.SystemNamespace, doorRoute(app.Name))))
+		return ctrl.Result{}, client.IgnoreNotFound(r.Delete(ctx, obj(gvkRoute, cell.SystemNamespace, cell.AppDoor(app.Name))))
 	}
 	_, err = serverApply(ctx, r.Client, route)
 	return ctrl.Result{}, err
 }
 
-// silent are the addresses of an app behind which nothing answers, and
-// whether its own is one of them. An address behind the cell's sign-in needs
-// the sign-in's proxy too.
-func (r *DoorReconciler) silent(ctx context.Context, app *cellv1.App) (hosts []string, own bool, err error) {
-	ns := client.InNamespace(Namespace(app.Name))
-	var ings networkingv1.IngressList
-	if err := r.List(ctx, &ings, ns); err != nil {
-		return nil, false, err
+// signIn opens the page at the sign-in's address while the sign-in does not
+// answer, on the paths that lead to it: every app sends people there, and it
+// restarts with an update or when its machine does.
+func (r *DoorReconciler) signIn(ctx context.Context) error {
+	up, err := cell.Answering(ctx, r, cell.SystemNamespace)
+	if err != nil {
+		return err
 	}
-	var behind discoveryv1.EndpointSliceList
-	if err := r.List(ctx, &behind, ns); err != nil {
-		return nil, false, err
-	}
-	up := map[string]bool{}
-	for i := range behind.Items {
-		if s := &behind.Items[i]; taken(s) {
-			up[s.Labels[discoveryv1.LabelServiceName]] = true
+	var ing networkingv1.Ingress
+	if !up[cell.SignInService] {
+		if err := r.Get(ctx, system(cell.SignInService), &ing); client.IgnoreNotFound(err) != nil {
+			return err
 		}
 	}
-	for i := range ings.Items {
-		ing := &ings.Items[i]
-		if ing.Name != app.Name && ing.Name != loginProxy {
-			continue // a limited path leads where the address does
+	var routes []any
+	for _, rule := range ing.Spec.Rules {
+		if rule.HTTP == nil {
+			continue
 		}
-		for n, rule := range ing.Spec.Rules {
-			if rule.HTTP == nil || len(rule.HTTP.Paths) == 0 || rule.HTTP.Paths[0].Backend.Service == nil {
-				continue
+		var on []string
+		for _, p := range rule.HTTP.Paths {
+			if p.Backend.Service != nil && p.Backend.Service.Name == cell.SignInService {
+				on = append(on, "PathPrefix(`"+p.Path+"`)")
 			}
-			svc := rule.HTTP.Paths[0].Backend.Service.Name
-			// Under attack the check stands before the app, and answers for it.
-			if up[svc] && (svc != anubis || up[ing.Annotations[edgeService]]) {
-				continue
-			}
-			hosts = append(hosts, rule.Host)
-			own = own || n == 0
+		}
+		if len(on) > 0 {
+			routes = append(routes, doorway("Host(`"+rule.Host+"`) && ("+strings.Join(on, " || ")+")"))
 		}
 	}
-	slices.Sort(hosts)
-	return slices.Compact(hosts), own, nil
+	if len(routes) == 0 {
+		return client.IgnoreNotFound(r.Delete(ctx, obj(gvkRoute, cell.SystemNamespace, cell.SignInDoor)))
+	}
+	_, err = serverApply(ctx, r.Client, doorTo(map[string]any{"name": cell.SignInDoor, "namespace": cell.SystemNamespace}, routes...))
+	return err
+}
+
+// doorway leads what matches to the page.
+func doorway(match string) any {
+	return map[string]any{"kind": "Rule", "match": match, "priority": int64(doorPriority),
+		"services": []any{map[string]any{"name": platformAPI, "port": "door"}}}
+}
+
+func doorTo(meta map[string]any, routes ...any) *unstructured.Unstructured {
+	return &unstructured.Unstructured{Object: map[string]any{
+		"apiVersion": "traefik.io/v1alpha1", "kind": "IngressRoute", "metadata": meta,
+		// The certificate of the address: the ingress picks it by the name.
+		"spec": map[string]any{"entryPoints": []any{"websecure"}, "routes": routes, "tls": map[string]any{}},
+	}}
 }
 
 // route leads hosts to the platform's page; nil without any. Whom an app in
@@ -177,16 +182,7 @@ func (r *DoorReconciler) route(ctx context.Context, app *cellv1.App, hosts []str
 	if proxied(app) {
 		match += " && !PathPrefix(`/oauth2`)"
 	}
-	return &unstructured.Unstructured{Object: map[string]any{
-		"apiVersion": "traefik.io/v1alpha1", "kind": "IngressRoute",
-		"metadata": map[string]any{"name": doorRoute(app.Name), "namespace": cell.SystemNamespace, "labels": map[string]any{cellv1.LabelApp: app.Name},
-			"ownerReferences": []any{map[string]any{"apiVersion": cellv1.GroupVersion.String(), "kind": "App", "name": app.Name, "uid": string(app.UID)}}},
-		"spec": map[string]any{
-			"entryPoints": []any{"websecure"},
-			"routes": []any{map[string]any{"kind": "Rule", "match": match, "priority": int64(doorPriority),
-				"services": []any{map[string]any{"name": platformAPI, "port": "door"}}}},
-			// The app's own certificate: the ingress picks it by the name.
-			"tls": map[string]any{},
-		},
-	}}, nil
+	return doorTo(map[string]any{"name": cell.AppDoor(app.Name), "namespace": cell.SystemNamespace, "labels": map[string]any{cellv1.LabelApp: app.Name},
+		"ownerReferences": []any{map[string]any{"apiVersion": cellv1.GroupVersion.String(), "kind": "App", "name": app.Name, "uid": string(app.UID)}}},
+		doorway(match)), nil
 }

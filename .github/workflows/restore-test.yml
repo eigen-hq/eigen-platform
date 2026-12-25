@@ -39,7 +39,7 @@ jobs:
         env:
           IMAGE: ${{ steps.machine.outputs.image }}
           TARGET: ${{ matrix.target }}
-        run: sudo test/restore.sh "$IMAGE" "$TARGET"
+        run: sudo CELL_TEST_MACHINE=throwaway test/restore.sh "$IMAGE" "$TARGET"
       - name: The installer's log
         if: failure()
         run: sudo tail -n 200 /var/log/cell-install.log || true

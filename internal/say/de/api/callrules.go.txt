@@ -76,7 +76,7 @@ In {title}, call {method} {path}: {~sent}
 In {title}, call {method} {path}
   In {title} {method} {path} aufrufen
 
-// {start}: object | …
+// {start}: The app's name in the catalog. | The app's name. | The machine's name, as listNodes has it. | The person's account, by its username. | object | string | …
 What that does, in the app's words: {~start}
   Was das tut, sagt die App so: {start}
 

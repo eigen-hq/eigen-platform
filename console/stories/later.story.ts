@@ -105,8 +105,8 @@ story("C2", async ({ must, as }) => {
   await night();
   // Somebody tidies up too much, and everyone works on.
   rmSync(offers, { recursive: true });
-  writeFileSync(notes, "Kran ab Dienstag\n");
   await night();
+  writeFileSync(notes, "Kran ab Dienstag\n");
 
   await must("Anna finds the night before it went and brings back that one folder.", async () => {
     await page.goto("/backups");

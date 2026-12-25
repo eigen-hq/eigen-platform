@@ -4,12 +4,13 @@
 # downloaded, and what the cell uses of disk, memory and processor while
 # nobody does anything. Everything goes into one JSON file.
 #
-#   sudo test/footprint.sh <image> <result.json>    on a fresh Ubuntu machine
+#   sudo CELL_TEST_MACHINE=throwaway test/footprint.sh <image> <result.json>    on a fresh Ubuntu machine
 #
 # <image> is the platform image of this commit, by digest. SETTLE and WINDOW
 # are the minutes the cell gets to come to rest and those it is watched for.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
+source "$root/test/throwaway.sh"
 image=${1:?usage: test/footprint.sh <image>@sha256:<digest> <result.json>}
 result=${2:?usage: test/footprint.sh <image>@sha256:<digest> <result.json>}
 [[ $image == *@sha256:* ]] || { echo "the image needs a digest" >&2; exit 1; }

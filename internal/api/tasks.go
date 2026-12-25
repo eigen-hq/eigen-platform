@@ -20,6 +20,7 @@ import (
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -1472,7 +1473,7 @@ func (s *Server) checkAnswer(ctx context.Context, t *cellv1.Task, a *cellv1.Task
 		if err := long(fmt.Sprintf("finding %d's quote", i+1), f.Quote, 300); err != nil {
 			return err
 		}
-		if f.Quote != "" && !slices.ContainsFunc(f.Steps, func(n int32) bool { return quoted(all[n-1].Excerpt, f.Quote) }) {
+		if f.Quote != "" && !slices.ContainsFunc(f.Steps, func(n int32) bool { return quoted(all[n-1], f.Quote) }) {
 			return bad("finding %d quotes what none of its steps' results holds: quote word for word from the start or end of a result, or drop the quote", i+1)
 		}
 	}
@@ -1598,18 +1599,28 @@ func (s *Server) checkReceipt(ctx context.Context, t *cellv1.Task, rc *cellv1.Ta
 	return nil
 }
 
-// quoted tells whether excerpt holds quote, whitespace aside (a model
-// spaces JSON as it likes), as the model read it or as it stands in the
-// JSON of the result.
-func quoted(excerpt, quote string) bool {
+// quoted tells whether the step's result holds quote, whitespace aside (a
+// model spaces JSON as it likes): as it stands in the JSON the API answered,
+// or as the model read it, without what is empty in between.
+func quoted(st store.Step, quote string) bool {
 	flat := func(s string) string { return strings.Join(strings.Fields(s), "") }
-	e, q := flat(excerpt), flat(quote)
+	q := flat(asWritten.Replace(quote))
 	if q == "" {
 		return false
 	}
 	j := strconv.Quote(q)
-	return strings.Contains(e, q) || strings.Contains(e, j[1:len(j)-1])
+	method, path, _ := strings.Cut(st.Call, " ")
+	for _, read := range []string{st.Excerpt, apidoc.Told(method, path, []byte(st.Excerpt), 2*len(st.Excerpt))} {
+		e := flat(asWritten.Replace(read))
+		if strings.Contains(e, q) || strings.Contains(e, j[1:len(j)-1]) {
+			return true
+		}
+	}
+	return false
 }
+
+// asWritten takes back what JSON escapes for HTML's sake alone.
+var asWritten = strings.NewReplacer(`\u003c`, "<", `\u003e`, ">", `\u0026`, "&")
 
 // taskChange is change name if task t proposed it, or nil. A change that
 // does not exist and one of another task look the same: an agent learns no

@@ -40,6 +40,18 @@ Someone who looks after your IT paused it. What is in it stays.
 It does nothing for now and answers no mail. What it has learned stays.
   Dieser Assistent arbeitet zurzeit nicht und beantwortet keine Mails. Was er gelernt hat, bleibt.
 
+Signing in works again in a moment
+  Die Anmeldung geht gleich wieder
+
+The sign-in is starting again, after an update for example. Nothing is lost.
+  Sie startet gerade neu, zum Beispiel nach einem Update. Es geht nichts verloren.
+
+You don't have to do anything: this page goes on by itself.
+  Du musst nichts tun: Hier geht es von selbst weiter.
+
+If it takes longer than ten minutes, talk to whoever looks after your IT.
+  Dauert es länger als zehn Minuten, sprich mit der Person, die sich um eure IT kümmert.
+
 Someone who looks after your IT can start it again.
   Wer sich um eure IT kümmert, kann es wieder einschalten.
 

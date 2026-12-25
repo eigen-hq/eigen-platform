@@ -773,6 +773,9 @@ Waiting
 Whoever hosts the cell does not allow that
   Dein Hosting lässt das nicht zu
 
+Yes
+  Ja
+
 You cannot open this app
   Du kannst diese App nicht öffnen
 
@@ -1013,6 +1016,9 @@ start
 
 storage
   Speicher
+
+string
+  =
 
 switchover
   =
