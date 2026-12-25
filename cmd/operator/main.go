@@ -207,7 +207,7 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 		mail := &stalwart.Client{URL: env("MAIL_URL", "http://mail.cell-system.svc.cluster.local:8080"), Password: pw, HTTP: cell.InsideHTTP(20 * time.Second)}
 		apps.Mail, idle.Mail = mail, mail
 	}
-	to := addresses{live: live, identity: identity}
+	to := addresses{kube: kube, live: live, identity: identity}
 
 	for _, c := range []interface {
 		SetupWithManager(mgr ctrl.Manager) error
@@ -258,6 +258,7 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 			Record: func(ctx context.Context, nodes []corev1.Node, pods []corev1.Pod) error {
 				return cell.RecordUnusedImages(ctx, "", nodes, pods)
 			}},
+		&controller.Later{Client: kube, Recipients: to.awake, Everyone: to.urgent},
 		&controller.Summary{Client: kube, Reader: live, Recipients: to.all},
 		&controller.Rounds{Client: kube, Reader: live, Recipients: to.all},
 		&controller.RestoreTester{Client: kube, Reader: live},
@@ -311,6 +312,7 @@ func assistants(identity *keycloak.Client, secret string) manager.RunnableFunc {
 
 // addresses finds whom the operator writes to.
 type addresses struct {
+	kube     client.Client
 	live     client.Reader
 	identity *keycloak.Client
 }
@@ -328,7 +330,7 @@ func (a addresses) awake(ctx context.Context) ([]string, error) { return a.admin
 func (a addresses) urgent(ctx context.Context) ([]string, error) { return a.admins(ctx, false, true) }
 
 func (a addresses) admins(ctx context.Context, awake, urgent bool) ([]string, error) {
-	users, err := a.identity.ListUsers(ctx)
+	admins, err := notify.Admins(ctx, a.kube, a.identity.ListUsers)
 	if err != nil {
 		return nil, err
 	}
@@ -344,10 +346,8 @@ func (a addresses) admins(ctx context.Context, awake, urgent bool) ([]string, er
 		}
 	}
 	var to []string
-	for _, u := range users {
-		// A locked or removed admin gets no warnings (E-271).
-		if u.Active && u.Email != "" && slices.Contains(u.Groups, cell.AdminGroup) && (!awake || !u.Preferences.Quiet(now, loc)) &&
-			(!urgent || len(channels) == 0 || u.Preferences.Emergency != "channels") {
+	for _, u := range admins {
+		if (!awake || !u.Preferences.Quiet(now, loc)) && (!urgent || u.Urgent(len(channels))) {
 			to = append(to, u.Email)
 		}
 	}

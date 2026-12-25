@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -24,6 +25,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/dnszone"
 	"github.com/eigen-hq/eigen-platform/internal/health"
+	"github.com/eigen-hq/eigen-platform/internal/notify"
 )
 
 // HealthChecker checks the platform and Kubernetes layers of the cell every
@@ -44,6 +46,9 @@ type HealthChecker struct {
 	// Record keeps what the images take that nothing uses in that store, for
 	// the disk's forecast (cell.DiskGrowth); nil leaves it out.
 	Record func(ctx context.Context, nodes []corev1.Node, pods []corev1.Pod) error
+	// pinged is how the last call of the ping address went, as the next check
+	// notes it.
+	pinged string
 }
 
 // The annotations on a Node the checker and the machine's watchdog
@@ -112,10 +117,32 @@ func (h *HealthChecker) Check(ctx context.Context, now time.Time) error {
 	}
 	marked, warnErr := h.handOver(ctx, &st, now)
 	missed, dutyErr := h.mailDuty(ctx, &st, now)
-	err = errors.Join(err, warnErr, dutyErr)
-	if marked || missed {
+	again, againErr := h.remind(ctx, &st, now)
+	err = errors.Join(err, warnErr, dutyErr, againErr)
+	if marked || missed || again {
 		err = errors.Join(err, h.store(ctx, &cm, true, st))
 	}
+	return errors.Join(err, h.ping(ctx, now))
+}
+
+// ping calls the address an admin set, if any, at the end of each check: a
+// service outside warns once these calls stop, for nothing in here can tell
+// that all of it is gone (E-1054).
+func (h *HealthChecker) ping(ctx context.Context, now time.Time) error {
+	address, err := notify.PingAddress(ctx, h.Reader)
+	if err != nil {
+		return err
+	}
+	if h.pinged = ""; address == "" {
+		return nil
+	}
+	went, err := notify.Ping(ctx, address, now)
+	if err != nil {
+		// The service warns of that itself, and the console shows it.
+		ctrl.Log.Info("the ping address did not take the call", "host", went.Host, "error", err.Error())
+	}
+	raw, err := json.Marshal(went)
+	h.pinged = string(raw)
 	return err
 }
 
@@ -142,7 +169,7 @@ func (h *HealthChecker) mailDuty(ctx context.Context, st *health.Status, now tim
 		health.Matters(f.ID),
 		fmt.Sprintf("What to do: %s opens the assistant and looks whether its plan still runs and whether it is still connected to the cell. If nobody wants to keep that up, give the cell an AI of its own.", d.Name)},
 		See: "See what waits, and the other way", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}.Text()
-	warned, err := deliver(ctx, h.Reader, h.Send, h.Recipients, what, body, now, true)
+	warned, err := deliver(ctx, h.Client, h.Send, h.Recipients, what, body, now, true)
 	if err != nil {
 		return false, fmt.Errorf("telling that nobody is on duty: %w", err)
 	}
@@ -179,6 +206,9 @@ func (h *HealthChecker) store(ctx context.Context, cm *corev1.ConfigMap, exists 
 		return err
 	}
 	cm.Data = map[string]string{health.Key: string(raw)}
+	if h.pinged != "" {
+		cm.Data[notify.PingState] = h.pinged
+	}
 	if exists {
 		return h.Update(ctx, cm)
 	}
@@ -306,7 +336,7 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report
 		l.Say, l.Raw = []string{"The machine " + machine + " reported something the cell does not know. Please have a look at it."}, report
 	}
 	body := l.Text()
-	warned, err := tell(ctx, h.Reader, h.Send, h.Recipients, subject, body, time.Now())
+	warned, err := tell(ctx, h.Client, h.Send, h.Recipients, subject, body, time.Now())
 	if err != nil {
 		return false, fmt.Errorf("telling what the watchdog of %s did: %w", machine, err)
 	}
@@ -328,7 +358,7 @@ func (h *HealthChecker) askAgent(ctx context.Context, st health.Status) error {
 		// A warning's task (E-460) is about something else, and so is what
 		// someone told of (E-892).
 		if t.Spec.Kind == "diagnose" && t.Spec.App == "" && t.Spec.Requester.Kind == "Operator" && t.Annotations[cellv1.AnnotationFinding] == "" && t.Annotations[cellv1.AnnotationReported] == "" &&
-			!t.CreationTimestamp.Time.Before(st.Since.Add(-time.Hour)) {
+			ofIncident(&t, st.Since) {
 			return nil
 		}
 	}
@@ -357,6 +387,11 @@ func (h *HealthChecker) askAgent(ctx context.Context, st health.Status) error {
 	}
 	return createDiagnose(ctx, h.Client, cellIncident+strconv.FormatInt(st.Since.Unix(), 10), "", cause,
 		"The findings of the cell's health checks then (cellHealth has them as they are now):\n"+strings.Join(detail, "\n"), "")
+}
+
+// ofIncident tells whether t was opened for the cell's incident since then.
+func ofIncident(t *cellv1.Task, since time.Time) bool {
+	return !t.CreationTimestamp.Time.Before(since.Add(-time.Hour))
 }
 
 // handOver hands each warning no rule solves to the ops agent once it
@@ -408,9 +443,76 @@ func (h *HealthChecker) handOver(ctx context.Context, st *health.Status, now tim
 			errs = append(errs, err)
 			continue
 		}
-		f.Task, marked = task, true
+		f.Task, f.Told, marked = task, f.Level, true
 	}
 	return marked, errors.Join(errs...)
+}
+
+// remind tells the admins again of what lasts (E-1054): what got worse than
+// they were told, and once a week what still puts data, or the way to the
+// cell, at risk. All that is due goes in one letter, by day; only what got
+// worse and puts data at risk goes at any hour, as its first warning did.
+func (h *HealthChecker) remind(ctx context.Context, st *health.Status, now time.Time) (bool, error) {
+	var worse, lasts []int
+	for i, f := range st.Findings {
+		if f.GotWorse() {
+			worse = append(worse, i)
+		} else if f.Remind(now) {
+			lasts = append(lasts, i)
+		}
+	}
+	if len(worse)+len(lasts) == 0 {
+		return false, nil
+	}
+	loc, err := cell.Zone(ctx, h.Reader)
+	if err != nil {
+		return false, err
+	}
+	all := append(worse, lasts...)
+	if hour := now.In(loc).Hour(); hour < 8 || hour >= 18 {
+		all = slices.DeleteFunc(worse, func(i int) bool { return !health.DataAtRisk(st.Findings[i].ID) })
+	}
+	if len(all) == 0 {
+		return false, nil
+	}
+	cfg, err := cell.LoadConfig(ctx, h.Reader)
+	if err != nil {
+		return false, err
+	}
+	var say, raw []string
+	subject := ""
+	for _, i := range all {
+		f := st.Findings[i]
+		if f.Layer == health.App {
+			f.Component = called(ctx, h.Client, f.Component)
+		}
+		what, means, head := health.Headline(f.Result), health.Matters(f.ID), "Still there: "
+		if f.GotWorse() {
+			means, head = health.Worse(f.Result), "It got worse: "
+		}
+		subject = cmp.Or(subject, head+what)
+		say = append(say, strings.TrimSpace(fmt.Sprintf("%s, since %s. %s", what, f.Since.UTC().Format(cell.Stamp), means)))
+		raw = append(raw, f.ID+": "+f.Detail)
+	}
+	if n := len(all) - 1; n > 0 {
+		subject += fmt.Sprintf(", and %d more", n)
+	}
+	say = append(say, "The cell told you before. It tells you again when it gets worse, and once a week until it is solved.")
+	l := cell.Letter{Say: say, See: "See what helps", Link: "https://" + cfg.Host("console") + "/", Raw: strings.Join(raw, "\n"), Domain: cfg.Domain}
+	if t := st.Findings[all[0]].Task; len(all) == 1 && t != "" {
+		l.Link += "agents/" + t
+	}
+	told, err := deliver(ctx, h.Client, h.Send, h.Recipients, subject, l.Text(), now, false)
+	if err != nil {
+		return false, fmt.Errorf("telling again what lasts: %w", err)
+	}
+	if told == "" {
+		return false, nil
+	}
+	for _, i := range all {
+		st.Findings[i].Told, st.Findings[i].Again = st.Findings[i].Level, now
+	}
+	return true, nil
 }
 
 // taskOf is the diagnose task that takes warning f up: the one it joins, or
@@ -501,14 +603,19 @@ func (h *HealthChecker) incidentOf(ctx context.Context, tasks *cellv1.TaskList, 
 	}
 	if c := apimeta.FindStatusCondition(a.Status.Conditions, condReady); c != nil && c.Status == metav1.ConditionFalse {
 		for i, t := range tasks.Items {
-			if t.Spec.Kind == "diagnose" && t.Spec.App == f.Component && t.Spec.Requester.Kind == "Operator" &&
-				!t.CreationTimestamp.Time.Before(c.LastTransitionTime.Add(-2*time.Minute)) {
+			if t.Spec.Kind == "diagnose" && t.Spec.App == f.Component && t.Spec.Requester.Kind == "Operator" && ofOutage(&t, c) {
 				return &tasks.Items[i], "", true, nil
 			}
 		}
 		return nil, healthCause(c.LastTransitionTime.Time), true, nil
 	}
 	return diagnoseOf(tasks, f.Component, now), foundAt(f), false, nil
+}
+
+// ofOutage tells whether t was opened in the outage the app's condition c
+// shows, or 2 minutes before it did.
+func ofOutage(t *cellv1.Task, c *metav1.Condition) bool {
+	return !t.CreationTimestamp.Time.Before(c.LastTransitionTime.Add(-2 * time.Minute))
 }
 
 // foundAt is the cause of a warning's task.

@@ -49,6 +49,7 @@ func TestFindsWhatPeopleMean(t *testing.T) {
 		"createJoin":          {"add a server"},
 		"setUpdateSettings":   {"stop automatic updates", "update everything at night"},
 		"setChannel":          {"send warnings to slack"},
+		"setPingAddress":      {"warn us when the whole cell is down", "connect healthchecks.io"},
 		"listActions":         {"who changed this", "audit log"},
 		"getSecurity":         {"is our data safe"},
 		"grantSupport":        {"let support in"},

@@ -854,7 +854,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
   const now = new Date().toISOString();
   // models/usage and mail/revoking are the paths whose second part is no name.
   // models/cell/<name> and models/keys/<name> are the models paths with a name in them.
-  const key = `${method} ${[a, b && (a === "models" || a === "mail" ? b : ":name"), d && (a === "models" && (b === "cell" || b === "keys" || b === "providers") ? ":name" : d), e && a === "context" ? ":id" : e && a === "shared-mailboxes" ? (d === "apps" ? ":app" : ":username") : e, f && ":id"].filter(Boolean).join("/")}`;
+  const key = `${method} ${[a, b && (a === "models" || a === "mail" || a === "health" ? b : ":name"), d && (a === "models" && (b === "cell" || b === "keys" || b === "providers") ? ":name" : d), e && a === "context" ? ":id" : e && a === "shared-mailboxes" ? (d === "apps" ? ":app" : ":username") : e, f && ":id"].filter(Boolean).join("/")}`;
   if (method === "DELETE" && a === "me" && b === "assistants" && d) {
     if (!assistants.some((x) => x.id === d)) throw new Refused(404, `assistant "${d}": not found`);
     assistants = assistants.filter((x) => x.id !== d);
@@ -2125,6 +2125,18 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "DELETE channels/:name":
       c.channels = c.channels.filter((x) => x.name !== b);
+      return undefined;
+    case "GET health/ping":
+      return c.ping;
+    case "PUT health/ping": {
+      const url = String(body.url ?? "").trim();
+      if (!/^https?:\/\/[^/]+/.test(url)) throw new Refused(400, "This is no address the cell can call | It starts with https:// and leads to a service on the internet. | Copy the whole ping address from the service again.");
+      const host = new URL(url).hostname;
+      if (url.includes("fail")) throw new Refused(400, `The service at ${host} did not take the call | The cell called the address once before saving it, and nothing good came back. Nothing changed. | Check that you copied the whole address, and that the service is on the internet: the cell calls none in its own network. | raw: it answered 404 Not Found`);
+      return (c.ping = { host, at: new Date().toISOString() });
+    }
+    case "DELETE health/ping":
+      c.ping = {};
       return undefined;
     case "POST channels/:name/test":
       if (!c.channels.some((x) => x.name === b)) throw new Refused(404, `This channel is not there any more | ${b} was removed. | Connect it again if you want messages there.`);

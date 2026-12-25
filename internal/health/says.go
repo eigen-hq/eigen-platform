@@ -108,7 +108,7 @@ var areas = []area{
 	{"the memory of the apps", []string{"oom", "restarts", "memory", "evicted"}},
 	{"the room of the apps and the mailboxes", []string{"volume"}},
 	{"certificates", []string{"cert", "certificates", "cell-cert", "login-cert", "tls-issuer"}},
-	{"mail", []string{"mail"}},
+	{"mail", []string{"mail", "admin-mail"}},
 	{"addresses", []string{"dns-records", "names-address", "names"}},
 	{"malware and known vulnerabilities", []string{"malware", "malware-index", "malware-scanner", "malware-signatures", "vulns", "vuln-db"}},
 }
@@ -164,9 +164,12 @@ func (f Finding) needsPerson() bool {
 	if f.Severity == Fail {
 		return f.Confirmed
 	}
+	if !f.Again.IsZero() {
+		return true
+	}
 	if f.Warned != "" {
 		_, err := time.Parse(time.RFC3339, f.Warned)
-		return err == nil || strings.HasPrefix(f.Warned, "nobody: no admin") || strings.HasPrefix(f.Warned, "nobody: every admin") || strings.HasPrefix(f.Warned, "with change ")
+		return err == nil || strings.HasPrefix(f.Warned, "nobody at first") || strings.HasPrefix(f.Warned, "nobody: no admin") || f.Warned == Asleep || strings.HasPrefix(f.Warned, "with change ")
 	}
 	if f.Task != "" {
 		return false
@@ -214,8 +217,12 @@ func Headline(r Result) string {
 		return "Another server holds the cell's name"
 	case "platform-update":
 		return "The platform cannot update itself"
+	case "metrics":
+		return "The cell cannot read its measurements"
 	case "mail/paused":
 		return "Mail from outside waits at its senders"
+	case "admin-mail":
+		return "An admin gets no mail from the cell"
 	case "capacity":
 		return "The cell is too full"
 	case "malware-index":
@@ -304,6 +311,25 @@ func Headline(r Result) string {
 	return "The cell found a problem"
 }
 
+// Worse says what the level a finding reached means, "" for the first.
+func Worse(r Result) string {
+	kind, _, _ := strings.Cut(r.ID, "/")
+	switch {
+	case r.Level == 0:
+	case kind == "cert":
+		return "It has run out by now: browsers warn people away from the address."
+	case kind == "backup-target":
+		return "By now the cell had to stop collecting each change for it: apps go back to the newest backup only, not to a minute after it."
+	case kind == "files":
+		return "By now nothing more fits: apps cannot save new files."
+	case r.Level > 1:
+		return "By now it is almost full. Soon apps on this machine stop."
+	default:
+		return "By now it is so full that the machine takes no new app and gives none more room."
+	}
+	return ""
+}
+
 // Matters says what the warning id means for the people of the cell, "" when
 // its headline says it all.
 func Matters(id string) string {
@@ -313,6 +339,10 @@ func Matters(id string) string {
 		return "Everything keeps running, but until this works again a new threat may go unnoticed."
 	case "names-address", "names/held", "dns-records":
 		return "People may not reach the cell or some of its apps."
+	case "metrics":
+		return "Everything keeps running. But until it works again the cell does not notice in time when an app or a machine runs short of memory or room, and the charts have a gap."
+	case "admin-mail":
+		return "If something breaks, this person does not hear of it. The other admins and the channels do."
 	case "mail/paused":
 		return "Nothing is lost: the senders' servers try again for a few days."
 	case "platform-update":

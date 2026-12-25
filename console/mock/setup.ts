@@ -18,7 +18,7 @@ export function newCell(c: Cell, kind: string, me: string): void {
   none();
   Object.assign(c, {
     apps: [], changes: [], backups: [], tasks: [], deploys: [], notes: [], pods: {}, events: {}, items: {}, malware: {}, vulns: {}, purposes: {}, signIns: {},
-    requests: [], actions: [], context: [], cellModels: [], modelKeys: [], databaseClients: [], channels: [], ssoClients: [], support: [], backupGaps: [], remoteAgents: [], mcpServers: [],
+    requests: [], actions: [], context: [], cellModels: [], modelKeys: [], databaseClients: [], channels: [], ping: {}, ssoClients: [], support: [], backupGaps: [], remoteAgents: [], mcpServers: [],
     users: c.users.filter((u) => u.username === me).map((u) => ({ ...u, groups: ["cell-admins"], email: me === "admin" ? undefined : "anna@mueller-bau.de" })),
     company: { name: "" }, setup: {},
     backupTarget: { configured: false, prefix: c.backupTarget.prefix },

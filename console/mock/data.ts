@@ -61,6 +61,7 @@ export type Cell = {
   // What the platform took over of each app's first sign-in (E-420).
   signIns: Record<string, { values: S["SignInValue"][]; problem?: string }>;
   channels: S["Channel"][];
+  ping: S["Ping"];
   ssoClients: S["SSOClient"][];
   support: S["SupportAccount"][];
   modelsUsage: S["ModelsUsage"];
@@ -2622,6 +2623,7 @@ export function cell(now: number, domain: string): Cell {
       { name: "ops-chat", service: "slack" },
       { name: "phones", service: "ntfy" },
     ],
+    ping: { host: "hc-ping.com", at: new Date(Date.now() - 40e3).toISOString() },
     signIns: {
       nextcloud: { values: [{ label: "Password", value: "Hq4vN8tWz2mKc7Rx", login: "admin", source: "password", context: "" }] },
       paperless: { values: [{ label: "Password", value: "Lm9pT3xVq6sWd2Ny", login: "anna", source: "command", context: "" }] },

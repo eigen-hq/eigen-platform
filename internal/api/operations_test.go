@@ -5,11 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"net/http"
+	"net/http/httptest"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/nicholas-fedor/shoutrrr/pkg/types"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -18,6 +21,7 @@ import (
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/notify"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -272,9 +276,14 @@ func TestHandoff(t *testing.T) {
 // when they asked for it by its names, else as a plan they approve (E-710).
 func TestAgentCallsAnyOperation(t *testing.T) {
 	ctx := context.Background()
+	var pinged []string
+	outside := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { pinged = append(pinged, r.URL.Path) }))
+	defer outside.Close()
+	defer func(c types.HTTPClient) { notify.HTTPClient = c }(notify.HTTPClient)
+	notify.HTTPClient = outside.Client()
 	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", Annotations: map[string]string{assistantAnnotation: "false"}},
 		Spec: cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"},
-			Input: "Lock Anna Berg. Create the group Finance. Take the Slack channel away. Approve the change for Notes. Give her more rights. Set up an account for a program called Export"},
+			Input: "Ping " + outside.URL + "/ours every minute. Lock Anna Berg. Create the group Finance. Take the Slack channel away. Approve the change for Notes. Give her more rights. Set up an account for a program called Export"},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
 	wait := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "notes-restart"},
 		Spec:   cellv1.ChangeRequestSpec{App: "notes", Action: "restart", Risk: "low", Requester: cellv1.Requester{Kind: "Agent", Name: "ops"}, Approval: cellv1.Approval{Required: true}},
@@ -334,6 +343,15 @@ func TestAgentCallsAnyOperation(t *testing.T) {
 	}
 	if code, body := call("Lock Anna Berg", "removeUser", map[string]any{"path": map[string]any{"name": "anna"}}); code != 202 || ident.users["anna"].Username == "" {
 		t.Errorf("for good: %d %v", code, body)
+	}
+	// It calls outside only where they said (E-1054).
+	for path, want := range map[string]int{"/ours": 200, "/theirs": 202} {
+		if code, body := call("Ping "+outside.URL+"/ours every minute", "setPingAddress", map[string]any{"body": map[string]any{"url": outside.URL + path}}); code != want {
+			t.Errorf("a ping of %s: %d %v", path, code, body)
+		}
+	}
+	if strings.Join(pinged, " ") != "/ours" {
+		t.Errorf("called: %v", pinged)
 	}
 	// Something new goes by the name they gave it (E-894).
 	program := func(name string) map[string]any {

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"net/smtp"
 	"strings"
 	"testing"
 	"time"
@@ -82,5 +83,72 @@ func TestMailGreeting(t *testing.T) {
 	}
 	if line := <-got; line != "EHLO cell.example.com" {
 		t.Errorf("greeting %q, want EHLO cell.example.com", line)
+	}
+}
+
+// One address the server refuses keeps nobody else from the mail (E-1054): the
+// error names it, and only when nobody has the mail it counts as not sent.
+func TestSendSkipsRefused(t *testing.T) {
+	// A server that knows ann and bob, puts eve off, and drops who comes with
+	// "gone" in the middle.
+	send := func(to ...string) (got string, err error) {
+		ours, theirs := net.Pipe()
+		mail := make(chan string, 1)
+		go func() {
+			defer func() { _ = theirs.Close(); close(mail) }()
+			in := bufio.NewReader(theirs)
+			say := func(s string) { _, _ = theirs.Write([]byte(s + "\r\n")) }
+			say("220 mail")
+			for {
+				line, err := in.ReadString('\n')
+				switch {
+				case err != nil:
+					return
+				case strings.HasPrefix(line, "RCPT") && strings.Contains(line, "gone@"):
+					return
+				case strings.HasPrefix(line, "RCPT") && strings.Contains(line, "eve@"):
+					say("451 4.7.1 try later")
+				case strings.HasPrefix(line, "RCPT") && !strings.Contains(line, "ann@") && !strings.Contains(line, "bob@"):
+					say("550 5.1.1 unknown user")
+				case strings.HasPrefix(line, "DATA"):
+					say("354 go on")
+					var text strings.Builder
+					for line != ".\r\n" {
+						if line, err = in.ReadString('\n'); err != nil {
+							return
+						}
+						text.WriteString(line)
+					}
+					say("250 taken")
+					mail <- text.String()
+					// It hangs up instead of saying goodbye: it has the mail.
+					return
+				default:
+					say("250 ok")
+				}
+			}
+		}()
+		c, err := smtp.NewClient(ours, "mail")
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = handOver(c, "cell@example.org", to, "Subject: s\r\n\r\nb\r\n")
+		_ = c.Close()
+		return <-mail, err
+	}
+	if got, err := send("ann@example.org", "bob@example.org"); err != nil || !strings.Contains(got, "Subject: s") {
+		t.Fatalf("%q %v", got, err)
+	}
+	got, err := send("old@example.org", "ann@example.org", "eve@example.org")
+	refused := (*Refused)(nil)
+	if !errors.As(err, &refused) || len(refused.By) != 2 || refused.Nobody || Reached(err) != nil || got == "" ||
+		err.Error() != "recipient eve@example.org: 451 \"4.7.1 try later\"; recipient old@example.org: 550 \"5.1.1 unknown user\"" {
+		t.Fatalf("one refused: %q %v", got, err)
+	}
+	if got, err := send("old@example.org"); !errors.As(err, &refused) || !refused.Nobody || Reached(err) == nil || got != "" {
+		t.Fatalf("all refused: %q %v", got, err)
+	}
+	if got, err := send("ann@example.org", "gone@example.org"); Reached(err) == nil || got != "" {
+		t.Fatalf("the server went away: %q %v", got, err)
 	}
 }

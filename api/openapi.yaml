@@ -6620,6 +6620,61 @@ paths:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         "200": {description: "ok, planned or degraded, one line.", content: {text/plain: {schema: {type: string}}}}
         "503": {description: down., content: {text/plain: {schema: {type: string}}}}
+  /v0/health/ping:
+    get:
+      operationId: getPingAddress
+      description: |
+        Which service outside the cell hears every minute that the cell is
+        alive (E-1054), and how the last call went. Such a service tells
+        people when the whole cell is gone, which the cell itself cannot.
+        Empty while none is set. Never the address, which whoever knows it
+        could call for a dead cell.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The service and the last call., content: {application/json: {schema: {$ref: "#/components/schemas/Ping"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    put:
+      operationId: setPingAddress
+      x-opens: true
+      description: |
+        Warns people when the whole cell is down, which the cell itself
+        cannot: every minute it tells a service outside it that it is alive,
+        and that service warns once this stops, after a power cut, a dead
+        server or no internet. It takes the ping, heartbeat or push address
+        of healthchecks.io, Better Stack, an Uptime Kuma on another machine
+        or any other service that expects a plain GET. The cell calls it once
+        and saves it only if that worked. It sends nothing but the call. To
+        have a service ask the cell instead, see publicHealth.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [url]
+              properties:
+                url: {type: string, maxLength: 4096, description: "The whole address the service gives, such as https://hc-ping.com/<id>. It has to be on the internet, not in the cell or its own network."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The first call worked and the address is saved., content: {application/json: {schema: {$ref: "#/components/schemas/Ping"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: removePingAddress
+      description: |
+        The cell no longer calls the ping address. End the check at the
+        service too, or it takes the silence for a dead cell.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Removed.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
   /v0/nodes:
     get:
       operationId: listNodes
@@ -15177,6 +15232,9 @@ components:
               confirmed: {type: boolean, description: A failure that outlasted its grace.}
               task: {type: string, description: "The diagnose task that took the warning up (E-460): warnings of one cause share it."}
               warned: {type: string, description: "What became of the mail of the warning's task (E-460): when it went out, or why none did, for example because the agent solved it without a person; absent until then."}
+              level: {type: integer, description: "Rises as the same finding gets worse, such as a disk past 75 and past 90 percent; absent at first."}
+              told: {type: integer, description: "The level the admins were told of; a higher one is told again (E-1054)."}
+              again: {type: string, format: date-time, description: "When the admins were last told again that it lasts, once a week or because it got worse (E-1054)."}
               planned: {type: string, description: "The machine whose planned work holds the failure (E-421): its own, or the cell's while it is away. Never confirmed."}
     Node:
       type: object
@@ -15483,6 +15541,13 @@ components:
         link: {type: string, description: "Only if not mailed: the console's address, where the person signs in."}
         password: {type: string, description: "Only if not mailed: the one-time password to hand over; it is a credential."}
         expires: {type: string, format: date-time, description: "Only if mailed: when the link stops working."}
+    Ping:
+      type: object
+      additionalProperties: false
+      properties:
+        host: {type: string, description: "The service's host, such as hc-ping.com; absent while no address is set."}
+        at: {type: string, format: date-time, description: The last call.}
+        error: {type: string, description: "Why the last call did not go through, absent when it did."}
     Channel:
       type: object
       required: [name, service]

@@ -28,6 +28,7 @@ const names: Record<string, string> = {
   "names-address": "The naming service does not take the cell's address",
   "names/held": "Another server holds the cell's name",
   "platform-update": "The platform cannot update itself",
+  "admin-mail": "An admin gets no mail from the cell",
   "mail/paused": "Mail from outside waits at its senders",
   "files/room": "The room for files is nearly used up",
   "backup/mail": "The mailboxes have no working backup",
