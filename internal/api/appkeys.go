@@ -12,6 +12,8 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // A person's own keys for apps that take only keys they make themselves
@@ -45,9 +47,9 @@ func (s *Server) listMyAppKeys(w http.ResponseWriter, r *http.Request, c *Caller
 		if !ok || c.ID == "" {
 			continue
 		}
-		var k appKey
-		if json.Unmarshal(raw, &k) != nil {
-			continue
+		var k cell.AppKey
+		if json.Unmarshal(raw, &k) != nil || k.For != nil {
+			continue // not one they gave
 		}
 		v := appKeyView{App: app, Title: app, Scheme: k.Scheme, At: k.At}
 		if a, err := s.app(r.Context(), app); err == nil {
@@ -113,11 +115,11 @@ func (s *Server) setMyAppKey(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if req.Scheme == "Basic" && !strings.Contains(req.Key, ":") {
 		return errorf(http.StatusBadRequest, "This key needs two parts | A name and a password with a colon between, like anna:app-password. | Enter both.")
 	}
-	raw, err := json.Marshal(appKey{Scheme: req.Scheme, Key: req.Key, At: s.now().UTC().Format(time.RFC3339)})
+	raw, err := json.Marshal(cell.AppKey{Scheme: req.Scheme, Key: req.Key, At: s.now().UTC().Format(time.RFC3339)})
 	if err != nil {
 		return err
 	}
-	if err := s.patchAppKeys(r, appKeyName(app.Name, c.ID), raw); err != nil {
+	if err := s.patchAppKeys(ctx, cell.AppKeyName(app.Name, c.ID), raw); err != nil {
 		return err
 	}
 	actionDetail(ctx, "a key of "+c.Username+" for "+app.Name+" ("+req.Scheme+")")
@@ -130,7 +132,7 @@ func (s *Server) removeMyAppKey(w http.ResponseWriter, r *http.Request, c *Calle
 	if c.ID == "" {
 		return errorf(http.StatusForbidden, "This account cannot do this | %s was not made by the cell's sign-in. | Sign out and in again.", c.Username)
 	}
-	if err := s.patchAppKeys(r, appKeyName(r.PathValue("name"), c.ID), nil); err != nil {
+	if err := s.patchAppKeys(r.Context(), cell.AppKeyName(r.PathValue("name"), c.ID), nil); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -138,9 +140,9 @@ func (s *Server) removeMyAppKey(w http.ResponseWriter, r *http.Request, c *Calle
 }
 
 // patchAppKeys sets one entry of the keys, or removes it for nil.
-func (s *Server) patchAppKeys(r *http.Request, name string, value []byte) error {
+func (s *Server) patchAppKeys(ctx context.Context, name string, value []byte) error {
 	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
-		sec, err := s.appKeys(r.Context())
+		sec, err := s.appKeys(ctx)
 		if err != nil {
 			return err
 		}
@@ -156,7 +158,7 @@ func (s *Server) patchAppKeys(r *http.Request, name string, value []byte) error 
 			}
 			sec.Data[name] = value
 		}
-		return s.Kube.Patch(r.Context(), sec, client.MergeFromWithOptions(before, client.MergeFromWithOptimisticLock{}))
+		return s.Kube.Patch(ctx, sec, client.MergeFromWithOptions(before, client.MergeFromWithOptimisticLock{}))
 	})
 }
 

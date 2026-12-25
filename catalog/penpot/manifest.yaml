@@ -33,6 +33,7 @@ spec:
   source:
     image:
       repository: docker.io/penpotapp/frontend
+      command: [bash, /cell/web.sh]
       env:
         - name: PENPOT_FLAGS
           value: >-
@@ -126,6 +127,10 @@ spec:
               value: "Penpot <{{ .mail.from }}>"
             - name: PENPOT_SMTP_DEFAULT_REPLY_TO
               value: "Penpot <{{ .mail.from }}>"
+          # It writes the pictures, the web server beside it hands them out.
+          mounts:
+            - volume: assets
+              path: /opt/data/assets
           resources:
             requests: {memory: 1Gi}
             limits: {memory: 3Gi}
@@ -171,6 +176,57 @@ spec:
             requests: {memory: 128Mi}
             limits: {memory: 512Mi}
       files:
+        - path: /cell/web.sh
+          content: |
+            # Its web server looks up GitHub, for templates that are off here, and
+            # does not start without an answer: no design opened after a restart
+            # while the internet was away. The fonts beside it are looked up
+            # when somebody asks for one.
+            sed -i '/penpot-files/,/^}/d' /etc/nginx/overrides/location.d/external-locations.conf
+            sed -i '/<!--cookie-consent-->/r /cell/signin.html' /var/www/app/index.html
+            exec bash /entrypoint.sh nginx -g "daemon off;"
+        - path: /cell/signin.html
+          content: |
+            <script>
+              // Penpot shows everybody a page with one button, its only way in,
+              // and asks a newcomer for the name it was just given. Both go by
+              // themselves, and whoever followed a colleague's link to a design
+              // comes back to it. Not with a link that says what it wants
+              // (shared with everybody, an invitation), after an error, or once
+              // more within a minute, so that signing out stays signing out.
+              (async () => {
+                const here = new URLSearchParams(location.search + "&" + (location.hash.split("?")[1] ?? ""));
+                const screen = here.get("screen") ?? "";
+                const post = async (path, body) => {
+                  const answer = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) });
+                  if (!answer.ok) throw new Error(path + ": " + answer.status);
+                  return answer.json();
+                };
+                const show = (yes) => (document.documentElement.style.visibility = yes ? "" : "hidden");
+                try {
+                  if (screen === "auth-register-validate") {
+                    show(false);
+                    await post("/api/rpc/command/register-profile", { token: here.get("token"), fullname: here.get("fullname"), acceptNewsletterUpdates: false });
+                    return location.replace("/");
+                  }
+                  if (["share-id", "token", "invitation-token", "error"].some((k) => here.has(k))) return;
+                  const nobody = /^[0-]+$/.test((await post("/api/rpc/command/get-profile", {})).id);
+                  const back = sessionStorage.getItem("cell-back");
+                  if (!nobody) {
+                    sessionStorage.removeItem("cell-back");
+                    if (back) location.replace(back);
+                  } else if (Date.now() - sessionStorage.getItem("cell-at") > 60000) {
+                    show(false);
+                    const { redirectUri } = await post("/api/auth/oidc?provider=oidc", {});
+                    sessionStorage.setItem("cell-at", Date.now());
+                    if (screen && !screen.startsWith("auth")) sessionStorage.setItem("cell-back", location.href);
+                    location.replace(redirectUri);
+                  }
+                } catch {
+                  show(true); // Penpot's own page says what is wrong
+                }
+              })();
+            </script>
         - path: /cell/backend.sh
           content: |
             # Java brings a list of authorities of its own; this hands it the

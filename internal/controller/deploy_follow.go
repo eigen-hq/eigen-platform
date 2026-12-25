@@ -275,6 +275,7 @@ func answers(ctx context.Context, url, host string) error {
 	}
 	req.Host = host
 	req.Header.Set("X-Forwarded-Proto", "https")
+	req.Close = true // asked anew, as the health check of an install
 	svc, elsewhere := req.URL.Host, false
 	hc := &http.Client{CheckRedirect: func(next *http.Request, via []*http.Request) error {
 		if len(via) >= 10 {

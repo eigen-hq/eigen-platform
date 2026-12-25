@@ -1496,6 +1496,12 @@ type Access struct {
 	// Service to route to; default: the app name. May use placeholders.
 	Service string `json:"service,omitempty"`
 	Auth    Auth   `json:"auth"`
+	// APIDocs is the app's own path of the description of its API (OpenAPI
+	// or Swagger), when it is at none of the usual places: agents and
+	// assistants find there what they can do in the app.
+	// +kubebuilder:validation:MaxLength=200
+	// +kubebuilder:validation:Pattern=`^/[^\s#@]*$`
+	APIDocs string `json:"apiDocs,omitempty"`
 	// Reach is from where people open the app (E-528): anyone (whoever
 	// reaches the cell's address, on a public cell the internet), signedIn
 	// (only people signed in to the cell: its login stands in front) or
@@ -1771,6 +1777,7 @@ func (p Port) Target() int32 {
 
 // +kubebuilder:validation:XValidation:rule="self.mode == oldSelf.mode",message="changing the login mode is not supported; remove and reinstall the app"
 // +kubebuilder:validation:XValidation:rule="!has(self.backchannelLogout) || self.mode == 'oidc'",message="backchannelLogout needs the app's own login (auth oidc)"
+// +kubebuilder:validation:XValidation:rule="!has(self.personKey) || self.mode == 'oidc'",message="personKey needs the app's own login (auth oidc): the app must know the person"
 type Auth struct {
 	// +kubebuilder:validation:Enum=oidc;proxy;none
 	Mode string `json:"mode"`
@@ -1795,6 +1802,31 @@ type Auth struct {
 	// app with it for the cell's admins (a person's own app: its owner) who
 	// gave no key of their own.
 	AdminKey *AdminKey `json:"adminKey,omitempty"`
+	// PersonKey: the app's API takes only keys it makes itself, and this is
+	// how one is made for a person (E-1196). The platform has it made the
+	// first time an agent or an assistant works in the app for them, and
+	// calls the app's API with it, so nobody makes a key by hand.
+	PersonKey *PersonKey `json:"personKey,omitempty"`
+}
+
+// PersonKey is how the app makes a person a key for its API.
+type PersonKey struct {
+	// Scheme of the Authorization header the app reads the key from; Basic
+	// takes a name and a password with a colon between.
+	// +kubebuilder:default=Bearer
+	// +kubebuilder:validation:Enum=Bearer;Token;token;Basic
+	Scheme string `json:"scheme,omitempty"`
+	// Container the command runs in; default: the app's own (app).
+	// +kubebuilder:validation:MaxLength=63
+	Container string `json:"container,omitempty"`
+	// Command makes the key, without a shell. It reads three lines from its
+	// input: the person's username, address and name at the cell. The last
+	// line it prints is the key; one that prints nothing does not know the
+	// person yet, who opens the app once first.
+	// +kubebuilder:validation:MinItems=1
+	// +kubebuilder:validation:MaxItems=20
+	// +kubebuilder:validation:items:MaxLength=8000
+	Command []string `json:"command"`
 }
 
 // AdminKey is how the app takes the key the platform makes for its admin.
