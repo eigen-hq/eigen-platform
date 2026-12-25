@@ -484,7 +484,9 @@ func (p *PlatformDB) pruneRecords(ctx context.Context, rd client.Reader, db plat
 // names one, archiving to archive when the cell has a target.
 func platformCluster(db platformDatabase, machines int, archive, from string) *unstructured.Unstructured {
 	spec := db.spec(machines)
-	spec["bootstrap"] = map[string]any{"initdb": maps.Clone(db.holds)}
+	initdb := maps.Clone(db.holds)
+	initdb["walSegmentSize"] = walSegment
+	spec["bootstrap"] = map[string]any{"initdb": initdb}
 	if archive != "" {
 		spec["plugins"] = []any{storePlugin(db.store(), archive)}
 	}
