@@ -462,9 +462,12 @@ func TestUnfilledChangeTouchesNothing(t *testing.T) {
 	if m := cr.Status.Message; !strings.HasPrefix(m, "Nothing was changed, and ") || !strings.Contains(m, "the cell's sign-in") || cr.Status.StartedAt != nil || cr.Status.Backup != "" {
 		t.Errorf("ended %+v", cr.Status)
 	}
-	if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil || app.Generation != was || app.Status.Phase != cellv1.PhaseReady || app.Annotations[lockKey] != "" {
-		t.Errorf("app at generation %d (was %d), %s, held by %q: %v", app.Generation, was, app.Status.Phase, app.Annotations[lockKey], err)
-	}
+	eventually(t, func() error { // the change ends first and lets go of the app right after
+		if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil || app.Generation != was || app.Status.Phase != cellv1.PhaseReady || app.Annotations[lockKey] != "" {
+			return fmt.Errorf("app at generation %d (was %d), %s, held by %q: %v", app.Generation, was, app.Status.Phase, app.Annotations[lockKey], err)
+		}
+		return nil
+	})
 }
 
 // A rollback whose data is back ends too when the app still does not come
