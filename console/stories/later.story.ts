@@ -194,6 +194,7 @@ story("C9", async ({ must, as, undo }) => {
   const main = page.locator("main"), task = () => ask<{ name: string; input: string; phase: string; waits?: { reason: string } }[]>(page, "GET", "/v0/tasks").then((all) => all.find((t) => t.input === later));
   await must("The agents pause and say so, and everything else goes on.", async () => {
     await expect.poll(async () => (await task())?.waits?.reason, { timeout: 60_000 }).toBe("budget");
+    await expect(hers.locator("main").getByText(/^Das KI-Budget für diesen Monat ist aufgebraucht\..* Wird es erhöht, antworte ich dir sofort, sonst am 1\. \S+\.$/)).toBeVisible();
     await page.goto("/ai");
     await expect(main).toContainText("The agents' budget is used up.");
     await expect(main).toContainText("Your apps keep running.");

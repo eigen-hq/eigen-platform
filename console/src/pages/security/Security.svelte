@@ -5,7 +5,7 @@
   // itself it offers. Admins act, auditors read and change nothing.
   import { api, ApiError, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { Who, who } from "../../lib/audit";
+  import { incident, Who, who } from "../../lib/audit";
   import { targetWord } from "../../lib/auditview";
   import { deed, deedLine } from "../../lib/deed";
   import { ROLES } from "../../lib/team";
@@ -240,11 +240,11 @@
   });
 
   // The latest thing that touched security, from the record.
-  const SEC = /^(setProtection|liftBan|decideAlert|setLoginPolicy|setMalwareScanner|releaseFind|deleteFind|lockUser|unlockUser|setLeave|cancelLeave|leave|resetAuthenticators|holdMailSender|releaseMailSender|lockMailSender|warnAdmins)$/;
+  const SEC = /^(setProtection|liftBan|decideAlert|setLoginPolicy|setMalwareScanner|releaseFind|deleteFind|lockUser|unlockUser|setLeave|cancelLeave|leave|resetAuthenticators|holdMailSender|releaseMailSender|lockMailSender|warnAdmins|noticeAttack)$/;
   const secured = $derived((actions ?? []).filter((a) => a.security || SEC.test(a.action)));
   const latest = $derived(secured[0]);
   // What the platform and its agents did here by themselves, as Last counts it.
-  const did = $derived(secured.map((a) => ({ createdAt: a.startedAt, requester: { kind: a.actorKind === "person" ? "Human" : "Agent" } })));
+  const did = $derived(secured.filter((a) => !incident(a)).map((a) => ({ createdAt: a.startedAt, requester: { kind: a.actorKind === "person" ? "Human" : "Agent" } })));
 </script>
 
 {#snippet failure(key: string)}{#if tried[key]}<div class="tfail"><Failure error={tried[key].error} onretry={tried[key].again} /></div>{/if}{/snippet}

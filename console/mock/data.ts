@@ -1694,11 +1694,11 @@ export function cell(now: number, domain: string): Cell {
     // An auditor's question, answered with the proof to download (E-607).
     task("ask-audit-proof-8kd2", "ask", "", "Succeeded", 70 * MIN, {
       input: "Our customer's auditor wants proof of how we control changes, access and backups for the last quarter.",
-      result: "The proof of the quarter is ready to download; nine things are worth fixing first.",
+      result: "The proof of the quarter is ready to download; fourteen things are worth fixing first.",
       answer: {
-        summary: "The quarter's proof is ready: every change with who approved it, the audit log, backups with their restore tests, the access review and the updates. Before you hand it over, fix the failed backup of Memos and turn on a second factor for the two people without one. Download makes the package with a fingerprint the cell keeps.",
+        summary: "The quarter's proof is ready: every change with who approved it, the audit log, backups with their restore tests, what broke and when it was over, the access review and the updates. Before you hand it over, fix the failed backup of Memos and turn on a second factor for the two people without one. Download makes the package with a fingerprint the cell keeps.",
         understood: "Gather the audit evidence of the last 90 days for a customer's auditor.",
-        findings: [{ claim: "Five of six parts are covered; the image vulnerability scan is not part of the platform yet.", status: "confirmed", steps: [1] }],
+        findings: [{ claim: "Three of seven parts are complete: the changes, the audit log and the updates. The other four have something to fix first.", status: "confirmed", steps: [1] }],
         blocks: [{ id: "proof", component: "Proof", subject: at(90 * DAY), title: "The last quarter" }],
       },
       steps: [{ at: at(70 * MIN - 10_000), call: `GET /v0/evidence?since=${encodeURIComponent(at(90 * DAY))}` }],
@@ -2588,6 +2588,10 @@ export function cell(now: number, domain: string): Cell {
     embedders: { openrouter: [["perplexity/pplx-embed-v1-0.6b", 0.004], ["baai/bge-m3", 0.01], ["qwen/qwen3-embedding-8b", 0.01], ["openai/text-embedding-3-small", 0.02], ["mistralai/mistral-embed-2312", 0.1]] },
     knowledgeSearch: { by: "", with: "cell", since: 0 },
     actions: [
+      // What broke, as the cell noticed it (E-1038): without an end while it lasts.
+      { id: "52", actorKind: "operator", actor: "cell-operator", action: "noticeOutage", targets: ["node/m3"], task: "diagnose-cell-1764756000", detail: "Machine m3 has trouble running its apps.", startedAt: at(14 * MIN) },
+      { id: "51", actorKind: "operator", actor: "cell-operator", action: "noticeAttack", targets: ["app/habits"], task: "habits-reverse-shell-6b0d2f1a-1797041520", detail: "Habits handed a command line to a connection. The cell cut the app off: it reaches nothing, and nobody reaches it.", startedAt: at(47 * MIN) },
+      { id: "50", actorKind: "operator", actor: "cell-operator", action: "noticeProblem", targets: ["app/bookstack"], task: "bookstack-diagnose-9b33d1e0", detail: "BookStack restarts again and again.", outcome: "succeeded", startedAt: at(7 * HOUR), endedAt: at(5 * HOUR) },
       // A change made in the identity's own console, imported and mailed (E-264).
       { id: "19", actorKind: "person", actor: "admin", action: "grantIdentityRights", targets: ["user/jonas"], detail: "realm-admin, in the identity's own admin console", outcome: "succeeded", startedAt: at(12 * MIN), endedAt: at(12 * MIN), security: "Rights to administer the identity granted to jonas by a person" },
       // A security event and the mail that told the admins (E-261).

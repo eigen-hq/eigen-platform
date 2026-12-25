@@ -1,6 +1,6 @@
 // Audit evidence (E-607) from the made-up cell, as the API sums it up: the
-// period's changes and actions, each app's backups and restore tests, the
-// access review, the updates and the nightly scan for known holes. The package itself is the API's; here it
+// period's changes and actions, each app's backups and restore tests, what
+// broke, the access review, the updates and the nightly scan for known holes. The package itself is the API's; here it
 // is a small zip with the summary only.
 import { Buffer } from "node:buffer";
 import type { components } from "../src/lib/api/schema";
@@ -13,6 +13,7 @@ const CONTROLS: Record<S["EvidenceSection"]["key"], string[]> = {
   changes: ["SOC 2 CC8.1", "ISO 27001 A.8.32"],
   audit: ["SOC 2 CC7.2", "ISO 27001 A.8.15"],
   backups: ["SOC 2 A1.2", "SOC 2 A1.3", "ISO 27001 A.8.13"],
+  incidents: ["SOC 2 CC7.3", "SOC 2 CC7.4", "SOC 2 CC7.5", "ISO 27001 A.5.25", "ISO 27001 A.5.26", "ISO 27001 A.8.16"],
   access: ["SOC 2 CC6.1", "SOC 2 CC6.2", "SOC 2 CC6.3", "ISO 27001 A.5.15", "ISO 27001 A.5.18", "ISO 27001 A.8.2", "ISO 27001 A.8.5"],
   patches: ["SOC 2 CC7.1", "ISO 27001 A.8.8"],
   vulnerabilities: ["SOC 2 CC7.1", "ISO 27001 A.8.8"],
@@ -37,6 +38,10 @@ export function evidence(c: Cell, since: string, until: string | null, pending: 
     ...backed.filter((a) => a.restoreTest && !a.restoreTest.passed).map((a) => ({ text: `${a.title}'s last restore test failed.`, page: "/backups" })),
     ...backed.filter((a) => !a.restoreTest).map((a) => ({ text: `No restore test has proven ${a.title}'s backup yet.`, page: "/backups" })),
   ];
+  const broke = c.actions.filter((a) => a.action.startsWith("notice") && Date.parse(a.startedAt) < to && !(Date.parse(a.endedAt ?? "") < from));
+  const [outages, attacks, warnings] = ["noticeOutage", "noticeAttack", "noticeProblem"].map((k) => broke.filter((a) => a.action === k)) as [S["Action"][], S["Action"][], S["Action"][]];
+  const down = outages.filter((a) => a.targets[0]!.startsWith("app/")).reduce((ms, a) => ms + Math.min(to, a.endedAt ? Date.parse(a.endedAt) : to) - Math.max(from, Date.parse(a.startedAt)), 0);
+  const lasts = broke.filter((a) => !a.endedAt);
   const people = c.users.filter((u) => u.active && !u.machine);
   const accessGaps: Gap[] = [
     ...(c.loginPolicy.secondFactorRequired ? [] : [{ text: "A second factor is not required at sign-in.", page: "/security" }]),
@@ -67,6 +72,9 @@ export function evidence(c: Cell, since: string, until: string | null, pending: 
       part("backups", "Backups and restore tests", "period", `${n(backed.length, "app", "apps")} backed up outside the cell; ${n(backups.length, "backup", "backups")} and ${n(tests.length, "restore test", "restore tests")} in the period; a restore has proven the backup of ${backed.filter((a) => a.restoreTest?.passed).length} of them.`,
         [["apps backed up", backed.length], ["backups", backups.length], ["backups failed", backups.filter((a) => a.outcome === "failed").length], ["restore tests", tests.length],
           ["restore tests failed", tests.filter((a) => !a.restoreTest?.passed).length], ["apps with a proven restore", backed.filter((a) => a.restoreTest?.passed).length]], backupGaps, ["backups.csv", "restore-tests.csv", "backup-state.csv"]),
+      part("incidents", "Incidents", "period", broke.length ? `${n(broke.length, "incident", "incidents")} in the period, each with when it began, when it was over and what the platform did about it: ${n(outages.length, "outage", "outages")}, ${n(attacks.length, "sign of an attack", "signs of an attack")} and ${n(warnings.length, "warning", "warnings")}.` : "Nothing broke in the period, and nothing put data or people at risk.",
+        [["incidents", broke.length], ["outages", outages.length], ["minutes an app was down", Math.round(down / 60_000)], ["signs of an attack", attacks.length], ["warnings", warnings.length], ["not over yet", lasts.length]],
+        lasts.map((a) => ({ text: `Not over yet: ${a.detail}`, page: a.action === "noticeAttack" ? "/malware" : a.targets[0]!.startsWith("app/") ? `/apps/${a.targets[0]!.slice(4)}` : "/machines" })), ["incidents.csv"]),
       part("access", "Access review", "now", `Who may do what as it stands now: ${n(people.length, "person", "people")}, ${n(c.security.admins.length, "admin", "admins")}, the apps each group opens and the sign-in rules; ${n(rights.length, "change", "changes")} to rights in the period.`,
         [["people", people.length], ["admins", c.security.admins.length], ["service accounts with admin rights", c.users.filter((u) => u.active && u.machine && u.groups.includes("cell-admins")).length], ["without a second factor", c.security.noSecondFactor.length], ["unused for 90 days", c.security.dormant.length],
           ["service accounts", c.users.filter((u) => u.active && u.machine).length], ["changes to rights", rights.length]], accessGaps, ["people.csv", "app-access.csv", "rights-changes.csv"]),
