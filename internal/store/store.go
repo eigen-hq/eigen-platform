@@ -412,6 +412,13 @@ var migrations = []string{
 		person_id text primary key,
 		items text[] not null default '{}',
 		morning date)`,
+	// The cases in which people's data may have got out (E-1263).
+	`create table breaches (
+		id bigint generated always as identity primary key,
+		key text unique,
+		opened_at timestamptz not null,
+		closed_at timestamptz,
+		doc jsonb not null)`,
 }
 
 // usableFrom is the version of the schema whose code can still work with
@@ -936,6 +943,8 @@ type Memory struct {
 	promises []Promise
 	// reads are who looked at somebody else's conversation (E-1080).
 	reads []TalkRead
+	// breaches are cases of data that may have got out (E-1263).
+	breaches []Breach
 	// devices are people's computers (E-623).
 	devices memDevices
 	// browsers hear what waits for their people, heard is what those know

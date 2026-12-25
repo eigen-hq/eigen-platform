@@ -7,6 +7,9 @@ An agent asks you: ${i.title}
 A warning: ${i.title}
   Eine Warnung: ${i.title}
 
+People's data may have got out. ${i.title}
+  Daten von Menschen sind vielleicht nach außen gelangt. ${i.title}
+
 Something waits for your yes: ${i.title}
   Wartet auf dein Ja: ${i.title}
 

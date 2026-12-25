@@ -50,6 +50,7 @@ var forgets = []struct {
 	// left (recordRuns).
 	{`delete from actions where id in (select id from actions where started_at < $1
 		and (key is null or not (starts_with(key, 'join/') or starts_with(key, 'leave/'))) limit $2)`, RecordFrom, 5000},
+	{"delete from breaches where id in (select id from breaches where closed_at < $1 limit $2)", RecordFrom, 500},
 }
 
 // Forget lets go of what is kept longer than its time at now; the API runs it

@@ -88,10 +88,6 @@ Computers do not get it from the company.
 Nothing is left to do.
   Es ist nichts mehr zu tun.
 
-// {deviceName}: …
-{~deviceName} is reported lost
-  {deviceName} ist als verloren gemeldet
-
 you
   du
 

@@ -62,7 +62,7 @@ const (
 	// open answers anybody, and says only that a code or key is not one.
 	open = "joinDevice registerAssistant reportDevice"
 	// own is what everybody who works here changes: things of their own.
-	own   = open + " callAgent createContextEntry createMyRequest setMyPreferences signOutAssistants"
+	own   = open + " callAgent createBreach createContextEntry createMyRequest setMyPreferences signOutAssistants"
 	staff = own + " createMyData removeMyAssistant"
 	// bensOwn is what ben alone changes of the marked things.
 	bensOwn = " answerMyRequest connectContextEntries deleteContextEntry disconnectContextEntries findMyDevice forgetMyNote loseMyDevice rateAnswer rejectChange " +
@@ -89,8 +89,8 @@ var everyCaller = []struct{ name, who, reads, changes string }{
 	{"support that fixes", "support:fixes", titles, open + " createBackup restartApp restoreApp"},
 	{"an app for staff", "member-app:notes", "", open},
 	{"an app for an admin", "app:notes", "", open},
-	{"an app that may ask all an app can, for staff", "member-app:hr", "hrtitle", open + " createMyRequest"},
-	{"an app that may ask all an app can, for an admin", "app:hr", theWork + results + " adminstaskrating", open + " cancelDeploy createMyRequest createTask createUser replyTask"},
+	{"an app that may ask all an app can, for staff", "member-app:hr", "hrtitle", open + " createBreach createMyRequest"},
+	{"an app that may ask all an app can, for an admin", "app:hr", theWork + results + " adminstaskrating", open + " cancelDeploy createBreach createMyRequest createTask createUser replyTask"},
 	{"the cell's agent for staff", "talk: nones-talk", "hrtitle", ""},
 	{"the cell's agent for an admin", "talk: talk", admins + " adminstaskrating", "*"},
 	{"the cell's agent for the cell", "talk: cells-round", admins + results, "*"},

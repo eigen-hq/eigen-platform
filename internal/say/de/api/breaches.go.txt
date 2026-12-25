@@ -1,0 +1,307 @@
+Your cases cannot be read right now: the platform's database does not answer
+  Deine Fälle lassen sich gerade nicht lesen: Die Datenbank der Plattform antwortet nicht
+
+The cell cut the app off when it saw the attack: it reaches nothing, and nobody reaches it.
+  Die Zelle hat die App abgeschnitten, als sie den Angriff sah: Sie erreicht nichts, und niemand erreicht sie.
+
+Its person was signed out everywhere, and the computer locks itself as soon as it is on.
+  Die Person wurde überall abgemeldet, und der Computer sperrt sich, sobald er an ist.
+
+Its disk is encrypted, so nobody can read it without the password.
+  Die Festplatte ist verschlüsselt, ohne das Passwort kann sie niemand lesen.
+
+Its disk is not encrypted: whoever has it can read what is on it.
+  Die Festplatte ist nicht verschlüsselt: Wer den Computer hat, kann lesen, was darauf ist.
+
+Whether its disk is encrypted is not known.
+  Ob die Festplatte verschlüsselt ist, ist nicht bekannt.
+
+It turned up again.
+  Er ist wieder da.
+
+It was erased.
+  Er wurde gelöscht.
+
+Did somebody get at people's data, or is some of it gone for good?
+  Ist jemand an Daten von Menschen gekommen, oder sind welche endgültig weg?
+
+Is something in it like health, bank details, passwords or identity papers?
+  Ist etwas dabei wie Gesundheit, Bankdaten, Passwörter oder Ausweise?
+
+Whose data is it?
+  Wessen Daten sind es?
+
+Which data is it?
+  Welche Daten sind es?
+
+About how many people does it concern?
+  Wie viele Menschen betrifft es ungefähr?
+
+When did it happen?
+  Wann ist es passiert?
+
+What did you do about it?
+  Was habt ihr dagegen getan?
+
+Nothing is left to do
+  Es ist nichts mehr zu tun
+
+It stays on file with the reason, as the law wants it.
+  Der Fall bleibt mit dem Grund in den Akten, wie das Gesetz es will.
+
+Tell the people it is about
+  Sag es den Betroffenen
+
+With such data they may be harmed, so they have to hear it from you soon and in plain words: what happened, what it can mean for them, and what they can do.
+  Mit solchen Daten kann ihnen geschadet werden. Deshalb müssen sie es bald und in einfachen Worten von dir hören: was passiert ist, was es für sie bedeuten kann und was sie tun können.
+
+If you learn more, send it to the authority. The report here takes it up.
+  Erfährst du mehr, reiche es bei der Behörde nach. Die Meldung hier nimmt es auf.
+
+Nobody has to be told
+  Niemand muss davon erfahren
+
+The disk is encrypted, so nobody can read what is on it. Note it as closed, and it stays on file with this reason.
+  Die Festplatte ist verschlüsselt, niemand kann lesen, was darauf ist. Schließ den Fall, er bleibt mit diesem Grund in den Akten.
+
+Nobody got at people's data and none is lost, so there is no risk for them. Note it as closed, and it stays on file with this reason.
+  Niemand ist an Daten von Menschen gekommen, und keine sind verloren. Es besteht also keine Gefahr für sie. Schließ den Fall, er bleibt mit diesem Grund in den Akten.
+
+Report it today
+  Melde es noch heute
+
+The 72 hours are over. A late report is still far better than none; the report says why it is late.
+  Die 72 Stunden sind vorbei. Eine späte Meldung ist trotzdem viel besser als keine; in der Meldung steht, warum sie spät kommt.
+
+Report it now with what you know
+  Melde jetzt, was du weißt
+
+Less than a day is left. What you do not know yet can follow later, the law allows that.
+  Es bleibt weniger als ein Tag. Was du noch nicht weißt, darf später folgen, das Gesetz erlaubt es.
+
+Report it, then tell the people it is about
+  Melde es, dann sag es den Betroffenen
+
+With such data people may be harmed. The authority hears it within 72 hours, the people as soon as you can.
+  Mit solchen Daten kann Menschen geschadet werden. Die Behörde erfährt es innerhalb von 72 Stunden, die Betroffenen, so schnell du kannst.
+
+Report it to the authority
+  Melde es der Behörde
+
+People's data got out or is lost. The authority has to hear it within 72 hours of when you noticed. What you do not know yet can follow later.
+  Daten von Menschen sind nach außen gelangt oder verloren. Die Behörde muss es innerhalb von 72 Stunden erfahren, nachdem ihr es bemerkt habt. Was du noch nicht weißt, darf später folgen.
+
+Find out whether somebody got at people's data
+  Finde heraus, ob jemand an Daten von Menschen gekommen ist
+
+That decides whether you have to report it. If it is still not clear on the last day, report it with what you know.
+  Davon hängt ab, ob du es melden musst. Ist es am letzten Tag noch unklar, melde, was du weißt.
+
+Authorities in Europe
+  Behörden in Europa
+
+Authorities in Germany
+  Behörden in Deutschland
+
+This is too long for the report
+  Das ist zu lang für die Meldung
+
+The authority wants it short, a page at most.
+  Die Behörde will es kurz, höchstens eine Seite.
+
+What happened is missing
+  Es fehlt, was passiert ist
+
+A sentence is enough, such as: I sent the wage list to the wrong address.
+  Ein Satz reicht, zum Beispiel: Ich habe die Lohnliste an die falsche Adresse geschickt.
+
+Say it in your own words.
+  Sag es in deinen eigenen Worten.
+
+This case is not on file
+  Diesen Fall gibt es nicht
+
+It may be gone after its years, or the link is wrong.
+  Vielleicht ist er nach seinen Jahren gelöscht, oder der Link stimmt nicht.
+
+See all cases.
+  Sieh dir alle Fälle an.
+
+This answer does not fit
+  Diese Antwort passt nicht
+
+It is yes, no, or that you do not know yet.
+  Möglich sind ja, nein oder dass du es noch nicht weißt.
+
+Pick what fits.
+  Wähl, was passt.
+
+A case cannot stand like this
+  So kann ein Fall nicht stehen
+
+It is open, reported, or closed because nobody has to be told.
+  Er ist offen, gemeldet oder geschlossen, weil niemand davon erfahren muss.
+
+This cannot be a number of people
+  Das kann keine Zahl von Menschen sein
+
+It is zero or more.
+  Sie ist null oder größer.
+
+Say about how many it concerns.
+  Sag, wie viele es ungefähr betrifft.
+
+This moment is still to come
+  Dieser Zeitpunkt kommt erst noch
+
+The 72 hours count from when somebody at your company noticed.
+  Die 72 Stunden zählen ab dem Moment, in dem es jemand in deiner Firma bemerkt hat.
+
+Pick when that was.
+  Wähl, wann das war.
+
+Why nobody has to be told is missing
+  Es fehlt, warum niemand davon erfahren muss
+
+The authority may ask for the reason later, so it stays on file.
+  Die Behörde kann später nach dem Grund fragen, deshalb bleibt er in den Akten.
+
+Say in a sentence why nobody is at risk.
+  Sag in einem Satz, warum für niemanden Gefahr besteht.
+
+Nobody got at people's data, and none is lost.
+  Niemand ist an Daten von Menschen gekommen, und keine sind verloren.
+
+The disk is encrypted, so nobody can read what is on it.
+  Die Festplatte ist verschlüsselt, niemand kann lesen, was darauf ist.
+
+People's data may have got out
+  Daten von Menschen sind vielleicht nach außen gelangt
+
+If it did, the data protection authority has to hear it within 72 hours. The case is open, with what I know and what to do next.
+  Wenn ja, muss die Datenschutzbehörde es innerhalb von 72 Stunden erfahren. Der Fall ist angelegt, mit allem, was ich weiß, und dem nächsten Schritt.
+
+Two minutes are enough for the first answers. I write the report from them.
+  Für die ersten Antworten reichen zwei Minuten. Daraus schreibe ich die Meldung.
+
+Open the case
+  Den Fall öffnen
+
+// {what}: …
+{by} says: {~what}
+  {by} sagt: {what}
+
+Less than a day left to report lost data
+  Weniger als ein Tag, um die Datenpanne zu melden
+
+The 72 hours to tell the data protection authority end soon, and the case is still open.
+  Die 72 Stunden für die Meldung an die Datenschutzbehörde enden bald, und der Fall ist noch offen.
+
+Report it with what you know; the rest can follow. If nobody is at risk, close the case with the reason.
+  Melde, was du weißt, der Rest darf folgen. Besteht für niemanden Gefahr, schließ den Fall mit dem Grund.
+
+// {short}: handed a command line to a connection | mined a cryptocurrency | ran a program it did not bring | read the system's password file | started a command line | …
+{title} {~short}, as attackers do.
+  {title} {short}, wie es auch Angreifer tun.
+
+It was no attack: what the app did belongs to its work.
+  Es war kein Angriff: Was die App tat, gehört zu ihrer Arbeit.
+
+Close it
+  Schließen
+
+Cases of lost or exposed data
+  Fälle verlorener oder offengelegter Daten
+
+Every case in which people's data may have got out or got lost, what was done about it and why it was reported or not (GDPR, Art. 33(5)).
+  Jeder Fall, in dem Daten von Menschen vielleicht nach außen gelangt oder verloren sind, was dagegen getan wurde und warum er gemeldet wurde oder nicht (DSGVO, Art. 33 Abs. 5).
+
+There was none.
+  Es gab keinen.
+
+Cases
+  Fälle
+
+Known since
+  Bekannt seit
+
+What happened
+  Was passiert ist
+
+What was done
+  Was getan wurde
+
+How it ended
+  Wie es ausging
+
+reported to the authority
+  der Behörde gemeldet
+
+closed, nobody had to be told
+  geschlossen, niemand musste davon erfahren
+
+the people were told
+  die Betroffenen wurden informiert
+
+About {#count} people
+  Etwa {count} Menschen
+
+not known yet, will follow
+  noch nicht bekannt, wird nachgereicht
+
+Yes.
+  Ja.
+
+No.
+  Nein.
+
+Report of a personal data breach
+  Meldung einer Verletzung des Schutzes personenbezogener Daten
+
+To the data protection authority (GDPR, Art. 33). Most authorities have a form on their website: the answers for it stand here in its usual order.
+  An die Datenschutzbehörde (DSGVO, Art. 33). Die meisten Behörden haben ein Formular auf ihrer Website: Die Antworten dafür stehen hier in der üblichen Reihenfolge.
+
+This is a first report. What is not known yet follows later (GDPR, Art. 33(4)).
+  Dies ist eine erste Meldung. Was noch nicht bekannt ist, wird nachgereicht (DSGVO, Art. 33 Abs. 4).
+
+Others may write to these people under a false name or misuse what they know about them.
+  Andere können diesen Menschen unter falschem Namen schreiben oder missbrauchen, was sie über sie wissen.
+
+These people may lose money, be impersonated or be exposed with what is private.
+  Diese Menschen können Geld verlieren, jemand kann sich für sie ausgeben, oder Privates über sie wird bekannt.
+
+When it happened
+  Wann es passiert ist
+
+Why the report comes later than 72 hours
+  Warum die Meldung später als nach 72 Stunden kommt
+
+Who reports
+  Wer meldet
+
+Did somebody get at the data, or is it lost?
+  Ist jemand an die Daten gekommen, oder sind sie verloren?
+
+Health, bank details, passwords or identity papers among it
+  Gesundheit, Bankdaten, Passwörter oder Ausweise dabei
+
+How many people
+  Wie viele Menschen
+
+Whose data it is
+  Wessen Daten es sind
+
+What it can mean for them
+  Was es für sie bedeuten kann
+
+Likely consequences
+  Wahrscheinliche Folgen
+
+Done and planned
+  Getan und geplant
+
+The people were told
+  Die Betroffenen wurden informiert
+
+not yet
+  noch nicht

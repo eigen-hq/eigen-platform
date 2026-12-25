@@ -62,7 +62,7 @@ var rank = map[string]int{RoleNone: 0, RoleViewer: 1, RoleManager: 1, RoleAudito
 
 var granted = map[string]map[string]bool{
 	RoleAuditor: {"GET /v0/users": true, "GET /v0/groups": true, "GET /v0/security": true, "GET /v0/login-policy": true, "GET /v0/actions": true, "GET /v0/sso-clients": true,
-		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/devices": true, "GET /v0/vulnerabilities": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/processing": true, "GET /v0/wiring": true, "GET /v0/sign-ins": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true,
+		"GET /v0/support": true, "GET /v0/malware": true, "GET /v0/devices": true, "GET /v0/vulnerabilities": true, "GET /v0/quarantine": true, "GET /v0/boundary": true, "GET /v0/processing": true, "GET /v0/breaches": true, "GET /v0/wiring": true, "GET /v0/sign-ins": true, "GET /v0/alerts": true, "GET /v0/alerts/{name}": true,
 		"GET /v0/protection": true, "GET /v0/protection/bans": true, "GET /v0/mail/senders": true, "GET /v0/certificates": true,
 		"GET /v0/apps/{name}/rules": true, "POST /v0/apps/{name}/rules/check": true, "GET /v0/places": true},
 	RoleManager: {"POST /v0/changes/{name}/approve": true, "POST /v0/changes/{name}/reject": true},
@@ -300,6 +300,9 @@ type Server struct {
 	// Notices keeps the browsers people connected to hear what waits for
 	// them (E-1140); nil answers 503 and tells nobody.
 	Notices Notices
+	// Breaches keeps the cases of data that may have got out (E-1263); nil
+	// answers 503 and opens none.
+	Breaches Breaches
 	// lookedAt is what each person saw waiting when they last looked, by their
 	// id: a page that asks again writes nothing.
 	lookedAt sync.Map
@@ -681,6 +684,12 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/processing", RoleAdmin, s.getProcessing},
 		{"PATCH", "/v0/processing", RoleAdmin, s.setProcessing},
 		{"POST", "/v0/processing", RoleAdmin, s.createProcessingRecord},
+		// When people's data may have got out (E-1263).
+		{"GET", "/v0/breaches", RoleAdmin, s.listBreaches},
+		{"POST", "/v0/breaches", RoleNone, s.createBreach},
+		{"POST", "/v0/breaches/register", RoleAdmin, s.createBreachRegister},
+		{"PATCH", "/v0/breaches/{id}", RoleAdmin, s.updateBreach},
+		{"POST", "/v0/breaches/{id}/report", RoleAdmin, s.createBreachReport},
 		{"GET", "/v0/wiring", RoleAgent, s.getWiring},
 		{"GET", "/v0/sign-ins", RoleAgent, s.getSignIns},
 		{"PUT", "/v0/apps/{name}/expected-hosts", RoleAdmin, s.setExpectedHosts},

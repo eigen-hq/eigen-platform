@@ -176,7 +176,7 @@ func noFenceHarness(t *testing.T, how string) *harness {
 	h := yesHarness(t)
 	ctx := context.Background()
 	mem := h.server.Transcripts.(*store.Memory)
-	h.server.Notes, h.server.Promises, h.server.Devices, h.server.Actions, h.server.ContextIndex, h.server.Usage, h.server.Lookups, h.server.Traffic, h.server.Finds = mem, mem, mem, mem, mem, mem, mem, mem, mem
+	h.server.Notes, h.server.Promises, h.server.Breaches, h.server.Devices, h.server.Actions, h.server.ContextIndex, h.server.Usage, h.server.Lookups, h.server.Traffic, h.server.Finds = mem, mem, mem, mem, mem, mem, mem, mem, mem, mem
 	other := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "other"}, Spec: cellv1.TaskSpec{Kind: "ask", Input: "Is Notes well?", Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunSucceeded, Assignee: opsAccount}}
 	waits := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "waits"}, Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "restart", Risk: "low", Reason: "stuck",

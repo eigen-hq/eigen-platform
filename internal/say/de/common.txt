@@ -144,6 +144,12 @@ Choose one.
 Cluster
   =
 
+Company
+  Firma
+
+Contact
+  Kontakt
+
 Copy it again, all of it at once.
   Kopier alles noch einmal, in einem Stück.
 
@@ -155,6 +161,9 @@ Copy it from the project's page.
 
 Copy it from your provider's page.
   Kopier den Wert von der Seite deines Anbieters.
+
+Data protection officer
+  Datenschutzbeauftragter
 
 // {detail}: no condition | no log | …
 // {detail}: the copy came up healthy | …
@@ -424,6 +433,9 @@ Reply to let it go on, or ask again
 
 Running
   =
+
+Say it in a few sentences.
+  Sag es in ein paar Sätzen.
 
 Say it shorter.
   Schreib es kürzer.
@@ -789,11 +801,17 @@ Waiting
 Where
   Wo
 
+Which data
+  Welche Daten
+
 Whoever hosts the cell does not allow that
   Dein Hosting lässt das nicht zu
 
 Whoever set up this cell runs its installer once more: it adds what is missing.
   Wer die Plattform eingerichtet hat, startet den Installer noch einmal. Er ergänzt, was fehlt.
+
+Whose data
+  Wessen Daten
 
 Yes
   Ja
@@ -968,6 +986,12 @@ mysql
 none
   =
 
+none, the company does not need one
+  keiner, die Firma braucht keinen
+
+not known
+  nicht bekannt
+
 nothing
   nichts
 
@@ -1055,6 +1079,9 @@ started
 
 starting the direct access
   der direkte Zugriff startet
+
+still open
+  noch offen
 
 still waiting
   wartet noch
@@ -1239,6 +1266,10 @@ warn
 
 {username} could not be signed in to {name}
   Die Anmeldung von {username} bei {name} hat nicht geklappt
+
+// {deviceName}: …
+{~deviceName} is reported lost
+  {deviceName} ist als verloren gemeldet
 
 // {items}: …
 // {items}: the accounts | the platform itself | …

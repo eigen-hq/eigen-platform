@@ -4,6 +4,9 @@ the app
 the audit log
   das Protokoll
 
+what is kept about people
+  was über Menschen gespeichert ist
+
 your computers
   deine Computer
 

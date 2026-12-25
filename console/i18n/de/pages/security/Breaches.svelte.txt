@@ -1,0 +1,50 @@
+Data may have got out
+  Vielleicht eine Datenpanne
+
+${b.by} said so.
+  ${b.by} hat es gesagt.
+
+{leftFor(b, now)} to tell the data protection authority, if you have to.
+  {leftFor(b, now)}, um es der Datenschutzbehörde zu melden, falls du musst.
+
+Open the case
+  Fall öffnen
+
+When something goes wrong
+  Wenn etwas schiefgeht
+
+One case on file
+  Ein Fall in den Akten
+
+${past.length} cases on file
+  ${past.length} Fälle in den Akten
+
+The cases did not load
+  Die Fälle wurden nicht geladen
+
+No case so far
+  Bisher kein Fall
+
+A mail to the wrong address, a lost stick, a folder everyone could open: say so, and I tell you whether an authority has to know.
+  Eine Mail an die falsche Adresse, ein verlorener Stick, ein Ordner, den alle öffnen konnten: Sag es, und ich sage dir, ob eine Behörde es wissen muss.
+
+reading the cases
+  das Lesen der Fälle
+
+Open
+  Öffnen
+
+{saved} is in your downloads.
+  {saved} liegt in deinen Downloads.
+
+making the page
+  das Erstellen der Seite
+
+Something happened
+  Etwas ist passiert
+
+Download all cases
+  Alle Fälle herunterladen
+
+A sentence is enough. The 72 hours the law gives start now, so say it even if you are not sure.
+  Ein Satz reicht. Die 72 Stunden, die das Gesetz gibt, laufen ab jetzt. Sag es deshalb auch, wenn du nicht sicher bist.
