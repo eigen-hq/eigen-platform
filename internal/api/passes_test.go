@@ -23,10 +23,11 @@ import (
 // noUpkeep is a platform database with nothing to clean up.
 type noUpkeep struct{}
 
-func (noUpkeep) RelinkContext(context.Context) error    { return nil }
-func (noUpkeep) PruneAttachments(context.Context) error { return nil }
-func (noUpkeep) PruneQuarantine(context.Context) error  { return nil }
-func (noUpkeep) EndCutOff(context.Context) error        { return nil }
+func (noUpkeep) RelinkContext(context.Context) error     { return nil }
+func (noUpkeep) PruneAttachments(context.Context) error  { return nil }
+func (noUpkeep) PruneQuarantine(context.Context) error   { return nil }
+func (noUpkeep) EndCutOff(context.Context) error         { return nil }
+func (noUpkeep) Forget(context.Context, time.Time) error { return nil }
 
 // How often a minute the passes may ask the cluster and the stores of logs and
 // metrics while nothing happens in the cell. Both only fall.

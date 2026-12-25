@@ -23,6 +23,20 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
+// endMail takes the app's mail login along with it (E-341). One that never got
+// any does not wait for a server that sleeps: nothing would start it (E-1243).
+func (r *AppReconciler) endMail(ctx context.Context, app *cellv1.App) error {
+	if !mailSends(app) {
+		return nil
+	}
+	if app.Status.Mail == nil {
+		if asleep, err := r.mailSleeps(ctx); err != nil || asleep {
+			return err
+		}
+	}
+	return r.removeMail(ctx, app)
+}
+
 // remove deletes the running parts of an app and its login client but keeps
 // its data: volumes stay, the database is hibernated, and the namespace is
 // marked as retained. Installing the app again picks the data up. An app
@@ -72,11 +86,8 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 	if err := r.Identity.Delete(ctx, setupClient(app)); err != nil {
 		return ctrl.Result{}, err
 	}
-	// The app's mail login goes with it (E-341).
-	if mailSends(app) {
-		if err := r.removeMail(ctx, app); err != nil {
-			return ctrl.Result{}, err
-		}
+	if err := r.endMail(ctx, app); err != nil {
+		return ctrl.Result{}, err
 	}
 	for _, c := range app.Status.Clients {
 		if err := r.Identity.Delete(ctx, c.ClientID); err != nil {

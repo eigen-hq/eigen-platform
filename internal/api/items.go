@@ -28,6 +28,9 @@ type Transcripts interface {
 	Rate(ctx context.Context, r store.Rating) error
 	Unrate(ctx context.Context, task string, seq int, personID string) error
 	Ratings(ctx context.Context, tasks ...string) ([]store.Rating, error)
+	// DropTalks deletes everything kept of these conversations, by the UIDs
+	// and the names of their tasks.
+	DropTalks(ctx context.Context, uids, names []string) error
 }
 
 // lockAppending orders a transcript post after or before a claim that

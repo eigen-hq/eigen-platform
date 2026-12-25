@@ -154,6 +154,8 @@ type needed struct {
 	busy map[string]bool
 	// named are the changes and tasks another object names.
 	named map[string]bool
+	// owed are the tasks an agent promised to come back to.
+	owed map[string]bool
 	// base are the changes, by their own name or their deploy's, that the
 	// next deploy of an app compares with (DeployReconciler.from).
 	base map[string]bool
@@ -171,7 +173,7 @@ type needed struct {
 }
 
 func (s *Server) stillNeeded(ctx context.Context) (*needed, error) {
-	n := &needed{now: s.now(), apps: map[string]*cellv1.App{}, busy: map[string]bool{}, named: map[string]bool{}, base: map[string]bool{}, backups: map[string]bool{},
+	n := &needed{now: s.now(), apps: map[string]*cellv1.App{}, busy: map[string]bool{}, named: map[string]bool{}, owed: map[string]bool{}, base: map[string]bool{}, backups: map[string]bool{},
 		undo: map[string]time.Time{}, tasks: map[string]bool{}, talks: map[string]bool{}, last: map[string]int{}}
 	var apps cellv1.AppList
 	var backups cellv1.BackupList
@@ -231,7 +233,7 @@ func (s *Server) stillNeeded(ctx context.Context) (*needed, error) {
 			return nil, err
 		}
 		for _, p := range ps {
-			n.named[p.Task] = n.named[p.Task] || p.State == store.PromiseOpen
+			n.owed[p.Task] = n.owed[p.Task] || p.State == store.PromiseOpen
 		}
 	}
 	st, err := health.Load(ctx, s.Kube, n.now)
@@ -270,7 +272,7 @@ func (n *needed) oldTasks(all []cellv1.Task) []cellv1.Task {
 		letter := t.Spec.Kind == cellv1.TaskRound && t.Status.Phase == cellv1.RunSucceeded && t.Status.Answer != nil && n.newest("letter", 1)
 		stays := last || letter || !t.Status.Phase.Ended() || waitsForPerson(t) ||
 			t.Annotations[followsAnnotation] != "" || t.Annotations[newsAnnotation] != "" ||
-			n.named[t.Name] || n.busy[t.Spec.App] ||
+			n.named[t.Name] || n.owed[t.Name] || n.busy[t.Spec.App] ||
 			operator && t.Spec.App == "" && !n.degraded.IsZero() && !t.CreationTimestamp.Time.Before(n.degraded.Add(-time.Hour))
 		ago := n.now.Sub(taskEnd(t))
 		n.tasks[t.Name], n.talks[t.Name] = stays || ago < leaveAfter, stays || ago < soonest

@@ -51,9 +51,10 @@ func TestBackupHooks(t *testing.T) {
 		cellv1.BackupHook{Name: "quiet", When: "before", Container: "app", Command: []string{"quiet"}, OnError: "continue"},
 		cellv1.BackupHook{Name: "wake", When: "after", Container: "app", Command: []string{"wake"}},
 		cellv1.BackupHook{Name: "elsewhere", When: "after", Container: "worker", Command: []string{"x"}})
+	reason := ""
 	run := func(fail ...string) (*cellv1.Backup, *calls) {
 		t.Helper()
-		b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-1", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "quill"}}
+		b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-1", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "quill", Reason: reason}}
 		c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), settings("14"), app.DeepCopy(), pod.DeepCopy(), b).
 			WithStatusSubresource(&cellv1.Backup{}).Build()
 		ran := &calls{fail: map[string]bool{}}
@@ -107,6 +108,17 @@ func TestBackupHooks(t *testing.T) {
 	}
 	if b.Status.Phase != cellv1.RunFailed || b.Status.Message != "before hook export: command terminated with exit code 3" {
 		t.Errorf("backup: %s %q", b.Status.Phase, b.Status.Message)
+	}
+
+	// Before a change that sets right an app that does not run, what is there
+	// is copied all the same (E-1243); of one that runs it is not.
+	reason = preChange
+	if b, _ = run("export"); !strings.Contains(b.Status.Message, "the cell has no backup target yet") {
+		t.Errorf("of an app that does not run: %q", b.Status.Message)
+	}
+	app.Status.Conditions = []metav1.Condition{{Type: condReady, Status: metav1.ConditionTrue}}
+	if b, _ = run("export"); !strings.HasPrefix(b.Status.Message, "before hook export") {
+		t.Errorf("of an app that runs: %q", b.Status.Message)
 	}
 }
 

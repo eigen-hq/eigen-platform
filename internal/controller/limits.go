@@ -31,6 +31,9 @@ const (
 	// startWithin fails a run whose pod did not start, or whose database
 	// did not start its backup.
 	startWithin = 15 * time.Minute
+	// brokenWithin is startWithin for the database of an app that does not
+	// run, before the change that is to set it right (E-1243).
+	brokenWithin = 3 * time.Minute
 	// copyLimit is the ceiling of a backup, an export of an app and a
 	// restore's copy, however big: two thirds of a day, so a daily backup
 	// never runs into the next.

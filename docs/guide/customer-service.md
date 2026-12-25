@@ -1,0 +1,54 @@
+---
+title: "Answer your customers with Eigen Service"
+summary: "Mails and questions from customers answered by the AI, each fact with where it stands: the first steps with Eigen Service, what it takes off your hands and what always stays with you."
+area: Apps
+order: 23
+icon: mail
+page: /catalog/service
+---
+
+Eigen Service answers what customers write, and you look over the answers. It learns from your old answers, your website and what you tell it, and it asks when something stands nowhere.
+
+Before you start: it needs a model in the cell (Guide: Choose the AI models), and the cell's mail or a mailbox at another provider.
+
+## The first steps
+
+1. Install Eigen Service (Guide: Install an app) and open `https://service.{{domain}}` as an admin of the cell. Type where customers write to, such as `contact`, and connect it.
+2. If you have a website, let it read that too, so it knows your prices and opening hours and wears your logo and color. No website? Drop in a price list or your terms as a file.
+3. Look over what it learned on its page Topics and confirm what is right. Only what you confirmed reaches a customer.
+4. When a customer writes, the answer is there a moment later. Every price, date and number in it shows where it stands. Send it, change it, or say in one sentence what should be different.
+5. After eight answers on one topic went out unchanged, it asks whether it may answer that topic alone. Say yes where you are sure; you can take it back at any time.
+
+## Where customers ask
+
+They write to your address as before. They can also ask at `https://service.{{domain}}/ask`, without an account: most find the answer before they have asked, and whoever wants a person says so and can leave a number to be called. The app offers to open this page once it knows enough; you open and close it in its settings. Link to it from your website, or put its button in the corner of the page.
+
+People outside the cell reach it only while the cell can be reached from the internet (Guide: Say who reaches an app and where it connects).
+
+## What else it does for you
+
+Say it in the line at the bottom, or find it on its pages.
+
+- News. "Closed until January 6" is said wherever it matters until then, and goes by itself. A new price list shows what would change before anything does.
+- Calls. Say what someone wanted on the phone, spoken or typed, and the answer is prepared like any other.
+- Asking others. When only your supplier or the parcel service knows, it writes to them. You read it and send it once, the customer hears that you are asking, and the reply becomes the answer. It asks again when nothing comes.
+- Many at once. When several people write because of the same, it shows the cause and one answer for all of them. When a question keeps coming, it says what would end it, such as a sentence for your website.
+- Writing first. "Tell Paul Hartmann that his bike is ready": you read the mail before it leaves.
+- Your colleagues. Give a request to someone with a word about it, or keep one for later.
+- Looking after things. "Tell me every Friday at 3 pm who is still waiting" lies on its page Today then, only for you.
+
+With Eigen CRM or Eigen ERP in the cell, it can look up who a customer is and which invoice is open, as the person who asks. None of it goes into an answer unless you ask for it and read the answer first. To stop it, take the link away (Guide: Let one app use another app's data).
+
+## What stays with you
+
+Complaints, cancellations, legal matters, anything where someone could get hurt and whatever stands nowhere always come to a person, also from a topic it may answer alone. What you tell it internally never reaches a customer. Answers no person looked at say that an AI wrote them.
+
+When a customer wants to know what you keep about them, or wants it deleted, the answer lies ready with a copy or with the deletion beside it. You read it and say yes. Deleting is for good.
+
+Everyone's own assistant can do for them what they can do on the pages. What leaves the company or is gone for good waits for a yes (Guide: Connect your own assistant).
+
+## If it does not work
+
+- An answer does not reach a customer: where only their mailbox is full, it tries again by itself for three days. Where the address does not exist, the answer comes back to you with the address they probably meant.
+- It writes no answers and says the model cannot be reached: look at the AI page of the console. It goes on by itself once the model answers again.
+- It says a mailbox cannot be read: open its settings and connect the mailbox once more.

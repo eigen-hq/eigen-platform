@@ -36,6 +36,8 @@ type PastFilter struct {
 	Kind         string
 	Name         string
 	Task, Person string
+	// Parents are the tasks one of which asked for it; nil for all.
+	Parents []string
 	// Apps are the only apps to look at; nil for all.
 	Apps []string
 	// Since leaves out what ended before it, Before what was made at or
@@ -95,8 +97,9 @@ func (d *DB) Past(ctx context.Context, f PastFilter) ([]Past, error) {
 	rows, err := d.pool.Query(ctx, `select kind, uid, name, app, task, person, created_at, ended_at, object from history
 		where kind = $1 and ($2 = '' or name = $2) and ($3 = '' or task = $3) and ($4 = '' or person = $4)
 			and ($5::text[] is null or app = any($5)) and ($6::timestamptz is null or ended_at >= $6) and ($7::timestamptz is null or created_at < $7)
+			and ($9::text[] is null or object #>> '{spec,parent}' = any($9))
 		order by created_at desc fetch first $8 rows with ties`,
-		f.Kind, f.Name, f.Task, f.Person, f.Apps, orNil(f.Since), orNil(f.Before), cmp.Or(f.Limit, math.MaxInt32))
+		f.Kind, f.Name, f.Task, f.Person, f.Apps, orNil(f.Since), orNil(f.Before), cmp.Or(f.Limit, math.MaxInt32), f.Parents)
 	if err != nil {
 		return nil, err
 	}
@@ -139,12 +142,22 @@ func (m *Memory) KeptPast(_ context.Context, uids []string) (map[string]Kept, er
 	return out, nil
 }
 
+// parentOf is the task that asked for the task p is.
+func parentOf(p Past) string {
+	var o struct {
+		Spec struct{ Parent string }
+	}
+	_ = json.Unmarshal(p.Object, &o)
+	return o.Spec.Parent
+}
+
 func (m *Memory) Past(_ context.Context, f PastFilter) ([]Past, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := slices.DeleteFunc(slices.Clone(m.past), func(p Past) bool {
 		return p.Kind != f.Kind || f.Name != "" && p.Name != f.Name || f.Task != "" && p.Task != f.Task || f.Person != "" && p.Person != f.Person ||
-			f.Apps != nil && !slices.Contains(f.Apps, p.App) || p.Ended.Before(f.Since) || !f.Before.IsZero() && !p.Created.Before(f.Before)
+			f.Apps != nil && !slices.Contains(f.Apps, p.App) || p.Ended.Before(f.Since) || !f.Before.IsZero() && !p.Created.Before(f.Before) ||
+			f.Parents != nil && !slices.Contains(f.Parents, parentOf(p))
 	})
 	slices.SortStableFunc(out, func(a, b Past) int { return cmp.Or(b.Created.Compare(a.Created), cmp.Compare(a.UID, b.UID)) })
 	if f.Limit > 0 && len(out) > f.Limit {
