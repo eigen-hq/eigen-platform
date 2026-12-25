@@ -268,13 +268,16 @@ P
 
 down() {
   docker rm -f cell-edge-ingress cell-edge-page cell-edge-echo cell-edge-nobody cell-edge-anna >/dev/null 2>&1 || true
-  local p
+  local p pid
   # The API server first: it hangs on without its etcd.
   for p in api etcd; do
     [ -s "$W/$p.pid" ] || continue
-    kill "$(cat "$W/$p.pid")" 2>/dev/null || true
-    for _ in $(seq 40); do kill -0 "$(cat "$W/$p.pid")" 2>/dev/null || break; sleep 0.25; done
-    kill -9 "$(cat "$W/$p.pid")" 2>/dev/null || true
+    pid=$(cat "$W/$p.pid")
+    # The number a run that was cut off left behind may be another program's by now.
+    ps -o args= -p "$pid" | grep -qF -- "$W/" || continue
+    kill "$pid" 2>/dev/null || true
+    for _ in $(seq 40); do kill -0 "$pid" 2>/dev/null || break; sleep 0.25; done
+    kill -9 "$pid" 2>/dev/null || true
   done
   rm -rf "$W/etcd" "$W/certs" "$W/api.pid" "$W/etcd.pid"
 }
