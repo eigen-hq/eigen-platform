@@ -4212,7 +4212,7 @@ paths:
         or backups are controlled, say in a sentence or two what is covered and
         what to fix first, and show the block Proof with the period's start as
         subject: its Download makes the package. Admins, and agents in a task of
-        an admin.
+        an admin. The record goes back to 1 January three years ago.
       parameters:
         - {name: since, in: query, required: true, description: "The period's first moment.", schema: {type: string, format: date-time}}
         - {name: until, in: query, description: "The period's end; now if left out or later.", schema: {type: string, format: date-time}}
@@ -5783,6 +5783,27 @@ paths:
         "200": {description: The task with the changes proposed in it., content: {application/json: {schema: {$ref: "#/components/schemas/Task"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: deleteTask
+      x-asked: delete this conversation; delete what I asked the agent; erase our chat; nobody should read this conversation any more
+      x-needs-yes: "deletes the conversation for good"
+      description: |
+        Deletes a conversation with the agents for good (E-1078): every word,
+        step, file and rating, also what its agent asked other agents for. The
+        person it is with deletes it, and an admin where they can read it. One
+        that runs is stopped first. What it changed stays, with the words the
+        change rests on, and the audit log says who deleted it. 409 while a
+        change from it waits or runs. Unless someone does so, it goes by
+        itself a year after its last word.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "204": {description: Deleted.}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
   /v0/tasks/{name}/claim:
     parameters: [{$ref: "#/components/parameters/task"}]
     post:

@@ -55,6 +55,16 @@ func (s *Server) deedOf(ctx context.Context, c *Caller, op *callable, p planOper
 	return deed{Says: op.says(p), Means: sentence(op.NeedsYes) + "."}
 }
 
+// noYesHelps is why op would be refused after the person's yes too: they are
+// not asked for what cannot be done.
+func (s *Server) noYesHelps(ctx context.Context, c *Caller, op *callable, p planOperation) error {
+	if op.ID != "deleteTask" {
+		return nil
+	}
+	_, err := s.talkToDelete(ctx, c, p.Path["name"])
+	return err
+}
+
 // finalDeed says what a call does that needs a yes; TestFinalDeeds wants
 // words for each. What it cannot look up keeps the name the call has: the
 // person decides all the same. A new operation gets a case here with what the
@@ -182,6 +192,22 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 		if e := s.ownEntry(ctx, c, id); e != nil {
 			d.Says = "Delete “" + begin(e.Title, 120) + "” from the company's knowledge"
 		}
+		return d
+
+	case "deleteTask":
+		d := deed{"Delete a conversation with the agents for good", "Every word, file and step in it goes, and nothing brings them back. What came of it stays as it is."}
+		t, _, err := s.taskToRead(ctx, name)
+		if err != nil || !readsTask(c, t) {
+			return d
+		}
+		d.Says = "Delete the conversation"
+		if by := t.Person(); by.Kind == "Human" && by.ID != c.ID {
+			d.Says += " of " + s.team(ctx).called(by.Name)
+		}
+		if said := begin(strings.Join(strings.Fields(t.Spec.Input), " "), 80); said != "" {
+			d.Says += " “" + said + "”"
+		}
+		d.Says += " from " + t.CreationTimestamp.UTC().Format(cell.Stamp) + " for good"
 		return d
 
 	case "removeMachine":

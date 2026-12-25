@@ -760,6 +760,7 @@ func (s *Server) routes() []route {
 		{"POST", "/v0/speech", RoleAdmin, s.speak},
 		{"POST", "/v0/attachments", RoleAdmin, s.uploadAttachment},
 		{"GET", "/v0/tasks/{name}", RoleAgent, s.getTask},
+		{"DELETE", "/v0/tasks/{name}", RoleAdmin, s.deleteTask},
 		{"POST", "/v0/tasks/{name}/claim", RoleAgent, s.claimTask},
 		{"GET", "/v0/duty", RoleAdmin, s.getDuty},
 		{"DELETE", "/v0/duty", RoleAdmin, s.endDuty},

@@ -40,6 +40,7 @@ import { memoryOf, stepWaits, ways, weigh, wishOf } from "./room.ts";
 import { changeSetup, newCell, setupView } from "./setup.ts";
 import { after, mockState, shaped } from "./state.ts";
 import { play } from "./talk.ts";
+import { headline } from "../src/lib/change.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -568,7 +569,7 @@ const withSetup = (a: S["App"]): S["App"] => ({
   setup: { database: { use: true, engine: "postgres" }, cache: { use: !!a.owner }, bucket: { use: false }, turn: { use: false }, models: { use: false }, login: "proxy", storage: [{ path: "/data", size: "10Gi" }], settings: [{ name: "TZ", value: "Europe/Berlin" }, { name: "HOSTING_ACCESS", value: "web42:sunflower" }], secrets: a.credentials.map((k) => ({ name: k.name, description: k.description, optional: k.optional })) },
   ...a,
 });
-const openToAll = ["GET guide", "GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "GET context/:name/similar", "PUT context/:name", "DELETE context/:name", "PUT context/:name/links/:id", "DELETE context/:name/links/:id", "GET tasks", "POST tasks", "GET tasks/:name", "GET tasks/:name/items", "POST tasks/:name/reply", "POST tasks/:name/stop", "PUT tasks/:name/ratings/:id", "POST tasks/:name/handover", "GET changes"];
+const openToAll = ["GET guide", "GET whoami", "GET me/:name", "DELETE me/:name", "GET context", "POST context", "GET context/:name", "GET context/:name/similar", "PUT context/:name", "DELETE context/:name", "PUT context/:name/links/:id", "DELETE context/:name/links/:id", "GET tasks", "POST tasks", "GET tasks/:name", "DELETE tasks/:name", "GET tasks/:name/items", "POST tasks/:name/reply", "POST tasks/:name/stop", "PUT tasks/:name/ratings/:id", "POST tasks/:name/handover", "GET changes"];
 
 /** An RFC 3339 instant as Go reads a time.Time: its milliseconds since 1970 and a key that is equal for the same instant at any precision; undefined if it is none. */
 function instant(t: unknown) {
@@ -3228,6 +3229,22 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       task.stopped = null;
       if (task.kind === "ask") play(task, c.items, tell, text);
       return task;
+    }
+    case "DELETE tasks/:name": {
+      const task = find(c.tasks, b!, "task");
+      const mine = task.requester.kind === "Human" && task.requester.name === me.username;
+      if (role !== "admin" && !mine) throw new Refused(403, "This conversation is not yours | You see and answer your own.", { next: [{ text: "Start one of your own, and tell me what you need.", operation: "createTask" }] });
+      const waits = c.changes.find((x) => x.phase === "WaitingForApproval" && (task.changes ?? []).includes(x.name));
+      if (waits) throw new Refused(409, "Something in this conversation still waits for a yes", { detail: `“${headline(waits, c.apps.find((x) => x.name === waits.app)?.title || waits.app)}” rests on what is said in it.`, next: [{ text: "Say yes or no to it first, then delete the conversation.", operation: "rejectChange" }] });
+      // As the API: what its agent asked other agents for goes along.
+      const drop = (name: string) => {
+        c.tasks.filter((x) => x.parent === name).forEach((x) => drop(x.name));
+        c.tasks = c.tasks.filter((x) => x.name !== name);
+        delete c.items[name];
+        tell({ type: "DELETED", kind: "Task", name });
+      };
+      drop(task.name);
+      return undefined;
     }
     case "GET todos":
       return c.tasks.flatMap((t) => t.todos.filter((d) => d.state === "open" || d.state === "done"));

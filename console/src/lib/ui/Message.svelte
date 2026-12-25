@@ -67,6 +67,8 @@
     color: var(--ink);
     text-align: left;
     min-width: 0;
+    /* A size container has no width of its own: beside others it takes the room. */
+    justify-self: stretch;
     animation: in var(--d3) var(--ease);
   }
   .broke {

@@ -452,8 +452,11 @@ func (s *Server) recordRuns(ctx context.Context, seen map[string]bool) error {
 				Action: "restoreTest", Targets: []string{"app/" + app.Name, "backup/" + t.Backup}, Outcome: outcome, StartedAt: at, EndedAt: &at})
 		}
 	}
+	from := store.RecordFrom(s.now())
 	for _, a := range runs {
-		if seen[a.Key] {
+		// What the record no longer reaches back to is not written anew: an
+		// app's install stays in the cluster as long as the app does.
+		if seen[a.Key] || a.StartedAt.Before(from) && !strings.HasPrefix(a.Key, "join/") {
 			continue
 		}
 		if _, err := s.Actions.RecordAction(ctx, a); err != nil {
