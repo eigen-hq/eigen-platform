@@ -85,7 +85,8 @@ var (
 	searched = anyOf(`search\p{L}* findable knowledge index\p{L}*
 		such(?:e|b)\p{L}* durchsuch\p{L}* auffindbar\p{L}* wissen\p{L}*`)
 	// saysOperation has the words of a request for an operation whose call
-	// names nothing: a request about something else is none for it.
+	// names nothing, or where the name alone is no yes: a request about
+	// something else is none for it.
 	saysOperation = map[string]*regexp.Regexp{
 		"setPlatformUpdate": anyOf(`platform\p{L}* cell system release\p{L}* plattform\p{L}* zelle`),
 		"setUpdateSettings": anyOf(`updates window\p{L}* nights? hours? timezone zone automatic\p{L}* aktualisierungen \p{L}*fenster\p{L}* nachts? uhr\p{L}* zeitzone automatisch\p{L}*`),
@@ -98,7 +99,24 @@ var (
 		"endMachineBudget":  anyOf(`budget\p{L}* machines? servers? money buy\p{L}* book\p{L}* maschinen? geld kauf\p{L}* buch\p{L}* ausgeb\p{L}*`),
 		"removeDeviceWiFi":  regexp.MustCompile(` (?:wifi|wi fi|wlan|wireless|networks?|netz|netzwerke?) `),
 		"takeMailAgain":     anyOf(`e?mail\p{L}*`),
+		// Who was shut out gets in again.
+		"unlockUser": backIn, "findDevice": backIn, "allowDevice": backIn, "releaseMailSender": backIn, "liftBan": backIn,
+		"cancelLeave": anyOf(`stays? staying keeps? cancel\p{L}* bleib\p{L}* stornier\p{L}* absag\p{L}* abgesagt rückgängig zurückgenommen`),
+		// They sign in no more until an admin sends them a link.
+		"resetSecondFactor": anyOf(`phones? codes? factors? 2fa mfa authenticat\p{L}* passkeys? handys? telefon\p{L}* smartphones? \p{L}*faktor\p{L}*`),
+		// Nobody hears any more what goes wrong there.
+		"setSensorAllowed": anyOf(`alarms? alerts? sensor\p{L}* warnings? harmless warnung\p{L}* meldung\p{L}* harmlos\p{L}* fehlalarm\p{L}*`),
+		"planMachine":      anyOf(`maintenance planned upgrad\p{L}* replac\p{L}* swap\p{L}* reboot\p{L}* wartung\p{L}* geplant\p{L}* umbau\p{L}* \p{L}*tausch\p{L}* neustart\p{L}*`),
+		"snoozeInbox":      anyOf(`snooze postpone remind\p{L}* tomorrow week morgen woche erinner\p{L}* verschieb\p{L}*`),
+		"describeMachine":  anyOf(`trust\p{L}* sites? places? located stands office ours vertrau\p{L}* standort\p{L}* steht büro gehört`),
+		// How the agent itself works from then on.
+		"updateAgent": regexp.MustCompile(` (?:(?:asks?|asking) (?:\S+ ){0,4}first|asks? me|instructions?|paus\p{L}*|models?|tools?|works? again|` +
+			`mich (?:\S+ ){0,4}frag\p{L}*|anweisung\p{L}*|modelle?|werkzeuge?|weiterarbeiten) `),
 	}
+	backIn = regexp.MustCompile(` (?:unlock\p{L}*|unblock\p{L}*|unban\p{L}*|releas\p{L}*|reactivat\p{L}*|reinstat\p{L}*|allow\p{L}*|lift\p{L}*|found|turned up|returned|anyway|` +
+		`let (?:\S+ ){1,4}(?:in|send)|(?:is|are|comes?|coming|came|brings?|brought|let|have|has) (?:\S+ ){0,3}back|` +
+		`entsperr\p{L}*|freischalt\p{L}*|frei(?:geb|gegeb)\p{L}*|reaktivier\p{L}*|aufheb\p{L}*|erlaub\p{L}*|ausnahme\p{L}*|trotzdem|gefunden|aufgetaucht|` +
+		`zurück(?:gebracht|gegeben|bekommen|geholt|gekommen)|(?:lass\p{L}*|ist|kommt|darf) (?:\S+ ){0,3}(?:rein|herein|zurück|wieder (?:da|rein|hier))) `)
 	moves = anyOf(`mov(?:e|es|ing) switch\p{L}* migrat\p{L}* microsoft google office workspace gmail outlook exchange
 		umzug\p{L}* umzieh\p{L}* zieh\p{L}* umstieg\p{L}* umsteig\p{L}* wechs\p{L}*`)
 	traced = anyOf(`traces? tracing ai models? prompts? conversations? agents? records? recordings? quality

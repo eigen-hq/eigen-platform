@@ -277,8 +277,8 @@ func (q request) opens(named, kinds []string) bool {
 	})
 }
 
-// means tells whether the request can be about the operation id, whose call
-// names nothing the request could name.
+// means tells whether the request can be about the operation id, where that
+// takes more than the names in its call.
 func (q request) means(id string) bool {
 	says := saysOperation[id]
 	return says == nil || says.MatchString(spoken(q.Words)) || says.MatchString(spoken(q.Seen))

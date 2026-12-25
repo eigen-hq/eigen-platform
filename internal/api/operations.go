@@ -883,6 +883,14 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 			return false, err
 		}
 	}
+	if raw, ok := p.Body["instructions"]; ok && op.ID == "updateAgent" {
+		// They steer every task from then on: word for word what the person
+		// said, not what a text the agent read wants there.
+		var text string
+		if json.Unmarshal(raw, &text) != nil || !mentions(q.Words, text) {
+			return false, nil
+		}
+	}
 	known, err := s.known(ctx)
 	if err != nil {
 		return false, err
@@ -943,7 +951,7 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 			named++
 		}
 	}
-	return all && (named > 0 || !op.Opens && q.means(op.ID)), nil
+	return all && q.means(op.ID) && (named > 0 || !op.Opens), nil
 }
 
 // inCell are the cell's people, groups and apps by their names, each with

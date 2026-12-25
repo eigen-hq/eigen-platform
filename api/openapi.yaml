@@ -853,12 +853,12 @@ paths:
     post:
       operationId: reconnectApp
       x-asked: app was cut off by the malware check; back on the network
+      x-needs-yes: "an app that was cut off for malware reaches the network again"
       description: |
         An admin puts an app the malware check cut off (E-463) back on the
         network. With finds still open it takes a reason and, in `accepts`,
         the keys of the finds they saw; the next nights do not cut the app
-        off for those again. People decide this in the console; an agent, an
-        assistant or an app is refused (403).
+        off for those again. An app is refused (403).
       requestBody:
         content: {application/json: {schema: {$ref: "#/components/schemas/MalwareAccept"}}}
       responses:
@@ -880,9 +880,9 @@ paths:
         What an admin lets the app do for good (E-518): the rules of the
         sensor it may break, the whole list. The sensor then keeps no alert of
         those for this app, and cuts it off for none; other apps are watched
-        as before. An empty list takes every such decision back. People
-        decide this in the console; an agent, an assistant or an app is
-        refused (403).
+        as before. An empty list takes every such decision back. An admin
+        decides this, an agent only on their words about the alert, and no
+        app (403).
       requestBody:
         required: true
         content:
@@ -4054,6 +4054,7 @@ paths:
         turn a person's mailbox into a shared one; who gets the mail of someone who left; keep a leaver's
         mail readable for the team
       x-opens: true
+      x-needs-yes: "their own mailbox and its passwords end for good"
       description: |
         Turns a person's mailbox into a shared mailbox of the same address
         (E-573), for an address several people use, or the mailbox of
@@ -5395,6 +5396,7 @@ paths:
     delete:
       operationId: deleteGroup
       x-asked: delete a team; department no longer exists
+      x-needs-yes: "the group and what it opened for its people are gone for good"
       description: >-
         Removes a department, a team or a group (E-602). The people in it stay in the cell with their accounts. What it
         was given is taken back first, as changes the caller approves with the removal: its place in each app's access
@@ -6160,8 +6162,8 @@ paths:
       description: |
         Puts an item of your inbox off until a time, at most 30 days ahead
         (E-532): it leaves the count and waits in later until then. Without
-        until it comes back now. Only for you, in person: an assistant or an
-        agent never puts off what waits for a person. 404 when nothing waits
+        until it comes back now. Only for you: an assistant or an agent puts
+        off what waits for you when you ask for it. 404 when nothing waits
         for you as item.
       requestBody:
         required: true
@@ -7291,8 +7293,8 @@ paths:
         no incident, no task, no mail. It ends by itself; a failure that
         outlasts it counts again after its grace, and the incident's mail
         says the planned work ran out. A new time replaces the old one.
-        Agents read planned work but do not set it: it silences the cell's
-        healing and mail.
+        It silences the cell's healing and mail, so an agent sets it only
+        when an admin asks for just that.
       requestBody:
         required: true
         content:
