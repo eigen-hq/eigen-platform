@@ -510,7 +510,8 @@ func (t *teller) says(v *inboxView) []inboxItem {
 			return !fresh || it.when() != 0
 		}
 		due := it.Due != nil && it.Due.In(t.now.Location()).Format(time.DateOnly) == today
-		return !due && !(fresh && (!off || it.when() == 0)) && day != time.Monday
+		says := due || day == time.Monday || fresh && (!off || it.when() == 0)
+		return !says
 	})
 	if len(worth) > 0 && t.morning() && !off {
 		worth = v.Items
