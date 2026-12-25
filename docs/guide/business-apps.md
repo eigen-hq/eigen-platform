@@ -49,6 +49,8 @@ If you used another program before, open `https://erp.{{domain}}/bring` and drop
 
 Without a tax advisor, it works out the VAT return, tells you in time when it is due and writes the file for ELSTER, the tax office's website. You sign in there and send it yourself. Small businesses that charge no VAT hear in time when they get near the limit.
 
+What comes back every month or year, such as rent, insurance and software, is listed on its page Recurring with its yearly sum, and it says when something became dearer. In its settings, on the tab For you, you get an address that brings the days money is due into your own calendar.
+
 With Eigen HR in the cell, the hours people book on a project arrive by themselves once they are confirmed, and become an invoice. It takes customers' addresses the same way from a CRM installed under the name `crm`. Both happen as the person who uses it, and there is nothing to set. To stop it, take the link away (Guide: Let one app use another app's data).
 
 Whoever opens it sees the company's money, wages included. That is why only the cell's admins can open it at first. Open it to the people who keep the books (Guide: Choose who can open an app).
