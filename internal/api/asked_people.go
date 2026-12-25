@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -16,6 +17,8 @@ func (q request) asksOf(p *planOperation, known inCell) bool {
 		Add, Remove, Groups []string
 		Username, Name      string
 		Guest               bool
+		Kind                *string
+		Parent              string
 	}
 	if raw, err := json.Marshal(p.Body); err != nil || json.Unmarshal(raw, &b) != nil {
 		return false
@@ -25,6 +28,8 @@ func (q request) asksOf(p *planOperation, known inCell) bool {
 		return q.changesMembers(p.Path["name"], b.Add, b.Remove, known)
 	case "createUser":
 		return q.asGuest(b.Guest) && (!slices.ContainsFunc(b.Groups, adminGroup) || q.makesAdmin(known, b.Username, b.Name))
+	case "setGroupStructure":
+		return b.Kind == nil || q.moves(p.Path["name"], b.Parent, known)
 	}
 	return true
 }
@@ -37,6 +42,18 @@ func adminGroup(name string) bool { return strings.EqualFold(strings.TrimSpace(n
 func (q request) changesMembers(group string, add, remove []string, known inCell) bool {
 	return (len(remove) == 0 || outOf.MatchString(spoken(q.Words)) || outOf.MatchString(spoken(q.Seen))) &&
 		(!adminGroup(group) || !slices.ContainsFunc(add, func(who string) bool { return !q.makesAdmin(known, who) }))
+}
+
+// moves tells whether the request asks that group be a team of department:
+// everyone in it opens what the department opens. "" is no department.
+func (q request) moves(group, department string, known inCell) bool {
+	under := ""
+	for _, c := range known {
+		if c.kind == "groups" && c.is(group) {
+			under = c.under
+		}
+	}
+	return department == under || q.names(cmp.Or(department, under))
 }
 
 // asGuest tells whether an account is of the kind the request asks for. Who is

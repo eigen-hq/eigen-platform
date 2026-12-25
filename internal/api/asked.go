@@ -564,7 +564,7 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 		var err error
 		switch {
 		case st.Group != nil:
-			ok = !st.Group.Remove && q.names(st.Group.Name) && (st.Group.Title == "" || q.names(st.Group.Title))
+			ok = !st.Group.Remove && q.names(st.Group.Name) && (st.Group.Title == "" || q.names(st.Group.Title)) && q.moves(st.Group.Name, st.Group.Parent, known)
 		case st.Members != nil:
 			ok = q.names(st.Members.Group) && q.changesMembers(st.Members.Group, st.Members.Add, st.Members.Remove, known) &&
 				!slices.ContainsFunc(slices.Concat(st.Members.Add, st.Members.Remove), func(u string) bool { return !person(u, added[u]) })

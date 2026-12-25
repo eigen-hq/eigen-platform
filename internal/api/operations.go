@@ -968,9 +968,10 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 type inCell []called
 
 type called struct {
-	kind string   // users, groups, apps or devices, as in the API's paths
-	ids  []string // what a call names it by
-	ways []string
+	kind  string   // users, groups, apps or devices, as in the API's paths
+	ids   []string // what a call names it by
+	ways  []string
+	under string // the department of a team
 }
 
 func (c called) is(name string) bool {
@@ -1002,15 +1003,15 @@ func (s *Server) known(ctx context.Context) (inCell, error) {
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return nil, err
 	}
-	out := inCell{{"groups", []string{GroupAdmins}, []string{"admin", "admins", "administrator", "administrators", "administratoren", "adminrechte", "adminrolle"}}}
+	out := inCell{{kind: "groups", ids: []string{GroupAdmins}, ways: []string{"admin", "admins", "administrator", "administrators", "administratoren", "adminrechte", "adminrolle"}}}
 	for _, a := range apps.Items {
-		out = append(out, called{"apps", []string{a.Name}, []string{a.Spec.Title}})
+		out = append(out, called{kind: "apps", ids: []string{a.Name}, ways: []string{a.Spec.Title}})
 	}
 	for _, g := range groups {
-		out = append(out, called{"groups", []string{g.Name}, []string{g.Title}})
+		out = append(out, called{kind: "groups", ids: []string{g.Name}, ways: []string{g.Title}, under: g.Parent})
 	}
 	for _, u := range users {
-		c := called{"users", []string{u.Username}, sayPerson(users, u)}
+		c := called{kind: "users", ids: []string{u.Username}, ways: sayPerson(users, u)}
 		if u.UID != "" {
 			c.ids = append(c.ids, u.UID)
 		}
@@ -1021,7 +1022,7 @@ func (s *Server) known(ctx context.Context) (inCell, error) {
 		return nil, err
 	}
 	for id, ways := range computers {
-		out = append(out, called{"devices", []string{id}, ways})
+		out = append(out, called{kind: "devices", ids: []string{id}, ways: ways})
 	}
 	return out, nil
 }
