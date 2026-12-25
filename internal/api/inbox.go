@@ -177,7 +177,7 @@ func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, []qu
 		sources = append(sources,
 			func(ctx context.Context, add func(inboxItem)) error { return s.waitingRequests(ctx, hides, add) },
 			func(ctx context.Context, add func(inboxItem)) error { return s.waitingInTasks(ctx, c, who, add) },
-			s.waitingAlerts, s.waitingHolds, s.waitingMail, s.waitingAttacks)
+			s.waitingAlerts, s.waitingHolds, s.waitingMail, s.waitingAttacks, s.waitingBudget)
 	}
 	// What waits for this one person: what others ask them, and what their
 	// apps list. An agent the platform set to work reads neither for them.

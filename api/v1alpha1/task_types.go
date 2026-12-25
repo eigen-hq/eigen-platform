@@ -224,13 +224,14 @@ type TaskStatus struct {
 	Runs []TaskRun `json:"runs,omitempty"`
 }
 
-// What a run waits for (E-1055): the first four pass by themselves, the
+// What a run waits for (E-1055): the first five pass by themselves, the
 // next three only a person ends, and WaitCut costs money each time.
 const (
 	WaitAway     = "away"     // the AI provider does not answer
 	WaitBusy     = "busy"     // it takes no more for now
 	WaitLimit    = "limit"    // the cell's own limit of tokens per hour is used up
 	WaitPlatform = "platform" // the platform itself does not answer
+	WaitBudget   = "budget"   // the money for this month is spent (E-1037)
 	WaitRefused  = "refused"  // the provider refuses the key
 	WaitCredit   = "credit"   // the account there has no credit
 	WaitUnknown  = "unknown"  // the provider does not have the cell's model
@@ -239,7 +240,7 @@ const (
 
 // TaskWaits is what stopped a run, and when it goes on (E-1055).
 type TaskWaits struct {
-	// +kubebuilder:validation:Enum=away;busy;limit;platform;refused;credit;unknown;cut
+	// +kubebuilder:validation:Enum=away;busy;limit;platform;budget;refused;credit;unknown;cut
 	Reason string `json:"reason"`
 	// Since is when the run first stopped without getting on since, Until
 	// when it is tried next, Tries how often it stopped so, and Cuts how

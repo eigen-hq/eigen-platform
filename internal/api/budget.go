@@ -32,7 +32,7 @@ import (
 // tokens. An agent sends the tokens of each model call with its
 // transcript; spend is those tokens at the prices set now. Before each
 // model call the agent asks GET /v0/models, which tells it when it
-// reached its budget: it stops then.
+// reached its budget: its task waits then (budgetwait.go).
 //
 // ponytail: the agent enforces it, not the gateway, whose limits count
 // tokens; a hard stop needs a gateway that prices calls. The call that
@@ -127,6 +127,9 @@ type Spent struct {
 	People map[string]float64 `json:"people"`
 	// Departments is what agents spent on each department's tasks (E-284).
 	Departments map[string]float64 `json:"departments"`
+	// Enough is the budget of all agents that would last to the end of the
+	// month: what to set where the one they have does not (E-1037).
+	Enough float64 `json:"enough"`
 	// Reached tells whether all agents together reached their budget;
 	// AgentsReached are the agents that reached their own.
 	Reached       bool     `json:"reached"`
@@ -491,28 +494,13 @@ func (s *Server) budgetReached(ctx context.Context, agent, requester string, mod
 	if err != nil {
 		return "", err
 	}
-	// The departments of the person it works for (E-284).
-	var deps []string
-	for _, d := range slices.Sorted(maps.Keys(sp.membersOf)) {
-		if requester != "" && slices.Contains(sp.membersOf[d], requester) {
-			deps = append(deps, d)
-		}
-	}
-	if b.Monthly == 0 && own == 0 && len(deps) == 0 {
+	gone := b.gone(sp, agent, requester)
+	if gone == nil {
 		return "", nil
 	}
-	switch {
-	case over(sp.Agents[agent], own):
-		return fmt.Sprintf("agent %s spent %.2f of its %.2f %s this month", agent, sp.Agents[agent], own, b.Currency) + sp.guessed(" (", ")"), nil
-	case sp.Reached:
-		return fmt.Sprintf("the agents spent %.2f of their %.2f %s this month", sp.All, b.Monthly, b.Currency) + sp.guessed(" (", ")"), nil
-	}
-	for _, d := range deps {
-		if over(sp.Departments[d], b.Departments[d]) {
-			return fmt.Sprintf("the tasks of department %s spent %.2f of its %.2f %s this month", d, sp.Departments[d], b.Departments[d], b.Currency) + sp.guessed(" (", ")"), nil
-		}
-	}
-	return "", nil
+	who := map[string]string{ofAll: "the agents spent %.2f of their %.2f %s this month", ofAgent: "agent " + gone.name + " spent %.2f of its %.2f %s this month",
+		ofDepartment: "the tasks of department " + gone.name + " spent %.2f of its %.2f %s this month"}[gone.of]
+	return fmt.Sprintf(who, gone.spent, gone.limit, b.Currency) + sp.guessed(" (", ")"), nil
 }
 
 // guessed says which models' price is a guess, so that whoever meets the
@@ -537,6 +525,11 @@ func (s *Server) writeBudget(w http.ResponseWriter, ctx context.Context, b Budge
 	if err != nil {
 		return err
 	}
+	p, err := s.pace(ctx, b)
+	if err != nil {
+		return err
+	}
+	sp.Enough = p.enough(sp.All, b.Monthly == 0)
 	if b.Agents == nil {
 		b.Agents = map[string]float64{}
 	}
@@ -630,10 +623,11 @@ func (s *Server) setBudget(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		return err
 	}
 	// A lower budget may stop a key or be at 80 percent of spend already
-	// made; a higher one lets a stopped key go on.
+	// made; a higher one lets a stopped key go on, and what waits for it.
 	if err := s.stopKeys(r.Context(), b); err != nil {
 		return err
 	}
+	s.tryWaiting(r.Context())
 	s.warnLater(r.Context())
 	return s.writeBudget(w, r.Context(), b)
 }
@@ -742,9 +736,10 @@ func (s *Server) warnLater(ctx context.Context) {
 }
 
 // warnBudget mails the admins once per budget and month when spend reaches
-// softShare of it, through the mail server of the cell (E-82). What went out
-// is kept in the budget's ConfigMap; without a mail server or an admin with
-// an address nothing is kept, and the next call tries again.
+// softShare of it, and once more when it is used up (E-1037), through the mail
+// server of the cell (E-82). What went out is kept in the budget's ConfigMap;
+// without a mail server or an admin with an address nothing is kept, and the
+// next call tries again.
 //
 // One call at a time in every API process (lockBudget), so no mark is lost
 // to another, and at most one waits in each: it reads the spend of every
@@ -773,12 +768,17 @@ func (s *Server) warnBudget(ctx context.Context) error {
 	if err := s.Kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.Budget}, &cm); err != nil {
 		return err
 	}
-	// The budgets at 80 percent or more, with what to tell about each.
+	// The budgets at 80 percent or more and those used up, with what to tell
+	// about each. One that was raised and is used up again is told again.
 	type due struct{ key, line string }
-	var nearBy []due
+	var nearBy, usedUp []due
 	add := func(key, what string, spent, cap float64) {
-		if nearly(spent, cap) {
-			nearBy = append(nearBy, due{month + key, fmt.Sprintf("%s: %.2f of %.2f %s spent this month.", what, spent, cap, b.Currency)})
+		line := fmt.Sprintf("%s: %.2f of %.2f %s spent this month.", what, spent, cap, b.Currency)
+		switch {
+		case over(spent, cap):
+			usedUp = append(usedUp, due{fmt.Sprintf("%s%s/used-%g", month, key, cap), line})
+		case nearly(spent, cap):
+			nearBy = append(nearBy, due{month + key, line})
 		}
 	}
 	add("all", "All agents together", sp.All, b.Monthly)
@@ -800,7 +800,7 @@ func (s *Server) warnBudget(ctx context.Context) error {
 		add("department/"+name, "The tasks of department "+name, sp.Departments[name], b.Departments[name])
 	}
 	add("knowledge", "The search of the knowledge", sp.Knowledge, b.Knowledge)
-	if len(nearBy) == 0 {
+	if len(nearBy)+len(usedUp) == 0 {
 		return nil
 	}
 	var secret corev1.Secret
@@ -844,28 +844,42 @@ func (s *Server) warnBudget(ctx context.Context) error {
 		if !u.Active || u.Email == "" || !slices.Contains(u.Groups, cell.AdminGroup) {
 			continue
 		}
-		var lines, mine []string
-		for _, d := range nearBy {
-			if k := d.key + "|" + u.Email; !slices.Contains(marks, k) {
-				lines, mine = append(lines, d.line), append(mine, k)
+		for _, l := range []struct {
+			due     []due
+			subject string
+			say     []string
+		}{
+			{usedUp, "An AI budget is used up", []string{
+				"An AI budget for this month is used up:",
+				"Agents, apps and tools that use it pause now, and the search of the knowledge finds exact words only. What people ask the agents waits and is not lost. The rest keeps running: your apps, your backups and your updates.",
+				"At the start of next month everything goes on by itself. If it should go on now, raise the budget: what waits goes on at once."}},
+			{nearBy, "An AI budget is nearly used up", []string{
+				"An AI budget for this month is nearly used up:",
+				"Everything still works. Once a budget is used up, agents, apps and tools that use it pause until next month, and the search of the knowledge finds exact words only.",
+				"Is that fine for you? Then you do not have to do anything. If they should go on, raise the budget."}},
+		} {
+			var lines, mine []string
+			for _, d := range l.due {
+				if k := d.key + "|" + u.Email; !slices.Contains(marks, k) {
+					lines, mine = append(lines, d.line), append(mine, k)
+				}
 			}
+			if len(lines) == 0 {
+				continue
+			}
+			say := slices.Clone(l.say)
+			say[0] += "\n\n- " + strings.Join(lines, "\n- ")
+			if len(sp.Unpriced) > 0 {
+				say = append(say, "I do not know what "+strings.Join(sp.Unpriced, ", ")+" costs, so I count it as expensive and may warn you too early. Your provider's page has the price; enter it under \"What a model costs\".")
+			}
+			body := cell.Letter{Say: say,
+				See: "See what the AI was used for and change the budget", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}.Text()
+			if err := send(ctx, m, []string{u.Email}, l.subject, body); err != nil {
+				failed = append(failed, fmt.Errorf("%s: %w", u.Email, err))
+				continue
+			}
+			marks = append(marks, mine...)
 		}
-		if len(lines) == 0 {
-			continue
-		}
-		say := []string{"An AI budget for this month is nearly used up:\n\n- " + strings.Join(lines, "\n- "),
-			"Everything still works. Once a budget is used up, agents, apps and tools that use it pause until next month, and the search of the knowledge finds exact words only.",
-			"Is that fine for you? Then you do not have to do anything. If they should go on, raise the budget."}
-		if len(sp.Unpriced) > 0 {
-			say = append(say, "I do not know what "+strings.Join(sp.Unpriced, ", ")+" costs, so I count it as expensive and may warn you too early. Your provider's page has the price; enter it under \"What a model costs\".")
-		}
-		body := cell.Letter{Say: say,
-			See: "See what the AI was used for and change the budget", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}.Text()
-		if err := send(ctx, m, []string{u.Email}, "An AI budget is nearly used up", body); err != nil {
-			failed = append(failed, fmt.Errorf("%s: %w", u.Email, err))
-			continue
-		}
-		marks = append(marks, mine...)
 	}
 	if len(marks) > n {
 		if err := s.patchConfig(ctx, cell.Budget, map[string]string{cell.BudgetWarnedKey: strings.Join(marks, " ")}); err != nil {

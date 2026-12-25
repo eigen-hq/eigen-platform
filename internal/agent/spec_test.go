@@ -2,9 +2,11 @@ package agent
 
 import (
 	"context"
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -100,8 +102,9 @@ func TestAgentModel(t *testing.T) {
 	}
 }
 
-// An agent asks before each model call whether it reached its budget
-// (E-169): each call here costs 1 USD, and ops may spend 3.
+// An agent asks before each model call whether it reached its budget (E-169):
+// each call here costs 1 USD, and ops may spend 3. Its task waits then, and
+// goes on where it was once an admin raises the budget (E-1037).
 func TestBudget(t *testing.T) {
 	pending := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "board-diagnose-1"},
 		Spec: cellv1.TaskSpec{Kind: "diagnose", App: "board", Requester: cellv1.Requester{Kind: "Operator", Name: "cell-operator"}}}
@@ -109,13 +112,24 @@ func TestBudget(t *testing.T) {
 		Data: map[string]string{"budget.json": `{"currency":"USD","agents":{"ops":3},"prices":{"scripted":{"input":1000000,"output":0}}}`}}
 	turns := 0
 	c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
-		turns++
+		if turns++; turns > 3 {
+			return agenttest.Turn{Text: "It is well again."}, nil
+		}
 		return agenttest.Turn{Calls: []agenttest.Call{{Tool: "getApp", Input: map[string]any{"name": "board"}}}}, nil
 	}, pending, budget)
-	if err := c.agent.Once(context.Background()); err != nil {
+	// It looks again, but asks no model: the wait stays the same.
+	for range 3 {
+		c.once(t)
+		got, _ := c.task(t, "board-diagnose-1")
+		if w := got.Status.Waits; turns != 3 || got.Status.Phase != cellv1.RunPending || w == nil || w.Reason != cellv1.WaitBudget || !w.Until.After(time.Now()) || got.Status.Result != "" {
+			t.Fatalf("%d turns: task %+v, waits %+v", turns, got.Status, w)
+		}
+	}
+	if err := c.admin(http.MethodPut, "/v0/models/budget", `{"agents":{"ops":5}}`); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := c.task(t, "board-diagnose-1"); turns != 3 || !strings.Contains(got.Status.Result, "budget reached: agent ops spent 3.00 of its 3.00 USD this month. An admin can raise it") {
+	c.once(t)
+	if got, _ := c.task(t, "board-diagnose-1"); turns != 4 || got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "It is well again." || got.Status.Waits != nil {
 		t.Errorf("%d turns: task %+v", turns, got.Status)
 	}
 }

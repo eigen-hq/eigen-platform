@@ -1227,8 +1227,20 @@ func (s *Server) waitOn(ctx context.Context, t *cellv1.Task, a *waitRequest, now
 		return false, err
 	}
 	w := cellv1.TaskWaits{Since: now, At: int32(said)}
-	if had := t.Status.Waits; had != nil && had.At == w.At {
+	// The wait for the money of the next month is one of its own: it counts
+	// for no other, and gives up never (E-1037).
+	broke := a.Reason == cellv1.WaitBudget
+	if had := t.Status.Waits; had != nil && had.At == w.At && (had.Reason == cellv1.WaitBudget) == broke {
 		w = *had
+	}
+	if broke {
+		until, err := s.nextMonth(ctx)
+		if err != nil {
+			return false, err
+		}
+		w.Reason, w.Until = a.Reason, metav1.NewTime(until)
+		t.Status.Phase, t.Status.Waits = cellv1.RunPending, &w
+		return true, nil
 	}
 	patient := giveUp
 	if t.Spec.Kind == "diagnose" && t.Spec.Requester.Kind == "Operator" {
@@ -1260,7 +1272,8 @@ func tryNow(t *cellv1.Task, now metav1.Time) bool {
 }
 
 // tryWaiting has every task that waits try now: an admin just changed the
-// models it may wait for. One this misses tries by itself within the hour.
+// models or the budget it may wait for. One this misses tries by itself within
+// the hour.
 func (s *Server) tryWaiting(ctx context.Context) {
 	var tasks cellv1.TaskList
 	err := s.Kube.List(ctx, &tasks)

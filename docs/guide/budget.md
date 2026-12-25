@@ -32,12 +32,13 @@ Result: **Who may spend how much** shows what each one spent this month next to 
 
 ## What happens at the budget
 
-- An agent at its budget, or at the budget of all agents: a running task ends with the reason at its next model call, and new tasks wait until next month or a higher budget.
-- A department at its budget: only tasks of its people end or wait. Other people's tasks go on.
+- An agent at its budget, or at the budget of all agents: what it works on and what it is asked now waits, and the conversation says so. It goes on where it was at once when an admin raises the budget, otherwise on the first of the next month. Nothing asked meanwhile is lost.
+- A department at its budget: only tasks of its people wait. Other people's tasks go on.
+- Start asks the admins once per used-up budget, as soon as something waits for it: who waits, and **Raise it to** with an amount that lasts to the month's end at the pace so far and leaves a tenth to spare. One press is enough. The same button stands in a conversation that waits.
 - An app or a key from outside at its budget: it is refused within about a minute, and its row says "stopped".
 - A person's own apps at the limit: all of them are refused within about a minute, and the row of that person says "stopped". Removing an app frees nothing: the month's spend stays with the person.
 - The knowledge search at its budget: it asks the provider for nothing more and finds entries by their words until next month or a higher budget.
-- At 80 percent of a budget, the admins get one mail, "An AI budget is nearly used up", and its line says "nearly".
+- At 80 percent of a budget, the admins get one mail, "An AI budget is nearly used up", and its line says "nearly". When it is used up they get one more, "An AI budget is used up".
 - Models the cell runs itself cost nothing and pass even at the budget.
 
 ## See spend per day
@@ -62,7 +63,7 @@ The spend is what the tokens cost at the prices set now, like the budget. The AP
 
 - AI says it does not know what a model costs: the price list has no such model, so its use counts at a guess that is rather high, and a budget may be used up too early. Everything goes on. Press **Set a price** on AI and enter what your provider's page says; the month so far is counted anew at that price.
 - A server of your own (at an address inside your network) counts as free. Does it pass the questions on to a paid provider? Then enter that provider's price.
-- **The budget is used up**: the budget of all agents is spent, and agent tasks wait until next month or a higher budget. Raise it, or wait for the next month.
+- **The budget is used up**: the budget of all agents is spent, and what they do waits until next month or a higher budget. Raise it with the button on Start or on AI, or wait for the next month. Your apps, backups and updates keep running either way.
 - No warning mail came: the cell has no mail server or the admin has no address (see Guide: Set up the cell's mail). The console is then the only sign.
 - The spend runs a little above the invoice: cache reads count at the full input price.
 
@@ -75,5 +76,5 @@ The spend is what the tokens cost at the prices set now, like the budget. The AP
 - A model named with its version date, such as `gpt-5-2025-08-07`, takes the price of the name without the date (`gpt-5`) unless it has its own. Price a model before the cell uses it with **Another model** under **What a model costs**.
 - Agents report their tokens after each call; apps and keys are counted from the gateway once a minute. A budget can be passed by about one call or one minute of use.
 - Not counted: the tokens of a call that fails, of a task that ends without another report, and of apps and keys while the API was down.
-- The warning mail goes once per budget and month to every admin with an address, through the cell's mail server, and names each budget that is close with what it spent. A new month starts the warnings again.
+- The warning mail goes once per budget and month to every admin with an address, through the cell's mail server, and names each budget that is close or used up with what it spent. A new month starts the warnings again, and a budget that was raised and is used up once more is told once more.
 - The **Tokens per hour** limit under **How calls go** counts tokens, not money (see Guide: Choose the AI models).
