@@ -35,7 +35,7 @@ var clusterWide = map[string][]string{
 		// A lost cell's come back with the settings (E-872).
 		"cell.internal/mcpservers:list,create", "cell.internal/remoteagents:list,create",
 		"cell.internal/alerts:get,list,watch,delete", "cell.internal/alerts/status:update,patch",
-		"apps/deployments:get,list,watch", "batch/jobs:get,list,watch",
+		"apps/deployments:get,list,watch", "batch/jobs:get,list,watch", "discovery.k8s.io/endpointslices:list,watch",
 		"postgresql.cnpg.io/clusters:get,list,watch", "helm.toolkit.fluxcd.io/helmreleases:get,list,watch",
 		"networking.k8s.io/ingresses:list", "traefik.io/ingressroutetcps:list", "/services:list,watch",
 		"/namespaces:get,create,patch,delete", "/nodes:get,list,watch,patch,delete",

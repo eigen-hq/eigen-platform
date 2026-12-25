@@ -618,6 +618,10 @@ func (in *AppStatus) DeepCopyInto(out *AppStatus) {
 			(*out)[key] = val
 		}
 	}
+	if in.Away != nil {
+		in, out := &in.Away, &out.Away
+		*out = (*in).DeepCopy()
+	}
 	if in.ExpiresAt != nil {
 		in, out := &in.ExpiresAt, &out.ExpiresAt
 		*out = (*in).DeepCopy()

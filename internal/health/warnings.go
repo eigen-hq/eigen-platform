@@ -117,9 +117,12 @@ const (
 	loopHold     = 15 * time.Minute
 	// restartAfter: an update that waits this long for the machine's
 	// restart warns. systemGrace: a new machine's setup may switch its
-	// updates on a little later.
+	// updates on a little later. clockGrace: a clock nothing sets drifts by a
+	// second or so a day, and after some hours without the internet the machine
+	// says so too (E-1063).
 	restartAfter = 14 * 24 * time.Hour
 	systemGrace  = time.Hour
+	clockGrace   = 24 * time.Hour
 	// memoryRaise and memoryHold are the share of its limit a container
 	// used all through the last 5 minutes.
 	memoryRaise = 0.9
@@ -520,7 +523,8 @@ func diskLevel(share float64) int {
 func checkSystems(nodes []corev1.Node, now time.Time) []Result {
 	var out []Result
 	for _, n := range nodes {
-		updates, waits, _ := strings.Cut(n.Annotations[cell.SystemAnnotation], " ")
+		says := append(strings.Split(n.Annotations[cell.SystemAnnotation], " "), "", "")
+		updates, waits, clock := says[0], says[1], says[2]
 		r := Result{Layer: Machine, Component: n.Name, Severity: Warn, Notify: true}
 		if updates == "off" {
 			r.ID, r.Grace = "system-updates/"+n.Name, systemGrace
@@ -533,6 +537,12 @@ func checkSystems(nodes []corev1.Node, now time.Time) []Result {
 			r.ID, r.Grace = "reboot/"+n.Name, 0
 			r.Detail = fmt.Sprintf("An update of its system has waited %s for a restart. Until then the old version runs, with holes that are known by now. "+
 				"Run sudo reboot on the machine at a quiet hour: its apps are away for a few minutes", days(waited))
+			out = append(out, r)
+		}
+		if clock == "alone" {
+			r.ID, r.Grace = "clock/"+n.Name, clockGrace
+			r.Detail = "Nothing sets its clock, so it drifts away from the real time. Half a minute off, the codes from people's phones no longer fit at the sign-in; a quarter of an hour off, the backup storage turns the cell away. " +
+				"To have it set, run on the machine: sudo apt-get install -y systemd-timesyncd && sudo timedatectl set-ntp true"
 			out = append(out, r)
 		}
 	}

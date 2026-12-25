@@ -163,6 +163,13 @@ step "System packages"
 export DEBIAN_FRONTEND=noninteractive
 packages=(curl nftables bzip2 openssl)
 [ "$CELL_STORAGE" = longhorn ] && packages+=(open-iscsi nfs-common)
+# The codes of people's phones, certificates and the backup storage need the
+# right time (E-1063). A machine that nothing sets the clock of gets Ubuntu's own
+# service for it, once: how its owner sets it later stays.
+if ! command -v k3s >/dev/null && [ "$(timedatectl show -p NTP --value 2>/dev/null)" = no ]; then
+  clock=1
+  [ "$(timedatectl show -p CanNTP --value)" = yes ] || packages+=(systemd-timesyncd)
+fi
 missing=()
 for p in "${packages[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
 if [ "${#missing[@]}" -gt 0 ]; then
@@ -177,6 +184,7 @@ if [ "${#missing[@]}" -gt 0 ]; then
   comm -13 <(echo "$was") <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort) >>/var/lib/cell/packages
   comm -13 <(echo "$users") <(cut -d: -f1 /etc/passwd | sort) >>/var/lib/cell/users
 fi
+[ -z "${clock:-}" ] || timedatectl set-ntp true || note "nothing sets this machine's clock: its hoster has to"
 # nfs-common pulls in rpcbind, which answers on port 111 from the internet.
 # Longhorn mounts NFSv4 only, which needs no rpcbind: the cell runs no
 # service it does not use.
@@ -652,9 +660,11 @@ stable_ip6s() {
 # system is kept up to date (E-1053): whether it installs security updates by
 # itself (on, off, or unknown without apt), and since when an update waits
 # for a restart (unix seconds, 0 for none). Every further update writes its
-# file anew, so the first sight of it is kept.
+# file anew, so the first sight of it is kept. Last, whether anything sets its
+# clock (E-1063: set, alone, or unknown), as the kernel says, whichever program
+# does it.
 system_state() {
-  local updates=unknown since=0
+  local updates=unknown since=0 clock=unknown
   if command -v apt-config >/dev/null; then
     updates=off
     if command -v unattended-upgrade >/dev/null && systemctl is-enabled -q apt-daily-upgrade.timer 2>/dev/null &&
@@ -668,7 +678,11 @@ system_state() {
   else
     rm -f "$2/restart-since"
   fi
-  echo "$updates ${since:-0}"
+  case $(timedatectl show -p NTPSynchronized --value 2>/dev/null) in
+    yes) clock=set ;;
+    no) clock=alone ;;
+  esac
+  echo "$updates ${since:-0} $clock"
 }
 # watchdog_kubectl reaches the API as this machine's kubelet: it reads and
 # annotates its own Node, nothing else. On a machine that joined it goes to

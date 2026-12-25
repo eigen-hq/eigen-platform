@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"testing"
@@ -455,6 +456,52 @@ func TestBaseBackupInfo(t *testing.T) {
 		}
 		if got != want {
 			t.Errorf("%s: %q, want %q", key, got, want)
+		}
+	}
+}
+
+// A standby whose machine is switched off for a weekend does not fill the
+// disk of the one that serves (E-1062).
+func TestStandbyAwayTooLong(t *testing.T) {
+	now := time.Date(2026, 12, 26, 10, 0, 0, 0, time.UTC)
+	pod := func(name string, ready corev1.ConditionStatus, since time.Duration, of string) *corev1.Pod {
+		return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name, Labels: map[string]string{"cnpg.io/cluster": of, "cnpg.io/podRole": "instance"}},
+			Status: corev1.PodStatus{Conditions: []corev1.PodCondition{{Type: corev1.PodReady, Status: ready, LastTransitionTime: metav1.NewTime(now.Add(-since))}}}}
+	}
+	for name, c := range map[string]struct {
+		pods            []client.Object
+		primary, target string
+		gives           string
+	}{
+		"its machine restarts": {pods: []client.Object{pod("cell-db-1", "True", 90*time.Hour, "cell-db"), pod("cell-db-2", "False", 20*time.Minute, "cell-db")}},
+		"its machine is off":   {pods: []client.Object{pod("cell-db-1", "True", 90*time.Hour, "cell-db"), pod("cell-db-2", "False", 3*time.Hour, "cell-db")}, gives: "cell-db-2"},
+		"both run":             {pods: []client.Object{pod("cell-db-1", "True", 90*time.Hour, "cell-db"), pod("cell-db-2", "True", 3*time.Hour, "cell-db")}},
+		"the first one went, the second serves": {pods: []client.Object{pod("cell-db-1", "False", 3*time.Hour, "cell-db"), pod("cell-db-2", "True", 90*time.Hour, "cell-db")},
+			primary: "cell-db-2", target: "cell-db-2", gives: "cell-db-1"},
+		// Then the copy may be all there is.
+		"neither runs":           {pods: []client.Object{pod("cell-db-1", "False", 3*time.Hour, "cell-db"), pod("cell-db-2", "False", 3*time.Hour, "cell-db")}},
+		"they are changing over": {pods: []client.Object{pod("cell-db-1", "True", 90*time.Hour, "cell-db"), pod("cell-db-2", "False", 3*time.Hour, "cell-db")}, target: "cell-db-2"},
+		"another database's":     {pods: []client.Object{pod("cell-db-1", "True", 90*time.Hour, "cell-db"), pod("other-2", "False", 3*time.Hour, "other")}},
+	} {
+		cluster := &unstructured.Unstructured{Object: map[string]any{"metadata": map[string]any{"name": "cell-db", "namespace": cell.SystemNamespace},
+			"status": map[string]any{"instanceNames": []any{"cell-db-1", "cell-db-2"}, "currentPrimary": cmp.Or(c.primary, "cell-db-1"), "targetPrimary": cmp.Or(c.target, "cell-db-1")}}}
+		k := fake.NewClientBuilder().WithObjects(c.pods...).Build()
+		p := &PlatformDB{Client: k, Now: func() time.Time { return now }}
+		if err := p.renewStandby(context.Background(), k, cluster); err != nil {
+			t.Fatal(name, err)
+		}
+		var pods corev1.PodList
+		if err := k.List(context.Background(), &pods); err != nil {
+			t.Fatal(err)
+		}
+		gave := ""
+		for _, pod := range pods.Items {
+			if pod.Annotations[standbyLost] == "true" {
+				gave += pod.Name
+			}
+		}
+		if gave != c.gives {
+			t.Errorf("%s: gave up %q, want %q", name, gave, c.gives)
 		}
 	}
 }

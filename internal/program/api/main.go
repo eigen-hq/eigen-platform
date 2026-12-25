@@ -106,6 +106,22 @@ func run(log *slog.Logger) error {
 			log.Error("the voice for apps stopped", "error", err)
 		}
 	}()
+	// The page of an app that does not answer (E-1061): on a port of its own,
+	// since any path of the app's address leads there.
+	away, err := net.Listen("tcp", fmt.Sprintf(":%d", cell.DoorPort))
+	if err != nil {
+		return err
+	}
+	go func() {
+		page := &cellapi.Door{Kube: kube, Log: log, Now: time.Now}
+		if os.Getenv("START_DIR") != "" {
+			page.Start = cell.Config{Domain: os.Getenv("CELL_DOMAIN")}.Host("start")
+		}
+		srv := &http.Server{Handler: page, ReadHeaderTimeout: 10 * time.Second}
+		if err := srv.Serve(away); err != nil {
+			log.Error("the page of apps that do not answer stopped", "error", err)
+		}
+	}()
 	return serve(ctx, log, cfg, kube, clientset.CoreV1(), ln)
 }
 

@@ -16,6 +16,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
@@ -165,6 +166,9 @@ func (p *PlatformDB) stepOf(ctx context.Context, rd client.Reader, db platformDa
 	if err := growClaims(ctx, rd, p, cluster); err != nil {
 		return err
 	}
+	if err := p.renewStandby(ctx, rd, cluster); err != nil {
+		return err
+	}
 	if t == nil {
 		return nil
 	}
@@ -262,6 +266,61 @@ func (p *PlatformDB) keep(ctx context.Context, db platformDatabase, cluster *uns
 		return err
 	}
 	return p.Patch(ctx, cluster, client.RawPatch(types.MergePatchType, raw))
+}
+
+// standbyWait is how long a database keeps for its standby what that missed.
+// A restart or an update of a machine is over long before. Past it a new
+// copy, which takes a minute, costs less than the log that piles up: a file
+// of 16 MB every five minutes.
+const standbyWait = 2 * time.Hour
+
+// renewStandby gives up a standby that has not run for standbyWait, such as
+// one on a machine that is switched off, and CloudNativePG makes a new one as
+// soon as a machine has room for it (E-1062). Without that the database keeps
+// every change for it until the disk is full, and then stops itself. Only a
+// database that runs lets go of its copy, and CloudNativePG never takes the
+// one that serves.
+func (p *PlatformDB) renewStandby(ctx context.Context, rd client.Reader, cluster *unstructured.Unstructured) error {
+	primary, _, _ := unstructured.NestedString(cluster.Object, "status", "currentPrimary")
+	target, _, _ := unstructured.NestedString(cluster.Object, "status", "targetPrimary")
+	if primary == "" || primary != target || len(instances(cluster)) < 2 {
+		return nil
+	}
+	var pods corev1.PodList
+	if err := rd.List(ctx, &pods, client.InNamespace(cluster.GetNamespace()), client.MatchingLabels{"cnpg.io/cluster": cluster.GetName(), "cnpg.io/podRole": "instance"}); err != nil {
+		return err
+	}
+	serves := func(pod corev1.Pod) bool { return pod.Name == primary && podReady(&pod) }
+	if !slices.ContainsFunc(pods.Items, serves) {
+		return nil
+	}
+	for i := range pods.Items {
+		pod := &pods.Items[i]
+		if pod.Name == primary || pod.Annotations[standbyLost] != "" || podReady(pod) || p.now().Sub(unreadySince(pod)) < standbyWait {
+			continue
+		}
+		ctrl.Log.Info("a standby has been away for too long: a new one takes its place", "database", cluster.GetName(), "pod", pod.Name, "machine", pod.Spec.NodeName)
+		patch := client.MergeFrom(pod.DeepCopy())
+		metav1.SetMetaDataAnnotation(&pod.ObjectMeta, standbyLost, "true")
+		if err := p.Patch(ctx, pod, patch); err != nil {
+			return client.IgnoreNotFound(err)
+		}
+	}
+	return nil
+}
+
+// standbyLost has CloudNativePG (1.30) remove an instance with its volume,
+// also one whose machine does not answer.
+const standbyLost = "alpha.cnpg.io/unrecoverable"
+
+// unreadySince is when a pod that is not ready last was, or was made.
+func unreadySince(pod *corev1.Pod) time.Time {
+	for _, c := range pod.Status.Conditions {
+		if c.Type == corev1.PodReady && !c.LastTransitionTime.IsZero() {
+			return c.LastTransitionTime.Time
+		}
+	}
+	return pod.CreationTimestamp.Time
 }
 
 // hasAll reports whether cur has every value of want; cur may hold more,
@@ -564,8 +623,8 @@ func keepAPI(ctx context.Context, c client.Client, machines int) error {
 }
 
 // cellMachines counts the cell's machines, those declared gone left out
-// (E-229). A machine that is only down still counts: the standby waits
-// for it rather than being dropped and copied again.
+// (E-229). A machine that is only down still counts: its standby waits for
+// it, or for the machine that comes instead (renewStandby).
 func cellMachines(ctx context.Context, rd client.Reader) (int, error) {
 	var nodes corev1.NodeList
 	if err := rd.List(ctx, &nodes); err != nil {

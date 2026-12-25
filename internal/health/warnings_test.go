@@ -326,7 +326,7 @@ func TestSystemWarnings(t *testing.T) {
 	waits := func(d time.Duration) string { return strconv.FormatInt(now.Add(-d).Unix(), 10) }
 	out := checkSystems([]corev1.Node{
 		node("well", "on 0"), node("young", "on "+waits(14*24*time.Hour)), node("other", "unknown 0"), node("odd", "off; rm -rf x"), {ObjectMeta: metav1.ObjectMeta{Name: "old"}},
-		node("off", "off 0"), node("both", "off "+waits(15*24*time.Hour)),
+		node("off", "off 0"), node("both", "off "+waits(15*24*time.Hour)), node("sure", "on 0 set"), node("late", "on 0 alone"),
 	}, now)
 	var ids []string
 	for _, r := range out {
@@ -335,7 +335,7 @@ func TestSystemWarnings(t *testing.T) {
 			t.Errorf("%+v", r)
 		}
 	}
-	if want := []string{"system-updates/off", "system-updates/both", "reboot/both"}; !slices.Equal(ids, want) {
+	if want := []string{"system-updates/off", "system-updates/both", "reboot/both", "clock/late"}; !slices.Equal(ids, want) {
 		t.Fatalf("warnings %v, want %v", ids, want)
 	}
 	if r := byID(out, "reboot/both"); r.Grace != 0 || !strings.Contains(r.Detail, "waited 15 days for a restart") || !strings.Contains(r.Detail, "sudo reboot") {
@@ -343,6 +343,9 @@ func TestSystemWarnings(t *testing.T) {
 	}
 	if r := byID(out, "system-updates/off"); r.Grace != systemGrace || !strings.Contains(r.Detail, "sudo apt-get install -y unattended-upgrades") {
 		t.Errorf("updates off: %+v", r)
+	}
+	if r := byID(out, "clock/late"); r.Grace != clockGrace || !strings.Contains(r.Detail, "sudo timedatectl set-ntp true") {
+		t.Errorf("a clock nothing sets: %+v", r)
 	}
 }
 

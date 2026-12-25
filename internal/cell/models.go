@@ -107,6 +107,7 @@ const (
 	SpeechModel        = "text-to-speech"
 	VoiceURL           = "http://cell-api.cell-system.svc.cluster.local:8081/v1"
 	VoicePort          = 8081
+	DoorPort           = 8082 // the page of an app that does not answer (E-1061)
 	// ModelTracesHost and ModelTracesPath, on the same port, take the model
 	// calls of the apps an admin wants to look into (E-777), as the gateway
 	// tells them: OTLP with these attributes of its own.

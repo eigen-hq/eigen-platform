@@ -767,6 +767,8 @@ systemctl() {
 # PERIODIC is what apt does by itself.
 unattended-upgrade() { :; }
 apt-config() { printf 'APT::Periodic::%s\n' ${PERIODIC:-Update-Package-Lists=1 Unattended-Upgrade=1}; }
+# CLOCK is whether anything sets the machine's clock.
+timedatectl() { echo "${CLOCK-yes}"; }
 # FULL is the use of the disk's room and of its files, in percent.
 # Like df where one of the folders is missing, it fails all the same.
 df() { printf 'Use%% IUse%%\n%s\n' "${FULL:- 60%   3%}"; return 1; }
@@ -919,18 +921,22 @@ unset DOWN
 # The machine's own system (E-1053): the Node hears of a change, once.
 rm "$tmp/state" "$tmp/states"
 watch 3
-check "a system that updates itself, told once" "cell.internal/system=on 0" "$(xargs <"$tmp/states")"
+check "a system that updates itself, told once" "cell.internal/system=on 0 set" "$(xargs <"$tmp/states")"
 rm "$tmp/states"
 PERIODIC="Unattended-Upgrade=0" watch 1
 PERIODIC="Enable=0 Unattended-Upgrade=1" watch 1
-check "updates switched off, or all that apt does by itself" "cell.internal/system=off 0" "$(xargs <"$tmp/states")"
+check "updates switched off, or all that apt does by itself" "cell.internal/system=off 0 set" "$(xargs <"$tmp/states")"
 rm "$tmp/states"
 t=$n
 touch "$WATCHDOG_ROOT/run/reboot-required"
 watch 3
 rm "$WATCHDOG_ROOT/run/reboot-required"
 watch 1
-check "one waits for a restart since it was first seen, then none" "cell.internal/system=on $t cell.internal/system=on 0" "$(xargs <"$tmp/states")"
+check "one waits for a restart since it was first seen, then none" "cell.internal/system=on $t set cell.internal/system=on 0 set" "$(xargs <"$tmp/states")"
+rm "$tmp/states"
+CLOCK=no watch 2
+CLOCK='' watch 1
+check "a clock nothing sets, and one it knows nothing of" "cell.internal/system=on 0 alone cell.internal/system=on 0 unknown" "$(xargs <"$tmp/states")"
 # A full disk (E-1053): k3s restarts, the machine never, until there is room.
 rm -r "$WATCHDOG_ROOT/run/cell-watchdog" "$WATCHDOG_ROOT/var/lib/cell/watchdog"
 FULL=' 96%   3%' HUNG=1
@@ -1031,7 +1037,7 @@ SYSTEM=stopping watchdog_shutdown k3s-agent https://server:6443
 check "at a shutdown the Node says it is planned" "planned cell.internal/planned=$n shutdown $n" "$(did)"
 check "the unit that says so stops before k3s" "After=network-online.target k3s.service k3s-agent.service:ExecStop=/usr/local/sbin/cell-watchdog --shutdown k3s https://s:6443" "$(planned_unit 'k3s https://s:6443' | grep -E '^(After|ExecStop)=' | paste -sd: -)"
 unset WATCHDOG_ROOT MAILED report
-unset -f date hostname sync timeout systemctl df curl k3s unattended-upgrade apt-config system_state watch did watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
+unset -f date hostname sync timeout systemctl df curl k3s unattended-upgrade apt-config timedatectl system_state watch did watchdog_next planned_work watchdog_kubectl watchdog_run watchdog_shutdown watchdog_script planned_unit locked
 
 # install.sh starts node.sh as a process of its own: it passes every pin
 # node.sh needs.
