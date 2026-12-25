@@ -31,7 +31,13 @@ func (c *Client) EnsureGuestGate(ctx context.Context, group string) error {
 	if err := c.groupHolds(ctx, group, guestRole, "From outside: opens only the apps they were let in to (E-939)"); err != nil {
 		return err
 	}
-	return c.gate(ctx, browserFlow, "guest gate", "People from outside open only the apps they were let in to (E-939)", []gateStep{
+	return c.guestGate(ctx, browserFlow)
+}
+
+// guestGate has a sign-in flow turn a guest away at a client without
+// supportScope.
+func (c *Client) guestGate(ctx context.Context, flow string) error {
+	return c.gate(ctx, flow, "guest gate", "People from outside open only the apps they were let in to (E-939)", []gateStep{
 		{"conditional-user-role", "guest", map[string]string{"condUserRole": guestRole, "negate": "false"}},
 		{"conditional-client-scope", "", map[string]string{"client_scope": supportScope, "negate": "true"}},
 		{"deny-access-authenticator", "", map[string]string{"denyErrorMessage": guestDeny}},

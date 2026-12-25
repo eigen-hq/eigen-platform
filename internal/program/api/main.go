@@ -537,6 +537,10 @@ func (s *setup) gates(ctx context.Context) {
 			s.platform.GuestGate.Store(true)
 		}
 	}()
+	// An assistant is connected with the password each time (E-1142).
+	go func() {
+		_ = cellapi.Retry(ctx, s.log, "the sign-in of assistants", func() error { return s.identity.EnsureAssistantSignIn(ctx) })
+	}()
 	// Whoever forgot their password gets back in from the sign-in page
 	// (E-933).
 	go func() {

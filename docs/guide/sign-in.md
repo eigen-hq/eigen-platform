@@ -64,7 +64,7 @@ Before something that cannot be taken back, the console and your start page ask 
 - Once in an hour: what is gone for good, what costs money, and making somebody an admin.
 - Type your password only on the cell's sign-in page. No app and no agent ever asks you for it. An app that needs to know that it is you sends you to your start page, which asks at the sign-in; then you go back and do it once more.
 - Told the agent instead, on a sign-in from yesterday? It gets everything ready, and the last step waits for your button.
-- An assistant of your own is not asked: it works as you until you disconnect it (Guide: Connect your own assistant).
+- An assistant of your own is not asked: it works as you until you disconnect it. So connecting one always takes your password, even where you are signed in already (Guide: Connect your own assistant). When it makes somebody an admin or resets somebody's second factor, you get a mail about it.
 
 While the sign-in itself restarts, nobody is signed out. Most updates of the cell do without it: the new sign-in starts beside the old one. A bigger one, or a full machine, does not. The console says so and goes on by itself, usually within two minutes. What you wrote to the agent, or were about to share under Knowledge, waits in that browser tab until you send it, close it or sign out, also when the page loads again. Only someone who wants to sign in just then has to wait.
 

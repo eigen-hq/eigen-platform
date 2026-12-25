@@ -1,7 +1,7 @@
 // Every day. Each story leaves the cell as it found it, or works with an app
 // of its own.
 import type { BrowserContext, Page } from "@playwright/test";
-import { connectAssistant } from "./assistant.ts";
+import { connectAssistant, type Assistant } from "./assistant.ts";
 import { anna, api, app, ask, ben, carla, comeIn, confirms, expect, forget, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelHeard, modelSaw, modelSays, modelSaysSlowly, newcomer, remember, setPassword, shutOut, signIn, start, within, type Person } from "./people.ts";
 import { story } from "./story.ts";
 
@@ -400,7 +400,10 @@ story("B11", async ({ must, as, browser, undo }) => {
   // The identity closes them a moment later.
   await expect.poll(async () => JSON.stringify(await (await api(page, "GET", "/v0/me/apps")).json()), { timeout: 30_000 }).not.toContain('"erp"');
   undo(() => api(page, "DELETE", "/v0/me/assistants"));
-  const assistant = await connectAssistant(page);
+  let assistant!: Assistant;
+  await must("She connects it with her password, also where she is signed in.", async () => {
+    assistant = await connectAssistant(page, lea);
+  });
   const ask = (name: string, tool: string, args: Record<string, unknown> = {}) => assistant.call("readAppTool", { name, tool, arguments: args });
   await must("It looks things up in every app she may open, as her, and in no other.", async () => {
     // It knows their tools by name, and the client may let those that only look run without asking.
@@ -424,7 +427,7 @@ story("B11", async ({ must, as, browser, undo }) => {
     // Jonas may: his assistant finds the draft in the books as well, said the way people say it, and the hit opens it.
     const his = await as(jonas);
     undo(() => api(his, "DELETE", "/v0/me/assistants"));
-    const jonass = await connectAssistant(his);
+    const jonass = await connectAssistant(his, jonas);
     expect(await jonass.call("callAppTool", { name: "erp", tool: "createDocument", arguments: { customer: { name }, lines: [{ title: "Tisch", qty: 1, price: 300 }] } })).toMatchObject({ refused: false });
     const found = await jonass.call("searchEverything", { q: `Rechnungen für ${name}` });
     const erp = JSON.parse(found.said.slice(found.said.indexOf("{"))).apps.find((a: { app: string }) => a.app === "erp");
@@ -449,7 +452,7 @@ story("B12", async ({ must, as, browser, undo }) => {
   await has(browser, "erp");
   const page = await as(mira, "phone");
   undo(() => api(page, "DELETE", "/v0/me/assistants"));
-  const assistant = await connectAssistant(page);
+  const assistant = await connectAssistant(page, mira);
   const what = `Parkuhr in Bonn ${Date.now() % 10_000}`;
   await must("She tells her assistant once, and it stands with her own receipts in the books.", async () => {
     const handed = await assistant.call("callAppTool", { name: "erp", tool: "handIn", arguments: { gross: 4.5, date: new Date().toISOString().slice(0, 10), text: what } });

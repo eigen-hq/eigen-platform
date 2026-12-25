@@ -51,9 +51,10 @@ func TestWhatWantsASignInAgain(t *testing.T) {
 		"removeUser": lately, "removeMailbox": lately, "releaseBackup": lately, "eraseDevice": lately, "bookMachine": lately, "setBackupSettings": lately,
 		"setAccess": today, "createUser": today, "changeGroupMembers": today, "resetSecondFactor": today, "startDeploy": today, "setLoginPolicy": today,
 		"setBackupTarget": today, "setModels": today, "setMyAppKey": today, "addDatabaseClient": today, "createUserToken": today, "replacePassword": today, "createMyData": today,
-		"startExportDownload": today, "downloadExport": today, "setMyMailAddress": today, "updateUser": today, "grantSupport": today, "newAdminPassword": today, "switchOnAssistant": today,
+		"startExportDownload": today, "downloadExport": today, "setMyMailAddress": today, "updateUser": today, "grantSupport": today, "newAdminPassword": today,
 		// Judged by what they hold, or nobody loses anything by them.
-		"approveProposal": 0, "approveChange": 0, "updateApp": 0, "installApp": 0, "removeApp": 0, "runPlan": 0, "deleteTask": 0, "deleteContextEntry": 0, "createEvidence": 0,
+		"approveProposal": 0, "approveChange": 0, "updateApp": 0, "installApp": 0, "removeApp": 0, "runPlan": 0, "setGroupStructure": 0, "deleteTask": 0, "deleteContextEntry": 0, "createEvidence": 0,
+		"switchOnAssistant": 0, // the sign-in asks for the password itself
 		// What a day is made of, and what only keeps somebody out.
 		"createTask": 0, "replyTask": 0, "restartApp": 0, "createGroup": 0, "lockUser": 0, "endSessions": 0, "loseMyDevice": 0, "signOutAssistants": 0, "listUsers": 0, "listInbox": 0,
 	} {
@@ -80,6 +81,7 @@ func TestDelicateStepsAskWhoItIs(t *testing.T) {
 	h.haveGroups("staff", "marketing", GroupAdmins)
 	people := h.server.Identity.(*fakeIdentity)
 	people.users["viewer-user"] = keycloak.User{UID: "uid-viewer-user", Username: "viewer-user", Name: "Vera", Active: true}
+	people.structure = map[string]keycloak.Group{"staff": {Name: "staff", Kind: keycloak.KindDepartment}}
 	patch := func(p map[string]any) map[string]any { return map[string]any{"patch": p} }
 	groups := func(names ...string) map[string]any {
 		return patch(map[string]any{"access": map[string]any{"groups": names}})
@@ -101,9 +103,14 @@ func TestDelicateStepsAskWhoItIs(t *testing.T) {
 		{"one more admin", "POST", "/v0/users", map[string]any{"username": "eve", "name": "Eve", "groups": []string{GroupAdmins}}, lately},
 		{"in a group", "PATCH", "/v0/groups/marketing/members", map[string]any{"add": []string{"viewer-user"}}, today},
 		{"among the admins", "PATCH", "/v0/groups/" + GroupAdmins + "/members", map[string]any{"add": []string{"viewer-user"}}, lately},
+		{"among the admins, written another way", "PATCH", "/v0/groups/Cell-Admins/members", map[string]any{"add": []string{"viewer-user"}}, lately},
+		{"part of a department", "PATCH", "/v0/groups/marketing", map[string]any{"kind": "team", "parent": "staff"}, today},
+		{"another name for a group", "PATCH", "/v0/groups/marketing", map[string]any{"title": "Marketing"}, 0},
+		{"a department of its own", "PATCH", "/v0/groups/marketing", map[string]any{"kind": "department"}, 0},
 		{"out of the admins", "PATCH", "/v0/groups/" + GroupAdmins + "/members", map[string]any{"remove": []string{"viewer-user"}}, today},
 		{"a plan with a colleague", "POST", "/v0/plans", map[string]any{"steps": []any{map[string]any{"person": map[string]any{"username": "ida", "name": "Ida"}}}}, today},
 		{"a plan with a group", "POST", "/v0/plans", map[string]any{"steps": []any{map[string]any{"group": map[string]any{"name": "sales", "title": "Sales"}}}}, 0},
+		{"a plan with a team of a department", "POST", "/v0/plans", map[string]any{"steps": []any{map[string]any{"group": map[string]any{"name": "sales", "title": "Sales", "kind": "team", "parent": "staff"}}}}, today},
 		{"a plan without a group", "POST", "/v0/plans", map[string]any{"steps": []any{map[string]any{"group": map[string]any{"name": "marketing", "remove": true}}}}, lately},
 	} {
 		for _, ago := range []time.Duration{30 * time.Minute, 2 * time.Hour, 13 * time.Hour, 6 * 24 * time.Hour} {

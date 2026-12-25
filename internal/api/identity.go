@@ -1374,7 +1374,7 @@ func groupTitle(title string) error {
 
 // setGroupStructure changes what people call a group (E-911), and makes it
 // a department, a team or a plain group.
-func (s *Server) setGroupStructure(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+func (s *Server) setGroupStructure(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var req struct {
 		Title  *string `json:"title"`
 		Kind   *string `json:"kind"`
@@ -1390,6 +1390,11 @@ func (s *Server) setGroupStructure(w http.ResponseWriter, r *http.Request, _ *Ca
 	was, err := s.groupNow(r.Context(), name)
 	if err != nil {
 		return err
+	}
+	if req.Kind != nil && req.Parent != was.Parent {
+		if err := s.recent(r.Context(), c, underWithin(req.Parent)); err != nil {
+			return err
+		}
 	}
 	if req.Title != nil {
 		if strings.TrimSpace(*req.Title) == "" {

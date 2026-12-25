@@ -78,6 +78,9 @@ func TestSecurityWarnings(t *testing.T) {
 			[]string{"ann@example.org,jon@example.org|Did you know? Bob Miller is a new admin, added by the People agent|"}, []string{"task people-1", "tell the Ops agent right away"}, []string{"ask the People agent"}},
 		"an admin makes one": {store.ByPerson, "ann", "createUser", "", []string{"user/bob", "group/" + GroupAdmins},
 			[]string{"jon@example.org|Did you know? Bob Miller is a new admin, added by Ann Weber|"}, []string{"ask Ann Weber. If they do not know either, tell the Ops agent", "https://console.example.org/audit"}, []string{"done by"}},
+		"an admin's assistant makes one": {store.ByPerson, "ann", "changeGroupMembers", "via assistant: added bob", []string{"group/" + GroupAdmins, "user/bob"},
+			[]string{"ann@example.org|Did you know? Bob Miller is a new admin, added by your assistant|", "jon@example.org|Did you know? Bob Miller is a new admin, added by the assistant of Ann Weber|"},
+			[]string{"sign it out right away under Your assistant", "If not, ask Ann Weber. If they do not know either"}, []string{"ask your assistant", "ask the assistant"}},
 		"someone's second step": {store.ByPerson, "ann", "resetSecondFactor", "", []string{"user/lea"},
 			[]string{"bob@example.org,jon@example.org|Did you know? The second step to sign in was reset for Lea Hoffmann by Ann Weber|",
 				"lea@example.org|Did you know? Your second step to sign in was reset by Ann Weber|Your second step to sign in was reset by Ann Weber. That was on "},
@@ -126,7 +129,7 @@ func TestSecurityWarnings(t *testing.T) {
 		t.Fatalf("mails: %s", all)
 	}
 	list, err := mem.Actions(ctx, store.ActionFilter{KeyPrefix: "warned/", Limit: 10})
-	if err != nil || len(list) != 7 || list[0].Action != "warnAdmins" || list[0].Detail != "mailed 2 admins, told Lea Hoffmann: The second step to sign in was reset for Lea Hoffmann by Ann Weber" {
+	if err != nil || len(list) != 8 || list[0].Action != "warnAdmins" || list[0].Detail != "mailed 2 admins, told Lea Hoffmann: The second step to sign in was reset for Lea Hoffmann by Ann Weber" {
 		t.Fatalf("marks: %v %+v", err, list)
 	}
 	code, body := h.do("GET", "/v0/actions", "admin", nil)
@@ -146,7 +149,7 @@ func TestSecurityWarnings(t *testing.T) {
 	h.server.Identity = awayIdentity{people}
 	record(store.ByPerson, "jon", "resetSecondFactor", "", store.Succeeded, time.Minute, "user/ann")
 	told()
-	if list, err := mem.Actions(ctx, store.ActionFilter{KeyPrefix: "warned/", Limit: 10}); err != nil || len(list) != 9 ||
+	if list, err := mem.Actions(ctx, store.ActionFilter{KeyPrefix: "warned/", Limit: 10}); err != nil || len(list) != 10 ||
 		!strings.HasPrefix(list[0].Detail, "nobody at first: The second step to sign in was reset for ann by jon") || !strings.HasPrefix(list[1].Detail, "nobody at first: The second step to sign in was reset for Lea Hoffmann by Ann Weber") {
 		t.Fatalf("marks: %v %+v", err, list)
 	}

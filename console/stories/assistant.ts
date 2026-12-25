@@ -3,7 +3,7 @@
 // browser and then speaks MCP with what they may do.
 import { createHash, randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { app } from "./people.ts";
+import { app, signIn, type Person } from "./people.ts";
 
 export type Tool = { name: string; description?: string; inputSchema: { properties?: Record<string, unknown>; required?: string[] }; annotations?: { readOnlyHint?: boolean } };
 export type Assistant = {
@@ -16,8 +16,8 @@ export type Assistant = {
 
 const back = "http://localhost:33418/callback";
 
-/** Connects an assistant to the cell as the person whose browser this is. */
-export async function connectAssistant(page: Page, name = "Claude"): Promise<Assistant> {
+/** Connects an assistant to the cell as this person, whose browser this is. */
+export async function connectAssistant(page: Page, who: Person, name = "Claude"): Promise<Assistant> {
   const ask = page.request;
   const json = async <T>(url: string, more?: Parameters<typeof ask.fetch>[1]) => {
     const r = await ask.fetch(url, more);
@@ -42,6 +42,8 @@ export async function connectAssistant(page: Page, name = "Claude"): Promise<Ass
       code_challenge: createHash("sha256").update(secret).digest("base64url"), code_challenge_method: "S256",
     })}`,
   );
+  // They are signed in here, and it asks for the password all the same (E-1142).
+  await signIn(page, who);
   await page.locator("[name=accept]").click();
   const code = new URL((await answer).url()).searchParams;
   if (code.get("state") !== state || !code.get("code")) throw new Error(`the sign-in answered the assistant with ${code}`);

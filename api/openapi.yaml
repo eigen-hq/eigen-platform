@@ -10353,12 +10353,11 @@ paths:
         "200": {description: The assistant., content: {application/json: {schema: {$ref: "#/components/schemas/MyAssistant"}}}}
     post:
       operationId: switchOnAssistant
-      x-fresh: true # it acts for them from then on
       x-asked: I want an own assistant; switch my assistant on; my own personal ai helper
       description: >-
         Switches the caller's assistant on, or signs it in again (E-504): answers the
-        identity's sign-in address to send the browser to. The identity asks the person
-        to agree and sends the browser back to the console's /assistant with a code,
+        identity's sign-in address to send the browser to. The identity asks the person for
+        their password and to agree, and sends the browser back to the console's /assistant with a code,
         which finishAssistantSignin takes. Not for assistants.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}

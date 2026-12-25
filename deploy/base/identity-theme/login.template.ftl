@@ -3,6 +3,10 @@
      what browsers flag as phishing). Keycloak's own pages fill the
      sections; this file is the frame around them, with the light beside it
      (login.light.js) that shows how it goes. -->
+<#-- Who asks to act for the person: the assistant in the cell is called in their own language. -->
+<#function asking client>
+    <#return ((client.name!"") == "Your assistant in the cell")?then(msg("cellOwnAssistant"), client.name?has_content?then(advancedMsg(client.name!""), client.clientId))>
+</#function>
 <#macro registrationLayout bodyClass="" displayInfo=false displayMessage=true displayRequiredFields=false>
 <#assign wrong = (message?has_content && message.type = "error") || pageId = "error" || pageId = "login-page-expired">
 <#-- The link to a new password is out (E-933): the sign-in page says so and nothing else. -->
@@ -79,8 +83,11 @@
             </div>
         </#if>
 
-        <#-- Someone who stays signed in here is asked now and then all the same (E-1141). -->
-        <#if pageId = "login" && !wrong && !message?has_content && (login.rememberMe)??><p class="rule">${msg("cellNowAndThen")}</p></#if>
+        <#-- An assistant is connected with the password each time (E-1142), so the page says what it is for.
+             Someone who stays signed in here is asked now and then all the same (E-1141). -->
+        <#if pageId = "login" && !sent && (client.clientId)?? && (client.clientId?starts_with("cell-assistant-") || client.clientId?starts_with("https://"))>
+        <p class="rule">${msg("cellConnects", asking(client))}</p>
+        <#elseif pageId = "login" && !wrong && !message?has_content && (login.rememberMe)??><p class="rule">${msg("cellNowAndThen")}</p></#if>
         <#if pageId = "login-update-password" && !wrong && (passwordPolicies.length)??><p class="rule">${msg("cellAtLeast", passwordPolicies.length)}</p></#if>
         <#if sent>
         <p class="info">${msg("cellNoMail")}</p>

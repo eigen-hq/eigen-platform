@@ -165,6 +165,7 @@ A bad file comes into an app or by mail.
 
 Lea uses Claude at work, and it knows the company's apps.
 
+- She connects it with her password, also where she is signed in.
 - It looks things up in every app she may open, as her, and in no other.
 - She asks about a customer without naming an app, and gets what each of her apps has.
 - What it gets wrong it can put right by itself, and nothing happens until then.

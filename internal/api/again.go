@@ -185,6 +185,8 @@ func (s *Server) stepWithin(ctx context.Context, st *planStep) (time.Duration, e
 		return today, nil
 	case st.Group != nil && st.Group.Remove:
 		return lately, nil
+	case st.Group != nil:
+		return underWithin(st.Group.Parent), nil
 	case st.Members != nil && len(st.Members.Add) > 0:
 		return adminWithin(st.Members.Group), nil
 	case st.Command != nil && st.Command.Effect == cellv1.EffectDelete:
@@ -230,6 +232,10 @@ func (s *Server) callWithin(ctx context.Context, p *planOperation) (time.Duratio
 		return adminWithin(groups...), nil
 	case "changeGroupMembers":
 		return adminWithin(p.Path["name"]), nil
+	case "setGroupStructure":
+		var parent string
+		_ = json.Unmarshal(p.Body["parent"], &parent)
+		return underWithin(parent), nil
 	case "approveProposal":
 		return today, nil // somebody else's plan, which nobody reads here
 	}
@@ -242,8 +248,17 @@ func (s *Server) callWithin(ctx context.Context, p *planOperation) (time.Duratio
 
 // adminWithin is within for putting somebody into groups.
 func adminWithin(groups ...string) time.Duration {
-	if slices.Contains(groups, GroupAdmins) {
+	if slices.ContainsFunc(groups, adminGroup) {
 		return lately
+	}
+	return today
+}
+
+// underWithin is within for making a group part of department parent, "" for
+// none: its people open what the department opens from then on.
+func underWithin(parent string) time.Duration {
+	if parent == "" {
+		return 0
 	}
 	return today
 }

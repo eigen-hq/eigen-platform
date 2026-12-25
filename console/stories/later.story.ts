@@ -52,7 +52,7 @@ story("C1", async ({ must, as, browser, undo }) => {
   await comeIn(his, tom);
   await his.goto(app("passwords"));
   await expect(his.getByText(`Signed in as ${tom.name}`)).toBeVisible();
-  const assistant = await connectAssistant(his);
+  const assistant = await connectAssistant(his, tom);
   expect((await assistant.call("whoami")).said).toContain(tom.id);
 
   // Anna says it once.
