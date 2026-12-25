@@ -12,17 +12,20 @@
 #   full      the disk runs full, and someone makes room again
 #   damaged   the backup target loses files of the app's backups
 #   failing   one of two mirrored disks fails, and another one meets damage
+#   second    a second machine, which the app runs on, loses its power and comes
+#             back, then never comes back; only by itself
 # After each, and with nobody touching the cell, the person signs in, the app
 # runs and holds what it held.
 #
 #   sudo test/outage.sh <image> [part...]    on a fresh Ubuntu machine it may keep
 #
 # <image> is the platform image of this commit, by digest. Without parts it
-# runs them all, in this order. A power cut is every program of the cell
+# runs them all but `second`, in this order. A power cut is every program of the cell
 # killed at once and its mounts gone: a machine that went off for real would
 # take the test along.
 set -euo pipefail
 source "$(dirname "$0")/machine.sh"
+source "$(dirname "$0")/second.sh"
 shift
 parts=${*:-older parts power target database disk full damaged failing}
 fail_more() {
@@ -31,6 +34,8 @@ fail_more() {
   kc get nodes -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions}{"\n"}{end}'
   kc -n longhorn-system get volumes.longhorn.io,replicas.longhorn.io,nodes.longhorn.io
   kc get events -A --sort-by=.lastTimestamp | tail -n 40
+  kc get nodes,pods -A -o wide
+  kc get restores.cell.internal -A -o yaml | tail -n 80
   journalctl -u k3s --no-pager -n 40
 }
 
@@ -311,6 +316,50 @@ older_updates() {
   back 5 "after its volumes followed"
 }
 
+second_dies() {
+  log "the second machine loses its power, with the app on it"
+  local since on
+  on=$(umami get pods -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | sort -u | xargs)
+  [ "$on" = "$second" ] || fail "the app runs on '$on', not on the second machine alone"
+  since=$SECONDS
+  second_off
+  within 2 "nobody can sign in without the second machine" signs_in
+  within 3 "the cell does not notice that the second machine is gone" second_silent
+  echo "noticed after $((SECONDS - since)) s"
+  # What someone changes meanwhile is kept: the platform's database goes on.
+  changes() { person ask PATCH "/v0/nodes/$(kc get nodes -l node-role.kubernetes.io/control-plane -o jsonpath='{.items[0].metadata.name}')" '{"site":"office"}'; }
+  within 3 "nothing can be changed without the second machine" changes
+  echo "changes go on after $((SECONDS - since)) s"
+  told() { person ask GET /v0/health >"$work/health" && grep -q "machine/$second" "$work/health"; }
+  within 10 "nobody is told that the second machine does not answer" told
+  # Every part of the platform has at least one pod that works.
+  served() { [ -z "$(kc get deployments -A -o jsonpath='{range .items[?(@.spec.replicas>0)]}{.metadata.namespace}/{.metadata.name} {.status.readyReplicas}{"\n"}{end}' | grep -v '^app-' | awk '!$2')" ]; }
+  within 12 "a part of the platform does not run without the second machine" served
+  log "its power is back"
+  second_on
+  back 15 "after the second machine came back"
+}
+
+second_gone() {
+  log "the second machine never comes back"
+  local since
+  second_off
+  within 3 "the cell does not notice that the second machine is gone" second_silent
+  ! person ask POST "/v0/nodes/$second/gone" >/dev/null 2>&1 || fail "a machine is given up at once"
+  # Half an hour passes.
+  since=$(date -u -d '-31 minutes' +%FT%TZ)
+  kc patch node "$second" --subresource=status -p "{\"status\":{\"conditions\":[{\"type\":\"Ready\",\"lastTransitionTime\":\"$since\"}]}}" >/dev/null || fail "the time could not be moved"
+  since=$SECONDS
+  person ask POST "/v0/nodes/$second/gone" || fail "the machine cannot be given up"
+  within 25 "the app does not come back from its backup" ready
+  within 5 "the app lost its file or its record" holds_note
+  echo "the app after $((SECONDS - since)) s"
+  signs_in || fail "nobody can sign in"
+  within 10 "a part of the platform does not run" served
+  kc get restores.cell.internal -A
+  kc get nodes,pods -A -o wide | grep -v Completed
+}
+
 log "a backup target beside the cell"
 target_new
 log "the cell"
@@ -318,7 +367,15 @@ log "the cell"
 cell_install
 log "someone works here, in an app"
 person_new
-app_new
+if [[ " $parts " == *" second "* ]]; then
+  log "a second machine joins, and the app goes there"
+  second_new
+  kc cordon -l node-role.kubernetes.io/control-plane
+  app_new
+  kc uncordon -l node-role.kubernetes.io/control-plane
+else
+  app_new
+fi
 batch=$(person ask POST /v0/backups '{"apps":["umami"]}') || fail "the backup could not be asked for"
 batch=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["batch"])' "$batch")
 noted() { person ask GET "/v0/backups?batch=$batch" | python3 -c 'import json,sys; b=json.load(sys.stdin); sys.exit(not b or any(x["phase"] != "Completed" for x in b))'; }
@@ -336,6 +393,10 @@ for part in $parts; do
   full) disk_full ;;
   damaged) target_damaged ;;
   failing) disks_fail ;;
+  second)
+    second_dies
+    second_gone
+    ;;
   *) echo "no such part: $part" >&2; exit 1 ;;
   esac
 done

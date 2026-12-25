@@ -1,18 +1,18 @@
 # What a cell must live through without help (E-1058): killed parts, a power
 # cut without internet, a backup target that is away, a full database, a full
-# disk, damaged backups, failing disks, a new Longhorn and Kubernetes. Weekly on
-# main, by hand with the parts to run, and on a pull request that changes the
-# test: it takes a machine for about an hour and a half.
+# disk, damaged backups, failing disks, a new Longhorn and Kubernetes, a second
+# machine that dies. Weekly on main, by hand with the parts to run, and on a pull
+# request that changes the test: it takes a machine for about an hour and a half.
 name: outage-test
 on:
   schedule:
     - cron: '11 4 * * 6'
   pull_request:
-    paths: [test/outage.sh, test/machine.sh, .github/workflows/outage-test.yml]
+    paths: [test/outage.sh, test/machine.sh, test/second.sh, .github/workflows/outage-test.yml]
   workflow_dispatch:
     inputs:
       parts:
-        description: 'What goes wrong (older parts power target database disk full damaged failing); empty runs all'
+        description: 'What goes wrong (older parts power target database disk full damaged failing second); empty runs all'
         default: ''
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
       # What one breaks must not hide what another finds.
       fail-fast: false
       matrix:
-        parts: ${{ fromJSON(inputs.parts && format('["{0}"]', inputs.parts) || '["parts power", "target database", "disk full", "damaged failing", "older"]') }}
+        parts: ${{ fromJSON(inputs.parts && format('["{0}"]', inputs.parts) || '["parts power", "target database", "disk full", "damaged failing", "older", "second"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
