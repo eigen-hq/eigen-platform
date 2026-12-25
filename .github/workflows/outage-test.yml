@@ -1,6 +1,6 @@
 # What a cell must live through without help (E-1058): killed parts, a power
 # cut without internet, a backup target that is away, a full database, a full
-# disk. Weekly on main, by hand with the parts to run, and on a pull request
+# disk, damaged backups, failing disks. Weekly on main, by hand with the parts to run, and on a pull request
 # that changes the test: it takes a machine for about an hour and a half.
 name: outage-test
 on:
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       parts:
-        description: 'What goes wrong (parts power target database disk full); empty runs all'
+        description: 'What goes wrong (parts power target database disk full damaged failing); empty runs all'
         default: ''
 permissions:
   contents: read
@@ -29,7 +29,7 @@ jobs:
       # What one breaks must not hide what another finds.
       fail-fast: false
       matrix:
-        parts: ${{ fromJSON(inputs.parts && format('["{0}"]', inputs.parts) || '["parts power", "target database", "disk full"]') }}
+        parts: ${{ fromJSON(inputs.parts && format('["{0}"]', inputs.parts) || '["parts power", "target database", "disk full", "damaged failing"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

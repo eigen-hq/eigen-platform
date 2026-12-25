@@ -44,11 +44,11 @@ const (
 // DataAtRisk says whether the warning with this finding ID puts the
 // company's data at risk (E-568): a backup or its target failing, the
 // platform's own data not archived, storage or volumes failing, a disk
-// that fills. It is an emergency: it reaches the admins in their quiet hours.
+// that fills or fails. It is an emergency: it reaches the admins in their quiet hours.
 func DataAtRisk(id string) bool {
 	kind, _, _ := strings.Cut(id, "/")
 	switch kind {
-	case "backup", "backups", "backup-target", "platform-db-backup", "identity-db-backup", "storage", "volumes", "disk":
+	case "backup", "backups", "backup-target", "platform-db-backup", "identity-db-backup", "storage", "volumes", "disk", "disk-failing":
 		return true
 	}
 	return false
@@ -173,6 +173,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	if err := rd.List(ctx, &nodes); err == nil {
 		out = append(out, checkPressure(ctx, nodes.Items, metrics)...)
 		out = append(out, checkSystems(nodes.Items, now)...)
+		out = append(out, checkFaults(nodes.Items)...)
 		if cfg.Storage == "longhorn" {
 			growth := diskGrowth(ctx, metrics)
 			disks := checkDisks(ctx, rd, nodes.Items, growth, diskImages(ctx, metrics))
@@ -788,6 +789,10 @@ func CheckBackupTarget(ctx context.Context, rd client.Reader) Result {
 		if raw != "" {
 			r.Detail += cell.CauseDetails + raw
 		}
+	} else if c != nil && c.Deletes != "" && c.Target == t.Where {
+		r.ID, r.Severity, r.Notify = "backup-target/rule", Warn, true
+		r.Detail = "The bucket " + c.Deletes + ", by a rule of its own. Every backup needs files older than that, so soon none can be brought back. " +
+			"Remove the rule at the provider, who may call it lifecycle or expiration, then make a new backup of every app. The cell removes old backups by itself"
 	}
 	return r
 }
@@ -939,8 +944,12 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 	// test that passes clears it.
 	for i := range apps.Items {
 		if a := &apps.Items[i]; a.Status.RestoreTest != nil && !a.Status.RestoreTest.Passed && a.Backed() && a.DeletionTimestamp.IsZero() {
-			out = append(out, Result{ID: "restore-test/app-" + a.Name, Layer: App, Component: a.Name, Severity: Warn, Notify: true,
-				Detail: "the restore test of backup " + a.Status.RestoreTest.Backup + " failed: " + a.Status.RestoreTest.Message})
+			detail := "the restore test of backup " + a.Status.RestoreTest.Backup + " failed: " + a.Status.RestoreTest.Message
+			// The next copy mends what is damaged there (E-1064).
+			if cell.FilesNotBack(a.Status.RestoreTest) {
+				detail = strings.Replace(detail, cell.CauseDetails, ". The app and its data are fine. The cell makes a new backup now, repairs with it what is damaged at the backup target, and tries it out again within a day"+cell.CauseDetails, 1)
+			}
+			out = append(out, Result{ID: "restore-test/app-" + a.Name, Layer: App, Component: a.Name, Severity: Warn, Notify: true, Detail: detail})
 		}
 	}
 	// One nobody could try out for weeks is no backup to rely on (E-1051).
@@ -1187,8 +1196,8 @@ func checkMailBackup(ctx context.Context, rd client.Reader, now time.Time) []Res
 	if st.Damage != "" {
 		out = append(out, Result{ID: "backup/mail-damaged", Layer: Platform, Component: "mail", Severity: Warn, Notify: true,
 			Detail: "The cell read back a part of the mail copies, twice, and the backup target gave back something else than it was given. " +
-				"The mailboxes themselves are fine, but a copy may not come back whole, the newest included. " +
-				"Set another place for the backups: the cell writes a whole new copy there. Then have the storage of this one checked." +
+				"The mailboxes themselves are fine. The cell repairs the damage with its copy of the next night; what only older copies held stays damaged until they expire. " +
+				"If it comes back, the storage there is failing: set another place for the backups, and the cell writes a whole new copy there." +
 				cell.CauseDetails + st.Damage})
 	}
 	if now.Sub(since) < 26*time.Hour {

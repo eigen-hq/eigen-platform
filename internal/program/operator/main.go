@@ -237,7 +237,7 @@ func setUp(mgr ctrl.Manager, s *settings, identity *keycloak.Client, in pods) er
 		&controller.DoorReconciler{Client: kube},
 		&controller.JoinKeyReconciler{Client: kube, Reader: live},
 		&controller.MeshReconciler{Client: kube},
-		&controller.BackupTargetReconciler{Client: kube, Reader: live, RcloneImage: s.rclone},
+		&controller.BackupTargetReconciler{Client: kube, Reader: live, RcloneImage: s.rclone, Rule: controller.BucketRule},
 	} {
 		if err := c.SetupWithManager(mgr); err != nil {
 			return err

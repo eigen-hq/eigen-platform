@@ -324,6 +324,36 @@ restic() {
 const resticOpen = `restic unlock > /dev/null || { rc=$?; [ "$rc" -eq 10 ] || exit "$rc"; restic init > /dev/null; }
 `
 
+// resticMend follows resticOpen in a copy that knows of damage in the target
+// (MEND, E-1064). restic takes what its index names for there: once the
+// target lost or changed a file, every later copy says it worked, writes
+// nothing of what is missing, and none of them comes back. So what is gone or
+// cut short leaves the index, a file that was changed leaves the repository
+// with its whole parts written anew, and the copy after it reads everything
+// again ($force) and writes what the app still has. What only older copies
+// held stays lost with them. It reads the data back (READ says how much) only
+// while no file is missing, and nothing in it keeps the copy from being made.
+// $mended is how many files it found.
+// ponytail: four hours of reading back, some hundred GB; past that only what
+// is missing is found.
+const resticMend = `force="" mended=0
+if [ -n "${MEND:-}" ]; then
+  force=--force
+  restic repair index --retry-lock 5m > /tmp/mend 2>&1 || :
+  mended=$(grep -cE 'not found pack file|^reindexing pack file .* unexpected size' /tmp/mend || :)
+  if [ "$mended" -eq 0 ]; then
+    timeout 14400 restic check --no-lock "$READ" > /tmp/mend 2>&1 || :
+    cd /tmp/
+    for p in $(sed -n 's/.*restic repair packs \([0-9a-f ]*\).*/\1/p' /tmp/mend); do
+      mended=$((mended + 1))
+      restic repair packs --retry-lock 5m "$p" > /dev/null 2>&1 || :
+      rm -f "/tmp/pack-$p"
+    done
+    cd "$OLDPWD"
+  fi
+fi
+`
+
 // resticJob runs a restic script in the app namespace with the given
 // volumes mounted at /data/<claim>. Its result is the container's
 // termination message (stdout redirected there by the script).
@@ -446,7 +476,7 @@ func barmanJob(app *cellv1.App, image, name, command string, args []string) *bat
 // it away: the copy waits that long, so neither the backup nor the change
 // behind it fails. Only a backup job prunes, and an app has one at a time.
 const (
-	backupScript = resticOpen + `printf '{"app":"%s","backup":"%s"}' "$APP" "$BACKUP" > /data/.cell/backup.json
+	backupScript = resticOpen + resticMend + `printf '{"app":"%s","backup":"%s"}' "$APP" "$BACKUP" > /data/.cell/backup.json
 [ -z "${MANIFEST:-}" ] || printf '%s' "$MANIFEST" > /data/.cell/app.yaml
 mkdir -p /data/.cell/keys
 [ ! -d ` + keysMount + ` ] || cp -RL ` + keysMount + `/. /data/.cell/keys/
@@ -483,7 +513,7 @@ for c in $CLAIMS; do claims="$claims --tag claim=$c"; done
 [ -z "${DUMP:-}" ] || claims="$claims --tag dump=$DUMP"
 for try in 1 2 3 4 5 6 7 8 9; do
   copy=0
-  restic backup --retry-lock 4m --host "$APP" --tag "backup=$BACKUP" --tag "db-server=$DB_SERVER" --tag "db-backup=$DB_BACKUP" --tag claims=recorded --tag keys=recorded $claims /data 2> /tmp/backup.err || copy=$?
+  restic backup --retry-lock 4m $force --host "$APP" --tag "backup=$BACKUP" --tag "db-server=$DB_SERVER" --tag "db-backup=$DB_BACKUP" --tag claims=recorded --tag keys=recorded $claims /data 2> /tmp/backup.err || copy=$?
   [ "$copy" -eq 11 ] || break
   restic unlock > /dev/null || :
 done
@@ -491,6 +521,7 @@ if [ "$copy" -ne 0 ]; then
   printf 'backup failed: exit %s: %s\n' "$copy" "$(tail -c 500 /tmp/backup.err)" >> /dev/termination-log
 else
   restic snapshots --no-lock --json --host "$APP" --tag "backup=$BACKUP" --latest 1 >> /dev/termination-log
+  [ "$mended" -eq 0 ] || printf '\nmended: %s\n' "$mended" >> /dev/termination-log
 fi
 if [ "$clean" -eq 0 ] && { [ $# -gt 0 ] || [ "$copy" -ne 0 ] || [ -n "${PRUNE:-}" ]; }; then
   restic prune --retry-lock 5m 2> /tmp/clean.err || clean=$?
@@ -522,6 +553,8 @@ const maxManifestEnv = 64 << 10
 type snapshot struct {
 	ID   string   `json:"id"`
 	Tags []string `json:"tags"`
+	// mended is how many damaged files the copy's job found in the target.
+	mended int
 }
 
 // tags returns every value of a repeated tag.
@@ -621,13 +654,15 @@ func removedLine(message string) ([]string, string) {
 }
 
 // backupResult reads what a backup job reported after its removed line and
-// the kept backups it found: its snapshot, then the error of a prune that
-// failed after it.
+// the kept backups it found: its snapshot, with the damaged files it found,
+// then the error of a prune that failed after it.
 func backupResult(message string) (snapshot, string, error) {
 	_, message = removedLine(message)
 	_, message = keptLines(message)
 	snap, pruneErr, _ := strings.Cut(message, "\nprune failed: ")
+	snap, mended, _ := strings.Cut(snap, "\nmended: ")
 	s, err := parseSnapshot(snap)
+	s.mended, _ = strconv.Atoi(strings.TrimSpace(mended))
 	return s, strings.TrimSpace(pruneErr), err
 }
 

@@ -113,7 +113,7 @@ story("B4", async ({ must, as, undo }) => {
   await must("Her start page says so too.", async () => {
     const page = await as(lea);
     await page.goto(start("/"));
-    await expect(page.getByText(/ (startet gerade neu|ist gerade gestört)\. Alles andere läuft\.$/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /(Startet gerade neu|Gerade gestört)$/ })).toBeVisible();
   });
   await must("Anna reads what happened, not a log.", async () => {
     const page = await as(anna);

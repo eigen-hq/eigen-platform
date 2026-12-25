@@ -170,6 +170,13 @@ if ! command -v k3s >/dev/null && [ "$(timedatectl show -p NTP --value 2>/dev/nu
   clock=1
   [ "$(timedatectl show -p CanNTP --value)" = yes ] || packages+=(systemd-timesyncd)
 fi
+# A disk of its own says when it is about to fail (E-1066); a rented virtual
+# machine's says nothing. Only the question is asked: the package's own service
+# stays off, unless the machine's owner runs it already.
+if ! systemd-detect-virt -q && ! dpkg -s smartmontools >/dev/null 2>&1; then
+  packages+=(smartmontools)
+  smart=1
+fi
 missing=()
 for p in "${packages[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
 if [ "${#missing[@]}" -gt 0 ]; then
@@ -185,6 +192,7 @@ if [ "${#missing[@]}" -gt 0 ]; then
   comm -13 <(echo "$users") <(cut -d: -f1 /etc/passwd | sort) >>/var/lib/cell/users
 fi
 [ -z "${clock:-}" ] || timedatectl set-ntp true || note "nothing sets this machine's clock: its hoster has to"
+[ -z "${smart:-}" ] || systemctl -q mask --now smartmontools.service smartd.service 2>/dev/null || true
 # nfs-common pulls in rpcbind, which answers on port 111 from the internet.
 # Longhorn mounts NFSv4 only, which needs no rpcbind: the cell runs no
 # service it does not use.
@@ -684,6 +692,43 @@ system_state() {
   esac
   echo "$updates ${since:-0} $clock"
 }
+# disk_faults <root> <folder until the next boot> prints what is wrong with the
+# machine's disks (E-1066), "none" when nothing is: raid:<array> when it lost a
+# disk and nothing rebuilds it, errors:<disk>:<unix seconds> when the file
+# system met damage within 30 days (the kernel counts until a check repaired
+# it), readonly:<folder> when the system stopped writing to one it needs, and
+# failing:<disk> when the disk says so itself, asked once an hour. Longhorn's
+# volumes are disks here too (vendor IET, or a crypt device on one): an app's,
+# not the machine's.
+disk_faults() {
+  local d dev last now out=''
+  now=$(date +%s)
+  for d in "$1"/sys/block/md*/md; do
+    [ "$(cat "$d/degraded" 2>/dev/null || echo 0)" != 0 ] || continue
+    case $(cat "$d/sync_action" 2>/dev/null) in recover | resync) continue ;; esac
+    dev=${d%/md}
+    out+=" raid:${dev##*/}"
+  done
+  for d in "$1"/sys/fs/ext4/*; do
+    [ "$(cat "$d/errors_count" 2>/dev/null || echo 0)" != 0 ] || continue
+    dev=${d##*/} last=$(cat "$d/last_error_time" 2>/dev/null)
+    ! grep -qs IET "$1/sys/class/block/$dev"/{device,../device,slaves/*/device}/vendor || continue
+    [ $((now - ${last:-0})) -gt 2592000 ] || out+=" errors:$dev:$last"
+  done
+  out+=$(awk '$1 ~ "^/dev/" && $4 ~ /^ro(,|$)/ && $2 ~ "^/(var(/lib(/rancher|/longhorn)?)?)?$" {printf " readonly:%s", $2}' "$1/proc/mounts" 2>/dev/null)
+  if command -v smartctl >/dev/null; then
+    if [ -z "$(find "$2/failing" -mmin -60 2>/dev/null)" ]; then
+      for d in "$1"/sys/block/{sd*,nvme*n*}; do
+        [ -e "$d" ] && ! grep -qs IET "$d/device/vendor" || continue
+        smartctl -H "/dev/${d##*/}" >/dev/null 2>&1
+        [ $(($? & 8)) = 0 ] || printf ' failing:%s' "${d##*/}"
+      done >"$2/failing"
+    fi
+    out+=$(cat "$2/failing")
+  fi
+  out=${out# }
+  echo "${out:-none}"
+}
 # watchdog_kubectl reaches the API as this machine's kubelet: it reads and
 # annotates its own Node, nothing else. On a machine that joined it goes to
 # the server of watchdog_run directly: the kubelet's own address is a proxy
@@ -699,7 +744,7 @@ watchdog_kubectl() { timeout 30 k3s kubectl --kubeconfig /var/lib/rancher/k3s/ag
 watchdog_run() {
   local service=$1 server=${2:-} root=${WATCHDOG_ROOT:-}
   local state=$root/var/lib/cell/watchdog run=$root/run/cell-watchdog
-  local now node problem='' mark='' began checked failures restarted until work kind since addrs system renewed ends next
+  local now node problem='' mark='' began checked failures restarted until work kind since addrs system disks renewed ends next
   # node.sh restarts k3s itself while it runs; one that hangs for 15
   # minutes counts as over.
   if [ -n "$(find "$root/run/cell-node.updating" -mmin -15 2>/dev/null)" ] && kill -0 "$(cat "$root/run/cell-node.updating")" 2>/dev/null; then
@@ -713,12 +758,13 @@ watchdog_run() {
     tail -n +2 "$state/reports" >"$state/reports.new" && mv "$state/reports.new" "$state/reports"
   fi
   [ ! -s "$state/reports" ] || watchdog_kubectl annotate --overwrite node "$node" "cell.internal/watchdog=$(head -n 1 "$state/reports")" >/dev/null
-  # The machine's own IPv6 addresses (E-435) and the state of its system,
-  # when they changed.
+  # The machine's own IPv6 addresses (E-435), the state of its system and what
+  # is wrong with its disks, when they changed.
   addrs=$(machine_addresses6)
   system=$(system_state "$root" "$run")
-  if [ "$(watchdog_kubectl get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/addresses6}|{.metadata.annotations.cell\.internal/system}' 2>/dev/null)" != "$addrs|$system" ]; then
-    watchdog_kubectl annotate --overwrite node "$node" "cell.internal/addresses6=$addrs" "cell.internal/system=$system" >/dev/null 2>&1
+  disks=$(disk_faults "$root" "$run")
+  if [ "$(watchdog_kubectl get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/addresses6}|{.metadata.annotations.cell\.internal/disks}|{.metadata.annotations.cell\.internal/system}' 2>/dev/null)" != "$addrs|$disks|$system" ]; then
+    watchdog_kubectl annotate --overwrite node "$node" "cell.internal/addresses6=$addrs" "cell.internal/disks=$disks" "cell.internal/system=$system" >/dev/null 2>&1
   fi
   # k3s a person turned off stays off.
   systemctl is-enabled -q "$service" || return 0
@@ -859,7 +905,7 @@ watchdog_shutdown() {
 # watchdog_script prints the watchdog's program.
 watchdog_script() {
   printf '#!/usr/bin/env bash\n# The machine'"'"'s watchdog (E-212), written by node.sh.\nset -uo pipefail\n'
-  declare -f watchdog_next planned_work disk_full certificate_ends machine_addresses6 stable_ip6s system_state watchdog_kubectl watchdog_run watchdog_shutdown
+  declare -f watchdog_next planned_work disk_full certificate_ends machine_addresses6 stable_ip6s system_state disk_faults watchdog_kubectl watchdog_run watchdog_shutdown
   printf 'if [ "${1:-}" = --shutdown ]; then shift; watchdog_shutdown "$@"; else watchdog_run "$@"; fi\n'
 }
 # planned_unit <watchdog arguments> prints the unit whose stop says a
