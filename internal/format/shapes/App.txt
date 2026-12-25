@@ -136,8 +136,18 @@ spec.knowledge object
 spec.knowledge.leaveOut array
 spec.knowledge.leaveOut[] string
 spec.knowledge.read boolean
+spec.knowledge.shared array
+spec.knowledge.shared[] object
+spec.knowledge.shared[].alone boolean
+spec.knowledge.shared[].files array
+spec.knowledge.shared[].files[] object
+spec.knowledge.shared[].files[].column string required
+spec.knowledge.shared[].files[].in string required
+spec.knowledge.shared[].table string required
+spec.knowledge.shared[].where string required
 spec.mcp object
 spec.mcp.path string required
+spec.mcp.waiting string
 spec.needs object
 spec.needs.bandwidth integer
 spec.needs.bucket boolean
@@ -264,6 +274,7 @@ spec.safeConfig.env array
 spec.safeConfig.env[] string
 spec.safeConfig.files array
 spec.safeConfig.files[] string
+spec.sealed boolean
 spec.secondCopy boolean
 spec.source object required
 spec.source.helm object
@@ -424,6 +435,10 @@ spec.title string
 spec.traceModels boolean
 spec.usedFor string
 spec.version string required
+spec.words object
+spec.words{} object
+spec.words{}.description string
+spec.words{}.usedFor string
 status object
 status.aliases array
 status.aliases[] object
@@ -446,6 +461,7 @@ status.archives[] object
 status.archives[].name string required
 status.archives[].paused string
 status.archives[].since string required
+status.away string
 status.certificate object
 status.certificate.message string
 status.certificate.names array required

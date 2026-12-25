@@ -546,13 +546,41 @@ spec:
       # of the platform's own client: it gets this cell's here, before
       # Keycloak reads it. Everything else in it the platform sets itself.
       initContainers:
+        # The server fitted to its settings, which "start" alone does on every
+        # start: ahead of it, so a new cell does it while the database comes
+        # up, and kept beside the pod, so a restart does without (E-1119).
+        # What fits it to a setting has to stand here as in the container.
+        - name: build
+          image: quay.io/keycloak/keycloak:${KEYCLOAK_VERSION}
+          command:
+            - sh
+            - -euc
+            - |
+              [ ! -e /built/done ] || exit 0
+              cd /opt/keycloak
+              bin/kc.sh build
+              cp lib/quarkus/* /built/
+              touch /built/done
+          env:
+            - &database {name: KC_DB, value: postgres}
+            - &health {name: KC_HEALTH_ENABLED, value: "true"}
+            # One instance: no cluster cache to discover.
+            - &cache {name: KC_CACHE, value: local}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: built, mountPath: /built}
         - name: database
           image: ghcr.io/cloudnative-pg/postgresql:${POSTGRES_VERSION}-minimal-trixie
           command:
             - bash
             - -euc
             - |
-              until psql -Xqc 'select 1' >/dev/null 2>&1; do sleep 2; done
+              until psql -Xqc 'select 1' >/dev/null 2>&1; do sleep 1; done
               psql -Xq -v ON_ERROR_STOP=1 <<'EOF'
               \getenv token cell_platform_token
               select to_regclass('client') is not null as made \gset
@@ -580,12 +608,11 @@ spec:
       containers:
         - name: keycloak
           image: quay.io/keycloak/keycloak:${KEYCLOAK_VERSION}
-          # ponytail: start builds the server on every start (some 20 s) and
-          # so needs a writable root; a prebuilt image once start time matters.
-          args: [start, --import-realm]
+          args: [start, --optimized, --import-realm]
           env:
-            - name: KC_DB
-              value: postgres
+            - *database
+            - *health
+            - *cache
             - name: KC_DB_URL
               value: jdbc:postgresql://identity-db-rw.cell-system.svc:5432/keycloak
             - name: KC_DB_USERNAME
@@ -600,8 +627,6 @@ spec:
               value: "true"
             - name: KC_PROXY_HEADERS
               value: xforwarded
-            - name: KC_HEALTH_ENABLED
-              value: "true"
             # Copies of apps reach the identity here, with the ingress's
             # certificate, and nothing else of the cell (E-318); the files
             # are read again every hour.
@@ -612,9 +637,6 @@ spec:
             # The probes speak HTTP; the management port would take on HTTPS.
             - name: KC_HTTP_MANAGEMENT_SCHEME
               value: http
-            # One instance: no cluster cache to discover.
-            - name: KC_CACHE
-              value: local
             # Its Java tidies up on one thread and gives memory back: under the
             # same sign-ins it holds 610 instead of 740 MiB (E-992). It may
             # still take what a large company needs, up to 512 MiB of objects.
@@ -633,10 +655,14 @@ spec:
             - {name: http, containerPort: 8080}
             - {name: https, containerPort: 8443}
             - {name: management, containerPort: 9000}
+          # Asked every second until people can sign in (E-1123); its first
+          # start makes the database's tables, which a small machine may take
+          # minutes for, and must not be ended half way.
           startupProbe:
-            httpGet: {path: /health/started, port: management}
-            periodSeconds: 5
-            failureThreshold: 60
+            httpGet: {path: /health/ready, port: management}
+            timeoutSeconds: 10
+            periodSeconds: 1
+            failureThreshold: 1800
           readinessProbe:
             httpGet: {path: /health/ready, port: management}
             timeoutSeconds: 10
@@ -659,7 +685,10 @@ spec:
             - {name: realm, mountPath: /opt/keycloak/data/import, readOnly: true}
             - {name: theme, mountPath: /opt/keycloak/themes/cell, readOnly: true}
             - {name: tls, mountPath: /etc/cell/tls, readOnly: true}
+            - {name: built, mountPath: /opt/keycloak/lib/quarkus, readOnly: true}
       volumes:
+        - name: built
+          emptyDir: {}
         # The ingress's certificate, the cell's wildcard where it serves the
         # platform's services (E-604): Keycloak waits for it.
         - name: tls

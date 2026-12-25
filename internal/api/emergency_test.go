@@ -112,13 +112,26 @@ func TestEmergencySheet(t *testing.T) {
 			t.Errorf("%s: on another machine: %v", name, field(body, "sheet"))
 		}
 		moved(cfg["publicAddress"])
-		// The backups go elsewhere now: the sheet leads to the old place.
+		// Another check of the same place changes nothing, also the one that
+		// passes while somebody takes the sheet already.
 		var cm corev1.ConfigMap
 		if err := h.kube.Get(context.Background(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.BackupTargetStatus}, &cm); err != nil {
 			t.Fatal(err)
 		}
 		cm.Data = status(at.Add(time.Hour))
 		if err := h.kube.Update(context.Background(), &cm); err != nil {
+			t.Fatal(err)
+		}
+		if _, body := h.do("GET", "/v0/backup-target", "admin", nil); field(body, "sheet", "current") != true {
+			t.Errorf("%s: after another check: %v", name, field(body, "sheet"))
+		}
+		// The backups go elsewhere now: the sheet leads to the old place.
+		var sec corev1.Secret
+		if err := h.kube.Get(context.Background(), client.ObjectKeyFromObject(target), &sec); err != nil {
+			t.Fatal(err)
+		}
+		sec.Data["root"] = []byte("elsewhere/acme.example")
+		if err := h.kube.Update(context.Background(), &sec); err != nil {
 			t.Fatal(err)
 		}
 		if _, body := h.do("GET", "/v0/backup-target", "admin", nil); field(body, "sheet", "current") != false || field(body, "sheet", "at") == nil {

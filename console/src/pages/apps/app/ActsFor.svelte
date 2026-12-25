@@ -10,6 +10,7 @@
   import { obj, open, type Change } from "../../../lib/change";
   import { waits } from "../../../lib/decide";
   import { itemPath } from "../../../lib/route";
+  import { ordered } from "../../../lib/team";
   import { plural } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
   import { groupName, groupNames } from "../../../lib/groupname";
@@ -65,7 +66,7 @@
     doing = "reading the apps and groups of the cell";
     try {
       const [apps, groups] = await Promise.all([api.GET("/v0/apps"), api.GET("/v0/groups")]);
-      picking = { apps: must(apps), groups: must(groups) };
+      picking = { apps: must(apps), groups: ordered(must(groups)) };
       pickApp = choices[0]?.name ?? "";
       pickGroups = [];
     } catch (e) {

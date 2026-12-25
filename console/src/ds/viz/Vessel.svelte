@@ -67,7 +67,7 @@
         } else (b.x = p.x), (b.y = p.y);
         el.style.transform = `translate(${(b.x - p.hw).toFixed(2)}px, ${(b.y - p.hh).toFixed(2)}px)`;
       });
-    });
+    }, 30);
     return () => (drawn?.stop(), at.stop());
   });
   $effect(() => (void places, void shown.map((p) => els[p.key]), drawn?.kick()));

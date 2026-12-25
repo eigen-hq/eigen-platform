@@ -19,8 +19,8 @@ Thank you. I can think now, and you can ask me anything. ${body.monthly ? `I spe
 Your assistant came by. From now on it does the agents' work.
   Dein Assistent war da. Ab jetzt übernimmt er die Arbeit der Agenten.
 
-That place works. Your apps are copied there every day.
-  Der Ort passt. Ab jetzt sichere ich deine Apps jeden Tag dorthin.
+That place works. The first copy goes there right away, then one every day.
+  Dieser Ort funktioniert. Die erste Kopie geht sofort dorthin, dann jeden Tag eine.
 
 The login works. Invites and warnings go out by mail now.
   Der Zugang funktioniert. Einladungen und Warnungen verschicke ich jetzt per Mail.

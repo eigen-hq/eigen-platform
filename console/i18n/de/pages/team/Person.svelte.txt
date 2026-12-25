@@ -121,6 +121,9 @@ The mailbox goes too
 set by ${u.leave.by === me ? "you" : called(u.leave.by)}
   festgelegt von ${u.leave.by === me ? "dir" : called(u.leave.by)}
 
+Until then {first} can still share what only {first} opens in {andList(sealed)}. Afterwards nobody can.
+  Bis dahin kann {first} noch teilen, was nur {first} in {andList(sealed)} öffnet. Danach kann es niemand mehr.
+
 Move
   Verschieben
 
@@ -177,6 +180,15 @@ Invitation waits
 
 since ${day(u.invite!.sentAt)}
   seit dem ${day(u.invite!.sentAt)}
+
+Send the invitation
+  Einladung senden
+
+No invitation yet
+  Noch keine Einladung
+
+${first} does not know of the account
+  ${first} weiß noch nichts von dem Konto
 
 Send a link
   Link senden

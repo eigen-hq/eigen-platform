@@ -97,6 +97,11 @@ type Caller struct {
 	Desk string `json:"-"`
 }
 
+// toModel tells whether what c reads goes on to a model or an app that is
+// not the cell's to answer for: an agent's reads, and those of an assistant
+// or app that acts for a person. No secret does (E-103).
+func (c *Caller) toModel() bool { return c.Role == RoleAgent || c.Via != "" }
+
 // ViaAssistant marks a call a person's assistant makes through the MCP
 // gateway (E-141).
 const ViaAssistant = "assistant"
@@ -249,14 +254,20 @@ type Server struct {
 	// GuestGate is set once the identity keeps people from outside to the
 	// apps they were let in to; no one is from outside before (E-939).
 	GuestGate atomic.Bool
-	// Authenticate turns a bearer token into a caller.
+	// Authenticate turns a bearer token into a caller, or answers
+	// keycloak.ErrAway when nobody can tell now; Forget drops what it
+	// remembers of the tokens (nil: nothing).
 	Authenticate func(ctx context.Context, token string) (*Caller, error)
+	Forget       func()
 	// Locks hold a change's lock across every API process (E-537); nil
 	// holds it in this one (tests).
 	Locks Locks
 	// Headers keeps the tasks' headers, so a restore brings conversations
 	// back read-only (E-537); nil keeps none.
 	Headers Headers
+	// History keeps the changes and tasks that ended long ago and left the
+	// cluster (E-1057); nil keeps them all there.
+	History History
 	// Shared is what every API pod reads alike (E-620); nil keeps it in
 	// this process (tests).
 	Shared    Shared
@@ -365,9 +376,11 @@ type Server struct {
 	// switching is what this pod keeps of a move from Microsoft or Google
 	// (E-960).
 	switching switching
-	// ListModels asks a model provider for its models, which checks its key
-	// before it is taken; nil means a real request to the provider.
+	// ListModels asks a model provider for its models, and AskModel puts one
+	// question to one of them, which proves its key before it is taken
+	// (E-1138); nil means a real request to the provider.
 	ListModels func(ctx context.Context, p cell.ModelProvider) ([]cell.OfferedModel, error)
+	AskModel   func(ctx context.Context, p cell.ModelProvider, model string) error
 	// ModelsMetrics is the model gateway's metrics address; empty means the
 	// one in the cell.
 	ModelsMetrics string
@@ -420,12 +433,19 @@ type Server struct {
 	// searchSent is what this pod last told the others of the search.
 	searchSent atomic.Pointer[string]
 
-	grown    grown
-	turns    wakes
-	rights   rights
+	grown      grown
+	turns      wakes
+	rights     rights
+	teamKept   teamKept
+	groupsKept groupsKept
+	// reach tells the event streams whose access moved: a username, or ""
+	// for everybody.
+	reach    grown
 	apiDocs  apiDocs
 	requests requestWork
 	devices  deviceWork
+	// toolOffers keeps what each app offers each person's AI (E-1204).
+	toolOffers offerCache
 	// warning holds the budget warnings under way; lockBudget lets one at
 	// a time check, send and mark.
 	warning sync.WaitGroup
@@ -438,8 +458,7 @@ type Server struct {
 	// the internet (E-438). Tests set it.
 	FetchDocument func(ctx context.Context, address string) ([]byte, error)
 	firstAccount  sync.Mutex
-	metaMu        sync.Mutex
-	meta          *metadata
+	meta          atomic.Pointer[metadata]
 	// RateLimits turns the rate limits on (E-437): the cell does, a test
 	// only when it tests them.
 	RateLimits bool
@@ -662,6 +681,9 @@ func (s *Server) routes() []route {
 		{"PUT", "/v0/channels/{name}", RoleAdmin, s.setChannel},
 		{"DELETE", "/v0/channels/{name}", RoleAdmin, s.removeChannel},
 		{"POST", "/v0/channels/{name}/test", RoleAdmin, s.testChannel},
+		{"GET", "/v0/health/ping", RoleAdmin, s.getPingAddress},
+		{"PUT", "/v0/health/ping", RoleAdmin, s.setPingAddress},
+		{"DELETE", "/v0/health/ping", RoleAdmin, s.removePingAddress},
 		{"GET", "/v0/mail/revoking", RoleAdmin, s.getRevoking},
 		{"GET", "/v0/mail/backup", RoleAdmin, s.getMailBackup},
 		{"POST", "/v0/mail/restore", RoleAdmin, s.restoreMail},
@@ -869,8 +891,8 @@ func (s *Server) routes() []route {
 		{"GET", "/v0/updates/{name}/notes", RoleViewer, s.getUpdateNotes},
 		{"PUT", "/v0/updates/{name}/postponement", RoleAdmin, s.postponeUpdate},
 		{"DELETE", "/v0/updates/{name}/postponement", RoleAdmin, s.resumeUpdate},
-		{"GET", "/v0/apps/{name}/tools", RoleAgent, s.listAppTools},
-		{"POST", "/v0/apps/{name}/tools/{tool}", RoleAgent, s.callAppTool},
+		{"GET", "/v0/apps/{name}/tools", RoleNone, s.listAppTools},
+		{"POST", appToolPath, RoleNone, s.callAppTool},
 		{"GET", "/v0/apps/{name}/api", RoleNone, s.findAppAPI},
 		{"POST", "/v0/apps/{name}/api", RoleNone, s.callAppAPI},
 		{"GET", "/v0/me/app-keys", RoleNone, s.listMyAppKeys},
@@ -998,8 +1020,11 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 					writeError(w, errorf(http.StatusUnauthorized, "You are not signed in | The cell does not know who asks. | Sign in."))
 					return
 				}
-				if c, err = s.caller(r.Context(), token); err != nil {
-					writeError(w, errorf(http.StatusUnauthorized, "Your sign-in ran out | That happens after a while without use. | Sign in again. | raw: %v", err))
+				if c, err = s.caller(r.Context(), token); errors.Is(err, keycloak.ErrAway) {
+					writeError(w, signInAway(err))
+					return
+				} else if err != nil {
+					writeError(w, s.signedOut(r.Context(), err))
 					return
 				}
 				c.Token = token
@@ -1064,6 +1089,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			s.fail(w, r, err)
 			return
 		}
+		r = r.WithContext(readIn(r, c))
 		if rt.method == http.MethodGet {
 			// From here on lists come from memory (kept); who may read was
 			// decided on the cluster itself.
@@ -1074,7 +1100,7 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			run.handle = s.agentRun(rt)
 		}
 		// Support's reads are recorded too (E-392).
-		if (rt.method != http.MethodGet || c != nil && c.Support != "") && s.Actions != nil && (!unrecorded[rt.method+" "+rt.path] || c != nil && c.Role == RoleAgent && rt.path == callPath) {
+		if (rt.method != http.MethodGet || c != nil && c.Support != "") && s.Actions != nil && (!unrecorded[rt.method+" "+rt.path] || c != nil && c.Role == RoleAgent && (rt.path == callPath || rt.path == appToolPath)) {
 			s.act(run, w, r, c)
 			return
 		}
@@ -1218,17 +1244,31 @@ func (s *Server) roleMay(r *http.Request, c *Caller, rt route) error {
 		}
 		return notYours(name)
 	}
-	if c.Role == RoleNone {
-		return errorf(http.StatusForbidden, "You cannot open this yet | %s is in none of the groups that can: %s. | Ask an admin for access.", c.Username, strings.Join([]string{GroupViewers, GroupAuditors, GroupManagers, GroupAdmins}, ", "))
+	// Whoever reads this, a person or their AI, gets it done all the same:
+	// those who can hear of it.
+	need, yours := rt.role, "yours is "+string(c.Role)
+	if need == RoleAgent {
+		need = RoleAdmin // the next one a person can have
 	}
-	return errorf(http.StatusForbidden, "You cannot do this | It takes the role %s, and yours is %s. | Ask an admin to do it, or for the role.", rt.role, c.Role)
+	if c.Role == RoleNone {
+		yours = "you have none"
+	}
+	admin, admins := s.team(r.Context()).anAdmin(c.Username)
+	return &Error{Status: http.StatusForbidden, Code: "forbidden", Msg: "This is for those who run the IT here",
+		Detail: fmt.Sprintf("It takes the role %s, and %s. Nothing was done.", need, yours),
+		Next: []Step{{Text: "Hand it to them: say what you want to reach.", Operation: "createTask"},
+			{Text: "Should you be able to do it yourself? Ask " + admin + " for the role.", People: admins}}}
 }
 
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	var apiErr *Error
 	if !errors.As(err, &apiErr) {
 		s.log().Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
-		apiErr = unexpected(err)
+		if apiErr = unexpected(err); errors.Is(err, keycloak.ErrAway) {
+			if apiErr = signInAway(err); r.Method != http.MethodGet {
+				apiErr.Code = "" // it had begun, so it is not repeated blindly
+			}
+		}
 	}
 	writeError(w, apiErr)
 }
@@ -1286,6 +1326,11 @@ type Step struct {
 	Text string `json:"text"`
 	// Operation is the OpenAPI operationId that does the step.
 	Operation string `json:"operation,omitempty"`
+	// Link is the page outside the cell where the person does the step, such
+	// as their account at a provider (E-1138).
+	Link string `json:"link,omitempty"`
+	// People are who else can do it, by the names people have.
+	People []string `json:"people,omitempty"`
 }
 
 // Error is all of it but the technical text, for whoever passes it on as
@@ -1299,7 +1344,8 @@ func (e *Error) Error() string {
 
 // errorf is a failure in one line, its parts in the order a person asks
 // (E-730): "What happened | Why | What to do (operationId) | raw: technical
-// text". Ids of tasks, deploys and the like, status codes and an upstream's
+// text"; a step done outside the cell ends in its page instead,
+// "(https://…)". Ids of tasks, deploys and the like, status codes and an upstream's
 // words belong into raw. What only a program can cause may stay one sentence
 // that names the field.
 func errorf(status int, format string, args ...any) *Error {
@@ -1345,12 +1391,19 @@ func inParts(status int, asked, parts []string) *Error {
 // small and bring its own full stop.
 var causeGiven = regexp.MustCompile(`^%(\[\d\])?[sv]\.( |$)`)
 
-var stepOperation = regexp.MustCompile(` \(([a-z][A-Za-z]+)\)$`)
+var (
+	stepOperation = regexp.MustCompile(` \(([a-z][A-Za-z]+)\)$`)
+	stepLink      = regexp.MustCompile(` \((https://[^ ()]+)\)$`)
+)
 
-// stepOf reads a step that may end in the operation that does it.
+// stepOf reads a step that may end in the operation that does it, or in the
+// page outside the cell where the person does.
 func stepOf(text string) Step {
 	if m := stepOperation.FindStringSubmatchIndex(text); m != nil {
 		return Step{Text: text[:m[0]] + ".", Operation: text[m[2]:m[3]]}
+	}
+	if m := stepLink.FindStringSubmatchIndex(text); m != nil {
+		return Step{Text: text[:m[0]] + ".", Link: text[m[2]:m[3]]}
 	}
 	return Step{Text: text}
 }

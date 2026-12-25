@@ -491,7 +491,7 @@ func TestHelmArchitecture(t *testing.T) {
 			patches = pr[0].(map[string]any)["kustomize"].(map[string]any)["patches"].([]any)
 		}
 	}
-	if len(patches) != 8 {
+	if len(patches) != 10 {
 		t.Fatalf("patches: %v", patches)
 	}
 	// Its pods run where the app may run, joined machines first (E-240, E-350).
@@ -499,11 +499,18 @@ func TestHelmArchitecture(t *testing.T) {
 		!strings.Contains(p, `"key":"node-role.kubernetes.io/control-plane","operator":"DoesNotExist"`) {
 		t.Errorf("deployment patch: %s", p)
 	}
+	// The network rules and addresses a chart ships stay out (E-1075).
+	for i, kind := range []string{"NetworkPolicy", "Ingress"} {
+		p := patches[5+i].(map[string]any)
+		if p["target"].(map[string]any)["kind"] != kind || !strings.HasPrefix(p["patch"].(string), "$patch: delete\n") || !strings.Contains(p["patch"].(string), "kind: "+kind+"\n") {
+			t.Errorf("the chart's %s: %v", kind, p)
+		}
+	}
 	// A credential entered anew restarts the chart's pods.
-	if p := patches[5].(map[string]any)["patch"].(string); !strings.Contains(p, `"kind":"Deployment"`) || !strings.Contains(p, `"cell.internal/credentials-version":"7"`) {
+	if p := patches[7].(map[string]any)["patch"].(string); !strings.Contains(p, `"kind":"Deployment"`) || !strings.Contains(p, `"cell.internal/credentials-version":"7"`) {
 		t.Errorf("credentials patch: %s", p)
 	}
-	if p := patches[7].(map[string]any)["patch"].(string); !strings.Contains(p, `"kind":"DaemonSet"`) || !strings.Contains(p, `"cell.internal/credentials-version":"7"`) {
+	if p := patches[9].(map[string]any)["patch"].(string); !strings.Contains(p, `"kind":"DaemonSet"`) || !strings.Contains(p, `"cell.internal/credentials-version":"7"`) {
 		t.Errorf("credentials patch of a DaemonSet: %s", p)
 	}
 }
@@ -603,7 +610,13 @@ func TestDatabaseChanges(t *testing.T) {
 	if databaseChanges(cluster, app, spec); len(spec) != 1 || !strings.Contains(fmt.Sprint(spec["postgresql"]), "wal_keep_size:0") {
 		t.Errorf("a cluster that keeps its log for a standby: %v", spec)
 	}
+	// One from before E-1123 is not restarted for the quicker check, and takes
+	// it along once it restarts for something else.
 	cluster, spec = stored(app), map[string]any{}
+	delete(cluster.Object["spec"].(map[string]any), "probes")
+	if databaseChanges(cluster, app, spec); len(spec) != 0 {
+		t.Errorf("a cluster with the slower check: %v", spec)
+	}
 	mem := resource.MustParse("1Gi")
 	app.Spec.Needs.Database.Size = resource.MustParse("5Gi")
 	app.Spec.Needs.Database.Memory = &mem
@@ -611,6 +624,7 @@ func TestDatabaseChanges(t *testing.T) {
 	databaseChanges(cluster, app, spec)
 	if fmt.Sprint(spec["storage"]) != "map[size:5Gi]" ||
 		fmt.Sprint(spec["resources"]) != "map[limits:map[memory:1Gi] requests:map[memory:1Gi]]" ||
+		fmt.Sprint(spec["probes"]) != "map[startup:map[periodSeconds:1]]" ||
 		!strings.Contains(fmt.Sprint(spec["affinity"]), cell.LabelTrusted) {
 		t.Errorf("grown, more memory, sensitive: %v", spec)
 	}
@@ -795,7 +809,7 @@ func TestCopyResources(t *testing.T) {
 	}
 	// Whatever only reads a repository writes no lock into it: a copy's key
 	// cannot, and one left behind would stand in the way (E-1051).
-	for _, script := range []string{lookupScript, restoreScript, keysDump, diffScript, fileScript, bucketOldestScript, mailFetchScript} {
+	for _, script := range []string{lookupScript, restoreScript, keysDump, diffScript, fileScript, folderScript, bucketOldestScript, mailFetchScript} {
 		for _, call := range resticCall.FindAllString(script, -1) {
 			if !strings.Contains(call, " --no-lock") {
 				t.Errorf("a reading job locks the repository: %s", call)

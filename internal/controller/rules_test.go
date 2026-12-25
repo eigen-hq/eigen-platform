@@ -94,7 +94,7 @@ func TestReachRules(t *testing.T) {
 	}
 	find := func(path string, refuse bool) *seen {
 		for i, s := range got {
-			if strings.Contains(s.match, "PathPrefix(`"+path+"`)") && (s.mws == refuseMiddle) == refuse {
+			if strings.Contains(s.match, pathMatch(path, path == "/public")) && (s.mws == refuseMiddle) == refuse {
 				return &got[i]
 			}
 		}

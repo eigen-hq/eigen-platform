@@ -29,6 +29,8 @@ type ContextEntry struct {
 	// AppTitle is what people call that app; the API sets it per call.
 	AppTitle string `json:"appTitle,omitempty"`
 	Owner    string `json:"owner"`
+	// OwnerName is what people call the owner; the API sets it per call.
+	OwnerName string `json:"ownerName,omitempty"`
 	// OwnerID is the owner's account id, which no later account of the
 	// same name gets.
 	OwnerID string `json:"-"`

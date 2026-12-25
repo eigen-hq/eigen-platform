@@ -1,6 +1,3 @@
-The provider does not take this key. Copy it there once more, or make a new one.
-  Der Anbieter nimmt diesen Schlüssel nicht an. Kopier ihn dort noch einmal oder leg einen neuen an.
-
 [name] anthropic
   =
 
@@ -40,8 +37,14 @@ I do not know its price and count it as expensive. You can set it later.
 Change ${f.name}
   ${f.name} ändern
 
-reaching the provider
-  die Verbindung zum Anbieter
+Make a new key {#if at}<a>at {at.title} ↗</a>{:else}in your account there{/if} and enter it here.
+  Erstell {#if at}<a>bei {at.title} ↗</a>{:else}dort in deinem Konto{/if} einen neuen Schlüssel und trag ihn hier ein.
+
+It does not have {pretty(provider.model)}{provider.fast ? ` or ${pretty(provider.fast)}` : ""} any more. Choose another one below.
+  {pretty(provider.model)}{provider.fast ? ` oder ${pretty(provider.fast)}` : ""} gibt es dort nicht mehr. Wähl unten ein anderes Modell.
+
+There is nothing to change here. Add credit {#if at?.credit}<a>at {at.title} ↗</a>{:else}in your account there{/if}, or raise the limit there.
+  Hier gibt es nichts zu ändern. Lade {#if at?.credit}<a>bei {at.title} ↗</a>{:else}dort in deinem Konto{/if} Guthaben auf oder erhöh dort das Limit.
 
 Where do the answers come from?
   Woher kommen die Antworten?
@@ -87,6 +90,9 @@ empty keeps the key
 
 Another address than Anthropic's own
   Andere Adresse als die von Anthropic
+
+reaching the provider
+  die Verbindung zum Anbieter
 
 Its models
   Modelle

@@ -73,6 +73,9 @@ const (
 	// account alone; the API's meter writes this one.
 	OwnAccountPrefix = "own-"
 	ModelsSubdomain  = "models"
+	// ProviderHeader names the provider that gave an answer of the gateway, a
+	// refusal too; the gateway's own answers have none (E-1055).
+	ProviderHeader = "X-Cell-Provider"
 	// ModelAlias is the model name agents ask for; the gateway sends the
 	// configured model.
 	ModelAlias = "default"
@@ -104,6 +107,7 @@ const (
 	SpeechModel        = "text-to-speech"
 	VoiceURL           = "http://cell-api.cell-system.svc.cluster.local:8081/v1"
 	VoicePort          = 8081
+	DoorPort           = 8082 // the page of an app that does not answer (E-1061)
 	// ModelTracesHost and ModelTracesPath, on the same port, take the model
 	// calls of the apps an admin wants to look into (E-777), as the gateway
 	// tells them: OTLP with these attributes of its own.
@@ -170,6 +174,16 @@ type ProviderView struct {
 	// usual one does both.
 	Model string `json:"model"`
 	Fast  string `json:"fast,omitempty"`
+	// Refused is why it refuses the cell, only to a person (E-1055).
+	Refused *ProviderRefuses `json:"refused,omitempty"`
+}
+
+// ProviderRefuses is a Refusal in a person's words: what is wrong, what it
+// means, and what to do.
+type ProviderRefuses struct {
+	Refusal
+	Detail string `json:"detail"`
+	Next   string `json:"next"`
 }
 
 // LongContext is the model for long conversations and how many tokens it

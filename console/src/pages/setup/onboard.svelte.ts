@@ -6,7 +6,7 @@ import { api, applied, must } from "../../lib/api/client";
 import type { components, paths } from "../../lib/api/schema";
 import { newest, STALE } from "@cell/ui/newest";
 import { nowhere, waiting, waitsForRoom, type RoomCheck } from "../../lib/fits";
-import { callOf, spoken, type Plan, type PlanApp, type PlanService } from "../../lib/onboard";
+import { callOf, guests, spoken, type Guest, type Plan, type PlanApp, type PlanService } from "../../lib/onboard";
 import type { StepId } from "../../lib/setup";
 import { browserZone, isUTC } from "../../lib/zone";
 import { setup } from "../../shell/setup.svelte";
@@ -14,6 +14,7 @@ import { setup } from "../../shell/setup.svelte";
 type S = components["schemas"];
 type Kept = paths["/v0/setup"]["patch"]["requestBody"]["content"]["application/json"];
 const SAID = "cell.setup.said"; // a reload loses nothing that was typed
+const NAMED = "cell.setup.people"; // whom they named, until each has their invite: also when the page was closed
 
 export class Onboard {
   about = $state(sessionStorage.getItem(SAID) ?? "");
@@ -29,6 +30,7 @@ export class Onboard {
   catalog = $state.raw<S["CatalogEntry"][]>([]);
   apps = $state.raw<S["App"][]>([]);
   users = $state.raw<S["User"][]>([]);
+  names = $state(localStorage.getItem(NAMED) ?? "");
   groups = $state.raw<S["Group"][]>([]);
   company = $state("");
   /** The name came from the person's mail address, and nobody changed it. */
@@ -94,6 +96,30 @@ export class Onboard {
     const [apps, changes] = await Promise.all([api.GET("/v0/apps").then(must), api.GET("/v0/changes").then(must)]);
     [this.apps, this.held] = [apps, Object.fromEntries(changes.filter(waitsForRoom).map((c) => [c.app, c.name]))];
   };
+  /** Keeps whom they typed; "" once all are in. */
+  name(text: string) {
+    this.names = text;
+    if (text.trim()) localStorage.setItem(NAMED, text);
+    else localStorage.removeItem(NAMED);
+  }
+  /** Named, and without an account yet. */
+  readonly named = $derived(guests(this.names, this.users).filter((g) => !g.here));
+  /**
+   * An account and its invite are one step of the cell (E-1136), which ends
+   * also when the page is closed. Whom no mail reaches gets a one-time
+   * password, made now that somebody reads it.
+   */
+  async letIn(g: Guest, groups: string[]): Promise<S["Invite"]> {
+    // One whose account is there already only lacks the invite.
+    if (!this.users.some((u) => u.username === g.username)) {
+      const u = must(await api.POST("/v0/users", { body: { username: g.username, name: g.name, email: g.email || undefined, groups, invite: true }, keepalive: true }));
+      await this.readPeople();
+      if (u.invite) return { mailed: true, expires: u.invite.expires };
+    }
+    const inv = must(await api.POST("/v0/users/{name}/invite", { params: { path: { name: g.username } } }));
+    await this.readPeople();
+    return inv;
+  }
   readPeople = async () => void ([this.users, this.groups] = await Promise.all([api.GET("/v0/users").then(must), api.GET("/v0/groups").then(must)]));
 
   #room = newest();

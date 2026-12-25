@@ -162,7 +162,7 @@ type myApp struct {
 	// that nobody reads "not there" out of its absence.
 	Closed bool `json:"closed,omitempty"`
 	// UsedFor is the short word for what it is for, the same everyone who
-	// runs the cell reads (E-562).
+	// runs the cell reads (E-562), in the caller's language (E-1135).
 	UsedFor string `json:"usedFor,omitempty"`
 	// Capabilities are the jobs it does (E-464).
 	Capabilities []job `json:"capabilities"`
@@ -171,6 +171,9 @@ type myApp struct {
 	Personal bool `json:"personal,omitempty"`
 	// Down says that it has a problem for everyone right now (E-981).
 	Down bool `json:"down,omitempty"`
+	// State says why they cannot use it right now, empty for one that runs
+	// (E-1061).
+	State string `json:"state,omitempty"`
 	// Logo is the product's name its logo is filed under (E-981).
 	Logo string `json:"logo,omitempty"`
 }
@@ -208,7 +211,11 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err != nil {
 		return err
 	}
-	asks := wanted(r)
+	entries, err := s.catalog()
+	if err != nil {
+		return err
+	}
+	words, asks := appWords(entries), wanted(r)
 	named, err := s.namedHere(r.Context())
 	if err != nil {
 		return err
@@ -226,10 +233,10 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 			a.Spec.Open() && (len(a.Spec.Access.Groups) > 0 || isGuest(c.Groups)) && !a.Spec.Guarded() {
 			continue
 		}
-		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, UsedFor: a.Spec.UsedFor, Capabilities: jobs(a).seenBy(c).Capabilities, Personal: a.Spec.Owner == username,
-			Down: isDown(a), Logo: logoOf(a)}
+		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, UsedFor: words.usedFor(a, languageOf(r.Context())), Capabilities: jobs(a).seenBy(c).Capabilities, Personal: a.Spec.Owner == username,
+			Down: isDown(a), State: awayState(a), Logo: logoOf(a)}
 		byName := named(a)
-		if asks != nil && !asks(a, m.Capabilities) && !byName {
+		if asks != nil && !asks(a, m.Capabilities, words) && !byName {
 			continue
 		}
 		ok, err := s.mayUse(r.Context(), username, a)

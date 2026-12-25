@@ -137,6 +137,8 @@ export const TOLD: Record<string, string> = {
   setChannel: "den Kanal[ {on}] für Warnungen einrichten",
   removeChannel: "den Kanal[ {on}] für Warnungen entfernen",
   testChannel: "den Kanal[ {on}] für Warnungen testen",
+  setPingAddress: "die Ping-Adresse einrichten",
+  removePingAddress: "die Ping-Adresse entfernen",
 
   // Menschen.
   makeFirstAccount: "das erste Konto anlegen",

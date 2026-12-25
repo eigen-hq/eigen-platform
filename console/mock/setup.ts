@@ -1,12 +1,14 @@
 // The first setup of a new cell (E-652), with the API's rules: whether a step
 // is done is read from the cell. MOCK_NEW=1 shows a cell right after its
 // install; MOCK_NEW=host one whose host took care of the name, the mail and
-// the backups; MOCK_NEW=admin one opened with the built-in account.
+// the backups; MOCK_NEW=admin one opened with the built-in account;
+// MOCK_NEW=asked one whose first colleague is in already and asks for an app.
 import { onDuty } from "./duty.ts";
 import type { components } from "../src/lib/api/schema";
 import { none } from "./adapted.ts";
 import { jobsOf } from "./capabilities.ts";
 import type { Cell } from "./data.ts";
+import { requests } from "./requests.ts";
 
 type S = components["schemas"];
 const STEPS = ["company", "models", "backups", "mail", "apps", "people"] as const;
@@ -18,7 +20,7 @@ export function newCell(c: Cell, kind: string, me: string): void {
   none();
   Object.assign(c, {
     apps: [], changes: [], backups: [], tasks: [], deploys: [], notes: [], pods: {}, events: {}, items: {}, malware: {}, vulns: {}, purposes: {}, signIns: {},
-    requests: [], actions: [], context: [], cellModels: [], modelKeys: [], databaseClients: [], channels: [], ssoClients: [], support: [], backupGaps: [], remoteAgents: [], mcpServers: [],
+    requests: [], actions: [], context: [], cellModels: [], modelKeys: [], databaseClients: [], channels: [], ping: {}, ssoClients: [], support: [], backupGaps: [], remoteAgents: [], mcpServers: [],
     users: c.users.filter((u) => u.username === me).map((u) => ({ ...u, groups: ["cell-admins"], email: me === "admin" ? undefined : "anna@mueller-bau.de" })),
     company: { name: "" }, setup: {},
     backupTarget: { configured: false, prefix: c.backupTarget.prefix },
@@ -36,6 +38,10 @@ export function newCell(c: Cell, kind: string, me: string): void {
   c.quarantine = { ...c.quarantine, finds: [] };
   c.sensor = { ...c.sensor, alerts: [] };
   for (const n of c.nodes) Object.assign(n, { apps: [], planned: undefined });
+  if (kind === "asked") {
+    c.users.push({ username: "lea", name: "Lea Hoffmann", email: "lea@mueller-bau.de", groups: [], active: true, lastLogin: new Date().toISOString() });
+    c.requests = requests(c, Date.now()).slice(0, 1).map((r) => ({ ...r, people: r.people.slice(0, 1), same: [], choices: [] }));
+  }
   if (kind === "host") {
     c.company = { name: "Mueller Bau GmbH" };
     c.backupTarget = { configured: true, kind: "s3", where: "https://fsn1.your-objectstorage.com/mueller-bau", prefix: c.backupTarget.prefix };

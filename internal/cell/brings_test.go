@@ -48,7 +48,8 @@ func TestBrings(t *testing.T) {
 		Probes: &cellv1.Probes{Ready: &cellv1.Probe{Path: "/healthz"}}}},
 		Needs:  cellv1.Needs{Outbound: []cellv1.Outbound{{Port: 587, Protocol: corev1.ProtocolTCP}}, Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("20Gi")}}},
 		Access: cellv1.Access{Subdomain: "people", Groups: []string{"hr"}, Port: 8080, Auth: cellv1.Auth{Mode: "oidc"}}}}
-	app.Annotations = map[string]string{cellv1.AnnotationChosen: `["source.image.env.THEME.value","source.image.env.GONE.name","source.image.env.GONE.value"]`}
+	app.Spec.Knowledge = &cellv1.Knowledge{Read: true, LeaveOut: []string{"salaries"}}
+	app.Annotations = map[string]string{cellv1.AnnotationChosen: `["knowledge.read","knowledge.leaveOut","source.image.env.THEME.value","source.image.env.GONE.name","source.image.env.GONE.value"]`}
 	entry := &cellv1.App{Spec: cellv1.AppSpec{Version: "0.1.4", Title: "Eigen HR", Source: cellv1.Source{Image: &cellv1.ImageSource{
 		Repository: "ghcr.io/x/hr", Env: append(env("TOOLS", "{{ .auth.appTools.url }}", "GONE", "x", "THEME", "red", "LOG", "info", "OLD", "b"),
 			corev1.EnvVar{Name: "KEY", ValueFrom: &corev1.EnvVarSource{SecretKeyRef: &corev1.SecretKeySelector{Key: "k"}}}), Resources: memory("512Mi"),
@@ -57,6 +58,7 @@ func TestBrings(t *testing.T) {
 			Credentials: []cellv1.Credential{{Name: "API_KEY"}}},
 		Backup: cellv1.BackupPolicy{Hooks: []cellv1.BackupHook{{Name: "copy", When: "before", Container: "app", Command: []string{"backup"}}}},
 		Access: cellv1.Access{Subdomain: "hr", Port: 8080, Auth: cellv1.Auth{Mode: "oidc"}, AppTools: []cellv1.AppTools{{App: "office"}}}}}
+	entry.Spec.Knowledge = &cellv1.Knowledge{Shared: []cellv1.SharedData{{Table: "notes", Where: "private = false"}}}
 	// An agent set LOG in a change that went through.
 	prev := app.DeepCopy()
 	prev.Spec.Source.Image.Env[0].Value = "info"
@@ -89,6 +91,9 @@ func TestBrings(t *testing.T) {
 	n := next.Spec.Needs
 	if len(n.Volumes) != 2 || n.Volumes[0].Size.String() != "20Gi" || len(n.Outbound) != 1 || len(n.Credentials) != 1 || !n.Credentials[0].Optional {
 		t.Errorf("needs: %+v", n)
+	}
+	if k := next.Spec.Knowledge; !k.Read || len(k.LeaveOut) != 1 || len(k.Shared) != 1 {
+		t.Errorf("knowledge: %+v", k)
 	}
 	if a := next.Spec.Access; next.Spec.Title != "Our people" || next.Spec.Version != "0.1.2" || a.Subdomain != "people" || len(a.Groups) != 1 || len(a.AppTools) != 0 || len(next.Spec.Backup.Hooks) != 1 {
 		t.Errorf("app: %+v", next.Spec)

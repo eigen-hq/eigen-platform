@@ -34,10 +34,11 @@ The machine is too small for everything Anna wants.
 
 ### A4 The AI gets its key
 
-Anna connects an AI provider, first with a wrong key, then with the right one.
+Anna connects an AI provider, first with a wrong key, then with one of an account without credit, then with the right one.
 
 - The wrong key is refused, with the reason in plain words, and nothing is saved.
-- The right one is tried with a real question. (not yet)
+- A key of an account without credit is refused too, and she reads that credit is missing and where to add it.
+- The right one is tried with a real question.
 - It gets a spending limit by itself.
 
 ### A5 The backups get a place
@@ -108,8 +109,9 @@ Lea forgot her password, and Jonas lost his phone.
 
 Lea opens an app that does not run.
 
-- She reads in plain words that it is down and that it is being looked after. (not yet)
-- The cell starts it again by itself.
+- She reads in plain words that it is down and that it is being looked after.
+- Her start page says so too.
+- The cell starts it again by itself, and the page she left open is the app again.
 - Anna reads what happened, not a log.
 
 ### B5 A new version breaks an app
@@ -121,11 +123,12 @@ An app updates by itself, and the new version does not start.
 
 ### B6 The books are for Jonas alone
 
-Anna gives an app to Jonas only.
+Anna gives an app to Jonas only. She picks his name; nobody needs a group for one person.
 
 - It is gone from Lea's start page, and the search says it is not open for her.
 - Its address does not open for her.
 - Jonas goes on working in it.
+- Later the office gets it too, as a group, and Jonas keeps it.
 
 ### B7 The tax adviser gets one app, for a while
 
@@ -139,14 +142,14 @@ Carla may use one app until the end of February.
 
 Mira asks on her start page how many days she has left.
 
-- The answer comes from the HR app and is about her, never about anyone else. (real cell)
+- The answer comes from the HR app and is about her, never about anyone else.
 
 ### B9 Jonas has an invoice written
 
 Jonas says who gets an invoice, and for what.
 
-- A draft stands in the books, and nothing leaves before his yes. (real cell)
-- The yes sends exactly what he was shown. (real cell)
+- A draft stands in the books, and nothing leaves before his yes.
+- The yes sends exactly what he was shown. (not yet)
 
 ### B10 A file carries malware
 
@@ -154,6 +157,13 @@ A bad file comes into an app or by mail.
 
 - It is held, and Anna reads what it was and that nothing happened. (real cell)
 - She can let it out if it is harmless. (real cell)
+
+### B11 Lea asks her own assistant
+
+Lea uses Claude at work, and it knows the company's apps.
+
+- It looks things up in every app she may open, as her, and in no other.
+- What it gets wrong it can put right by itself, and nothing happens until then.
 
 ## C. Months later
 
@@ -164,12 +174,13 @@ Tom's last day is the 31st.
 - On that day his account, his apps and his assistant close by themselves.
 - His mailbox goes to the colleague Anna chose.
 - What only he could open in an app goes to someone who stays. (not yet)
+- Before that, Anna reads what stays closed once he is gone, and what he has to share first.
 - It can be undone for 20 days.
 
 ### C2 A folder was deleted three weeks ago
 
-- Anna finds the night before it went and brings back that one folder. (real cell)
-- Nothing else changes, and the app runs on. (real cell)
+- Anna finds the night before it went and brings back that one folder.
+- Nothing else changes, and the app runs on.
 
 ### C3 The disk fills up
 
@@ -213,7 +224,7 @@ Anna reads one letter with her coffee.
 Lea's laptop is gone, and she has her phone.
 
 - She locks it from there, and the apps are closed to it at once.
-- The lock reaches the laptop when it is online. (real cell)
+- The lock reaches the laptop when it is online.
 
 ## D. Never
 

@@ -154,10 +154,29 @@ if [ ! -e /etc/systemd/system/k3s.service ] && [ ! -e /etc/systemd/system/k3s-ag
   [ -z "$found" ] || refuse "this machine has $found free on its disk, the cell needs $min_text. Choose a machine with a bigger disk, or free space"
 fi
 
+k3s_current() { [ "$(k3s --version 2>/dev/null | awk 'NR==1{print $3}')" = "$K3S_VERSION" ]; }
+# The largest files the next step needs come while the packages install.
+k3s_current || ahead /k3s-io/k3s/
+[ -d "/usr/local/lib/cell-sandbox/$GVISOR_VERSION" ] || ahead /gvisor/
+
 step "System packages"
 export DEBIAN_FRONTEND=noninteractive
 packages=(curl nftables bzip2 openssl)
 [ "$CELL_STORAGE" = longhorn ] && packages+=(open-iscsi nfs-common)
+# The codes of people's phones, certificates and the backup storage need the
+# right time (E-1063). A machine that nothing sets the clock of gets Ubuntu's own
+# service for it, once: how its owner sets it later stays.
+if ! command -v k3s >/dev/null && [ "$(timedatectl show -p NTP --value 2>/dev/null)" = no ]; then
+  clock=1
+  [ "$(timedatectl show -p CanNTP --value)" = yes ] || packages+=(systemd-timesyncd)
+fi
+# A disk of its own says when it is about to fail (E-1066); a rented virtual
+# machine's says nothing. Only the question is asked: the package's own service
+# stays off, unless the machine's owner runs it already.
+if ! systemd-detect-virt -q && ! dpkg -s smartmontools >/dev/null 2>&1; then
+  packages+=(smartmontools)
+  smart=1
+fi
 missing=()
 for p in "${packages[@]}"; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
 if [ "${#missing[@]}" -gt 0 ]; then
@@ -172,6 +191,8 @@ if [ "${#missing[@]}" -gt 0 ]; then
   comm -13 <(echo "$was") <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort) >>/var/lib/cell/packages
   comm -13 <(echo "$users") <(cut -d: -f1 /etc/passwd | sort) >>/var/lib/cell/users
 fi
+[ -z "${clock:-}" ] || timedatectl set-ntp true || note "nothing sets this machine's clock: its hoster has to"
+[ -z "${smart:-}" ] || systemctl -q mask --now smartmontools.service smartd.service 2>/dev/null || true
 # nfs-common pulls in rpcbind, which answers on port 111 from the internet.
 # Longhorn mounts NFSv4 only, which needs no rpcbind: the cell runs no
 # service it does not use.
@@ -269,7 +290,13 @@ if [ "$role" = server ]; then
   # No ServiceLB: it takes 80 and 443 on every address of every machine;
   # the ingress takes them on CELL_INGRESS_IP alone (E-53). No metrics
   # server: it dials every machine's kubelet; the collectors of E-87 send.
-  want=$(printf 'write-kubeconfig-mode: "600"\nnode-ip: %s\nflannel-iface: %s\nflannel-backend: wireguard-native\ndisable:\n  - servicelb\n  - metrics-server\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
+  # No Gateway API: nothing here speaks it, and its kinds alone cost the API
+  # server 40 MB (E-1121). Beside Longhorn nothing asks for k3s's simple
+  # volumes in a folder of the machine; they stay where one lies.
+  want=$(printf 'write-kubeconfig-mode: "600"\nnode-ip: %s\nflannel-iface: %s\nflannel-backend: wireguard-native\ndisable:\n  - servicelb\n  - metrics-server\n  - gateway-api-crd\n' "$CELL_NODE_IP${node_ip6:+,$node_ip6}" "$iface")
+  if [ "$CELL_STORAGE" = longhorn ] && [ -z "$(ls -A /var/lib/rancher/k3s/storage 2>/dev/null)" ]; then
+    want+=$'\n  - local-storage'
+  fi
   [ -z "${OPERATOR_IMAGE_TAR:-}" ] || want+=$'\nembedded-registry: true'
   [ -z "$node_ip6" ] || want+=$(printf '\ncluster-cidr: 10.42.0.0/16,fd42::/56\nservice-cidr: 10.43.0.0/16,fd43::/112\ncluster-dns: 10.43.0.10\nflannel-ipv6-masq: true\nflannel-conf: %s' "$flannel")
 else
@@ -480,6 +507,27 @@ if [ "$(cat "$frugal" 2>/dev/null)" != "$(frugal_containerd)" ]; then
   changed=1 unpack=1
 fi
 sweep_sandboxes "$sandboxes" "$sandbox"
+# keep_datastore <k3s data dir> <version> keeps the cluster's state as the
+# k3s of that version leaves it, one copy beside it, before a newer one takes
+# it over: what that one wrote an older one may not read (E-1057). Going back
+# to an older k3s leaves the copy alone, as it is what the way back needs. No
+# program writes while it is made; the install script starts k3s again, and so
+# does the watchdog, should this end in the middle.
+keep_datastore() {
+  local dir=$1/server copy=$1/server/db-before
+  if [ ! -f "$dir/db/state.db" ] || [ "$2" = "$K3S_VERSION" ] || [ "$(printf '%s\n' "$2" "$K3S_VERSION" | sort -V | tail -n 1)" != "$K3S_VERSION" ]; then
+    return 0
+  fi
+  systemctl stop k3s || return
+  rm -rf "$copy.new"
+  if mkdir -m 700 "$copy.new" && cp -a "$dir"/db/state.db* "$copy.new/" && echo "$2" >"$copy.new/version"; then
+    rm -rf "$copy" && mv "$copy.new" "$copy"
+    return
+  fi
+  rm -rf "$copy.new"
+  systemctl start k3s
+  die "could not copy the cluster's state before Kubernetes changes, most likely for want of room on the disk; it runs on as it was"
+}
 # install_k3s <role> <dir> puts the pinned k3s binary into dir and runs
 # k3s' pinned install script, which then only sets up the service (E-65).
 # Both are downloaded and checked first: a failed download leaves the k3s
@@ -495,6 +543,7 @@ install_k3s() {
   script=$(fetch "https://raw.githubusercontent.com/k3s-io/k3s/$K3S_VERSION/install.sh" "$K3S_INSTALL_SHA256") || return
   fetch "https://github.com/k3s-io/k3s/releases/download/${K3S_VERSION/+/%2B}/$file" "$sum" >"$2/k3s.new" || return
   chmod 755 "$2/k3s.new"
+  [ "$1" = agent ] || keep_datastore /var/lib/rancher/k3s "$("$2/k3s" --version 2>/dev/null | awk 'NR==1{print $3}')" || return
   mv -f "$2/k3s.new" "$2/k3s"
   INSTALL_K3S_BIN_DIR=$2 INSTALL_K3S_SKIP_DOWNLOAD=binary INSTALL_K3S_FORCE_RESTART=true sh -s - "$1" <<<"$script"
 }
@@ -512,7 +561,7 @@ if [ "$role" = server ]; then
   put /etc/systemd/system/k3s.service.d/50-cell-memory.conf "$(printf '[Service]\nEnvironment=GOGC=50')"
   [ "$reload" = 0 ] || { systemctl daemon-reload && changed=1; }
 fi
-if [ "$(k3s --version 2>/dev/null | awk 'NR==1{print $3}')" != "$K3S_VERSION" ] || ! systemctl is-enabled -q "$service" 2>/dev/null; then
+if ! k3s_current || ! systemctl is-enabled -q "$service" 2>/dev/null; then
   progress "downloading and starting k3s"
   [ "$role" = server ] || export K3S_URL="https://$CELL_JOIN_SERVER:6443" K3S_TOKEN="$CELL_JOIN_TOKEN"
   install_k3s "$role" /usr/local/bin
@@ -619,9 +668,11 @@ stable_ip6s() {
 # system is kept up to date (E-1053): whether it installs security updates by
 # itself (on, off, or unknown without apt), and since when an update waits
 # for a restart (unix seconds, 0 for none). Every further update writes its
-# file anew, so the first sight of it is kept.
+# file anew, so the first sight of it is kept. Last, whether anything sets its
+# clock (E-1063: set, alone, or unknown), as the kernel says, whichever program
+# does it.
 system_state() {
-  local updates=unknown since=0
+  local updates=unknown since=0 clock=unknown
   if command -v apt-config >/dev/null; then
     updates=off
     if command -v unattended-upgrade >/dev/null && systemctl is-enabled -q apt-daily-upgrade.timer 2>/dev/null &&
@@ -635,7 +686,48 @@ system_state() {
   else
     rm -f "$2/restart-since"
   fi
-  echo "$updates ${since:-0}"
+  case $(timedatectl show -p NTPSynchronized --value 2>/dev/null) in
+    yes) clock=set ;;
+    no) clock=alone ;;
+  esac
+  echo "$updates ${since:-0} $clock"
+}
+# disk_faults <root> <folder until the next boot> prints what is wrong with the
+# machine's disks (E-1066), "none" when nothing is: raid:<array> when it lost a
+# disk and nothing rebuilds it, errors:<disk>:<unix seconds> when the file
+# system met damage within 30 days (the kernel counts until a check repaired
+# it), readonly:<folder> when the system stopped writing to one it needs, and
+# failing:<disk> when the disk says so itself, asked once an hour. Longhorn's
+# volumes are disks here too (vendor IET, or a crypt device on one): an app's,
+# not the machine's.
+disk_faults() {
+  local d dev last now out=''
+  now=$(date +%s)
+  for d in "$1"/sys/block/md*/md; do
+    [ "$(cat "$d/degraded" 2>/dev/null || echo 0)" != 0 ] || continue
+    case $(cat "$d/sync_action" 2>/dev/null) in recover | resync) continue ;; esac
+    dev=${d%/md}
+    out+=" raid:${dev##*/}"
+  done
+  for d in "$1"/sys/fs/ext4/*; do
+    [ "$(cat "$d/errors_count" 2>/dev/null || echo 0)" != 0 ] || continue
+    dev=${d##*/} last=$(cat "$d/last_error_time" 2>/dev/null)
+    ! grep -qs IET "$1/sys/class/block/$dev"/{device,../device,slaves/*/device}/vendor || continue
+    [ $((now - ${last:-0})) -gt 2592000 ] || out+=" errors:$dev:$last"
+  done
+  out+=$(awk '$1 ~ "^/dev/" && $4 ~ /^ro(,|$)/ && $2 ~ "^/(var(/lib(/rancher|/longhorn)?)?)?$" {printf " readonly:%s", $2}' "$1/proc/mounts" 2>/dev/null)
+  if command -v smartctl >/dev/null; then
+    if [ -z "$(find "$2/failing" -mmin -60 2>/dev/null)" ]; then
+      for d in "$1"/sys/block/{sd*,nvme*n*}; do
+        [ -e "$d" ] && ! grep -qs IET "$d/device/vendor" || continue
+        smartctl -H "/dev/${d##*/}" >/dev/null 2>&1
+        [ $(($? & 8)) = 0 ] || printf ' failing:%s' "${d##*/}"
+      done >"$2/failing"
+    fi
+    out+=$(cat "$2/failing")
+  fi
+  out=${out# }
+  echo "${out:-none}"
 }
 # watchdog_kubectl reaches the API as this machine's kubelet: it reads and
 # annotates its own Node, nothing else. On a machine that joined it goes to
@@ -652,7 +744,7 @@ watchdog_kubectl() { timeout 30 k3s kubectl --kubeconfig /var/lib/rancher/k3s/ag
 watchdog_run() {
   local service=$1 server=${2:-} root=${WATCHDOG_ROOT:-}
   local state=$root/var/lib/cell/watchdog run=$root/run/cell-watchdog
-  local now node problem='' mark='' began checked failures restarted until work kind since addrs system renewed ends next
+  local now node problem='' mark='' began checked failures restarted until work kind since addrs system disks renewed ends next
   # node.sh restarts k3s itself while it runs; one that hangs for 15
   # minutes counts as over.
   if [ -n "$(find "$root/run/cell-node.updating" -mmin -15 2>/dev/null)" ] && kill -0 "$(cat "$root/run/cell-node.updating")" 2>/dev/null; then
@@ -666,12 +758,13 @@ watchdog_run() {
     tail -n +2 "$state/reports" >"$state/reports.new" && mv "$state/reports.new" "$state/reports"
   fi
   [ ! -s "$state/reports" ] || watchdog_kubectl annotate --overwrite node "$node" "cell.internal/watchdog=$(head -n 1 "$state/reports")" >/dev/null
-  # The machine's own IPv6 addresses (E-435) and the state of its system,
-  # when they changed.
+  # The machine's own IPv6 addresses (E-435), the state of its system and what
+  # is wrong with its disks, when they changed.
   addrs=$(machine_addresses6)
   system=$(system_state "$root" "$run")
-  if [ "$(watchdog_kubectl get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/addresses6}|{.metadata.annotations.cell\.internal/system}' 2>/dev/null)" != "$addrs|$system" ]; then
-    watchdog_kubectl annotate --overwrite node "$node" "cell.internal/addresses6=$addrs" "cell.internal/system=$system" >/dev/null 2>&1
+  disks=$(disk_faults "$root" "$run")
+  if [ "$(watchdog_kubectl get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/addresses6}|{.metadata.annotations.cell\.internal/disks}|{.metadata.annotations.cell\.internal/system}' 2>/dev/null)" != "$addrs|$disks|$system" ]; then
+    watchdog_kubectl annotate --overwrite node "$node" "cell.internal/addresses6=$addrs" "cell.internal/disks=$disks" "cell.internal/system=$system" >/dev/null 2>&1
   fi
   # k3s a person turned off stays off.
   systemctl is-enabled -q "$service" || return 0
@@ -812,7 +905,7 @@ watchdog_shutdown() {
 # watchdog_script prints the watchdog's program.
 watchdog_script() {
   printf '#!/usr/bin/env bash\n# The machine'"'"'s watchdog (E-212), written by node.sh.\nset -uo pipefail\n'
-  declare -f watchdog_next planned_work disk_full certificate_ends machine_addresses6 stable_ip6s system_state watchdog_kubectl watchdog_run watchdog_shutdown
+  declare -f watchdog_next planned_work disk_full certificate_ends machine_addresses6 stable_ip6s system_state disk_faults watchdog_kubectl watchdog_run watchdog_shutdown
   printf 'if [ "${1:-}" = --shutdown ]; then shift; watchdog_shutdown "$@"; else watchdog_run "$@"; fi\n'
 }
 # planned_unit <watchdog arguments> prints the unit whose stop says a

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"os/exec"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -22,6 +23,12 @@ func docker(ctx context.Context, args ...string) (string, error) {
 		return "", fmt.Errorf("docker %s: %w: %s", args[0], err, strings.TrimSpace(errs.String()))
 	}
 	return strings.TrimSpace(out.String()), nil
+}
+
+// logs are the last lines a container wrote, on either of its outputs.
+func logs(ctx context.Context, container string, lines int) string {
+	out, _ := exec.CommandContext(ctx, "docker", "logs", "--tail", strconv.Itoa(lines), container).CombinedOutput()
+	return strings.TrimSpace(string(out))
 }
 
 // dockerRuns makes sure a Docker daemon answers. In a container without an

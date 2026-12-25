@@ -25,8 +25,8 @@ what they learned
 Asks you ${asks.length} things
   Hat ${asks.length} Fragen an dich
 
-At work on ${plural(now.length, "task")}
-  Arbeitet an ${now.length === 1 ? "einer Aufgabe" : `${now.length} Aufgaben`}
+At work on ${plural(now.filter((x) => !x.waits).length, "task")}
+  Arbeitet an ${plural(now.filter((x) => !x.waits).length, "Aufgabe", "Aufgaben")}
 
 Free
   Hat Zeit
@@ -42,6 +42,9 @@ An agent waits for you.
 
 ${Word(waiting.length)} things wait for you.
   ${Word(waiting.length)} Sachen warten auf dich.
+
+It goes on by itself where it was: ${brief(line(working[0], title(working[0].app)))}${rest(working.length)}.
+  Es geht von selbst dort weiter, wo es war: ${brief(line(working[0], title(working[0].app)))}${rest(working.length)}.
 
 ${cap(agentName(working[0]!) ?? "An agent")} is at work.
   ${cap(agentName(working[0]!) ?? "Ein Agent")} arbeitet.

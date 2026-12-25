@@ -58,6 +58,39 @@ ntfy, own server
 The test message reached ${c.name}. Warnings go there too now.
   Die Testnachricht ist bei ${c.name} angekommen. Warnungen gehen jetzt auch dorthin.
 
+add a check and copy its ping URL
+  leg einen Check an und kopier seine Ping-Adresse
+
+Better Stack
+  =
+
+create a heartbeat and copy its URL
+  leg einen Heartbeat an und kopier seine Adresse
+
+Uptime Kuma
+  =
+
+on a machine outside this cell: add a monitor of the type Push and copy its push URL
+  auf einem Server außerhalb dieser Plattform: leg einen Monitor vom Typ Push an und kopier seine Push-Adresse
+
+Any other
+  Jeder andere
+
+one that waits for a plain GET
+  der auf einen einfachen Aufruf (GET) wartet
+
+How long it waits
+  Wie lange er wartet
+
+15 minutes or more: during an update I am silent for a while
+  15 Minuten oder länger: Während eines Updates bin ich eine Weile still
+
+${ping.host} heard me. From now on I call it every minute, and it warns you when I go silent.
+  ${ping.host} hat mich gehört. Ab jetzt melde ich mich dort jede Minute, und wenn ich verstumme, warnt es dich.
+
+I no longer call ${host}. End the check there too, or it takes my silence for a failure.
+  Ich melde mich nicht mehr bei ${host}. Beende die Prüfung auch dort, sonst hält es meine Stille für einen Ausfall.
+
 The test message reached ${name}.
   Die Testnachricht ist bei ${name} angekommen.
 
@@ -111,3 +144,45 @@ Send a test and save
 
 Add a channel<small>Slack, Teams, Discord, Telegram, ntfy, Matrix, PagerDuty or any webhook</small>
   Kanal hinzufügen<small>Slack, Teams, Discord, Telegram, ntfy, Matrix, PagerDuty oder jeder Webhook</small>
+
+If I go silent
+  Wenn ich verstumme
+
+When the power or the internet is gone, I cannot tell you. A service outside can: I call it every minute, and it warns you when my calls stop.
+  Wenn Strom oder Internet weg sind, kann ich dir nichts sagen. Ein Dienst von außen kann es: Ich melde mich dort jede Minute, und bleiben meine Aufrufe aus, warnt er dich.
+
+calling the address
+  der Aufruf der Adresse
+
+Ping address
+  Ping-Adresse
+
+Where I get one
+  Woher ich eine bekomme
+
+Calling it …
+  Wird aufgerufen …
+
+Call it once and save
+  Einmal aufrufen und speichern
+
+did not take my last call, ${ago(ping.at)}
+  hat meinen letzten Aufruf nicht angenommen, ${ago(ping.at)}
+
+heard me ${ago(ping.at)}
+  hat mich ${ago(ping.at)} gehört
+
+hears me every minute
+  hört mich jede Minute
+
+Remove {ping.host}
+  {ping.host} entfernen
+
+What came back
+  Was zurückkam
+
+removing the ping address
+  das Entfernen der Ping-Adresse
+
+Add a ping address<small>healthchecks.io, Better Stack, Uptime Kuma or any other that waits for a call</small>
+  Ping-Adresse hinzufügen<small>healthchecks.io, Better Stack, Uptime Kuma oder jeder andere Dienst, der auf einen Aufruf wartet</small>

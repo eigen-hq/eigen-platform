@@ -8,6 +8,7 @@
   import { api, must } from "../../lib/api/client";
   import { logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
+  import { plural } from "../../lib/text";
   import { appsOf, initials, letsIn, newPerson, ordered, untilWords, type User } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -82,12 +83,14 @@
     busy = true;
     failed = null;
     try {
-      const u = must(await api.POST("/v0/users", { body: { username: login, name, email: script ? undefined : email || undefined, ...(guest ? { guest: true, apps: opens, until: until ? new Date(until).toISOString() : undefined } : { groups: picked, machine: script || undefined }) } }));
+      const u = must(await api.POST("/v0/users", { body: { username: login, name, email: script ? undefined : email || undefined, ...(guest ? { guest: true, apps: opens, until: until ? new Date(until).toISOString() : undefined } : { groups: picked, machine: script || undefined }), invite: !script || undefined }, keepalive: true }));
       const path = { params: { path: { name: u.username } } };
       if (script) {
         const t = must(await api.POST("/v0/users/{name}/tokens", path));
         done = { username: u.username, mailed: false, until: "", secret: { label: `App password for ${u.name}`, value: t.token, note: "Shown only now." } };
-      } else {
+      } else if (u.invite) done = { username: u.username, mailed: true, until: day(u.invite.expires) };
+      else {
+        // No mail reaches them: a one-time password to hand over, made now that somebody reads it.
         const inv = must(await api.POST("/v0/users/{name}/invite", path));
         done = { username: u.username, mailed: inv.mailed, until: day(inv.expires), ...(inv.mailed ? {} : { secret: { label: `One-time password for ${first}`, value: inv.password ?? "", note: `Give it only to ${first}, with ${inv.link ?? "the cell's address"}. It works once.` } }) };
       }
@@ -115,7 +118,7 @@
   <span class="fa" data-i={script || !name ? undefined : initials(name)}>{#if script}<Icon name="tools" size={26} />{:else if !name}<Icon name="user" size={26} />{/if}{#if done}<i><Icon name="check" size={14} /></i>{/if}</span>
   <b>{name || (script ? "A script" : "Someone new")}</b>
   <small>{guest ? `From outside${ends ? `, ${ends}` : ""}` : (done?.username ?? (name ? login : " "))}</small>
-  <span class="as">{#each gets.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{/each}{#if gets.length > 12}<em>+{gets.length - 12}</em>{/if}</span>
+  <span class="as" role={gets.length ? "img" : undefined} aria-label={gets.length ? `Opens ${plural(gets.length, "app")}` : undefined}>{#each gets.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{/each}{#if gets.length > 12}<em>+{gets.length - 12}</em>{/if}</span>
 </div>
 
 {#if done}

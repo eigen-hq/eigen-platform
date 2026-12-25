@@ -76,7 +76,7 @@ func loadNamed(t *testing.T, k client.Client, file string, names ...string) {
 }
 
 // apiServer starts a test API server; as is a client of a service account
-// in cell-system.
+// in cell-system, or of another namespace's as "<namespace>:<name>".
 func apiServer(t *testing.T) (admin client.Client, as func(sa string) client.Client) {
 	t.Helper()
 	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
@@ -94,7 +94,10 @@ func apiServer(t *testing.T) (admin client.Client, as func(sa string) client.Cli
 	}
 	return admin, func(sa string) client.Client {
 		c := rest.CopyConfig(cfg)
-		c.Impersonate = rest.ImpersonationConfig{UserName: "system:serviceaccount:cell-system:" + sa,
+		if !strings.Contains(sa, ":") {
+			sa = "cell-system:" + sa
+		}
+		c.Impersonate = rest.ImpersonationConfig{UserName: "system:serviceaccount:" + sa,
 			Groups: []string{"system:serviceaccounts", "system:authenticated"}}
 		k, err := client.New(c, client.Options{Scheme: scheme.Scheme})
 		if err != nil {
@@ -607,6 +610,45 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 	d.Status.Stage = cellv1.DeployReading
 	if err := operator.Status().Update(ctx, d); err != nil {
 		t.Errorf("the operator writes a deploy's status: %v", err)
+	}
+
+	// The API deletes a change or a task once it ended, never one that waits
+	// or runs (E-1057); the operator may.
+	loadNamed(t, admin, "api.yaml", "cell-api-history")
+	task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "t"}, Spec: cellv1.TaskSpec{Kind: "ask", Input: "x", Requester: cellv1.Requester{Kind: "Human", Name: "ada"}}}
+	waits := change("remove", "")
+	waits.Name = "waits"
+	for _, c := range []struct {
+		o      client.Object
+		phase  *cellv1.RunPhase
+		phases []cellv1.RunPhase
+	}{
+		{task, &task.Status.Phase, []cellv1.RunPhase{cellv1.RunRunning, cellv1.RunSucceeded, cellv1.RunFailed}},
+		{waits, &waits.Status.Phase, []cellv1.RunPhase{cellv1.RunRunning, cellv1.RunSucceeded, cellv1.RunFailed, cellv1.RunRolledBack, cellv1.RunRejected}},
+	} {
+		o := c.o
+		if err := api.Create(ctx, o); err != nil {
+			t.Fatal(err)
+		}
+		deadline := time.Now().Add(30 * time.Second)
+		for err := api.Delete(ctx, o, client.DryRunAll); err == nil || !strings.Contains(err.Error(), "cell-api-history"); err = api.Delete(ctx, o, client.DryRunAll) {
+			if time.Now().After(deadline) {
+				t.Fatalf("the API deletes a %T nobody decided on: %v", o, err)
+			}
+			time.Sleep(200 * time.Millisecond)
+		}
+		if err := operator.Delete(ctx, o, client.DryRunAll); err != nil {
+			t.Errorf("the operator deletes a %T that waits: %v", o, err)
+		}
+		for _, p := range c.phases {
+			*c.phase = p
+			if err := admin.Status().Update(ctx, o); err != nil {
+				t.Fatal(err)
+			}
+			if err := api.Delete(ctx, o, client.DryRunAll); p.Ended() != (err == nil) {
+				t.Errorf("the API deletes a %T that is %s: %v", o, p, err)
+			}
+		}
 	}
 
 	// The API only checks an app's change (a dry run); the operator

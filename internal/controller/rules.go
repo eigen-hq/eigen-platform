@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/netip"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -72,7 +73,7 @@ func (r *AppReconciler) teamsOf(ctx context.Context, app string, groups []string
 
 // withTeams asks the identity for the teams of groups.
 func (r *AppReconciler) withTeams(ctx context.Context, groups []string) ([]string, error) {
-	parents, err := r.Teams.GroupParents(ctx)
+	parents, err := r.teams.or(r.Teams.GroupParents(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -107,8 +108,25 @@ func (r *AppReconciler) ruleObjects(ctx context.Context, app *cellv1.App, routes
 	if len(hostRule) > 1 {
 		on = "(" + on + ")"
 	}
+	// The paths anyone may open just like that, and whether any path has
+	// rules of its own.
+	open, paths := map[string]bool{}, false
+	for _, rt := range routes {
+		paths = paths || rt.Path != "/"
+		if !rt.Refuse && !rt.SignIn && rt.Sources == nil && rt.Countries == nil && rt.NotCountries == nil {
+			open[rt.Path] = true
+		}
+	}
+	// An open path below one that asks for something is taken as it is
+	// written alone: another spelling may be another page, and stays with
+	// the rules of the path above.
+	asWritten := func(path string) bool {
+		return path == "/oauth2" || open[path] && slices.ContainsFunc(routes, func(rt cellv1.WebRoute) bool {
+			return !open[rt.Path] && strings.HasPrefix(path, rt.Path)
+		})
+	}
 	match := func(path string, sources []netip.Prefix, skipLogin bool) string {
-		m := on + " && PathPrefix(`" + path + "`)"
+		m := on + " && " + pathMatch(path, asWritten(path))
 		if skipLogin {
 			m += " && !PathPrefix(`/oauth2`)"
 		}
@@ -153,7 +171,7 @@ func (r *AppReconciler) ruleObjects(ctx context.Context, app *cellv1.App, routes
 			if !gates[name] {
 				gates[name] = true
 				mw(name, map[string]any{"forwardAuth": map[string]any{
-					"address":            "http://cell-api.cell-system.svc.cluster.local/v0/geo/pass?" + q.Encode(),
+					"address":            cell.APIURL + "/v0/geo/pass?" + q.Encode(),
 					"trustForwardHeader": false,
 				}})
 			}
@@ -162,8 +180,10 @@ func (r *AppReconciler) ruleObjects(ctx context.Context, app *cellv1.App, routes
 		if app.Spec.Guarded() {
 			rt.SignIn, rt.Groups, rt.People = true, nil, nil // the setup guard wins (E-420)
 		}
-		switch {
-		case rt.SignIn:
+		if app.Spec.Access.Auth.Mode == "proxy" {
+			chain = append(chain, ref(stripMiddle))
+		}
+		if rt.SignIn {
 			chain = append(chain, ref(authMiddle))
 			if rt.Sources == nil {
 				signInAll = true
@@ -192,8 +212,6 @@ func (r *AppReconciler) ruleObjects(ctx context.Context, app *cellv1.App, routes
 				}
 				chain = append(chain, ref(name))
 			}
-		case app.Spec.Access.Auth.Mode == "proxy":
-			chain = append(chain, ref(stripMiddle))
 		}
 		var limits []string
 		if l, ok := limitAt(app, rt.Path); ok {
@@ -210,13 +228,14 @@ func (r *AppReconciler) ruleObjects(ctx context.Context, app *cellv1.App, routes
 				limits = append(limits, m.GetName())
 			}
 		}
-		if len(limits) > 0 {
-			// By its provider's name: another namespace's middleware by
-			// namespace needs the ingress to allow that for every route.
-			chain = append(chain, map[string]any{"name": refusedPage})
-			for _, l := range limits {
-				chain = append(chain, ref(l))
-			}
+		for _, l := range limits {
+			// Same namespace as the route: the refused page lives in
+			// cell-system, and an IngressRoute may not reach a middleware
+			// in another namespace (allowCrossNamespace is off), which
+			// drops the whole route and closes the path. The rate limit
+			// still answers 413 and 429; the edge Ingress of a path that
+			// has no reach rules keeps the cell's page (E-541).
+			chain = append(chain, ref(l))
 		}
 		if chain != nil {
 			route["middlewares"] = chain
@@ -235,12 +254,12 @@ func (r *AppReconciler) ruleObjects(ctx context.Context, app *cellv1.App, routes
 		out = append(out, map[string]any{"kind": "Rule", "match": match("/oauth2", from, false),
 			"priority": int64(rulesPriority + 4*200 + 8), "services": backend(loginProxy, loginPort)})
 	}
-	if app.Spec.Access.Auth.Mode == "proxy" && !slices.ContainsFunc(objs, func(o client.Object) bool { return o.GetName() == stripMiddle }) {
-		drop := map[string]any{}
-		for _, h := range proxyHeaders {
-			drop[h] = ""
-		}
-		mw(stripMiddle, map[string]any{"headers": map[string]any{"customRequestHeaders": drop}})
+	if app.Spec.Access.Auth.Mode == "proxy" {
+		mw(stripMiddle, dropLoginHeaders())
+	}
+	if paths {
+		out = append(out, map[string]any{"kind": "Rule", "match": on + " && PathRegexp(`" + stepsLeft + "`)",
+			"priority": int64(2 * rulesPriority), "services": backend(svc, app.Spec.Access.Port), "middlewares": []any{ref(refuseMiddle)}})
 	}
 	// The ingress names a route by its match alone, so of two with one
 	// match it keeps one: a refusal with the match of a way in lies wholly
@@ -264,6 +283,32 @@ func (r *AppReconciler) ruleObjects(ctx context.Context, app *cellv1.App, routes
 		"spec":     map[string]any{"entryPoints": []any{"websecure"}, "routes": out, "tls": map[string]any{}},
 	}}
 	return append(objs, route), nil
+}
+
+// The ingress compares a path as it was sent, once it resolved the steps
+// (/a/../b) and letters written as %61. Many apps read more into it: %2f and
+// a backslash as a slash, two slashes as one, ;x as nothing, /Admin as
+// /admin. So a path that asks for something is taken in each of these
+// spellings, or a visitor reaches it as part of the open rest of the app
+// (E-1074).
+const (
+	slashes = `(?:/|\\|%2f|%5c)+`
+	// stepsLeft are steps the ingress did not take for such: an app that
+	// does goes from an open path to a closed one (/public%2f..%2fadmin,
+	// /public/..;/admin). No link holds them.
+	stepsLeft = `(?i)(?:^|/|\\|%2f|%5c)\.\.?(?:;|%3b|/|\\|%2f|%5c|$)`
+)
+
+// pathMatch takes the paths starting with path, asWritten or in each spelling.
+func pathMatch(path string, asWritten bool) string {
+	if path == "/" || asWritten {
+		return "PathPrefix(`" + path + "`)"
+	}
+	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	for i, p := range parts {
+		parts[i] = regexp.QuoteMeta(p)
+	}
+	return "PathRegexp(`(?i)^" + slashes + strings.Join(parts, `(?:;[^/\\]*?)?`+slashes) + "`)"
 }
 
 // limitAt is the app's route limit that holds at path: the longest whose

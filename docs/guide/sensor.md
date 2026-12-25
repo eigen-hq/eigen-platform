@@ -59,4 +59,4 @@ Result: the alert leaves Start. It stays to read on **Malware protection**.
 - The rules: `miner`, `reverse-shell` and `secrets` cut the app off at once; `shell` (a command line started by the app's own program) and `new-program` (a program the app wrote while it ran) go to Ops first. An admin's own command line in an app is not counted.
 - An alert stays 90 days after the app last did it, and repeats count up. Once you put an app back, doing it again is a new alert, and the app is cut off again.
 - Apps in the sandbox are watched through the sandbox itself, apps on the machine through the machine's kernel. What the platform runs beside an app, such as its database, is left out.
-- Scripts and assistants read it through the API: `listAlerts` and `getAlert`. The decisions are `decideAlert`, `setSensorAllowed` and `reconnectApp`, for an admin signed in to the console.
+- Scripts and assistants read it through the API: `listAlerts` and `getAlert`. The decisions are `decideAlert`, `setSensorAllowed` and `reconnectApp`, for an admin; an agent asks them for a yes first, or follows their words about the alert.

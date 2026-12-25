@@ -58,6 +58,24 @@ Reading what you wrote
 That turn ended without an answer.
   Darauf kam keine Antwort mehr.
 
+I wait for {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `At ${clock24(t.waits.until)}` : "In a moment"} I try again by myself and go on where I was.{need ? (admin ? "" : " The people who look after your IT know about it.") : " You need to do nothing."}
+  Ich warte auf {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `Um ${clock24(t.waits.until)}` : "Gleich"} versuche ich es von selbst noch einmal und mache dort weiter, wo ich war.{need ? (admin ? "" : " Wer sich um eure IT kümmert, weiß Bescheid.") : " Du musst nichts tun."}
+
+See the limit
+  Limit ansehen
+
+Try again now
+  Jetzt noch einmal versuchen
+
+Try now
+  Jetzt versuchen
+
+Stopping
+  Wird gestoppt
+
+Stop
+  Stoppen
+
 stopping the agent
   das Stoppen des Agenten
 
@@ -169,11 +187,11 @@ What you may want next
 What people often ask here
   Was hier oft gefragt wird
 
-This conversation came back from a backup. It reads as it was and no longer goes on.
-  Dieses Gespräch kam aus einem Backup zurück. Du kannst es lesen, aber nicht mehr fortsetzen.
+Start a new conversation
+  Neues Gespräch beginnen
 
-Only ${personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.
-  Hier antwortet nur ${personName(t?.requester.name ?? "")}: Im Gespräch steht, was sonst niemand lesen darf.
+Only {personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.
+  Hier antwortet nur {personName(t?.requester.name ?? "")}: Im Gespräch steht, was sonst niemand lesen darf.
 
 How thoroughly
   Wie gründlich

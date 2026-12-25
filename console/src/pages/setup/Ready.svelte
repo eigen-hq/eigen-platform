@@ -20,7 +20,7 @@
   import NoRoom from "../storage/NoRoom.svelte";
   import type { Onboard } from "./onboard.svelte";
 
-  let { on, title = $bindable(), busy, grow, ondone, onstep }: { on: Onboard; title?: HTMLElement; busy: boolean; /** The way to one more machine. */ grow: Grow; ondone: (to?: string) => void; onstep: (id: StepId) => void } = $props();
+  let { on, title = $bindable(), busy, grow, said, ondone, onstep }: { on: Onboard; title?: HTMLElement; busy: boolean; /** The way to one more machine. */ grow: Grow; /** What came of the last answer, when a login was given from here: what the AI may spend, for one. */ said: string; ondone: (to?: string) => void; onstep: (id: StepId) => void } = $props();
   const company = $derived(on.called);
   const has = (id: StepId) => on.steps.find((s) => s.id === id)?.state === "done";
   const waits = $derived(stillOpen(on.steps));
@@ -68,18 +68,19 @@
   ]);
 </script>
 
-<p class="over">{building ? `${building === 1 ? "One app is" : `${building} apps are`} still on the way. You need not wait.` : held.length ? "Everything that has room runs." : "Everything runs."}</p>
+<p class="over">{#if said}<Icon name="check" size={14} />{said}{:else}{building ? `${building === 1 ? "One app is" : `${building} apps are`} still on the way. You need not wait.` : held.length ? "Everything that has room runs." : "Everything runs."}{/if}</p>
 <h1 bind:this={title} tabindex="-1">{company || "Your company"} is ready to work.</h1>
 
 {#if apps.length}
   <ul class="apps" class:few={apps.length < 3}>
     {#each apps as { name, app }, i (name)}
       {@const up = app?.phase === "Ready"}
+      {@const url = up ? app?.url : undefined}
       <li style:--i={i}>
-        <svelte:element this={up ? "a" : "div"} class="app" href={up ? app?.url : undefined} target={up ? "_blank" : undefined} rel={up ? "noopener noreferrer" : undefined}>
+        <svelte:element this={url ? "a" : "div"} class="app" href={url} target={url ? "_blank" : undefined} rel={url ? "noopener noreferrer" : undefined}>
           <AppIcon title={app?.title ?? on.titleOf(name)} mark={mark(logoKeys(app ?? { name, spec: on.entry(name)?.manifest }))} state={up ? "" : "new"} size={48} />
           <b>{app?.usedFor || on.titleOf(name)}</b>
-          <small>{#if up}Open<Icon name="go" size={11} />{:else}a few minutes{/if}</small>
+          <small>{#if url}Open<Icon name="go" size={11} />{:else if up}runs{:else}a few minutes{/if}</small>
         </svelte:element>
       </li>
     {/each}

@@ -3,6 +3,7 @@ import { agentOf, byWhom, personName } from "./who.ts";
 import type { components } from "./api/schema";
 import { what } from "./finding.ts";
 import { said } from "./said.ts";
+import { clock24 } from "./time.ts";
 
 export type Task = components["schemas"]["Task"];
 type Finding = NonNullable<components["schemas"]["TaskAnswer"]["findings"]>[number];
@@ -160,10 +161,21 @@ export function asksAgent(t: Task, all: Task[]): boolean {
   return p?.phase === "Running" || p?.phase === "Pending" || p?.phase === "WaitingForInput";
 }
 
+/** What a task waits for until its agent goes on with it by itself (E-1055), "" for none. */
+export function waitsFor(t: Task): string {
+  if (!t.waits) return "";
+  const soon = new Date(t.waits.until).getTime() <= Date.now();
+  return `Waits for ${t.waits.for.split(",")[0]}, tries again ${soon ? "in a moment" : `at ${clock24(t.waits.until)}`}`;
+}
+
+/** The same for a whole team, whose first task at work waits. */
+export const teamWaits = (t: Task) => `Your team waits for ${t.waits?.for.split(",")[0]}.`;
+
 /** Where a task stands; toAgent: it asked the agent that asked for it. */
 export function taskState(t: Task, toAgent = false): { label: string; tone: "ok" | "wait" | "bad" } {
   switch (t.phase) {
     case "Pending":
+      if (t.waits) return { label: waitsFor(t), tone: "wait" };
       return { label: t.reply ? "Reply sent, waiting for the agent" : "Waiting for an agent", tone: "wait" };
     case "Running":
       return { label: `Working, ${t.stepCount} ${t.stepCount === 1 ? "step" : "steps"} so far`, tone: "wait" };

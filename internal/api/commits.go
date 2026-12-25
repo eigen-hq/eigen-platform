@@ -23,6 +23,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -162,7 +163,7 @@ func (s *Server) watchCommits(ctx context.Context) error {
 				continue
 			}
 		}
-		err = s.Kube.Create(ctx, next)
+		err = cell.Try(ctx, func(ctx context.Context) error { return s.Kube.Create(ctx, next) })
 		if s.Actions != nil {
 			outcome, detail := store.Succeeded, what+commit
 			if err != nil {

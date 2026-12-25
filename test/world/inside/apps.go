@@ -77,6 +77,9 @@ func (a *apps) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	if name, ok := strings.CutPrefix(ns, "app-"); ok && r.Method == http.MethodPost && a.tools(w, r, name) {
+		return
+	}
 	var says any = map[string]any{"status": "ok", "installed": true, "maintenance": false}
 	switch host := strings.Split(r.Host, ".")[0]; { // the detection fetches its rules from the internet when it starts, so it is played: it has caught nobody
 	case host == "cell-crowdsec" && r.URL.Path == "/v1/watchers/login":
@@ -105,13 +108,12 @@ func (a *apps) visit(r *http.Request, name string) (title, who, to string, err e
 	if auth.Mode != "oidc" || len(auth.RedirectPaths) == 0 {
 		return title, "", "", nil
 	}
-	var keys corev1.Secret
-	if err := a.kube.Get(r.Context(), client.ObjectKey{Namespace: "app-" + name, Name: "oidc"}, &keys); err != nil {
+	id, secret, err := a.login(r.Context(), &app)
+	if err != nil {
 		return title, "", "", err
 	}
 	path := strings.TrimSuffix(auth.RedirectPaths[0], "*")
 	back := "https://" + r.Host + path
-	id, secret := string(keys.Data[cmp.Or(auth.SecretKeys.ClientID, "clientId")]), string(keys.Data[cmp.Or(auth.SecretKeys.ClientSecret, "clientSecret")])
 	authorize, token, _ := keycloak.Endpoints(a.issuer)
 	switch q := r.URL.Query(); {
 	case r.URL.Path == path && q.Get("error") != "":
@@ -121,6 +123,16 @@ func (a *apps) visit(r *http.Request, name string) (title, who, to string, err e
 		return title, who, "", err
 	}
 	return title, "", authorize + "?" + url.Values{"response_type": {"code"}, "scope": {"openid profile email"}, "client_id": {id}, "redirect_uri": {back}, "state": {"world"}}.Encode(), nil
+}
+
+// login is the app's client at the cell's identity, and its secret.
+func (a *apps) login(ctx context.Context, app *cellv1.App) (id, secret string, err error) {
+	var keys corev1.Secret
+	if err := a.kube.Get(ctx, client.ObjectKey{Namespace: "app-" + app.Name, Name: "oidc"}, &keys); err != nil {
+		return "", "", err
+	}
+	of := app.Spec.Access.Auth.SecretKeys
+	return string(keys.Data[cmp.Or(of.ClientID, "clientId")]), string(keys.Data[cmp.Or(of.ClientSecret, "clientSecret")]), nil
 }
 
 // who trades the code a browser brought for the person's name.

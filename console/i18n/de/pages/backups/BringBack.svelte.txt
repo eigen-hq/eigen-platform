@@ -1,7 +1,7 @@
-A file
-  Eine Datei
+A file or folder
+  Eine Datei oder ein Ordner
 
-it was deleted or overwritten
+deleted or overwritten
   gelöscht oder überschrieben
 
 entries are gone, or it shows wrong data
@@ -22,8 +22,8 @@ a look into the backup of ${w}, asked on the Backups page
 [what] copy
   =
 
-bring back one file as it was ${w}, asked on the Backups page
-  eine Datei zurück auf den Stand von ${w}, angefragt auf der Seite Backups
+bring back one ${f.path.endsWith("/") ? "folder" : "file"} as it was ${w}, asked on the Backups page
+  ${f.path.endsWith("/") ? "einen Ordner" : "eine Datei"} zurück auf den Stand von ${w}, angefragt auf der Seite Backups
 
 [what] file
   =
@@ -94,8 +94,8 @@ Go without it
 {base(r.file.shown)} is back.
   {base(r.file.shown)} ist zurück.
 
-{got?.beside ? `It lies next to the one there is now, as ${got.name}.` : "It lies where it was."} Some apps keep their own list of files and show it only after they next look through them.
-  {got?.beside ? `Sie liegt neben der jetzigen und heißt ${got.name}.` : "Sie liegt, wo sie war."} Manche Apps führen eine eigene Liste ihrer Dateien. Dort taucht sie erst auf, wenn die App das nächste Mal nachsieht.
+{got?.beside ? `It lies next to the one there is now, as ${got.name}.` : r.file.path.endsWith("/") ? "What was missing lies where it was, and what is there now stayed as it is." : "It lies where it was."} Some apps keep their own list of files and show it only after they next look through them.
+  {got?.beside ? `Sie liegt neben der jetzigen und heißt ${got.name}.` : r.file.path.endsWith("/") ? "Was fehlte, liegt wieder an seinem Platz, und was da war, ist geblieben." : "Sie liegt, wo sie war."} Manche Apps führen eine eigene Liste ihrer Dateien. Dort taucht sie erst auf, wenn die App das nächste Mal nachsieht.
 
 A copy of {called(r.app)} as it was {r.text} runs beside it.
   Eine Kopie von {called(r.app)} mit dem Stand von {r.text} läuft daneben.
@@ -130,8 +130,8 @@ You can leave this page; I tell you when it is done.
 Start over
   Von vorn
 
-A file from
-  Eine Datei aus
+Files from
+  Dateien aus
 
 What is missing?
   Was fehlt?
@@ -199,14 +199,14 @@ The moment to go back to
 What comes back
   Was zurückkommt
 
-Pick the file
-  Datei auswählen
+Pick what is missing
+  Auswählen, was fehlt
 
 ${called(app)} goes back
   ${called(app)} geht zurück
 
-It comes back next to the original; nothing is overwritten
-  Sie kommt neben das Original, überschrieben wird nichts
+Nothing that is there gets overwritten
+  Was da ist, wird nicht überschrieben
 
 reading what changed
   das Laden der geänderten Dateien
@@ -243,6 +243,9 @@ waits for a yes
 
 coming back …
   kommt zurück …
+
+Bring back {base(f.shown)}
+  {base(f.shown)} zurückholen
 
 More changed than shown. Not there? Ask me, or open a copy of the whole app.
   Es hat sich mehr geändert, als hier steht. Nicht dabei? Frag mich, oder öffne eine Kopie der ganzen App.

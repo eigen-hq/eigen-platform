@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -782,6 +783,7 @@ func (s *Server) saveMail(w http.ResponseWriter, r *http.Request, m keycloak.Mai
 		return err
 	}
 	s.relayNow(r.Context())
+	s.bringMissed(r.Context(), cell.ByMail)
 	v, err := s.mailView(r.Context(), &m)
 	if err != nil {
 		return err
@@ -866,7 +868,7 @@ func (s *Server) inviteUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 
 // invite mails the person an invite link valid for the given time, or
 // gives a one-time password where the cell sends no mail or no mail reaches
-// them: they have no address, or theirs is on the cell's own mail server. A
+// them: they have no address, or the cell's own mail server keeps theirs. A
 // mailbox here opens with the sign-in the invite is for, and its mail
 // passwords end with a lost second factor (E-785).
 func (s *Server) invite(ctx context.Context, name string, valid time.Duration) (keycloak.Invite, error) {
@@ -895,16 +897,106 @@ func (s *Server) invite(ctx context.Context, name string, valid time.Duration) (
 		}
 		ctx = keycloak.WithLetIn(ctx, apps, until)
 	}
-	inv, err := s.Identity.InviteUser(ctx, name, valid, !o.holds(u.Email))
+	kept, err := s.keepsMail(ctx, o, u.Email)
 	if err != nil {
-		return keycloak.Invite{}, identityError(err)
+		return keycloak.Invite{}, err
+	}
+	inv, err := s.Identity.InviteUser(ctx, name, valid, !kept)
+	if err != nil {
+		return keycloak.Invite{}, s.notInvited(ctx, u, err)
 	}
 	return inv, nil
 }
 
-// holds tells whether an address is on the cell's own mail server: a
-// person's mailbox here, or nobody's.
+// inviteNew mails the invite of an account just made, in the same step. An
+// account no mail reaches stays without one: its one-time password is made
+// when somebody is there to read it (inviteUser), and until then the account
+// shows that it has no invite.
+func (s *Server) inviteNew(ctx context.Context, u *keycloak.User, c *Caller) error {
+	if why, err := s.noInviteMail(ctx, u.Username, u.Email); err != nil || why != "" {
+		return err
+	}
+	company, err := cell.ReadCompany(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	send, cancel := detached(ctx)
+	defer cancel()
+	inv, err := s.invite(keycloak.WithInviter(send, c.Username, company), u.Username, inviteValid)
+	var said *Error
+	if errors.As(err, &said) && said.Code == inviteNotSent {
+		said.Detail += " There is no account yet either, so nothing is half done."
+	}
+	if err != nil || !inv.Mailed {
+		return err
+	}
+	u.Invite = &keycloak.InviteNote{At: s.now(), Expires: inv.Expires, By: c.Username}
+	return nil
+}
+
+// inviteNotSent is the code of an invite the mail server did not take.
+const inviteNotSent = "invite-not-sent"
+
+// notInvited says why a person got no invite. The sign-in only knows that its
+// mail did not go out, so the mail server is asked for the reason.
+func (s *Server) notInvited(ctx context.Context, u keycloak.User, err error) error {
+	var ke *keycloak.Error
+	if !errors.As(err, &ke) || ke.Status < 500 || !strings.Contains(ke.Body, "email") {
+		return identityError(err)
+	}
+	m, e := s.Identity.GetMail(ctx)
+	if e != nil || m == nil {
+		return identityError(err)
+	}
+	v := &Error{Status: http.StatusBadGateway, Code: inviteNotSent, Msg: "The invitation to " + cmp.Or(u.Name, u.Username) + " did not go out", Raw: err.Error(),
+		Detail: "The mail server takes the cell's mail, only not the one to " + u.Email + ".",
+		Next:   []Step{{Text: "Check the address for a typo, then send it again.", Operation: "updateUser"}}}
+	check := s.CheckMail
+	if check == nil {
+		check = checkSMTP
+	}
+	if e := check(ctx, *m); e != nil {
+		why := mailSaidNo(*m, e)
+		v.Detail, v.Raw = why.Msg+". "+why.Detail, why.Raw
+		v.Next = []Step{{Text: why.Next[0].Text, Operation: "setMail"}}
+	}
+	return v
+}
+
+// holds tells whether an address is on a domain of the cell's own mail
+// server.
 func (o *ownMail) holds(address string) bool {
 	_, d, _ := strings.Cut(address, "@")
 	return o != nil && d != "" && (strings.EqualFold(d, o.domain) || strings.EqualFold(d, o.cellDomain))
+}
+
+// keepsMail tells whether mail to an address ends here: in a mailbox of the
+// cell's own mail server, or with nobody. A company can run its cell under
+// the domain its mailboxes at a provider have: then the domain's MX names the
+// provider, and what the cell sends through another server gets there. Its
+// own server would look for the mailbox at home.
+func (s *Server) keepsMail(ctx context.Context, o *ownMail, address string) (bool, error) {
+	if !o.holds(address) {
+		return false, nil
+	}
+	m, err := s.Identity.GetMail(ctx)
+	if err != nil {
+		return false, identityError(err)
+	}
+	if m == nil || m.Own() {
+		return true, nil
+	}
+	if at := s.mailAtOf(ctx, address); at == nil || strings.EqualFold(at.At, o.host()) {
+		return true, nil
+	}
+	if s.Mailboxes == nil {
+		return false, nil
+	}
+	boxes, err := s.Mailboxes.List(ctx)
+	if err != nil {
+		s.log().Info("whose mailbox an address is was not checked, so it counts as one here", "error", err)
+		return true, nil
+	}
+	name, _, _ := strings.Cut(address, "@")
+	return slices.ContainsFunc(boxes, func(b stalwart.Mailbox) bool { return strings.EqualFold(b.Name, name) }), nil
 }

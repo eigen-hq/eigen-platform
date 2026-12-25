@@ -79,7 +79,7 @@ Their assistants read it too.
 Nobody: only you read it.
   Niemand, nur du liest es.
 
-Agents read it if it is for everyone or cell-admins, or while they work for someone who reads it; their task's transcript is open to every admin.
+Agents read it if it is for everyone or the admins, or while they work for someone who reads it; their task's transcript is open to every admin.
   Agenten lesen es, wenn es für alle oder für die Admins ist, oder während sie für eine Person arbeiten, die es liest. Das Gespräch zu ihrer Aufgabe können alle Admins lesen.
 
 Share

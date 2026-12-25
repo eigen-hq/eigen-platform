@@ -4,12 +4,13 @@
   // agents do alone, the two locks of signing in, who decides here, and
   // what else uses the cell's accounts. For admins and auditors; an auditor
   // reads it all and changes nothing.
+  import { ownOf } from "../../lib/access";
   import { api, must } from "../../lib/api/client";
   import { csv, download } from "../../lib/csv";
   import { slugOf } from "../../lib/groupname";
   import { prefs } from "../../lib/prefs.svelte";
   import { visit } from "../../lib/visit";
-  import { appsOf, companyApps, firstName, guestsOf, initials, nameOf, ordered, reach, staffOf, ROLES } from "../../lib/team";
+  import { appsOf, companyApps, firstName, guestsOf, initials, nameOf, ordered, reach, staffOf, ROLES, type App } from "../../lib/team";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -76,11 +77,13 @@
 
   // The title over the board names its file too.
   const WHO = "Who can use what";
-  // Every group, everyone from outside and every agent with every app, for whoever needs it as a table.
+  // Every group, every single person, everyone from outside and every agent with every app, for whoever needs it as a table.
   function exportList() {
     const SAY = { everyone: "everyone", direct: "yes", parent: "through its department" } as const;
+    const alone = (a: App, u: string) => ownOf(a, d!.groups)?.members.includes(u);
     const rows = [
       ...ordered(d!.groups).map((g) => [g.title, ...apps.map((a) => { const r = reach(a, g); return r ? SAY[r] : ""; })]),
+      ...staffOf(d!.users).filter((u) => apps.some((a) => alone(a, u.username))).map((u) => [`${nameOf(u)} (one by one)`, ...apps.map((a) => (a.open ? "everyone" : alone(a, u.username) ? "yes" : ""))]),
       ...guestsOf(d!.users).map((u) => { const may = new Set(appsOf(u, d!.apps, d!.groups).map((a) => a.name)); return [`${nameOf(u)} (from outside)`, ...apps.map((a) => (a.open ? "everyone" : may.has(a.name) ? "yes" : ""))]; }),
       ...(d!.agents ?? []).map((ag) => [`Agent ${ag.name}`, ...apps.map((a) => (ag.apps.includes("*") || ag.apps.includes(a.name) ? "yes" : ""))]),
     ];
@@ -98,7 +101,7 @@
     const bare = people.filter((u) => d!.security?.noSecondFactor.includes(u.username));
     const gone = apps.find((a) => !a.open && !a.firstSignIn.pending && a.groups.length && !a.groups.some((g) => d!.groups.some((x) => x.name === g)));
     const admins = d.security?.admins ?? [];
-    const loose = people.find((u) => u.active && u.username !== me.username && !ordered(d!.groups).some((g) => g.members.includes(u.username)));
+    const loose = people.find((u) => u.active && u.username !== me.username && !d!.groups.some((g) => !g.platform && g.members.includes(u.username)));
     return [
       !!d.policy && !d.policy.secondFactorRequired && bare.length > 0 && {
         key: `factor-${bare.length}`,

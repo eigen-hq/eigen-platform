@@ -4,6 +4,7 @@ import (
 	"context"
 	"maps"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -33,7 +34,8 @@ type rightsEntry struct {
 	of int64
 }
 
-// forget drops what is known of a person's access, which changed at now.
+// forget drops what is known of a person's access, which changed at now; of
+// everybody's without a username.
 func (r *rights) forget(username string, now time.Time) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -41,17 +43,21 @@ func (r *rights) forget(username string, now time.Time) {
 		r.changed = map[string]time.Time{}
 	}
 	r.changed[username] = now
-	maps.DeleteFunc(r.m, func(k [2]string, _ rightsEntry) bool { return k[0] == username })
+	maps.DeleteFunc(r.m, func(k [2]string, _ rightsEntry) bool { return username == "" || k[0] == username })
 }
 
-// accessChanged makes a change of people's access count at once, on every API
-// pod: for their apps, and for whoever comes with a token of theirs. It is
-// called after the change.
+// accessChanged makes a change of people's access count at once, for nobody
+// named everybody's: on every API pod, for their apps, for whoever comes with
+// a token of theirs, and on the pages they have open (E-1135). It is called
+// after the change.
 func (s *Server) accessChanged(ctx context.Context, usernames ...string) {
-	for _, name := range usernames {
-		s.rights.forget(name, s.now())
-		s.tellPods(ctx, toldAccess+" "+name)
+	if len(usernames) == 0 || len(usernames) > 50 { // a word between the pods is short
+		usernames = []string{""}
 	}
+	for _, name := range usernames {
+		s.rights.forget(name, s.now()) // here at once, whatever becomes of the word
+	}
+	s.tellPods(ctx, toldAccess+" "+strings.Join(usernames, " "))
 }
 
 // caller is who a token belongs to. What the identity said about it is
@@ -62,9 +68,12 @@ func (s *Server) caller(ctx context.Context, token string) (*Caller, error) {
 		return nil, err
 	}
 	s.rights.mu.Lock()
-	changed, ok := s.rights.changed[c.Username]
+	changed := s.rights.changed[c.Username]
+	if all := s.rights.changed[""]; all.After(changed) {
+		changed = all
+	}
 	s.rights.mu.Unlock()
-	if ok && !c.Checked.After(changed) {
+	if !changed.IsZero() && !c.Checked.After(changed) {
 		return s.Authenticate(context.WithValue(ctx, anew{}, true), token)
 	}
 	return c, nil

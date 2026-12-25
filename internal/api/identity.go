@@ -18,7 +18,6 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
-	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // Users and groups live in the identity; the API passes them through. An
@@ -199,6 +198,8 @@ type userRequest struct {
 	Guest bool       `json:"guest"`
 	Apps  []string   `json:"apps"`
 	Until *time.Time `json:"until"`
+	// Invite mails their invite in the same step (E-1136).
+	Invite bool `json:"invite"`
 }
 
 func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -214,6 +215,12 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	if req.Machine && req.Password != "" {
 		return errorf(http.StatusBadRequest, "Programs have no password of their own | They sign in with an app password. | Make one for it instead.")
+	}
+	if req.Invite && req.Machine {
+		return errorf(http.StatusBadRequest, "A program gets no invitation | It signs in with an app password. | Make one for it instead (createUserToken)")
+	}
+	if req.Invite && req.Password != "" {
+		return errorf(http.StatusBadRequest, "A password and an invitation do not go together | With the invitation, people choose their own password. | Leave the password out.")
 	}
 	// Checked before the owner check: the identity provider trims and
 	// folds what it stores, so " ada " would become ada there.
@@ -243,6 +250,11 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return err
 		}
 	}
+	if req.Invite && s.RateLimits {
+		if err := s.within(r.Context(), c.account(), costly["POST /v0/users/{name}/invite"]); err != nil {
+			return err
+		}
+	}
 	affects(r.Context(), "user/"+req.Username)
 	for _, a := range apps {
 		affects(r.Context(), "app/"+a.Name)
@@ -250,21 +262,29 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	for _, g := range req.Groups {
 		affects(r.Context(), "group/"+g)
 	}
-	u, err := s.Identity.CreateUser(r.Context(), keycloak.User{Username: req.Username, Name: req.Name, Email: req.Email, Groups: req.Groups, Machine: req.Machine}, req.Password)
+	// From here on it goes to its end, also when who asked for it is gone:
+	// they would not know of an account somebody never hears of.
+	ctx, cancel := detached(r.Context())
+	defer cancel()
+	u, err := s.Identity.CreateUser(ctx, keycloak.User{Username: req.Username, Name: req.Name, Email: req.Email, Groups: req.Groups, Machine: req.Machine}, req.Password)
 	if err != nil {
 		return identityError(err)
 	}
 	// All of it, or no account: half of it would keep someone out, or in for
 	// longer than was said.
-	if err := s.finishUser(r.Context(), &u, apps, req.Until, c); err != nil {
-		undo, cancel := detached(r.Context())
+	err = s.finishUser(ctx, &u, apps, req.Until, c)
+	if err == nil && req.Invite {
+		err = s.inviteNew(ctx, &u, c)
+	}
+	if err != nil {
+		undo, cancel := detached(ctx)
 		defer cancel()
 		if e := s.Identity.RemoveUser(undo, u.Username); e != nil {
 			s.log().Warn("an account made halfway stays", "user", u.Username, "error", e)
 		}
 		return err
 	}
-	v, err := s.viewPerson(r.Context(), u)
+	v, err := s.viewPerson(ctx, u)
 	if err != nil {
 		return err
 	}
@@ -679,6 +699,9 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if err := s.forget(ctx, name); err != nil {
+		return false, err
+	}
 	err = s.Identity.RemoveUser(ctx, name)
 	if errors.Is(err, keycloak.ErrServiceAccount) {
 		return false, errorf(http.StatusBadRequest, "This account belongs to an agent | It goes when the agent goes. | Remove the agent instead. | raw: %v", err)
@@ -690,6 +713,29 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 	// Gone, they read no shared mailbox (E-573).
 	s.syncSharedNow(hctx)
 	return waits, nil
+}
+
+// forget deletes what the platform keeps for the person of this name alone:
+// their keys for apps and the sign-in it kept for agents, which work on
+// without the account, what agents noted about them, knowledge nobody else
+// reads, their ratings. It goes before the account, since nobody could find
+// it after.
+func (s *Server) forget(ctx context.Context, name string) error {
+	users, err := s.Identity.ListUsers(ctx)
+	if err != nil {
+		return identityError(err)
+	}
+	u, ok := userNamed(users, name)
+	if !ok || u.UID == "" { // the deletion says so
+		return nil
+	}
+	if err = s.forgetSignIns(ctx, u.UID); err == nil && s.Notes != nil {
+		err = s.Notes.ForgetPerson(ctx, u.UID)
+	}
+	if err != nil {
+		return upstream(http.StatusServiceUnavailable, err, "%s is still here, because what the platform kept about them could not be deleted", cmp.Or(u.Name, name))
+	}
+	return nil
 }
 
 // deleteRemoved deletes the people removed 20 days ago or more who are
@@ -728,36 +774,26 @@ func (s *Server) deleteRemovedOne(ctx context.Context, name string) error {
 	if i < 0 || !s.due(users[i]) {
 		return nil
 	}
+	detail := "removed on " + users[i].Removed.Format("January 2") + ", deleted after 20 days"
+	if users[i].DropMailbox {
+		detail += " with the mailbox"
+	}
 	// The record starts before the deletion: one that cannot be written
 	// stops it, so no person goes without a trace.
-	var id int64
-	if s.Actions != nil {
-		id, err = s.Actions.StartAction(ctx, store.Action{ActorKind: store.ByOperator, Actor: operator, Action: "deleteUser",
-			Targets: []string{"user/" + name}, StartedAt: s.now().UTC()})
-		if err != nil {
-			return fmt.Errorf("%s not deleted: its record in the audit log: %w", name, err)
+	return s.asOperator(ctx, "deleteUser", "user/"+name, detail, func() error {
+		// The mailbox first: one that cannot go keeps the person for the next
+		// pass (E-272). The removal revoked the mail passwords, or the drain
+		// still revokes them; a locked person gets no new one.
+		if users[i].DropMailbox {
+			if err := s.dropMailbox(ctx, name); err != nil {
+				return err
+			}
 		}
-	}
-	// The mailbox first: one that cannot go keeps the person for the next
-	// pass (E-272). The removal revoked the mail passwords, or the drain
-	// still revokes them; a locked person gets no new one.
-	with := ""
-	if users[i].DropMailbox {
-		err, with = s.dropMailbox(ctx, name), " with the mailbox"
-	}
-	if err == nil {
-		err = identityError(s.Identity.RemoveUser(ctx, name))
-	}
-	if s.Actions != nil {
-		outcome, detail := store.Succeeded, "removed on "+users[i].Removed.Format("January 2")+", deleted after 20 days"+with
-		if err != nil {
-			outcome, detail = store.Failed, err.Error()
+		if err := s.forget(ctx, name); err != nil {
+			return err
 		}
-		if eerr := s.Actions.EndAction(ctx, id, s.now().UTC(), outcome, detail, nil); eerr != nil {
-			err = errors.Join(err, eerr)
-		}
-	}
-	return err
+		return identityError(s.Identity.RemoveUser(ctx, name))
+	})
 }
 
 // updateUser changes a person's name or mail address; a field left out
@@ -1176,6 +1212,11 @@ type groupView struct {
 	Members []string `json:"members"`
 	Kind    string   `json:"kind"`
 	Parent  string   `json:"parent,omitempty"`
+	// Platform marks the platform's own, a role or its agents and devices;
+	// App one that holds the people an app opens to one by one (E-1137).
+	// Neither is a group of the company to pick.
+	Platform bool   `json:"platform,omitempty"`
+	App      string `json:"app,omitempty"`
 }
 
 func viewGroup(g keycloak.Group) groupView {
@@ -1188,7 +1229,7 @@ func viewGroup(g keycloak.Group) groupView {
 	if kind == "" {
 		kind = "group"
 	}
-	return groupView{Name: g.Name, Title: cmp.Or(g.Title, g.Name), Members: members, Kind: kind, Parent: g.Parent}
+	return groupView{Name: g.Name, Title: groupCalled(g), Members: members, Kind: kind, Parent: g.Parent, Platform: roleGroup(g.Name), App: g.App}
 }
 
 // groupKind checks a kind and parent from a request: a team has its
@@ -1211,13 +1252,24 @@ func (s *Server) listGroups(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if err != nil {
 		return identityError(err)
 	}
+	var users []keycloak.User
+	if slices.ContainsFunc(groups, func(g keycloak.Group) bool { return g.App != "" }) {
+		if users, err = s.Identity.ListUsers(r.Context()); err != nil {
+			return identityError(err)
+		}
+	}
 	out := []groupView{}
 	for _, g := range groups {
 		// Who is from outside stands with each person: this is no group to
 		// pick for an app or a budget.
-		if g.Name != GroupGuests {
-			out = append(out, viewGroup(g))
+		if g.Name == GroupGuests {
+			continue
 		}
+		v := viewGroup(g)
+		if g.App != "" {
+			v.Title = appGroupCalled(g, users)
+		}
+		out = append(out, v)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	writeJSON(w, http.StatusOK, out)
@@ -1307,6 +1359,7 @@ func (s *Server) setGroupStructure(w http.ResponseWriter, r *http.Request, _ *Ca
 	if err != nil {
 		return identityError(err)
 	}
+	s.accessChanged(r.Context())
 	actionDetail(r.Context(), strings.TrimSpace(kind+" "+req.Parent))
 	writeJSON(w, http.StatusOK, viewGroup(g))
 	return nil

@@ -7,6 +7,7 @@
   import type { components } from "../../lib/api/schema";
   import { asStored, bytes, storedBody, trimSpace, utf8 } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { boxOf, keep, recall } from "../../lib/draft";
   import { groupName } from "../../lib/groupname";
   import Sheet from "../../ds/Sheet.svelte";
 
@@ -21,15 +22,24 @@
   const e0 = untrack(() => entry);
   let busy = $state(false);
   let actFailed = $state<unknown>(null);
-  const form = $state<Form>(
-    e0
-      ? { id: e0.id, title: e0.title, body: e0.body ?? "", ref: e0.ref ?? "", app: e0.app ?? "", readers: [...e0.readers], reviewBy: e0.reviewBy ?? "", updatedAt: e0.updatedAt }
-      : { id: "", title: "", body: "", ref: "", app: "", readers: ["*"], reviewBy: "", updatedAt: "" },
-  );
   // Single people, by username, comma separated; those the entry was
   // shared with stay the accounts read (E-161).
   const known: Record<string, string> = e0?.names ?? {};
-  let people = $state((e0?.readers ?? []).filter((r) => known[r]).map((r) => known[r]).join(", "));
+  const start: { form: Form; people: string } = {
+    form: e0
+      ? { id: e0.id, title: e0.title, body: e0.body ?? "", ref: e0.ref ?? "", app: e0.app ?? "", readers: [...e0.readers], reviewBy: e0.reviewBy ?? "", updatedAt: e0.updatedAt }
+      : { id: "", title: "", body: "", ref: "", app: "", readers: ["*"], reviewBy: "", updatedAt: "" },
+    people: (e0?.readers ?? []).filter((r) => known[r]).map((r) => known[r]).join(", "),
+  };
+  // What someone wrote stays until it is shared or closed, also when the page loads again (E-1056).
+  const key = untrack(() => boxOf(me.username, "share", e0?.id ?? "")), kept = recall(key), untouched = JSON.stringify(start);
+  const { form: from, people: names } = kept ? (JSON.parse(kept) as typeof start) : start;
+  const form = $state<Form>(from);
+  let people = $state(names);
+  $effect(() => {
+    const now = JSON.stringify({ form, people });
+    keep(key, now === untouched ? "" : now);
+  });
   // Groups to share with are the person's own, and those the entry was
   // shared with when opened, so one unchecked can be checked again.
   const groups = $derived([...new Set([...me.groups, ...(e0?.readers ?? []).filter((r) => r.startsWith("group:")).map((r) => r.slice(6))])]);
@@ -43,7 +53,9 @@
   const refBytes = $derived(bytes(trimSpace(form.ref)));
   const title = (app: string) => apps.find((a) => a.name === app)?.title ?? app;
   const close = () => {
-    if (!busy) onclose();
+    if (busy) return;
+    keep(key, "");
+    onclose();
   };
   async function save(e: SubmitEvent) {
     e.preventDefault();
@@ -56,6 +68,7 @@
     actFailed = null;
     try {
       const saved = must(id ? await api.PUT("/v0/context/{id}", { params: { path: { id } }, body: { ...body, updatedAt } }) : await api.POST("/v0/context", { body }));
+      keep(key, "");
       onsaved(saved);
     } catch (err) {
       actFailed = err;
@@ -126,7 +139,7 @@
         {#if !form.readers.includes("*")}
           <label>People<input bind:value={people} placeholder="Usernames, comma separated" autocomplete="off" /></label>
         {/if}
-        <small>{form.readers.some((r) => !r.startsWith("user:")) || people.trim() ? "Their assistants read it too." : "Nobody: only you read it."}{me.role === "admin" ? " Agents read it if it is for everyone or cell-admins, or while they work for someone who reads it; their task's transcript is open to every admin." : ""}</small>
+        <small>{form.readers.some((r) => !r.startsWith("user:")) || people.trim() ? "Their assistants read it too." : "Nobody: only you read it."}{me.role === "admin" ? " Agents read it if it is for everyone or the admins, or while they work for someone who reads it; their task's transcript is open to every admin." : ""}</small>
       </fieldset>
       <div class="acts">
         <button type="submit" class="b p" disabled={busy || !titleLength || titleLength > 200 || (!storedBody(form.body) && !trimSpace(form.ref)) || size > MAX || refBytes > 2048}>{form.id ? "Save the change" : "Share"}</button>

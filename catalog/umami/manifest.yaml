@@ -22,6 +22,10 @@ metadata:
 spec:
   title: Umami
   usedFor: Visitor analytics
+  words:
+    de:
+      usedFor: Besucherzahlen
+      description: Sehen, wie viele deine Webseite besuchen oder dein Produkt nutzen, woher sie kommen und was sie tun, ohne Cookies und ohne Daten an andere zu geben.
   version: "3.5.1"
   autoUpdate: true
   # Digest of the multi-arch index of the image for this version, verified
@@ -107,7 +111,7 @@ spec:
             set -u
             geo=/app/cell-geo
             release=https://github.com/sapics/ip-location-db/releases/download
-            want=$(curl -fsSL --max-time 30 "$release/checksum/iptoasn-country.mmdb.sha256" | cut -d' ' -f1)
+            want=$(curl -fsSL --connect-timeout 5 --max-time 30 "$release/checksum/iptoasn-country.mmdb.sha256" | cut -d' ' -f1)
             if [ -n "$want" ] && [ "$want" != "$(cat "$geo/countries.sha256" 2>/dev/null)" ]; then
               if curl -fsSL --max-time 300 -o "$geo/countries.new" "$release/latest/iptoasn-country.mmdb" &&
                 [ "$(sha256sum "$geo/countries.new" | cut -d' ' -f1)" = "$want" ]; then

@@ -102,7 +102,7 @@
         ctx.strokeStyle = body(al);
         ctx.stroke();
       }
-    });
+    }, 20);
     return () => (drawn?.stop(), at.stop());
   });
   $effect(() => (void pct, void bad, drawn?.kick()));

@@ -3,9 +3,10 @@
   // the path picks.
   import { onMount, tick } from "svelte";
   import { asked, change, finishSignIn, lasts, signIn, signOut } from "./lib/api/auth";
-  import { api, ApiError, must, noAnswer, onStarting, setCaller, type Caller } from "./lib/api/client";
+  import { api, ApiError, isEnded, must, noAnswer, onEnded, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
   import { turned } from "@cell/ui/keyboard";
+  import { onAway } from "./lib/api/starts";
   import { newest, STALE } from "@cell/ui/newest";
   import { speak } from "./lib/languages";
   import { route } from "./lib/route";
@@ -31,12 +32,12 @@
   import type { PageProps } from "./pages/page";
   import { adoptZone } from "./lib/adoptzone";
 
-  let startsMail = $state(0);
-  onStarting((on) => (startsMail += on ? 1 : -1));
+  let waiting = $state({ mail: 0, signin: 0 });
+  onAway((on, what) => (waiting[what] += on ? 1 : -1));
 
   const cell = location.hostname.replace(/^console\./, "");
 
-  let screen = $state<{ kind: "loading" } | { kind: "new"; token: string } | { kind: "error"; message: string; /** Nothing answered: the console looks again by itself. */ away?: boolean } | { kind: "ready"; me: Caller }>({ kind: "loading" });
+  let screen = $state<{ kind: "loading" } | { kind: "new"; token: string } | { kind: "error"; /** What happened, where the console itself is fine. */ title?: string; message: string; /** Nothing answered: the console looks again by itself. */ away?: boolean } | { kind: "ready"; me: Caller }>({ kind: "loading" });
   let path = $state(location.pathname);
   // The first part of the path picks the view; the rest is the view's (for
   // example /apps/<name> opens that app).
@@ -49,15 +50,15 @@
     admin: { is: "Admin, runs the cell", not: "" },
     manager: {
       is: "Manager, decides for their departments",
-      not: "You see the state of the cell and decide on updates, restarts and restores of apps open only to your departments. Everything else waits for an admin (cell-admins).",
+      not: "You see the state of the cell and decide on updates, restarts and restores of apps open only to your departments. Everything else waits for an admin.",
     },
     auditor: {
       is: "Auditor, reads the cell and its record",
-      not: "You see the state of the cell, the audit log and what gets in and leaves, and change nothing. Agents and what runs inside the apps are for admins (cell-admins).",
+      not: "You see the state of the cell, the audit log and what gets in and leaves, and change nothing. Agents and what runs inside the apps are for admins.",
     },
     viewer: {
       is: "Viewer, reads the cell",
-      not: "You see the state of the cell: apps, changes, backups and machines. People, agents and what runs inside the apps are for admins (cell-admins), as are all changes.",
+      not: "You see the state of the cell: apps, changes, backups and machines. People, agents and what runs inside the apps are for admins, as are all changes.",
     },
   };
   // People without a role run nothing; they share knowledge (E-147).
@@ -97,7 +98,7 @@
       const tasks = t ? must(t) : [];
       if (screen.kind === "ready") tell(tasks, screen.me.username);
       // The cell's own work: a question somebody asks for themselves is none of it (E-892).
-      const busy = (admin ? tasks : []).filter((x) => x.phase === "Pending" || x.phase === "Running");
+      const busy = (admin ? tasks : []).filter((x) => (x.phase === "Pending" && !x.waits) || x.phase === "Running");
       const down = must(a).filter(isDown).length;
       standing = { down, working: busy.length };
       const waits = (...kinds: string[]) => inbox.items.some((i) => kinds.includes(i.kind));
@@ -189,8 +190,13 @@
   // then the console says so instead of staying as it was.
   function broke(x: unknown) {
     const e = noAnswer(x);
+    if (isEnded(e)) {
+      const { error, detail, next } = e.problem;
+      return void (screen = { kind: "error", title: `${error}.`, message: [detail, next?.[0]?.text].filter(Boolean).join(" ") });
+    }
     screen = { kind: "error", message: e.message.split(" Details: ")[0]!, away: e instanceof ApiError && e.problem.code === "unavailable" };
   }
+  onEnded(broke);
   $effect(() => {
     if (screen.kind !== "error" || !screen.away) return;
     const t = setInterval(() => fetch("/v0/login").then((r) => r.ok && location.reload(), () => {}), 10_000); // not there yet: again in ten seconds
@@ -333,14 +339,14 @@
 </script>
 
 {#if screen.kind === "loading"}
-  <div class="notice" role="status"><Mascot mood="hello" size={48} /><p>Signing you in …</p></div>
+  <div class="notice alone" role="status"><Mascot mood="hello" size={48} /><p>Signing you in …</p></div>
 {:else if screen.kind === "new"}
   {@const { token } = screen}
   <Page of={WELCOME}>{#snippet children(P)}<P {cell} {token} />{/snippet}</Page>
 {:else if screen.kind === "error"}
-  <div class="notice" role="alert">
+  <div class="notice alone" role="alert">
     <Mascot mood="worry" size={48} />
-    <h1>I could not open the console.</h1>
+    <h1>{screen.title ?? "I could not open the console."}</h1>
     <p>{screen.message}</p>
     {#if screen.away}
       <p>I keep trying and open it as soon as it answers. If the whole cell is lost, your emergency sheet brings it back.</p>
@@ -397,7 +403,7 @@
     {/if}
   </Shell>
 {/if}
-<Starting mail={startsMail} />
+<Starting {...waiting} />
 
 <style>
   .readonly.start {

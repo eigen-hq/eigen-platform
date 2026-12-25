@@ -112,8 +112,8 @@ this change
 I cannot find this change.
   Diese Änderung finde ich nicht.
 
-It may be older than the log keeps.
-  Vielleicht ist sie so alt, dass sie nicht mehr im Protokoll steht.
+The link is old, or it was never made.
+  Der Link ist alt, oder es gab sie nie.
 
 Looking at this change
   Ich sehe mir diese Änderung an
@@ -157,8 +157,14 @@ Show every day
 Show the whole week
   Ganze Woche zeigen
 
+That is everything.
+  Das ist alles.
+
 Show older changes
   Ältere Änderungen zeigen
+
+reading older changes
+  das Laden älterer Änderungen
 
 Put off
   Verschoben

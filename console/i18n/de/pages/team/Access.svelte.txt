@@ -4,6 +4,9 @@ Who can use what
 through its department
   über die Abteilung
 
+${nameOf(u)} (one by one)
+  ${nameOf(u)} (einzeln)
+
 ${nameOf(u)} (from outside)
   ${nameOf(u)} (von außen)
 

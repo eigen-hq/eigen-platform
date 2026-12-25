@@ -67,10 +67,10 @@ func (s *Server) keepRequests(ctx context.Context) {
 		if all = all || time.Since(looked) > time.Minute; all {
 			looked = time.Now()
 		}
-		if err := s.moveRequests(ctx, all); err != nil && ctx.Err() == nil {
+		if err := cell.Try(ctx, func(ctx context.Context) error { return s.moveRequests(ctx, all) }); err != nil && ctx.Err() == nil {
 			s.log().Error("moving requests on", "error", err)
 		}
-		if err := s.tellRequests(ctx); err != nil && ctx.Err() == nil {
+		if err := cell.Try(ctx, s.tellRequests); err != nil && ctx.Err() == nil {
 			s.log().Error("telling of requests", "error", err)
 		}
 		select {
@@ -499,10 +499,16 @@ func (s *Server) approveWithin(ctx context.Context, c *Caller, q *cellv1.Request
 	if err := json.Unmarshal(cr.Spec.Patch.Raw, &spec); err != nil {
 		return fmt.Errorf("change %s: %w", cr.Name, err)
 	}
-	gets := q.Status.Decision.Gets
-	if q.Status.Decision.Way == waySource && dep.Spec.Input.Kind == "git" {
-		// What the cell builds from the repository the admin saw.
-		gets = append(slices.Clone(gets), "image/"+repo(dep.Status.Image))
+	gets := slices.Clone(q.Status.Decision.Gets)
+	if q.Status.Decision.Way == waySource {
+		// What comes from the repository the admin saw.
+		its := itsImages(dep, cr.Spec.App)
+		if cr.Spec.Requester.Kind != "Agent" {
+			its = append(its, repo(dep.Status.Image)) // the rules read it there
+		}
+		for _, image := range its {
+			gets = append(gets, "image/"+image)
+		}
 	}
 	if more := beyond(spec.Access.Subdomain, &spec, gets); len(more) > 0 {
 		return nil
@@ -703,7 +709,7 @@ func (s *Server) tellAdmins(ctx context.Context, now *requestsNow, r *outreach, 
 		if q.Status.Failed != "" {
 			l.Say = append(l.Say, "It was approved before, but setting it up did not work. It needs another look.")
 		}
-		if err := r.tell(ctx, s, who+" asks for: "+title, l.Text()); err != nil {
+		if err := r.tell(ctx, s, q.Spec.Person.ID, who+" asks for: "+title, l.Text()); err != nil {
 			return err
 		}
 	}
@@ -750,13 +756,14 @@ func (s *Server) adminReach(ctx context.Context) (*outreach, error) {
 	return r, err
 }
 
-// tell mails the admins and sends to every channel. Once it went out
+// tell mails the admins and sends to every channel, by the account id
+// without the one whose own doing it is (E-1139). Once it went out
 // somewhere it counts (E-267); with nowhere to go it counts too. A request
 // can wait: an admin in their quiet hours finds it in the console (E-554).
-func (r *outreach) tell(ctx context.Context, s *Server, subject, body string) error {
+func (r *outreach) tell(ctx context.Context, s *Server, by, subject, body string) error {
 	var to []string
 	for _, u := range r.users {
-		if u.Active && u.Email != "" && slices.Contains(u.Groups, GroupAdmins) && !r.quiet(u) {
+		if u.Active && u.Email != "" && slices.Contains(u.Groups, GroupAdmins) && (by == "" || u.UID != by) && !r.quiet(u) {
 			to = append(to, u.Email)
 		}
 	}
@@ -777,10 +784,11 @@ func (r *outreach) tell(ctx context.Context, s *Server, subject, body string) er
 	return errors.Join(mailErr, err)
 }
 
-// send is the Server's way to send a mail, or the mail server's.
+// send is the Server's way to send a mail, or the mail server's. A mail that
+// reached some of its people went out.
 func (s *Server) send(ctx context.Context, m cell.Mail, to []string, subject, body string) error {
 	if s.Send != nil {
-		return s.Send(ctx, m, to, subject, body)
+		return cell.Reached(s.Send(ctx, m, to, subject, body))
 	}
-	return m.Send(ctx, to, subject, body)
+	return cell.Reached(m.Send(ctx, to, subject, body))
 }

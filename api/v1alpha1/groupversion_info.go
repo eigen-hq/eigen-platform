@@ -47,7 +47,8 @@ var (
 	// (E-564): it never touches an app installed since.
 	LabelLeftover = GroupVersion.Group + "/leftover"
 	// AnnotationDescription and AnnotationCategory on a catalog entry say in
-	// plain words what the app is for and where the catalog files it.
+	// plain words what the app is for and where the catalog files it. In
+	// other languages the first is AppSpec.Words.
 	AnnotationDescription = GroupVersion.Group + "/description"
 	AnnotationCategory    = GroupVersion.Group + "/category"
 	// AnnotationSource on a catalog entry is the address of the project's
@@ -119,10 +120,12 @@ var (
 	// the app's files from it to the newer backup it names, at
 	// AnnotationChangesAsked (RFC 3339); the operator runs restic diff in a
 	// Job whose pods carry LabelChangesOf, the backup's UID, and the API
-	// reads their log (E-570).
+	// reads their log (E-570). It ends with ChangesEnd: a machine that lost
+	// the log says something else, which must not read as "nothing changed".
 	AnnotationChangesTo    = GroupVersion.Group + "/changes-to"
 	AnnotationChangesAsked = GroupVersion.Group + "/changes-asked"
 	LabelChangesOf         = GroupVersion.Group + "/changes-of"
+	ChangesEnd             = "end of changes"
 	// AnnotationAssistant on a task is "true" when an app acting for a
 	// person opened or answered it, and "false" when none did: a person's
 	// own assistant or outside agent speaks for them (E-710). A task

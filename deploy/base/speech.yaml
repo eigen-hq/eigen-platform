@@ -51,6 +51,7 @@ spec:
             - name: http
               containerPort: 5092
           # The models load before the server listens.
+          startupProbe: {httpGet: {path: /health, port: http}, periodSeconds: 1, failureThreshold: 86400}
           readinessProbe:
             httpGet: {path: /health, port: http}
           volumeMounts:
@@ -144,6 +145,7 @@ spec:
           ports:
             - name: wyoming
               containerPort: 10200
+          startupProbe: {tcpSocket: {port: wyoming}, periodSeconds: 1, failureThreshold: 86400}
           readinessProbe:
             tcpSocket: {port: wyoming}
           volumeMounts:

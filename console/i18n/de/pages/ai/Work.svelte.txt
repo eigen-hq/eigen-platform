@@ -7,6 +7,9 @@ Stopped by ${byWhom(x.stopped.by)}
 No answer
   Keine Antwort
 
+Waits
+  Wartet
+
 {tasks.length - rows} more
   {tasks.length - rows} weitere
 
@@ -36,6 +39,12 @@ ${list.length - SHOWN} more
 
 Open {shelf.title} ›
   {shelf.title} öffnen ›
+
+Look further back
+  Weiter zurückschauen
+
+reading what is older
+  das Laden älterer Aufgaben
 
 Nothing yet. Ask below, or from any app's page.
   Noch nichts. Frag hier unten oder auf der Seite einer App.

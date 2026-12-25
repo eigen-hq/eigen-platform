@@ -118,3 +118,48 @@ func TestIdle(t *testing.T) {
 		t.Errorf("a request that hangs: %v after %v", err, time.Since(start))
 	}
 }
+
+// A rule of the bucket counts when it takes away what lies under the folder,
+// and the soonest of them (E-1064).
+func TestTakes(t *testing.T) {
+	rule := func(inner string) string { return "<Rule><Status>Enabled</Status>" + inner + "</Rule>" }
+	for _, c := range []struct{ name, rules, want string }{
+		{"none", "", ""},
+		{"all of them", rule("<Filter/><Expiration><Days>30</Days></Expiration>"), "deletes every file 30 days after it was written"},
+		{"the older form", rule("<Prefix></Prefix><Expiration><Days>1</Days></Expiration>"), "deletes every file a day after it was written"},
+		{"the folder it lies in", rule("<Filter><Prefix>acme</Prefix></Filter><Expiration><Date>2027-03-01T00:00:00Z</Date></Expiration>"), "deletes every file on 2027-03-01"},
+		{"a folder in it, with more", rule("<Filter><And><Prefix>acme.example/wiki/</Prefix><ObjectSizeGreaterThan>1</ObjectSizeGreaterThan></And></Filter><Expiration><Days>9</Days></Expiration>"), "deletes every file 9 days after it was written"},
+		{"another folder", rule("<Filter><Prefix>logs/</Prefix></Filter><Expiration><Days>30</Days></Expiration>"), ""},
+		{"switched off", strings.Replace(rule("<Filter/><Expiration><Days>30</Days></Expiration>"), "Enabled", "Disabled", 1), ""},
+		{"only what has a tag", rule("<Filter><Tag><Key>a</Key><Value>b</Value></Tag></Filter><Expiration><Days>30</Days></Expiration>"), ""},
+		{"only what was deleted or never finished", rule("<Filter/><Expiration><ExpiredObjectDeleteMarker>true</ExpiredObjectDeleteMarker></Expiration><NoncurrentVersionExpiration><NoncurrentDays>7</NoncurrentDays></NoncurrentVersionExpiration><AbortIncompleteMultipartUpload><DaysAfterInitiation>7</DaysAfterInitiation></AbortIncompleteMultipartUpload>"), ""},
+		{"a slow archive, a quick one", rule("<Filter/><Transition><Days>30</Days><StorageClass>STANDARD_IA</StorageClass></Transition><Transition><Days>90</Days><StorageClass>GLACIER</StorageClass></Transition>"), "moves every file to a slow archive 90 days after it was written"},
+		{"the soonest that deletes", rule("<Filter/><Transition><Days>9</Days><StorageClass>DEEP_ARCHIVE</StorageClass></Transition>") + rule("<Filter/><Expiration><Days>90</Days></Expiration>") + rule("<Filter/><Expiration><Days>60</Days></Expiration>"), "deletes every file 60 days after it was written"},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if _, asked := r.URL.Query()["lifecycle"]; r.URL.Path != "/bkt" || !asked {
+				t.Errorf("asked for %s", r.URL)
+			}
+			if c.rules == "" {
+				w.WriteHeader(http.StatusNotFound)
+				_, _ = io.WriteString(w, "<Error><Code>NoSuchLifecycleConfiguration</Code></Error>")
+				return
+			}
+			_, _ = io.WriteString(w, `<LifecycleConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">`+c.rules+"</LifecycleConfiguration>")
+		}))
+		r, err := (&Client{URL: srv.URL}).Takes(context.Background(), "bkt", "acme.example/")
+		srv.Close()
+		got := ""
+		if r != nil {
+			got = r.String()
+		}
+		if err != nil || got != c.want {
+			t.Errorf("%s: %q %v, want %q", c.name, got, err, c.want)
+		}
+	}
+	refuses := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusForbidden) }))
+	defer refuses.Close()
+	if r, err := (&Client{URL: refuses.URL}).Takes(context.Background(), "bkt", ""); r != nil || err == nil {
+		t.Errorf("a key that may not read them: %v %v", r, err)
+	}
+}

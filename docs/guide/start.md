@@ -17,7 +17,7 @@ What it finds out by itself is on the same screen for you to correct: your compa
 2. Guide: Install an app. Leave out what you do not want, or press **Something else** to add more. It takes a few minutes, and you need not wait. What your machine has no room for says so, with **Add a machine** beside it: **Set up what fits** starts the rest now, and what waits starts by itself once there is room.
 3. Guide: Choose the AI models. With a model, the agents look into problems and answer you.
 4. Guide: Set where backups go. Your apps' data is then copied every day.
-5. Guide: Set up the cell's mail. Your own address and its password are enough. Then invites, warnings and password resets reach people by mail. Without a mailbox to send from, open **No mailbox to send from?** and let the cell's own mail server do it: its first start takes up to five minutes, and you go on meanwhile with **Go on while it starts**.
+5. Guide: Set up the cell's mail. Your own address and its password are enough. Then invites, warnings and password resets reach people by mail. Without a mailbox to send from, open **No mailbox to send from?** and let the cell's own mail server do it: its first start takes up to two minutes, and you go on meanwhile with **Go on while it starts**.
 6. Guide: Add a person. Paste everyone at once, as they stand in a mail or a list. Let one of them run the cell with you, so it never depends on you alone.
 
 Steps 3 to 5 are logins only you have. What your host took care of is not asked.
@@ -30,6 +30,7 @@ Result: your people sign in to the apps they need, and the cell looks after itse
 - AI, mail and people can be left out for good. You can still do them at any time.
 - **Look around first** opens Start instead. The next open step waits there for you.
 - To go on with the setup, open `https://console.{{domain}}/setup`.
+- Your people can start while you still set things up. When one of them asks for something, an agent has a question or something is wrong, a line above the question says so. **Look at it** opens it, and **Overview** brings you back to the setup.
 
 ## The plan does not fit
 

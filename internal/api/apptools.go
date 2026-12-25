@@ -9,29 +9,43 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
 
 // appToolsClient calls the gateway's listener for the API. A tool may take a
 // while; it does not follow redirects.
 var appToolsClient = &http.Client{Timeout: time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
-// listAppTools lists the tools of an app's MCP endpoint (E-143), a page
-// at a time: the answer's nextCursor is the next call's cursor.
+// appToolPath is callAppTool's path.
+const appToolPath = "/v0/apps/{name}/tools/{tool}"
+
+// listAppTools lists what an app's MCP endpoint offers (E-143), each tool in a
+// line: findOperation says what one takes (E-1204).
 func (s *Server) listAppTools(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	params := map[string]any{}
-	if cursor := r.URL.Query().Get("cursor"); cursor != "" {
-		params["cursor"] = cursor
-	}
-	res, err := s.appTool(r, c, "tools/list", params)
+	ctx := r.Context()
+	app, err := s.app(ctx, r.PathValue("name"))
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusOK, res)
+	p, err := s.personOf(ctx, c)
+	if err != nil {
+		return err
+	}
+	o, err := s.offerOf(ctx, app, p)
+	if err != nil {
+		return err
+	}
+	tools := []toolFound{}
+	for i := range o.tools {
+		tools = append(tools, o.tools[i].short(app.Name))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"tools": tools})
 	return nil
 }
 
@@ -41,7 +55,7 @@ func (s *Server) callAppTool(w http.ResponseWriter, r *http.Request, c *Caller) 
 		// Raw, so that a large number reaches the tool as it was written.
 		Arguments map[string]json.RawMessage `json:"arguments"`
 	}
-	if err := readJSON(r, &body); err != nil {
+	if err := readJSONUpTo(r, &body, maxCallBody); err != nil {
 		return err
 	}
 	if body.Arguments == nil {
@@ -50,28 +64,45 @@ func (s *Server) callAppTool(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if err := oneKeyEach(body.Arguments); err != nil {
 		return err
 	}
-	tool := r.PathValue("tool")
+	ctx, tool := r.Context(), r.PathValue("tool")
+	app, err := s.app(ctx, r.PathValue("name"))
+	if err != nil {
+		return err
+	}
+	p, err := s.personOf(ctx, c)
+	if err != nil {
+		return err
+	}
+	t, err := s.toolOf(ctx, app, p, tool)
+	if err != nil {
+		return err
+	}
+	tool = t.name
+	if err := t.fits(app, body.Arguments); err != nil {
+		return err
+	}
 	if c.Role == RoleAgent {
-		read, mark, err := s.harmless(r, c, tool, body.Arguments)
+		err := s.harmless(ctx, app, t, body.Arguments)
 		if e := (*Error)(nil); errors.As(err, &e) && e.Code == "propose-step" {
-			return s.toolByRule(w, r, c, tool, body.Arguments, mark, e)
+			return s.byRule(w, ctx, c, app, toolCall(tool, body.Arguments), t.mark, e)
 		}
 		if err != nil {
 			return err
 		}
 		// A read repeats after a restart; a tool that adds runs once (E-184).
-		if ran := taskOf(r.Context()).Ran; ran != "" && !read {
+		if ran := taskOf(ctx).Ran; ran != "" && !t.reads() {
 			return errorf(http.StatusConflict, "%s", ran)
 		}
 	}
-	res, err := s.appTool(r, c, "tools/call", map[string]any{"name": tool, "arguments": body.Arguments})
+	res, err := s.mcpCall(ctx, app, p, "tools/call", map[string]any{"name": tool, "arguments": body.Arguments})
 	if err != nil {
 		return err
 	}
+	s.usedTool(ctx, c, app.Name)
 	// The tool ran and said it failed: the caller gets its answer, the
 	// record says it failed.
 	if toolFailed(res) {
-		actionFailed(r.Context())
+		actionFailed(ctx)
 	}
 	writeJSON(w, http.StatusOK, res)
 	return nil
@@ -97,42 +128,25 @@ func toolFailed(res json.RawMessage) bool {
 	return json.Unmarshal(res, &out) == nil && out.IsError
 }
 
-// toolByRule records a call of a tool that may change the app as a
-// change when a rule of the app covers it (E-608, E-618), else answers
-// propose.
-func (s *Server) toolByRule(w http.ResponseWriter, r *http.Request, c *Caller, tool string, args map[string]json.RawMessage, mark toolMark, propose *Error) error {
-	ctx := r.Context()
-	app, err := s.app(ctx, r.PathValue("name"))
-	if err != nil {
-		return err
+// noTool is the answer to a call of a tool app does not have, with those it
+// has: the name was close, mostly.
+func noTool(app *cellv1.App, tool string, o *appTools) error {
+	names := make([]string, len(o.tools))
+	for i := range o.tools {
+		names[i] = o.tools[i].name
 	}
-	return s.byRule(w, ctx, c, app, toolCall(tool, args), mark, propose)
+	slices.Sort(names)
+	return &Error{Status: http.StatusNotFound, Code: "no-tool", Msg: fmt.Sprintf("%s has no tool %s", titleOf(app), tool), Detail: "Nothing was done.",
+		Next: []Step{{Text: "Take one it has: " + modeltext.Start(strings.Join(names, ", "), maxNames) + ".", Operation: callTool}}}
 }
 
 // harmless refuses a tool the app does not mark as read-only or as only
 // adding: an agent does not destroy data, a person decides that (E-95), and
 // one that reaches outside the cell (E-862).
 // Without the marks MCP counts a tool as destructive. The marks are the
-// app's own, the app that runs the tool anyway. read tells a tool that
-// only reads; mark is what the app says of it, also when it is refused.
-func (s *Server) harmless(r *http.Request, c *Caller, tool string, args map[string]json.RawMessage) (read bool, mark toolMark, err error) {
-	ctx := r.Context()
-	app, err := s.app(ctx, r.PathValue("name"))
-	if err != nil {
-		return false, mark, err
-	}
-	p, err := s.personOf(ctx, c)
-	if err != nil {
-		return false, mark, err
-	}
-	tools, err := s.toolsOf(ctx, app, p, tool)
-	if err != nil {
-		return false, mark, err
-	}
-	mark, ok := tools[tool]
-	if !ok {
-		return false, mark, errorf(http.StatusNotFound, "%s cannot do this | It offers no tool called %s. | See on its page what agents can do with it.", app.Name, tool)
-	}
+// app's own, the app that runs the tool anyway.
+func (s *Server) harmless(ctx context.Context, app *cellv1.App, t *appTool, args map[string]json.RawMessage) error {
+	tool, mark := t.name, t.mark
 	step, _ := json.Marshal(map[string]any{"tool": map[string]any{"app": app.Name, "tool": tool, "arguments": args}})
 	if mark.ReadOnly || mark.Destructive != nil && !*mark.Destructive {
 		// Reading outside is as looking on the web: no task does it that
@@ -140,38 +154,24 @@ func (s *Server) harmless(r *http.Request, c *Caller, tool string, args map[stri
 		out := mark.outward(toolCall(tool, args))
 		if mark.ReadOnly && out {
 			if out = mark.OpenWorld != nil; out {
+				var err error
 				if out, err = s.readPrivately(ctx, taskOf(ctx).Name); err != nil {
-					return false, mark, err
+					return err
 				}
 			}
 		}
 		if !out {
-			return mark.ReadOnly, mark, nil
+			return nil
 		}
-		return false, mark, &Error{Status: http.StatusForbidden, Code: "propose-step",
+		return &Error{Status: http.StatusForbidden, Code: "propose-step",
 			Msg:    fmt.Sprintf("Tool %s of %s reaches outside the cell, so a person says where to", tool, app.Name),
 			Detail: "The app says so of it, or the call names an address there. It runs at once when the person named every address it goes to.",
 			Next:   []Step{{Text: "Propose it as a step of a plan, with their words in askedFor if they asked for exactly this: " + string(step), Operation: "runPlan"}}}
 	}
-	return false, mark, &Error{Status: http.StatusForbidden, Code: "propose-step",
+	return &Error{Status: http.StatusForbidden, Code: "propose-step",
 		Msg:    fmt.Sprintf("Tool %s of %s may change or destroy data, so a person approves it", tool, app.Name),
 		Detail: "The app marks it neither read-only nor only adding; MCP counts such a tool as destructive.",
 		Next:   []Step{{Text: "Propose it as a step of a plan, with the other changes of the job: " + string(step), Operation: "runPlan"}}}
-}
-
-// appTool sends one MCP request to the app as the person the call is for:
-// an agent's requester, or the caller (E-143, E-535).
-func (s *Server) appTool(r *http.Request, c *Caller, method string, params any) (json.RawMessage, error) {
-	ctx := r.Context()
-	app, err := s.app(ctx, r.PathValue("name"))
-	if err != nil {
-		return nil, err
-	}
-	p, err := s.personOf(ctx, c)
-	if err != nil {
-		return nil, err
-	}
-	return s.mcpCall(ctx, app, p, method, params)
 }
 
 // mcpCall sends one MCP request to app's endpoint as p, through the
@@ -179,7 +179,7 @@ func (s *Server) appTool(r *http.Request, c *Caller, method string, params any) 
 // only the API reaches the listener, and the gateway speaks MCP to the app.
 func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method string, params any) (json.RawMessage, error) {
 	if app.Spec.MCP == nil || app.Status.MCPEndpoint == "" {
-		return nil, &Error{Status: http.StatusNotFound, Code: "no-mcp", Msg: fmt.Sprintf("%s offers no MCP tools", titleOf(app)),
+		return nil, &Error{Status: http.StatusNotFound, Code: "no-mcp", Msg: fmt.Sprintf("%s offers no MCP tools", calledTo(p.Username, app)),
 			Next: []Step{{Text: "Use its own API: find the operation in the description it serves, then call it.", Operation: "findAppApi"},
 				{Text: "Or its CLI.", Operation: "readAppHelp"}}}
 	}
@@ -213,25 +213,37 @@ func (s *Server) mcpCall(ctx context.Context, app *cellv1.App, p whom, method st
 		return nil, upstream(http.StatusBadGateway, err, "App %s did not answer as it should", app.Name)
 	}
 	defer func() { _ = res.Body.Close() }()
-	data, err := mcpBody(res, 1<<20)
+	data, err := mcpBody(res, maxToolResult)
 	if err != nil {
 		return nil, upstream(http.StatusBadGateway, err, "App %s did not answer as it should", app.Name)
 	}
 	if res.StatusCode == http.StatusUnauthorized && signedIn(app) {
 		return nil, refusedSignIn(app, p.Username, res.StatusCode, how)
 	}
+	if res.StatusCode == http.StatusNotFound && bytes.HasPrefix(data, []byte("route not found")) {
+		// The gateway does not know the app yet: its settings take a minute.
+		return nil, &Error{Status: http.StatusServiceUnavailable, Code: notReady, Msg: titleOf(app) + " is not ready for this yet",
+			Detail: "It was set up or changed only just now.", Next: []Step{{Text: "Try again in a minute."}}}
+	}
 	if res.StatusCode/100 != 2 {
-		return nil, errorf(http.StatusBadGateway, "The app %s did not do this | It answered with an error of its own. | Try again in a minute. | raw: HTTP %d: %.200s", app.Name, res.StatusCode, data)
+		return nil, errorf(http.StatusBadGateway, "%s did not do this | It answered with an error of its own. | Try again in a minute. | raw: HTTP %d: %.200s", titleOf(app), res.StatusCode, data)
 	}
 	msg, ok := mcpMessage(res.Header.Get("Content-Type"), data)
 	if !ok {
-		return nil, errorf(http.StatusBadGateway, "The app %s sent an answer nobody can read | It does not speak MCP, the language agents use tools in. | See on its page whether an update waits.", app.Name)
+		return nil, errorf(http.StatusBadGateway, "%s sent an answer nobody can read | It does not speak MCP, the language agents use tools in. | See on its page whether an update waits.", titleOf(app))
 	}
 	if msg.Error != nil {
-		return nil, errorf(http.StatusBadGateway, "%s could not do this | The app itself said no: %s | Try again with other values. | raw: code %d", app.Name, msg.Error.Message, msg.Error.Code)
+		return nil, errorf(http.StatusBadGateway, "%s could not do this | The app itself said no: %s | Try again with other values. | raw: code %d", titleOf(app), msg.Error.Message, msg.Error.Code)
 	}
 	return msg.Result, nil
 }
+
+// notReady is the code of an app the gateway does not know yet.
+const notReady = "not-ready"
+
+// maxToolResult is the most an app's tool answers: a file it hands over
+// comes inside the answer.
+const maxToolResult = 16 << 20
 
 // mcpBody reads at most limit bytes of an MCP server's answer. A server
 // may keep an event stream open after its answer, so reading stops there.

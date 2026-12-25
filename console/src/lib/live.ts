@@ -58,6 +58,10 @@ export function parseSSE(buffer: string): { data: string[]; rest: string } {
   return { data, rest };
 }
 
+// The server beats every 20 seconds: a stream without a byte for this long
+// is dead, though nothing closed it (a machine that left, a laptop that slept).
+const SILENT = 60_000;
+
 /** The pause before the next try: doubles from one second up to thirty. */
 export const backoff = (tries: number) => Math.min(1000 * 2 ** tries, 30_000);
 
@@ -77,8 +81,15 @@ export function follow<E = CellEvent>(
   (async () => {
     let late = false;
     for (let tries = 0; !ctrl.signal.aborted; tries++) {
+      const silent = new AbortController();
+      let watch: ReturnType<typeof setTimeout> | undefined;
+      const heard = () => {
+        clearTimeout(watch);
+        watch = setTimeout(() => silent.abort(new Error("The event stream went silent; reconnecting.")), SILENT);
+      };
       try {
-        const r = await open(ctrl.signal);
+        heard();
+        const r = await open(AbortSignal.any([ctrl.signal, silent.signal]));
         if (!r.response.ok || !r.data) throw new Error(`The event stream answered HTTP ${r.response.status}.`);
         onState(true);
         // A stream tells what moves from now on and what moved seconds
@@ -91,11 +102,14 @@ export function follow<E = CellEvent>(
         late = true;
         tries = 0;
         const reader = r.data.getReader();
+        // Also a stream that does not listen to its signal ends here.
+        silent.signal.addEventListener("abort", () => void reader.cancel().catch(() => {}));
         const text = new TextDecoder();
         let buffer = "";
         for (;;) {
           const { value, done } = await reader.read();
           if (done) break;
+          heard();
           const p = parseSSE(buffer + text.decode(value, { stream: true }));
           buffer = p.rest;
           if (p.data.length) changed();
@@ -109,6 +123,8 @@ export function follow<E = CellEvent>(
         if (ctrl.signal.aborted) return;
         late = true;
         onState(false, e instanceof Error ? e.message : String(e));
+      } finally {
+        clearTimeout(watch);
       }
       await new Promise((r) => setTimeout(r, backoff(tries)));
     }

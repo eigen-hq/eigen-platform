@@ -1,7 +1,7 @@
 // The admin's words for what staff ask for (E-496).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { facts, names, open, pick, project, question, sourceOf, standing, wants, yes, type Request } from "../src/lib/request.ts";
+import { facts, from, logoOf, names, open, pick, project, question, sourceOf, standing, wants, yes, type Request } from "../src/lib/request.ts";
 
 const person = (username: string, more = {}) => ({ request: `request-${username}`, username, for: "me", state: "sent", at: "2026-12-11T09:00:00Z", messages: [], ...more });
 const request = (more = {}) =>
@@ -27,6 +27,15 @@ test("where it stands", () => {
   assert.ok(open(request({ state: "question" })) && !open(request({ state: "ready" })));
 });
 
+test("the logo of what they ask for", () => {
+  // The title says what people call it, which finds no logo.
+  const asked = { title: "Projects (Kaneo)", catalog: "kaneo" };
+  assert.equal(logoOf(request({ ...asked, plan: plan("access", { app: "kaneo-2" }) })), "kaneo-2");
+  assert.equal(logoOf(request({ ...asked, state: "declined" })), "kaneo");
+  assert.equal(logoOf(request({ product: "https://github.com/n8n-io/n8n" })), "n8n");
+  assert.equal(logoOf(request()), "Trello");
+});
+
 test("everyone goes alone", () => {
   assert.deepEqual(pick(["people"], "group:sales"), ["people", "group:sales"]);
   assert.deepEqual(pick(["people", "group:sales"], "everyone"), ["everyone"]);
@@ -39,6 +48,13 @@ test("a pasted source", () => {
   assert.deepEqual(sourceOf("ghcr.io/acme/widgets:1.2"), { kind: "image", url: "ghcr.io/acme/widgets:1.2" });
   assert.equal(sourceOf("something like Trello"), undefined);
   assert.equal(project("https://github.com/n8n-io/n8n/"), "n8n");
+});
+
+test("what comes from outside says so beside its yes", () => {
+  const gets = [{ id: "mail", says: "Sends mail", wide: true }, { id: "source/https://git.example/x/widgets@v2", says: "Is built from git.example/x/widgets, version v2", wide: true }];
+  assert.equal(from(plan("source", { gets })), "Is built from git.example/x/widgets, version v2");
+  assert.equal(from(plan("source", { gets: [{ id: "image/ghcr.io/x/widgets", says: "Runs ghcr.io/x/widgets", wide: true }] })), "Runs ghcr.io/x/widgets");
+  assert.equal(from(plan("catalog", { gets })), undefined);
 });
 
 test("what an admin weighs first", () => {

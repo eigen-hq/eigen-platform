@@ -94,6 +94,9 @@ export async function remember(page: Page, who: Person) {
   await page.context().storageState({ path: memory(who) });
 }
 
+/** Their browser is signed in no more: the next time they come, they sign in. */
+export const forget = async (who: Person) => rmSync(memory(who), { force: true });
+
 /** A page of this person, signed in. Who has not come by yet does so now, over the mail that invited them. */
 export async function open(browser: Browser, who: Person, device?: Device): Promise<Page> {
   const page = await fresh(browser, who, device);
@@ -197,40 +200,101 @@ export async function shutOut(page: Page, who: Person, from: string) {
   await expect(page.getByRole("alert")).toHaveText("Dieses Konto ist gesperrt. Deine IT kann es wieder öffnen.");
 }
 
-const signedIn = new WeakMap<BrowserContext, { at: number; headers: Record<string, string> }>();
+/** What a page of this person's sends along with each question, seen in a tab beside the ones they have. */
+async function proof(context: BrowserContext): Promise<string> {
+  const beside = await context.newPage();
+  const asked = beside.waitForRequest((r) => r.url().includes("/v0/") && !!r.headers().authorization).catch(async (e: Error) => {
+    throw new Error(`${e.message}\nThe tab is at ${beside.url()} and shows: ${await beside.locator("body").innerText()}`);
+  });
+  await beside.goto(startURL);
+  const { authorization } = (await asked).headers();
+  await beside.close();
+  return authorization!;
+}
+const signedIn = new WeakMap<BrowserContext, { at: number; proof: Promise<string> }>();
 
 /** Asks the platform's API as the person whose browser this is, in or out of the console. */
 export async function api(page: Page, method: string, path: string, data?: unknown) {
   const context = page.context();
   let known = signedIn.get(context);
-  if (!known || Date.now() - known.at > 60_000) {
-    // What the page of theirs sends along, seen in a tab beside this one.
-    const beside = await context.newPage();
-    const asked = beside.waitForRequest((r) => r.url().includes("/v0/") && !!r.headers().authorization);
-    await beside.goto(startURL);
-    known = { at: Date.now(), headers: { authorization: (await asked).headers().authorization! } };
-    signedIn.set(context, known);
-    await beside.close();
-  }
-  return page.request.fetch(consoleURL + path, { method, data, headers: known.headers });
+  if (!known || Date.now() - known.at > 60_000) signedIn.set(context, (known = { at: Date.now(), proof: proof(context) }));
+  return page.request.fetch(consoleURL + path, { method, data, headers: { authorization: await known.proof } });
 }
 
-/** Tells the played AI provider what its model says once somebody says something: turn by turn, each a few tool calls or its last words. */
-export async function modelSays(when: string, ...turns: { text?: string; calls?: { tool: string; input: unknown }[] }[]) {
+/** What the platform's API answers this person, which has to be a yes. */
+export async function ask<T = Record<string, unknown>>(page: Page, method: string, path: string, data?: unknown): Promise<T> {
+  const answer = await api(page, method, path, data), text = await answer.text();
+  expect(answer.ok(), `${method} ${path}: ${answer.status()} ${text}`).toBe(true);
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/** Waits until a change of an app is through. */
+const through = (page: Page, { name }: { name: string }) => expect.poll(async () => (await ask<{ phase: string }>(page, "GET", `/v0/changes/${name}`)).phase, { timeout: 90_000 }).toBe("Succeeded");
+/** How far an app of the cell is, nothing for one that is not there. */
+export const phaseOf = async (page: Page, name: string) => (await ask<{ name: string; phase: string }[]>(page, "GET", "/v0/apps")).find((a) => a.name === name)?.phase;
+/** Puts an app of the catalog into the cell for one story, open for everyone. */
+export const addApp = async (page: Page, name: string) => through(page, await ask(page, "POST", "/v0/apps", { catalog: name }));
+/** Takes it out again, with what it kept unless that stays. */
+export const removeApp = async (page: Page, name: string, { stays = false } = {}) => through(page, await ask(page, "DELETE", `/v0/apps/${name}?deleteData=${!stays}`));
+
+/** Does one thing in a product of ours as this person, the way its page does when they press a button. */
+export async function within<T = Record<string, unknown>>(page: Page, name: string, operation: string, input: unknown = {}): Promise<T> {
+  const beside = await page.context().newPage();
+  await beside.goto(app(name));
+  await beside.getByRole("heading", { level: 1 }).first().waitFor();
+  await beside.close();
+  const answer = await page.request.post(`${app(name)}/api/${operation}`, { data: input }), text = await answer.text();
+  expect(answer.ok(), `${name} ${operation}: ${answer.status()} ${text}`).toBe(true);
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/** What the played model does in one turn: a few tool calls, or its last words; {{left}} in them is what a tool just answered under "left". */
+type Turn = { text?: string; calls?: { tool: string; input: unknown }[]; /** What it used, for a model that costs something. */ tokens?: number };
+/** Tells the played AI provider what its model says once somebody says something, turn by turn. */
+export async function modelSays(when: string, ...turns: Turn[]) {
   const answer = await fetch(`${process.env.WORLD_CONTROL}/model`, { method: "POST", body: JSON.stringify({ when, turns }) });
   if (!answer.ok) throw new Error(await answer.text());
 }
+/** What the tools told the model after somebody said this, all it got to see. */
+export async function modelSaw(when: string): Promise<string> {
+  const asked = (await (await fetch(`${process.env.WORLD_CONTROL}/model`)).json()) as { Last: string; Results: string[] | null }[];
+  return asked.filter((c) => c.Last.includes(when)).flatMap((c) => c.Results ?? []).join("\n");
+}
 
-/** Pulls a lever of the world (test/world/levers.go): an app falls over, goes on starting, or is well again. */
-export async function lever(what: "break" | "hold" | "heal", namespace: string, workload = "") {
-  const answer = await fetch(`${process.env.WORLD_CONTROL}/${what}?${new URLSearchParams({ namespace, workload })}`, { method: "POST" });
+/** What the played AI provider was asked so far, the newest last: which model, and the last thing somebody said. */
+export async function modelHeard(): Promise<{ Model: string; Last: string }[]> {
+  return (await (await fetch(`${process.env.WORLD_CONTROL}/model`)).json()) ?? [];
+}
+
+const pull = async (path: string, how: Record<string, string>) => {
+  const answer = await fetch(`${process.env.WORLD_CONTROL}/${path}?${new URLSearchParams(how)}`, { method: "POST" });
   if (!answer.ok) throw new Error(await answer.text());
+};
+/** Pulls a lever of the world (test/world/levers.go): an app falls over, goes on starting, or is well again. */
+export const lever = (what: "break" | "hold" | "heal", namespace: string, workload = "") => pull(what, { namespace, workload });
+/** Makes the machine one of this size in bytes; without one, the size it has in every other story. */
+export const machine = (size: { memory?: number; disk?: number } = {}) => pull("machine", Object.fromEntries(Object.entries(size).map(([of, n]) => [of, String(Math.round(n))])));
+/** Fills what an app keeps to so many percent of its room; 0 takes it out again. */
+export const fill = (namespace: string, percent: number) => pull("fill", { namespace, percent: String(percent) });
+/** What the cell's host offers (cell.Hosting); without it the company runs the cell on its own. */
+export const host = (offers: Record<string, string> = {}) => pull("host", offers);
+
+/** The company has these apps of the catalog, and Anna works in them with her AI. */
+export async function has(browser: Browser, ...names: string[]) {
+  const page = await open(browser, anna);
+  for (const name of names) {
+    if ((await api(page, "GET", `/v0/apps/${name}`)).status() !== 404) continue;
+    const made = await api(page, "POST", "/v0/apps", { catalog: name });
+    expect(made.ok(), await made.text()).toBe(true);
+  }
+  // A new app is known to everything around it within a minute.
+  for (const name of names) await expect.poll(async () => (await api(page, "GET", `/v0/apps/${name}/tools`)).status(), { timeout: 90_000 }).toBe(200);
 }
 
 export type Mail = { at: string; to: string[]; subject: string; text: string; html: string };
 
 /** The mails a person got at their provider, the newest last. */
-export async function mailsTo(who: Person): Promise<Mail[]> {
+export async function mailsTo(who: Pick<Person, "mail">): Promise<Mail[]> {
   const mails = (await (await fetch(`${process.env.WORLD_CONTROL}/mails?to=${encodeURIComponent(who.mail)}`)).json()) as Mail[];
-  return mails.filter((m) => Date.parse(m.at) >= (came.get(who) ?? 0));
+  return mails.filter((m) => Date.parse(m.at) >= (came.get(who as Person) ?? 0));
 }

@@ -273,7 +273,7 @@ func TestAssistantMail(t *testing.T) {
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings}, Data: map[string][]byte{"host": []byte(cell.OwnMailHost)}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "cell.example"}})
 	mail := &fakeAppMail{}
-	r := &AppReconciler{Client: c, Mail: mail, People: fakePeople{{Username: "ada", Name: "Ada Lovelace", Email: "Ada@Home.example"}}}
+	r := &AppReconciler{Client: c, Mail: mail, People: fakePeople{{Username: "ada", Name: "Ada Lovelace", Email: "Ada@Home.example", Preferences: cell.Preferences{Language: "de"}}}}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "assistant-ada"},
 		Spec: cellv1.AppSpec{Owner: "ada", Assistant: &cellv1.AssistantSettings{QuietTo: "06:30"}, Needs: cellv1.Needs{Mail: true}}}
 	m, wait, err := r.ensureMail(ctx, app)
@@ -316,7 +316,7 @@ func TestAssistantMail(t *testing.T) {
 		t.Fatal(err)
 	}
 	if a["client"] != keycloak.AssistantPrefix+"assistant-ada" || a["mcpUrl"] != "https://mcp.cell.example/mcp" || a["person"] != "ada@home.example" ||
-		a["allowed"] != "ada@home.example,ada@example.com" || a["personName"] != "Ada Lovelace" || a["name"] == "" || a["briefCron"] != "30 6 * * 1-5" || a["quietFrom"] != "20:00" {
+		a["allowed"] != "ada@home.example,ada@example.com" || a["personName"] != "Ada Lovelace" || a["name"] == "" || a["briefCron"] != "30 6 * * 1-5" || a["quietFrom"] != "20:00" || a["language"] != "de" {
 		t.Fatalf("assistant data: %v", a)
 	}
 	raw, err := os.ReadFile("../../catalog/hermes/manifest.yaml")

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"regexp"
 	"slices"
@@ -333,7 +334,9 @@ type ChangeRequestSpec struct {
 	At *metav1.Time `json:"at,omitempty"`
 	// Path (action restore) brings back one file of Backup, as the backup
 	// holds it: its volume, then the path in the volume. It comes back next
-	// to the original and overwrites nothing; the app runs on (E-570).
+	// to the original and overwrites nothing; the app runs on (E-570). With a
+	// / at its end it is a folder: what is missing in it comes back in place
+	// (E-1032).
 	Path string `json:"path,omitempty"`
 	// DeleteData (action remove) also deletes the data the app leaves in
 	// the cell: volumes, database and secrets. Its backups stay.
@@ -1026,6 +1029,14 @@ func Within(scope, groups []string) bool {
 	return len(groups) > 0
 }
 
+// PlatformName tells whether name is the platform's own, so no app takes it:
+// an app signs people in as the client of its name in the identity, which has
+// the platform's clients (cell-*) and its own (the CRD's rule names them, too).
+func PlatformName(name string) bool {
+	return strings.HasPrefix(name, "cell-") ||
+		slices.Contains([]string{"account", "account-console", "admin-cli", "broker", "realm-management", "security-admin-console"}, name)
+}
+
 // ServiceName resolves the service an app's port reaches: the app's own
 // name when tmpl is empty, else tmpl as a template over what no change
 // moves, the app's name and namespace ({{ .app.name }}). A template that
@@ -1042,7 +1053,19 @@ func ServiceName(tmpl, app string) (string, error) {
 	if err := t.Execute(&b, map[string]any{"app": map[string]any{"name": app, "namespace": "app-" + app}}); err != nil {
 		return "", err
 	}
-	return b.String(), nil
+	return b.String(), CheckServiceName(b.String())
+}
+
+var serviceName = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+
+// CheckServiceName refuses what is no name of a Service. The platform asks the
+// app at http://<name>.<namespace>.svc, for a person with their token: a : / ?
+// or # in the name would have it ask somebody else (E-1075).
+func CheckServiceName(name string) error {
+	if !serviceName.MatchString(name) {
+		return fmt.Errorf("%q is no name of a service of the app", name)
+	}
+	return nil
 }
 
 // Domains are the app's own names (E-441, E-442): its domain, if it has
@@ -1124,13 +1147,14 @@ func AddsModelTraces(before, after *AppSpec) bool {
 
 // ReadsMore tells whether after has the platform read more of the app into
 // the cell's knowledge than before: turned on, or a place no longer left
-// out. Whoever may open the app then finds it, private parts too (E-920).
+// out, or another rule for what everyone in the app sees (E-1194). Whoever
+// may open the app then finds it, private parts too (E-920).
 func ReadsMore(before, after *AppSpec) bool {
 	k, was := after.Knowledge, before.Knowledge
 	if k == nil || !k.Read {
 		return false
 	}
-	return was == nil || !was.Read || slices.ContainsFunc(was.LeaveOut, func(p string) bool { return !slices.Contains(k.LeaveOut, p) })
+	return was == nil || !was.Read || len(was.Shared) > 0 && !reflect.DeepEqual(was.Shared, k.Shared) || slices.ContainsFunc(was.LeaveOut, func(p string) bool { return !slices.Contains(k.LeaveOut, p) })
 }
 
 // OpensPorts tells whether app's access after holds a port or an extra

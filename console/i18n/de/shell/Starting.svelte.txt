@@ -1,8 +1,17 @@
+The sign-in is restarting.
+  Die Anmeldung startet gerade neu.
+
+That takes a minute or two. You stay signed in, what you wrote is kept, and I go on by myself.
+  Das dauert ein, zwei Minuten. Du bleibst angemeldet, was du geschrieben hast, bleibt erhalten, und ich mache von selbst weiter.
+
+I go on by myself.
+  Ich mache von selbst weiter.
+
 Your mail server is starting.
   Dein Mailserver startet.
 
-The first time takes up to five minutes. I go on by myself, just keep this page open.
-  Beim ersten Mal dauert das bis zu fünf Minuten. Ich mache von selbst weiter, lass nur diese Seite offen.
+The first time takes up to two minutes. I go on by myself, just keep this page open.
+  Beim ersten Mal dauert das bis zu zwei Minuten. Ich mache von selbst weiter, lass nur diese Seite offen.
 
 Keep this page open.
   Lass diese Seite offen.

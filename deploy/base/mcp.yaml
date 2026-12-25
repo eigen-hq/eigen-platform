@@ -41,6 +41,7 @@ spec:
               containerPort: 3001
             - name: ready
               containerPort: 15021
+          startupProbe: {httpGet: {path: /healthz/ready, port: ready}, periodSeconds: 1, failureThreshold: 86400}
           readinessProbe:
             httpGet: {path: /healthz/ready, port: ready}
           volumeMounts:

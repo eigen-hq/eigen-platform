@@ -9,6 +9,7 @@ package main
 import (
 	"context"
 	"crypto/tls"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -18,6 +19,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/netip"
+	"net/url"
 	"os/exec"
 	"strings"
 	"sync"
@@ -31,6 +33,8 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/clientcmd"
+
+	"github.com/eigen-hq/eigen-platform/internal/movefake"
 )
 
 func main() {
@@ -51,7 +55,7 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
 	// and it says so to whoever asks on the network. The containers that run
 	// for real have theirs in 10.42.255.0/24.
 	for _, net := range []string{"10.43.0.0/16", "10.42.0.0/17"} {
-		if out, err := exec.Command("ip", "route", "add", "local", net, "dev", "eth0").CombinedOutput(); err != nil {
+		if out, err := exec.Command("ip", "route", "replace", "local", net, "dev", "eth0").CombinedOutput(); err != nil {
 			return fmt.Errorf("take the addresses %s: %w: %s", net, err, out)
 		}
 	}
@@ -67,7 +71,13 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
 	if err != nil {
 		return err
 	}
-	mails, ai := &mailbox{}, newModel()
+	mails, ai := openMailbox("/mails.json"), newModel()
+	// What stands on the internet, by its name.
+	old := movefake.New(movefake.Sample("mueller-bau.example", 12))
+	sites := map[string]http.Handler{aiHost: ai, "s3.provider.example": leadsTo(provider)}
+	for _, h := range movefake.Hosts {
+		sites[h] = old
+	}
 	secure := &tls.Config{Certificates: []tls.Certificate{pair}, MinVersion: tls.VersionTLS12}
 	n := &network{own: own, played: &conns{ch: make(chan net.Conn)}, open: map[int]bool{}}
 	web := &conns{ch: make(chan net.Conn)}
@@ -88,12 +98,12 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
 		log.Fatal((&http.Server{Handler: played, ReadHeaderTimeout: 10 * time.Second}).Serve(n.played))
 	}()
 	go func() {
-		log.Fatal((&http.Server{Handler: theWeb(map[string]http.Handler{aiHost: ai}), ReadHeaderTimeout: 10 * time.Second}).Serve(web))
+		log.Fatal((&http.Server{Handler: theWeb(sites), ReadHeaderTimeout: 10 * time.Second}).Serve(web))
 	}()
 	go n.follow(context.Background(), kube)
 	for _, proto := range []string{"udp", "tcp"} {
 		go func() {
-			log.Fatal((&dns.Server{Addr: net.JoinHostPort(own.String(), "53"), Net: proto, Handler: dns.HandlerFunc(outside(own))}).ListenAndServe())
+			log.Fatal((&dns.Server{Addr: net.JoinHostPort(own.String(), "53"), Net: proto, Handler: dns.HandlerFunc(outside(own, sites))}).ListenAndServe())
 		}()
 	}
 	mux := http.NewServeMux()
@@ -101,6 +111,13 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string) error {
 	mux.HandleFunc("DELETE /mails", mails.clear)
 	mux.HandleFunc("GET /model", ai.told)
 	mux.HandleFunc("POST /model", ai.cue)
+	// The company's old Microsoft 365: its admin says yes there, and it knows
+	// what a move changed on its side.
+	mux.HandleFunc("POST /microsoft", func(http.ResponseWriter, *http.Request) { old.Approve() })
+	mux.HandleFunc("GET /microsoft", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"writes": old.Writes(), "unknown": old.Unknown(), "apps": old.Apps()})
+	})
 	mux.HandleFunc("GET /open", open)
 	// Two ways in from the computer the world runs on: as somebody on the
 	// internet, who finds the cell's own addresses and nothing else, and as
@@ -130,6 +147,23 @@ func theWeb(sites map[string]http.Handler) http.Handler {
 		}
 		http.NotFound(w, r)
 	})
+}
+
+// provider is where a provider of storage has its S3, a container of its own
+// (test/world/storage.go).
+const provider = "http://10.42.255.4:9000"
+
+// leadsTo passes a site's requests on to at, under the site's own name: a
+// signature holds the name it was made for.
+func leadsTo(at string) http.Handler {
+	to, err := url.Parse(at)
+	if err != nil {
+		log.Fatal(err)
+	}
+	return &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
+		r.SetURL(to)
+		r.Out.Host = r.In.Host
+	}}
 }
 
 // open says whether an address in the network takes connections.
@@ -188,17 +222,16 @@ func join(a, b net.Conn) {
 }
 
 // outside answers for the internet: every name of a *.example domain and the
-// AI provider's are this container, and no other name exists. So nothing a
-// test does leaves the computer, and a program that needs the internet shows
-// it.
-func outside(own netip.Addr) dns.HandlerFunc {
+// sites' are this container, and no other name exists. So nothing a test does
+// leaves the computer, and a program that needs the internet shows it.
+func outside(own netip.Addr, sites map[string]http.Handler) dns.HandlerFunc {
 	return func(w dns.ResponseWriter, q *dns.Msg) {
 		m := new(dns.Msg)
 		m.SetReply(q)
 		m.RecursionAvailable = true
 		if len(q.Question) == 1 {
 			name := strings.ToLower(q.Question[0].Name)
-			if !strings.HasSuffix(name, ".example.") && name != aiHost+"." {
+			if !strings.HasSuffix(name, ".example.") && sites[strings.TrimSuffix(name, ".")] == nil {
 				m.Rcode = dns.RcodeNameError
 			} else if q.Question[0].Qtype == dns.TypeA {
 				m.Answer = append(m.Answer, &dns.A{Hdr: dns.RR_Header{Name: q.Question[0].Name, Rrtype: dns.TypeA, Class: dns.ClassINET, Ttl: 30}, A: own.AsSlice()})

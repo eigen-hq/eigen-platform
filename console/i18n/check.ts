@@ -66,7 +66,9 @@ for (const [lang, { ready }] of Object.entries(LANGUAGES)) {
       for (const k of keys) {
         const w = own.get(k);
         if (w === undefined && common.has(k)) continue;
-        next.set(k, w && w !== "?" ? w : (carried(k, gone) ?? all.get(k) ?? "?"));
+        const says = w && w !== "?" ? w : (carried(k, gone) ?? all.get(k));
+        // What a module of the language's own says in its place needs none.
+        if (says || !ownModule(lang, file)) next.set(k, says ?? "?");
       }
       if (next.size) {
         mkdirSync(dirname(path), { recursive: true });

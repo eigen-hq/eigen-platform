@@ -19,6 +19,10 @@ metadata:
 spec:
   title: listmonk
   usedFor: Newsletters
+  words:
+    de:
+      usedFor: Newsletter
+      description: Newsletter schreiben, an deine Listen schicken und sehen, wer sie geöffnet hat. An- und Abmelden geht von selbst, und die Adressen bleiben bei dir.
   version: "6.2.0"
   autoUpdate: true
   digests:

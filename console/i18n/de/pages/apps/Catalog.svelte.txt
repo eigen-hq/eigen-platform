@@ -55,8 +55,8 @@ Looking at the shelf
 Picked and tested
   Ausgesucht und getestet
 
-{purpose(e) || e.title}: {e.title}. See what comes with it
-  {purpose(e) || e.title}: {e.title}. Ansehen, was dazugehört
+{purpose(e) && purpose(e) !== e.title ? `${purpose(e)}: ` : ""}{e.title}. See what comes with it
+  {purpose(e) && purpose(e) !== e.title ? `${purpose(e)}: ` : ""}{e.title}. Ansehen, was dazugehört
 
 Try again: ${e.title}
   Noch einmal: ${e.title}
@@ -66,6 +66,12 @@ Install ${e.title}
 
 Try again
   Noch einmal
+
+Switch on {e.title}
+  {e.title} einschalten
+
+Open {e.title}
+  {e.title} öffnen
 
 Open
   Öffnen

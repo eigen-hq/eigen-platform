@@ -18,10 +18,12 @@ Before you start: you need an admin role. You cannot remove or lock yourself: an
 3. If they have a mailbox, say what happens to it. Tap a colleague who **reads it on**: it becomes a shared mailbox of the same address, and new mail keeps arriving. **Just keep it** leaves it under Mail, and nobody reads it. **Goes too** deletes the mailbox and its mail with the account.
 4. If they have a computer on Devices, it **Locks itself**: nobody gets into it until you have it back (Guide: Look after everyone's computers). If it is not the company's, press the button that says it is theirs: it leaves the company's list and stays open.
 5. The apps they made for themselves and their assistant go with them, each with its data. To keep one of those apps for the company, press **Keep it for the company** next to it before you go on (see below).
-6. What they made in the apps stays there, with everyone it is shared with. What only they can open, they should share before their last day. With a model set up, **Plan the handover with me** goes through it with you. If their address is at a mail service outside the cell, the sheet reminds you to close it there or send its mail on.
+6. What they made in the apps stays there, with everyone it is shared with. What only they can open is closed for everyone once they are gone, and nobody can move it for them, so they share it first. The sheet names each app where that is for good, such as Passwords: only they can unlock their own part of it, and nobody opens it after them, not even an admin. If they still have something to share, press the button there that gives them a few days, or pick a day under **When**. With a model set up, **Plan the handover with me** goes through it with you. If their address is at a mail service outside the cell, the sheet reminds you to close it there or send its mail on.
 7. Press **Remove** to confirm, or **Not yet** to stop.
 
 Result: they cannot sign in any more, and their sheet shows how many days are left to change your mind. On that date the platform deletes the account by itself. Their own apps are being removed already: Changes shows one removal for each, decided by you.
+
+What they read: a page of the cell they still have open says within a minute that their account here is closed, who of you can open it again and until when. The sign-in page says so too.
 
 ## Let someone leave on a set date
 
@@ -32,7 +34,7 @@ Anna's last day is the 31st, or everything of hers should close on Friday at 18:
 3. Answer the rest as for a removal: who **reads it on**, and which of their apps to keep. Keep an app before the date; on the date it goes with them.
 4. Press **Set the date**.
 
-Until then nothing changes for them. Their sheet says when they leave and who set it, and Team shows them under **Stands out**.
+Until then nothing changes for them, and they can share what only they can open. Their sheet says when they leave, who set it and in which app nobody opens their own part afterwards, and Team shows them under **Stands out**.
 
 - To move it, press **Move** on their sheet, choose another time and press **Set the date** again. **Now** removes them at once.
 - If they stay after all, press the button that says so on their sheet, such as "Anna stays". The same button is under their face on Team.
@@ -76,9 +78,11 @@ They cannot sign in any more. Their sessions, tokens, assistants' sign-ins, open
 
 ## Good to know
 
+- Is something missing after they left, which only they could open? Bring them back within the 20 days, let them share it, and remove them again.
 - **Still signed in**, on their sheet, shows each place they are signed in at: what it opened and when it was last used. The address it came from is in the sheet's details for technicians. **Sign out everywhere** ends all of them without locking the person.
 - A removed or locked person also loses access to outside services that use the cell's sign-in.
 - Apps that take their people from the cell follow within a minute: a locked person is signed out of them everywhere, desktop and phone apps included; a deleted one is let go of there, and what they made stays with the company.
+- With the account goes what the platform kept for them alone: their keys for apps, what agents noted about them, what they wrote in Knowledge and shared with nobody, and their ratings of answers. What they shared stays with the company. Their private conversations with agents stay closed to everyone else.
 - Until the deletion, their username stays taken. Removing someone twice keeps the first date.
 - Their own apps that are being built or started are cancelled with the removal.
 

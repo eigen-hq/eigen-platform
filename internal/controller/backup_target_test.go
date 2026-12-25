@@ -252,6 +252,23 @@ func TestBackupTargetCheck(t *testing.T) {
 			t.Errorf("plain http %d started a check: %v", i, err)
 		}
 	}
+	// A bucket that deletes by itself is no place for backups, however well it
+	// takes them (E-1064).
+	r.Rule = func(_ context.Context, conf, root string) string {
+		if !strings.Contains(conf, "s3cr3t") || root != "bkt/cell.test" {
+			t.Errorf("asked for the rules of %q", root)
+		}
+		return "deletes every file 30 days after it was written"
+	}
+	if err := c.Create(ctx, request("req-rule", "s3cr3t")); err != nil {
+		t.Fatal(err)
+	}
+	step()
+	finish(true, "")
+	if s = step(); s.Check.State != cell.CheckFailed || !strings.HasPrefix(s.Check.Message, "This bucket deletes every file 30 days after it was written, by a rule of its own. ") || answered != "req-rule" {
+		t.Errorf("a bucket that deletes: %+v", s.Check)
+	}
+	r.Rule = nil
 	if err := c.Create(ctx, plain("req-6", "http://10.0.0.5:9000", "true")); err != nil {
 		t.Fatal(err)
 	}
@@ -349,7 +366,10 @@ func TestBackupTargetRecheck(t *testing.T) {
 	}
 	finishJob(t, c, recheckJobName, true, "")
 	now = now.Add(time.Minute)
-	step()
+	r.Rule = func(context.Context, string, string) string { return "deletes every file at once" }
+	if rc, _ = step(); rc.State != cell.CheckPassed || rc.Deletes != "deletes every file at once" {
+		t.Errorf("a rule somebody set later: %+v", rc)
+	}
 	now = now.Add(20 * time.Minute)
 	if rc, _ = step(); rc.State != cell.CheckPassed || jobs() != 0 {
 		t.Errorf("checked again though it passed since the pause: %+v, %d jobs", rc, jobs())
@@ -561,6 +581,31 @@ func TestBackupTargetSwitchWaitsForRuns(t *testing.T) {
 	for _, b := range backups.Items {
 		if former := b.Labels[cellv1.LabelFormerTarget] == "true"; former != (b.Name == "notes-1") {
 			t.Errorf("%s: former target %v", b.Name, former)
+		}
+	}
+}
+
+// A backup that still waits when its app goes is forgotten: the change that
+// removes the app made one, and a failed one is a false alarm (story C3).
+func TestBackupThatWaitsGoesWithItsApp(t *testing.T) {
+	ctx := context.Background()
+	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.BackupTargetSecret},
+		Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "rclone.conf": []byte("[target]\ntype = local\n")}}
+	going := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill", DeletionTimestamp: &metav1.Time{Time: time.Now()}, Finalizers: []string{"held"}}}
+	waiting := func(name, app string) *cellv1.Backup {
+		return &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: name, Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: app}, Status: cellv1.BackupStatus{Phase: cellv1.RunPending}}
+	}
+	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, going, waiting("quill-1", "quill"), waiting("gone-1", "gone")).WithStatusSubresource(&cellv1.Backup{}).Build()
+	r := &BackupReconciler{Client: c, Reader: c}
+	for _, name := range []string{"quill-1", "gone-1"} {
+		for range 2 {
+			if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKey{Name: name}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var b cellv1.Backup
+		if err := c.Get(ctx, client.ObjectKey{Name: name}, &b); !apierrors.IsNotFound(err) {
+			t.Errorf("%s stays: %v %s %q", name, err, b.Status.Phase, b.Status.Message)
 		}
 	}
 }

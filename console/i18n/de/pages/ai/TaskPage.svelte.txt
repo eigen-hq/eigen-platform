@@ -28,8 +28,8 @@ Reading it now
 Looked
   Nachgesehen
 
-${plural(steps, "step")} so far
-  bisher ${plural(steps, "Schritt|Schritte")}
+${plural(steps, "step")} so far${t.waits ? ", the rest once it goes on" : ""}
+  Bisher ${plural(steps, "Schritt", "Schritte")}${t.waits ? ", der Rest folgt, wenn es weitergeht" : ""}
 
 At what matters for it
   Was dafür wichtig ist
@@ -120,6 +120,9 @@ I opened something here that only {them} may read, such as a mail or a file. So 
 
 If they need you, they pass it on to you from the conversation. Then you get a mail and read all of it here.
   Wenn {them} dich braucht, kommt das Gespräch zu dir. Dann bekommst du eine Mail und kannst hier alles lesen.
+
+waits for now
+  wartet gerade
 
 is on it right now
   ist gerade dran

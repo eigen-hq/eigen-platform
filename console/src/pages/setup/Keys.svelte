@@ -2,6 +2,7 @@
   // What only the person can give the cell (E-680): its logins at an AI, a
   // storage and a mail provider. Asked one at a time while the apps are set
   // up, so nobody waits for them; each can wait or be left out.
+  import { untrack } from "svelte";
   import { api, ApiError, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import type { Duty } from "../../lib/duty";
@@ -98,11 +99,14 @@
       return;
     }
     await Promise.all([setup.load(), need("backups")]);
-    if (on.steps.find((s) => s.id === "backups")?.state === "done") {
-      if (at === "backups") go("That place works. Your apps are copied there every day.", "backups");
-      checking = false;
-    } else if (target?.check?.state === "failed") checking = false;
+    if (target?.check?.state === "failed") checking = false;
   }
+  // It passed: this form or the setup's own look at the cell hears of it first.
+  $effect(() => {
+    if (!checking || on.steps.find((s) => s.id === "backups")?.state !== "done") return;
+    checking = false;
+    if (untrack(() => at) === "backups") untrack(() => go("That place works. The first copy goes there right away, then one every day.", "backups"));
+  });
   async function mailed() {
     await setup.load();
     go("The login works. Invites and warnings go out by mail now.", "mail");

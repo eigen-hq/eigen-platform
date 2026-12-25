@@ -28,15 +28,6 @@ the app ${a.name}, In and out
 Who can open it
   Wer sie öffnen darf
 
-Who may open {a.title}
-  Wer {a.title} öffnen darf
-
-Only ${groupNames(picked).join(", ")}
-  Nur ${groupNames(picked).join(", ")}
-
-No group: everyone who works here
-  Keine Gruppe: alle, die hier arbeiten
-
 People who may open it
   Wer die App öffnen darf
 

@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"maps"
 	"net/http"
@@ -11,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -23,7 +23,10 @@ import (
 // An admin sets providers by name; a kept key stays, another provider's
 // goes; the order decides which serves the cell's model (E-280).
 func TestSetModels(t *testing.T) {
-	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}})
+	waiting := pendingTask("waiting")
+	waiting.Status = cellv1.TaskStatus{Phase: cellv1.RunPending, Waits: &cellv1.TaskWaits{Reason: cellv1.WaitCredit, Until: metav1.NewTime(time.Now().Add(time.Hour))}}
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}}, waiting,
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsRefused}, Data: map[string]string{"anthropic": `{"reason":"credit"}`, "other": `{"reason":"refused"}`}})
 	ctx := context.Background()
 	// An agent gets budgetReached even then: it tells that usage counts.
 	if code, body := h.do("GET", "/v0/models", "agent", nil); code != 200 || field(body, "configured") != false || field(body, "budgetReached") != "" {
@@ -33,20 +36,20 @@ func TestSetModels(t *testing.T) {
 	if code, _ := h.do("PUT", "/v0/models", "agent", map[string]any{"apiKey": "k1"}); code != 400 {
 		t.Errorf("agent sends the key: %d", code)
 	}
-	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) {
-		return nil, cell.ErrModelKey
+	// Its key is tried with a question before anything is kept.
+	checks := 0
+	h.server.AskModel = func(context.Context, cell.ModelProvider, string) error {
+		checks++
+		return &cell.ProviderRefusal{Why: cell.NoKey, Host: "api.anthropic.com", Status: 401}
 	}
-	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1"}); code != 400 || field(body, "error") != "The AI provider does not take this key" {
+	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1"}); code != 400 || field(body, "code") != "ai-key" || checks != 1 {
 		t.Errorf("failed check: %d %v", code, body)
 	}
-	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) {
-		return nil, errors.New("timeout")
+	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelSettings}, &corev1.Secret{}); client.IgnoreNotFound(err) != nil || err == nil {
+		t.Errorf("a refused key left settings: %v", err)
 	}
-	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1"}); code != 400 || field(body, "error") != "The AI provider does not answer" {
-		t.Errorf("no answer: %d %v", code, body)
-	}
-	checks := 0
-	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { checks++; return nil, nil }
+	checks = 0
+	h.server.AskModel = func(context.Context, cell.ModelProvider, string) error { checks++; return nil }
 	// A cell- name is one the cell runs: a hosted model under it would be
 	// counted free and never reached (E-230). A provider's name never
 	// looks like one of the cell's.
@@ -69,6 +72,14 @@ func TestSetModels(t *testing.T) {
 	settings := func() map[string][]byte { return secret().Data }
 	if d := settings(); string(d["anthropic.apiKey"]) != "k1" || string(d["anthropic.provider"]) != "anthropic" || string(d["order"]) != "anthropic" {
 		t.Errorf("settings %v", d)
+	}
+	// What refused before starts anew, and what waits tries now (E-1055).
+	var kept corev1.ConfigMap
+	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelsRefused}, &kept); err != nil || kept.Data["anthropic"] != "" || kept.Data["other"] == "" {
+		t.Errorf("refusals after a save: %v, %v", kept.Data, err)
+	}
+	if err := h.kube.Get(ctx, client.ObjectKeyFromObject(waiting), waiting); err != nil || waiting.Status.Waits.Until.After(time.Now()) {
+		t.Errorf("a waiting task after a save: %+v, %v", waiting.Status.Waits, err)
 	}
 	// What the operator would tell.
 	tell := func(v cell.ModelsView) {
@@ -96,6 +107,58 @@ func TestSetModels(t *testing.T) {
 		tell(v)
 	}
 	told()
+	// A person reads which provider refuses and what to do; an agent calls the gateway anyway.
+	at := time.Now().UTC().Truncate(time.Second)
+	h.server.Now = func() time.Time { return at }
+	kept.Data["anthropic"] = fmt.Sprintf(`{"reason":"credit","since":%q,"last":%[1]q}`, at.Format(time.RFC3339))
+	if err := h.kube.Update(ctx, &kept); err != nil {
+		t.Fatal(err)
+	}
+	for who, tells := range map[string]bool{"admin": true, "agent": false} {
+		code, body := h.do("GET", "/v0/models", who, nil)
+		if raw, _ := json.Marshal(body); code != 200 || strings.Contains(string(raw), `"reason":"credit"`) != tells || strings.Contains(string(raw), "no credit left") != tells || strings.Contains(string(raw), "add credit in your account at anthropic") != tells {
+			t.Errorf("refused, to the %s: %d %s", who, code, raw)
+		}
+	}
+	// It stands while calls are refused, noted once an hour, and a day more.
+	noted := func() (n cell.NotedRefusal) {
+		t.Helper()
+		if err := h.kube.Get(ctx, client.ObjectKeyFromObject(&kept), &kept); err != nil {
+			t.Fatal(err)
+		}
+		_ = json.Unmarshal([]byte(kept.Data["anthropic"]), &n)
+		return n
+	}
+	refuses := func() int {
+		t.Helper()
+		out, err := cell.RefusedProviders(ctx, h.kube, at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(out)
+	}
+	begun, by := at, context.WithValue(ctx, agentKey{}, &cellv1.Agent{})
+	for _, step := range []struct{ after, last time.Duration }{{30 * time.Minute, 0}, {time.Hour, time.Hour}, {24 * time.Hour, 24 * time.Hour}} {
+		at = begun.Add(step.after)
+		h.server.noteProviders(by, &cellv1.Task{}, "", map[string]string{"anthropic": cellv1.WaitCredit})
+		if n := noted(); !n.Since.Equal(begun) || !n.Last.Equal(begun.Add(step.last)) || refuses() != 1 {
+			t.Errorf("refused after %s: %+v", step.after, n)
+		}
+	}
+	if at = at.Add(24 * time.Hour); refuses() != 0 {
+		t.Error("a provider nobody called for a day still refuses")
+	}
+	// One without the cell's model is known until that model answers.
+	h.server.noteProviders(by, &cellv1.Task{}, "", map[string]string{"anthropic": cellv1.WaitUnknown})
+	h.server.noteProviders(by, &cellv1.Task{Spec: cellv1.TaskSpec{Model: "anthropic/other"}}, "anthropic", nil)
+	if n := noted(); n.Reason != cellv1.WaitUnknown || refuses() != 1 {
+		t.Errorf("after another model answered: %+v", n)
+	}
+	h.server.noteProviders(by, &cellv1.Task{}, "anthropic", nil)
+	if refuses() != 0 {
+		t.Error("after its model answered it still refuses")
+	}
+	h.server.Now = nil
 	// The open model's name answers only while a provider runs it.
 	var agent cellv1.Agent
 	setModel := func(m string) {
@@ -306,7 +369,6 @@ func TestModelsUsageAndLimit(t *testing.T) {
 		t.Errorf("usage: %d %s", code, got)
 	}
 
-	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { return nil, nil }
 	if code, _ := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1"}); code != 200 {
 		t.Fatalf("provider: %d", code)
 	}
@@ -380,7 +442,6 @@ func TestFirstLimit(t *testing.T) {
 				t.Fatal(err)
 			}
 			h := newHarness(t, budget, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus}, Data: map[string]string{cell.ModelsStatusKey: string(raw)}})
-			h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { return nil, nil }
 			if code, body := h.do("PUT", "/v0/models", "admin", c.set); code != c.code {
 				t.Fatalf("set: %d %v", code, body)
 			}

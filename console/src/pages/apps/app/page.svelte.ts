@@ -149,8 +149,9 @@ export class AppPage {
       ]);
       const [b, c, missed, cut] = await Promise.all([backupsP, changesP, readP, cutP]);
       missed.push(...cut);
-      // A link to its knowledge (/apps/<name>#knowledge) opens it once.
+      // A link to its knowledge (/apps/<name>#knowledge), or to who may open it, opens it once.
       if (!this.app && a.knowledge && location.hash === "#knowledge") this.show("knowledge");
+      if (!this.app && this.admin && !a.owner && location.hash === "#access") this.show("access");
       this.app = a;
       this.backups = b.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       this.changes = c.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
@@ -216,6 +217,8 @@ export class AppPage {
   };
   reload = visit(this.load);
   #rest = visit(this.slow);
+  // Who came in at once changed nothing on the app itself.
+  recount = () => void this.#rest.run();
 
   // Live events reload at once (a burst counts once); the poll covers what
   // is not on the stream (pods), quickly while the app is not settled.

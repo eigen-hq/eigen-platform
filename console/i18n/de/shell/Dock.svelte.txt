@@ -58,6 +58,9 @@ Close the conversation
 reading your conversations
   das Laden deiner Gespräche
 
+reading what is older
+  das Laden älterer Gespräche
+
 Everything the agents did ›
   Alles, was die Agenten gemacht haben ›
 

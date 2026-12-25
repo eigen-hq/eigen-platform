@@ -28,6 +28,9 @@ Someone new
 From outside${ends ? `, ${ends}` : ""}
   Von außen${ends ? `, ${ends}` : ""}
 
+Opens ${plural(gets.length, "app")}
+  Öffnet ${plural(gets.length, "App", "Apps")}
+
 The link works until {done.until}.
   Der Link gilt bis zum {done.until}.
 

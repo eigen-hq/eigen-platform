@@ -19,6 +19,8 @@ import (
 
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/singleflight"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // Realm is the cell's realm; deploy/base/identity.yaml declares it.
@@ -28,6 +30,11 @@ const Realm = "cell"
 // manage-users, manage-clients, manage-realm and view-events of the realm,
 // not realm-admin (E-390), and introspects tokens.
 const PlatformClient = "cell-platform"
+
+// GatewayClient is the MCP gateway's client: the audience of the tokens of
+// people's assistants (E-430), and the one whose tokens an app takes from
+// whoever acts in it for a person (E-445).
+const GatewayClient = "cell-mcp"
 
 // ConsoleClient is the console's login client; an invite link ends there.
 const ConsoleClient = "cell-console"
@@ -57,6 +64,7 @@ type Client struct {
 	mu      sync.Mutex
 	token   string
 	expires time.Time
+	asking  singleflight.Group
 	// eventsOn: this process saw the realm's admin events on; selfID is
 	// the platform's own account (events.go).
 	eventsOn bool
@@ -106,6 +114,10 @@ func (c *Client) lock(ctx context.Context, name string) (func(), error) {
 	return mu.Unlock, nil
 }
 
+// ErrAway: the identity does not answer now (it restarts, or its database is
+// away). It says nothing about whoever or whatever was asked for.
+var ErrAway = errors.New("the identity does not answer")
+
 // Error is a non-2xx answer of the API.
 type Error struct {
 	Method, Path string
@@ -116,6 +128,8 @@ type Error struct {
 func (e *Error) Error() string {
 	return fmt.Sprintf("keycloak %s %s: HTTP %d: %s", e.Method, e.Path, e.Status, e.Body)
 }
+
+func (e *Error) Is(target error) bool { return target == ErrAway && e.Status >= 500 }
 
 // Issuer is the realm's issuer under base, e.g. https://auth.example.com/realms/cell.
 func Issuer(base string) string { return strings.TrimSuffix(base, "/") + "/realms/" + Realm }
@@ -131,10 +145,21 @@ func Endpoints(issuer string) (authorize, token, userinfo string) {
 // the old one expires.
 func (c *Client) accessToken(ctx context.Context) (string, error) {
 	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.token != "" && time.Now().Before(c.expires) {
-		return c.token, nil
+	token, good := c.token, time.Now().Before(c.expires)
+	c.mu.Unlock()
+	if good {
+		return token, nil
 	}
+	token, err := cell.Together(ctx, &c.asking, "token", c.newToken)
+	if err != nil && ctx.Err() != nil {
+		return "", fmt.Errorf("%w: %w", ErrAway, err)
+	}
+	return token, err
+}
+
+// newToken asks the identity for the platform's token. The lock is not held
+// meanwhile: a call that hangs would hold up everyone's.
+func (c *Client) newToken(ctx context.Context) (string, error) {
 	form := url.Values{"grant_type": {"client_credentials"}, "client_id": {PlatformClient}, "client_secret": {c.ClientSecret}}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, Issuer(c.BaseURL)+"/protocol/openid-connect/token", strings.NewReader(form.Encode()))
 	if err != nil {
@@ -143,7 +168,7 @@ func (c *Client) accessToken(ctx context.Context) (string, error) {
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: %w", ErrAway, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
@@ -157,6 +182,8 @@ func (c *Client) accessToken(ctx context.Context) (string, error) {
 	if err := json.Unmarshal(body, &tok); err != nil || tok.AccessToken == "" {
 		return "", fmt.Errorf("keycloak: the platform's token: %v", err)
 	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	c.token, c.expires = tok.AccessToken, time.Now().Add(time.Duration(tok.ExpiresIn)*time.Second-30*time.Second)
 	return c.token, nil
 }
@@ -192,12 +219,12 @@ func (c *Client) send(ctx context.Context, method, path string, in, out any) (ht
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrAway, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrAway, err)
 	}
 	if resp.StatusCode/100 != 2 {
 		return nil, &Error{Method: method, Path: path, Status: resp.StatusCode, Body: string(raw)}

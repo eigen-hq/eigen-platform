@@ -37,6 +37,9 @@ Go on for now
 Until then, nobody can tell later who changed what.
   Bis dahin lässt sich nicht sagen, wer was geändert hat.
 
+Where you left off: {listed(on.named.map(called))} {on.named.length === 1 ? "has" : "have"} no invitation yet.
+  Hier warst du stehen geblieben: {listed(on.named.map(called))} {on.named.length === 1 ? "hat" : "haben"} noch keine Einladung.
+
 Now the people.
   Jetzt noch dein Team.
 
@@ -81,6 +84,12 @@ Invite ${coming.length === 1 ? called(coming[0]!) : coming.length === 2 ? "both"
 
 I recommend that one of them runs the cell with you. Then it never depends on you alone.
   Ich empfehle, dass jemand aus dem Team alles mit dir betreut. Dann hängt es nie an dir allein.
+
+<b>{without.length > 3 ? `${without.length} people have` : `${listed(without.map(called))} ${without.length === 1 ? "has" : "have"}`} an account and no invitation.</b> Until it comes, they do not know of it.
+  <b>{without.length > 3 ? `${without.length} Menschen haben` : `${listed(without.map(called))} ${without.length === 1 ? "hat" : "haben"}`} ein Konto und keine Einladung.</b> Bis sie kommt, wissen sie nichts davon.
+
+Invite {without.length === 1 ? called(without[0]!) : without.length === 2 ? "both" : `all ${without.length}`}
+  {without.length === 1 ? called(without[0]!) : without.length === 2 ? "Beide" : `Alle ${without.length}`} einladen
 
 {byMail.length > 3 ? `${byMail.length} invites are in their mail and work` : `${listed(byMail.map(called))}: the invite is in their mail and works`} for seven days.
   {byMail.length > 3 ? `${byMail.length} Einladungen sind per Mail verschickt und gelten` : `Die Einladung${byMail.length > 1 ? "en" : ""} an ${listed(byMail.map(called))} ${byMail.length > 1 ? "sind per Mail verschickt und gelten" : "ist per Mail verschickt und gilt"}`} sieben Tage.

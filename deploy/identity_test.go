@@ -3,6 +3,7 @@ package deploy
 import (
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -85,7 +86,7 @@ func TestPlatformClientSecret(t *testing.T) {
 func TestKeycloakWaitsForItsDatabase(t *testing.T) {
 	for _, d := range deployments(t, "identity.yaml") {
 		spec := d.Spec.Template.Spec
-		if len(spec.InitContainers) != 1 {
+		if len(spec.InitContainers) != 2 {
 			t.Fatalf("%d init containers in Keycloak's pod", len(spec.InitContainers))
 		}
 		for _, e := range spec.Containers[0].Env {
@@ -93,7 +94,8 @@ func TestKeycloakWaitsForItsDatabase(t *testing.T) {
 				continue
 			}
 			host, _, _ := strings.Cut(strings.TrimPrefix(e.Value, "jdbc:postgresql://"), "/")
-			first := spec.InitContainers[0]
+			// The last one before the server, so nothing comes between.
+			first := spec.InitContainers[1]
 			waits := ""
 			for _, e := range first.Env {
 				if e.Name == "PGHOST" {
@@ -112,6 +114,26 @@ func TestKeycloakWaitsForItsDatabase(t *testing.T) {
 		}
 	}
 	t.Error("Keycloak has no KC_DB_URL")
+}
+
+// Keycloak starts without fitting itself to its settings again (E-1119), and
+// refuses to when a setting differs from the one it was built with.
+func TestKeycloakIsBuiltAhead(t *testing.T) {
+	for _, d := range deployments(t, "identity.yaml") {
+		spec := d.Spec.Template.Spec
+		build, server := spec.InitContainers[0], spec.Containers[0]
+		if !slices.Contains(server.Args, "--optimized") {
+			t.Errorf("Keycloak starts with %q", server.Args)
+		}
+		if build.Image != server.Image || len(build.Env) == 0 {
+			t.Errorf("Keycloak is built from %s with %d settings and runs from %s", build.Image, len(build.Env), server.Image)
+		}
+		for _, e := range build.Env {
+			if !slices.ContainsFunc(server.Env, func(o corev1.EnvVar) bool { return o.Name == e.Name && o.Value == e.Value }) {
+				t.Errorf("Keycloak is built with %s=%s and starts with another value", e.Name, e.Value)
+			}
+		}
+	}
 }
 
 // The realm the cell starts with: the platform's client takes its secret

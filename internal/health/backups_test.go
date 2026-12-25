@@ -53,6 +53,9 @@ func TestBackupWarnings(t *testing.T) {
 	// Its last restore test failed (E-275); fine's passed.
 	tested := app("tested", "daily", 48*time.Hour)
 	tested.Status.RestoreTest = &cellv1.RestoreTest{At: ago(time.Hour), Backup: "tested-1", Message: "the restore failed: no snapshot"}
+	// The backup target damaged its files (E-1064).
+	broken := app("broken", "none", 48*time.Hour)
+	broken.Status.RestoreTest = &cellv1.RestoreTest{At: ago(time.Hour), Backup: "broken-1", Message: cell.DataNotBack + cell.OfFiles + "Fatal: There were 2 errors"}
 	// Its backups could not be tried out for five weeks (E-1051); held's
 	// only since last week.
 	untested, held := app("untested", "none", 60*24*time.Hour), app("held", "none", 60*24*time.Hour)
@@ -68,7 +71,7 @@ func TestBackupWarnings(t *testing.T) {
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
 			Data: map[string][]byte{"rclone.conf": []byte("[target]\ntype = s3"), "root": []byte("bkt/cell")}},
 		app("fine", "daily", 48*time.Hour), backup("fine-1", "fine", cellv1.RunCompleted, 3*time.Hour, 3*time.Hour),
-		tested, backup("tested-1", "tested", cellv1.RunCompleted, 3*time.Hour, 3*time.Hour),
+		broken, tested, backup("tested-1", "tested", cellv1.RunCompleted, 3*time.Hour, 3*time.Hour),
 		app("failed", "daily", 48*time.Hour), backup("failed-1", "failed", cellv1.RunCompleted, 26*time.Hour, 26*time.Hour),
 		backup("failed-2", "failed", cellv1.RunFailed, 2*time.Hour, 2*time.Hour),
 		app("late", "hourly", 48*time.Hour), backup("late-1", "late", cellv1.RunCompleted, 3*time.Hour, 3*time.Hour),
@@ -98,10 +101,14 @@ func TestBackupWarnings(t *testing.T) {
 	want := map[string]string{"failed": "the last backup failed: restic: no answer", "late": "the schedule is hourly",
 		"none": "no backup yet", "running": "the schedule is daily", "stuck": "no backup yet",
 		"justfailed": "the last backup failed: restic", "retried": "also when tried again: restic: no answer"}
+	if r := got["restore-test/app-broken"]; !strings.HasSuffix(r.Detail, "failed: the data could not be brought back. The app and its data are fine. The cell makes a new backup now, repairs with it what is damaged at the backup target, and tries it out again within a day Details: volumes: Fatal: There were 2 errors") {
+		t.Errorf("damaged at the target: %+v", r)
+	}
 	if r := got["restore-test/app-tested"]; r.Severity != Warn || !r.Notify || !strings.Contains(r.Detail, "restore test of backup tested-1 failed: the restore failed") {
 		t.Errorf("restore test: %+v", r)
 	}
 	delete(got, "restore-test/app-tested")
+	delete(got, "restore-test/app-broken")
 	if r := got["restore-test/held-untested"]; !r.Notify || !strings.Contains(r.Detail, "a copy of it needs 10 GiB of disk. The cell tries again") || !strings.Contains(Headline(r), "could not be tried out") {
 		t.Errorf("held restore test: %+v", r)
 	}
@@ -194,7 +201,7 @@ func TestMailBackupWarning(t *testing.T) {
 		t.Errorf("failed for a day: %+v", rs)
 	}
 	rs = check(90*time.Hour, cell.MailBackup{At: now.Add(-20 * time.Hour), Damage: "pack 9d contains 2 errors"})
-	if len(rs) != 1 || rs[0].ID != "backup/mail-damaged" || !rs[0].Notify || !strings.HasSuffix(rs[0].Detail, "checked. Details: pack 9d contains 2 errors") {
+	if len(rs) != 1 || rs[0].ID != "backup/mail-damaged" || !rs[0].Notify || !strings.HasSuffix(rs[0].Detail, "a whole new copy there. Details: pack 9d contains 2 errors") {
 		t.Errorf("damaged copies: %+v", rs)
 	}
 	if rs := checkMailBackup(context.Background(), fake.NewClientBuilder().WithObjects(server).Build(), now); len(rs) != 0 {
@@ -291,13 +298,16 @@ func TestBackupTargetRecheckWarning(t *testing.T) {
 	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
 		Data: map[string][]byte{"rclone.conf": []byte("[target]\ntype = s3"), "root": []byte("bkt/cell")}}
 	where := cell.DescribeBackupTarget(secret.Data).Where
-	status := func(target string) *corev1.ConfigMap {
-		raw, err := json.Marshal(cell.BackupTarget{Configured: true, Recheck: &cell.BackupCheck{State: cell.CheckFailed, Message: "It takes nothing. Details: AccessDenied", Target: target}})
+	recheck := func(c cell.BackupCheck) *corev1.ConfigMap {
+		raw, err := json.Marshal(cell.BackupTarget{Configured: true, Recheck: &c})
 		if err != nil {
 			t.Fatal(err)
 		}
 		return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetStatus},
 			Data: map[string]string{cell.BackupTargetStatusKey: string(raw)}}
+	}
+	status := func(target string) *corev1.ConfigMap {
+		return recheck(cell.BackupCheck{State: cell.CheckFailed, Message: "It takes nothing. Details: AccessDenied", Target: target})
 	}
 	r := CheckBackupTarget(context.Background(), fake.NewClientBuilder().WithObjects(secret, status(where)).Build())
 	if r.Severity != Warn || !r.Notify || r.Grace != 15*time.Minute || r.Detail != "the hourly check failed: It takes nothing. No new backup is made until it works again. Details: AccessDenied" {
@@ -326,8 +336,18 @@ func TestBackupTargetRecheckWarning(t *testing.T) {
 			t.Errorf("%q lacks %q", r.Detail, want)
 		}
 	}
+	if r.Level != 1 {
+		t.Errorf("a target that also stopped the archives is worse: %d", r.Level)
+	}
 	if r := CheckBackupTarget(context.Background(), fake.NewClientBuilder().WithObjects(secret, status("elsewhere")).Build()); r.Severity != OK {
 		t.Errorf("recheck of another target: %+v", r)
+	}
+	// It takes the backups, and a rule there deletes them (E-1064).
+	r = CheckBackupTarget(context.Background(), fake.NewClientBuilder().WithObjects(secret,
+		recheck(cell.BackupCheck{State: cell.CheckPassed, Deletes: "deletes every file 30 days after it was written", Target: where})).Build())
+	if r.ID != "backup-target/rule" || r.Severity != Warn || !r.Notify || !strings.HasPrefix(r.Detail, "The bucket deletes every file 30 days after it was written, by a rule of its own.") ||
+		Headline(r) != "The place for the backups deletes them by itself" || !strings.Contains(Matters(r.ID), "a rule at the provider") {
+		t.Errorf("a bucket that deletes: %+v %q %q", r, Headline(r), Matters(r.ID))
 	}
 }
 

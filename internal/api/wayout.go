@@ -51,12 +51,20 @@ func (s *Server) ownHost(host string) bool {
 }
 
 // asksFor tells whether request q asks for change spec of app, and for every
-// address outside its command names.
+// address outside its command names or it writes into the app's settings: a
+// mail server, a webhook or a proxy of somebody else's gets what the app
+// holds as well.
 func (s *Server) asksFor(ctx context.Context, q request, spec cellv1.ChangeRequestSpec, app *cellv1.App) (bool, error) {
 	if !q.covers(spec, app) {
 		return false, nil
 	}
-	return s.namesAll(ctx, q, spec.Command.Reaches())
+	to := spec.Command.Reaches()
+	if app != nil && spec.Action != "install" {
+		if next, writes, err := spec.Next(app); err == nil && writes {
+			to = append(to, cellv1.SettingsReach(app.Spec, next)...)
+		}
+	}
+	return s.namesAll(ctx, q, to)
 }
 
 // outward tells a tool that reaches outside the cell with call c, as far as
@@ -84,7 +92,14 @@ func (s *Server) cameUp(ctx context.Context, raw string, ways ...string) (bool, 
 		return false, err
 	}
 	if slices.ContainsFunc(wrote, func(text string) bool {
-		return slices.ContainsFunc(append(ways, raw), func(w string) bool { return mentions(text, w) })
+		return slices.ContainsFunc(append(ways, raw), func(w string) bool {
+			// An address counts as it is written: git-partner.example is
+			// somebody else's.
+			if w = strings.TrimSpace(w); addressIn(w) == w {
+				return stands(text, w)
+			}
+			return mentions(text, w)
+		})
 	}) {
 		return true, nil
 	}
@@ -146,14 +161,21 @@ func (s *Server) opensNothing(ctx context.Context, a apiCall) error {
 		return errorf(http.StatusBadRequest, "This address in the app cannot be read | Something in it is not written the way such an address has to be. | Check it for a typo. | raw: %v", err)
 	}
 	for _, at := range to {
-		u, err := url.Parse(at)
-		if err != nil || u.Host == "" || s.ownHost(u.Hostname()) {
+		if !strings.Contains(at, "://") {
 			continue // a mail address in a read is what it looks for
 		}
-		if ok, err := s.cameUp(ctx, at, u.Hostname()); err != nil {
+		// One that does not parse here the app may read all the same.
+		host := at
+		if u, err := url.Parse(at); err == nil && u.Host != "" {
+			host = u.Hostname()
+		}
+		if s.ownHost(host) {
+			continue
+		}
+		if ok, err := s.cameUp(ctx, at, host); err != nil {
 			return err
 		} else if !ok {
-			return notNamed("an address at " + u.Host)
+			return notNamed("an address at " + host)
 		}
 	}
 	return nil

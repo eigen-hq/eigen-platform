@@ -3,15 +3,18 @@
   // app stands that everyone opens, a room per group with its people at the
   // door and the apps only they open inside, and apart what is closed or
   // has no sign-in. Who comes from outside stands by the door (E-939): they
-  // open single apps, whatever the rooms say. Tap an app and the rooms become doors to open or close;
+  // open single apps, whatever the rooms say, as do the people an app opens
+  // to one by one (E-1137). Tap an app and the rooms become doors to open or close;
   // tap a face and what that person opens stays lit.
   import { scale } from "svelte/transition";
+  import { ownOf } from "../../lib/access";
   import { api, must } from "../../lib/api/client";
   import { waits } from "../../lib/decide";
   import { andList } from "../../lib/deploy";
   import { settle } from "../../lib/settle";
   import { logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
+  import { setAccess } from "../../lib/setaccess";
   import { appsOf, firstName, guestsOf, initials, isRoleGroup, nameOf, ordered, staffOf, companyApps, untilWords, type App, type Group, type User } from "../../lib/team";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -55,18 +58,23 @@
 
   // An app stands where its doors are; the one in hand already where it would go.
   const doors = (a: App) => (hand && "app" in hand && hand.app === a.name ? hand.picks : a.groups);
-  const shut = (a: App) => a.firstSignIn.pending || (doors(a).length > 0 && !doors(a).some((g) => exists(g) && !isRoleGroup(g)));
+  const shut = (a: App) => a.firstSignIn.pending || (doors(a).length > 0 && !doors(a).some((g) => !isRoleGroup(g) && d.groups.some((x) => x.name === g && (!x.app || x.members.length))));
   const hall = $derived(apps.filter((a) => !a.open && !a.firstSignIn.pending && !doors(a).length));
   const closed = $derived(apps.filter((a) => !a.open && shut(a)));
   const bare = $derived(apps.filter((a) => a.open));
   const inside = (g: Group) => apps.filter((a) => !a.open && !a.firstSignIn.pending && doors(a).includes(g.name));
   const members = (g: Group) => people.filter((u) => u.groups.includes(g.name));
+  const aloneIn = (a: App) => { const own = ownOf({ name: a.name, groups: doors(a) }, d.groups); return own ? members(own) : []; };
+  const single = $derived(apps.filter((a) => !a.open && !a.firstSignIn.pending && aloneIn(a).length));
+  const alone = $derived([...new Set((held ? [held] : single).flatMap(aloneIn))]);
   const title = (a: App) => a.title || a.name;
 
   const toggle = (g: string) => {
     if (!hand || !("app" in hand)) return;
     done = null;
-    hand = { ...hand, picks: !g ? [] : hand.picks.includes(g) ? hand.picks.filter((x) => x !== g) : [...hand.picks, g] };
+    // Who it opens to one by one stays beside the groups.
+    const own = held && !hand.picks.length ? ownOf(held, d.groups)?.name : undefined;
+    hand = { ...hand, picks: !g ? [] : hand.picks.includes(g) ? hand.picks.filter((x) => x !== g) : [...hand.picks, ...(own ? [own] : []), g] };
   };
   const pickApp = (a: App) => {
     failed = null;
@@ -87,9 +95,6 @@
   const openNow = $derived(held ? [...people, ...guests].filter((u) => appsOf(u, [held!], d.groups).length) : []);
   const heldOpens = (u: User) => !!held && openNow.some((x) => x.username === u.username);
 
-  async function put(app: string, to: string[], name: string) {
-    return must(await api.PUT("/v0/apps/{name}/access", { params: { path: { name: app } }, body: { groups: to, reason: `Who may open ${name}, set on Access in the console` } }));
-  }
   async function save(to?: string[]) {
     if (!held || !hand || !("app" in hand)) return;
     const a = held;
@@ -99,7 +104,7 @@
     busy = true;
     failed = null;
     try {
-      const c = await put(a.name, picks, title(a));
+      const c = (await setAccess(a.name, { groups: picks }, `Who may open ${title(a)}, set on Access in the console`))!;
       const mine = (done = { app: a.name, at: waits(c) ? "waits" : "runs", change: c.name, before });
       if (done.at === "waits") return void moment.show("ask");
       const e = await settle(async () => must(await api.GET("/v0/changes/{name}", { params: { path: { name: c.name } } })), () => gone || done?.change !== mine.change);
@@ -176,8 +181,15 @@
     {#if admin}<button type="button" class="room new" onclick={onnew} disabled={movable}><Icon name="plus" size={20} /><span>New group</span></button>{/if}
   </div>
 
-  {#if closed.length || bare.length || guests.length}
+  {#if closed.length || bare.length || guests.length || single.length || movable}
     <div class="rooms low">
+      {#if single.length || movable}
+        <div class="room out">
+          <div class="rh"><b class="rn"><Icon name="user" size={14} />Single people</b><span class="fs">{#each alone.slice(0, 8) as u (u.username)}{@render face(u)}{/each}{#if alone.length > 8}<em>+{alone.length - 8}</em>{/if}</span></div>
+          <p>{#if held && !held.open}{alone.length ? `${andList(alone.map(firstName))} ${alone.length > 1 ? "open" : "opens"} ${title(held)} without a group.` : `Nobody opens ${title(held)} without a group.`}{#if admin}{" "}<a class="lk" href="{itemPath('/apps', held.name)}#access">Choose people ›</a>{/if}{:else}Each of them was given an app without a group. Tap a face to see which.{/if}</p>
+          <div class="as">{#each single as a (a.name)}{@render tile(a)}{/each}</div>
+        </div>
+      {/if}
       {#if guests.length}
         <div class="room out">
           <div class="rh"><b class="rn"><Icon name="login" size={14} />From outside</b><span class="fs">{#each guests.slice(0, 8) as u (u.username)}{@render face(u)}{/each}{#if guests.length > 8}<em>+{guests.length - 8}</em>{/if}</span></div>
@@ -187,7 +199,7 @@
       {#if closed.length}
         <div class="room out">
           <div class="rh"><b class="rn"><Icon name="lock" size={14} />Closed</b></div>
-          <div class="as">{#each closed as a (a.name)}{@render tile(a, a.firstSignIn.pending ? "until set up" : a.groups.every(isRoleGroup) ? "admins only" : "its group is gone")}{/each}</div>
+          <div class="as">{#each closed as a (a.name)}{@render tile(a, a.firstSignIn.pending ? "until set up" : a.groups.every(isRoleGroup) ? "admins only" : ownOf(a, d.groups) ? "nobody yet" : "its group is gone")}{/each}</div>
         </div>
       {/if}
       {#if bare.length}

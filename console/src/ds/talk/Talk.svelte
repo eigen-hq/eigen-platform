@@ -7,15 +7,17 @@
   // works before its next step (E-218). The dock, the ask band of a page and
   // the Agents page all show it.
   import { byWhom, personName, Whom } from "../../lib/who";
-  import { setContext, type Snippet } from "svelte";
+  import { setContext, untrack, type Snippet } from "svelte";
   import { api, ApiError, must, signedIn } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { accept, MAX_FILES, upload } from "../../lib/attach";
+  import { boxOf, keep, recall } from "../../lib/draft";
   import { trail } from "../../lib/looking";
   import { headline } from "../../lib/change";
   import { itemPath } from "../../lib/route";
   import { heard, newsOf, said as spoken } from "../../lib/said";
   import { MAX_ASK, task as line } from "../../lib/task";
+  import { clock24 } from "../../lib/time";
   import { lasted, turns } from "../../lib/thread";
   import { ask } from "../../shell/ask.svelte";
   import { voiceAway, voiceOff, type Extra } from "../../lib/extras";
@@ -138,7 +140,20 @@
   const byPerson = $derived(!!t && t.kind === "ask" && t.requester.kind === "Human");
 
   // The box: words, how thoroughly, which model, files, voice.
-  let draft = $state("");
+  // What is written stays with its conversation until it is sent, also while
+  // the box is closed or the page loads again (E-1056).
+  const box = $derived(boxOf(signedIn()?.username, at, task || (at === "dock" ? "" : `${location.pathname} ${about}`)));
+  let its = untrack(() => box);
+  let draft = $state(untrack(() => recall(box)));
+  let going = $state(""); // on its way, not there yet
+  $effect(() => {
+    if (box !== its) {
+      keep(its, "");
+      its = box;
+      draft ||= recall(box);
+    }
+    keep(box, draft || going);
+  });
   let input = $state<HTMLTextAreaElement>();
   let opt = $state(false);
   let depth = $state<"low" | "medium" | "high">("medium");
@@ -208,6 +223,7 @@
     const extra = attachments.length ? { attachments } : {};
     sending = true;
     sendFailed = null;
+    going = text;
     draft = "";
     try {
       if (task) {
@@ -224,6 +240,7 @@
       draft ||= text;
     } finally {
       sending = false;
+      going = "";
       pending = task ? "" : pending;
       opt = false;
     }
@@ -345,7 +362,7 @@
   const ideas = $derived(sending || closed || pending ? [] : task ? follow : suggest);
 
   $effect(() => {
-    mood = mic ? "listen" : sending || (t && running(t)) ? "think" : sendFailed || (t?.phase === "Failed" && !t.stopped) ? "sorry" : choices.length || waits ? "ask" : t?.answer?.receipt?.outcome === "worked" ? "happy" : draft ? "listen" : task ? "neutral" : "hello";
+    mood = mic ? "listen" : sending || (t && running(t) && !t.waits) ? "think" : sendFailed || (t?.phase === "Failed" && !t.stopped) ? "sorry" : choices.length || waits ? "ask" : t?.answer?.receipt?.outcome === "worked" ? "happy" : draft ? "listen" : task ? "neutral" : "hello";
   });
 
   /** Starts the box with words; send sends them at once. */
@@ -422,7 +439,15 @@
 
       {#key running(t)}
       <div class="tk-a" class:came={!running(t)}>
-        {#if running(t)}
+        {#if t.waits}
+          {@const need = ["refused", "credit", "unknown"].includes(t.waits.reason)}
+          <span class="tx">I wait for {t.waits.for}. {Date.parse(t.waits.until) > Date.now() ? `At ${clock24(t.waits.until)}` : "In a moment"} I try again by myself and go on where I was.{need ? (admin ? "" : " The people who look after your IT know about it.") : " You need to do nothing."}</span>
+          <div class="btns">
+            {#if need && admin}<a class="b sm p" href="/ai">See what to do</a>{:else if admin && t.waits.reason === "limit"}<a class="b sm p" href="/ai">See the limit</a>{/if}
+            {#if !closed}<button type="button" class="b sm" disabled={sending} onclick={() => send("Try again now")}>Try now</button><button type="button" class="b sm" disabled={stopping} onclick={stop}>{stopping ? "Stopping" : "Stop"}</button>{/if}
+          </div>
+          {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
+        {:else if running(t)}
           <Trail trail={path} since={current?.start ?? t.reply?.at ?? t.createdAt} {stopping} onstop={closed ? undefined : stop} />
           {#if f.heard.text}<div class="tx streaming"><Prose text={f.heard.text} /></div>{/if}
           {#if stopFailed}<Failure error={stopFailed} doing="stopping the agent" />{/if}
@@ -508,7 +533,7 @@
   {#if after && !task && !pending}{@render after()}{/if}
 
   {#if closed}
-    <p class="tk-n">{t?.readOnly ? "This conversation came back from a backup. It reads as it was and no longer goes on." : `Only ${personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.`}</p>
+    <p class="tk-n">{#if t?.readOnly}<span>{t.readOnlyWhy}{#if ask.can}{" "}<button type="button" class="lk" onclick={() => ask.open()}>Start a new conversation</button>{/if}</span>{:else}Only {personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.{/if}</p>
   {:else}
     <div class="tk-box">
       {#if opt}

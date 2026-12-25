@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 func TestLogin(t *testing.T) {
@@ -20,6 +22,12 @@ func TestLogin(t *testing.T) {
 	if code, body := h.do("GET", "/v0/login", "", nil); code != http.StatusOK || field(body, "clientId") != "cell-console" {
 		t.Errorf("login: %d %v", code, body)
 	}
+	// Nobody is sent to a sign-in that is away (E-1056).
+	h.server.Identity.(*fakeIdentity).away = keycloak.ErrAway
+	if code, body := h.do("GET", "/v0/login", "", nil); code != http.StatusServiceUnavailable || field(body, "code") != codeSignInAway {
+		t.Errorf("login while the identity is away: %d %v", code, body)
+	}
+	h.server.Identity.(*fakeIdentity).away = nil
 	// The start page signs in with a client of its own (E-981).
 	h.server.Console = &Console{Host: "console.x", Start: &StartPage{Host: "start.x"}}
 	for host, want := range map[string]string{"start.x": "cell-start https://start.x/", "console.x": "cell-console https://console.x/"} {
@@ -66,6 +74,7 @@ func TestConsole(t *testing.T) {
 	for _, path := range []string{"/", "/apps/notes"} {
 		resp, body := get("console.x:443", path, "")
 		if resp.StatusCode != 200 || body != "<!doctype html>console" || resp.Header.Get("Cache-Control") != "no-cache" ||
+			!strings.HasPrefix(resp.Header.Get("Strict-Transport-Security"), "max-age=") ||
 			!strings.Contains(resp.Header.Get("Content-Security-Policy"), "connect-src 'self' https://auth.x;") {
 			t.Errorf("console %s: %d %q %v", path, resp.StatusCode, body, resp.Header)
 		}

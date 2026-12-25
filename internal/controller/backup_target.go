@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"net/netip"
 	"os"
 	"regexp"
@@ -71,6 +72,33 @@ type BackupTargetReconciler struct {
 	Now         func() time.Time
 	// ScanHostKeys reads an SFTP server's host keys; nil: scanHostKeys.
 	ScanHostKeys func(ctx context.Context, host string, port int) ([]byte, error)
+	// Rule reads what a rule of the bucket's own does to the backups
+	// (BucketRule); nil: nobody asks.
+	Rule func(ctx context.Context, conf, root string) string
+}
+
+// BucketRule asks the store of an S3 target for the bucket's own rules
+// (E-1064). Many keys may not read them, and some stores have none: then
+// nothing is said, and the weekly restore test finds out what is gone.
+func BucketRule(ctx context.Context, conf, root string) string {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	d := net.Dialer{Timeout: 10 * time.Second, Control: refuseOwnAddresses}
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	tr.DialContext = d.DialContext
+	defer tr.CloseIdleConnections()
+	rule, err := cell.BucketRule(ctx, conf, root, &http.Client{Transport: tr})
+	if err != nil {
+		ctrl.LoggerFrom(ctx).V(1).Info("the bucket's own rules cannot be read", "error", err.Error())
+	}
+	return rule
+}
+
+func (r *BackupTargetReconciler) rule(ctx context.Context, conf, root string) string {
+	if r.Rule == nil {
+		return ""
+	}
+	return r.Rule(ctx, conf, root)
 }
 
 func (r *BackupTargetReconciler) now() time.Time {
@@ -309,6 +337,11 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	if err != nil {
 		return ended(cell.CheckFailed, checkMessage(job, out, q.AccessKey, q.SecretKey, q.Password, cell.Obscure(q.Password)))
 	}
+	// Backups there would go by themselves, unseen until one is needed.
+	if does := r.rule(ctx, conf, root); does != "" {
+		return ended(cell.CheckFailed, "This bucket "+does+", by a rule of its own. A backup needs files older than that, so one day none could be brought back. "+
+			"Remove the rule at the provider, who may call it lifecycle or expiration, or choose another bucket. The cell removes old backups by itself.")
+	}
 	// A place passed: it is kept, and the target stays as it is (E-565).
 	if place != "" {
 		p := cell.BackupPlace{Name: place, Title: string(req.Data[cell.PlaceTitleKey]), Root: root, Added: running.At, By: running.By}
@@ -450,6 +483,8 @@ func (r *BackupTargetReconciler) recheck(ctx context.Context, target *corev1.Sec
 	c := &cell.BackupCheck{State: cell.CheckPassed, Target: t.Where, At: now, By: "the cell"}
 	if err != nil {
 		c.State, c.Message = cell.CheckFailed, checkMessage(job, out, confSecrets(string(target.Data["rclone.conf"]))...)
+	} else {
+		c.Deletes = r.rule(ctx, string(target.Data["rclone.conf"]), string(target.Data["root"]))
 	}
 	return c, recheckAgain, r.deleteJob(ctx, recheckJobName)
 }
@@ -662,9 +697,6 @@ func checkMessage(job *batchv1.Job, out string, secrets ...string) string {
 			}
 		}
 		return "It failed without saying why. Try again in a few minutes."
-	}
-	if r := []rune(line); len(r) > 300 {
-		line = string(r[:300]) + "..."
 	}
 	return cell.StorageCause(line)
 }

@@ -134,6 +134,9 @@ func databaseChanges(cluster *unstructured.Unstructured, app *cellv1.App, spec m
 	}
 	if wantRes, _ := want["resources"].(map[string]any); !sameValues(res, wantRes) {
 		spec["resources"] = wantRes // nil removes them
+		// Other memory restarts the database anyway: one of before E-1123
+		// takes the quicker check along.
+		spec["probes"] = want["probes"]
 	}
 	// None restarts the database: it reads its settings anew, takes the
 	// lease's times with its next start, and reads how long to wait when it
@@ -225,7 +228,11 @@ func serviceName(app *cellv1.App, data map[string]any) (string, error) {
 	if app.Spec.Access.Service == "" {
 		return app.Name, nil
 	}
-	return cell.Render(app.Spec.Access.Service, data)
+	svc, err := cell.Render(app.Spec.Access.Service, data)
+	if err != nil {
+		return "", err
+	}
+	return svc, cellv1.CheckServiceName(svc)
 }
 
 // serviceURL is path on the app's own Service and access.port, as the

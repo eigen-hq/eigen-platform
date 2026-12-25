@@ -44,11 +44,11 @@ const (
 // DataAtRisk says whether the warning with this finding ID puts the
 // company's data at risk (E-568): a backup or its target failing, the
 // platform's own data not archived, storage or volumes failing, a disk
-// that fills. It is an emergency: it reaches the admins in their quiet hours.
+// that fills or fails. It is an emergency: it reaches the admins in their quiet hours.
 func DataAtRisk(id string) bool {
 	kind, _, _ := strings.Cut(id, "/")
 	switch kind {
-	case "backup", "backups", "backup-target", "platform-db-backup", "identity-db-backup", "storage", "volumes", "disk":
+	case "backup", "backups", "backup-target", "platform-db-backup", "identity-db-backup", "storage", "volumes", "disk", "disk-failing":
 		return true
 	}
 	return false
@@ -72,6 +72,9 @@ type Result struct {
 	Component string   `json:"component"`
 	Severity  Severity `json:"severity"`
 	Detail    string   `json:"detail"`
+	// Level rises as the same finding gets worse (Worse says what it
+	// means): a higher one than people were told of is told again (E-1054).
+	Level int `json:"level,omitempty"`
 	// Grace is how long a failure may last before it counts: a rollout,
 	// a reboot or a volume rebuild fails the checks for a while.
 	Grace time.Duration `json:"-"`
@@ -135,6 +138,10 @@ var diskFull = regexp.MustCompile(`^(?:\(combined from similar events\): )?Insuf
 // way in shows (the login through the public address). metrics, nil
 // outside the cell, asks the metrics store for the memory warning.
 func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, metrics Query) []Result {
+	asked := &store{query: metrics, left: storeTime}
+	if metrics != nil {
+		metrics = asked.ask
+	}
 	out := checkMachines(ctx, rd, now)
 	// ponytail: checkMachines lists the pods too; pass them down once two
 	// lists a minute weigh on a busy cell.
@@ -158,6 +165,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	}
 	out = append(out, checkCertificates(ctx, rd, now)...)
 	out = append(out, checkMail(ctx, rd)...)
+	out = append(out, checkWays(ctx, rd, now)...)
 	out = append(out, checkMailPause(ctx, rd, now)...)
 	out = append(out, checkDNSRecords(ctx, rd)...)
 	out = append(out, checkFiles(ctx, rd)...)
@@ -165,8 +173,17 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	if err := rd.List(ctx, &nodes); err == nil {
 		out = append(out, checkPressure(ctx, nodes.Items, metrics)...)
 		out = append(out, checkSystems(nodes.Items, now)...)
+		out = append(out, checkFaults(nodes.Items)...)
 		if cfg.Storage == "longhorn" {
-			out = mergeDisks(out, checkDisks(ctx, rd, nodes.Items, diskGrowth(ctx, metrics), diskImages(ctx, metrics)))
+			growth := diskGrowth(ctx, metrics)
+			disks := checkDisks(ctx, rd, nodes.Items, growth, diskImages(ctx, metrics))
+			for i := range disks {
+				// How fast it fills nobody can say now: a warning of that stays.
+				if d := &disks[i]; d.Severity == OK && growth == nil && metrics != nil {
+					d.Severity, d.Hold = Warn, true
+				}
+			}
+			out = mergeDisks(out, disks)
 		}
 	}
 	namespaces := []string{"kube-system", "cert-manager", "cnpg-system", "flux-system", cell.SystemNamespace, "cell-build"}
@@ -188,6 +205,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 			out = append(out, checkRoom(ctx, metrics)...)
 		}
 	}
+	out = append(out, asked.result()...)
 	if cfg.TLS == "names" {
 		out = append(out, checkNamesAddress(ctx, rd, now)...)
 	}
@@ -200,6 +218,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	out = append(out, checkVulns(ctx, rd, now)...)
 	out = append(out, checkScanner(ctx, rd, now)...)
 	out = append(out, checkDuty(ctx, rd, now)...)
+	out = append(out, checkModels(ctx, rd, now)...)
 	hold(out)
 	return out
 }
@@ -385,7 +404,9 @@ func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Resul
 		// It only warns: a disk that is really full fails the machine
 		// through the kubelet's DiskPressure.
 		if use, ok := disk[n.Name]; ok {
-			out = append(out, Result{ID: "disk/" + n.Name, Layer: Machine, Component: n.Name, Severity: Warn,
+			share, _, _ := strings.Cut(use, "%")
+			percent, _ := strconv.Atoi(share)
+			out = append(out, Result{ID: "disk/" + n.Name, Layer: Machine, Component: n.Name, Severity: Warn, Level: diskLevel(float64(percent) / 100),
 				Detail: use + ", past the line where unused images go, and none is left to remove", Notify: true, Grace: diskGrace})
 		}
 	}
@@ -760,18 +781,26 @@ func CheckBackupTarget(ctx context.Context, rd client.Reader) Result {
 	if c := st.Recheck; c != nil && c.State == cell.CheckFailed && c.Target == t.Where {
 		why, raw, _ := strings.Cut(c.Message, cell.CauseDetails)
 		r.Severity, r.Notify, r.Grace = Warn, true, 15*time.Minute
-		r.Detail = "the hourly check failed: " + strings.TrimSuffix(why, ".") + ". " + withoutTarget(ctx, rd)
+		means, paused := withoutTarget(ctx, rd)
+		r.Detail = "the hourly check failed: " + strings.TrimSuffix(why, ".") + ". " + means
+		if paused {
+			r.Level = 1
+		}
 		if raw != "" {
 			r.Detail += cell.CauseDetails + raw
 		}
+	} else if c != nil && c.Deletes != "" && c.Target == t.Where {
+		r.ID, r.Severity, r.Notify = "backup-target/rule", Warn, true
+		r.Detail = "The bucket " + c.Deletes + ", by a rule of its own. Every backup needs files older than that, so soon none can be brought back. " +
+			"Remove the rule at the provider, who may call it lifecycle or expiration, then make a new backup of every app. The cell removes old backups by itself"
 	}
 	return r
 }
 
 // withoutTarget says what a backup target that fails means for the cell now:
 // since when nothing new is saved, and whose database paused its archive to
-// keep running (E-1050). What cannot be read stays out.
-func withoutTarget(ctx context.Context, rd client.Reader) string {
+// keep running (E-1050), if any. What cannot be read stays out.
+func withoutTarget(ctx context.Context, rd client.Reader) (means string, stopped bool) {
 	var backups cellv1.BackupList
 	var apps cellv1.AppList
 	_, _ = rd.List(ctx, &backups), rd.List(ctx, &apps)
@@ -792,14 +821,14 @@ func withoutTarget(ctx context.Context, rd client.Reader) string {
 		}
 	}
 	if len(paused) == 0 {
-		return says + "."
+		return says + ".", false
 	}
 	names := cell.AndList(paused)
 	if len(paused) > 3 {
 		names = summary(paused)
 	}
 	return says + ". To keep running, the cell no longer collects each change in " + names +
-		" for it: until it works again they go back to the newest backup only, not to a minute after it. That comes back by itself."
+		" for it: until it works again they go back to the newest backup only, not to a minute after it. That comes back by itself.", true
 }
 
 // databases are the clusters of the cell's PostgreSQL databases, none while
@@ -915,8 +944,12 @@ func checkBackups(ctx context.Context, rd client.Reader, now time.Time) []Result
 	// test that passes clears it.
 	for i := range apps.Items {
 		if a := &apps.Items[i]; a.Status.RestoreTest != nil && !a.Status.RestoreTest.Passed && a.Backed() && a.DeletionTimestamp.IsZero() {
-			out = append(out, Result{ID: "restore-test/app-" + a.Name, Layer: App, Component: a.Name, Severity: Warn, Notify: true,
-				Detail: "the restore test of backup " + a.Status.RestoreTest.Backup + " failed: " + a.Status.RestoreTest.Message})
+			detail := "the restore test of backup " + a.Status.RestoreTest.Backup + " failed: " + a.Status.RestoreTest.Message
+			// The next copy mends what is damaged there (E-1064).
+			if cell.FilesNotBack(a.Status.RestoreTest) {
+				detail = strings.Replace(detail, cell.CauseDetails, ". The app and its data are fine. The cell makes a new backup now, repairs with it what is damaged at the backup target, and tries it out again within a day"+cell.CauseDetails, 1)
+			}
+			out = append(out, Result{ID: "restore-test/app-" + a.Name, Layer: App, Component: a.Name, Severity: Warn, Notify: true, Detail: detail})
 		}
 	}
 	// One nobody could try out for weeks is no backup to rely on (E-1051).
@@ -1163,8 +1196,8 @@ func checkMailBackup(ctx context.Context, rd client.Reader, now time.Time) []Res
 	if st.Damage != "" {
 		out = append(out, Result{ID: "backup/mail-damaged", Layer: Platform, Component: "mail", Severity: Warn, Notify: true,
 			Detail: "The cell read back a part of the mail copies, twice, and the backup target gave back something else than it was given. " +
-				"The mailboxes themselves are fine, but a copy may not come back whole, the newest included. " +
-				"Set another place for the backups: the cell writes a whole new copy there. Then have the storage of this one checked." +
+				"The mailboxes themselves are fine. The cell repairs the damage with its copy of the next night; what only older copies held stays damaged until they expire. " +
+				"If it comes back, the storage there is failing: set another place for the backups, and the cell writes a whole new copy there." +
 				cell.CauseDetails + st.Damage})
 	}
 	if now.Sub(since) < 26*time.Hour {
@@ -1201,7 +1234,51 @@ type Finding struct {
 	// Warned is what became of that task's mail, once it is decided: when
 	// it went out, or why none did (E-82).
 	Warned string `json:"warned,omitempty"`
+	// Told is the level people were told of, and Again when they were last
+	// told that it lasts (E-1054). Worse is since when its level is higher.
+	Told  int       `json:"told,omitempty"`
+	Again time.Time `json:"again,omitzero"`
+	Worse time.Time `json:"worse,omitzero"`
 }
+
+// GotWorse: people were told of it when it was not as bad yet, and that
+// lasted its grace, as its first warning had to.
+func (f Finding) GotWorse(now time.Time) bool {
+	return f.Level > f.Told && !f.Worse.IsZero() && now.Sub(f.Worse) >= f.Grace && f.Warned != "" && f.Planned == ""
+}
+
+// RemindAfter is how long people are left alone with what lasts.
+const RemindAfter = 7 * 24 * time.Hour
+
+// Remind: it puts data, or the way to the cell, at risk, and nobody has been
+// told so for a week. A warning that found every admin in their quiet hours
+// told nobody.
+func (f Finding) Remind(now time.Time) bool {
+	kind, _, _ := strings.Cut(f.ID, "/")
+	switch {
+	case f.Planned != "" || !f.Notify && !f.Confirmed:
+		return false
+	case kind == "disk" || kind == "system-disk":
+		// Before its line it only fills up: nothing is refused yet.
+		if f.Level == 0 && !f.Confirmed {
+			return false
+		}
+	case !DataAtRisk(f.ID) && kind != "cert" && kind != "names-address":
+		return false
+	}
+	told := f.Since
+	if at, err := time.Parse(time.RFC3339, f.Warned); err == nil {
+		told = at
+	}
+	if f.Again.After(told) {
+		told = f.Again
+	}
+	return now.Sub(told) >= RemindAfter || f.Again.IsZero() && f.Warned == Asleep
+}
+
+// Asleep is the mark of a warning that could wait and found every admin with
+// an address in their quiet hours (E-554): the console holds it.
+const Asleep = "nobody: every admin is in their quiet hours"
 
 const (
 	StateOK       = "ok"
@@ -1237,6 +1314,7 @@ func Track(prev Status, results []Result, now time.Time) Status {
 		if !checked[f.ID] && slices.ContainsFunc(results, func(r Result) bool {
 			return slices.ContainsFunc(r.Keep, func(p string) bool { return strings.HasPrefix(f.ID, p) })
 		}) {
+			f.Worse = time.Time{} // nobody looked, so whether it lasts counts anew
 			st.Findings = append(st.Findings, f)
 		}
 	}
@@ -1245,7 +1323,7 @@ func Track(prev Status, results []Result, now time.Time) Status {
 		if r.Severity == OK || r.Hold && !wasOpen {
 			continue
 		}
-		f := Finding{Result: r, Since: now, Task: was.Task, Warned: was.Warned}
+		f := Finding{Result: r, Since: now, Task: was.Task, Warned: was.Warned, Told: was.Told, Again: was.Again}
 		// A failure only reports show began with its report, not with
 		// the check that read it.
 		if !r.Seen.IsZero() {
@@ -1253,6 +1331,11 @@ func Track(prev Status, results []Result, now time.Time) Status {
 		}
 		if t, ok := since[sinceKey(r)]; ok {
 			f.Since = t
+		}
+		if f.Level > f.Told {
+			if f.Worse = was.Worse; f.Worse.IsZero() {
+				f.Worse = now
+			}
 		}
 		f.Confirmed = r.Severity == Fail && r.Planned == "" && now.Sub(f.Since) >= r.Grace && (r.Seen.IsZero() || r.Seen.Sub(f.Since) >= r.Grace)
 		switch {

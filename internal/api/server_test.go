@@ -3,6 +3,7 @@ package api
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -52,6 +53,7 @@ import (
 // --- test doubles -----------------------------------------------------------
 
 type fakeIdentity struct {
+	away     error    // what an identity that is away answers
 	replaced []string // passwords ended by replacePassword
 	// ended are those whose sessions ended, signedOut whose assistants did.
 	ended, signedOut []string
@@ -81,6 +83,8 @@ type fakeIdentity struct {
 	// inviting and release, if set, hold InviteUser before it reads the
 	// person.
 	inviting, release chan struct{}
+	// inviteErr, if set, is what InviteUser answers.
+	inviteErr error
 	// changes are what admins changed in the identity itself.
 	changes []keycloak.AdminChange
 	// signedIn are the accounts that signed in to each app (E-464).
@@ -191,7 +195,7 @@ func (f *fakeIdentity) ListGroups(context.Context) ([]keycloak.Group, error) {
 	defer f.mu.Unlock()
 	var out []keycloak.Group
 	for name, members := range f.groups {
-		out = append(out, keycloak.Group{Name: name, Title: f.structure[name].Title, Members: members, Kind: f.structure[name].Kind, Parent: f.structure[name].Parent})
+		out = append(out, keycloak.Group{Name: name, Title: f.structure[name].Title, Members: members, Kind: f.structure[name].Kind, Parent: f.structure[name].Parent, App: f.structure[name].App})
 	}
 	return out, nil
 }
@@ -294,13 +298,16 @@ func (f *fakeIdentity) setMail(m keycloak.Mail) {
 	f.mail = &m
 }
 
-func (f *fakeIdentity) InviteUser(_ context.Context, username string, valid time.Duration, mail bool) (keycloak.Invite, error) {
+func (f *fakeIdentity) InviteUser(ctx context.Context, username string, valid time.Duration, mail bool) (keycloak.Invite, error) {
 	if f.inviting != nil {
 		f.inviting <- struct{}{}
 		<-f.release
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if err := cmp.Or(f.inviteErr, ctx.Err()); err != nil {
+		return keycloak.Invite{}, err
+	}
 	u, ok := f.users[username]
 	if !ok {
 		return keycloak.Invite{}, fmt.Errorf("user %q: %w", username, keycloak.ErrNotFound)
@@ -505,6 +512,9 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 	s := &Server{
 		Kube:        asTheAPI(t, kube),
 		Transcripts: &store.Memory{},
+		// No test asks a real AI provider: the one asked here answers.
+		ListModels: func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { return nil, nil },
+		AskModel:   func(context.Context, cell.ModelProvider, string) error { return nil },
 		// Public DNS knows no office device's name.
 		Public:   func(context.Context, string) ([]netip.Addr, error) { return nil, nil },
 		Pods:     podsAsTheAPI(t, k8sfake.NewSimpleClientset(pods...)).CoreV1(),
@@ -782,7 +792,7 @@ func TestAuthentication(t *testing.T) {
 	if code, body := h.do("GET", "/v0/whoami", "none", nil); code != 200 || field(body, "role") != "none" {
 		t.Errorf("whoami without role: %d %v", code, body)
 	}
-	if code, body := h.do("GET", "/v0/apps", "none", nil); code != 403 || !strings.Contains(fmt.Sprint(body), "cell-viewers") {
+	if code, body := h.do("GET", "/v0/apps", "none", nil); code != 403 || !strings.Contains(fmt.Sprint(body), "takes the role viewer") || field(nth(field(body, "next"), 0), "operation") != "createTask" {
 		t.Errorf("no role lists apps: %d %v", code, body)
 	}
 }
@@ -1772,7 +1782,7 @@ func next(t *testing.T, events <-chan map[string]any) map[string]any {
 			if !ok {
 				return nil
 			}
-			if e["kind"] != "App" {
+			if e["kind"] != "App" && e["kind"] != "Workplace" {
 				return e
 			}
 		case <-time.After(5 * time.Second):
@@ -1982,4 +1992,78 @@ func TestTokens(t *testing.T) {
 	if _, err := tokens.Check(ctx, "fresh"); err == nil || !strings.Contains(err.Error(), "HTTP 401") {
 		t.Errorf("introspection with a wrong secret: %v", err)
 	}
+}
+
+// An identity that is away signs nobody out (E-1056): the last check of a
+// token stands until the token itself ends, at most ten minutes, and never
+// for one the identity refused or once an account changed here. Everyone
+// else hears that the sign-in is away, not that theirs ran out.
+func TestSignInAway(t *testing.T) {
+	away, hangs, revoked := false, make(chan struct{}), false
+	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
+	exp := now.Add(time.Hour)
+	identity := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if away {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		if r.PostFormValue("token") == "slow" {
+			<-hangs
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"active": !revoked, "typ": "Bearer", "sub": "u1", "preferred_username": "admin-user", "groups": []string{GroupAdmins}, "azp": "cell-console", "exp": exp.Unix(), "aud": "cell-platform"})
+	}))
+	defer identity.Close()
+	defer close(hangs)
+	tokens := &Tokens{Introspect: identity.URL, ClientIDs: []string{"cell-console"}, HTTP: identity.Client(), TTL: 30 * time.Second, Now: func() time.Time { return now }}
+	h := newHarness(t)
+	h.server.Authenticate, h.server.Forget = tokens.Check, tokens.Forget
+	who := func(what, token string, want int) any {
+		t.Helper()
+		code, body := h.do("GET", "/v0/whoami", token, nil)
+		if code != want {
+			t.Fatalf("%s: %d %v, want %d", what, code, body, want)
+		}
+		return body
+	}
+	who("signed in", "a", 200)
+	away, now = true, now.Add(5*time.Minute)
+	who("away for five minutes", "a", 200)
+	if body := who("never checked before", "b", 503); field(body, "code") != codeSignInAway {
+		t.Errorf("a new caller while the identity is away: %v", body)
+	}
+	now = now.Add(5 * time.Minute)
+	who("away for ten minutes", "a", 503)
+	away = false
+	who("back", "a", 200)
+
+	// A lock, a removal or other groups, set through the API, count at once.
+	away = true
+	h.server.rights.forget("admin-user", now)
+	who("an account changed since", "a", 503)
+	// So may one have while this pod did not hear the others.
+	away = false
+	who("back again", "a", 200)
+	away = true
+	h.server.Lost(nil)
+	who("words went missing", "a", 503)
+
+	// A token the identity refused stays refused when it goes away.
+	away = false
+	who("checked again", "a", 200)
+	revoked, now = true, now.Add(time.Minute)
+	who("revoked", "a", 401)
+	away = true
+	who("revoked, then away", "a", 503)
+
+	// Nor does a check outlive its token.
+	away, revoked, exp = false, false, now.Add(time.Minute)
+	who("a token of a minute", "short", 200)
+	away, now = true, now.Add(2*time.Minute)
+	who("ended while the identity is away", "short", 503)
+
+	// An identity that hangs holds nobody up whose check stands.
+	away, exp = false, now.Add(time.Hour)
+	key := sha256.Sum256([]byte("slow"))
+	tokens.cache[key] = cachedCaller{caller: Caller{Username: "admin-user", Role: RoleAdmin, Groups: []string{}, Checked: now}, stands: now.Add(time.Minute)}
+	who("hanging", "slow", 200)
 }

@@ -78,9 +78,22 @@ type planPerson struct {
 	Until *time.Time `json:"until,omitempty"`
 }
 
+// planAccess says which groups open an app, or with People and no Groups who
+// comes in or goes one by one (E-1137).
 type planAccess struct {
-	App    string   `json:"app"`
-	Groups []string `json:"groups"`
+	App    string        `json:"app"`
+	Groups []string      `json:"groups,omitzero"`
+	People *memberChange `json:"people,omitempty"`
+}
+
+// widens is what the step opens beyond the single people it names. [] beside
+// people who come in keeps everyone else out: it opens nothing.
+func (a *planAccess) widens(app *cellv1.App) (named, kinds []string) {
+	next := app.Spec
+	if a.People == nil || a.Groups != nil && (len(a.Groups) > 0 || len(a.People.Add) == 0) {
+		next.Access.Groups = a.Groups
+	}
+	return cellv1.Widens(app.Name, app.Spec, next)
 }
 
 type planCommand struct {
@@ -386,14 +399,23 @@ func (s *Server) checkAccessStep(ctx context.Context, c *Caller, a *planAccess, 
 	if err != nil {
 		return "", err
 	}
-	want := slices.Compact(slices.Sorted(slices.Values(a.Groups)))
-	for _, g := range want {
+	if a.People != nil {
+		if err := mayLetIn(app, k.users, *a.People, a.Groups == nil); err != nil {
+			return "", err
+		}
+		if len(a.People.Add)+len(a.People.Remove) == 0 {
+			return "", errorf(http.StatusBadRequest, "people: say who comes in (add) or goes (remove)")
+		}
+	}
+	if a.Groups != nil || a.People == nil {
+		a.Groups = orEmpty(slices.Compact(slices.Sorted(slices.Values(a.Groups))))
+	}
+	for _, g := range a.Groups {
 		if !k.hasGroup(g) && !roleGroup(g) {
 			return "", errorf(http.StatusBadRequest, "group %s does not exist, nor does a step before this one make it", g)
 		}
 	}
-	a.Groups = want
-	return accessSays(a, app.Spec.Access.Groups, k.groups), nil
+	return accessSays(a, app.Spec.Access.Groups, k), nil
 }
 
 func (s *Server) checkToolStep(ctx context.Context, c *Caller, st *planStep) (string, error) {
@@ -416,14 +438,25 @@ func (s *Server) checkToolStep(ctx context.Context, c *Caller, st *planStep) (st
 		return "", err
 	}
 	call := toolCall(t.Tool, t.Arguments)
-	if c.Role == RoleAgent {
-		// What the app says of the tool decides whether calls like it
-		// may ever run by themselves; a list that does not come offers
-		// no rule.
-		if p, err := s.personOf(ctx, c); err == nil {
-			if m, err := s.markOf(ctx, app, p, call); err == nil {
-				st.Offer = s.offer(ctx, c, app, call, m)
+	if p, err := s.personOf(ctx, c); err == nil {
+		// A name or an argument the app does not have fails now, not after
+		// somebody's yes. While the app does not say what it has, nobody
+		// knows: then there is no rule to offer either.
+		tool, err := s.toolOf(ctx, app, p, t.Tool)
+		var e *Error
+		switch {
+		case err == nil:
+			t.Tool = tool.name
+			if err := tool.fits(app, t.Arguments); err != nil {
+				return "", err
 			}
+			call.Tool = tool.name
+			if c.Role == RoleAgent {
+				st.Offer = s.offer(ctx, c, app, call, tool.mark)
+			}
+			return toolSays(app, tool, call), nil
+		case errors.As(err, &e) && e.Code == "no-tool":
+			return "", err
 		}
 	}
 	return callSays(app, call), nil
@@ -471,27 +504,36 @@ func (s *Server) planApp(ctx context.Context, c *Caller, name string) (*cellv1.A
 	return app, nil
 }
 
-// mailsInvites refuses an invite a plan cannot send: without mail an invite
-// is a one-time password, which must not pass through a task.
-func (s *Server) mailsInvites(ctx context.Context, username, email string) error {
+// noInviteMail is why an invite cannot go by mail; "" when it can.
+func (s *Server) noInviteMail(ctx context.Context, username, email string) (string, error) {
 	m, err := s.Identity.GetMail(ctx)
 	if err != nil {
-		return identityError(err)
+		return "", identityError(err)
 	}
 	o, err := s.ownMail(ctx)
 	if err != nil {
-		return err
+		return "", err
 	}
-	why := ""
+	kept, err := s.keepsMail(ctx, o, email)
 	switch {
+	case err != nil:
+		return "", err
 	case m == nil:
-		why = "the cell sends no mail yet"
+		return "the cell sends no mail yet", nil
 	case email == "":
-		why = username + " has no mail address in the plan"
-	case o.holds(email):
-		why = email + " is a mailbox in the cell, which opens only once " + username + " can sign in"
-	default:
-		return nil
+		return username + " has no mail address in the plan", nil
+	case kept:
+		return email + " is a mailbox in the cell, which opens only once " + username + " can sign in", nil
+	}
+	return "", nil
+}
+
+// mailsInvites refuses an invite a plan cannot send: without mail an invite
+// is a one-time password, which must not pass through a task.
+func (s *Server) mailsInvites(ctx context.Context, username, email string) error {
+	why, err := s.noInviteMail(ctx, username, email)
+	if err != nil || why == "" {
+		return err
 	}
 	return &Error{Status: http.StatusConflict, Code: "invite-without-mail", Msg: "The invite of " + username + " cannot go by mail",
 		Detail: "Without mail an invite is a one-time password, which a plan does not pass on: " + why + ".",
@@ -526,7 +568,7 @@ func calledAll(names []string, groups []keycloak.Group) []string {
 	out := slices.Clone(names)
 	for i, n := range out {
 		if at := slices.IndexFunc(groups, func(g keycloak.Group) bool { return g.Name == n }); at >= 0 {
-			out[i] = cmp.Or(groups[at].Title, n)
+			out[i] = groupCalled(groups[at])
 		}
 	}
 	return out
@@ -606,15 +648,39 @@ func accountDiffers(p *planPerson, u *keycloak.User) error {
 		Next:   []Step{{Text: "Leave this step out if the account is the right one."}, {Text: "Ask an admin to change the name or address in People."}}}
 }
 
-func accessSays(a *planAccess, now []string, groups []keycloak.Group) string {
-	was := "now: everyone"
+func accessSays(a *planAccess, now []string, k *planKnows) string {
+	// Its single people by their names, not by the group that holds them.
+	called := func(names []string) []string {
+		out := calledAll(names, k.groups)
+		if own := ownGroup(a.App, names, k.groups); own != nil {
+			out[slices.Index(names, own.Name)] = people(calledUsers(own.Members, k.users))
+		}
+		return out
+	}
+	was := " (now: everyone)"
 	if len(now) > 0 {
-		was = "now: " + strings.Join(calledAll(now, groups), ", ")
+		was = " (now: " + strings.Join(called(now), ", ") + ")"
 	}
-	if len(a.Groups) == 0 {
-		return "Open " + a.App + " to everyone who signs in to the cell (" + was + ")"
+	var come, go_ string
+	if p := a.People; p != nil {
+		come, go_ = people(calledUsers(p.Add, k.users)), people(calledUsers(p.Remove, k.users))
+		switch {
+		case a.Groups == nil && len(p.Add) == 0:
+			return "Close " + a.App + " for " + go_ + was
+		case a.Groups == nil && len(p.Remove) == 0:
+			return "Let " + come + " open " + a.App + was
+		case a.Groups == nil:
+			return "Let " + come + " open " + a.App + ", and no longer " + go_ + was
+		}
 	}
-	return "Open " + a.App + " to " + strings.Join(calledAll(a.Groups, groups), ", ") + " (" + was + ")"
+	to := called(a.Groups)
+	if come != "" && len(a.People.Add) > 0 {
+		to = append(to, come)
+	}
+	if len(to) == 0 {
+		return "Open " + a.App + " to everyone who signs in to the cell" + was
+	}
+	return "Open " + a.App + " to " + strings.Join(to, ", ") + was
 }
 
 // runSteps runs the steps in order as the admin c and stops at the first
@@ -646,6 +712,9 @@ func failureText(err error) string {
 	out := []string{e.Msg, e.Detail}
 	if len(e.Next) > 0 {
 		out = append(out, "Next: "+e.Next[0].Text)
+		if link := e.Next[0].Link; link != "" {
+			out = append(out, "It is done at "+link)
+		}
 	}
 	return inSentences(out...)
 }
@@ -729,15 +798,20 @@ func (s *Server) runStep(ctx context.Context, c *Caller, st planStep, r *stepRes
 		if err != nil {
 			return err
 		}
-		want := slices.Compact(slices.Sorted(slices.Values(a.Groups)))
-		if slices.Equal(slices.Sorted(slices.Values(app.Spec.Access.Groups)), want) {
+		if a.People == nil && sameSet(a.Groups, app.Spec.Access.Groups) {
 			r.Outcome = stepUnchanged
 			return nil
 		}
-		why := cmp.Or(st.Why, st.Says)
+		body := map[string]any{"reason": cmp.Or(st.Why, st.Says)}
+		if a.Groups != nil || a.People == nil {
+			body["groups"] = orEmpty(a.Groups)
+		}
+		if a.People != nil {
+			body["people"] = a.People
+		}
 		var ch struct{ Name string }
-		if err := s.as(ctx, c, s.setAccess, map[string]string{"name": app.Name}, map[string]any{"groups": want, "reason": why}, &ch); err != nil {
-			return err
+		if err := s.as(ctx, c, s.setAccess, map[string]string{"name": app.Name}, body, &ch); err != nil || ch.Name == "" {
+			return err // without a change of the app they are in already
 		}
 		r.Outcome, r.Change = stepStarted, ch.Name
 		return s.approveAs(ctx, c, ch.Name)
@@ -822,21 +896,13 @@ func (s *Server) runPerson(ctx context.Context, c *Caller, p *planPerson, r *ste
 			return err
 		}
 	}
-	if err := s.as(ctx, c, s.createUser, nil, userRequest{Username: p.Username, Name: p.Name, Email: p.Email, Guest: p.Guest, Apps: p.Apps, Until: p.Until}, nil); err != nil {
+	var made struct {
+		Invite *inviteState `json:"invite"`
+	}
+	if err := s.as(ctx, c, s.createUser, nil, userRequest{Username: p.Username, Name: p.Name, Email: p.Email, Guest: p.Guest, Apps: p.Apps, Until: p.Until, Invite: p.Invite}, &made); err != nil {
 		return err
 	}
-	if !p.Invite {
-		return nil
-	}
-	// Only whether it went by mail is read: a one-time password stays in
-	// the answer, which goes nowhere.
-	var inv struct {
-		Mailed bool `json:"mailed"`
-	}
-	if err := s.as(ctx, c, s.inviteUser, map[string]string{"name": p.Username}, nil, &inv); err != nil {
-		return err
-	}
-	if !inv.Mailed {
+	if p.Invite && made.Invite == nil {
 		return errorf(http.StatusConflict, "The account is there, only the invite is not | The mail to %s did not go out. | Invite %s again under Team (listUsers)", p.Username, p.Username)
 	}
 	return nil

@@ -329,13 +329,20 @@ func appModel(target string, m cell.Models, routes map[string]map[string]any, ho
 	return kind, params, true
 }
 
-// Failover between providers (E-280): a provider whose answers fail
-// (5xx, 429 or no connection) this many times in a row pauses for
+// Failover between providers (E-280): a provider that fails (5xx, no
+// connection or no word within firstWord), is busy (429) or refuses the
+// cell's key or account (401, 402; E-1055) this many times in a row pauses for
 // pauseFor, and calls to the cell's model go to the next one. Two, so an
-// agent's retries reach the next provider within one call.
+// agent's retries reach the next provider within one call. A 403 is about the
+// call more often than the key: a prompt its filter turned down.
 const (
 	failuresBeforePause = 2
-	pauseFor            = "1m"
+	providerFails       = "response.code in [401, 402, 429] || response.code >= 500"
+	// firstWord is just under the 10 minutes after which agents and the usual
+	// SDKs give up: a call its client ended tells the gateway nothing. A
+	// streamed answer may take longer once it began.
+	firstWord = "9m"
+	pauseFor  = "1m"
 )
 
 // An OpenAI-compatible server is reached through Chat Completions alone,
@@ -482,6 +489,9 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 	if len(limits) > 0 {
 		policies["localRateLimit"] = limits
 	}
+	if len(m.Providers) > 1 {
+		policies["timeout"] = map[string]any{"requestTimeout": firstWord}
+	}
 	models := []any{}
 	// The params of each name of the cell's own that runs.
 	routes := map[string]map[string]any{}
@@ -523,6 +533,10 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 	// system prompt after them names the task, so without it every task pays
 	// for them in full, and again when it opens a topic (E-776).
 	caching := map[string]any{"cacheTools": true}
+	// Whose answer it is, so that a refusal names its provider (E-1055).
+	from := func(provider string) map[string]any {
+		return map[string]any{"set": map[string]string{cell.ProviderHeader: provider}}
+	}
 	// What serves each alias, in the providers' order.
 	targets := map[string][]any{}
 	for i, p := range m.Providers {
@@ -530,9 +544,9 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 		serves := func(alias, model string) {
 			pinned := maps.Clone(params)
 			pinned["model"] = model
-			target := map[string]any{"name": alias + ":" + p.Name, "visibility": "internal", "provider": kind, "params": pinned, "promptCaching": caching}
+			target := map[string]any{"name": alias + ":" + p.Name, "visibility": "internal", "provider": kind, "params": pinned, "promptCaching": caching, "responseHeaders": from(p.Name)}
 			if len(m.Providers) > 1 {
-				target["health"] = map[string]any{"unhealthyExpression": "response.code == 429 || response.code >= 500",
+				target["health"] = map[string]any{"unhealthyExpression": providerFails,
 					"eviction": map[string]any{"consecutiveFailures": failuresBeforePause, "duration": pauseFor}}
 			}
 			models = append(models, target)
@@ -553,7 +567,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 		// An agent's own model (E-201) and any model a key from outside
 		// asks for (E-231) go by name, so a new one needs no new
 		// configuration and no reload; the provider gets its own name.
-		models = append(models, map[string]any{"name": p.Name + "/*", "provider": kind, "params": params, "promptCaching": caching,
+		models = append(models, map[string]any{"name": p.Name + "/*", "provider": kind, "params": params, "promptCaching": caching, "responseHeaders": from(p.Name),
 			"transformation": map[string]any{"model": fmt.Sprintf("llmRequest.model.regexReplace(%q, \"\")", "^"+p.Name+"/")},
 			"authorization":  named})
 	}
@@ -619,7 +633,7 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 	}
 	if hosted != nil {
 		kind, params := gatewayProvider(*hosted, routes)
-		models = append(models, map[string]any{"name": "*", "provider": kind, "params": params, "promptCaching": caching, "authorization": agents})
+		models = append(models, map[string]any{"name": "*", "provider": kind, "params": params, "promptCaching": caching, "responseHeaders": from(hosted.Name), "authorization": agents})
 	}
 	// Any other key asking for the speech names fails in the gateway
 	// instead of falling through to a hosted provider with the recording.

@@ -27,6 +27,7 @@ import (
 // +kubebuilder:printcolumn:name="URL",type=string,JSONPath=`.status.url`
 // +kubebuilder:validation:XValidation:rule="self.metadata.name.matches('^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$')",message="name must be a DNS label of at most 40 characters"
 // +kubebuilder:validation:XValidation:rule="!self.metadata.name.startsWith('cell-')",message="names starting with cell- belong to the platform (its own clients in the identity)"
+// +kubebuilder:validation:XValidation:rule="!(self.metadata.name in ['account', 'account-console', 'admin-cli', 'broker', 'realm-management', 'security-admin-console'])",message="names of the identity's own clients belong to the platform"
 // +kubebuilder:validation:XValidation:rule="!has(self.spec.access) || !has(self.spec.access.appTools) || self.spec.access.appTools.all(t, t.app != self.metadata.name)",message="access.appTools names other apps: an app calls its own tools directly"
 type App struct {
 	metav1.TypeMeta   `json:",inline"`
@@ -90,6 +91,17 @@ type AppSpec struct {
 	// own app's.
 	// +kubebuilder:validation:MaxLength=40
 	UsedFor string `json:"usedFor,omitempty"`
+	// Words are what the app is for in other languages, by language tag,
+	// such as de (E-1135): whoever reads one of them gets these words, and
+	// finds the app by them. A person who names what the app is for says it
+	// for every language, so their word drops these.
+	// +kubebuilder:validation:MaxProperties=16
+	Words map[string]Words `json:"words,omitempty"`
+	// Sealed says that what a person keeps only for themselves in the app is
+	// locked with a key only they have, as in a password vault: once they
+	// are gone nobody opens it, the app's admins and the platform included.
+	// Whoever sees someone off reads it in time (E-627).
+	Sealed bool `json:"sealed,omitempty"`
 	// Version of the app; templates see it as {{ .app.version }}.
 	// +kubebuilder:validation:MinLength=1
 	Version string `json:"version"`
@@ -331,6 +343,17 @@ func (s *AppSpec) OwnTrial() bool { return s.Owner != "" && s.Assistant == nil }
 // stopped (E-506).
 func (s *AppSpec) AssistantPaused() bool { return s.IsAssistant() && s.Assistant.Paused }
 
+// Words are what an app is for, in one language.
+type Words struct {
+	// UsedFor is AppSpec.UsedFor in it.
+	// +kubebuilder:validation:MaxLength=40
+	UsedFor string `json:"usedFor,omitempty"`
+	// Description is the catalog's sentence on what the app does
+	// (AnnotationDescription) in it.
+	// +kubebuilder:validation:MaxLength=300
+	Description string `json:"description,omitempty"`
+}
+
 // CopyOf names the original of a copy and the backup it came from.
 type CopyOf struct {
 	// +kubebuilder:validation:Pattern=`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`
@@ -365,6 +388,12 @@ type MCP struct {
 	// Path of the endpoint, e.g. /mcp.
 	// +kubebuilder:validation:Pattern=`^/[A-Za-z0-9._~/-]*$`
 	Path string `json:"path"`
+	// Waiting names the tool that lists what waits for the person who asks,
+	// as JSCalendar tasks (RFC 8984, E-1131). It takes no arguments and only
+	// reads: the platform calls it as each of the app's people and shows
+	// them in one place what waits in all their apps.
+	// +kubebuilder:validation:Pattern=`^[A-Za-z0-9_.-]{1,128}$`
+	Waiting string `json:"waiting,omitempty"`
 }
 
 // Traces is where an app takes OpenTelemetry traces: OTLP over HTTP with
@@ -434,6 +463,48 @@ type Knowledge struct {
 	// +kubebuilder:validation:items:MaxLength=300
 	// +listType=set
 	LeaveOut []string `json:"leaveOut,omitempty"`
+	// Shared says what everyone who opens the app sees in it (E-1194), for
+	// an app in which people also keep things to themselves: with it nothing
+	// else is read. Of a table not named here only the rows that belong to
+	// shared ones are, as a comment belongs to its document.
+	// +kubebuilder:validation:MaxItems=50
+	// +listType=map
+	// +listMapKey=table
+	Shared []SharedData `json:"shared,omitempty"`
+}
+
+// SharedData are the rows of one table that everyone in the app sees.
+type SharedData struct {
+	// Table is the table, as the platform names it: documents, or
+	// data/app.db|documents in an SQLite file on the volume data.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=300
+	Table string `json:"table"`
+	// Where is the condition they meet, in the SQL of the app's database. A
+	// row it says nothing of (null) is not shared.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=2000
+	Where string `json:"where"`
+	// Alone is for a table of labels: a shared row with a label that is not
+	// shared stays readable, only without that label.
+	Alone bool `json:"alone,omitempty"`
+	// Files are the files the rows name: of all the app's files only those
+	// are read.
+	// +kubebuilder:validation:MaxItems=10
+	Files []SharedFiles `json:"files,omitempty"`
+}
+
+// SharedFiles are files that rows of a table name.
+type SharedFiles struct {
+	// In is where the names start: a volume (files:media), a folder of one
+	// (files:media/originals), the bucket (bucket) or a folder of it.
+	// +kubebuilder:validation:Pattern=`^(files:|bucket)[^\x00]*$`
+	// +kubebuilder:validation:MaxLength=300
+	In string `json:"in"`
+	// Column holds the name.
+	// +kubebuilder:validation:MinLength=1
+	// +kubebuilder:validation:MaxLength=200
+	Column string `json:"column"`
 }
 
 // Reads tells whether the platform reads the app's data for the cell's
@@ -1808,6 +1879,9 @@ type AppStatus struct {
 	// replicas ("Deployment/web": 1), set back when it starts; nil while
 	// it runs.
 	Stopped map[string]int32 `json:"stopped,omitempty"`
+	// Away is since when nothing of the app answers at its address: who
+	// opens it reads why, and is let in once it is back (E-1061).
+	Away *metav1.Time `json:"away,omitempty"`
 	// WorkloadGeneration is the spec generation the operator configured the
 	// workloads for (for Helm apps: and Flux applied) since the app was last
 	// paused; 0 while paused.

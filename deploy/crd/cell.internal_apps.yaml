@@ -1065,6 +1065,70 @@ spec:
                   read:
                     description: Read turns it on; off, what was read goes.
                     type: boolean
+                  shared:
+                    description: |-
+                      Shared says what everyone who opens the app sees in it (E-1194), for
+                      an app in which people also keep things to themselves: with it nothing
+                      else is read. Of a table not named here only the rows that belong to
+                      shared ones are, as a comment belongs to its document.
+                    items:
+                      description: SharedData are the rows of one table that everyone
+                        in the app sees.
+                      properties:
+                        alone:
+                          description: |-
+                            Alone is for a table of labels: a shared row with a label that is not
+                            shared stays readable, only without that label.
+                          type: boolean
+                        files:
+                          description: |-
+                            Files are the files the rows name: of all the app's files only those
+                            are read.
+                          items:
+                            description: SharedFiles are files that rows of a table
+                              name.
+                            properties:
+                              column:
+                                description: Column holds the name.
+                                maxLength: 200
+                                minLength: 1
+                                type: string
+                              in:
+                                description: |-
+                                  In is where the names start: a volume (files:media), a folder of one
+                                  (files:media/originals), the bucket (bucket) or a folder of it.
+                                maxLength: 300
+                                pattern: ^(files:|bucket)[^\x00]*$
+                                type: string
+                            required:
+                            - column
+                            - in
+                            type: object
+                          maxItems: 10
+                          type: array
+                        table:
+                          description: |-
+                            Table is the table, as the platform names it: documents, or
+                            data/app.db|documents in an SQLite file on the volume data.
+                          maxLength: 300
+                          minLength: 1
+                          type: string
+                        where:
+                          description: |-
+                            Where is the condition they meet, in the SQL of the app's database. A
+                            row it says nothing of (null) is not shared.
+                          maxLength: 2000
+                          minLength: 1
+                          type: string
+                      required:
+                      - table
+                      - where
+                      type: object
+                    maxItems: 50
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - table
+                    x-kubernetes-list-type: map
                 type: object
               mcp:
                 description: |-
@@ -1074,6 +1138,14 @@ spec:
                   path:
                     description: Path of the endpoint, e.g. /mcp.
                     pattern: ^/[A-Za-z0-9._~/-]*$
+                    type: string
+                  waiting:
+                    description: |-
+                      Waiting names the tool that lists what waits for the person who asks,
+                      as JSCalendar tasks (RFC 8984, E-1131). It takes no arguments and only
+                      reads: the platform calls it as each of the app's people and shows
+                      them in one place what waits in all their apps.
+                    pattern: ^[A-Za-z0-9_.-]{1,128}$
                     type: string
                 required:
                 - path
@@ -1915,6 +1987,13 @@ spec:
                     type: array
                     x-kubernetes-list-type: set
                 type: object
+              sealed:
+                description: |-
+                  Sealed says that what a person keeps only for themselves in the app is
+                  locked with a key only they have, as in a password vault: once they
+                  are gone nobody opens it, the app's admins and the platform included.
+                  Whoever sees someone off reads it in time (E-627).
+                type: boolean
               secondCopy:
                 description: |-
                   SecondCopy keeps a second copy of each of the app's volumes, its
@@ -2874,6 +2953,28 @@ spec:
                   }}.
                 minLength: 1
                 type: string
+              words:
+                additionalProperties:
+                  description: Words are what an app is for, in one language.
+                  properties:
+                    description:
+                      description: |-
+                        Description is the catalog's sentence on what the app does
+                        (AnnotationDescription) in it.
+                      maxLength: 300
+                      type: string
+                    usedFor:
+                      description: UsedFor is AppSpec.UsedFor in it.
+                      maxLength: 40
+                      type: string
+                  type: object
+                description: |-
+                  Words are what the app is for in other languages, by language tag,
+                  such as de (E-1135): whoever reads one of them gets these words, and
+                  finds the app by them. A person who names what the app is for says it
+                  for every language, so their word drops these.
+                maxProperties: 16
+                type: object
             required:
             - access
             - source
@@ -3102,6 +3203,12 @@ spec:
                   - since
                   type: object
                 type: array
+              away:
+                description: |-
+                  Away is since when nothing of the app answers at its address: who
+                  opens it reads why, and is let in once it is back (E-1061).
+                format: date-time
+                type: string
               certificate:
                 description: |-
                   Certificate is the app's certificate for its own TLS
@@ -3917,6 +4024,9 @@ spec:
         - message: names starting with cell- belong to the platform (its own clients
             in the identity)
           rule: '!self.metadata.name.startsWith(''cell-'')'
+        - message: names of the identity's own clients belong to the platform
+          rule: '!(self.metadata.name in [''account'', ''account-console'', ''admin-cli'',
+            ''broker'', ''realm-management'', ''security-admin-console''])'
         - message: 'access.appTools names other apps: an app calls its own tools directly'
           rule: '!has(self.spec.access) || !has(self.spec.access.appTools) || self.spec.access.appTools.all(t,
             t.app != self.metadata.name)'

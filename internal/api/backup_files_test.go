@@ -26,9 +26,15 @@ not json`
 		}
 		return ""
 	}
-	files, cut, err := readDiff(strings.NewReader(log), []string{"data", "cache"}, mount)
-	if err != nil || cut {
-		t.Fatal(err, cut)
+	files, cut, whole, err := readDiff(strings.NewReader(log+"\n"+cellv1.ChangesEnd+"\n"), []string{"data", "cache"}, mount)
+	if err != nil || cut || !whole {
+		t.Fatal(err, cut, whole)
+	}
+	// What a machine says that lost the log, and a list that broke off: neither says that nothing else changed.
+	for _, lost := range []string{"unable to retrieve container logs for containerd://4f1", log} {
+		if _, _, whole, _ := readDiff(strings.NewReader(lost), []string{"data"}, mount); whole {
+			t.Errorf("read as a whole list: %s", lost)
+		}
 	}
 	want := []changedFile{
 		{Path: "data/docs/Offer [final].docx", Shown: "/var/lib/app/docs/Offer [final].docx", Change: "changed"},
@@ -45,7 +51,7 @@ not json`
 	}
 	b := &cellv1.Backup{}
 	b.Name, b.Status.Claims = "b", []string{"data"}
-	for p, ok := range map[string]bool{"data/docs/a.txt": true, "data/../etc/x": false, "data/./a": false, "/data/a": false, "data": false, "other/a": false, "data/.cell-restore-x/a": false} {
+	for p, ok := range map[string]bool{"data/docs/a.txt": true, "data/../etc/x": false, "data/./a": false, "/data/a": false, "data": false, "other/a": false, "data/docs/": true, "data/": false, "data/docs//": false, "data/docs/../": false, "data/.cell-restore-x/a": false} {
 		if err := filePath(b, p); (err == nil) != ok {
 			t.Errorf("filePath(%q): %v", p, err)
 		}

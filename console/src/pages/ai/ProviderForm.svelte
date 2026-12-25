@@ -14,10 +14,11 @@
   import Kinds from "../../ds/page/Kinds.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Step from "../../ds/page/Step.svelte";
-  import { AI_SERVICES, ANTHROPIC } from "../../lib/keyhelp";
+  import { AI_SERVICES, ANTHROPIC, serviceOf } from "../../lib/keyhelp";
   import Amount from "./Amount.svelte";
   import { pretty } from "./words";
   import Failure from "../../lib/ui/Failure.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
   import { signOf } from "../../lib/spend";
 
   type Provider = components["schemas"]["ModelProviderView"];
@@ -25,11 +26,6 @@
   type Offer = components["schemas"]["OfferedModels"];
   let { provider, first, currency = "USD", asks = false, mine, onclose, save }: { provider?: Provider; first: boolean; /** The budget's. */ currency?: string; /** The first setup asks: its question stands above, and there is no way back to cancel to. */ asks?: boolean; /** How the assistant a person already pays for does the work instead (E-893). */ mine?: Snippet; onclose?: () => void; save: (body: Body) => Promise<void> } = $props();
 
-  const msg = (e: unknown) => {
-    const t = e instanceof Error ? e.message : String(e);
-    // The refusal people meet most, in their words.
-    return /answered 40[13]\b/.test(t) ? "The provider does not take this key. Copy it there once more, or make a new one." : t;
-  };
   // svelte-ignore state_referenced_locally
   const known = !!provider;
   // A first provider is Anthropic's; a second one, more often another kind.
@@ -93,7 +89,7 @@
     // svelte-ignore state_referenced_locally
     ask(f.model).then(
       (o) => o && (offer = o),
-      (e) => (failed = new ApiError({ error: "Its list of models did not come", code: "upstream", detail: "You can go on without it: type the names of the models you want to use.", raw: msg(e) })),
+      (e) => (failed = new ApiError({ error: "Its list of models did not come", code: "upstream", detail: "You can go on without it: type the names of the models you want to use.", raw: e instanceof ApiError ? e.problem.raw : String(e) })),
     );
   }
   // Saving waits for the fast model that goes with another usual one.
@@ -139,8 +135,7 @@
     reset();
   }
 
-  async function submit(e: SubmitEvent) {
-    e.preventDefault();
+  async function submit() {
     if (busy) return;
     failed = null;
     busy = !own && !choosing ? "asking" : "saving";
@@ -164,6 +159,8 @@
       });
     } catch (e) {
       failed = e;
+      // The setup shows models only to who has to choose another one.
+      if (asks && !(e instanceof ApiError && ["ai-model", "ai-refused"].includes(e.problem.code))) offer = null;
     } finally {
       busy = "";
     }
@@ -176,9 +173,12 @@
   {#if m?.output != null}<small>{perMillion(m)}{less ? `, ${less}` : ""}</small>{:else if name && offer}<small>I do not know its price and count it as expensive. You can set it later.</small>{/if}
 {/snippet}
 
-<form class="frm" onsubmit={submit}>
+<form class="frm" onsubmit={(e) => (e.preventDefault(), void submit())}>
   {#if !asks}<h3 class="sh-h">{known ? `Change ${f.name}` : "Add a provider"}</h3>{/if}
-  {#if failed}<Failure error={failed} doing="reaching the provider" />{/if}
+  {#if !failed && provider?.refused}
+    {@const at = serviceOf(provider)}
+    <Notice kind="care">{#if provider.refused.reason === "refused"}Make a new key {#if at}<a class="lk" href={at.keys} target="_blank" rel="noreferrer">at {at.title} ↗</a>{:else}in your account there{/if} and enter it here.{:else if provider.refused.reason === "unknown"}It does not have {pretty(provider.model)}{provider.fast ? ` or ${pretty(provider.fast)}` : ""} any more. Choose another one below.{:else}There is nothing to change here. Add credit {#if at?.credit}<a class="lk" href={at.credit} target="_blank" rel="noreferrer">at {at.title} ↗</a>{:else}in your account there{/if}, or raise the limit there.{/if}</Notice>
+  {/if}
   <fieldset disabled={!!busy}>
     <legend>Where do the answers come from?</legend>
     <Kinds bind:value={choice} options={KINDS} label="Where the answers come from" onchange={changeKind} />
@@ -212,6 +212,8 @@
       {/if}
     {/if}
   {/if}
+  <!-- Between the key and the models: where the eyes are, and where it is mended. -->
+  {#if failed}<Failure error={failed} doing="reaching the provider" onretry={submit} />{/if}
   {#if choosing}
     <fieldset disabled={!!busy}>
       <legend>Its models</legend>

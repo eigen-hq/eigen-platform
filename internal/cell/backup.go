@@ -1,9 +1,11 @@
 package cell
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/netip"
 	"net/url"
 	"regexp"
@@ -17,6 +19,9 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/s3"
 )
 
 // The backup target (E-47). Bootstrap or the operator writes it into Secret
@@ -73,8 +78,8 @@ const (
 const (
 	SheetAtKey = "sheetAt"
 	SheetByKey = "sheetBy"
-	// SheetForKey is the cell's address the sheet names: a cell brought back
-	// has another, and needs a new sheet.
+	// SheetForKey tells what the sheet leads to: the cell's address and the
+	// place of the backups with its login. Another of either needs a new sheet.
 	SheetForKey = "sheetFor"
 )
 
@@ -83,7 +88,7 @@ type EmergencySheet struct {
 	// At is when it was last made, nil while nobody did.
 	At *time.Time `json:"at,omitempty"`
 	By string     `json:"by,omitempty"`
-	// Current: the backups still go where it says.
+	// Current: it still leads to this cell and its backups.
 	Current bool `json:"current"`
 }
 
@@ -304,6 +309,9 @@ type BackupCheck struct {
 	Target string `json:"target"`
 	// Place names the place the check is of; empty for the target (E-565).
 	Place string `json:"place,omitempty"`
+	// Deletes is what a rule of the bucket's own does to the backups, after
+	// "the bucket" (E-1064); empty without one, or when nobody may ask.
+	Deletes string `json:"deletes,omitempty"`
 	// At: asked at while checking, ended at afterwards.
 	At time.Time `json:"at"`
 	By string    `json:"by"`
@@ -335,6 +343,25 @@ func DescribeBackupTarget(data map[string][]byte) BackupTarget {
 		t.HostKeys = hostKeys(data["knownHosts"])
 	}
 	return t
+}
+
+// BucketRule is what a rule of the bucket's own does to the backups on an S3
+// target, whose conf and root are given (E-1064); empty without one. An error:
+// the store has no such rules, or does not let this key read them.
+func BucketRule(ctx context.Context, conf, root string, hc *http.Client) (string, error) {
+	c := rcloneSection(conf, "target")
+	if c["type"] != TargetS3 || c["endpoint"] == "" {
+		return "", nil
+	}
+	bucket, prefix, _ := strings.Cut(root, "/")
+	if prefix != "" {
+		prefix = strings.TrimSuffix(prefix, "/") + "/"
+	}
+	r, err := (&s3.Client{URL: c["endpoint"], Region: cmp.Or(c["region"], "us-east-1"), KeyID: c["access_key_id"], Secret: c["secret_access_key"], HTTP: hc}).Takes(ctx, bucket, prefix)
+	if err != nil || r == nil {
+		return "", err
+	}
+	return r.String(), nil
 }
 
 // publicURL is a target's URL without user info, query or fragment: a
@@ -492,4 +519,18 @@ const DatabaseFull = "it ran out of room and stopped"
 func RanFull(cluster *unstructured.Unstructured) bool {
 	phase, _, _ := unstructured.NestedString(cluster.Object, "status", "phase")
 	return phase == "Not enough disk space"
+}
+
+// What a restore test says when the app's data did not come back, and what
+// its restore says when that were the files: a volume's, the bucket's or a
+// dump's.
+const (
+	DataNotBack = "the data could not be brought back" + CauseDetails
+	OfFiles     = "volumes: "
+)
+
+// FilesNotBack tells whether t failed because the files of the app's backup
+// could not be read back from the backup target (E-1064).
+func FilesNotBack(t *cellv1.RestoreTest) bool {
+	return t != nil && !t.Passed && strings.HasPrefix(t.Message, DataNotBack+OfFiles)
 }

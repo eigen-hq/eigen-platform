@@ -255,7 +255,7 @@ func (t *RestoreTester) verdict(ctx context.Context, cp *cellv1.App) (v verdict,
 	case rs.Phase == cellv1.RunFailed && rs.Blocked:
 		v.held = rs.Message
 	case rs.Phase == cellv1.RunFailed:
-		v.result, v.restore = "the data could not be brought back Details: "+rs.Message, true
+		v.result, v.restore = cell.DataNotBack+rs.Message, true
 	case restored && t.Early > 0 && took > t.Early && took <= restoreTestFor:
 		if v.result, _, err = t.unhealthy(ctx, cp); err != nil || v.result == "" {
 			return v, err

@@ -146,7 +146,7 @@ func TestRequestToReady(t *testing.T) {
 	ask["what"], ask["for"], ask["groups"], ask["until"] = "Plan our trade fair", "groups", []string{"sales"}, "2027-01-31"
 	sent := h.as("person:ana", "POST", "/v0/me/requests", ask, 201)
 	ana := field(sent, "id").(string)
-	if field(sent, "state") != "sent" || field(sent, "title") != "Kaneo" || !lists(field(sent, "next"), "withdraw") {
+	if field(sent, "state") != "sent" || field(sent, "title") != "Projects (Kaneo)" || field(sent, "catalog") != "kaneo" || !lists(field(sent, "next"), "withdraw") {
 		t.Errorf("sent: %v", sent)
 	}
 	h.as("person:ana", "POST", "/v0/me/requests", ask, 409)
@@ -221,15 +221,18 @@ func TestRequestToReady(t *testing.T) {
 	h.tick()
 	for who, id := range map[string]string{"ana": ana, "ben": ben} {
 		q := h.mine(who, id)
-		if q["state"] != "ready" || field(q["app"], "url") != "https://kaneo.cell.localhost" || !lists(q["next"], "open") {
+		if q["state"] != "ready" || field(q["app"], "title") != "Projects (Kaneo)" || field(q["app"], "url") != "https://kaneo.cell.localhost" || !lists(q["next"], "open") {
 			t.Errorf("%s: %v", who, q)
 		}
 	}
 	if v := h.view(ana); field(v["decision"], "outcome") != "yes" || len(v["people"].([]any)) != 2 || v["waits"] != false {
 		t.Errorf("decided: %v", v)
 	}
-	// Now it is there.
-	if got := h.as("person:ana", "GET", "/v0/me/software?for=Trello", nil, 200); field(field(got, "items").([]any)[0], "state") != "open" {
+	// Now it is there. Who got in one by one is no group to ask for next time.
+	u := h.id.users["ana"]
+	u.Groups = []string{"sales", "kaneo-users"}
+	h.id.users["ana"] = u
+	if got := h.as("person:ana", "GET", "/v0/me/software?for=Trello", nil, 200); field(field(got, "items").([]any)[0], "state") != "open" || len(field(got, "audiences").([]any)) != 3 {
 		t.Errorf("software after: %v", got)
 	}
 }
@@ -660,13 +663,13 @@ func TestRequestMails(t *testing.T) {
 		sent = nil
 	}
 	id := field(h.as("person:ana", "POST", "/v0/me/requests", map[string]any{"kind": "app", "catalog": "vaultwarden"}, 201), "id").(string)
-	tell("admin@example.com: ana asks for: Vaultwarden")
+	tell("admin@example.com: ana asks for: Passwords (Vaultwarden)")
 	h.as("person:ben", "POST", "/v0/me/requests", map[string]any{"kind": "app", "catalog": "vaultwarden"}, 201)
 	tell()
 	h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "ask", "text": "Why?"}, 200)
-	tell("ana@example.com: A question about your request: Vaultwarden")
+	tell("ana@example.com: A question about your request: Passwords (Vaultwarden)")
 	h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "no", "text": "Not now."}, 200)
-	tell("ana@example.com: Not this time: Vaultwarden", "ben@example.com: Not this time: Vaultwarden")
+	tell("ana@example.com: Not this time: Passwords (Vaultwarden)", "ben@example.com: Not this time: Passwords (Vaultwarden)")
 
 	// Free words: the headline ends between two of them, the mail has them
 	// whole, and a no leads back to the app they asked in.
@@ -681,6 +684,11 @@ func TestRequestMails(t *testing.T) {
 	if !strings.Contains(last, what) || !strings.Contains(last, "Ask again in Notes:\nhttps://") {
 		t.Errorf("a no without a way back: %s", last)
 	}
+
+	// An admin who asks hears nothing of it, the others do (E-1139).
+	h.id.users["dora"] = keycloak.User{Username: "dora", UID: "uid-dora", Email: "dora@example.com", Groups: []string{GroupAdmins}, Active: true}
+	h.as("admin", "POST", "/v0/me/requests", map[string]any{"kind": "app", "what": "Count the vacation days"}, 201)
+	tell("dora@example.com: admin-user asks for: Count the vacation days")
 }
 
 // A new app inherits nothing from an earlier one of its name: not its data
@@ -715,11 +723,6 @@ func TestRequestInheritsNothing(t *testing.T) {
 	}
 	if name, err := h.server.freeName(context.Background(), now, &cellv1.Deploy{Status: cellv1.DeployStatus{Name: "kaneo"}}); err != nil || name != "kaneo-2" {
 		t.Errorf("a name whose data is still here: %q %v", name, err)
-	}
-	for group, own := range map[string]bool{"board-users": true, "board-users-2": true, "board-users-berlin": false, "board-users2": false, "board": false} {
-		if got := ownGroup("board", []string{group}) != ""; got != own {
-			t.Errorf("%s is board's own: %v", group, got)
-		}
 	}
 }
 
@@ -841,7 +844,7 @@ func TestGainsKnowEveryField(t *testing.T) {
 		"AppSpec.CommandRules", // only an admin's yes on a command sets them, never a manifest (E-531)
 		"AppSpec.Rules",        // only setReachRules sets them, never a manifest, at its own risk (E-545)
 		"AppSpec.Paused",       // it only stops the app, an admin's change sets it (E-569)
-		"AppSpec.Title", "AppSpec.UsedFor", "AppSpec.Version", "AppSpec.Digests", "AppSpec.Health", "AppSpec.Backup", "AppSpec.Architectures", "AppSpec.SecondCopy", "AppSpec.AutoUpdate", "AppSpec.Placement", "AppSpec.FirstSignIn",
+		"AppSpec.Title", "AppSpec.UsedFor", "AppSpec.Words", "AppSpec.Sealed", "AppSpec.Version", "AppSpec.Digests", "AppSpec.Health", "AppSpec.Backup", "AppSpec.Architectures", "AppSpec.SecondCopy", "AppSpec.AutoUpdate", "AppSpec.Placement", "AppSpec.FirstSignIn",
 		"Access.Port", "Access.Service", "Needs.Secrets", "Needs.Certificate", "Needs.Optional", "Host.Name", "Host.Port", "Host.Service", // inside the app
 		"Access.Limits", // it only holds the app back (E-541)
 	}

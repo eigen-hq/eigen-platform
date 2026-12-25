@@ -161,6 +161,7 @@ func (q request) keeps(p *plan) (account bool, against detail) {
 					Machine bool
 					Guest   bool
 					Until   *time.Time
+					Invite  bool
 				}
 				if raw, err := json.Marshal(op.Body); err != nil || json.Unmarshal(raw, &u) != nil {
 					return false, ""
@@ -168,6 +169,7 @@ func (q request) keeps(p *plan) (account bool, against detail) {
 				account = true
 				has[noHuman] = has[noHuman] || !u.Machine
 				has[noAddress] = has[noAddress] || u.Email != ""
+				has[noInvite] = has[noInvite] || u.Invite
 				joins(u.Groups...)
 				person(u.Guest, u.Until)
 			case "setGuestApps":

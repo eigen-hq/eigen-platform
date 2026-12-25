@@ -1,7 +1,7 @@
 <script lang="ts">
   // Who opens an app (E-560, the design's Zugang and Recht): whether a
   // person or a group gets in, and the way in right here. A person gets in
-  // through a group the app is open to, as on the Team page; a group by
+  // alone (E-1137) or through a group the app is open to; a group by
   // opening the app to it, as under Access. Take back undoes what this card
   // did; it never takes a person out of a group they were in before, nor
   // closes an app to its last group, which would open it to everyone.
@@ -10,7 +10,8 @@
   import { api, must } from "../../../lib/api/client";
   import { logoKeys, mark } from "../../../lib/logos";
   import { itemPath } from "../../../lib/route";
-  import { appsOf, firstName, initials, isRoleGroup, letsIn, nameOf, reach, teamsOf, type App, type Group, type User } from "../../../lib/team";
+  import { setAccess } from "../../../lib/setaccess";
+  import { appsOf, firstName, initials, letsIn, nameOf, reach, teamsOf, type App, type Group, type User } from "../../../lib/team";
   import { groupName, groupNames } from "../../../lib/groupname";
   import AppIcon from "../../AppIcon.svelte";
   import Row from "../../page/Row.svelte";
@@ -33,17 +34,18 @@
   const act = new Act(r.run);
 
   const title = (a: App) => a.title || a.name;
-  // The groups a person may join to get in: the app's own, never a role.
-  const ways = (g: Got) => g.app.groups.filter((x) => !isRoleGroup(x) && g.groups.some((y) => y.name === x));
-  // The ways in for a person: join a group the app is open to, or open the
-  // app to a group of their own. Each says what else it does.
-  type Way = { kind: "join" | "open" | "name"; group: string; label: string; says: string };
+  // The groups a person may join to get in: the company's, never a role.
+  const ways = (g: Got) => teamsOf(g.groups).filter((x) => g.app.groups.includes(x.name)).map((x) => x.name);
+  // The ways in for a person: they alone, join a group the app is open to, or
+  // open the app to a group of their own. Each says what else it does.
+  type Way = { kind: "alone" | "join" | "open" | "name"; group: string; label: string; says: string };
   function waysFor(g: Got, u: User): Way[] {
     if (u.guest) return letsIn([g.app]).length ? [{ kind: "name", group: "", label: "by name", says: `${firstName(u)} is from outside: this opens ${title(g.app)} alone.` }] : [];
-    const join = ways(g).map((x) => ({ kind: "join" as const, group: x, label: `join ${x}`, says: `${firstName(u)} gets ${x}'s other apps too.` }));
+    const alone = { kind: "alone" as const, group: "", label: `only ${firstName(u)}`, says: `${firstName(u)} opens ${title(g.app)}, and nothing else changes.` };
+    const join = ways(g).map((x) => ({ kind: "join" as const, group: x, label: `join ${groupName(x)}`, says: `${firstName(u)} gets ${groupName(x)}'s other apps too.` }));
     const own = teamsOf(g.groups.filter((x) => u.groups.includes(x.name) && !g.app.groups.includes(x.name)));
     const open = own.map((x) => ({ kind: "open" as const, group: x.name, label: `all of ${x.title}`, says: `Everyone in ${x.title} opens ${title(g.app)} then.` }));
-    return [...join, ...open];
+    return [alone, ...join, ...open];
   }
   let pick = $state("");
   // What this card gave, to take back.
@@ -56,8 +58,16 @@
       gave = w ?? null;
       return on ? `${firstName(u)} opens ${title(a)} now.` : `${title(a)} is closed for ${firstName(u)}.`;
     });
+  const alone = (u: User, a: App, on: boolean, w?: Way) =>
+    act.run(on ? "give" : "take", async () => {
+      const c = await setAccess(a.name, { people: on ? { add: [u.username], remove: [] } : { add: [], remove: [u.username] } }, `${on ? "opened to" : "closed for"} ${nameOf(u)}, from an agent's answer in the console`);
+      gave = w ?? null;
+      if (c && waits(c)) return "Asked for. It waits for a yes under Changes.";
+      return on ? `${firstName(u)} opens ${title(a)} now.` : `${title(a)} is closed for ${firstName(u)}.`;
+    });
   function give(u: User, a: App, w: Way) {
     if (w.kind === "name") return byName(u, a, true, w);
+    if (w.kind === "alone") return alone(u, a, true, w);
     if (w.kind === "open") return openFor(a, w.group, true, w);
     return act.run("give", async () => {
       must(await api.PATCH("/v0/groups/{name}/members", { params: { path: { name: w.group } }, body: { add: [u.username] } }));
@@ -67,6 +77,7 @@
   }
   function takeBack(u: User, a: App, w: Way) {
     if (w.kind === "name") return byName(u, a, false);
+    if (w.kind === "alone") return alone(u, a, false);
     if (w.kind === "open") return openFor(a, w.group, false);
     return act.run("take", async () => {
       must(await api.PATCH("/v0/groups/{name}/members", { params: { path: { name: w.group } }, body: { remove: [u.username] } }));
@@ -77,9 +88,9 @@
   function openFor(a: App, group: string, on: boolean, w?: Way) {
     return act.run(on ? "give" : "take", async () => {
       const groups = on ? [...a.groups, group] : a.groups.filter((x) => x !== group);
-      const c = must(await api.PUT("/v0/apps/{name}/access", { params: { path: { name: a.name } }, body: { groups, reason: `${on ? "opened to" : "closed for"} ${groupName(group)}, from an agent's answer in the console` } }));
+      const c = await setAccess(a.name, { groups }, `${on ? "opened to" : "closed for"} ${groupName(group)}, from an agent's answer in the console`);
       gave = on ? (w ?? null) : null;
-      if (waits(c)) return "Asked for. It waits for a yes under Changes.";
+      if (c && waits(c)) return "Asked for. It waits for a yes under Changes.";
       return on ? `${groupName(group)} opens ${title(a)} now, from their next sign-in.` : `${title(a)} is closed for ${groupName(group)} from their next sign-in.`;
     });
   }

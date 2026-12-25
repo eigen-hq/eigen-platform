@@ -57,6 +57,17 @@ func TestProposals(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// Its run had to wait for the AI provider before it read reply (E-1055).
+	rest := func(reply string) {
+		tk := task()
+		at := int32(1)
+		tk.Status.Phase, tk.Status.Stopped, tk.Status.From = cellv1.RunPending, nil, &at
+		tk.Status.Waits = &cellv1.TaskWaits{Reason: cellv1.WaitAway, Until: metav1.Now(), At: at}
+		tk.Status.Reply = &cellv1.TaskReply{By: "admin-user", At: metav1.Now(), Text: reply}
+		if err := h.kube.Status().Update(ctx, tk); err != nil {
+			t.Fatal(err)
+		}
+	}
 	const secret = "s3cret-pass"
 
 	code, body := h.do("PUT", "/v0/mail", "agent", map[string]any{"host": "smtp.example.com", "username": "cell", "password": secret, "from": "cell@example.com"})
@@ -143,10 +154,22 @@ func TestProposals(t *testing.T) {
 		task().Status.Stopped == nil || task().Status.Phase != cellv1.RunFailed {
 		t.Errorf("stopped while it applied: %d %v, %v", code, body, task().Status.Phase)
 	}
-	h.server.CheckMail = func(context.Context, keycloak.Mail) error { checked++; return nil }
+	// While its task waits for the AI provider it is decided all the same, and
+	// the agent stays away until it is.
+	h.server.CheckMail = func(context.Context, keycloak.Mail) error {
+		checked++
+		if code, body := h.do("POST", "/v0/tasks/work/claim", "agent", nil); code != 409 {
+			t.Errorf("claimed while a person approves: %d %v", code, body)
+		}
+		return nil
+	}
+	rest("Use our own mail server.")
+	if _, body := h.do("GET", "/v0/inbox", "admin", nil); !strings.Contains(fmt.Sprint(body), "proposal:work:") {
+		t.Errorf("the inbox of a task that waits: %v", body)
+	}
 	code, body = approve("admin", step, map[string]any{"password": secret})
-	if code != 200 || field(body, "proposal") != nil || field(body, "phase") != "Pending" ||
-		!strings.HasPrefix(fmt.Sprint(field(body, "reply", "text")), "Approved your proposal of step") {
+	if code != 200 || field(body, "proposal") != nil || field(body, "phase") != "Pending" || field(body, "waits") != nil ||
+		field(body, "reply", "text") != "Use our own mail server." || !strings.HasPrefix(fmt.Sprint(field(nth(field(body, "queued"), 0), "text")), "Approved your proposal of step") {
 		t.Fatalf("approve: %d %v", code, body)
 	}
 	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.MailSettings}, &s); err != nil ||
@@ -198,7 +221,8 @@ func TestProposals(t *testing.T) {
 	if code, _ := h.do("POST", "/v0/tasks/work/reply", "admin", map[string]any{"text": "No.", "proposal": 99}); code != 409 || task().Status.Proposal == nil {
 		t.Errorf("rejecting another proposal: %d", code)
 	}
-	if code, body := h.do("POST", "/v0/tasks/work/reply", "admin", map[string]any{"text": "No.", "proposal": task().Status.Proposal.Step}); code != 200 || field(body, "proposal") != nil {
+	rest("And the fast model?")
+	if code, body := h.do("POST", "/v0/tasks/work/reply", "admin", map[string]any{"text": "No.", "proposal": task().Status.Proposal.Step}); code != 200 || field(body, "proposal") != nil || field(body, "waits") != nil {
 		t.Errorf("reply: %d %v", code, body)
 	}
 }

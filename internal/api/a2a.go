@@ -240,7 +240,7 @@ func (s *Server) callAgent(w http.ResponseWriter, r *http.Request, c *Caller) er
 		return err
 	}
 	if streamed != nil {
-		if err := s.a2aStream(r.Context(), w, req.ID, *streamed); err != nil {
+		if err := s.a2aStream(r.Context(), w, c, req.ID, *streamed); err != nil {
 			answer(w, nil, s.rpcOf(r, err))
 		}
 	}
@@ -350,7 +350,7 @@ func (s *Server) a2aRun(ctx context.Context, c *Caller, agent, id string) (*cell
 		if err != nil && !apierrors.IsNotFound(err) {
 			return nil, 0, err
 		}
-		if _, kept := runView(&t, n); err == nil && t.Spec.Agent == agent && t.Spec.Parent == "" && kept && seesTask(c, &t) {
+		if _, kept := runView(&t, n); err == nil && t.Spec.Agent == agent && t.Spec.Parent == "" && kept && readsTask(c, &t) {
 			return &t, n, nil
 		}
 	}
@@ -399,6 +399,7 @@ func (s *Server) a2aSend(ctx context.Context, c *Caller, a *cellv1.Agent, raw js
 		if err := a2aParams(p.Configuration.Push, push); err != nil {
 			return nil, err
 		}
+		push.By = c.ID
 		if err := push.check(); err != nil {
 			return nil, err
 		}
@@ -443,7 +444,7 @@ func (s *Server) a2aSend(ctx context.Context, c *Caller, a *cellv1.Agent, raw js
 		return nil, rpcErr(a2aUnsupported, "agent %s is paused", a.Name)
 	}
 	addressed := func(t *cellv1.Task) error {
-		if t.Spec.Agent != a.Name || t.Spec.Parent != "" || !seesTask(c, t) {
+		if t.Spec.Agent != a.Name || t.Spec.Parent != "" || !readsTask(c, t) {
 			return rpcErr(a2aTaskNotFound, "no task %q", t.Name)
 		}
 		return nil
@@ -515,7 +516,7 @@ func (s *Server) a2aSend(ctx context.Context, c *Caller, a *cellv1.Agent, raw js
 			return nil, err
 		}
 	}
-	v, err := s.a2aView(ctx, t, n)
+	v, err := s.a2aView(ctx, c, t, n)
 	if err != nil {
 		return nil, err
 	}
@@ -574,7 +575,7 @@ func (s *Server) a2aSubscribe(ctx context.Context, c *Caller, agent string, raw 
 	if err != nil {
 		return nil, err
 	}
-	v, err := s.a2aView(ctx, t, n)
+	v, err := s.a2aView(ctx, c, t, n)
 	if err != nil {
 		return nil, err
 	}
@@ -589,7 +590,7 @@ func (s *Server) a2aSubscribe(ctx context.Context, c *Caller, agent string, raw 
 // state that ends it. It stays open while the run asks back and ends once
 // the run ended (A2A 1.0), or when its watch ends (the caller subscribes
 // again). An error comes back only before the first event.
-func (s *Server) a2aStream(ctx context.Context, w http.ResponseWriter, id json.RawMessage, v a2aTask) error {
+func (s *Server) a2aStream(ctx context.Context, w http.ResponseWriter, c *Caller, id json.RawMessage, v a2aTask) error {
 	name, n, _ := runOf(v.ID)
 	t, err := s.task(ctx, name)
 	if err != nil {
@@ -598,7 +599,7 @@ func (s *Server) a2aStream(ctx context.Context, w http.ResponseWriter, id json.R
 	if _, kept := runView(t, n); !kept {
 		return rpcErr(a2aTaskNotFound, "no task %s-%d", name, n)
 	}
-	if v, err = s.a2aView(ctx, t, n); err != nil {
+	if v, err = s.a2aView(ctx, c, t, n); err != nil {
 		return err
 	}
 	// A watch from no version starts with the task as it is now, then
@@ -662,10 +663,10 @@ func (s *Server) a2aStream(ctx context.Context, w http.ResponseWriter, id json.R
 				return nil
 			}
 			t = o
-			if _, kept := runView(t, n); !kept {
+			if _, kept := runView(t, n); !kept || staysBetween(c, t) {
 				return nil
 			}
-			next, err := s.a2aView(ctx, t, n)
+			next, err := s.a2aView(ctx, c, t, n)
 			if err != nil {
 				s.log().Warn("a2a stream: decisions unread", "task", v.ID, "error", err)
 				return nil
@@ -698,7 +699,7 @@ func (s *Server) a2aGet(ctx context.Context, c *Caller, agent string, raw json.R
 	if err != nil {
 		return nil, err
 	}
-	v, err := s.a2aView(ctx, t, n)
+	v, err := s.a2aView(ctx, c, t, n)
 	if err != nil {
 		return nil, err
 	}
@@ -731,7 +732,7 @@ func (s *Server) a2aCancel(ctx context.Context, c *Caller, agent string, raw jso
 	if err != nil {
 		return nil, err
 	}
-	v, err := s.a2aView(ctx, t, n)
+	v, err := s.a2aView(ctx, c, t, n)
 	if err != nil {
 		return nil, err
 	}
@@ -779,7 +780,7 @@ func (s *Server) a2aList(ctx context.Context, c *Caller, agent string, raw json.
 	all := []a2aTask{}
 	for i := range list.Items {
 		t := &list.Items[i]
-		if t.Spec.Agent != agent || t.Spec.Parent != "" || p.ContextID != "" && t.Name != p.ContextID || !seesTask(c, t) {
+		if t.Spec.Agent != agent || t.Spec.Parent != "" || p.ContextID != "" && t.Name != p.ContextID || !readsTask(c, t) {
 			continue
 		}
 		for n := t.Status.Run(); n >= 1; n-- {

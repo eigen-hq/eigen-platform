@@ -104,19 +104,19 @@ GET /v0/me/software?for=something like Trello
   "items": [
     {"state": "closed", "name": "board", "title": "Board", "capabilities": [{"capability": "projects", "title": "Projects and tasks"}],
      "ask": {"kind": "access", "app": "board"}},
-    {"state": "available", "name": "kaneo", "title": "Kaneo", "description": "Plan projects on boards, in lists and on a timeline ...",
+    {"state": "available", "name": "kaneo", "title": "Kaneo", "usedFor": "Projects", "description": "Plan projects on boards, in lists and on a timeline ...",
      "capabilities": [{"capability": "projects", "title": "Projects and tasks"}], "ask": {"kind": "app", "catalog": "kaneo"}}
   ],
   "audiences": [
     {"for": "me", "title": "Just me"},
-    {"for": "groups", "groups": ["sales"], "title": "sales"},
+    {"for": "groups", "groups": ["sales"], "title": "Sales"},
     {"for": "everyone", "title": "Everyone in the company"}
   ],
   "ask": {"kind": "app"}
 }
 ```
 
-Show them in this order. `open` comes with a `url`: they may need nothing else. `request` on an item says that they asked for it already.
+Show them in this order. `usedFor` is what people call it, in the language the call asks for: say it first and `title`, the product, beside it. `open` comes with a `url`: they may need nothing else. `request` on an item says that they asked for it already.
 
 **3. Send it.** Take `ask` of what she picks, or the answer's own `ask` for something else, and add her words and one of `audiences`:
 
@@ -128,14 +128,15 @@ POST /v0/me/requests
 ```json
 {
   "id": "request-x7k2p", "kind": "access", "title": "Access to Board", "state": "sent",
-  "says": "Sent. An admin of your company looks at it next.", "next": ["add", "withdraw"],
+  "says": "Sent. Lena Vogt decides about it. With a yes the rest happens by itself, and you hear of it.",
+  "deciders": ["Lena Vogt"], "next": ["add", "withdraw"],
   "what": "I plan our trade fair with Ben", "for": "groups", "groups": ["sales"], "until": "2027-01-31",
   "app": {"name": "board", "title": "Board"}, "messages": [], "others": 0,
   "createdAt": "2026-12-11T09:00:00Z", "changedAt": "2026-12-11T09:00:00.000001Z"
 }
 ```
 
-The `id` stays the same for good.
+The `id` stays the same for good. `title` says what it is about as people call it, with the product beside it where they differ, such as `Projects (Kaneo)`; `app.title` says the same once there is an app. For something from the catalog, `catalog` names its entry: that finds the logo before the app is there.
 
 **4. Hear of a change.** The platform posts to your `path` within seconds:
 
@@ -163,7 +164,7 @@ GET /v0/me/requests?after=<the cursor of your last call for her>
 
 Keep one cursor per person. It also brings back what you missed after longer than 3 days. `more` says that there is another page: call again with the new cursor.
 
-**6. Answer, add, withdraw.** The admin asked back, so `state` is `question` and `says` is "lena asks: Does Ben need it too?":
+**6. Answer, add, withdraw.** The admin asked back, so `state` is `question` and `says` is "Lena Vogt asks: Does Ben need it too?":
 
 ```
 POST /v0/me/requests/request-x7k2p/messages

@@ -74,6 +74,8 @@ Apps and catalog cards show what an app is for above the product's name, such as
 
 Result: the apps page shows your word above the product's name. It is a label: the app is not touched.
 
+The names from the catalog come in German and English: whoever reads German sees "Passwörter", whoever reads English "Passwords". A name you choose is the same for everyone. If it should differ by language, tell an agent: "Call it Vault, and Tresor in German".
+
 ## Pause an app nobody needs right now
 
 An app nobody uses for a while, such as a survey tool between two surveys, still takes memory. Pause it, and start it again when you need it: it keeps all its data and settings. Admins only.

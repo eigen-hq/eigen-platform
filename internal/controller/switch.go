@@ -102,7 +102,7 @@ func switchEdits(base, live, desired []byte) (out []byte, why string, err error)
 	// Who the app is, where people find it and who may in are not the
 	// source's to say.
 	a := l.Access
-	m.Title, m.UsedFor, m.Owner, m.Backup = l.Title, l.UsedFor, l.Owner, l.Backup
+	m.Title, m.UsedFor, m.Words, m.Owner, m.Backup = l.Title, l.UsedFor, l.Words, l.Owner, l.Backup
 	m.Access.Subdomain, m.Access.Domain, m.Access.Aliases = a.Subdomain, a.Domain, a.Aliases
 	m.Access.Groups, m.Access.Reach, m.Access.Auth.Mode = a.Groups, a.Reach, a.Auth.Mode
 	m.Access.Ports = withAll(m.Access.Ports, a.Ports, func(p cellv1.Port) string { return p.Name })

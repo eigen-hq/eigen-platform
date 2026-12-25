@@ -22,7 +22,7 @@
   import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
-  let { add = false, currency, onclose }: { /** Opens on the form for a new provider. */ add?: boolean; /** The budget's. */ currency: string; onclose: () => void } = $props();
+  let { add = false, fix = "", currency, onclose }: { /** Opens on the form for a new provider. */ add?: boolean; /** Or on the form of this one, which refuses the cell. */ fix?: string; /** The budget's. */ currency: string; onclose: () => void } = $props();
 
   let models = $state<S["Models"] | null>(null);
   let failed = $state<unknown>(null);
@@ -43,6 +43,8 @@
       if (answer === STALE) return;
       models = must(answer);
       failed = null;
+      if (fix) form = { provider: models.providers.find((p) => p.name === fix) };
+      fix = "";
     } catch (e) {
       failed = e;
     }
@@ -177,6 +179,7 @@
             {@render brain("Thinking", p.model, pretty(p.model))}
             {@render brain("Quick work", p.fast || p.model, p.fast ? pretty(p.fast) : "The same one")}
           </div>
+          {#if p.refused}<Notice kind="care">{p.refused.detail} {p.refused.next}</Notice>{/if}
           {#if s}<div class="tip"><span>{pretty(s.name)} does quick work{s.less ? ` ${s.less}` : ""}.</span><button class="b" disabled={saving} onclick={() => takeFast(p, s.name)}>Use it</button></div>{/if}
           {#if removing === p.name}
             <div class="cfm"><span>{models!.providers.length > 1 ? `${host(models!.providers[i === 0 ? 1 : 0]!)} answers then.` : "Then agents and apps get no answer."} {p.provider === "cell" ? "" : "Its key goes too."}</span><button class="b p" disabled={saving} onclick={() => remove(p)}>Remove</button><button class="b" onclick={() => (removing = "")}>Keep</button></div>

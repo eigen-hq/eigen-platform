@@ -616,7 +616,7 @@ func (p *restorePass) fillVolumes(ctx context.Context) (ctrl.Result, error) {
 
 // fillFailed ends a restore whose job failed with cause.
 func (p *restorePass) fillFailed(ctx context.Context, job *batchv1.Job, cause error) (ctrl.Result, error) {
-	msg := "volumes: " + cause.Error()
+	msg := cell.OfFiles + cause.Error()
 	state := "The app stays stopped until a restore succeeds"
 	if p.move {
 		// The lost volumes were made again, empty.

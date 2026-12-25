@@ -46,8 +46,8 @@ for themselves
 Ops looks into it
   Ops sieht nach
 
-Waits for ${r.people.find((p) => p.state === "question")?.username ?? "an answer"}
-  Wartet auf ${r.people.find((p) => p.state === "question")?.username ?? "eine Antwort"}
+Waits for ${asks ? personName(asks.username) : "an answer"}
+  Wartet auf ${asks ? personName(asks.username) : "eine Antwort"}
 
 [label] Ready
   Bereit

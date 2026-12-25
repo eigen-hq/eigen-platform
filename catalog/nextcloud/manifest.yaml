@@ -29,6 +29,10 @@ metadata:
 spec:
   title: Nextcloud
   usedFor: Files
+  words:
+    de:
+      usedFor: Dateien
+      description: Dateien, Kalender und Kontakte ablegen und teilen und von jedem Computer und Telefon aus erreichen.
   version: "34.0.6"
   autoUpdate: true
   # Digest of the multi-arch index of the image for this version, verified

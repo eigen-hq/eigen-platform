@@ -5,6 +5,8 @@
 // answers without asking while its own session lasts.
 import { LANG } from "../languages.ts";
 import type { components } from "./schema";
+import { forgetDrafts } from "../draft.ts";
+import { signInAnswers } from "./starts.ts";
 
 type Login = components["schemas"]["Login"];
 type Tokens = { access: string; idToken: string; expires: number; obtained: number };
@@ -65,8 +67,9 @@ function depart(where: () => Promise<{ url: URL; keep?: () => void; named?: bool
   return run;
 }
 
-async function login(): Promise<Login> {
-  const res = await fetch("/v0/login");
+/** Where to sign in. It waits while the identity is away (E-1056): nobody is sent to an address that does not answer. */
+async function login(waits = true): Promise<Login> {
+  const res = await (waits ? signInAnswers() : fetch("/v0/login"));
   if (!res.ok) throw new LoginError(`The sign-in does not answer. The cell may be starting. Try again in a minute. Details: HTTP ${res.status} from /config`);
   return (await res.json()) as Login;
 }
@@ -113,22 +116,29 @@ export async function fresh(): Promise<string | undefined> {
 }
 
 async function renew(mine: string): Promise<string | undefined> {
-  // A newer console runs on the cell: the login loads it.
-  if (await replaced()) return undefined;
-  const l = await login();
-  const res = await fetch(l.tokenEndpoint, {
-    method: "POST",
-    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: mine, client_id: l.clientId }),
-  });
-  const body = (await res.json().catch(() => ({}))) as Answer;
-  if (renewal !== mine) return undefined; // signed out meanwhile
-  if (res.status === 400 || res.status === 401) {
-    renewal = undefined; // the session ended: the identity decides whether to ask
-    return undefined;
+  for (let tries = 1; ; tries++) {
+    // A newer console runs on the cell: the login loads it.
+    if (await replaced()) return undefined;
+    const l = await login();
+    // An identity that is away answers through the ingress, which no page may read: a failed fetch.
+    const res = await fetch(l.tokenEndpoint, {
+      method: "POST",
+      body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: mine, client_id: l.clientId }),
+    }).catch(() => null);
+    const body = (await res?.json().catch(() => ({}))) as Answer | undefined;
+    if (renewal !== mine) return undefined; // signed out meanwhile
+    if (res?.status === 400 || res?.status === 401) {
+      renewal = undefined; // the session ended: the identity decides whether to ask
+      return undefined;
+    }
+    if (res?.ok && body?.access_token) return keep(body, mine);
+    // That says nothing about the session, which stays: again in a moment.
+    if (tries === TRIES) throw new LoginError(`The sign-in does not answer right now. You stay signed in, and nothing is lost. Try again in a minute. Details: ${res ? `HTTP ${res.status}` : "no answer"} at the renewal`);
+    await new Promise((r) => setTimeout(r, 5000));
   }
-  if (!res.ok || !body.access_token) throw new LoginError(`You were signed out. It has been a while. Sign in again. Details: HTTP ${res.status} at the renewal`);
-  return keep(body, mine);
 }
+/** How often a renewal is tried, five seconds apart: login() waits as long as the cell itself finds the identity away. */
+const TRIES = 5;
 
 /** Whether the cell serves another console than the one this page runs. */
 async function replaced(): Promise<boolean> {
@@ -246,8 +256,9 @@ export async function signOut(): Promise<never> {
   const idToken = load<Tokens>(TOKENS)?.idToken;
   renewal = undefined;
   sessionStorage.removeItem(TOKENS);
+  forgetDrafts();
   return depart(async () => {
-    const url = new URL((await login()).endSessionEndpoint);
+    const url = new URL((await login(false)).endSessionEndpoint);
     if (idToken) url.searchParams.set("id_token_hint", idToken);
     return { url };
   }, true);

@@ -31,11 +31,17 @@ People ask, instead of searching {title}
 The search, your assistants and the agents then know what is in it: what was agreed, who is on it, what is due.
   Die Suche, die Assistenten und die Agenten wissen dann, was darin steht: was vereinbart ist, wer dran ist, was ansteht.
 
-Whoever may open {title} finds all of it
-  Wer {title} öffnen darf, findet alles
+Whoever may open ${title} finds what everyone sees there
+  Wer ${title} öffnen darf, findet, was dort alle sehen
 
-Also what someone keeps private in there, such as own notes or a board for two. {who}.
-  Auch was jemand dort für sich behält, etwa eigene Notizen oder ein Board für zwei. {who}.
+Whoever may open ${title} finds all of it
+  Wer ${title} öffnen darf, findet alles daraus
+
+${who}. What someone keeps to themselves in ${title} stays out, also when it becomes private later.
+  ${who}. Was jemand in ${title} für sich behält, bleibt draußen, auch wenn es erst später privat wird.
+
+Also what someone keeps private in there, such as own notes or a board for two. ${who}.
+  Auch, was jemand dort privat hält, etwa eigene Notizen oder ein Board zu zweit. ${who}.
 
 Change who
   Zugriff ändern
@@ -48,6 +54,9 @@ Nothing in {title} changes, and passwords and keys stay where they are. Turned o
 
 What is read
   Was gelesen wird
+
+Only what everyone in {title} sees. What someone keeps to themselves there stays out.
+  Nur, was in {title} alle sehen. Was jemand dort für sich behält, bleibt draußen.
 
 Keep {p.title} out
   Draußen halten: {p.title}

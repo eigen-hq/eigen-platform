@@ -7,14 +7,8 @@ ${s.title}: ${reachLabel(r).toLowerCase()}, from the console
 changing who can use {s.title}
   das Ändern des Zugriffs auf {s.title}
 
-Only members of ${andList(picked.map(groupName))}
-  Nur Mitglieder von ${andList(picked.map(groupName))}
-
-Nobody is in there yet
-  Noch ist niemand darin
-
-Reading the groups …
-  Gruppen werden geladen …
+Reading who is here …
+  Es wird geladen, wer hier arbeitet …
 
 It has no sign-in of the cell: everyone who reaches it may open it.
   Vor der App steht keine Anmeldung der Plattform: Wer die Adresse erreicht, kommt hinein.

@@ -46,14 +46,23 @@ Just keep it
 What {first} made in the apps
   Was {first} in den Apps angelegt hat
 
-Stays there, with everyone it is shared with.{done ? "" : ` What only ${first} can open, ${first} should share before the last day.`}
-  Bleibt dort, für alle, mit denen es geteilt ist.{done ? "" : ` Was nur ${first} öffnen kann, sollte ${first} vor dem letzten Tag teilen.`}
+Stays there, with everyone it is shared with. {done ? `What only ${first} could open is closed now. Is something missing? Bring ${first} back to share it.` : `What only ${first} can open is closed for everyone then, so ${first} shares it ${at ? "by that day" : "first"}.`}
+  Bleibt dort, bei allen, mit denen es geteilt ist. {done ? `Was nur ${first} öffnen konnte, ist jetzt zu. Fehlt etwas? Hol ${first} zurück und lass es teilen.` : `Was nur ${first} öffnen kann, ist danach für alle zu. ${first} teilt es deshalb ${at ? "bis zu diesem Tag" : "vorher"}.`}
 
 ${nameOf(u)} is leaving. Who should take over their files and open work, and what do we have to do for it?
   ${nameOf(u)} geht. Wer soll die Dateien und offenen Aufgaben übernehmen, und was müssen wir dafür tun?
 
 Plan the handover with me
   Übergabe mit mir planen
+
+{first}'s own part of {a.usedFor || a.title || a.name}
+  Der eigene Bereich von {first} in {a.usedFor || a.title || a.name}
+
+Only {first} can unlock it. {done ? `Is something in it missing? Bring ${first} back to share it.` : `Nobody opens it once ${first} is gone, not even an admin. What the company needs from it, ${first} shares there ${at ? "by that day" : "first"}.`}
+  Nur {first} kann ihn aufschließen. {done ? `Fehlt etwas daraus? Hol ${first} zurück und lass es teilen.` : `Sobald ${first} weg ist, öffnet ihn niemand mehr, auch kein Admin. Was die Firma daraus braucht, teilt ${first} dort ${at ? "bis zu diesem Tag" : "vorher"}.`}
+
+Give {first} until {whenAt(soon, opened)}
+  {first} bis {whenAt(soon, opened)} Zeit geben
 
 This mailbox is not on the cell. Close it, or send its mail on to a colleague, where your company has its mail.
   Dieses Postfach liegt nicht hier. Schließ es beim Mail-Anbieter deiner Firma, oder leite die Mails dort an jemanden im Team weiter.

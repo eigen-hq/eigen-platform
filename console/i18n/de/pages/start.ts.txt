@@ -337,6 +337,9 @@ It runs, but reaches nothing until the package is gone.
 See what to do
   Ansehen, was zu tun ist
 
+The brain of your agents
+  Das Gehirn deiner Agenten
+
 Your changes need a look
   Deine Änderungen brauchen einen Blick
 

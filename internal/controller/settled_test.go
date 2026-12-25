@@ -182,3 +182,89 @@ func TestPackerAsksEndWithALaterBuild(t *testing.T) {
 		}
 	}
 }
+
+// A diagnosis the platform asked for that failed, such as while no AI provider
+// answered, is looked into again an hour later while its problem is open, at
+// most twice (E-1055); one that still waits for its next try ends with its
+// problem. What a person stopped or wrote in is theirs.
+func TestFailedDiagnosisIsLookedIntoAgain(t *testing.T) {
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Second)
+	ago := func(d time.Duration) *metav1.Time { at := metav1.NewTime(now.Add(-d)); return &at }
+	app := func(phase cellv1.Phase, ready metav1.ConditionStatus) client.Object {
+		return &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Status: cellv1.AppStatus{Phase: phase,
+			Conditions: []metav1.Condition{{Type: condReady, Status: ready, LastTransitionTime: *ago(3 * time.Hour)}}}}
+	}
+	down, well := app(cellv1.PhaseNeedsAttention, metav1.ConditionFalse), app(cellv1.PhaseReady, metav1.ConditionTrue)
+	outage := "Cause: " + healthCause(now.Add(-4*time.Hour)) + "\n\nReady=False"
+	failedRun := cellv1.TaskRun{Number: 1, Phase: cellv1.RunFailed}
+	waiting := func(x *cellv1.Task) {
+		x.Status.Phase, x.Status.FinishedAt, x.Status.Waits = cellv1.RunPending, nil, &cellv1.TaskWaits{Reason: cellv1.WaitAway, Until: metav1.NewTime(now.Add(time.Hour))}
+	}
+	for name, tc := range map[string]struct {
+		app   client.Object
+		cell  string
+		input string
+		set   func(*cellv1.Task)
+		want  cellv1.RunPhase // "" for as it was
+	}{
+		"the app is still down":         {down, "ok", outage, nil, cellv1.RunPending},
+		"the app is well again":         {well, "ok", outage, nil, ""},
+		"it failed just now":            {down, "ok", outage, func(x *cellv1.Task) { x.Status.FinishedAt = ago(time.Minute) }, ""},
+		"it failed days ago":            {down, "ok", outage, func(x *cellv1.Task) { x.Status.FinishedAt = ago(50 * time.Hour) }, ""},
+		"looked into again once":        {down, "ok", outage, func(x *cellv1.Task) { x.Status.Runs = []cellv1.TaskRun{failedRun} }, cellv1.RunPending},
+		"looked into again twice":       {down, "ok", outage, func(x *cellv1.Task) { x.Status.Runs = []cellv1.TaskRun{failedRun, failedRun} }, ""},
+		"a person stopped it":           {down, "ok", outage, func(x *cellv1.Task) { x.Status.Stopped = &cellv1.TaskStop{By: "anna"} }, ""},
+		"a person wrote in it":          {down, "ok", outage, func(x *cellv1.Task) { x.Status.Said = []string{"I am on it"} }, ""},
+		"it succeeded":                  {down, "ok", outage, func(x *cellv1.Task) { x.Status.Phase = cellv1.RunSucceeded }, ""},
+		"its agent is gone":             {down, "ok", outage, func(x *cellv1.Task) { x.Status.Assignee = "cell-agent-old.old-1" }, ""},
+		"the cell is degraded":          {well, "degraded", "", nil, cellv1.RunPending},
+		"the cell is well again":        {well, "ok", "", nil, ""},
+		"it waits, the app is down":     {down, "ok", outage, waiting, ""},
+		"it waits, the app is well":     {well, "ok", outage, waiting, cellv1.RunFailed},
+		"a person wrote while it waits": {well, "ok", outage, func(x *cellv1.Task) { waiting(x); x.Status.Queued = []cellv1.TaskReply{{By: "anna", Text: "why?"}} }, ""},
+	} {
+		task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "wiki-diagnose-1", CreationTimestamp: *ago(4 * time.Hour)},
+			Spec:   cellv1.TaskSpec{Kind: "diagnose", App: "wiki", Input: tc.input, Requester: cellv1.Requester{Kind: "Operator"}},
+			Status: cellv1.TaskStatus{Phase: cellv1.RunFailed, Assignee: "cell-agent-ops.ops-1", FinishedAt: ago(2 * time.Hour), Result: "The agent stopped."}}
+		if tc.input == "" {
+			task.Name, task.Spec.App = cellIncident+"1", ""
+		}
+		if tc.set != nil {
+			tc.set(task)
+		}
+		c := fakeClient(healthScheme(), task, tc.app.DeepCopyObject().(client.Object), &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "ops", UID: "ops-1"}, Spec: cellv1.AgentSpec{Kinds: []string{"diagnose"}, Apps: []string{"*"}}},
+			&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: health.ConfigMap},
+				Data: map[string]string{health.Key: `{"checked":"` + now.Format(time.RFC3339) + `","state":"` + tc.cell + `","findings":[]}`}})
+		r := &TodoReconciler{Client: c, Reader: c, Now: func() time.Time { return now }}
+		before := task.Status.Phase
+		res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(task)})
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		var x cellv1.Task
+		if err := c.Get(ctx, client.ObjectKeyFromObject(task), &x); err != nil {
+			t.Fatal(err)
+		}
+		want := tc.want
+		if want == "" {
+			want = before
+		}
+		if x.Status.Phase != want {
+			t.Errorf("%s: %s, want %s", name, x.Status.Phase, want)
+		}
+		switch tc.want {
+		case cellv1.RunPending:
+			if r := x.Status.Reply; r == nil || r.By != operatorName || len(x.Status.Runs) != len(task.Status.Runs)+1 || !ours(&x) {
+				t.Errorf("%s: goes on as %+v", name, x.Status)
+			}
+		case cellv1.RunFailed:
+			if x.Status.Waits != nil || x.Status.Stopped == nil || !strings.HasPrefix(x.Status.Stopped.Why, "the app has been healthy") {
+				t.Errorf("%s: ended as %+v", name, x.Status)
+			}
+		}
+		if name == "it failed just now" && res.RequeueAfter == 0 {
+			t.Errorf("%s: never looked at again", name)
+		}
+	}
+}

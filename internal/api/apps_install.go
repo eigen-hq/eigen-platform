@@ -25,6 +25,17 @@ import (
 // appName is what the App resource accepts as name.
 var appName = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`)
 
+// nameWorks refuses what an app cannot be called.
+func nameWorks(name string) error {
+	switch {
+	case cellv1.PlatformName(name):
+		return errorf(http.StatusBadRequest, "%q is a name of the platform itself | Its sign-in knows a part of it by that name, so no app can have it. | Take another, like my-app.", name)
+	case !appName.MatchString(name):
+		return errorf(http.StatusBadRequest, "%q does not work as a name | It becomes part of the address: small letters, digits and dashes, 40 at most, a letter first. | Try one like my-app.", name)
+	}
+	return nil
+}
+
 type installRequest struct {
 	Catalog string `json:"catalog"`
 	// Manifest is an app spec from elsewhere (an agent packaged it).
@@ -134,6 +145,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 			return errorf(http.StatusConflict, "Everyone has their own copy of %s | So none is installed for all. | Each person switches theirs on under Your assistant. | raw: POST /v0/me/assistant", entry.Spec.Title)
 		}
 		spec = entry.Spec
+		spec.Words = nil // the catalog knows them, and better ones come with it (E-1135)
 		if name == "" {
 			name = entry.Name
 		}
@@ -162,8 +174,8 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err := agentApp(r.Context(), c, &name); err != nil {
 		return err
 	}
-	if !appName.MatchString(name) || strings.HasPrefix(name, "cell-") {
-		return errorf(http.StatusBadRequest, "%q does not work as a name | It becomes part of the address: small letters, digits and dashes, 40 at most, a letter first. | Try one like my-app. | raw: not with cell-, the platform's", name)
+	if err := nameWorks(name); err != nil {
+		return err
 	}
 	if _, err := s.app(r.Context(), name); err == nil {
 		return nameTaken(name)

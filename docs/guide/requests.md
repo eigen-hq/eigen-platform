@@ -13,7 +13,7 @@ Before you start: only admins decide requests.
 
 ## Say yes
 
-1. Open Team. Under **Waits for you**, a request shows who asks, the app they want and their words. The yes there lets in whom they asked for.
+1. Open Team. Under **Waits for you**, a request shows who asks, the app they want and their words. The app stands there as people call it, with the product beside it, such as Passwords (Vaultwarden). The yes there lets in whom they asked for.
 2. For the whole picture press the faces and the app (on Changes: **Look**): what comes with the app, what they wrote, what does this already, how much of the free room it takes, and who gets in. Tap the ways in you want; the picture follows. Only those who asked get in unless they asked for more.
 3. Press the yes: **Install it**, **Let them in**, **Share it** or **Set it up**.
 
@@ -31,7 +31,7 @@ In the request:
 
 - **Open this instead** opens an app that runs already to them.
 - Beside the app it would be stand other apps of the catalog for the same job. Press one to see what comes with it.
-- From outside the catalog: press **Something else**, paste a link to a Git repository or an image, and press **Take this**. The platform reads it after your yes. If it wants more than its own data and the internet, the install waits for you under Changes.
+- From outside the catalog: press **Something else**, paste a link to a Git repository or an image, and press **Take this**. The request then says which repository or image it is, and which version: its name is only what your colleague typed. The platform reads it after your yes. If it wants more than its own data and the internet, the install waits for you under Changes.
 
 ## See what became of a request
 
@@ -48,7 +48,7 @@ In the request:
 ## Details
 
 - The plan is worked out by rule: from the catalog, the app's manifest and the free memory and disk. Only when no rule knows what somebody means does Ops look for it, for at most ten minutes; its words stand under **What Ops found**. Ops only looks things up for a request: what staff write cannot make it change anything.
-- **Only** the people who asked get in through a group of the app's own, such as `kaneo-users`, on Access. Add others there.
+- **Only** the people who asked get in one by one: the app's page names them under **People**. Let others in there with **Change access** (Guide: Choose who can open an app).
 - When an earlier app of the same name left data, the request says so. The new app takes that data over.
 - Staff ask with `findSoftware` and `createMyRequest` through their assistant: "I need something to plan our trade fair". They see what they can open already first. One person has at most five requests open at a time and sends at most 20 a day.
 - A request of a person whose account is locked or gone closes by itself. What a yes set up stays.

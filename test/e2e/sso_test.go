@@ -142,7 +142,7 @@ var refusals = map[string]string{
 	"Set up your second factor":            "a second factor to set up",
 	"Code from your authenticator app":     "a second factor to prove",
 	"Wrong username or password":           "wrong username or password",
-	"This account is locked":               "the account is locked",
+	"This account is closed":               "the account is locked",
 	"Support signs in only to the console": "support signs in only to the console",
 }
 

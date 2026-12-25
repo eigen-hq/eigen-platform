@@ -226,7 +226,9 @@ func (s *Server) createDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 		if err != nil {
 			return err
 		}
-		// The operator has no catalog: the deploy carries the entry.
+		// The operator has no catalog: the deploy carries the entry. Its words
+		// in other languages stay here (E-1135).
+		entry.Spec.Words = nil
 		raw, err := yaml.Marshal(map[string]any{"apiVersion": cellv1.GroupVersion.String(), "kind": "App",
 			"metadata": map[string]string{"name": entry.Name}, "spec": entry.Spec})
 		if err != nil {
@@ -311,7 +313,7 @@ func (s *Server) newDeploy(w http.ResponseWriter, r *http.Request, c *Caller, me
 		affects(r.Context(), "app/"+start.Name)
 	}
 	actionDetail(r.Context(), in.Kind)
-	v, err := s.viewHere(r.Context(), d)
+	v, err := s.viewHere(r.Context(), c, d)
 	if err != nil {
 		return err
 	}
@@ -583,7 +585,7 @@ func (s *Server) listDeploys(w http.ResponseWriter, r *http.Request, c *Caller) 
 		if c.Role != RoleAdmin && !memberOwns(&list.Items[i], c) {
 			continue
 		}
-		v := viewDeploy(&list.Items[i])
+		v := viewDeployFor(c, &list.Items[i])
 		// A list stays light: the scan is on the deploy's own page.
 		if v.Detected != nil && v.Detected.Scan != nil {
 			det := *v.Detected
@@ -617,7 +619,7 @@ func (s *Server) getDeploy(w http.ResponseWriter, r *http.Request, c *Caller) er
 // provider, so a secret's value in the text given stays back (E-103).
 func viewDeployFor(c *Caller, d *cellv1.Deploy) deployView {
 	v := viewDeploy(d)
-	if c.Role == RoleAgent {
+	if c.toModel() {
 		v.Input.Text = cell.WithholdText(v.Input.Text)
 		v.Manifest = cell.WithholdJSON(v.Manifest)
 		v.Found = foundSetup(v.Manifest)
@@ -741,7 +743,7 @@ func (s *Server) withheldNames(ctx context.Context, d *cellv1.Deploy) (secrets, 
 		})
 	}
 	if err := walk(want); err != nil {
-		return nil, nil, err
+		return nil, nil, unreadSource(d, err)
 	}
 	// A file, or its folder, behind a link: read where it really is.
 	reals, real := map[string]string{}, []string{}
@@ -759,7 +761,7 @@ func (s *Server) withheldNames(ctx context.Context, d *cellv1.Deploy) (secrets, 
 	}
 	if len(real) > 0 {
 		if err := walk(real); err != nil {
-			return nil, nil, err
+			return nil, nil, unreadSource(d, err)
 		}
 		for n, r := range reals {
 			texts[n] = texts[r]
@@ -814,6 +816,9 @@ func composeNames(text []byte, dir string, secrets, envs map[string]bool) error 
 	if text == nil {
 		return errors.New("is no file the platform can read")
 	}
+	if err := format.TooLarge(text); err != nil {
+		return err
+	}
 	var c struct {
 		Include  any `json:"include"`
 		Services map[string]struct {
@@ -863,6 +868,20 @@ func composeNames(text []byte, dir string, secrets, envs map[string]bool) error 
 		}
 	}
 	return nil
+}
+
+// unreadSource says why the files deploy d fetched cannot be read: they are
+// damaged, or the operator let go of them (ImageKeeper, E-1057).
+func unreadSource(d *cellv1.Deploy, err error) error {
+	switch {
+	case errors.Is(err, oci.ErrGone):
+		e := errorf(http.StatusGone, "The files of this version are no longer kept | The cell keeps the files of an app's last builds, and those of a removed app for a while. This version is older. Nothing that runs is affected. | Open the app to look into the version it runs now (listApps) | The original is where the files came from: in the repository, or with whoever sent them. | raw: %s: %v", d.Name, err)
+		e.Code = "files-gone"
+		return e
+	case errors.Is(err, oci.ErrPermanent):
+		return errorf(http.StatusConflict, "A file of this app cannot be read | It points to something outside, or is damaged. | Fix it where the app comes from, then run it again. | raw: %s: %v", d.Name, err)
+	}
+	return err
 }
 
 // maxTree is the most entries of a source's tree the console gets.
@@ -920,10 +939,7 @@ func (s *Server) getDeployTree(w http.ResponseWriter, r *http.Request, _ *Caller
 		return nil
 	})
 	if err != nil {
-		if errors.Is(err, oci.ErrPermanent) {
-			return errorf(http.StatusConflict, "A file of this app cannot be read | It points to something outside, or is damaged. | Fix it where the app comes from, then run it again. | raw: %s: %v", d.Name, err)
-		}
-		return err
+		return unreadSource(d, err)
 	}
 	sort.Slice(out.Files, func(i, j int) bool { return out.Files[i].Path < out.Files[j].Path })
 	writeJSON(w, http.StatusOK, out)
@@ -1036,10 +1052,7 @@ func (s *Server) listDeployFiles(w http.ResponseWriter, r *http.Request, _ *Call
 		return nil
 	})
 	if err != nil {
-		if errors.Is(err, oci.ErrPermanent) {
-			return errorf(http.StatusConflict, "A file of this app cannot be read | It points to something outside, or is damaged. | Fix it where the app comes from, then run it again. | raw: %s: %v", d.Name, err)
-		}
-		return err
+		return unreadSource(d, err)
 	}
 	if !found && len(seen) == 0 && p != "/" {
 		return errorf(http.StatusNotFound, "This file is not there | The app's files have no such path. | Go back to the list and pick one. | raw: %s has no %s", d.Name, out.Path)
@@ -1139,7 +1152,7 @@ func (s *Server) startDeploy(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	affects(r.Context(), "app/"+req.Name)
 	actionDetail(r.Context(), req.Mode)
-	v, err := s.viewHere(r.Context(), d)
+	v, err := s.viewHere(r.Context(), c, d)
 	if err != nil {
 		return err
 	}
@@ -1153,8 +1166,8 @@ func checkStart(c *Caller, req *startRequest) error {
 	if req.Mode != "personal" && req.Mode != "company" {
 		return errorf(http.StatusBadRequest, "mode: personal (just me) or company")
 	}
-	if !appName.MatchString(req.Name) || strings.HasPrefix(req.Name, "cell-") {
-		return errorf(http.StatusBadRequest, "%q does not work as a name | It becomes part of the address: small letters, digits and dashes, 40 at most, a letter first. | Try one like my-app. | raw: not with cell-, the platform's", req.Name)
+	if err := nameWorks(req.Name); err != nil {
+		return err
 	}
 	if req.Port < 0 || req.Port > 65535 {
 		return errorf(http.StatusBadRequest, "This is no port | It is a number between 1 and 65535. | The program's documentation names it.")
@@ -1275,7 +1288,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	}
 	// Nothing changed: what it prepared stays, ready to install.
 	if st := old.Spec.Start; req.Note == "" && slices.Equal(req.Groups, st.Groups) && req.Name == st.Name && req.Mode == st.Mode && req.Port == st.Port && equality.Semantic.DeepEqual(st.Setup.Merged(req.Setup), st.Setup) {
-		writeJSON(w, http.StatusOK, viewDeploy(old))
+		writeJSON(w, http.StatusOK, viewDeployFor(c, old))
 		return nil
 	}
 	if err := s.startFits(r.Context(), c, old, &req, old.Name); err != nil {
@@ -1317,7 +1330,7 @@ func (s *Server) adjustDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	affects(r.Context(), "deploy/"+d.Name)
 	affects(r.Context(), "app/"+req.Name)
 	actionDetail(r.Context(), req.Mode)
-	writeJSON(w, http.StatusCreated, viewDeploy(d))
+	writeJSON(w, http.StatusCreated, viewDeployFor(c, d))
 	return nil
 }
 
@@ -1393,7 +1406,7 @@ func (s *Server) cancelDeploy(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return err
 	}
-	writeJSON(w, http.StatusAccepted, viewDeploy(d))
+	writeJSON(w, http.StatusAccepted, viewDeployFor(c, d))
 	return nil
 }
 
@@ -1479,7 +1492,7 @@ func (s *Server) setDeployUpdates(w http.ResponseWriter, r *http.Request, c *Cal
 	}
 	affects(r.Context(), "app/"+st.Name)
 	actionDetail(r.Context(), req.Follow)
-	writeJSON(w, http.StatusOK, viewDeploy(d))
+	writeJSON(w, http.StatusOK, viewDeployFor(c, d))
 	return nil
 }
 

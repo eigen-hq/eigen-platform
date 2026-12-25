@@ -31,6 +31,7 @@
   import People from "./People.svelte";
   import Plan from "./Plan.svelte";
   import Ready from "./Ready.svelte";
+  import Waits from "./Waits.svelte";
   import { byWhom } from "../../lib/who";
 
   type S = components["schemas"];
@@ -62,7 +63,7 @@
       keys = KEYS.filter((k) => on.steps.some((s) => s.id === k && s.state !== "done"));
       const hash = decodeURIComponent(location.hash.slice(1));
       if (!scene) {
-        const went = goesOn(on.steps, !!setup.view?.startedAt || !setup.view?.fresh);
+        const went = goesOn(on.steps, !!setup.view?.startedAt || !setup.view?.fresh, on.named.length > 0);
         // An address left behind by a question that is answered now leads on to the next one.
         const over = !!setup.view?.startedAt && !setup.view.finishedAt && on.steps.some((s) => s.id === hash && s.state === "done");
         const to = over ? went : (sceneOf(hash) ?? went);
@@ -200,6 +201,10 @@
 
   const mine = $derived(on.users.find((u) => u.username === me.username));
   const first = $derived(me.username === "admin" || !mine?.name ? "" : firstName(mine));
+  const calls = (username: string) => {
+    const u = on.users.find((x) => x.username === username);
+    return u?.name ? firstName(u) : username;
+  };
   const ONE: Record<Key, string> = { models: "Your AI", backups: "Your backups", mail: "Your mail" };
   const stops = $derived(SCENES.filter((s) => s !== "keys" || keys.length));
   const named = (s: (typeof SCENES)[number]) => (s === "keys" && keys.length === 1 ? ONE[keys[0]!] : TITLES[s]);
@@ -230,6 +235,7 @@
     {#if !scene}
       {#if failed}<Failure error={failed} doing="reading the setup" onretry={load} />{:else}<h1 class="agentv" aria-busy="true">Waking up your cell</h1>{/if}
     {:else}
+      <Waits first={calls} onall={look} />
       {#key scene}
         <section class="scene">
           {#if scene === "hello"}
@@ -241,7 +247,7 @@
           {:else if scene === "people"}
             <People {on} bind:title me={me.username} bind:door bind:inside {said} onnext={() => go("ready")} />
           {:else if scene === "ready"}
-            <Ready {on} bind:title {busy} {grow} ondone={finish} onstep={toStep} />
+            <Ready {on} bind:title {busy} {grow} {said} ondone={finish} onstep={toStep} />
           {:else if scene === "move"}
             <p class="over">{move?.run ? (moving ? "You need not wait for it." : halted ? "Nothing is lost: the copy it comes from stays as it is." : gaps ? "Most of it came along." : "Everything came along.") : "You have a cell already."}</p>
             <h1 bind:this={title} tabindex="-1">{moves ? moves : target?.configured ? "Which cell should come here?" : "Where does your old cell keep its copies?"}</h1>

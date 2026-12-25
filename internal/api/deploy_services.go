@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // deployService is a service of the Compose file an app comes from and
@@ -226,6 +227,27 @@ func appServices(d *cellv1.Deploy, raw json.RawMessage) []deployService {
 		}
 		if s.Loses == "" && slices.ContainsFunc(cellKinds, func(k cellKind) bool { return is(s.Name, k.re) }) {
 			s.Loses = "The cell can run one for the app, but its manifest does not ask for it."
+		}
+	}
+	return out
+}
+
+// itsImages are the images deploy d brings for app: the one it was asked
+// for, those its source names and the one the cell builds of it. An agent can
+// write any other one into its manifest.
+func itsImages(d *cellv1.Deploy, app string) []string {
+	out := []string{repo(cell.AppRegistry + "/apps/" + app)}
+	if d.Spec.Input.Kind == "image" {
+		out = append(out, repo(d.Spec.Input.URL))
+	}
+	if det := d.Status.Detected; det != nil && det.Scan != nil {
+		for _, s := range det.Scan.Services {
+			out = append(out, repo(s.Image))
+		}
+		for _, f := range det.Scan.Files {
+			for _, image := range f.Images {
+				out = append(out, repo(image))
+			}
 		}
 	}
 	return out

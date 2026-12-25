@@ -82,6 +82,18 @@ The budget is enough
 Within the budget so far
   Bisher im Budget
 
+${host(x)} refuses us.
+  ${host(x)} lehnt uns ab.
+
+Add credit there
+  Dort Guthaben aufladen
+
+Enter a new key
+  Neuen Schlüssel eintragen
+
+Choose another model
+  Anderes Modell wählen
+
 Shall we go on working?
   Sollen wir weiterarbeiten?
 

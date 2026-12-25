@@ -28,6 +28,7 @@
   import House from "../../ds/viz/House.svelte";
   import Spark from "../../ds/viz/Spark.svelte";
   import type { PageProps } from "../page";
+  import { serviceOf } from "../../lib/keyhelp";
   import { askers, growth, host, hostLogo, UNUSUAL, type AIData, type Asker } from "./askers";
   import Brains from "./Brains.svelte";
   import Budgets from "./Budgets.svelte";
@@ -179,8 +180,9 @@
   // the prices, everyone who asks, the keys, the outside agents and tools.
   type Deeper = "duty" | "brains" | "add" | "cell" | "budgets" | "prices" | "uses" | "keys" | "agents" | "tools";
   let deeper = $state<Deeper | null>(null);
+  let fix = $state(""); // the provider whose form the brains open on
   let whose = $state("");
-  const close = () => ((deeper = null), reload.run());
+  const close = () => ((deeper = null), (fix = ""), reload.run());
   const openUse = (u?: Asker) => ((whose = u?.key ?? ""), (deeper = "uses"));
 
   // What the agent proposes (E-577), each by a rule from the API's figures.
@@ -203,6 +205,12 @@
     const u = unusual.find((x) => x.who.kind === "key" && !x.cap);
     const limit = cover((u?.spent ?? 0) * 1.5);
     return [
+      // It refuses the key, the account or the model: only a person ends that (E-1055).
+      ...d.models.providers.flatMap((x): Offer[] => {
+        if (!x.refused) return [];
+        const credit = x.refused.reason === "credit" ? serviceOf(x)?.credit : undefined;
+        return [{ key: `refused/${x.name}/${x.refused.since}`, say: `${host(x)} refuses us.`, why: x.refused.detail, ...(credit ? { yes: "Add credit there", href: credit } : { yes: x.refused.reason === "refused" ? "Enter a new key" : x.refused.reason === "unknown" ? "Choose another model" : "Look at it", open: () => ((fix = x.name), (deeper = "brains")) }) }];
+      }),
       (over || reached) && { key: `raise/${enough}`, say: reached ? "Shall we go on working?" : `The budget ends around ${until || "the last days"}.`, why: `${name} needs about ${money(m.end ?? m.now)}.`, yes: `Raise it to ${money(enough)}`, run: toBudget(enough, `Done. We may spend up to ${money(enough)} a month.`) },
 // An app's unusual use opens an agent's task by itself (E-589); into a key from outside the cell cannot see, so a limit holds it.
       !!u && {
@@ -386,7 +394,7 @@
 
 {#if d && deeper}
   {#if deeper === "duty"}<Sheet title="Your own assistant does the work" icon="clock" about="letting my own AI assistant do the agents' work" onclose={close}><DutySteps /></Sheet>
-  {:else if deeper === "brains" || deeper === "add"}<Brains add={deeper === "add"} currency={cur} onclose={close} />
+  {:else if deeper === "brains" || deeper === "add"}<Brains add={deeper === "add"} {fix} currency={cur} onclose={close} />
   {:else if deeper === "cell"}<CellBrains apps={d.apps ?? []} onclose={close} />
   {:else if deeper === "budgets" || deeper === "prices"}<Budgets models={d.models} apps={d.apps ?? []} prices={deeper === "prices"} onclose={close} />
   {:else if deeper === "uses"}<Uses all={everyone} usage={d.usage} apps={d.apps ?? []} {money} start={whose} onclose={close} />

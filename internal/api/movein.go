@@ -757,7 +757,7 @@ func (s *Server) moveIn(ctx context.Context, src *moveSource, p *movePreview, c 
 			continue
 		}
 		s.moving.flush()
-		err := st.run(ctx, src, p, c)
+		err := cell.Try(ctx, func(ctx context.Context) error { return st.run(ctx, src, p, c) })
 		s.moving.step(st.name, func(m *moveStep) {
 			m.Phase = string(cellv1.RunCompleted)
 			if err != nil {
@@ -790,7 +790,7 @@ func (s *Server) moveGroups(ctx context.Context, src *moveSource, _ *movePreview
 	})
 	for _, g := range groups {
 		if !slices.ContainsFunc(have, func(h keycloak.Group) bool { return h.Name == g.Name }) {
-			if _, err := s.Identity.CreateGroup(ctx, keycloak.Group{Name: g.Name, Title: g.Title}); err != nil {
+			if _, err := s.Identity.CreateGroup(ctx, keycloak.Group{Name: g.Name, Title: g.Title, App: g.App}); err != nil {
 				return fmt.Errorf("group %s: %w", g.Name, err)
 			}
 		}
@@ -1137,9 +1137,10 @@ func (s *Server) bringApp(ctx context.Context, src *moveSource, name string, c *
 	spec := app.Spec
 	// As an install from a manifest: the export is the company's own, and
 	// still the same rules hold.
+	if err := nameWorks(name); err != nil {
+		return err
+	}
 	switch {
-	case !appName.MatchString(name) || strings.HasPrefix(name, "cell-"):
-		return fmt.Errorf("app name %q: lowercase letters, digits and dashes, not starting with cell-", name)
 	case spec.Owner != "" || spec.CopyOf != nil:
 		return errors.New("a personal app or a copy does not move")
 	}

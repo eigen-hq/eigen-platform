@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -22,6 +25,7 @@ import (
 
 	cellapi "github.com/eigen-hq/eigen-platform/internal/api"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 )
 
@@ -96,19 +100,22 @@ func TestKeepMailWakes(t *testing.T) {
 	}
 }
 
-// The passes and the liveness start before the database and the identity: an
-// identity that does not answer holds up no revocation (E-215), and the
-// kubelet sees the API alive but not ready.
+// The passes and the API start before the database and the identity: an
+// identity that does not answer holds up no revocation (E-215), and people
+// hear that the sign-in is away. The API is ready once it knows how the
+// identity is: one that is away does not keep the console from people (E-1056).
 func TestServeBeforeIdentity(t *testing.T) {
 	release := make(chan struct{})
-	identity := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+	identity := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():
 		case <-release:
+			w.WriteHeader(http.StatusServiceUnavailable)
 		}
 	}))
 	defer identity.Close()
-	defer close(release)
+	away := sync.OnceFunc(func() { close(release) })
+	defer away()
 	mail := httptest.NewServer(http.NotFoundHandler())
 	defer mail.Close()
 	for k, v := range map[string]string{"CELL_PLATFORM_SECRET": "t", "KEYCLOAK_URL": identity.URL, "CELL_DOMAIN": "example.test",
@@ -143,21 +150,60 @@ func TestServeBeforeIdentity(t *testing.T) {
 		t.Error("no pass while the identity does not answer")
 	}
 	hc := &http.Client{Timeout: 5 * time.Second}
-	for path, want := range map[string]int{"/healthz": 200, "/readyz": 503, "/v0/apps": 503} {
-		resp, err := hc.Get("http://" + ln.Addr().String() + path)
+	get := func(path string) (int, string) {
+		t.Helper()
+		req, err := http.NewRequest(http.MethodGet, "http://"+ln.Addr().String()+path, nil)
 		if err != nil {
-			t.Errorf("%s while the identity does not answer: %v", path, err)
-			continue
+			t.Fatal(err)
 		}
-		if err := resp.Body.Close(); err != nil {
-			t.Error(err)
+		req.Header.Set("Authorization", "Bearer somebody")
+		resp, err := hc.Do(req)
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
 		}
-		if resp.StatusCode != want {
-			t.Errorf("%s while the identity does not answer: %d, want %d", path, resp.StatusCode, want)
+		defer func() { _ = resp.Body.Close() }()
+		body, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, string(body)
+	}
+	answers := func(path string, want int, says string) {
+		t.Helper()
+		for end := time.Now().Add(5 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+			code, body := get(path)
+			if code == want && strings.Contains(body, says) {
+				return
+			} else if time.Now().After(end) {
+				t.Fatalf("%s: %d %s, want %d %s", path, code, body, want, says)
+			}
 		}
 	}
+	answers("/openapi.yaml", 200, "")
+	answers("/healthz", 200, "")
+	answers("/readyz", 503, "")
+	away()
+	answers("/readyz", 200, "")
+	answers("/v0/apps", 503, `"sign-in-away"`)
 	cancel()
-	if err := <-done; !errors.Is(err, context.Canceled) {
+	if err := <-done; err != nil {
 		t.Errorf("the API ended with %v, want it stopped", err)
+	}
+}
+
+// A setup the identity fails while it still tells its metadata is this
+// release's fault, not an outage: this API stays unready and replaces none
+// that works (E-1056).
+func TestIdentityAway(t *testing.T) {
+	status := http.StatusOK
+	identity := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, "{}")
+	}))
+	defer identity.Close()
+	s := &setup{identity: &keycloak.Client{BaseURL: identity.URL, HTTP: identity.Client()}}
+	failed := &keycloak.Error{Status: http.StatusInternalServerError}
+	if s.away(t.Context(), failed) {
+		t.Error("away, though the identity tells its metadata")
+	}
+	if status = http.StatusServiceUnavailable; !s.away(t.Context(), failed) || s.away(t.Context(), errors.New("refused")) {
+		t.Error("an identity that is away is not known from one that refuses")
 	}
 }

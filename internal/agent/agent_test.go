@@ -2,6 +2,7 @@ package agent
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -20,6 +21,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -36,6 +38,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/agent/agenttest"
 	cellapi "github.com/eigen-hq/eigen-platform/internal/api"
+	platform "github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -232,11 +235,13 @@ func TestDiagnose(t *testing.T) {
 			return agenttest.Turn{Calls: []agenttest.Call{{Tool: "updateApp", Input: map[string]any{"name": "board",
 				"patch": map[string]any{"source": map[string]any{"image": map[string]any{"env": nil}}}, "reason": "PORT=8080 moves the app off its port 80"}}}}, nil
 		case 3:
+			// In short (E-1204): what it proposed it knows.
 			var cr struct {
-				Name string `json:"name"`
-				Task string `json:"task"`
+				Name  string `json:"name"`
+				App   string `json:"app"`
+				Patch any    `json:"patch"`
 			}
-			if len(conv.Results) != 1 || json.Unmarshal([]byte(conv.Results[0]), &cr) != nil || cr.Task != "board-diagnose-1" {
+			if len(conv.Results) != 1 || json.Unmarshal([]byte(conv.Results[0][max(strings.Index(conv.Results[0], "{"), 0):]), &cr) != nil || cr.App != "board" || cr.Patch != nil {
 				return agenttest.Turn{}, fmt.Errorf("proposal result %q", conv.Results)
 			}
 			change = cr.Name
@@ -464,8 +469,7 @@ func TestFailures(t *testing.T) {
 	if got, _ := c.task(t, "board-diagnose-2"); got.Status.Phase != cellv1.RunRunning {
 		t.Errorf("another agent's task %+v", got.Status)
 	}
-	// The model's server fails: the task fails with the error, the agent
-	// goes on.
+	// The gateway is away: the task waits for it (E-1055), the agent goes on.
 	// The API fails the first attempt to finish: the agent tries again
 	// instead of leaving the task running.
 	c.agent.Model = &Model{URL: "http://127.0.0.1:1", HTTP: http.DefaultClient}
@@ -486,13 +490,246 @@ func TestFailures(t *testing.T) {
 	if err := c.agent.Once(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	if got, _ := c.task(t, "board-diagnose-3"); got.Status.Phase != cellv1.RunFailed || !strings.HasPrefix(got.Status.Result, "The agent stopped: ") || finishes.Load() != 2 {
+	if got, _ := c.task(t, "board-diagnose-3"); got.Status.Phase != cellv1.RunPending || got.Status.Waits == nil || got.Status.Waits.Reason != cellv1.WaitPlatform || finishes.Load() != 2 {
 		t.Errorf("task without a model %+v after %d finish requests", got.Status, finishes.Load())
 	}
 }
 
+// The provider goes away in the middle of a task and comes back later
+// (E-1055): the task waits, the agent leaves it alone until its time, and
+// then it goes on where it was, without a call or a brief twice.
+func TestOutage(t *testing.T) {
+	c := newCell(t, func(conv agenttest.Conversation) (agenttest.Turn, error) {
+		if conv.Turn == 0 {
+			return agenttest.Turn{Calls: []agenttest.Call{{Tool: "getApp", Input: map[string]any{"name": "board"}}}}, nil
+		}
+		if err := want(conv.Turn == 1 && len(conv.Results) == 1 && strings.Contains(conv.Results[0], "board"), "turn %d, results %q", conv.Turn, conv.Results); err != nil {
+			return agenttest.Turn{}, err
+		}
+		return agenttest.Turn{Text: "It is well again."}, nil
+	}, board.DeepCopy(), &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "board-diagnose-1"},
+		Spec: cellv1.TaskSpec{Kind: "diagnose", App: "board", Input: "it is down", Requester: cellv1.Requester{Kind: "Operator", Name: "cell-operator"}}})
+	target, err := url.Parse(c.model.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var calls atomic.Int32
+	var away, breaks, full atomic.Bool
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		switch {
+		case calls.Load() > 1 && away.Load():
+			w.Header().Set(platform.ProviderHeader, "first")
+			http.Error(w, "upstream connect error", http.StatusServiceUnavailable)
+		case breaks.Load():
+			w.Header().Set("Content-Type", "text/event-stream")
+			_, _ = io.WriteString(w, `data: {"choices":[{"delta":{"content":"It is"}}]}`+"\n\n")
+		default:
+			httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
+		}
+	}))
+	t.Cleanup(gateway.Close)
+	platformAt, err := url.Parse(c.agent.API.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if full.Load() && r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/items") {
+			http.Error(w, "nothing can be stored", http.StatusTooManyRequests)
+			return
+		}
+		httputil.NewSingleHostReverseProxy(platformAt).ServeHTTP(w, r)
+	}))
+	t.Cleanup(api.Close)
+	c.agent.API.URL = api.URL
+	away.Store(true)
+	c.agent.Model.URL, c.agent.Model.Retries = gateway.URL, 1
+	c.agent.Model.Patience = 3 * time.Second
+	once := func() (*cellv1.Task, int32) {
+		t.Helper()
+		calls.Store(min(calls.Load(), 1))
+		if err := c.agent.Once(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		got, _ := c.task(t, "board-diagnose-1")
+		return got, calls.Load() - 1
+	}
+	// 0, 0.5 and 1.5 s after the first refusal; the next would be past 3 s.
+	got, tries := once()
+	if w := got.Status.Waits; got.Status.Phase != cellv1.RunPending || w == nil || w.Reason != cellv1.WaitAway || tries != 3 || got.Status.Result != "" {
+		t.Fatalf("while the provider is away: %+v after %d tries", got.Status, tries)
+	}
+	if _, tries = once(); tries > 0 {
+		t.Errorf("a waiting task was tried %d times before its time", tries)
+	}
+	due := func() {
+		t.Helper()
+		got.Status.Waits.Until = metav1.NewTime(time.Now().Add(-time.Second))
+		if err := c.kube.Status().Update(context.Background(), got); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Still away: it only looks, and waits longer.
+	due()
+	if got, tries = once(); got.Status.Waits == nil || got.Status.Waits.Tries != 2 || tries != 2 {
+		t.Fatalf("still away: %+v after %d tries", got.Status, tries)
+	}
+	// An answer that breaks off, or that the platform cannot keep, is paid for:
+	// it is asked for once, and counts.
+	away.Store(false)
+	for i, broken := range []*atomic.Bool{&breaks, &full} {
+		broken.Store(true)
+		due()
+		if got, tries = once(); got.Status.Waits == nil || got.Status.Waits.Reason != cellv1.WaitCut || got.Status.Waits.Cuts != int32(i+1) || tries != 1 {
+			t.Fatalf("an answer that got lost: %+v after %d tries", got.Status, tries)
+		}
+		broken.Store(false)
+	}
+	due()
+	got, _ = once()
+	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Result != "It is well again." || got.Status.Waits != nil {
+		t.Errorf("once it is back: %+v", got.Status)
+	}
+	if got, want := c.transcript(t, "board-diagnose-1"), []string{"message:user", "reasoning:sig-0", "function_call:getApp", "function_call_output:call_1_0",
+		"reasoning:sig-1", "message:assistant"}; !slices.Equal(got, want) {
+		t.Errorf("transcript %q, want %q", got, want)
+	}
+}
+
+// The first provider refuses the key and the next one takes over (E-280): the
+// task goes on as if nothing were, and the cell keeps who refused, for an
+// admin (E-1055), until that provider answers again. Where nobody answers, the
+// task waits for the person.
+func TestProviderRefuses(t *testing.T) {
+	c := newCell(t, func(agenttest.Conversation) (agenttest.Turn, error) {
+		return agenttest.Turn{Text: "Nothing to do."}, nil
+	}, board.DeepCopy(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: platform.ModelsRefused}})
+	target, err := url.Parse(c.model.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var calls, refusals atomic.Int32
+	next := "second"
+	gateway := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(platform.ProviderHeader, "first")
+		if calls.Add(1) <= refusals.Load() {
+			w.Header().Set("Retry-After", "0")
+			http.Error(w, `{"error":{"type":"authentication_error"}}`, http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set(platform.ProviderHeader, next)
+		httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
+	}))
+	t.Cleanup(gateway.Close)
+	c.agent.Model.URL, c.agent.Model.Retries = gateway.URL, 2
+	for i, tc := range []struct {
+		refuse int32
+		next   string
+		phase  cellv1.RunPhase
+		kept   bool
+	}{{2, "second", cellv1.RunSucceeded, true}, {0, "second", cellv1.RunSucceeded, true}, {0, "first", cellv1.RunSucceeded, false}, {9, "", cellv1.RunPending, true}} {
+		calls.Store(0)
+		refusals.Store(tc.refuse)
+		next = tc.next
+		task := askTask("Anything to do?")
+		task.Name = fmt.Sprintf("ask-%d", i)
+		if err := c.kube.Create(context.Background(), task); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.agent.Once(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		var cm corev1.ConfigMap
+		if err := c.kube.Get(context.Background(), client.ObjectKey{Namespace: "cell-system", Name: platform.ModelsRefused}, &cm); err != nil {
+			t.Fatal(err)
+		}
+		got, _ := c.task(t, task.Name)
+		if kept := strings.Contains(cm.Data["first"], `"reason":"refused"`); got.Status.Phase != tc.phase || kept != tc.kept || len(cm.Data) > 1 {
+			t.Errorf("task %d: %s %+v, refused %v", i, got.Status.Phase, got.Status.Waits, cm.Data)
+		}
+	}
+}
+
+// Why a model did not answer says whether to ask again and what the task
+// waits for (E-1055): what costs nothing is asked again for a while, what was
+// refused or broke off only as often as it takes to reach the next provider.
+func TestNoAnswer(t *testing.T) {
+	ask := func(t *testing.T, m Model, reply func(http.ResponseWriter)) (int32, error) {
+		var calls atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			calls.Add(1)
+			reply(w)
+		}))
+		defer srv.Close()
+		m.URL, m.HTTP = srv.URL, http.DefaultClient
+		_, _, _, err := m.complete(context.Background(), []message{{Role: "user", Text: "x"}}, nil, "high", nil)
+		return calls.Load(), err
+	}
+	refuse := func(provider string, code int, body string) func(http.ResponseWriter) {
+		return func(w http.ResponseWriter) {
+			if provider != "" {
+				w.Header().Set(platform.ProviderHeader, provider)
+			}
+			w.WriteHeader(code)
+			_, _ = io.WriteString(w, body)
+		}
+	}
+	streamed := func(events ...string) func(http.ResponseWriter) {
+		return func(w http.ResponseWriter) {
+			w.Header().Set("Content-Type", "text/event-stream")
+			for _, e := range events {
+				_, _ = io.WriteString(w, "data: "+e+"\n\n")
+			}
+		}
+	}
+	for name, tc := range map[string]struct {
+		reply  func(http.ResponseWriter)
+		reason string
+		calls  int32
+		named  string
+	}{
+		// Asked again after 0.5 s; the next would be past the second it has.
+		"away":           {refuse("first", 503, "upstream connect error"), cellv1.WaitAway, 2, ""},
+		"overloaded":     {refuse("first", 529, `{"error":{"type":"overloaded_error"}}`), cellv1.WaitAway, 2, ""},
+		"busy":           {refuse("first", 429, `{"error":{"type":"rate_limit_error"}}`), cellv1.WaitBusy, 2, ""},
+		"key refused":    {refuse("first", 401, `{"error":{"type":"authentication_error"}}`), cellv1.WaitRefused, 2, ""},
+		"no card":        {refuse("first", 402, `{"error":{"type":"billing_error"}}`), cellv1.WaitCredit, 2, ""},
+		"no credit":      {refuse("first", 429, `{"error":{"code":"credit_balance_exhausted"}}`), cellv1.WaitCredit, 2, ""},
+		"its own limit":  {refuse("first", 403, `{"error":{"code":403,"metadata":{"limit_source":"openrouter_key_limit"}}}`), cellv1.WaitCredit, 2, ""},
+		"words flagged":  {refuse("first", 403, `{"error":{"code":403,"message":"Your chosen model requires moderation and your input was flagged"}}`), "", 1, ""},
+		"no model":       {refuse("first", 404, `{"error":{"code":"model_not_found"}}`), cellv1.WaitUnknown, 1, ""},
+		"not this model": {refuse("first", 403, `{"error":{"message":"Project does not have access to model","code":"model_not_found"}}`), cellv1.WaitUnknown, 1, ""},
+		"a typo":         {refuse("first", 404, `{"error":{"code":"model_not_found"}}`), "", 1, "first/claud"},
+		"a wrong call":   {refuse("first", 400, `{"error":{"type":"invalid_request_error"}}`), "", 2, ""}, // once without an effort
+		"key not there":  {refuse("", 401, "authentication failed"), cellv1.WaitPlatform, 2, ""},
+		"took too long":  {refuse("", 504, "request timeout"), cellv1.WaitCut, 2, ""},
+		"broke off":      {streamed(`{"choices":[{"delta":{"content":"The cause"}}]}`), cellv1.WaitCut, 2, ""},
+		"never answered": {streamed(`{"error":{"type":"overloaded_error"}}`), cellv1.WaitAway, 2, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			calls, err := ask(t, Model{Name: cmp.Or(tc.named, platform.ModelAlias), Retries: 1, Patience: time.Second}, tc.reply)
+			reason := ""
+			if a := noAnswer(err); a.Again != nil {
+				reason = a.Again.Reason
+			}
+			if err == nil || reason != tc.reason || calls != tc.calls {
+				t.Errorf("waits for %q after %d calls, want %q after %d: %v", reason, calls, tc.reason, tc.calls, err)
+			}
+		})
+	}
+	// A second provider that refuses too is asked as often as the first.
+	turn := 0
+	if calls, err := ask(t, Model{Retries: 1}, func(w http.ResponseWriter) {
+		turn++
+		refuse([]string{"first", "second", "second"}[min(turn, 3)-1], 401, "")(w)
+	}); calls != 3 || troubleOf(err).provider != "second" {
+		t.Errorf("two providers that refuse: %d calls, %v", calls, err)
+	}
+}
+
 // Many pending tasks with large inputs: the agent reads the whole list
-// and works on every task.
+// and works on every task, once each while the gateway is away.
 func TestLargeBacklog(t *testing.T) {
 	var tasks []client.Object
 	input := strings.Repeat("x", 64000)
@@ -506,8 +743,8 @@ func TestLargeBacklog(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i := range 20 {
-		if got, _ := c.task(t, fmt.Sprintf("app%d-package-1", i)); got.Status.Phase != cellv1.RunFailed {
-			t.Errorf("task %d %+v", i, got.Status.Phase)
+		if got, _ := c.task(t, fmt.Sprintf("app%d-package-1", i)); got.Status.Waits == nil || got.Status.Waits.Tries != 1 {
+			t.Errorf("task %d %+v", i, got.Status)
 		}
 	}
 }
@@ -541,6 +778,47 @@ func TestTasksAtOnce(t *testing.T) {
 		if got, _ := c.task(t, fmt.Sprintf("q%d", i)); got.Status.Phase != cellv1.RunSucceeded {
 			t.Errorf("task %d: %s %s", i, got.Status.Phase, got.Status.Result)
 		}
+	}
+}
+
+// A tool that panics or never comes back is an error the model reads, and a
+// fault of the harness ends its own task alone: the agent's other work goes on
+// (E-1055).
+func TestBrokenTools(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		hang := make(chan struct{})
+		defer close(hang)
+		a, began := &Agent{Log: slog.New(slog.DiscardHandler)}, time.Now()
+		tools := []tool{
+			{Name: "panics", Run: func(context.Context, json.RawMessage) (string, error) { panic("nil map") }},
+			{Name: "hangs", Run: func(context.Context, json.RawMessage) (string, error) { <-hang; return "", nil }},
+			{Name: "waits", Run: func(ctx context.Context, _ json.RawMessage) (string, error) { <-ctx.Done(); return "", ctx.Err() }},
+			{Name: "works", Run: func(context.Context, json.RawMessage) (string, error) { return "fine", nil }},
+		}
+		for name, want := range map[string]string{"panics": "ERROR the tool broke", "hangs": "ERROR no answer within 6 minutes", "waits": "ERROR context deadline exceeded", "works": "fine"} {
+			if got := a.run(t.Context(), tools, toolCall{Name: name, Args: json.RawMessage("{}")}); !strings.HasPrefix(got, want) || strings.Contains(got, "nil map") {
+				t.Errorf("%s: %q, want %q", name, got, want)
+			}
+		}
+		if took := time.Since(began); took > 13*time.Minute {
+			t.Errorf("the calls took %s", took)
+		}
+	})
+
+	c := newCell(t, func(agenttest.Conversation) (agenttest.Turn, error) { return agenttest.Turn{Text: "fine"}, nil },
+		&cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "q"}, Spec: cellv1.TaskSpec{Kind: "ask", Input: "how are you", Requester: cellv1.Requester{Kind: "Human", Name: "alice", ID: "uid-alice"}}})
+	client := c.agent.Model.HTTP
+	c.agent.Model.HTTP = nil // the fault: the run trips over it
+	c.once(t)
+	got, _ := c.task(t, "q")
+	if got.Status.Phase != cellv1.RunFailed || !strings.HasPrefix(got.Status.Result, "The agent stopped before it finished: it tripped over a mistake of its own") {
+		t.Errorf("%s %q", got.Status.Phase, got.Status.Result)
+	}
+	c.agent.Model.HTTP = client
+	c.reply(t, "q", "alice", "go on")
+	c.once(t)
+	if got, _ = c.task(t, "q"); got.Status.Phase != cellv1.RunSucceeded {
+		t.Errorf("after a reply: %s %q", got.Status.Phase, got.Status.Result)
 	}
 }
 
@@ -1114,9 +1392,15 @@ func TestTokenLimit(t *testing.T) {
 	if got := modelError(err); !strings.Contains(got, "30 tokens per hour") || !strings.Contains(got, "in 50 minutes") {
 		t.Errorf("limit message: %s", got)
 	}
+	// The task waits until the hour refills (E-1055).
+	if a := noAnswer(err); a.Again == nil || *a.Again != (later{Reason: cellv1.WaitLimit, After: 3000}) {
+		t.Errorf("limit: the task waits %+v", a.Again)
+	}
+	// One that asks for no wait still gets the pauses.
+	start = time.Now()
 	n, err = ask(map[string]string{"Retry-After": "0", "X-Ratelimit-Limit": "30", "X-Ratelimit-Remaining": "5"})
-	if err == nil || n != 3 || strings.Contains(modelError(err), "tokens per hour") {
-		t.Errorf("provider's 429: %v after %d calls", err, n)
+	if err == nil || n != 3 || strings.Contains(modelError(err), "tokens per hour") || time.Since(start) < 1500*time.Millisecond {
+		t.Errorf("provider's 429: %v after %d calls in %v", err, n, time.Since(start))
 	}
 }
 
@@ -1881,20 +2165,32 @@ func TestResumeAfterAnEmptyLook(t *testing.T) {
 
 // A claim to take a run up again that the API answers with 503 is tried
 // again at the same attempt, and not at all once another process took the
-// run up (E-184).
+// run up (E-184). It holds up no other task (E-1055).
 func TestResumeAfterBusyClaim(t *testing.T) {
 	tk := askTask("Which version runs?")
 	tk.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount, From: new(int32)}
+	// The two others are on their own: one that runs, one that waits. The
+	// claim of a new one goes wrong too, and holds up neither.
+	var others []client.Object
+	for i, name := range []string{"runs", "stuck", "waits"} {
+		o := tk.DeepCopy()
+		o.Name, o.UID, o.CreationTimestamp = name, types.UID("uid-"+name), metav1.NewTime(time.Unix(int64(i), 0))
+		if name != "runs" {
+			o.Status = cellv1.TaskStatus{}
+		}
+		others = append(others, o)
+	}
 	c := newCell(t, func(agenttest.Conversation) (agenttest.Turn, error) {
 		return agenttest.Turn{Text: "1.0"}, nil
-	}, tk)
+	}, append(others, tk, &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "ops", UID: "ops-1"},
+		Spec: cellv1.AgentSpec{Kinds: []string{"ask"}, Apps: []string{"*"}, Tools: []string{"*"}, MaxTasks: 5}})...)
 	target, err := url.Parse(c.agent.API.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var claims atomic.Int32
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasSuffix(r.URL.Path, "/claim") {
+		if strings.HasSuffix(r.URL.Path, tk.Name+"/claim") || strings.HasSuffix(r.URL.Path, "stuck/claim") {
 			claims.Add(1)
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
@@ -1903,9 +2199,19 @@ func TestResumeAfterBusyClaim(t *testing.T) {
 	}))
 	t.Cleanup(proxy.Close)
 	c.agent.API.URL = proxy.URL
-	if err := c.agent.resume(context.Background(), nil); err == nil || c.agent.mine[tk.Name] != [2]int{0, 0} {
+	if err := c.agent.resume(context.Background(), nil); err != nil || c.agent.mine[tk.Name] != [2]int{0, 0} {
 		t.Fatalf("busy claim: %v, known %v", err, c.agent.mine)
 	}
+	if _, err := c.agent.start(context.Background(), nil); err != nil {
+		t.Fatal(err)
+	}
+	c.agent.wg.Wait()
+	for name, want := range map[string]cellv1.RunPhase{"runs": cellv1.RunSucceeded, "waits": cellv1.RunSucceeded, "stuck": ""} {
+		if got, _ := c.task(t, name); got.Status.Phase != want {
+			t.Errorf("task %s beside busy claims: %+v", name, got.Status)
+		}
+	}
+	claims.Store(1)
 	got, _ := c.task(t, tk.Name)
 	got.Status.Attempts = 1
 	if err := c.kube.Status().Update(context.Background(), got); err != nil {
@@ -1943,13 +2249,12 @@ func TestResumeAfterDroppedClaim(t *testing.T) {
 	}))
 	t.Cleanup(proxy.Close)
 	c.agent.API.URL = proxy.URL
-	if err := c.agent.resume(context.Background(), nil); err == nil {
-		t.Fatal("dropped claim: no error")
+	for range 2 {
+		if err := c.agent.resume(context.Background(), nil); err != nil {
+			t.Fatal(err)
+		}
+		c.agent.wg.Wait()
 	}
-	if err := c.agent.resume(context.Background(), nil); err != nil {
-		t.Fatal(err)
-	}
-	c.agent.wg.Wait()
 	if got, _ := c.task(t, tk.Name); got.Status.Phase != cellv1.RunSucceeded || got.Status.Attempts != 1 {
 		t.Errorf("task %+v", got.Status)
 	}

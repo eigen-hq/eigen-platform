@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -32,8 +31,12 @@ type appView struct {
 	Name  string `json:"name"`
 	UID   string `json:"uid"`
 	Title string `json:"title,omitempty"`
-	// UsedFor is the short word for what it is for (E-562).
+	// UsedFor is the short word for what it is for (E-562), in the language
+	// of who reads it (E-1135).
 	UsedFor string `json:"usedFor,omitempty"`
+	// Sealed: nobody else ever opens what a person keeps only for themselves
+	// in it (E-627).
+	Sealed  bool   `json:"sealed,omitempty"`
 	Version string `json:"version"`
 	// Digest fixes the image of Version (E-417); "" when it runs by tag.
 	Digest         string         `json:"digest,omitempty"`
@@ -276,15 +279,15 @@ func forViewer(c *Caller) bool {
 	return c.Role != RoleAdmin && c.Role != RoleAgent || c.For != "" && c.For != RoleAdmin
 }
 
-// viewAppFor is a as c reads it. What an agent reads reaches the model
-// provider: a secret's value in the spec stays back (E-103), and updateApp
-// puts it back from the app.
+// viewAppFor is a as c reads it. What an agent or a person's assistant reads
+// reaches a model's provider: a secret's value in the spec stays back
+// (E-103), and updateApp puts it back from the app.
 func viewAppFor(c *Caller, a *cellv1.App, f *hostFirewall) (appView, error) {
 	v, err := viewApp(a)
 	f.on(a, v.Ports)
-	if err == nil && c.Role == RoleAgent {
+	if err == nil && c.toModel() {
 		v.Spec = cell.WithholdJSON(v.Spec)
-		// The setup in the words of the spec the agent reads.
+		// The setup in the words of the spec the model reads.
 		var withheld cellv1.AppSpec
 		if err := json.Unmarshal(v.Spec, &withheld); err != nil {
 			return v, err
@@ -409,7 +412,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 			if v.Purpose != nil {
 				does = v.Purpose.Capabilities
 			}
-			if !asks(a, does) {
+			if !asks(a, does, entries) {
 				continue
 			}
 		}
@@ -417,6 +420,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 			v.Adapted = s.adaptedSummary(a, deploys.Items)
 		}
 		v.Catalog = catalogVersionOf(a, deploys.Items, entries, follows)
+		v.UsedFor, v.Sealed = appWords(entries).usedFor(a, languageOf(r.Context())), appWords(entries).sealed(a)
 		v.AppTools, v.UsedBy = s.appToolsOf(a, list.Items)
 		v.Paused = pausedOf(c, a, changes)
 		out = append(out, v)
@@ -471,6 +475,7 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 		return err
 	}
 	v.Catalog = catalogVersionOf(a, deploys.Items, entries, follows)
+	v.UsedFor, v.Sealed = appWords(entries).usedFor(a, languageOf(r.Context())), appWords(entries).sealed(a)
 	if !forViewer(c) {
 		v.Vulnerabilities = a.Status.Vulnerabilities
 	}
@@ -550,58 +555,4 @@ func (s *Server) restartApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "restart", Reason: req.Reason, Risk: "low",
 		Checks: req.Checks})
-}
-
-type accessView struct {
-	Groups []string `json:"groups"`
-	Reason string   `json:"reason,omitempty"`
-	// Pending: only the cell's admins reach the app until an admin marks
-	// its setup done; groups apply then (E-420).
-	Pending bool `json:"pending,omitempty"`
-}
-
-func (s *Server) getAccess(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	a, err := s.app(r.Context(), r.PathValue("name"))
-	if err != nil {
-		return err
-	}
-	groups := a.Spec.Access.Groups
-	if groups == nil {
-		groups = []string{}
-	}
-	writeJSON(w, http.StatusOK, accessView{Groups: groups, Pending: a.Spec.Guarded()})
-	return nil
-}
-
-func (s *Server) setAccess(w http.ResponseWriter, r *http.Request, c *Caller) error {
-	app, err := s.app(r.Context(), r.PathValue("name"))
-	if err != nil {
-		return err
-	}
-	var req struct {
-		Groups *[]string `json:"groups"`
-		Reason string    `json:"reason"`
-	}
-	if err := readJSON(r, &req); err != nil {
-		return err
-	}
-	// Only an explicit [] lifts the restriction, never a forgotten field.
-	if req.Groups == nil {
-		return errorf(http.StatusBadRequest, "groups is required ([] lets everyone who can log in use the app)")
-	}
-	patch, err := json.Marshal(map[string]any{"access": map[string]any{"groups": *req.Groups}})
-	if err != nil {
-		return err
-	}
-	if _, err := checkPatch(app, patch); err != nil {
-		return err
-	}
-	if err := s.accessFits(r.Context(), app, *req.Groups); err != nil {
-		return err
-	}
-	if req.Reason == "" {
-		req.Reason = "set who may use the app"
-	}
-	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "update", Reason: req.Reason, Risk: "low",
-		Patch: &apiextensionsv1.JSON{Raw: patch}})
 }

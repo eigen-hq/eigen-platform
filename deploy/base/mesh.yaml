@@ -136,6 +136,7 @@ spec:
           ports:
             - {name: http, containerPort: 8080}
             - {name: stun, containerPort: 41478, protocol: UDP}
+          startupProbe: {httpGet: {path: /health, port: http}, periodSeconds: 1, failureThreshold: 86400}
           readinessProbe:
             httpGet: {path: /health, port: http}
           volumeMounts:
@@ -286,6 +287,25 @@ spec:
             - {name: config, mountPath: /etc/headscale}
             - {name: cell-ca, mountPath: /cell-ca}
             - {name: certs, mountPath: /certs}
+        # The router starts once the mesh answers it. A new pod's network
+        # rules hold a moment after its start; a router whose first question
+        # stays without an answer asks Tailscale's own servers for the mesh's
+        # address, one by one, which takes half a minute and is nobody's
+        # business (E-1125). Nothing secret is sent here, so no trust is
+        # needed. After a few minutes the router tries by itself.
+        - name: mesh
+          image: tailscale/tailscale:${TAILSCALE_VERSION}
+          command:
+            - sh
+            - -c
+            - |
+              for i in $(seq 180); do
+                wget -q -T 2 -O /dev/null --no-check-certificate https://mesh.${CELL_DOMAIN}/health && exit 0
+                sleep 1
+              done
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
       containers:
         - name: tailscale
           image: tailscale/tailscale:${TAILSCALE_VERSION}

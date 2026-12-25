@@ -8,6 +8,8 @@
 #   database  something fills the database's volume to the last byte
 #   disk      the power goes while the disk is fuller than new data may make it
 #   full      the disk runs full, and someone makes room again
+#   damaged   the backup target loses files of the app's backups
+#   failing   one of two mirrored disks fails, and another one meets damage
 # After each, and with nobody touching the cell, the person signs in, the app
 # runs and holds what it held.
 #
@@ -20,7 +22,7 @@
 set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 shift
-parts=${*:-parts power target database disk full}
+parts=${*:-parts power target database disk full damaged failing}
 fail_more() {
   df -h /
   kc get configmap -n cell-system cell-health -o jsonpath='{.data}' | head -c 6000
@@ -205,6 +207,70 @@ disk_full() {
   back 20 "after the disk was full"
 }
 
+# app_says <jsonpath> prints something of the app's status, note_app <merge
+# patch> changes it: the days between two restore tests are over now.
+app_says() { kc get app umami -o jsonpath="{.status.$1}"; }
+note_app() { kc patch app umami --subresource=status --type merge -p "{\"status\":$1}" >/dev/null; }
+packs() { find "$work/target" -type f -path '*umami*' -regex '.*/data/[0-9a-f][0-9a-f]/[0-9a-f]*'; }
+
+target_damaged() {
+  log "the backup target loses files of the app's backups"
+  local n at
+  tested() { [ -n "$(app_says restoreTest.at)" ]; }
+  within 40 "the app's backup was never tried out" tested
+  [ "$(app_says restoreTest.passed)" = true ] || fail "the restore test failed before anything was damaged: $(app_says restoreTest)"
+  n=$(packs | wc -l)
+  [ "$n" -gt 0 ] || { find "$work/target" -type f | head -50; fail "no file of the app's backups at the target"; }
+  packs | xargs rm
+  echo "$n files are gone"
+  at=$(date -u +%FT%TZ)
+  note_app '{"restoreTest":null}'
+  found() { [ "$(app_says restoreTest.passed)" != true ] && [[ $(app_says restoreTest.message) == *"volumes: "* ]]; }
+  within 40 "the restore test does not find that files are gone" found
+  echo "found: $(app_says restoreTest.message | head -c 300)"
+  mended() {
+    kc get backups.cell.internal -o json | python3 -c 'import json, sys
+sys.exit(not any(b["spec"]["app"] == "umami" and b["metadata"]["creationTimestamp"] > sys.argv[1] and b["status"].get("phase") == "Completed" and "damage in" in b["status"].get("message", "")
+    for b in json.load(sys.stdin)["items"]))' "$at"
+  }
+  within 20 "no backup repaired what is gone" mended
+  kc get backups.cell.internal -o jsonpath='{range .items[*]}{.metadata.name}{": "}{.status.message}{"\n"}{end}' | grep umami | tail -n 3
+  note_app '{"restoreTest":{"at":"2020-01-01T00:00:00Z"}}'
+  whole_again() { [ "$(app_says restoreTest.passed)" = true ]; }
+  within 40 "the repaired backup does not come back" whole_again
+  back 5 "after its backups were damaged"
+}
+
+disks_fail() {
+  log "one of two mirrored disks fails, and another one meets damage"
+  local a b c node
+  apt-get install -yq mdadm >/dev/null 2>&1 || fail "mdadm could not be installed"
+  for f in a b c; do truncate -s 64M "$work/disk-$f"; done
+  a=$(losetup -f --show "$work/disk-a") b=$(losetup -f --show "$work/disk-b") c=$(losetup -f --show "$work/disk-c")
+  mdadm --create /dev/md77 --run --level=1 --raid-devices=2 --metadata=1.2 "$a" "$b" || fail "no mirrored disks could be made"
+  mkfs.ext4 -q "$c" && mkdir -p "$work/mnt" && mount "$c" "$work/mnt"
+  node=$(kc get nodes -o jsonpath='{.items[0].metadata.name}')
+  says() { kc get node "$node" -o jsonpath='{.metadata.annotations.cell\.internal/disks}'; }
+  warned() { person ask GET /v0/health | grep -q "disk-failing/$node"; }
+  fine() { [ "$(says)" = none ]; }
+  calm() { person ask GET /v0/health >"$work/health" && ! grep -q "disk-failing/" "$work/health"; }
+  within 15 "the machine does not say that its disks are fine" fine
+  mdadm /dev/md77 --fail "$b"
+  echo 1 >"/sys/fs/ext4/${c##*/}/trigger_fs_error"
+  broken() { [[ $(says) == *raid:md77* && $(says) == *"errors:${c##*/}:"* ]]; }
+  within 5 "the machine does not say that its disks fail" broken
+  within 10 "nobody is warned that disks fail" warned
+  says; echo
+  log "the disk is replaced"
+  mdadm /dev/md77 --remove "$b" && mdadm --zero-superblock "$b" && mdadm /dev/md77 --add "$b"
+  umount "$work/mnt" && { e2fsck -fy "$c" >/dev/null || true; } && mount "$c" "$work/mnt"
+  within 5 "the machine still says that its disks fail" fine
+  within 10 "the warning stays" calm
+  umount "$work/mnt"
+  mdadm --stop /dev/md77
+  losetup -d "$a" "$b" "$c"
+}
+
 log "a backup target beside the cell"
 target_new
 log "the cell"
@@ -226,6 +292,8 @@ for part in $parts; do
   database) database_full ;;
   disk) disk_high ;;
   full) disk_full ;;
+  damaged) target_damaged ;;
+  failing) disks_fail ;;
   *) echo "no such part: $part" >&2; exit 1 ;;
   esac
 done

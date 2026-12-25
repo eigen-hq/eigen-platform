@@ -222,7 +222,11 @@ func (s *Server) changeAddress(ctx context.Context, c *Caller, u *keycloak.User,
 	if err != nil {
 		return false, err
 	}
-	if o.holds(address) {
+	kept, err := s.keepsMail(ctx, o, address)
+	if err != nil {
+		return false, err
+	}
+	if kept {
 		e := &Error{Status: http.StatusConflict, Code: "not-your-mailbox", Msg: address + " is not your mailbox",
 			Detail: "Mail to it would reach somebody else here, or nobody.",
 			Next:   []Step{{Text: "Take an address outside this cell."}, {Text: "Or ask an admin for a mailbox of your own here."}}}

@@ -1,5 +1,5 @@
-Who may open ${name}, set on Access in the console
-  Wer ${name} öffnen darf, festgelegt unter Zugriff in der Console
+Who may open ${title(a)}, set on Access in the console
+  Wer ${title(a)} öffnen darf, festgelegt unter Zugriff in der Console
 
 It did not work
   Das hat nicht geklappt
@@ -27,6 +27,21 @@ Who can use which app
 
 Find the first app
   Erste App aussuchen
+
+Single people
+  Einzelne Personen
+
+${andList(alone.map(firstName))} ${alone.length > 1 ? "open" : "opens"} ${title(held)} without a group.
+  ${andList(alone.map(firstName))} ${alone.length > 1 ? "öffnen" : "öffnet"} ${title(held)} ohne Gruppe.
+
+Nobody opens ${title(held)} without a group.
+  Niemand öffnet ${title(held)} ohne Gruppe.
+
+Choose people ›
+  Menschen auswählen ›
+
+Each of them was given an app without a group. Tap a face to see which.
+  Sie haben eine App bekommen, ohne dass eine Gruppe im Spiel ist. Tipp auf ein Gesicht, um zu sehen, welche.
 
 ${andList(guests.filter(heldOpens).map(firstName))} ${guests.filter(heldOpens).length > 1 ? "open" : "opens"} ${title(held)}, whatever you set for the groups.
   ${andList(guests.filter(heldOpens).map(firstName))} ${guests.filter(heldOpens).length > 1 ? "dürfen" : "darf"} ${title(held)} öffnen, egal was du für die Gruppen festlegst.

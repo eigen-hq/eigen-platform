@@ -49,11 +49,11 @@ invited ${dayOf(i.sentAt)}${i.expires ? `, the link works until ${dayOf(i.expire
 invited
   eingeladen
 
-has not signed in yet
-  hat sich noch nicht angemeldet
+has an account and no invitation yet
+  hat ein Konto und noch keine Einladung
 
-not in yet
-  noch nicht da
+not invited yet
+  noch nicht eingeladen
 
 their mail passwords work until the mail server answers again
   die Mail-Passwörter gelten noch, bis der Mailserver wieder antwortet

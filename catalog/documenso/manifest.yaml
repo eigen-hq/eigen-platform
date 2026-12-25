@@ -20,6 +20,10 @@ metadata:
 spec:
   title: Documenso
   usedFor: Signatures
+  words:
+    de:
+      usedFor: Unterschriften
+      description: Verträge und Angebote zum Unterschreiben schicken und noch am selben Tag zurückbekommen. Unterschrieben wird im Browser, ganz ohne Konto, und du siehst, wer noch fehlt.
   version: "2.23.1"
   autoUpdate: true
   digests:
@@ -252,6 +256,22 @@ spec:
       - encryption
       - rotation
       - certificate
+  # Knowledge gets what everyone in the company's area sees, nothing from a
+  # private one or a team of its own (E-1194).
+  knowledge:
+    shared:
+      - table: Team
+        where: >-
+          "organisationId" in (select organisation from cell_company) and exists (select 1 from "TeamGroup" t join "OrganisationGroup" g on g.id = t."organisationGroupId"
+          where t."teamId" = "Team".id and g.type = 'INTERNAL_ORGANISATION' and g."organisationRole" = 'MEMBER')
+      - table: Folder
+        where: visibility = 'EVERYONE'
+      - table: Envelope
+        where: visibility = 'EVERYONE'
+      - table: DocumentMeta
+        where: >-
+          id in (select e."documentMetaId" from "Envelope" e join "Team" t on t.id = e."teamId" left join "Folder" f on f.id = e."folderId"
+          where e.visibility = 'EVERYONE' and coalesce(f.visibility, 'EVERYONE') = 'EVERYONE' and t."organisationId" in (select organisation from cell_company))
   firstSignIn:
     way: cell
   access:

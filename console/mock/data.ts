@@ -61,6 +61,7 @@ export type Cell = {
   // What the platform took over of each app's first sign-in (E-420).
   signIns: Record<string, { values: S["SignInValue"][]; problem?: string }>;
   channels: S["Channel"][];
+  ping: S["Ping"];
   ssoClients: S["SSOClient"][];
   support: S["SupportAccount"][];
   modelsUsage: S["ModelsUsage"];
@@ -318,11 +319,11 @@ export function cell(now: number, domain: string): Cell {
       usedBy: [{ app: "paperless", title: "Paperless-ngx", groups: ["finance"], here: true, tools: true }],
       domain: { name: "notes.example.com", state: "Issuing", record: { type: "A", name: "notes.example.com", value: "203.0.113.7" } },
     }),
-    app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance"], {
+    app("paperless", "Paperless-ngx", "2.21.0", { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, ["finance", "paperless-users"], {
       // The platform made its admin with Django's createsuperuser (E-420).
       firstSignIn: { way: "command", reset: false, pending: false },
       spec: { title: "Paperless-ngx", version: "2.21.0", source: { image: { repository: "ghcr.io/paperless-ngx/paperless-ngx" } }, needs: { volumes: [{ name: "media", size: "15Gi", mountPath: "/usr/src/paperless/media" }], database: { engine: "postgres" }, models: [{ name: "default" }, { name: "fast", model: "anthropic/claude-haiku-4-5" }], speech: true }, placement: { site: "helsinki", sensitive: true }, access: { subdomain: "paperless", auth: { mode: "oidc" }, domain: "docs.example.com", appTools: [{ app: "memos", groups: ["finance"] }] } },
-      knowledge: { connector: true, data: true, off: true, entries: 0 },
+      knowledge: { connector: true, data: true, off: true, entries: 0, shared: true },
       appTools: [{ app: "memos", title: "Memos", groups: ["finance"], here: true, tools: true }, { app: "crm", title: "Eigen CRM", groups: [], here: false, tools: false }],
       domain: {
         name: "docs.example.com",
@@ -505,7 +506,7 @@ export function cell(now: number, domain: string): Cell {
     name, title, category, description, version, subdomain, source: "image", auth: "oidc", database: "postgres", downloads: [], capabilities: [], ...more,
   });
   const catalog: S["CatalogEntry"][] = [
-    entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.1.6", "crm", { database: undefined, storage: "5Gi" }),
+    entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.2.1", "crm", { database: undefined, storage: "5Gi" }),
     entry("documenso", "Documenso", "Files and documents", "Send contracts and offers to sign, and get them back signed the same day. People sign in the browser, without an account, and you see who still has to.", "2.23.1", "sign", { storage: "1Gi" }),
     entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.2.1", "erp", { database: undefined, storage: "5Gi" }),
     entry("erpnext", "ERPNext", "Finance", "Run the whole business in one place, from the offer and the stock to the invoice, the payment and the books. For companies that buy, store or make things.", "16.63.0", "erpnext", { database: "mariadb", storage: "10Gi" }),
@@ -518,7 +519,7 @@ export function cell(now: number, domain: string): Cell {
     entry("nextcloud", "Nextcloud", "Files and documents", "Store and share files, calendars and contacts, and reach them from every computer and phone.", "34.0.6", "cloud", { storage: "10Gi", downloads: nextcloudApps }),
     entry("paperless", "Paperless-ngx", "Files and documents", "Scan or drop in letters, invoices and contracts, and find any of them again by a word in it. It reads them, sorts them and answers questions about them.", "3.6.3", "archive", { storage: "12Gi" }),
     entry("penpot", "Penpot", "Marketing", "Design screens, flyers and logos together in the browser, click through them as if they were real, and hand them to whoever builds them. Your AI can read and draw along.", "2.20.0", "design", { storage: "10Gi" }),
-    entry("service", "Eigen Service", "Customers", "Answers your customers' mail and questions by itself, shows where each fact in an answer comes from, and asks you when it is unsure.", "0.1.5", "service", { database: undefined, storage: "5Gi" }),
+    entry("service", "Eigen Service", "Customers", "Answers your customers' mail and questions by itself, shows where each fact in an answer comes from, and asks you when it is unsure.", "0.7.0", "service", { database: undefined, storage: "5Gi" }),
     entry("umami", "Umami", "Websites and IT", "See who visits your website or uses your product, where they come from and what they do, without cookies and without sending data to anyone.", "3.5.1", "insights", { auth: "none", storage: "256Mi" }),
     entry("uptime-kuma", "Uptime Kuma", "Websites and IT", "Watch your websites and services around the clock and see the moment one goes down.", "2.5.13", "status", { auth: "proxy", database: "mariadb", storage: "1Gi" }),
     entry("vaultwarden", "Vaultwarden", "Security", "Keep the company's passwords in one safe place and share them with the right people. Works with the Bitwarden apps for browsers, phones and computers.", "1.37.5", "passwords", { storage: "2Gi" }),
@@ -536,6 +537,8 @@ export function cell(now: number, domain: string): Cell {
   // The short word for what each app is for (E-562).
   const usedFor: Record<string, string> = { crm: "Customers and sales", hr: "People and working time", nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", langfuse: "AI quality", paperless: "Letters and receipts", documenso: "Signatures", kaneo: "Projects", erp: "Invoices, expenses and projects", listmonk: "Newsletters", penpot: "Design", erpnext: "Stock and books", service: "Customer service" };
   for (const x of [...apps, ...catalog]) if (usedFor[x.name]) x.usedFor = usedFor[x.name];
+  // A vault opens with the password of its person alone (E-627).
+  for (const x of apps) if (x.name === "vaultwarden") x.sealed = true;
 
   const change = (name: string, a: string, action: S["ChangeRequest"]["action"], phase: S["ChangeRequest"]["phase"], ago: number, more: Partial<S["ChangeRequest"]> = {}): S["ChangeRequest"] => {
     const open = phase === "WaitingForApproval" || phase === "Running" || phase === "Pending";
@@ -872,6 +875,9 @@ export function cell(now: number, domain: string): Cell {
     change("paperless-access-2d19", "paperless", "update", "Succeeded", 12 * DAY, { patch: { access: { groups: ["finance"] } }, reason: "Only finance reads the invoices." }),
     change("nextcloud-restore-c0de", "nextcloud", "restore", "Succeeded", 17 * DAY, { restores: "nextcloud-nightly-3", reason: "A folder was removed by mistake.", approval: { required: true, decision: "Approved", by: "anna", at: at(17 * DAY - 2 * MIN) } }),
     change("memos-install-a1f3", "memos", "install", "Succeeded", 24 * DAY),
+    // Over for so long that the lists no longer carry it (E-1057).
+    change("nextcloud-memory-1x4d", "nextcloud", "update", "Succeeded", 41 * DAY, { requester: { kind: "Agent", name: "ops" }, reason: "It ran out of memory twice on one morning.", patch: { size: { maxMemory: "2Gi" } } }),
+    change("nextcloud-install-3e8b", "nextcloud", "install", "Succeeded", 76 * DAY),
     // A busy day: the agents tuned every app at once, so the chart must scale.
     ...Array.from({ length: 48 }, (_, i) =>
       change(`tune-${i}`, apps[i % apps.length]!.name, "update", i % 9 === 4 ? "RolledBack" : i % 13 === 7 ? "Rejected" : "Succeeded", 6 * DAY + i * 7 * MIN, {
@@ -1744,6 +1750,14 @@ export function cell(now: number, domain: string): Cell {
         { at: at(50 * MIN - 30_000), call: "GET /v0/me/assistants" },
       ],
     }),
+    task("ask-nextcloud-slow-2k7v", "ask", "nextcloud", "Succeeded", 41 * DAY, {
+      input: "Nextcloud is slow this morning. What is going on?",
+      result: "It ran out of memory twice since eight, so it started again each time. I gave it more room, and it has been quick since.",
+      changes: ["nextcloud-memory-1x4d"],
+      readOnly: true,
+      readOnlyWhy: "It ended more than a month ago. You can still read all of it here, but it no longer goes on.",
+      replyClosed: true,
+    }),
     task("diagnose-paperless-m0vc", "diagnose", "paperless", "Failed", 2 * DAY, {
       requester: { kind: "Operator", name: "operator" },
       input: "paperless does not take new files",
@@ -1988,7 +2002,7 @@ export function cell(now: number, domain: string): Cell {
   const users: S["User"][] = [
     { username: "anna", name: "Anna Weber", email: "anna@example.com", groups: ["cell-admins", "engineering"], active: true, lastLogin: at(2 * HOUR) },
     { username: "jonas", name: "Jonas Keller", email: "jonas@example.com", groups: ["cell-admins", "finance"], active: true, lastLogin: at(DAY) },
-    { username: "mira", name: "Mira Schulz", email: "mira@example.com", groups: ["engineering"], active: true, lastLogin: at(3 * HOUR) },
+    { username: "mira", name: "Mira Schulz", email: "mira@example.com", groups: ["engineering", "paperless-users"], active: true, lastLogin: at(3 * HOUR) },
     { username: "tom", name: "Tom Brandt", email: "tom@example.com", groups: ["engineering"], active: false, lastLogin: at(40 * DAY), deleteAt: at(-12 * DAY) },
     { username: "lea", name: "Lea Hoffmann", email: "lea@example.com", groups: ["finance"], active: true, lastLogin: at(5 * HOUR), leave: { at: new Date(closings().at(-1)!).toISOString(), mailbox: "shared", reader: "mira", by: "jonas" } },
     { username: "paul", name: "Paul Richter", groups: ["cell-viewers"], active: true },
@@ -2001,10 +2015,13 @@ export function cell(now: number, domain: string): Cell {
   ];
   const groups: S["Group"][] = ["cell-admins", "cell-viewers", "engineering", "finance"].map((name) => ({
     name,
-    title: name.startsWith("cell-") ? name : name.replace(/^./, (x) => x.toUpperCase()),
+    title: name.replace("cell-", "").replace(/^./, (x) => x.toUpperCase()),
     members: users.filter((u) => u.groups.includes(name)).map((u) => u.username),
     kind: name.startsWith("cell-") ? "group" : "department",
+    ...(name.startsWith("cell-") ? { platform: true } : {}),
   }));
+  // Mira opens Paperless beside Finance: one person, no group for them (E-1137).
+  groups.push({ name: "paperless-users", title: "Mira Schulz", members: ["mira"], kind: "group", app: "paperless" });
 
   // One healthy pod per app; Nextcloud runs close to its memory limit,
   // Vaultwarden crashes in a loop, Forgejo has two pods, one with a sidecar.
@@ -2622,6 +2639,7 @@ export function cell(now: number, domain: string): Cell {
       { name: "ops-chat", service: "slack" },
       { name: "phones", service: "ntfy" },
     ],
+    ping: { host: "hc-ping.com", at: new Date(Date.now() - 40e3).toISOString() },
     signIns: {
       nextcloud: { values: [{ label: "Password", value: "Hq4vN8tWz2mKc7Rx", login: "admin", source: "password", context: "" }] },
       paperless: { values: [{ label: "Password", value: "Lm9pT3xVq6sWd2Ny", login: "anna", source: "command", context: "" }] },

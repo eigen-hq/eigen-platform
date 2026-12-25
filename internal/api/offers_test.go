@@ -122,12 +122,14 @@ func TestFastModel(t *testing.T) {
 	}
 	set := map[string]any{"name": "claude", "apiKey": "k1", "model": "claude-opus-5-5", "fast": "claude-haiku-5-5"}
 	// A budget an admin saves while the provider answers stays.
-	list := h.server.ListModels
-	h.server.ListModels = func(ctx context.Context, p cell.ModelProvider) ([]cell.OfferedModel, error) {
+	h.server.AskModel = func(_ context.Context, _ cell.ModelProvider, model string) error {
+		if model == "claude-haiku-5-5" {
+			return nil
+		}
 		if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "knowledge": 7}); code != 200 {
 			t.Errorf("the budget meanwhile: %d %v", code, body)
 		}
-		return list(ctx, p)
+		return nil
 	}
 	code, body = h.do("PUT", "/v0/models", "admin", set)
 	if code != 200 || field(body.(map[string]any)["providers"].([]any)[0], "fast") != "claude-haiku-5-5" {

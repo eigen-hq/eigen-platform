@@ -171,6 +171,27 @@ func TestMailServerSleepsUntilUsed(t *testing.T) {
 		t.Fatal(err)
 	}
 	pass("the restore started it", 2*idleGrace, 1, "")
+
+	// Set up for the first time, it starts once more to open its ports, but
+	// never in the middle of a restore (E-1124).
+	const at = "2026-12-22T10:00:00Z"
+	own.Data[cell.OwnMailSetUp], own.Data[cell.OwnMailWanted] = at, now.UTC().Format(time.RFC3339)
+	if err := c.Update(ctx, own); err != nil {
+		t.Fatal(err)
+	}
+	pass("set up while a restore runs", 0, 1, "")
+	if got := d.Spec.Template.Annotations[cell.MailSetUp]; got != "" {
+		t.Errorf("restarted in the middle of a restore: %q", got)
+	}
+	if err := c.Delete(ctx, restore); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		pass("set up", 0, 1, "")
+		if got := d.Spec.Template.Annotations[cell.MailSetUp]; got != at {
+			t.Errorf("no new start to open its ports: %q", got)
+		}
+	}
 }
 
 // The platform's own jobs beside an app never wait for memory on a machine
