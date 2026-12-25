@@ -36,13 +36,18 @@ func QueryMetrics(ctx context.Context, base, path string, params url.Values) ([]
 	return queryStore(ctx, "metrics", base, path, params)
 }
 
+// storeClient asks the metrics store and the log store. Each ends a question
+// by itself after 30 seconds: whoever still waits then waits for a store that
+// hangs, and with them the page or the pass that asked (E-1244).
+var storeClient = &http.Client{Timeout: 30 * time.Second}
+
 // queryStore asks a store that answers like the Prometheus query API.
 func queryStore(ctx context.Context, store, base, path string, params url.Values) ([]Series, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+path+"?"+params.Encode(), nil)
 	if err != nil {
 		return nil, err
 	}
-	res, err := http.DefaultClient.Do(req)
+	res, err := storeClient.Do(req)
 	if err != nil {
 		return nil, err
 	}

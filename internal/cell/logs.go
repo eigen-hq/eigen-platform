@@ -95,7 +95,7 @@ func logLines(ctx context.Context, base, query string, start, end time.Time) ([]
 	if err != nil {
 		return nil, err
 	}
-	res, err := http.DefaultClient.Do(req)
+	res, err := storeClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
