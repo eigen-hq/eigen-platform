@@ -289,6 +289,11 @@ rules:
     resources: [secrets]
     resourceNames: [cell-mail-revoke]
     verbs: [patch]
+  # Whom the cell warns, and what has not got through yet (E-1054).
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [cell-warnings]
+    verbs: [patch]
   # What people set and a new cell takes back from a lost one's copy
   # (E-872): the ones that are there and empty.
   - apiGroups: [""]

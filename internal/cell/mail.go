@@ -21,6 +21,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
 // MailSettings is the Secret in SystemNamespace with the SMTP server the
@@ -226,6 +227,23 @@ func ReadMail(data map[string][]byte) (Mail, error) {
 	}
 	return Mail{Host: string(data["host"]), Port: port, Username: string(data["username"]), Password: string(data["password"]),
 		From: string(data["from"]), TLS: string(data["tls"]) == "true"}, nil
+}
+
+// LoadMail reads the cell's mail server; nil when none is set.
+func LoadMail(ctx context.Context, rd client.Reader) (*Mail, error) {
+	var s corev1.Secret
+	err := rd.Get(ctx, client.ObjectKey{Namespace: SystemNamespace, Name: MailSettings}, &s)
+	if apierrors.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	m, err := ReadMail(s.Data)
+	if err != nil {
+		return nil, err
+	}
+	return &m, nil
 }
 
 // ErrMailLogin is a mail server that answers and does not take the login.

@@ -36,7 +36,7 @@ func TestSays(t *testing.T) {
 			warn("memory/app-memos", App, "memos", "a", ""), warn("backup/app-memos", App, "memos", "b", mailed)},
 			"Yes, everything runs: all 3 apps and the cell itself. One thing needs a look: Memos has no working backup."},
 		{"data before comfort", fine, []Finding{
-			warn("vulns/memos", App, "memos", "a", mailed), warn("memory/app-memos", App, "memos", "b", "nobody: no admin has a mail address"), warn("backup/app-memos", App, "memos", "c", mailed)},
+			warn("vulns/memos", App, "memos", "a", "nobody at first: no way took it, and it goes out once one does"), warn("memory/app-memos", App, "memos", "b", "nobody: no admin has a mail address"), warn("backup/app-memos", App, "memos", "c", mailed)},
 			"Yes, everything runs: all 3 apps and the cell itself. 3 things need a look, this one first: Memos has no working backup."},
 		{"no backups at all", fine, []Finding{noPlace}, "Yes, everything runs: all 3 apps and the cell itself. One thing needs a look: There is no place for backups outside the cell yet."},
 		{"an app is down", []AppState{{Title: "Memos", Down: true}, {Title: "Nextcloud"}, {Title: "Forgejo", Busy: true}}, nil,

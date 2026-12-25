@@ -324,6 +324,7 @@ var settingsNotKept = map[string]string{
 	"secrets/cell-mail-revoke":         "what the lost mail server still had to do",
 	"configmaps/cell-duty":             "the next visit of the assistant says it again",
 	"secrets/cell-first-link":          "of one installation",
+	"secrets/cell-warnings":            "whom the lost cell warned, and what did not get through",
 	"configmaps/cell-found-backups":    "what the cell sees in the target",
 	"configmaps/cell-under-attack":     "the state of a flood",
 	"configmaps/cell-mail-guard":       "the state of the mail guard",

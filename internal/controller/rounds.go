@@ -75,7 +75,7 @@ func (r *Rounds) post(ctx context.Context, t *cellv1.Task, now time.Time) error 
 	if t == nil || t.Spec.Requester.Kind != "Operator" || t.Annotations[cellv1.AnnotationAskedBy] != "" || t.IsPrivate() || t.Annotations[LetterAnnotation] != "" || t.Status.FinishedAt == nil || now.Sub(t.Status.FinishedAt.Time) > letterFor {
 		return nil
 	}
-	m, err := cellMail(ctx, r.Reader)
+	m, err := cell.LoadMail(ctx, r.Reader)
 	if err != nil || m == nil {
 		return err
 	}

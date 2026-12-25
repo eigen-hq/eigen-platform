@@ -142,7 +142,7 @@ func (h *HealthChecker) mailDuty(ctx context.Context, st *health.Status, now tim
 		health.Matters(f.ID),
 		fmt.Sprintf("What to do: %s opens the assistant and looks whether its plan still runs and whether it is still connected to the cell. If nobody wants to keep that up, give the cell an AI of its own.", d.Name)},
 		See: "See what waits, and the other way", Link: "https://" + cfg.Host("console") + "/ai", Domain: cfg.Domain}.Text()
-	warned, err := deliver(ctx, h.Reader, h.Send, h.Recipients, what, body, now, true)
+	warned, err := deliver(ctx, h.Client, h.Send, h.Recipients, what, body, now, true)
 	if err != nil {
 		return false, fmt.Errorf("telling that nobody is on duty: %w", err)
 	}
@@ -306,7 +306,7 @@ func (h *HealthChecker) mailWatchdog(ctx context.Context, n *corev1.Node, report
 		l.Say, l.Raw = []string{"The machine " + machine + " reported something the cell does not know. Please have a look at it."}, report
 	}
 	body := l.Text()
-	warned, err := tell(ctx, h.Reader, h.Send, h.Recipients, subject, body, time.Now())
+	warned, err := tell(ctx, h.Client, h.Send, h.Recipients, subject, body, time.Now())
 	if err != nil {
 		return false, fmt.Errorf("telling what the watchdog of %s did: %w", machine, err)
 	}
@@ -328,7 +328,7 @@ func (h *HealthChecker) askAgent(ctx context.Context, st health.Status) error {
 		// A warning's task (E-460) is about something else, and so is what
 		// someone told of (E-892).
 		if t.Spec.Kind == "diagnose" && t.Spec.App == "" && t.Spec.Requester.Kind == "Operator" && t.Annotations[cellv1.AnnotationFinding] == "" && t.Annotations[cellv1.AnnotationReported] == "" &&
-			!t.CreationTimestamp.Time.Before(st.Since.Add(-time.Hour)) {
+			ofIncident(&t, st.Since) {
 			return nil
 		}
 	}
@@ -357,6 +357,11 @@ func (h *HealthChecker) askAgent(ctx context.Context, st health.Status) error {
 	}
 	return createDiagnose(ctx, h.Client, cellIncident+strconv.FormatInt(st.Since.Unix(), 10), "", cause,
 		"The findings of the cell's health checks then (cellHealth has them as they are now):\n"+strings.Join(detail, "\n"), "")
+}
+
+// ofIncident tells whether t was opened for the cell's incident since then.
+func ofIncident(t *cellv1.Task, since time.Time) bool {
+	return !t.CreationTimestamp.Time.Before(since.Add(-time.Hour))
 }
 
 // handOver hands each warning no rule solves to the ops agent once it
@@ -501,14 +506,19 @@ func (h *HealthChecker) incidentOf(ctx context.Context, tasks *cellv1.TaskList, 
 	}
 	if c := apimeta.FindStatusCondition(a.Status.Conditions, condReady); c != nil && c.Status == metav1.ConditionFalse {
 		for i, t := range tasks.Items {
-			if t.Spec.Kind == "diagnose" && t.Spec.App == f.Component && t.Spec.Requester.Kind == "Operator" &&
-				!t.CreationTimestamp.Time.Before(c.LastTransitionTime.Add(-2*time.Minute)) {
+			if t.Spec.Kind == "diagnose" && t.Spec.App == f.Component && t.Spec.Requester.Kind == "Operator" && ofOutage(&t, c) {
 				return &tasks.Items[i], "", true, nil
 			}
 		}
 		return nil, healthCause(c.LastTransitionTime.Time), true, nil
 	}
 	return diagnoseOf(tasks, f.Component, now), foundAt(f), false, nil
+}
+
+// ofOutage tells whether t was opened in the outage the app's condition c
+// shows, or 2 minutes before it did.
+func ofOutage(t *cellv1.Task, c *metav1.Condition) bool {
+	return !t.CreationTimestamp.Time.Before(c.LastTransitionTime.Add(-2 * time.Minute))
 }
 
 // foundAt is the cause of a warning's task.

@@ -44,7 +44,8 @@ Result: the service warns you when the cell is down and cannot warn you itself. 
 - In an admin's quiet hours (18:00 to 08:00 unless they set their own in Settings), a warning that can wait is not mailed to them; the console holds it. An emergency comes at any hour: the cell itself needs attention, a machine fails, malware is found, or an app acts against its rules (Guide: Tell the agents how you like it).
 - An app cut off because it brings a malicious package is mailed at once, with what to do (Guide: Deal with a malicious package).
 - Budget mails go to the person concerned (Guide: Set budgets for AI).
-- A warning counts as told once it went out anywhere, so nobody gets it twice. With neither mail nor a channel, the console is all you get.
+- Mail and each channel stand on their own: while one of them is down, the others still tell you, and it gets what it missed once it works again, for up to a week. What comes late says so, and several messages come as one list. The cell remembers the admins' addresses, so it reaches you too while the sign-in is down. Nobody gets the same warning twice on the same way.
+- With neither mail nor a channel, the console is all you get. Set one while something is wrong, and it tells you of that too.
 
 ## If it does not work
 

@@ -1,0 +1,352 @@
+package notify
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+	"time"
+
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/types"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+)
+
+// State is the Secret in cell.SystemNamespace with what the cell remembers of
+// its warnings (E-1054). The operator and the API both write it, each thing
+// under a key of its own: the admins the identity named last (adminsKey), and
+// each message some way has not taken yet (laterKey).
+const State = "cell-warnings"
+
+const (
+	adminsKey = "admins"
+	laterKey  = "later-"
+	// keepFor is how long a way that is away gets what it missed: after a
+	// week the console tells it better.
+	keepFor = 7 * 24 * time.Hour
+	// lateAfter: a message this old says so when it comes.
+	lateAfter = 15 * time.Minute
+)
+
+// Sender is cell.Mail.Send; tests replace it.
+type Sender func(ctx context.Context, m cell.Mail, to []string, subject, body string) error
+
+func (s Sender) mail(ctx context.Context, m cell.Mail, to []string, subject, body string) error {
+	if s != nil {
+		return s(ctx, m, to, subject, body)
+	}
+	return m.Send(ctx, to, subject, body)
+}
+
+// Message is a warning to the cell's admins.
+type Message struct {
+	Subject, Body string
+	// To are the admins' addresses; Unknown is why nobody could name them.
+	To      []string
+	Unknown error
+	// Waits: it can wait for the morning (E-568), so with every admin in
+	// their quiet hours it goes nowhere.
+	Waits bool
+}
+
+// Told is what became of a message: how many admins it was mailed to and how
+// many channels took it.
+type Told struct {
+	Admins, Channels int
+	// Nowhere: the cell has neither a mail server nor a channel.
+	Nowhere bool
+	// Missed is why some way did not take it; that way gets it later.
+	Missed error
+}
+
+// Tell sends m by mail and to every channel (E-267). A way that fails keeps
+// no other from it: what it missed waits in State for Later, so nobody who
+// has the message gets it again. An error means that nothing went out and
+// nothing was kept: only then the caller tries again.
+func Tell(ctx context.Context, c client.Client, send Sender, m Message, now time.Time) (Told, error) {
+	channels, err := Read(ctx, c)
+	if err != nil {
+		return Told{}, err
+	}
+	server, broken := cell.LoadMail(ctx, c)
+	if server == nil && broken == nil && len(channels) == 0 {
+		return Told{Nowhere: true}, nil
+	}
+	if m.Waits && m.Unknown == nil && len(m.To) == 0 {
+		return Told{}, nil
+	}
+	subject, body := local(ctx, c, m.Subject), local(ctx, c, m.Body)
+	var told Told
+	var missed []error
+	wait := later{Subject: m.Subject, Body: m.Body, At: now.UTC(), Tried: now.UTC(), Waits: m.Waits}
+	for _, name := range slices.Sorted(maps.Keys(channels)) {
+		if err := Send(ctx, channels[name], subject, body); err != nil {
+			missed, wait.Left = append(missed, fmt.Errorf("channel %s: %w", name, err)), append(wait.Left, toChannel+name)
+			continue
+		}
+		told.Channels++
+	}
+	if told.Channels == 0 && len(channels) > 0 && !m.Waits && m.Unknown == nil {
+		// Who wants emergencies by the channels alone (E-568) gets mail while
+		// none of them works.
+		if all := known(ctx, c); len(all) > len(m.To) {
+			m.To = all
+		}
+	}
+	if server != nil || broken != nil {
+		err := cmp.Or(broken, m.Unknown)
+		if err == nil && len(m.To) > 0 {
+			err = send.mail(ctx, *server, m.To, subject, body)
+		}
+		if err != nil {
+			missed, wait.Left = append(missed, fmt.Errorf("mail: %w", err)), append(wait.Left, byMail)
+		} else {
+			told.Admins = len(m.To)
+		}
+	}
+	if len(missed) == 0 {
+		return told, nil
+	}
+	told.Missed = errors.Join(missed...)
+	if err := remember(ctx, c, map[string]any{fmt.Sprintf("%s%d", laterKey, time.Now().UnixNano()): wait}); err != nil {
+		told.Missed = errors.Join(told.Missed, err)
+		if told.Admins+told.Channels == 0 {
+			return told, told.Missed
+		}
+	}
+	return told, nil
+}
+
+// local writes the times in text in the cell's zone, UTC beside them (E-426);
+// while nobody can say the zone they stay as they are.
+func local(ctx context.Context, rd client.Reader, text string) string {
+	loc, err := cell.Zone(ctx, rd)
+	if err != nil {
+		return text
+	}
+	return cell.LocalTimes(text, loc)
+}
+
+// The ways a message goes, as later.Left names them.
+const (
+	byMail    = "mail"
+	toChannel = "channel "
+)
+
+// later is a message some way has not taken yet.
+type later struct {
+	Subject string    `json:"subject"`
+	Body    string    `json:"body"`
+	At      time.Time `json:"at"`
+	Tried   time.Time `json:"tried"`
+	Waits   bool      `json:"waits,omitempty"`
+	Left    []string  `json:"left"`
+	key     string
+}
+
+// due: a way that is away is tried again after a minute, then after twice as
+// long each time, up to an hour.
+func (l later) due(now time.Time) bool {
+	return !now.Before(l.Tried.Add(min(max(l.Tried.Sub(l.At), time.Minute), time.Hour)))
+}
+
+// Later brings each way what it missed, once it takes messages again: several
+// at once as one, so nobody finds a flood. awake are the admins outside their
+// quiet hours, urgent all an emergency reaches.
+func Later(ctx context.Context, c client.Client, send Sender, awake, urgent func(context.Context) ([]string, error), now time.Time) error {
+	state, err := recall(ctx, c)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	// What waits for a way, those that can wait for the morning apart.
+	waiting := map[string][]*later{}
+	due := map[string]bool{}
+	for _, key := range slices.Sorted(maps.Keys(state)) {
+		if !strings.HasPrefix(key, laterKey) {
+			continue
+		}
+		l := &later{key: key}
+		if json.Unmarshal(state[key], l) != nil || now.Sub(l.At) > keepFor {
+			errs = append(errs, remember(ctx, c, map[string]any{key: nil}))
+			continue
+		}
+		for _, way := range l.Left {
+			if l.Waits {
+				way = "waits " + way
+			}
+			waiting[way], due[way] = append(waiting[way], l), due[way] || l.due(now)
+		}
+	}
+	if len(waiting) == 0 {
+		return errors.Join(errs...)
+	}
+	channels, err := Read(ctx, c)
+	if err != nil {
+		return err
+	}
+	server, broken := cell.LoadMail(ctx, c)
+	for _, key := range slices.Sorted(maps.Keys(waiting)) {
+		if !due[key] {
+			continue
+		}
+		way, waits := strings.CutPrefix(key, "waits ")
+		who := urgent
+		if waits {
+			who = awake
+		}
+		var to []string
+		var unknown error
+		if waits || way == byMail {
+			if to, unknown = who(ctx); waits && unknown == nil && len(to) == 0 {
+				continue
+			}
+		}
+		subject, body := catchUp(ctx, c, waiting[key], now)
+		var err error
+		if name, ok := strings.CutPrefix(way, toChannel); ok {
+			// One that was removed meanwhile misses nothing.
+			if channels[name] != "" {
+				err = Send(ctx, channels[name], subject, body)
+			}
+		} else if server != nil || broken != nil {
+			if err = cmp.Or(broken, unknown); err == nil && len(to) > 0 {
+				err = send.mail(ctx, *server, to, subject, body)
+			}
+		}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", way, err))
+		}
+		// Noted for each way at once: what one has it never gets again.
+		note := map[string]any{}
+		for _, l := range waiting[key] {
+			if l.Tried = now.UTC(); err == nil {
+				l.Left = slices.DeleteFunc(l.Left, func(w string) bool { return w == way })
+			}
+			if note[l.key] = l; len(l.Left) == 0 {
+				note[l.key] = nil
+			}
+		}
+		errs = append(errs, remember(ctx, c, note))
+	}
+	return errors.Join(errs...)
+}
+
+// mostListed is how many messages a way that was away reads by name.
+const mostListed = 20
+
+// catchUp is what a way gets of the messages it missed: one as it was, saying
+// that it comes late, several as one list.
+func catchUp(ctx context.Context, rd client.Reader, missed []*later, now time.Time) (subject, body string) {
+	first := missed[0]
+	if len(missed) == 1 {
+		if body = first.Body; now.Sub(first.At) >= lateAfter {
+			body = "This comes late: it is from " + first.At.Format(cell.Stamp) + ", and nothing got through here until now. It may be over already.\n\n" + body
+		}
+		return local(ctx, rd, first.Subject), local(ctx, rd, body)
+	}
+	list := missed[max(0, len(missed)-mostListed):]
+	var lines []string
+	if more := len(missed) - len(list); more > 0 {
+		lines = append(lines, fmt.Sprintf("%d more before that", more))
+	}
+	for _, l := range list {
+		lines = append(lines, l.At.Format(cell.Stamp)+": "+l.Subject)
+	}
+	letter := cell.Letter{Say: []string{"Nothing got through here for a while, so this comes late. Some of it may be over already:", "- " + strings.Join(lines, "\n- ")}}
+	if cfg, err := cell.LoadConfig(ctx, rd); err == nil {
+		letter.See, letter.Link, letter.Domain = "See how your cell is now", "https://"+cfg.Host("console")+"/", cfg.Domain
+	}
+	return fmt.Sprintf("%d messages from your cell that you missed", len(missed)), local(ctx, rd, letter.Text())
+}
+
+// Admin is one of the cell's admins, as far as a warning needs them.
+type Admin struct {
+	Email       string           `json:"email"`
+	Preferences cell.Preferences `json:"preferences"`
+}
+
+// Admins are the active admins with a mail address, from list, the identity.
+// While it does not answer they are those it named last: the sign-in may be
+// the very thing to warn of (E-1054).
+func Admins(ctx context.Context, c client.Client, list func(context.Context) ([]keycloak.User, error)) ([]Admin, error) {
+	users, listErr := list(ctx)
+	state, err := recall(ctx, c)
+	if listErr != nil {
+		var known []Admin
+		if err != nil || json.Unmarshal(state[adminsKey], &known) != nil {
+			return nil, listErr
+		}
+		return known, nil
+	}
+	admins := []Admin{}
+	for _, u := range users {
+		// A locked or removed admin gets no warnings (E-271).
+		if u.Active && u.Email != "" && slices.Contains(u.Groups, cell.AdminGroup) {
+			admins = append(admins, Admin{u.Email, u.Preferences})
+		}
+	}
+	slices.SortFunc(admins, func(a, b Admin) int { return cmp.Compare(a.Email, b.Email) })
+	if raw, _ := json.Marshal(admins); err == nil && string(raw) != string(state[adminsKey]) {
+		// Not kept, they are kept the next time somebody asks.
+		_ = remember(ctx, c, map[string]any{adminsKey: admins})
+	}
+	return admins, nil
+}
+
+// known are the addresses of the admins the identity named last.
+func known(ctx context.Context, rd client.Reader) (to []string) {
+	var admins []Admin
+	if state, err := recall(ctx, rd); err == nil && json.Unmarshal(state[adminsKey], &admins) == nil {
+		for _, a := range admins {
+			to = append(to, a.Email)
+		}
+	}
+	return to
+}
+
+// recall reads State, nothing without it.
+func recall(ctx context.Context, rd client.Reader) (map[string][]byte, error) {
+	var s corev1.Secret
+	err := rd.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: State}, &s)
+	return s.Data, client.IgnoreNotFound(err)
+}
+
+// remember writes each key's value as JSON into State and takes the nil ones
+// away; the others stay as they are.
+func remember(ctx context.Context, c client.Client, values map[string]any) error {
+	data := map[string][]byte{}
+	for key, v := range values {
+		if data[key] = nil; v != nil {
+			raw, err := json.Marshal(v)
+			if err != nil {
+				return err
+			}
+			data[key] = raw
+		}
+	}
+	patch, err := json.Marshal(map[string]any{"data": data})
+	if err != nil {
+		return err
+	}
+	write := func() error {
+		return c.Patch(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: State}}, client.RawPatch(types.MergePatchType, patch))
+	}
+	if err = write(); !apierrors.IsNotFound(err) {
+		return err
+	}
+	err = c.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: State}, Type: corev1.SecretTypeOpaque})
+	if err != nil && !apierrors.IsAlreadyExists(err) {
+		return err
+	}
+	return write()
+}

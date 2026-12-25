@@ -530,8 +530,8 @@ spec:
     - name: api
       expression: "request.userInfo.username == 'system:serviceaccount:cell-system:cell-api'"
   validations:
-    - expression: "object.metadata.name in ['backup-target-request', 'cell-agent-llm', 'cell-mail', 'cell-mail-revoke', 'cell-remote-agents', 'cell-mcp-servers', 'cell-channels', 'cell-dns-zones', 'cell-devices'] && object.type == 'Opaque'"
-      message: "in cell-system the platform API only creates the request for a new backup target, the model provider, the mail server, the mail passwords to revoke, the tokens of remote agents and MCP servers, the warning channels, the keys of the company's DNS zones and the password of its Wi-Fi"
+    - expression: "object.metadata.name in ['backup-target-request', 'cell-agent-llm', 'cell-mail', 'cell-mail-revoke', 'cell-remote-agents', 'cell-mcp-servers', 'cell-channels', 'cell-warnings', 'cell-dns-zones', 'cell-devices'] && object.type == 'Opaque'"
+      message: "in cell-system the platform API only creates the request for a new backup target, the model provider, the mail server, the mail passwords to revoke, the tokens of remote agents and MCP servers, the warning channels and what they missed, the keys of the company's DNS zones and the password of its Wi-Fi"
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
@@ -1154,7 +1154,8 @@ spec:
 ---
 # The tokens of remote agents (E-146) and outside MCP servers (E-163): the
 # API alone reads them, to call each with its own. The warning channels
-# (E-267): the API writes them, the operator reads them too.
+# (E-267): the API writes them, the operator reads them too. Both write what
+# the cell remembers of its warnings (E-1054).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -1163,7 +1164,7 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: [secrets]
-    resourceNames: [cell-remote-agents, cell-mcp-servers, cell-channels]
+    resourceNames: [cell-remote-agents, cell-mcp-servers, cell-channels, cell-warnings]
     verbs: [get, patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1

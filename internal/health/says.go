@@ -166,7 +166,7 @@ func (f Finding) needsPerson() bool {
 	}
 	if f.Warned != "" {
 		_, err := time.Parse(time.RFC3339, f.Warned)
-		return err == nil || strings.HasPrefix(f.Warned, "nobody: no admin") || strings.HasPrefix(f.Warned, "nobody: every admin") || strings.HasPrefix(f.Warned, "with change ")
+		return err == nil || strings.HasPrefix(f.Warned, "nobody at first") || strings.HasPrefix(f.Warned, "nobody: no admin") || strings.HasPrefix(f.Warned, "nobody: every admin") || strings.HasPrefix(f.Warned, "with change ")
 	}
 	if f.Task != "" {
 		return false

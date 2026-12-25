@@ -61,7 +61,7 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 	if len(due) == 0 || now.Sub(due[0].Status.FinishedAt.Time) < summaryEvery {
 		return nil
 	}
-	m, err := cellMail(ctx, s.Reader)
+	m, err := cell.LoadMail(ctx, s.Reader)
 	if err != nil || m == nil {
 		return err
 	}

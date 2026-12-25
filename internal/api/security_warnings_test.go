@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/notify"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -65,6 +67,33 @@ func TestSecurityWarnings(t *testing.T) {
 		t.Fatalf("audit log: %d %v", code, body)
 	}
 
+	// The sign-in and the mail server are away: whom to mail is still known,
+	// and what no way took is kept for later, not tried over and over (E-1054).
+	sent = nil
+	fake := h.server.Identity.(*fakeIdentity)
+	h.server.Identity = awayIdentity{fake}
+	mailed := h.server.Send
+	h.server.Send = func(context.Context, cell.Mail, []string, string, string) error { return errors.New("connection refused") }
+	record("f", store.ByPerson, "resetSecondFactor", "", store.Succeeded, time.Minute, "user/ann")
+	for range 2 {
+		if err := h.server.warnSecurity(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if list, err := mem.Actions(ctx, store.ActionFilter{KeyPrefix: "warned/", Limit: 10}); err != nil || len(list) != 3 || !strings.HasPrefix(list[0].Detail, "nobody at first: The second step to sign in was reset for ann") {
+		t.Fatalf("marks: %v %+v", err, list)
+	}
+	who := func(context.Context) ([]string, error) { return h.server.warned(ctx) }
+	for range 2 {
+		if err := notify.Later(ctx, h.server.Kube, mailed, who, who, now.Add(time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(sent) != 1 || !strings.HasPrefix(sent[0], "ann@example.org|Did you know? The second step to sign in was reset for ann") {
+		t.Fatalf("later: %q", sent)
+	}
+	h.server.Identity, h.server.Send = fake, mailed
+
 	// Changes made in the identity's own console reach the record and the
 	// admins once each, also when the platform did not make them (E-264).
 	sent = nil
@@ -85,6 +114,13 @@ func TestSecurityWarnings(t *testing.T) {
 		!strings.Contains(all, "The second step to sign in was reset for ann by a person") {
 		t.Fatalf("mails of the identity's changes: %q", sent)
 	}
+}
+
+// awayIdentity is an identity that names nobody.
+type awayIdentity struct{ *fakeIdentity }
+
+func (awayIdentity) ListUsers(context.Context) ([]keycloak.User, error) {
+	return nil, errors.New("connection refused")
 }
 
 func (f *fakeIdentity) AdminChanges(_ context.Context, since time.Time) ([]keycloak.AdminChange, error) {
