@@ -1,0 +1,11 @@
+Mail that goes out
+  Mails, die rausgehen
+
+Mail that comes in
+  Mails, die reinkommen
+
+needs a look
+  braucht einen Blick
+
+[aria-label] fine
+  in Ordnung

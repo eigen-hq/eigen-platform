@@ -1,0 +1,224 @@
+backed up
+  gesichert
+
+without the app's keys
+  ohne die Schlüssel der App
+
+no backup
+  kein Backup
+
+No copy
+  Keine Kopie
+
+Late
+  Überfällig
+
+Incomplete
+  Unvollständig
+
+New
+  Neu
+
+on the former target, which I no longer prune
+  am früheren Ziel, dort räume ich nicht mehr auf
+
+the target does not hold the mark yet: ${plainOf(b.keepMessage)}
+  am Ziel noch nicht vermerkt: ${plainOf(b.keepMessage)}
+
+marking it in the target …
+  wird am Ziel vermerkt …
+
+waiting
+  wartet
+
+How long they stay
+  Wie lange sie bleiben
+
+${settings.retentionDays} days
+  ${settings.retentionDays} Tage
+
+and each app's newest ${plural(settings.keepCopies, "backup")} however old
+  ${settings.keepCopies === 1 ? "und das neueste Backup jeder App" : `und die neuesten ${settings.keepCopies} Backups jeder App`}, egal wie alt
+
+Change
+  Ändern
+
+Days
+  Tage
+
+${days} days
+  ${days} Tage
+
+Newest backups kept however old
+  Neueste Backups, die immer bleiben
+
+Newest backups kept
+  Neueste Backups, die bleiben
+
+Older backups go for good: an app's files with its next backup, its database within 30 minutes.
+  Ältere Backups verschwinden endgültig: die Dateien einer App mit ihrem nächsten Backup, ihre Datenbank innerhalb von 30 Minuten.
+
+I could not read this just now.
+  Gerade konnte ich das nicht laden.
+
+${plural(chosen.length, "app")} picked
+  ${plural(chosen.length, "App|Apps")} ausgewählt
+
+Every app, at once
+  Alle Apps auf einmal
+
+The apps keep running.
+  Die Apps laufen dabei weiter.
+
+Which apps
+  Welche Apps
+
+Back up every app
+  Alle Apps sichern
+
+Back up ${plural(chosen.length, "app")}
+  ${plural(chosen.length, "App|Apps")} sichern
+
+{live ? `Backing up ${plural(batchRows.length, "app")}: ${tally("ok")} done, ${live} running` : bad ? `${bad} of ${batchRows.length} backups failed` : `${plural(batchRows.length, "app")} backed up`}, started {ago(batchRows[0]!.createdAt)}.
+  {live ? `${plural(batchRows.length, "App wird|Apps werden")} gesichert: ${tally("ok")} fertig, ${live} ${live === 1 ? "läuft" : "laufen"}` : bad ? `${bad} von ${batchRows.length} Backups ${bad === 1 ? "hat" : "haben"} nicht geklappt` : `${plural(batchRows.length, "App|Apps")} gesichert`} (gestartet {ago(batchRows[0]!.createdAt)}).
+
+[note] failed
+  nicht geklappt
+
+skipped: ${k.reason}
+  übersprungen: ${k.reason}
+
+Without a working backup
+  Ohne brauchbares Backup
+
+Backing up
+  Wird gesichert
+
+reading the mail backup
+  das Laden der Mail-Backups
+
+Backed up ${ago(mail.at)}
+  Gesichert ${ago(mail.at)}
+
+Not backed up yet
+  Noch nicht gesichert
+
+The last upload failed ${ago(mail.tried)}: ${plainOf(mail.error)}
+  Das letzte Hochladen hat nicht geklappt (${ago(mail.tried)}): ${plainOf(mail.error)}
+
+${plural(mail.copies.length, "copy", "copies")}, the oldest from ${taken(mail.copies.at(-1)!.taken)}
+  ${plural(mail.copies.length, "Kopie|Kopien")}, die älteste von ${taken(mail.copies.at(-1)!.taken)} Uhr
+
+The first copy goes up the night after the mail server started.
+  Die erste Kopie entsteht in der Nacht nach dem Start des Mailservers.
+
+Restore a copy
+  Kopie zurückholen
+
+nightly
+  jede Nacht
+
+The mailboxes go back to the copy. <a>Follow it ›</a>
+  Die Postfächer gehen auf den Stand der Kopie zurück. <a>Verfolgen ›</a>
+
+Which copy
+  Welche Kopie
+
+Why, optional
+  Dein Grund, wenn du magst
+
+Every mailbox goes back to this copy; mail that came after it is lost. The mail server stops for a few minutes while other servers hold mail for it. If it does not start, I go back to the mailboxes as they are now.
+  Jedes Postfach geht auf den Stand dieser Kopie zurück. Mails, die danach kamen, gehen verloren. Der Mailserver steht ein paar Minuten still, andere Server halten Mails so lange für ihn zurück. Startet er danach nicht, stelle ich die Postfächer wieder so her, wie sie jetzt sind.
+
+Restore this copy
+  Diese Kopie zurückholen
+
+By app, the last 14 days
+  Nach App, die letzten 14 Tage
+
+no backup yet
+  noch kein Backup
+
+[plural] backup
+  Backup|Backups
+
+restore tested ${ago(rt.at)}
+  Probelauf geklappt, ${ago(rt.at)}
+
+restore test failed ${ago(rt.at)}
+  Probelauf nicht geklappt, ${ago(rt.at)}
+
+The last 14 days: ${p.days.filter((x) => x.mark === "ok").length} backed up, ${p.days.filter((x) => x.mark === "warn").length} failed
+  Die letzten 14 Tage: ${p.days.filter((x) => x.mark === "ok").length} gesichert, ${p.days.filter((x) => x.mark === "warn").length} nicht geklappt
+
+never
+  nie
+
+All ${perApp.length} apps
+  Alle ${perApp.length} Apps
+
+Kept beyond the retention
+  Länger behalten
+
+Release
+  Nicht mehr behalten
+
+History{backups.length > HISTORY ? `, the newest ${HISTORY} of ${backups.length}` : ""}
+  Verlauf{backups.length > HISTORY ? `, die neuesten ${HISTORY} von ${backups.length}` : ""}
+
+${g.items.length - bad - live - part} backed up
+  ${g.items.length - bad - live - part} gesichert
+
+${live} running
+  ${live} ${live === 1 ? "läuft" : "laufen"}
+
+${part} without keys
+  ${part} ohne Schlüssel
+
+${bad} failed
+  ${bad} nicht geklappt
+
+without its keys
+  ohne Schlüssel
+
+${h.when === "before" ? "before" : "after"} it, ${h.name} ${h.phase === "Failed" ? "failed" : "was skipped"}
+  ${h.when === "before" ? "davor" : "danach"} ${h.phase === "Failed" ? `hat ${h.name} nicht geklappt` : `wurde ${h.name} übersprungen`}
+
+[text] kept
+  bleibt
+
+Keep
+  Behalten
+
+The backup of ${title(b.app)} failed.
+  Das Backup von ${title(b.app)} hat nicht geklappt.
+
+the backup of ${title(b.app)}
+  das Backup von ${title(b.app)}
+
+No backup ran yet.
+  Noch lief kein Backup.
+
+[warn] failed
+  nicht geklappt
+
+[wait] running
+  läuft
+
+[failed] Failed
+  Nicht geklappt
+
+[keepNote] kept
+  bleibt
+
+[Pending] waiting
+  wartet
+
+[Running] running
+  läuft
+
+[Completed] done
+  fertig
+
+[Failed] failed
+  nicht geklappt

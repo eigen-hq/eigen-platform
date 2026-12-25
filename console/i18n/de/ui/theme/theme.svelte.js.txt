@@ -1,0 +1,17 @@
+cell_tone=${mode}; path=/; max-age=31536000; samesite=lax${up.includes(".") ? `; domain=${up}; secure` : ""}
+  =
+
+oklch(${(a[0] + (b[0] - a[0]) * k).toFixed(3)} ${(a[1] + (b[1] - a[1]) * k).toFixed(3)} ${(a[2] + dh * k).toFixed(1)})
+  =
+
+oklch(${d ? 0.55 : 0.9} ${d ? 0.13 : 0.075} ${h})
+  =
+
+oklch(${(a[0] + (b[0] - a[0]) * k).toFixed(3)} ${(a[1] + (b[1] - a[1]) * k).toFixed(3)} ${h})
+  =
+
+This is not a look: it is not JSON. Paste the text you copied with Copy look.
+  Das ist kein Stil, sondern anderer Text. Füge ein, was du mit „Stil kopieren“ kopiert hast.
+
+This is not a look: it has no knobs. Paste the text you copied with Copy look.
+  In diesem Text steckt kein Stil. Füge ein, was du mit „Stil kopieren“ kopiert hast.

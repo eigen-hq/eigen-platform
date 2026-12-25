@@ -1,0 +1,47 @@
+I did this: ${m[1]}
+  Das habe ich gemacht: ${m[1]}
+
+We leave this out: ${m[1]}${m[2] ? `. ${m[2]}` : ""}
+  Das lassen wir weg: ${m[1]}${m[2] ? `. ${m[2]}` : ""}
+
+Yes, for this.
+  Ja, für diese Aufgabe.
+
+Yes, always.
+  Ja, immer.
+
+No, you may not.
+  Nein, das darfst du nicht.
+
+Yes, apply it.
+  Ja, anwenden.
+
+No.
+  Nein.
+
+No, not this change.${m[1] ? ` ${m[1]}` : ""}
+  Nein, diese Änderung nicht.${m[1] ? ` ${m[1]}` : ""}
+
+Go with this: ${m[1]}
+  Das nehmen wir: ${m[1]}
+
+News about ${about}
+  Neues zu ${about}
+
+News about what you told me
+  Neues zu dem, was du mir gesagt hast
+
+I have read ${install[1]}
+  Ich habe ${install[1]} gelesen
+
+${install[1]} runs
+  ${install[1]} läuft
+
+${install[1]} did not install
+  ${install[1]} ließ sich nicht installieren
+
+News about ${install[1]}
+  Neues zu ${install[1]}
+
+It is time: ${due}
+  Es ist so weit: ${due}

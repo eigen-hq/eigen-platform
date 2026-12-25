@@ -1,0 +1,11 @@
+undo
+  das Zurücknehmen
+
+I am on it …
+  Ich bin dran …
+
+${about}, your proposal "${o.ask ?? o.say}"
+  ${about}, dein Vorschlag „${o.ask ?? o.say}“
+
+${o.say} What do you want to know about it?
+  ${o.say} Was möchtest du dazu wissen?

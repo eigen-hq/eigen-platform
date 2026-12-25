@@ -1,0 +1,44 @@
+the last ${days} days
+  den letzten ${days} Tagen
+
+Nothing changed yet.
+  Noch hat sich nichts geändert.
+
+Not in ${span}.
+  Nicht in ${span}.
+
+${Word(bad)} of ${more ? "more than " : ""}${plural(n, "action")} did not go through.
+  ${n === 1 && !more ? "Die eine Aktion hat" : `${bad === 1 ? "Eine" : Word(bad)} von ${more ? "mehr als " : ""}${plural(n, "Aktion|Aktionen")} ${bad === 1 ? "hat" : "haben"}`} nicht geklappt.
+
+More than ${plural(n, "action")}, and all went through.
+  Mehr als ${plural(n, "Aktion|Aktionen")}, und alle haben geklappt.
+
+One action, and it went through.
+  Eine Aktion, und sie hat geklappt.
+
+Both actions went through.
+  Beide Aktionen haben geklappt.
+
+All ${n} actions went through.
+  Alle ${n} Aktionen haben geklappt.
+
+In ${span}.${sec ? ` ${Word(sec)} touched security.` : ""}
+  In ${span}.${sec ? ` ${sec === 1 ? "Eine betraf" : `${Word(sec)} betrafen`} die Sicherheit.` : ""}
+
+the cell's settings
+  die Einstellungen der Plattform
+
+the ${agentLabel(name)}
+  ${agentLabel(name)}
+
+the group
+  die Gruppe
+
+[app] app
+  App
+
+[change] change
+  Änderung
+
+[node] machine
+  Server

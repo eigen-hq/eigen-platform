@@ -1,0 +1,110 @@
+Admins
+  Admins
+
+runs the cell: this console with every to-do
+  betreut die Plattform: diese Console mit allen Aufgaben
+
+Manager
+  Leitung
+
+Managers
+  Leitung
+
+decides updates, restarts and restores of their departments' apps
+  entscheidet, ob Apps der eigenen Abteilungen aktualisiert, neu gestartet oder zurückgeholt werden
+
+Auditor
+  Prüfung
+
+Auditors
+  Prüfung
+
+reads the cell and its record, changes nothing
+  sieht alles samt Protokoll, ändert nichts
+
+Viewer
+  Einblick
+
+Viewers
+  Einblick
+
+reads the state of the apps
+  sieht, wie es den Apps geht
+
+until ${dayName(u.leave.at, now)}
+  bis zum ${dayName(u.leave.at, now)}
+
+no end set
+  ohne festes Ende
+
+the invitation of ${dayOf(i.sentAt)} ran out unused
+  die Einladung vom ${dayOf(i.sentAt)} ist ungenutzt abgelaufen
+
+link expired
+  Link abgelaufen
+
+invited ${dayOf(i.sentAt)}${i.expires ? `, the link works until ${dayOf(i.expires)}` : ", the one-time password is still unused"}
+  eingeladen am ${dayOf(i.sentAt)}${i.expires ? `, der Link gilt bis zum ${dayOf(i.expires)}` : ", das Einmalpasswort ist noch ungenutzt"}
+
+invited
+  eingeladen
+
+has not signed in yet
+  hat sich noch nicht angemeldet
+
+not in yet
+  noch nicht da
+
+their mail passwords work until the mail server answers again
+  die Mail-Passwörter gelten noch, bis der Mailserver wieder antwortet
+
+mail still open
+  Mail noch offen
+
+gets in ${untilWords(u, now)}
+  kommt ${untilWords(u, now)} rein
+
+ends ${dayName(leave.at, now)}
+  endet am ${dayName(leave.at, now)}
+
+leave not complete
+  Austritt unvollständig
+
+leaves ${whenAt(leave.at, now)}
+  geht ${whenAt(leave.at, now)} Uhr
+
+removed, deleted on ${new Date(u.deleteAt).toLocaleDateString("en", { month: "long", day: "numeric" })}
+  entfernt, wird am ${new Date(u.deleteAt).toLocaleDateString("de-DE", { month: "long", day: "numeric" })} gelöscht
+
+[short] removed
+  entfernt
+
+locked, cannot sign in
+  gesperrt, kann sich nicht anmelden
+
+[short] locked
+  gesperrt
+
+signs in with a password alone
+  meldet sich nur mit dem Passwort an
+
+no second factor
+  kein zweiter Faktor
+
+has not signed in for ${days} days
+  seit ${days} Tagen nicht angemeldet
+
+${days} days away
+  ${days} Tage weg
+
+and opens
+  und hat Zugriff auf
+
+and no longer opens
+  und hat keinen Zugriff mehr auf
+
+${t.length} apps
+  ${t.length} Apps
+
+${t.slice(0, -1).join(", ")} and ${t.at(-1)}
+  ${t.slice(0, -1).join(", ")} und ${t.at(-1)}

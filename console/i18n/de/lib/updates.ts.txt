@@ -1,0 +1,74 @@
+From the catalog
+  Aus dem Katalog
+
+Its new versions come with updates of the platform.
+  Neue Versionen kommen mit den Updates der Plattform.
+
+Every release
+  Jede neue Version
+
+Every release of version ${line[0]}
+  Jede neue Version der Reihe ${line[0]}
+
+Every release of ${line.slice(0, 2).join(".")}
+  Jede neue Version der Reihe ${line.slice(0, 2).join(".")}
+
+, once it is out for ${f.afterDays === 1 ? "a day" : `${f.afterDays} days`}
+  , sobald sie ${f.afterDays === 1 ? "einen Tag" : `${f.afterDays} Tage`} alt ist
+
+, as soon as it is out
+  , sobald sie erscheint
+
+I looked ${ago(f.lookedAt, now)}.
+  Ich habe ${ago(f.lookedAt, now)} nachgesehen.
+
+I look every hour.
+  Ich sehe jede Stunde nach.
+
+From its project
+  Direkt vom Projekt
+
+${f.waiting} is out
+  ${f.waiting} ist erschienen
+
+I give it time to prove itself and take it from ${day}. You can take it now below.
+  Sie soll sich erst bewähren. Ab ${day} spiele ich sie ein. Unten kannst du das auch sofort tun.
+
+It holds its version, so nothing happens until you take it below.
+  Die App bleibt auf ihrer Version. Es passiert also nichts, bis du das Update unten startest.
+
+${f.newest} is out as well
+  Auch ${f.newest} ist erschienen
+
+A bigger step. It comes with the catalog, once its way over is checked.
+  Das ist ein größerer Schritt. Die Version kommt über den Katalog, sobald der Umstieg geprüft ist.
+
+I ask again within the hour. ${f.unread}
+  In der nächsten Stunde frage ich noch einmal. ${f.unread}
+
+now, the window is open
+  jetzt, das Zeitfenster ist offen
+
+${day(runsAt, now)} at ${hhmm}
+  am ${day(runsAt, now)} um ${hhmm} Uhr
+
+${night === later(new Date(now).toISOString()) ? "tonight" : night} at ${hhmm}
+  ${night === later(new Date(now).toISOString()) ? "heute Nacht" : night} um ${hhmm} Uhr
+
+${d.toLocaleDateString("en", { weekday: "short" })} night
+  ${d.toLocaleDateString("de-DE", { weekday: "long" })}nacht
+
+past
+  =
+
+[when] now
+  =
+
+[when] next
+  =
+
+[when] later
+  =
+
+[when] wait
+  =

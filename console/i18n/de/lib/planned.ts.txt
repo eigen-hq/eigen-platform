@@ -1,0 +1,44 @@
+Update ${b.title} to ${b.to}
+  Update von ${b.title} auf ${b.to}
+
+Comes in the update window, which is open now.
+  Kommt im Zeitfenster für Updates, und das ist gerade offen.
+
+Waits for the update window, with a backup right before.
+  Wartet auf das Zeitfenster für Updates. Direkt vor dem Update kommt ein Backup.
+
+Backup of ${title(apps.find((a) => a.name === n)!)}
+  Backup von ${title(apps.find((a) => a.name === n)!)}
+
+Backups of ${n} apps
+  Backups von ${n} Apps
+
+Each copy is locked with the cell's key and kept outside the cell.
+  Jede Kopie ist mit dem Schlüssel der Plattform verschlüsselt und liegt außerhalb der Plattform.
+
+Restore test of ${title(apps.find((a) => a.name === n)!)}
+  Probelauf mit dem Backup von ${title(apps.find((a) => a.name === n)!)}
+
+Restore tests of ${n} apps
+  Probeläufe mit den Backups von ${n} Apps
+
+A copy of the newest backup comes up, is checked and goes again.
+  Eine Kopie des neuesten Backups startet, wird geprüft und verschwindet wieder.
+
+Planned work on ${machineName(n.name)}
+  Geplante Arbeiten an ${machineName(n.name)}
+
+${w.by ? `Set by ${byWhom(w.by)}. ` : ""}The machine is left alone until then.
+  ${w.by ? `Eingetragen von ${byWhom(w.by)}. ` : ""}Bis dahin lasse ich den Server in Ruhe.
+
+${who} locked ${user} out
+  ${who} hat ${user} gesperrt
+
+${who} let ${user} back in
+  ${who} hat ${user} entsperrt
+
+${user} cannot sign in. Their data stays.
+  ${user} kann sich nicht anmelden. Die Daten bleiben.
+
+${user} can sign in again.
+  ${user} kann sich wieder anmelden.

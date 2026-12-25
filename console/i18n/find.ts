@@ -105,7 +105,7 @@ class Finder {
     const inside = src.slice(start, end);
     const key = quote === "`" ? lines(inside) : said.trim().replaceAll("\n", "\\n");
     const spot = { start: from + start, end: from + end, quote };
-    if (is === "doubt") this.found.doubts.push({ key: `[${slot}] ${key}`, ...spot });
+    if (is === "doubt") this.found.doubts.push({ ...trimmed(spot, inside), key: `[${slot}] ${key}`, quote });
     else this.found.texts.push({ ...trimmed(spot, inside), key: is === "word" ? `[${slot}] ${key}` : key, as: quote === "`" ? "raw" : "string", quote, tags: [] });
     return is !== "doubt";
   }
@@ -113,9 +113,12 @@ class Finder {
   markup(f: AST.Fragment | null | undefined) {
     let run: Node[] = [];
     const flush = () => {
+      const all = run.filter((n) => n.type !== "Text");
       const ns = ends(run);
       run = [];
-      if (!ns.some((n) => n.type === "Text" && letters(n.data))) return ns.forEach((n) => this.node(n));
+      if (!ns.some((n) => n.type === "Text" && letters(n.data))) return all.forEach((n) => this.node(n));
+      // A button or a component beside the words is no part of them, but has texts of its own.
+      all.filter((n) => !ns.includes(n)).forEach((n) => this.node(n));
       const tags: Tag[] = [];
       const key = flat(ns.map((n) => this.shown(n, tags)).join(""));
       const at = { start: ns[0]!.start, end: ns.at(-1)!.end };
@@ -208,7 +211,7 @@ class Finder {
         const src = this.code.slice(at.start, at.end);
         const is = judge(vs.map((v) => (v.type === "Text" ? v.data : "\0")).join(""), into, this.enums);
         const key = is === "text" ? flat(src) : `[${into}] ${flat(src)}`;
-        if (is === "doubt") this.found.doubts.push({ ...at, key, quote: "" });
+        if (is === "doubt") this.found.doubts.push({ ...trimmed(at, src), key, quote: "" });
         else if (is) {
           this.found.texts.push({ ...trimmed(at, src), key, as: "raw", quote: "", tags: [] });
           continue;

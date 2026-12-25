@@ -1,0 +1,122 @@
+and more
+  und mehr
+
+under a minute
+  weniger als eine Minute
+
+minute
+  Minute|Minuten
+
+${m % 60} min
+  =
+
+on ${days[i]}
+  am ${days[i]}
+
+${took(off.reduce((sum, d) => sum + d.n, 0))} down, spread over ${off.length} days
+  ${took(off.reduce((sum, d) => sum + d.n, 0))} Ausfall, verteilt auf ${off.length} Tage
+
+[said] down
+  Ausfall
+
+Nobody opened it yet
+  Noch niemand hat sie geöffnet
+
+Nobody used it in 30 days
+  In 30 Tagen hat sie niemand benutzt
+
+${plural(u.signedIn, "person", "people")} in 30 days
+  ${plural(u.signedIn, "Person|Personen")} in 30 Tagen
+
+New here
+  Neu hier
+
+Nobody in 30 days
+  Niemand in 30 Tagen
+
+No apps yet.
+  Noch keine Apps.
+
+Pick one from the catalog, or bring your own. I set it up and look after it.
+  Such dir eine aus dem Katalog aus oder bring deine eigene mit. Ich richte sie ein und kümmere mich darum.
+
+An admin adds them from the catalog.
+  Ein Admin holt sie aus dem Katalog.
+
+${list.length} apps
+  ${list.length} Apps
+
+${name(cut)} ${are(cut)} cut off from the network.
+  ${name(cut)} ${cut.length === 1 ? "ist" : "sind"} vom Netz abgeschnitten.
+
+Something malicious came along. The data is untouched${admin ? "" : "; an admin decides"}.
+  Etwas Schädliches war dabei. Die Daten sind unberührt${admin ? "" : ", ein Admin entscheidet"}.
+
+${name(down)} ${down.length === 1 ? "does" : "do"} not start.
+  ${name(down)} ${down.length === 1 ? "startet" : "starten"} nicht.
+
+I am repairing ${down.length === 1 ? "it" : "them"} right now.
+  Ich repariere sie gerade.
+
+${name(down)} are down.
+  ${name(down)} sind ausgefallen.
+
+Open it, or ask me to look.
+  Öffne sie oder lass mich nachsehen.
+
+Open it to see why.
+  Öffne sie, um zu sehen, warum.
+
+${name(coming)} ${coming.length === 1 ? "is" : "are"} on the way.
+  ${name(coming)} ${coming.length === 1 ? "ist" : "sind"} unterwegs.
+
+I am setting ${coming.length === 1 ? "it" : "them"} up.
+  Ich richte sie ein.
+
+${up} running
+  ${up} ${up === 1 ? "läuft" : "laufen"}
+
+${paused.length === 1 ? `${title(paused[0]!)} is` : `${paused.length} are`} paused
+  ${paused.length === 1 ? `${title(paused[0]!)} ist` : `${paused.length} sind`} pausiert
+
+${busy.length} changing
+  ${busy.length} ${busy.length === 1 ? "wird" : "werden"} gerade geändert
+
+${cert.length} waiting for ${cert.length === 1 ? "its certificate" : "their certificates"}
+  ${cert.length} ${cert.length === 1 ? "wartet auf das Zertifikat" : "warten auf ihre Zertifikate"}
+
+${again.length} starting again
+  ${again.length} ${again.length === 1 ? "startet" : "starten"} neu
+
+${silent.length} not answering
+  ${silent.length} ${silent.length === 1 ? "antwortet" : "antworten"} nicht
+
+${name(silent)} ${silent.length === 1 ? "does" : "do"} not answer.
+  ${name(silent)} ${silent.length === 1 ? "antwortet" : "antworten"} nicht.
+
+Your apps are running.
+  Deine Apps laufen.
+
+${title(apps[0]!)} is running.
+  ${title(apps[0]!)} läuft.
+
+All your apps are running.
+  Alle deine Apps laufen.
+
+${decimal(memory / 2 ** 30, 1, true)} GB
+  =
+
+${Math.round(memory / 2 ** 20)} MB
+  =
+
+Pausing stops ${title} until you start it again. Its data and settings stay${size ? `, and it frees about ${size} of memory` : ""}.
+  Eine Pause stoppt ${title}, bis du die App wieder startest. Daten und Einstellungen bleiben${size ? `, und etwa ${size} Arbeitsspeicher werden frei` : ""}.
+
+by ${byWhom(p.by)}
+  von ${byWhom(p.by)}
+
+Paused${who ? ` ${who}` : ""}${p?.reason ? `: ${p.reason.replace(/\.$/, "")}` : ""}. It keeps its data and settings and uses no memory until it starts again.
+  ${`Pausiert${who ? ` ${who}` : ""}${p?.reason ? `: ${p.reason}` : ""}`.replace(/\.?$/, ".")} Daten und Einstellungen bleiben. Bis zum nächsten Start braucht die App keinen Arbeitsspeicher.
+
+[on] today
+  heute

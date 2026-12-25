@@ -1,0 +1,2 @@
+{layers.length} layers of protection, {layers.length - open} complete
+  {layers.length} Schutzschichten, {layers.length - open} fertig

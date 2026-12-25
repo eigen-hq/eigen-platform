@@ -1,0 +1,26 @@
+When I get stuck
+  Wenn ich nicht weiterkomme
+
+Then I bring in a person
+  Dann hole ich einen Menschen dazu
+
+Let someone in ›
+  Jemanden hereinlassen ›
+
+Support ›
+  Hilfe ›
+
+Me
+  Ich
+
+A second admin ›
+  Zweiter Admin ›
+
+${admins.length} admins
+  ${admins.length} Admins
+
+Your admins
+  Deine Admins
+
+no mail address
+  keine Mailadresse

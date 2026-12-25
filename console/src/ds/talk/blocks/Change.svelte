@@ -23,7 +23,7 @@
   const act = new Act(r.run);
 </script>
 
-<Frame {r} {act} doing="the change {b.subject}" gone="This change is gone from the change log.">
+<Frame {r} {act} reading="reading the change {b.subject}" doing="the change {b.subject}" gone="This change is gone from the change log.">
   {#snippet children(g)}
     <ChangeRow c={g.c} title={g.title} {act} {admin} />
   {/snippet}

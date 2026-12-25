@@ -75,3 +75,9 @@ Their mail stays theirs
 
 {" "}of {fmt(p.limit)}
   {" "}von {fmt(p.limit)}
+
+Each may spend at most a month
+  Was jeder höchstens im Monat ausgeben darf
+
+{fmt(p.spent)} of {fmt(p.limit)} this month
+  {fmt(p.spent)} von {fmt(p.limit)} diesen Monat

@@ -1,0 +1,41 @@
+every hour
+  jede Stunde
+
+about every ${hours} hours
+  etwa alle ${hours} Stunden
+
+once a day
+  einmal am Tag
+
+about once a week
+  etwa einmal pro Woche
+
+about every ${days} days
+  etwa alle ${days} Tage
+
+${(d.by ?? "").charAt(0).toUpperCase()}${(d.by ?? "").slice(1)}'s assistant
+  Der Assistent von ${(d.by ?? "").charAt(0).toUpperCase()}${(d.by ?? "").slice(1)}
+
+Last here ${d.last ? ago(d.last, now) : "never"}
+  War ${d.last ? ago(d.last, now) : "noch nie"} hier
+
+${who} stays away
+  ${who} bleibt weg
+
+${plural(d.waits, "thing")} ${d.waits === 1 ? "waits" : "wait"} for it.
+  ${plural(d.waits, "Sache wartet", "Sachen warten")} auf ihn.
+
+Nothing waits for it yet.
+  Noch wartet nichts auf ihn.
+
+${plural(d.done, "thing")} done so far
+  ${plural(d.done, "Sache", "Sachen")} bisher erledigt
+
+Nothing was to do yet
+  Bisher gab es nichts zu tun
+
+${who} comes by ${often(d.hours ?? 24)}
+  ${who} kommt ${often(d.hours ?? 24)} vorbei
+
+, ${d.waits} ${d.waits === 1 ? "waits" : "wait"} for its next visit
+  , ${d.waits} ${d.waits === 1 ? "wartet" : "warten"} auf den nächsten Besuch

@@ -1,0 +1,242 @@
+Ask me or give me a task …
+  Frag mich oder gib mir eine Aufgabe …
+
+This is over: ${s.why}.
+  Das hat sich erledigt: ${s.why}.
+
+Stopped by ${byWhom(s.by)}.
+  Gestoppt von ${byWhom(s.by)}.
+
+${text}\n\n(Asked about ${place})
+  =
+
+[name] voice-input
+  =
+
+${n.slice(0, -1).join(", ")} and ${n.at(-1)}
+  ${n.slice(0, -1).join(", ")} und ${n.at(-1)}
+
+Look at this too: ${x.charAt(0).toLowerCase()}${x.slice(1)}
+  Sieh dir auch das an: ${x}
+
+I am listening …
+  Ich höre zu …
+
+Add something …
+  Noch etwas ergänzen …
+
+Answer me …
+  Antworte mir …
+
+Ask me more …
+  Frag weiter …
+
+With the technical text
+  Mit dem technischen Text
+
+I read it next
+  Das lese ich als Nächstes
+
+Went through
+  Geklappt
+
+the change to ${f!.title(n.app)}
+  die Änderung an ${f!.title(n.app)}
+
+The agent is thinking
+  Der Agent denkt nach
+
+I could not take this on.
+  Das konnte ich nicht annehmen.
+
+Reading what you wrote
+  Ich lese, was du geschrieben hast
+
+That turn ended without an answer.
+  Darauf kam keine Antwort mehr.
+
+stopping the agent
+  das Stoppen des Agenten
+
+I could not finish this.
+  Das habe ich nicht geschafft.
+
+I left no answer.
+  Ich habe keine Antwort hinterlassen.
+
+Answer with one click
+  Mit einem Klick antworten
+
+reading the conversation
+  das Laden des Gesprächs
+
+Reading the conversation
+  Das Gespräch wird geladen
+
+sending your message
+  das Senden deiner Nachricht
+
+I would like to talk to a person
+  Ich möchte mit einem Menschen sprechen
+
+Gladly. Tell me in a sentence what it is about first, so I can pass it on and nobody has to ask you again.
+  Gern. Sag mir erst in einem Satz, worum es geht. Dann gebe ich es weiter, und niemand muss dich noch einmal fragen.
+
+getting ready to bring in a person
+  die Vorbereitung dafür
+
+Getting it ready
+  Wird vorbereitet
+
+${and(hand.done.names)} ${hand.done.names.length === 1 ? "has" : "have"} it now: a mail with your question, what I understood and checked, and a link to our conversation. Nobody has to tell it twice.
+  ${and(hand.done.names)} ${hand.done.names.length === 1 ? "hat" : "haben"} jetzt alles: eine Mail mit deiner Frage, mit dem, was ich verstanden und geprüft habe, und mit einem Link zu unserem Gespräch. Niemand muss es zweimal erzählen.
+
+${and(hand.done.names)} got the same mail. They read our conversation once you let them in under Settings.
+  ${and(hand.done.names)} ${hand.done.names.length === 1 ? "hat" : "haben"} dieselbe Mail bekommen. Unser Gespräch sieht der Support erst, wenn du ihn unter Einstellungen hereinlässt.
+
+Gladly. Whom shall I bring in? I pass on what it is about.
+  Gern. Wen soll ich dazuholen? Ich gebe weiter, worum es geht.
+
+Gladly. I pass on what it is about, so you do not have to tell it again.
+  Gern. Ich gebe weiter, worum es geht, damit du es nicht noch einmal erzählen musst.
+
+What I pass on
+  Was ich weitergebe
+
+Understood as: {a.understood}
+  Verstanden habe ich: {a.understood}
+
+Nothing checked yet. I pass the question on as you asked it.
+  Geprüft habe ich noch nichts. Ich gebe die Frage so weiter, wie du sie gestellt hast.
+
+Your other admins
+  Deine anderen Admins
+
+Your admins, by mail
+  Deine Admins, per Mail
+
+No other admin has a mail address yet
+  Noch hat kein anderer Admin eine Mailadresse
+
+The people who look after your IT
+  Wer sich um deine IT kümmert
+
+By mail
+  Per Mail
+
+Has it
+  Weiß Bescheid
+
+They have it
+  Wissen Bescheid
+
+Bring in
+  Dazuholen
+
+Support of {hand.host.name}<small>People at your host, by mail</small>
+  Support von {hand.host.name}<small>Das Team bei deinem Hosting, per Mail</small>
+
+Let them in ›
+  Hereinlassen ›
+
+Nobody else can be reached from here yet. Give a second person admin rights under <a>Team</a>, or let the person who supports you in under <a>Settings</a>.
+  Von hier aus erreiche ich sonst noch niemanden. Gib unter <a>Team</a> einer zweiten Person Adminrechte, oder lass unter <a>Einstellungen</a> deinen Support herein.
+
+bringing in a person
+  das Weitergeben deiner Frage
+
+I can help here as soon as I have an AI model to think with.
+  Ich kann hier helfen, sobald ich ein KI-Modell zum Denken habe.
+
+Your own assistant does my work here. Ask it in its own window: it sees everything I would.
+  Dein eigener Assistent macht hier meine Arbeit. Frag ihn in seinem eigenen Fenster: Er sieht alles, was ich sehen würde.
+
+The assistant of ${ask.duty} does my work here. To ask me on this page too, I need an AI of my own.
+  Der Assistent von ${ask.duty} macht hier meine Arbeit. Damit du mich auch auf dieser Seite fragen kannst, brauche ich eine eigene KI.
+
+Give me one
+  Modell verbinden
+
+What you may want next
+  Was du als Nächstes fragen kannst
+
+What people often ask here
+  Was hier oft gefragt wird
+
+This conversation came back from a backup. It reads as it was and no longer goes on.
+  Dieses Gespräch kam aus einem Backup zurück. Du kannst es lesen, aber nicht mehr fortsetzen.
+
+Only ${personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.
+  Hier antwortet nur ${personName(t?.requester.name ?? "")}: Im Gespräch steht, was sonst niemand lesen darf.
+
+How thoroughly
+  Wie gründlich
+
+Quick
+  Schnell
+
+Normal
+  =
+
+Thorough
+  Gründlich
+
+Model for this task
+  Modell für diese Aufgabe
+
+Usual model
+  Übliches Modell
+
+Fast model, for short work
+  Schnelles Modell, für kurze Aufgaben
+
+Add a file
+  Datei hinzufügen
+
+Talk to a person
+  Menschen dazuholen
+
+About {bound.about.title}
+  Zu {bound.about.title}
+
+: not sent
+  : nicht gesendet
+
+Message to the agent
+  Nachricht an den Agenten
+
+Stop listening
+  Aufnahme beenden
+
+Speak
+  Sprechen
+
+How thoroughly, model, files, a person
+  Gründlichkeit, Modell, Dateien, Menschen dazuholen
+
+How thoroughly, files, a person
+  Gründlichkeit, Dateien, Menschen dazuholen
+
+Send
+  Senden
+
+That is more than {MAX_ASK} characters. Say it shorter, or add it as a file.
+  Das sind mehr als {MAX_ASK} Zeichen. Sag es kürzer oder häng es als Datei an.
+
+using voice input
+  die Spracheingabe
+
+See Machines ›
+  Server ansehen ›
+
+handing the question to the agent
+  die Übergabe deiner Frage an den Agenten
+
+answering
+  die Antwort
+
+Not about {bound.about.title}
+  Nicht zu {bound.about.title}
+
+Remove {x.file.name}
+  {x.file.name} entfernen

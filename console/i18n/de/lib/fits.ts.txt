@@ -1,0 +1,44 @@
+The mail server
+  Der Mailserver
+
+The first machine is full right now.
+  Der erste Server ist gerade voll.
+
+${names} ${one ? "has" : "have"} no machine to run on yet.
+  ${names} ${one ? "hat" : "haben"} noch keinen passenden Server.
+
+${names} ${one ? "has" : "have"} no room yet.
+  ${names} ${one ? "hat" : "haben"} noch keinen Platz.
+
+Together they need ${sizeOf(need)} of disk, and ${r.free.disk === undefined ? "that is more than is left" : `only ${sizeOf(r.free.disk)} are free`}.
+  Zusammen brauchen sie ${sizeOf(need)} Speicherplatz, ${r.free.disk === undefined ? "das ist mehr, als noch frei ist" : `frei sind nur ${sizeOf(r.free.disk)}`}.
+
+They send mail through your cell's mail server, and the first machine, the only one it runs on, has no room for it.
+  Sie verschicken Mails über den Mailserver der Plattform. Er läuft nur auf dem ersten Server, und dort ist kein Platz für ihn.
+
+With them less than a fifth of the memory would stay free, which the apps need when they get busy.
+  Mit ihnen bliebe weniger als ein Fünftel des Arbeitsspeichers frei. So viel Reserve brauchen die Apps, wenn viel los ist.
+
+Together the machines have enough memory, but none of them has enough in one piece.
+  Zusammen haben die Server genug Arbeitsspeicher, aber keiner hat genug am Stück.
+
+Together they need ${sizeOf(need)} of memory, and ${takes(r) ? "beside the rest " : ""}only ${sizeOf(left)} are ${takes(r) ? "left" : "free"}.
+  Zusammen brauchen sie ${sizeOf(need)} Arbeitsspeicher, ${takes(r) ? `neben dem Rest bleiben nur ${sizeOf(left)}` : `frei sind nur ${sizeOf(left)}`}.
+
+It frees ${sizeOf(w.memory)}.
+  Das macht ${sizeOf(w.memory)} frei.
+
+${w.price && w.currency ? `From about ${money(w.price, w.currency)} a month. ` : ""}You see what you get and what it costs before you pay.
+  ${w.price && w.currency ? `Ab etwa ${money(w.price, w.currency)} im Monat. ` : ""}Du siehst, was du bekommst und was es kostet, bevor du zahlst.
+
+${sizeOf(w.memory)} of memory
+  ${sizeOf(w.memory)} Arbeitsspeicher
+
+${sizeOf(w.disk)} of disk
+  ${sizeOf(w.disk)} Speicherplatz
+
+Any server with Ubuntu and at least ${least} will do, rented or your own. It joins with one line.
+  Es reicht jeder Server mit Ubuntu und mindestens ${least}, gemietet oder dein eigener. Er kommt mit einem einzigen Befehl dazu.
+
+It joins with one line, rented or your own.
+  Gemietet oder dein eigener: Er kommt mit einem einzigen Befehl dazu.

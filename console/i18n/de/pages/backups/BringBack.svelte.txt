@@ -1,0 +1,284 @@
+A file
+  Eine Datei
+
+it was deleted or overwritten
+  gelöscht oder überschrieben
+
+entries are gone, or it shows wrong data
+  Einträge fehlen oder Daten stimmen nicht
+
+the whole cell is gone
+  die ganze Plattform ist weg
+
+brought back to the backup of ${w}, asked on the Backups page
+  auf das Backup von ${w} zurückgeholt, angefragt auf der Seite Backups
+
+[what] app
+  =
+
+a look into the backup of ${w}, asked on the Backups page
+  ein Blick in das Backup von ${w}, angefragt auf der Seite Backups
+
+[what] copy
+  =
+
+bring back one file as it was ${w}, asked on the Backups page
+  eine Datei zurück auf den Stand von ${w}, angefragt auf der Seite Backups
+
+[what] file
+  =
+
+${called(r.app)} goes back to how it was before.
+  ${called(r.app)} geht auf den Stand davor zurück.
+
+${called(a)} is being backed up.
+  ${called(a)} wird gesichert.
+
+The copy of ${called(r.app)} did not come up.
+  Die Kopie von ${called(r.app)} ist nicht gestartet.
+
+${r.file ? base(r.file.shown) : called(r.app)} did not come back.
+  ${r.file ? base(r.file.shown) : called(r.app)} ist nicht zurückgekommen.
+
+is there as a copy.
+  ist als Kopie da.
+
+is back.
+  ist zurück.
+
+${missed(r)} An admin said no to it.
+  ${missed(r)} Ein Admin hat Nein gesagt.
+
+${called(r.app)} itself is as it was.
+  ${called(r.app)} selbst ist unverändert.
+
+opening a copy of ${called(r.app)}
+  das Öffnen einer Kopie von ${called(r.app)}
+
+bringing ${called(r.app)} back
+  das Zurückholen von ${called(r.app)}
+
+See or remove the copy ›
+  Kopie ansehen oder entfernen ›
+
+Open the change ›
+  Änderung öffnen ›
+
+Asked for. It waits for a yes.
+  Angefragt. Es wartet auf ein Ja.
+
+{called(r.app)} is not yours to decide alone: it stands under Changes.
+  Über {called(r.app)} entscheidest du nicht allein. Die Anfrage steht unter Änderungen.
+
+Open the change
+  Änderung öffnen
+
+The copy of {called(r.app)} waits for room.
+  Die Kopie von {called(r.app)} wartet auf Platz.
+
+It opens by itself as soon as there is some. {called(r.app)} itself runs on as it is.
+  Sie startet von selbst, sobald welcher da ist. {called(r.app)} selbst läuft weiter wie bisher.
+
+See what uses the room
+  Platz ansehen
+
+Go without it
+  Darauf verzichten
+
+{base(r.file.shown)} is back.
+  {base(r.file.shown)} ist zurück.
+
+{got?.beside ? `It lies next to the one there is now, as ${got.name}.` : "It lies where it was."} Some apps keep their own list of files and show it only after they next look through them.
+  {got?.beside ? `Sie liegt neben der jetzigen und heißt ${got.name}.` : "Sie liegt, wo sie war."} Manche Apps führen eine eigene Liste ihrer Dateien. Dort taucht sie erst auf, wenn die App das nächste Mal nachsieht.
+
+A copy of {called(r.app)} as it was {r.text} runs beside it.
+  Eine Kopie von {called(r.app)} mit dem Stand von {r.text} läuft daneben.
+
+Take what you need, then remove the copy on its page.
+  Nimm dir, was du brauchst, und entferne die Kopie dann auf ihrer Seite.
+
+Open the copy
+  Kopie öffnen
+
+{called(r.app)} is back as it was {r.text}.
+  {called(r.app)} ist zurück, mit dem Stand von {r.text}.
+
+What it held before lies in a safety backup.
+  Der Stand davor liegt in einem eigenen Backup.
+
+Open {called(r.app)}
+  {called(r.app)} öffnen
+
+${base(r.file.shown)} is coming back …
+  ${base(r.file.shown)} kommt zurück …
+
+The copy of ${called(r.app)} is coming up …
+  Die Kopie von ${called(r.app)} startet …
+
+${called(r.app)} is coming back to ${r.text} …
+  ${called(r.app)} geht auf den Stand von ${r.text} zurück …
+
+You can leave this page; I tell you when it is done.
+  Du kannst die Seite ruhig verlassen. Ich sage dir Bescheid, wenn es fertig ist.
+
+Start over
+  Von vorn
+
+A file from
+  Eine Datei aus
+
+What is missing?
+  Was fehlt?
+
+What is missing
+  Was fehlt
+
+Which app held it?
+  In welcher App lag sie?
+
+Which app?
+  Welche App?
+
+No app kept files in a backup yet.
+  Noch gibt es von keiner App Dateien in einem Backup.
+
+No app has a backup yet.
+  Noch gibt es von keiner App ein Backup.
+
+Another app
+  Andere App
+
+First a place for the backups
+  Zuerst ein Ort für die Backups
+
+Without copies outside the cell nothing can come back
+  Ohne Kopien außerhalb der Plattform kann nichts zurückkommen
+
+Your emergency sheet
+  Dein Notfallblatt
+
+${sheet.by ? `${personName(sheet.by)} downloaded it` : "Downloaded"} ${when(sheet.at!)}. It has to lie outside the cell
+  Heruntergeladen${sheet.by ? ` von ${personName(sheet.by)}` : ""}, ${when(sheet.at!)}. Bewahre es außerhalb der Plattform auf
+
+One page with everything it takes. Keep it outside the cell
+  Eine Seite mit allem, was es dafür braucht. Bewahre sie außerhalb der Plattform auf
+
+Download it again
+  Neu herunterladen
+
+If the cell is ever gone, open the sheet
+  Ist die Plattform einmal weg, öffne das Blatt
+
+It says what to do, step by step, and brings back everyone, every app and all data. You lose at most what changed since ${last?.ok ? when(last.at) : "the last backup"}
+  Es sagt Schritt für Schritt, was zu tun ist, und holt alle Konten, jede App und alle Daten zurück. Verloren geht höchstens, was sich seit ${last?.ok ? when(last.at) : "dem letzten Backup"} geändert hat
+
+Your host brings it back
+  Dein Hosting holt alles zurück
+
+They keep the backups and what it takes. If the cell is ever gone, write to them
+  Dort liegen die Backups und alles, was es dafür braucht. Ist die Plattform einmal weg, melde dich dort
+
+As it was ${then}
+  Stand von ${then}
+
+From which moment?
+  Welcher Stand?
+
+Drag to before it went wrong
+  Zieh zurück bis vor den Moment, als es schiefging
+
+The moment to go back to
+  Der Zeitpunkt, zu dem es zurückgeht
+
+What comes back
+  Was zurückkommt
+
+Pick the file
+  Datei auswählen
+
+${called(app)} goes back
+  ${called(app)} geht zurück
+
+It comes back next to the original; nothing is overwritten
+  Sie kommt neben das Original, überschrieben wird nichts
+
+reading what changed
+  das Laden der geänderten Dateien
+
+I compare the files of {called(app)} …
+  Ich vergleiche die Dateien von {called(app)} …
+
+This is the newest backup. Back {called(app)} up now, then I show what changed.
+  Das ist das neueste Backup. Sichere {called(app)} jetzt, dann zeige ich dir, was sich geändert hat.
+
+The backups could not be compared.
+  Die Backups ließen sich nicht vergleichen.
+
+comparing the backups of ${called(app)}
+  das Vergleichen der Backups von ${called(app)}
+
+No file of {called(app)} was deleted or changed since then. Was it earlier? Go back further on the line.
+  Seitdem wurde keine Datei von {called(app)} gelöscht oder geändert. War es früher? Dann geh auf der Linie weiter zurück.
+
+Was it an entry, not a file?
+  War es ein Eintrag und keine Datei?
+
+What people write in ${called(app)} is no file. Open it as it was ${then}, and take what you miss from there.
+  Was Menschen in ${called(app)} schreiben, ist keine Datei. Öffne eine Kopie mit dem Stand von ${then} und hol dir dort, was dir fehlt.
+
+Open a copy
+  Kopie öffnen
+
+[text] back
+  zurück
+
+waits for a yes
+  wartet auf ein Ja
+
+coming back …
+  kommt zurück …
+
+More changed than shown. Not there? Ask me, or open a copy of the whole app.
+  Es hat sich mehr geändert, als hier steht. Nicht dabei? Frag mich, oder öffne eine Kopie der ganzen App.
+
+This backup lacks the app's keys
+  Diesem Backup fehlen die Schlüssel der App
+
+On this cell that does not matter; on a new one the app may not open its data.
+  Hier macht das nichts. Auf einer neuen Plattform kommt die App vielleicht nicht an ihre Daten.
+
+From right before you went back
+  Von kurz vor dem Zurückholen
+
+${called(app)} as it was before an earlier backup came back. Pick it to take that back.
+  So war ${called(app)}, bevor ein früheres Backup zurückkam. Nimm dieses, um das rückgängig zu machen.
+
+It lies in the former place
+  Es liegt am früheren Ort
+
+It can only come back once that place is in use again.
+  Es kann erst zurückkommen, wenn dieser Ort wieder genutzt wird.
+
+Away for a few minutes. What changed since {then} stays in a safety backup, so you can undo it.
+  Die App ist ein paar Minuten weg. Was sich seit {then} geändert hat, bleibt in einem eigenen Backup. So kannst du es rückgängig machen.
+
+Yes, bring it back
+  Ja, zurückholen
+
+Bring {called(app)} back
+  {called(app)} zurückholen
+
+To the exact minute
+  Auf die Minute genau
+
+A copy as it was {then} opens at its own address and takes a little room.
+  Eine Kopie mit dem Stand von {then} öffnet sich unter eigener Adresse und braucht etwas Platz.
+
+Not in the list, or was it an entry and no file?
+  Nicht in der Liste, oder war es ein Eintrag und keine Datei?
+
+Only one thing is missing? Take it from a copy, and everything else stays.
+  Fehlt nur eine Sache? Hol sie aus einer Kopie, und alles andere bleibt.
+
+Is another cell to come here, or was one lost? <button>Move or bring a cell here</button>
+  Soll eine andere Plattform hierher, oder ging eine verloren? <button>Mitnehmen oder herholen</button>

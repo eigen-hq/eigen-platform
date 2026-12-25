@@ -1,0 +1,113 @@
+Runs by itself with any value in place of ${list(open.toSorted((a, b) => a - b).map((i) => argv[i] ?? ""))}; every other word stays exactly as it is.
+  Läuft von selbst, egal was an der Stelle von ${list(open.toSorted((a, b) => a - b).map((i) => argv[i] ?? ""))} steht. Jedes andere Wort bleibt genau so.
+
+Only exactly this command runs by itself again. Press a word to let it differ.
+  Nur genau dieser Befehl läuft wieder von selbst. Tipp auf ein Wort, das anders sein darf.
+
+You agree it only ${c.command.effect}s: it runs at once, without a backup.
+  Du bestätigst, dass der Befehl nur ${c.command.effect === "read" ? "liest" : "etwas hinzufügt"}. Dann läuft er sofort und ohne Backup.
+
+Each run backs ${title} up first and is undone when ${title} is not healthy after it.
+  Vorher wird ${title} jedes Mal gesichert. Läuft ${title} danach nicht gut, wird alles zurückgenommen.
+
+only to read
+  nur liest
+
+only to add something new
+  nur etwas Neues hinzufügt
+
+to change something
+  etwas ändert
+
+to delete something
+  etwas löscht
+
+What goes, and what stays<small>{c.removal.says}{#if c.removal.lastBackup}{" "}The last one is from {full(c.removal.lastBackup)}.{/if}</small>
+  Was geht und was bleibt<small>{c.removal.says}{#if c.removal.lastBackup}{" "}Das letzte ist vom {full(c.removal.lastBackup)} Uhr.{/if}</small>
+
+recommends it
+  empfiehlt das
+
+asks for it
+  bittet darum
+
+No reason given.
+  Kein Grund angegeben.
+
+An admin decides.
+  Ein Admin entscheidet.
+
+Why it asks first<small>Because {c.whyYou.replace(/\.$/, "")}.</small>
+  Warum erst gefragt wird<small>Der Grund: {c.whyYou.replace(/\.$/, "")}.</small>
+
+{who} expects it {EXPECT[c.command.effect]}<small>The platform cannot check that, so it backs {title} up first.</small>
+  {who} erwartet, dass der Befehl {EXPECT[c.command.effect]}<small>Prüfen kann die Plattform das nicht. Deshalb sichert sie {title} vorher.</small>
+
+{gets.length - few} more {gets.length - few === 1 ? "thing" : "things"} {title} gets
+  {gets.length - few === 1 ? "Noch eine Sache" : `Noch ${gets.length - few} Sachen`}, die {title} bekommt
+
+Open to {list(groups)}
+  Offen für {list(groups)}
+
+From now on, let this command run in {title} without asking
+  Diesen Befehl in {title} ab jetzt ohne Nachfrage ausführen
+
+Words that may differ
+  Wörter, die anders sein dürfen
+
+any value in place of ${w}
+  egal was statt ${w}
+
+${w}, stays
+  ${w}, bleibt so
+
+any
+  beliebig
+
+No checks: the health check alone decides.
+  Ohne eigene Prüfungen zählt nur, ob die App danach gesund läuft.
+
+Keep the proposed checks
+  Vorgeschlagene Prüfungen behalten
+
+The change as you approve it: another version or setting (its image is fixed again)
+  Die Änderung, wie du sie freigibst: mit anderer Version oder Einstellung (das Image wird neu festgelegt)
+
+Not a valid change: it must be one JSON object.
+  Das ist noch keine gültige Änderung. Es muss genau ein JSON-Objekt sein.
+
+Keep the proposed change
+  Vorgeschlagene Änderung behalten
+
+Why, optional{c.task && admin ? ": the agent that proposed it hears it" : ""}
+  Dein Grund, wenn du magst{c.task && admin ? ". Der Agent, der es vorgeschlagen hat, erfährt ihn" : ""}
+
+e.g. Not during office hours; try after 18:00.
+  z. B. Nicht während der Bürozeit, versuch es nach 18 Uhr.
+
+Yes, decline
+  Ja, ablehnen
+
+Keep it
+  Doch nicht
+
+Yes, as edited
+  Ja, so geändert
+
+Yes, with these checks
+  Ja, mit diesen Prüfungen
+
+Change the checks
+  Prüfungen ändern
+
+Add checks
+  Prüfungen hinzufügen
+
+Edit the change
+  Änderung bearbeiten
+
+All right, it waits. I bring it up again {put.later ? when(put.later) : "soon"}. <button>Bring back</button>
+  Alles klar, es wartet. Ich komme {put.later ? `am ${when(put.later).replace(",", " um")} Uhr` : "bald"} darauf zurück. <button>Zurückholen</button>
+
+the decision on {title}, change {c.name}
+  die Entscheidung über {title}, Änderung {c.name}

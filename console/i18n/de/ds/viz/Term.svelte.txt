@@ -1,0 +1,2 @@
+{Math.round(pct)} percent of the term is over
+  {Math.round(pct)} Prozent der Laufzeit vorbei

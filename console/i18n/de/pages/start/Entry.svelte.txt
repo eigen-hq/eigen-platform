@@ -1,0 +1,113 @@
+Whoever may open ${title(r.slice(4))}
+  Alle, die ${title(r.slice(4))} öffnen dürfen
+
+Document
+  Dokument
+
+Ticket
+  Vorgang
+
+Company
+  Firma
+
+Platform guide
+  Anleitung der Plattform
+
+${kinds[entry.kind ?? "document"]} in ${title(entry.app ?? "")}
+  =
+
+About ${title(entry.app)}
+  Zu ${title(entry.app)}
+
+About the whole cell
+  Allgemein
+
+Back to {back.title}
+  Zurück zu {back.title}
+
+reading entry {id} of the knowledge
+  das Laden des Eintrags {id}
+
+review due since
+  zu prüfen seit
+
+review by
+  zu prüfen bis
+
+Open in {title(entry.app ?? "")}
+  In {title(entry.app ?? "")} öffnen
+
+Read it here
+  Hier lesen
+
+Open in the guide
+  In der Anleitung öffnen
+
+Read all of it
+  Ganz lesen
+
+Open the link
+  Link öffnen
+
+Change
+  Ändern
+
+Yes, delete for good
+  Ja, endgültig löschen
+
+Where it lives
+  Wo es liegt
+
+changing entry {id} of the knowledge
+  das Ändern des Eintrags {id}
+
+What belongs to it
+  Was dazugehört
+
+${plural(links.length + (entry.moreLinks ?? 0), "entry belongs", "entries belong")} to it
+  ${plural(links.length + (entry.moreLinks ?? 0), "Eintrag gehört", "Einträge gehören")} dazu
+
+Nothing is linked with it yet
+  Noch ist nichts damit verbunden
+
+{undo.title} does not belong here any more, for everyone. <button>Undo</button>
+  {undo.title} gehört für alle nicht mehr dazu. <button>Rückgängig</button>
+
+Does not belong here
+  Gehört nicht dazu
+
+{l.title} does not belong here
+  {l.title} gehört nicht dazu
+
+Show {links.length - FEW} more
+  {links.length - FEW} weitere zeigen
+
+And {entry.moreLinks} more.
+  Und {entry.moreLinks} {entry.moreLinks === 1 ? "weiterer" : "weitere"}.
+
+{joined} belongs here now, for everyone who reads both.
+  {joined} gehört jetzt dazu, für alle, die beide Einträge lesen.
+
+May belong to this
+  Könnte dazugehören
+
+Shared by people
+  Vom Team geteilt
+
+Connect {l.title}
+  {l.title} verbinden
+
+Read by
+  Lesen können es
+
+Who may read it in {title(entry.app ?? "")}
+  Alle, die es in {title(entry.app ?? "")} lesen dürfen
+
+Ask about this entry …
+  Frag etwas zu diesem Eintrag …
+
+entry {entry.id} of the context index{entry.app && appAsks(entry.app) ? `, about the app ${entry.app}` : ''}: read it and the entries linked with it. If it is not there for you, say that you may not read it
+  =
+
+I read it only if you or an admin wrote it.
+  Ich lese ihn nur, wenn du oder ein Admin ihn geschrieben hat.

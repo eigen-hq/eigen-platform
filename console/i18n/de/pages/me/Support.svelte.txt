@@ -63,3 +63,9 @@ Change
 
 Nobody yet. Add them under Team, in the group cell-support.
   Noch niemand. Füge den Support unter Team hinzu, in der Gruppe cell-support.
+
+reading the support accounts
+  das Laden der Konten für die Hilfe
+
+changing support's access
+  das Ändern des Zugangs für die Hilfe

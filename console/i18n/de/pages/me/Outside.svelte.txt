@@ -1,0 +1,32 @@
+Your account here.
+  Dein Konto hier.
+
+It opens only what ${me.outside.company} let you in to.
+  Es öffnet nur, was ${me.outside.company} dir freigegeben hat.
+
+Where mail reaches you
+  Wo dich Mails erreichen
+
+No mail address yet
+  Noch keine Mailadresse
+
+Your mail address did not load
+  Deine Mailadresse ließ sich nicht laden
+
+reading your mail address
+  das Laden deiner Mailadresse
+
+A new password comes there too
+  Auch ein neues Passwort kommt dorthin
+
+Keep it one that only you read.
+  Nimm eine Adresse, die nur du liest.
+
+Change it
+  Ändern
+
+Guest of ${me.outside.company}
+  Zu Gast bei ${me.outside.company}
+
+Guest
+  Gast

@@ -1,0 +1,41 @@
+{fill.pct} percent used{parts.length ? `: ${parts.map((p) => `${p.name} ${p.text}`).join(', ')}` : ''}
+  {fill.pct} Prozent belegt{parts.length ? `: ${parts.map((p) => `${p.name} ${p.text}`).join(', ')}` : ''}
+
+Removed apps
+  Entfernte Apps
+
+of {sizeOf(fill.size)} used
+  von {sizeOf(fill.size)} belegt
+
+of the memory taken
+  des Arbeitsspeichers belegt
+
+reading what fills the disks
+  das Laden der Speicherbelegung
+
+{p.machine}: planned work<small>{p.line}</small>
+  Geplante Arbeiten an {p.machine}<small>{p.line}</small>
+
+· found ${ago(f.since)}
+  (gefunden ${ago(f.since)})
+
+Why it is tight<small>{r}</small>
+  Warum es eng ist<small>{r}</small>
+
+Lasts
+  Reicht noch
+
+a long time
+  lange
+
+Memory
+  Arbeitsspeicher
+
+{memory} % taken
+  {memory} % belegt
+
+Processors
+  Rechenleistung
+
+{decimal(c.cpu.reserved)} of {c.cpu.size} cores
+  {decimal(c.cpu.reserved)} von {c.cpu.size} {c.cpu.size === 1 ? "Kern" : "Kernen"}

@@ -29,7 +29,7 @@
   }
 </script>
 
-<Frame {r} doing="how full the disks are" gone="The cell has no disks to measure.">
+<Frame {r} reading="reading how full the disks are" gone="The cell has no disks to measure.">
   {#snippet children(d)}
     {@const pct = d.size ? Math.round((d.used / d.size) * 100) : 0}
     {@const free = Math.max(0, d.size - d.used)}

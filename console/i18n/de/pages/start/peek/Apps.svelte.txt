@@ -1,0 +1,29 @@
+Grid
+  Kacheln
+
+Table
+  Tabelle
+
+How to show the apps
+  Ansicht der Apps
+
+reading who used the apps today
+  das Laden der heutigen Nutzung
+
+Used most today
+  Heute am meisten genutzt
+
+Need you
+  Braucht dich
+
+Being repaired
+  In Reparatur
+
+Add an app ›
+  App hinzufügen ›
+
+People who used each app today
+  Wie viele Menschen heute jede App genutzt haben
+
+${plural(x.people, "person", "people")} today
+  heute ${plural(x.people, "Person", "Personen")}

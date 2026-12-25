@@ -1,0 +1,8 @@
+, ${r.bad[c]} did not go through
+  , ${r.bad[c]} ${r.bad[c] === 1 ? 'hat' : 'haben'} nicht geklappt
+
+[aria-label] action
+  Aktion
+
+[aria-label] actions
+  Aktionen

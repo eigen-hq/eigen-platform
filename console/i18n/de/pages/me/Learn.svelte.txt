@@ -1,0 +1,32 @@
+It stays as it is.
+  Es bleibt, wie es ist.
+
+Taken back.
+  Zurückgenommen.
+
+Agents ›
+  Agenten ›
+
+the answer to what {offer.agent} learned
+  das Speichern deiner Antwort an {offer.agent}
+
+Kind
+  Art
+
+Decisions
+  Entscheidungen
+
+${offer.count}, ${ago(offer.from)} to ${ago(offer.to)}
+  ${offer.count}, ${ago(offer.from)} bis ${ago(offer.to)}
+
+none named
+  keine genannt
+
+[cells] Changes
+  Änderungen
+
+Applies from now on
+  Gilt ab jetzt
+
+Stays as it is
+  Bleibt, wie es ist

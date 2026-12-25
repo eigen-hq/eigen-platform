@@ -1,0 +1,50 @@
+correcting the note
+  das Berichtigen der Notiz
+
+keeping the note
+  das Speichern der Notiz
+
+The note
+  Die Notiz
+
+Keep it
+  Merken
+
+From {who}
+  Von {who}
+
+From ${who},
+  Von ${who},
+
+Only your conversations read it
+  Nur für deine Gespräche
+
+For everyone
+  Für alle
+
+bringing the note back
+  das Zurückholen der Notiz
+
+deleting the note
+  das Löschen der Notiz
+
+Yes, delete for good
+  Ja, endgültig löschen
+
+Delete for good
+  Endgültig löschen
+
+Correct
+  Berichtigen
+
+forgetting the note
+  das Vergessen der Notiz
+
+Forget
+  Vergessen
+
+Conversation ›
+  Gespräch ›
+
+[$derived] you
+  dir

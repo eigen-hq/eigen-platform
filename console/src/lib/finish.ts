@@ -50,7 +50,23 @@ export const jobOf = (h: Pick<Handoff, "operation" | "says" | "enter">): { title
 /** What the browser keeps as a file, though it comes as the text `file` of an answer: its name. */
 export const FILES: Record<string, string> = { moveOutName: "names.env" };
 
+// Fields whose name says it all, as labelOf reads it from the name: written
+// out, so that every language has its own word for them.
+const PLAIN = [
+  ["address", "Address"], ["admin", "Admin"], ["agents", "Agents"], ["algorithm", "Algorithm"], ["app", "App"], ["apps", "Apps"], ["arch", "Arch"],
+  ["baseUrl", "Base URL"], ["bucket", "Bucket"], ["by", "By"], ["clientSecret", "Client secret"], ["command", "Command"], ["context", "Context"],
+  ["created", "Created"], ["database", "Database"], ["description", "Description"], ["domain", "Domain"], ["email", "Email"], ["engine", "Engine"],
+  ["error", "Error"], ["everyone", "Everyone"], ["fast", "Fast"], ["folder", "Folder"], ["from", "From"], ["groups", "Groups"], ["guest", "Guest"],
+  ["key", "Key"], ["keyName", "Key name"], ["kind", "Kind"], ["label", "Label"], ["link", "Link"], ["login", "Login"], ["machine", "Machine"],
+  ["message", "Message"], ["model", "Model"], ["monthly", "Monthly"], ["own", "Own"], ["owner", "Owner"], ["password", "Password"], ["port", "Port"],
+  ["prefix", "Prefix"], ["privateNetwork", "Private network"], ["problem", "Problem"], ["provider", "Provider"], ["public", "Public"],
+  ["readOnly", "Read only"], ["reason", "Reason"], ["region", "Region"], ["scheme", "Scheme"], ["secret", "Secret"], ["server", "Server"],
+  ["share", "Share"], ["since", "Since"], ["source", "Source"], ["state", "State"], ["step", "Step"], ["tenant", "Tenant"], ["title", "Title"],
+  ["token", "Token"], ["type", "Type"], ["until", "Until"], ["user", "User"], ["username", "Username"], ["value", "Value"], ["vendor", "Vendor"],
+  ["version", "Version"], ["way", "Way"], ["where", "Where"], ["write", "Write"], ["zone", "Zone"],
+] as const;
 const LABELS: Record<string, string> = {
+  ...Object.fromEntries(PLAIN),
   accessKey: "Access key ID",
   apiKey: "API key",
   anthropicUrl: "Address for Anthropic clients",

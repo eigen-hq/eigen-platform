@@ -1,0 +1,93 @@
+What is your company called?
+  Wie heißt deine Firma?
+
+Your apps carry this name, so people see at once that they are in the right place.
+  Deine Apps tragen diesen Namen. So sehen alle sofort, dass sie hier richtig sind.
+
+Until then, each app shows its own name.
+  Bis dahin zeigt jede App ihren eigenen Namen.
+
+Your apps carry your company's name.
+  Deine Apps tragen den Namen deiner Firma.
+
+Which AI should help you?
+  Welche KI soll dir helfen?
+
+With it I answer your questions, find out why something broke and repair it. Backups, updates and sign-in run without it.
+  Mit ihr beantworte ich deine Fragen, finde heraus, warum etwas nicht geht, und repariere es. Backups, Updates und Anmeldung laufen auch ohne sie.
+
+Until then, I cannot answer questions or look into a problem.
+  Bis dahin kann ich keine Fragen beantworten und keinem Problem nachgehen.
+
+We do without AI
+  Ohne KI weitermachen
+
+I can answer, look into problems and repair.
+  Ich kann Fragen beantworten, Problemen nachgehen und sie beheben.
+
+Where should the copies of your data go?
+  Wohin sollen die Kopien deiner Daten?
+
+I copy your apps there every day. If this machine breaks, I bring them back.
+  Dorthin sichere ich deine Apps jeden Tag. Geht dieser Server kaputt, hole ich sie zurück.
+
+Until then, no app is backed up, and I hold back updates: I copy an app before I change it.
+  Bis dahin ist keine App gesichert. Updates halte ich zurück, denn vor jeder Änderung sichere ich die App.
+
+Your apps are copied every day.
+  Ich sichere deine Apps jeden Tag.
+
+Which mailbox should I send from?
+  Von welchem Postfach soll ich Mails verschicken?
+
+Invites, password resets and warnings go out as mail. Your own address is fine to begin with.
+  Einladungen, Links für neue Passwörter und Warnungen verschicke ich per Mail. Für den Anfang reicht deine eigene Adresse.
+
+Until then, you hand over each invite yourself, and no warning reaches you by mail.
+  Bis dahin gibst du jede Einladung selbst weiter, und Warnungen erreichen dich nicht per Mail.
+
+We do without mail
+  Ohne Mail weitermachen
+
+Invites and warnings go out by mail.
+  Einladungen und Warnungen verschicke ich per Mail.
+
+What does your company need first?
+  Was braucht deine Firma zuerst?
+
+Pick as many as you like. I set each one up, with one sign-in for all. You can add more at any time.
+  Such dir so viele Apps aus, wie du willst. Ich richte sie ein, mit einer Anmeldung für alle. Weitere kannst du jederzeit dazuholen.
+
+Until then, there is nothing here to work with.
+  Bis dahin gibt es hier nichts, womit man arbeiten kann.
+
+Your first apps are here.
+  Deine ersten Apps sind da.
+
+[title] People
+  Team
+
+Who works here with you?
+  Wer arbeitet mit dir zusammen?
+
+Each person gets a link and signs in once for every app. Let one of them run the cell with you, so it never depends on you alone.
+  Alle bekommen einen Link und melden sich einmal für alle Apps an. Lass jemanden die Plattform mit dir betreuen, dann hängt sie nie an dir allein.
+
+Until then, the cell depends on you alone.
+  Bis dahin hängt hier alles an dir allein.
+
+I work alone
+  Ich arbeite allein
+
+Your first people have their invites.
+  Die ersten im Team haben ihre Einladung.
+
+// Stands in "Ich frage heute noch einmal."
+later today
+  heute
+
+on ${new Date(t).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" })}
+  am ${new Date(t).toLocaleDateString("de-DE", { weekday: "long", month: "long", day: "numeric" })}
+
+[againOn] tomorrow
+  morgen

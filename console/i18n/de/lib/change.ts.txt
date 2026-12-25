@@ -1,0 +1,620 @@
+Install ${title}
+  ${title} installieren
+
+Remove ${title} and delete its data
+  ${title} entfernen und alle Daten löschen
+
+Remove ${title}, keep its data
+  ${title} entfernen und die Daten behalten
+
+Bring back ${title} from a backup
+  ${title} aus einem Backup zurückholen
+
+Restart ${title}
+  ${title} neu starten
+
+Make a new admin password for ${title}
+  Ein neues Admin-Passwort für ${title} anlegen
+
+Cut ${title} off from the network
+  ${title} vom Netz trennen
+
+Put ${title} back on the network
+  ${title} wieder mit dem Netz verbinden
+
+Read the help of ${cmd.help.join(" ")} in ${title}
+  In ${title} die Hilfe zu ${cmd.help.join(" ")} lesen
+
+Run ${argvText(cmd?.argv ?? [])} in ${title}${cmd?.user ? ` as ${cmd.user}` : ""}
+  In ${title}${cmd?.user ? ` als ${cmd.user}` : ""} „${argvText(cmd?.argv ?? [])}“ ausführen
+
+Use ${k.tool} in ${title}
+  In ${title} das Werkzeug ${k.tool} nutzen
+
+Call ${k.method} ${k.path} in ${title}
+  In ${title} ${k.method} ${k.path} aufrufen
+
+Call ${title}'s own API
+  Die API von ${title} aufrufen
+
+list the folder ${d?.path}
+  den Ordner ${d?.path} auflisten
+
+read the file ${d?.path}
+  die Datei ${d?.path} lesen
+
+edit the file ${d?.path}
+  die Datei ${d?.path} ändern
+
+read its database with ${d?.sql}
+  die Datenbank mit „${d?.sql}“ abfragen
+
+run ${d?.sql} in its database
+  in der Datenbank „${d?.sql}“ ausführen
+
+Reach ${title}'s data directly: ${does[d?.kind ?? ""] ?? "access"}
+  Direkt auf die Daten von ${title} zugreifen${does[d?.kind ?? ""] ? `: ${does[d?.kind ?? ""]}` : ""}
+
+Let ${title} do more since its update
+  ${title} nach dem Update mehr erlauben
+
+Update ${title} to ${p.version}
+  ${title} auf ${p.version} aktualisieren
+
+Change who can open ${title}
+  Den Zugriff auf ${title} ändern
+
+Open ${title} to anyone who reaches the cell
+  ${title} für alle öffnen
+
+Open ${title} only from the company's network
+  ${title} nur im Firmennetz öffnen
+
+Open ${title} only to people signed in to the cell
+  ${title} nur mit Anmeldung öffnen
+
+Change the ports of ${title}
+  Die Ports von ${title} ändern
+
+Change which apps ${title} uses for people
+  Die Zusammenarbeit von ${title} mit anderen Apps ändern
+
+Give ${title} ${to} of memory
+  ${title} ${to} Arbeitsspeicher geben
+
+Change how much memory ${title} may use
+  Den Arbeitsspeicher von ${title} ändern
+
+Change who gets in to ${title}
+  Die Zugangsregeln von ${title} ändern
+
+Change what one visitor may do in ${title}
+  Die Grenze für Aufrufe von ${title} ändern
+
+Change how fast ${title} sends
+  Die Bandbreite von ${title} ändern
+
+Give ${title} more room
+  ${title} mehr Platz geben
+
+Let ${title} reach ${only.purpose ? `${only.purpose} (${only.address})` : only.address}
+  ${title} Zugriff auf ${only.purpose ? `${only.purpose} (${only.address})` : only.address} geben
+
+Change what ${title} reaches outside the cell
+  Die Verbindungen von ${title} nach außen ändern
+
+Pause ${title}
+  ${title} pausieren
+
+Start ${title}
+  ${title} starten
+
+Keep a second copy of the data of ${title}
+  Eine zweite Kopie der Daten von ${title} anlegen
+
+Drop the second copy of the data of ${title}
+  Die zweite Kopie der Daten von ${title} entfernen
+
+Show what ${title} asks its AI
+  Zeigen, was ${title} die KI fragt
+
+Stop showing what ${title} asks its AI
+  Nicht mehr zeigen, was ${title} die KI fragt
+
+Bring everything in ${title} into Knowledge
+  Alles aus ${title} ins Wissen aufnehmen
+
+Take ${title} out of Knowledge
+  ${title} aus dem Wissen nehmen
+
+Change what of ${title} goes to Knowledge
+  Ändern, was aus ${title} ins Wissen kommt
+
+Change the settings of ${title}
+  Die Einstellungen von ${title} ändern
+
+Health check
+  Prüfen, ob alles läuft
+
+Checks
+  Messwerte prüfen
+
+Back up the current state
+  Jetzigen Stand sichern
+
+Check the manifest
+  Bauplan prüfen
+
+Apply the change
+  Änderung anwenden
+
+Bring the backup back
+  Backup zurückholen
+
+Set the new password
+  Neues Passwort setzen
+
+Cut off
+  Vom Netz trennen
+
+Stop what it ran
+  Stoppen, was lief
+
+Put back
+  Wieder verbinden
+
+Run
+  Ausführen
+
+Read
+  Lesen
+
+Write
+  Schreiben
+
+Call
+  Aufrufen
+
+${s / 60} min
+  ${s / 60} Min.
+
+${decimal(b / (1 << 30))} GB
+  =
+
+${Math.round(b / (1 << 20))} MB
+  =
+
+${b} bytes
+  ${b} Bytes
+
+${decimal(v / 1000, 3)} cores
+  ${decimal(v / 1000, 3)} ${v === 1000 ? "Kern" : "Kerne"}
+
+a failed probe
+  keine Antwort
+
+${v} ms
+  =
+
+1 restart
+  1 Neustart
+
+${v} restarts
+  ${v} Neustarts
+
+1 line
+  1 Zeile
+
+${v} lines
+  ${v} Zeilen
+
+Memory below ${figure(k.kind, k.max ?? 0)} for ${span(k.for)}
+  Arbeitsspeicher unter ${figure(k.kind, k.max ?? 0)}, ${span(k.for).replace(/^1 d$/, "1 Tag").replace(/ d$/, " Tage").replace(/ h$/, " Std.")} lang
+
+Processor below ${figure(k.kind, k.max ?? 0)} for ${span(k.for)}
+  Prozessor unter ${k.max === 1000 ? "1 Kern" : `${decimal((k.max ?? 0) / 1000, 3)} Kernen`}, ${span(k.for).replace(/^1 d$/, "1 Tag").replace(/ d$/, " Tage").replace(/ h$/, " Std.")} lang
+
+Response time below ${figure(k.kind, k.max ?? 0)} for ${span(k.for)}
+  Antwortzeit unter ${figure(k.kind, k.max ?? 0)}, ${span(k.for).replace(/^1 d$/, "1 Tag").replace(/ d$/, " Tage").replace(/ h$/, " Std.")} lang
+
+No restarts for ${span(k.for)}
+  Keine Neustarts, ${span(k.for).replace(/^1 d$/, "1 Tag").replace(/ d$/, " Tage").replace(/ h$/, " Std.")} lang
+
+No log line with "${k.text ?? ""}" for ${span(k.for)}
+  Keine Zeile mit „${k.text ?? ""}“ im Log, ${span(k.for).replace(/^1 d$/, "1 Tag").replace(/ d$/, " Tage").replace(/ h$/, " Std.")} lang
+
+, ${figure(k.kind, k.before)} before
+  , vorher ${figure(k.kind, k.before)}
+
+Peak
+  Spitze:
+
+[counted] passed
+  bestanden
+
+[counted] failed
+  nicht bestanden
+
+inconclusive
+  unklar
+
+[counted] ended
+  abgebrochen
+
+Watching
+  Wird beobachtet
+
+Did not run
+  Nicht gelaufen
+
+To come
+  Kommt noch
+
+rolls the change back
+  wird die Änderung zurückgenommen
+
+fails the install; the app stays for a diagnosis
+  gilt die Installation als gescheitert. Die App bleibt da, damit sich die Ursache finden lässt
+
+fails the restart and opens a diagnose task
+  gilt der Neustart als gescheitert, und Ops sucht nach der Ursache
+
+A check that fails within ${VERIFY / 60} minutes ${now}${c.checks.some(watched) ? "; later, a failure opens a diagnose task" : ""}
+  Scheitert eine Prüfung in den ersten ${VERIFY / 60} Minuten, ${now}${c.checks.some(watched) ? ". Scheitert erst später eine, sucht Ops nach der Ursache" : ""}
+
+. It grows ${r.keeps.join(" and ")}, which no rollback shrinks again
+  . Größer wird dabei: ${r.keeps.join(" und ")}. Das bleibt auch dann so
+
+If the app does not get well with it, it keeps the room: a volume never gets smaller again. Nothing written is lost
+  Hilft das der App nicht, behält sie den Platz trotzdem: Speicher wird nie wieder kleiner. Verloren geht nichts
+
+A rollback puts the previous settings back on the data as it is: nothing written is lost${keeps}
+  Wird die Änderung zurückgenommen, gelten wieder die alten Einstellungen, und die Daten bleiben, wie sie sind. Verloren geht nichts${keeps}
+
+its database
+  in ihre Datenbank
+
+its file bucket
+  in ihren Dateispeicher
+
+the chart's volumes
+  auf die Volumes des Charts
+
+the volume ${s.replace(/^volume:/, "")}
+  auf das Volume ${s.replace(/^volume:/, "")}
+
+${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}
+  ${names.slice(0, -1).join(", ")} und ${names[names.length - 1]}
+
+its data
+  an Daten
+
+until the rollback, at the latest ${VERIFY / 60} minutes after it runs healthy
+  bis es so weit ist (spätestens ${VERIFY / 60} Minuten, nachdem sie wieder läuft)
+
+until the health check gives up
+  bis feststeht, dass sie nicht läuft
+
+A rollback brings back the backup taken right before the change: what the app writes into ${into} from then ${until} is lost${keeps}
+  Wird die Änderung zurückgenommen, kommt das Backup von kurz davor wieder. Was die App ab da ${into} schreibt, ${until}, ist dann weg${keeps}
+
+, ${passed} of ${t.checks.length} checks passed
+  , ${passed} von ${t.checks.length} Prüfungen bestanden
+
+Tried on a copy first: it ran healthy${checks}
+  Vorher an einer Kopie ausprobiert: Das lief gut${checks}
+
+Tried on a copy first: it failed${checks}${t.message ? ` (${t.message})` : ""}
+  Vorher an einer Kopie ausprobiert: Das hat nicht geklappt${checks}${t.message ? ` (${t.message})` : ""}
+
+Being tried on a copy: ${t.phase.toLowerCase() || "waiting"}
+  Wird gerade an einer Kopie ausprobiert
+
+Counts as running only once its health check passes
+  Die App gilt erst als installiert, wenn sie wirklich läuft
+
+Backup first, rolls back by itself if the health check fails
+  Vorher wird gesichert. Läuft die App danach nicht, wird die Änderung von selbst zurückgenommen
+
+The current state is backed up first
+  Der jetzige Stand wird vorher gesichert
+
+Settings and data stay as they are; nothing to roll back
+  Einstellungen und Daten bleiben, wie sie sind
+
+Only the admin's password changes; the old one stops working
+  Nur das Admin-Passwort ändert sich, das alte gilt dann nicht mehr
+
+Its data stays as it is; an admin puts it back on the network with one click
+  Die Daten bleiben, wie sie sind. Ein Admin verbindet die App mit einem Klick wieder mit dem Netz
+
+Settings and data stay as they are; every night its packages are checked again
+  Einstellungen und Daten bleiben, wie sie sind. Die Pakete werden jede Nacht neu geprüft
+
+Backup first, the call as a rule an admin gave lets it; the backup brings the app back if it went wrong
+  Vorher wird gesichert. Dann kommt der Aufruf, den ein Admin mit einer Regel erlaubt hat. Geht etwas schief, kommt die App aus dem Backup zurück
+
+It only reads the help
+  Es wird nur die Hilfe gelesen
+
+Backup first; the backup comes back by itself if the app is not healthy a minute after it
+  Vorher wird gesichert. Läuft die App eine Minute danach nicht, kommt das Backup von selbst zurück
+
+It only reads
+  Es wird nur gelesen
+
+It only adds; nothing else changes
+  Es kommt nur etwas dazu, sonst ändert sich nichts
+
+It only reads: the volume is mounted read-only, a query runs read-only
+  Es wird nur gelesen. Ändern lässt sich dabei nichts, weder an Dateien noch in der Datenbank
+
+Backup first; the backup comes back by itself if the app is not healthy after it
+  Vorher wird gesichert. Läuft die App danach nicht, kommt das Backup von selbst zurück
+
+Its data is deleted for good
+  Die Daten werden endgültig gelöscht
+
+Its data stays in the cell
+  Die Daten bleiben hier
+
+Backed up first if it keeps backups; they stay in the bucket
+  Wird die App gesichert, gibt es vorher noch ein Backup. Die Backups bleiben
+
+Backed up first if it keeps backups; the data stays in the cell for a reinstall
+  Wird die App gesichert, gibt es vorher noch ein Backup. Die Daten bleiben hier, falls du sie wieder installierst
+
+[label] Waiting
+  Wartet
+
+[label] Queued
+  Steht an
+
+[label] Running
+  Läuft
+
+Applied
+  Erledigt
+
+[label] Failed
+  Nicht geklappt
+
+${c.requester.kind === "Agent" ? "proposed" : "asked for"} by ${by}
+  ${c.requester.kind === "Agent" ? "vorgeschlagen" : "angefragt"} von ${by}
+
+done by ${by} because it was asked to
+  erledigt von ${by}, weil jemand darum gebeten hat
+
+${asked}, approved automatically (undoable)
+  ${asked}, automatisch freigegeben (lässt sich rückgängig machen)
+
+done by an agent because ${personName(c.requester.name)} asked for it
+  erledigt von einem Agenten, weil ${personName(c.requester.name)} darum gebeten hat
+
+${asked}, a new build that applied by itself (undoable)
+  ${asked}, neue Version von selbst übernommen (lässt sich rückgängig machen)
+
+${asked}, applied by itself before the room ran out
+  ${asked}, von selbst erledigt, bevor der Platz ausging
+
+put back by itself after a false alarm
+  nach einem Fehlalarm von selbst wieder verbunden
+
+applied by itself (undoable)
+  von selbst erledigt (lässt sich rückgängig machen)
+
+${asked}, applied by itself (an admin puts it back)
+  ${asked}, von selbst erledigt (ein Admin kann es rückgängig machen)
+
+${asked}, set aside: another option was chosen
+  ${asked}, verworfen, weil ein anderer Vorschlag gewählt wurde
+
+${asked}, replaced by the agent's revised change
+  ${asked}, ersetzt durch einen überarbeiteten Vorschlag des Agenten
+
+${asked}, taken back by itself: the problem is gone
+  ${asked}, von selbst zurückgezogen, weil das Problem weg ist
+
+${asked}, ${d === "Approved" ? "approved" : "declined"} by ${c.approval.by}
+  ${asked}, ${d === "Approved" ? "freigegeben" : "abgelehnt"} von ${c.approval.by}
+
+Rolling back
+  Wird zurückgenommen
+
+you or an admin
+  dich oder einen Admin
+
+an admin
+  einen Admin
+
+People sign in with their cell account
+  Alle melden sich mit dem Konto an, das sie hier haben
+
+The cell's sign-in stands in front of it
+  Vor der App steht die Anmeldung der Plattform
+
+No sign-in: anyone who reaches the address opens it
+  Keine Anmeldung: Wer die Adresse erreicht, kommt hinein
+
+Open to everyone in the cell
+  Offen für alle hier
+
+Opens ${ports.map((p) => `${p.name} ${p.port}/${p.protocol || "TCP"}`).join(", ")} on the cell's address, past the sign-in
+  Öffnet Ports auf der Adresse der Plattform, an der Anmeldung vorbei: ${ports.map((p) => `${p.name} ${p.port}/${p.protocol || "TCP"}`).join(", ")}
+
+Serves ${hosts.map((h) => `${h.subdomain} (${h.kind === "tcp" ? "TLS stream" : "web"})`).join(", ")} besides its own address, past the sign-in
+  Ist auch unter weiteren Adressen erreichbar, an der Anmeldung vorbei: ${hosts.map((h) => `${h.subdomain} (${h.kind === "tcp" ? "TLS-Verbindung" : "Web"})`).join(", ")}
+
+Keeps a ${engines[String(db.engine)] ?? db.engine} database${db.size ? ` of ${db.size}` : ""}${db.memory ? ` with ${db.memory} of memory` : ""}
+  Hat eine eigene Datenbank: ${engines[String(db.engine)] ?? db.engine}${db.size ? `, ${db.size}` : ""}${db.memory ? `, ${db.memory} Arbeitsspeicher` : ""}
+
+Keeps files on ${vols.map((v) => `${v.name} (${v.size})`).join(", ")}
+  Speichert eigene Dateien: ${vols.map((v) => `${v.name} (${v.size})`).join(", ")}
+
+Gets keys a person enters: ${creds.map((k) => k.name).join(", ")}
+  Bekommt Schlüssel, die ein Mensch eingibt: ${creds.map((k) => k.name).join(", ")}
+
+Uses ${models.map((x) => `${x.name} (${!x.model || x.model === "default" ? "the cell's AI model" : x.model})`).join(", ")} with a key of its own
+  Nutzt ${models.map((x) => `${x.name} (${!x.model || x.model === "default" ? "das KI-Modell der Plattform" : x.model})`).join(", ")} mit einem eigenen Schlüssel
+
+Uses the cell's speech model and voice: what is said and read stays in the cell
+  Nutzt Spracherkennung und Stimme der Plattform: Was gesagt und vorgelesen wird, bleibt hier
+
+Gets generated passwords of its own: ${secrets.join(", ")}
+  Bekommt eigene, zufällig erzeugte Passwörter: ${secrets.join(", ")}
+
+Keeps a cache of its own
+  Hat einen eigenen Cache
+
+Keeps files in a bucket of its own (S3), backed up with the app
+  Speichert Dateien in einem eigenen Bucket (S3), der mit der App gesichert wird
+
+Opens its bucket to browsers at the cell's s3 address, through signed links only
+  Öffnet den Bucket für Browser unter der S3-Adresse der Plattform, nur über signierte Links
+
+Offers its tools to people's own assistants, which use them as the person: the MCP gateway hands it a signed token of that person
+  Bietet ihre Werkzeuge eigenen Assistenten an. Jeder nutzt sie als die Person, der er gehört: Das MCP-Gateway gibt der App dafür ein signiertes Token dieser Person
+
+Offers its tools to the agents of people who may use it
+  Bietet ihre Werkzeuge den Agenten von allen an, die die App öffnen dürfen
+
+Asks the platform for the person signed in to it, with only their rights: ${ops.map((o) => (o.says || o.operation).replace(/\.$/, "")).join("; ")}
+  Fragt die Plattform im Namen der angemeldeten Person, nur mit deren Rechten: ${ops.map((o) => (o.says || o.operation).replace(/\.$/, "")).join("; ")}
+
+No such operation
+  Diese Operation gibt es nicht
+
+Hears when something its people asked the platform for changes: only that it changed and whose it is
+  Erfährt, wenn sich bei einer Anfrage an die Plattform etwas tut, aber nur das und wessen Anfrage es ist
+
+Reads and sends mail for the people who use it, in their own mailboxes on the cell
+  Liest und verschickt Mails für alle, die sie nutzen, in deren eigenen Postfächern hier
+
+How
+  Wie
+
+As the person signed in, with their own sign-in: no mail password, and only while their account is active
+  Als die angemeldete Person, mit deren eigener Anmeldung: ohne Mail-Passwort und nur, solange das Konto aktiv ist
+
+Whose
+  Wessen
+
+Everyone who may open the app and has a mailbox here
+  Alle, die die App öffnen dürfen und hier ein Postfach haben
+
+Reads what people and the cell's agents write to each other, and what the agents did
+  Liest, was Menschen und Agenten einander schreiben und was die Agenten getan haben
+
+What
+  Was
+
+Each finished answer: the question, what the agent looked up and did, and what it said
+  Jede fertige Antwort: die Frage, was der Agent nachgesehen und getan hat und was er gesagt hat
+
+Not
+  Nicht
+
+What was said in private tasks: only that there was one, and what it cost
+  Was in privaten Aufgaben gesagt wurde. Zu sehen ist nur, dass es eine gab und was sie gekostet hat
+
+It stays inside the cell
+  Es bleibt hier auf der Plattform
+
+Shows what people write to its AI, and what it answers, to whoever opens the app for looking into AI
+  Zeigt, was Menschen der KI darin schreiben und was sie antwortet: allen, die die App für Einblicke in die KI öffnen
+
+In the company's app that shows it, such as Langfuse. It stays inside the cell
+  In der App, die es zeigt, etwa Langfuse. Es bleibt hier auf der Plattform
+
+Everything in it goes into Knowledge, also what people keep private there: whoever may open the app finds it
+  Alles darin kommt ins Wissen, auch was Menschen dort privat ablegen: Wer die App öffnen darf, findet es
+
+What its database, files and storage hold, without passwords and keys
+  Was in Datenbank, Dateien und Speicher der App liegt, ohne Passwörter und Schlüssel
+
+Read every five minutes; nothing in the app changes
+  Wird alle fünf Minuten gelesen. In der App ändert sich nichts
+
+Back
+  Zurück
+
+Turned off, all of it leaves Knowledge within a minute
+  Schaltest du es aus, ist in einer Minute alles wieder aus dem Wissen verschwunden
+
+Uses ${uses.map((u) => u.app).join(", ")} as the person signed in to it, with that person's rights there
+  Nutzt ${uses.map((u) => u.app).join(", ")} als die angemeldete Person und darf dort nur, was sie darf
+
+For ${groupNames(u.groups as string[]).join(", ")} and their teams
+  Für ${groupNames(u.groups as string[]).join(", ")} und ihre Teams
+
+For everyone who may open both apps
+  Für alle, die beide Apps öffnen dürfen
+
+Stops using other apps for people
+  Greift für niemanden mehr auf andere Apps zu
+
+Runs on ${archs[0]} machines only
+  Läuft nur auf Servern mit ${archs[0]}
+
+Reaches ${r.name} in your network: ${r.line}
+  Erreicht ${r.name} in deinem Netz: ${r.line}
+
+Reaches servers on the internet on ${r.line.replace(/^ports? /, "")}, besides 80 and 443
+  Erreicht Server im Internet über ${r.line}, zusätzlich zu 80 und 443
+
+Reaches no websites
+  Erreicht keine Websites
+
+Reaches nothing on the internet
+  Erreicht nichts im Internet
+
+Reaches the internet: websites and services outside the cell
+  Erreicht das Internet: Websites und Dienste außerhalb der Plattform
+
+80 and 443
+  80 und 443
+
+Reaches the internet on ports 80 and 443 only
+  Erreicht das Internet nur über die Ports 80 und 443
+
+[install] Done
+  Fertig
+
+[update] Done
+  Fertig
+
+[restore] Done
+  Fertig
+
+[restart] Done
+  Fertig
+
+[password] Done
+  Fertig
+
+[remove] Done
+  Fertig
+
+[isolate] Done
+  Fertig
+
+[reconnect] Done
+  Fertig
+
+[command] Done
+  Fertig
+
+[direct] Done
+  Fertig
+
+[call] Done
+  Fertig
+
+[steps] Done
+  Fertig
+
+[step] Failed
+  Nicht geklappt
+
+[deciders] you
+  dich

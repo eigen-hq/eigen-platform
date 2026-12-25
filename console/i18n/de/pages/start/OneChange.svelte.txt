@@ -1,0 +1,206 @@
+started ${ago(c.startedAt)}
+  gestartet ${ago(c.startedAt)}
+
+asked ${ago(c.createdAt)}
+  angefragt ${ago(c.createdAt)}
+
+It held
+  Es hat geklappt
+
+It did not hold, so it went back
+  Es hat nicht geklappt, deshalb ist alles wieder wie vorher
+
+It did not get there
+  Es ist nicht fertig geworden
+
+It is not needed any more
+  Das ist nicht mehr nötig
+
+It was not wanted
+  Das war nicht gewollt
+
+It is going back
+  Es wird gerade zurückgenommen
+
+It is on its way
+  Es läuft gerade
+
+What a yes does
+  Was ein Ja bewirkt
+
+It starts once there is room
+  Es startet, sobald Platz ist
+
+I am looking
+  Ich prüfe noch
+
+Nothing was measured yet
+  Noch ist nichts gemessen
+
+You can remove it again
+  Du kannst die App wieder entfernen
+
+It went back by itself
+  Es wurde von selbst zurückgenommen
+
+One press takes it back
+  Ein Klick nimmt es zurück
+
+An admin can take it back
+  Ein Admin kann es zurücknehmen
+
+The room stays
+  Der Platz bleibt
+
+Nothing to take back
+  Hier gibt es nichts zurückzunehmen
+
+Nothing changed
+  Es hat sich nichts geändert
+
+It goes back by itself if it fails
+  Klappt es nicht, wird es von selbst zurückgenommen
+
+It leaves nothing to take back
+  Danach gibt es nichts zurückzunehmen
+
+A volume never gets smaller again. It does no harm: the app works as before.
+  Einmal vergrößerter Speicher wird nicht wieder kleiner. Das schadet nicht: Die App arbeitet wie vorher.
+
+Nothing written is lost.
+  Nichts, was geschrieben wurde, geht verloren.
+
+What people write until then is lost.
+  Was bis dahin geschrieben wird, geht verloren.
+
+See what I proposed ›
+  Meinen Vorschlag ansehen ›
+
+{name} installs by itself once there is room<small>{(c.message ?? "").replace(/^Waits for room\. /, "").replace(/ It starts by itself.*$/, "")} More room comes with one more machine, or when you pause an app nobody needs right now.</small>
+  {name} wird von selbst installiert, sobald Platz ist<small>{(c.message ?? "").replace(/^Waits for room\. /, "").replace(/ It starts by itself.*$/, "")} Mehr Platz gibt es mit einem weiteren Server oder wenn du eine App pausierst, die gerade niemand braucht.</small>
+
+See what makes room
+  Platz schaffen
+
+Do not install it
+  Nicht installieren
+
+calling off the install of {name}
+  das Abbrechen der Installation von {name}
+
+What changes
+  Was sich ändert
+
+What changed
+  Was sich geändert hat
+
+${named(c, name)}: this change did not work out.
+  ${named(c, name)}: Diese Änderung hat nicht geklappt.
+
+the {c.action} of {name}, change {c.name}
+  {({ install: 'die Installation von', update: 'das Anpassen von', restore: 'das Zurückholen von', restart: 'der Neustart von', password: 'das neue Passwort für', remove: 'das Entfernen von', isolate: 'das Abschneiden von', reconnect: 'der neue Anschluss von', command: 'der Befehl in', call: 'der Aufruf in', direct: 'der Zugriff auf die Daten von' })[c.action]} {name}, Änderung {c.name}
+
+Questions about this change?
+  Fragen zu dieser Änderung?
+
+Why did this change run?
+  Warum gab es diese Änderung?
+
+How long will the room last now?
+  Wie lange reicht der Platz jetzt?
+
+What happens if I take it back?
+  Was passiert, wenn ich sie zurücknehme?
+
+Why
+  Warum
+
+How it came about
+  Wie es dazu kam
+
+No reason given
+  Kein Grund angegeben
+
+The problem is gone
+  Das Problem ist weg
+
+Declined because
+  Grund der Ablehnung
+
+What ${personName(c.requester.name)} wrote to an agent
+  Was ${personName(c.requester.name)} einem Agenten geschrieben hat
+
+What a person wrote to ${byWhom(c.requester.name, c.requester.kind)}
+  Was jemand ${byWhom(c.requester.name, c.requester.kind)} geschrieben hat
+
+How the agent got there ›
+  Wie der Agent darauf kam ›
+
+Risk
+  Risiko
+
+${c.risk} risk
+  ${{ low: "niedrig", medium: "mittel", high: "hoch" }[c.risk]}
+
+Backup before
+  Backup davor
+
+nothing to back up
+  nichts zu sichern
+
+Brings back
+  Holt zurück
+
+the newest backup
+  das neueste Backup
+
+Exactly
+  Genau
+
+With
+  Mit
+
+Show the exact change
+  Genaue Änderung anzeigen
+
+Show what the command printed
+  Ausgabe des Befehls anzeigen
+
+If it goes wrong
+  Wenn es schiefgeht
+
+, with a backup first
+  , vorher wird gesichert
+
+before
+  vorher
+
+backed up first
+  vorher gesichert
+
+by itself
+  von selbst
+
+with it
+  danach
+
+Undo this change
+  Änderung zurücknehmen
+
+How it goes back
+  Wie es zurückgenommen wird
+
+The proof
+  Der Beweis
+
+[$derived] ended
+  beendet
+
+[$derived] done
+  fertig
+
+[cells] Ended
+  Beendet
+
+[cells] Restore
+  Zurückholen

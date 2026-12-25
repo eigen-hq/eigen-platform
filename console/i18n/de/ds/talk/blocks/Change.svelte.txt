@@ -1,0 +1,8 @@
+reading the change {b.subject}
+  das Laden der Änderung {b.subject}
+
+the change {b.subject}
+  das Zurücknehmen der Änderung {b.subject}
+
+This change is gone from the change log.
+  Diese Änderung steht nicht mehr in der Liste.

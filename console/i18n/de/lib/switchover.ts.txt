@@ -1,0 +1,146 @@
+Microsoft 365
+  =
+
+OneDrive and SharePoint
+  OneDrive und SharePoint
+
+Google Workspace
+  =
+
+Google Drive
+  =
+
+Let me in
+  Lass mich rein
+
+Choose
+  Auswählen
+
+Switch
+  Wechseln
+
+I can bring your company here from ${from}.
+  Ich kann deine Firma von ${from} hierher holen.
+
+People, mail, calendars, contacts and files. I only copy, and nobody notices until you say when.
+  Das ganze Team, alle Mails, Kalender, Kontakte und Dateien. Ich kopiere nur, und niemand merkt etwas, bis du das Zeichen gibst.
+
+[counted] person
+  Person
+
+[counted] people
+  Personen
+
+and ${counted(t.shared, "shared address", "shared addresses")}
+  und ${counted(t.shared, "geteilte Adresse", "geteilte Adressen")}
+
+with their accounts
+  mit Konto
+
+stays where it is
+  bleibt, wo sie ist
+
+[counted] mail
+  Mail
+
+mails
+  Mails
+
+${many(t.mailsHere)} here
+  ${many(t.mailsHere)} hier
+
+appointment
+  Termin
+
+appointments
+  Termine
+
+contact
+  Kontakt
+
+contacts
+  Kontakte
+
+everyone's
+  von allen
+
+${bytes(t.fileBytes)} of files
+  ${bytes(t.fileBytes)} Dateien
+
+wait for an app
+  warten auf eine App
+
+${counted(t.filesHere, "file", "files")} here
+  ${counted(t.filesHere, "Datei", "Dateien")} hier
+
+from ${providerOf(m.provider).files}
+  aus ${providerOf(m.provider).files}
+
+shared mailbox
+  Geteiltes Postfach
+
+mailing list
+  Verteiler
+
+${bytes(p.fileBytes)} of files
+  ${bytes(p.fileBytes)} Dateien
+
+member
+  Mitglied
+
+members
+  Mitglieder
+
+nothing there yet
+  Dort ist noch nichts
+
+Waits its turn
+  Kommt noch dran
+
+of ${many(Math.max(p.mails, p.mail.here))}
+  von ${many(Math.max(p.mails, p.mail.here))}
+
+[counted] file
+  Datei
+
+[counted] files
+  Dateien
+
+The list is here
+  Der Verteiler ist hier
+
+Here
+  Angekommen
+
+On the way
+  Unterwegs
+
+does not come over yet
+  hat noch nicht geklappt
+
+not begun yet
+  noch nicht begonnen
+
+${counted(p.mail?.here ?? 0, "mail", "mails")} here
+  ${counted(p.mail?.here ?? 0, "Mail", "Mails")} hier
+
+Calendar and contacts
+  Kalender und Kontakte
+
+${counted(p.files?.here ?? 0, "file", "files")} here
+  ${counted(p.files?.here ?? 0, "Datei", "Dateien")} hier
+
+Take the entries of ${title} away in the same step: only this one stays.
+  Lösche im selben Schritt die MX-Einträge von ${title}: Nur dieser bleibt.
+
+There is one that begins with v=spf1 already? Change that one: a second one breaks both.
+  Gibt es schon einen, der mit v=spf1 beginnt? Dann ändere den: Ein zweiter macht beide ungültig.
+
+There is one already? Leave it as it is.
+  Gibt es schon einen? Dann lass ihn, wie er ist.
+
+[mails] mail
+  Mail
+
+[mails] mails
+  Mails

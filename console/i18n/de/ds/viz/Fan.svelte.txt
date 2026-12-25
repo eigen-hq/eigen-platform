@@ -1,0 +1,8 @@
+{address}, {note}: open
+  {address}, {note}: öffnen
+
+, answers as it
+  , antwortet unter dieser Adresse
+
+, reads it
+  , liest mit

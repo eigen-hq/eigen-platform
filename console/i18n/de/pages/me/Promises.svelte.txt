@@ -1,0 +1,35 @@
+Tomorrow
+  Morgen
+
+Promised
+  Versprochen
+
+I could not read what I promised
+  Was ich versprochen habe, ließ sich nicht laden
+
+${Word(open)} ${open === 1 ? "thing is" : "things are"} still to come
+  ${open === 1 ? "Eine Sache steht" : `${Word(open)} Sachen stehen`} noch aus
+
+Nothing open right now
+  Gerade ist nichts offen
+
+reading what I promised you
+  das Laden meiner Versprechen
+
+Something private
+  Etwas Privates
+
+Promised {ago(p.at)}{p.person ? '' : ', to the admins'}
+  Versprochen {ago(p.at)}{p.person ? '' : ', den Admins'}
+
+. Missed: {p.why || "the conversation could not go on"}
+  . Nicht gehalten: {p.why || "Das Gespräch konnte nicht weitergehen"}
+
+Not needed
+  Nicht mehr nötig
+
+Kept
+  Gehalten
+
+changing a promise
+  das Ändern eines Versprechens

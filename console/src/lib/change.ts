@@ -217,18 +217,12 @@ export function reading(k: Check): string {
   return `${k.kind === "noRestarts" || k.kind === "logLineGone" ? "" : "Peak "}${figure(k.kind, k.observed)}${was}`;
 }
 
+/** A check's verdict as it is counted: "2 passed". */
+const counted = (s: Check["state"]): string => (s === "Passed" ? "passed" : s === "Failed" ? "failed" : s === "Inconclusive" ? "inconclusive" : "ended");
+
 /** Where a check stands. Without a verdict it runs, or never got to. */
 export function checkState(c: Change, k: Check): { label: string; tone: "ok" | "wait" | "bad" | "none" } {
-  switch (k.state) {
-    case "Passed":
-      return { label: "Passed", tone: "ok" };
-    case "Failed":
-      return { label: "Failed", tone: "bad" };
-    case "Inconclusive":
-      return { label: "Inconclusive", tone: "wait" };
-    case "Ended":
-      return { label: "Ended", tone: "none" };
-  }
+  if (k.state) return { label: counted(k.state).replace(/^./, (x) => x.toUpperCase()), tone: ({ Passed: "ok", Failed: "bad", Inconclusive: "wait", Ended: "none" } as const)[k.state] };
   // Checks start once the change is healthy; a change that changed nothing has none.
   if (c.phase === "Succeeded") return c.checkedFrom ? { label: "Watching", tone: "wait" } : { label: "Did not run", tone: "none" };
   if (c.phase === "Running" && c.checkedFrom && !rollingBack(c)) return { label: "Checking", tone: "wait" };
@@ -240,7 +234,7 @@ export function tally(ks: Check[]): string {
   const n = (s: Check["state"]) => ks.filter((k) => k.state === s).length;
   return (["Passed", "Failed", "Inconclusive", "Ended"] as const)
     .filter((s) => n(s))
-    .map((s) => `${n(s)} ${s.toLowerCase()}`)
+    .map((s) => `${n(s)} ${counted(s)}`)
     .join(", ");
 }
 

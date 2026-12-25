@@ -5,11 +5,13 @@
   // where that is too close their number stands there. What the filter leaves
   // out fades. A day is a button that narrows the list.
   import { theme } from "@cell/ui/theme";
+  import { plural } from "../../lib/text";
   import { clusters, type Day, type Mark } from "../../lib/weeklog";
 
   // plan: what is planned for the next days, one more column at the right, its lights still out.
   // unit: what a mark is; a week of tasks is the agent's alone, so it needs no key.
   let { days, picked = "", onpick, plan, unit = "change", counts }: { days: Day[]; picked?: string; onpick: (key: string) => void; plan?: Mark[]; unit?: "change" | "task"; /** How many changes each made, for the key. */ counts?: { agents: number; people: number } } = $props();
+  const did = (n: number) => (unit === "task" ? plural(n, "task") : plural(n, "change"));
   const now = new Date();
   const nowAt = ((now.getHours() + now.getMinutes() / 60) / 24) * 100;
   let w = $state(0);
@@ -30,7 +32,7 @@
 <div class="wkp" bind:clientWidth={w} role="group" aria-label="The week by day and time of day" style:--n={days.length + (plan?.length ? 1 : 0)}>
   <div class="wk-ax" aria-hidden="true"><span data-h="0">Night</span><span data-h="6">Morning</span><span data-h="12">Afternoon</span><span data-h="18">Evening</span></div>
   {#each days as d, i (d.key)}
-    <button type="button" class="wk-c" class:now={d.today} class:on={picked === d.key} aria-pressed={picked === d.key} title="{d.title}: {d.hits} {d.hits === 1 ? unit : `${unit}s`}" aria-label="{d.label}{d.label === d.title ? '' : d.title.replace(/^\S+/, '')}: {d.hits} {d.hits === 1 ? unit : `${unit}s`}" onclick={() => onpick(picked === d.key ? "" : d.key)}>
+    <button type="button" class="wk-c" class:now={d.today} class:on={picked === d.key} aria-pressed={picked === d.key} title="{d.title}: {did(d.hits)}" aria-label="{d.label}{d.label === d.title ? '' : d.title.replace(/^\S+/, '')}: {did(d.hits)}" onclick={() => onpick(picked === d.key ? "" : d.key)}>
       <span class="wk-b" style:--nw={d.today ? `${nowAt}%` : undefined}>
         {@render lights(d.marks, theme.level ? theme.ramp((0.45 * i) / Math.max(1, days.length - 1)) : undefined)}
         {#if d.today}<i class="wk-now" style:top="{nowAt}%"></i>{/if}

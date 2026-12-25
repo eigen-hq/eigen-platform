@@ -79,7 +79,7 @@
       await back();
       close(o);
     } catch (error) {
-      now[o.key] = { at: "failed", error, doing: "Undo", again: () => undo(o, back) };
+      now[o.key] = { at: "failed", error, doing: "undo", again: () => undo(o, back) };
     }
   }
   function close(o: Offer) {

@@ -1,0 +1,14 @@
+Encrypted copies go to
+  Verschlüsselte Kopien gehen an:
+
+Encrypted copies are on their way to
+  Verschlüsselte Kopien sind unterwegs zu:
+
+Copies do not reach
+  Kopien kommen nicht an:
+
+No copy yet at
+  Noch keine Kopie:
+
+Your cell
+  Deine Plattform

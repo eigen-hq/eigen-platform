@@ -1,0 +1,395 @@
+${Math.round(n / 1024)} KB
+  =
+
+${n} bytes
+  ${n} Byte
+
+App settings
+  Einstellungen der Apps
+
+Groups and departments
+  Gruppen und Abteilungen
+
+Cell settings
+  Einstellungen der Plattform
+
+${plural(n, "mailbox", "mailboxes")}, ${(p.messages ?? 0).toLocaleString()} messages
+  ${plural(n, "Postfach|Postfächer")}, ${(p.messages ?? 0).toLocaleString()} Mails
+
+${plural(n, "person", "people")}, as a spreadsheet
+  ${plural(n, "Person|Personen")}, als Tabelle
+
+${plural(n, "group")} with their members
+  ${plural(n, "Gruppe|Gruppen")} mit allen Mitgliedern
+
+${plural(n, "entry", "entries")}, one Markdown file each
+  ${plural(n, "Eintrag|Einträge")}, je eine Markdown-Datei
+
+${plural(n, "app")}, as any cell installs them
+  ${plural(n, "App|Apps")}, auf jeder Plattform wieder installierbar
+
+backups, updates, sign-in rules
+  Backups, Updates, Regeln für die Anmeldung
+
+its ${a.database === "postgres" ? "PostgreSQL" : a.database === "mysql" ? "MySQL" : "MariaDB"} database as SQL
+  die ${a.database === "postgres" ? "PostgreSQL" : a.database === "mysql" ? "MySQL" : "MariaDB"}-Datenbank als SQL
+
+stored object
+  gespeichertes Objekt|gespeicherte Objekte
+
+[plural] key
+  Schlüssel|Schlüssel
+
+People, knowledge, settings
+  Menschen, Wissen, Einstellungen
+
+Writing: ${done} of ${plural(x.apps.length, "app")}
+  Wird geschrieben: ${done} von ${plural(x.apps.length, "App|Apps")}
+
+Writing the export
+  Der Export wird geschrieben
+
+The export is not complete
+  Der Export ist nicht vollständig
+
+Everything, ${bytes(x.bytes)}
+  Alles, ${bytes(x.bytes)}
+
+finished ${ago(x.completed)}
+  exportiert ${ago(x.completed)}
+
+started ${ago(x.started)}
+  gestartet ${ago(x.started)}
+
+, on schedule
+  , nach Plan
+
+, by ${byWhom(x.by)}
+  , von ${byWhom(x.by)}
+
+Export of ${dayOf(l.completed)}
+  Export vom ${dayOf(l.completed)}
+
+A damaged export
+  Ein beschädigter Export
+
+An unfinished export
+  Ein unfertiger Export
+
+From an early version of the platform. You can download it, but no cell can bring it in: its apps could not open their data. Export everything again for one that can.
+  Er stammt aus einer frühen Version der Plattform. Du kannst ihn herunterladen, aber keine Plattform kann ihn hereinholen: Die Apps kämen nicht an ihre Daten. Exportiere alles noch einmal, dann geht es.
+
+From a newer version of the platform than this cell runs. Update this cell and it can come in.
+  Er stammt aus einer neueren Version, als hier läuft. Aktualisiere diese Plattform, dann kannst du ihn hereinholen.
+
+It stopped halfway, or another cell is writing it right now. If none is, delete it.
+  Er brach mittendrin ab, oder eine andere Plattform schreibt ihn gerade. Schreibt keine daran, lösche ihn.
+
+The list of what it holds cannot be read. Delete it and export again.
+  Das Verzeichnis seines Inhalts lässt sich nicht lesen. Lösche ihn und exportiere noch einmal.
+
+comes with its data
+  kommt mit ihren Daten
+
+stays as it is
+  bleibt, wie sie ist
+
+cannot come
+  kann nicht mit
+
+Install
+  Installation
+
+Opens
+  Bereit
+
+opens with its data, ${bytes(a.bytes)}
+  läuft mit ihren Daten, ${bytes(a.bytes)}
+
+opens; it had no data of its own
+  läuft, eigene Daten hatte sie nicht
+
+${a.title} did not come in
+  ${a.title} ist nicht angekommen
+
+Its install or the restore of its data stopped.
+  Die Installation oder das Zurückholen der Daten brach ab.
+
+Open ${a.title}'s change under Changes for every step and its cause
+  Öffne die Änderung von ${a.title} unter Änderungen. Dort steht jeder Schritt und der Grund
+
+Remove ${a.title} on its page, press Look again below, then bring it in again: it comes with its backup
+  Entferne ${a.title} auf der Seite der App, drück unten auf „Noch einmal nachsehen“ und hol sie dann wieder herein. Sie kommt mit ihrem Backup
+
+Remove ${a.title} on its page, then bring the export in again: ${a.title} comes again with its data
+  Entferne ${a.title} auf der Seite der App und hol dann den Export noch einmal herein. ${a.title} kommt wieder mit ihren Daten
+
+restore ${a.restore}
+  =
+
+the lost cell's apps
+  die Apps der verlorenen Plattform
+
+[text] done
+  fertig
+
+Working
+  Läuft
+
+waiting
+  wartet
+
+reading the exports
+  das Laden der Exporte
+
+Take everything out
+  Alles mitnehmen
+
+Set a backup target first
+  Erst ein Ziel für Backups wählen
+
+An export is written into the backup target, beside the backups.
+  Ein Export liegt am selben Ziel wie die Backups.
+
+downloading the export
+  das Herunterladen des Exports
+
+The last export is not complete.
+  Der letzte Export ist nicht vollständig.
+
+${bad} failed
+  ${bad} nicht geklappt
+
+${latest.apps.filter((a) => a.phase === "Completed").length} copied
+  ${latest.apps.filter((a) => a.phase === "Completed").length} kopiert
+
+each with its files, database and stored objects
+  jede mit Dateien, Datenbank und gespeicherten Objekten
+
+What does not move<small>{plural(latest.left.length, "thing")}, each with what to do</small>
+  Was nicht mitkommt<small>{plural(latest.left.length, "Sache|Sachen")}, jeweils mit dem, was zu tun ist</small>
+
+In open formats
+  In offenen Formaten
+
+Starts by itself
+  Neuer Export
+
+Quarterly
+  Quartalsweise
+
+How often an export starts
+  Wie oft ein Export startet
+
+Writing …
+  Wird geschrieben …
+
+Export everything
+  Alles exportieren
+
+{list.every ? "The newest 4 stay. " : ""}Not encrypted: whoever reads the backup target reads it.
+  {list.every ? "Die neuesten 4 Exporte bleiben. " : ""}Ein Export ist nicht verschlüsselt: Wer ans Ziel der Backups kommt, kann ihn lesen.
+
+starting the export
+  der Start des Exports
+
+setting how often an export starts
+  der neue Rhythmus der Exporte
+
+Export of ${x.completed ? new Date(x.completed).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : x.folder}
+  ${x.completed ? `Export vom ${dayOf(x.completed)}` : `Export ${x.folder}`}
+
+It goes from the backup target for good.
+  Er verschwindet endgültig vom Ziel der Backups.
+
+Delete it
+  Löschen
+
+deleting the export
+  das Löschen des Exports
+
+Bring a cell here
+  Plattform herholen
+
+Bringing ${runName(run)} here
+  Ich hole ${runName(run)} hierher
+
+${upper(runName(run))} came in, with gaps
+  ${upper(runName(run))} ${run.folder === BACKUPS ? "sind" : "ist"} da, mit Lücken
+
+${upper(runName(run))} ${run.folder === BACKUPS ? "are" : "is"} here
+  ${upper(runName(run))} ${run.folder === BACKUPS ? "sind" : "ist"} hier
+
+Started ${ago(run.started)} by ${personName(run.by)}${run.folder === BACKUPS ? ", each app from its newest backup with its keys" : ""}${run.resumed ? ", went on by itself after a restart" : ""}
+  Gestartet ${ago(run.started)} von ${personName(run.by)}${run.folder === BACKUPS ? ", jede App aus ihrem neuesten Backup mit ihren Schlüsseln" : ""}${run.resumed ? ", nach einem Neustart von selbst weitergelaufen" : ""}
+
+[tag] Running
+  =
+
+[tag] Failed
+  =
+
+[tag] Completed
+  =
+
+starting the move again
+  der Neustart des Umzugs
+
+${st.done.toLocaleString()} of ${st.total.toLocaleString()}
+  ${st.done.toLocaleString()} von ${st.total.toLocaleString()}
+
+nothing to bring
+  nichts zu holen
+
+stopped; see below
+  abgebrochen, siehe unten
+
+waiting for its turn
+  kommt noch dran
+
+Open
+  Öffnen
+
+Steps of {a.title}
+  Schritte von {a.title}
+
+bringing ${a.title} into the cell
+  das Hereinholen von ${a.title}
+
+${plural(move.waiting.length, "person has", "people have")} not signed in yet
+  ${plural(move.waiting.length, "Person hat|Personen haben")} sich noch nicht angemeldet
+
+Everyone has an invite
+  Alle haben eine Einladung
+
+Passwords never leave a cell: each person sets a new one from an invite.
+  Passwörter verlassen eine Plattform nie. Jede Person legt über die Einladung ein neues fest.
+
+Send the invites
+  Einladungen senden
+
+invite mailed, valid for 7 days
+  Einladung verschickt, 7 Tage gültig
+
+no mail: hand over this one-time password with the console's address
+  keine Mail: Gib dieses Einmalpasswort zusammen mit der Adresse zum Anmelden weiter
+
+sending the invites
+  das Senden der Einladungen
+
+Exported ${ago(f.completed)}: ${plural(f.apps, "app")}, ${plural(f.people, "person", "people")}, ${bytes(f.bytes)}
+  Exportiert ${ago(f.completed)}: ${plural(f.apps, "App|Apps")}, ${plural(f.people, "Person|Personen")}, ${bytes(f.bytes)}
+
+Look inside
+  Hineinsehen
+
+Backups of ${plural(found.apps.length, "app")} that do not run here
+  Backups von ${plural(found.apps.length, "App, die hier nicht läuft", "Apps, die hier nicht laufen")}
+
+${found.newest ? `Newest ${ago(found.newest)}, ` : ""}${bytes(found.bytes)}, the apps alone
+  ${found.newest ? `Das neueste ${ago(found.newest)}, ` : ""}${bytes(found.bytes)}, nur die Apps
+
+Every backup, by app<small>{plural(found.apps.reduce((n, a) => n + a.backups.length, 0), "backup")}</small>
+  Jedes Backup, nach App<small>{plural(found.apps.reduce((n, a) => n + a.backups.length, 0), "Backup|Backups")}</small>
+
+, without its keys
+  , ohne Schlüssel
+
+· ${a.backups.length - 3} older
+  und ${a.backups.length - 3} ältere
+
+No other cell's export is in this backup target. Export the other cell into this same target; it shows up here.
+  An diesem Ziel liegt kein Export einer anderen Plattform. Exportiere die andere an dasselbe Ziel, dann erscheint sie hier.
+
+Set the backup target the other cell used: its exports show up here.
+  Wähl das Ziel, an das die andere Plattform gesichert hat. Dann erscheinen ihre Exporte hier.
+
+Looking into the backup target for apps that do not run here …
+  Ich suche am Ziel der Backups nach Apps, die hier nicht laufen …
+
+Looked ${ago(found.checked)}.
+  Nachgesehen (${ago(found.checked)}).
+
+Not looked yet.
+  Noch nicht nachgesehen.
+
+Look again
+  Noch einmal nachsehen
+
+I could not look for a lost cell's backups.
+  Ich konnte nicht nach den Backups einer verlorenen Plattform suchen.
+
+looking for a lost cell's backups
+  die Suche nach den Backups einer verlorenen Plattform
+
+The exports in the backup target could not be read. Details: ${list.foundError}
+  Die Exporte am Ziel der Backups ließen sich nicht laden. Details: ${list.foundError}
+
+reading the exports in the backup target
+  das Laden der Exporte am Ziel der Backups
+
+asking the cell to look for a lost cell's backups
+  die Suche nach den Backups einer verlorenen Plattform
+
+reading what a move would bring
+  die Vorschau auf den Umzug
+
+Bring the lost cell's apps back
+  Die Apps der verlorenen Plattform zurückholen
+
+Bring ${p.from} here
+  ${p.from} herholen
+
+{lost ? `Each from its newest backup with its keys, the newest from ${ago(p.completed)}.` : `Exported ${ago(p.completed)}.`} Nothing changes until you bring it in.
+  {lost ? `Jede kommt mit ihren Schlüsseln aus ihrem neuesten Backup (das jüngste ${ago(p.completed)}).` : `Das steckt im Export (${ago(p.completed)}).`} Bis du alles hereinholst, ändert sich nichts.
+
+, with its keys
+  , mit ihren Schlüsseln
+
+${p.people.new} new${p.people.admins.length ? `, admins among them: ${p.people.admins.join(", ")}` : ""}${p.people.here.length ? `; ${p.people.here.join(", ")} ${p.people.here.length === 1 ? "is" : "are"} here already and keep${p.people.here.length === 1 ? "s" : ""} the account here` : ""}. Each sets a new password from an invite.
+  ${p.people.new} neu${p.people.admins.length ? `, darunter als Admin: ${p.people.admins.join(", ")}` : ""}${p.people.here.length ? `. ${p.people.here.join(", ")} ${p.people.here.length === 1 ? "ist" : "sind"} schon hier und ${p.people.here.length === 1 ? "behält" : "behalten"} das Konto` : ""}. Jede Person legt über eine Einladung ein neues Passwort fest.
+
+${p.groups} with their members
+  ${p.groups} mit allen Mitgliedern
+
+${plural(p.mail.mailboxes, "mailbox", "mailboxes")}, ${p.mail.messages.toLocaleString()} messages, ${bytes(p.mail.bytes)}
+  ${plural(p.mail.mailboxes, "Postfach|Postfächer")}, ${p.mail.messages.toLocaleString()} Mails, ${bytes(p.mail.bytes)}
+
+${plural(p.knowledge, "entry", "entries")}, with their owners and readers
+  ${plural(p.knowledge, "Eintrag|Einträge")}, mit Besitz und Leserechten
+
+how long backups stay, the update window, the sign-in rules
+  wie lange Backups bleiben, wann Updates laufen, die Regeln für die Anmeldung
+
+not in the export
+  nicht im Export
+
+Does not come: ${l.what}
+  Kommt nicht mit: ${l.what}
+
+Bring it all in
+  Alles hereinholen
+
+bringing the cell in
+  das Hereinholen der Plattform
+
+Reading the exports …
+  Ich lade die Exporte …
+
+[people] People
+  Menschen
+
+[partLine] failed
+  nicht geklappt
+
+[appLine] failed
+  nicht geklappt
+
+[appLine] waiting
+  wartet
+
+[whenOf] starting
+  startet
+
+[database] Database
+  Datenbank

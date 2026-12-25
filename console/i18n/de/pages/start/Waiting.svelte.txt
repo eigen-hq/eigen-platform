@@ -1,0 +1,17 @@
+Good. I am on it.
+  Gut. Ich bin dran.
+
+All right, nothing changes.
+  Alles klar. Es bleibt, wie es ist.
+
+All right, it waits. I bring it up again tomorrow at eight.
+  Alles klar, es wartet. Morgen um acht komme ich darauf zurück.
+
+Asked by {names(r)}
+  {names(r)} {new Set(r.people.map((p) => p.username)).size === 1 ? "fragt" : "fragen"} danach
+
+Look
+  Ansehen
+
+Show the {word(more)} other{more === 1 ? "" : "s"} ›
+  Noch {more === 1 ? "eine Sache" : `${word(more)} Sachen`} zeigen ›

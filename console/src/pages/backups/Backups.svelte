@@ -43,7 +43,7 @@
   import Along from "./Along.svelte";
   import OutSheet from "./OutSheet.svelte";
   import AllSheet from "./AllSheet.svelte";
-  import { backedUp, causeOf, checkFailed, copiesLine, gapLine, head, lateLine, lateOf, nightSays, nightsOf, placeTag, placeTitle, plainOf, quoted, restorable, running, sentenceOf, stamp, stripLines, tests, when } from "./backups";
+  import { backedUp, causeOf, checkFailed, copiesLine, gapLine, head, lateOf, nightSays, nightsOf, oneFewer, placeTag, placeTitle, plainOf, quoted, restorable, running, sentenceOf, stamp, stripLines, tests, when } from "./backups";
   import BringBack from "./BringBack.svelte";
   import CopiesPicture, { type Spot } from "./CopiesPicture.svelte";
   import MoveSheet from "./MoveSheet.svelte";
@@ -238,7 +238,7 @@
     return [
       !target.configured && { key: "target", say: "Nothing leaves the cell yet.", why: "Until then a lost machine takes the data with it.", yes: "Choose a place", open: () => (sheet = "target") },
       failing && { key: `target/${target.recheck?.at.slice(0, 10)}`, say: `No backup gets to ${kindTitle(target)}.`, why: `${causeOf(target, target.recheck?.message)} New backups wait until then.`, yes: "Open the target", open: () => (sheet = "target") },
-      !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${lateLine(p).split(/(?<=\.) /).at(-1)}`, yes: "Fix it with me", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
+      !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${oneFewer}`, yes: "Fix it with me", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
       !failing && !!gap && { key: `sheet/${target.sheet?.at ?? ""}`, ...gap, run: async () => (await takeSheet(), { said: KEEP }) },
       target.configured && !failing && !(target.places ?? []).length && { key: "second", say: "All copies lie in one place.", why: "If that provider fails or locks you out, every copy is gone.", yes: "Add a place", open: () => openPlace("") },
     ];
@@ -249,7 +249,7 @@
     const r = (d.changes ?? []).filter((c) => c.action === "restore").sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
     const b = lastBackup(d.backups);
     if (r && (!b || r.createdAt > b.at)) return `${r.path ? `A file of ${title(r.app)}` : title(r.app)} was brought back from a backup, ${ago(r.createdAt)}.`;
-    return b ? `${b.ok ? "Backed up" : "A backup failed"}, ${ago(b.at)}.` : "Nothing backed up yet.";
+    return !b ? "Nothing backed up yet." : b.ok ? `Backed up, ${ago(b.at)}.` : `A backup failed, ${ago(b.at)}.`;
   });
 </script>
 

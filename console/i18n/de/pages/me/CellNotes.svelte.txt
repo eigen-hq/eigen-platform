@@ -1,0 +1,23 @@
+reading the notes
+  das Laden der Notizen
+
+Every task
+  Alle Aufgaben
+
+About ${title(g.app)}
+  Über ${title(g.app)}
+
+For every task
+  Für alle Aufgaben
+
+One fact, such as: backups go to the office NAS.
+  Eine Tatsache, zum Beispiel: Backups gehen auf das NAS im Büro.
+
+{g.old.length} forgotten, kept 30 days
+  {g.old.length} vergessen, 30 Tage aufgehoben
+
+Another app
+  Andere App
+
+A note about {title(a.name)}
+  Eine Notiz über {title(a.name)}

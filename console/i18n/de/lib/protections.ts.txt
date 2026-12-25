@@ -1,0 +1,161 @@
+Keep attackers out
+  Angreifer aussperren
+
+Attackers
+  Angreifer
+
+stop
+  =
+
+An address that guesses passwords or looks for weak spots is refused for 4 hours.
+  Wer Passwörter durchprobiert oder nach Lücken sucht, bleibt 4 Stunden draußen.
+
+They can try passwords for ever.
+  Sie können endlos Passwörter durchprobieren.
+
+Attackers may try for ever.
+  Angreifer können es endlos versuchen.
+
+Stop known attacks
+  Bekannte Angriffe stoppen
+
+Known attacks
+  Bekannte Angriffe
+
+A request that uses a known hole in web software is stopped before it reaches an app.
+  Anfragen, die eine bekannte Lücke ausnutzen, kommen gar nicht erst bis zu einer App.
+
+A known hole in an app lets them in.
+  Über eine bekannte Lücke in einer App kommen sie herein.
+
+Known attacks reach your apps.
+  Bekannte Angriffe erreichen deine Apps.
+
+Learn from others
+  Von anderen lernen
+
+Attackers others met
+  Angreifer, die andere kennen
+
+Addresses that attacked other servers are refused here too. In return your cell shares the addresses it caught.
+  Wer andere Server angegriffen hat, kommt auch hier nicht herein. Dafür teilt die Plattform die Adressen, die sie selbst abgewehrt hat.
+
+Your cell then knows only its own attackers.
+  Dann kennt die Plattform nur ihre eigenen Angreifer.
+
+Limit each mail sender
+  Mails pro Absender begrenzen
+
+Mail per sender
+  Mails pro Absender
+
+narrow
+  =
+
+Past the limit the rest waits and goes out later. Nothing is lost.
+  Über der Grenze warten weitere Mails und gehen später raus. Verloren geht nichts.
+
+A stolen mailbox can send spam without end.
+  Ein gekapertes Postfach kann endlos Spam verschicken.
+
+One mailbox may send without end.
+  Ein Postfach kann endlos Mails verschicken.
+
+an hour
+  pro Stunde
+
+a day
+  pro Tag
+
+Hold a sender who spams
+  Spam-Absender anhalten
+
+Spam from inside
+  Spam von innen
+
+A mailbox that suddenly sends far more than usual is held, and you decide.
+  Verschickt ein Postfach plötzlich viel mehr als sonst, wird es angehalten, und du entscheidest.
+
+Spam goes on until a person notices.
+  Spam geht weiter raus, bis es jemandem auffällt.
+
+Nobody stops spam from inside.
+  Niemand stoppt Spam von innen.
+
+Slow down a flood
+  Eine Datenflut bremsen
+
+Traffic per app
+  Datenverkehr pro App
+
+Each app sends out at most this much, so nobody can use it to flood others.
+  Mehr als das schickt keine App nach draußen. So kann niemand sie benutzen, um andere mit Daten zu überfluten.
+
+A hijacked app can flood others at full speed.
+  Eine gekaperte App kann andere mit voller Kraft überfluten.
+
+Any app may flood others.
+  Jede App kann andere mit Daten überfluten.
+
+Cut off an app that scans
+  Apps abschneiden, die das Internet absuchen
+
+Scans from an app
+  Scans aus einer App
+
+An app that contacts more servers than this in a minute goes off the network at once.
+  Spricht eine App mehr Server pro Minute an als erlaubt, wird sie sofort vom Netz abgeschnitten.
+
+A hijacked app can look for victims.
+  Eine gekaperte App kann sich im Internet Opfer suchen.
+
+An app may scan the internet.
+  Eine App kann das Internet nach Opfern absuchen.
+
+servers a minute
+  Server pro Minute
+
+Cap each app's AI
+  KI pro App begrenzen
+
+AI per app
+  KI pro App
+
+An app's AI stops for the day at this amount, so a script cannot run up your bill.
+  Ist diese Menge verbraucht, bekommt die App an dem Tag keine KI mehr. So treibt kein Skript deine Rechnung in die Höhe.
+
+A script can spend your month's budget.
+  Ein Skript kann dein Budget für den ganzen Monat verbrauchen.
+
+An app's AI has no limit.
+  Für die KI der Apps gibt es keine Grenze.
+
+tokens a day
+  Tokens pro Tag
+
+Spamhaus, addresses
+  Spamhaus, Adressen
+
+Needs the key of your Spamhaus account. The free account is for non-commercial use; a company's mail needs a paid one.
+  Braucht den Schlüssel deines Kontos bei Spamhaus. Das kostenlose Konto ist nur für nicht kommerzielle Zwecke, für die Mails einer Firma brauchst du ein bezahltes.
+
+Spamhaus, domains
+  Spamhaus, Domains
+
+SpamCop
+  =
+
+Publishes no terms of use. Read its page before you switch it on.
+  Veröffentlicht keine Nutzungsbedingungen. Lies die Seite, bevor du die Liste einschaltest.
+
+SURBL
+  =
+
+Free for fewer than 1,000 people or 250,000 mails a day. Past that, a paid data feed.
+  Kostenlos für weniger als 1.000 Personen oder 250.000 Mails am Tag. Darüber kostet der Zugang zu den Daten.
+
+URIBL
+  =
+
+Free only for non-commercial use with fewer than 100,000 questions a day. Past that, a paid data feed.
+  Kostenlos nur für nicht kommerzielle Zwecke mit weniger als 100.000 Anfragen am Tag. Darüber kostet der Zugang zu den Daten.

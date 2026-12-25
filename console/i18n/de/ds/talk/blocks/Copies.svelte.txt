@@ -1,0 +1,14 @@
+reading where the backups are kept
+  das Laden der Orte für Backups
+
+The backup target is gone.
+  Das Ziel der Backups gibt es nicht mehr.
+
+The backup target
+  Das Ziel der Backups
+
+every backup goes here first
+  jedes Backup geht zuerst hierhin
+
+target
+  Ziel

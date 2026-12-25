@@ -9,6 +9,11 @@
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
 
+  // What people read: the code knows a look by its key and a tone by its mode.
+  const LOOKS: Record<string, string> = { Eigen: "Eigen", Website: "Website", Quieter: "Quieter", Warm: "Warm", Cool: "Cool", Contrast: "Contrast", Monochrome: "Monochrome" };
+  const TONES: Record<Mode, string> = { light: "light", dark: "dark", system: "like your device" };
+  const MODES: [Mode, string][] = [["light", "Light"], ["dark", "Dark"], ["system", "Auto"]];
+
   const previews = $derived(Object.keys(PRESETS).map((name) => ({ name, vars: derive(applyPreset(name, theme.knobs), theme.dark).vars })));
   // A preview carries its own look as variables on its element.
   const wear = (vars: Record<string, string>) => (el: HTMLElement) => {
@@ -17,7 +22,7 @@
   const level = $derived(LEVELS.find((l) => l.level === theme.level)!);
 </script>
 
-<Section icon="palette" title="How the console looks" wide statement={theme.preset ? `${theme.preset}, ${theme.mode === "system" ? "like your device" : theme.mode}` : "A look of your own"}>
+<Section icon="palette" title="How the console looks" wide statement={theme.preset ? `${LOOKS[theme.preset] ?? theme.preset}, ${TONES[theme.mode]}` : "A look of your own"}>
   {#snippet link()}<button class="lk" onclick={() => (look.open = true)}>Adjust everything ›</button>{/snippet}
   <div class="looks" role="radiogroup" aria-label="Look">
     {#each previews as p (p.name)}
@@ -26,12 +31,12 @@
           <i class="bar"><i></i><i></i><i></i></i>
           <i class="page"><i class="sky"></i><i class="line"></i><i class="cards"><i><i class="grad"></i></i><i><i class="col h1"></i><i class="col h2"></i><i class="col h3"></i></i></i><i class="link"></i></i>
         </span>
-        <b>{p.name}</b>
+        <b>{LOOKS[p.name] ?? p.name}</b>
       </button>
     {/each}
   </div>
   <div class="two">
-    <div class="pline0"><span class="cap2">Light or dark</span><Seg label="Light or dark" options={[["light", "Light"], ["dark", "Dark"], ["system", "Auto"]]} bind:value={() => theme.mode, (v: Mode) => theme.setMode(v)} /></div>
+    <div class="pline0"><span class="cap2">Light or dark</span><Seg label="Light or dark" options={MODES} bind:value={() => theme.mode, (v: Mode) => theme.setMode(v)} /></div>
     <div class="pline0"><span class="cap2" title={level.says}>How lively</span><Seg label="How lively" options={LEVELS.map((l): [string, string] => [String(l.level), l.name])} bind:value={() => String(theme.level), (v) => theme.setLevel(+v)} /></div>
   </div>
 </Section>

@@ -1,0 +1,5 @@
+24 hours
+  24 Stunden
+
+${Math.round(v * 1000)} ms
+  =

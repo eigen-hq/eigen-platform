@@ -1,0 +1,65 @@
+Your apps carry the name ${name}
+  Deine Apps tragen den Namen ${name}
+
+Your company has no name here yet
+  Deine Firma hat hier noch keinen Namen
+
+Connected: ${names(as.map((a) => a.name))} with your account
+  Verbunden: ${names(as.map((a) => a.name))} mit deinem Konto
+
+No assistant signed in with your account yet
+  Mit deinem Konto ist noch kein Assistent angemeldet
+
+It shows here as soon as one signs in.
+  Sobald sich einer anmeldet, erscheint er hier.
+
+Backups go to the storage you set up
+  Backups gehen an den Ort, den du eingerichtet hast
+
+No backup target yet: no app is backed up
+  Noch kein Ort für Backups, also ist keine App gesichert
+
+Set one up first.
+  Richte zuerst einen ein.
+
+The cell sends no mail yet
+  Von hier gehen noch keine Mails raus
+
+Invites come back as links to hand over.
+  Einladungen bekommst du als Link zum Weitergeben.
+
+The cell sends mail with its own mail server
+  Mails gehen über den eigenen Mailserver der Plattform raus
+
+The cell sends mail through your mail server
+  Mails gehen über deinen Mailserver raus
+
+${plural(n, "model provider", "model providers")}, the first serves ${m.model ?? "the cell's model"}
+  ${plural(n, "Modellanbieter", "Modellanbieter")}, ${n === 1 ? "er" : "der erste"} liefert ${m.model ?? "das Modell der Plattform"}
+
+No model provider yet: agent tasks wait
+  Noch kein Modellanbieter, Aufgaben für Agenten warten so lange
+
+[plural] machine
+  Server
+
+[plural] machines
+  Server
+
+all ready
+  alles bereit
+
+${ready} ready
+  ${ready} bereit
+
+${plural(n, "account", "accounts")} in the cell
+  ${plural(n, "Konto", "Konten")} auf der Plattform
+
+Only your own account so far
+  Bisher nur dein eigenes Konto
+
+${plural(n, "app", "apps")} in the cell
+  ${plural(n, "App", "Apps")} auf der Plattform
+
+No app installed yet
+  Noch keine App hinzugefügt

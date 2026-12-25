@@ -1,0 +1,65 @@
+${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}
+  ${xs.slice(0, -1).join(", ")} und ${xs[xs.length - 1]}
+
+Could not check ${and(lost.map((r) => `${r.type} ${r.name}`))}: DNS did not answer. It is not known to be missing; the next check looks again.
+  Ich konnte ${and(lost.map((r) => `${r.type} ${r.name}`))} nicht prüfen, das DNS hat nicht geantwortet. Das heißt nicht, dass etwas fehlt. Bei der nächsten Prüfung sehe ich wieder nach.
+
+Receivers may file mail from ${s.domain} as spam: ${and(untrusted)} ${untrusted.length > 1 ? "do" : "does"} not answer yet.
+  Mails von ${s.domain} können beim Empfänger im Spam landen: ${and(untrusted)} ${untrusted.length > 1 ? "antworten" : "antwortet"} noch nicht.
+
+Receivers trust mail from ${s.domain}: SPF, DKIM and DMARC answer.
+  Empfänger vertrauen Mails von ${s.domain}: SPF, DKIM und DMARC antworten.
+
+Mail to ${s.domain} comes to the cell.
+  Mails an ${s.domain} kommen hier an.
+
+Mail to ${s.domain} goes elsewhere until its MX record names ${s.host}.
+  Mails an ${s.domain} gehen woandershin, bis der MX-Eintrag ${s.host} nennt.
+
+The server's name ${s.host} and its address lead to each other, as receivers check.
+  Der Servername ${s.host} und seine Adresse verweisen aufeinander. Genau das prüfen Empfänger.
+
+Receivers check that the server's name and address lead to each other: set ${and(name.filter((r) => !r.set).map((r) => (r.type === "PTR" ? "PTR at the hosting provider" : r.type)))}.
+  Empfänger prüfen, ob Name und Adresse des Servers aufeinander verweisen. Trag noch ein: ${and(name.filter((r) => !r.set).map((r) => (r.type === "PTR" ? "PTR beim Hosting" : r.type)))}.
+
+The daily check of blocklists and MTA-STS has not looked at ${s.domain} yet; it does within the hour.
+  ${s.domain} war bei der täglichen Prüfung von Sperrlisten und MTA-STS noch nicht dran. In der nächsten Stunde ist es so weit.
+
+${l.list} lists ${l.of}, so many receivers refuse or bin the cell's mail. Find what sent spam from it, then ask ${l.list} to remove it${l.lookup ? "" : " at its site"}.
+  ${l.of} steht auf der Sperrliste ${l.list}. Viele Empfänger lehnen Mails von hier deshalb ab oder werfen sie weg. Finde heraus, was Spam verschickt hat, und bitte ${l.list} dann${l.lookup ? "" : " auf deren Seite"}, den Eintrag zu entfernen.
+
+${l.list} lookup
+  Bei ${l.list} nachsehen
+
+${and(unknown.map((l) => l.list))} did not answer the cell's DNS resolver; look the address up there.
+  ${and(unknown.map((l) => l.list))} ${unknown.length > 1 ? "haben" : "hat"} meiner DNS-Abfrage nicht geantwortet. Schlag die Adresse dort selbst nach.
+
+Not on ${and([...new Set(clear)])}.${silent}
+  Steht auf keiner dieser Sperrlisten: ${and([...new Set(clear)])}.${silent}
+
+The blocklists did not answer.${silent}
+  Die Sperrlisten haben nicht geantwortet.${silent}
+
+${first.list} lookup
+  Bei ${first.list} nachsehen
+
+${s.domain} has no MTA-STS policy. It is optional: it makes senders deliver to the cell only over checked TLS.
+  ${s.domain} hat keine MTA-STS-Richtlinie. Nötig ist sie nicht. Mit ihr würden Absender hier nur noch über geprüftes TLS zustellen.
+
+The MTA-STS policy of ${s.domain} names ${s.host}: senders deliver only over checked TLS.
+  Die MTA-STS-Richtlinie von ${s.domain} nennt ${s.host}: Absender stellen nur über geprüftes TLS zu.
+
+The MTA-STS policy of ${s.domain} names ${and(p.mx ?? [])}, not ${s.host}. ${mx?.set ? "Senders that follow it refuse mail to the domain now" : "Once MX names the cell, senders that follow it refuse mail"}: change its mx lines or remove it.
+  Die MTA-STS-Richtlinie von ${s.domain} nennt ${and(p.mx ?? [])}, nicht ${s.host}. ${mx?.set ? "Absender, die sich daran halten, stellen der Domain jetzt nichts mehr zu" : "Sobald der MX-Eintrag hierher zeigt, stellen Absender, die sich daran halten, nichts mehr zu"}. Ändere die mx-Zeilen darin oder entferne die Richtlinie.
+
+${s.domain} has an MTA-STS record, but its policy could not be read${p.detail ? `: ${p.detail}` : "."}
+  ${s.domain} hat einen Eintrag für MTA-STS, aber die Richtlinie ließ sich nicht lesen${p.detail ? `: ${p.detail}` : "."}
+
+The certificate mail apps see expired ${gone < 1 ? "today" : gone === 1 ? "1 day ago" : `${gone} days ago`}, on ${date}. Mail apps refuse to connect until it is renewed.
+  Das Zertifikat für Mailprogramme ist ${gone < 1 ? "heute" : gone === 1 ? "vor einem Tag" : `vor ${gone} Tagen`} abgelaufen, am ${date}. Bis es erneuert ist, verbinden sich Mailprogramme nicht.
+
+Mail apps see a certificate valid until ${date}${days < 15 ? `, ${days < 1 ? "today" : `in ${plural(days, "day")}`}, and it is not renewed yet` : ""}.
+  Das Zertifikat für Mailprogramme gilt bis ${date}${days < 15 ? `, ${days < 1 ? "nur noch heute" : `noch ${plural(days, "Tag|Tage")}`}, und ist noch nicht erneuert` : ""}.
+
+Checked ${ago(h.checked, now)}, again each day. The admins get a mail when something here changes.
+  Geprüft ${ago(h.checked, now)}, und jeden Tag aufs Neue. Ändert sich hier etwas, bekommen die Admins eine Mail.

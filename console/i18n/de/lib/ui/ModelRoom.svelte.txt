@@ -1,0 +1,26 @@
+{Math.round(pct(m))}% of the memory of {m.name} is taken
+  {Math.round(pct(m))} Prozent des Arbeitsspeichers von {m.name} sind belegt
+
+{bytes(m.free)} free of {bytes(m.memory)}
+  {bytes(m.free)} von {bytes(m.memory)} frei
+
+takes no new copies
+  nimmt keine neuen Kopien
+
+fits ${m.copies === 1 ? "1 copy" : `${m.copies} copies`}
+  Platz für ${m.copies === 1 ? "1 Kopie" : `${m.copies} Kopien`}
+
+no room
+  kein Platz
+
+The machines' memory shows once the operator has read it.
+  Wie viel Arbeitsspeicher die Server haben, steht hier, sobald ich nachgesehen habe.
+
+No machine has room for a copy now: every copy waits until one has.
+  Gerade hat kein Server Platz für eine Kopie. Alle warten, bis einer Platz hat.
+
+${room.copies} of ${asked} copies fit now; the others wait until a machine has room.
+  Für ${room.copies} von ${asked} Kopien ist jetzt Platz, ${asked - room.copies === 1 ? "eine wartet" : "die anderen warten"}, bis ein Server Platz hat.
+
+${asked === 1 ? "The copy fits" : `All ${asked} copies fit`} now.
+  ${asked === 1 ? "Für die Kopie" : `Für alle ${asked} Kopien`} ist jetzt Platz.

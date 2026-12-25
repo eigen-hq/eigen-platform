@@ -1,0 +1,26 @@
+At work on it
+  Arbeitet daran
+
+No answer
+  Keine Antwort
+
+Asks you
+  Fragt dich
+
+Go on with
+  Weitermachen mit
+
+A word or a number
+  Ein Wort oder eine Nummer
+
+Find a conversation
+  Gespräch finden
+
+Nothing about "${q.trim()}".
+  Nichts zu „${q.trim()}“.
+
+We have not talked yet. What you ask me stays here, so you can go on with it later.
+  Wir haben noch nicht gesprochen. Was du mich fragst, bleibt hier, und du kannst später damit weitermachen.
+
+{hits.length - shown} more
+  {hits.length - shown} weitere

@@ -1,0 +1,32 @@
+waits for an OK
+  wartet auf ein Ja
+
+[note] done
+  erledigt
+
+Nothing has changed yet.
+  Noch hat sich nichts geändert.
+
+Agents looked into this on their own
+  Das haben sich Agenten von selbst angesehen
+
+solved
+  gelöst
+
+did not finish
+  nicht fertig geworden
+
+still there
+  noch da
+
+change
+  Änderung
+
+changes
+  Änderungen
+
+By agents
+  Von Agenten
+
+All ›
+  Alle ›

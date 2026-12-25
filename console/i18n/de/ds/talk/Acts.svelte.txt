@@ -1,0 +1,38 @@
+Your browser does not let me copy. Select the text instead.
+  Dein Browser lässt mich nicht kopieren. Markier stattdessen den Text.
+
+Getting the voice
+  Stimme wird geladen
+
+Stop reading
+  Vorlesen stoppen
+
+Read aloud
+  Vorlesen
+
+This answer
+  Diese Antwort
+
+This helped
+  Das hat geholfen
+
+This did not help
+  Das hat nicht geholfen
+
+keeping what you said about this answer
+  das Speichern deiner Rückmeldung
+
+What was off?
+  Was hat nicht gepasst?
+
+In your own words
+  In deinen Worten
+
+Try again with this
+  Damit neu versuchen
+
+Only note it
+  Nur notieren
+
+Thank you. I keep that with this answer.
+  Danke. Das merke ich mir zu dieser Antwort.

@@ -1,0 +1,35 @@
+Anthropic
+  =
+
+Create key
+  =
+
+OpenAI
+  =
+
+Create new secret key
+  =
+
+Mistral
+  =
+
+Create new key
+  =
+
+OpenRouter
+  =
+
+Create API Key
+  =
+
+ae
+  =
+
+oe
+  =
+
+ue
+  =
+
+ss
+  =

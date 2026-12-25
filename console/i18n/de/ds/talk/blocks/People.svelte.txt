@@ -1,0 +1,8 @@
+reading who is in {groupName(b.subject ?? "")}
+  das Laden der Mitglieder von {groupName(b.subject ?? "")}
+
+The group {groupName(b.subject ?? "")} is gone.
+  Die Gruppe {groupName(b.subject ?? "")} gibt es nicht mehr.
+
+The group {b.subject} is gone.
+  Die Gruppe {b.subject} gibt es nicht mehr.

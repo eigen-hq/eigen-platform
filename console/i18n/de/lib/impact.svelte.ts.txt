@@ -1,0 +1,32 @@
+Memory
+  Arbeitsspeicher
+
+Reached
+  Erreichbar
+
+Response time
+  Antwortzeit
+
+Errors
+  Fehler
+
+1 day
+  1 Tag
+
+1 week
+  1 Woche
+
+${by} pt
+  ${by} Punkte
+
+${Math.round(s / 60)} min
+  =
+
+[moved] new
+  neu
+
+[?] before
+  vorher
+
+[?] after
+  danach

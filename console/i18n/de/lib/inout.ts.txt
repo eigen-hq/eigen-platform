@@ -1,0 +1,23 @@
+${wide[0]!.title} is open to anyone with the link.
+  ${wide[0]!.title} steht allen offen, die den Link haben.
+
+${plural(wide.length, "app")} are open to anyone with the link.
+  ${plural(wide.length, "App|Apps")} stehen allen offen, die den Link haben.
+
+Support staff can reach your console right now.
+  Gerade hat der Support Zugriff auf deine Console.
+
+${fresh[0]!.app.title} reached a new place on the internet.
+  ${fresh[0]!.app.title} hat eine neue Adresse im Internet aufgerufen.
+
+Your apps reached ${fresh.length} new places on the internet.
+  Deine Apps haben ${fresh.length} neue Adressen im Internet aufgerufen.
+
+Nothing outside reaches your cell.
+  Von außen kommt nichts herein.
+
+People sign in; devices use ${plural(ports, "app's port", "apps' ports")}.
+  Menschen melden sich an, Geräte kommen über ${ports === 1 ? "den Port einer App" : `die Ports von ${ports} Apps`}.
+
+Everyone signs in before getting in.
+  Wer hereinwill, meldet sich erst an.

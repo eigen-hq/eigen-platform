@@ -1,0 +1,38 @@
+the database back to ${time(t)}, from an agent's answer in the console
+  die Datenbank zurück auf den Stand von ${time(t).replace(/^(Heute|Gestern)/, (d) => d.toLowerCase())} Uhr, aus der Antwort eines Agenten in der Console
+
+On its way: the database of ${x.title} goes back to ${time(t)}. What it holds now stays in a safety backup, so this can be undone.
+  Läuft: Die Datenbank von ${x.title} geht auf den Stand von ${time(t).replace(/^(Heute|Gestern)/, (d) => d.toLowerCase())} Uhr zurück. Was jetzt darin steht, bleibt in einem eigenen Backup. So kannst du es rückgängig machen.
+
+reading the database of {b.subject}
+  das Laden der Datenbank von {b.subject}
+
+the database of {b.subject}
+  das Zurückholen der Datenbank von {b.subject}
+
+{b.subject} has no database of its own.
+  {b.subject} hat keine eigene Datenbank.
+
+PostgreSQL
+  =
+
+MariaDB
+  =
+
+MySQL
+  =
+
+${x.growth > 0 ? "+" : "−"}${bytes(Math.abs(x.growth))} in 30 days
+  ${x.growth > 0 ? "+" : "−"}${bytes(Math.abs(x.growth))} in 30 Tagen
+
+Back to which hour
+  Zu welcher Stunde zurück
+
+No copy reaches that hour: step to another.
+  Für diese Stunde gibt es keine Kopie. Geh zu einer anderen.
+
+Its copies do not reach back an hour yet.
+  Die Kopien reichen noch keine Stunde zurück.
+
+Only a PostgreSQL database goes back to a minute; this one comes back with its app's backup.
+  Nur eine PostgreSQL-Datenbank geht auf die Minute genau zurück. Diese kommt mit dem Backup der App wieder.

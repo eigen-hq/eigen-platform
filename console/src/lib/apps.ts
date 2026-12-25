@@ -47,9 +47,9 @@ export function took(seconds: number): string {
   return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
 }
 
-/** When nobody was answered, as one sentence: seconds per day, and the days by name, "today" last. */
+/** When nobody was answered, as one sentence: seconds per day, and the days by name, of which the last is today. */
 export function outageLine(down: number[], days: string[]): string {
-  const off = down.flatMap((n, i) => (n ? [{ n, on: days[i] === "today" ? "today" : `on ${days[i]}` }] : []));
+  const off = down.flatMap((n, i) => (n ? [{ n, on: i === days.length - 1 ? "today" : `on ${days[i]}` }] : []));
   if (!off.length) return "";
   const said =
     off.length > 2

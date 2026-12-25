@@ -1,0 +1,179 @@
+what ran between your apps
+  was zwischen deinen Apps lief
+
+who gets in and what leaves
+  wer reinkommt und was rausgeht
+
+what your apps know
+  was deine Apps wissen
+
+keeps its data in
+  speichert ihre Daten in
+
+shares its database with
+  teilt sich die Datenbank mit
+
+asks the model
+  fragt das Modell
+
+asks the platform for its people
+  fragt für ihre Menschen die Plattform
+
+is worked on by
+  wird betreut von
+
+uses the tools of
+  nutzt die Werkzeuge von
+
+in the last hour
+  in der letzten Stunde
+
+in 24 hours
+  in 24 Stunden
+
+in 30 days
+  in 30 Tagen
+
+what ran ${span}
+  was ${span} lief
+
+[text] Sign-in
+  Anmeldung
+
+Open without the sign-in
+  Offen ohne Anmeldung
+
+No web page
+  Keine Webseite
+
+${title(l.from)} ${VIA[l.via]} it
+  ${title(l.from)} ${VIA[l.via]} ${a.title}
+
+No app uses it yet
+  Noch nutzt es keine App
+
+one account for ${m.gate.web - m.gate.open} of ${plural(m.gate.web, "app")}
+  ein Konto für ${m.gate.web - m.gate.open} von ${plural(m.gate.web, "App", "Apps")}
+
+${x.title} is open without it
+  ${x.title} ist ohne Anmeldung offen
+
+${o.title} opens without the sign-in.
+  ${o.title} lässt sich ohne Anmeldung öffnen.
+
+${bare.length} apps open without the sign-in.
+  ${bare.length} Apps lassen sich ohne Anmeldung öffnen.
+
+Whoever reaches the address gets in${bare.length > 1 ? `: ${new Intl.ListFormat("en").format(bare.map((a) => a.title))}` : ""}. Fine for a public page only.
+  Wer die Adresse aufruft, kommt hinein${bare.length > 1 ? `: ${new Intl.ListFormat("de-DE").format(bare.map((a) => a.title))}` : ""}. Das passt nur für eine öffentliche Seite.
+
+Choose who may open it
+  Zugriff festlegen
+
+No app runs yet.
+  Noch läuft keine App.
+
+${down[0]!.title} needs a look.
+  ${down[0]!.title} braucht einen Blick.
+
+${Word(down.length)} apps need a look.
+  ${Word(down.length)} Apps brauchen einen Blick.
+
+Everything is connected.
+  Alles ist verbunden.
+
+${plural(n, "app")}, one sign-in.
+  ${plural(n, "App", "Apps")}, eine Anmeldung.
+
+${plural(open, "app")} ${open === 1 ? "opens" : "open"} without the sign-in.
+  ${open === 1 ? "Eine App lässt" : `${open} Apps lassen`} sich ohne Anmeldung öffnen.
+
+This is your cell. It is ready for you.
+  Das ist deine Plattform. Sie ist bereit für dich.
+
+Drawing your cell
+  Ich zeichne deine Plattform
+
+your cell
+  deine Plattform
+
+What the lines show
+  Was die Linien zeigen
+
+Connections
+  Verbindungen
+
+Data flow
+  Datenfluss
+
+Light up
+  Hervorheben
+
+What your apps do ›
+  Was deine Apps tun ›
+
+Open {place(sel)![1]}
+  {place(sel)![1]} öffnen
+
+What breaks if ${info.title} is gone, and what does it depend on?
+  Was geht ohne ${info.title} nicht mehr, und wovon hängt es selbst ab?
+
+Ask about it
+  Dazu fragen
+
+Busiest
+  Am meisten los
+
+Nothing was measured
+  Nichts gemessen
+
+I could not read everything just now ({gone.join(", ")}). <button>Try again</button>
+  Gerade konnte ich nicht alles laden. Es fehlt: {gone.join(", ")}. <button>Noch einmal versuchen</button>
+
+Questions about how it fits?
+  Fragen, wie alles zusammenhängt?
+
+What breaks if I remove the shared database?
+  Was geht nicht mehr, wenn ich die gemeinsame Datenbank entferne?
+
+Which app talks to the internet?
+  Welche App spricht mit dem Internet?
+
+Your first app lands in here
+  Hier landet deine erste App
+
+Then you see at a glance who gets in, which apps work together and what leaves your cell. I draw it, you only look.
+  Dann siehst du auf einen Blick, wer reinkommt, welche Apps zusammenarbeiten und was rausgeht. Ich zeichne, du schaust nur.
+
+Your cell, still without an app${people.length ? `, with ${plural(people.length, "person", "people")} in it` : ""}.
+  Deine Plattform, noch ohne App${people.length ? `, mit ${plural(people.length, "Person", "Personen")} darin` : ""}.
+
+Find the first app
+  Erste App aussuchen
+
+We need shared files and calendars
+  Wir brauchen gemeinsame Dateien und Kalender
+
+What do companies like ours start with?
+  Womit fangen Firmen wie unsere an?
+
+[calls] calls
+  spricht mit
+
+[login] Access
+  Zugriff
+
+[db] Databases
+  Datenbanken
+
+[files] Storage
+  Speicher
+
+[ai] AI
+  KI
+
+[prov] AI
+  KI
+
+[aria-label] to
+  zu

@@ -36,7 +36,7 @@
     });
 </script>
 
-<Frame {r} {act} doing="the database of {b.subject}" gone="{b.subject} is no longer in the cell.">
+<Frame {r} {act} reading="reading the database of {b.subject}" doing="the database of {b.subject}" gone="{b.subject} is no longer in the cell.">
   {#snippet children(g)}
     {#if !g.db}
       <p class="none">{b.subject} has no database of its own.</p>

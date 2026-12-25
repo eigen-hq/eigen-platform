@@ -58,7 +58,11 @@ export function sentence(text: string | undefined): string {
   return t.slice(0, sentenceEnd(t, ".!?", 2)).trim();
 }
 
-const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+/** A sentence inside another one: only its first letter gets small, so a name in it stays as it is. */
+export const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** With a full stop at its end, never two: a time in German brings one ("vor 5 Min."). */
+export const stop = (s: string) => (s.endsWith(".") ? s : `${s}.`);
 
 /** An agent's mistake: what went wrong, what it did about it, and the change that followed, if any. */
 export type Oops = { says: string; note: string; follow?: Change };
@@ -75,9 +79,9 @@ export function oops(c: Change, changes: Change[], tasks: Task[], title: string)
   const receipt = t?.answer?.receipt?.change === c.name ? t.answer.receipt.outcome : undefined;
   const bad = c.phase === "Failed" || c.phase === "RolledBack";
   if (!bad && receipt !== "didNotWork") return null;
-  const h = lower(headline(c, title));
+  const h = headline(c, title);
   const follow = c.task ? changes.filter((x) => x.task === c.task && x.name !== c.name && x.createdAt > c.createdAt).sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0] : undefined;
-  const says = `My mistake: I tried to ${h}, and it ${c.phase === "Failed" ? "failed" : c.phase === "RolledBack" ? "did not work" : "did not help"}`;
+  const says = `My mistake: I tried to ${lower(h)}, and it ${c.phase === "Failed" ? "failed" : c.phase === "RolledBack" ? "did not work" : "did not help"}`;
   const what =
     sentence(c.message) ||
     (c.phase === "RolledBack"

@@ -31,11 +31,11 @@ const appId = (name: string) => `app:${name}`;
 const providerId = (p: Pick<BProvider, "name">) =>
   `out:provider:${p.name}`;
 
-/** The country a code names, in English. */
+/** The country a code names, in the language of the page. */
 export function countryName(code?: string): string {
   if (!code) return "";
   try {
-    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+    return new Intl.DisplayNames("en", { type: "region" }).of(code) ?? code;
   } catch {
     return code;
   }

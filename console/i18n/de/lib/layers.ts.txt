@@ -1,0 +1,257 @@
+No
+  Keine
+
+One
+  Eine
+
+Two
+  Zwei
+
+Three
+  Drei
+
+Four
+  Vier
+
+Five
+  Fünf
+
+Six
+  Sechs
+
+Seven
+  Sieben
+
+Eight
+  Acht
+
+Nine
+  Neun
+
+Ten
+  Zehn
+
+Eleven
+  Elf
+
+Twelve
+  Zwölf
+
+${list[0]}, ${list[1]} and ${list[2]}
+  ${list[0]}, ${list[1]} und ${list[2]}
+
+${list.slice(0, 2).join(", ")} and ${list.length - 2} more
+  ${list.slice(0, 2).join(", ")} und ${list.length - 2} weitere
+
+missing for ${who}${required ? ", asked at their next sign-in" : ""}
+  ${who} ${missing.length === 1 ? "hat" : "haben"} noch keinen${required ? ", eingerichtet wird er bei der nächsten Anmeldung" : ""}
+
+everyone who came in signs in with password and phone; ${invited === 1 ? "one more connects theirs" : `${invited} more connect theirs`} at the first sign-in
+  alle, die schon hier waren, melden sich mit Passwort und Handy an, ${invited === 1 ? "eine weitere Person richtet es" : `${invited} weitere richten es`} bei der ersten Anmeldung ein
+
+everyone signs in with password and phone
+  alle melden sich mit Passwort und Handy an
+
+${people.length - invited - missing.length} of ${people.length - invited}
+  ${people.length - invited - missing.length} von ${people.length - invited}
+
+${who} ${missing.length === 1 ? "has" : "have"} no second factor.
+  ${who} ${missing.length === 1 ? "hat" : "haben"} keinen zweiten Faktor.
+
+Attacks
+  Angriffe
+
+${plural(off.length, "protection")} ${off.length === 1 ? "is" : "are"} off
+  ${plural(off.length, "Schutzfunktion|Schutzfunktionen")} ${off.length === 1 ? "ist" : "sind"} aus
+
+wrong passwords and scans are kept out for 4 hours
+  wer Passwörter durchprobiert oder nach Lücken sucht, bleibt 4 Stunden draußen
+
+not known
+  unbekannt
+
+${t.caught} caught today
+  heute ${t.caught} abgewehrt
+
+quiet today
+  heute ruhig
+
+${plural(off.length, "protection")} at the edge ${off.length === 1 ? "is" : "are"} off.
+  ${off.length === 1 ? "Eine Schutzfunktion nach außen ist" : `${Word(off.length)} Schutzfunktionen nach außen sind`} aus.
+
+I cannot see what the edge caught today.
+  Ich kann nicht sehen, was heute abgewehrt wurde.
+
+an admin
+  einen Admin
+
+[who] you
+  dich
+
+Running apps
+  Laufende Apps
+
+the sensor watches every app on ${plural(machines, "machine")}
+  der Sensor beobachtet alle Apps auf ${plural(machines, "Server|Servern")}
+
+the sensor runs on ${watched} of ${plural(machines, "machine")}
+  der Sensor läuft auf ${watched} von ${plural(machines, "Server|Servern")}
+
+${waiting.length} ${waiting.length === 1 ? "waits" : "wait"} for ${who}
+  ${waiting.length} ${waiting.length === 1 ? "wartet" : "warten"} auf ${who}
+
+${watched} of ${machines}
+  ${watched} von ${machines}
+
+${waiting.length === 1 ? "One alert" : `${Word(waiting.length)} alerts`} ${waiting.length === 1 ? "waits" : "wait"} for ${who}.
+  ${waiting.length === 1 ? "Ein Alarm wartet" : `${Word(waiting.length)} Alarme warten`} auf ${who}.
+
+The sensor does not run on ${plural(machines - watched, "machine")}.
+  Auf ${plural(machines - watched, "Server|Servern")} läuft der Sensor nicht.
+
+starts once an app or mailbox needs it
+  der Scanner startet, sobald eine App oder ein Postfach ihn braucht
+
+the scanner is off: files and mail pass unchecked
+  der Scanner ist aus, Dateien und Mails kommen ungeprüft durch
+
+uploads and mail are checked
+  Uploads und Mails werden geprüft
+
+the scanner starts for the first time, which takes a few minutes
+  der Scanner startet zum ersten Mal, das dauert ein paar Minuten
+
+the scanner does not check right now
+  der Scanner prüft gerade nicht
+
+${held} held
+  ${held} zurückgehalten
+
+not checking
+  prüft nicht
+
+The malware scanner is off, so files and mail pass unchecked.
+  Der Scanner für Schadsoftware ist aus. Dateien und Mails kommen ungeprüft durch.
+
+The malware scanner does not check files and mail right now.
+  Der Scanner für Schadsoftware prüft Dateien und Mails gerade nicht.
+
+the first list of known packages is on its way
+  die erste Liste schädlicher Pakete ist unterwegs
+
+the list of known packages is out of date
+  die Liste schädlicher Pakete ist veraltet
+
+every app checked against ${p.malware.index.entries.toLocaleString("en")} known ones
+  alle Apps mit ${p.malware.index.entries.toLocaleString("de-DE")} bekannten schädlichen Paketen verglichen
+
+${open} found
+  ${open} gefunden
+
+list out of date
+  Liste veraltet
+
+none found
+  keine gefunden
+
+${open === 1 ? "A package known as malicious was" : `${open} packages known as malicious were`} found in your apps.
+  In deinen Apps ${open === 1 ? "steckt ein Paket, das als schädlich bekannt ist" : `stecken ${open} Pakete, die als schädlich bekannt sind`}.
+
+The list of known malicious packages is out of date.
+  Die Liste bekannter schädlicher Pakete ist veraltet.
+
+Known holes
+  Bekannte Lücken
+
+the first list of known holes is on its way
+  die erste Liste bekannter Lücken ist unterwegs
+
+the list of known holes is out of date
+  die Liste bekannter Lücken ist veraltet
+
+${plural(scanned, "app")} scanned every night
+  jede Nacht ${plural(scanned, "App|Apps")} geprüft
+
+${due.length} to update
+  ${due.length} zu aktualisieren
+
+nothing to do
+  nichts zu tun
+
+not scanned yet
+  noch nicht geprüft
+
+${due.length === 1 ? `${due[0]!.title} has` : `${Word(due.length)} apps have`} serious holes with a fix, and ${due.length === 1 ? "its update waits" : "their updates wait"} for ${who}.
+  ${due.length === 1 ? `${due[0]!.title} hat` : `${Word(due.length)} Apps haben`} ernste Lücken. ${due.length === 1 ? "Das Update, das sie schließt, wartet" : "Die Updates, die sie schließen, warten"} auf ${who}.
+
+The list of known holes is out of date.
+  Die Liste bekannter Lücken ist veraltet.
+
+each update backs up first and rolls back by itself if it fails
+  jedes Update sichert zuerst und wird von selbst zurückgenommen, wenn es nicht klappt
+
+${n} to update
+  ${n} zu aktualisieren
+
+${n === 1 ? "One app does" : `${Word(n)} apps do`} not run the catalog's version yet.
+  ${n === 1 ? "Eine App läuft" : `${Word(n)} Apps laufen`} noch nicht mit der Version aus dem Katalog.
+
+${coming.length === 1 ? `${coming[0]!.label} joins` : `${Word(coming.length)} more join`} by ${coming.length === 1 ? "itself" : "themselves"} within a day.
+  ${coming.length === 1 ? `Die Schicht „${coming[0]!.label}“ kommt` : `${Word(coming.length)} weitere kommen`} innerhalb eines Tages von selbst dazu.
+
+The one layer I can read is closed.
+  Die eine Schicht, die ich sehen kann, steht.
+
+All ${Word(n).toLowerCase()} layers are closed.
+  ${n === 2 ? "Beide" : `Alle ${Word(n).toLowerCase()}`} Schichten stehen.
+
+${done} of ${n} layers are closed.
+  ${done} von ${n} Schichten ${done === 1 ? "steht" : "stehen"}.
+
+I could not check your protection.
+  Ich konnte deinen Schutz nicht prüfen.
+
+Nothing answered. I try again by myself.
+  Nichts hat geantwortet. Ich versuche es von selbst noch einmal.
+
+Something needs your decision.
+  Hier musst du entscheiden.
+
+Something needs an admin's decision.
+  Hier muss ein Admin entscheiden.
+
+I could not check everything.
+  Ich konnte nicht alles prüfen.
+
+${unknown === 1 ? "One part" : `${Word(unknown)} parts`} did not answer.
+  ${unknown === 1 ? "Ein Teil hat" : `${Word(unknown)} Teile haben`} nicht geantwortet.
+
+You are protected.
+  Du bist geschützt.
+
+${done} of ${n} layers are closed. ${later}
+  ${done} von ${n} Schichten ${done === 1 ? "steht" : "stehen"}. ${later}
+
+You are partly protected.
+  Du bist nur teilweise geschützt.
+
+More failed sign-ins than usual today
+  Heute mehr Fehlversuche als sonst
+
+Nothing unusual
+  Nichts Ungewöhnliches
+
+[value] watched
+  überwacht
+
+[value] checked
+  geprüft
+
+[value] off
+  aus
+
+[value] starting
+  startet
+
+[value] current
+  aktuell

@@ -29,7 +29,10 @@ export const SPAN = {
 export function moved(key: Key, before?: number, after?: number): string {
   if (before === undefined || after === undefined) return "";
   const signed = (d: number, least: number, digits: number, unit: string) => (Math.abs(d) < least ? "" : `${d > 0 ? "+" : "−"}${decimal(Math.abs(d), digits, true)}${unit}`);
-  if (key === "available") return signed((after - before) * 100, 0.05, 1, " pt");
+  if (key === "available") {
+    const by = signed((after - before) * 100, 0.05, 1, "");
+    return by && `${by} pt`;
+  }
   if (before === 0) return after === 0 ? "" : "new";
   return signed(((after - before) / before) * 100, 0.5, 0, "%");
 }

@@ -1,0 +1,62 @@
+Note:
+  =
+
+Tip:
+  =
+
+Warning:
+  =
+
+Before you start:
+  =
+
+Result:
+  =
+
+Concept
+  Hintergrund
+
+Reference
+  Zum Nachschlagen
+
+What they do
+  Was sie tun
+
+Installs
+  Installationen
+
+Your own apps
+  Deine eigenen Apps
+
+What only you finish
+  Was nur du tun kannst
+
+a an and are can do does for how i in is it me my of on or our the to we what when where who why with you your
+  a an and are can do does for how i in is it me my of on or our the to we what when where who why with you your am auf aus bei bin das dein deine dem den der des dich die dir du ein eine einem einen einer er es für hat ich ihr im ist kann kannst können mache machen macht man mein meine meinen mich mir mit muss oder sie sind und uns unser unsere vom von wann warum was wem wen wenn wer werden wie wieso wir wird wo woher wohin zu zum zur
+
+[Get started] Start
+  Einstieg
+
+[kindOf] Task
+  Anleitung
+
+[/] Start
+  Start
+
+[/changes] Changes
+  Änderungen
+
+[/access] Access
+  Zugriff
+
+[/storage] Storage
+  Speicher
+
+[/databases] Databases
+  Datenbanken
+
+[/ai] AI
+  KI
+
+[/guide] Guide
+  Anleitung

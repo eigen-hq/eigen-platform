@@ -212,11 +212,13 @@ export function placeTag(p: Place, now = Date.now()): { tag: string; bad?: boole
 /** The places that have lacked a backup for more than a day (the API's late, E-570): fewer copies than the admin set. */
 export const lateOf = (t?: Target) => (t?.places ?? []).filter((p) => !!p.late);
 
+/** What a place that is behind means for the backups. */
+export const oneFewer = "The backups are safe, there is just one copy fewer than you set.";
+
 /** Why a place is behind, in plain words. */
 export function lateLine(p: Place, now = Date.now()): string {
-  const kept = "The backups are safe, there is just one copy fewer than you set.";
-  if (!p.copy?.copied) return `Nothing has reached it since it was added ${onDay(p.added, now)}. ${kept}`;
-  return `It lacks the backups since ${p.late ? when(p.late, now) : "a while"}. ${kept}`;
+  if (!p.copy?.copied) return `Nothing has reached it since it was added ${onDay(p.added, now)}. ${oneFewer}`;
+  return `It lacks the backups since ${p.late ? when(p.late, now) : "a while"}. ${oneFewer}`;
 }
 
 /** The folder a list of paths shares, without a trailing slash; "" when none. */

@@ -1,0 +1,11 @@
+${plural(back(i), "day")} ago
+  Vor ${plural(back(i), "Tag", "Tagen")}
+
+[plural] copy
+  Backup
+
+copies
+  Backups
+
+, kept for good
+  , dauerhaft behalten

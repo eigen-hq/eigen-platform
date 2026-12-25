@@ -550,9 +550,6 @@ All
 Admin
   Admin
 
-an admin
-  ein Admin
-
 Waits for an admin
   Wartet auf einen Admin
 

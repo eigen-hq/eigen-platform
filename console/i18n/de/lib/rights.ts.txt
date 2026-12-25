@@ -1,0 +1,92 @@
+the state and settings
+  Den Zustand und die Einstellungen
+
+the logs
+  Die Logs
+
+the events
+  Die Ereignisse
+
+the memory and CPU use
+  Den Arbeitsspeicher und die Prozessorlast
+
+the containers
+  Die Container
+
+the backups
+  Die Backups
+
+the tools
+  Die Werkzeuge
+
+Restart ${a}
+  ${a} neu starten
+
+Change ${a}: its settings, resources and version
+  ${a} ändern: Einstellungen, Ressourcen und Version
+
+Copy ${a} to try a change on
+  ${a} kopieren, um eine Änderung auszuprobieren
+
+Back up ${a}
+  ${a} sichern
+
+Propose bringing back a backup of ${a}
+  Vorschlagen, ein Backup von ${a} zurückzuholen
+
+Propose removing ${a}
+  Vorschlagen, ${a} zu entfernen
+
+Use the tools of ${a}
+  Die Werkzeuge von ${a} nutzen
+
+Install apps
+  Apps installieren
+
+Propose deploying an app
+  Vorschlagen, eine App einzurichten
+
+Propose a backup target
+  Einen Ort für die Backups vorschlagen
+
+Propose the mail server
+  Den Mailserver vorschlagen
+
+Propose the mail domain
+  Die Mail-Domain vorschlagen
+
+Propose a model provider
+  Einen KI-Anbieter vorschlagen
+
+Propose a model the cell runs
+  Ein eigenes KI-Modell vorschlagen
+
+Propose letting support in
+  Vorschlagen, den Support hereinzulassen
+
+Use tools outside the cell
+  Werkzeuge von außen nutzen
+
+Message agents outside the cell
+  Agenten von außen anschreiben
+
+Search the web
+  Im Web suchen
+
+Read web pages
+  Webseiten lesen
+
+Keep notes
+  Notizen machen
+
+Read ${app}: its state, logs and backups
+  ${app} ansehen: Zustand, Logs und Backups
+
+Read ${READS[r.tool]} of ${app}
+  ${READS[r.tool]} von ${app} ansehen
+
+for ${app}
+  für ${app}
+
+${does}, and read it
+  ${does}, mit Einblick in die App

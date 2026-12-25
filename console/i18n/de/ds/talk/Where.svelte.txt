@@ -1,0 +1,8 @@
+Your IT
+  Deine IT
+
+At work
+  Arbeitet daran
+
+Answered ${ago(t.finishedAt ?? t.createdAt)}
+  Beantwortet ${ago(t.finishedAt ?? t.createdAt)}

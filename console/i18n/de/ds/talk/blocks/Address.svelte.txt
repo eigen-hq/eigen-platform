@@ -1,0 +1,41 @@
+Anyone
+  Alle
+
+Signed in
+  Mit Anmeldung
+
+Office only
+  Nur im Büro
+
+opens for anyone who reaches the cell
+  für alle zu öffnen, die die Adresse erreichen
+
+opens only for people signed in to the cell
+  nur mit Anmeldung zu öffnen
+
+opens only from your company's network
+  nur aus deinem Firmennetz zu öffnen
+
+${a.title || a.name}: ${short[to].toLowerCase()}, from an agent's answer in the console
+  ${a.title || a.name}: „${short[to]}“, aus der Antwort eines Agenten in der Console
+
+${reachLine(to)}, from now on.
+  Ab jetzt gilt: ${reachLine(to)}.
+
+reading the address of {b.subject}
+  das Laden der Adresse von {b.subject}
+
+the address of {b.subject}
+  das Ändern der Erreichbarkeit von {b.subject}
+
+nobody opens it in a browser
+  im Browser nicht zu öffnen
+
+certificate not renewed
+  Zertifikat nicht erneuert
+
+encrypted until {shortDay(cert.notAfter)}
+  verschlüsselt bis {shortDay(cert.notAfter)}
+
+From where people open it
+  Von wo aus sie sich öffnen lässt

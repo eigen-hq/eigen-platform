@@ -9,7 +9,7 @@
   import { checkLine, checkState, ended, headline, onFail, open, people, pinOf, reading, rollbackLine, rollingBack, roomOnly, safety, tally, type Change } from "../../lib/change";
   import { logoKeys, mark } from "../../lib/logos";
   import { ago } from "../../lib/time";
-  import { oops, sentence, undoable } from "../../lib/weeklog";
+  import { oops, sentence, stop, undoable } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -106,7 +106,7 @@
   const way = $derived(c.action === "install" ? "" : undoable(c) ? "open" : c.phase === "RolledBack" ? "taken" : open(c) && rollbackLine(c) ? "self" : "");
 </script>
 
-<Head title={named(c, name)} sub="{people(c).replace(/^./, (x) => x.toUpperCase())}, {ago(c.createdAt)}." dot={e.tone === "bad" ? "bad" : e.tone === "wait" ? "warn" : ""} acting={c.phase === "Running"}>{@render up()}</Head>
+<Head title={named(c, name)} sub="{people(c).replace(/^./, (x) => x.toUpperCase())}, {stop(ago(c.createdAt))}" dot={e.tone === "bad" ? "bad" : e.tone === "wait" ? "warn" : ""} acting={c.phase === "Running"}>{@render up()}</Head>
 
 {#if mistake}
   <div class="dwrap dtop">

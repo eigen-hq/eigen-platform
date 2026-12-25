@@ -43,8 +43,8 @@ Fine-tune
 Colors, gradient, type and shape, knob by knob
   Farben, Verlauf, Schrift und Form, Regler für Regler
 
-{hard.length === 1 ? "One pair is" : `${hard.length} pairs are`} hard to read: {hard.map((c) => `${c.what.toLowerCase()} (${c.ratio.toFixed(1)}:1, needs ${c.needs})`).join(", ")}.
-  {hard.length === 1 ? "Ein Farbpaar ist" : `${hard.length} Farbpaare sind`} schwer zu lesen: {hard.map((c) => `${c.what} (${c.ratio.toFixed(1).replace(".", ",")}:1, nötig sind ${String(c.needs).replace(".", ",")})`).join(", ")}.
+{hard.length === 1 ? "One pair is" : `${hard.length} pairs are`} hard to read: {hard.map((c) => `${c.what.toLowerCase()} (${decimal(c.ratio)}:1, needs ${decimal(c.needs)})`).join(", ")}.
+  {hard.length === 1 ? "Ein Farbpaar ist" : `${hard.length} Farbpaare sind`} schwer zu lesen: {hard.map((c) => `${c.what} (${decimal(c.ratio)}:1, nötig sind ${decimal(c.needs)})`).join(", ")}.
 
 All text stays readable (WCAG contrast).
   Jeder Text bleibt gut lesbar (Kontrast nach WCAG).

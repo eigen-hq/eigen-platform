@@ -1,0 +1,65 @@
+PostgreSQL
+  =
+
+The default: most apps and BI tools speak it, and it can grow later.
+  Die übliche Wahl: Die meisten Apps und BI-Tools verstehen sie, und sie kann später mitwachsen.
+
+MariaDB
+  =
+
+For an app made for MySQL that also runs on MariaDB, such as BookStack. Open source.
+  Für eine App, die für MySQL gemacht ist und auch mit MariaDB läuft, etwa BookStack. Open Source.
+
+MySQL
+  =
+
+When an app needs MySQL itself. Take MariaDB if the app runs on either.
+  Wenn eine App unbedingt MySQL braucht. Läuft sie mit beiden, nimm MariaDB.
+
+Power BI · Excel
+  Power BI, Excel
+
+DBeaver · Metabase
+  DBeaver, Metabase
+
+Link for code
+  Link für Code
+
+Pick the ${pg ? "PostgreSQL" : "MySQL"} database source${pg ? "" : " (MariaDB speaks MySQL)"}. Keep encryption on: the cell refuses the login without it. If the tool checks the certificate, turn that off; the database's certificate is its own.
+  Wähl als Quelle eine ${pg ? "PostgreSQL" : "MySQL"}-Datenbank${pg ? "" : " (MariaDB spricht MySQL)"}. Lass die Verschlüsselung an, ohne sie wird die Anmeldung abgelehnt. Prüft das Programm das Zertifikat, schalte das aus: Die Datenbank hat ihr eigenes.
+
+user=${encodeURIComponent(l.user)}&password=${encodeURIComponent(l.password)}
+  =
+
+Paste it as the connection URL; the login is in it. It encrypts without checking the certificate.
+  Füg das als Verbindungs-URL ein, die Anmeldung steckt schon darin. Es wird verschlüsselt, ohne das Zertifikat zu prüfen.
+
+postgresql://${who}@${at}/${l.database}?sslmode=require
+  =
+
+For code and tools that take a database URL, as DATABASE_URL.
+  Für Code und Programme, die eine Datenbank-URL nehmen, etwa als DATABASE_URL.
+
+mysql://${who}@${at}/${l.database}?ssl-mode=REQUIRED
+  =
+
+For code and tools that take a database URL. Libraries spell encryption differently: if yours refuses ssl-mode, look up how it requires TLS without checking the certificate.
+  Für Code und Programme, die eine Datenbank-URL nehmen. Jede Bibliothek schreibt die Verschlüsselung anders: Lehnt deine ssl-mode ab, sieh nach, wie sie TLS verlangt, ohne das Zertifikat zu prüfen.
+
+psql "postgresql://${encodeURIComponent(l.user)}@${at}/${l.database}?sslmode=require"
+  =
+
+It asks for the password.
+  Der Befehl fragt nach dem Passwort.
+
+mariadb -h ${l.host} -P ${l.port} -u ${l.user} -p --ssl ${l.database}
+  =
+
+mysql -h ${l.host} -P ${l.port} -u ${l.user} -p --ssl-mode=REQUIRED ${l.database}
+  =
+
+[fields] Database
+  Datenbank
+
+[fields] Password
+  Passwort

@@ -1,0 +1,26 @@
+going back
+  geht zurück
+
+it did not hold
+  hat nicht geklappt
+
+it did not get there
+  nicht fertig geworden
+
+not wanted
+  nicht gewollt
+
+once there is room
+  sobald Platz ist
+
+with a yes
+  mit einem Ja
+
+Before: {turn.before.big}. With this change: {turn.after.big}, {note}.
+  Vorher: {turn.before.big}. Mit dieser Änderung: {turn.after.big}, {note}.
+
+before
+  vorher
+
+[$derived] now
+  jetzt

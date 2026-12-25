@@ -1,0 +1,14 @@
+reading the databases
+  das Laden der Datenbanken
+
+The databases are gone.
+  Die Datenbanken gibt es nicht mehr.
+
+No app has a database yet.
+  Noch hat keine App eine Datenbank.
+
+{x.growth > 0 ? "+" : "−"}{bytes(Math.abs(x.growth))} in 30 days
+  {x.growth > 0 ? "+" : "−"}{bytes(Math.abs(x.growth))} in 30 Tagen
+
+{plural(rest.length, "more", "more")}, together {bytes(rest.reduce((s, x) => s + (x.size ?? 0), 0))}
+  {rest.length === 1 ? "Eine weitere mit" : `${rest.length} weitere, zusammen`} {bytes(rest.reduce((s, x) => s + (x.size ?? 0), 0))}

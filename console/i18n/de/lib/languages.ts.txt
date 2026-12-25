@@ -1,0 +1,11 @@
+English
+  =
+
+Deutsch
+  =
+
+German
+  Deutsch
+
+cell_lang=${l}; path=/; max-age=31536000; samesite=lax${above.includes(".") ? `; domain=${above}; secure` : ""}
+  =
