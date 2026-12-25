@@ -378,7 +378,7 @@
       <p class="cap">{p.credentials.includes("privateKey") ? "One of them is enough. " : ""}What you enter goes only to the setting. I never see it.</p>
     {/if}
     {#if p.sent}
-      <p class="cap">The call went out and does not go again. I hear what came back with your next reply.</p>
+      <p class="cap">{p.operation === "runPlan" ? "This has begun, and nothing of it is done twice. Did it stop on the way? Write to me: I look at what is done and finish the rest." : "The call went out and does not go again. I hear what came back with your next reply."}</p>
       {#if p.outcome}<dl class="tk-dl"><div><dt>outcome</dt><dd class="mono">{p.outcome}</dd></div></dl>{/if}
     {:else if p.ended}
       <p class="cap">I took this back: {p.ended}. Nothing is left to decide.</p>
