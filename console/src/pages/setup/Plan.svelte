@@ -7,6 +7,7 @@
   import { untrack } from "svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { arrived, say } from "@cell/ui/keyboard";
   import type { IconName } from "@cell/ui/icons";
   import { EXTRAS } from "../../lib/extras";
   import { nowhere, takes, waiting } from "../../lib/fits";
@@ -63,8 +64,8 @@
         <span>{inside ? because(a) : "Left out."}{#if tight && inside}{" "}<i>{nowhere(how.get(`app/${a.name}`)) ? "None of your machines can run it yet." : "It waits for room."}</i>{:else if inside && how.get(`app/${a.name}`)?.fits === "unknown"}{" "}<i>How much room it takes shows once it runs.</i>{:else if inside && how.get(`app/${a.name}`)?.why}{" "}<i>{how.get(`app/${a.name}`)?.why}</i>{/if}</span>
         {#if inside && says(a.name)}<em>{says(a.name)}</em>{/if}
       </div>
-      {#if inside}<button type="button" class="x" aria-label="Leave out {callOf(a)}" title="Leave it out" onclick={() => on.out.add(a.name)}><Icon name="x" size={14} /></button>
-      {:else}<button type="button" class="b sm" onclick={() => on.out.delete(a.name)}><Icon name="undo" size={12} />Put back</button>{/if}
+      {#if inside}<button type="button" class="x" use:arrived aria-label="Leave out {callOf(a)}" title="Leave it out" onclick={() => on.out.add(a.name)}><Icon name="x" size={14} /></button>
+      {:else}<button type="button" class="b sm" use:arrived onclick={() => on.out.delete(a.name)}><Icon name="undo" size={12} />Put back<span class="vh"> {callOf(a)}</span></button>{/if}
     </li>
   {/each}
   {#each plan.own as o (o.capability)}
@@ -85,9 +86,9 @@
   <div class="shelf">
     <button type="button" class="lk" aria-expanded={shelf} onclick={() => (shelf = !shelf)}><Icon name="plus" size={14} />Something else</button>
     {#if shelf}
-      <div class="grid">
+      <div class="grid" role="group" aria-label="More apps">
         {#each rest as e (e.name)}
-          <button type="button" onclick={() => on.add(e)} title={e.description}><AppIcon title={e.title} mark={logo(e.name)} size={32} /><span><b>{callOf(e)}</b><small>{e.title}</small></span></button>
+          <button type="button" onclick={() => (on.add(e), say(`${callOf(e)} is in.`))} title={e.description}><AppIcon title={e.title} mark={logo(e.name)} size={32} /><span><b>{callOf(e)}</b><small>{e.title}</small></span></button>
         {/each}
       </div>
     {/if}

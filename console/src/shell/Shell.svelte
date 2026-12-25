@@ -159,7 +159,7 @@
       </button>{/if}
       <a class="av" href={SETTINGS.href} aria-label="Settings of {name}" title="{name}, {roleLine}">{initials(name)}</a>
     </header>
-    <main use:alive>{@render children()}</main>
+    <main use:alive tabindex="-1">{@render children()}</main>
   </div>
 </div>
 

@@ -104,8 +104,12 @@ spec:
             UPDATE settings SET value = to_jsonb(:'door'::text), updated_at = now()
               WHERE key = 'appearance.public.custom_js' AND (value = '""' OR value::text LIKE '%cell-door%' AND value IS DISTINCT FROM to_jsonb(:'door'::text));
             -- What a person set later, such as a sending service, stays.
+            -- Its name follows the company's until somebody changes it here.
+            CREATE TABLE IF NOT EXISTS cell_company (name text NOT NULL);
             UPDATE settings SET value = to_jsonb(:'company'::text), updated_at = now()
-              WHERE key = 'app.site_name' AND value = '"Mailing list"' AND :'company' <> '';
+              WHERE key = 'app.site_name' AND :'company' <> '' AND value IN ('"Mailing list"', (SELECT to_jsonb(name) FROM cell_company));
+            DELETE FROM cell_company WHERE :'company' <> '';
+            INSERT INTO cell_company SELECT :'company' WHERE :'company' <> '';
             UPDATE settings SET value = to_jsonb(:'mailfrom'::text), updated_at = now()
               WHERE key = 'app.from_email' AND value::text LIKE '%listmonk.yoursite.com%' AND :'mailhost' <> '';
             UPDATE settings SET updated_at = now(), value = jsonb_build_array(jsonb_build_object('uuid', gen_random_uuid(), 'name', 'email-cell', 'enabled', true,

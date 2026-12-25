@@ -7,7 +7,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
   import Mascot from "@cell/ui/Mascot.svelte";
-  import { dialog } from "./dialog";
+  import { dialog } from "@cell/ui/keyboard";
   import { more } from "./more";
 
   let {
