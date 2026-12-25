@@ -90,7 +90,7 @@ story("A4", async ({ must, as, skip }) => {
   });
   await must("A key of an account without credit is refused too, and she reads that credit is missing and where to add it.", async () => {
     await connect("sk-of-an-empty-account");
-    await expect(page.getByText("Your account at OpenAI has no credit")).toBeVisible();
+    await expect(page.locator("main").getByText("Your account at OpenAI has no credit")).toBeVisible();
     await expect(page.getByRole("link", { name: /^Add credit at OpenAI/ })).toHaveAttribute("href", /^https:\/\/platform\.openai\.com\//);
     expect((await ai()).providers).toEqual([]);
   });
