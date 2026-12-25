@@ -63,6 +63,8 @@
   let d = $state<Data | null>(null);
   let health = $state<Health | null>(null);
   let failed = $state<unknown>(null);
+  /** Everything has been read once: what waits for the person can be put in its order. */
+  let settled = $state(false);
   // Parts that could not be read for another reason than the person's rights.
   let missed = $state<string[]>([]);
   // The tile whose detail is open, and where its top was in the window.
@@ -168,11 +170,13 @@
       draw();
       await Promise.all([waiting, ...rest]);
       draw();
+      settled = true;
       localStorage.setItem(SEEN, new Date().toISOString());
       missed = lost;
       failed = null;
     } catch (e) {
       failed = e;
+      settled = !!d; // what could be read still counts
     }
   }
   $effect(() => () => clearTimeout(drawn));
@@ -261,6 +265,8 @@
   // What was answered is no longer in the inbox: it stays at its place here.
   let held = $state<{ card: Card; at: number }[]>([]);
   const cards = $derived.by<Card[]>(() => {
+    // All at once: one that comes in late would take the place of the one somebody is about to press.
+    if (!settled) return [];
     const list = inOrder(others, inbox.items);
     const open = list.filter((k) => !held.some((h) => h.card.key === k.key)).sort((x, y) => Number(y.key === front) - Number(x.key === front));
     for (const h of [...held].sort((x, y) => x.at - y.at)) open.splice(h.at, 0, h.card);

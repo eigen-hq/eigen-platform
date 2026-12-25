@@ -5,7 +5,7 @@
 // does not have.
 import { readFileSync } from "node:fs";
 import { test as base, type Browser, type Page } from "@playwright/test";
-import { byKeys } from "./keys.ts";
+import { byKeys } from "@cell/ui/a11y";
 import { open, type Device, type Person } from "./people.ts";
 
 /** One line of a story. later says why no test here proves it: only a real cell can show it, or the product does not keep it yet. */
