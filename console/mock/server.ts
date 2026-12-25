@@ -139,11 +139,30 @@ export class Refused extends Error {
     const raw = rest.find((p) => p.startsWith("raw: "))?.slice(5);
     const [detail, ...next] = rest.filter((p) => !p.startsWith("raw: "));
     const steps = next.map((p) => {
-      const m = p.match(/^(.*) \(([a-z][A-Za-z]+)\)$/);
-      return m ? { text: `${m[1]}.`, operation: m[2] } : { text: p };
+      const m = p.match(/^(.*) \((?:([a-z][A-Za-z]+)|(https:\/\/[^ ()]+))\)$/);
+      return m ? { text: `${m[1]}.`, ...(m[2] ? { operation: m[2] } : { link: m[3] }) } : { text: p };
     });
     this.parts = { ...(detail && { detail }), ...(steps.length && { next: steps }), ...(raw && { raw }), ...parts };
   }
+}
+
+// aiSaysNo is how an AI provider refuses (internal/api/aiprovider.go): the key says how it goes ("wrong", "empty" for no
+// credit, "narrow" for too few rights, "closed" for a model, "down", "busy"). Its list comes for the ones without credit too.
+function aiSaysNo(baseUrl = "https://api.anthropic.com", key: string, model = "") {
+  const host = new URL(baseUrl).host;
+  const at: Record<string, [name: string, keys: string, credit: string]> = {
+    "api.anthropic.com": ["Anthropic", "https://platform.claude.com/keys/api-keys", "https://platform.claude.com/settings/billing"],
+    "api.openai.com": ["OpenAI", "https://platform.openai.com/api-keys", "https://platform.openai.com/settings/organization/billing"],
+  };
+  const [name = "The AI provider", keys, credit] = at[host] ?? [];
+  const there = (page?: string) => (page ? `${name} (${page})` : "the provider.");
+  const no = (status: number, code: string, says: string) => new Refused(status, says, { code: `ai-${code}` });
+  if (key === "wrong") throw no(400, "key", `${name} does not take this key | Often a part is missing at the start or the end, or the key was deleted there. Nothing was saved. | Make a new key at ${there(keys)} | Or copy the one you have once more, all of it. | raw: ${host} refused the key (401)`);
+  if (key === "narrow") throw no(400, "rights", `This key has too few rights | ${name} knows it, but it may not list the models or ask them. Nothing was saved. | Make a key with all rights at ${there(keys)} | raw: ${host} answered 403 (missing_scope)`);
+  if (key === "down") throw no(502, "down", `${name} does not answer right now | The trouble is on their side or on the way there. Your key is not the reason, and nothing was saved. | Try again in a few minutes. | raw: ${host} answered 503`);
+  if (key === "busy" && !model) throw no(502, "busy", `${name} has too much to do right now | Your key is not the reason. Nothing was saved. | Try again in a minute. | raw: ${host} answered 429 (rate_limit_exceeded)`);
+  if (key === "empty" && model) throw no(400, "credit", `Your account at ${keys ? name : "the provider"} has no credit | The key is right, but nobody answers there without credit. A spending limit you set there does the same once it is reached. Nothing was saved. | Add credit at ${there(credit)} | It can take a few minutes until the credit counts. Then try again. | raw: ${host} answered 429 (insufficient_quota)`);
+  if (key === "closed" && /opus|sol/.test(model)) throw no(400, "model", `${name} does not answer with ${model} | The key is right. Your account there cannot use this model, or it ended. Nothing was saved. | Choose another model (askOfferedModels)${host === "api.openai.com" ? " | See which ones you have at OpenAI (https://platform.openai.com/settings/organization/limits)" : ""} | raw: ${host} answered 404 (model_not_found)`);
 }
 
 // nameFree refuses a name an app has, or another install is setting up (internal/api/deploys.go, nameTaken and nameInUse).
@@ -2035,9 +2054,10 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "GET models":
       return c.models;
     case "PUT models": {
-      // The mock checks no key. Providers are pending until the gateway runs
-      // them (E-211, E-280): a few seconds.
-      const { provider = "anthropic", baseUrl, model, fast, monthly } = body as S["ModelsRequest"];
+      // Providers are pending until the gateway runs them (E-211, E-280): a
+      // few seconds.
+      const { provider = "anthropic", baseUrl, model, fast, monthly, apiKey } = body as S["ModelsRequest"];
+      if (apiKey) aiSaysNo(baseUrl, apiKey, model ?? "claude-opus-5-5");
       const cell = provider === "cell";
       // The first one that costs money comes with a limit (E-897).
       const limit = monthly ?? (cell || c.modelsBudget.monthly || c.models.providers.some((x) => x.provider !== "cell") ? undefined : 50);
@@ -2051,7 +2071,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return c.models.providers.filter((p) => p.provider !== "cell").map((p) => offered(c, p));
     case "POST models/offered": {
       const { provider = "anthropic", baseUrl, model = "", apiKey, name } = body as S["ModelsRequest"];
-      if (apiKey === "wrong") throw new Refused(400, "The AI provider does not take this key", { code: "bad-request", detail: "Often a part is missing at the start or the end, or the key was deleted there.", next: [{ text: "Copy it once more, or make a new one." }], raw: "api.anthropic.com refused the key (401)" });
+      if (apiKey) aiSaysNo(baseUrl, apiKey);
       return offered(c, { name: name || provider, provider, baseUrl, model });
     }
     case "PUT models/routing": {

@@ -324,8 +324,8 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	// A kept key was checked when it was set; a new one is checked now. The
 	// open model in the cell has none and starts once it is set.
 	if !keep && p.Provider != cell.ProviderCell {
-		if _, err := s.listModels(r.Context(), p); err != nil {
-			return providerSaidNo(p, err)
+		if err := s.firstQuestion(r.Context(), p); err != nil {
+			return err
 		}
 	}
 	f := p.Name + "."

@@ -34,10 +34,11 @@ The machine is too small for everything Anna wants.
 
 ### A4 The AI gets its key
 
-Anna connects an AI provider, first with a wrong key, then with the right one.
+Anna connects an AI provider, first with a wrong key, then with one of an account without credit, then with the right one.
 
 - The wrong key is refused, with the reason in plain words, and nothing is saved.
-- The right one is tried with a real question. (not yet)
+- A key of an account without credit is refused too, and she reads that credit is missing and where to add it.
+- The right one is tried with a real question.
 - It gets a spending limit by itself.
 
 ### A5 The backups get a place

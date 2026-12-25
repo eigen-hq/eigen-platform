@@ -3,7 +3,7 @@
 import type { components } from "./api/schema";
 
 export type Problem = components["schemas"]["Error"];
-type Way = { text: string; href?: string; label?: string };
+type Way = { text: string; href?: string; label?: string; /** A page outside the cell, such as their account at a provider. */ out?: boolean };
 export type Said = {
   /** What happened, one line. */
   title: string;
@@ -105,7 +105,10 @@ export function said(p: Problem, doing = "", can: { retry?: boolean; ask?: boole
     .filter((s) => !(can.retry && isRetry(s.text)) && !(can.ask && isAsk(s.text)))
     .map((s) => {
       const at = s.operation ? PAGES[s.operation] : undefined;
-      return { text: stop(upper(s.text.trim())), href: at?.[0], label: at?.[1] };
+      const text = stop(upper(s.text.trim()));
+      // What one does on a page elsewhere is what its button says.
+      if (s.link && /^https:\/\//.test(s.link)) return { text, href: s.link, label: text.replace(/\.$/, ""), out: true };
+      return { text, href: at?.[0], label: at?.[1] };
     });
   // Two ways to the same page are one button.
   ways.forEach((w, i) => ways.findIndex((x) => x.href === w.href) < i && ([w.href, w.label] = [undefined, undefined]));

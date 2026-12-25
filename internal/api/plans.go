@@ -701,6 +701,9 @@ func failureText(err error) string {
 	out := []string{e.Msg, e.Detail}
 	if len(e.Next) > 0 {
 		out = append(out, "Next: "+e.Next[0].Text)
+		if link := e.Next[0].Link; link != "" {
+			out = append(out, "It is done at "+link)
+		}
 	}
 	return inSentences(out...)
 }

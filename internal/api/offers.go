@@ -4,10 +4,8 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -205,19 +203,6 @@ func (s *Server) getOffered(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	return nil
 }
 
-// providerSaidNo is why a new provider cannot be used: its key, or nothing
-// answers where it should be.
-func providerSaidNo(p cell.ModelProvider, err error) *Error {
-	if errors.Is(err, cell.ErrModelKey) {
-		return errorf(http.StatusBadRequest, "The AI provider does not take this key | Often a part is missing at the start or the end, or the key was deleted there. | Copy it once more, or make a new one. | raw: %v", err)
-	}
-	host := p.Address()
-	if u, uerr := url.Parse(host); uerr == nil && u.Host != "" {
-		host = u.Host
-	}
-	return errorf(http.StatusBadRequest, "The AI provider does not answer | The cell asked at %s which models there are and got no list. | Check the address, or try again in a minute. | raw: %v", host, err)
-}
-
 // askOffered asks a provider for its models with the key an admin just
 // typed, which is kept nowhere. Without one, a provider that is set
 // answers from what the operator read last.
@@ -248,7 +233,7 @@ func (s *Server) askOffered(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	}
 	if !known {
 		if o.Models, err = s.listModels(r.Context(), p); err != nil {
-			return providerSaidNo(p, err)
+			return providerSaidNo(p, "", err)
 		}
 	}
 	v, err := s.offeredView(view, o)

@@ -14,6 +14,18 @@ test("a failure with its three answers is said as it came", () => {
   });
 });
 
+test("a step done elsewhere is a button to that page", () => {
+  const p = {
+    error: "Your account at OpenAI has no credit", code: "ai-credit", detail: "The key is right.",
+    next: [{ text: "Add credit at OpenAI.", link: "https://platform.openai.com/settings/organization/billing" }, { text: "It can take a few minutes until the credit counts. Then try again." }],
+  };
+  const s = said(p, "", { retry: true });
+  assert.deepEqual(s.ways[0], { text: "Add credit at OpenAI.", href: "https://platform.openai.com/settings/organization/billing", label: "Add credit at OpenAI", out: true });
+  assert.equal(s.again, true);
+  // No other kind of address becomes a link.
+  assert.equal(said({ ...p, next: [{ text: "Look.", link: "javascript:alert(1)" }] }).ways[0]!.href, undefined);
+});
+
 test("a program's text is evidence, never the headline", () => {
   const s = said({ error: "Get https://x: dial tcp: i/o timeout", code: "internal" }, "saving the address");
   assert.equal(s.title, "Saving the address did not work");

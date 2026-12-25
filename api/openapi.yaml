@@ -4484,9 +4484,15 @@ paths:
       description: |
         Connects an AI provider (a model provider) or changes one, by its name
         (E-280); a new one
-        comes last in the order. A new key is first checked: the cell lists
-        the provider's models with it. Only if that works does the provider
-        change. The gateway takes it within a minute; agents need no restart.
+        comes last in the order. A new key is first tried (E-1138): the cell
+        puts one short question to each of the two models with it. Only if
+        they answer does the provider change. A refusal says which it is: `ai-key` (it does
+        not take the key), `ai-credit` (the account there cannot pay),
+        `ai-rights` (the key may do too little), `ai-model` or `ai-refused`
+        (not with this model), `ai-address` (no AI answers there), and
+        `ai-busy` or `ai-down`, which say nothing against the key; `next`
+        links the page in the account there where the person ends it.
+        The gateway takes it within a minute; agents need no restart.
         An agent's call proposes it in its task instead (E-202): the API
         checks the fields and keeps the proposal (202), and a person approves
         it in the task and enters the credentials there. An agent never sends
@@ -4926,7 +4932,8 @@ paths:
         which is kept nowhere: before setModels, to choose its models.
         Without a key a provider that is set answers from the cell's last
         look at its list. A model in the request is taken as its usual one,
-        and the fast one suggested for it.
+        and the fast one suggested for it. It refuses as setModels does;
+        whether the account there can pay, only setModels finds out.
       requestBody:
         content: {application/json: {schema: {$ref: "#/components/schemas/ModelsRequest"}}}
       responses:
@@ -10535,6 +10542,7 @@ components:
             properties:
               text: {type: string}
               operation: {type: string, description: The operationId of this API that does the step.}
+              link: {type: string, format: uri, description: "The page outside the cell where the person does the step, such as their account at an AI provider."}
         evidence: {type: string, description: "The API path of the record that holds the proof, such as /v0/changes/{name}."}
         raw: {type: string, description: "The technical text: an upstream's answer, a Go error. For the one who debugs it."}
         ways: {type: array, items: {$ref: "#/components/schemas/RoomWay"}, description: "On `no-room`: what makes room, the recommended first (E-791)."}

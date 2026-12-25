@@ -1,7 +1,7 @@
 // The first day. These open the cell, in this order; every other test starts
 // in the cell they leave: Office is set up, mail goes out through a provider,
 // Jonas runs the cell with Anna, Lea and Mira work in it.
-import { anna, api, app, comeIn, connectPhone, consoleURL, expect, fresh, isIn, jonas, lea, mailsTo, mira, remember, setPassword } from "./people.ts";
+import { anna, api, app, comeIn, connectPhone, consoleURL, expect, fresh, isIn, jonas, lea, mailsTo, mira, modelHeard, remember, setPassword } from "./people.ts";
 import { story } from "./story.ts";
 
 const inEnglish = "We are a building company with 15 people. We share plans and files, need a calendar, a place for our passwords and signatures on contracts.";
@@ -72,7 +72,7 @@ story("A2", async ({ must, as, skip }) => {
 
 story("A4", async ({ must, as, skip }) => {
   const page = await as(anna);
-  const ai = async () => (await (await api(page, "GET", "/v0/models")).json()) as { configured: boolean; providers: unknown[] };
+  const ai = async () => (await (await api(page, "GET", "/v0/models")).json()) as { configured: boolean; providers: { model: string; fast?: string }[] };
   skip((await ai()).configured, "the AI has its key already");
   await page.goto("/setup#models");
   await page.getByText("Another provider", { exact: true }).click();
@@ -82,11 +82,25 @@ story("A4", async ({ must, as, skip }) => {
   };
   await must("The wrong key is refused, with the reason in plain words, and nothing is saved.", async () => {
     await connect("sk-wrong-one");
-    await expect(page.getByText("The AI provider does not take this key")).toBeVisible();
+    await expect(page.getByText("OpenAI does not take this key")).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Make a new key at OpenAI/ })).toBeVisible();
     expect((await ai()).providers).toEqual([]);
   });
-  await must("It gets a spending limit by itself.", async () => {
+  await must("A key of an account without credit is refused too, and she reads that credit is missing and where to add it.", async () => {
+    await connect("sk-of-an-empty-account");
+    await expect(page.getByText("Your account at OpenAI has no credit")).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Add credit at OpenAI/ })).toHaveAttribute("href", /^https:\/\/platform\.openai\.com\//);
+    expect((await ai()).providers).toEqual([]);
+  });
+  await must("The right one is tried with a real question.", async () => {
+    const before = (await modelHeard()).length;
     await connect("sk-the-right-one");
+    await expect.poll(async () => (await ai()).providers.length).toBe(1);
+    const [its] = (await ai()).providers;
+    const asked = (await modelHeard()).slice(before).filter((q) => q.Last.startsWith("Are you there?")).map((q) => q.Model);
+    expect(asked.sort()).toEqual([its!.model, its!.fast].filter(Boolean).sort());
+  });
+  await must("It gets a spending limit by itself.", async () => {
     await expect(page.locator("main").getByText(/^Thank you\. I can think now.* I spend at most \$50 a month\.$/)).toBeVisible();
   });
 });

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"fmt"
 	"strings"
 	"testing"
@@ -198,7 +197,6 @@ func TestBudget(t *testing.T) {
 	}
 	// "Set the limit to 40 francs": the other limits move along at the
 	// rate, the prices a little above it (E-935).
-	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { return nil, nil }
 	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"model": "claude-opus-4-8", "apiKey": "k"}); code != 200 {
 		t.Fatalf("switch to a known model: %d %v", code, body)
 	}

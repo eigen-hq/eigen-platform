@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"maps"
 	"net/http"
@@ -33,20 +32,20 @@ func TestSetModels(t *testing.T) {
 	if code, _ := h.do("PUT", "/v0/models", "agent", map[string]any{"apiKey": "k1"}); code != 400 {
 		t.Errorf("agent sends the key: %d", code)
 	}
-	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) {
-		return nil, cell.ErrModelKey
+	// Its key is tried with a question before anything is kept.
+	checks := 0
+	h.server.AskModel = func(context.Context, cell.ModelProvider, string) error {
+		checks++
+		return &cell.ProviderRefusal{Why: cell.NoKey, Host: "api.anthropic.com", Status: 401}
 	}
-	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1"}); code != 400 || field(body, "error") != "The AI provider does not take this key" {
+	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1"}); code != 400 || field(body, "code") != "ai-key" || checks != 1 {
 		t.Errorf("failed check: %d %v", code, body)
 	}
-	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) {
-		return nil, errors.New("timeout")
+	if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelSettings}, &corev1.Secret{}); client.IgnoreNotFound(err) != nil || err == nil {
+		t.Errorf("a refused key left settings: %v", err)
 	}
-	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1"}); code != 400 || field(body, "error") != "The AI provider does not answer" {
-		t.Errorf("no answer: %d %v", code, body)
-	}
-	checks := 0
-	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { checks++; return nil, nil }
+	checks = 0
+	h.server.AskModel = func(context.Context, cell.ModelProvider, string) error { checks++; return nil }
 	// A cell- name is one the cell runs: a hosted model under it would be
 	// counted free and never reached (E-230). A provider's name never
 	// looks like one of the cell's.
@@ -306,7 +305,6 @@ func TestModelsUsageAndLimit(t *testing.T) {
 		t.Errorf("usage: %d %s", code, got)
 	}
 
-	h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { return nil, nil }
 	if code, _ := h.do("PUT", "/v0/models", "admin", map[string]any{"apiKey": "k1"}); code != 200 {
 		t.Fatalf("provider: %d", code)
 	}
@@ -380,7 +378,6 @@ func TestFirstLimit(t *testing.T) {
 				t.Fatal(err)
 			}
 			h := newHarness(t, budget, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus}, Data: map[string]string{cell.ModelsStatusKey: string(raw)}})
-			h.server.ListModels = func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { return nil, nil }
 			if code, body := h.do("PUT", "/v0/models", "admin", c.set); code != c.code {
 				t.Fatalf("set: %d %v", code, body)
 			}

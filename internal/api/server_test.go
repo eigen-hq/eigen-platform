@@ -499,6 +499,9 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 	s := &Server{
 		Kube:        asTheAPI(t, kube),
 		Transcripts: &store.Memory{},
+		// No test asks a real AI provider: the one asked here answers.
+		ListModels: func(context.Context, cell.ModelProvider) ([]cell.OfferedModel, error) { return nil, nil },
+		AskModel:   func(context.Context, cell.ModelProvider, string) error { return nil },
 		// Public DNS knows no office device's name.
 		Public:   func(context.Context, string) ([]netip.Addr, error) { return nil, nil },
 		Pods:     podsAsTheAPI(t, k8sfake.NewSimpleClientset(pods...)).CoreV1(),

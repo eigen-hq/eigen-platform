@@ -183,6 +183,11 @@ export async function modelSays(when: string, ...turns: { text?: string; calls?:
   if (!answer.ok) throw new Error(await answer.text());
 }
 
+/** What the played AI provider was asked so far, the newest last: which model, and the last thing somebody said. */
+export async function modelHeard(): Promise<{ Model: string; Last: string }[]> {
+  return (await (await fetch(`${process.env.WORLD_CONTROL}/model`)).json()) ?? [];
+}
+
 /** Pulls a lever of the world (test/world/levers.go): an app falls over, goes on starting, or is well again. */
 export async function lever(what: "break" | "hold" | "heal", namespace: string, workload = "") {
   const answer = await fetch(`${process.env.WORLD_CONTROL}/${what}?${new URLSearchParams({ namespace, workload })}`, { method: "POST" });
