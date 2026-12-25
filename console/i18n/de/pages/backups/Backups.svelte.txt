@@ -1,3 +1,18 @@
+where they go
+  das Ziel
+
+your settings
+  die Einstellungen
+
+the gaps
+  die fehlenden Backups
+
+what changed
+  die Änderungen
+
+your exports
+  die Exporte
+
 As soon as an admin chooses a place outside the cell, I back up everything every night.
   Sobald ein Admin einen Ort außerhalb der Plattform wählt, sichere ich jede Nacht alles.
 
@@ -85,8 +100,8 @@ your backups
 Looking at your backups
   Ich sehe nach deinen Backups
 
-I could not read everything just now ({missed.join(", ")}). <button>Try again</button>
-  Gerade konnte ich nicht alles laden ({missed.map((k) => ({ target: "das Ziel", settings: "die Einstellungen", gaps: "die fehlenden Backups", changes: "die Änderungen", exports: "die Exporte" })[k] ?? k).join(", ")}). <button>Noch einmal versuchen</button>
+I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Try again</button>
+  Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Noch einmal versuchen</button>
 
 Every backup and setting ›
   Alle Backups und Einstellungen ›

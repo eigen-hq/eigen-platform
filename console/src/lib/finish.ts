@@ -2,6 +2,7 @@
 // of the page /finish: what it is about, the fields they fill in, and what
 // came back for their eyes alone.
 import type { components } from "./api/schema";
+import { exact } from "./time.ts";
 
 export type Handoff = components["schemas"]["Handoff"];
 export type Fact = { name: string; label: string; value: string };
@@ -104,7 +105,7 @@ export const long = (name: string) => /private_?key|certificate|kubeconfig/i.tes
 
 const WHEN = /^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$/;
 function said(v: unknown): string {
-  if (typeof v === "string") return WHEN.test(v) ? new Date(v).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : v;
+  if (typeof v === "string") return WHEN.test(v) ? exact(v) : v;
   if (typeof v === "boolean") return v ? "yes" : "no";
   return String(v);
 }

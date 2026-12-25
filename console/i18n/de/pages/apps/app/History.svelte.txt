@@ -4,9 +4,6 @@ Span
 Processor, all containers
   Prozessor, alle Container
 
-${cores(v)} cores
-  ${cores(v)} ${cores(v) === "1" ? "Kern" : "Kerne"}
-
 Memory, all containers
   Arbeitsspeicher, alle Container
 

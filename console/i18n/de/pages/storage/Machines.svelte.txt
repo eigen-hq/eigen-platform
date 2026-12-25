@@ -10,8 +10,8 @@ processor ${decimal(s.before)} → ${decimal(s.now)} cores
 memory ${big(s.before)} → ${big(s.now)}
   Arbeitsspeicher ${big(s.before)} → ${big(s.now)}
 
-${Math.round(v)} cores
-  ${Math.round(v)} ${Math.round(v) === 1 ? "Kern" : "Kerne"}
+core
+  Kern|Kerne
 
 Tap to see what happened
   Ansehen, was passiert ist

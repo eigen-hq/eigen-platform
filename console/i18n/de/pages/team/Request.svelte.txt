@@ -4,11 +4,11 @@ ${firstOf(askers[0]!)} and ${askers.length - 1} others
 Only ${who}
   Nur ${who}
 
-${who} join ${g}
-  ${who} kommen zu ${g}
+${who} join ${groupName(g)}
+  ${who} kommen zu ${groupName(g)}
 
-${who} joins ${g}
-  ${who} kommt zu ${g}
+${who} joins ${groupName(g)}
+  ${who} kommt zu ${groupName(g)}
 
 ${plan?.title ?? r.title} is on its way
   ${plan?.title ?? r.title} ist unterwegs
@@ -136,8 +136,8 @@ Looking at it …
 Pick what does it.
   Wähl aus, welche App es wird.
 
-Needed by {day(until)}.
-  Gebraucht bis zum {day(until)}.
+Needed by {dayIn(until)}.
+  Gebraucht bis zum {dayIn(until)}.
 
 Open
   Öffnen

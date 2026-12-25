@@ -310,7 +310,7 @@
       </Section>
     {/if}
 
-    <Last text={last ? `${cap(last)}.` : `Every change they make is in the log, ${ago(d.changes?.[0]?.createdAt)} the latest.`} label="the agents" did={d.changes ?? []} />
+    <Last text={last ? `${cap(last)}.` : d.changes?.length ? `Every change they make is in the log, ${ago(d.changes[0]!.createdAt)} the latest.` : "Every change they make is in the log."} label="the agents" did={d.changes ?? []} />
   </div>
 {/if}
 

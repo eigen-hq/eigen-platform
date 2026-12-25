@@ -19,11 +19,11 @@ Reached
 {zone.word}, encrypted
   {zone.word}, verschlüsselt
 
-should have renewed${ends ? `, ends ${day(ends)}` : ""}
-  nicht rechtzeitig erneuert${ends ? `, gültig bis ${day(ends).replace(/^(Heute|Gestern)$/, (x) => x.toLowerCase())}` : ""}
+should have renewed${ends ? `, ends ${dayIn(ends)}` : ""}
+  nicht rechtzeitig erneuert${ends ? `, gültig bis ${dayIn(ends)}` : ""}
 
-until ${day(ends)}, ${cert && shared(cert) ? "shared by every address, " : ""}renews itself
-  bis ${day(ends).replace(/^(Heute|Gestern)$/, (x) => x.toLowerCase())}, ${cert && shared(cert) ? "gilt für alle Adressen, " : ""}erneuert sich von selbst
+until ${dayIn(ends)}, ${cert && shared(cert) ? "shared by every address, " : ""}renews itself
+  bis ${dayIn(ends)}, ${cert && shared(cert) ? "gilt für alle Adressen, " : ""}erneuert sich von selbst
 
 mail apps connect encrypted
   Mailprogramme verbinden sich verschlüsselt

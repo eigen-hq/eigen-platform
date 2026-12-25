@@ -8,7 +8,7 @@
   import { plannedTag } from "../../lib/health";
   import { logoKeys, mark } from "../../lib/logos";
   import { sizeOf as big } from "../../lib/room";
-  import { machineName, decimal } from "../../lib/text";
+  import { decimal, machineName, plural } from "../../lib/text";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Tank from "../../ds/viz/Tank.svelte";
@@ -36,7 +36,7 @@
   const gone = $derived(lost ? fates(lost, nodes, apps, cap) : []);
 
   const lights = (n: Node) => [
-    { label: "Processor", p: pct(n.cpuUsed, n.cpu), text: n.cpuUsed === undefined ? "not measured" : `${decimal(n.cpuUsed)} of ${n.cpu} cores` },
+    { label: "Processor", p: pct(n.cpuUsed, n.cpu), text: n.cpuUsed === undefined ? "not measured" : `${decimal(n.cpuUsed)} of ${plural(n.cpu, "core")}` },
     { label: "Memory", p: pct(n.memoryUsed, n.memory), text: n.memoryUsed === undefined ? "not measured" : `${big(n.memoryUsed)} of ${big(n.memory)}` },
     { label: "Disk", p: pct(n.diskUsed, n.disk), text: n.diskUsed === undefined ? "not measured" : `${big(n.diskUsed)} of ${big(n.disk)}` },
   ];

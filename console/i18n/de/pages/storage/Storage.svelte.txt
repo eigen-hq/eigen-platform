@@ -1,3 +1,15 @@
+how much room there is
+  die Größe des Speichers
+
+what each app takes
+  die Belegung
+
+what changed
+  die Änderungen
+
+the last week
+  die letzte Woche
+
 ${l.app} left ${big(l.size)} behind when it was removed.
   Von der entfernten App ${l.app} sind noch ${big(l.size)} übrig.
 
@@ -118,8 +130,8 @@ Looking at your storage
 [about] Storage
   Speicher
 
-I could not read everything just now ({missed.join(", ")}). <button>Try again</button>
-  Gerade konnte ich nicht alles laden ({missed.map((k) => (k === "cap" ? "die Größe des Speichers" : k === "use" ? "die Belegung" : k === "changes" ? "die Änderungen" : k === "usage" ? "die letzte Woche" : k)).join(", ")}). <button>Noch einmal versuchen</button>
+I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Try again</button>
+  Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Noch einmal versuchen</button>
 
 Two ways to more room
   Zwei Wege zu mehr Platz

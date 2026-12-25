@@ -18,11 +18,12 @@
   import Amount from "./Amount.svelte";
   import { pretty } from "./words";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { signOf } from "../../lib/spend";
 
   type Provider = components["schemas"]["ModelProviderView"];
   type Body = components["schemas"]["ModelsRequest"];
   type Offer = components["schemas"]["OfferedModels"];
-  let { provider, first, asks = false, mine, onclose, save }: { provider?: Provider; first: boolean; /** The first setup asks: its question stands above, and there is no way back to cancel to. */ asks?: boolean; /** How the assistant a person already pays for does the work instead (E-893). */ mine?: Snippet; onclose?: () => void; save: (body: Body) => Promise<void> } = $props();
+  let { provider, first, currency = "USD", asks = false, mine, onclose, save }: { provider?: Provider; first: boolean; /** The budget's. */ currency?: string; /** The first setup asks: its question stands above, and there is no way back to cancel to. */ asks?: boolean; /** How the assistant a person already pays for does the work instead (E-893). */ mine?: Snippet; onclose?: () => void; save: (body: Body) => Promise<void> } = $props();
 
   const msg = (e: unknown) => {
     const t = e instanceof Error ? e.message : String(e);
@@ -253,7 +254,7 @@
   {#if limits}
     <div class="cap">
       <span><b>At most a month</b><small>{monthly ? `${asks ? "I pause" : "The agents pause"} there, and tell you before.` : `Nothing stops ${asks ? "me" : "the agents"} but your account there.`}</small></span>
-      <Amount bind:value={monthly} label="At most a month" sign="$" />
+      <Amount bind:value={monthly} label="At most a month" sign={signOf(currency)} />
     </div>
   {/if}
   <div class="acts">

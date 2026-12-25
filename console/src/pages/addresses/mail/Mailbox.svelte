@@ -5,7 +5,7 @@
   import type { components } from "../../../lib/api/schema";
   import { bytes } from "../../../lib/change";
   import { Doing } from "../../../lib/doing.svelte";
-  import { day, dayIn } from "../../../lib/time";
+  import { dayIn, onDay } from "../../../lib/time";
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../../ds/Sheet.svelte";
@@ -83,7 +83,7 @@
   <h3 class="sh-h">Mail passwords</h3>
   <div class="pcard">
     {#each box.passwords as p (p.id)}
-      <Row icon="key" title={p.description} note="made {day(p.created)}">
+      <Row icon="key" title={p.description} note="made {onDay(p.created)}">
         {#snippet trail()}<button class="b" disabled={doing.busy === "pw"} onclick={() => removePassword(p.id)}>End it</button>{/snippet}
       </Row>
     {:else}

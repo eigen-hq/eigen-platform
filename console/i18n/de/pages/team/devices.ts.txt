@@ -175,7 +175,7 @@ Company apps are closed
 Last heard ${ago(d.seen)}
   Letzte Meldung: ${ago(d.seen)}
 
-Company apps close ${day(d.closes)}
+Company apps close on ${day(d.closes)}
   Firmen-Apps schließen am ${day(d.closes)}
 
 ${plural(d.issues.length, "thing")} to do

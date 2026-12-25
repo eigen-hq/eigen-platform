@@ -1,3 +1,9 @@
+the outside tools
+  die Werkzeuge von außen
+
+what changed
+  die Änderungen
+
 ${named(back)}'s database comes back.
   Die Datenbank von ${named(back)} kommt zurück.
 
@@ -58,8 +64,8 @@ Looking at your databases
 [about] Databases
   Datenbanken
 
-I could not read everything just now ({missed.join(", ")}). <button>Try again</button>
-  Gerade konnte ich nicht alles laden ({missed.map((k) => (k === "clients" ? "die Programme von außen" : k === "changes" ? "die Änderungen" : k)).join(", ")}). <button>Noch einmal versuchen</button>
+I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Try again</button>
+  Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Noch einmal versuchen</button>
 
 {plural(dbs.length, "database")}, by size
   {dbs.length === 1 ? "Eine Datenbank" : `${dbs.length} Datenbanken, nach Größe`}
@@ -160,8 +166,8 @@ With its app's backup, night by night
 Growth
   Wachstum
 
-${big(grown)} more ${since ? `since ${day(since)}` : "lately"}
-  ${big(grown)} mehr ${since ? `seit ${day(since).replace(/^(Heute|Gestern)/, (x) => x.toLowerCase())}` : "in letzter Zeit"}
+${big(grown)} more ${since ? `since ${dayIn(since)}` : "lately"}
+  ${big(grown)} mehr ${since ? `seit ${dayIn(since)}` : "in letzter Zeit"}
 
 Hardly growing
   Wächst kaum

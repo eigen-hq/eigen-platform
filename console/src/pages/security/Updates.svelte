@@ -9,7 +9,7 @@
   import { Word } from "../../lib/layers";
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
-  import { ago, day } from "../../lib/time";
+  import { ago, day, dayIn } from "../../lib/time";
   import { behind, isVersion, neverRan, runsIn, stuck, timeline, versionOf, whenOf, type Item } from "../../lib/updates";
   import { clockIn, span, zoneTime } from "../../lib/zone";
   import { visit } from "../../lib/visit";
@@ -299,7 +299,7 @@
       <Section icon="log" title="Lately" statement={back ? `${back === 1 ? "One update" : `${Word(back)} updates`} did not work` : "Every update went well"} wide>
         <div class="month" role="img" aria-label="{plural(lately.length, 'update')} in the last 30 days, {back} did not work">{#each month as d, i (i)}<span title={d.length ? d.map((c) => `${title(c.app)} ${ended(c)}`).join("\n") : undefined}>{#each d.slice(0, 4) as c (c.name)}<i class:bk={c.phase !== "Succeeded"} style:--c={theme.level ? theme.ramp((0.45 * i) / (month.length - 1)) : undefined}></i>{/each}</span>{/each}</div>
         <div class="ax" aria-hidden="true"><span>30 days ago</span><span>today</span></div>
-        <Folk who={lately.slice(0, 8).map((c) => ({ key: c.name, name: title(c.app), note: c.phase === "Succeeded" ? `${versionOf(c)}, ${day(whenOf(c))}` : `${neverRan(c) ? "did not start" : "went back"}, ${day(whenOf(c))}`, kind: "app" as const, mark: logo(c.app).mark, tone: c.phase === "Succeeded" ? undefined : ("warn" as const), href: `/changes/${encodeURIComponent(c.name)}` }))} />
+        <Folk who={lately.slice(0, 8).map((c) => ({ key: c.name, name: title(c.app), note: c.phase === "Succeeded" ? `${versionOf(c)}, ${dayIn(whenOf(c))}` : `${neverRan(c) ? "did not start" : "went back"}, ${dayIn(whenOf(c))}`, kind: "app" as const, mark: logo(c.app).mark, tone: c.phase === "Succeeded" ? undefined : ("warn" as const), href: `/changes/${encodeURIComponent(c.name)}` }))} />
         {#if lately.length > 8}<div class="pline0 end"><a class="lk" href="/changes">All {lately.length} in Changes ›</a></div>{/if}
       </Section>
     {/if}

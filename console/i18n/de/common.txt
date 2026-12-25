@@ -700,9 +700,6 @@ Ruled out
 Back to
   Zurück zu
 
-${cores(v)} cores
-  ${cores(v)} ${cores(v) === "1" ? "Kern" : "Kerne"}
-
 steps
   Schritte
 

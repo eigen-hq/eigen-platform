@@ -100,8 +100,8 @@ reading the task
 Opening the conversation …
   Ich öffne das Gespräch …
 
-, and the assistant of ${t.desk.by} is on it
-  , und der Assistent von ${t.desk.by} ist dran
+, and the assistant of ${byWhom(t.desk.by)} is on it
+  , und der Assistent von ${byWhom(t.desk.by)} ist dran
 
 , about ${about.title}
   , es geht um ${about.title}

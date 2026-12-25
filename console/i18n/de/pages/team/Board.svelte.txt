@@ -73,6 +73,9 @@ Who may open ${title(held)}?
 ${plural(openNow.length, "person", "people")} may open ${title(held)}
   ${!openNow.length ? "Niemand darf" : openNow.length === 1 ? "Eine Person darf" : `${openNow.length} Personen dürfen`} ${title(held)} öffnen
 
+more gets in
+  neu mit Zugriff
+
 more get in
   neu mit Zugriff
 

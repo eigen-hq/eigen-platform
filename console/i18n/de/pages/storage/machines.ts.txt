@@ -94,8 +94,11 @@ While it is away, its apps start on the other machines, unless their data is onl
 If it fails, ${cap.spare.apps.length ? cap.spare.apps.map(title).join(", ") : "its apps"} would not fit on the others: ${big(cap.spare.short)} of memory short.
   Fällt er aus, ${cap.spare.apps.length === 1 ? "hat" : "haben"} ${cap.spare.apps.length ? cap.spare.apps.map(title).join(", ").replace(/, ([^,]*)$/, " und $1") : "seine Apps"} auf den anderen keinen Platz. Es fehlen ${big(cap.spare.short)} Arbeitsspeicher.
 
-its ${plural(n.apps.length, "app")} start on the other machines
-  ${n.apps.length === 1 ? "startet seine App" : `starten seine ${n.apps.length} Apps`} auf den anderen Servern
+its app starts on another machine
+  startet seine App auf einem anderen Server
+
+its ${n.apps.length} apps start on the other machines
+  starten seine ${n.apps.length} Apps auf den anderen Servern
 
 nothing runs on it alone
   fehlt nichts

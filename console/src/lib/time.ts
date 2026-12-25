@@ -105,6 +105,9 @@ export function lastDays<T>(items: T[], at: (x: T) => string, n: number, now = D
   });
 }
 
+/** A moment in full, for the technical part: "27 Nov 2026, 14:02". */
+export const exact = (t: string | number) => new Date(t).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+
 /** The time of day, with seconds, for log-like lists. */
 export const stamp = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 

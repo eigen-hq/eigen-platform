@@ -52,8 +52,11 @@ As fast as it likes
 , ${day.toLocaleString("en")} a day
   , ${day.toLocaleString("de-DE")} pro Tag
 
-Like everyone: ${(senders.hour ?? 0).toLocaleString("en")} an hour, ${(senders.day ?? 0).toLocaleString("en")} a day
-  Wie alle: ${[senders.hour && `${senders.hour.toLocaleString("de-DE")} pro Stunde`, senders.day && `${senders.day.toLocaleString("de-DE")} pro Tag`].filter((x) => x).join(", ") || "keine Grenze"}
+Like everyone: ${[senders.hour && `${senders.hour.toLocaleString("en")} an hour`, senders.day && `${senders.day.toLocaleString("en")} a day`].filter(Boolean).join(", ")}
+  Wie alle: ${[senders.hour && `${senders.hour.toLocaleString("de-DE")} pro Stunde`, senders.day && `${senders.day.toLocaleString("de-DE")} pro Tag`].filter(Boolean).join(", ")}
+
+Like everyone: no limit
+  Wie alle: keine Grenze
 
 How many people get its mail?
   Wie viele Menschen bekommen die Mail?

@@ -40,8 +40,8 @@ Only admins start them now
 {owner}'s own apps spent {money(spent, view.currency)} of {money(view.limit, view.currency)} on AI this month
   Die persönlichen Apps von {owner} haben diesen Monat {money(spent, view.currency)} von {money(view.limit, view.currency)} für KI ausgegeben
 
-Since {ago(a.since)}{a.phase && a.phase !== 'Ready' ? `, ${a.phase.toLowerCase()}` : ''} · {reaches(a)}
-  Gestartet {ago(a.since)}{a.phase && a.phase !== 'Ready' ? `, ${({ Installing: "wird eingerichtet", Updating: "wird aktualisiert", RollingBack: "geht zurück", Restoring: "wird zurückgeholt", NeedsAttention: "braucht einen Blick", Removing: "wird entfernt", Paused: "pausiert" })[a.phase as "Paused"] || "wird geändert"}` : ''} · {reaches(a)}
+Since {ago(a.since)}{a.phase && a.phase !== 'Ready' ? `, ${lower(appStatus(a.phase as Parameters<typeof appStatus>[0]).label)}` : ''} · {reaches(a)}
+  Gestartet {ago(a.since)}{a.phase && a.phase !== 'Ready' ? `, ${lower(appStatus(a.phase as Parameters<typeof appStatus>[0]).label)}` : ''} · {reaches(a)}
 
 Ending: see Changes
   Wird beendet: siehe Änderungen

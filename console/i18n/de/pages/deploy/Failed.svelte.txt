@@ -61,8 +61,8 @@ Show the evidence
 The evidence
   Die Belege
 
-What the platform recorded, {new Date(record.at).toLocaleString()}
-  Was die Plattform festgehalten hat, {new Date(record.at).toLocaleString("de-DE")}
+What the platform recorded, {exact(record.at)}
+  Was die Plattform festgehalten hat, {exact(record.at)}
 
 The change it last ran
   Die letzte Änderung dazu

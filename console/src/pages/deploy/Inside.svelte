@@ -93,7 +93,7 @@
     </div>
   {/if}
   {#if g.out.length && d.stage !== "WaitingForApproval"}
-    <button class="out" onclick={() => (open = "services")} aria-label="Runs without {andList(g.out.map((s) => s.name))}. Open them">
+    <button class="out" onclick={() => (open = "services")} aria-label="{g.out.length} left out: {andList(g.out.map((s) => s.name))}. Add one">
       {#each g.out.slice(0, 6) as s (s.name)}<span class="gh"><AppIcon title={s.name} mark={mark(serviceKeys(s))} size={32} /></span>{/each}
       <b>{g.out.length} left out</b><span class="lk">Add one ›</span>
     </button>

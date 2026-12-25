@@ -89,7 +89,7 @@
       old && {
         key: `old/${old.name}`,
         say: `Let ${titled(nameOf(old))} go?`,
-        why: `It waits since ${ago(old.history.at(-1)?.at ?? old.createdAt)}.`,
+        why: `It still waits; its last step was ${ago(old.history.at(-1)?.at ?? old.createdAt)}.`,
         yes: "Cancel it",
         run: async () => {
           must(await api.POST("/v0/deploys/{name}/cancel", { params: { path: { name: old.name } } }));

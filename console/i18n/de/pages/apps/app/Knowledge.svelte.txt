@@ -190,8 +190,8 @@ Last looked at
 Problem
   =
 
-, since ${new Date(k.problemSince).toLocaleString()}
-  , seit ${new Date(k.problemSince).toLocaleString()}
+, since ${exact(k.problemSince)}
+  , seit ${exact(k.problemSince)}
 
 The error
   Fehler

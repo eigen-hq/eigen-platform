@@ -4,6 +4,9 @@ No app is on the board yet.
 ${n === 1 ? "One job has" : `${n} jobs have`} more than one app.
   Für ${n === 1 ? "eine Aufgabe" : `${n} Aufgaben`} gibt es mehr als eine App.
 
+No job has more than one app.
+  Keine Aufgabe hat mehr als eine App.
+
 Each job has one app.
   Jede App hat ihre eigene Aufgabe.
 

@@ -193,5 +193,8 @@ They work without the web
 switching the agents' web access
   das Umschalten des Web-Zugriffs
 
-Every change they make is in the log, ${ago(d.changes?.[0]?.createdAt)} the latest.
-  Jede Änderung der Agenten wird festgehalten${d.changes?.length ? `, zuletzt ${ago(d.changes[0]?.createdAt)}` : ""}.
+Every change they make is in the log, ${ago(d.changes[0]!.createdAt)} the latest.
+  Jede Änderung der Agenten wird festgehalten, zuletzt ${ago(d.changes[0]!.createdAt)}.
+
+Every change they make is in the log.
+  Jede Änderung der Agenten wird festgehalten.

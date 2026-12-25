@@ -7,6 +7,9 @@
 import type { components } from "./api/schema";
 import { prose, type Block, type Inline } from "./prose.ts";
 
+/** The language the guide is written in: a page in another one says so, and a screen reader reads it right. */
+export const WRITTEN = "en";
+
 export type Guide = components["schemas"]["Guide"];
 export type Section = Guide["sections"][number];
 

@@ -22,7 +22,7 @@ What is inside
 more
   weitere
 
-Runs without {andList(g.out.map((s) => s.name))}. Open them
+{g.out.length} left out: {andList(g.out.map((s) => s.name))}. Add one
   {g.out.length} weggelassen: {andList(g.out.map((s) => s.name))}. Hinzufügen
 
 {g.out.length} left out

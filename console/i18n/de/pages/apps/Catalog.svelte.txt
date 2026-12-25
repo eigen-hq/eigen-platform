@@ -58,8 +58,11 @@ Picked and tested
 {purpose(e) || e.title}: {e.title}. See what comes with it
   {purpose(e) || e.title}: {e.title}. Ansehen, was dazugehört
 
-Install {e.title}
-  {asked[e.name]?.error ? "Noch einmal" : "Installieren"}: {e.title}
+Try again: ${e.title}
+  Noch einmal: ${e.title}
+
+Install ${e.title}
+  ${e.title} installieren
 
 Try again
   Noch einmal

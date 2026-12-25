@@ -1,3 +1,12 @@
+keeping your note
+  das Ändern der Notizen
+
+forgetting the note
+  das Vergessen der Notiz
+
+bringing the note back
+  das Zurückholen der Notiz
+
 today ${clock}
   heute ${clock}
 
@@ -45,9 +54,6 @@ more note
 
 Forgotten. <button>Take it back</button>
   Ist vergessen. <button>Zurücknehmen</button>
-
-keeping your note
-  das Ändern der Notizen
 
 In Knowledge${app.knowledge.off ? ": stays out" : ""}
   ${app.knowledge.off ? "Nicht im Wissen" : "Im Wissen"}

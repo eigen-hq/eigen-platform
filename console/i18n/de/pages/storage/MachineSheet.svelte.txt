@@ -16,8 +16,8 @@ It stopped answering ${ago(m.since)}.
 Running since ${ago(m.since)}, without a break.
   Läuft ohne Unterbrechung, gestartet ${ago(m.since)}.
 
-${decimal(m.cpuUsed)} of ${m.cpu} cores
-  ${decimal(m.cpuUsed)} von ${m.cpu} ${m.cpu === 1 ? "Kern" : "Kernen"}
+${decimal(m.cpuUsed)} of ${plural(m.cpu, "core")}
+  ${decimal(m.cpuUsed)} von ${plural(m.cpu, "Kern|Kernen")}
 
 ${big(m.memoryUsed)} of ${big(m.memory)}
   ${big(m.memoryUsed)} von ${big(m.memory)}
@@ -45,9 +45,6 @@ Cores in use
 
 Memory in use
   Belegter Arbeitsspeicher
-
-${+v.toFixed(1)} cores
-  ${decimal(v)} ${decimal(v) === "1" ? "Kern" : "Kerne"}
 
 Runs
   Darauf läuft
@@ -100,7 +97,7 @@ Started ${ago(m.leaving.since)} by ${byWhom(m.leaving.by)}${m.leaving.data ? `; 
 It cannot go yet
   Er kann noch nicht weg
 
-{removal.apps.length ? `${plural(removal.apps.length, "app")} move to the other machines` : "Nothing runs on it alone"}{removal.data ? `, with ${big(removal.data)} of data` : ""}. It takes about {plural(removal.minutes, "minute")}.
+{removal.apps.length ? `${plural(removal.apps.length, "app")} ${removal.apps.length === 1 ? "moves" : "move"} to the other machines` : "Nothing runs on it alone"}{removal.data ? `, with ${big(removal.data)} of data` : ""}. It takes about {plural(removal.minutes, "minute")}.
   {removal.apps.length ? `${plural(removal.apps.length, "App zieht|Apps ziehen")} auf die anderen Server um` : "Keine App muss umziehen"}{removal.data ? `, ${removal.apps.length ? "mit" : "nur"} ${big(removal.data)} Daten` : ""}. Das dauert etwa {plural(removal.minutes, "Minute|Minuten")}.
 
 goes to ${a.to.map(machineName).join(" or ")}

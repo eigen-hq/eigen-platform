@@ -59,7 +59,7 @@ test("a lost or closed computer says how far it is", () => {
   assert.equal(say({ state: "lost", locked: true }), "Lost, and locked");
   assert.equal(say({ state: "lost", locked: true, erasing: true }), "Lost, erases itself once it is on");
   assert.equal(say({ state: "closed" }), "Company apps are closed");
-  assert.equal(say({ ...bad, closes: "2027-01-05T12:00:00Z" }), "Company apps close 5 January");
+  assert.equal(say({ ...bad, closes: "2027-01-05T12:00:00Z" }), "Company apps close on 5 January");
 });
 
 test("a computer whose person left has to come back, and is nobody's to look after", () => {

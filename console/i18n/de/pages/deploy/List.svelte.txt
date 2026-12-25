@@ -25,8 +25,8 @@ It is on its way.
 Let ${titled(nameOf(old))} go?
   Kann ${titled(nameOf(old))} weg?
 
-It waits since ${ago(old.history.at(-1)?.at ?? old.createdAt)}.
-  Die Installation wartet seit dem ${ago(old.history.at(-1)?.at ?? old.createdAt)}.
+It still waits; its last step was ${ago(old.history.at(-1)?.at ?? old.createdAt)}.
+  Sie wartet noch. Letzter Schritt: ${ago(old.history.at(-1)?.at ?? old.createdAt)}.
 
 Cancel it
   Installation abbrechen

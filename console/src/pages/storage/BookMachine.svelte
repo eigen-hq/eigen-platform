@@ -7,7 +7,7 @@
   import type { components } from "../../lib/api/schema";
   import { money } from "../../lib/deploy";
   import { sizeOf as big } from "../../lib/room";
-  import { machineName } from "../../lib/text";
+  import { machineName, plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -51,7 +51,7 @@
     {#if m?.itself}<p class="why">It got tight, so I booked one within your budget. {m.why ?? ""}</p>{:else if mine?.why && !m}<p class="why">{mine.why}</p>{/if}
     <div class="card" class:hold={!what}>
       <span class="mt neu"><Icon name="server" /></span>
-      <span class="spec"><b>{what ? `${big(what.memory)} of memory` : "Asking what fits …"}</b><small>{what ? `${what.cpu} cores, ${big(what.disk)} of disk` : plan.name}</small></span>
+      <span class="spec"><b>{what ? `${big(what.memory)} of memory` : "Asking what fits …"}</b><small>{what ? `${plural(what.cpu, "core")}, ${big(what.disk)} of disk` : plan.name}</small></span>
       {#if what}<span class="price"><b>{money(what.price, what.currency)}</b><small>a month</small></span>{/if}
     </div>
 

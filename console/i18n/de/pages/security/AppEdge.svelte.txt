@@ -31,7 +31,7 @@ Who can open it
 Who may open {a.title}
   Wer {a.title} öffnen darf
 
-Only ${picked.join(", ")}
+Only ${groupNames(picked).join(", ")}
   Nur ${groupNames(picked).join(", ")}
 
 No group: everyone who works here

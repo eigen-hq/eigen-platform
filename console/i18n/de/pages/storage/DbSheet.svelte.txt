@@ -1,8 +1,8 @@
 Its size is not read
   Größe noch nicht gemessen
 
-{engineOf(db.engine).name} database{app && app.title !== title ? ` of ${app.title || app.name}` : ""}{db.size === null ? "." : db.growth ? `, ${db.growth > 0 ? "+" : ""}${big(db.growth)} since ${day(db.growthSince ?? "")}.` : ", hardly growing."}{app && app.phase !== "Ready" ? (app.phase === "Paused" ? " The app is paused." : " The app needs a look.") : ""}
-  {engineOf(db.engine).name}-Datenbank{app && app.title !== title ? ` von ${app.title || app.name}` : ""}{db.size === null ? "." : db.growth ? `, ${db.growth > 0 ? "+" : "−"}${big(Math.abs(db.growth))} seit ${day(db.growthSince ?? "").replace(/^(Heute|Gestern)/, (x) => x.toLowerCase())}.` : ", wächst kaum."}{app && app.phase !== "Ready" ? (app.phase === "Paused" ? " Die App ist pausiert." : " Die App braucht einen Blick.") : ""}
+{engineOf(db.engine).name} database{app && app.title !== title ? ` of ${app.title || app.name}` : ""}{db.size === null ? "." : db.growth ? `, ${big(Math.abs(db.growth))} ${db.growth > 0 ? "more" : "less"} since ${dayIn(db.growthSince ?? "")}.` : ", hardly growing."}{app && app.phase !== "Ready" ? (app.phase === "Paused" ? " The app is paused." : " The app needs a look.") : ""}
+  {engineOf(db.engine).name}-Datenbank{app && app.title !== title ? ` von ${app.title || app.name}` : ""}{db.size === null ? "." : db.growth ? `, ${big(Math.abs(db.growth))} ${db.growth > 0 ? "mehr" : "weniger"} seit ${dayIn(db.growthSince ?? "")}.` : ", wächst kaum."}{app && app.phase !== "Ready" ? (app.phase === "Paused" ? " Die App ist pausiert." : " Die App braucht einen Blick.") : ""}
 
 Only whole backups
   Nur ganze Backups

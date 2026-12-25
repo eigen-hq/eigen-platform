@@ -136,8 +136,8 @@ Use ${pretty(fast.name)}
 Done. ${pretty(fast.name)} takes over in a minute.
   Erledigt. ${pretty(fast.name)} übernimmt in einer Minute.
 
-If ${host(d.models.providers[0]!)} fails, nobody steps in.
-  ${host(d.models.providers[0]!)} hat noch keine Vertretung.
+If ${d.models.providers[0]!.provider === "cell" ? "your cell's own model" : host(d.models.providers[0]!)} fails, nobody steps in.
+  ${d.models.providers[0]!.provider === "cell" ? "your cell's own model" : host(d.models.providers[0]!)} hat noch keine Vertretung.
 
 A second one keeps us working.
   Fällt der Anbieter aus, springt niemand ein. Mit einem zweiten arbeiten wir weiter.

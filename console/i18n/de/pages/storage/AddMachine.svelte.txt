@@ -1,8 +1,8 @@
 ${big(cap.add.memory)} of memory
   ${big(cap.add.memory)} Arbeitsspeicher
 
-${cap.add.cpu} cores
-  ${cap.add.cpu} ${cap.add.cpu === 1 ? "Kern" : "Kerne"}
+core
+  Kern|Kerne
 
 ${big(cap.add.disk)} of disk
   ${big(cap.add.disk)} Speicherplatz

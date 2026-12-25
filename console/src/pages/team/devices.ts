@@ -112,7 +112,7 @@ export function noteOf(d: Device, ago: (t: string) => string): string {
   if (d.state === "left") return d.back ? "Back, unlocks once it is on" : d.erasing ? "Erases itself once it is on" : d.locked ? "Locked, has to come back" : "Has to come back, locks once it is on";
   if (d.state === "closed") return "Company apps are closed";
   if (d.state === "quiet") return `Last heard ${ago(d.seen)}`;
-  if (d.closes) return `Company apps close ${day(d.closes)}`;
+  if (d.closes) return `Company apps close on ${day(d.closes)}`;
   if (d.issues.length) return d.issues.length > 1 ? `${plural(d.issues.length, "thing")} to do` : d.issues[0]!.say;
   return d.state === "unknown" ? "Could not tell everything" : "All well";
 }

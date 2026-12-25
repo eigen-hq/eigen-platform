@@ -4,7 +4,7 @@ reading who looks after the cell
 Connect your assistant
   Verbinde deinen Assistenten
 
-${who || "It"} is connected.
+${who || "It"} ${tools.length > 1 ? "are" : "is"} connected.
   ${who ? `Verbunden: ${who}` : "Er ist verbunden"}.
 
 The one you already pay for. It signs in with your account here.

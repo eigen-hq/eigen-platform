@@ -127,9 +127,6 @@ Nothing runs right now
 , restarted ${plural(c.restarts, "time")}
   , ${c.restarts === 1 ? "einmal" : `${c.restarts}-mal`} neu gestartet
 
-, ${cores(c.cpuUsed)} cores
-  , ${cores(c.cpuUsed)} ${cores(c.cpuUsed) === "1" ? "Kern" : "Kerne"}
-
 {mb(c.memoryUsed)} of the {mb(c.memoryLimit)} of memory it may use
   {mb(c.memoryUsed)} von höchstens {mb(c.memoryLimit)} Arbeitsspeicher
 

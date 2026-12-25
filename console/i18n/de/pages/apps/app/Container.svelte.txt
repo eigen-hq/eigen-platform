@@ -46,8 +46,8 @@ It says
 Last exit
   Zuletzt beendet
 
-${c.lastExit.reason}, code ${c.lastExit.exitCode}, ${new Date(c.lastExit.at).toLocaleString()}
-  ${c.lastExit.reason}, Code ${c.lastExit.exitCode}, ${new Date(c.lastExit.at).toLocaleString("de-DE")}
+${c.lastExit.reason}, code ${c.lastExit.exitCode}, ${exact(c.lastExit.at)}
+  ${c.lastExit.reason}, Code ${c.lastExit.exitCode}, ${exact(c.lastExit.at)}
 
 Exit message
   Letzte Meldung

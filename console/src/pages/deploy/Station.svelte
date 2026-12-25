@@ -9,6 +9,7 @@
   import type { Install } from "./install.svelte";
   import Limits from "./Limits.svelte";
   import { bare, WORDS } from "./words";
+  import { clock24 } from "../../lib/time";
 
   let { s, phase, onwork, onclose }: { s: Install; phase: Phase; onwork: () => void; onclose: () => void } = $props();
   const d = $derived(s.d!);
@@ -22,7 +23,7 @@
   {#if phase.entries.length}
     <ol>
       {#each phase.entries as h, i (i)}
-        <li><time datetime={h.at}>{new Date(h.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time><i></i><span><b>{word(h.stage)}</b>{#if h.note}<small>{h.note}</small>{/if}</span></li>
+        <li><time datetime={h.at}>{clock24(h.at)}</time><i></i><span><b>{word(h.stage)}</b>{#if h.note}<small>{h.note}</small>{/if}</span></li>
       {/each}
     </ol>
   {/if}

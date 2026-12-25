@@ -7,6 +7,9 @@ Nothing of it ran in your cell.
 Report ›
   Bericht ›
 
+I have a question about them
+  Ich habe eine Frage dazu
+
 I have a question about it
   Ich habe eine Frage dazu
 
@@ -16,14 +19,20 @@ My changes go into the source
 I look for a replacement
   Ich suche einen Ersatz
 
+I could not replace them
+  Ich konnte sie nicht ersetzen
+
 I could not replace it
-  Ich konnte {open.length === 1 ? "es" : "sie"} nicht ersetzen
+  Ich konnte es nicht ersetzen
+
+I swap them
+  Ich tausche sie aus
 
 I swap it
-  Ich tausche {open.length === 1 ? "es" : "sie"} aus
+  Ich tausche es aus
 
-For one that does the same job. Your repository stays as it is.
-  {open.length === 1 ? "Gegen eins, das dasselbe kann." : "Gegen welche, die dasselbe können."} Dein Repository bleibt, wie es ist.
+For {many ? 'others that do' : 'one that does'} the same job. Your repository stays as it is.
+  Gegen {many ? 'welche, die dasselbe können' : 'eins, das dasselbe kann'}. Dein Repository bleibt, wie es ist.
 
 Replace it
   Austauschen
@@ -31,10 +40,13 @@ Replace it
 Use another image
   Ein anderes Image nehmen
 
+Take them out yourself
+  Selbst herausnehmen
+
 Take it out yourself
   Selbst herausnehmen
 
-Build it without, or take an older version.
+Build it without ${many ? "them" : "it"}, or take an older version.
   Bau es ohne Schadsoftware oder nimm eine ältere Version.
 
 From these files and the lock file, then deploy it again.
@@ -52,8 +64,14 @@ What was checked
 Cleaned
   Bereinigt
 
+The malicious packages are out.
+  Die Schadsoftware ist draußen.
+
 The malicious package is out.
   Die Schadsoftware ist draußen.
+
+Your repository still has them: make the same change there.
+  In deinem Repository steckt sie noch. Ändere es dort genauso.
 
 Your repository still has it: make the same change there.
   In deinem Repository steckt sie noch. Ändere es dort genauso.

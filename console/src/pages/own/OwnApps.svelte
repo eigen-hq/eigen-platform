@@ -151,7 +151,7 @@
       <ul class="rooms">
         {#each view.apps as a, i (a.name)}
           {@const going = gone.includes(a.name)}
-          {@const down = a.phase === "Failed"}
+          {@const down = a.phase === "NeedsAttention"}
           <li class:going class:down style:--i={i}>
             {#if removing === a.name && !going}
               <div class="sure" role="group" aria-label={a.title}>

@@ -7,8 +7,8 @@ Shared
 Nobody reads it
   Niemand liest mit
 
-{bytes(sm.used)} of mail, since {day(sm.created)}
-  {sm.used ? `${bytes(sm.used)} Mails` : "noch keine Mails"}, angelegt {day(sm.created).replace(/^\w+$/, (x) => x.toLowerCase()).replace(/^(?=\w+\.)/, "am ")}
+{sm.used ? `${bytes(sm.used)} of mail` : "Empty"}, since {dayIn(sm.created)}
+  {sm.used ? `${bytes(sm.used)} Mails` : "Leer"}, seit {dayIn(sm.created)}
 
 Who reads it
   Wer mitliest

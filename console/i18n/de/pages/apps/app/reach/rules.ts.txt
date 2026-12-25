@@ -61,7 +61,7 @@ It connects only to
 Keeps out ${who}
   Hält ${who} draußen
 
-At most ${limitWords(r.limit)} for ${who === "everyone" ? "each visitor" : `each visitor ${who.replace(/^anyone /, "")}`}
+${r.limit?.perMinute || r.limit?.perDay ? `At most ${limitWords(r.limit)}` : upper(limitWords(r.limit))} for ${who === "everyone" ? "each visitor" : `each visitor ${who.replace(/^anyone /, "")}`}
   ${r.limit?.perMinute || r.limit?.perDay ? "Höchstens" : "Erlaubt nur"} ${limitWords(r.limit)} für jeden Besucher${who === "alle" ? "" : ` ${who.replace(/^alle /, "")}`}
 
 Checks the browser of ${who} first

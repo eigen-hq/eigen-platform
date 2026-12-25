@@ -4,7 +4,7 @@
   // makes the package as the Evidence page does.
   import { api, must } from "../../../lib/api/client";
   import { downloadEvidence, headOf, shortPrint } from "../../../lib/evidence";
-  import { day } from "../../../lib/time";
+  import { dayIn } from "../../../lib/time";
   import Icon from "@cell/ui/Icon.svelte";
   import ProofRing from "../../viz/ProofRing.svelte";
   import Frame from "./Frame.svelte";
@@ -21,7 +21,7 @@
   const fix = (s: NonNullable<typeof r.data>) => s.sections.flatMap((x) => x.gaps).slice(0, 3);
 </script>
 
-<Frame {r} {act} reading="reading the proof since {since ? day(since) : 'then'}" doing="the proof since {since ? day(since) : 'then'}" gone="The evidence is gone.">
+<Frame {r} {act} reading="reading the proof since {since ? dayIn(since) : 'then'}" doing="the proof since {since ? dayIn(since) : 'then'}" gone="The evidence is gone.">
   {#snippet children(s)}
     {@const h = headOf(s)}
     <div class="pf">

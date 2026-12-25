@@ -62,6 +62,8 @@
   let d = $state<Data | null>(null);
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
+  // What did not load, as the line at the end says it.
+  const PART: Record<string, string> = { target: "where they go", settings: "your settings", gaps: "the gaps", changes: "what changed", exports: "your exports" };
 
   async function load(from = api) {
     try {
@@ -263,7 +265,7 @@
   <Waiting title="Looking at your backups" />
 {:else}
   <Head title={h.title} sub={h.sub} dot={h.dot} acting={h.acting} about="Backups">
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
   {#if failed}<Unread what="your backups" error={failed} stale onretry={() => load()} />{/if}
 

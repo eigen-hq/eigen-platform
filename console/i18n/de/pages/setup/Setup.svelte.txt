@@ -7,6 +7,12 @@ Starting …
 Your old cell is moving in.
   Deine alte Plattform zieht gerade ein.
 
+The move stopped halfway.
+  Der Umzug ist auf halbem Weg stehen geblieben.
+
+Your old cell is here, with gaps.
+  Deine alte Plattform ist da, mit Lücken.
+
 Your old cell is here.
   Deine alte Plattform ist da.
 
@@ -46,6 +52,12 @@ reading the setup
 You need not wait for it.
   Du musst nicht darauf warten.
 
+Nothing is lost: the copy it comes from stays as it is.
+  Nichts ist verloren: Die Kopie, aus der sie kommt, bleibt, wie sie ist.
+
+Most of it came along.
+  Das meiste ist mitgekommen.
+
 Everything came along.
   Alles ist mitgekommen.
 
@@ -57,6 +69,12 @@ Which cell should come here?
 
 Where does your old cell keep its copies?
   Wo liegen die Kopien deiner alten Plattform?
+
+Below you see what stopped it, and start it again.
+  Unten siehst du, was ihn aufgehalten hat, und kannst ihn noch einmal starten.
+
+Below you see what is missing and why.
+  Unten siehst du, was fehlt und warum.
 
 Go on here; the move does not need you.
   Mach hier ruhig weiter, der Umzug braucht dich nicht.
@@ -70,5 +88,5 @@ Name the same place here, and I find the old cell in it. From then on this cell 
 Start fresh instead
   Lieber neu anfangen
 
-Started {ago(move.run.started)} by {move.run.by}.
-  Gestartet {ago(move.run.started)} von {move.run.by}.
+Started {ago(move.run.started)} by {on.users.find((u) => u.username === move!.run!.by)?.name || byWhom(move.run.by)}.
+  Gestartet {ago(move.run.started)} von {on.users.find((u) => u.username === move!.run!.by)?.name || byWhom(move.run.by)}.

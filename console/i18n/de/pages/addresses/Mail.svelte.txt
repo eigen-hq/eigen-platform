@@ -304,14 +304,14 @@ Not backed up yet
 Nights kept
   Aufbewahrte Nächte
 
-The night of {day(c.taken)}
-  Stand {day(c.taken).match(/^\w+$/) ? `von ${day(c.taken).toLowerCase()}` : `vom ${day(c.taken)}`}
+The night of {dayIn(c.taken)}
+  Stand {dayIn(c.taken).match(/\d/) ? "vom" : "von"} {dayIn(c.taken)}
 
 An admin has to say yes first. <a>See the change ›</a>
   Erst muss ein Admin Ja sagen. <a>Änderung ansehen ›</a>
 
-Every mailbox goes back to <b>{day(copy.taken)}</b>; what came since is lost.
-  Alle Postfächer gehen zurück auf den Stand <b>{day(copy.taken).match(/^\w+$/) ? `von ${day(copy.taken).toLowerCase()}` : `vom ${day(copy.taken)}`}</b>. Was danach kam, ist dann weg.
+Every mailbox goes back to <b>{dayIn(copy.taken)}</b>; what came since is lost.
+  Alle Postfächer gehen zurück auf den Stand <b>{dayIn(copy.taken).match(/\d/) ? "vom" : "von"} {dayIn(copy.taken)}</b>. Was danach kam, ist dann weg.
 
 Missing a mail?
   Vermisst du eine Mail?

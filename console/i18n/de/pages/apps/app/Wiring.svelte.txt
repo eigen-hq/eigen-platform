@@ -97,8 +97,8 @@ Breaks without {title}
 Measured
   Gemessen
 
-${new Date(view.since).toLocaleString()} to ${new Date(view.at).toLocaleString()}
-  ${new Date(view.since).toLocaleString()} bis ${new Date(view.at).toLocaleString()}
+${exact(view.since)} to ${exact(view.at)}
+  ${exact(view.since)} bis ${exact(view.at)}
 
 ${l.from} to ${l.to}, ${l.via}
   ${l.from} zu ${l.to}, ${l.via}

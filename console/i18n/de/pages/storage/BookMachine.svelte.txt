@@ -10,8 +10,8 @@ ${big(what.memory)} of memory
 Asking what fits …
   Ich frage nach, was passt …
 
-${what.cpu} cores, ${big(what.disk)} of disk
-  ${what.cpu} ${what.cpu === 1 ? "Kern" : "Kerne"}, ${big(what.disk)} Speicherplatz
+${plural(what.cpu, "core")}, ${big(what.disk)} of disk
+  ${plural(what.cpu, "Kern|Kerne")}, ${big(what.disk)} Speicherplatz
 
 Booked
   Gebucht

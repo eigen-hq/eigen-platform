@@ -19,8 +19,11 @@ The log stopped
 Follow again
   Weiter verfolgen
 
-{needle ? `${shown.length} of ${lines.length}` : lines.length} lines
-  {needle ? `${shown.length} von ${lines.length}` : lines.length} {lines.length === 1 ? "Zeile" : "Zeilen"}
+${shown.length} of ${plural(lines.length, "line")}
+  ${shown.length} von ${plural(lines.length, "Zeile|Zeilen")}
+
+line
+  Zeile|Zeilen
 
 Filter lines
   Zeilen filtern

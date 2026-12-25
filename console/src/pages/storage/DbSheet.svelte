@@ -10,7 +10,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { sizeOf as big } from "../../lib/room";
   import { quantity } from "../../lib/text";
-  import { ago, day } from "../../lib/time";
+  import { ago, dayIn } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -65,7 +65,7 @@
   {#snippet lead()}<AppIcon {title} mark={app ? mark(logoKeys(app)) : undefined} size={32} />{/snippet}
   <div class="ds-b first">
     <b>{db.size === null ? "Its size is not read" : big(db.size)}</b>
-    <span>{engineOf(db.engine).name} database{app && app.title !== title ? ` of ${app.title || app.name}` : ""}{db.size === null ? "." : db.growth ? `, ${db.growth > 0 ? "+" : ""}${big(db.growth)} since ${day(db.growthSince ?? "")}.` : ", hardly growing."}{app && app.phase !== "Ready" ? (app.phase === "Paused" ? " The app is paused." : " The app needs a look.") : ""}</span>
+    <span>{engineOf(db.engine).name} database{app && app.title !== title ? ` of ${app.title || app.name}` : ""}{db.size === null ? "." : db.growth ? `, ${big(Math.abs(db.growth))} ${db.growth > 0 ? "more" : "less"} since ${dayIn(db.growthSince ?? "")}.` : ", hardly growing."}{app && app.phase !== "Ready" ? (app.phase === "Paused" ? " The app is paused." : " The app needs a look.") : ""}</span>
   </div>
 
   <h3 class="sh">Bring it back</h3>

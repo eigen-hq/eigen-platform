@@ -58,8 +58,20 @@ Link sent
 Hand it over
   Gib es weiter
 
-[ask] ask
+answers
   antwortet
+
+finds apps
+  findet Apps
+
+looks into alerts
+  prüft Alarme
+
+makes rounds
+  macht Rundgänge
+
+prepares apps
+  bereitet Apps vor
 
 ${firstName(stale[0]!)}'s invitation ran out.
   Die Einladung für ${firstName(stale[0]!)} ist abgelaufen.
@@ -210,18 +222,3 @@ the team
 
 Agent {s.agent}
   =
-
-[diagnose] diagnose
-  repariert
-
-[request] request
-  findet Apps
-
-[alert] alert
-  prüft Alarme
-
-[round] round
-  macht Rundgänge
-
-[package] package
-  bereitet Apps vor

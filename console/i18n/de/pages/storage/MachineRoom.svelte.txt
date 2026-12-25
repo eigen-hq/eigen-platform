@@ -1,5 +1,5 @@
-${decimal(n.cpuUsed)} of ${n.cpu} cores
-  ${decimal(n.cpuUsed)} von ${n.cpu} ${n.cpu === 1 ? "Kern" : "Kernen"}
+${decimal(n.cpuUsed)} of ${plural(n.cpu, "core")}
+  ${decimal(n.cpuUsed)} von ${plural(n.cpu, "Kern|Kernen")}
 
 ${big(n.memoryUsed)} of ${big(n.memory)}
   ${big(n.memoryUsed)} von ${big(n.memory)}

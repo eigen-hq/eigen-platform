@@ -15,6 +15,8 @@
   import Row from "../../../ds/page/Row.svelte";
   import Seg from "../../../ds/page/Seg.svelte";
   import Bar from "../../../ds/viz/Bar.svelte";
+  import { lower } from "../../../lib/weeklog";
+  import { appStatus } from "../../../lib/phase";
 
   type View = components["schemas"]["OwnApps"];
   type OwnApp = View["apps"][number];
@@ -106,7 +108,7 @@
     <div class="card">
       {#each mine as a (a.name)}
         {@const gone = ended.includes(a.name)}
-        <Row title={a.title} note="Since {ago(a.since)}{a.phase && a.phase !== 'Ready' ? `, ${a.phase.toLowerCase()}` : ''} · {reaches(a)}" off={gone}>
+        <Row title={a.title} note="Since {ago(a.since)}{a.phase && a.phase !== 'Ready' ? `, ${lower(appStatus(a.phase as Parameters<typeof appStatus>[0]).label)}` : ''} · {reaches(a)}" off={gone}>
           {#snippet lead()}<AppIcon title={a.title} mark={mark(logoKeys({ name: a.name, title: a.title }))} size={32} />{/snippet}
           {#snippet trail()}
             {#if gone}<a class="lk" href="/changes">Ending: see Changes</a>

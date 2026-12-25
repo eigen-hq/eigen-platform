@@ -231,7 +231,7 @@
           return { said: `Done. ${pretty(fast.name)} takes over in a minute.`, undo: () => set(undefined) };
         },
       },
-      d.models.providers.length === 1 && d.models.configured && { key: "second", say: `If ${host(d.models.providers[0]!)} fails, nobody steps in.`, why: "A second one keeps us working.", yes: "Add a second one", open: () => (deeper = "add") },
+      d.models.providers.length === 1 && d.models.configured && { key: "second", say: `If ${d.models.providers[0]!.provider === "cell" ? "your cell's own model" : host(d.models.providers[0]!)} fails, nobody steps in.`, why: "A second one keeps us working.", yes: "Add a second one", open: () => (deeper = "add") },
     ];
   });
 
@@ -386,7 +386,7 @@
 
 {#if d && deeper}
   {#if deeper === "duty"}<Sheet title="Your own assistant does the work" icon="clock" about="letting my own AI assistant do the agents' work" onclose={close}><DutySteps /></Sheet>
-  {:else if deeper === "brains" || deeper === "add"}<Brains add={deeper === "add"} onclose={close} />
+  {:else if deeper === "brains" || deeper === "add"}<Brains add={deeper === "add"} currency={cur} onclose={close} />
   {:else if deeper === "cell"}<CellBrains apps={d.apps ?? []} onclose={close} />
   {:else if deeper === "budgets" || deeper === "prices"}<Budgets models={d.models} apps={d.apps ?? []} prices={deeper === "prices"} onclose={close} />
   {:else if deeper === "uses"}<Uses all={everyone} usage={d.usage} apps={d.apps ?? []} {money} start={whose} onclose={close} />

@@ -40,7 +40,7 @@ ${s.newer} is out
 Runs with your changes
   Läuft mit deinen Änderungen
 
-comes ${day(app.catalog!.follows!.from!)}
+comes on ${day(app.catalog!.follows!.from!)}
   kommt am ${day(app.catalog!.follows!.from!)}
 
 The newest version

@@ -9,7 +9,7 @@
   import { again, failure, updating, type Deploy, type Phase } from "../../lib/deploy";
   import { itemPath } from "../../lib/route";
   import type { Task } from "../../lib/task";
-  import { ago } from "../../lib/time";
+  import { ago, exact } from "../../lib/time";
   import Prose from "../../lib/ui/Prose.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -104,7 +104,7 @@
       <Row icon={f.status === "confirmed" ? "check" : f.status === "ruledOut" ? "x" : "search"} title={f.status === "confirmed" ? "Confirmed" : f.status === "ruledOut" ? "Ruled out" : "Suspected"} note={f.claim + (f.quote ? `: "${f.quote}"` : "")} />
     {/each}
     {#if record?.note}
-      <h3>What the platform recorded, {new Date(record.at).toLocaleString()}</h3>
+      <h3>What the platform recorded, {exact(record.at)}</h3>
       <pre class="tt">{record.note}</pre>
     {/if}
     {#if d.change}<Row icon="log" title="The change it last ran" note={d.change} href="/changes/{encodeURIComponent(d.change)}" />{/if}

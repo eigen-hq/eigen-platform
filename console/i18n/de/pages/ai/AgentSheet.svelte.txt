@@ -46,8 +46,8 @@ Learned from you
 Given when it asked
   Auf Nachfrage erlaubt
 
-By {r.by}, {ago(r.at)}
-  Von {r.by}, {ago(r.at)}
+By {byWhom(r.by)}, {ago(r.at)}
+  Von {byWhom(r.by)}, {ago(r.at)}
 
 Take back
   Entziehen

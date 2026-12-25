@@ -13,8 +13,8 @@ This is about a place on the internet that the app ${a.name} looked up. Its name
 A place outside
   Eine Adresse im Internet
 
-{p.fresh ? "new, " : ""}since {day(p.first)}, last {ago(p.last)}
-  {p.fresh ? "Neu. " : ""}Zum ersten Mal: {day(p.first)}, zuletzt {ago(p.last)}
+{p.fresh ? "new, " : ""}since {dayIn(p.first)}, last {ago(p.last)}
+  {p.fresh ? "neu, " : ""}seit {dayIn(p.first)}, zuletzt {ago(p.last)}
 
 {total.toLocaleString('en')} lookups in 7 days
   {total === 1 ? 'Ein Aufruf' : `${total.toLocaleString('de-DE')} Aufrufe`} in 7 Tagen
@@ -34,8 +34,8 @@ time
 Who goes there
   Wer sie aufruft
 
-{(h.lookups + h.refused).toLocaleString('en')} {h.lookups + h.refused === 1 ? 'time' : 'times'}, since {day(h.first)}
-  {h.lookups + h.refused === 1 ? 'einmal' : `${(h.lookups + h.refused).toLocaleString('de-DE')}-mal`}, zum ersten Mal: {day(h.first)}
+{(h.lookups + h.refused).toLocaleString('en')} {h.lookups + h.refused === 1 ? 'time' : 'times'}, since {dayIn(h.first)}
+  {h.lookups + h.refused === 1 ? 'einmal' : `${(h.lookups + h.refused).toLocaleString('de-DE')}-mal`} seit {dayIn(h.first)}
 
 refused
   abgewiesen

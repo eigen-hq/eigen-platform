@@ -10,7 +10,7 @@
   import { logoKeys, mark } from "../../lib/logos";
     import { sizeOf as big } from "../../lib/room";
   import { plural } from "../../lib/text";
-  import { ago, day, dayIn } from "../../lib/time";
+  import { ago, dayIn } from "../../lib/time";
   import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -46,6 +46,8 @@
   let d = $state<Data | null>(null);
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
+  // What did not load, as the line at the end says it.
+  const PART: Record<string, string> = { clients: "the outside tools", changes: "what changed" };
   async function load(from = api) {
     try {
       const asked = parts({ clients: from.GET("/v0/databases/clients").then(must), changes: from.GET("/v0/changes").then(must) });
@@ -158,7 +160,7 @@
   <Waiting title="Looking at your databases" />
 {:else}
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={head.dot} about="Databases">
-    {#if missed.length}<p class="missed">I could not read everything just now ({missed.join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   </Head>
   {#if failed}<Unread what="your databases" error={failed} stale onretry={() => load()} />{/if}
 
@@ -208,7 +210,7 @@
     {/if}
 
     {#if dbs.length}
-      <Section icon="up" title="Growth" statement={grown ? `${big(grown)} more ${since ? `since ${day(since)}` : "lately"}` : "Hardly growing"}>
+      <Section icon="up" title="Growth" statement={grown ? `${big(grown)} more ${since ? `since ${dayIn(since)}` : "lately"}` : "Hardly growing"}>
         {#snippet link()}<a class="lk" href="/storage">Storage ›</a>{/snippet}
         {#if growing.length}
           <RoomBars items={growing.slice(0, 4).map((x) => ({ key: x.app, name: named(x), value: x.growth!, text: `+${big(x.growth!)}` }))}>

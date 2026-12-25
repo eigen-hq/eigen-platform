@@ -2,7 +2,7 @@
   // What an app used over a span of time, and how people reached it (E-126, E-310).
   import { api, must } from "../../../lib/api/client";
   import { marksOf } from "../../../lib/audit";
-  import { cores, mb } from "../../../lib/container";
+  import { mb, processor } from "../../../lib/container";
   import { roof, series, spanMs, spans, type Span, type Usage } from "../../../lib/usage";
   import Failure from "../../../lib/ui/Failure.svelte";
   import ReachCharts from "../../../lib/ui/ReachCharts.svelte";
@@ -41,7 +41,7 @@
   {@const memory = series(u, "memory")}
   {@const marks = marksOf(u.actions)}
   <div class="charts">
-    <Trend label="Processor, all containers" points={cpu} step={u.step} end={got.end} span={spanMs(span)} max={roof(cpu)} format={(v) => `${cores(v)} cores`} {marks} />
+    <Trend label="Processor, all containers" points={cpu} step={u.step} end={got.end} span={spanMs(span)} max={roof(cpu)} format={processor} {marks} />
     <Trend label="Memory, all containers" points={memory} step={u.step} end={got.end} span={spanMs(span)} max={roof(memory)} limit={u.memoryLimit || undefined} format={mb} {marks} />
     <Reserved usage={u} memory={memory.at(-1)?.v} cpu={cpu.at(-1)?.v} />
     <ReachCharts usage={u} end={got.end} span={spanMs(span)} {marks} />

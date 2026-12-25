@@ -19,8 +19,8 @@ Apps that open it
 Mail passwords
   Mail-Passwörter
 
-made {day(p.created)}
-  angelegt {day(p.created).replace(/^\w+$/, (x) => x.toLowerCase()).replace(/^(?=\w+\.)/, "am ")}
+made {onDay(p.created)}
+  angelegt {onDay(p.created)}
 
 End it
   Löschen

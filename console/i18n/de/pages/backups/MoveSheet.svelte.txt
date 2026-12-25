@@ -16,8 +16,8 @@ Groups and departments
 Cell settings
   Einstellungen der Plattform
 
-${plural(n, "mailbox", "mailboxes")}, ${(p.messages ?? 0).toLocaleString()} messages
-  ${plural(n, "Postfach|Postfächer")}, ${(p.messages ?? 0).toLocaleString()} Mails
+${plural(n, "mailbox", "mailboxes")}, ${(p.messages ?? 0).toLocaleString("en")} messages
+  ${plural(n, "Postfach|Postfächer")}, ${(p.messages ?? 0).toLocaleString("de-DE")} Mails
 
 ${plural(n, "person", "people")}, as a spreadsheet
   ${plural(n, "Person|Personen")}, als Tabelle
@@ -244,8 +244,8 @@ Started ${ago(run.started)} by ${personName(run.by)}${run.folder === BACKUPS ? "
 starting the move again
   der Neustart des Umzugs
 
-${st.done.toLocaleString()} of ${st.total.toLocaleString()}
-  ${st.done.toLocaleString()} von ${st.total.toLocaleString()}
+${st.done.toLocaleString("en")} of ${st.total.toLocaleString("en")}
+  ${st.done.toLocaleString("de-DE")} von ${st.total.toLocaleString("de-DE")}
 
 nothing to bring
   nichts zu holen
@@ -361,8 +361,8 @@ ${p.people.new} new${p.people.admins.length ? `, admins among them: ${p.people.a
 ${p.groups} with their members
   ${p.groups} mit allen Mitgliedern
 
-${plural(p.mail.mailboxes, "mailbox", "mailboxes")}, ${p.mail.messages.toLocaleString()} messages, ${bytes(p.mail.bytes)}
-  ${plural(p.mail.mailboxes, "Postfach|Postfächer")}, ${p.mail.messages.toLocaleString()} Mails, ${bytes(p.mail.bytes)}
+${plural(p.mail.mailboxes, "mailbox", "mailboxes")}, ${p.mail.messages.toLocaleString("en")} messages, ${bytes(p.mail.bytes)}
+  ${plural(p.mail.mailboxes, "Postfach|Postfächer")}, ${p.mail.messages.toLocaleString("de-DE")} Mails, ${bytes(p.mail.bytes)}
 
 ${plural(p.knowledge, "entry", "entries")}, with their owners and readers
   ${plural(p.knowledge, "Eintrag|Einträge")}, mit Besitz und Leserechten

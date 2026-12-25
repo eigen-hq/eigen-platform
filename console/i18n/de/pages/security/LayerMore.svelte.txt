@@ -37,8 +37,17 @@ I could not fetch the list of known holes: {vulns.database.error}
 {a.title}: {countsSaid(a.check!.counts)} known, {countsSaid(a.check!.fixable)} with a fix
   {a.title}, bekannte Lücken: {countsSaid(a.check!.counts)}. Mit Lösung: {countsSaid(a.check!.fixable)}
 
-{holed.length ? `The other ${plural(scanned.length - holed.length, "app")} have` : `${plural(scanned.length, "app")}, and none has`} no serious hole known.
-  {holed.length ? (scanned.length - holed.length === 1 ? "In der anderen App ist" : `In den anderen ${scanned.length - holed.length} Apps ist`) : scanned.length === 1 ? "In der einen App ist" : `In allen ${scanned.length} Apps ist`} keine ernste Lücke bekannt.
+The other app has no serious hole known
+  In der anderen App ist keine ernste Lücke bekannt
+
+The other ${scanned.length - holed.length} apps have no serious hole known
+  In den anderen ${scanned.length - holed.length} Apps ist keine ernste Lücke bekannt
+
+The one app has no serious hole known
+  In der einen App ist keine ernste Lücke bekannt
+
+None of the ${scanned.length} apps has a serious hole known
+  In keiner der ${scanned.length} Apps ist eine ernste Lücke bekannt
 
 more app
   weitere App|weitere Apps

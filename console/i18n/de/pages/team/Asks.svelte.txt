@@ -13,8 +13,11 @@ ${r.plan?.title ?? r.title} is on its way
 ${who(r)} into ${r.plan?.title ?? r.title}
   ${who(r)} ${r.people.length > 1 ? "möchten" : "möchte"} Zugriff auf ${r.plan?.title ?? r.title}
 
+${who(r)} share ${r.plan?.title ?? r.title}
+  ${who(r)} möchten ${r.plan?.title ?? r.title} teilen
+
 ${who(r)} shares ${r.plan?.title ?? r.title}
-  ${who(r)} ${r.people.length > 1 ? "möchten" : "möchte"} ${r.plan?.title ?? r.title} teilen
+  ${who(r)} möchte ${r.plan?.title ?? r.title} teilen
 
 want
   möchten

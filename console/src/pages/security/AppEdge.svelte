@@ -147,7 +147,7 @@
       {/each}
     </div>
     <div class="pline">
-      <span class="hint">{picked.length ? `Only ${picked.join(", ")}` : "No group: everyone who works here"}.</span>
+      <span class="hint">{picked.length ? `Only ${groupNames(picked).join(", ")}` : "No group: everyone who works here"}.</span>
       <span class="acts"><button class="b sm" onclick={() => (picked = null)}>Cancel</button><button class="b p sm" disabled={busy} onclick={() => narrow(picked ?? [], [...a.groups])}>Change it</button></span>
     </div>
   {/if}

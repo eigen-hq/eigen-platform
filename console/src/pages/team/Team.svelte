@@ -189,7 +189,7 @@
   const appsMap = $derived(new Map((d?.apps ?? []).map((a) => [a.name, a])));
   const agentOf = (name: string) => d?.agents?.find((a) => a.name === name);
   // What an agent does, in words.
-  const DOES: Record<string, string> = { diagnose: "diagnose", ask: "ask", request: "request", alert: "alert", round: "round", package: "package" };
+  const DOES: Record<string, string> = { diagnose: "repairs", ask: "answers", request: "finds apps", alert: "looks into alerts", round: "makes rounds", package: "prepares apps" };
 
   // What a rule sees from here: who was left standing at the door, and who has not come back.
   const path = (u: User) => ({ params: { path: { name: u.username } } });

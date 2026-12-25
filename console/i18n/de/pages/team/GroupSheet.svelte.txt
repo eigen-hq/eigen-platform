@@ -53,7 +53,7 @@ Opens {a.title || a.name}
   Hat Zugriff auf {a.title || a.name}
 
 runs the cell
-  betreuen die Plattform
+  betreut die Plattform
 
 Who could join {g.title}
   Wer zu {g.title} dazukommen kann

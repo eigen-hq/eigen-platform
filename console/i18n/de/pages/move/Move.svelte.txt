@@ -112,8 +112,8 @@ Yes, finish it
 Finish the move
   Umzug abschließen
 
-You need not: it ends by itself on {day(m.ends)}.
-  Nötig ist es nicht: Der Umzug endet {day(m.ends).match(/\d/) ? `am ${day(m.ends)}` : "heute"} von selbst.
+You need not: it ends by itself {dated(m.ends)}.
+  Nötig ist es nicht: Der Umzug endet {dated(m.ends)} von selbst.
 
 finishing the move
   der Abschluss des Umzugs
@@ -163,7 +163,7 @@ ${alone[0]!.name} got no invite
 ${alone.length} people got no invite
   ${alone.length} Personen haben keine Einladung bekommen
 
-They had no mailbox to send it to. Open them under Team and give each one a first password.
+There was no mailbox to send it to. Under Team you give {alone.length === 1 ? "this person" : "each of them"} a first password.
   Für {alone.length === 1 ? 'diese Person' : 'diese Personen'} gab es kein Postfach, an das ich die Einladung schicken konnte. Gib {alone.length === 1 ? 'ihr' : 'ihnen'} unter „Team“ ein erstes Passwort.
 
 Open the team
@@ -235,8 +235,8 @@ Yes, stop it
 Go on with it
   Weitermachen
 
-Started by {m.by}, {day(m.started)}. You can close this page: it goes on by itself.
-  {day(m.started).match(/\d/) ? "Am " : ""}{day(m.started)} von {m.by} gestartet. Du kannst die Seite schließen, es geht von selbst weiter.
+Started by {byWhom(m.by)}, {dayIn(m.started)}. You can close this page: it goes on by itself.
+  {day(m.started).match(/\d/) ? "Am " : ""}{dayIn(m.started)} von {byWhom(m.by)} gestartet. Du kannst die Seite schließen, es geht von selbst weiter.
 
 Stop the move
   Umzug stoppen

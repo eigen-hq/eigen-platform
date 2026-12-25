@@ -182,7 +182,7 @@ What was kept out today?
   Was wurde heute abgewehrt?
 
 Last here: {latest.security ?? `${deedLine(latest, inWords)}, by ${latest.actorKind === "person" ? fullName(latest.actor) : who(latest)}`}, {ago(latest.startedAt)}
-  Zuletzt hier: {latest.security ?? `${deedLine(latest, inWords)}, von ${latest.actorKind === "person" ? fullName(latest.actor) : who(latest)}`}, {ago(latest.startedAt)}
+  Zuletzt hier: {latest.security ?? `${latest.actorKind === "person" ? fullName(latest.actor) : Who(latest)} ${deed(latest, inWords)}`}, {ago(latest.startedAt)}
 
 security
   die Sicherheit
@@ -193,8 +193,14 @@ Who is kept out
 An address
   Eine Adresse
 
-{b.reason ?? 'caught by the detection'} · kept out until {b.until ? clock24(b.until) : 'later'}
-  {b.reason ?? 'von der Erkennung abgewehrt'} · ausgesperrt bis {b.until ? `${clock24(b.until)} Uhr` : 'auf Weiteres'}
+caught by the detection
+  von der Erkennung abgewehrt
+
+kept out until ${clock24(b.until)}
+  ausgesperrt bis ${clock24(b.until)} Uhr
+
+kept out for now
+  vorerst ausgesperrt
 
 Nobody is kept out right now. An address that attacks is refused for 4 hours and then forgotten.
   Gerade ist niemand ausgesperrt. Eine Adresse, die angreift, wird 4 Stunden lang abgewiesen und dann vergessen.
