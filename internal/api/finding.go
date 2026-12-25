@@ -216,11 +216,6 @@ func stem(w string) string {
 	return w
 }
 
-// jobWords are the words of a job that tell something.
-func jobWords(job string) []string {
-	return slices.DeleteFunc(strings.Fields(wordsOf(job)), func(w string) bool { return smallWords[w] })
-}
-
 // meanings are the things a job names, each with the ways to say it: the
 // words as they stand first, then what means the same. The name of one of the
 // apps means an app.
