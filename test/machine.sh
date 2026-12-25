@@ -1,0 +1,96 @@
+# What the tests of a whole cell on a machine of its own share (restore.sh,
+# outage.sh): the machine becomes a cell with a backup target beside it, and
+# someone works there. Sourced, with the platform image as $1: the image of
+# this commit, by digest.
+# shellcheck shell=bash disable=SC2034 # what the tests read
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+image=${1:?usage: $0 <image>@sha256:<digest>}
+[[ $image == *@sha256:* ]] || { echo "the image needs a digest" >&2; exit 1; }
+[ "$(id -u)" -eq 0 ] || { echo "run as root" >&2; exit 1; }
+source "$root/deploy/versions.env"
+domain=cell.test
+work=$(mktemp -d)
+export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+log() { printf '\n\033[1m==> %s (%s min)\033[0m\n' "$*" "$((SECONDS / 60))"; }
+kc() { kubectl --request-timeout=30s "$@"; }
+# fail ends the test with what tells why; a test adds its own with
+# fail_more.
+fail_more() { :; }
+fail() {
+  echo "FAIL: $*" >&2
+  kc -n cell-system get clusters.postgresql.cnpg.io,backups.postgresql.cnpg.io,scheduledbackups.postgresql.cnpg.io,objectstores.barmancloud.cnpg.io >&2 || true
+  kc get clusters.postgresql.cnpg.io -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name}{" "}{.status.phase}{" "}{.status.conditions}{"\n"}{end}' >&2 || true
+  kc get pods -A --no-headers 2>/dev/null | grep -v 'Running\|Completed' >&2 || true
+  kc -n cell-system logs deploy/cell-operator --tail=60 >&2 || true
+  kc -n cell-system logs deploy/cell-api --tail=40 >&2 || true
+  kc get apps.cell.internal,backups.cell.internal,restores.cell.internal,changerequests.cell.internal -A >&2 || true
+  kc -n cell-system logs deploy/keycloak --tail=40 >&2 || true
+  kc -n cell-system logs -l cnpg.io/cluster=identity-db --all-containers --tail=40 >&2 || true
+  fail_more >&2 || true
+  exit 1
+}
+# within <minutes> <what is wrong> <command...> waits for the command.
+within() {
+  local end=$((SECONDS + $1 * 60)) what=$2
+  shift 2
+  until "$@" >/dev/null 2>&1; do [ "$SECONDS" -lt "$end" ] || fail "$what"; sleep 5; done
+}
+rand() { openssl rand -hex 16; }
+
+ip=$(ip -4 route get 192.0.2.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+echo "$ip auth.$domain api.$domain console.$domain" >>/etc/hosts
+
+# target_new makes the backup target beside the cell, which outlives it, as a
+# bucket at a provider does; target_up and target_down start and stop it.
+target_new() {
+  curl -fsSL -o "$work/rclone.zip" "https://github.com/rclone/rclone/releases/download/v$RCLONE_VERSION/rclone-v$RCLONE_VERSION-linux-$(dpkg --print-architecture).zip"
+  python3 -m zipfile -e "$work/rclone.zip" "$work/rclone"
+  rclone=$(echo "$work"/rclone/*/rclone)
+  chmod +x "$rclone"
+  mkdir -p "$work/target/cell-backups"
+  export CELL_BACKUP_S3_ENDPOINT=http://$ip:8098 CELL_BACKUP_S3_BUCKET=cell-backups CELL_BACKUP_S3_REGION=us-east-1 CELL_BACKUP_S3_PRIVATE_NETWORK=true
+  CELL_BACKUP_S3_ACCESS_KEY=$(rand) CELL_BACKUP_S3_SECRET_KEY=$(rand) CELL_BACKUP_PASSWORD=$(rand)
+  export CELL_BACKUP_S3_ACCESS_KEY CELL_BACKUP_S3_SECRET_KEY CELL_BACKUP_PASSWORD
+  # The value is a list in CSV: quoted, the pair is one entry of it.
+  target_auth="\"$CELL_BACKUP_S3_ACCESS_KEY,$CELL_BACKUP_S3_SECRET_KEY\"" target_url=$CELL_BACKUP_S3_ENDPOINT
+  trap target_down EXIT
+  target_up
+}
+# Without its key it answers 403.
+answers() { [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$target_url/")" = 403 ]; }
+target_up() {
+  RCLONE_AUTH_KEY=$target_auth "$rclone" serve s3 "$work/target" --addr ":8098" >>"$work/s3.log" 2>&1 &
+  s3=$!
+  for _ in {1..20}; do ! answers || break; sleep 1; done
+  answers || { cat "$work/s3.log" >&2; fail "the backup target does not run"; }
+}
+target_down() { kill "$s3" 2>/dev/null || true; }
+
+cell_install() {
+  CELL_DOMAIN=$domain OPERATOR_IMAGE=$image "$root/deploy/install.sh" </dev/null || fail "the cell did not install"
+  authority
+}
+authority() { kc -n cert-manager get secret cell-ca -o jsonpath='{.data.ca\.crt}' | base64 -d >"$work/ca.crt"; }
+
+person() { python3 "$root/test/person.py" "$domain" "$work/ca.crt" "$work/person.json" "$@"; }
+# person_new: someone works here, with a password and a second factor of
+# their own.
+person_new() {
+  pt=$(kc -n cell-system get secret identity-platform -o jsonpath='{.data.token}' | base64 -d)
+  CELL_PLATFORM_SECRET=$pt person make "http://$(kc -n cell-system get svc keycloak -o jsonpath='{.spec.clusterIP}'):8080" || fail "the person could not be made"
+  person sign-in || fail "the person cannot sign in on the first cell"
+}
+
+# The app they work in keeps files, a database and a key of its own.
+umami() { kc -n app-umami "$@"; }
+ready() { kc wait --for=condition=Ready app/umami --timeout=1s; }
+app_sql() { umami exec "$(umami get cluster db -o jsonpath='{.status.currentPrimary}')" -c postgres -- psql -U postgres -d "$(umami get cluster db -o jsonpath='{.spec.bootstrap.*.database}')" -Atc "$1"; }
+app_new() {
+  person ask POST /v0/apps '{"catalog":"umami","reason":"the visitors of the bakery"}' >/dev/null || fail "the app could not be asked for"
+  within 15 "the app does not run" ready
+  note=$(rand)
+  umami exec deploy/umami -c app -- sh -c "echo $note >/app/cell-geo/note.txt" || fail "no file could be written"
+  app_sql "create table cell_note as select '$note'::text as note" >/dev/null || fail "nothing could be written to the app's database"
+}
+# holds_note: the app has its file and its record.
+holds_note() { [ "$(umami exec deploy/umami -c app -- cat /app/cell-geo/note.txt)" = "$note" ] && [ "$(app_sql 'select note from cell_note')" = "$note" ]; }

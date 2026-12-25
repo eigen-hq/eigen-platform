@@ -1,0 +1,221 @@
+#!/usr/bin/env bash
+# What a cell must live through without anyone's help (E-1058): this machine
+# becomes a cell where someone works in an app, then things go wrong, one
+# after the other, each as a company meets it:
+#   parts     every part of the platform is killed, one after the other
+#   power     the power goes, and comes back while the internet is away
+#   target    the backup target is away until the app's database runs full
+#   database  something fills the database's volume to the last byte
+#   disk      the power goes while the disk is fuller than new data may make it
+#   full      the disk runs full, and someone makes room again
+# After each, and with nobody touching the cell, the person signs in, the app
+# runs and holds what it held.
+#
+#   sudo test/outage.sh <image> [part...]    on a fresh Ubuntu machine it may keep
+#
+# <image> is the platform image of this commit, by digest. Without parts it
+# runs them all, in this order. A power cut is every program of the cell
+# killed at once and its mounts gone: a machine that went off for real would
+# take the test along.
+set -euo pipefail
+source "$(dirname "$0")/machine.sh"
+shift
+parts=${*:-parts power target database disk full}
+fail_more() {
+  df -h /
+  kc get configmap -n cell-system cell-health -o jsonpath='{.data}' | head -c 6000
+  kc get nodes -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.conditions}{"\n"}{end}'
+  kc -n longhorn-system get volumes.longhorn.io,replicas.longhorn.io,nodes.longhorn.io
+  kc get events -A --sort-by=.lastTimestamp | tail -n 40
+  journalctl -u k3s --no-pager -n 40
+}
+
+# whole: every part of the cell runs. Pods of jobs that ended do not count.
+whole() {
+  [ -z "$(kc get deployments,statefulsets,daemonsets -A -o json | python3 -c '
+import json, sys
+for o in json.load(sys.stdin)["items"]:
+    s = o.get("status", {})
+    want = s.get("desiredNumberScheduled", 0) if o["kind"] == "DaemonSet" else o["spec"].get("replicas", 1)
+    if s.get("numberReady", s.get("readyReplicas", 0)) < want:
+        print(o["metadata"]["namespace"], o["metadata"]["name"])')" ]
+}
+signs_in() { person sign-in; }
+# back <minutes> <after what> waits until everything is as it was, and says
+# how long the person could not sign in and how long the app was away.
+back() {
+  local since=$SECONDS
+  within "$1" "nobody can sign in $2" signs_in
+  echo "sign-in after $((SECONDS - since)) s"
+  within "$1" "the app does not run $2" ready
+  within 5 "the app lost its file or its record $2" holds_note
+  echo "the app after $((SECONDS - since)) s"
+  within "$1" "a part of the cell does not run $2" whole
+  echo "everything after $((SECONDS - since)) s"
+}
+
+power_cut() {
+  # Killed first, so nothing of it is told to stop; the watchdog must not
+  # take the test for a broken machine.
+  systemctl stop cell-watchdog.timer
+  systemctl kill -s KILL k3s || true
+  timeout 300 k3s-killall.sh >"$work/killall.log" 2>&1 || true
+  # A machine that boots has no iSCSI sessions; their servers are dead.
+  timeout 60 iscsiadm -m session -u >/dev/null 2>&1 || true
+  sleep 5
+}
+power_back() { systemctl start --no-block k3s; systemctl start cell-watchdog.timer; }
+
+# internet_away: pods reach only private networks, and the machine none of
+# the image registries. Packets are dropped, as on a dead line. The rest of
+# the machine keeps its own way out, which this test's log takes.
+registries="ghcr.io pkg-containers.githubusercontent.com docker.io registry-1.docker.io auth.docker.io production.cloudflare.docker.com quay.io cdn.quay.io registry.k8s.io gcr.io public.ecr.aws raw.githubusercontent.com"
+internet_away() {
+  iptables -t mangle -N outage
+  for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 224.0.0.0/4 100.64.0.0/10; do iptables -t mangle -A outage -d "$net" -j RETURN; done
+  iptables -t mangle -A outage -j DROP
+  iptables -t mangle -I FORWARD -s 10.42.0.0/16 -j outage
+  for r in $registries; do echo "192.0.2.1 $r # outage"; done >>/etc/hosts
+}
+internet_back() {
+  iptables -t mangle -D FORWARD -s 10.42.0.0/16 -j outage
+  iptables -t mangle -F outage
+  iptables -t mangle -X outage
+  sed -i '/# outage$/d' /etc/hosts
+}
+
+# fill <percent> fills the machine's disk up to so much.
+fill() {
+  local size used
+  read -r size used < <(df --output=size,used -k / | tail -1)
+  local more=$((size * $1 / 100 - used))
+  [ "$more" -le 0 ] || fallocate -l "${more}K" /var/lib/outage.fill
+  df -h / | tail -1
+}
+unfill() { rm -f /var/lib/outage.fill; df -h / | tail -1; }
+
+db_pod() { umami get cluster db -o jsonpath='{.status.currentPrimary}'; }
+db_exec() { umami exec "$(db_pod)" -c postgres -- "$@"; }
+db_used() { db_exec df --output=pcent /var/lib/postgresql/data | tail -1 | tr -dc 0-9; }
+
+parts_die() {
+  log "every part of the platform is killed, one after the other"
+  local p pid
+  for p in cell-system/app.kubernetes.io/name=cell-operator cell-system/app.kubernetes.io/name=cell-api cell-system/app.kubernetes.io/name=keycloak \
+    cell-system/cnpg.io/cluster=identity-db cell-system/cnpg.io/cluster=cell-db kube-system/app.kubernetes.io/name=traefik kube-system/k8s-app=kube-dns \
+    cnpg-system/app.kubernetes.io/name=cloudnative-pg app-umami/cnpg.io/cluster=db; do
+    [ -n "$(kc -n "${p%%/*}" get pods -l "${p#*/}" -o name)" ] || fail "no pod is ${p}: the test looks for something that is not there"
+    echo "- $p"
+    # The container's own processes, not the pod: a crash, not a deletion.
+    for pid in $(kc -n "${p%%/*}" get pods -l "${p#*/}" -o jsonpath='{range .items[*].status.containerStatuses[*]}{.containerID}{"\n"}{end}' | sed 's|containerd://||' | xargs -n1 -r k3s crictl inspect -o go-template --template '{{.info.pid}}' 2>/dev/null); do
+      kill -KILL "$pid" 2>/dev/null || true
+    done
+  done
+  back 10 "after its parts were killed"
+}
+
+power_goes() {
+  log "the power goes, and comes back while the internet is away"
+  internet_away
+  power_cut
+  power_back
+  back 15 "after a power cut without internet"
+  internet_back
+}
+
+target_goes() {
+  log "the backup target is away until the app's database runs full"
+  app_sql "create table filler (x text)" >/dev/null
+  target_down
+  local i was
+  was=$(db_used)
+  # Each round closes a file of the log of 16 MB, as five minutes of a
+  # database that is written to do.
+  for i in $(seq 60); do
+    app_sql "insert into filler values ('$i'); select pg_switch_wal()" >/dev/null 2>&1 || true
+    [ "$(db_used 2>/dev/null || echo 0)" -lt 86 ] || break
+  done
+  echo "its volume went from $was % to $(db_used) %"
+  archiving() { [ "$(umami get cluster db -o jsonpath='{.status.conditions[?(@.type=="ContinuousArchiving")].status}')" = "$1" ]; }
+  within 5 "the database does not say that its log stays here" archiving False
+  # It waits an hour before it gives up the minutes; the hour is over now.
+  umami get cluster db -o json | python3 -c 'import json, sys
+s = json.load(sys.stdin)["status"]
+for c in s["conditions"]:
+    if c["type"] == "ContinuousArchiving": c["lastTransitionTime"] = "2020-01-01T00:00:00Z"
+print(json.dumps({"status": {"conditions": s["conditions"]}}))' >"$work/patch"
+  umami patch cluster db --subresource=status --type merge --patch-file "$work/patch" >/dev/null
+  makes_room() { local u; u=$(db_used) && [ "$u" -lt 60 ]; }
+  within 20 "the log fills the database's volume and nothing stops it" makes_room
+  back 10 "while the backup target is away"
+  echo "its volume is at $(db_used) % again"
+  log "the backup target is back"
+  target_up
+  based() {
+    local sn
+    sn=$(umami get cluster db -o jsonpath='{.spec.plugins[0].parameters.serverName}')
+    [ -n "$sn" ] && [ -n "$(umami get objectstores.barmancloud.cnpg.io -o jsonpath="{.items[0].status.serverRecoveryWindow.$sn.firstRecoverabilityPoint}")" ]
+  }
+  within 45 "the database is not backed up again" based
+  back 5 "after the backup target came back"
+}
+
+database_full() {
+  log "something fills the database's volume to the last byte"
+  db_exec sh -c 'f=$(df --output=avail -B1 /var/lib/postgresql/data | tail -1); fallocate -l "$f" /var/lib/postgresql/data/filler || dd if=/dev/zero of=/var/lib/postgresql/data/filler bs=1M; true' >/dev/null 2>&1 || true
+  app_sql "insert into filler select repeat('x', 1000) from generate_series(1, 100000)" >/dev/null 2>&1 || true
+  app_sql "select pg_switch_wal()" >/dev/null 2>&1 || true
+  echo "its volume is at $(db_used 2>/dev/null || echo '?') %"
+  larger() { [ "$(umami get pvc -l cnpg.io/cluster=db -o jsonpath='{.items[0].status.capacity.storage}')" != 1Gi ]; }
+  within 25 "a full database gets no more room" larger
+  back 15 "after its database ran full"
+  db_exec rm -f /var/lib/postgresql/data/filler
+}
+
+disk_high() {
+  log "the power goes while the disk is at 84 %"
+  fill 84
+  sleep 60
+  power_cut
+  power_back
+  back 20 "after a power cut with a disk at 84 %"
+  unfill
+}
+
+disk_full() {
+  log "the disk runs full"
+  fill 98
+  sleep 300
+  # Whoever makes room must get in.
+  within 5 "nobody can sign in while the disk is full" signs_in
+  kc get pods -A --no-headers | grep -v 'Running\|Completed' || true
+  log "someone makes room again"
+  unfill
+  back 20 "after the disk was full"
+}
+
+log "a backup target beside the cell"
+target_new
+log "the cell"
+cell_install
+log "someone works here, in an app"
+person_new
+app_new
+batch=$(person ask POST /v0/backups '{"apps":["umami"]}') || fail "the backup could not be asked for"
+batch=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["batch"])' "$batch")
+noted() { person ask GET "/v0/backups?batch=$batch" | python3 -c 'import json,sys; b=json.load(sys.stdin); sys.exit(not b or any(x["phase"] != "Completed" for x in b))'; }
+within 15 "the app's backup does not complete" noted
+within 10 "a part of the cell does not run" whole
+
+for part in $parts; do
+  case $part in
+  parts) parts_die ;;
+  power) power_goes ;;
+  target) target_goes ;;
+  database) database_full ;;
+  disk) disk_high ;;
+  full) disk_full ;;
+  *) echo "no such part: $part" >&2; exit 1 ;;
+  esac
+done
+log "passed: $parts"
