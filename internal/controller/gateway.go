@@ -130,8 +130,9 @@ func (r *GatewayReconciler) SetupWithManager(mgr ctrl.Manager) error {
 
 // gatewayConfig renders the gateway's configuration. Tokens must come from
 // the identity for the gateway's client; each target is open to the
-// accounts with the app's access role (to everyone if it has none), the
-// rule the app's login follows. Tool names start with the app's name.
+// accounts with the app's access role (if it has none, to everyone who works
+// here and to those from outside who were let in, E-939), the rule the app's
+// login follows. Tool names start with the app's name.
 func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 	apps = slices.Clone(apps)
 	slices.SortFunc(apps, func(a, b cellv1.App) int { return strings.Compare(a.Name, b.Name) })
@@ -201,6 +202,12 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 		if len(cell.OpensTo(&app.Spec)) > 0 || app.Spec.Owner != "" {
 			q := strconv.Quote(app.Name)
 			rule += " && has(jwt.resource_access) && " + q + " in jwt.resource_access && \"access\" in jwt.resource_access[" + q + "].roles"
+		} else {
+			// Open to everyone who works here. Someone from outside passes no
+			// sign-in on this way, so the gate they meet there stands here
+			// too: the app's own guest role (E-939).
+			rule += " && (!(has(jwt.groups) && " + strconv.Quote(cell.GuestGroup) + " in jwt.groups) || " +
+				"has(jwt.realm_access) && " + strconv.Quote(keycloak.GuestOf+app.Name) + " in jwt.realm_access.roles)"
 		}
 		// An app's token reaches only the apps it was granted, for the
 		// people in the grant's groups (E-529).
