@@ -167,7 +167,7 @@ func settled(cur, next AppSpec) AppSpec {
 		if plainTag(i.Tag) {
 			i.Tag = c.Tag
 		}
-		i.Resources, i.Probes = c.Resources, c.Probes
+		i.Resources, i.Probes = c.Resources, probesBut(c.Probes, i.Probes)
 		if configSafe(cur, next) {
 			i.Env, i.Files = c.Env, c.Files
 		}
@@ -179,7 +179,7 @@ func settled(cur, next AppSpec) AppSpec {
 			if plainTag(i.Containers[k].Tag) {
 				i.Containers[k].Tag = c.Containers[j].Tag
 			}
-			i.Containers[k].Resources, i.Containers[k].Probes = c.Containers[j].Resources, c.Containers[j].Probes
+			i.Containers[k].Resources, i.Containers[k].Probes = c.Containers[j].Resources, probesBut(c.Containers[j].Probes, i.Containers[k].Probes)
 		}
 	}
 	// More room only; the API checks that the disks have it.
@@ -197,6 +197,30 @@ func settled(cur, next AppSpec) AppSpec {
 		n.Access.Limits, n.Needs.Bandwidth = cur.Access.Limits, cur.Needs.Bandwidth
 	}
 	return n
+}
+
+// probesBut are cur where next only asks a container at another path, port or
+// pace, and next where it brings a command: that runs in the app like any
+// other (E-531), again and again, so somebody must ask for it.
+func probesBut(cur, next *Probes) *Probes {
+	commands := func(p *Probes) (out [][]string) {
+		if p == nil {
+			return nil
+		}
+		for _, x := range []*Probe{p.Start, p.Ready, p.Live} {
+			if x != nil && len(x.Command) > 0 {
+				out = append(out, x.Command)
+			}
+		}
+		return out
+	}
+	had := commands(cur)
+	if slices.ContainsFunc(commands(next), func(c []string) bool {
+		return !slices.ContainsFunc(had, func(h []string) bool { return slices.Equal(h, c) })
+	}) {
+		return next
+	}
+	return cur
 }
 
 // sameRoom is a chart's values next with the memory and processor they give
