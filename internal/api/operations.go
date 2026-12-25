@@ -11,6 +11,7 @@ import (
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"net/mail"
 	"net/url"
 	"regexp"
 	"slices"
@@ -753,8 +754,19 @@ func (s *Server) runOperation(ctx context.Context, c *Caller, p *planOperation, 
 	return s.approveAs(ctx, c, ch.Name)
 }
 
-// address is a mail address, a link, a host or an IP address.
-var address = regexp.MustCompile(`^(?:\S+@\S+|\w+://\S+|[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?:[:/]\S*)?)$`)
+// address is a mail address, a link, a host or an IP address; behind a
+// blank a link may go on, as a browser and a host take it.
+var address = regexp.MustCompile(`^(?:\w+://\S+|\S+@\S+$|[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?:[:/]\S*)?$)`)
+
+// addressIn is the address the value v of a call is, however it is written,
+// or "". The API trims what it takes, so " x@example.com" is one too.
+func addressIn(v string) string {
+	v = strings.TrimSpace(v)
+	if a, err := mail.ParseAddress(v); err == nil {
+		return a.Address
+	}
+	return address.FindString(v)
+}
 
 // approvalAsked tells whether request q is the yes to change cr of app, as
 // it is (E-866): nothing in the call edits it or makes a rule of it. What
@@ -894,9 +906,12 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 				return
 			}
 			// A reader says its kind first.
-			v = strings.TrimPrefix(strings.TrimPrefix(v, store.Group("")), person)
+			v = strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(v), store.Group("")), person)
 			ways, ok := known.of(v)
-			if ok || address.MatchString(v) {
+			if at := addressIn(v); ok || at != "" {
+				if at != "" {
+					ways = append(ways, at)
+				}
 				all = all && (q.names(append(ways, v)...) || slices.Contains(q.called, v))
 				named++
 			}
