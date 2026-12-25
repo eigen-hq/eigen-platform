@@ -273,7 +273,7 @@ func TestChangeChecksPass(t *testing.T) {
 		t.Fatalf("decided early: %s %+v", got.Status.Phase, got.Status.Checks)
 	}
 	got = g.at(start.Add(checkSettle + 2*time.Minute + checkGrace))
-	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Message != "app healthy with the change; checks 2 passed" {
+	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Message != "app healthy with the change; 2 of 2 checks passed" {
 		t.Fatalf("after the spans: %s %q", got.Status.Phase, got.Status.Message)
 	}
 	mem := got.Status.Checks[0]
@@ -354,7 +354,7 @@ func TestChangeCheckInconclusive(t *testing.T) {
 		t.Fatalf("decided on 2 of 5 minutes: %s %+v", got.Status.Phase, got.Status.Checks)
 	}
 	got := g.at(start.Add(checkSettle + 5*time.Minute + checkGiveUp))
-	if got.Status.Phase != cellv1.RunSucceeded || !strings.HasSuffix(got.Status.Message, "checks 1 inconclusive") ||
+	if got.Status.Phase != cellv1.RunSucceeded || !strings.HasSuffix(got.Status.Message, "1 of 1 checks gave no result") ||
 		got.Status.Checks[0].Message != "the metrics store measured 2 of 5 minutes" {
 		t.Fatalf("inconclusive: %s %q %+v", got.Status.Phase, got.Status.Message, got.Status.Checks)
 	}
@@ -528,7 +528,7 @@ func TestChangeCheckLateUnhealthy(t *testing.T) {
 			t.Fatalf("unhealthy since %s: %s %q %q", tc.since, got.Status.Phase, got.Status.Restore, got.Status.Message)
 		}
 		if !tc.rollback && (got.Status.Phase != cellv1.RunSucceeded ||
-			got.Status.Message != "app healthy with the change; watching memory below 1Gi for 1 hour; unhealthy since 2026-11-29T10:17:30Z, after the checks") {
+			got.Status.Message != "app healthy with the change; watching memory below 1Gi for 1 hour; unhealthy since 2026-11-29 10:17 UTC, after the checks") {
 			t.Fatalf("late unhealthy: %s %q", got.Status.Phase, got.Status.Message)
 		}
 	}

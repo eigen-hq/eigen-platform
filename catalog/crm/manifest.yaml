@@ -89,9 +89,9 @@ spec:
       - { name: fast, model: fast }
     speech: true
     outbound:
-      - { port: 993, purpose: IMAP of a mailbox at another provider }
-      - { port: 465, purpose: SMTP of a mailbox at another provider }
-      - { port: 587, purpose: SMTP submission of a mailbox at another provider }
+      - { port: 993, purpose: Mail (IMAP) }
+      - { port: 465, purpose: Mail (SMTP) }
+      - { port: 587, purpose: Mail (SMTP) }
   # The database is copied at rest right before the cell copies the volume.
   backup:
     hooks:

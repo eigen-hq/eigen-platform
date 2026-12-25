@@ -10,10 +10,17 @@ it is on the cell's former backup target, which the cell no longer writes to
 app {app} is removed
   die App {app} ist entfernt
 
-// {problem}: …
+// {problem}: its snapshot is not in the backup target | …
 // {want}: keep | release
 {~want} failed: {~problem}
   {want|keep=das Behalten|release=das Freigeben|{want}} hat nicht geklappt: {problem}
+
+its snapshot is not in the backup target
+  am Ort der Backups fehlt sein Schnappschuss
+
+// {out}: its snapshot is not in the backup target | …
+unexpected result {~out}
+  unerwartetes Ergebnis: {out}
 
 kept, found in the backup target
   bleibt dauerhaft, gefunden am Ziel der Backups

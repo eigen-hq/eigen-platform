@@ -273,7 +273,7 @@ func (r *ChangeReconciler) install(ctx context.Context, cr *cellv1.ChangeRequest
 		for _, other := range changes.Items {
 			if other.Spec.App == cr.Spec.App && other.Spec.Action == actionRemove && other.Status.Phase == cellv1.RunRunning {
 				cr.Status.Code = ""
-				return set(ctx, cellv1.RunPending, "waiting for ChangeRequest/"+other.Name+" to finish removing the app", 5*time.Second)
+				return set(ctx, cellv1.RunPending, "waiting until the app of this name from before is gone", 5*time.Second)
 			}
 		}
 		if cr.Spec.Patch == nil {
@@ -281,7 +281,7 @@ func (r *ChangeReconciler) install(ctx context.Context, cr *cellv1.ChangeRequest
 		}
 		var spec cellv1.AppSpec
 		if err := json.Unmarshal(cr.Spec.Patch.Raw, &spec); err != nil {
-			return end(ctx, cellv1.RunFailed, "spec: "+err.Error())
+			return end(ctx, cellv1.RunFailed, "The platform cannot read what to install. Start the install again. Details: "+err.Error())
 		}
 		// Started before its app exists: deleting the change as it was
 		// read while it waited then fails, so no app stays behind it.
@@ -325,7 +325,7 @@ func (r *ChangeReconciler) install(ctx context.Context, cr *cellv1.ChangeRequest
 		}
 		if err := r.Create(ctx, app); err != nil {
 			if apierrors.IsInvalid(err) {
-				return end(ctx, cellv1.RunFailed, "spec rejected: "+err.Error())
+				return end(ctx, cellv1.RunFailed, "The platform does not take these settings, so nothing was installed. Details: "+err.Error())
 			}
 			return ctrl.Result{}, err
 		}
@@ -506,7 +506,7 @@ func (r *ChangeReconciler) removeApp(ctx context.Context, cr *cellv1.ChangeReque
 	// next look at the sign-ins decides again.
 	if a := cr.Spec.Approval; a.By == cellv1.PolicyExpiry && app.DeletionTimestamp.IsZero() &&
 		(a.At == nil || r.now().Sub(a.At.Time) > expiryFresh) {
-		return end(ctx, cellv1.RunFailed, a.By+" decided too long ago, the app stays; the operator looks again")
+		return end(ctx, cellv1.RunFailed, "the app stays: it was opened again, or the decision is too old. The platform looks again by itself")
 	}
 	if err := r.Delete(ctx, app, client.Preconditions{UID: &app.UID}); client.IgnoreNotFound(err) != nil {
 		return ctrl.Result{}, err
@@ -520,7 +520,7 @@ func (r *ChangeReconciler) deleteData(ctx context.Context, cr *cellv1.ChangeRequ
 	var prev cellv1.AppSpec
 	if cr.Status.PreviousSpec != nil {
 		if err := json.Unmarshal(cr.Status.PreviousSpec.Raw, &prev); err != nil {
-			return end(ctx, cellv1.RunFailed, "app removed, but its spec does not read: "+err.Error())
+			return end(ctx, cellv1.RunFailed, "The app is removed, its data is still here: what it was does not read any more. Details: "+err.Error())
 		}
 	}
 	// A personal app or a copy took its own namespace and bucket along

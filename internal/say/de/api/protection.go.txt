@@ -196,6 +196,9 @@ the cell's flood rule
 visitor check on: {~why}
   Prüfung der Besucher eingeschaltet: {why}
 
+the cell's protection is set
+  der Schutz ist eingestellt
+
 the app spent {#spent} of its {#aiDay} tokens a day on models; at the cap the model gateway answers 429 and its AI features stop until the day is over.
   =
 

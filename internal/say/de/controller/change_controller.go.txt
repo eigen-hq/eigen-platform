@@ -1,3 +1,27 @@
+There is already an app called {app}. Nothing changed. Pick another name.
+  Eine App namens {app} gibt es hier schon. Geändert hat sich nichts. Wähle einen anderen Namen.
+
+waiting until the app of this name from before is gone
+  wartet, bis die frühere App mit diesem Namen weg ist
+
+There is nothing to install in this. Start the install again.
+  Hier steht nicht, was installiert werden soll. Starte die Installation noch einmal.
+
+The platform cannot read what to install. Start the install again.
+  Die Plattform kann nicht lesen, was installiert werden soll. Starte die Installation noch einmal.
+
+Waits for room.
+  Wartet auf Platz.
+
+It starts by itself once there is room.
+  Sobald Platz ist, geht es von selbst los.
+
+installing the app
+  die App wird installiert
+
+The platform does not take these settings, so nothing was installed.
+  Die Plattform nimmt diese Einstellungen nicht an, installiert wurde deshalb nichts.
+
 // {subject}: …
 {~subject} stopped
   {subject} wurde abgebrochen
@@ -5,8 +29,20 @@
 the data did not come back from the backup
   die Daten kamen nicht aus dem Backup zurück
 
+bringing the data back from the backup
+  die Daten werden aus dem Backup zurückgeholt
+
+setting the app up for its data
+  die App wird für ihre Daten vorbereitet
+
 bringing back its data did not begin
   das Zurückholen der Daten hat nicht begonnen
+
+app installed and healthy; its checks stopped early, because the next change starts
+  die App ist installiert und läuft. Ihre Prüfungen endeten früher, weil schon die nächste Änderung beginnt
+
+app installed and healthy
+  die App ist installiert und läuft
 
 The app stays installed, so an agent can find out why
   Die App bleibt installiert, damit ein Agent herausfinden kann, woran es liegt
@@ -22,6 +58,33 @@ the app did not become healthy, because {~why}
 the platform could not prepare the app ({~why}), so the change never reached it
   die Plattform konnte die App nicht vorbereiten ({why}), die Änderung kam deshalb nie bei ihr an
 
+removing the app
+  die App wird entfernt
+
+the app stays: it was opened again, or the decision is too old. The platform looks again by itself
+  die App bleibt. Jemand hat sie wieder geöffnet, oder die Entscheidung ist zu alt. Die Plattform sieht von selbst noch einmal nach
+
+The app is removed, its data is still here: what it was does not read any more.
+  Die App ist entfernt, ihre Daten sind noch da. Was für eine App es war, lässt sich nicht mehr lesen.
+
+app and its data removed
+  die App ist entfernt, ihre Daten sind gelöscht
+
+app removed; its data stays in the cell
+  die App ist entfernt, ihre Daten bleiben hier
+
+deleting the objects of the app's bucket
+  der Dateispeicher der App wird geleert
+
+app and its data removed; its backups stay
+  die App ist entfernt, ihre Daten sind gelöscht. Ihre Backups bleiben
+
+deleting the app's data
+  die Daten der App werden gelöscht
+
+The app is removed, its data is still here. The cell was not sure it may go, so it kept it. Delete it under Machines and storage.
+  Die App ist entfernt, ihre Daten sind noch da. Die Plattform war nicht sicher, ob sie weg dürfen, und hat sie behalten. Lösch sie unter Server und Speicher.
+
 // {backup}: none
 backup {~backup}
   Backup {backup}
@@ -34,9 +97,27 @@ the database as of {@utc}
   {what} ist zurück
 
 // {backup}: none
-// {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
+// {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
 {~message}; backup {~backup} restored
   {message}; Backup {backup} ist zurück
+
+// {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
+// {message2}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
+{~message}; rollback failed: {~message2}
+  {message}. Auch der Weg zurück hat nicht geklappt: {message2}
+
+// {backup}: none
+// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
+// {step}: check | database | keys | lookup | start | stop | volumes
+restore failed at step {~step} ({~message}), rolling back to backup {~backup}
+  das Zurückholen blieb beim Schritt {step} stehen ({message}), es geht zurück auf Backup {backup}
+
+The backup did not come back.
+  Das Backup kam nicht zurück.
+
+// {restored}: , app healthy | …
+{~restored}, but app {name} was removed
+  {restored}, aber {name} wurde entfernt
 
 app healthy
   die App läuft wieder richtig
@@ -58,8 +139,20 @@ Its other backups are as they were
 {~restored}, but the app is not healthy after {@timeout}
   {restored}, aber die App läuft nach {timeout} noch nicht richtig
 
+the backup is back, checking that everything works
+  das Backup ist zurück, jetzt wird geprüft, ob alles läuft
+
+app restarted and healthy
+  die App ist neu gestartet und läuft
+
 change {name}: unhealthy again while checked
   =
+
+{name} has nothing to restart. No part of it runs right now.
+  Bei {name} gibt es nichts neu zu starten. Gerade läuft nichts davon.
+
+waiting for the new pods and the health check
+  wartet, bis die App neu gestartet und geprüft ist
 
 its new pods did not become ready
   die neu gestarteten Teile der App kamen nicht in Gang

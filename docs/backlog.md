@@ -182,7 +182,6 @@ The cell manages the company's laptops and phones the way it manages its apps, f
 | Only computers of the company may sign in to company apps, for companies that want it (E-830): the sign-in asks the computer, not only the person | open; not asked for yet | |
 | When a person is locked or removed, their computers are handled in the same step: kept for the next person, or locked until they come back (E-830). Today an admin presses "It is lost" for it | open | |
 | The papers the platform makes speak the company's language (E-1134): the emergency sheet, the pages of the audit package, the guide. Use case: Anna prints the emergency sheet and puts it in the safe; whoever needs it on a bad day reads it in German | open | |
-| The console speaks German (E-1130). Use case: Anna runs the bakery's IT beside the books, picks Deutsch in Settings and never meets an English page again | open | |
 | Publish an own app and share something with the company's knowledge from the start page (E-981). Today both open in the console | open; not asked for yet | |
 
 ### Native clients (E-172)
