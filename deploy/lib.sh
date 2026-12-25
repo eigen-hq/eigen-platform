@@ -192,10 +192,17 @@ retry() {
 # database_serves <cluster> <what> waits for a database of the platform. The
 # operator makes it (E-537, E-871), from a lost cell's archive when the backup
 # target holds one, which takes a few minutes. A standby on another machine
-# may still be on its way: one instance serving is enough.
+# may still be on its way: one instance serving is enough. It serves from this
+# release's image: until the operator gets to it, an update's is the one from
+# before, and would say nothing about the new one (E-1220).
 database_serves() {
-  local why
-  one_serves() { [ "$(kubectl -n cell-system get cluster "$1" -o jsonpath='{.status.readyInstances}')" -ge 1 ]; }
+  local why image
+  image=$(kubectl -n cell-system get deployment cell-operator -o 'jsonpath={.spec.template.spec.containers[0].env[?(@.name=="PLATFORM_POSTGRES_IMAGE")].value}')
+  one_serves() {
+    kubectl -n cell-system get pods -l "cnpg.io/cluster=$1,cnpg.io/podRole=instance" \
+      -o 'jsonpath={range .items[*]}{.spec.containers[?(@.name=="postgres")].image} {.status.containerStatuses[?(@.name=="postgres")].ready}{"\n"}{end}' |
+      grep -xF "$image true" >/dev/null
+  }
   ! RETRY_ATTEMPTS=180 retry one_serves "$1" || return 0
   why=$(operator_error "$1: ")
   die "$2 did not start: ${why:-see kubectl -n cell-system get cluster $1}"

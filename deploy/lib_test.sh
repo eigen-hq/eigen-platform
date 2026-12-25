@@ -485,13 +485,15 @@ check "nor while a machine still runs the old one" 1 \
   "$(DS=1.13.0 NODES='a True\nb True\n' PODS='a 1.13.0 True\nb 1.12.0 True\n' longhorn 1.13.0 longhorn_runs 0 | grep -c '1 of 2 machines run it')"
 unset -f longhorn
 # database_serves waits for a database the operator makes (E-871) and says
-# why it does not, in the operator's words about that one.
-served() {
+# why it does not, in the operator's words about that one. One that still runs
+# the release before serves too, but not this one (E-1220).
+served() { # <its instances, each with its image and whether it is ready>
   (
     ready=$1
     kubectl() {
       case "$*" in
-        *"get cluster identity-db"*) printf %s "$ready" ;;
+        *PLATFORM_POSTGRES_IMAGE*) printf %s new ;;
+        *"cnpg.io/cluster=identity-db,"*) printf "$ready" ;;
         *logs*) printf '%s\n' '{"level":"error","error":"cell-db: x\nidentity-db: the database waits for the backup target"}' '{"level":"error","error":"the mail server is away"}' ;;
       esac
     }
@@ -500,7 +502,8 @@ served() {
     database_serves identity-db "the database of the sign-in" 2>&1
   )
 }
-check "database_serves goes on with one instance" "0" "$(served 1 >/dev/null && echo 0 || echo "$?")"
+check "database_serves goes on with one instance" "0" "$(served 'new true\nnew false\n' >/dev/null && echo 0 || echo "$?")"
+check "but not with one of the release before, nor one that starts" "1 1" "$(served 'old true\n' >/dev/null && echo 0 || echo "$?") $(served 'new false\n' >/dev/null && echo 0 || echo "$?")"
 check "database_serves says why the operator holds it off" "1" "$(served "" | grep -c 'the database of the sign-in did not start: cell-db: x; identity-db: the database waits for the backup target')"
 out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 <none> 1 1 1 1\n' wait_ready x ns 0 cell-api 2>&1) && rc=0 || rc=$?
 check "wait_ready names no pod it does not wait for" "1:0" "$rc:$(grep -c 'keycloak-1' <<<"$out")"
