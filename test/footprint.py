@@ -38,6 +38,13 @@ def installation(folder):
         {"step": name, "at": round(at - start), "s": round((steps[i + 1][0] if i + 1 < len(steps) else end) - at)}
         for i, (at, name) in enumerate(steps)
     ]
+    # Where the installer's log stood still.
+    log = [(float(line.split(" ", 1)[0]), line.split(" ", 1)[1]) for line in read("log").splitlines() if " " in line]
+    slow = [
+        {"after": re.sub(r"\x1b\[[0-9;]*m", "", text).strip()[:120], "at": round(at - start), "s": round(log[i + 1][0] - at, 1)}
+        for i, (at, text) in enumerate(log[:-1])
+        if log[i + 1][0] - at >= 2
+    ]
     pulls = {}
     for e in json.loads(read("events"))["items"]:
         if e.get("reason") != "Pulled":
@@ -70,6 +77,7 @@ def installation(folder):
     return {
         "seconds": round(end - start),
         "steps": took,
+        "log": slow,
         "disk_mb": round((number("disk-after") - number("disk-before")) * 1024 / MB),
         "received_mb": round((number("net-after") - number("net-before")) / MB),
         "pulls": sorted(pulls.values(), key=lambda p: p["at"]),
@@ -77,8 +85,8 @@ def installation(folder):
     }
 
 
-def groups():
-    """The control group of every running container, and of what runs beside them."""
+def groups(before):
+    """The control group of every running container, and of the services that came with the cell."""
     names = {}
     for p in json.loads(sh("k3s kubectl get pods -A -o json"))["items"]:
         for c in p["status"].get("containerStatuses", []) + p["status"].get("initContainerStatuses", []):
@@ -92,23 +100,25 @@ def groups():
         container = re.search(r"([0-9a-f]{64})", os.path.basename(folder))
         if container and container.group(1) in names:
             found[folder] = names[container.group(1)]
-        elif re.fullmatch(r"/sys/fs/cgroup/system\.slice/[^/]+\.service", folder):
+        elif re.fullmatch(r"/sys/fs/cgroup/system\.slice/[^/]+\.service", folder) and os.path.basename(folder) not in before:
             found[folder] = "machine/" + os.path.basename(folder)
     return found
 
 
 def usage(folder):
+    """CPU time, and the memory only the programs in it can give back: no files the kernel keeps for speed."""
     stat = lambda name: dict(l.split()[:2] for l in open(os.path.join(folder, name)))
     memory = 0
-    if os.path.exists(os.path.join(folder, "memory.current")):
-        memory = int(open(os.path.join(folder, "memory.current")).read()) - int(stat("memory.stat")["inactive_file"])
+    if os.path.exists(os.path.join(folder, "memory.stat")):
+        kept = stat("memory.stat")
+        memory = sum(int(kept.get(k, 0)) for k in ("anon", "shmem", "kernel_stack", "pagetables", "slab_unreclaimable"))
     return int(stat("cpu.stat")["usage_usec"]), memory
 
 
-def processes():
+def processes(before):
     """Memory of every program by its share of what it maps (PSS), and its CPU time."""
     found = {}
-    for pid in filter(str.isdigit, os.listdir("/proc")):
+    for pid in set(filter(str.isdigit, os.listdir("/proc"))) - before:
         try:
             pss = int(re.search(r"^Pss:\s+(\d+)", open(f"/proc/{pid}/smaps_rollup").read(), re.M).group(1))
             stat = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()
@@ -128,13 +138,15 @@ def asked():
     return seen
 
 
-def at_rest(window):
+def at_rest(folder, window):
     """What the cell uses while nobody does anything."""
-    where = groups()
-    before, first, asked_before, start = {f: usage(f) for f in where}, processes(), asked(), time.time()
+    there = lambda name: set(open(os.path.join(folder, name)).read().split())
+    machine = there("programs-before")
+    where = groups(there("services-before"))
+    before, first, asked_before, start = {f: usage(f) for f in where}, processes(machine), asked(), time.time()
     time.sleep(window)
     seconds = time.time() - start
-    asked_after, last = asked(), processes()
+    asked_after, last = asked(), processes(machine)
     parts = defaultdict(lambda: [0.0, 0.0])
     for folder, name in where.items():
         try:
@@ -144,11 +156,18 @@ def at_rest(window):
         parts[name][0] += memory / MB
         parts[name][1] += (cpu - before[folder][0]) / seconds / 1000
     ticks = os.sysconf("SC_CLK_TCK")
+    programs = defaultdict(lambda: [0, 0.0, 0.0])
+    for pid, (name, memory, cpu) in last.items():
+        p = programs[os.path.basename(name)]
+        p[0] += 1
+        p[1] += memory / MB
+        p[2] += (cpu - first.get(pid, (0, 0, cpu))[2]) / ticks / seconds * 1000
     requests = {k: round((n - asked_before.get(k, 0)) / seconds * 60, 1) for k, n in asked_after.items()}
     return {
         "memory_mb": round(sum(p[1] for p in last.values()) / MB),
         "cpu_m": round(sum(p[2] - first.get(pid, p)[2] for pid, p in last.items()) / ticks / seconds * 1000),
         "requests_per_min": round(sum(requests.values())),
+        "programs": [{"program": n, "count": c, "mb": round(m), "cpu_m": round(u, 1)} for n, (c, m, u) in sorted(programs.items(), key=lambda p: -p[1][1]) if m >= 1 or u >= 1],
         "parts": [{"part": n, "mb": round(m), "cpu_m": round(c, 1)} for n, (m, c) in sorted(parts.items(), key=lambda p: -p[1][0])],
         "requests": dict(sorted(((k, n) for k, n in requests.items() if n >= 1), key=lambda r: -r[1])[:40]),
     }
@@ -173,6 +192,8 @@ def table(r):
     row = lambda *cells: print("| " + " | ".join(str(c) for c in cells) + " |")
     for head, rows in (
         (("Step", "starts at s", "takes s"), [(s["step"], s["at"], s["s"]) for s in i["steps"]]),
+        (("The log stood still after", "at s", "for s"), [(s["after"].replace("|", "/"), s["at"], s["s"]) for s in i["log"]]),
+        (("Program at rest", "how many", "MB", "CPU m"), [(p["program"], p["count"], p["mb"], p["cpu_m"]) for p in rest["programs"]]),
         (("Part at rest", "MB", "CPU m"), [(p["part"], p["mb"], p["cpu_m"]) for p in rest["parts"][:60]]),
         (("Image", "MB", "pulled at s", "took", "waited", "for"), [(p["image"], p["mb"], p["at"], p["took"], p["waited"], p["for"]) for p in sorted(i["pulls"], key=lambda p: -p["mb"])]),
         (("Pod", "made at s", "placed", "started", "ready"), [(p["pod"], p["made"], p["placed"], p["started"], p["ready"]) for p in i["pods"]]),
@@ -190,4 +211,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "--table":
         table(json.load(open(sys.argv[2])))
     else:
-        json.dump({"installation": installation(sys.argv[1]), "at_rest": at_rest(float(sys.argv[2])), "disk": on_disk()}, sys.stdout, indent=1)
+        json.dump({"installation": installation(sys.argv[1]), "at_rest": at_rest(sys.argv[1], float(sys.argv[2])), "disk": on_disk()}, sys.stdout, indent=1)
