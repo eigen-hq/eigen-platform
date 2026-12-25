@@ -236,14 +236,19 @@ func (p *installPass) backups(ctx context.Context) (string, error) {
 // values are what every manifest may name: the app, the cell, its addresses
 // and its own secrets.
 func (p *installPass) values(ctx context.Context) (string, error) {
-	// The company's name to show, "" while unset (#603).
+	// The company's name to show (#603) and its language (E-1130), "" while
+	// unset.
 	company, err := cell.ReadCompany(ctx, p.Client)
+	if err != nil {
+		return "", err
+	}
+	language, err := cell.ReadCompanyLanguage(ctx, p.Client)
 	if err != nil {
 		return "", err
 	}
 	p.data = map[string]any{
 		"app":    map[string]any{"name": p.app.Name, "version": p.app.Spec.Version, "digest": versionDigest(p.app), "namespace": p.ns},
-		"cell":   map[string]any{"domain": p.cfg.Domain, "caConfigMap": caConfigMap, "address": p.cfg.PublicAddress, "company": company},
+		"cell":   map[string]any{"domain": p.cfg.Domain, "caConfigMap": caConfigMap, "address": p.cfg.PublicAddress, "company": company, "language": language},
 		"access": map[string]any{"host": p.addr, "url": "https://" + p.addr, "cellHost": p.host, "hosts": hostNames(p.extra)},
 	}
 	secrets := map[string]any{}

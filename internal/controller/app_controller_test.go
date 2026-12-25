@@ -434,6 +434,7 @@ func TestImageAppLifecycle(t *testing.T) {
 					// Read on every cell, empty without a grant (#606).
 					{Name: "APP_TOOLS_URL", Value: "{{ .auth.appTools.url }}"},
 					{Name: "COMPANY", Value: "{{ .cell.company }}"},
+					{Name: "COMPANY_LANG", Value: "{{ .cell.language }}"},
 					{Name: "LLM_URL", Value: "{{ .models.openaiUrl }}"},
 					{Name: "LLM_MODEL", Value: "{{ .models.names.default }}"},
 					{Name: "INDEX_URL", Value: "{{ .context.url }}"},
@@ -483,7 +484,7 @@ func TestImageAppLifecycle(t *testing.T) {
 		env[e.Name] = e
 	}
 	if env["DB_HOST"].Value != "db-rw.app-notes.svc.cluster.local" ||
-		env["ISSUER"].Value != "https://auth.cell.localhost/realms/cell" || env["APP_TOOLS_URL"].Value != "" || env["COMPANY"].Value != "" ||
+		env["ISSUER"].Value != "https://auth.cell.localhost/realms/cell" || env["APP_TOOLS_URL"].Value != "" || env["COMPANY"].Value != "" || env["COMPANY_LANG"].Value != "" ||
 		env["ADMIN_PASSWORD"].ValueFrom.SecretKeyRef.Name != "secret-admin" ||
 		env["LLM_URL"].Value != "http://cell-models.cell-system.svc.cluster.local/v1" || env["LLM_MODEL"].Value != "notes/default" ||
 		env["LLM_KEY"].ValueFrom.SecretKeyRef.Name != "cell-models" ||
@@ -586,6 +587,27 @@ func TestImageAppLifecycle(t *testing.T) {
 		}
 		return nil
 	})
+	// The company's name and language reach the app once somebody says them.
+	about := configOf(cell.Company, map[string]string{"name": "Mueller Bau", "language": "de"})
+	if err := k8s.Create(ctx, about); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = k8s.Delete(ctx, about) })
+	eventually(t, func() error {
+		var d appsv1.Deployment
+		if err := k8s.Get(ctx, client.ObjectKey{Namespace: ns, Name: "notes"}, &d); err != nil {
+			return err
+		}
+		said := map[string]string{}
+		for _, e := range d.Spec.Template.Spec.Containers[0].Env {
+			said[e.Name] = e.Value
+		}
+		if said["COMPANY"] != "Mueller Bau" || said["COMPANY_LANG"] != "de" {
+			return fmt.Errorf("the company as the app has it: %q, %q", said["COMPANY"], said["COMPANY_LANG"])
+		}
+		return nil
+	})
+	kubelet(t, ns, "notes")
 	if err := k8s.Get(ctx, client.ObjectKey{Name: "notes"}, app); err != nil {
 		t.Fatal(err)
 	}
