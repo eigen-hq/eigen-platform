@@ -583,6 +583,12 @@ func TestDatabaseChanges(t *testing.T) {
 	if databaseChanges(cluster, app, spec); len(spec) != 0 {
 		t.Fatalf("an unchanged cluster is patched: %v", spec)
 	}
+	// One from before E-1023 stops at once too, and nothing else of it changes.
+	delete(cluster.Object["spec"].(map[string]any), "smartShutdownTimeout")
+	if databaseChanges(cluster, app, spec); len(spec) != 1 || spec["smartShutdownTimeout"] != int64(0) {
+		t.Errorf("a cluster that waits for its connections: %v", spec)
+	}
+	cluster, spec = stored(app), map[string]any{}
 	mem := resource.MustParse("1Gi")
 	app.Spec.Needs.Database.Size = resource.MustParse("5Gi")
 	app.Spec.Needs.Database.Memory = &mem

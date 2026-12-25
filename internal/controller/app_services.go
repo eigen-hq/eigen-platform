@@ -103,8 +103,8 @@ func sameOwner(roles []any, app *cellv1.App) bool {
 
 // databaseChanges adds to the merge patch spec what the app asks of its
 // database cluster and the cluster lacks: more room (it only grows,
-// E-383), other memory, and the app's placement (E-350). The rest of the
-// cluster stays as created.
+// E-383), other memory, the app's placement (E-350), and how it stops and
+// leads. The rest of the cluster stays as created.
 func databaseChanges(cluster *unstructured.Unstructured, app *cellv1.App, spec map[string]any) {
 	want := database(app, "").Object["spec"].(map[string]any)
 	room := app.Spec.Needs.Database.Room()
@@ -120,8 +120,13 @@ func databaseChanges(cluster *unstructured.Unstructured, app *cellv1.App, spec m
 	if wantRes, _ := want["resources"].(map[string]any); !sameValues(res, wantRes) {
 		spec["resources"] = wantRes // nil removes them
 	}
-	if lease, _, _ := unstructured.NestedMap(cluster.Object, "spec", "primaryLease"); !hasAll(lease, want["primaryLease"]) {
-		spec["primaryLease"] = want["primaryLease"]
+	// Neither restarts the database: it takes the lease's times with its
+	// next start, and reads how long to wait when it stops.
+	have, _, _ := unstructured.NestedMap(cluster.Object, "spec")
+	for _, k := range []string{"primaryLease", "smartShutdownTimeout"} {
+		if !hasAll(have[k], want[k]) {
+			spec[k] = want[k]
+		}
 	}
 	na, _, _ := unstructured.NestedMap(cluster.Object, "spec", "affinity", "nodeAffinity")
 	if wantNA := nodeAffinity(app); !sameValues(na, wantNA) {
