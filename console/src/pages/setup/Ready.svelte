@@ -75,11 +75,12 @@
   <ul class="apps" class:few={apps.length < 3}>
     {#each apps as { name, app }, i (name)}
       {@const up = app?.phase === "Ready"}
+      {@const url = up ? app?.url : undefined}
       <li style:--i={i}>
-        <svelte:element this={up ? "a" : "div"} class="app" href={up ? app?.url : undefined} target={up ? "_blank" : undefined} rel={up ? "noopener noreferrer" : undefined}>
+        <svelte:element this={url ? "a" : "div"} class="app" href={url} target={url ? "_blank" : undefined} rel={url ? "noopener noreferrer" : undefined}>
           <AppIcon title={app?.title ?? on.titleOf(name)} mark={mark(logoKeys(app ?? { name, spec: on.entry(name)?.manifest }))} state={up ? "" : "new"} size={48} />
           <b>{app?.usedFor || on.titleOf(name)}</b>
-          <small>{#if up}Open<Icon name="go" size={11} />{:else}a few minutes{/if}</small>
+          <small>{#if url}Open<Icon name="go" size={11} />{:else if up}runs{:else}a few minutes{/if}</small>
         </svelte:element>
       </li>
     {/each}

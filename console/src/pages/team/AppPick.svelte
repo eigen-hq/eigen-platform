@@ -25,7 +25,7 @@
       <span class="t">{title(a)}</span>
     </button>
   {/each}
-  {#if shown.length < apps.length}<button type="button" class="rest" onclick={() => (all = true)}><span class="ic more">+{apps.length - shown.length}</span><span class="t">{plural(apps.length - shown.length, "more", "more")}</span></button>{/if}
+  {#if shown.length < apps.length}<button type="button" class="rest" onclick={() => (all = true)}><span class="ic more" aria-hidden="true">+{apps.length - shown.length}</span><span class="t">{plural(apps.length - shown.length, "more", "more")}</span></button>{/if}
 </div>
 
 <style>
