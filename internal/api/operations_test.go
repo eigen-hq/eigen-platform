@@ -194,7 +194,7 @@ func TestAssistantDoesEverything(t *testing.T) {
 		"setChannel":    {map[string]any{"path": map[string]any{"name": "slack"}, "body": map[string]any{"url": "https://x"}}, 400, "only the person enters"},
 		"purgeNote":     {map[string]any{"path": map[string]any{"id": 7}}, 409, "say yes"},
 	} {
-		if code, body := call("assistant", op, c.body); code != c.code || !strings.Contains(fmt.Sprint(body), c.says) {
+		if code, body := call("assistant", op, c.body); code != c.code || !strings.Contains(fmt.Sprint(body), c.says) || strings.Contains(fmt.Sprint(body), "additionalProperties") {
 			t.Errorf("%s: %d %v, want %d %s", op, code, body, c.code, c.says)
 		}
 	}
