@@ -684,6 +684,11 @@ func TestRequestMails(t *testing.T) {
 	if !strings.Contains(last, what) || !strings.Contains(last, "Ask again in Notes:\nhttps://") {
 		t.Errorf("a no without a way back: %s", last)
 	}
+
+	// An admin who asks hears nothing of it, the others do (E-1139).
+	h.id.users["dora"] = keycloak.User{Username: "dora", UID: "uid-dora", Email: "dora@example.com", Groups: []string{GroupAdmins}, Active: true}
+	h.as("admin", "POST", "/v0/me/requests", map[string]any{"kind": "app", "what": "Count the vacation days"}, 201)
+	tell("dora@example.com: admin-user asks for: Count the vacation days")
 }
 
 // A new app inherits nothing from an earlier one of its name: not its data

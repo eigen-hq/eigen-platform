@@ -77,4 +77,4 @@ They sign in again with the password and second factor they had. App passwords a
 - A person with no authenticator device shows "missing" under **Second factor**, or "at the next sign-in" when the cell requires one, with no **Lost it**: there is nothing to reset.
 - **Change name or mail address** saves only what you changed, so two admins editing one person do not undo each other. An empty email takes the address away. With a mailbox on the cell, their mail goes there from then on; without one, apps know the person by an address the cell gives them, `firstname.lastname@{{domain}}`, and nobody mails them. Either way, invites then show a one-time password.
 - If the mail server does not answer at that moment, their mail passwords end once it does. Until then Team shows the person under **Stands out** with "mail still open".
-- Every one of these steps is in the audit log (Guide: Read the audit log). A reset of a second factor also mails the admins.
+- Every one of these steps is in the audit log (Guide: Read the audit log). A reset of a second factor also mails the other admins, and the person themselves: "Your second step to sign in was reset by" and your name.

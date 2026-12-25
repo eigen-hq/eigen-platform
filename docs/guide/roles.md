@@ -40,7 +40,7 @@ Sees the apps their groups give them, Knowledge, where people share how-tos, pol
 
 Access shows the same under **Console roles** as stairs: the higher the step, the more someone may do, with the people who have the role on it. Press a step to tap people in or out.
 
-Result: the role works within about 30 seconds; the console's tabs follow at its next load. Each change to the admins is mailed to the other admins (Guide: Read the audit log).
+Result: the role works within about 30 seconds; the console's tabs follow at its next load. Each change to the admins is mailed to the other admins, and to whoever is no admin any more (Guide: Read the audit log).
 
 ## Details
 
