@@ -91,6 +91,9 @@ Where a copy fits now
 {p.credentials.includes("privateKey") ? "One of them is enough. " : ""}What you enter goes only to the setting. I never see it.
   {p.credentials.includes("privateKey") ? "Eins davon genügt. " : ""}Was du eingibst, geht nur in die Einstellung. Ich sehe es nie.
 
+This has begun, and nothing of it is done twice. Did it stop on the way? Write to me: I look at what is done and finish the rest.
+  Das hat schon angefangen, und nichts davon läuft doppelt. Ist es unterwegs stehen geblieben? Schreib mir: Ich sehe nach, was erledigt ist, und mache den Rest.
+
 The call went out and does not go again. I hear what came back with your next reply.
   Der Aufruf ist raus und geht kein zweites Mal raus. Was zurückkam, erfahre ich mit deiner nächsten Antwort.
 

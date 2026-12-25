@@ -613,8 +613,9 @@ spec:
                     type: string
                   sent:
                     description: |-
-                      Sent is when the approved request went out of the cell (E-203): it
-                      does not go again, and a reply ends the proposal.
+                      Sent is when the approved request went out of the cell (E-203), or the
+                      approved plan began (E-1242): it is not done again, and a reply ends the
+                      proposal.
                     format: date-time
                     type: string
                   step:
