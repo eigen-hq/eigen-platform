@@ -83,16 +83,39 @@ func (w *World) Update(ctx context.Context) error {
 	for !window.Open(night) {
 		night = night.Add(time.Hour)
 	}
-	cfg, err := w.access()
-	if err != nil {
-		return err
-	}
-	cfg.Impersonate = rest.ImpersonationConfig{UserName: "system:serviceaccount:cell-system:cell-operator", Groups: []string{"system:serviceaccounts", "system:serviceaccounts:cell-system", "system:authenticated"}}
-	operator, err := client.New(cfg, client.Options{})
+	operator, err := w.operator()
 	if err != nil {
 		return err
 	}
 	return (&controller.Updater{Client: atOnce{operator}, Reader: w.kube, Catalog: catalog.FS}).Update(ctx, night)
+}
+
+// Monday lets the agents' round through the cell begin that comes by itself in
+// the morning (E-891): the operator's own rule, eight days ahead.
+func (w *World) Monday(ctx context.Context) error {
+	operator, err := w.operator()
+	if err != nil {
+		return err
+	}
+	return (&controller.Rounds{Client: another{operator}, Reader: w.kube}).Look(ctx, time.Now().AddDate(0, 0, 8))
+}
+
+// another gives each round a name of its own: one a morning has the day's.
+type another struct{ client.Client }
+
+func (c another) Create(ctx context.Context, o client.Object, opts ...client.CreateOption) error {
+	o.SetName(o.GetName() + "-" + strconv.FormatInt(time.Now().Unix(), 36))
+	return c.Client.Create(ctx, o, opts...)
+}
+
+// operator is the cluster as the cell's operator may use it.
+func (w *World) operator() (client.Client, error) {
+	cfg, err := w.access()
+	if err != nil {
+		return nil, err
+	}
+	cfg.Impersonate = rest.ImpersonationConfig{UserName: "system:serviceaccount:cell-system:cell-operator", Groups: []string{"system:serviceaccounts", "system:serviceaccounts:cell-system", "system:authenticated"}}
+	return client.New(cfg, client.Options{})
 }
 
 // atOnce records a change of tonight as one that runs now.
@@ -173,7 +196,7 @@ func (w *World) serve(ctx context.Context) error {
 	mux.HandleFunc("POST /hold", quiet(w.Hold))
 	mux.HandleFunc("POST /heal", quiet(w.Heal))
 	mux.HandleFunc("POST /real", quiet(func(namespace, _ string) { w.Real(namespace) }))
-	for path, do := range map[string]func(context.Context) error{"POST /renew": w.Renew, "POST /update": w.Update} {
+	for path, do := range map[string]func(context.Context) error{"POST /renew": w.Renew, "POST /update": w.Update, "POST /monday": w.Monday} {
 		mux.HandleFunc(path, func(rw http.ResponseWriter, r *http.Request) {
 			if err := do(r.Context()); err != nil {
 				http.Error(rw, err.Error(), http.StatusInternalServerError)

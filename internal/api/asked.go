@@ -277,18 +277,19 @@ const maxSaid = 10
 // platform opened, such as the letter of a round or the search for why an app
 // is down, the admin who answers is its person from then on: "yes, and open
 // it to marketing" counts there as in a conversation they began (E-891).
-func keepSaid(ctx context.Context, t *cellv1.Task, c *Caller, text string, now time.Time) {
+// It tells whether the words count as theirs.
+func keepSaid(ctx context.Context, t *cellv1.Task, c *Caller, text string, now time.Time) bool {
 	if agentsTask(ctx) != "" || c.Via == ViaApp || c.Role == RoleAgent || c.ID == "" {
-		return
+		return false
 	}
 	switch me := t.Person(); {
 	case t.Spec.Requester.Kind == "Human":
 		if c.ID != me.ID {
-			return
+			return false
 		}
 	case c.Role != RoleAdmin || t.Spec.Kind == cellv1.TaskRequest || t.Spec.Kind == cellv1.TaskAlert:
 		// What staff or an app wrote steers these: no yes comes from them.
-		return
+		return false
 	case c.ID != me.ID:
 		t.Status.Said, t.Status.SaidBy = nil, &cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	}
@@ -296,6 +297,7 @@ func keepSaid(ctx context.Context, t *cellv1.Task, c *Caller, text string, now t
 	if n := len(t.Status.Said); n > maxSaid {
 		t.Status.Said = t.Status.Said[n-maxSaid:]
 	}
+	return true
 }
 
 // mentions tells whether text holds words, whole and in order, whatever

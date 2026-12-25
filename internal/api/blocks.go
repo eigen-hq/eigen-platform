@@ -89,8 +89,7 @@ type answerView struct {
 	Blocks []blockView `json:"blocks,omitempty"`
 }
 
-func viewAnswer(t *cellv1.Task) *answerView {
-	a := t.Status.Answer
+func viewAnswer(a *cellv1.TaskAnswer) *answerView {
 	if a == nil {
 		return nil
 	}

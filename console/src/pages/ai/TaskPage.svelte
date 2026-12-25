@@ -66,7 +66,7 @@
   const t = $derived(one);
   // A round's letter is read once it was open (E-891).
   $effect(() => {
-    if (t?.kind === "round" && t.answer) markRead(signedIn()?.username ?? "", t.name);
+    if (t?.kind === "round" && (t.answer || t.letter)) markRead(signedIn()?.username ?? "", t.name);
   });
   const live = $derived(!!t && running(t));
   const ans = $derived(live ? null : t?.answer);
@@ -137,7 +137,7 @@
   <p class="back pad"><a class="lk" href="/agents">‹ The agents</a><TaskNumber value={t.name} /></p>
   <div class="dwrap tp">
     <section class="dsec talk"><Fence>
-      {#if t.withheld}
+      {#if t.withheld && !t.letter}
         {@const them = personName(t.requester.name)}
         <div class="apart">
           <Mascot mood="neutral" size={72} />

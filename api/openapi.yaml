@@ -14529,7 +14529,7 @@ components:
             task: {type: string}
             at: {type: string, format: date-time}
             summary: {type: string}
-            recommends: {type: integer, minimum: 0, description: "How many things it recommends."}
+            recommends: {type: integer, minimum: 0, description: "How many of the things it recommends nobody decided yet."}
     Duty:
       type: object
       additionalProperties: false
@@ -15498,6 +15498,15 @@ components:
           allOf: [{$ref: "#/components/schemas/TaskAnswer"}]
           nullable: true
           description: "The answer in parts, when the agent gave one (E-100)."
+        letter:
+          type: object
+          additionalProperties: false
+          description: "What a round had to say to the admins, once its conversation went on after it (E-1039): answer is then the one to what somebody wrote back. Each thing it recommends stands for itself and stays open until somebody takes it up: reply with \"Go with option 2: \" and the title of the second, word for word. Absent before that, when answer is the letter, and for any other task."
+          required: [at, answer, taken]
+          properties:
+            at: {type: string, format: date-time, description: "When it was written."}
+            answer: {$ref: "#/components/schemas/TaskAnswer"}
+            taken: {type: array, maxItems: 4, items: {type: integer, minimum: 1}, description: "The options somebody said yes to, by their number from 1. One with a change is decided there."}
         reply:
           type: object
           nullable: true

@@ -176,6 +176,10 @@ type TaskStatus struct {
 	// what it understood, what it found with the steps that show it, and
 	// the options with the one it recommends.
 	Answer *TaskAnswer `json:"answer,omitempty"`
+	// Letter is what a round had to say to the admins (E-1039). It stays as it
+	// was written when somebody answers it: Answer then holds what the agent
+	// said to that.
+	Letter *TaskLetter `json:"letter,omitempty"`
 	// Reply is the last reply: a person's answer to the agent's question
 	// or follow-up, or the platform's news of a change the task proposed
 	// (E-109). The agent adds it to the task's transcript, which keeps
@@ -547,6 +551,24 @@ type TaskAnswer struct {
 	// +kubebuilder:validation:MaxItems=3
 	Sources []TaskSource `json:"sources,omitempty"`
 }
+
+// TaskLetter is the letter of a round: how things are, what the agent found
+// and what it recommends. Every admin reads it, so a run that read what only
+// one person reads (E-236) leaves none.
+type TaskLetter struct {
+	// Run is the run of the task that wrote it.
+	// +kubebuilder:validation:Minimum=1
+	Run    int32       `json:"run"`
+	At     metav1.Time `json:"at"`
+	Answer TaskAnswer  `json:"answer"`
+	// Taken are the options somebody said yes to, counted from 1.
+	// +kubebuilder:validation:MaxItems=4
+	Taken []int32 `json:"taken,omitempty"`
+}
+
+// PastLetter tells whether the task's conversation went on after its letter,
+// so that Answer is another one, or soon will be.
+func (s *TaskStatus) PastLetter() bool { return s.Letter != nil && s.Run() > s.Letter.Run }
 
 // TaskSource is a page on the web an answer rests on.
 type TaskSource struct {

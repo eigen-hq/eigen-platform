@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { connectAssistant } from "./assistant.ts";
 import { slide } from "./keys.ts";
-import { addApp, anna, api, app, ask, comeIn, consoleURL, expect, fill, forget, fresh, host, lea, lever, machine, mailsTo, modelSays, newcomer, phaseOf, remember, removeApp, shutOut, signIn, start, tom } from "./people.ts";
+import { addApp, anna, api, app, ask, comeIn, consoleURL, expect, fill, forget, fresh, host, jonas, lea, lever, machine, mailsTo, modelSays, mondayMorning, newcomer, phaseOf, remember, removeApp, shutOut, signIn, start, tom } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A3", async ({ must, as, undo }) => {
@@ -167,6 +167,55 @@ story("C3", async ({ must, as, undo }) => {
   await must("It offers the next machine, with its price.", async () => {
     await expect(page.getByText("€39.00 a month")).toBeVisible();
     await expect(page.getByRole("link", { name: "Open your plan" })).toHaveAttribute("href", "https://plan.provider.example");
+  });
+});
+
+story("C5", async ({ must, as, undo }) => {
+  const page = await as(anna), vault = "vaultwarden";
+  const round = "your round through the cell", advice = "Let only people who are signed in to the cell open Vaultwarden", other = "Let me try out this week whether every app comes back from its backup";
+  const letters = async (who = anna) => (await mailsTo(who)).filter((m) => /^(I looked after your IT|Ich habe nach deiner IT gesehen)/.test(m.subject));
+  const reach = async () => (await ask<{ reach: string }>(page, "GET", `/v0/apps/${vault}`)).reach;
+  const had = { anna: (await letters()).length, jonas: (await letters(jonas)).length };
+  undo(() => api(page, "PUT", `/v0/apps/${vault}/reach`, { reach: "anyone" }));
+  await modelSays(advice, { calls: [{ tool: "setReach", input: { name: vault, reach: "signedIn" } }] }, { text: "Done: whoever is not signed in to the cell does not even see its sign-in page any more." });
+  await modelSays(round, { calls: [{ tool: "listAllBackups", input: {} }] }, {
+    calls: [{ tool: "answer", input: {
+      summary: "Everything runs. There are two things I would change this week.",
+      findings: [{ claim: "Every app was backed up last night.", status: "confirmed", steps: [2] }],
+      options: [
+        { title: advice, why: "Nobody from outside uses it, so nobody from outside has to find it. Without it, anyone can try passwords there.", recommended: true },
+        { title: other, why: "A backup nobody has ever brought back is a hope." },
+      ],
+    } }],
+  });
+  await mondayMorning(page);
+  await must("It says what was looked after, with at most a few recommendations, each with one button.", async () => {
+    await expect.poll(async () => (await letters()).length, { timeout: 30_000 }).toBe(had.anna + 1);
+    const letter = (await letters()).at(-1)!;
+    expect(letter.subject).toBe("I looked after your IT and recommend 2 things");
+    for (const says of ["Everything runs.", "Every app was backed up last night.", advice, other]) expect(letter.text).toContain(says);
+    // It goes to those who run the cell, and to nobody else.
+    expect([(await letters(jonas)).length, (await letters(lea)).length]).toEqual([had.jonas + 1, 0]);
+
+    await page.goto(/https:\/\/console\.\S+\/agents\/\S+/.exec(letter.text)![0]);
+    const main = page.locator("main"), what = (title: string) => main.locator(".tk-o", { hasText: title });
+    await expect(main).toContainText("Every app was backed up last night.");
+    for (const title of [advice, other]) await expect(what(title).getByRole("button")).toHaveCount(1);
+    await what(advice).getByRole("button", { name: "Go with this" }).click();
+    await expect.poll(reach, { timeout: 60_000 }).toBe("signedIn");
+    await expect(main).toContainText("does not even see its sign-in page any more");
+    // A yes to one does not turn down the other.
+    await expect(what(other).getByRole("button", { name: "Go with this" })).toBeEnabled();
+  });
+  await must("When all is well, the letter is one sentence.", async () => {
+    const well = "All is well: every app runs, and every one has a backup from last night.";
+    await modelSays(round, { calls: [{ tool: "answer", input: { summary: well } }] });
+    await mondayMorning(page);
+    await expect.poll(async () => (await letters()).length, { timeout: 30_000 }).toBe(had.anna + 2);
+    const letter = (await letters()).at(-1)!;
+    expect(letter.subject).toBe("I looked after your IT: all is well");
+    expect(letter.text).toContain(well);
+    expect(letter.text).not.toMatch(/What I (found|recommend)/);
   });
 });
 

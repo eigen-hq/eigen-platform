@@ -247,11 +247,14 @@ What you may want next
 What people often ask here
   Was hier oft gefragt wird
 
-Start a new conversation
-  Neues Gespräch beginnen
+{personName(t.requester.name)} answered this letter. What we wrote since stays between the two of us: I opened something only they may read, such as a mail or a file. Do you want one of these done, or to ask about it?
+  {personName(t.requester.name)} hat auf diesen Brief geantwortet. Was wir seitdem geschrieben haben, bleibt unter uns beiden: Ich habe dabei etwas geöffnet, das sonst niemand lesen darf, zum Beispiel eine Mail oder eine Datei. Soll ich etwas davon erledigen, oder hast du eine Frage dazu?
 
 Only {personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.
   Hier antwortet nur {personName(t?.requester.name ?? "")}: Im Gespräch steht, was sonst niemand lesen darf.
+
+Start a new conversation
+  Neues Gespräch beginnen
 
 How thoroughly
   Wie gründlich
