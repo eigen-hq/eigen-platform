@@ -71,7 +71,7 @@ remove_leftovers() {
   [ -z "$root" ] || return 0
   # Not the units that run node.sh or this: they end by themselves.
   systemctl list-units --all --plain --no-legend 'cell-*' 'k3s*' 2>/dev/null | awk '$1 !~ /^cell-(leave|node-update)\./ {print "unit " $1}'
-  nft list tables 2>/dev/null | awk '$3 == "cell_relay" {print "firewall table " $2 " " $3}'
+  nft list tables 2>/dev/null | awk '$3 ~ /^cell_(relay|services)$/ {print "firewall table " $2 " " $3}'
   { iptables-save; ip6tables-save; } 2>/dev/null | grep -Eq -- '-j (KUBE-|CNI-|FLANNEL)|^:(KUBE-|CNI-|FLANNEL)' && echo "firewall rules of Kubernetes"
   ip -o link show 2>/dev/null | awk -F': ' '$2 ~ /^(cni0|flannel|kube-)/ {sub(/@.*/, "", $2); print "network link " $2}'
   remove_mounts | sed 's/^/mount /'
@@ -116,10 +116,11 @@ remove_run() {
   # Not the units that run node.sh or this (E-352): they end by themselves.
   local u sid f
   for u in cell-watchdog.timer cell-watchdog.service cell-address.timer cell-address.service cell-update.timer cell-update.service cell-planned.service \
-    cell-relay-guard.service cell-apparmor.service cell-ipv6.service; do
+    cell-relay-guard.service cell-service-guard.service cell-apparmor.service cell-ipv6.service; do
     systemctl disable --now "$u" >/dev/null 2>&1
   done
   nft delete table inet cell_relay 2>/dev/null
+  nft delete table inet cell_services 2>/dev/null
   if [ -x /usr/local/bin/k3s-uninstall.sh ]; then /usr/local/bin/k3s-uninstall.sh >/dev/null 2>&1
   elif [ -x /usr/local/bin/k3s-agent-uninstall.sh ]; then /usr/local/bin/k3s-agent-uninstall.sh >/dev/null 2>&1; fi
   systemctl stop kubepods.slice >/dev/null 2>&1
