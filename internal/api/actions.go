@@ -390,6 +390,11 @@ func (s *Server) listActions(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	if err != nil {
 		return upstream(http.StatusServiceUnavailable, err, "The record of what happened cannot be read right now")
 	}
+	if f.KeyPrefix == incidentKey {
+		if err := s.runAgain(r.Context(), list); err != nil {
+			return upstream(http.StatusServiceUnavailable, err, "I cannot tell right now which apps run again")
+		}
+	}
 	called := sync.OnceValue(func() team { return s.team(r.Context()) })
 	forReaders(list, func(u string) string { return called().called(u) })
 	page := actionPage{Actions: list}

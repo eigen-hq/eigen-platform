@@ -18,7 +18,7 @@ Before you start: you need the admin role.
 3. The ring shows the seven parts of the proof: light where the cell can prove it, orange where something waits to be fixed. The list beside it says the same in words.
 4. Press **Download the proof**.
 
-Result: a zip named after the period, such as `evidence-2026-09-22-to-2026-12-21.zip`, and under the button its fingerprint, which the cell also keeps in its audit log. Forward the zip to the auditor as it is.
+Result: a zip named after the period, such as `evidence-2026-09-22-to-2026-12-21.zip`. Forward this one file to the auditor as it is; nothing else is needed. The cell keeps its fingerprint in the audit log.
 
 ## Fix what it shows first
 

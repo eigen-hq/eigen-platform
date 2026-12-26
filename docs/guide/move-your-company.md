@@ -22,7 +22,7 @@ The cell then looks who works there and what they have. That takes a minute or t
 
 1. Look through the list. The cell suggests everyone who still works there; switch off whoever should stay.
 2. Press **Start copying**. Everyone goes on working as before. How long it takes depends on how much there is: hours for a few people, days for a large company. What is new there keeps coming over.
-3. Meanwhile, add the one entry for your domain that the page shows. It changes nothing yet; it shows that the domain is yours.
+3. Any time before you switch, one entry has to be added to your domain, where your company pays for it. It shows that the domain is yours and changes nothing else. Press **Show me the entry** to copy it there yourself, or **Somebody else does that for us** for a message you can send to whoever looks after the domain.
 
 ## Switch
 

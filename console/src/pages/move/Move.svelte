@@ -179,7 +179,7 @@
       {#if doing.said.app}<div class="wide1"><Notice>{doing.said.app}</Notice></div>{/if}
 
       {#if m.stage === "copy" && first.length}
-        <Section icon="globe" title={m.domain ?? "Your domain"} statement="Meanwhile, one entry at your domain" caption="It changes nothing yet. It shows that {m.domain} is yours, so your mail is trusted from the first day." wide need={!!m.here}><Entries {m} entries={first} /></Section>
+        <Section icon="globe" title={m.domain ?? "Your domain"} statement={m.here ? "One entry at your domain, then you can switch" : "Before you switch: one entry at your domain"} caption="{m.here ? "" : "Not today, the copying goes on without it. "}It shows that {m.domain} is yours, so your mail is trusted from the first day, and it changes nothing else. It goes where your company pays for {m.domain}." wide need={!!m.here}><Entries {m} entries={first} later={!m.here} /></Section>
       {:else if m.stage === "trail" && onDay.length && !m.arrives}
         <Section icon="globe" title={m.domain ?? "Your domain"} statement="Send your mail here" caption="Change these where you manage {m.domain}. Nothing gets lost on the way: what still arrives at {m.title}, I bring over." wide need><Entries {m} entries={onDay} /></Section>
       {/if}

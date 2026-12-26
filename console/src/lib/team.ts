@@ -209,8 +209,8 @@ export function freeLogin(username: string, name: string, taken: (login: string)
 }
 
 /** Who opens the very same apps as somebody new: "everyone" who works here, or their names; what people ask right after an invite ("the same as Lea?"). */
-export function sameAs(username: string, gets: App[], users: User[], apps: App[], groups: Group[]): "everyone" | string[] {
+export function sameAs(username: string, gets: App[], users: User[], apps: App[], groups: Group[]): { all: boolean; names: string[] } {
   const set = (xs: App[]) => xs.map((a) => a.name).sort().join(), mine = set(gets);
   const staff = staffOf(users).filter((u) => u.username !== username), like = staff.filter((u) => set(appsOf(u, apps, groups)) === mine);
-  return like.length > 1 && like.length === staff.length ? "everyone" : like.map(nameOf);
+  return { all: like.length > 1 && like.length === staff.length, names: like.map(nameOf) };
 }
