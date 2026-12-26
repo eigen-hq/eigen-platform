@@ -19,6 +19,7 @@
   import { moment } from "../../shell/moment.svelte";
   import type { TeamData } from "./data";
   import AppPick from "./AppPick.svelte";
+  import Inside from "./Inside.svelte";
   import Secret from "./Secret.svelte";
   import Until from "./Until.svelte";
 
@@ -186,7 +187,8 @@
     <div class="way" role="status"><Icon name="mail" size={20} /><Thread /><b>{email}</b><small>The link works until {done.until}.</small></div>
   {:else if done.secret}<Secret {...done.secret} />{/if}
   {#if gets.length && !script}
-    <p class="opens">{first} opens {opensSaid}.{#if same?.all}{" "}Everyone else here opens exactly the same: {likeSaid}.{:else if same?.names.length}{" "}{same.names.length === 1 ? `${likeSaid} opens exactly the same.` : `${likeSaid} open exactly the same.`}{/if}{#if guest}{" "}Whether {first} may only look or change things too, you set in the app, where it tells the two apart.{/if}</p>
+    <p class="opens">{first} opens {opensSaid}.{#if same?.all}{" "}Everyone else here opens exactly the same: {likeSaid}.{:else if same?.names.length}{" "}{same.names.length === 1 ? `${likeSaid} opens exactly the same.` : `${likeSaid} open exactly the same.`}{/if}</p>
+    {#if guest}<div class="in-it"><Inside apps={gets} who={first} /></div>{/if}
   {/if}
   {#if next}{@render next()}{:else}<div class="acts"><button type="button" class="b p" onclick={again}>{script ? "Another one" : "Invite someone else"}</button><a class="b" href={itemPath("/team", done.username)} onclick={() => onlook?.(done!.username)}>{script ? `Look at ${first}` : `Open ${first}'s page`}</a></div>{/if}
 {:else}
@@ -200,7 +202,7 @@
     {/if}
     {#if guest}
       {#if may.length}
-        <div class="lb"><b>Opens only</b><AppPick apps={may} picked={opens} who={first || "someone from outside"} onpick={(a, on) => (opens = on ? [...opens, a] : opens.filter((x) => x !== a))} /><small>Inside an app they see what a new colleague would see there. Whether they may only look or change things too, you set in the app, where it tells the two apart. The rest of your company stays closed.</small></div>
+        <div class="lb"><b>Opens only</b><AppPick apps={may} picked={opens} who={first || "someone from outside"} onpick={(a, on) => (opens = on ? [...opens, a] : opens.filter((x) => x !== a))} /><Inside apps={may.filter((a) => opens.includes(a.name))} who={first} /></div>
         <div class="lb"><b>Until</b><Until at={until} onpick={(t) => (until = t)} /></div>
       {:else}<p class="none">There is no app yet to let someone in to. <a class="lk" href="/catalog">Find the first one</a></p>{/if}
     {:else if groups.length && setup !== "you"}
@@ -272,6 +274,9 @@
     line-height: 1.45;
     text-align: center;
     text-wrap: pretty;
+  }
+  .in-it {
+    margin-top: 8px;
   }
   .badge {
     position: relative;
@@ -428,7 +433,6 @@
     font-size: var(--t-sm);
     font-weight: 600;
   }
-  .lb small,
   .lacks,
   .none {
     margin: 0;

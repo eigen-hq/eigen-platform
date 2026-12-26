@@ -23,6 +23,7 @@
   import Bar from "../../ds/viz/Bar.svelte";
   import type { TeamData } from "./data";
   import AppPick from "./AppPick.svelte";
+  import Inside from "./Inside.svelte";
   import Goodbye from "./Goodbye.svelte";
   import Secret from "./Secret.svelte";
   import Until from "./Until.svelte";
@@ -367,6 +368,7 @@
   {#if u.guest && !u.deleteAt && u.active}
     <span class="cap2">{first} is from outside and opens only</span>
     {#if admin && may.length}<AppPick apps={may} picked={named} who={first} busy={busy.startsWith("a/") ? busy.slice(2) : busy} onpick={letIn} />
+      {#if named.length}<Inside apps={may.filter((a) => named.includes(a.name))} who={first} />{/if}
     {:else if named.length}{@render wall(opens.filter((a) => named.includes(a.name)))}
     {:else}<p class="quiet">{admin ? "There is no app yet to let someone in to." : "No app yet."}</p>{/if}
     <span class="cap2">Until</span>

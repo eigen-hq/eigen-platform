@@ -18,10 +18,13 @@ spec:
     de:
       usedFor: Rechnungen und Ausgaben
       description: Schreibt deine Angebote und Rechnungen, liest, was du bezahlen musst, gleicht das Bankkonto ab und gibt jeden Monat fertig an die Steuerberatung. Du schaust drüber und sagst ja.
-  version: '0.11.2'
+      guests: Sieht alle Rechnungen, Belege und das Konto und ändert nichts, bis ein Admin dort mehr erlaubt.
+  # Holds since 0.12.0: the app lets the group cell-guests look and nothing else (E-1163).
+  guests: Sees all invoices, bills and the account and changes nothing, until an admin allows more there.
+  version: '0.12.0'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:
-    '0.11.2': sha256:607db1716aa16626965e7b5c659f464e607394ab58a04514d0d5a9b6015db07f
+    '0.12.0': sha256:607db1716aa16626965e7b5c659f464e607394ab58a04514d0d5a9b6015db07f
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
@@ -105,7 +108,8 @@ spec:
         path: /auth/ended
     # Everyone who works here hands in what they paid for the company, and sees just that. The company's
     # money, wages included, is for the admins and whom they name in the app (Settings, Who sees what),
-    # who may change them or only look at them (E-1162).
+    # who may change them or only look at them (E-1162). People from outside, whom only an admin lets in,
+    # look at them until an admin says otherwise (E-1163).
     # For the admin who sets up invoices@ on the page for expenses.
     platformApi: [listMailboxes, createSharedMailbox, setSharedMailboxApp, removeSharedMailboxApp]
     # As the person, once the cell has them: customers from the CRM, hours from the app for working time.

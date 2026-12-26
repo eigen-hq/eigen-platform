@@ -97,6 +97,12 @@ type AppSpec struct {
 	// for every language, so their word drops these.
 	// +kubebuilder:validation:MaxProperties=16
 	Words map[string]Words `json:"words,omitempty"`
+	// Guests is what someone from outside sees in the app and may do there
+	// once they were let in, in one sentence about them such as "Sees every
+	// project and changes nothing." (E-1163). Whoever lets them in reads it
+	// before they do.
+	// +kubebuilder:validation:MaxLength=200
+	Guests string `json:"guests,omitempty"`
 	// Sealed says that what a person keeps only for themselves in the app is
 	// locked with a key only they have, as in a password vault: once they
 	// are gone nobody opens it, the app's admins and the platform included.
@@ -352,6 +358,9 @@ type Words struct {
 	// (AnnotationDescription) in it.
 	// +kubebuilder:validation:MaxLength=300
 	Description string `json:"description,omitempty"`
+	// Guests is AppSpec.Guests in it.
+	// +kubebuilder:validation:MaxLength=200
+	Guests string `json:"guests,omitempty"`
 }
 
 // CopyOf names the original of a copy and the backup it came from.
