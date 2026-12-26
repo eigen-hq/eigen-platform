@@ -220,3 +220,28 @@ func TestRecordRestoreTests(t *testing.T) {
 		t.Errorf("restore tests: %+v", all)
 	}
 }
+
+// The days of a period are the company's, as the times beside them are: one
+// that starts at midnight there does not start the day before.
+func TestEvidenceDaysAreTheCompanys(t *testing.T) {
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e := evidencePack{Since: time.Date(2026, 9, 27, 0, 0, 0, 0, berlin).UTC(), Until: time.Date(2026, 12, 26, 0, 55, 0, 0, berlin).UTC(), zone: berlin}
+	for lang, want := range map[string][]string{
+		"de": {"vom 27. September 2026 bis zum 26. Dezember 2026", "27. September 2026, 00:00 Uhr</b> bis <b>26. Dezember 2026, 00:55 Uhr"},
+		"":   {"27 September 2026 to 26 December 2026", "2026-09-27 00:00 CEST (2026-09-26 22:00 UTC)"},
+	} {
+		e.lang = lang
+		page, err := e.html()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, w := range want {
+			if !strings.Contains(string(page), w) {
+				t.Errorf("%q does not say %q:\n%.3000s", lang, w, page[bytes.Index(page, []byte("<h1>")):])
+			}
+		}
+	}
+}

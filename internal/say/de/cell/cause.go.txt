@@ -49,6 +49,9 @@ keys it needs are missing: {~rest}
 the sign-in in front of it did not start
   die Anmeldung vor der App ist nicht gestartet
 
+what checks people in front of it did not start
+  die Prüfung vor der App ist nicht gestartet
+
 it did not get ready
   die App ist nicht in Gang gekommen
 

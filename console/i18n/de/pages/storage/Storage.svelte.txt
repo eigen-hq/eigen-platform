@@ -241,8 +241,8 @@ in years
 in ${lasts(fill.days)}
   in ${lasts(fill.days, "in")}
 
-{fill.pct} % used today{Number.isFinite(fill.days) && fill.growth > 0 ? `, full ${fill.days >= 730 ? 'in years' : `in ${lasts(fill.days)}`} at this pace` : ', and not growing'}
-  {fill.pct} % sind heute belegt{Number.isFinite(fill.days) && fill.growth > 0 ? `, voll ${fill.days >= 730 ? 'erst in Jahren' : `in ${lasts(fill.days, 'in')}`}, wenn es so weitergeht` : ', und es kommt nichts dazu'}
+{fill.pct} % used today{Number.isFinite(fill.days) && fill.growth > 0 ? `, full ${fill.days >= 730 ? 'in years' : `in ${lasts(fill.days)}`} at this pace` : fill.growth === 0 ? ', and not growing' : ''}
+  {fill.pct} % sind heute belegt{Number.isFinite(fill.days) && fill.growth > 0 ? `, voll ${fill.days >= 730 ? 'erst in Jahren' : `in ${lasts(fill.days, 'in')}`}, wenn es so weitergeht` : fill.growth === 0 ? ', und es kommt nichts dazu' : ''}
 
 The last week
   Die letzte Woche

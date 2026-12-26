@@ -44,6 +44,9 @@ app installed and healthy; its checks stopped early, because the next change sta
 app installed and healthy
   die App ist installiert und läuft
 
+The install stopped, because someone removes {title} again.
+  Die Installation wurde beendet, weil jemand {title} wieder entfernt.
+
 The app stays installed, so an agent can find out why
   Die App bleibt installiert, damit ein Agent herausfinden kann, woran es liegt
 
