@@ -1,7 +1,8 @@
 # What a cell must live through without help (E-1058): killed parts, a power
 # cut without internet, a backup target that is away, a full database, a full
-# disk, damaged backups, failing disks, a new Longhorn and Kubernetes, no memory
-# left, a build that is stopped, a destroyed app, a second machine that dies.
+# disk, damaged backups, failing disks, a new Longhorn and Kubernetes, an
+# update of a crowded machine, no memory left, a build that is stopped, a
+# destroyed app, a second machine that dies.
 # Each night on main, and by hand with the parts to run, on a branch too. Not
 # with a pull request: it is merged long before seven machines are done, and
 # those of a few of them kept every other workflow waiting.
@@ -12,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       parts:
-        description: 'What goes wrong (older parts power target database disk full damaged failing memory build broken second); empty runs all'
+        description: 'What goes wrong (older crowded parts power target database disk full damaged failing memory build broken second); empty runs all'
         default: ''
 permissions:
   contents: read
@@ -28,7 +29,7 @@ jobs:
       # What one breaks must not hide what another finds.
       fail-fast: false
       matrix:
-        parts: ${{ fromJSON(inputs.parts && format('["{0}"]', inputs.parts) || '["parts power", "target database", "disk full", "damaged failing", "older memory", "build broken", "second"]') }}
+        parts: ${{ fromJSON(inputs.parts && format('["{0}"]', inputs.parts) || '["crowded parts power", "target database", "disk full", "damaged failing", "older memory", "build broken", "second"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: The platform image of this commit, on a bare machine
