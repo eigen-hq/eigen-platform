@@ -19,8 +19,8 @@ Say what does not work and since when, in at most {#maxWhat} characters.
 the company's IT
   die IT der Firma
 
-{titleOf} is not open to them
-  {titleOf} ist für diese Person nicht offen
+{calledTo} is not open to them
+  {calledTo} ist für diese Person nicht offen
 
 So it is access they need, not a repair.
   Sie braucht also Zugriff, keine Reparatur.

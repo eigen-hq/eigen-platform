@@ -20,6 +20,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/capability"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
 // What staff ask for (E-494): the person's side. Every operation works with
@@ -131,8 +132,10 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 		}
 		it := software{State: softwareOpen, Name: a.Name, Title: titleOf(a), UsedFor: now.usedFor(a), Capabilities: jobs, URL: a.Status.URL}
 		ok, err := s.opens(ctx, c.Username, a)
-		if aboutOne(err) {
-			continue
+		wait := aboutOne(err) // it is there and just gets its sign-in: nobody can ask for it now
+		if wait {
+			ok, err = s.meantFor(ctx, a, c.Username, c.Groups), nil
+			it.Description = say.In(languageOf(ctx), "It is just being changed. Try again in a few minutes.")
 		}
 		if err != nil {
 			return err
@@ -143,6 +146,9 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 			}
 			it.State, it.URL, it.Ask = softwareClosed, "", &createRequest{Kind: cellv1.RequestAccess, App: a.Name}
 			it.Request = mine[target{Way: wayAccess, App: a}.key(nil)]
+			if wait {
+				it.Ask = nil
+			}
 		}
 		out.Items = append(out.Items, it)
 	}
@@ -452,7 +458,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 			return errorf(http.StatusNotFound, "There is no such app | None here is called %q. It has another name, or was removed. | See what runs under Apps (listApps)", req.App)
 		}
 		ok, err := s.opens(ctx, c.Username, a)
-		if err != nil {
+		if err != nil && (mapped(a) || a.Spec.Owner == c.Username || !aboutOne(err)) {
 			return err
 		}
 		if ok {

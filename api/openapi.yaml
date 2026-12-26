@@ -18520,7 +18520,7 @@ components:
         name: {type: string}
         title: {type: string}
         usedFor: {type: string, description: "What people call it, in the reader's language, such as Passwords (E-1135). Say this first, and the title beside it."}
-        description: {type: string, description: "What it is, for one of the catalog."}
+        description: {type: string, description: "What it is, for one of the catalog; for one that runs, why nobody can open it or ask for it this moment."}
         url: {type: string, description: "Where to open it."}
         capabilities: {type: array, items: {$ref: "#/components/schemas/AppJob"}, description: "The jobs it does."}
         ask: {$ref: "#/components/schemas/MyRequestNew"}

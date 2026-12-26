@@ -399,7 +399,7 @@ func (v *inboxView) still(knew []string) []string {
 	now := v.ids()
 	return slices.DeleteFunc(slices.Clone(knew), func(id string) bool {
 		_, found := slices.BinarySearch(now, id)
-		return !found && !slices.ContainsFunc(v.Unreached, func(a quietApp) bool { return strings.HasPrefix(id, "app:"+a.App+":") })
+		return !found && !slices.ContainsFunc(v.silent, func(a quietApp) bool { return strings.HasPrefix(id, "app:"+a.App+":") })
 	})
 }
 

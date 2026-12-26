@@ -245,7 +245,16 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 		}
 		ok, err := s.mayUse(r.Context(), username, a)
 		if aboutOne(err) {
-			continue
+			// Whoever works in it reads that it is being changed, instead of
+			// not finding it.
+			who := c
+			if c.Role == RoleAgent {
+				if who, err = s.asker(r.Context(), taskOf(r.Context())); err != nil {
+					return err
+				}
+			}
+			ok, err = s.meantFor(r.Context(), a, username, who.Groups), nil
+			m.State = cmp.Or(m.State, appUpdating)
 		}
 		if err != nil {
 			return err
