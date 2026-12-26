@@ -195,7 +195,7 @@ func TestGetUser(t *testing.T) {
 		method, path string
 		body         any
 	}{{"GET", "/v0/apps/soon/tools", nil}, {"POST", "/v0/me/requests", map[string]any{"kind": "access", "app": "soon"}}} {
-		if code, body := h.do(op.method, op.path, "admin", op.body); code != 409 || !strings.Contains(fmt.Sprint(body), "Soon does not open right now") {
+		if code, body := h.do(op.method, op.path, "admin", op.body); code != 409 || !strings.Contains(fmt.Sprint(body), "soon does not open right now") {
 			t.Errorf("%s of an app that is being installed: %d %v", op.path, code, body)
 		}
 	}

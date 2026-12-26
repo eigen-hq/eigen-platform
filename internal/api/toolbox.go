@@ -177,7 +177,7 @@ func (s *Server) offersFor(ctx context.Context, p whom) (offers []appOffer, quie
 			offers = append(offers, appOffer{a, got[i]})
 		case errors.As(failed[i], &e) && e.Code == codeNoSignIn:
 			// It works for no one through the platform.
-		case s.missed(p, a, failed[i]):
+		case s.missed(ctx, p, a, failed[i]):
 			s.log().Warn("an app does not say what it offers", "app", a.Name, "user", p.Username, "err", failed[i])
 			quiet = append(quiet, titleOf(a))
 		}

@@ -386,9 +386,21 @@ func TestReportProblem(t *testing.T) {
 	if err := h.kube.Update(ctx, down); err != nil {
 		t.Fatal(err)
 	}
-	// Its setup stopped before the sign-in knew it: that too can be told of.
-	h.server.Identity.(*fakeIdentity).starting = map[string]bool{"notes": true}
+	// The sign-in knows no way in: that too can be told of, for an app that is
+	// theirs, and it is never only them.
+	payroll, err := h.server.app(ctx, "payroll")
+	if err != nil {
+		t.Fatal(err)
+	}
+	payroll.Spec.Access.Groups = []string{"office"}
+	if err := h.kube.Update(ctx, payroll); err != nil {
+		t.Fatal(err)
+	}
+	h.server.Identity.(*fakeIdentity).starting = map[string]bool{"notes": true, "payroll": true}
 	h.server.rights.forget("", now)
+	if code, body := report(map[string]any{"app": "payroll", "what": "I cannot open it"}); code < 400 {
+		t.Errorf("an app that is none of hers: %d %v", code, body)
+	}
 	// Told again, it is the same problem.
 	if code, body := report(map[string]any{"app": "notes", "what": "Ben has it too."}); code != 201 || field(body, "known") != true || len(followsOf(h.taskNow("talk"))) != 1 ||
 		!strings.Contains(textOf(body), "Notes does not work properly for anyone right now: it is not them") {

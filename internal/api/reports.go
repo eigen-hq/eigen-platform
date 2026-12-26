@@ -81,7 +81,7 @@ func (s *Server) reportProblem(w http.ResponseWriter, r *http.Request, c *Caller
 		}
 		ok, err := s.mayUse(ctx, who.Username, app)
 		// That it opens for nobody is what they tell of.
-		nobody := aboutOne(err) && (mapped(app) || app.Spec.Owner == who.Username)
+		nobody := aboutOne(err) && s.meantFor(ctx, app, who.Username, who.Groups)
 		if err != nil && !nobody {
 			return err
 		}
@@ -90,10 +90,10 @@ func (s *Server) reportProblem(w http.ResponseWriter, r *http.Request, c *Caller
 		}
 		title = titleOf(app)
 		// The first thing they want to know: is it me?
-		switch app.Status.Phase {
-		case cellv1.PhaseReady:
+		switch phase := app.Status.Phase; {
+		case phase == cellv1.PhaseReady && !nobody:
 			now = title + " answers the platform's own check right now, so it may be a part of it or only them. "
-		case cellv1.PhaseNeedsAttention:
+		case phase == cellv1.PhaseReady, phase == cellv1.PhaseNeedsAttention:
 			now = title + " does not work properly for anyone right now: it is not them or their computer. "
 		default:
 			now = title + " is being changed right now and may be back in a few minutes. "

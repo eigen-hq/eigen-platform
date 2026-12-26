@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -9,6 +10,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // While nobody can say who may open an app, because the sign-in does not know
@@ -59,18 +62,28 @@ func TestWhileNobodyKnowsWhoMayOpenIt(t *testing.T) {
 	}
 	for _, how := range []string{"not known", "away"} {
 		id.starting, id.mute = map[string]bool{"crm": how == "not known"}, map[string]bool{"crm": how == "away"}
-		crm.Spec.Owner = ""
+		crm.Spec.Owner, crm.Spec.Access.Groups = "", []string{GroupAdmins}
 		if err := h.kube.Update(ctx, &crm); err != nil {
 			t.Fatal(err)
 		}
-		if a, b, tools := quiet(whom{ID: anna.UID, Username: anna.Username}); len(a) != 1 || len(b) != 1 || len(tools) != 1 {
+		if a, b, tools := quiet(whom{ID: anna.UID, Username: anna.Username, Groups: anna.Groups}); len(a) != 1 || len(b) != 1 || len(tools) != 1 {
 			t.Errorf("%s: nobody says that the CRM did not answer: inbox %q, search %q, tools %q", how, a, b, tools)
+		}
+		if a, b, tools := quiet(whom{ID: "uid-cai", Username: "cai", Groups: []string{"sales"}}); len(a)+len(b)+len(tools) != 0 {
+			t.Errorf("%s: an app of the admins is told of: inbox %q, search %q, tools %q", how, a, b, tools)
+		}
+		crm.Spec.Access.Groups = nil
+		if err := h.kube.Update(ctx, &crm); err != nil {
+			t.Fatal(err)
+		}
+		if a, b, tools := quiet(whom{ID: "uid-gus", Username: "gus", Groups: []string{GroupGuests}}); len(a)+len(b)+len(tools) != 0 {
+			t.Errorf("%s: a guest hears of it: inbox %q, search %q, tools %q", how, a, b, tools)
 		}
 		crm.Spec.Owner = "lea"
 		if err := h.kube.Update(ctx, &crm); err != nil {
 			t.Fatal(err)
 		}
-		if a, b, tools := quiet(whom{ID: anna.UID, Username: anna.Username}); len(a)+len(b)+len(tools) != 0 {
+		if a, b, tools := quiet(whom{ID: anna.UID, Username: anna.Username, Groups: anna.Groups}); len(a)+len(b)+len(tools) != 0 {
 			t.Errorf("%s: somebody else's own app is told of: inbox %q, search %q, tools %q", how, a, b, tools)
 		}
 	}
@@ -86,8 +99,11 @@ func TestListsWhileNobodyKnowsWhoMayOpenIt(t *testing.T) {
 	}
 	notes, trial, stuck := app("notes-lea", "Lea's notes"), app("trial", "Secret trial"), app("stuck", "Stuck")
 	notes.Spec.Owner, trial.Spec.CopyOf = "lea", &cellv1.CopyOf{App: "vikunja"}
+	// Until its setup is done it is the admins' alone, whoever it is for later.
+	wizard := app("wizard", "Secret wizard")
+	wizard.Spec.Access.Auth.Mode, wizard.Spec.FirstSignIn = "none", &cellv1.FirstSignIn{Way: "wizard", Pending: true}
 	stuck.Status.Phase, stuck.Status.URL, stuck.Status.Conditions = cellv1.PhaseNeedsAttention, "", nil
-	h := newRequests(t, notes, trial, stuck)
+	h := newRequests(t, notes, trial, stuck, wizard)
 	boards := app("vikunja", "Boards", "sales")
 	e, err := h.server.catalogEntry("office") // it does the job of what is asked for below
 	if err != nil {
@@ -99,9 +115,15 @@ func TestListsWhileNobodyKnowsWhoMayOpenIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := field(h.as("person:ana", "POST", "/v0/me/requests", map[string]any{"kind": "app", "product": "Kaneo"}, 201), "id").(string)
-	h.id.starting = map[string]bool{"vikunja": true, "notes-lea": true, "trial": true, "stuck": true}
+	h.id.starting = map[string]bool{"vikunja": true, "notes-lea": true, "trial": true, "stuck": true, cell.SetupClient("wizard"): true}
+	h.id.structure = map[string]keycloak.Group{"sales": {Name: "sales", Kind: keycloak.KindDepartment}, "north": {Name: "north", Kind: keycloak.KindTeam, Parent: "sales"}}
+	h.id.groups["north"] = []string{"dan"}
+	h.id.users["dan"] = keycloak.User{UID: "uid-dan", Username: "dan", Active: true, Groups: []string{"north"}}
+	h.id.users["gus"] = keycloak.User{UID: "uid-gus", Username: "gus", Active: true, Groups: []string{GroupGuests}}
 	for _, q := range []struct{ who, path, want string }{
 		{"ana", "/v0/me/apps", "updating"}, // she is in the group
+		{"dan", "/v0/me/apps", "updating"}, // his team is
+		{"gus", "/v0/me/apps", ""},
 		{"cai", "/v0/me/apps", ""},
 		{"cai", "/v0/me/apps?for=Vikunja", "updating"},
 		{"ana", "/v0/me/software?for=Vikunja", "open"},
@@ -116,6 +138,9 @@ func TestListsWhileNobodyKnowsWhoMayOpenIt(t *testing.T) {
 		for _, it := range list {
 			if field(it, "name") == "vikunja" {
 				got = field(it, "state").(string)
+				if url := field(it, "url"); q.who == "cai" && (url != nil || q.want == "updating" && field(it, "closed") != true) {
+					t.Errorf("%s %s: closed to them, and yet: %v", q.who, q.path, it)
+				}
 				if field(it, "ask") != nil {
 					t.Errorf("%s %s: they are sent to ask for what cannot be given now: %v", q.who, q.path, it)
 				}
@@ -130,13 +155,25 @@ func TestListsWhileNobodyKnowsWhoMayOpenIt(t *testing.T) {
 	for _, q := range []struct {
 		app, want string
 		code      int
-	}{{"vikunja", "Boards does not open right now", 409}, {"notes-lea", "There is no such app", 404}, {"trial", "There is no such app", 404}, {"stuck", "Its setup stopped halfway", 409}} {
+	}{{"vikunja", "vikunja does not open right now", 409}, {"notes-lea", "There is no such app", 404}, {"trial", "There is no such app", 404}, {"stuck", "Its setup stopped halfway", 409}} {
 		if code, body := h.do("POST", "/v0/me/requests", "person:cai", map[string]any{"kind": "access", "app": q.app}); code != q.code || !strings.Contains(fmt.Sprint(body), q.want) {
 			t.Errorf("asking for %s: %d %v", q.app, code, body)
 		}
 		if _, body := h.do("GET", "/v0/apps/"+q.app+"/tools", "person:cai", nil); strings.Contains(fmt.Sprint(body), "Lea's") || strings.Contains(fmt.Sprint(body), "Secret") {
 			t.Errorf("the tools of %s tell what it is called: %v", q.app, body)
 		}
+	}
+	// An agent finds what the person it works for finds.
+	talk := pendingTask("talk")
+	talk.UID = "uid-talk"
+	talk.Spec = cellv1.TaskSpec{Kind: "ask", Input: "hello", Requester: cellv1.Requester{Kind: "Human", Name: "ana", ID: "uid-ana"}}
+	talk.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}
+	if err := h.kube.Create(t.Context(), talk); err != nil {
+		t.Fatal(err)
+	}
+	h.agentTask = "talk"
+	if body := h.as("agent", "GET", "/v0/me/apps", nil, 200); !strings.Contains(fmt.Sprint(body), "Boards") {
+		t.Errorf("her agent does not find it: %v", body)
 	}
 	// The admins' list of requests is about other apps, and stays.
 	h.as("admin", "GET", "/v0/requests?waits=true", nil, 200)
@@ -147,5 +184,33 @@ func TestListsWhileNobodyKnowsWhoMayOpenIt(t *testing.T) {
 		if _, opens, err := h.server.personApps(t.Context(), &u); err != nil || slices.Contains(opens, "Boards") != want {
 			t.Errorf("the apps %s works in: %q %v", who, opens, err)
 		}
+	}
+}
+
+// slowIdentity takes something else in while it is asked who may open an app.
+type slowIdentity struct {
+	*fakeIdentity
+	during func()
+}
+
+func (f *slowIdentity) CheckAccess(ctx context.Context, app, username string) (bool, error) {
+	ok, err := f.fakeIdentity.CheckAccess(ctx, app, username)
+	f.during()
+	return ok, err
+}
+
+// Access taken away while the sign-in is asked counts at once: the answer from
+// before is not kept.
+func TestAccessTakenWhileAsked(t *testing.T) {
+	h := newRequests(t, installed("vikunja", "oidc"))
+	who := [2]string{"ana", "vikunja"}
+	h.id.access[who] = true
+	h.server.Identity = &slowIdentity{h.id, func() {
+		h.id.access[who] = false
+		h.server.accessChanged(context.Background(), "ana")
+	}}
+	h.as("person:ana", "GET", "/v0/me/apps", nil, 200)
+	if list, _ := h.as("person:ana", "GET", "/v0/me/apps", nil, 200).([]any); len(list) != 0 {
+		t.Errorf("she still opens it: %v", list)
 	}
 }

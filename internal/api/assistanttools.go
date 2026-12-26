@@ -599,7 +599,7 @@ func (s *Server) offersToAssistant(ctx context.Context, c *Caller) (offers []app
 	if c.Support != "" {
 		return nil, true, nil
 	}
-	offers, _, err = s.offersFor(ctx, whom{ID: c.ID, Username: c.Username, Token: c.Token})
+	offers, _, err = s.offersFor(ctx, whom{ID: c.ID, Username: c.Username, Groups: c.Groups, Token: c.Token})
 	return offers, asOwn(offers) || isGuest(c.Groups) && c.Role == RoleNone, err
 }
 

@@ -7,8 +7,8 @@ Nobody can tell who may open this
 An admin puts the cell's sign-in in front, on its page.
   Ein Admin schaltet auf der Seite der App die Anmeldung der Plattform davor.
 
-{called} does not open right now
-  {called} lässt sich gerade nicht öffnen
+{name} does not open right now
+  {name} lässt sich gerade nicht öffnen
 
 The sign-in has no way in to it yet, as it is just being set up or removed.
   Die Anmeldung kennt den Weg dorthin noch nicht, weil die App gerade eingerichtet oder entfernt wird.

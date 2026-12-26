@@ -224,14 +224,17 @@ func (s *Server) findInApps(ctx context.Context, p whom, q string, in func(app s
 					return nil, nil, err
 				}
 				found = append(found, *a.appFound)
-			case s.missed(p, a.app, a.err):
+			case s.missed(ctx, p, a.app, a.err):
 				s.log().Warn("an app was not searched", "app", a.app.Name, "user", p.Username, "err", a.err)
 				quiet = append(quiet, quietApp{App: a.app.Name, Title: titleOf(a.app)})
 			}
 		}
 	}
+	soon, done := context.WithTimeout(ctx, time.Second)
+	defer done()
 	for _, a := range asked {
-		if s.mayHear(p.Username, a) {
+		// It may be the sign-in that is slow, before it said if they get in.
+		if s.meantFor(soon, a, p.Username, p.Groups) {
 			quiet = append(quiet, quietApp{App: a.Name, Title: titleOf(a)})
 		}
 	}

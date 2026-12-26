@@ -134,7 +134,7 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 		ok, err := s.opens(ctx, c.Username, a)
 		wait := aboutOne(err) // it is there and just gets its sign-in: nobody can ask for it now
 		if wait {
-			ok, err = s.seemsIn(c.Username, c.Groups, a), nil
+			ok, err = s.meantFor(ctx, a, c.Username, c.Groups), nil
 			it.Description = say.In(languageOf(ctx), "It is just being changed. Try again in a few minutes.")
 		}
 		if err != nil {

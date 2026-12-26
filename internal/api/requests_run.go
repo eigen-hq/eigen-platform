@@ -638,6 +638,8 @@ func (s *Server) mailPerson(ctx context.Context, now *requestsNow, r *outreach, 
 	byApp := false
 	for _, a := range apps {
 		ok, err := s.opens(ctx, q.Spec.Person.Name, a)
+		// While nobody can say, the mail goes out: hearing of it twice, once
+		// the app takes the event too, is better than not at all.
 		if err != nil && !aboutOne(err) {
 			return err
 		}

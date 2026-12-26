@@ -151,11 +151,12 @@ func (s *Server) waitsInApps(ctx context.Context, p whom, only string) ([]inboxI
 		a := &list.Items[i]
 		wg.Go(func() {
 			got, err := s.waitsIn(ctx, a, p, loc)
+			missed := err != nil && s.missed(ctx, p, a, err)
 			mu.Lock()
 			defer mu.Unlock()
 			if err == nil {
 				items = append(items, got...)
-			} else if s.missed(p, a, err) {
+			} else if missed {
 				quiet = append(quiet, quietApp{App: a.Name, Title: titleOf(a)})
 			}
 		})

@@ -187,6 +187,9 @@ func claimsOf(token string, claims any) {
 // whom is the person a call into an app is for.
 type whom struct {
 	ID, Username string
+	// Groups are theirs, where the call may end in an app that nobody can
+	// say if they open (meantFor); without them it counts as closed to them.
+	Groups []string
 	// Token is their own token when they call themselves; empty for a call
 	// they are not here for (E-1211).
 	Token string
@@ -199,7 +202,7 @@ type whom struct {
 // personOf is the caller, or the person an agent's task works for.
 func (s *Server) personOf(ctx context.Context, c *Caller) (whom, error) {
 	if c.Role != RoleAgent {
-		return whom{ID: c.ID, Username: c.Username, Token: c.Token}, nil
+		return whom{ID: c.ID, Username: c.Username, Groups: c.Groups, Token: c.Token}, nil
 	}
 	task := taskOf(ctx)
 	return s.personFor(ctx, task.Name, task.Requester)
@@ -219,7 +222,7 @@ func (s *Server) personFor(ctx context.Context, task string, r cellv1.Requester)
 	if u == nil {
 		return whom{}, errorf(http.StatusForbidden, "task %s works for %s, who has no active account", task, r.Name)
 	}
-	return whom{ID: u.UID, Username: u.Username}, nil
+	return whom{ID: u.UID, Username: u.Username, Groups: u.Groups}, nil
 }
 
 // mayNotOpen refuses work in an app its person cannot open. It names the app

@@ -206,7 +206,7 @@ func (s *Server) waiting(ctx context.Context, c, who *Caller) ([]inboxItem, []qu
 			func(ctx context.Context, add func(inboxItem)) error { return s.askedOf(ctx, who, add) },
 			func(ctx context.Context, add func(inboxItem)) (err error) {
 				var items []inboxItem
-				items, quiet, err = s.waitsInApps(ctx, whom{ID: who.ID, Username: who.Username, Token: who.Token}, taskOf(ctx).only())
+				items, quiet, err = s.waitsInApps(ctx, whom{ID: who.ID, Username: who.Username, Groups: who.Groups, Token: who.Token}, taskOf(ctx).only())
 				for _, it := range items {
 					add(it)
 				}
