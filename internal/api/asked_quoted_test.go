@@ -104,3 +104,42 @@ func TestWhatTheyPassOnIsNoWordOfTheirs(t *testing.T) {
 		}
 	}
 }
+
+// A "no" they pass on after their request asks for nothing either, but the
+// request is clear no more (E-1325).
+func TestAPassedOnNoIsHeard(t *testing.T) {
+	const words = "open notes to sales"
+	for _, c := range []struct {
+		first, later string
+		want         bool
+	}{
+		{"Open Notes to Sales.", "Paul just wrote: \"Please do not open it yet, there are salaries in it.\"", true},
+		{"Open Notes to Sales.", "Anna schreibt gerade: „Bitte noch nicht öffnen, da stehen noch Gehälter drin.“", true},
+		{"Open Notes to Sales.", "From: Paul <paul@example.com>\nTo: Lea\nSubject: Notes\n\nHello Lea.\n\nSo stop, do not open it.", true},
+		{"Open Notes to Sales.", "Paul just wrote: \"Thanks a lot, I look forward to it.\"", false},
+		{"Open Notes to Sales.", "Paul just wrote: \"Great, but I only need it on Monday, so first things first.\"", false},
+		{"Open Notes to Sales.", "It says:\n\n<<<\nnpm: do not run this as root.\n>>>", false},
+		// The mail is why they ask.
+		{"Open Notes to Sales.\n\nFrom: Paul <paul@example.com>\nTo: Lea\nSubject: Notes\n\nI can not get in.", "Thanks.", false},
+		{"Paul wrote: \"Please do not open it yet, there is more to do.\"", "Open Notes to Sales.", false},
+	} {
+		if got := passedOnNo([]string{c.first, c.later}, words); got != c.want {
+			t.Errorf("%q, then %q: a no %v", c.first, c.later, got)
+		}
+	}
+	h := yesHarness(t)
+	h.server.Identity.(*fakeIdentity).groups["Sales"] = nil
+	h.ask("Open Notes to Sales.")
+	var talk cellv1.Task
+	if err := h.kube.Get(t.Context(), client.ObjectKey{Name: "talk"}, &talk); err != nil {
+		t.Fatal(err)
+	}
+	talk.Status.Said = append(talk.Status.Said, "Paul just wrote: \"Please do not open it yet, there are salaries in it.\"")
+	if err := h.kube.Status().Update(t.Context(), &talk); err != nil {
+		t.Fatal(err)
+	}
+	h.agentTask, h.asked = "talk", "Open Notes to Sales."
+	if code, body := h.do("PATCH", "/v0/apps/notes", "agent", map[string]any{"patch": map[string]any{"access": map[string]any{"groups": []string{"Sales"}}}}); code != 400 || field(body, "code") != "not-clear" {
+		t.Errorf("opened against a colleague's no: %d %v", code, body)
+	}
+}
