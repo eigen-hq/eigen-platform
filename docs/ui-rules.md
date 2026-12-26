@@ -26,6 +26,11 @@ Each rule says how firm it stands:
 | 11 | **Tabs only for separate jobs.** At most seven, never for what people compare or have to find; sections on one page come first [11]. | Practice | – |
 | 12 | **Large enough to hit.** At least 24 × 24 px for a pointer (WCAG 2.2, AA) [12]; we take 36 in bars and rows, 44 on a phone. | Standard | `make a11y` |
 | 13 | **What comes later has its place already.** Nothing pushes away what somebody reads or is about to press [17]. | Standard, from Google's measure for the web | `make steady`: nothing moves further than one row (48 px) |
+| 14 | **A form takes a sentence and fills itself.** Somebody says what it is about, and the fields fill in. What is missing is assumed and marked as assumed; nothing is asked one by one, and nothing we know is asked at all. Shops ask for 11 fields where 8 would do, and people leave over it [18]; what somebody gave once must not be asked again (WCAG 2.2, A) [20]. | Standard for not asking twice, practice for few fields; the sentence is our own answer | One sentence and one press from the open form to saved, for whatever people enter most |
+| 15 | **Changing stands openly at the thing.** Where a value is read, it is changed. Never only behind "More" or three dots. | Follows from 7 and 9 | No "Change" inside a menu |
+| 16 | **A question before a deed says what happens next.** The thing by its name, what comes of it, and buttons that name the deed instead of yes and no [19]. No word that sounds like the opposite: "Cancel" beside "Cancel the contract". | Practice | Read the button alone, without the question: is it clear what it does? |
+| 17 | **A sum says which time it is for.** "€4,200 this month", "€12,000 a year". Beside it stands nothing that seems to say otherwise: two numbers of one thing come from one calculation. | Follows from 4 | Every sum with its time, in the same line or the heading above it |
+| 18 | **Nothing moves while somebody types.** What a field sets off (a hint, a hit, an error, more fields) has its place from the start, and the button stays where it is. In our own measurement a first press went beside the button because new boxes had pushed it down. | Follows from 13 | The places of all fields before and after typing are the same, in a browser test |
 
 What is quoted often and does not carry a rule here: "seven plus or minus two" is about lists held in memory, not about menus. Hick's law (more choices take longer) has known limits: practice, well matched answers and very large sets [13]. It is no reason to hide what people need.
 
@@ -39,6 +44,16 @@ A page may fill up bit by bit, and what happens may show while somebody looks. T
 4. **What the headline needs is read together.** A headline that changes its mind moves the page and people's trust.
 5. **Under a waiting sign stands nothing.** The rest of the page comes with it or after it, downwards.
 6. **New numbers replace old ones in place.** While another period or filter loads, the old rows stay.
+
+## How a form fills itself
+
+Rules 14 to 18 came from measuring (E-1158): one sentence to the AI mostly worked, but whoever went the visible way by hand met long forms. The parts for it are in the kit of our own products (`kit/form` and `Say.svelte` in eigen-crm, copied by the others); the console follows the same way with its own.
+
+1. **The sentence comes first**, typed or spoken, with an example a person would really say. The fields stand below from the start, so that nobody has to trust what they cannot see.
+2. **Rules read while somebody types**, a model only what no rule could. Numbers and days are read by the program. No model there: the rules' part is done, and the form is an ordinary form.
+3. **Only what they said goes in, and what is assumed says so**, beside the field's name, with the reason in a few words. Never made up: a field nobody spoke of and nothing suggests stays empty.
+4. **What somebody set by hand stays**, whatever they say after it.
+5. **Changing works the same**: "now €600 a month" changes one field and leaves the rest alone. There nothing is assumed over what stands.
 
 ## What products like ours put first
 
@@ -80,3 +95,6 @@ Read on 2026-12-26. 7, 8 and 13 are the known reviews of their field; of 8 and 7
 15. Render, [Deploys page](https://render.com/blog/deploys-page)
 16. Shopify, [Details template](https://shopify.dev/docs/api/app-home/latest/patterns/templates/details)
 17. Google, [Optimize Cumulative Layout Shift](https://web.dev/articles/optimize-cls)
+18. Baymard Institute 2024, [Checkout flow average form fields](https://baymard.com/blog/checkout-flow-average-form-fields): 11.3 fields shown, 8 needed
+19. Nielsen Norman Group 2018, [Confirmation dialogs can prevent user errors](https://www.nngroup.com/articles/confirmation-dialog/)
+20. W3C, [Redundant entry](https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html)
