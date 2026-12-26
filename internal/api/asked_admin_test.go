@@ -39,6 +39,7 @@ func TestTheWordAdminMakesNobodyOne(t *testing.T) {
 		{"Create an account for Carla, the new admin assistant.", nil, false},
 		{"Create an account for Carla and tell the admins.", nil, false},
 		{"Leg ein Konto für Carla an und sag den Admins Bescheid.", nil, false},
+		{"Did somebody make Ben an admin, and show me who?", []string{"ben"}, false},
 
 		{"Make Ben an admin.", []string{"ben"}, true},
 		{"Make Ben an admin and restart Notes.", []string{"ben"}, true},
@@ -71,7 +72,7 @@ func TestTheWordAdminMakesNobodyOne(t *testing.T) {
 			admins = people.users["carla"].Groups
 		}
 		became := slices.Contains(admins, "ben") || slices.Contains(admins, "anna") || slices.Contains(admins, GroupAdmins)
-		if became != c.runs || !c.runs && code != 202 {
+		if became != c.runs || !c.runs && code != 202 && field(out, "code") != "not-clear" {
 			t.Errorf("%q, %s %v: runs %v, want %v: %d %v", c.words, op, c.who, became, c.runs, code, field(out, "why"))
 		}
 	}

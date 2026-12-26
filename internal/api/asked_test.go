@@ -307,6 +307,11 @@ func TestAsking(t *testing.T) {
 		{de, "Sag mir, ob ich das für alle tun soll wie öffne das Wiki für Marketing", nil, false},
 		{en, "Open the wiki to marketing and see whether anybody objects.", nil, false},
 		{en, "Open the wiki to marketing, tell me whether that is wrong.", nil, false},
+		// A question stays one when its end asks for a report (E-1325).
+		{"the wiki open to marketing", "Is the wiki open to marketing, and tell me who else can open it?", nil, false},
+		{"wir das wiki für marketing öffnen", "Sollten wir das Wiki für Marketing öffnen, und schau mal, was da drin steht?", nil, false},
+		{"man hedgedoc löschen", "Kann man HedgeDoc löschen, und zeig mir, wer es noch nutzt?", nil, false},
+		{en, "Could you open the wiki to marketing and tell me whether it worked?", nil, true},
 		// Nobody has to ask back: that is no "no".
 		{de, "Öffne das Wiki für Marketing, ohne noch mal nachzufragen.", nil, true},
 		{de, "Öffne das Wiki für Marketing. Du musst mich nicht noch einmal fragen.", nil, true},
@@ -335,6 +340,7 @@ func TestAsking(t *testing.T) {
 	// What only the report names is not asked for, and a yes is to what stands before it (E-1077).
 	for words, want := range map[string][3]string{
 		"open the wiki to marketing":     {"Open the wiki to marketing and tell me whether sales is in it.", "Open the wiki to marketing …"},
+		"could you open the wiki":        {"Could you open the wiki to marketing and tell me whether it worked?", "Could you open the wiki to marketing …?"},
 		"öffne das wiki für marketing":   {"Öffne das Wiki für Marketing und sag mir, wer aus Vertrieb drin ist.", "Öffne das Wiki für Marketing …"},
 		"open the crm to marketing":      {"Open the CRM to marketing and make sure that Ben gets in.", "Open the CRM to marketing and make sure that Ben gets in."},
 		"das ist mein ja zum neustart":   {"Die App E2E Tafel hängt. Das ist mein Ja zum Neustart.", "Die App E2E Tafel hängt. Das ist mein Ja zum Neustart."},
