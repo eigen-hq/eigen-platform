@@ -13,7 +13,7 @@ Before you start: be an administrator at the old place (a global administrator a
 
 ## Let the cell in
 
-1. Open `https://console.{{domain}}/move` and choose where you are today.
+1. On Start, press **Move here from Microsoft or Google**. It stands there in the first months and as long as your mail is still at one of them. `https://console.{{domain}}/move` leads there at any time. Choose where you are today.
 2. At Microsoft, press **Copy it and open Microsoft**, paste the code and sign in. At Google, press **Copy the command and open Google**, paste it into the black window with Enter, and then press "Authorize" on the page the cell shows you.
 
 The cell then looks who works there and what they have. That takes a minute or two.

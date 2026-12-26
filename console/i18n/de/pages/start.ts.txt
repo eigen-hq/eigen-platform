@@ -37,11 +37,11 @@ Agent repairing
 Agent setting up
   Agent richtet ein
 
-What is wrong with ${a.title || a.name}?
-  Was ist mit ${a.title || a.name} los?
+What is wrong with ${say.full(a.name)}?
+  Was ist mit ${say.full(a.name)} los?
 
-Why is ${a.title || a.name} paused?
-  Warum ist ${a.title || a.name} pausiert?
+Why is ${say.said(a.name)} paused?
+  Warum ist ${say.said(a.name)} pausiert?
 
 Which apps does hardly anyone use?
   Welche Apps nutzt kaum jemand?
@@ -256,11 +256,11 @@ ${heldFrom(held[0]!)}. Nobody got it.
 Protection
   Schutz
 
-Shall I update ${first.title}?
-  Soll ich ${first.title} aktualisieren?
+Shall I update ${hole(first)}?
+  Soll ich ${hole(first)} aktualisieren?
 
-Shall I update ${names(holes.map((a) => a.title))}?
-  Soll ich ${names(holes.map((a) => a.title))} aktualisieren?
+Shall I update ${names(holes.map(hole))}?
+  Soll ich ${names(holes.map(hole))} aktualisieren?
 
 ${holes.length === 1 ? "It has" : "They have"} serious holes that attackers know, and the new version may close them. I make a backup first and go back if it does not work.
   ${holes.length === 1 ? "Die App hat" : "Die Apps haben"} ernste Lücken, die Angreifer kennen. Die neue Version schließt sie voraussichtlich. Ich sichere vorher alles und gehe zurück, falls es nicht klappt.
@@ -274,8 +274,8 @@ Machines and storage
 ${room.machine ? `The disk of ${machineName(room.machine.name)}` : "The storage"} is ${days < 14 ? `full in about ${plural(Math.max(1, Math.round(days)), "day")}` : `${room.pct} % full`}
   ${room.machine ? `Die Platte von ${machineName(room.machine.name)}` : "Der Speicher"} ist ${days < 14 ? `in etwa ${plural(Math.max(1, Math.round(days)), "Tag", "Tagen")} voll` : `zu ${room.pct} % voll`}
 
-${names(spare.apps.map(sentence))} left ${sizeOf(spare.bytes)} behind when removed. Without that, the room lasts ${roomLasts(spare.days) || "for years"}.
-  Nach dem Entfernen von ${names(spare.apps.map(sentence))} sind noch ${sizeOf(spare.bytes)} übrig. Ohne sie reicht der Platz ${roomLasts(spare.days) || "für Jahre"}.
+${names(spare.apps.map(sentence))} left ${sizeOf(spare.bytes)} behind when removed. Once you delete that, the room lasts ${roomLasts(spare.days) || "for years"}.
+  Von ${names(spare.apps.map(sentence))} sind nach dem Entfernen noch ${sizeOf(spare.bytes)} übrig. Löschst du diese Reste, reicht der Platz ${roomLasts(spare.days) || "für Jahre"}.
 
 Then apps can save nothing new. I know what helps.
   Dann können Apps nichts Neues mehr speichern. Ich weiß, was hilft.
@@ -399,6 +399,12 @@ Nothing waits for you. ${Word(open.length)} things would protect you better.
 
 Nothing waits for you.
   Nichts wartet auf dich.
+
+Move here from ${providerOf(s.found).title}
+  Von ${providerOf(s.found).title} umziehen
+
+Move here from Microsoft or Google
+  Von Microsoft oder Google umziehen
 
 Invite someone
   Jemanden einladen

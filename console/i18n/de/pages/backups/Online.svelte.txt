@@ -7,11 +7,17 @@ Sign in, or make an account in about ten minutes. Then choose a project.
 Open Hetzner <span>↗</span>
   Hetzner öffnen <span>↗</span>
 
+I have the keys already
+  Ich habe die Schlüssel schon
+
 Get two keys there
   Dort zwei Schlüssel holen
 
 They let me store there, like a user name and a password. Hetzner shows them only once, so leave that page open until both are here.
   Damit darf ich dort speichern, wie mit Benutzername und Passwort. Hetzner zeigt sie nur einmal. Lass die Seite offen, bis beide hier stehen.
+
+They let me store there, like a user name and a password. I show you what to press once you are there.
+  Damit darf ich dort speichern, wie mit Benutzername und Passwort. Was du drücken musst, zeige ich dir, sobald du dort bist.
 
 What to press at Hetzner
   Was du bei Hetzner anklickst

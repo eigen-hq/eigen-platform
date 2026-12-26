@@ -149,11 +149,28 @@ function stranger(said: string, names: ReadonlySet<string>): string | undefined 
   return undefined;
 }
 
+/** What the code in a text says itself, of two words and more: {n ? "at this pace" : ""}. */
+function inner(text: string): Set<string> {
+  const out = new Set<string>();
+  for (const c of codeIn(text)) {
+    const walk = (n: ts.Node): void => {
+      if ((ts.isStringLiteralLike(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n)) && /\p{L}+[ ,]+\p{L}+/u.test(n.text)) out.add(n.text);
+      ts.forEachChild(n, walk);
+    };
+    walk(ts.createSourceFile("x.ts", `(${c})`, ts.ScriptTarget.Latest, true));
+  }
+  return out;
+}
+
 /** What is wrong with the words of a text. */
 function wrong(t: Text, said: string, names: ReadonlySet<string>): string {
   for (const v of values(t.key)) if (!said.includes(v)) return `{${v}} is missing`;
   const odd = t.as === "string" ? undefined : stranger(said, names);
   if (odd) return `the file knows no ${odd}`;
+  if (t.as !== "string") {
+    const was = inner(t.key), left = [...inner(said)].find((x) => was.has(x));
+    if (left) return `inside it still says "${left.trim()}"`;
+  }
   if (t.as !== "run") return "";
   const count = (names: string[]) => [...new Set(names)].sort().map((n) => `${names.filter((x) => x === n).length} ${n}`).join(", ");
   const has = count(tokens(said).flatMap((x) => ("tag" in x ? [x.tag] : [])));

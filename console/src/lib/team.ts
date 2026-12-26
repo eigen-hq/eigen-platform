@@ -140,6 +140,14 @@ export function swayWords(apps: App[], on: boolean): string {
 /** The groups that sort people: departments, teams and plain groups, not the roles, nor the people an app opens to one by one (E-1137). */
 export const teamsOf = (groups: Group[]) => groups.filter((g) => !isRoleGroup(g.name) && !g.app);
 
+/** Who reads the mail of somebody who leaves, as far as a rule can say it: the one colleague who could, or the one who shares the most
+ * groups with them. Undefined when several fit as well, for then it is a person's to say (E-1334). */
+export function nextReader(u: User, could: User[], groups: Group[]): User | undefined {
+  const sort = new Set(teamsOf(groups).map((g) => g.name)), near = (x: User) => x.groups.filter((g) => sort.has(g) && u.groups.includes(g)).length;
+  const [a, b] = [...could].sort((x, y) => near(y) - near(x));
+  return a && (!b || near(a) > near(b)) ? a : undefined;
+}
+
 /** Departments first, each followed by its teams, then the rest. */
 export function ordered(groups: Group[]): Group[] {
   const t = teamsOf(groups);

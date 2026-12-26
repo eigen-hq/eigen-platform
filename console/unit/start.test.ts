@@ -144,6 +144,24 @@ test("what people come for leads right there, and an empty cell offers only what
   assert.deepEqual(wishes(false), []);
 });
 
+test("the way over from Microsoft or Google stands on Start in the first months, or once the mail is found there, and goes with the move", () => {
+  const at = (days: number) => ({ startedAt: new Date(now - days * DAY).toISOString(), steps: [] }) as never;
+  const move = (switchover: unknown, days: number) => wishes(true, false, { switchover: switchover as never, setup: at(days) }, now).find((w) => w.key === "move")?.label;
+  assert.equal(move({ mail: true }, 5), "Move here from Microsoft or Google");
+  assert.equal(move({ mail: true, found: "microsoft" }, 400), "Move here from Microsoft 365");
+  assert.equal(move({ mail: true }, 400), undefined);
+  assert.equal(move({ mail: true, move: { stage: "copy" } }, 5), undefined);
+  assert.equal(move(undefined, 5), undefined, "not read, so nothing is offered that may be under way");
+});
+
+test("an app has one name on all of Start, the one its people use (E-1334)", () => {
+  const d: Data = { apps: [app("vault", "Ready", true, { title: "Vaultwarden", usedFor: "Passwords" }), app("wiki", "Ready", true, { title: "Wiki", usedFor: "Notes" }), app("docs", "Ready", true, { title: "Docs", usedFor: "Notes" })], changes: [], broke: { actions: [outage("1", "app/vault", "2026-12-14T03:12:00Z", "2026-12-14T03:52:00Z")] } };
+  const shown = tiles({ ...d, tasks: [] } as Data, () => undefined)[0]!.visual;
+  assert.deepEqual(shown.kind === "apps" && shown.apps.map((a) => a.title), ["Passwords", "Wiki", "Docs"], "a word two apps share says neither");
+  assert.equal(downs(d)[0]!.name, "the app Passwords");
+  assert.match(calmly(d, true, now).line, /^The app Passwords was down /);
+});
+
 test("a serious hole whose update waits for a yes is a card for an admin (E-1323)", () => {
   const vulns = { apps: [{ app: "wiki", title: "Wiki", takesUpdates: false, check: { update: "2", fixable: { critical: 1, high: 1 }, counts: { critical: 1, high: 1 } } }] };
   const d = { apps: [app("wiki")], changes: [], vulns } as unknown as Data;

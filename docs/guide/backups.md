@@ -22,7 +22,7 @@ Before you start: you need an admin role and a place for the copies with its own
 The simplest one is online storage at a company that offers it: it is away from your machine, and nobody has to look after it. The console recommends Hetzner, a German company, where up to 1 TB costs about €6.50 a month plus VAT. It takes some ten minutes, and you need no name, address or region from there, only two keys:
 
 1. Sign in at `https://console.hetzner.com`, or make an account, and open a project.
-2. Open Security, then S3 Credentials, and press Generate credentials. You get an access key, the upper one, and a secret key, the lower one. Leave that page open until both are in the cell: the secret one shows only once.
+2. Once you were there, the form shows what to press (with the keys at hand already, press **I have the keys already**). Open Security, then S3 Credentials, and press Generate credentials. You get an access key, the upper one, and a secret key, the lower one. Leave that page open until both are in the cell: the secret one shows only once.
 3. Paste both into the form and press **Use this place** in the first setup, or **Check and use** later. The cell makes its folder there and puts the copies in it.
 
 ## Set the target

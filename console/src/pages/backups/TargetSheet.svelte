@@ -61,6 +61,7 @@
   let recommended = $state(!given.configured && !existing);
   // One button leads: first the way to the keys, then this.
   const ready = $derived(form.protocol !== "s3" || form.provider !== "hetzner" || existing || (!!form.accessKey.trim() && !!form.secretKey.trim()));
+  let begun = $state(false);
   let sending = $state(false);
   let failed = $state<unknown>(null);
   async function submit(e: SubmitEvent) {
@@ -130,7 +131,7 @@
         {/if}
       {/if}
       {#if form.protocol === "s3"}
-        <Online bind:form {existing} />
+        <Online bind:form {existing} bind:begun />
       {:else if form.protocol === "sftp"}
         <span class="cap2">Server</span>
         <Seg bind:value={form.server} options={[["storagebox", "Hetzner Storage Box", "hetzner"], ["other", "Another SFTP server"]]} label="Server" />
@@ -179,7 +180,7 @@
       {#if t.configured}<p class="hint">The backups so far stay where they are. Once the check passed, the next ones go to the new target.</p>{/if}
       {#if failed}<Failure error={failed} doing="setting the backup target" />{/if}
       <div class="pact">
-        <button class="b" class:p={ready} disabled={sending || busy}>{sending ? "Asking …" : asks ? "Use this place" : "Check and use"}</button>
+        {#if !recommended || begun}<button class="b" class:p={ready} disabled={sending || busy}>{sending ? "Asking …" : asks ? "Use this place" : "Check and use"}</button>{/if}
         {#if !asks}<button type="button" class="b" onclick={() => (editing = false)}>Cancel</button>{/if}
         {#if recommended}<button type="button" class="lk other" onclick={() => (recommended = false)}>I have room elsewhere</button>{/if}
       </div>

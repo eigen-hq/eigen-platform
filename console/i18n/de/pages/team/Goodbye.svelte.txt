@@ -121,8 +121,8 @@ Choose a day and a time.
 That time is over.
   Der Zeitpunkt ist schon vorbei.
 
-Closes by itself ${whenAt(at)}, gone 20 days later.${own.length ? ` ${own.length === 1 ? "The own app goes" : "Own apps go"} then, for good.` : ""}
-  Das Konto schließt sich ${whenAt(at).replace(/^(?=\w+\.)/, "am ").replace(/ (?=\d\d:)/, " um ")} Uhr von selbst. 20 Tage später ist es weg.${own.length ? ` ${own.length === 1 ? "Die eigene App verschwindet" : "Die eigenen Apps verschwinden"} schon beim Schließen, endgültig.` : ""}
+Closes by itself ${whenAt(at)}, gone 20 days later.${reader ? ` ${firstName(reader)} reads the mail on.` : ""}${own.length ? ` ${own.length === 1 ? "The own app goes" : "Own apps go"} then, for good.` : ""}
+  Das Konto schließt sich ${whenAt(at).replace(/^(?=\w+\.)/, "am ").replace(/ (?=\d\d:)/, " um ")} Uhr von selbst. 20 Tage später ist es weg.${reader ? ` ${firstName(reader)} liest die Mails weiter.` : ""}${own.length ? ` ${own.length === 1 ? "Die eigene App verschwindet" : "Die eigenen Apps verschwinden"} schon beim Schließen, endgültig.` : ""}
 
 Saying goodbye …
   Wird verabschiedet …
@@ -130,5 +130,5 @@ Saying goodbye …
 Remove ${first}
   ${first} entfernen
 
-Out at once, gone after 20 days.{own.length ? ` ${own.length === 1 ? "The own app goes" : "Own apps go"} now, for good.` : ""}
-  Sofort abgemeldet, nach 20 Tagen gelöscht.{own.length ? ` ${own.length === 1 ? "Die eigene App verschwindet" : "Die eigenen Apps verschwinden"} jetzt schon, endgültig.` : ""}
+Out at once, gone after 20 days.{reader ? ` ${firstName(reader)} reads the mail on.` : ""}{own.length ? ` ${own.length === 1 ? "The own app goes" : "Own apps go"} now, for good.` : ""}
+  Sofort abgemeldet, nach 20 Tagen gelöscht.{reader ? ` ${firstName(reader)} liest die Mails weiter.` : ""}{own.length ? ` ${own.length === 1 ? "Die eigene App verschwindet" : "Die eigenen Apps verschwinden"} jetzt schon, endgültig.` : ""}

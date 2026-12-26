@@ -367,6 +367,11 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 		if left := v.left(s.now()); left > 0 {
 			m.What = "About " + spell(left) + " to go. " + m.What
 		}
+		// A count that stands at nothing reads as if nothing went on (E-1334).
+		if m.Percent == 0 {
+			m.Says = "Copying has begun"
+			m.What = "It goes on by itself, also with this page closed. " + m.What
+		}
 		switch {
 		case v.Here == nil:
 		case len(v.missing()) > 0:

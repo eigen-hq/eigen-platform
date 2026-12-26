@@ -1,6 +1,9 @@
 and more
   und mehr
 
+the app ${word(n)}
+  die App ${word(n)}
+
 under a minute
   weniger als eine Minute
 

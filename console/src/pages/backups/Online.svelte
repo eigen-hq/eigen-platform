@@ -8,9 +8,8 @@
   import Seg from "../../ds/page/Seg.svelte";
   import Step from "../../ds/page/Step.svelte";
 
-  let { form = $bindable(), existing = false }: { form: TargetForm; /** It holds copies already: no new folder, no way to an account. */ existing?: boolean } = $props();
+  let { form = $bindable(), existing = false, begun = $bindable(false) }: { form: TargetForm; /** It holds copies already: no new folder, no way to an account. */ existing?: boolean; /** They were at the provider, or have the keys: until then only the way there shows, for its words help nobody who is not in front of its page (E-1334). */ begun?: boolean } = $props();
 
-  let went = $state(false);
   let adjusting = $state(false);
   const guided = $derived(form.provider === "hetzner" && !existing);
   const city = $derived(hetznerRegions.find((r) => r.id === form.region)?.city ?? "");
@@ -31,17 +30,19 @@
 <div class="online">
   {#if guided}
     <ol class="steps">
-      <Step n={1} title="Open Hetzner" note="Sign in, or make an account in about ten minutes. Then choose a project." state={pasted || went ? "done" : "now"} always>
-        <div><a class="b" class:p={!went && !pasted} href={HETZNER} target="_blank" rel="noreferrer" onclick={() => (went = true)}>Open Hetzner <span aria-hidden="true">↗</span></a></div>
+      <Step n={1} title="Open Hetzner" note="Sign in, or make an account in about ten minutes. Then choose a project." state={pasted || begun ? "done" : "now"} always>
+        <div class="go"><a class="b" class:p={!begun && !pasted} href={HETZNER} target="_blank" rel="noreferrer" onclick={() => (begun = true)}>Open Hetzner <span aria-hidden="true">↗</span></a>{#if !begun}<button type="button" class="lk" onclick={() => (begun = true)}>I have the keys already</button>{/if}</div>
       </Step>
-      <Step n={2} title="Get two keys there" note="They let me store there, like a user name and a password. Hetzner shows them only once, so leave that page open until both are here." state={pasted ? "done" : went ? "now" : "later"} always>
+      <Step n={2} title="Get two keys there" note={begun ? "They let me store there, like a user name and a password. Hetzner shows them only once, so leave that page open until both are here." : "They let me store there, like a user name and a password. I show you what to press once you are there."} state={pasted ? "done" : begun ? "now" : "later"}>
         <ol class="path" aria-label="What to press at Hetzner"><li>Security</li><li>S3 Credentials</li><li>Generate credentials</li></ol>
       </Step>
-      <Step n={3} title="Paste both here" state={pasted ? "now" : "later"} always>
+      <Step n={3} title="Paste both here" state={pasted ? "now" : "later"} always={begun}>
         {@render keys("The upper one (Access Key)", "The lower one (Secret Key)")}
       </Step>
     </ol>
-    {#if adjusting}
+    {#if !begun}
+      <!-- The folder and where it lies come with the keys. -->
+    {:else if adjusting}
       {@render region()}
       <label>Bucket, only if you have one there already<input bind:value={form.bucket} autocomplete="off" spellcheck="false" /></label>
     {:else}
@@ -79,6 +80,13 @@
   }
   a.b {
     text-decoration: none;
+  }
+  .go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2) var(--s4);
+    font-size: var(--t-sm);
   }
   .pair {
     display: grid;
