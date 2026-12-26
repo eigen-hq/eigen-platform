@@ -514,7 +514,7 @@ export const apps: Record<string, Work> = {
     },
   },
   hr: {
-    before: "0.5.0",
+    before: "0.6.0",
     async fill(comes) {
       const ask = await ours(await comes(anna));
       const staff = async () => (JSON.stringify(await ask("listStaff")).match(new RegExp(`\\{[^{}]*${lea.name}[^{}]*\\}`)) ?? [])[0];
