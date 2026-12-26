@@ -1,0 +1,69 @@
+# The tests at other times: just after midnight, on a Sunday, at the turn of a month and of the year.
+# What only holds on a working day in the afternoon shows here, and not on the first of January.
+name: other-times
+on:
+  push:
+    branches: [claude/project-thread-r2tw0o]
+    paths: [.github/workflows/other-times.yml]
+permissions:
+  contents: read
+concurrency:
+  group: other-times-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  times:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        repo: [eigen-crm, eigen-erp, eigen-hr, eigen-service, eigen-start, eigen-platform]
+    name: ${{ matrix.repo }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: "eigen-hq/${{ matrix.repo }}", persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26 }
+      - name: Everything that needs the network or the real time
+        run: |
+          if [ -f package.json ]; then npm ci --no-audit --no-fund && npm run build && npx playwright install --with-deps chromium; fi
+          if [ -f go.mod ]; then go test -count=1 -run '^$' ./... > /dev/null; fi
+          if [ "${{ matrix.repo }}" = eigen-platform ]; then go tool setup-envtest use 1.37.0 --bin-dir "$PWD/bin/envtest" -p path; fi
+      - name: At these times
+        env:
+          REPO: ${{ matrix.repo }}
+        run: |
+          set +e
+          mkdir -p /tmp/out
+          sudo systemctl stop chrony systemd-timesyncd 2>/dev/null
+          began=$(date +%s); up=$(cut -d. -f1 /proc/uptime)
+          back() { sudo date -s "@$((began + $(cut -d. -f1 /proc/uptime) - up))" > /dev/null; }
+          trap back EXIT
+          n=0
+          while read -r day hour; do
+            n=$((n + 1)); at="$n-$day-${hour/:/}"
+            sudo date -s "@$(TZ=Europe/Berlin date -d "$day $hour" +%s)" > /dev/null
+            find "$(go env GOCACHE)" -type f -exec touch {} + 2>/dev/null
+            if [ "$REPO" = eigen-platform ]; then make test-go > "/tmp/out/$at-go.txt" 2>&1
+            elif [ -f go.mod ]; then go test -count=1 ./... > "/tmp/out/$at-go.txt" 2>&1; fi
+            echo "$day $hour go: $?"
+            grep -E "^(--- FAIL|FAIL|panic)" "/tmp/out/$at-go.txt" 2>/dev/null | head -30
+            if [ -f package.json ]; then
+              npm run -s e2e > "/tmp/out/$at-e2e.txt" 2>&1; echo "$day $hour e2e: $?"
+              grep -E "^ +[0-9]+\) |^ +[0-9]+ (failed|passed|flaky|did not run)" "/tmp/out/$at-e2e.txt" | head -30
+            fi
+          done <<'TIMES'
+          2026-12-28 14:00
+          2026-12-28 00:20
+          2026-12-27 10:00
+          2026-12-31 23:20
+          2027-01-01 00:20
+          2027-01-31 12:00
+          2027-03-28 03:20
+          2027-03-31 08:00
+          TIMES
+          back
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: "times-${{ matrix.repo }}", path: /tmp/out, retention-days: 7 }
