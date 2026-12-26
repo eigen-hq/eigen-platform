@@ -435,11 +435,37 @@ func TestMoveFromGoogle(t *testing.T) {
 	m.stage("choose")
 	m.ok("POST", "/v0/switchover/copy", nil)
 	m.later(time.Second)
-	// Nothing is counted yet: it says that it began, and not that nothing is here (E-1334).
-	if v := m.stage("copy"); v["percent"] != 0.0 || v["says"] != "Copying has begun" || !strings.HasPrefix(v["what"].(string), "It goes on by itself") {
-		t.Error(v["percent"], v["says"], v["what"])
+	// Nothing is counted yet: it says what goes on, and not that nothing is here (E-1334, E-1337).
+	reads := func(says, what, anna string) {
+		t.Helper()
+		v := m.stage("copy")
+		if a := personIn(v, "anna.berger@nordlicht.example"); v["says"] != says || !strings.HasPrefix(v["what"].(string), what) || fmt.Sprint(a["says"]) != anna {
+			t.Error(v["percent"], v["says"], v["what"], a["says"])
+		}
 	}
-	if e := errandOf(m.ask(""), "anna.berger@nordlicht.example"); e["folder"] != "Google Drive" || e["reader"] != "anna.berger@nordlicht.example" {
+	reads("Getting ready to copy", "The accounts and mailboxes here are ready. Now the part that copies is starting. How long it takes shows as soon as", "Ready here, the copy comes next")
+	m.later(21 * time.Minute)
+	if v := m.stage("copy"); field(v["trouble"], "code") != "copy-not-started" {
+		t.Error("a copy that never starts says nothing:", v["trouble"])
+	}
+	w := m.ask("")
+	reads("Getting ready to copy", "The part that copies is looking through", "Ready here, the copy comes next")
+	comes := func(here int64) {
+		t.Helper()
+		rep := switchover.Report{ID: w["id"].(string), Progress: map[string]switchover.Progress{"anna.berger@nordlicht.example": {Mail: &switchover.Part{State: switchover.Running, Read: here, Here: here}}}}
+		if code, v := m.do("POST", "/v0/switchover/work", string(m.secret()["key"]), rep); code != 200 {
+			t.Fatal(code, v)
+		}
+	}
+	comes(0)
+	reads("Copying has begun", "On the way right now: the mail of Anna Berger. How long", "<nil>")
+	// What the start took says nothing about how fast the mail comes.
+	m.later(4 * time.Minute)
+	comes(1 << 40)
+	if v := m.stage("copy"); !strings.HasPrefix(v["what"].(string), "About ") || strings.Contains(v["what"].(string), "hours") || !strings.HasSuffix(v["what"].(string), "On the way right now: the mail of Anna Berger.") {
+		t.Error(v["percent"], v["what"])
+	}
+	if e := errandOf(w, "anna.berger@nordlicht.example"); e["folder"] != "Google Drive" || e["reader"] != "anna.berger@nordlicht.example" {
 		t.Error(e)
 	}
 

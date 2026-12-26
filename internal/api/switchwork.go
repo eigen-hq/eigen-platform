@@ -89,6 +89,9 @@ func (s *Server) switchWork(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		v.Seen = &now
 		if rep.ID == v.ID {
 			v.report(rep)
+			if v.Began == nil && len(v.coming()) > 0 {
+				v.Began = &now
+			}
 		}
 		return nil
 	}); err != nil {

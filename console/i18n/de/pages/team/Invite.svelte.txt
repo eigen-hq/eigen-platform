@@ -91,6 +91,9 @@ Your name or mail address
 Name or mail address, or several
   Name oder Mailadresse, auch mehrere
 
+{other} is another company, so {first} comes in from outside and opens only what you tap. <button>{first} works here</button>
+  {other} ist eine andere Firma. {first} kommt deshalb von außen dazu und öffnet nur, was du antippst. <button>{first} arbeitet hier</button>
+
 Runs the cell with me
   Betreut die Plattform mit mir
 

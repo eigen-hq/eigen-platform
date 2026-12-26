@@ -1,7 +1,7 @@
 // Unit checks of Team and access (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appsOf, asking, chart, freeLogin, guestsOf, justInvited, letsIn, loudest, marks, newPeople, nextReader, reach, sameAs, staffOf, swayed, swayWords, uninvited, untilWords, withKind } from "../src/lib/team.ts";
+import { appsOf, asking, chart, freeLogin, guestsOf, justInvited, letsIn, loudest, marks, newPeople, nextReader, otherCompany, reach, sameAs, staffOf, swayed, swayWords, uninvited, untilWords, withKind } from "../src/lib/team.ts";
 
 const now = Date.parse("2026-12-14T12:00:00Z");
 const user = (username: string, groups: string[], more = {}) => ({ username, name: username, groups, active: true, lastLogin: "2026-12-14T08:00:00Z", ...more }) as never;
@@ -119,6 +119,17 @@ test("a pasted list is one person per mail address, a single one is no list (E-1
   assert.deepEqual(read("Krause, Ben ben@x.de"), []);
   const taken = (x: string) => ["ben", "ben.krause"].includes(x);
   assert.deepEqual([freeLogin("tom", "Tom", taken), freeLogin("ben", "Ben Weber", taken), freeLogin("ben", "Ben Krause", taken), freeLogin("ben", "Ben", taken)], ["tom", "ben.weber", "ben2", "ben2"]);
+});
+
+test("an address of another company comes from outside, a private one tells nothing (E-1337)", () => {
+  const staff = [user("anna", [], { email: "anna@mueller-bau.de" }), user("tom", [], { email: "tom@gmx.de" }), user("carla", [], { email: "carla@old-adviser.de", guest: true })];
+  const of = (email: string, users = staff) => otherCompany(email, users as never, "cell.example");
+  assert.equal(of("carla@neumann-steuer.de"), "neumann-steuer.de");
+  for (const ours of ["lea@mueller-bau.de", "Lea@Mueller-Bau.de", "lea@berlin.mueller-bau.de", "lea@cell.example"]) assert.equal(of(ours), "", ours);
+  for (const anyone of ["lea@gmail.com", "lea@web.de", "lea@mailbox.org", "lea@yahoo.co.uk"]) assert.equal(of(anyone), "", `${anyone}: a new colleague may have it too`);
+  for (const half of ["", "carla", "carla@", "carla@neumann", "carla@neumann-steuer.", "lea@mueller-bau", "lea@cell.ex"]) assert.equal(of(half), "", `${half}: still typing`);
+  assert.equal(of("ben@mueller-bau.de", [user("boss", [], { email: "boss@gmail.com" })]), "", "nobody knows the company's own domain yet");
+  assert.equal(of("ben@old-adviser.de"), "old-adviser.de", "a guest's domain is not ours");
 });
 
 test("after an invite it says who opens the same (E-1331)", () => {

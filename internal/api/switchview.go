@@ -367,10 +367,16 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 		if left := v.left(s.now()); left > 0 {
 			m.What = "About " + spell(left) + " to go. " + m.What
 		}
-		// A count that stands at nothing reads as if nothing went on (E-1334).
+		// A count that stands at nothing reads as if nothing went on (E-1334):
+		// what goes on, and when one can tell how long it takes (E-1337).
 		if m.Percent == 0 {
 			m.Says = "Copying has begun"
-			m.What = "It goes on by itself, also with this page closed. " + m.What
+			if v.Began == nil {
+				m.Says = "Getting ready to copy"
+			}
+			m.What = v.doing() + " How long it takes shows as soon as a little of it is here. You can close this page, and everyone goes on working at " + m.Title + "."
+		} else if coming := v.coming(); len(coming) > 0 {
+			m.What += " On the way right now: " + some(coming, 2) + "."
 		}
 		switch {
 		case v.Here == nil:
@@ -415,6 +421,11 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 			m.What += " The cell's access there could not be removed by itself: please take it away."
 		}
 	}
+	// It never came: its programs do not load, say. Longer than any start takes.
+	if v.moves() && v.Seen == nil && v.Copying != nil && s.now().Sub(*v.Copying) > 20*time.Minute && m.Trouble == nil {
+		m.Trouble = &switchTrouble{Error: "The copying does not start", Code: "copy-not-started", Detail: "The part that copies has not reported yet. Nothing is lost, and all of it is still at " + m.Title + ".",
+			Next: []Step{{Text: "Let the assistant look into it."}}}
+	}
 	if v.Stuck != "" && v.moves() && m.Trouble == nil {
 		m.Trouble = &switchTrouble{Error: "The mail stands still right now", Code: "mail-stands", Detail: "Nothing is lost. The platform tries again every few minutes.",
 			Next: []Step{{Text: "If it stays like this, let the assistant look into it."}}, Raw: v.Stuck}
@@ -436,9 +447,44 @@ func codeLasts(left time.Duration) string {
 
 // missing names what does not come over although it was tried.
 func (v *switchRun) missing() []string {
+	return v.those(func(p *switchover.Part) bool { return p.State == switchover.Failed })
+}
+
+// coming names what comes over right now for the first time.
+func (v *switchRun) coming() []string {
+	return v.those(func(p *switchover.Part) bool { return p.State == switchover.Running && p.At == nil })
+}
+
+// doing is what the platform does while nothing is counted yet.
+func (v *switchRun) doing() string {
+	if coming := v.coming(); len(coming) > 0 {
+		return "On the way right now: " + some(coming, 2) + "."
+	}
+	ready, all := 0, 0
+	for i := range v.People {
+		if p := &v.People[i]; p.Take && p.Trouble == nil {
+			all++
+			if p.Ready {
+				ready++
+			}
+		}
+	}
+	switch {
+	case ready < all:
+		return fmt.Sprintf("First everyone gets their account and mailbox here: %d of %d are ready.", ready, all)
+	case v.Seen == nil:
+		return "The accounts and mailboxes here are ready. Now the part that copies is starting."
+	case v.filesWait():
+		return "The app for the files gets more room first."
+	}
+	return "The part that copies is looking through what is there."
+}
+
+// those names the parts that are so.
+func (v *switchRun) those(so func(p *switchover.Part) bool) []string {
 	var out []string
 	add := func(p *switchover.Part, what, whose string) {
-		if p != nil && p.State == switchover.Failed {
+		if p != nil && so(p) {
 			out = append(out, fmt.Sprintf("the %s of %s", what, whose))
 		}
 	}
@@ -530,6 +576,7 @@ func (v *switchRun) viewPerson(p *switchPerson) moverPerson {
 		return x
 	}
 	if !p.Ready {
+		x.Says = "Account and mailbox are being made"
 		return x
 	}
 	parts := []*switchover.Part{}
@@ -543,6 +590,10 @@ func (v *switchRun) viewPerson(p *switchPerson) moverPerson {
 		parts = append(parts, d)
 	}
 	x.State, x.Says = partsState(parts)
+	// Before the first comes over nobody is in line behind anybody (E-1337).
+	if x.State == overWaits && v.Began == nil {
+		x.Says = "Ready here, the copy comes next"
+	}
 	if p.Barred && p.FileBytes > 0 {
 		x.State, x.Says = overTrouble, "May not open the app for files, so their files wait. Give them access to it."
 	}
@@ -672,11 +723,11 @@ func partOf(p *switchover.Part, bytes int64) float64 {
 // left is about how long the copy still takes, 0 while nobody can tell.
 func (v *switchRun) left(now time.Time) time.Duration {
 	n := v.percent()
-	if v.Copying == nil || v.Here != nil || n < 3 {
+	if v.Began == nil || v.Here != nil || n < 3 {
 		return 0
 	}
-	gone := now.Sub(*v.Copying)
-	if gone < 5*time.Minute {
+	gone := now.Sub(*v.Began)
+	if gone < 3*time.Minute {
 		return 0
 	}
 	return time.Duration(float64(gone) * float64(100-n) / float64(n))

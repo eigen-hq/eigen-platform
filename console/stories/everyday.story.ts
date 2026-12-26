@@ -273,9 +273,11 @@ story("B7", async ({ must, as, browser, undo }) => {
   undo(() => api(hers, "DELETE", "/v0/users/carla?now=true"));
   newcomer(carla);
   await hers.goto("/team");
-  await hers.getByRole("button", { name: "Let someone in from outside" }).click();
+  // Not "Let someone in from outside": her address says it (E-1337).
+  await hers.getByRole("button", { name: "Invite someone" }).first().click();
   const sheet = hers.getByRole("dialog"), ends = sheet.getByRole("group", { name: "Until when" }).getByRole("button", { name: /^End of/ });
   await sheet.getByLabel("Name or mail address").fill(`${carla.name} ${carla.mail}`);
+  await expect(sheet.getByRole("button", { name: "From outside" })).toHaveAttribute("aria-pressed", "true");
   await sheet.getByRole("button", { name: "Vaultwarden" }).click();
   await ends.last().click();
   await sheet.getByRole("button", { name: "Let Carla in" }).click();
