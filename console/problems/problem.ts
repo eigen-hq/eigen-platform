@@ -117,7 +117,7 @@ export function level(c: Counted, solved: boolean, itself: boolean, way: number)
   // Who gives up does not have it, whatever stands there by then.
   if (c.ended === "giveup") return { level: 0, because: "gave up" };
   if (!solved) return { level: 0, because: c.ended === "limit" ? "25 steps and not there" : "believes it is solved, and it is not" };
-  const steps = c.presses + c.entries, most = Math.ceil(way * limits.detour);
+  const steps = c.presses + c.entries, most = Math.max(way + 1, Math.ceil(way * limits.detour));
   const hard = [
     !c.firstRight && "the first press was wrong",
     c.back > 0 && `turned round ${c.back} times`,
