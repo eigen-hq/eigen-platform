@@ -159,6 +159,8 @@ test("an app has one name on all of Start, the one its people use (E-1334)", () 
   const shown = tiles({ ...d, tasks: [] } as Data, () => undefined)[0]!.visual;
   assert.deepEqual(shown.kind === "apps" && shown.apps.map((a) => a.title), ["Passwords", "Wiki", "Docs"], "a word two apps share says neither");
   assert.equal(downs(d)[0]!.name, "the app Passwords");
+  const own = { ...d, apps: d.apps.map((a) => (a.name === "vault" ? { ...a, title: "Safe", named: true } : a)) };
+  assert.equal(downs(own)[0]!.name, "Safe", "a name the company gave it comes first (E-1336)");
   assert.match(calmly(d, true, now).line, /^The app Passwords was down /);
 });
 

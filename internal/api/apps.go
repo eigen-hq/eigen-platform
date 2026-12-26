@@ -32,6 +32,9 @@ type appView struct {
 	Name  string `json:"name"`
 	UID   string `json:"uid"`
 	Title string `json:"title,omitempty"`
+	// Named says that the company gave it its title: that is what people here
+	// call it, before any word for what it is for (E-1250).
+	Named bool `json:"named,omitempty"`
 	// UsedFor is the short word for what it is for (E-562), in the language
 	// of who reads it (E-1135).
 	UsedFor string `json:"usedFor,omitempty"`
@@ -194,7 +197,7 @@ type lastBackup struct {
 }
 
 func viewApp(a *cellv1.App) (appView, error) {
-	v := appView{Name: a.Name, UID: string(a.UID), Title: a.Spec.Title, UsedFor: a.Spec.UsedFor, Version: a.Spec.Version, Digest: string(a.Spec.Digests[a.Spec.Version]), RunningVersion: a.Status.Version,
+	v := appView{Name: a.Name, UID: string(a.UID), Title: a.Spec.Title, Named: slices.Contains(a.Chosen(), "title"), UsedFor: a.Spec.UsedFor, Version: a.Spec.Version, Digest: string(a.Spec.Digests[a.Spec.Version]), RunningVersion: a.Status.Version,
 		Phase: string(a.Status.Phase), URL: a.Status.URL, Groups: a.Spec.Access.Groups, Conditions: []condition{}, PlatformAPI: platformOps(a.Spec.Access.PlatformAPI),
 		Ports: []cellv1.PortStatus{}, Hosts: []cellv1.HostStatus{}, Clients: []cellv1.ClientStatus{}, Aliases: []cellv1.DomainStatus{},
 		Downloads: append([]cellv1.Download{}, a.Spec.Downloads...), CommandRules: []commandRuleView{}}

@@ -88,7 +88,7 @@ func TestAppsSpeakTheirLanguage(t *testing.T) {
 			for _, a := range get(q.who, q.path, tc.reads).([]any) {
 				says = append(says, fmt.Sprint(field(a, "name"), ": ", field(a, "usedFor")))
 				// A start page calls by its title what the company named (E-1250).
-				if named := field(a, "named") == true; q.who == "none" && named != (field(a, "name") == "safe") {
+				if named := field(a, "named") == true; named != (field(a, "name") == "safe") {
 					t.Errorf("%v: named %v", field(a, "name"), named)
 				}
 			}

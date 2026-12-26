@@ -43,9 +43,11 @@
   } = $props();
 
   const title = (a: App) => a.title || a.name;
-  const name = (a: App) => purposeName(a.purpose?.capabilities, a.usedFor) || title(a);
+  // A name the company gave it comes first (E-1336), and what it is for goes below.
+  const name = (a: App) => (!a.named && purposeName(a.purpose?.capabilities, a.usedFor)) || title(a);
+  const below = (a: App, over: string) => (over !== title(a) ? title(a) : a.named && a.usedFor !== over ? (a.usedFor ?? "") : "");
   // Under an icon there is room for the first job only; the line below says all.
-  const brief = (a: App) => a.usedFor || a.purpose?.capabilities[0]?.title || title(a);
+  const brief = (a: App) => (!a.named && (a.usedFor || a.purpose?.capabilities[0]?.title)) || title(a);
   // What moves or waits lies on the wall; a longer queue is one tile that leads to all of them.
   const NEW = 4;
   const coming = $derived(arriving.length > NEW + 1 ? arriving.slice(0, NEW) : arriving);
@@ -79,7 +81,7 @@
         <a class="w" href="/apps/{encodeURIComponent(a.name)}" onpointerenter={() => (over = a.name)} onfocus={() => (over = a.name)}>
           <span class="ic {b}"><AppIcon title={title(a)} mark={mark(logoKeys(a))} state={b === "upd" ? "" : b} size={68} /></span>
           <b>{brief(a)}</b>
-          <small class={s?.tone}>{s ? s.text : a.owner ? `${a.owner}'s own` : brief(a) === title(a) ? "" : title(a)}</small>
+          <small class={s?.tone}>{s ? s.text : a.owner ? `${a.owner}'s own` : below(a, brief(a))}</small>
         </a>
       </li>
     {/each}
@@ -117,7 +119,7 @@
   {@const days = week[at.name]?.use ?? []}
   <div class="told" aria-hidden="true">
     {#key at.name}
-      <span class="tn"><b>{name(at)}</b>{#if name(at) !== title(at)}<small>{title(at)}</small>{/if}</span>
+      <span class="tn"><b>{name(at)}</b>{#if below(at, name(at))}<small>{below(at, name(at))}</small>{/if}</span>
       <span class="tu">{#if u?.mayOpen && u.signedIn}{u.signedIn} of {plural(u.mayOpen, "person", "people")} in 30 days{:else}{useLine(u) || appState(at).label}{/if}</span>
       {#if days.some(Boolean)}<span class="tp"><small>7 days</small><Pulse {days} label="{title(at)}: requests on each of the last seven days" /></span>{/if}
     {/key}
