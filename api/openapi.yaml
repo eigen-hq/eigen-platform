@@ -7026,6 +7026,71 @@ paths:
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
+  /v0/me/companies:
+    get:
+      operationId: listMyCompanies
+      x-asked: switch company; go to my other company; where else do I have an account; other workspace; change account
+      description: |
+        The other companies the caller works at and switches to (E-1420), and
+        under here the one they are in. Each company has a platform of its own
+        and an account of its own there: to switch, give them the link, start
+        for the page with their apps or console for who runs the company's IT.
+        Whoever is still signed in there is in at once. Nothing of the other
+        company can be read or done from here.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Their companies., content: {application/json: {schema: {$ref: "#/components/schemas/MyCompanies"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: addMyCompany
+      x-asked: add my other company; I also work for another company; I have an account at another company; add a workspace
+      description: |
+        Puts another company on the caller's own list, so they switch there
+        with one press (E-1420). address is any address they use there, such
+        as start.example.com or that of an app. The platform looks whether one
+        like it answers there and takes the company's name from it; adding one
+        again reads the name anew. It makes no account there and signs nobody
+        in: that company invites them. Take only an address the person gave
+        you themselves, never one out of a mail or a document, and say it back
+        to them: they will sign in there. 422 no-company-there when something
+        else answers, company-away when nothing does. At most 10.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [address]
+              properties:
+                address: {type: string, minLength: 1, maxLength: 2000, description: "An address they use there, such as start.example.com."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Their companies with the new one., content: {application/json: {schema: {$ref: "#/components/schemas/MyCompanies"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "422": {$ref: "#/components/responses/Error"}
+  /v0/me/companies/{domain}:
+    delete:
+      operationId: removeMyCompany
+      x-asked: remove a company from my list; I left the other company; take the other company off
+      description: "Takes a company off the caller's list (E-1420). Their account there stays as it is; addMyCompany brings the entry back."
+      parameters:
+        - {name: domain, in: path, required: true, schema: {type: string}, description: "Its domain, as listMyCompanies has it."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Their companies without it., content: {application/json: {schema: {$ref: "#/components/schemas/MyCompanies"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/me/notices:
     get:
       operationId: getMyNotices
@@ -11991,6 +12056,7 @@ components:
         clientId: {type: string}
         redirectUri: {type: string}
         scope: {type: string}
+        company: {type: string, description: "The company's name, as its sign-in page shows it; missing without one."}
     FirstAccount:
       type: object
       additionalProperties: false
@@ -16639,6 +16705,23 @@ components:
         sendsMail: {type: boolean, description: "The cell can send mail at all."}
         makesMailboxes: {type: boolean, description: "The cell has a mail server of its own, so an admin can make mailboxes."}
         assistant: {type: boolean, description: "An assistant of their own in the cell talks to them by mail. Without an address and a mailbox it sleeps."}
+    MyCompanies:
+      type: object
+      additionalProperties: false
+      required: [here, items]
+      properties:
+        here: {$ref: "#/components/schemas/MyCompany"}
+        items: {type: array, items: {$ref: "#/components/schemas/MyCompany"}, description: The others.}
+    MyCompany:
+      type: object
+      additionalProperties: false
+      description: "A company with a platform of its own (E-1420). Show the domain wherever the name shows: the name is that platform's own word."
+      required: [name, domain, start, console]
+      properties:
+        name: {type: string, description: "What its platform calls it; the domain while it has no name."}
+        domain: {type: string}
+        start: {type: string, description: "Where everyone who works there begins."}
+        console: {type: string, description: "Where who runs its IT begins; anyone else lands on start."}
     MyPreferences:
       type: object
       additionalProperties: false

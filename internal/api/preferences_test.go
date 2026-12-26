@@ -21,6 +21,18 @@ func (f *fakeIdentity) SetPreferences(_ context.Context, username string, p cell
 	return u, nil
 }
 
+func (f *fakeIdentity) SetCompanies(_ context.Context, username string, l []cell.OtherCompany) (keycloak.User, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u, err := f.fakePerson(username)
+	if err != nil {
+		return u, err
+	}
+	u.Companies = l
+	f.users[username] = u
+	return u, nil
+}
+
 func (f *fakeIdentity) SetAddress(_ context.Context, username, address string, mailbox bool, next *keycloak.NewAddress) (keycloak.User, error) {
 	return f.setAddress(username, next, func(u *keycloak.User) { u.Email, u.Address, u.AtMailbox = address, address, mailbox })
 }

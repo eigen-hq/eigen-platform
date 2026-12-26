@@ -71,6 +71,7 @@ type personLeftOut struct {
 	Conversations int `json:"conversations"`
 	Notes         int `json:"notes"`
 	Knowledge     int `json:"knowledge"`
+	Companies     int `json:"companies"`
 }
 
 type personAccount struct {
@@ -85,6 +86,7 @@ type personAccount struct {
 	Active      bool             `json:"active"`
 	Removed     *time.Time       `json:"removed,omitempty"`
 	Preferences cell.Preferences `json:"preferences"`
+	Companies   []myCompany      `json:"companies"`
 	PasswordSet *time.Time       `json:"passwordSet,omitempty"`
 	Phones      []myPhone        `json:"phones"`
 	Sessions    []personSession  `json:"sessions"`
@@ -241,10 +243,16 @@ func (s *Server) gatherPerson(ctx context.Context, c *Caller, u *keycloak.User) 
 		SignIns: []personSignIn{}, Conversations: []personTalk{}, Notes: []store.Note{}, Knowledge: []store.ContextEntry{}, Ratings: []personRating{}, Promises: []store.Promise{},
 		Requests: []myRequest{}, Devices: []DeviceView{}, Actions: []store.Action{}, OnAccount: []store.Action{}, AIUse: []personAIUse{}, AppKeys: []appKeyView{}}
 	if !own {
-		d.LeftOut = &personLeftOut{}
+		// Where else somebody works is no admin's business (E-1420).
+		d.LeftOut = &personLeftOut{Companies: len(u.Companies)}
 	}
 	d.Account = personAccount{ID: u.UID, Username: u.Username, Name: u.Name, Email: u.Email, Address: u.Address, Groups: orNone(u.Groups), Joined: u.Joined.UTC(),
-		LastSignIn: u.LastLogin, Active: u.Active, Removed: u.Removed, Preferences: preferencesOf(u), Phones: []myPhone{}, Sessions: []personSession{}, Assistants: []personAccess{}}
+		LastSignIn: u.LastLogin, Active: u.Active, Removed: u.Removed, Preferences: preferencesOf(u), Companies: []myCompany{}, Phones: []myPhone{}, Sessions: []personSession{}, Assistants: []personAccess{}}
+	if own {
+		for _, o := range u.Companies {
+			d.Account.Companies = append(d.Account.Companies, companyView(o))
+		}
+	}
 	var titles map[string]string
 	var signIns []keycloak.SignIn
 	broken := func(err error) error {
@@ -834,6 +842,9 @@ func (d *personData) page(lang string) personPage {
 	}
 	for _, x := range a.Assistants {
 		account.Rows = append(account.Rows, row(in("Assistant with access"), x.Name+", "+at(x.Since)))
+	}
+	for _, x := range a.Companies {
+		account.Rows = append(account.Rows, row(in("Other company you switch to"), x.Name+", "+x.Domain))
 	}
 	for _, x := range d.AppKeys {
 		account.Rows = append(account.Rows, row(in("Key you gave for an app"), x.Title))

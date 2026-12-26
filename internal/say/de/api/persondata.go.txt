@@ -91,6 +91,9 @@ Code from the phone
 Assistant with access
   Assistent mit Zugriff
 
+Other company you switch to
+  Andere Firma, zu der du wechselst
+
 Key you gave for an app
   Schlüssel, den du für eine App gegeben hast
 

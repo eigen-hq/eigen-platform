@@ -1,0 +1,59 @@
+An app does not get this list
+  Eine App bekommt diese Liste nicht
+
+Where else somebody has an account is only for them.
+  Wo jemand sonst noch ein Konto hat, geht nur diese Person etwas an.
+
+Open your settings to switch or to change it.
+  Öffne deine Einstellungen, um zu wechseln oder sie zu ändern.
+
+That does not look like an address
+  Das sieht nicht nach einer Adresse aus
+
+It is what stands at the top of the browser when you work there, such as start.example.com.
+  Gemeint ist, was oben im Browser steht, wenn du dort arbeitest, zum Beispiel start.example.com.
+
+Copy it from there and paste it here.
+  Kopier sie dort und füg sie hier ein.
+
+That is the company you are in
+  Das ist die Firma, in der du gerade bist
+
+You are signed in here already.
+  Hier bist du schon angemeldet.
+
+Enter the address of the other one.
+  Trag die Adresse der anderen ein.
+
+Your list is full
+  Deine Liste ist voll
+
+It holds {#maxOtherCompanies} companies.
+  Mehr als {#maxOtherCompanies} Firmen passen nicht hinein.
+
+Take one off that you no longer need, then add this one.
+  Nimm eine heraus, die du nicht mehr brauchst, dann füg diese hinzu.
+
+This company is not on your list
+  Diese Firma steht nicht in deiner Liste
+
+Maybe it was taken off already.
+  Vielleicht ist sie schon herausgenommen.
+
+See which ones are.
+  Sieh nach, welche darin stehen.
+
+There is no platform like this one at {at}
+  Unter {at} ist keine Plattform wie diese
+
+Something answers there, but it is no sign-in like the one here. Do not enter your password there.
+  Dort antwortet etwas, aber es ist keine Anmeldung wie hier. Gib dort kein Passwort ein.
+
+Compare the address with the one in your invitation.
+  Vergleich die Adresse mit der in deiner Einladung.
+
+I do not reach {at}
+  Ich erreiche {at} nicht
+
+Either there is a typo in it, or it is away right now, or it only opens inside that company's own network.
+  Entweder ist ein Tippfehler darin, oder dort läuft gerade nichts, oder die Adresse geht nur im Netz dieser Firma auf.

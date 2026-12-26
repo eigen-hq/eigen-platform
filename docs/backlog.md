@@ -183,6 +183,7 @@ The cell manages the company's laptops and phones the way it manages its apps, f
 | When a person is locked or removed, their computers are handled in the same step: kept for the next person, or locked until they come back (E-830). Today an admin presses "It is lost" for it | open | |
 | The guide speaks the language of who reads it (E-1134): the guide's pages in the console, and what agents and people's assistants quote from them. Use case: Anna looks up how to bring back a file and reads it in German, with the labels her console shows | open | |
 | Publish an own app and share something with the company's knowledge from the start page (E-981). Today both open in the console | open; not asked for yet | |
+| One person looking after many companies (tax adviser, IT partner), and companies with subsidiaries (E-1420): today each is a platform with accounts of its own and one switches between them | open; the user decides whether and when | |
 
 ### Native clients (E-172)
 

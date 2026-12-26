@@ -72,6 +72,10 @@ function mailAddress(c: Cell, me: Me, method: string, body: Record<string, unkno
   return { address: u?.email ?? "", mailbox, apps: u?.email || `${me.username}@${c.mailboxes.domain}`, ...(next?.code ? { waiting: { address: next.address, until: iso(next.until) } } : next ? { before: next.address } : {}), sendsMail: true, makesMailboxes: true, assistant: assistant || undefined };
 }
 
+/** The other companies they switch to (E-1420). */
+let companies: S["MyCompany"][] | undefined;
+const company = (name: string, domain: string): S["MyCompany"] => ({ name, domain, start: `https://start.${domain}/`, console: `https://console.${domain}/` });
+
 /** Answers /v0/me/{preferences,mail-address,sign-in,promises,notes}, /v0/learning and a task's handover; undefined for any other path. */
 export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string, b: string | undefined, d: string | undefined, e: string | undefined, body: Record<string, unknown>, assistant: boolean): { answer: unknown } | undefined {
   const now = Date.now();
@@ -91,6 +95,20 @@ export function soul(c: Cell, me: Me, hosted: boolean, method: string, a: string
     const email = c.users.find((u) => u.username === me.username)?.email;
     const v: S["MyNotices"] = { key: "mock", hour, morning: prefs.morning === "off" ? "off" : assistant ? "assistant" : email ? "mail" : "nothing", connectAt: "https://start.cell.example/phone", browsers: [] };
     return { answer: v };
+  }
+  if (a === "me" && b === "companies") {
+    const list = (companies ??= [company("Kaffeerösterei Nord", "roesterei-nord.example")]);
+    if (method === "POST") {
+      const typed = String(body.address ?? "").trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/[/?#:].*$/, "").replace(/^.*@/, "");
+      const at = typed.replace(/^(start|console|auth|api|mcp)\./, "");
+      const check = [{ text: "Compare the address with the one in your invitation." }];
+      if (!/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(at)) throw new Refused(400, "That does not look like an address", { code: "no-company-address", detail: "It is what stands at the top of the browser when you work there, such as start.example.com.", next: [{ text: "Copy it from there and paste it here." }] });
+      if (at === "cell.example") throw new Refused(409, "That is the company you are in", { code: "own-company", detail: "You are signed in here already.", next: [{ text: "Enter the address of the other one." }] });
+      if (at.startsWith("shop")) throw new Refused(422, `There is no platform like this one at ${at}`, { code: "no-company-there", detail: "Something answers there, but it is no sign-in like the one here. Do not enter your password there.", next: check });
+      if (at.startsWith("typo")) throw new Refused(422, `I do not reach ${at}`, { code: "company-away", detail: "Either there is a typo in it, or it is away right now, or it only opens inside that company's own network.", next: check });
+      if (!list.some((x) => x.domain === at)) list.push(company(at.includes("backhaus") ? "Backhaus Krume" : at, at));
+    } else if (method === "DELETE") companies = list.filter((x) => x.domain !== d);
+    return { answer: { here: company(c.company.name || "cell.example", "cell.example"), items: companies } satisfies S["MyCompanies"] };
   }
   if (a === "me" && b === "mail-address") return { answer: mailAddress(c, me, method, body, now, assistant) };
   if (a === "me" && b === "sign-in") {

@@ -218,9 +218,6 @@ It is done at {~link}
 done
   erledigt
 
-unchanged
-  war schon so
-
 There is no such group
   Diese Gruppe gibt es nicht
 
