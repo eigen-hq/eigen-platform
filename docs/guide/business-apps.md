@@ -67,7 +67,9 @@ With Eigen HR in the cell, the hours people book on a project arrive by themselv
 
 Everyone who works here can open it to get back what they paid for the company. They take a photo of the receipt, or say in one sentence what they paid when there was none; kilometres in their own car and days on the road are worked out for them. They see their own papers and what comes back to them, and nothing else.
 
-The company's money, wages included, is for the cell's admins and the people who keep the books. Name those in its settings, on the tab Who sees what. If you installed it before version 0.5, only the admins can open it until you open it to everyone (Guide: Choose who can open an app).
+The company's money, wages included, is for the cell's admins and the people you name in its settings, on the tab Who sees what. For each of them you choose there: Only look, or Change too.
+
+For your tax advisor, Only look is right. They see every month, invoice, bill and the account, and can change, send or delete nothing. Let them in with this app alone (Guide: Let someone in from outside). If the address in the app's settings is at the same office as theirs, the app asks the admins within a few minutes whether they may look, and one yes is enough. If you installed it before version 0.5, only the admins can open it until you open it to everyone (Guide: Choose who can open an app).
 
 ## Stock, orders and the books: ERPNext
 
