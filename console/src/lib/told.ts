@@ -199,6 +199,8 @@ export const TOLD: Record<string, string> = {
   setMyPreferences: "change their own settings",
   setMyMailAddress: "change their own mail address",
   removeMyPhone: "take their own phone out of the sign-in",
+  addMyCompany: "put another company on their own list",
+  removeMyCompany: "take a company off their own list",
   connectMyNotices: "connect a phone for messages",
   disconnectMyNotices: "stop messages on one of their phones",
   tryMyNotices: "send a message to try to their own phone",

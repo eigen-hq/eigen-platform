@@ -15,7 +15,7 @@ The console is for you, who look after the cell. Everyone else begins at the sta
 - What waits for them, from all their apps in one place: an invoice before it goes out, a day off to approve, an answer a customer should get. What is pressing stands first, each says until when and what they recommend, and they answer it right there or open it in its app. The number on the page says how many there are; nothing waits, nothing shows. Once in the morning they hear what is new, by mail or on their phone, unless they turned it off.
 - One line. It opens an app, finds a name or a word in all of their apps at once, as things are there right now, and in what you wrote down in Knowledge. It answers a question and takes a task: "What do we pay for flour?", "Write to the Brandts that 80 tarts are fine". What reaches outside or cannot be undone waits for their yes. Without an AI model the line still opens and finds.
 - Their computer, once your company's computers join the cell: its name, whether all is well, and what to do when it is not. When it is lost they lock it there themselves, from their phone too (Guide: Look after everyone's computers).
-- Themselves, behind their initials: password and phone, the address the cell writes to, quiet hours, what the agent keeps in mind about them, their own assistant, and everything the cell keeps about them in one file to download.
+- Themselves, behind their initials: password and phone, the other companies they work at (Guide: How people sign in), the address the cell writes to, quiet hours, what the agent keeps in mind about them, their own assistant, and everything the cell keeps about them in one file to download.
 
 It speaks German and English, each person's own language, and works on a phone.
 

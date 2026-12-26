@@ -7,6 +7,8 @@ addDatabaseClient
   Einem Programm Zugriff auf die Datenbank von der Plattform geben
 addModelKey
   Einen Schlüssel für die KI-Modelle anlegen
+addMyCompany
+  Eine weitere Firma in die eigene Liste setzen
 adjustDeploy
   Die Einrichtung von {on} anpassen
   Die Einrichtung von der Plattform anpassen
@@ -384,6 +386,8 @@ removeMyAppKey
   Den eigenen Schlüssel für die Plattform entfernen
 removeMyAssistant
   Den eigenen Assistenten entfernen
+removeMyCompany
+  Eine Firma aus der eigenen Liste nehmen
 removeMyDevice
   Den eigenen Computer von der Liste nehmen
 removeMyPhone

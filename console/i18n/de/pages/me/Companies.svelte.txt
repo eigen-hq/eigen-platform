@@ -1,0 +1,59 @@
+reading your companies
+  das Laden deiner Firmen
+
+${one.name} is on your list. You sign in there once, with your account there.
+  ${one.name} steht in deiner Liste. Dort meldest du dich einmal mit deinem Konto von dort an.
+
+This company was on your list already.
+  Diese Firma stand schon in deiner Liste.
+
+adding the company
+  das Hinzufügen der Firma
+
+${c.name} is off your list. Your account there stays.
+  ${c.name} steht nicht mehr in deiner Liste. Dein Konto dort bleibt.
+
+taking the company off
+  das Herausnehmen der Firma
+
+Your companies
+  Deine Firmen
+
+Your companies did not load
+  Deine Firmen ließen sich nicht laden
+
+You switch between ${word(v.items.length + 1)} companies
+  Du wechselst zwischen ${word(v.items.length + 1)} Firmen
+
+You work at ${v.here.name}
+  Du arbeitest bei ${v.here.name}
+
+Each has its own sign-in. None sees what you do in the other.
+  Jede hat ihre eigene Anmeldung. Keine sieht, was du in der anderen machst.
+
+Do you have an account at another company too? Then switch there from here.
+  Hast du noch in einer anderen Firma ein Konto? Dann wechsle von hier aus dorthin.
+
+You are here
+  Hier bist du
+
+Switch ›
+  Wechseln ›
+
+Take {c.name} off the list
+  {c.name} aus der Liste nehmen
+
+Take it off the list
+  Aus der Liste nehmen
+
+It stands at the top of the browser when you work there, and in your invitation.
+  Sie steht oben im Browser, wenn du dort arbeitest, und in deiner Einladung.
+
+Looking …
+  Ich sehe nach …
+
+Leave it
+  Lieber nicht
+
+Add a company
+  Firma hinzufügen

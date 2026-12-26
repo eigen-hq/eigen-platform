@@ -11,6 +11,7 @@ import (
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
@@ -110,12 +111,16 @@ func TestWhatIsKeptAboutAPerson(t *testing.T) {
 		must(h.server.Actions.EndAction(ctx, id, now, store.Succeeded, x.detail, []string{"user/none-user", "user/ben"}))
 	}
 
+	mia := who.users["none-user"]
+	mia.Companies = []cell.OtherCompany{{Name: "MIAS-SECOND-JOB", Domain: "job.example"}}
+	who.users["none-user"] = mia
+
 	files, code, said := h.unpacked("/v0/me/data", "none", "de")
 	if code != 200 {
 		t.Fatalf("own: %d %s", code, said)
 	}
 	data, page := files["your-data.json"], files["your-data.html"]
-	for _, has := range []string{"mia@example.com", "203.0.113.9", "I am in hospital on Monday", "MIAS-NOTE", "MIAS-OWN", "MIAS-SHARED", "MIAS-RATING", "It says so on the slip.", `"past"`, "readApp", "updateUser", "group/JOINED"} {
+	for _, has := range []string{"mia@example.com", "203.0.113.9", "I am in hospital on Monday", "MIAS-NOTE", "MIAS-OWN", "MIAS-SECOND-JOB", "MIAS-SHARED", "MIAS-RATING", "It says so on the slip.", `"past"`, "readApp", "updateUser", "group/JOINED"} {
 		if !strings.Contains(data, has) {
 			t.Errorf("their data lacks %s", has)
 		}
@@ -161,7 +166,7 @@ func TestWhatIsKeptAboutAPerson(t *testing.T) {
 			t.Errorf("the admin's package lacks %s", has)
 		}
 	}
-	for _, not := range []string{"MIAS-NOTE", "MIAS-OWN", "MIAS-RATING", "earn", "PAYSLIP", "BENS"} {
+	for _, not := range []string{"MIAS-NOTE", "MIAS-OWN", "MIAS-SECOND-JOB", "MIAS-RATING", "earn", "PAYSLIP", "BENS"} {
 		if strings.Contains(all, not) {
 			t.Errorf("the admin's package holds %s", not)
 		}

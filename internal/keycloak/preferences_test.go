@@ -66,5 +66,12 @@ func TestSettingsLeaveTheMorning(t *testing.T) {
 		if u, err := c.SetPreferences(t.Context(), "lea", wants); err != nil || u.Preferences.Morning != step.holds {
 			t.Errorf("saying %q: %q, want %q (%v)", step.says, u.Preferences.Morning, step.holds, err)
 		}
+	} // The companies they switch to stand beside them, and none is no entry (E-1420).
+	want := cell.OtherCompany{Name: "Backhaus Krume", Domain: "bakery.example"}
+	if u, err := c.SetCompanies(t.Context(), "lea", []cell.OtherCompany{want}); err != nil || len(u.Companies) != 1 || u.Companies[0] != want || u.Preferences.Morning != cell.MorningOn {
+		t.Errorf("with a company: %+v (%v)", u, err)
+	}
+	if u, err := c.SetCompanies(t.Context(), "lea", nil); err != nil || u.Companies != nil || account["attributes"].(map[string]any)[companiesAttr] != nil {
+		t.Errorf("without one again: %+v %v (%v)", u, account, err)
 	}
 }

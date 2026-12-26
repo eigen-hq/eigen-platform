@@ -27,6 +27,9 @@ type Login struct {
 	ClientID              string `json:"clientId"`
 	RedirectURI           string `json:"redirectUri"`
 	Scope                 string `json:"scope"`
+	// Company is whose sign-in it is, as its page says too; another
+	// company's platform names it so (E-1420).
+	Company string `json:"company,omitempty"`
 }
 
 // Console is the web console. The API serves it on its own host, so the
@@ -68,6 +71,8 @@ func (s *Server) getLogin(w http.ResponseWriter, r *http.Request, _ *Caller) err
 		return signInAway(err)
 	}
 	l := *s.Login
+	// Without its name one signs in just the same.
+	l.Company, _ = cell.ReadCompany(r.Context(), s.Kube)
 	if p := s.start(); p != nil && onHost(r) == p.Host {
 		l.ClientID, l.RedirectURI = keycloak.StartClient, "https://"+p.Host+"/"
 	}

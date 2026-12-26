@@ -583,6 +583,12 @@ Brings a forgotten note about the caller back
 Sets how the caller wants to be spoken to and when, such as in German instead of English
   Legt fest, wie und wann jemand angesprochen werden möchte, zum Beispiel auf Deutsch statt auf Englisch
 
+Puts another company on the caller's own list, so they switch there with one press
+  Setzt eine weitere Firma auf die eigene Liste, damit man mit einem Druck dorthin wechselt
+
+Takes a company off the caller's list
+  Nimmt eine Firma von der eigenen Liste
+
 Takes one of the caller's phones or browsers out: nothing about what waits goes there any more
   Nimmt eines der eigenen Handys oder einen Browser heraus: Was wartet, wird dort nicht mehr gemeldet
 
