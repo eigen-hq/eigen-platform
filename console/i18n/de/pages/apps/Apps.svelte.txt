@@ -127,6 +127,9 @@ Why is an app slow today?
 Outages this week
   Ausfälle diese Woche
 
+Looking at the last seven days …
+  Die letzten sieben Tage werden geprüft …
+
 ${plural(outApps, "app")} had an outage
   ${outApps === 1 ? "Eine App hatte" : `${outApps} Apps hatten`} einen Ausfall
 

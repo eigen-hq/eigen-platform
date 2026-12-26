@@ -32,7 +32,8 @@
   import People from "./People.svelte";
   import Plan from "./Plan.svelte";
   import Ready from "./Ready.svelte";
-  import Waits from "./Waits.svelte";
+  import { inbox } from "../../shell/inbox.svelte";
+  import Waits, { ailing } from "./Waits.svelte";
   import { byWhom } from "../../lib/who";
 
   type S = components["schemas"];
@@ -45,6 +46,7 @@
   let key = $state<Key>();
   let said = $state("");
   let failed = $state<unknown>(null);
+  let wrong = $state("");
   let busy = $state(false);
   let title = $state<HTMLElement>();
   let pic = $state<LivingCell>();
@@ -64,6 +66,8 @@
       keys = KEYS.filter((k) => on.steps.some((s) => s.id === k && s.state !== "done"));
       const hash = decodeURIComponent(location.hash.slice(1));
       if (!scene) {
+        // The line over the question stands before the question does, else it pushes it down. It is not worth a long wait.
+        await Promise.race([Promise.allSettled([inbox.load(), ailing().then((says) => (wrong = says))]), new Promise((r) => setTimeout(r, 1500))]);
         const went = goesOn(on.steps, !!setup.view?.startedAt || !setup.view?.fresh, on.named.length > 0);
         // An address left behind by a question that is answered now leads on to the next one.
         const over = !!setup.view?.startedAt && !setup.view.finishedAt && on.steps.some((s) => s.id === hash && s.state === "done");
@@ -237,7 +241,7 @@
     {#if !scene}
       {#if failed}<Failure error={failed} doing="reading the setup" onretry={load} />{:else}<h1 class="agentv" aria-busy="true">Waking up your cell</h1>{/if}
     {:else}
-      <Waits first={calls} onall={look} />
+      <Waits bind:wrong first={calls} onall={look} />
       {#key scene}
         <section class="scene">
           {#if scene === "hello"}

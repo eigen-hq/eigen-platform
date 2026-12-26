@@ -444,8 +444,9 @@
 
   /* A phone: the sheet takes the width, the sidebar becomes a menu. */
   @media (max-width: 720px) {
+    /* Its strip on top keeps its place: the margin under it is the page's own. */
     .shell {
-      display: block;
+      display: flow-root;
     }
     /* The strip on top lives in the sheet, so the menu, search and account
        on it stack above the page; the open menu starts below it. */

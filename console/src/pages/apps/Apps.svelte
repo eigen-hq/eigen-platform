@@ -95,22 +95,24 @@
   // long the checks from outside could not open it. Admins only (E-63).
   let week = $state<Record<string, { use: number[]; down: number[] }>>({});
   let weekMissed = $state(false);
+  let weekWait = $state(untrack(() => props.admin));
   $effect(() => {
     if (!admin || !apps) return;
     const list = apps;
     const want = untrack(() => list.filter((a) => !(a.name in week)).map((a) => a.name));
-    for (const name of want) {
+    const read = want.map((name) => {
       week[name] = { use: [], down: [] };
-      api
+      return api
         .GET("/v0/apps/{name}/usage", { params: { path: { name }, query: { range: "7d", figures: "requests,available" } } })
         .then(must)
         .then(
           (u) => {
             week[name] = { use: perDay(u), down: outage(u) };
           },
-          (e: unknown) => !absent(e) && (weekMissed = true),
+          (e: unknown) => void (!absent(e) && (weekMissed = true)),
         );
-    }
+    });
+    void Promise.all(read).then(() => (weekWait = false));
   });
 
   $effect(() => {
@@ -327,8 +329,10 @@
 
     {#if used}<UseCard apps={lie} use={useOf} {admin} changing={pauseOpen} onpause={setPaused} />{/if}
 
-    {#if known.length && (outApps || wholeWeek)}
-      <Section icon="sec" title="Outages this week" statement={outApps ? `${plural(outApps, "app")} had an outage` : "Every app always answered"}>
+    {#if weekWait}
+      <Section icon="sec" title="Outages this week" statement="Looking at the last seven days …" hold="apps/week" ready={false} />
+    {:else if known.length && (outApps || wholeWeek)}
+      <Section icon="sec" title="Outages this week" hold="apps/week" statement={outApps ? `${plural(outApps, "app")} had an outage` : "Every app always answered"}>
         <Week days={outDays} />
       </Section>
     {/if}

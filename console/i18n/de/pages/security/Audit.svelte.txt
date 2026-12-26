@@ -127,8 +127,8 @@ Export as a table
 exporting the audit log
   der Export des Protokolls
 
-Nothing {narrowed ? "that fits " : ""}in the last {days} days{next ? " among the newest read so far" : ""}. {#if narrowed}<button>Show everything</button>{/if}
-  In den letzten {days} Tagen gibt es nichts{narrowed ? ", das dazu passt" : ""}{next ? ", soweit schon geladen" : ""}. {#if narrowed}<button>Alles zeigen</button>{/if}
+Nothing {narrowed ? "that fits " : ""}in the last {told} days{next ? " among the newest read so far" : ""}. {#if narrowed}<button>Show everything</button>{/if}
+  In den letzten {told} Tagen gibt es nichts{narrowed ? ", das dazu passt" : ""}{next ? ", soweit schon geladen" : ""}. {#if narrowed}<button>Alles zeigen</button>{/if}
 
 Show older
   Ältere zeigen

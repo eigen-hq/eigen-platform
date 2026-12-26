@@ -4,6 +4,7 @@
   // cards answered right there. I need something: the row of wishes. What
   // happened? The news. Is all well? A tile per area with the detail a click
   // deeper.
+  import { slide } from "svelte/transition";
   import { type Caller, api, ApiError, must, signedIn } from "../lib/api/client";
   import { initials } from "../lib/team";
   import type { components } from "../lib/api/schema";
@@ -31,6 +32,8 @@
   import Talk from "../ds/talk/Talk.svelte";
   import Tile from "../ds/Tile.svelte";
   import TileWait from "../ds/TileWait.svelte";
+  import { holds, roomOf } from "../ds/holds";
+  import { moves } from "../ds/alive";
   import Waiting from "../ds/page/Waiting.svelte";
   import Arcs from "../ds/viz/Arcs.svelte";
   import Tank from "../ds/viz/Tank.svelte";
@@ -83,6 +86,8 @@
   type Part = [string, boolean, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
   const raw: Record<string, unknown> = {};
   let due = $state<string[]>([]);
+  /** All that is asked for: whose tiles have a place before anything answered. */
+  let asks = $state<string[]>([]);
   let drawn: ReturnType<typeof setTimeout> | undefined;
   function draw() {
     clearTimeout(drawn);
@@ -136,7 +141,7 @@
         ["policy", oversees, () => from.GET("/v0/login-policy")],
       ];
       const on = parts.filter(([, may]) => may), lost: string[] = [];
-      due = on.map(([k]) => k);
+      due = asks = on.map(([k]) => k);
       const rest = on.map(([key, , p]) =>
         p()
           .then(must)
@@ -195,7 +200,7 @@
   const FIRST = [{ title: "Vaultwarden", logo: "vaultwarden" }, { title: "Paperless-ngx", logo: "paperless-ngx" }, { title: "Nextcloud", logo: "nextcloud" }];
   const grid = $derived.by(() => {
     const at = new Map(model.map((t) => [t.key, t]));
-    const all = OUTLINE.filter((o) => at.has(o.key) || (due.some((k) => o.needs.includes(k)) && (admin || !o.admin)));
+    const all = OUTLINE.filter((o) => at.has(o.key) || (d ? due : asks).some((k) => o.needs.includes(k)) || (!d && !o.needs.length));
     return all.map((o) => ({ o, t: at.get(o.key) }));
   });
   // Fewer tiles, as for someone who sees less, fill three columns where four would leave holes.
@@ -246,6 +251,15 @@
   let busy = $state("");
   // The card whose ask-back is open: the agent answers right in it.
   let asking = $state("");
+  // What is on screen stays where it is: something that comes in later goes behind it.
+  let stood: string[] = [];
+  const place = (key: string) => (stood.includes(key) ? stood.indexOf(key) : stood.length);
+  // A card that comes or goes while somebody looks moves what is under it slowly, not at once.
+  let lived = false;
+  $effect(() => {
+    if (settled) setTimeout(() => (lived = true), 100);
+  });
+  const grow = (node: HTMLElement) => slide(node, { duration: lived && moves() ? 320 : 0 });
   // The card picked from the list of all that waits comes first.
   let front = $state("");
   // What was answered is no longer in the inbox: it stays at its place here.
@@ -254,16 +268,22 @@
     // All at once: one that comes in late would take the place of the one somebody is about to press.
     if (!settled) return [];
     const list = inOrder(others, inbox.items);
-    const open = list.filter((k) => !held.some((h) => h.card.key === k.key)).sort((x, y) => Number(y.key === front) - Number(x.key === front));
+    const open = list.filter((k) => !held.some((h) => h.card.key === k.key)).sort((x, y) => Number(y.key === front) - Number(x.key === front) || place(x.key) - place(y.key));
     for (const h of [...held].sort((x, y) => x.at - y.at)) open.splice(h.at, 0, h.card);
     return open;
   });
   const SHOWN = 2;
+  $effect(() => {
+    stood = cards.slice(0, SHOWN).map((k) => k.key);
+  });
   const waiting = $derived(cards.filter((k) => !said[k.key]).length);
   const putOff = $derived(inbox.later.length);
   // An agent repairs an app that is down: it says so, and the person need not do anything.
   const fixing = $derived(d ? working.find((t) => d!.apps.some((a) => a.name === t.app && isDown(a))) : undefined);
   // What is worth saying though nothing waits. Not before everything is read: a headline that changes its mind is worse than a late one.
+  /** The wishes and what happened, on a day without a card. */
+  const FIRST_ROOM = 440;
+  const known = roomOf("start/first", 0) > 0;
   const calm = $derived(d && settled && told?.well ? calmly(d, admin) : null);
   // The answer: what needs the person, in their words, when nothing is broken.
   const lines = $derived.by((): [string, string] | null => {
@@ -435,12 +455,13 @@
   {:else if v.kind === "spark"}<Spark sofar={v.sofar} days={v.days} budget={v.budget} label={v.label} />{/if}
 {/snippet}
 
-<div class="head">
+<div class="head" {@attach holds("start/head", !!lines || !!failed)}>
   {#if failed}
     <Failure error={failed} onretry={() => load()} />
   {:else if !lines}
     <p class="hey">{hey}</p>
     <h1 class="h1 agentv" aria-busy="true">Looking at your cell</h1>
+    <div class="sub"></div>
   {:else}
     <p class="hey">{hey}</p>
     <h1 class="h1">{fixing && answer ? answer[0] : lines[0]}</h1>
@@ -494,8 +515,11 @@
   {#if "app" in l}<AppIcon title={l.app.title} mark={l.app.mark} size={28} />{:else if "face" in l}<span class="fa" title={who} data-i={l.face}></span>{:else if "icon" in l}<span class="mt sm"><Icon name={l.icon} size={15} /></span>{:else}<Mascot mood="ask" size={28} ring />{/if}
 {/snippet}
 
+<!-- What waits, what one may want and what happened come at once, into the place they had last time. -->
+<div class="first" {@attach holds("start/first", settled || !!failed, FIRST_ROOM)}>
+{#if !settled && !failed}<Waiting height={Math.min(440, roomOf("start/first", FIRST_ROOM))} />{/if}
 {#if cards.length}
-  <div class="ctodos" class:one={!!asking}>
+  <div class="ctodos" class:one={!!asking} transition:grow>
     {#each cards.slice(0, SHOWN) as card (card.key)}
       {@const s = said[card.key]}
       {@const c = "i" in card ? changeOf(card.i) : undefined}
@@ -589,9 +613,10 @@
 {/if}
 
 {#if d && settled && d.apps.length}<News {d} me={me.username} last={before} {letter} {working} {title} {markOf} onall={(h) => (happened = h)} />{/if}
+</div>
 
-{#if !d && !failed}<Waiting height={440} />{/if}
-{#if d}
+<!-- The first time nobody knows yet how much stands above: then the tiles come with it. -->
+{#if settled || (failed ? d : known)}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="cgrid" class:three onclickcapture={(e) => (tileTop = (e.target as Element).closest(".cw")?.getBoundingClientRect().top ?? tileTop)} onkeydowncapture={(e) => (tileTop = (e.target as Element).closest(".cw")?.getBoundingClientRect().top ?? tileTop)}>
     {#each grid as { o, t }, i (o.key)}
@@ -609,13 +634,14 @@
         kind={t.kind}
         wide={!three && units % 4 === 3 && i === grid.length - 1}
         index={i}
+        hold="start/{t.key}"
         onopen={() => (t.peek ? (open = { t, at: tileTop }) : t.page && go(t.page))}
         corner={t.key === "apps" && admin ? add : undefined}
       >
         {#snippet visual()}{@render picture(t)}{/snippet}
       </Tile>
       {:else}
-        <TileWait title={o.title} icon={o.icon} kind={o.kind} index={i} />
+        <TileWait title={o.title} icon={o.icon} kind={o.kind} index={i} hold="start/{o.key}" />
       {/if}
     {/each}
   </div>
@@ -760,7 +786,7 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-auto-rows: minmax(calc(var(--s1) * 49), auto);
     grid-auto-flow: row dense;
-    margin-top: var(--s8);
+    margin-top: var(--s3);
     padding-bottom: calc(var(--s8) + 72px);
   }
   /* One alone takes the row. */
@@ -770,9 +796,8 @@
   .cgrid.three {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  :global(.news) + .cgrid,
-  .ctodos + .cgrid {
-    margin-top: var(--s3);
+  .first {
+    display: flow-root;
   }
   /* What people come for, one press away. */
   .wish {

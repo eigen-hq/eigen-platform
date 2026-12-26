@@ -1,0 +1,58 @@
+// Do the pages hold still while they load (E-1360)? Each opens twice, on a
+// cell that takes its time: as for somebody who is here for the first time,
+// and as the day after, when the console knows how much room each part takes.
+// The window is as high as a page, so what moves further down counts too.
+import { writeFileSync } from "node:fs";
+import { expect, test, type Page, type Request } from "@playwright/test";
+import { PLACES } from "../a11y/places";
+
+/** What one row more or less moves is no jump. */
+const LIMIT = 48;
+/** The first time only what one sees at once has to stand still: how long a list gets nobody knows beforehand. */
+const SEEN = 800;
+type Jump = { part: string; px: number; from: number; to: number; ms: number };
+
+/** Notes in the page what moved, by how much and when. */
+const watch = () => {
+  const jumps: Jump[] = ((window as unknown as { jumps: Jump[] }).jumps = []);
+  type Shift = PerformanceEntry & { sources: { node: Node | null; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[] };
+  new PerformanceObserver((list) => {
+    for (const e of list.getEntries() as Shift[])
+      for (const { node, previousRect: was, currentRect: is } of e.sources) {
+        // What came or went did not move, and what is drawn moves on purpose.
+        const el = node instanceof Element ? node : node?.parentElement;
+        const px = Math.round(Math.abs(is.top - was.top));
+        if (!el || !was.height || !is.height || px < 2 || el.closest("svg, [aria-hidden=true], .alone") || el.querySelector(":scope > [data-waiting]")) continue;
+        const heading = el.querySelector("h1, h2, h3")?.textContent ?? el.textContent ?? "";
+        jumps.push({ part: `${el.localName}.${el.classList[0] ?? ""} "${heading.trim().replace(/\s+/g, " ").slice(0, 40)}"`, px, from: Math.round(was.top), to: Math.round(is.top), ms: Math.round(e.startTime) });
+      }
+  }).observe({ type: "layout-shift", buffered: true });
+};
+
+/** Opens the page and waits until it asks for nothing more. */
+async function open(page: Page, path: string, ready: string) {
+  let last = Date.now(), flying = 0;
+  const api = (r: Request) => /\/v0\//.test(r.url()) && !/\/(events|stream)$/.test(r.url());
+  const ended = (r: Request) => void (api(r) && (flying--, (last = Date.now())));
+  const asked = (r: Request) => void (api(r) && (flying++, (last = Date.now())));
+  page.on("request", asked).on("requestfinished", ended).on("requestfailed", ended);
+  await page.goto(path);
+  await page.locator(ready).first().waitFor();
+  const end = Date.now() + 10_000; // some ask again every few seconds
+  while ((flying || Date.now() - last < 700) && Date.now() < end) await page.waitForTimeout(50);
+  page.off("request", asked).off("requestfinished", ended).off("requestfailed", ended);
+  return page.evaluate(() => (window as unknown as { jumps: Jump[] }).jumps);
+}
+
+for (const place of PLACES.filter((p) => !p.opener && !p.html))
+  test(place.name, async ({ page, context, baseURL }, info) => {
+    await page.addInitScript(watch);
+    await context.addCookies([{ name: "mock-slow", value: "0.5", url: baseURL! }]);
+    const first = await open(page, place.path, place.ready!);
+    await page.goto("about:blank");
+    const again = await open(page, place.path, place.ready!);
+    if (process.env.OUT) writeFileSync(`${process.env.OUT}/${info.project.name}-${place.name.replace(/\W+/g, "-")}.json`, JSON.stringify({ first, again }));
+    const far = (list: Jump[]) => list.filter((j) => j.px > LIMIT).sort((a, b) => b.px - a.px).slice(0, 5).map((j) => `${j.part} moved ${j.px} px, from ${j.from} to ${j.to}, after ${j.ms} ms`);
+    expect.soft(far(first.filter((j) => j.from < SEEN)), "opened for the first time, the page jumps").toEqual([]);
+    expect.soft(far(again), "opened again, the page jumps").toEqual([]);
+  });

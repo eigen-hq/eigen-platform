@@ -5,6 +5,7 @@
   import type { Snippet } from "svelte";
   import { theme } from "@cell/ui/theme";
   import Icon from "@cell/ui/Icon.svelte";
+  import { holds } from "./holds";
   import Num from "./Num.svelte";
   import type { IconName } from "@cell/ui/icons";
 
@@ -21,6 +22,7 @@
     kind = "",
     wide = false,
     index = 0,
+    hold = "",
     onopen,
     visual,
     corner,
@@ -40,6 +42,8 @@
     /** Takes two columns, so that its row has no hole. */
     wide?: boolean;
     index?: number;
+    /** Notes its height under this name, for TileWait. */
+    hold?: string;
     onopen: () => void;
     visual?: Snippet;
     corner?: Snippet;
@@ -66,6 +70,7 @@
   style:--i={index}
   onclick={onopen}
   onpointermove={light}
+  {@attach hold ? holds(hold, true) : undefined}
 >
   <div class="ch">
     <h2><button type="button" class="ct open" aria-label="{title}: {hero}{unit ? ` ${unit}` : ''}, {caption}. Open the details"><Icon name={icon} /><span>{title}</span></button></h2>

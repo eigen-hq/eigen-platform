@@ -44,6 +44,8 @@
   icon="key"
   title="Your own app keys"
   {wide}
+  hold="assistant/keys"
+  ready={!!keys || !!lost}
   statement={keys === null ? (lost ? "Your keys did not load" : "Reading …") : keys.length ? `Your agents work as you in ${names(keys.map(title))}` : "Your agents use your cell account"}
   caption={keys?.length ? "" : "Some apps want a key of yours."}
 >

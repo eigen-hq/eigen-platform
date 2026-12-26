@@ -5,6 +5,7 @@
   import type { IconName } from "@cell/ui/icons";
   import Icon from "@cell/ui/Icon.svelte";
   import Gloss from "./Gloss.svelte";
+  import { holds } from "../holds";
   import Fence from "./Fence.svelte";
 
   let {
@@ -15,6 +16,8 @@
     wide = false,
     need = false,
     link,
+    hold = "",
+    ready = true,
     children,
   }: {
     icon: IconName;
@@ -27,11 +30,14 @@
     need?: boolean;
     /** The link at the right of the title, such as "Open ›". */
     link?: Snippet;
+    /** Its place under this name until ready (holds.ts). */
+    hold?: string;
+    ready?: boolean;
     children?: Snippet;
   } = $props();
 </script>
 
-<section class="dsec" class:wide class:need>
+<section class="dsec" class:wide class:need {@attach hold ? holds(hold, ready) : undefined}>
   <div class="ch"><span class="ct"><Icon name={icon} /><h2>{title}</h2></span>{@render link?.()}</div>
   <div class="ds-b"><b>{statement}</b>{#if caption}<span><Gloss text={caption} /></span>{/if}</div>
   <Fence>{@render children?.()}</Fence>

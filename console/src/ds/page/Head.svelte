@@ -5,6 +5,7 @@
   import type { Snippet } from "svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { ask } from "../../shell/ask.svelte";
+  import { holds } from "../holds";
   import Gloss from "./Gloss.svelte";
 
   let {
@@ -14,6 +15,8 @@
     acting = false,
     dot = "",
     about,
+    hold = "",
+    ready = true,
     children,
   }: {
     title: string;
@@ -26,11 +29,14 @@
     dot?: "" | "warn" | "bad" | "none";
     /** What "What exactly are you doing?" asks the agent about. */
     about?: string;
+    /** Where its words change once more is read: its place under this name until ready (holds.ts). */
+    hold?: string;
+    ready?: boolean;
     children?: Snippet;
   } = $props();
 </script>
 
-<div class="head">
+<div class="head" {@attach hold ? holds(hold, ready) : undefined}>
   <h1 class="h1" class:long={title.length > 48} {lang}>{title}</h1>
   {#if sub}
     <div class="sub">

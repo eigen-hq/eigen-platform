@@ -20,6 +20,7 @@
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
+  import { holds } from "../../ds/holds";
   import Waiting from "../../ds/page/Waiting.svelte";
   import CellMap from "../../ds/viz/CellMap.svelte";
   import LivingCell, { type CellPerson } from "../../ds/viz/LivingCell.svelte";
@@ -38,6 +39,7 @@
   const PARTS = { wiring: "what ran between your apps", boundary: "who gets in and what leaves", graph: "what your apps know" };
   type Part = keyof typeof PARTS;
   let missed = $state<Part[]>([]);
+  let whole = $state(false);
   // A part that answered may still lack something. What it says about that is for technicians and stands one click deeper.
   const told: Partial<Record<Part, string[]>> = $derived({ wiring: wiring?.problems, boundary: boundary?.problems });
   const gone = $derived((Object.keys(PARTS) as Part[]).filter((k) => missed.includes(k) || told[k]?.length).map((k) => PARTS[k]));
@@ -66,6 +68,7 @@
     if (apps && !apps.length) people = (await from.GET("/v0/users").then(must).catch(() => [])).filter((u) => u.active && !!u.name).map((u) => ({ id: u.username, name: u.name, in: true }));
     await Promise.all(rest);
     missed = lost;
+    whole = true;
   }
   $effect(() => {
     const reload = visit(load);
@@ -202,7 +205,7 @@
       </div>
       <a class="lk jobs" href="/jobs">What your apps do ›</a>
     </div>
-    <div class="mapwrap">
+    <div class="mapwrap" {@attach holds("map", whole)}>
       <CellMap {m} {sel} flow={mode === "flow"} {markOf} {stateOf} onpick={(k) => (sel = k)} onopen={(k) => place(k) && onnavigate(place(k)![0])} />
       <div class="say" aria-live="polite">
         {#if info}

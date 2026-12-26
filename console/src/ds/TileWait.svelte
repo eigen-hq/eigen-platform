@@ -3,10 +3,11 @@
   // light wanders in it, as the one under the pointer does.
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
-  let { title, icon, kind = "", index = 0 }: { title: string; icon: IconName; kind?: "" | "apps" | "door"; index?: number } = $props();
+  import { holds } from "./holds";
+  let { title, icon, kind = "", index = 0, hold = "" }: { title: string; icon: IconName; kind?: "" | "apps" | "door"; index?: number; /** Under which name the tile noted its height (Tile). */ hold?: string } = $props();
 </script>
 
-<div class="tw {kind}" style:--i={index} aria-busy="true" aria-label="{title}: reading"><span><Icon name={icon} />{title}</span></div>
+<div class="tw {kind}" style:--i={index} {@attach hold ? holds(hold, false) : undefined} aria-busy="true" aria-label="{title}: reading"><span><Icon name={icon} />{title}</span></div>
 
 <style>
   @property --wx {

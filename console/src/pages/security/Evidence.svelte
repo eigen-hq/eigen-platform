@@ -94,7 +94,7 @@
   <Head title={hd.title} sub={hd.sub} dot={hd.gaps ? "warn" : ""} about="Audit evidence" />
 {/if}
 
-{#if got || !failed}
+{#if hd || got}
   <div class="dwrap dtop">
     <section class="dsec proof" aria-busy={reading}><Fence>
       <div class="ch">
@@ -140,6 +140,7 @@
   </div>
 {/if}
 
+{#if hd || failed}
 <div class="dgrid">
   {#if gaps.length}
     <Section icon="tools" title="What the auditor may ask about" statement={gaps.length === 1 ? "One thing is still open" : `${Word(gaps.length)} things are still open`} wide>
@@ -154,6 +155,7 @@
   {/if}
   <AskBand title="A question from your auditor?" placeholder="What does your auditor want to know?" about="Audit evidence" suggest={["Who approved the changes last month?", "When was each backup last restored?", "Who are our admins?"]} />
 </div>
+{/if}
 
 {#if sel}
   {#key sel.key}

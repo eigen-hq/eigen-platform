@@ -18,6 +18,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import { holdsAll } from "../../ds/holds";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
@@ -85,7 +86,7 @@
 {:else if !app}
   <Waiting title="Looking at {s.name}" />
 {:else}
-  <Head title={s.sentence} sub={s.sub} acting={s.acting} dot={s.dot} about={t} />
+  <Head title={s.sentence} sub={s.sub} acting={s.acting} dot={s.dot} about={t} hold="app/{s.name}/head" ready={s.whole} />
   {#if s.missed.length || s.missedSlow.length}<p class="missed">I could not read everything just now. <button class="lk" onclick={() => (s.reload.run(), s.slow())}>Try again</button></p>{/if}
 
   <Deeds {s} />
@@ -102,7 +103,7 @@
     <div class="dwrap dtop"><section class="dsec need"><Fence><SignIn {s} /></Fence></section></div>
   {/if}
 
-  <div class="dgrid first">
+  <div class="dgrid first" {@attach holdsAll(`app/${s.name}`, s.whole)}>
     <Offers {offers} about={t} />
     {#if app.adapted}<Adapted {app} admin={s.admin} me={s.me} onnavigate={s.onnavigate} onchange={s.reload.run} />{/if}
     {#if s.theirs.length || (!s.admin && s.wrong.length) || (s.wish && !s.mine && !s.onlineAsked)}

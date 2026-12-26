@@ -12,6 +12,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
+  import { gives, roomOf } from "../../ds/holds";
   import Section from "../../ds/page/Section.svelte";
   import type { Reach } from "./Bridge.svelte";
   import { SPOKEN } from "../../lib/spoken";
@@ -20,6 +21,11 @@
   type Action = components["schemas"]["Action"];
   let list = $state<Action[] | null>(null);
   let lost = $state<unknown>(null);
+  /** There was something last time: its place is kept while it is read. */
+  const before = roomOf("assistant/did", 0) > 0;
+  $effect(() => {
+    if (list && !list.length) gives("assistant/did");
+  });
   let all = $state(false);
   // A busy cell's month is more than one page; past PAGES of them the count is a floor.
   const PAGES = 5;
@@ -50,8 +56,8 @@
 </script>
 
 <!-- Before it did anything there is nothing to show, and the card beside it says what it may do. -->
-{#if lost || list?.length}
-<Section icon="log" title="What it did for you" statement={!list ? (lost ? "The record did not load" : "Reading …") : list.length ? `${more ? `At least ${word(list.length)}` : Word(list.length)} ${list.length === 1 ? "thing" : "things"} in 30 days` : "Nothing changed through it yet"}>
+{#if lost || list?.length || (!list && before)}
+<Section icon="log" title="What it did for you" hold="assistant/did" ready={!!list || !!lost} statement={!list ? (lost ? "The record did not load" : "Reading …") : list.length ? `${more ? `At least ${word(list.length)}` : Word(list.length)} ${list.length === 1 ? "thing" : "things"} in 30 days` : "Nothing changed through it yet"}>
   {#snippet link()}{#if list?.length}<a class="lk" href="/audit">Audit log ›</a>{/if}{/snippet}
   {#if lost && !list}<Failure error={lost} doing="reading what it did" onretry={load} />{/if}
   {#if list?.length}

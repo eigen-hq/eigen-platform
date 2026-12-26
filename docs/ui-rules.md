@@ -25,8 +25,20 @@ Each rule says how firm it stands:
 | 10 | **The same place, every time.** What acts on the whole thing stands at the top: open, restart [10]. What cannot be undone stands apart at the end and asks. | Practice | Deeds in one bar; Remove last |
 | 11 | **Tabs only for separate jobs.** At most seven, never for what people compare or have to find; sections on one page come first [11]. | Practice | – |
 | 12 | **Large enough to hit.** At least 24 × 24 px for a pointer (WCAG 2.2, AA) [12]; we take 36 in bars and rows, 44 on a phone. | Standard | `make a11y` |
+| 13 | **What comes later has its place already.** Nothing pushes away what somebody reads or is about to press [17]. | Standard, from Google's measure for the web | `make steady`: nothing moves further than one row (48 px) |
 
 What is quoted often and does not carry a rule here: "seven plus or minus two" is about lists held in memory, not about menus. Hick's law (more choices take longer) has known limits: practice, well matched answers and very large sets [13]. It is no reason to hide what people need.
+
+## How a page holds still
+
+A page may fill up bit by bit, and what happens may show while somebody looks. The room for it is there before (E-1360):
+
+1. **What surely comes** keeps its room from the start: `holds` and `holdsAll` (`console/src/ds/holds.ts`) give a part the height it had when this person last saw it on this screen, else a guess. `Section`, `Head` and `Tile` take it as `hold`.
+2. **What rarely comes** (a card, a warning, a line of news) keeps no empty room. It has one fixed area that is known for it, where it goes to the end and slides in; never a new box between two others.
+3. **Small things** (a tick, a number, a badge) stand in a place of their own beside the text, drawn from the start, empty until known.
+4. **What the headline needs is read together.** A headline that changes its mind moves the page and people's trust.
+5. **Under a waiting sign stands nothing.** The rest of the page comes with it or after it, downwards.
+6. **New numbers replace old ones in place.** While another period or filter loads, the old rows stay.
 
 ## What products like ours put first
 
@@ -67,3 +79,4 @@ Read on 2026-12-26. 7, 8 and 13 are the known reviews of their field; of 8 and 7
 14. Vercel, [Dashboard redesign](https://vercel.com/blog/dashboard-redesign)
 15. Render, [Deploys page](https://render.com/blog/deploys-page)
 16. Shopify, [Details template](https://shopify.dev/docs/api/app-home/latest/patterns/templates/details)
+17. Google, [Optimize Cumulative Layout Shift](https://web.dev/articles/optimize-cls)

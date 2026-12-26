@@ -281,6 +281,8 @@
 
 {#if failed}<Unread what="what your company knows" error={failed} stale={!!graph} onretry={() => load()} />{/if}
 
+<!-- Nothing stands under the wait: it would move once the page is there. -->
+{#if graph || failed}
 <div class="dwrap dtop kq">
   <label class="find">
     <Icon name="search" size={16} />
@@ -301,6 +303,7 @@
 {/if}
 
 <div class="dgrid of"><Offers offers={proposals} about="Knowledge" max={1} /></div>
+{/if}
 
 {#if model && model.nodes.length}
   <div class="dwrap space">

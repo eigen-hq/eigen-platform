@@ -45,15 +45,21 @@
   let more = $state(false);
   let exporting = $state(false);
   let exportFailed = $state<unknown>(null);
-  // Names and titles only make the rows read better; without them they show usernames and app names.
-  let names = $state<Record<string, string>>({});
-  let apps = $state<components["schemas"]["App"][]>([]);
-  const titles = $derived(Object.fromEntries(apps.map((x) => [x.name, x.title || x.name])));
 
   const since = (d: Days) => new Date(Date.now() - Number(d) * 86400_000).toISOString();
   const page = (from: string, limit: number, before?: string, via: Api = api) => via.GET("/v0/actions", { params: { query: { since: from, limit, before } } });
   const guard = newest();
   let from = "";
+  /** The period the rows are of: they stay until those of another one are read. */
+  let told = $state<Days>("7");
+  let names = $state<Record<string, string>>({});
+  let apps = $state<components["schemas"]["App"][]>([]);
+  const named = Promise.allSettled([api.GET("/v0/users").then(must), api.GET("/v0/apps").then(must)]).then(([u, a]) => {
+    if (u.status === "fulfilled") names = Object.fromEntries(u.value.map((x) => [x.username, x.name || x.username]));
+    if (a.status === "fulfilled") apps = a.value;
+  });
+  // Names and titles only make the rows read better; without them they show usernames and app names.
+  const titles = $derived(Object.fromEntries(apps.map((x) => [x.name, x.title || x.name])));
   // Only the first read, unfiltered, goes through visit; a changed period asks anew.
   async function load(via = api) {
     from = since(days);
@@ -62,8 +68,10 @@
       const answer = await guard(page(from, 200, undefined, via));
       if (answer === STALE) return;
       const p = must(answer);
+      await named; // else every sentence breaks anew once the names are there
       rows = p.actions;
       next = p.next;
+      told = days;
     } catch (e) {
       failed = e;
     }
@@ -90,21 +98,12 @@
   $effect(() => {
     void days;
     if (opened) {
-      rows = null;
-      next = undefined;
       load();
     } else {
       opened = true;
       reload.run();
     }
   });
-  $effect(() => {
-    Promise.allSettled([api.GET("/v0/users").then(must), api.GET("/v0/apps").then(must)]).then(([u, a]) => {
-      if (u.status === "fulfilled") names = Object.fromEntries(u.value.map((x) => [x.username, x.name || x.username]));
-      if (a.status === "fulfilled") apps = a.value;
-    });
-  });
-
   // What narrows the log, each on its own: kind, who, which app, when, a word.
   let kind = $state<Filter>("all");
   let actor = $state("");
@@ -137,7 +136,7 @@
   }
   const tryThis = (text: string) => ((q = text), asked());
 
-  const head = $derived(rows ? headOf(rows, Number(days), !!next) : null);
+  const head = $derived(rows ? headOf(rows, Number(told), !!next) : null);
   /** Nothing in the period at all: what this page will do stands here instead of empty cards. */
   const none = $derived(!!rows && !rows.length && !next);
   const nameOf = (key: string) => (key === "#operator" ? "The platform" : key === "#machine" ? "Machines" : key.startsWith("#agent/") ? agentLabel(key.slice(7)) : (names[key] ?? key.replace(/^admin$/, "Admin account")));
@@ -244,6 +243,8 @@
   <Head title={head.title} sub={head.sub} />
 {/if}
 
+<!-- Nothing stands under the wait: it would move once the page is there. -->
+{#if head || rows || failed}
 {#if none}
   <div class="dgrid top">
     <First
@@ -304,7 +305,7 @@
   <div class="dwrap col">
     {#if shown.length}<DayStory actions={shown} {row} {nameOf} word={inWords} {appOf} {titles} onopen={(a) => (open = a)} />
     {:else}
-      <section class="dsec"><Fence><p class="small">Nothing {narrowed ? "that fits " : ""}in the last {days} days{next ? " among the newest read so far" : ""}. {#if narrowed}<button class="lk" onclick={clear}>Show everything</button>{/if}</p></Fence></section>
+      <section class="dsec"><Fence><p class="small">Nothing {narrowed ? "that fits " : ""}in the last {told} days{next ? " among the newest read so far" : ""}. {#if narrowed}<button class="lk" onclick={clear}>Show everything</button>{/if}</p></Fence></section>
     {/if}
     {#if next}<div class="pline0 end"><button class="b" onclick={loadMore} disabled={more}>{more ? "Reading …" : "Show older"}</button></div>{/if}
     {#if failed}<Failure error={failed} doing="reading older actions" onretry={loadMore} />{/if}
@@ -317,6 +318,7 @@
 <div class="dgrid">
   <AskBand title="Something looks wrong?" sub="" placeholder="What looks wrong?" about="Audit log" suggest={["An app changed and I do not know why", "Someone has rights they should not have", "Take back the last change of an app"]} />
 </div>
+{/if}
 
 {#if open}
   {#key open.id}<ActionSheet a={open} near={rows ?? []} {admin} person={person(open)} word={inWords} onback={() => tookBack(open!)} onclose={() => (open = null)} />{/key}

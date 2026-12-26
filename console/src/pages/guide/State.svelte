@@ -5,15 +5,17 @@
   import { pageName } from "../../lib/guide";
   import { readState, type GuideState } from "../../lib/guidestate";
   import Icon from "@cell/ui/Icon.svelte";
+  import { holds } from "../../ds/holds";
   import { icon } from "./icons";
 
   let { slug, page = "", live = false, stacked = false }: { slug: string; page?: string; live?: boolean; /** In a narrow column: the button under the words. */ stacked?: boolean } = $props();
-  let state = $state<GuideState | null>(null);
+  let how = $state<GuideState | null>(null);
+  let read = $state(false);
 
   $effect(() => {
     void slug;
     let gone = false;
-    const run = (fresh = false) => readState(slug, fresh).then((s) => !gone && (state = s));
+    const run = (fresh = false) => readState(slug, fresh).then((s) => !gone && ((how = s), (read = true)));
     run();
     // The assistant's state follows the person as they connect one.
     const t = live && slug === "assistant" ? setInterval(() => run(true), 4000) : undefined;
@@ -24,11 +26,11 @@
   });
 </script>
 
-{#if state || page}
-  <div class="now" class:ok={state?.ok} class:stacked role="status">
-    {#if state}
-      <span class="mk">{#if state.ok}<Icon name="check" size={14} />{:else}<Icon name={icon(state.icon)} size={14} />{/if}</span>
-      <span class="nm">{state.text}{#if state.more}<small>{state.more}</small>{/if}</span>
+{#if how || page || !read}
+  <div class="now" class:yet={!how && !page} {@attach holds(`guide/${slug}${stacked ? "/side" : ""}`, read)} class:ok={how?.ok} class:stacked role="status">
+    {#if how}
+      <span class="mk">{#if how.ok}<Icon name="check" size={14} />{:else}<Icon name={icon(how.icon)} size={14} />{/if}</span>
+      <span class="nm">{how.text}{#if how.more}<small>{how.more}</small>{/if}</span>
     {:else}
       <span class="mk"><Icon name="go" size={14} /></span><span class="nm">You do this on {pageName(page)}</span>
     {/if}
@@ -37,6 +39,9 @@
 {/if}
 
 <style>
+  .yet {
+    visibility: hidden;
+  }
   .now {
     display: grid;
     grid-template-columns: 32px minmax(0, 1fr) auto;

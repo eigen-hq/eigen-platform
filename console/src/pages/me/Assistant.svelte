@@ -21,6 +21,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
+  import { holds } from "../../ds/holds";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Row from "../../ds/page/Row.svelte";
@@ -174,12 +175,13 @@
   });
 </script>
 
-{#if assistants || lost}
+<!-- The picture above is of both, so it comes whole. -->
+{#if (assistants && (apps || appsLost)) || lost}
   <Head title={head} />
   <div class="dwrap of"><Offers {offers} about="Your assistant" /></div>
 
   <div class="dwrap top">
-    <section class="dsec"><Fence>
+    <section class="dsec" {@attach holds("assistant/bridge", !!apps || !!appsLost)}><Fence>
       <Bridge
         {friends}
         {ghosts}

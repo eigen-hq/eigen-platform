@@ -69,7 +69,8 @@
       {/if}
     </div>
   {/if}
-  {#if s.week && app.url}
+  <!-- After the faces above it, else they push it down. -->
+  {#if s.week && app.url && (b || s.whole || !s.sees)}
     <div class="wk"><span class="ax-cap">How busy it was</span><Bars days={s.week.use} down={s.week.down} small label="Requests to {s.title} through its address on each of the last seven days" /></div>
   {/if}
   {#if until}<p class="small until">Goes after {until}, unless it is opened.</p>{/if}
