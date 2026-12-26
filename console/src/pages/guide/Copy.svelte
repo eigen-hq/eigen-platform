@@ -87,6 +87,7 @@
   }
   .prose code {
     flex-basis: 100%;
+    white-space: pre-line;
     font-family: inherit;
     line-height: 1.5;
     text-wrap: pretty;

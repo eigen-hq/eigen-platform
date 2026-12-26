@@ -145,11 +145,14 @@ The files wait for an app that keeps them
 Your domain
   Deine Domain
 
-Meanwhile, one entry at your domain
-  Für zwischendurch: ein Eintrag bei deiner Domain
+One entry at your domain, then you can switch
+  Ein Eintrag bei deiner Domain, dann kannst du wechseln
 
-It changes nothing yet. It shows that {m.domain} is yours, so your mail is trusted from the first day.
-  Er ändert noch nichts. Er zeigt, dass {m.domain} dir gehört. So vertrauen andere deinen Mails vom ersten Tag an.
+Before you switch: one entry at your domain
+  Vor dem Wechsel: ein Eintrag bei deiner Domain
+
+{m.here ? "" : "Not today, the copying goes on without it. "}It shows that {m.domain} is yours, so your mail is trusted from the first day, and it changes nothing else. It goes where your company pays for {m.domain}.
+  {m.here ? "" : "Das eilt nicht, das Kopieren läuft auch ohne ihn. "}Er zeigt, dass {m.domain} dir gehört. So vertrauen andere deinen Mails vom ersten Tag an, und sonst ändert er nichts. Eingetragen wird er bei der Firma, bei der ihr für {m.domain} bezahlt.
 
 Send your mail here
   Lass deine Mails hier ankommen
