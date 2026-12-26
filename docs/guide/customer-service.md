@@ -16,7 +16,7 @@ Before you start: it needs a model in the cell (Guide: Choose the AI models), an
 1. Install Eigen Service (Guide: Install an app) and open `https://service.{{domain}}` as an admin of the cell. Type where customers write to, such as `contact`, and connect it.
 2. If you have a website, let it read that too, so it knows your prices and opening hours and wears your logo and color. No website? Drop in a price list or your terms as a file.
 3. Look over what it learned on its page Topics and confirm what is right. Only what you confirmed reaches a customer.
-4. When a customer writes, the answer is there a moment later. Every price, date and number in it shows where it stands. Send it, change it, or say in one sentence what should be different.
+4. When a customer writes, the answer is there a moment later. Every price, date and number in it shows where it stands, and a sentence nobody has said is marked. Send it, change it, or say in one sentence what should be different.
 5. After eight answers on one topic went out unchanged, it asks whether it may answer that topic alone. Say yes where you are sure; you can take it back at any time.
 
 ## Where customers ask
