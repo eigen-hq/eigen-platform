@@ -97,8 +97,14 @@ Go without it
 {base(r.file.shown)} is back.
   {base(r.file.shown)} ist zurück.
 
-{got?.beside ? `It lies next to the one there is now, as ${got.name}.` : r.file.path.endsWith("/") ? "What was missing lies where it was, and what is there now stayed as it is." : "It lies where it was."} If the app does not show it yet, it does after its next look through its files. Nothing is left for you to do.
-  {got?.beside ? `Sie liegt neben der jetzigen und heißt ${got.name}.` : r.file.path.endsWith("/") ? "Was fehlte, liegt wieder an seinem Platz, und was da war, ist geblieben." : "Sie liegt, wo sie war."} Zeigt die App das noch nicht an, dann beim nächsten Durchsehen ihrer Dateien. Du musst nichts mehr tun.
+It lies next to the one there is now, as ${got.name}.
+  Sie liegt neben der jetzigen und heißt ${got.name}.
+
+What was missing lies where it was, and what is there now stayed as it is.
+  Was fehlte, liegt wieder an seinem Platz, und was da war, ist geblieben.
+
+It lies where it was.
+  Sie liegt, wo sie war.
 
 A copy of {called(r.app)} as it was {r.text} runs beside it.
   Eine Kopie von {called(r.app)} mit dem Stand von {r.text} läuft daneben.

@@ -268,7 +268,7 @@ Authorization: Bearer <the exchanged access_token>
 {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
 ```
 
-`tools/list` names only the tools of the apps the manifest grants, as `<app>_<tool>`, and only for a person in the grant's groups who may open that app; everyone else gets none. The other app gets the person as from an assistant (above), so its own rights decide what the call sees. The token lasts five minutes: exchange again for the next call. Nothing works while nobody is signed in: there is no person's token to exchange.
+`tools/list` names only the tools of the apps the manifest grants, as `<app>_<tool>`, and only for a person in the grant's groups who may open that app; everyone else gets none. The other app gets the person as from an assistant (above), so its own rights decide what the call sees. One app alone answers at `{{ .auth.appTools.url }}/<app>`, with the same token and the same names (E-1157). Call it there: at the shared address all apps speak the oldest version of MCP one of them knows, so none can ask back (elicitation, since 2026-07-28), and each call waits for all of them. The token lasts five minutes: exchange again for the next call. Nothing works while nobody is signed in: there is no person's token to exchange.
 
 ## Its content in Knowledge
 

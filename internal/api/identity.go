@@ -392,10 +392,16 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if uninvited != "" {
 		v.NotInvited = "No invitation went out: " + uninvited + "."
 	}
-	// While nobody used it, it goes at once and its name is free again.
+	// While nobody used it, it goes at once and its name is free again. The
+	// groups go on the part too, so a warning reads a new admin from it even
+	// when a plan or a proposal carried the account (E-1352).
 	back := calling("removeUser", u.Username, nil)
 	back.Query = strs{"now": "true"}
-	did(r.Context(), back, "createUser", "user/"+u.Username)
+	target := []string{"user/" + u.Username}
+	for _, g := range req.Groups {
+		target = append(target, "group/"+g)
+	}
+	did(r.Context(), back, "createUser", target...)
 	if req.Invite {
 		did(r.Context(), nil, "inviteUser", "user/"+u.Username)
 	}

@@ -187,6 +187,49 @@ func TestSecurityWarnings(t *testing.T) {
 	if len(sent) != 6 {
 		t.Errorf("%d mails of the identity's changes:\n%s", len(sent), all)
 	}
+
+	// A sensitive change an agent makes runs as a step of a plan or a
+	// proposal it approves, and keeps the real change in its parts, not in
+	// the name of the call around it (E-1352). The admins hear of it all the
+	// same; the direct path is tested above.
+	people.changes = nil
+	withPart := func(action, actor, kind string, part store.Part, targets ...string) {
+		t.Helper()
+		at := now.Add(-time.Minute)
+		n++
+		if _, err := mem.RecordAction(ctx, store.Action{Key: fmt.Sprint("k", n), ActorKind: kind, Actor: actor, Action: action,
+			Targets: targets, Outcome: store.Succeeded, StartedAt: at, EndedAt: &at, Parts: []store.Part{part},
+			Task: map[bool]string{true: "people-1"}[kind == store.ByAgent]}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// An agent's approved proposal makes Bob an admin: the other admins hear
+	// it, Bob is not warned that he is one.
+	withPart("approveProposal", agent, store.ByAgent, store.Part{Action: "joinGroup", Targets: []string{"group/" + GroupAdmins, "user/bob"}}, "task/people-1", "group/"+GroupAdmins, "user/bob")
+	if all := told(); len(sent) != 1 || !strings.HasPrefix(sent[0], "ann@example.org,jon@example.org|Did you know? Bob Miller is a new admin, added by the People agent|") {
+		t.Errorf("admin made by an agent's proposal: %d\n%s", len(sent), all)
+	}
+	// A second factor reset run as a plan step reaches the same mails as the
+	// direct call: the other admins and Lea herself.
+	withPart("runPlan", "ann", store.ByPerson, store.Part{Action: "resetSecondFactor", Targets: []string{"user/lea"}}, "user/lea")
+	if all := told(); len(sent) != 2 ||
+		!strings.Contains(all, "The second step to sign in was reset for Lea Hoffmann by Ann Weber") ||
+		!strings.Contains(all, "lea@example.org|Did you know? Your second step to sign in was reset by Ann Weber|") {
+		t.Errorf("a second factor reset run as a plan step: %d\n%s", len(sent), all)
+	}
+	// A plan whose steps are harmless is no news.
+	withPart("runPlan", agent, store.ByAgent, store.Part{Action: "setGuestApps", Targets: []string{"user/lea"}}, "user/lea")
+	if all := told(); all != "" {
+		t.Errorf("a harmless plan step warns:\n%s", all)
+	}
+
+	// A new admin set up through a plan's createUser step: the part carries
+	// the group (identity.go), so the other admins hear it and the new admin
+	// is not warned that they are one.
+	withPart("approveProposal", agent, store.ByAgent, store.Part{Action: "createUser", Targets: []string{"user/bob", "group/" + GroupAdmins}}, "task/people-1", "user/bob", "group/"+GroupAdmins)
+	if all := told(); len(sent) != 1 || !strings.HasPrefix(sent[0], "ann@example.org,jon@example.org|Did you know? Bob Miller is a new admin, added by the People agent|") {
+		t.Errorf("a new admin set up through a plan's createUser step: %d\n%s", len(sent), all)
+	}
 }
 
 // awayIdentity is an identity that names nobody.
