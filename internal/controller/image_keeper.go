@@ -160,9 +160,14 @@ func (k *ImageKeeper) old(ctx context.Context, now time.Time) ([]*cellv1.Deploy,
 	}), nil
 }
 
-// imageDigest is the digest of the image d built, "" without one.
+// imageDigest is the digest of the image d built, "" without one. An image of
+// someone else's, which many deploys of an app may run (node:22-alpine), is
+// none: it says nothing about the source that d alone has here (E-1251).
 func imageDigest(d *cellv1.Deploy) string {
-	_, digest, _ := strings.Cut(d.Status.Image, "@")
+	repo, digest, _ := strings.Cut(d.Status.Image, "@")
+	if !strings.HasPrefix(repo, appRegistry+"/") {
+		return ""
+	}
 	return digest
 }
 
