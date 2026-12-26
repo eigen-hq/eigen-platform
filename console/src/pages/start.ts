@@ -14,9 +14,10 @@ import { misfits } from "../lib/adapted.ts";
 import { gaps, mendingSaid, names, type Layer } from "../lib/layers.ts";
 import { heldFrom, heldLately, heldName, MALWARE, scans, turning, are } from "../lib/malware.ts";
 import type { Mark } from "../lib/logos.ts";
-import { sizeOf } from "../lib/room.ts";
+import { lasts as roomLasts, sizeOf } from "../lib/room.ts";
 import { machineName, plural } from "../lib/text.ts";
 import { ago, clock24, onDay } from "../lib/time.ts";
+import { cleaning, fillOf } from "./storage/storage.ts";
 import { word, Word } from "../lib/soul.ts";
 import { nextStep, WORDS } from "../lib/setup.ts";
 import { holesSaid } from "../lib/vulns.ts";
@@ -32,6 +33,8 @@ export type Data = {
   gaps?: S["BackupGap"][];
   users?: S["User"][];
   capacity?: S["Capacity"];
+  /** What removed apps left on the disks (E-564). */
+  storage?: S["Storage"];
   spend?: S["ModelsSpend"];
   budget?: S["ModelsBudgetView"];
   security?: S["Security"];
@@ -220,8 +223,9 @@ function storage(d: Data): TileModel | null {
   const days = disk && disk.growth > 0 ? (disk.size - disk.used + disk.images) / disk.growth : Infinity;
   const lasts = !Number.isFinite(days) ? "lasts a long time" : days < 14 ? `full in about ${plural(Math.max(1, Math.round(days)), "day")}` : days < 60 ? `lasts about ${Math.round(days / 7)} weeks` : days < 730 ? `lasts about ${Math.round(days / 30)} months` : "lasts years";
   const full = days < 14, problems = d.findings?.problems ?? [];
-  const tight = full || !c.enough || problems.length > 0;
-  const why = full ? lasts : problems.length ? `used; ${plural(problems.length, "problem")} under the apps` : !c.enough ? "used; memory or processors run short" : `used, ${lasts}`;
+  // Red only for what somebody has to do (E-1330): the machines' page says how busy they are.
+  const tight = full || problems.length > 0;
+  const why = full ? lasts : problems.length ? `used; ${plural(problems.length, "problem")} under the apps` : `used, ${lasts}`;
   return {
     key: "store", title: "Storage", icon: "server", page: "/storage",
     hero: String(pct), unit: "%",
@@ -326,8 +330,10 @@ export function waits(d: Data, admin: boolean): Wait[] {
     : [];
   // The disks fill up: the Storage tile says so, and so does the page's one answer.
   const disk = d.capacity?.disk, days = disk && disk.growth > 0 ? (disk.size - disk.used + disk.images) / disk.growth : Infinity;
+  // What costs nothing and helps is said right here; the page behind it does it with one press (E-1330).
+  const spare = cleaning(fillOf(d.capacity, []), d.storage);
   const full: Wait[] = admin && days < 14
-    ? [{ key: "storage", lead: { icon: "server" }, head: "Machines and storage", question: `The storage is full in about ${plural(Math.max(1, Math.round(days)), "day")}`, sub: "Then apps can save nothing new. I know what helps.", href: "/storage", go: "See what helps", soon: true }]
+    ? [{ key: "storage", lead: { icon: "server" }, head: "Machines and storage", question: `The storage is full in about ${plural(Math.max(1, Math.round(days)), "day")}`, sub: spare ? `${names(spare.apps.map(sentence))} left ${sizeOf(spare.bytes)} behind when removed. Without that, the room lasts ${roomLasts(spare.days) || "for years"}.` : "Then apps can save nothing new. I know what helps.", href: "/storage", go: spare ? "Free the room" : "See what helps", soon: true }]
     : [];
   // The move from the old provider (E-960), where it goes on only with a person: the API says it in their words.
   const m = d.switchover?.move;

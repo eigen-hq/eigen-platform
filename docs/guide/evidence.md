@@ -22,9 +22,9 @@ Result: a zip named after the period, such as `evidence-2026-09-22-to-2026-12-21
 
 ## Fix what it shows first
 
-**Before you hand it over** lists what an auditor will ask about, of all parts. Press **Fix them with me** and the agent goes through them with you, or **Look at it** beside one to open the page it is about. Then download again: the proof reads the cell as it is now.
+You can hand the proof over at any time. **What the auditor may ask about** lists what is still open, of all parts. Press **Fix them with me** and the agent goes through them with you, or **Look at it** beside one to open the page it is about. Then download again: the proof reads the cell as it is now.
 
-Press a part of the proof to open it: its numbers, what to fix in it and, under **Show for technicians**, the audit controls it supports and the files in the zip that hold it.
+Press a part of the proof to open it: its numbers, what is open in it and, under **Show for technicians**, the audit controls it supports and the files in the zip that hold it.
 
 You can also just ask the agent, for example "Our auditor wants proof for the last quarter". It answers with the parts, what to fix first and **Download the proof** right in its answer.
 

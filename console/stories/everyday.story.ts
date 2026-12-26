@@ -143,7 +143,8 @@ story("B3", async ({ must, as, browser }) => {
     await setPassword(hers, lea);
     await hers.getByRole("link", { name: "Weiter" }).click();
     await signIn(hers, lea);
-    await expect(hers.getByRole("heading", { name: /Lea/ })).toBeVisible();
+    // Her very first time there it welcomes her to the company and says hello beside it.
+    await expect(hers.getByText(/Hallo,? Lea/).or(hers.getByRole("heading", { name: /Lea/ })).first()).toBeVisible();
     await remember(hers, lea);
   });
   const his = await elsewhere();
@@ -153,7 +154,7 @@ story("B3", async ({ must, as, browser }) => {
     await page.getByRole("button", { name: jonas.name }).first().click();
     const sheet = page.getByRole("dialog");
     await sheet.getByRole("button", { name: "Lost it" }).click();
-    await sheet.getByRole("button", { name: "Remove it" }).click();
+    await sheet.getByRole("button", { name: "Block it and send the link" }).click();
     await expect(sheet.getByText(/^1 device removed\. The link is on its way to /)).toBeVisible();
     losePhone(jonas);
     await comeIn(his, jonas);

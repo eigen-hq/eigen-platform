@@ -19,7 +19,9 @@ Before you start: you need an admin role. For an invite by mail, the cell must s
 4. Tap the groups of their team or department. The apps they get show on the badge (Guide: Sort people into groups).
 5. Press **Invite**.
 
-Result: the sheet says how the invite went, and the person shows in the org chart with "invited" until their first sign-in.
+Several people at once: paste their mail addresses into the same field, such as "Ben Krause ben@example.com, mira@example.com". Each shows as a line; the groups you tap count for all of them, and one press invites everyone.
+
+Result: the sheet says how the invite went, which apps the person opens and who here opens the same ones. **Open** with their name leads to their sheet. The person shows in the org chart with "invited" until their first sign-in.
 
 Without a mail address, apps know them by an address the cell gives them, `firstname.lastname@{{domain}}` (on your own mail domain once the cell has one, with a number when the name is taken; their mailbox's address when they have one). Their sheet shows it under "Known to apps as". Add an email later with **Add** beside **Mail goes to** on their sheet. Someone with a mailbox on the cell and no other address gets the platform's mail there.
 

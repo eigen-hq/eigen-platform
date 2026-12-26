@@ -10,11 +10,11 @@ Year
 Other
   Von bis
 
-Your proof is ready, with ${gaps === 1 ? "one thing" : `${Word(gaps).toLowerCase()} things`} to fix.
-  Deine Nachweise sind fertig, ${gaps === 1 ? "eine Sache ist" : `${Word(gaps).toLowerCase()} Sachen sind`} noch zu beheben.
-
 Your proof is ready.
   Deine Nachweise sind fertig.
+
+You can hand it over now. ${gaps === 1 ? "One thing in it is" : `${Word(gaps)} things in it are`} still open, and the auditor may ask about ${gaps === 1 ? "it" : "them"}. Below you see how to close ${gaps === 1 ? "it" : "them"}.${missing.length ? ` Not recorded yet: ${missing.join(", ")}.` : ""}
+  Du kannst sie jetzt weitergeben. ${gaps === 1 ? "Eine Sache darin ist" : `${Word(gaps)} Sachen darin sind`} noch offen, danach kann der Prüfer fragen. Unten steht, was dagegen hilft.${missing.length ? ` Noch nicht aufgezeichnet: ${missing.join(", ")}.` : ""}
 
 ${Word(done)} of ${Word(s.sections.length).toLowerCase()} parts ${done === 1 ? "is" : "are"} complete${missing.length ? `. Not recorded yet: ${missing.join(", ")}` : ""}.
   ${done === 0 ? "Keiner" : done === 1 ? "Einer" : Word(done)} von ${Word(s.sections.length).toLowerCase()} Teilen ${done < 2 ? "ist" : "sind"} vollständig${missing.length ? `. Noch nicht aufgezeichnet: ${missing.join(", ")}` : ""}.
@@ -25,11 +25,20 @@ ${day(s.since)} to ${dayIn(s.until)}
 Complete
   Vollständig
 
-${x.gaps.length} to fix
-  ${x.gaps.length} zu beheben
+${x.gaps.length} open
+  ${x.gaps.length} offen
 
 nothing broke
   nichts passiert
+
+none was due, the next ones come by themselves
+  es war keins fällig, die nächsten kommen von selbst
+
+all is up to date, none was needed
+  alles aktuell, es war keins nötig
+
+the first check comes tonight
+  die erste Prüfung läuft heute Nacht
 
 nothing to show for this time yet
   noch nichts für diese Zeit

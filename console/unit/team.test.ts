@@ -1,7 +1,7 @@
 // Unit checks of Team and access (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appsOf, asking, chart, guestsOf, justInvited, letsIn, loudest, marks, reach, staffOf, swayed, swayWords, uninvited, untilWords, withKind } from "../src/lib/team.ts";
+import { appsOf, asking, chart, freeLogin, guestsOf, justInvited, letsIn, loudest, marks, newPeople, reach, sameAs, staffOf, swayed, swayWords, uninvited, untilWords, withKind } from "../src/lib/team.ts";
 
 const now = Date.parse("2026-12-14T12:00:00Z");
 const user = (username: string, groups: string[], more = {}) => ({ username, name: username, groups, active: true, lastLogin: "2026-12-14T08:00:00Z", ...more }) as never;
@@ -109,4 +109,23 @@ test("the end of someone from outside stands beside them, and is news only in it
   assert.equal(untilWords(user("carla", [])), "no end set");
   assert.deepEqual(marks(at("2027-01-31T12:00:00Z"), undefined, now), []);
   assert.deepEqual(marks(at("2026-12-18T12:00:00Z"), undefined, now).map((m) => [m.text, m.short]), [["gets in until December 18", "ends December 18"]]);
+});
+
+test("a pasted list is one person per mail address, a single one is no list (E-1331)", () => {
+  const read = (s: string) => newPeople(s).map((p) => [p.name, p.email]);
+  assert.deepEqual(read("Ben Krause <ben@x.de>, mira@x.de; Tom Becker tom@x.de"), [["Ben Krause", "ben@x.de"], ["Mira", "mira@x.de"], ["Tom Becker", "tom@x.de"]]);
+  assert.deepEqual(read("ben@x.de mira.schulz@x.de"), [["Ben", "ben@x.de"], ["Mira Schulz", "mira.schulz@x.de"]], "pasted lines arrive with spaces");
+  assert.deepEqual(read("ben@x.de, Ben@x.de, mira@x.de").length, 2, "nobody twice");
+  assert.deepEqual(read("Krause, Ben ben@x.de"), []);
+  const taken = (x: string) => ["ben", "ben.krause"].includes(x);
+  assert.deepEqual([freeLogin("tom", "Tom", taken), freeLogin("ben", "Ben Weber", taken), freeLogin("ben", "Ben Krause", taken), freeLogin("ben", "Ben", taken)], ["tom", "ben.weber", "ben2", "ben2"]);
+});
+
+test("after an invite it says who opens the same (E-1331)", () => {
+  const groups = [group("sales", "department")], apps = [app("crm", ["sales"]), app("wiki", [])];
+  const lea = user("lea", ["sales"]), tom = user("tom", []), ben = user("ben", []);
+  const as = (groups2: string[], users: never[]) => sameAs("ben", appsOf(user("ben", groups2), apps, groups), users, apps, groups);
+  assert.deepEqual(as([], [lea, tom, ben]), ["tom"]);
+  assert.deepEqual(as(["sales"], [lea, tom, ben]), ["lea"]);
+  assert.equal(as([], [tom, user("mira", []), ben]), "everyone");
 });

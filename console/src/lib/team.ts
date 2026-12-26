@@ -192,3 +192,25 @@ export function newPerson(text: string): { name: string; email: string; username
   const username = (name.split(" ")[0] ?? "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9._-]/g, "");
   return { name, email, username };
 }
+
+/** A list somebody pastes, one person per mail address: "Ben <ben@firma.de>, mira@firma.de". Empty for a single one. */
+export function newPeople(text: string): ReturnType<typeof newPerson>[] {
+  const parts = text.split(/[,;\n]+/).filter((x) => x.trim()), one = (x: string) => (x.match(/@/g) ?? []).length === 1;
+  const each = parts.every(one) ? parts : [...text.matchAll(/[^@]*?[^\s<>,;@]+@[^\s<>,;@]+>?/g)].map((m) => m[0]);
+  const all = each.map(newPerson).filter((p) => p.email);
+  return new Set(all.map((p) => p.email.toLowerCase())).size > 1 ? all.filter((p, i) => all.findIndex((x) => x.email.toLowerCase() === p.email.toLowerCase()) === i) : [];
+}
+
+/** The sign-in name nobody has yet, nearest to the one wanted. */
+export function freeLogin(username: string, name: string, taken: (login: string) => boolean): string {
+  if (!taken(username)) return username;
+  const last = name.split(/\s+/).at(-1)!.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g, "");
+  return [`${username}.${last}`, ...Array.from({ length: 9 }, (_, i) => `${username}${i + 2}`)].find((x) => !x.endsWith(".") && x !== `${username}.${username}` && !taken(x)) ?? "";
+}
+
+/** Who opens the very same apps as somebody new: "everyone" who works here, or their names; what people ask right after an invite ("the same as Lea?"). */
+export function sameAs(username: string, gets: App[], users: User[], apps: App[], groups: Group[]): "everyone" | string[] {
+  const set = (xs: App[]) => xs.map((a) => a.name).sort().join(), mine = set(gets);
+  const staff = staffOf(users).filter((u) => u.username !== username), like = staff.filter((u) => set(appsOf(u, apps, groups)) === mine);
+  return like.length > 1 && like.length === staff.length ? "everyone" : like.map(nameOf);
+}

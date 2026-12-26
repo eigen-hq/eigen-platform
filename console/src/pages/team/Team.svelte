@@ -357,7 +357,7 @@
     </Sheet>
   {:else if "invite" in s}
     <Sheet title={s.invite === "outside" ? "Let someone in from outside" : "Invite someone"} icon={s.invite === "outside" ? "login" : "plus"} onclose={shut}>
-      <Invite {d} outside={s.invite === "outside"} onchanged={() => load()} />
+      <Invite {d} outside={s.invite === "outside"} onlook={() => (over = null)} onchanged={() => load()} />
     </Sheet>
   {:else}
     {@const r = s.request}

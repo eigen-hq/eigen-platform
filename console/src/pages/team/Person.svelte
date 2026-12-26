@@ -284,6 +284,17 @@
     {/if}
   {/if}
 
+  <!-- What people come for stands first (E-1331): someone leaves, or has to be kept out at once. -->
+  {#if admin && !self && !u.deleteAt && !u.machine}
+    <div class="deeds" role="group" aria-label="What happens with {first}">
+      {#if u.guest}<button class="b" disabled={!!busy} onclick={() => (confirm = "end")}><Icon name="out" size={14} />End it now</button>
+      {:else if !u.leave}<button class="b" onclick={() => (leaving = true)}><Icon name="out" size={14} />{first} is leaving</button>{/if}
+      {#if u.active}<button class="b" disabled={!!busy} onclick={() => (confirm = "lock")}><Icon name="lock" size={14} />Lock</button>{/if}
+    </div>
+    {#if confirm === "lock"}{@render sure(`${first} gets in nowhere until you unlock. Files and mail stay.`, "Lock", lock)}
+    {:else if confirm === "end"}{@render sure(`${first} gets in nowhere from now on. What ${first} made in the apps stays there. You have 20 days to change your mind.`, "End it now", endNow)}{/if}
+  {/if}
+
   {#if u.deleteAt}
     <div class="gone">
       <Bar pct={((DAYS - left) / DAYS) * 100} label="Removed. Deleted on {day(u.deleteAt)}, in {plural(left, 'day')}" />
@@ -348,7 +359,7 @@
         {/each}
       </div>
     {:else if sessionsFailed}<Failure error={sessionsFailed} doing="reading where {first} is signed in" onretry={() => reread++} />{/if}
-    {#if confirm === "factor"}{@render sure(`${first}'s password and sessions end too. A link then sets new ones.`, "Remove it", resetFactor)}
+    {#if confirm === "factor"}{@render sure(`The lost phone lets nobody in any more. To be safe, ${first}'s password ends too, and ${first} is signed out everywhere. I send ${first} a link to set up both anew.`, "Block it and send the link", resetFactor)}
     {:else if confirm === "password"}{@render sure(`${first}'s password stops working at once, and everyone signed in with it is out. App and mail passwords end too. ${first} then chooses a new one.`, "End it now", endPassword)}
     {:else if confirm === "withdraw"}{@render sure(`The account goes with it. You can invite ${first} again any time.`, "Withdraw", withdraw)}{/if}
   {/if}
@@ -395,14 +406,7 @@
     {#if confirm === "script"}{@render sure(`${nameOf(u)} gets in nowhere from now on, and whatever signs in with it stops working. This cannot be undone, but you can make a new account any time.`, "Remove it", removeScript, true)}{/if}
   {/if}
   {#if admin && !self && !u.deleteAt && !u.machine}
-    <div class="bye">
-      {#if u.guest}<button class="b" disabled={!!busy} onclick={() => (confirm = "end")}><Icon name="out" size={14} />End it now</button>
-      {:else if !u.leave}<button class="b" onclick={() => (leaving = true)}><Icon name="out" size={14} />{first} is leaving</button>{/if}
-      {#if u.active}<button class="b" disabled={!!busy} onclick={() => (confirm = "lock")}><Icon name="lock" size={14} />Lock</button>{/if}
-    </div>
-    {#if confirm === "lock"}{@render sure(`${first} gets in nowhere until you unlock. Files and mail stay.`, "Lock", lock)}
-    {:else if confirm === "end"}{@render sure(`${first} gets in nowhere from now on. What ${first} made in the apps stays there. You have 20 days to change your mind.`, "End it now", endNow)}
-    {:else if confirm === "here"}{@render sure(`${first} then opens what everyone here opens, and you can add groups.${u.leave ? " The day it was to end no longer counts." : ""}`, `${first} works here`, () => worksHere(true))}
+    {#if confirm === "here"}{@render sure(`${first} then opens what everyone here opens, and you can add groups.${u.leave ? " The day it was to end no longer counts." : ""}`, `${first} works here`, () => worksHere(true))}
     {:else if confirm === "outside"}{@render sure(`${first} then opens only the apps you pick, and those of ${first}'s groups. What everyone here opens closes for ${first}.`, `${first} is from outside`, () => worksHere(false))}{/if}
   {/if}
 
@@ -667,11 +671,18 @@
     font-size: var(--t-cap);
     color: var(--mute);
   }
-  .bye {
+  .bye,
+  .deeds {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
     margin-top: var(--s5);
+  }
+  .deeds {
+    margin: 0 0 var(--s4);
+  }
+  .deeds .b {
+    min-height: 32px;
   }
   .ask {
     display: grid;

@@ -1,14 +1,14 @@
-it is past that now
-  diese Grenze ist schon überschritten
+No new app fits there any more; what runs there goes on.
+  Eine neue App passt dort nicht mehr hin. Was läuft, läuft weiter.
 
-it gets there today at its pace
-  in diesem Tempo ist das heute so weit
+From today on no new app fits there; what runs there goes on.
+  Ab heute passt dort keine neue App mehr hin. Was läuft, läuft weiter.
 
-it gets there in about ${plural(days, "day")} at its pace
-  in diesem Tempo ist das in etwa ${plural(days, "Tag|Tagen")} so weit
+In about ${plural(days, "day")} no new app fits there any more; what runs there goes on.
+  In etwa ${plural(days, "Tag", "Tagen")} passt keine neue App mehr hin. Was läuft, läuft weiter.
 
-${pct(n.diskUsed, n.disk)} % of its disk is used; at ${STORAGE_LINE * 100} % it takes no new app and gives none more room${when ? `, and ${when}` : ""}.
-  Die Platte ist zu ${pct(n.diskUsed, n.disk)} % voll. Ab ${STORAGE_LINE * 100} % nimmt er keine neue App an und gibt keiner mehr Platz${when ? `, und ${when}` : ""}.
+${pct(n.diskUsed, n.disk)} % of its disk is used.
+  ${pct(n.diskUsed, n.disk)} % seiner Platte sind belegt.
 
 Mostly under a quarter busy
   Meist zu weniger als einem Viertel ausgelastet

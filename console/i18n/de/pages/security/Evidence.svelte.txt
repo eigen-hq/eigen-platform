@@ -43,14 +43,14 @@ Saved <b>{made.file}</b>. {#if made.fingerprint}Its fingerprint <code>{shortPrin
 making the package
   das Erstellen des Pakets
 
-Before you hand it over
-  Vor der Übergabe
+What the auditor may ask about
+  Wonach der Prüfer fragen kann
 
-One thing your auditor will ask about
-  Nach einer Sache wird die Prüfung fragen
+One thing is still open
+  Eine Sache ist noch offen
 
-${Word(gaps.length)} things your auditor will ask about
-  Nach ${Word(gaps.length).toLowerCase()} Sachen wird die Prüfung fragen
+${Word(gaps.length)} things are still open
+  ${Word(gaps.length)} Sachen sind noch offen
 
 Please fix ${gaps.length === 1 ? "this" : "these"} before I hand our audit evidence over:\n${gaps.map((g) => `- ${g.text}`).join("\n")}
   Bring ${gaps.length === 1 ? "das" : "diese Punkte"} bitte in Ordnung, bevor ich unsere Nachweise übergebe:\n${gaps.map((g) => `- ${g.text}`).join("\n")}

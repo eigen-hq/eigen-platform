@@ -19,14 +19,18 @@ const STORAGE_LINE = 0.75;
 /** The platform warns of the machine's disk (E-612): from 65 %, or sooner when it will pass the storage's line within two days. */
 export const diskFilling = (found: Finding[], name: string) => found.some((f) => f.id === `disk/${name}` && f.severity === "warn");
 
-/** How full a machine's disk is and how long it has, in one sentence: "69 % of its disk is used; at 75 % ...". */
-export function diskSay(n: Node): string {
+/** From when on a machine's disk takes no new app, "" where nobody knows. What runs there keeps the room it has. */
+export function fitsSay(n: Node): string {
   const used = n.diskUsed ?? 0;
   const left = STORAGE_LINE * n.disk - used + (n.diskImages ?? 0);
   const days = n.diskGrowth && left > 0 ? Math.floor(left / n.diskGrowth) : undefined;
-  const when = left <= 0 ? "it is past that now" : days === undefined ? "" : days < 1 ? "it gets there today at its pace" : `it gets there in about ${plural(days, "day")} at its pace`;
-  return `${pct(n.diskUsed, n.disk)} % of its disk is used; at ${STORAGE_LINE * 100} % it takes no new app and gives none more room${when ? `, and ${when}` : ""}.`;
+  if (left <= 0) return "No new app fits there any more; what runs there goes on.";
+  if (days === undefined) return "";
+  return days < 1 ? "From today on no new app fits there; what runs there goes on." : `In about ${plural(days, "day")} no new app fits there any more; what runs there goes on.`;
 }
+
+/** How full a machine's disk is and how long it has, in one line. */
+export const diskSay = (n: Node) => [`${pct(n.diskUsed, n.disk)} % of its disk is used.`, fitsSay(n)].filter(Boolean).join(" ");
 
 /** Away, unless planned work explains it. */
 export const down = (n: Node) => !n.ready && !n.planned;
