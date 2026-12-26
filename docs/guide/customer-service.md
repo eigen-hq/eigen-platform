@@ -29,10 +29,10 @@ People outside the cell reach it only while the cell can be reached from the int
 
 Say it in the line at the bottom, or find it on its pages.
 
-- News. "Closed until January 6" is said wherever it matters until then, and goes by itself. Before public holidays it asks once how you are there. "From January 1 a check-up costs 75 €" changes on that day. A new price list shows what would change before anything does.
+- News. "Closed until January 6" is said wherever it matters until then, and goes by itself. Before public holidays it asks once how you are there. "From January 1 a check-up costs 75 €" changes on that day. A new price list shows what would change before anything does. Change a price on its page Topics, and it shows where else the old one stands and changes it there with the same press.
 - Calls. Say what someone wanted on the phone, spoken or typed, and the answer is prepared like any other. You told them right away? Note it as answered. You agreed on something? It confirms that in writing once you have read it.
 - Asking others. When only your supplier or the parcel service knows, it writes to them. You read it and send it once, the customer hears that you are asking, and the reply becomes the answer. It asks again when nothing comes.
-- Many at once. When several people write because of the same, it shows the cause and one answer for all of them. When a question keeps coming, it says what would end it, such as a sentence for your website.
+- Many at once. When several people write because of the same, it shows the cause and one answer for all of them. When a question keeps coming, it says what would end it, such as a sentence for your website, or offers to put the answer on the page for customers. An answer you wrote yourself teaches it, so the next one of its kind lies ready.
 - Writing first. "Tell Paul Hartmann that his bike is ready": you read the mail before it leaves.
 - Your colleagues. Give a request to someone with a word about it, or keep one for later.
 - Looking after things. "Tell me every Friday at 3 pm who is still waiting" lies on its page Today then, only for you.
@@ -49,6 +49,7 @@ Everyone's own assistant can do for them what they can do on the pages. What lea
 
 ## If it does not work
 
+- A customer says they wrote, and you see nothing: what your mail server takes for spam is looked through every few minutes, and what a person wrote comes in with a word about where it lay. The rest stays in that folder.
 - An answer does not reach a customer: where only their mailbox is full, it tries again by itself for three days. Where the address does not exist, the answer comes back to you with the address they probably meant.
 - You said what an answer lacks, and no new one came: what you said stays on it. Press Try once more, or send the old one all the same.
 - It writes no answers and says the model cannot be reached: look at the AI page of the console. It goes on by itself once the model answers again.
