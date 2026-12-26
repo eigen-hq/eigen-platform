@@ -57,10 +57,10 @@ func (t *Tokens) tokenURL() string { return strings.TrimSuffix(t.Introspect, "/i
 
 // grant asks the identity's token endpoint as the platform's client, unless
 // form names another.
-func (t *Tokens) grant(ctx context.Context, form url.Values) (access, refresh string, err error) {
+func (t *Tokens) grant(ctx context.Context, form url.Values) (string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, t.tokenURL(), strings.NewReader(form.Encode()))
 	if err != nil {
-		return "", "", err
+		return "", err
 	}
 	if form.Get("client_id") == "" {
 		req.SetBasicAuth(keycloak.PlatformClient, t.Secret)
@@ -68,23 +68,22 @@ func (t *Tokens) grant(ctx context.Context, form url.Values) (access, refresh st
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := t.HTTP.Do(req)
 	if err != nil {
-		return "", "", fmt.Errorf("%w: %w", keycloak.ErrAway, err)
+		return "", fmt.Errorf("%w: %w", keycloak.ErrAway, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	var tok struct {
-		Access  string `json:"access_token"`
-		Refresh string `json:"refresh_token"`
-		Error   string `json:"error_description"`
+		Access string `json:"access_token"`
+		Error  string `json:"error_description"`
 	}
 	if json.Unmarshal(body, &tok) != nil || resp.StatusCode != http.StatusOK || tok.Access == "" {
 		why := keycloak.ErrAway
 		if resp.StatusCode/100 == 4 {
 			why = errNotThem
 		}
-		return "", "", fmt.Errorf("%w (HTTP %d): %s", why, resp.StatusCode, strings.TrimSpace(tok.Error+" "+string(body[:min(len(body), 200)])))
+		return "", fmt.Errorf("%w (HTTP %d): %s", why, resp.StatusCode, strings.TrimSpace(tok.Error+" "+string(body[:min(len(body), 200)])))
 	}
-	return tok.Access, tok.Refresh, nil
+	return tok.Access, nil
 }
 
 func exchangeForm(token string) url.Values {
@@ -101,7 +100,7 @@ func (t *Tokens) ForApp(ctx context.Context, token, app string) (string, error) 
 		form := exchangeForm(token)
 		form.Set("audience", keycloak.GatewayClient)
 		var err error
-		if token, _, err = t.grant(ctx, form); err != nil {
+		if token, err = t.grant(ctx, form); err != nil {
 			return "", err
 		}
 	}
@@ -115,8 +114,7 @@ func (t *Tokens) narrow(ctx context.Context, token, app string) (string, error) 
 	form.Set("client_id", keycloak.GatewayClient)
 	form.Set("client_secret", t.Gateway)
 	form.Set("audience", app)
-	access, _, err := t.grant(ctx, form)
-	return access, err
+	return t.grant(ctx, form)
 }
 
 func (t *Tokens) ForPerson(ctx context.Context, id, app string) (string, error) {
@@ -124,7 +122,7 @@ func (t *Tokens) ForPerson(ctx context.Context, id, app string) (string, error) 
 	if err != nil {
 		return "", err
 	}
-	wide, _, err := t.grant(ctx, url.Values{"grant_type": {"urn:ietf:params:oauth:grant-type:jwt-bearer"}, "assertion": {word},
+	wide, err := t.grant(ctx, url.Values{"grant_type": {"urn:ietf:params:oauth:grant-type:jwt-bearer"}, "assertion": {word},
 		"client_id": {keycloak.GatewayClient}, "client_secret": {t.Gateway}})
 	if err != nil {
 		return "", err
