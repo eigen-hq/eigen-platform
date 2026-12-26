@@ -2,7 +2,7 @@
 // mock, in the API's own words: it goes from the code at Microsoft to the
 // last mail in about two minutes. A cookie opens it at one place and holds
 // it there: document.cookie = "mock-move=here; path=/", with one of code,
-// expired, link, key, google, allow, keyfile, look, choose, full, copy,
+// expired, link, key, google, allow, keyfile, look, choose, full, start, copy,
 // trouble, entry, here, almost, switch, trail, arrives, done, stopped, nomail.
 import type { components } from "../src/lib/api/schema";
 import type { Cell } from "./data.ts";
@@ -57,6 +57,7 @@ function held(where: string): Run {
   if (where === "allow") r.allow = true;
   if (where === "look") to("look");
   if (where === "choose" || where === "full") to("choose", { full: where === "full" });
+  if (where === "start") to("copy", { copying: Date.now() - 2 * MIN });
   if (where === "copy" || where === "trouble") to("copy", { copying: c });
   if (where === "entry") to("copy", { copying: c, here: c + HOUR });
   if (where === "here") to("copy", { copying: c, here: c + HOUR, sets: 1 });
@@ -96,7 +97,7 @@ const part = (here: number, over: boolean, more = {}): S["SwitchoverPart"] => ({
 function view(r: Run): S["Switchover"] {
   pass(r);
   const google = r.provider === "google", title = google ? "Google Workspace" : "Microsoft 365";
-  const k = !r.copying ? 0 : r.here || r.stage === "done" ? (r.stopped ? 0.4 : 1) : r.held ? 0.42 : Math.min(0.99, (Date.now() - r.since) / COPY);
+  const k = !r.copying ? 0 : r.here || r.stage === "done" ? (r.stopped ? 0.4 : 1) : r.held === "start" ? 0 : r.held ? 0.42 : Math.min(0.99, (Date.now() - r.since) / COPY);
   // One after another comes over; what is large takes longer.
   const taken = r.people.filter((p) => p.take), n = taken.length + r.teams.filter((t) => t.take).length;
   const shareOf = (i: number) => Math.max(0, Math.min(1, k * (n / 3) - i / 3 + k));
@@ -112,6 +113,7 @@ function view(r: Run): S["Switchover"] {
         if (over) out.dates = part(120, true, { events: 90 + p.name.length * 11, contacts: 20 + p.name.length * 7 });
       }
     }
+    if (r.held === "start") out.says = "Ready here, the copy comes next";
     if (bad) out.says = "Something does not come over yet. The platform tries again every few minutes, and nothing is lost: it is still there.";
     if (r.switched) out.invited = new Date(r.switched).toISOString();
     return out;
@@ -141,7 +143,8 @@ function view(r: Run): S["Switchover"] {
     what = r.full ? "All of it needs about 212 GB, and 96 GB are free on this server. Connect or book another one first, or leave something out." : `Everything is copied in the background while everyone goes on working at ${title}. Nobody notices, and you decide later when to switch.`;
     next = { text: "Start copying", operation: "copySwitchover" };
   } else if (r.stage === "copy") {
-    [says, what] = [`${percent} % is here`, `About 4 hours to go. Everyone goes on working at ${title}. What is new there comes over too.`];
+    [says, what] = [`${percent} % is here`, `About 4 hours to go. Everyone goes on working at ${title}. What is new there comes over too. On the way right now: the mail of Jonas Keller, the files of Anna Weber and 3 more.`];
+    if (!percent) [says, what] = ["Getting ready to copy", `The accounts and mailboxes here are ready. Now the part that copies is starting. How long it takes shows as soon as a little of it is here. You can close this page, and everyone goes on working at ${title}.`];
     if (r.miss) {
       [says, what] = ["Almost everything is here", `Still missing: the files of Mira Schulz. The platform tries again every few minutes. Nothing is lost, all of it is still at ${title}.`];
       next = { text: "Give it a little time. If it stays like this, let the assistant look into it." };

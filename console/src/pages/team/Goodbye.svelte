@@ -12,7 +12,7 @@
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
   import { bytes } from "../../lib/change";
-  import { appsOf, firstName, initials, nameOf, nextReader, peopleOf, type User } from "../../lib/team";
+  import { anyones, appsOf, firstName, initials, nameOf, nextReader, peopleOf, type User } from "../../lib/team";
   import { closings, fieldTime, whenAt } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -22,7 +22,6 @@
   import type { TeamData } from "./data";
   import { titleOf, type Device } from "./devices";
 
-  const PRIVATE = /^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|gmx|web|t-online|freenet|mail|posteo|proton|protonmail|pm)\.[a-z]{2,3}(\.[a-z]{2})?$/;
   let { u, d, box, onback, onchanged, onnavigate }: { u: User; d: TeamData; box?: components["schemas"]["Mailbox"]; onback: () => void; onchanged: () => Promise<void>; onnavigate: (href: string) => void } = $props();
   const first = $derived(firstName(u));
   const opens = $derived(appsOf(u, d.apps, d.groups));
@@ -30,7 +29,7 @@
   const outside = $derived.by(() => {
     const at = (x: User) => x.email?.split("@")[1]?.toLowerCase();
     const home = at(u);
-    return !box && !!home && !PRIVATE.test(home) && peopleOf(d.users).some((x) => x.username !== u.username && at(x) === home);
+    return !box && !!home && !anyones(home) && peopleOf(d.users).some((x) => x.username !== u.username && at(x) === home);
   });
   // What only they can open there, nobody opens after them: the app says so of itself.
   const sealed = $derived(opens.filter((a) => a.sealed));

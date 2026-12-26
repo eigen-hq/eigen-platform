@@ -89,7 +89,10 @@ type switchRun struct {
 	// Copying, Here, Asked, Switched and Ended are when each began: the
 	// copy, when all of it was here first, the yes to the switch, the
 	// switch, and the end.
-	Copying  *time.Time `json:"copying,omitempty"`
+	Copying *time.Time `json:"copying,omitempty"`
+	// Began is when the first of it came over: how long the rest takes is
+	// reckoned from there, not from the preparing before it.
+	Began    *time.Time `json:"began,omitempty"`
 	Here     *time.Time `json:"here,omitempty"`
 	Asked    *time.Time `json:"asked,omitempty"`
 	Switched *time.Time `json:"switched,omitempty"`

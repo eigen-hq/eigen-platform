@@ -10,7 +10,7 @@
   import { itemPath } from "../../lib/route";
   import { andList } from "../../lib/deploy";
   import { plural } from "../../lib/text";
-  import { appsOf, freeLogin, initials, letsIn, newPeople, newPerson, ordered, sameAs, untilWords, type User } from "../../lib/team";
+  import { appsOf, freeLogin, initials, letsIn, newPeople, newPerson, ordered, otherCompany, sameAs, untilWords, type User } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -53,10 +53,14 @@
   let picked = $state<string[]>(setup === "you" ? [ADMINS] : []);
   // Whether they work here or come from outside, for single apps and maybe for a while.
   // svelte-ignore state_referenced_locally
-  let from = $state<"here" | "outside">(outside ? "outside" : "here");
-  const guest = $derived(from === "outside");
+  let chose = $state<"" | "here" | "outside">(outside ? "outside" : "");
   let opens = $state<string[]>([]);
   let until = $state(0);
+  // An address of another company says it already (E-1337). It is only the start: what somebody chose, or tapped below, stays, so
+  // that another address never turns one kind into the other behind their back.
+  const other = $derived(script || setup || (line.match(/@/g) ?? []).length > 1 ? "" : otherCompany((own.email ?? newPerson(line).email).trim(), d.users, d.boxes?.domain));
+  const from = $derived(chose || (picked.length ? "here" : opens.length || until || other ? "outside" : "here"));
+  const guest = $derived(from === "outside");
   const may = $derived(letsIn(d.apps).sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name)));
   let busy = $state(false);
   let failed = $state<unknown>(null);
@@ -160,6 +164,7 @@
     picked = [];
     opens = [];
     until = 0;
+    chose = outside ? "outside" : "";
   }
 </script>
 
@@ -194,9 +199,10 @@
 {:else}
   <form onsubmit={send}>
     {#if failed}<Failure error={failed} />{/if}
-    {#if !script && !setup}<div class="from"><Seg label="Who it is" options={[["here", "Works here"], ["outside", "From outside"]]} bind:value={from} /></div>{/if}
+    {#if !script && !setup}<div class="from"><Seg label="Who it is" options={[["here", "Works here"], ["outside", "From outside"]]} bind:value={() => from, (v) => (chose = v)} /></div>{/if}
     <!-- svelte-ignore a11y_autofocus -->
     <input class="big" bind:value={line} aria-label={script ? "What it is called" : "Name or mail address"} placeholder={script ? "Nightly report" : setup === "you" ? "Your name or mail address" : guest ? "Name or mail address" : "Name or mail address, or several"} autocomplete="off" autofocus />
+    {#if other && guest && !chose}<p class="lacks" role="status">{other} is another company, so {first} comes in from outside and opens only what you tap. <button type="button" class="lk" onclick={() => (chose = "here")}>{first} works here</button></p>{/if}
     {#if setup === "colleague"}
       <div class="chips"><button type="button" class:on={picked.includes(ADMINS)} aria-pressed={picked.includes(ADMINS)} onclick={() => (picked = picked.includes(ADMINS) ? picked.filter((x) => x !== ADMINS) : [...picked, ADMINS])}>{#if picked.includes(ADMINS)}<Icon name="check" size={12} />{/if}Runs the cell with me</button></div>
     {/if}

@@ -112,8 +112,16 @@ About {~spell} to go.
 Copying has begun
   Das Kopieren hat begonnen
 
-It goes on by itself, also with this page closed.
-  Es läuft von selbst weiter, auch wenn du diese Seite schließt.
+Getting ready to copy
+  Das Kopieren wird vorbereitet
+
+// {title}: Google Workspace | Microsoft 365
+How long it takes shows as soon as a little of it is here. You can close this page, and everyone goes on working at {~title}.
+  Wie lange es dauert, steht hier, sobald ein kleiner Teil da ist. Du kannst die Seite schließen, und alle arbeiten bei {title} weiter.
+
+// {some}: …
+On the way right now: {~some}.
+  Gerade unterwegs: {some}.
 
 Almost everything is here
   Fast alles ist hier
@@ -195,6 +203,16 @@ Who and what came over until then is here. At {~title} nothing has changed.
 The cell's access there could not be removed by itself: please take it away.
   Entziehe der Plattform dort noch den Zugriff, das konnte sie nicht selbst.
 
+The copying does not start
+  Das Kopieren fängt nicht an
+
+// {title}: Google Workspace | Microsoft 365
+The part that copies has not reported yet. Nothing is lost, and all of it is still at {~title}.
+  Der Teil, der kopiert, hat sich noch nicht gemeldet. Es ist nichts verloren, alles liegt noch bei {title}.
+
+Let the assistant look into it.
+  Lass den Assistenten nachsehen.
+
 The mail stands still right now
   Die Mails stehen gerade still
 
@@ -216,6 +234,18 @@ It has run out, so ask for a new one first.
 // {count}: …
 It works for {~count}.
   Er gilt noch {count|1 more minute=eine Minute|{count}}.
+
+First everyone gets their account and mailbox here: {#ready} of {#all} are ready.
+  Zuerst bekommen alle hier ihr Konto und ihr Postfach: {ready} von {all} sind fertig.
+
+The accounts and mailboxes here are ready. Now the part that copies is starting.
+  Die Konten und Postfächer hier sind fertig. Jetzt startet der Teil, der kopiert.
+
+The app for the files gets more room first.
+  Die App für die Dateien bekommt zuerst mehr Platz.
+
+The part that copies is looking through what is there.
+  Der Teil, der kopiert, sieht gerade durch, was alles da ist.
 
 // {what}: appointments and contacts | files | mail
 the {~what} of {whose}
@@ -264,6 +294,12 @@ Has no mailbox and no files there.
 // {title}: Google Workspace | Microsoft 365
 {~title} does not tell who reads it. Choose them under Mail once it is here.
   {title} verrät nicht, wer es liest. Wähle das unter „Mail“ aus, sobald es hier ist.
+
+Account and mailbox are being made
+  Konto und Postfach entstehen gerade
+
+Ready here, the copy comes next
+  Hier ist alles bereit, als Nächstes wird kopiert
 
 May not open the app for files, so their files wait. Give them access to it.
   Darf die App für Dateien noch nicht öffnen, deshalb warten die Dateien. Gib der Person Zugriff auf die App.

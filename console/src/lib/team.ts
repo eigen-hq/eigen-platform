@@ -201,6 +201,18 @@ export function newPerson(text: string): { name: string; email: string; username
   return { name, email, username };
 }
 
+/** A mail service anyone can have an address at: it says nothing about where somebody works. */
+export const anyones = (domain: string) => /^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|aol|gmx|web|t-online|freenet|mail|mailbox|posteo|proton|protonmail|pm|tutanota|tuta|fastmail|zoho|orange|laposte|libero)\.[a-z]{2,3}(\.[a-z]{2})?$/.test(domain);
+
+/** The other company an address is at, "" for one of ours, one at a mail service or one not typed to its end (E-1337). Ours are the domains
+ * staff have their addresses at, and with ours: before one is known, nobody can tell. */
+export function otherCompany(email: string, users: User[], cells = ""): string {
+  const at = (x = "") => (x.split("@")[1] ?? "").toLowerCase(), d = at(email);
+  const staff = staffOf(users).map((u) => at(u.email)).filter((x) => x && !anyones(x)), ours = [...staff, ...(cells ? [cells] : [])];
+  if (!staff.length || anyones(d) || !/^([a-z0-9-]+\.)+[a-z]{2,}$/.test(d)) return "";
+  return ours.some((o) => o.startsWith(d) || d.endsWith(`.${o}`) || o.endsWith(`.${d}`)) ? "" : d;
+}
+
 /** A list somebody pastes, one person per mail address: "Ben <ben@firma.de>, mira@firma.de". Empty for a single one. */
 export function newPeople(text: string): ReturnType<typeof newPerson>[] {
   const parts = text.split(/[,;\n]+/).filter((x) => x.trim()), one = (x: string) => (x.match(/@/g) ?? []).length === 1;
