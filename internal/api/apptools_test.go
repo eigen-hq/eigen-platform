@@ -126,6 +126,14 @@ func TestAppToolsActForTheRequester(t *testing.T) {
 		!slices.Equal(all[1].Targets, []string{"app/notes", "tool/whoami"}) || all[0].Outcome != store.Failed || all[2].Outcome != store.Failed {
 		t.Errorf("recorded %+v", all)
 	}
+	// The tool as findOperation names it, called as an operation, with what it
+	// takes as the body or in its arguments (E-1287).
+	for _, sent := range []map[string]any{{"body": map[string]any{"verbose": true}}, {"path": map[string]any{"name": "notes"}, "body": map[string]any{"arguments": map[string]any{"verbose": true}}}} {
+		code, body = h.do("POST", "/v0/operations/notes%20whoami", "agent", sent)
+		if params, _ := (*bodies)[len(*bodies)-1]["params"].(map[string]any); code != 200 || field(body, "isError") != false || params["name"] != "whoami" || field(params, "arguments", "verbose") != true || len(params["arguments"].(map[string]any)) != 1 {
+			t.Errorf("called as an operation with %v: %d %v, the app got %v", sent, code, body, params)
+		}
+	}
 }
 
 // An app without a login has nothing to check: it is open unless it names

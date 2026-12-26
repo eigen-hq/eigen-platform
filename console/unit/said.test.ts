@@ -16,17 +16,19 @@ test("a message shows the person's words alone", () => {
 
 test("a tap reads as what it said, not as what the platform told the agent", () => {
   const cases: [string, string][] = [
-    ["anna says to-do 3 is done: Set the MX record. Check with your tools whether it is, report it with checkTodo, then go on with the task.", "I did this: Set the MX record"],
-    ["anna will not do to-do 3: Set the MX record. It is off the list. Go on without it, and say in your answer what that means. They say: We move next week", "We leave this out: Set the MX record. We move next week"],
-    ["anna gave you the right to read the logs of wiki, in this task only. Make the call again and go on with the task.", "Yes, for this."],
-    ["anna said no to your request to restart wiki. Do not ask for it again: go on without it, and say in your answer what that means.", "No, you may not."],
-    ["Approved your proposal of step 4: setMail is applied.", "Yes, do it."],
-    ["Rejected.", "No."],
-    ["Rejected your change wiki-fix (update of wiki): not today", "No, not this change. not today"],
-    ["Go with option 2: Move it to m2", "Go with this: Move it to m2"],
-    ["The agent of task board-ask-1 answers, not a person:\n\nThe second one.", "The second one."],
+    ["anna says to-do 3 is done: Set the MX record. Check with your tools whether it is, report it with checkTodo, then go on with the task.", "Done: Set the MX record"],
+    ["anna will not do to-do 3: Set the MX record. It is off the list. Go on without it, and say in your answer what that means. They say: We move next week", "Left out: Set the MX record. We move next week"],
+    ["anna gave you the right to read the logs of wiki, in this task only. Make the call again and go on with the task.", "Allowed for this task"],
+    ["anna said no to your request to restart wiki. Do not ask for it again: go on without it, and say in your answer what that means.", "Not allowed"],
+    ["Approved your proposal of step 4: setMail is applied.", "Agreed"],
+    ["Rejected.", "Turned down"],
+    ["Rejected your change wiki-fix (update of wiki): not today", "Turned down this change: not today"],
+    ["Go with option 2: Move it to m2", "Chosen: Move it to m2"],
+    ["anna finished createEvidence with your link; it succeeded.", "Finished with the link"],
   ];
-  for (const [raw, want] of cases) assert.equal(said(raw).text, want);
+  for (const [raw, want] of cases) assert.deepEqual(said(raw), { text: want, tap: true });
+  assert.deepEqual(said("The platform told the agent something new.", true), { text: "News from the platform", tap: true });
+  assert.deepEqual(said("The agent of task board-ask-1 answers, not a person:\n\nThe second one."), { text: "The second one." });
   assert.deepEqual(newsOf("Your change wiki-fix (update of wiki) ended: Succeeded (done).\nRead the change"), { change: "wiki-fix", app: "wiki", ended: "Succeeded" });
   assert.equal(newsOf("Something else"), undefined);
 });

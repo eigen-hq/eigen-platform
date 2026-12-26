@@ -1,0 +1,723 @@
+// Written by `npm run words` in console from told.ts. Change the words there.
+acceptDeployMalware
+  {on} trotz eines Funds zulassen
+  Die Plattform trotz eines Funds zulassen
+addDatabaseClient
+  Einem Programm Zugriff auf die Datenbank von {on} geben
+  Einem Programm Zugriff auf die Datenbank von der Plattform geben
+addModelKey
+  Einen Schlüssel für die KI-Modelle anlegen
+adjustDeploy
+  Die Einrichtung von {on} anpassen
+  Die Einrichtung von der Plattform anpassen
+againDeploy
+  {on} neu einrichten
+  Die Plattform neu einrichten
+allowDeploy
+  Über Verbindungen von {on} nach außen entscheiden
+  Über Verbindungen von der Plattform nach außen entscheiden
+allowDevice
+  Einen unsicheren Computer zulassen
+answerMyRequest
+  Eine Rückfrage zur eigenen Anfrage beantworten
+answerRight
+  Über ein Recht für einen Agenten entscheiden
+answerTodo
+  Auf eine Bitte der Agenten antworten
+appendTaskItems
+  Die Schritte einer Aufgabe festhalten
+approveChange
+  Eine Änderung an {on} freigeben
+  Eine Änderung freigeben
+approveProposal
+  Dem Vorschlag eines Agenten zustimmen
+askAgent
+  {agent} fragen
+  Einen Agenten fragen
+askDataCopy
+  Um eine Kopie der Firmendaten für {on} bitten
+  Um eine Kopie der Firmendaten für die Plattform bitten
+askMachineBudget
+  Nach einem Budget für Server fragen
+askOfferedModels
+  Einen KI-Anbieter nach seinen Modellen fragen
+bookMachine
+  Einen Server dazubuchen
+callAgent
+  {agent} fragen
+  Einen Agenten fragen
+callAppApi
+  In {on} arbeiten
+  In der Plattform arbeiten
+callAppTool
+  In {on} arbeiten
+  In der Plattform arbeiten
+callMCPTool
+  Das Werkzeug {on} nutzen
+  Das Werkzeug nutzen
+callOperation
+  Die Plattform für {on} nutzen
+  Die Plattform nutzen
+callSwitchoverApp
+  Dateien und Kalender übertragen
+cancelDeploy
+  Die Einrichtung von {on} stoppen
+  Die Einrichtung von der Plattform stoppen
+cancelLeave
+  Den letzten Tag von {on} zurücknehmen
+  Den letzten Tag von der Plattform zurücknehmen
+changeGroupMembers
+  Die Mitglieder von {group} ({others}) ändern
+  Die Mitglieder von einer Gruppe ({others}) ändern
+  Die Mitglieder von {group} ändern
+  Die Mitglieder von einer Gruppe ändern
+checkMoveIn
+  Den Einzug prüfen
+checkPackages
+  Pakete auf Schadsoftware prüfen
+checkReach
+  Die Erreichbarkeit von {on} prüfen
+  Die Erreichbarkeit von der Plattform prüfen
+checkTodo
+  Die Aufgabe eines Menschen prüfen
+chooseSwitchover
+  Die Auswahl für den Umzug treffen
+claimTask
+  Eine Aufgabe übernehmen
+connectContextEntries
+  Zwei Einträge im Wissen verbinden
+connectMyNotices
+  Ein Handy für Nachrichten verbinden
+copyApp
+  {on} kopieren
+  Die Plattform kopieren
+copySwitchover
+  Das Kopieren vom alten Anbieter starten
+createBackup
+  {on} sichern
+  Die Plattform sichern
+createBackups
+  {on} sichern
+  Alle Apps sichern
+createBreach
+  Eine Datenpanne melden
+createBreachRegister
+  Die Liste aller Datenpannen erstellen
+createBreachReport
+  Die Meldung für die Behörde erstellen
+createContextEntry
+  Etwas mit dem Team teilen
+createDeploy
+  Mit der Einrichtung von {on} beginnen
+  Mit der Einrichtung von der Plattform beginnen
+createDeviceCode
+  Mit dem Hinzufügen eines Computers beginnen
+createEmergencySheet
+  Das Notfallblatt herunterladen
+createEvidence
+  Die Nachweise für eine Prüfung erstellen
+createExport
+  Einen Export von allem starten
+createGroup
+  {on} anlegen
+  Eine Gruppe anlegen
+createJoin
+  Mit dem Hinzufügen eines Servers beginnen
+createMailPassword
+  Ein Mail-Passwort für {on} anlegen
+  Ein Mail-Passwort für die Plattform anlegen
+createMailbox
+  Ein Postfach für {on} anlegen
+  Ein Postfach für die Plattform anlegen
+createMyData
+  Die eigenen Daten mitnehmen
+createMyRequest
+  Um {on} bitten
+  Um eine App bitten
+createNote
+  Eine Notiz anlegen
+createProcessingRecord
+  Das Verzeichnis der Verarbeitungen erstellen
+createPromise
+  Einen Termin zum Nachsehen vormerken
+createSSOClient
+  Die Anmeldung für {on} einrichten
+  Die Anmeldung für einen Dienst einrichten
+createSharedMailbox
+  Das geteilte Postfach {mailbox} anlegen
+  Das geteilte Postfach anlegen
+createTask
+  Den Agenten eine Aufgabe zu {on} geben
+  Den Agenten eine Aufgabe geben
+createTodo
+  Eine Aufgabe für einen Menschen notieren
+createUser
+  {on} hinzufügen
+  Ein Konto hinzufügen
+createUserData
+  Die Daten über {on} mitnehmen
+  Die Daten über die Plattform mitnehmen
+createUserToken
+  Ein neues App-Passwort für {on} anlegen
+  Ein neues App-Passwort für die Plattform anlegen
+decideAlert
+  Über einen Alarm zu {on} entscheiden
+  Über einen Alarm entscheiden
+decideLearning
+  Über die Rückfragen eines Agenten entscheiden
+decideRequest
+  Über eine Anfrage entscheiden
+declareGone
+  {on} als verloren melden
+  Die Plattform als verloren melden
+deleteContextEntry
+  Einen Eintrag im Wissen löschen
+deleteExport
+  Einen Export löschen
+deleteFind
+  Eine zurückgehaltene Datei löschen
+deleteGroup
+  {on} löschen
+  Eine Gruppe löschen
+deleteNote
+  Eine Notiz vergessen
+deleteTask
+  Ein Gespräch mit den Agenten löschen
+describeMachine
+  {on} beschreiben
+  Die Plattform beschreiben
+disconnectContextEntries
+  Zwei Einträge im Wissen trennen
+disconnectMyNotices
+  Ein eigenes Handy von den Nachrichten trennen
+doWork
+  Einen Schritt für die IT erledigen
+editAppFile
+  Eine Datei von {on} ändern
+  Eine Datei von der Plattform ändern
+endDuty
+  Einen Assistenten von den Rundgängen entbinden
+endMachineBudget
+  Das Budget für Server beenden
+endPlanned
+  Die geplanten Arbeiten an {on} beenden
+  Die geplanten Arbeiten an der Plattform beenden
+endSessions
+  {on} überall abmelden
+  Die Plattform überall abmelden
+endSupport
+  Den Zugriff für die Hilfe von {on} beenden
+  Den Zugriff für die Hilfe beenden
+eraseDevice
+  Einen Computer löschen
+findDevice
+  Einen wiedergefundenen Computer entsperren
+findMyDevice
+  Den eigenen Computer wieder entsperren
+finishAssistantSignin
+  Den eigenen Assistenten anmelden
+finishMyHandoff
+  Einen vorbereiteten Schritt abschließen
+finishSetup
+  Die Einrichtung von {on} abschließen
+  Die Einrichtung von der Plattform abschließen
+finishSwitchover
+  Den Umzug vom alten Anbieter abschließen
+finishTask
+  Eine Aufgabe abschließen
+forgetMyNote
+  Eine Notiz über sich entfernen
+getSwitchoverWork
+  Den Umzug vom alten Anbieter weiterführen
+giveSwitchoverAccess
+  Dem Umzug Zugriff auf den alten Anbieter geben
+grantSupport
+  {on} für die Hilfe hereinlassen
+  Jemanden für die Hilfe hereinlassen
+handOver
+  Einen Menschen dazuholen
+holdFind
+  Eine Datei mit Schadsoftware zurückhalten
+holdMailSender
+  Die Mails von {on} anhalten
+  Die Mails von der Plattform anhalten
+installApp
+  {on} installieren
+  Die Plattform installieren
+inviteUser
+  {on} einladen
+  Die Plattform einladen
+joinDevice
+  Einen Computer hinzufügen
+judgeRoom
+  Den Platz auf den Servern prüfen
+keepBackup
+  Ein Backup von {on} länger behalten
+  Ein Backup länger behalten
+keepMachine
+  {on} behalten
+  Die Plattform behalten
+liftBan
+  {on} wieder hereinlassen
+  Die Plattform wieder hereinlassen
+listAppFiles
+  Die Dateien von {on} durchsehen
+  Die Dateien von der Plattform durchsehen
+lockMailSender
+  Den Absender {on} sperren
+  Den Absender die Plattform sperren
+lockUser
+  {on} sperren
+  Die Plattform sperren
+lookBackupChanges
+  Ein Backup von {on} mit heute vergleichen
+  Ein Backup mit heute vergleichen
+lookForBackups
+  Nach Backups suchen
+loseDevice
+  Einen Computer als verloren melden
+loseMyDevice
+  Den eigenen Computer als verloren melden
+makeFirstAccount
+  Das erste Konto anlegen
+moveOutName
+  Den Namen der Plattform mitnehmen
+newAdminPassword
+  Ein neues Admin-Passwort für {on} anlegen
+  Ein neues Admin-Passwort für die Plattform anlegen
+planMachine
+  Arbeiten an {on} planen
+  Arbeiten an der Plattform planen
+planSetup
+  Passende Apps für die Firma suchen
+postTaskProgress
+  Den Stand einer Aufgabe melden
+postponeUpdate
+  Das Update von {on} verschieben
+  Das Update von der Plattform verschieben
+prepareRequest
+  Eine Anfrage vorbereiten
+purgeNote
+  Eine Notiz endgültig löschen
+putAppDocuments
+  Inhalte von {on} ins Wissen aufnehmen
+  Inhalte von der Plattform ins Wissen aufnehmen
+queryAppData
+  In die Daten von {on} schauen
+  In die Daten von der Plattform schauen
+rateAnswer
+  Eine Antwort bewerten
+readAppFile
+  Eine Datei von {on} lesen
+  Eine Datei von der Plattform lesen
+readAppHelp
+  Die Hilfe von {on} lesen
+  Die Hilfe von der Plattform lesen
+reconnectApp
+  {on} wieder mit dem Netz verbinden
+  Die Plattform wieder mit dem Netz verbinden
+registerAssistant
+  Einen Assistenten anmelden
+rejectChange
+  Eine Änderung an {on} ablehnen
+  Eine Änderung ablehnen
+releaseBackup
+  Ein Backup von {on} nicht länger behalten
+  Ein Backup nicht länger behalten
+releaseFind
+  Eine zurückgehaltene Datei freigeben
+releaseMailSender
+  Die Mails von {on} freigeben
+  Die Mails von der Plattform freigeben
+releasePromise
+  Einem Agenten ein Versprechen erlassen
+removeAdaptation
+  {on} auf das Original zurücksetzen
+  Die Plattform auf das Original zurücksetzen
+removeApp
+  {on} entfernen
+  Die Plattform entfernen
+removeBackupPlace
+  Einen Ort für Kopien der Backups entfernen
+removeCellModel
+  Das eigene KI-Modell {on} entfernen
+  Das eigene KI-Modell entfernen
+removeChannel
+  Den Kanal {on} für Warnungen entfernen
+  Den Kanal für Warnungen entfernen
+removeDNSZone
+  Der Plattform die DNS-Einträge von {on} entziehen
+  Der Plattform die DNS-Einträge entziehen
+removeDatabaseClient
+  Einem Programm den Zugriff auf die Datenbank von {on} nehmen
+  Einem Programm den Zugriff auf die Datenbank von der Plattform nehmen
+removeDevice
+  Einen Computer von der Liste nehmen
+removeDeviceApp
+  Eine App von den Firmencomputern entfernen
+removeDeviceWiFi
+  Das WLAN von den Firmencomputern entfernen
+removeGitAccess
+  Den Zugriff auf ein Git-Repository entfernen
+removeLeftover
+  Übrig gebliebene Daten von {on} löschen
+  Übrig gebliebene Daten von der Plattform löschen
+removeMCPServer
+  Das Werkzeug {on} trennen
+  Das Werkzeug trennen
+removeMachine
+  {on} herausnehmen
+  Die Plattform herausnehmen
+removeMailPassword
+  Ein Mail-Passwort von {on} beenden
+  Ein Mail-Passwort von der Plattform beenden
+removeMailbox
+  Das Postfach von {on} löschen
+  Das Postfach von der Plattform löschen
+removeModelKey
+  Einen Schlüssel für die KI-Modelle entfernen
+removeModelProvider
+  Den KI-Anbieter {on} trennen
+  Den KI-Anbieter trennen
+removeMyAppKey
+  Den eigenen Schlüssel für {on} entfernen
+  Den eigenen Schlüssel für die Plattform entfernen
+removeMyAssistant
+  Den eigenen Assistenten entfernen
+removeMyDevice
+  Den eigenen Computer von der Liste nehmen
+removeMyPhone
+  Das eigene Handy aus der Anmeldung entfernen
+removePingAddress
+  Die Ping-Adresse entfernen
+removePlace
+  Den Ort {on} entfernen
+  Den Ort die Plattform entfernen
+removeRating
+  Eine Bewertung zurücknehmen
+removeRemoteAgent
+  Den Agenten {on} von außen trennen
+  Den Agenten von außen trennen
+removeSSOClient
+  Die Anmeldung für {on} beenden
+  Die Anmeldung für einen Dienst beenden
+removeSharedMailbox
+  Das geteilte Postfach {mailbox} löschen
+  Das geteilte Postfach löschen
+removeSharedMailboxApp
+  {app} den Zugriff auf das geteilte Postfach {mailbox} nehmen
+  {app} den Zugriff auf das geteilte Postfach nehmen
+removeSharedMailboxPerson
+  {user} den Zugriff auf das geteilte Postfach {mailbox} nehmen
+  {user} den Zugriff auf das geteilte Postfach nehmen
+removeUser
+  {on} entfernen
+  Die Plattform entfernen
+replaceDeployMalware
+  Schädliche Pakete in {on} ersetzen
+  Schädliche Pakete in der Plattform ersetzen
+replaceDeployPackages
+  Schädliche Pakete in {on} ersetzen
+  Schädliche Pakete in der Plattform ersetzen
+replacePassword
+  Das alte Passwort von {on} ungültig machen
+  Das alte Passwort von der Plattform ungültig machen
+replyTask
+  Einem Agenten antworten
+reportDevice
+  Den Zustand eines Computers melden
+reportProblem
+  Ein Problem mit {on} melden
+  Ein Problem melden
+requestRight
+  Um ein Recht bitten
+resetAppCapabilities
+  Den Zweck von {on} zurücksetzen
+  Den Zweck von der Plattform zurücksetzen
+resetSecondFactor
+  Das verlorene Handy von {on} trennen
+  Das verlorene Handy von der Plattform trennen
+restartApp
+  {on} neu starten
+  Die Plattform neu starten
+restoreApp
+  {on} aus einem Backup zurückholen
+  Die Plattform aus einem Backup zurückholen
+restoreDatabase
+  Die Datenbank von {on} auf einen früheren Stand zurückholen
+  Die Datenbank von der Plattform auf einen früheren Stand zurückholen
+restoreMail
+  Die Postfächer aus einem Backup zurückholen
+restoreMyNote
+  Eine Notiz über sich zurückholen
+restoreNote
+  Eine Notiz zurückholen
+restorePromise
+  Ein Versprechen eines Agenten wieder einfordern
+resumeUpdate
+  Das Update von {on} wieder freigeben
+  Das Update von der Plattform wieder freigeben
+runAppCommand
+  Einen Befehl in {on} ausführen
+  Einen Befehl in der Plattform ausführen
+runAppSql
+  Die Datenbank von {on} abfragen
+  Die Datenbank von der Plattform abfragen
+runPlan
+  Einen Plan abarbeiten
+sendMoveInvites
+  Die Einladungen nach dem Einzug verschicken
+sendRemoteMessage
+  Den Agenten {on} von außen fragen
+  Den Agenten von außen fragen
+serveTools
+  Einem Assistenten seine Werkzeuge geben
+setAccess
+  Den Zugriff auf {on} ändern
+  Den Zugriff auf die Plattform ändern
+setAdaptation
+  {on} anpassen
+  Die Plattform anpassen
+setAppBandwidth
+  Die Bandbreite von {on} begrenzen
+  Die Bandbreite von der Plattform begrenzen
+setAppCapabilities
+  Den Zweck von {on} festlegen
+  Den Zweck von der Plattform festlegen
+setAppCredentials
+  Zugangsdaten für {on} eintragen
+  Zugangsdaten für die Plattform eintragen
+setAppSetup
+  Die Einrichtung von {on} ändern
+  Die Einrichtung von der Plattform ändern
+setAppTools
+  Die Zusammenarbeit von {on} mit anderen Apps ändern
+  Die Zusammenarbeit von der Plattform mit anderen Apps ändern
+setAssistantSettings
+  Die Regeln für Assistenten ändern
+setBackupPlace
+  Einen Ort für Kopien der Backups einrichten
+setBackupSettings
+  Die Aufbewahrung der Backups ändern
+setBackupTarget
+  Den Ort der Backups ändern
+setCellModel
+  Das eigene KI-Modell {on} einrichten
+  Das eigene KI-Modell einrichten
+setChannel
+  Den Kanal {on} für Warnungen einrichten
+  Den Kanal für Warnungen einrichten
+setCompany
+  Die Angaben zur Firma ändern
+setDNSRecords
+  DNS-Einträge von {on} setzen
+  DNS-Einträge setzen
+setDNSZone
+  Der Plattform die DNS-Einträge von {on} überlassen
+  Der Plattform die DNS-Einträge überlassen
+setDeployCapabilities
+  Den Zweck von {on} festlegen
+  Den Zweck von der Plattform festlegen
+setDeployCredentials
+  Zugangsdaten für {on} eintragen
+  Zugangsdaten für die Plattform eintragen
+setDeployManifest
+  Den Bedarf von {on} aufschreiben
+  Den Bedarf von der Plattform aufschreiben
+setDeployUpdates
+  Die Updates von {on} festlegen
+  Die Updates von der Plattform festlegen
+setDeviceApp
+  Eine App auf die Firmencomputer bringen
+setDeviceSettings
+  Die Einstellungen der Firmencomputer ändern
+setDeviceWiFi
+  Den Firmencomputern das WLAN geben
+setExpectedHosts
+  Die Verbindungen von {on} nach außen bestätigen
+  Die Verbindungen von der Plattform nach außen bestätigen
+setExportSchedule
+  Den Rhythmus der Exporte ändern
+setExtra
+  Einen Zusatzdienst umschalten
+setFileRoom
+  Den Platz für Dateien ändern
+setGitAccess
+  Der Plattform Zugriff auf ein Git-Repository geben
+setGroupStructure
+  {on} ändern
+  Eine Gruppe ändern
+setGuestApps
+  Den Zugriff von {on} ändern
+  Den Zugriff von der Plattform ändern
+setKnowledgeSearch
+  Die Suche im Wissen ändern
+setLeave
+  Den letzten Tag von {on} festlegen
+  Den letzten Tag von der Plattform festlegen
+setLoginPolicy
+  Die Regeln für die Anmeldung ändern
+setMCPServer
+  Das Werkzeug {on} verbinden
+  Das Werkzeug verbinden
+setMail
+  Den Mailserver einstellen
+setMailDomain
+  Die Mail-Domain ändern
+setMalwareScanner
+  Die Prüfung auf Schadsoftware ändern
+setModelRouting
+  Die Auswahl des KI-Modells ändern
+setModels
+  Die KI-Modelle einrichten
+setModelsBudget
+  Das Budget für die KI festlegen
+setMyAppKey
+  Den eigenen Schlüssel für {on} hinterlegen
+  Den eigenen Schlüssel für die Plattform hinterlegen
+setMyMailAddress
+  Die eigene Mailadresse ändern
+setMyPreferences
+  Die eigenen Einstellungen ändern
+setOwnAppsPolicy
+  Die Regeln für eigene Apps ändern
+setPingAddress
+  Die Ping-Adresse einrichten
+setPlace
+  Den Ort {on} ändern
+  Den Ort die Plattform ändern
+setPlatformUpdate
+  Den Zeitpunkt für Updates der Plattform ändern
+setProcessing
+  Das Verzeichnis der Verarbeitungen ändern
+setProtection
+  Den Schutz der Plattform ändern
+setReach
+  Die Erreichbarkeit von {on} ändern
+  Die Erreichbarkeit von der Plattform ändern
+setReachRules
+  Die Zugangsregeln von {on} ändern
+  Die Zugangsregeln von der Plattform ändern
+setRemoteAgent
+  Den Agenten {on} von außen verbinden
+  Den Agenten von außen verbinden
+setRounds
+  Den Rhythmus der Rundgänge ändern
+setRouteLimits
+  Die Aufrufe von {on} begrenzen
+  Die Aufrufe von der Plattform begrenzen
+setSenderLimit
+  Die Grenze eines Absenders ändern
+setSensorAllowed
+  Die Ausnahmen für {on} beim Schutz vor Schadsoftware ändern
+  Die Ausnahmen für die Plattform beim Schutz vor Schadsoftware ändern
+setSharedMailboxApp
+  {app} Zugriff auf das geteilte Postfach {mailbox} geben
+  {app} Zugriff auf das geteilte Postfach geben
+setSharedMailboxPerson
+  {user} Zugriff auf das geteilte Postfach {mailbox} geben
+  {user} Zugriff auf das geteilte Postfach geben
+setUnderAttack
+  Den Schutz von {on} vor Angriffen umschalten
+  Den Schutz von der Plattform vor Angriffen umschalten
+setUpdateSettings
+  Den Zeitpunkt der Updates ändern
+setWebAccess
+  Den Zugriff der Agenten auf das Web ändern
+shareMailbox
+  Das Postfach von {on} mit anderen teilen
+  Das Postfach von der Plattform mit anderen teilen
+signOutAssistant
+  Einen eigenen Assistenten abmelden
+signOutAssistants
+  Alle eigenen Assistenten abmelden
+snoozeInbox
+  Etwas auf später verschieben
+sortAlert
+  Einen Alarm zu {on} einordnen
+  Einen Alarm einordnen
+speak
+  Einen Text vorlesen
+startDeploy
+  {on} einrichten
+  Die Plattform einrichten
+startExportDownload
+  Einen Export von allem herunterladen
+startMoveIn
+  Den Einzug beginnen
+startSwitchover
+  Den Umzug vom alten Anbieter beginnen
+stopSwitchover
+  Den Umzug vom alten Anbieter stoppen
+stopTask
+  Eine Aufgabe stoppen
+switchDevices
+  Das Hinzufügen von Computern umschalten
+switchOnAssistant
+  Den eigenen Assistenten einschalten
+switchOver
+  Den Wechsel vom alten Anbieter auslösen
+switchSource
+  Die Quelle von {on} wechseln
+  Die Quelle von der Plattform wechseln
+takeAgentRight
+  {agent} ein Recht wieder nehmen
+  Einem Agenten ein Recht wieder nehmen
+takeBackCommandRule
+  Eine Regel für Befehle in {on} zurücknehmen
+  Eine Regel für Befehle in der Plattform zurücknehmen
+takeMailAgain
+  Mails von außen wieder annehmen
+takeRight
+  Einem Agenten ein Recht wieder nehmen
+takeSensorHits
+  Auffälligkeiten melden
+takeSwitchoverKey
+  Den Schlüssel des alten Anbieters annehmen
+takeWork
+  Eine Aufgabe der IT übernehmen
+testChannel
+  Den Kanal {on} für Warnungen testen
+  Den Kanal für Warnungen testen
+transcribe
+  Gesprochenes aufschreiben
+tryMyNotices
+  Eine Probenachricht ans eigene Handy schicken
+undoAction
+  Einen Schritt mit {on} zurücknehmen
+  Einen Schritt zurücknehmen
+undoChange
+  Eine Änderung an {on} zurücknehmen
+  Eine Änderung zurücknehmen
+unlockUser
+  {on} entsperren
+  Die Plattform entsperren
+updateAgent
+  {agent} ändern
+  Einen Agenten ändern
+updateApp
+  {on} ändern
+  Die Plattform ändern
+updateBreach
+  Den Fall einer Datenpanne ändern
+updateContextEntry
+  Einen Eintrag im Wissen ändern
+updateMyAssistant
+  Den eigenen Assistenten ändern
+updateNote
+  Eine Notiz berichtigen
+updateSSOClient
+  Die Anmeldung für {on} ändern
+  Die Anmeldung für einen Dienst ändern
+updateSetup
+  Die Einrichtung fortsetzen
+updateUser
+  Das Konto von {on} ändern
+  Das Konto von der Plattform ändern
+uploadAttachment
+  Den Agenten eine Datei schicken
+uploadDeploy
+  Die Dateien von {on} hochladen
+  Die Dateien von der Plattform hochladen
+withdrawMyRequest
+  Die eigene Anfrage zurückziehen

@@ -25,6 +25,9 @@ const TaskHeader = "X-Cell-Task"
 // (internal/api.StepHeader).
 const StepHeader = "X-Cell-Step"
 
+// ZoneHeader is the company's time zone (internal/api.ZoneHeader).
+const ZoneHeader = "X-Cell-Zone"
+
 // CallHeader names a tool call by its place in the task's transcript, so
 // the API runs a change once though the agent restarts (internal/api.
 // CallHeader, E-184).

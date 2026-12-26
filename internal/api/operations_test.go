@@ -326,7 +326,7 @@ func TestAgentCallsAnyOperation(t *testing.T) {
 		t.Errorf("someone they did not name: %d %v", code, body)
 	}
 	var kept plan
-	if p := proposal(); p == nil || json.Unmarshal([]byte(p.Values), &kept) != nil || !strings.Contains(kept.Steps[0].Says, "name ben") {
+	if p := proposal(); p == nil || json.Unmarshal([]byte(p.Values), &kept) != nil || kept.Steps[0].Says != "Lock Ben" {
 		t.Errorf("the plan: %+v", kept)
 	}
 	// A decision is made for them only when they asked for it.
@@ -501,5 +501,19 @@ func TestA2ADecisions(t *testing.T) {
 	var cr cellv1.ChangeRequest
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: "notes-restart"}, &cr); err != nil || cr.Spec.Approval.Decision != "Approved" || cr.Spec.Approval.By != "admin-user" {
 		t.Errorf("the change: %v %+v", err, cr.Spec.Approval)
+	}
+}
+
+// Models call an app by "app": that is its name, in the path as elsewhere
+// (E-1219).
+func TestAnotherNameInThePath(t *testing.T) {
+	op, err := callableOf("restartApp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := planOperation{Operation: "restartApp", Path: strs{"app": "nextcloud"}}
+	op.place(&p)
+	if err := op.check(p, nil); err != nil || p.Path["name"] != "nextcloud" || len(p.Path) != 1 {
+		t.Errorf("%v: %v", p.Path, err)
 	}
 }

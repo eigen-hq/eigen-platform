@@ -21,6 +21,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/say"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -493,11 +494,9 @@ func (s *Server) personActions(ctx context.Context, u *keycloak.User, own bool, 
 			return err
 		}
 		for _, a := range page {
-			switch {
-			case a.ActorKind == store.ByPerson && a.Actor == u.Username:
+			if a.ActorKind == store.ByPerson && a.Actor == u.Username {
 				d.Actions = append(d.Actions, a)
-			case own && (a.Action == "setLeave" || a.Action == "cancelLeave"):
-			default:
+			} else if a, ok := onAccount(a, u.Username, own); ok {
 				d.OnAccount = append(d.OnAccount, a)
 			}
 		}
@@ -506,6 +505,42 @@ func (s *Server) personActions(ctx context.Context, u *keycloak.User, own bool, 
 		}
 		f.Before = page[len(page)-1].ID
 	}
+}
+
+// onAccount is what action a of somebody else did to username, without what it
+// did to others. One go does several things (E-1033), so what may not be told
+// is looked for in each of its parts, not only in its name.
+func onAccount(a store.Action, username string, own bool) (store.Action, bool) {
+	secret := func(action string) bool { return own && (action == "setLeave" || action == "cancelLeave") }
+	theirs := func(targets []string) []string {
+		var out []string
+		for _, t := range targets {
+			if !strings.HasPrefix(t, "user/") || t == "user/"+username {
+				out = append(out, t)
+			}
+		}
+		return out
+	}
+	var parts []store.Part
+	hidden := secret(a.Action)
+	for _, p := range a.Parts {
+		switch {
+		case !slices.Contains(p.Targets, "user/"+username):
+		case secret(p.Action):
+			hidden = true
+		default:
+			p.Targets = theirs(p.Targets)
+			parts = append(parts, p)
+		}
+	}
+	if hidden && len(parts) == 0 {
+		return a, false
+	}
+	if withParts[a.Action] || a.Action == "undoAction" {
+		a.Detail = "" // it tells of the whole go
+	}
+	a.Targets, a.Parts = theirs(a.Targets), parts
+	return a, true
 }
 
 // personKnown is what else the platform's database holds by the account.
@@ -715,7 +750,7 @@ func (d *personData) at(lang string, t time.Time) string {
 	if lang == "de" {
 		return say.Times(lang, text, d.zone)
 	}
-	return cell.LocalTimes(text, d.zone)
+	return inwords.LocalTimes(text, d.zone)
 }
 
 // title is what a conversation is about: how its person began it.
@@ -795,7 +830,7 @@ func (d *personData) page(lang string) personPage {
 		}
 	}
 	for _, x := range a.Phones {
-		account.Rows = append(account.Rows, row(in("Second factor"), strings.TrimSpace(x.Name+" "+at(x.Added))))
+		account.Rows = append(account.Rows, row(in("Code from the phone"), strings.TrimSpace(x.Name+" "+at(x.Added))))
 	}
 	for _, x := range a.Assistants {
 		account.Rows = append(account.Rows, row(in("Assistant with access"), x.Name+", "+at(x.Since)))

@@ -54,16 +54,23 @@ if has '\.go$|^go\.(mod|sum)$|^(api|catalog|cmd|deploy|docs/guide|internal|test/
   if has '^test/e2e/|^go\.(mod|sum)$'; then step go vet e2e; go vet -tags 'e2e dr' ./test/e2e/...; fi
 fi
 
-if has '^console/|^api/openapi\.yaml$|^Dockerfile$'; then
+if has '^console/|^api/openapi\.yaml$|^(Dockerfile|\.dockerignore)$'; then
   step console
-  # The image builds the console, unit tests included, from what the Dockerfile copies.
-  for f in $(grep -rhoE '"\.\./\.\./[^"]+"' console/mock console/unit | tr -d '"' | sed 's#^\.\./\.\./##; s#/$##' | sort -u); do
-    [ ! -e "$f" ] || sed '/ AS build$/,$d' Dockerfile | grep '^COPY ' | grep -qF -- " $f " ||
-      { echo "console/mock or console/unit reads $f, which the Dockerfile does not copy for the console's build: add it there"; exit 1; }
-  done
   ( cd console
     if [ ! -d node_modules ] || has '^console/package(-lock)?\.json$'; then npm ci --no-audit --no-fund; fi
     npm run build )
+  # The image runs these tests too, and there lies only what the Dockerfile copies for the console and
+  # .dockerignore lets through. So once more in a folder with just that, or only main's build tells (E-1301).
+  step "console's unit tests with the files the image has"
+  IMAGE=$(mktemp -d)
+  FROM=$(sed '/ AS build$/,$d' Dockerfile | awk '$1 == "COPY" && $2 !~ /^--/ { for (i = 2; i < NF; i++) print $i }')
+  for f in $FROM; do
+    while read -r let; do case $f in ("$let"|"$let"/*) echo "$f"; break ;; esac; done < <(sed -n 's/^!//p' .dockerignore)
+  done | xargs git ls-files -co --exclude-standard -- | while read -r f; do [ ! -f "$f" ] || echo "$f"; done | tar -cf - -T - | tar -xf - -C "$IMAGE"
+  ln -s "$PWD/console/node_modules" "$IMAGE/console/node_modules"
+  ( cd "$IMAGE/console" && node --test --test-reporter=dot unit/*.test.ts ) ||
+    { echo "passes in the repo, not in the image: a file the tests read is missing in the Dockerfile's COPY lines or in .dockerignore (tried in $IMAGE)"; exit 1; }
+  rm -rf "$IMAGE"
 fi
 
 SH=$(grep -E '\.sh$' <<<"$CODE" | while read -r f; do [ -f "$f" ] && echo "$f"; done || true)

@@ -19,8 +19,8 @@ Sorted out as harmless. It stays in the record with your name.
 ${address} gets in again. The detection only counts what it does from now on.
   ${address} kommt wieder herein. Die Erkennung zählt nur, was ab jetzt passiert.
 
-Done. Whoever has no second factor sets one up at their next sign-in.
-  Erledigt. Wer noch keinen zweiten Faktor hat, richtet ihn bei der nächsten Anmeldung ein.
+Done. Whoever signs in with a password alone connects their phone at the next sign-in.
+  Erledigt. Wer sich bisher nur mit dem Passwort anmeldet, verbindet beim nächsten Anmelden sein Handy.
 
 ended in the console
   in der Console beendet
@@ -40,7 +40,7 @@ ${names(missing.map((n) => first(users, n)))} ${missing.length === 1 ? "signs" :
 A stolen password is enough to get in.
   Ein gestohlenes Passwort reicht dann, um hereinzukommen.
 
-Ask for a second factor
+Ask everyone for the code
   Zweiten Faktor verlangen
 
 Done. They set it up at their next sign-in.

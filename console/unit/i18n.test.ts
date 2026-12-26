@@ -2,7 +2,8 @@
 // and are put in when it is built, so a name never goes through them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { globSync, readFileSync } from "node:fs";
+import { globSync } from "node:fs";
+import { operations } from "../i18n/deeds.ts";
 import { find } from "../i18n/find.ts";
 import { put } from "../i18n/put.ts";
 import { read } from "../i18n/words.ts";
@@ -33,6 +34,15 @@ test("words keep the code of their text, in the order and the forms their langua
   assert.match(inGerman("src/x.ts", code, `${key}\n  \${n} Apps warten\n`).wrong[0]!.why, /\{who\} is missing/);
   assert.match(inGerman("src/x.ts", code, `${key}\n  Auf \${who} warten \${plural(n, "App|Apps")}\n`).wrong[0]!.why, /knows no plural/);
   assert.match(inGerman("src/x.svelte", "<p>See <b>all</b> of it</p>", "See <b>all</b> of it\n  Alles ansehen\n").wrong[0]!.why, /tags/);
+});
+
+test("words that call what the file only writes in a text are refused, or the page breaks in that language alone", () => {
+  // The move broke in German when it waited for Microsoft's code: its words called day(), and the file only wrote "day" in a text.
+  const code = '<script lang="ts">import { dayIn } from "./time"; const now = r.when === "day" || r.day;</script><p>Started {dayIn(t)} on the first day.</p>';
+  const key = "Started {dayIn(t)} on the first day.";
+  assert.match(inGerman("src/x.svelte", code, `${key}\n  {day(t)} gestartet, {dayIn(t)}.\n`).wrong[0]!.why, /knows no day/);
+  assert.deepEqual(inGerman("src/x.svelte", code, `${key}\n  Gestartet: {dayIn(t)}.\n`).wrong, []);
+  assert.match(inGerman("src/x.ts", 'const a = (n: Day) => `${n} a day`; const b = x.day;', "${n} a day\n  ${day(n)} am Tag, ${n}\n").wrong[0]!.why, /knows no day/);
 });
 
 test("a tail that starts with a comma may lose it", () => {
@@ -68,13 +78,7 @@ test("a German module has everything the one it stands in for has", async () => 
 
 test("every action and every step of an agent is told in both languages", async () => {
   const [en, de] = [await import("../src/lib/told.ts"), (await import("../i18n/de/lib/told.ts")) as typeof import("../src/lib/told.ts") & { knows: (verb: string) => boolean }];
-  const ops: { read: string[]; change: string[] } = { read: [], change: [] };
-  let method = "";
-  for (const l of readFileSync("../api/openapi.yaml", "utf8").split("\n")) {
-    method = /^ {4}(get|post|put|patch|delete):$/.exec(l)?.[1] ?? method;
-    const op = /^ {6}operationId: (\w+)/.exec(l)?.[1];
-    if (op) ops[method === "get" ? "read" : "change"].push(op);
-  }
+  const ops = operations();
   for (const [lang, told] of [["src", en.TOLD], ["i18n/de", de.TOLD]] as const)
     assert.deepEqual(ops.change.filter((o) => !(o in told)), [], `${lang}/lib/told.ts has no words for these operations: say what they do`);
   assert.deepEqual(Object.keys(en.TOLD).sort(), Object.keys(de.TOLD).sort());

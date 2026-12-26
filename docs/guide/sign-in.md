@@ -1,6 +1,6 @@
 ---
 title: "How people sign in"
-summary: "One account for the console, the apps and outside services: the sign-in page, the second factor, how long a sign-in lasts, and how to stay signed in on a device of your own."
+summary: "One account for the console, the apps and outside services: the sign-in page, the code from your phone, how long a sign-in lasts, and how to stay signed in on a device of your own."
 area: How it works
 order: 5
 icon: lock
@@ -41,9 +41,9 @@ After ten wrong passwords in a row, the sign-in blocks the account for a while, 
 
 To sign out, people open Settings (their initials at the top right) and press **Sign out** at its end.
 
-## The second factor
+## The code from the phone
 
-A second factor is a 6-digit code from an authenticator app on the person's phone, typed after the password. As the cell ships, everyone needs one. An admin can change that in the sign-in rules. A person who has none yet sets one up before they get in: they scan a code with the authenticator app and type the six digits it shows. On the phone itself there is nothing to scan: one press hands the key to the app.
+After the password people type a 6-digit code from an authenticator app on their phone (often called a second factor), so a stolen password alone opens nothing. As the cell ships, everyone needs one. An admin can change that in the sign-in rules. A person who has none yet connects their phone before they get in: they scan a code with the authenticator app and type the six digits it shows. On the phone itself there is nothing to scan: one press hands the key to the app.
 
 ## How long a sign-in lasts
 
@@ -89,4 +89,4 @@ It counts sign-ins, not use: a person who stays signed in, or an app that keeps 
 - Opening `https://console.{{domain}}` sends people to the sign-in page when they are not signed in, and back to the page they came from after.
 - Session times are as the cell ships: 12 hours without use and 7 days, or 30 and 90 days for who ticked to stay. Access tokens last 5 minutes and are renewed behind the scenes. A lock, a role change or a group change made in the platform counts at once; one made in the identity's own console, up to 30 seconds later, or up to 5 minutes later when the sign-in goes away right after it.
 - An app may keep its own session after a sign-out. **Sign out everywhere**, by an admin, ends the cell's sessions (Guide: Remove a person, or bring them back).
-- The sign-in rules are for people. A script's machine account signs in with an app password and no second factor; agents and apps sign in with tokens of their own.
+- The sign-in rules are for people. A script's machine account signs in with an app password and no code; agents and apps sign in with tokens of their own.

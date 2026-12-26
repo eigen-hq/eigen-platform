@@ -1,5 +1,5 @@
-This shared mailbox is not there any more
-  Dieses geteilte Postfach gibt es nicht mehr
+There is no shared mailbox called {name}
+  Es gibt kein geteiltes Postfach namens {name}
 
 It takes small letters, digits, dots, dashes and underscores.
   Möglich sind Kleinbuchstaben, Ziffern, Punkte, Bindestriche und Unterstriche.

@@ -140,12 +140,19 @@ export async function hand({ page: first, dir, home, phone, mails, code, files, 
         if (!thing) return `Nummer ${args[0]} gibt es nicht.`;
         await tap(thing.x, thing.y);
         return { did: "press", what: thing.words || `ohne Worte bei ${Math.round(thing.x)} ${Math.round(thing.y)}` };
-      case "tippen":
+      case "tippen": {
         if (!thing || args[1] === undefined) return "Sag Nummer und Text.";
         await tap(thing.x, thing.y);
         await page.keyboard.press("ControlOrMeta+A");
-        await page.keyboard.type(args[1], { delay: 5 });
+        // The browser's field for a day or a time has parts of its own, and the press lands in one of them. A person
+        // sees that and puts it right: so what they wrote goes in whole.
+        const kind = await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.type ?? "");
+        const day = /(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/.exec(args[1]), time = /(\d{1,2}):(\d{2})/.exec(args[1]);
+        const parts = [kind.startsWith("date") && day && `${day[3]}-${day[2]!.padStart(2, "0")}-${day[1]!.padStart(2, "0")}`, /time/.test(kind) && time && `${time[1]!.padStart(2, "0")}:${time[2]}`].filter(Boolean);
+        if (parts.length === (kind === "datetime-local" ? 2 : 1)) await page.locator(":focus").fill(parts.join("T")).catch(() => page.keyboard.type(args[1]!, { delay: 5 }));
+        else await page.keyboard.type(args[1], { delay: 5 });
         return { did: "type", what: `${args[1]}  → ${thing.words}` };
+      }
       case "waehlen": {
         if (!thing?.options || !args[1]) return "Das ist keine Liste zum Wählen.";
         const at = await page.evaluateHandle(([x, y]) => document.elementsFromPoint(x!, y!).find((e) => e.tagName === "SELECT") ?? null, [thing.x, thing.y]);

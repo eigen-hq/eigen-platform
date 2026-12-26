@@ -49,6 +49,8 @@ type planStep struct {
 	// and Means what follows from it that nothing takes back (E-1035).
 	Says  string `json:"says,omitempty" said:"platform"`
 	Means string `json:"means,omitempty" said:"platform"`
+	// With are the values of an operation step that Says does not name.
+	With []callValue `json:"with,omitempty"`
 	// Offer is the rule an admin's yes on a call or tool step of an agent's
 	// plan may make (E-608): the places that may differ, or why calls like
 	// it are never learned. The platform writes it, as it writes Says.
@@ -242,7 +244,7 @@ func (s *Server) checkPlan(ctx context.Context, c *Caller, p *plan) error {
 		if err != nil {
 			return stepError(i, err)
 		}
-		st.Says, st.Means = does.Says, does.Means
+		st.Says, st.Means, st.With = does.Says, does.Means, does.With
 		k.makes(st)
 	}
 	groupOffers(p.Steps)
@@ -277,6 +279,21 @@ func (k *planKnows) hasUser(name string) bool {
 	return slices.ContainsFunc(k.users, func(u keycloak.User) bool { return u.Username == name && u.Removed == nil })
 }
 
+// ofApp makes an operation step that calls an app's tool a tool step, which
+// says what the app does.
+func (st *planStep) ofApp() {
+	if st.Operation == nil || st.Tool != nil {
+		return
+	}
+	if st.Operation.ofApp(); st.Operation.Operation != callTool {
+		return
+	}
+	t := planTool{App: st.Operation.Path["name"], Tool: st.Operation.Path["tool"]}
+	if raw := st.Operation.Body["arguments"]; raw == nil || json.Unmarshal(raw, &t.Arguments) == nil {
+		st.Tool, st.Operation = &t, nil
+	}
+}
+
 // makes adds what a step makes, for the steps after it.
 func (k *planKnows) makes(st *planStep) {
 	if app, _, ok := st.appCall(); ok {
@@ -293,7 +310,8 @@ func (k *planKnows) makes(st *planStep) {
 }
 
 // checkStep checks a step and gives what it says.
-func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, k *planKnows) (deed, error) {
+func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, k *planKnows) (callWords, error) {
+	st.ofApp()
 	kinds := 0
 	for _, set := range []bool{st.Group != nil, st.Members != nil, st.Person != nil, st.Access != nil, st.Command != nil, st.Tool != nil, st.Call != nil, st.Operation != nil} {
 		if set {
@@ -301,12 +319,13 @@ func (s *Server) checkStep(ctx context.Context, c *Caller, st *planStep, k *plan
 		}
 	}
 	if kinds != 1 {
-		return deed{}, errorf(http.StatusBadRequest, "a step is exactly one of group, members, person, access, command, tool, call or operation")
+		return callWords{}, errorf(http.StatusBadRequest, "a step is exactly one of group, members, person, access, command, tool, call or operation")
 	}
-	says := func(line string, err error) (deed, error) { return deed{Says: line}, err }
+	says := func(line string, err error) (callWords, error) { return callWords{deed: deed{Says: line}}, err }
 	switch {
 	case st.Group != nil:
-		return s.checkGroupStep(ctx, st.Group, k)
+		d, err := s.checkGroupStep(ctx, st.Group, k)
+		return callWords{deed: d}, err
 	case st.Members != nil:
 		return says(checkMembersStep(st.Members, k))
 	case st.Person != nil:
@@ -562,7 +581,7 @@ func (s *Server) noInviteMail(ctx context.Context, username, email string) (stri
 		return "", err
 	// What stays true when the cell sends mail comes first.
 	case kept:
-		return email + " is a mailbox in the cell, which opens only once " + username + " can sign in", nil
+		return email + " is a mailbox in the cell, which opens only once " + username + " can sign in; a private address would get it", nil
 	case email == "":
 		return "there is no mail address for " + username, nil
 	case m == nil:
@@ -571,16 +590,18 @@ func (s *Server) noInviteMail(ctx context.Context, username, email string) (stri
 	return "", nil
 }
 
-// mailsInvites refuses an invite a plan cannot send: without mail an invite
-// is a one-time password, which must not pass through a task.
+// mailsInvites refuses an invite a plan cannot send: one that does not go by
+// mail is a one-time password, which must not pass through a task. The headline
+// is the reason: an agent that read "without mail" told people that the cell
+// sends none.
 func (s *Server) mailsInvites(ctx context.Context, username, email string) error {
 	why, err := s.noInviteMail(ctx, username, email)
 	if err != nil || why == "" {
 		return err
 	}
-	return &Error{Status: http.StatusConflict, Code: "invite-without-mail", Msg: "The invite of " + username + " cannot go by mail",
-		Detail: "Without mail an invite is a one-time password, which a plan does not pass on: " + why + ".",
-		Next:   []Step{{Text: "Leave invite out; the admin invites " + username + " under Team, which shows the password once."}, {Text: "Or give " + username + " an address outside the cell, once the cell sends mail."}}}
+	return &Error{Status: http.StatusConflict, Code: "invite-without-mail", Msg: "No invitation can go out: " + why,
+		Detail: "This is the reason, and there is no other. The account itself works without it.",
+		Next:   []Step{{Text: "Leave invite out and tell them this reason. An admin then invites " + username + " under Team, which shows a password once to hand over."}}}
 }
 
 func groupSays(g *planGroup, groups []keycloak.Group) string {

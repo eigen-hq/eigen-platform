@@ -15,7 +15,7 @@ export type Step =
 type Outcome = { seq: number } & ({ kind: "answer" | "text"; text: string } | { kind: "ask"; text: string; options: string[] });
 type Turn = {
   // Who opened the turn: the brief (first), a person, or news from the platform.
-  from: { by: string; text: string; files: Sent[]; at: string; first: boolean; news: boolean } | null;
+  from: { by: string; text: string; files: Sent[]; at: string; first: boolean; news: boolean; /** The platform wrote it for the person (E-1283). */ platform?: boolean } | null;
   steps: Step[];
   outcome: Outcome | null;
   start: string;
@@ -82,7 +82,7 @@ export function turns(entries: Entry[]): Turn[] {
     // The brief, and a person's reply, open a turn; a later message
     // without an author is the platform's note to the model.
     if (it.type === "message" && it.role === "user" && (it.name || !cur)) {
-      open({ by: it.name ?? "", text, files, at, first: !cur, news: it.name === "cell-operator" }, at);
+      open({ by: it.name ?? "", text, files, at, first: !cur, news: it.name === "cell-operator", ...(it.platform && { platform: true }) }, at);
       continue;
     }
     const t: Turn = cur ?? open(null, at);

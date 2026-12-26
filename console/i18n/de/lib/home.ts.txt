@@ -147,18 +147,3 @@ Add the first app.
 
 Nothing waits for you.
   Nichts wartet auf dich.
-
-${t.app ? title(t.app) : "The cell"} needed a look
-  ${t.app ? title(t.app) : "Die Plattform"} brauchte einen Blick
-
-Backed up ${l.length} apps
-  ${l.length} Apps gesichert
-
-[who] Operator
-  =
-
-Backed up ${title(b.app)}
-  ${title(b.app)} gesichert
-
-[label] Failed
-  Nicht geklappt

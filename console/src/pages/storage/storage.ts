@@ -2,17 +2,18 @@
 // the platform measured, and what takes room. Pure.
 import type { components } from "../../lib/api/schema";
 import { daysLeft, lasts, roomOf, sizeOf as big } from "../../lib/room.ts";
-import { plural } from "../../lib/text.ts";
+import { machineName, plural } from "../../lib/text.ts";
+import { diskSay } from "./machines.ts";
 
 type S = components["schemas"];
 type App = S["App"];
 
-/** `images` of `used` go by themselves: old program versions, so the days leave them out. */
+/** `images` of `used` go by themselves: old program versions, so the days leave them out. `growth` is NaN where only the machines' history tells. */
 export type Fill = { pct: number; used: number; images: number; size: number; growth: number; days: number };
 
 /** How full the cell's disks are: the platform's own sum where it has one, else the machines' history. */
 export function fillOf(cap: S["Capacity"] | undefined, history: { used: number; size: number }[]): Fill | null {
-  const d = cap?.disk ?? (history.length ? { ...history.at(-1)!, images: 0, growth: 0 } : undefined);
+  const d = cap?.disk ?? (history.length ? { ...history.at(-1)!, images: 0, growth: NaN } : undefined);
   if (!d || !d.size) return null;
   return { pct: Math.round((100 * d.used) / d.size), used: d.used, images: d.images, size: d.size, growth: d.growth, days: daysLeft(d.size, d.used - d.images, d.growth) };
 }
@@ -22,15 +23,17 @@ export const tight = (f: Fill | null) => !!f && (f.days < 14 || f.pct >= 85);
 
 export type Head = { title: string; sub: string; dot: "" | "warn" | "bad"; acting: boolean };
 
-export function head(f: Fill | null, apps: App[]): Head {
+/** The page's one answer; `filling` is a machine whose disk the platform warns of, in the words its own page has for it. */
+export function head(f: Fill | null, apps: App[], filling?: S["Node"]): Head {
   const copying = apps.filter((a) => a.data?.secondCopy === "Copying");
   if (copying.length) return { title: copying.length === 1 ? `${copying[0]!.title || copying[0]!.name} gets a second copy.` : `${plural(copying.length, "app")} get a second copy.`, sub: "I am copying the data to another machine, so a broken disk loses nothing.", dot: "warn", acting: true };
   if (!f) return { title: "Storage is not measured here.", sub: "The machines report no disk use yet.", dot: "", acting: false };
   const pace = Number.isFinite(f.days) ? `, full in ${lasts(f.days)} at this pace` : "";
   if (tight(f)) return { title: "Storage is running short.", sub: `${f.pct} % used${pace}.`, dot: "bad", acting: false };
+  if (filling) return { title: `The disk of ${machineName(filling.name)} is filling up.`, sub: diskSay(filling), dot: "warn", acting: false };
   if (f.pct >= 65) return { title: "Storage is getting fuller.", sub: `${f.pct} % used${pace}.`, dot: "warn", acting: false };
   if (Number.isFinite(f.days)) return { title: f.days >= 730 ? "The room lasts for years." : `The room lasts ${lasts(f.days)}.`, sub: `${f.pct} % used.`, dot: "", acting: false };
-  return { title: "There is plenty of room.", sub: `${f.pct} % used, and it is not growing.`, dot: "", acting: false };
+  return { title: "There is plenty of room.", sub: Number.isNaN(f.growth) ? `${f.pct} % used.` : `${f.pct} % used, and it is not growing.`, dot: "", acting: false };
 }
 
 /** Less than this share of what is used, and an app goes with the small ones. */

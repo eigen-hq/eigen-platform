@@ -258,11 +258,11 @@ func TestWordsFromAnOldSignIn(t *testing.T) {
 		t.Fatal(err)
 	}
 	for words, want := range map[string]time.Duration{"open notes to marketing": 13 * time.Hour, "open notes to sales": 13 * time.Hour, "what else is there to do": time.Hour} {
-		all, _, err := h.server.messages(t.Context(), task.Name)
+		sent, _, err := h.server.sent(t.Context(), task.Name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := ageOf(all, words); got < want || got > want+time.Minute {
+		if got := ageOf(sent, words); got < want || got > want+time.Minute {
 			t.Errorf("%q is from a sign-in %v before, want %v", words, got, want)
 		}
 	}

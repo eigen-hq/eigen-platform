@@ -4,7 +4,7 @@
 import { chmodSync, copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { test } from "@playwright/test";
-import { digits, fresh, mailsTo, open, stranger } from "../stories/people.ts";
+import { digits, fresh, isIn, mailsTo, open, stranger } from "../stories/people.ts";
 import { german, silent } from "./given.ts";
 import { hand } from "./hands.ts";
 import { brief, persons, peter } from "./persons.ts";
@@ -37,12 +37,11 @@ for (const [id, how] of problems) {
       // situation needs the answers it says itself.
       mkdirSync(`${standin}/active`, { recursive: true });
       if (!readdirSync(`${standin}/active`).length) await model("?live=false", "POST");
-      const facts = await how.given({ browser, undo: (what) => undo.unshift(what) });
       const role = persons[p.who]!;
-      if (role.is !== peter) {
-        await german(browser, role.is);
-        await silent(browser, role.is);
-      }
+      // First, since what the situation asks the agents belongs to it.
+      if (role.is !== peter && isIn(role.is)) await silent(browser, role.is);
+      const facts = await how.given({ browser, undo: (what) => undo.unshift(what) });
+      if (role.is !== peter) await german(browser, role.is);
       const page = await (role.is === peter ? fresh : how.out ? stranger : open)(browser, { ...role.is, language: "de-DE" }, p.device);
       await how.arrive?.(page, facts);
       await page.goto(how.at());
@@ -65,9 +64,16 @@ for (const [id, how] of problems) {
         for (const q of open) asked.add(q.id);
         return open.length;
       };
+      let unanswered = false;
       const thinking = async () => {
         // The agent may ask the model again a moment after an answer.
-        for (let quiet = 0; quiet < 3; await wait(500)) quiet = (await mine()) ? 0 : quiet + 1;
+        const until = Date.now() + 5 * 60_000;
+        for (let quiet = 0; quiet < 3; await wait(500)) {
+          quiet = (await mine()) ? 0 : quiet + 1;
+          if (Date.now() < until) continue;
+          unanswered = true;
+          throw new Error("Der Test ist gestört, das liegt nicht an dir. Hör jetzt auf: ./tu aufgeben \"gestört\"");
+        }
       };
       const from = Date.now();
       const end = await hand(
@@ -77,6 +83,7 @@ for (const [id, how] of problems) {
           console.log(`READY ${id} ${dir}/brief.md`);
         },
       );
+      if (unanswered) throw new Error(`nobody answered the model for ${id} in 5 minutes: this run does not count`);
       const { steps, answer } = end;
       let state: true | string = "";
       for (const until = Date.now() + 30_000; state !== true && Date.now() < until; await wait(1000)) state = await how.solved(facts, end).catch((e: Error) => e.message.split("\n")[0]!);

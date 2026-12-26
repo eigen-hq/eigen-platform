@@ -8,6 +8,7 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -47,7 +48,7 @@ func OwnArgs(schema map[string]any, args json.RawMessage) json.RawMessage {
 	}
 	mended := false
 	for _, given := range slices.Sorted(maps.Keys(in)) {
-		if as := ownNamed(props, in, given); as != "" {
+		if as := OwnName(props, func(name string) bool { return in[name] != nil }, given); as != "" {
 			in[as], mended = in[given], true
 			delete(in, given)
 		}
@@ -58,15 +59,19 @@ func OwnArgs(schema map[string]any, args json.RawMessage) json.RawMessage {
 	return Args(schema, args)
 }
 
-// ownNamed is what a tool of the platform calls what in has under given,
-// which the tool does not know; "" when it is not sure.
-func ownNamed(props map[string]any, in map[string]json.RawMessage, given string) string {
+// things are other words for what the platform's paths name.
+var things = map[string]string{"user": "person", "username": "person", "account": "person", "node": "machine", "server": "machine", "computer": "machine"}
+
+// OwnName is what a tool or an operation of the platform with the fields
+// props calls what it was given under given, which it does not know; "" when
+// it is not sure. has tells the names that were given.
+func OwnName(props map[string]any, has func(name string) bool, given string) string {
 	if props[given] != nil {
 		return ""
 	}
 	free := func(name string) map[string]any {
 		p, _ := props[name].(map[string]any)
-		if p["type"] != "string" || p["enum"] != nil || in[name] != nil {
+		if p["type"] != "string" || p["enum"] != nil || has(name) {
 			return nil
 		}
 		return p
@@ -74,7 +79,8 @@ func ownNamed(props map[string]any, in map[string]json.RawMessage, given string)
 	if (slices.Contains(Words, given) || given == "what" || given == "job") && free("for") != nil && !slices.ContainsFunc(Words, func(w string) bool { return props[w] != nil }) {
 		return "for"
 	}
-	if says, _ := free("name")["description"].(string); strings.HasPrefix(says, "The "+given+"'s name") {
+	thing := cmp.Or(things[given], given)
+	if says, _ := free("name")["description"].(string); strings.HasPrefix(says, "The "+thing+"'s name") || strings.HasPrefix(says, "The "+thing+"'s account") {
 		return "name"
 	}
 	return ""
@@ -170,7 +176,9 @@ func wrapper(props map[string]any, required []any, in map[string]any) string {
 		name, _ := r.(string)
 		p, _ := props[name].(map[string]any)
 		fields, _ := p["properties"].(map[string]any)
-		if _, given := in[name]; given || !slices.Contains(Kinds(p), "object") || slices.ContainsFunc(loose, func(l string) bool { return fields[l] == nil }) {
+		// One without fields of its own takes any, such as a patch.
+		open := p["properties"] == nil && p["additionalProperties"] != false
+		if _, given := in[name]; given || !slices.Contains(Kinds(p), "object") || !open && slices.ContainsFunc(loose, func(l string) bool { return fields[l] == nil }) {
 			continue
 		}
 		if of != "" {
@@ -186,6 +194,9 @@ func wrapper(props map[string]any, required []any, in map[string]any) string {
 
 // digits are a number in quotes that is the same in every language.
 var digits = regexp.MustCompile(`^(0|-?[1-9][0-9]*)$`)
+
+// sizes are "240 GB", "1.5 TB" or "8Gi": a GB is a GiB, as in the console.
+var sizes = regexp.MustCompile(`^(?i)([0-9]+(?:\.[0-9]+)?) ?([kmgt])(?:i|i?b)$`)
 
 // as is v as the kind schema takes, if v is that in another form.
 func as(kind string, schema map[string]any, v any) (_ any, mended bool) {
@@ -214,6 +225,11 @@ func as(kind string, schema map[string]any, v any) (_ any, mended bool) {
 	case "integer", "number":
 		if digits.MatchString(s) {
 			return json.Number(s), true
+		}
+		// A size, as answers say it, goes back in bytes (E-1285).
+		if m := sizes.FindStringSubmatch(s); m != nil {
+			n, _ := strconv.ParseFloat(m[1], 64)
+			return json.Number(strconv.FormatFloat(n*float64(int64(1)<<(10*(1+strings.Index("KMGT", strings.ToUpper(m[2]))))), 'f', 0, 64)), true
 		}
 	case "boolean":
 		if s == "true" || s == "false" {

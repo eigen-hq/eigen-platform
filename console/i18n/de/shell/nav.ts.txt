@@ -61,8 +61,8 @@ protection
 Security
   Sicherheit
 
-attacks protection second factor
-  angriffe schutz zweiter faktor
+attacks protection code phone second factor
+  angriffe schutz code handy zweiter faktor
 
 Updates
   Updates

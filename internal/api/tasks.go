@@ -36,6 +36,10 @@ const TaskHeader = "X-Cell-Task"
 // answer names the steps that show what it found (E-100).
 const StepHeader = "X-Cell-Step"
 
+// ZoneHeader is the company's time zone with each answer to an agent, whose
+// model reads times by that clock (E-1285).
+const ZoneHeader = "X-Cell-Zone"
+
 // CallHeader names an agent's change call by its place in the task's
 // transcript (E-184): the API records it with the step and refuses the
 // same name again, so an agent that restarts does not change twice.
@@ -284,6 +288,15 @@ func (s *Server) inTask(r *http.Request, c *Caller) (context.Context, error) {
 	ref.Step, ref.Key = n, key
 	s.stepped(r.Context(), t.Name, ref.UID, n, call)
 	return context.WithValue(r.Context(), taskKey{}, ref), nil
+}
+
+// headTask says with an answer to an agent which step it was, and by which clock
+// its people live.
+func (s *Server) headTask(ctx context.Context, w http.ResponseWriter) {
+	w.Header().Set(StepHeader, strconv.Itoa(taskOf(ctx).Step))
+	if loc, err := cell.Zone(ctx, s.Kube); err == nil {
+		w.Header().Set(ZoneHeader, loc.String())
+	}
 }
 
 // answered records the status the API answered a step with, so an answer
@@ -1528,6 +1541,10 @@ func (s *Server) checkAnswer(ctx context.Context, t *cellv1.Task, a *cellv1.Task
 	if err != nil {
 		return err
 	}
+	loc, err := cell.Zone(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
 	steps := func(what string, ns []int32) error {
 		if len(ns) > 20 {
 			return bad("%s names more than 20 steps", what)
@@ -1575,7 +1592,7 @@ func (s *Server) checkAnswer(ctx context.Context, t *cellv1.Task, a *cellv1.Task
 		if err := long(fmt.Sprintf("finding %d's quote", i+1), f.Quote, 300); err != nil {
 			return err
 		}
-		if f.Quote != "" && !slices.ContainsFunc(f.Steps, func(n int32) bool { return quoted(all[n-1], f.Quote) }) {
+		if f.Quote != "" && !slices.ContainsFunc(f.Steps, func(n int32) bool { return quoted(all[n-1], f.Quote, loc) }) {
 			return bad("finding %d quotes what none of its steps' results holds: quote word for word from the start or end of a result, or drop the quote", i+1)
 		}
 	}
@@ -1726,8 +1743,9 @@ func wentWell(cr *cellv1.ChangeRequest) string {
 
 // quoted tells whether the step's result holds quote, whitespace aside (a
 // model spaces JSON as it likes): as it stands in the JSON the API answered,
-// or as the model read it, without what is empty in between.
-func quoted(st store.Step, quote string) bool {
+// or as the model read it, without what is empty in between and with times and
+// sizes in its words.
+func quoted(st store.Step, quote string, loc *time.Location) bool {
 	flat := func(s string) string { return strings.Join(strings.Fields(s), "") }
 	q := flat(asWritten.Replace(quote))
 	if q == "" {
@@ -1735,7 +1753,9 @@ func quoted(st store.Step, quote string) bool {
 	}
 	j := strconv.Quote(q)
 	method, path, _ := strings.Cut(st.Call, " ")
-	for _, read := range []string{st.Excerpt, apidoc.Told(method, path, []byte(st.Excerpt), 2*len(st.Excerpt))} {
+	for _, read := range []string{st.Excerpt, apidoc.Told(method, path, []byte(st.Excerpt), 2*len(st.Excerpt), loc),
+		// A long answer has only its ends kept, which are no JSON.
+		apidoc.ToldPiece(st.Excerpt, false, loc), apidoc.ToldPiece(st.Excerpt, true, loc)} {
 		e := flat(asWritten.Replace(read))
 		if strings.Contains(e, q) || strings.Contains(e, j[1:len(j)-1]) {
 			return true

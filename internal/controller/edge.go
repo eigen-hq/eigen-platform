@@ -286,7 +286,7 @@ func (r *AppReconciler) dropEdge(ctx context.Context, app *cellv1.App, published
 				}
 				kind = gvks[0].Kind
 			}
-			if !kept(kind, o.GetName()) {
+			if !kept(kind, o.GetName()) && (kind == "Ingress" || kind == gvkRoute.Kind || r.letGo(app, kind, o.GetName())) {
 				if err := r.deleteOwn(ctx, o); err != nil {
 					return err
 				}

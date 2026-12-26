@@ -24,6 +24,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/say"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -622,10 +623,10 @@ func (e *evidencePack) sections() []evidenceSection {
 	admins := tally(e.People, func(p evidencePerson) bool { return p.Active && p.Admin && !p.Service })
 	adminAccounts := tally(e.People, func(p evidencePerson) bool { return p.Active && p.Admin && p.Service })
 	if !e.LoginPolicy.SecondFactorRequired {
-		gaps = append(gaps, evidenceGap{"A second factor is not required at sign-in.", "/security"})
+		gaps = append(gaps, evidenceGap{"Signing in does not need a code from the phone (second factor).", "/security"})
 	}
 	if noFactor > 0 {
-		gaps = append(gaps, evidenceGap{count(noFactor, "person signs", "people sign") + " in without a second factor.", "/security"})
+		gaps = append(gaps, evidenceGap{count(noFactor, "person signs", "people sign") + " in without a code from the phone (second factor).", "/security"})
 	}
 	if unused > 0 {
 		gaps = append(gaps, evidenceGap{count(unused, "account", "accounts") + " unused for 90 days, still open.", "/team"})
@@ -1007,7 +1008,7 @@ var evidencePage = paper("evidence", func(lang string) template.FuncMap {
 			}
 			return ""
 		},
-		"day":     func(t time.Time) string { return say.Day(lang, t.UTC()) },
+		"day":     func(t time.Time) string { return say.Day(lang, t) },
 		"decider": func(c evidenceChange) string { return say.In(lang, decider(c)) },
 		"first":   func(n int, list any) any { v := reflect.ValueOf(list); return v.Slice(0, min(n, v.Len())).Interface() },
 		"more":    func(n int, list any) int { return max(reflect.ValueOf(list).Len()-n, 0) },
@@ -1041,11 +1042,13 @@ func decider(c evidenceChange) string {
 // (E-426).
 func (e *evidencePack) html() ([]byte, error) {
 	var buf bytes.Buffer
-	if err := evidencePage[e.lang].Execute(&buf, e); err != nil {
+	page := *e
+	page.Since, page.Until = e.Since.In(e.zone), e.Until.In(e.zone) // a day is the company's too
+	if err := evidencePage[e.lang].Execute(&buf, &page); err != nil {
 		return nil, err
 	}
 	if e.lang != "" {
 		return []byte(say.Times(e.lang, buf.String(), e.zone)), nil
 	}
-	return []byte(cell.LocalTimes(buf.String(), e.zone)), nil
+	return []byte(inwords.LocalTimes(buf.String(), e.zone)), nil
 }

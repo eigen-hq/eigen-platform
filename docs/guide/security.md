@@ -13,7 +13,7 @@ Security answers one question: are we protected? Open it at `https://console.{{d
 
 The headline counts the layers of protection that are complete, such as "Four of seven layers of protection are complete", and names what is open. The picture under it draws them as shells around your house, the outermost first. A shell with a gap is not complete. Each layer comes from what the cell measures, never from a setting alone:
 
-- **Second factor**: how many people with an account sign in with a second factor, and who signs in with a password alone.
+- **Code from the phone**: how many people with an account type a code from their phone after the password, and who signs in with a password alone.
 - **Attacks**: whether every protection is on, and what was caught in the last day (Guide: How the cell protects itself).
 - **Running apps**: whether the sensor watches every machine, and whether an alert waits for you (Guide: An app did something no app should).
 - **Files and mail**: whether the scanner checks uploads and mail, and what it holds.
@@ -35,11 +35,11 @@ Auditors see the same items without the buttons.
 
 ## Act on a layer
 
-- Under **Second factor**, when the second factor is not required yet, **Ask everyone for it** requires it from the next sign-in on (Guide: Set the sign-in rules).
+- Under **Code from the phone**, when it is not required yet, **Ask everyone for it** requires it from the next sign-in on (Guide: Set the sign-in rules).
 - **Kept out** shows what was caught, as hills over the last 14 days (the detection keeps 30 days, so a young cell shows fewer), and why. Open who is kept out now and press **Let in** beside an address that should get in. The detection only counts what it does from then on.
 - **Gates** draws each protection as a gate in the wall of your house: what it stops stands in front of it, or walks through when it is open. One that should be closed is amber. An admin flips the switch in the gate and changes the numbers beside it (Guide: How the cell protects itself).
 
-Between the cards the agent proposes what it can close by itself: closing a gate that stands open, asking for a second factor, or locking an account nobody has used for a while. Press its button and it is done, with **Undo** beside it.
+Between the cards the agent proposes what it can close by itself: closing a gate that stands open, asking everyone for the code from the phone, or locking an account nobody has used for a while. Press its button and it is done, with **Undo** beside it.
 
 ## Sign-ins and accounts
 

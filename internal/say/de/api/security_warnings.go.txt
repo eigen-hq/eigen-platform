@@ -12,11 +12,11 @@ an agent
 
 // {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
 Your second step to sign in was reset by {~who}
-  {who|a person=Jemand hat deinen zweiten Faktor zurückgesetzt|an agent=Ein Agent hat deinen zweiten Faktor zurückgesetzt|Dein zweiter Faktor wurde zurückgesetzt, gemacht hat das {who}}
+  {who|a person=Jemand hat das Handy getrennt, mit dem du dich anmeldest|an agent=Ein Agent hat das Handy getrennt, mit dem du dich anmeldest|Das Handy, mit dem du dich anmeldest, wurde getrennt, gemacht hat das {who}}
 
 // {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
 The second step to sign in was reset for {names} by {~who}
-  {who|a person=Jemand hat den zweiten Faktor von {names} zurückgesetzt|an agent=Ein Agent hat den zweiten Faktor von {names} zurückgesetzt|Der zweite Faktor von {names} wurde zurückgesetzt, gemacht hat das {who}}
+  {who|a person=Jemand hat das Handy getrennt, mit dem sich {names} anmeldet|an agent=Ein Agent hat das Handy getrennt, mit dem sich {names} anmeldet|Das Handy, mit dem sich {names} anmeldet, wurde getrennt, gemacht hat das {who}}
 
 // {names}:  and the bucket | , app healthy | , in the identity's own admin console | , the database | , with the mailbox | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | …
 // {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …

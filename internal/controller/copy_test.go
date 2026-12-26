@@ -14,6 +14,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // A copy starts like the app on a new cell, with keys of its own, and fills
@@ -123,6 +124,8 @@ func TestInstallWithData(t *testing.T) {
 		phase  cellv1.RunPhase
 		says   string
 		window *metav1.Time // where the health window starts then
+		never  bool         // the app's settings name what the cell does not have
+		remove bool         // someone removes the app meanwhile
 	}{
 		"empty and healthy":            {ready: ok, after: time.Minute, phase: cellv1.RunRunning, says: "setting the app up"},
 		"the data takes hours":         {rs: restore(cellv1.RunRunning, "restoring volumes", nil), ready: dead, after: 5 * time.Hour, phase: cellv1.RunRunning, says: "bringing the data back"},
@@ -134,7 +137,12 @@ func TestInstallWithData(t *testing.T) {
 			says: "its certificate is not there yet. Shop itself was not touched.", window: at(time.Hour + 10*time.Minute)},
 		"the data did not come": {rs: restore(cellv1.RunFailed, "volumes: no space left", at(time.Hour)), ready: dead, after: time.Hour, phase: cellv1.RunFailed,
 			says: "The install of Shop (copy) stopped: the data did not come back from the backup. Shop itself was not touched. The copy stays, so an agent can find out why; remove it to try again. Details: volumes: no space left."},
-		"never set up":                              {rs: restore(cellv1.RunPending, "waiting for the app to be set up", nil), ready: "database: starting", after: 16 * time.Minute, phase: cellv1.RunFailed, says: "Shop itself was not touched"},
+		"never set up": {rs: restore(cellv1.RunPending, "waiting for the app to be set up", nil), ready: "database: starting", after: 16 * time.Minute, phase: cellv1.RunFailed, says: "Shop itself was not touched"},
+		"cannot run": {rs: restore(cellv1.RunPending, "waiting for the app to be set up", nil), never: true, ready: "workload: " + unfilled, after: 5 * time.Second, phase: cellv1.RunFailed,
+			says: "The install of Shop (copy) stopped: " + unfilled + ". Shop itself was not touched. The copy stays, so an agent can find out why; remove it to try again. Details: placeholder"},
+		"removed before its data comes":             {ready: "database: starting", remove: true, after: time.Minute, phase: cellv1.RunFailed, says: "The install stopped, because someone removes Shop (copy) again."},
+		"removed while its data comes":              {rs: restore(cellv1.RunRunning, "restoring volumes", nil), ready: dead, remove: true, after: time.Minute, phase: cellv1.RunRunning, says: "bringing the data back"},
+		"removed before it runs":                    {plain: true, ready: dead, remove: true, from: at(5 * time.Second), after: time.Minute, phase: cellv1.RunFailed, says: "someone removes", window: at(5 * time.Second)},
 		"an empty app, certificate":                 {plain: true, ready: coming, from: at(5 * time.Second), after: 5*time.Minute + 10*time.Second, phase: cellv1.RunRunning},
 		"an empty app, Let's Encrypt has a problem": {plain: true, ready: certPrefix + problemOfTheirs + " on 2026-12-24 08:06 UTC", from: at(5 * time.Second), after: 5*time.Minute + 10*time.Second, phase: cellv1.RunRunning},
 		"an empty app, dead":                        {plain: true, ready: dead, from: at(5 * time.Second), after: 5*time.Minute + 10*time.Second, phase: cellv1.RunFailed, says: "stays installed", window: at(5 * time.Second)},
@@ -150,9 +158,16 @@ func TestInstallWithData(t *testing.T) {
 			cond.Status, cond.Message = metav1.ConditionFalse, tc.ready
 		}
 		app.Status.Conditions = []metav1.Condition{cond}
+		if tc.never {
+			app.Status.Conditions = append(app.Status.Conditions, metav1.Condition{Type: condWorkload, Status: metav1.ConditionFalse, Reason: reasonUnfilled, ObservedGeneration: 1,
+				Message: unfilled + cell.CauseDetails + "placeholder"})
+		}
 		cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "in"}, Spec: cellv1.ChangeRequestSpec{App: app.Name, Action: actionInstall},
 			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, AppUID: uid, AppliedAt: at(0), AppliedGeneration: 1, HealthFrom: tc.from}}
 		objs := []client.Object{cr}
+		if tc.remove {
+			objs = append(objs, &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "out"}, Spec: cellv1.ChangeRequestSpec{App: app.Name, Action: actionRemove}, Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunPending}})
+		}
 		if tc.rs != nil {
 			objs = append(objs, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: fillName(app)}, Status: *tc.rs})
 		}

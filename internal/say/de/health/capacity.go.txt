@@ -33,6 +33,9 @@ Memory: the cell needs {~size} at its peak, {#pct}% of {~size2}.
 Processor: the cell needs {#need} cores at its peak, {#pct}% of {#size}.
   Prozessor: Die Plattform braucht in der Spitze {need} Kerne, das sind {pct} % von {size}.
 
+{#x} MB
+  {x} MB
+
 {#x} GB
   {x} GB
 

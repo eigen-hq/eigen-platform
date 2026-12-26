@@ -38,7 +38,7 @@ The words you meet in the console and in this guide, from A to Z. Each one names
 - Restore: bringing an app's data back from a backup (Guide: Restore data from a backup).
 - Role: what a person may see and do in the console: admin, manager, auditor, viewer, or none.
 - Rollback: the cell putting an app back as it was when a change breaks it.
-- Second factor: a second proof when you sign in, the 6-digit code from an authenticator app on your phone, so a stolen password alone is not enough (Guide: Set the sign-in rules).
+- Second factor: the code from the phone, a second proof when you sign in: six digits from an authenticator app, so a stolen password alone is not enough (Guide: Set the sign-in rules).
 - Site: where a machine stands, such as an office or a hoster (Guide: Choose where an app runs).
 - Task: one piece of work an agent does for you, with its conversation, under Agents.
 - Team: a group inside a department.

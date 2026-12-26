@@ -10,3 +10,12 @@ via {~via}
 
 by the assistant of {desk}
   vom Assistenten von {desk}
+
+I cannot tell which entries you want
+  Ich weiß nicht, welche Einträge du meinst
+
+What broke is either asked for or not.
+  Nach Ausfällen kann man nur mit Ja oder Nein filtern.
+
+Ask again with true or false.
+  Frag noch einmal, mit „true“ oder „false“.

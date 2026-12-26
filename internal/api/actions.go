@@ -361,6 +361,16 @@ func (s *Server) listActions(w http.ResponseWriter, r *http.Request, _ *Caller) 
 			*t = at
 		}
 	}
+	if v := q.Get("broke"); v != "" {
+		only, err := strconv.ParseBool(v)
+		if err != nil {
+			return errorf(http.StatusBadRequest, "I cannot tell which entries you want | What broke is either asked for or not. | Ask again with true or false. | raw: broke: true or false")
+		}
+		if only {
+			// What was wrong in that time counts, also where it began before.
+			f.KeyPrefix, f.EndedAfter, f.Since = incidentKey, f.Since, time.Time{}
+		}
+	}
 	if v := q.Get("before"); v != "" {
 		id, err := strconv.ParseInt(v, 10, 64)
 		if err != nil || id < 1 {

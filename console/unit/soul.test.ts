@@ -38,7 +38,9 @@ test("since the last visit: who did what, whether it needed a person, and the ag
     change("old", "Agent", "Succeeded", 30),
   ];
   const s = since(changes, at(10), (a) => a, now)!;
-  assert.match(s.line, /I did four things, and people made one change\. One needed a person's yes\. Two were my mistakes\.$/);
+  assert.equal(s.did, "I did four things, and people made one change");
+  assert.equal(s.note, "One needed a person's yes. Two were my mistakes.");
+  assert.equal(s.wrong, true);
   assert.deepEqual(
     s.rows.map((r) => [r.section, r.name.length > 0, "agent" in r.lead && r.lead.sorry]),
     [

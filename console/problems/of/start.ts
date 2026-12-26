@@ -1,5 +1,6 @@
 // The problems of Eigen Start (docs/problems.md, S). Lea and Mira have their phones.
 import { anna, api, ask, chose, consoleURL, expect, forget, has, lea, linksTo, mira, nextPassword, open, phaseOf, remember, removeApp, setPassword, signIn, start, stranger, within } from "../../stories/people.ts";
+import { anew } from "../given.ts";
 import { problem, type Step } from "../problem.ts";
 
 type Request = { id: string; phase?: string; catalog?: string; kind?: string; what?: string };
@@ -62,7 +63,7 @@ problem("S3", {
 problem("S4", {
   at: () => start("/"),
   async given({ browser }) {
-    await has(browser, "hr");
+    await anew(browser, "hr"); // days somebody took before would count
     await within(await open(browser, anna), "hr", "enterStaff", { people: [{ name: mira.name, mail: mira.mail, start: "2022-03-01", hours: 40, days: 5, leave: 30, left: 12 }] });
   },
   solved: async (_, { answer }) => /\b(12|zwölf)\b/i.test(answer) || "Mira does not say that it is 12 days",

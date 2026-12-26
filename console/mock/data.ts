@@ -514,20 +514,20 @@ export function cell(now: number, domain: string): Cell {
     name, title, category, description, version, subdomain, source: "image", auth: "oidc", database: "postgres", downloads: [], capabilities: [], ...more,
   });
   const catalog: S["CatalogEntry"][] = [
-    entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.4.3", "crm", { database: undefined, storage: "5Gi" }),
+    entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.5.0", "crm", { database: undefined, storage: "5Gi" }),
     entry("documenso", "Documenso", "Files and documents", "Send contracts and offers to sign, and get them back signed the same day. People sign in the browser, without an account, and you see who still has to.", "2.23.1", "sign", { storage: "1Gi" }),
     entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.8.0", "erp", { database: undefined, storage: "5Gi" }),
     entry("erpnext", "ERPNext", "Finance", "Run the whole business in one place, from the offer and the stock to the invoice, the payment and the books. For companies that buy, store or make things.", "16.63.0", "erpnext", { database: "mariadb", storage: "10Gi" }),
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),
     entry("hermes", "Hermes Agent", "AI assistant", "Your own AI assistant. It writes you by mail, remembers, learns your recurring work and does it in your apps, with your rights.", "1.0.2", "assistant", { auth: "proxy", database: undefined, storage: "2Gi", perPerson: true }),
-    entry("hr", "Eigen HR", "People", "Staff files, leave, sick notes, working time and shift plans, contracts and applicants. It does the paperwork and asks only where a person has to decide.", "0.4.0", "hr", { database: undefined, storage: "5Gi" }),
+    entry("hr", "Eigen HR", "People", "Staff files, leave, sick notes, working time and shift plans, contracts and applicants. It does the paperwork and asks only where a person has to decide.", "0.6.0", "hr", { database: undefined, storage: "5Gi" }),
     entry("kaneo", "Kaneo", "Teamwork", "Plan projects on boards, in lists and on a timeline, and see at a glance who does what and what is late. Your AI can work in it too.", "2.53.0", "projects", { bucket: true }),
     entry("langfuse", "Langfuse", "Development", "See what an AI did for each answer, step by step, score the answers and compare a new version with the old. The cell's own agents are in it from the start.", "4.103.0", "langfuse", { storage: "10Gi", bucket: true }),
     entry("listmonk", "listmonk", "Marketing", "Write newsletters, send them to your lists and see who opened them. People sign up and leave by themselves, and the addresses stay with you.", "6.2.0", "newsletter", { storage: "2Gi" }),
     entry("nextcloud", "Nextcloud", "Files and documents", "Store and share files, calendars and contacts, and reach them from every computer and phone.", "34.0.6", "cloud", { storage: "10Gi", downloads: nextcloudApps }),
     entry("paperless", "Paperless-ngx", "Files and documents", "Scan or drop in letters, invoices and contracts, and find any of them again by a word in it. It reads them, sorts them and answers questions about them.", "3.6.3", "archive", { storage: "12Gi" }),
     entry("penpot", "Penpot", "Marketing", "Design screens, flyers and logos together in the browser, click through them as if they were real, and hand them to whoever builds them. Your AI can read and draw along.", "2.20.0", "design", { storage: "10Gi" }),
-    entry("service", "Eigen Service", "Customers", "Answers your customers' mail and questions by itself, shows where each fact in an answer comes from, and asks you when it is unsure.", "0.8.1", "service", { database: undefined, storage: "5Gi" }),
+    entry("service", "Eigen Service", "Customers", "Answers your customers' mail and questions by itself, shows where each fact in an answer comes from, and asks you when it is unsure.", "0.10.1", "service", { database: undefined, storage: "5Gi" }),
     entry("umami", "Umami", "Websites and IT", "See who visits your website or uses your product, where they come from and what they do, without cookies and without sending data to anyone.", "3.5.1", "insights", { auth: "none", storage: "256Mi" }),
     entry("uptime-kuma", "Uptime Kuma", "Websites and IT", "Watch your websites and services around the clock and see the moment one goes down.", "2.5.13", "status", { auth: "proxy", database: "mariadb", storage: "1Gi" }),
     entry("vaultwarden", "Vaultwarden", "Security", "Keep the company's passwords in one safe place and share them with the right people. Works with the Bitwarden apps for browsers, phones and computers.", "1.37.5", "passwords", { storage: "2Gi" }),
@@ -543,7 +543,7 @@ export function cell(now: number, domain: string): Cell {
   for (const e of catalog) if (follows[e.name]) e.follows = follows[e.name];
 
   // The short word for what each app is for (E-562).
-  const usedFor: Record<string, string> = { crm: "Customers and sales", hr: "People and working time", nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", langfuse: "AI quality", paperless: "Letters and receipts", documenso: "Signatures", kaneo: "Projects", erp: "Invoices, expenses and projects", listmonk: "Newsletters", penpot: "Design", erpnext: "Stock and books", service: "Customer service" };
+  const usedFor: Record<string, string> = { crm: "Customers and sales", hr: "People and hours", nextcloud: "Files", vaultwarden: "Passwords", bookstack: "Wiki", etherpad: "Shared text", forgejo: "Code", hedgedoc: "Shared notes", memos: "Notes", vikunja: "Tasks", "uptime-kuma": "Status checks", umami: "Visitor analytics", langfuse: "AI quality", paperless: "Letters and receipts", documenso: "Signatures", kaneo: "Projects", erp: "Invoices and expenses", listmonk: "Newsletters", penpot: "Design", erpnext: "Stock and books", service: "Customer service" };
   for (const x of [...apps, ...catalog]) if (usedFor[x.name]) x.usedFor = usedFor[x.name];
   // A vault opens with the password of its person alone (E-627).
   for (const x of apps) if (x.name === "vaultwarden") x.sealed = true;
@@ -1157,6 +1157,7 @@ export function cell(now: number, domain: string): Cell {
           steps: [
             { person: { username: "mia", name: "Mia Krüger", email: "mia@example.com", invite: true }, says: "Create an account for Mia Krüger (mia, mia@example.com) and mail an invite" },
             { members: { group: "finance", add: ["mia"] }, says: "Add Mia Krüger to Finance" },
+            { operation: { operation: "setSharedMailboxPerson", path: { name: "invoices", user: "mia" }, body: { sends: true } }, says: "Let Mia Krüger read the shared mailbox invoices", with: [{ name: "Writes from it too", value: true }] },
             { operation: { operation: "deleteExport", path: { folder: "example.com-2026-05-04-080000" } }, says: "Delete the export of 2026-05-04 08:00 UTC", means: "It is gone from the backup storage for good.", why: "Paul left, and nobody has fetched it" },
           ],
         },

@@ -16,8 +16,6 @@ software, and stay under their projects' terms:
 | grok.svg | Grok (Grok Build) | github.com/homarr-labs/dashboard-icons, `svg/grok.svg` (the drawing Apache-2.0, the mark xAI's), fetched 2026-12-08 |
 | vscode.svg, microsoftcopilot.svg | Visual Studio Code, Microsoft 365 Copilot | github.com/homarr-labs/dashboard-icons, `svg/visual-studio-code.svg` and `svg/microsoft-copilot.svg` (the drawings Apache-2.0, the marks Microsoft's), fetched 2026-12-08 |
 | microsoft.svg | Microsoft (Microsoft 365) | github.com/homarr-labs/dashboard-icons, `svg/microsoft.svg` (the drawing Apache-2.0, the mark Microsoft's), fetched 2026-12-24; its four squares, without the grey card behind them |
-| kaneo.svg | Kaneo | `favicon.svg` in the image ghcr.io/usekaneo/kaneo:2.53.0 (MIT, the mark Kaneo's), taken 2026-12-24 |
-| documenso.svg | Documenso | the drawing of its sign in the web app of the image documenso/documenso:v2.23.1 (AGPL-3.0, the mark Documenso's), taken 2026-12-24; in its green |
 | devin.svg | Devin Desktop | devin.ai, `favicon.svg` (the mark Cognition's), fetched 2026-12-08 |
 | langdock.svg | Langdock | langdock.com/brand-kit, `images/brand-blue.svg` (the mark Langdock's), fetched 2026-12-08; only its symbol, in its blue, without the card and the word |
 

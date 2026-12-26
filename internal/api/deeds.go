@@ -24,9 +24,8 @@ import (
 // person's yes to exactly that (x-needs-yes, E-710). Whoever gives it is often
 // no IT person and has one card before them on a busy day, so the card says
 // what the yes does in their words (E-1035): the thing by the name they know,
-// what becomes of it, and what nothing brings back. What every other call gets
-// (callable.says), the contract's sentence with the values behind it, would
-// read "Removes a person from the cell (name lea)".
+// what becomes of it, and what nothing brings back. Every other call is told
+// by wordsFor.
 
 // deed is what a call does.
 type deed struct {
@@ -45,15 +44,21 @@ func (d deed) whole() string {
 	return d.Says + ". " + d.Means
 }
 
+// sameBudget is a budget for AI put as it already stands, which needs no yes.
+var sameBudget = deed{"Leave the budget for AI as it is", "Nothing changes."}
+
 // deedOf says what op does with p, as far as c may know it.
-func (s *Server) deedOf(ctx context.Context, c *Caller, op *callable, p planOperation) deed {
-	if op.NeedsYes == "" {
-		return deed{Says: op.says(p)}
+func (s *Server) deedOf(ctx context.Context, c *Caller, op *callable, p planOperation) callWords {
+	if op.NeedsYes != "" {
+		if d := s.finalDeed(ctx, c, p); d.Says != "" {
+			return callWords{deed: d}
+		}
 	}
-	if d := s.finalDeed(ctx, c, p); d.Says != "" {
-		return d
+	t := s.wordsFor(ctx, c, op, p)
+	if op.NeedsYes != "" {
+		t.Means = sentence(op.NeedsYes) + "."
 	}
-	return deed{Says: op.says(p), Means: sentence(op.NeedsYes) + "."}
+	return t
 }
 
 // noYesHelps is why op would be refused after the person's yes too: they are
@@ -440,7 +445,7 @@ func (s *Server) budgetDeed(ctx context.Context, p planOperation) deed {
 		out = append(out, d)
 	}
 	if len(out) == 0 {
-		return deed{"Leave the budget for AI as it is", "Nothing changes."}
+		return sameBudget
 	}
 	d := out[0]
 	for _, more := range out[1:] {

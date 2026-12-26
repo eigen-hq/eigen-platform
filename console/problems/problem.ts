@@ -114,7 +114,9 @@ export const limits = { detour: 1.5, sentences: 1, yeses: 4 };
 
 /** The level of one run, 0 to 4, and why it is not higher. */
 export function level(c: Counted, solved: boolean, itself: boolean, way: number): { level: number; because: string } {
-  if (!solved) return { level: 0, because: c.ended === "giveup" ? "gave up" : c.ended === "limit" ? "25 steps and not there" : "believes it is solved, and it is not" };
+  // Who gives up does not have it, whatever stands there by then.
+  if (c.ended === "giveup") return { level: 0, because: "gave up" };
+  if (!solved) return { level: 0, because: c.ended === "limit" ? "25 steps and not there" : "believes it is solved, and it is not" };
   const steps = c.presses + c.entries, most = Math.ceil(way * limits.detour);
   const hard = [
     !c.firstRight && "the first press was wrong",

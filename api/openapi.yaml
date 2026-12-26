@@ -108,7 +108,10 @@ info:
     answer that holds more than it needs, or of each entry of a long list
     (`keep`, "a.b" for b of each a), and which operation has all of one, if
     one has (`whole`) (E-1201). From every other answer an AI gets the fields
-    that hold something (E-1207). The record names such calls "via assistant". A token of an agent's
+    that hold something (E-1207). It reads times by the company's clock, with
+    their offset, and what is marked `x-unit: bytes` as "240 GB"; both go back
+    the same way, and `x-verbatim` marks an answer whose texts are somebody
+    else's and stay as they are (E-1285). The record names such calls "via assistant". A token of an agent's
     account answers 403.
 
     Everything is open to a person's assistant and to agents unless the
@@ -931,6 +934,7 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     get:
       operationId: listAppDocuments
+      x-verbatim: true
       security: []
       description: >-
         The ids of the documents the app wrote to the context index (E-241),
@@ -988,6 +992,7 @@ paths:
         "503": {$ref: "#/components/responses/Error"}
     post:
       operationId: queryAppData
+      x-verbatim: true
       x-asked: >-
         look up data in an app; count something in an app; how many open invoices; which tasks are due;
         report from an app's data; how much does a customer owe us; list customers; look something up in the
@@ -1862,6 +1867,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: listDeployFiles
+      x-verbatim: true
       x-agent: true
       description: "Lists a folder of the source a deploy fetched, or reads one file of it (the first 16 KiB): the files beside the one the platform found, such as configuration a Compose file mounts. An agent reads only the deploy its task is about."
       parameters:
@@ -3743,6 +3749,7 @@ paths:
     parameters: [{name: id, in: path, required: true, schema: {type: string}}]
     get:
       operationId: getFindContent
+      x-verbatim: true
       x-asked: download a released file
       x-for-person: true
       description: A released file, while the quarantine has its copy. An admin at the console only.
@@ -4514,6 +4521,7 @@ paths:
         - {name: task, in: query, description: "Only what was done in this task, the yes of a person to it included.", schema: {type: string, maxLength: 253}}
         - {name: since, in: query, description: "Actions that started at or after this time.", schema: {type: string, format: date-time}}
         - {name: until, in: query, description: "Actions that started before this time.", schema: {type: string, format: date-time}}
+        - {name: broke, in: query, description: "true gives only what broke or was at risk (noticeOutage, noticeAttack, noticeProblem), and with since also what began before that time and lasted into it.", schema: {type: boolean}}
         - {name: before, in: query, description: "The next of the page before.", schema: {type: string, pattern: "^[1-9][0-9]{0,17}$"}}
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 1000, default: 200}}
       responses:
@@ -5920,6 +5928,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/name"}]
     get:
       operationId: appLogs
+      x-verbatim: true
       x-asked: look at the logs; error messages of an app; error 502; app shows an error; app is down
       x-agent: true
       description: "The end of a container's log, at most 512 KiB. To find something, do not read the last 200 lines: set `since` to read a time window and `contains` to keep only the lines with a text (such as an error or a request id)."
@@ -7944,8 +7953,8 @@ paths:
               type: object
               additionalProperties: false
               properties:
-                memory: {type: integer, format: int64, minimum: 0, description: "Bytes it must bring at least."}
-                disk: {type: integer, format: int64, minimum: 0, description: "Bytes it must bring at least."}
+                memory: {type: integer, x-unit: bytes, format: int64, minimum: 0, description: "Bytes it must bring at least."}
+                disk: {type: integer, x-unit: bytes, format: int64, minimum: 0, description: "Bytes it must bring at least."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -8036,7 +8045,7 @@ paths:
               additionalProperties: false
               required: [limit]
               properties:
-                limit: {type: integer, format: int64, minimum: 0, description: "Bytes, or 0 for the automatic size."}
+                limit: {type: integer, x-unit: bytes, format: int64, minimum: 0, description: "Bytes, or 0 for the automatic size."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -9490,6 +9499,7 @@ paths:
       - {name: version, in: query, description: "The version to read the notes of; the one that waits for the app when left out.", schema: {type: string, maxLength: 40}}
     get:
       operationId: getUpdateNotes
+      x-verbatim: true
       x-asked: what is new in this version; release notes of an app; what is new in the next version of an app
       x-app: true
       description: "What the version that waits for an app brings, as the project wrote it in its release notes (E-562). The cell reads the project's releases feed (Atom, at the catalog's source address plus /releases.atom, which GitHub, Forgejo and Gitea serve) only when this is asked, and shows the notes as plain lines, never a summary of its own. `available` is false when there are none, and `why` says so in plain words. 404 when no version is named and no update waits for the app. Every role reads it."
@@ -9672,6 +9682,7 @@ paths:
         "502": {$ref: "#/components/responses/Error"}
     post:
       operationId: callAppApi
+      x-verbatim: true
       x-asked: >-
         do something in an app that has no tools; read from an app's api; create a ticket; add a calendar
         event; write into an app
@@ -9816,6 +9827,7 @@ paths:
   /v0/me/search:
     get:
       operationId: searchEverything
+      x-verbatim: true
       x-asked: >-
         what is new with a customer; anything about a company; who is this person; look it up; find a
         customer by name; what do we know about something; search all apps; where is the invoice for
@@ -10031,7 +10043,7 @@ paths:
         "404": {$ref: "#/components/responses/Error"}
   /v0/operations/{operation}:
     parameters:
-      - {name: operation, in: path, required: true, description: "The operation's name, as findOperation gives it.", schema: {type: string, maxLength: 64}}
+      - {name: operation, in: path, required: true, description: "The operation's name, as findOperation gives it, or an app and its tool, such as erp createDocument.", schema: {type: string, maxLength: 200}}
     post:
       operationId: callOperation
       x-agent: true
@@ -10665,6 +10677,8 @@ paths:
       - {$ref: "#/components/parameters/name"}
     patch:
       operationId: updateAgent
+      x-brief:
+        keep: [name, kinds, apps, tools, instructions, paused, maxTasks, model, askFirst, withoutKinds, withoutTools, rights]
       x-asked: >-
         pause an agent; agent should ask first; agent works by itself; turn an agent off; instructions for
         an agent; other model for an agent; stop the agent from doing things on its own; agent does too much
@@ -11038,6 +11052,7 @@ paths:
   /v0/web/search:
     get:
       operationId: webSearch
+      x-verbatim: true
       x-asked: search the internet; look something up online; google it
       x-agent: true
       x-asked-for: true
@@ -11086,6 +11101,7 @@ paths:
   /v0/web/page:
     get:
       operationId: readWebPage
+      x-verbatim: true
       x-asked: open a web page; read a link
       x-agent: true
       x-asked-for: true
@@ -11296,6 +11312,7 @@ paths:
   /v0/context:
     get:
       operationId: searchContext
+      x-verbatim: true
       x-asked: >-
         our policy; how do we do this here; company knowledge; wiki search; how do we apply for vacation;
         what are the rules for something; where do I find the handbook
@@ -11375,6 +11392,7 @@ paths:
       - {name: id, in: path, required: true, description: "The entry's id.", schema: {type: string, pattern: "^[1-9][0-9]{0,17}$"}}
     get:
       operationId: getSimilarContext
+      x-verbatim: true
       description: >-
         What may belong to an entry (E-484): at most three entries the
         caller reads that are about the same and not linked with it, the
@@ -11475,6 +11493,7 @@ paths:
       - {name: id, in: path, required: true, description: "The entry's id, as searchContext gave it.", schema: {type: string, pattern: "^[1-9][0-9]{0,17}$"}}
     get:
       operationId: getContextEntry
+      x-verbatim: true
       x-asked: open a knowledge entry
       x-agent: true
       x-assistant:
@@ -11660,13 +11679,13 @@ components:
                 shared: {type: integer}
                 teams: {type: integer}
                 mails: {type: integer}
-                mailBytes: {type: integer}
-                fileBytes: {type: integer}
+                mailBytes: {type: integer, x-unit: bytes}
+                fileBytes: {type: integer, x-unit: bytes}
                 mailsHere: {type: integer}
                 filesHere: {type: integer}
                 events: {type: integer}
                 contacts: {type: integer}
-            room: {type: object, additionalProperties: false, required: [needs, free, fits], properties: {needs: {type: integer}, free: {type: integer}, fits: {type: boolean}}, description: Whether all of it fits on the disks.}
+            room: {type: object, additionalProperties: false, required: [needs, free, fits], properties: {needs: {type: integer, x-unit: bytes}, free: {type: integer, x-unit: bytes}, fits: {type: boolean}}, description: Whether all of it fits on the disks.}
             people:
               type: array
               items:
@@ -11684,8 +11703,8 @@ components:
                   username: {type: string, description: Who they are here.}
                   had: {type: boolean, description: They had an account here before.}
                   mails: {type: integer}
-                  mailBytes: {type: integer}
-                  fileBytes: {type: integer}
+                  mailBytes: {type: integer, x-unit: bytes}
+                  fileBytes: {type: integer, x-unit: bytes}
                   state: {type: string, enum: [waiting, copying, here, trouble, stays]}
                   says: {type: string}
                   trouble: {$ref: "#/components/schemas/Error"}
@@ -11704,7 +11723,7 @@ components:
                   id: {type: string}
                   name: {type: string}
                   take: {type: boolean}
-                  fileBytes: {type: integer}
+                  fileBytes: {type: integer, x-unit: bytes}
                   members: {type: array, items: {type: string}}
                   keeper: {type: string, description: The person whose files hold the folder.}
                   state: {type: string, enum: [waiting, copying, here, trouble, stays]}
@@ -11755,7 +11774,7 @@ components:
         state: {type: string, enum: [waiting, running, done, failed]}
         read: {type: integer}
         here: {type: integer}
-        bytes: {type: integer}
+        bytes: {type: integer, x-unit: bytes}
         events: {type: integer}
         contacts: {type: integer}
         left: {type: array, items: {type: string}, description: "What does not come along, a few by name."}
@@ -11914,8 +11933,8 @@ components:
         text: {type: string}
         operation: {type: string, description: "The operationId that does it: for pause updateApp with `paused`, for switchOff setExtra."}
         target: {type: string, description: "The app or service it does it to."}
-        memory: {type: integer, format: int64, description: "Bytes: what a new machine must bring at least, or what the way frees."}
-        disk: {type: integer, format: int64, description: "Bytes a new machine must bring at least."}
+        memory: {type: integer, x-unit: bytes, format: int64, description: "Bytes: what a new machine must bring at least, or what the way frees."}
+        disk: {type: integer, x-unit: bytes, format: int64, description: "Bytes a new machine must bring at least."}
         price: {type: number, description: "A month, about, where the host named one; the booking says the exact one."}
         currency: {type: string}
     RoomFit:
@@ -11926,8 +11945,8 @@ components:
         name: {type: string}
         title: {type: string}
         kind: {type: string, enum: [app, service, step], description: "step: a step of an install, for as long as it runs."}
-        memory: {type: integer, format: int64, description: "Bytes it needs; for an app from a chart at least."}
-        disk: {type: integer, format: int64}
+        memory: {type: integer, x-unit: bytes, format: int64, description: "Bytes it needs; for an app from a chart at least."}
+        disk: {type: integer, x-unit: bytes, format: int64}
         fits: {type: string, enum: ["yes", "no", unknown], description: "no: the machines could not run it. unknown: it shows only once it runs; it may be installed."}
         tight: {type: boolean, description: "It fits, and leaves less than a fifth of the memory free."}
         stops: {type: array, items: {type: string}, description: "Services of GET /v0/extras that make way for it and come back once there is room."}
@@ -11944,16 +11963,16 @@ components:
           required: [memory]
           description: "What the machines have in all, in bytes (disk absent where nobody measures it)."
           properties:
-            memory: {type: integer, format: int64}
-            disk: {type: integer, format: int64}
+            memory: {type: integer, x-unit: bytes, format: int64}
+            disk: {type: integer, x-unit: bytes, format: int64}
         free:
           type: object
           additionalProperties: false
           required: [memory]
           description: "What is left before any of it, in bytes: memory of all machines, and the most one disk takes (absent where nobody measures it)."
           properties:
-            memory: {type: integer, format: int64}
-            disk: {type: integer, format: int64}
+            memory: {type: integer, x-unit: bytes, format: int64}
+            disk: {type: integer, x-unit: bytes, format: int64}
         wishes: {type: array, items: {$ref: "#/components/schemas/RoomFit"}, description: "The apps in their order, then the services."}
         ways: {type: array, items: {$ref: "#/components/schemas/RoomWay"}, description: "What makes room for all that does not fit, the recommended first; empty when everything fits."}
     Login:
@@ -12681,8 +12700,8 @@ components:
             open: {type: boolean, description: It has no sign-in with the cell's accounts.}
             signedIn: {type: integer, description: How many different people signed in to it within 30 days.}
             unknown: {type: string, description: Why signedIn is missing.}
-            memory: {type: integer, format: int64, description: Bytes of memory it uses now.}
-            storage: {type: integer, format: int64, description: Bytes of storage reserved for it.}
+            memory: {type: integer, x-unit: bytes, format: int64, description: Bytes of memory it uses now.}
+            storage: {type: integer, x-unit: bytes, format: int64, description: Bytes of storage reserved for it.}
             installedAt: {type: string, format: date-time}
     CapabilityOverlap:
       type: object
@@ -12893,8 +12912,8 @@ components:
         encrypted: {type: boolean}
         updated: {type: string, format: date-time, description: When the system was last updated.}
         restart: {type: boolean, description: Whether an update waits for a restart.}
-        size: {type: integer, format: int64, description: The disk in bytes.}
-        free: {type: integer, format: int64, description: What is free of it in bytes.}
+        size: {type: integer, x-unit: bytes, format: int64, description: The disk in bytes.}
+        free: {type: integer, x-unit: bytes, format: int64, description: What is free of it in bytes.}
     Malware:
       type: object
       additionalProperties: false
@@ -13259,8 +13278,8 @@ components:
           enum: ["off", idle, noRoom, starting, "on", down]
           description: "idle: nothing uses it (the malware scan only); noRoom: it waits for memory and starts by itself; down: it ran and does not answer."
         since: {type: string, format: date-time}
-        need: {type: integer, format: int64, description: The memory it asks for.}
-        free: {type: integer, format: int64, description: "The most memory one machine has left, while it waits."}
+        need: {type: integer, x-unit: bytes, format: int64, description: The memory it asks for.}
+        free: {type: integer, x-unit: bytes, format: int64, description: "The most memory one machine has left, while it waits."}
         machine: {type: string, description: That machine.}
         why: {type: string, description: "Why it does not run."}
         apps:
@@ -13297,8 +13316,8 @@ components:
               app: {type: string}
               title: {type: string}
         mail: {type: boolean, description: It checks the mail of the cell's own mail server.}
-        need: {type: integer, format: int64, description: The memory it asks for.}
-        free: {type: integer, format: int64, description: The most memory one machine has left.}
+        need: {type: integer, x-unit: bytes, format: int64, description: The memory it asks for.}
+        free: {type: integer, x-unit: bytes, format: int64, description: The most memory one machine has left.}
         machine: {type: string, description: That machine.}
         why: {type: string, description: "Why it does not run or answer."}
         engine: {type: string}
@@ -13306,7 +13325,7 @@ components:
         signaturesAt: {type: string, format: date-time}
         old: {type: boolean, description: "The signatures are older than 4 days: newer malware goes unnoticed."}
         error: {type: string, description: Why no newer ones come.}
-        maxBytes: {type: integer, format: int64, description: How much of a file it looks at.}
+        maxBytes: {type: integer, x-unit: bytes, format: int64, description: How much of a file it looks at.}
     Find:
       type: object
       additionalProperties: false
@@ -13324,7 +13343,7 @@ components:
         to: {type: array, items: {type: string}}
         subject: {type: string}
         sent: {type: boolean, description: "Someone of the cell sent it and was told that it was refused."}
-        size: {type: integer, format: int64}
+        size: {type: integer, x-unit: bytes, format: int64}
         files:
           type: array
           items:
@@ -13480,9 +13499,9 @@ components:
         engine: {type: string, enum: [postgres, mariadb, mysql]}
         owner: {type: string, description: "The owner of a personal app."}
         room: {type: string, description: "The disk room the database has, such as 10Gi."}
-        size: {type: integer, format: int64, nullable: true, description: "Bytes, when last read; null where not measured (MariaDB, MySQL)."}
+        size: {type: integer, x-unit: bytes, format: int64, nullable: true, description: "Bytes, when last read; null where not measured (MariaDB, MySQL)."}
         sizeAt: {type: string, format: date-time, nullable: true}
-        growth: {type: integer, format: int64, nullable: true, description: "Bytes since growthSince, the oldest sample of the last 30 days; negative when it shrank; null until two days hold a sample."}
+        growth: {type: integer, x-unit: bytes, format: int64, nullable: true, description: "Bytes since growthSince, the oldest sample of the last 30 days; negative when it shrank; null until two days hold a sample."}
         growthSince: {type: string, format: date-time, nullable: true}
         restore:
           type: array
@@ -13648,6 +13667,7 @@ components:
             body: {description: "The JSON body; a string is sent as it is, with its Content-Type in headers."}
         says: {type: string, readOnly: true, description: "The step in the platform's words."}
         means: {type: string, readOnly: true, description: "What follows from it that nothing takes back, in the platform's words: only for a step that needs the person's yes to exactly it."}
+        with: {type: array, readOnly: true, items: {$ref: "#/components/schemas/CallValue"}, description: "For an operation step the values that says does not name, for the person to see before their yes."}
         offer:
           type: object
           readOnly: true
@@ -13660,6 +13680,14 @@ components:
             covers: {type: array, items: {type: integer}}
             by: {type: integer}
             openable: {type: array, items: {type: string}}
+    CallValue:
+      type: object
+      additionalProperties: false
+      required: [name, value]
+      description: "A value of a call, for the person who decides on it (E-1283)."
+      properties:
+        name: {type: string, description: "What it is, in plain words."}
+        value: {description: "A text, a number, true or false, or null for nothing."}
     AppKey:
       type: object
       additionalProperties: false
@@ -14064,7 +14092,7 @@ components:
             properties:
               name: {type: string}
               kind: {type: string, enum: [file, folder, link]}
-              size: {type: integer, format: int64}
+              size: {type: integer, x-unit: bytes, format: int64}
               target: {type: string, description: Where a link leads.}
         text: {type: string, description: "The file's text."}
         binary: {type: boolean, description: The file is no text.}
@@ -14084,7 +14112,7 @@ components:
             properties:
               path: {type: string, description: "From the top of the source, without a leading slash."}
               kind: {type: string, enum: [file, folder, link]}
-              size: {type: integer, format: int64}
+              size: {type: integer, x-unit: bytes, format: int64}
         truncated: {type: boolean, description: The source has more entries than listed.}
     DeployAgainRequest:
       type: object
@@ -14729,7 +14757,7 @@ components:
               apps: {type: integer}
               people: {type: integer}
               mailboxes: {type: integer}
-              bytes: {type: integer}
+              bytes: {type: integer, x-unit: bytes}
         leftovers:
           type: array
           description: "Folders in exports/ that no export of this cell names and no cell can bring in (E-520): one deleted halfway or never finished, another cell's still being written, or an export too old or too new for this cell (`state`). An admin who knows deletes one with deleteExport."
@@ -14756,7 +14784,7 @@ components:
         scheduled: {type: boolean}
         started: {type: string, format: date-time}
         completed: {type: string, format: date-time}
-        bytes: {type: integer}
+        bytes: {type: integer, x-unit: bytes}
         apps:
           type: array
           items:
@@ -14769,12 +14797,12 @@ components:
               message: {type: string}
               volumes: {type: array, items: {type: string}}
               files: {type: integer}
-              bytes: {type: integer}
+              bytes: {type: integer, x-unit: bytes}
               database: {type: string}
-              databaseBytes: {type: integer}
+              databaseBytes: {type: integer, x-unit: bytes}
               bucket: {type: boolean}
               bucketObjects: {type: integer}
-              bucketBytes: {type: integer}
+              bucketBytes: {type: integer, x-unit: bytes}
               keys: {type: integer}
               hooks: {type: array, items: {type: object}}
         parts:
@@ -14789,7 +14817,7 @@ components:
               message: {type: string}
               count: {type: integer}
               messages: {type: integer}
-              bytes: {type: integer}
+              bytes: {type: integer, x-unit: bytes}
         left:
           type: array
           description: What does not move, why, and what to do about it.
@@ -14820,7 +14848,7 @@ components:
             apps: {type: integer}
             people: {type: integer}
             mailboxes: {type: integer, format: int64}
-            bytes: {type: integer, format: int64}
+            bytes: {type: integer, x-unit: bytes, format: int64}
             export:
               type: object
               additionalProperties: false
@@ -14870,7 +14898,7 @@ components:
         looking: {type: boolean, description: A look runs now.}
         error: {type: string, description: Why the last look found nothing it could read.}
         newest: {type: string, format: date-time, description: The newest backup of all.}
-        bytes: {type: integer, description: What the newest backup of each app comes to.}
+        bytes: {type: integer, x-unit: bytes, description: What the newest backup of each app comes to.}
         apps:
           type: array
           items:
@@ -14889,7 +14917,7 @@ components:
                   properties:
                     name: {type: string}
                     at: {type: string, format: date-time}
-                    bytes: {type: integer, description: What its files and dumps came to.}
+                    bytes: {type: integer, x-unit: bytes, description: What its files and dumps came to.}
                     keys: {type: boolean, description: "It holds the app's keys, so this cell opens its data (E-501)."}
                     database: {type: boolean}
                     bucket: {type: boolean}
@@ -14901,7 +14929,7 @@ components:
         title: {type: string}
         what: {type: string, enum: [bring, here, skip], description: "bring: installed and filled from the export; here: an app of the name runs here and stays as it is; skip: it cannot come (why says what to do)."}
         why: {type: string}
-        bytes: {type: integer}
+        bytes: {type: integer, x-unit: bytes}
         data: {type: boolean, description: It comes with data of its own.}
         keys: {type: integer, description: How many of its keys come along (from an export).}
         backup: {type: string, description: The backup it comes from (from a lost cell's backups).}
@@ -14935,7 +14963,7 @@ components:
           properties:
             mailboxes: {type: integer}
             messages: {type: integer}
-            bytes: {type: integer}
+            bytes: {type: integer, x-unit: bytes}
             why: {type: string, description: Why the mail cannot come; empty when it can.}
         settings: {type: boolean}
         left: {type: array, items: {$ref: "#/components/schemas/ExportLeft"}}
@@ -15077,7 +15105,7 @@ components:
               name: {type: string, description: The catalog's name of the app.}
               title: {type: string}
               usedFor: {type: string}
-              memory: {type: integer, format: int64, description: "Bytes it asks for."}
+              memory: {type: integer, x-unit: bytes, format: int64, description: "Bytes it asks for."}
               fits: {type: boolean, description: "With the apps before it, the machines have room for it."}
               for: {type: array, items: {$ref: "#/components/schemas/SetupNeed"}}
         services:
@@ -15092,7 +15120,7 @@ components:
               title: {type: string}
               says: {type: string, description: What it does.}
               why: {type: string, description: "What speaks for it, in a sentence."}
-              memory: {type: integer, format: int64, description: "Bytes it asks for; absent while the cell does not know."}
+              memory: {type: integer, x-unit: bytes, format: int64, description: "Bytes it asks for; absent while the cell does not know."}
               fits: {type: boolean, description: "With the apps and the services before it, the machines have room for it."}
               recommended: {type: boolean, description: "By rule: it helps with these apps and leaves them their room."}
         own:
@@ -15111,7 +15139,7 @@ components:
         gaps: {type: array, items: {$ref: "#/components/schemas/SetupNeed"}, description: "Jobs the company asked for that neither an app of the catalog nor the cell itself does."}
         guess: {type: boolean, description: "The text named nothing: this is what most companies begin with."}
         read: {type: string, enum: [rule, model]}
-        free: {type: integer, format: int64, description: "Bytes of memory free before the plan."}
+        free: {type: integer, x-unit: bytes, format: int64, description: "Bytes of memory free before the plan."}
     SetupNeed:
       type: object
       additionalProperties: false
@@ -15348,7 +15376,7 @@ components:
         address: {type: string, description: "Also the login of mail clients."}
         description: {type: string, description: "The person's name when the mailbox was made."}
         created: {type: string, format: date-time}
-        used: {type: integer, description: "Bytes of mail."}
+        used: {type: integer, x-unit: bytes, description: "Bytes of mail."}
         passwords: {type: array, items: {$ref: "#/components/schemas/MailPassword"}}
         person: {type: string, enum: [active, locked, removed], description: "removed: the person is gone, the mail is left; also when a later person or a renamed account took over the username."}
         apps:
@@ -15375,7 +15403,7 @@ components:
         address: {type: string}
         description: {type: string, description: "What people call it, such as Contact."}
         created: {type: string, format: date-time}
-        used: {type: integer, description: "Bytes of mail."}
+        used: {type: integer, x-unit: bytes, description: "Bytes of mail."}
         people:
           type: array
           description: "Who uses it, by name."
@@ -15628,11 +15656,11 @@ components:
                   message: {type: string}
                   at: {type: string, format: date-time}
               cpuUsed: {type: number, description: "Cores in use now, from the metrics store; absent when the machine sends no load."}
-              memoryUsed: {type: integer, format: int64, description: "Bytes in use now (working set), from the metrics store."}
+              memoryUsed: {type: integer, x-unit: bytes, format: int64, description: "Bytes in use now (working set), from the metrics store."}
               cpuRequest: {type: number, description: "Cores the spec reserves on the machine."}
               cpuLimit: {type: number, description: "Cores the container may use at most; more is throttled."}
-              memoryRequest: {type: integer, format: int64, description: "Bytes the spec reserves on the machine."}
-              memoryLimit: {type: integer, format: int64, description: "Bytes the container may use at most; more ends it (OOMKilled)."}
+              memoryRequest: {type: integer, x-unit: bytes, format: int64, description: "Bytes the spec reserves on the machine."}
+              memoryLimit: {type: integer, x-unit: bytes, format: int64, description: "Bytes the container may use at most; more ends it (OOMKilled)."}
     SignInValue:
       type: object
       additionalProperties: false
@@ -15780,6 +15808,7 @@ components:
         why: {type: string, description: "Why it was asked, when that is known: words of the day it was asked. An assistant and an agent get them with that date (E-844). For kind app what the app says now."}
         does: {type: array, items: {$ref: "#/components/schemas/InboxStep"}, description: "The steps a yes carries out, in order, when it takes several: tell the person each before they say yes."}
         text: {type: string, description: "All the app shows before a yes, word for word, such as the mail that goes out: show it to the person as it stands before they say it."}
+        with: {type: array, items: {$ref: "#/components/schemas/CallValue"}, description: "What the title does not name of a change to the platform: tell the person before they say yes."}
         app: {type: string, description: "The app it is about; none for the cell."}
         inApp: {type: boolean, description: "Whether a yes does something inside that app and nowhere else, such as sending an invoice."}
         appTitle: {type: string, description: "What people call the app; only for kind app."}
@@ -15808,6 +15837,7 @@ components:
         says: {type: string, description: "What the step does, in the platform's words."}
         means: {type: string, description: "What follows from it that nothing takes back."}
         text: {type: string, description: "All the app shows about it before a yes, word for word, such as the mail that goes out."}
+        with: {type: array, items: {$ref: "#/components/schemas/CallValue"}, description: "What says does not name of a change to the platform."}
     InboxCall:
       type: object
       additionalProperties: false
@@ -16125,7 +16155,7 @@ components:
         id: {type: string}
         name: {type: string}
         mediaType: {type: string, enum: [image/png, image/jpeg, image/gif, image/webp, application/pdf, text/plain, application/zip, application/gzip]}
-        size: {type: integer, description: Bytes.}
+        size: {type: integer, x-unit: bytes, description: Bytes.}
     TaskProposal:
       type: object
       additionalProperties: false
@@ -16194,6 +16224,7 @@ components:
         output: {type: string, description: Of a function_call_output.}
         text: {type: string, description: Of reasoning or a compaction.}
         signature: {type: string, description: "Of reasoning, opaque."}
+        platform: {type: boolean, description: "Of a user message: the platform wrote it for the agent after the person named pressed something, such as a yes. No words of theirs: show it as something that happened."}
     Rating:
       type: object
       additionalProperties: false
@@ -16280,7 +16311,7 @@ components:
       description: "Means over the window; a figure the store has no samples of is absent. cpu in cores, memory in bytes, available a share, responseTime in seconds, errors per second."
       properties:
         cpu: {type: number}
-        memory: {type: number}
+        memory: {type: number, x-unit: bytes}
         available: {type: number}
         responseTime: {type: number}
         errors: {type: number}
@@ -16899,13 +16930,13 @@ components:
         address: {type: string, description: The address the other machines reach it on.}
         address6: {type: string, description: "Its own IPv6 address, the internet's first, as the machine reports it every minute (E-432, E-435); absent while it has none."}
         cpu: {type: integer, description: Cores.}
-        memory: {type: integer, format: int64, description: Bytes.}
-        disk: {type: integer, format: int64, description: "Bytes: Longhorn's disks where there are, else the machine's."}
+        memory: {type: integer, x-unit: bytes, format: int64, description: Bytes.}
+        disk: {type: integer, x-unit: bytes, format: int64, description: "Bytes: Longhorn's disks where there are, else the machine's."}
         cpuUsed: {type: number, description: Cores in use; absent without a measurement.}
-        memoryUsed: {type: integer, format: int64, description: Bytes in use; absent without a measurement.}
-        diskUsed: {type: integer, format: int64, description: Bytes of `disk` in use; absent without Longhorn.}
-        diskGrowth: {type: integer, format: int64, description: "Bytes a day the machine's fullest filesystem grew without the images nothing uses, the lower of the last 6 and 24 hours (negative: it shrank); absent before 12 hours of history (E-266)."}
-        diskImages: {type: integer, format: int64, description: "About how many bytes of `diskUsed` images take that no app uses; the machine removes them by itself, so they say nothing of when the disk is full. Absent when there are none."}
+        memoryUsed: {type: integer, x-unit: bytes, format: int64, description: Bytes in use; absent without a measurement.}
+        diskUsed: {type: integer, x-unit: bytes, format: int64, description: Bytes of `disk` in use; absent without Longhorn.}
+        diskGrowth: {type: integer, x-unit: bytes, format: int64, description: "Bytes a day the machine's fullest filesystem grew without the images nothing uses, the lower of the last 6 and 24 hours (negative: it shrank); absent before 12 hours of history (E-266)."}
+        diskImages: {type: integer, x-unit: bytes, format: int64, description: "About how many bytes of `diskUsed` images take that no app uses; the machine removes them by itself, so they say nothing of when the disk is full. Absent when there are none."}
         unmeasured: {type: boolean, description: "Ready for minutes, yet without the usage the other machines report: the collector on the machine sends nothing."}
         apps: {type: array, items: {type: string}, description: Apps with a pod on the machine.}
         calls: {type: array, items: {type: string}, description: "Apps whose call server (needs.sfu, E-448) runs on the machine."}
@@ -16926,7 +16957,7 @@ components:
             since: {type: string, format: date-time}
             by: {type: string}
             stage: {type: string, enum: [moving, stopping]}
-            data: {type: integer, format: int64, description: Bytes the copies of volumes still on it hold.}
+            data: {type: integer, x-unit: bytes, format: int64, description: Bytes the copies of volumes still on it hold.}
         planned: {$ref: "#/components/schemas/PlannedWork"}
     PlannedWork:
       type: object
@@ -16967,16 +16998,16 @@ components:
               properties:
                 price: {type: number, description: "A month, in currency."}
                 currency: {type: string, description: "ISO 4217, such as EUR."}
-                disk: {type: integer, format: int64, description: Bytes of disk it brings.}
+                disk: {type: integer, x-unit: bytes, format: int64, description: Bytes of disk it brings.}
     HostMachine:
       type: object
       additionalProperties: false
       description: A machine as the host sells it.
       required: [memory, cpu, disk, price, currency]
       properties:
-        memory: {type: integer, format: int64, description: Bytes.}
+        memory: {type: integer, x-unit: bytes, format: int64, description: Bytes.}
         cpu: {type: integer, description: Cores.}
-        disk: {type: integer, format: int64, description: Bytes.}
+        disk: {type: integer, x-unit: bytes, format: int64, description: Bytes.}
         price: {type: number, description: "A month, in currency."}
         currency: {type: string, description: "ISO 4217, such as EUR."}
     Booking:
@@ -17013,9 +17044,9 @@ components:
               itself: {type: boolean, description: The cell booked it within its budget.}
               why: {type: string, description: Why the cell needed it.}
               since: {type: string, format: date-time, description: When the cell first saw it.}
-              memory: {type: integer, format: int64}
+              memory: {type: integer, x-unit: bytes, format: int64}
               cpu: {type: integer}
-              disk: {type: integer, format: int64}
+              disk: {type: integer, x-unit: bytes, format: int64}
               price: {type: number, description: "A month, in currency."}
               currency: {type: string}
         asked: {$ref: "#/components/schemas/Booking"}
@@ -17045,8 +17076,8 @@ components:
             required: [app, files, database]
             properties:
               app: {type: string}
-              files: {type: integer, format: int64, description: "Bytes its volumes take on the disks, every copy counted, and its files in the cell's object storage."}
-              database: {type: integer, format: int64, description: "Bytes its database's volumes take, every copy counted."}
+              files: {type: integer, x-unit: bytes, format: int64, description: "Bytes its volumes take on the disks, every copy counted, and its files in the cell's object storage."}
+              database: {type: integer, x-unit: bytes, format: int64, description: "Bytes its database's volumes take, every copy counted."}
         leftovers:
           type: array
           description: Data removed apps left in the cell for a reinstall, largest first.
@@ -17056,7 +17087,7 @@ components:
             required: [app, size]
             properties:
               app: {type: string, description: The removed app's name.}
-              size: {type: integer, format: int64, description: "Bytes on the disks, every copy counted."}
+              size: {type: integer, x-unit: bytes, format: int64, description: "Bytes on the disks, every copy counted."}
               backup: {type: string, format: date-time, description: "When the app's newest backup was done; absent without one."}
         files: {$ref: "#/components/schemas/FileRoom"}
     FileRoom:
@@ -17065,14 +17096,14 @@ components:
       description: "The room for the files apps keep in the cell's object storage, all apps together (E-642), in bytes. Absent before the cell measured it."
       required: [limit, auto, max, used, free, own, plan, disk, machine, apps]
       properties:
-        limit: {type: integer, format: int64, description: What the files may take.}
-        auto: {type: integer, format: int64, description: "What the rule gives: half of the disk, or what the host's plan includes."}
-        max: {type: integer, format: int64, description: The most an admin may set here.}
-        used: {type: integer, format: int64, description: What the files take now.}
-        free: {type: integer, format: int64, description: "What still fits. Less than limit minus used when the disk is nearly full: a quarter of it stays free."}
+        limit: {type: integer, x-unit: bytes, format: int64, description: What the files may take.}
+        auto: {type: integer, x-unit: bytes, format: int64, description: "What the rule gives: half of the disk, or what the host's plan includes."}
+        max: {type: integer, x-unit: bytes, format: int64, description: The most an admin may set here.}
+        used: {type: integer, x-unit: bytes, format: int64, description: What the files take now.}
+        free: {type: integer, x-unit: bytes, format: int64, description: "What still fits. Less than limit minus used when the disk is nearly full: a quarter of it stays free."}
         own: {type: boolean, description: An admin set the limit; else the rule did.}
         plan: {type: boolean, description: "The host's plan sets the most, not the disk."}
-        disk: {type: integer, format: int64, description: The size of the disk the files lie on.}
+        disk: {type: integer, x-unit: bytes, format: int64, description: The size of the disk the files lie on.}
         machine: {type: string, description: The machine whose disk it is.}
         apps:
           type: array
@@ -17083,7 +17114,7 @@ components:
             required: [app, bytes]
             properties:
               app: {type: string}
-              bytes: {type: integer, format: int64}
+              bytes: {type: integer, x-unit: bytes, format: int64}
     Capacity:
       type: object
       additionalProperties: false
@@ -17091,7 +17122,7 @@ components:
       properties:
         enough: {type: boolean}
         summary: {type: string, description: One sentence for people.}
-        memory: {$ref: "#/components/schemas/Room"}
+        memory: {allOf: [{$ref: "#/components/schemas/Room"}], x-unit: bytes}
         cpu: {$ref: "#/components/schemas/Room"}
         disk:
           type: object
@@ -17099,18 +17130,18 @@ components:
           description: Longhorn's disks of the ready machines together; absent without Longhorn.
           required: [size, used, images, growth]
           properties:
-            size: {type: integer, format: int64}
-            used: {type: integer, format: int64}
-            images: {type: integer, format: int64, description: "About how many bytes of `used` images take that no app uses; the machines remove them by themselves, so they count neither as full nor as growth."}
-            growth: {type: integer, format: int64, description: Bytes a day.}
+            size: {type: integer, x-unit: bytes, format: int64}
+            used: {type: integer, x-unit: bytes, format: int64}
+            images: {type: integer, x-unit: bytes, format: int64, description: "About how many bytes of `used` images take that no app uses; the machines remove them by themselves, so they count neither as full nor as growth."}
+            growth: {type: integer, x-unit: bytes, format: int64, description: Bytes a day.}
         add:
           type: object
           additionalProperties: false
           description: The least a machine added should bring; absent when the cell has room.
           properties:
-            memory: {type: integer, format: int64, description: Bytes.}
+            memory: {type: integer, x-unit: bytes, format: int64, description: Bytes.}
             cpu: {type: integer, description: Cores.}
-            disk: {type: integer, format: int64, description: Bytes.}
+            disk: {type: integer, x-unit: bytes, format: int64, description: Bytes.}
         spare:
           type: object
           additionalProperties: false
@@ -17119,7 +17150,7 @@ components:
           properties:
             machine: {type: string}
             apps: {type: array, items: {type: string}}
-            short: {type: integer, format: int64, description: Bytes of memory missing.}
+            short: {type: integer, x-unit: bytes, format: int64, description: Bytes of memory missing.}
         reasons: {type: array, items: {type: string}}
     RemovalPlan:
       type: object
@@ -17138,7 +17169,7 @@ components:
             properties:
               name: {type: string}
               to: {type: array, items: {type: string}, description: The machines that may take it.}
-        data: {type: integer, format: int64, description: Bytes the copies of volumes on the machine hold; they are copied to the others.}
+        data: {type: integer, x-unit: bytes, format: int64, description: Bytes the copies of volumes on the machine hold; they are copied to the others.}
         minutes: {type: integer, description: About how long it takes.}
         risks: {type: array, items: {type: string}, description: "What is at risk, in plain words."}
     Usage:
@@ -17151,8 +17182,8 @@ components:
           type: array
           items: {$ref: "#/components/schemas/Action"}
           description: "Only for those who read the action record (admins and auditors): the actions on the app or machine that started in the span, oldest first, at most the newest 200; each a marker on the charts (E-311)."
-        memoryRequest: {type: integer, format: int64, description: "Apps only (E-353): bytes of memory the cell reserves for the app, summed over the containers of its running pods. Left out when none sets a request."}
-        memoryLimit: {type: integer, format: int64, description: "Apps only: bytes of memory the app may use, summed over the containers of its running pods; a container above it is killed. Left out when any container has no limit: the app then has none overall."}
+        memoryRequest: {type: integer, x-unit: bytes, format: int64, description: "Apps only (E-353): bytes of memory the cell reserves for the app, summed over the containers of its running pods. Left out when none sets a request."}
+        memoryLimit: {type: integer, x-unit: bytes, format: int64, description: "Apps only: bytes of memory the app may use, summed over the containers of its running pods; a container above it is killed. Left out when any container has no limit: the app then has none overall."}
         cpuRequest: {type: number, description: "Apps only: cores the cell reserves for the app. Left out when none sets a request."}
         cpuLimit: {type: number, description: "Apps only: cores the app may use at most (it is slowed, not killed). Left out when any container has no limit."}
         points:
@@ -17165,9 +17196,9 @@ components:
             properties:
               at: {type: string, format: date-time}
               cpu: {type: number, description: Cores in use.}
-              memory: {type: integer, format: int64, description: Bytes in use (working set).}
-              disk: {type: integer, format: int64, description: "Machines only (E-266): bytes in use on the machine's fullest filesystem, as the kubelet sees it."}
-              diskSize: {type: integer, format: int64, description: "Machines only: that filesystem's size in bytes."}
+              memory: {type: integer, x-unit: bytes, format: int64, description: Bytes in use (working set).}
+              disk: {type: integer, x-unit: bytes, format: int64, description: "Machines only (E-266): bytes in use on the machine's fullest filesystem, as the kubelet sees it."}
+              diskSize: {type: integer, x-unit: bytes, format: int64, description: "Machines only: that filesystem's size in bytes."}
               available: {type: number, minimum: 0, maximum: 1, description: "Apps only (E-310): the share of probes through the public address that passed, as people reach the app, its certificate and login included."}
               availableInside: {type: number, minimum: 0, maximum: 1, description: "Apps only: the share of probes straight at the app's service inside the cell that passed: the app itself, without the way to it."}
               responseTime: {type: number, description: "Apps only: seconds a passed public probe took, the login it leads to included."}
@@ -17510,9 +17541,9 @@ components:
             required: [name, memory, requested, free, open]
             properties:
               name: {type: string}
-              memory: {type: integer, format: int64, description: "What the machine offers pods, in bytes."}
-              requested: {type: integer, format: int64, description: "What the pods on it ask for, in bytes."}
-              free: {type: integer, format: int64, description: "What a new copy may take there, in bytes; with model, that model's own copies count as free, as a change replaces them."}
+              memory: {type: integer, x-unit: bytes, format: int64, description: "What the machine offers pods, in bytes."}
+              requested: {type: integer, x-unit: bytes, format: int64, description: "What the pods on it ask for, in bytes."}
+              free: {type: integer, x-unit: bytes, format: int64, description: "What a new copy may take there, in bytes; with model, that model's own copies count as free, as a change replaces them."}
               open: {type: boolean, description: Ready and taking new pods.}
               copies: {type: integer, format: int64, description: "With memory: the copies of that size that fit there now."}
         copies: {type: integer, format: int64, description: "With memory: the copies of that size that fit now on all open machines."}
@@ -17996,7 +18027,7 @@ components:
         message: {type: string, description: "failed: why; not for viewers."}
         copied: {type: string, format: date-time, description: "When the last run that worked ended."}
         holds: {type: string, format: date-time, description: "When the last run that worked started: every backup that had ended by then is in the place."}
-        bytes: {type: integer, format: int64, description: "What the place held after the last run that worked."}
+        bytes: {type: integer, x-unit: bytes, format: int64, description: "What the place held after the last run that worked."}
         current: {type: boolean, description: "The place holds every backup the target holds: the last run that worked started after the newest backup ended."}
         behind: {type: string, format: date-time, description: "While not current: when the first backup the place lacks ended (E-570)."}
     BackupPlaceRequest:
@@ -18239,8 +18270,8 @@ components:
         read: {type: integer, minimum: 0, maximum: 100, description: "How much of the knowledge it has read, in percent."}
         problem: {type: string, description: "Why it does not go on; it tries again by itself."}
         model: {type: string, description: "The model the cell runs for it."}
-        memory: {type: integer, format: int64, description: "The memory that model takes, in bytes."}
-        free: {type: integer, format: int64, description: "The most a machine has free for it, in bytes; what it takes now counts as free."}
+        memory: {type: integer, x-unit: bytes, format: int64, description: "The memory that model takes, in bytes."}
+        free: {type: integer, x-unit: bytes, format: int64, description: "The most a machine has free for it, in bytes; what it takes now counts as free."}
         machine: {type: string, description: "That machine."}
         room: {type: string, description: "While it does not run: why no machine can take it."}
         decide: {type: boolean, description: "An admin is asked: nobody chose, there is more to find than the guide, and no machine has the memory to spare. Nothing goes to a provider before they choose it."}

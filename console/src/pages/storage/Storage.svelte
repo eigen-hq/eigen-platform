@@ -8,8 +8,9 @@
   import { money } from "../../lib/deploy";
   import { areas } from "../../lib/weeklog";
   import type { components } from "../../lib/api/schema";
+  import { healthOf, onMachine } from "../../lib/health";
   import { logoKeys, mark } from "../../lib/logos";
-    import { lasts, sizeOf as big, together } from "../../lib/room";
+  import { lasts, sizeOf as big, together } from "../../lib/room";
   import { machineName, plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import { visit } from "../../lib/visit";
@@ -38,12 +39,13 @@
   import { parts, waits } from "../backups/shared";
   import DiskMap from "./DiskMap.svelte";
   import FileRoom from "./FileRoom.svelte";
+  import { diskFilling } from "./machines";
   import { copies, fileFill, fillOf, head, lastsWith, partsOf, rooms, SMALL, span, tight } from "./storage";
   import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
   type App = S["App"];
-  type Data = { apps: App[]; nodes: S["Node"][]; cap?: S["Capacity"]; use?: S["Storage"]; changes: S["ChangeRequest"][]; history: { at: number; used: number; size: number }[] };
+  type Data = { apps: App[]; nodes: S["Node"][]; cap?: S["Capacity"]; health?: S["CellHealth"] | null; use?: S["Storage"]; changes: S["ChangeRequest"][]; history: { at: number; used: number; size: number }[] };
 
   let { admin, plan, open: shown, onnavigate }: PageProps = $props();
 
@@ -59,13 +61,14 @@
       const asked = parts({
         cap: from.GET("/v0/capacity").then(must),
         use: from.GET("/v0/storage").then(must),
+        health: healthOf(),
         changes: from.GET("/v0/changes").then(must),
         // The week of each machine's disk, for the line of how full it was.
         usage: asking.then((nodes) => Promise.all(nodes.filter((n) => n.ready).map((n) => from.GET("/v0/nodes/{name}/usage", { params: { path: { name: n.name }, query: { range: "7d" } } }).then(must)))),
       });
       const [apps, nodes] = await Promise.all([from.GET("/v0/apps").then(must), asking]);
       const p = await asked;
-      d = { apps, nodes, cap: p.got.cap, use: p.got.use, changes: p.got.changes ?? [], history: together((p.got.usage ?? []).map((u) => u.points)) };
+      d = { apps, nodes, cap: p.got.cap, health: p.got.health, use: p.got.use, changes: p.got.changes ?? [], history: together((p.got.usage ?? []).map((u) => u.points)) };
       missed = p.missed;
       failed = null;
     } catch (e) {
@@ -81,7 +84,7 @@
 
   const logo = (a: App) => mark(logoKeys(a));
   const fill = $derived(d ? fillOf(d.cap, d.history) : null);
-  const h = $derived(d ? head(fill, d.apps) : null);
+  const h = $derived(d ? head(fill, d.apps, d.nodes.find((n) => n.ready && diskFilling(onMachine(d!.health ?? null, n.name), n.name))) : null);
   const short = $derived(tight(fill));
   $effect(() => dots.set("/storage", h?.dot === "bad" ? "bad" : h?.acting ? "warn" : undefined));
 
@@ -287,8 +290,8 @@
       </div>
     </Fence></section>
 
-    <Section icon="up" title="How it grows" statement={!fill ? "Not measured yet" : fill.growth > 0 ? `${big(fill.growth)} more each day` : "It does not grow"}>
-      {#if fill}<Forecast pct={fill.pct} until={Number.isFinite(fill.days) && fill.growth > 0 ? (fill.days >= 730 ? "in years" : `in ${lasts(fill.days)}`) : ""} tight={short} label="{fill.pct} % used today{Number.isFinite(fill.days) && fill.growth > 0 ? `, full ${fill.days >= 730 ? 'in years' : `in ${lasts(fill.days)}`} at this pace` : ', and not growing'}" />{/if}
+    <Section icon="up" title="How it grows" statement={!fill || Number.isNaN(fill.growth) ? "Not measured yet" : fill.growth > 0 ? `${big(fill.growth)} more each day` : "It does not grow"}>
+      {#if fill}<Forecast pct={fill.pct} until={Number.isFinite(fill.days) && fill.growth > 0 ? (fill.days >= 730 ? "in years" : `in ${lasts(fill.days)}`) : ""} tight={short} label="{fill.pct} % used today{Number.isFinite(fill.days) && fill.growth > 0 ? `, full ${fill.days >= 730 ? 'in years' : `in ${lasts(fill.days)}`} at this pace` : fill.growth === 0 ? ', and not growing' : ''}" />{/if}
       <div class="ac">
         {#if d.history.length > 1 && fill}<button class="b" onclick={() => (opened = "week")}>The last week</button>{/if}
         {#if !short && admin}<button class="b" onclick={() => (opened = "more")}>More room</button>{/if}

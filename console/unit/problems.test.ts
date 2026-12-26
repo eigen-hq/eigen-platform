@@ -15,6 +15,7 @@ test("the level of a run", () => {
   for (const [did, solved, itself, want] of [
     [[step("press", "Jonas"), step("press"), step("done")], true, false, 3],
     [[step("done")], true, true, 4],
+    [[step("press", "Jonas"), step("giveup")], true, false, 0],
     [[step("press", "Jonas"), step("press"), step("done")], false, false, 0],
     // Two sentences of their own: easy, not prepared.
     [[step("press", "Jonas"), step("type"), step("type"), step("press"), step("done")], true, false, 2],

@@ -48,7 +48,7 @@ var identityRefusals = []struct {
 	{keycloak.ErrSuperuser, http.StatusForbidden, "This account cannot be changed here | It holds the highest rights over the sign-in itself. | Change it in the sign-in service, under Apps."},
 	{keycloak.ErrInvalidName, http.StatusBadRequest, "This name does not work | It has characters nobody can see. | Type it again instead of pasting it."},
 	{keycloak.ErrNotPerson, http.StatusBadRequest, "This account belongs to a program | Only people can do this. | Pick a person (listUsers)"},
-	{keycloak.ErrPerson, http.StatusBadRequest, "People have no app password for this | They sign in with their own password and second factor. | Make an account for the program instead."},
+	{keycloak.ErrPerson, http.StatusBadRequest, "People have no app password for this | They sign in with their own password and a code from their phone. | Make an account for the program instead."},
 	{keycloak.ErrWeakPassword, http.StatusBadRequest, "This password is too short | Someone could guess it. | Take a longer one; three or four words are easy to remember."},
 	{keycloak.ErrReserved, http.StatusConflict, "This name is reserved | The platform needs it itself. | Pick another one."},
 	{keycloak.ErrExists, http.StatusConflict, "This name is taken | There is one of this name already. | Pick another one."},
@@ -818,7 +818,7 @@ func (s *Server) dropMailbox(ctx context.Context, name string) error {
 	return nil
 }
 
-// deleteUser deletes a person at once, under mailMu: their mail passwords
+// deleteUser deletes a person at once, under lockMail: their mail passwords
 // first, so a running mail server that does not answer leaves them as they
 // are (502); a removed person is no retry target.
 func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
@@ -848,9 +848,8 @@ func (s *Server) deleteUser(ctx context.Context, name string) (bool, error) {
 }
 
 // forget deletes what the platform keeps for the person of this name alone:
-// their keys for apps and the sign-in it kept for agents, which work on
-// without the account, what agents noted about them, knowledge and
-// conversations nobody else reads, their ratings. It goes before the account,
+// their keys for apps, which work on without the account, what agents noted
+// about them, knowledge and conversations nobody else reads, their ratings. It goes before the account,
 // since nobody could find it after.
 func (s *Server) forget(ctx context.Context, name string) error {
 	users, err := s.Identity.ListUsers(ctx)
@@ -1020,7 +1019,7 @@ func notYourself(name string, c *Caller, what string) error {
 	return nil
 }
 
-// mayChange runs under mailMu, before a lock, second-factor reset or
+// mayChange runs under lockMail, before a lock, second-factor reset or
 // removal holds the mail passwords (E-215). A request that ended while it
 // waited, or a person the identity refuses (missing, a machine account, a
 // superuser), changes nothing and holds nothing.

@@ -12,9 +12,11 @@ The cell watches itself, so you do not have to. Start, the console's front page,
 ## Read Start
 
 1. Open Start, `https://console.{{domain}}/`.
-2. Read the headline. It says "Everything is running", or the first thing that is not ("The wiki is down"), with what to do next ("A fix is waiting for your OK") and a link there. A line under it says what the agent works on right now.
+2. Read the headline. It says "Everything is running", how many things need you, or the first thing that is down ("The wiki is down"). The line under it adds the one thing worth knowing: what was down in the last day and runs again, that your data has no copy yet, or what would protect you better, with a link there.
 3. Answer the cards under it: a change that waits for your OK (**Yes, do it**, **No**, **Later**), a to-do an agent left for you, a question from an agent, a right it asks for, or a colleague's request. Changes and to-dos are answered in the card; the others open where you answer them. More than two: the link under them lists all.
-4. Look at the tiles: Apps, Backups, Security, Team and access, Storage, AI, Addresses and mail, Databases and Changes, each with one statement and a picture. A tile with a gradient frame is one an agent works on; a red one needs you. Press a tile for its detail, and **Open page ›** for the area's page.
+4. You came for something? The row under it leads right there: **Invite someone**, **Add an app**, **Bring something back**, **Proof for an auditor** (admins).
+5. Under **What happened** you see what was down and what changed since you were last here, a day at least and a week at most. The ribbon of light is that time: it breaks where something was down, a moon stands for a night with its backup, and each point is a change. Press one for its page.
+6. Look at the tiles: Apps, Backups, Security, Storage and AI, each with one statement and a picture. A red one needs you. Press a tile for its detail, and **Open page ›** for the area's page. Everything else has its place in the bar on the left.
 
 Result: you know whether the cell is fine, and if not, what is wrong and who acts on it.
 
@@ -22,7 +24,7 @@ Tip: to find out why, ask in the ask box, for example "why did the wiki restart?
 
 ## What the cell checks
 
-Every minute the cell checks what runs under the apps: the machines, its own services and databases, the storage, the certificates, and that its checking still runs. A failure counts only once it outlasts a grace period, so a restart or a short reboot never raises one. The detail of **Storage** lists each finding with the reason and since when. Once an agent has a warning, the detail of **Changes** shows it under "What agents looked into" instead: at work, solved or still there, with what it found. Findings come in three kinds:
+Every minute the cell checks what runs under the apps: the machines, its own services and databases, the storage, the certificates, and that its checking still runs. A failure counts only once it outlasts a grace period, so a restart or a short reboot never raises one. The detail of **Storage** lists each finding with the reason and since when. Once an agent has a warning, its task is under **Agents**: at work, solved or still there, with what it found. Findings come in three kinds:
 
 - A problem: a failure confirmed under the apps, such as a machine that is not ready.
 - A warning: something that does not stop the cell yet but would soon, such as an app that ran out of memory, a disk filling up or an app without a working backup.

@@ -46,6 +46,9 @@ ${Word(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.
 Everything else runs.
   Alles andere läuft.
 
+Everything else is ready.
+  Alles andere ist bereit.
+
 For ${t.who}.
   Für ${t.who}.
 
@@ -163,14 +166,14 @@ In an app
 The agents wait
   Die Agenten warten
 
-{v.more} more apps
-  {v.more} weitere Apps
+{more} more apps
+  {more} weitere Apps
 
 more
   weitere
 
-${x.agents} by agents, ${x.people} by people
-  ${x.agents} von Agenten, ${x.people} von Menschen
+{v.more} more apps
+  {v.more} weitere Apps
 
 Looking at your cell
   Ich sehe mich um
@@ -181,20 +184,11 @@ I am repairing it right now. You need not do anything.
 What are you doing? ›
   Was machst du gerade? ›
 
-What happened? ›
-  Was ist passiert? ›
-
 {plural(waiting - SHOWN, "more waits", "more wait")} in the list ›
   {plural(waiting - SHOWN, "weitere wartet", "weitere warten")} in der Liste ›
 
 {Word(putOff)} {putOff === 1 ? "waits" : "wait"} for later ›
   {putOff === 1 ? "Eine Sache wartet" : `${Word(putOff)} Sachen warten`} auf später ›
-
-Read my letter ›
-  Meinen Brief lesen ›
-
-, and ${plural(working.length - 1, "more thing", "more things")}
-  , und ${plural(working.length - 1, "weitere Sache", "weitere Sachen")}
 
 {inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "does" : "do"} not answer right now, so what waits there is missing here.
   {inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "antwortet" : "antworten"} gerade nicht. Was dort wartet, fehlt deshalb hier.
@@ -289,11 +283,14 @@ Show me how
 Later
   Später
 
+What would you like to do?
+  Was möchtest du tun?
+
 Add an app
   App hinzufügen
 
-Since you were last here
-  Seit du zuletzt hier warst
+What was changed
+  Was sich geändert hat
 
 What waits for you
   Was auf dich wartet

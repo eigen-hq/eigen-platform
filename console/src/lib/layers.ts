@@ -22,6 +22,8 @@ export type Layer = {
   done: boolean;
   /** Not done yet, but on its way by itself: a new cell's first list or scan. */
   coming?: boolean;
+  /** Not done, and the platform closes it by itself: a list it renews, a sensor that starts. Nobody has to do anything (E-1323). */
+  mine?: boolean;
   tone: "ok" | "warn" | "bad";
   /** The sentence the head says while it is not done. */
   gap: string;
@@ -82,12 +84,13 @@ export function layers(p: Parts): Layer[] {
     out.push({
       key: "second",
       icon: "key",
-      label: "Second factor",
+      label: "Code from the phone",
       note: missing.length ? `missing for ${who}${required ? ", asked at their next sign-in" : ""}` : invited ? `everyone who came in signs in with password and phone; ${invited === 1 ? "one more connects theirs" : `${invited} more connect theirs`} at the first sign-in` : "everyone signs in with password and phone",
       value: `${people.length - invited - missing.length} of ${people.length - invited}`,
       done: !missing.length,
+      mine: !!missing.length && !!required,
       tone: missing.length ? "warn" : "ok",
-      gap: `${who} ${missing.length === 1 ? "has" : "have"} no second factor.`,
+      gap: `${who} ${missing.length === 1 ? "signs" : "sign"} in with a password alone.`,
     });
   }
   if (p.protection) {
@@ -101,6 +104,7 @@ export function layers(p: Parts): Layer[] {
       note: off.length ? `${plural(off.length, "protection")} ${off.length === 1 ? "is" : "are"} off` : "wrong passwords and scans are kept out for 4 hours",
       value: blind ? "not known" : t.caught ? `${t.caught} caught today` : "quiet today",
       done: !off.length && !blind,
+      mine: blind && !off.length,
       tone: off.length || blind ? "warn" : "ok",
       gap: off.length ? `${plural(off.length, "protection")} at the edge ${off.length === 1 ? "is" : "are"} off.` : "I cannot see what the edge caught today.",
     });
@@ -117,6 +121,7 @@ export function layers(p: Parts): Layer[] {
       note: all ? `the sensor watches every app on ${plural(machines, "machine")}` : `the sensor runs on ${watched} of ${plural(machines, "machine")}`,
       value: waiting.length ? `${waiting.length} ${waiting.length === 1 ? "waits" : "wait"} for ${who}` : all ? "watched" : `${watched} of ${machines}`,
       done: all && !waiting.length,
+      mine: !all && !waiting.length,
       tone: waiting.length ? "bad" : all ? "ok" : "warn",
       gap: waiting.length ? `${waiting.length === 1 ? "One alert" : `${Word(waiting.length)} alerts`} ${waiting.length === 1 ? "waits" : "wait"} for ${who}.` : `The sensor does not run on ${plural(machines - watched, "machine")}.`,
     });
@@ -135,6 +140,7 @@ export function layers(p: Parts): Layer[] {
       value: held ? `${held} held` : s.phase === "on" ? "checked" : s.phase === "idle" ? "not needed" : s.mode === "off" ? "off" : coming ? "starting" : "not checking",
       done,
       coming,
+      mine: !done && s.mode !== "off" && s.phase !== "noRoom",
       tone: done || coming ? "ok" : "warn",
       gap: s.mode === "off" ? "The malware scanner is off, so files and mail pass unchecked." : "The malware scanner does not check files and mail right now.",
     });
@@ -147,12 +153,13 @@ export function layers(p: Parts): Layer[] {
       key: "packages",
       icon: "shield",
       label: "Packages",
-      note: coming ? "the first list of known packages is on its way" : stale ? "the list of known packages is out of date" : `every app checked against ${p.malware.index.entries.toLocaleString("en")} known ones`,
-      value: open ? `${open} found` : coming ? "on its way" : stale ? "list out of date" : "none found",
+      note: coming ? "the first list of known packages is on its way" : stale ? "I am getting a newer list of known packages" : `every app checked against ${p.malware.index.entries.toLocaleString("en")} known ones`,
+      value: open ? `${open} found` : coming ? "on its way" : stale ? "renewing my list" : "none found",
       done: !open && !stale && !coming,
       coming,
+      mine: stale && !open,
       tone: open ? "bad" : stale ? "warn" : "ok",
-      gap: open ? `${open === 1 ? "A package known as malicious was" : `${open} packages known as malicious were`} found in your apps.` : "The list of known malicious packages is out of date.",
+      gap: open ? `${open === 1 ? "A package known as malicious was" : `${open} packages known as malicious were`} found in your apps.` : "My list of malicious packages is a few days old. I am getting a newer one.",
     });
   }
   if (p.vulns) {
@@ -170,14 +177,15 @@ export function layers(p: Parts): Layer[] {
       key: "holes",
       icon: "bug",
       label: "Known holes",
-      note: idle ? "every app is scanned from its first night on" : coming ? "the first list of known holes is on its way" : stale ? "the list of known holes is out of date" : `${plural(scanned, "app")} scanned every night`,
-      value: idle ? "no app yet" : due.length ? `${due.length} to update` : coming ? "on its way" : stale ? "list out of date" : scanned ? "nothing to do" : "not scanned yet",
+      note: idle ? "every app is scanned from its first night on" : coming ? "the first list of known holes is on its way" : stale ? "I am getting a newer list of known holes" : `${plural(scanned, "app")} scanned every night`,
+      value: idle ? "no app yet" : due.length ? `${due.length} to update` : coming ? "on its way" : stale ? "renewing my list" : scanned ? "nothing to do" : "not scanned yet",
       done: !due.length && !stale && !coming,
       coming,
+      mine: stale && !due.length,
       tone: due.length || stale ? "warn" : "ok",
       gap: due.length
         ? `${due.length === 1 ? `${due[0]!.title} has` : `${Word(due.length)} apps have`} serious holes with a fix, and ${due.length === 1 ? "its update waits" : "their updates wait"} for ${who}.`
-        : "The list of known holes is out of date.",
+        : "My list of known holes is a few days old. I am getting a newer one.",
     });
   }
   if (p.behind) {
@@ -189,6 +197,7 @@ export function layers(p: Parts): Layer[] {
       note: "each update backs up first and rolls back by itself if it fails",
       value: n ? `${n} to update` : "current",
       done: !n,
+      mine: n > 0 && p.behind.every((b) => b.auto && !b.tried),
       tone: n ? "warn" : "ok",
       gap: `${n === 1 ? "One app does" : `${Word(n)} apps do`} not run the catalog's version yet.`,
     });
@@ -196,11 +205,21 @@ export function layers(p: Parts): Layer[] {
   return out;
 }
 
+/** The layers a person can close: the rest closes by itself. */
+export const gaps = (ls: Layer[]) => ls.filter((l) => !l.done && !l.coming && !l.mine);
+/** What does not hold right now and the platform is at. */
+const mending = (ls: Layer[]) => ls.filter((l) => l.mine && !l.done && !l.coming);
+/** What the platform does about them, in a sentence; "" when there are none. */
+export function mendingSaid(ls: Layer[]): string {
+  const m = mending(ls);
+  return !m.length ? "" : m.length === 1 ? `${m[0]!.gap} I take care of it.` : `I am closing ${Word(m.length).toLowerCase()} small gaps myself.`;
+}
+
 /** The page's answer: a headline, the line under it, and the dot. */
 export function head(ls: Layer[], unknown: number, admin = true): { title: string; sub: string; dot: "" | "warn" | "bad" } {
   const n = ls.length;
   const done = ls.filter((l) => l.done).length;
-  const open = ls.filter((l) => !l.done && !l.coming);
+  const open = gaps(ls);
   const coming = ls.filter((l) => l.coming);
   const later = coming.length ? `${coming.length === 1 ? `${coming[0]!.label} joins` : `${Word(coming.length)} more join`} by ${coming.length === 1 ? "itself" : "themselves"} within a day.` : "";
   const count = n === done ? (n === 1 ? "The one layer I can read is closed." : `All ${Word(n).toLowerCase()} layers are closed.`) : `${done} of ${n} layers are closed.`;
@@ -208,9 +227,11 @@ export function head(ls: Layer[], unknown: number, admin = true): { title: strin
   const bad = open.find((l) => l.tone === "bad");
   if (bad) return { title: admin ? "Something needs your decision." : "Something needs an admin's decision.", sub: bad.gap, dot: admin ? "bad" : "warn" };
   if (unknown) return { title: "I could not check everything.", sub: `${unknown === 1 ? "One part" : `${Word(unknown)} parts`} did not answer.`, dot: "warn" };
+  const own = mendingSaid(ls);
+  if (!open.length && own) return { title: "You are protected.", sub: own, dot: "" };
   if (!open.length) return { title: "You are protected.", sub: later ? `${done} of ${n} layers are closed. ${later}` : count, dot: "" };
   if (open.length === 1) return { title: "You are protected.", sub: open[0]!.gap, dot: "" };
-  return { title: "You are partly protected.", sub: count, dot: "warn" };
+  return { title: "You are partly protected.", sub: open.slice(0, 2).map((l) => l.gap).join(" "), dot: "warn" };
 }
 
 /** Today's sign-ins against the month: unusual when far more tries fail than on a usual day. */

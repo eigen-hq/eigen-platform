@@ -164,7 +164,7 @@ export const TOLD: Record<string, string> = {
   lockUser: "{on} sperren",
   unlockUser: "{on} entsperren",
   endSessions: "{on} überall abmelden",
-  resetSecondFactor: "den zweiten Faktor von {on} zurücksetzen",
+  resetSecondFactor: "das verlorene Handy von {on} trennen",
   replacePassword: "das alte Passwort von {on} ungültig machen",
   createMailbox: "ein Postfach für {on} anlegen",
   removeMailbox: "das Postfach von {on} löschen",

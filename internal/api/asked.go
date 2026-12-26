@@ -75,11 +75,12 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	if task.Requester.Kind != "Human" {
 		return request{}, nil
 	}
-	all, said, err := s.messages(ctx, task.Name)
+	sent, said, err := s.sent(ctx, task.Name)
 	if err != nil {
 		return request{}, err
 	}
-	wrote := textsOf(all)
+	texts := textsOf(sent)
+	wrote := typedAll(texts)
 	// The whole sentence counts, whatever part of it the agent quotes.
 	asks, without, clear := asking(wrote, withoutPassedOn(words))
 	if asks == "" {
@@ -89,7 +90,7 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	}
 	// Only a plan makes an account, and only planAsked holds it to what they
 	// leave out.
-	if !clear || utf8.RuneCountInString(asks) > maxAskedFor || len(without) > 0 && task.Op != "runPlan" && task.Op != "callOperation" {
+	if !clear || passedOnNo(texts, withoutPassedOn(words)) || utf8.RuneCountInString(asks) > maxAskedFor || len(without) > 0 && task.Op != "runPlan" && task.Op != "callOperation" {
 		return request{}, notClear(task.Requester.Name)
 	}
 	// Their answer to the agent's offer asks for what the agent said.
@@ -127,19 +128,19 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	for _, g := range groups {
 		titles[g.Name] = cmp.Or(g.Title, g.Name)
 	}
-	return request{Words: asks, Seen: seen, By: u, Role: role, Age: ageOf(all, withoutPassedOn(words)), Without: without, app: task.App, called: called, titles: titles}, nil
+	return request{Words: asks, Seen: seen, By: u, Role: role, Age: ageOf(sent, withoutPassedOn(words)), Without: without, app: task.App, called: called, titles: titles}, nil
 }
 
-// ageOf is how long before a person had signed in who wrote words in all, or
+// ageOf is how long before a person had signed in who wrote words in sent, or
 // anything after them: that had a say in what they ask for too.
-func ageOf(all []theirWord, words string) (age time.Duration) {
+func ageOf(sent []theirWord, words string) (age time.Duration) {
 	from := 0
-	for i, m := range all {
-		if mentions(m.Text, words) {
+	for i, m := range sent {
+		if mentions(typed(m.Text), words) {
 			from = i
 		}
 	}
-	for _, m := range all[from:] {
+	for _, m := range sent[from:] {
 		age = max(age, m.Age)
 	}
 	return age
@@ -166,35 +167,44 @@ func agentsTask(ctx context.Context) string {
 	return name
 }
 
-// wrote are the messages the person of task name wrote in it and in the
-// tasks above it, oldest first: an agent wrote what a task below another
-// starts with, and what one it opened in their name does. said is what the
-// agent offered before the last of them (E-900).
+// wrote are the messages of sent, as far as the person typed them.
 func (s *Server) wrote(ctx context.Context, name string) (texts []string, said string, err error) {
-	all, said, err := s.messages(ctx, name)
-	return textsOf(all), said, err
+	sent, said, err := s.sent(ctx, name)
+	return typedAll(textsOf(sent)), said, err
 }
 
-// theirWord is a message the person of a task wrote, and how long before it they had
-// signed in, 0 where that says nothing.
+func typedAll(sent []string) []string {
+	out := make([]string, len(sent))
+	for i, text := range sent {
+		out[i] = typed(text)
+	}
+	return out
+}
+
+// theirWord is a message the person of a task sent, and how long before it
+// they had signed in, 0 where that says nothing.
 type theirWord struct {
 	Text string
 	Age  time.Duration
 }
 
-func textsOf(all []theirWord) (texts []string) {
-	for _, m := range all {
-		texts = append(texts, m.Text)
+func textsOf(sent []theirWord) []string {
+	texts := make([]string, len(sent))
+	for i, m := range sent {
+		texts[i] = m.Text
 	}
 	return texts
 }
 
-// messages is wrote with the age of each message's sign-in.
-func (s *Server) messages(ctx context.Context, name string) (all []theirWord, said string, err error) {
+// sent are the messages the person of task name sent in it and in the
+// tasks above it, oldest first: an agent wrote what a task below another
+// starts with, and what one it opened in their name does. said is what the
+// agent offered before the last of them (E-900).
+func (s *Server) sent(ctx context.Context, name string) (sent []theirWord, said string, err error) {
 	for name != "" {
 		var t cellv1.Task
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &t); err != nil {
-			return all, said, client.IgnoreNotFound(err)
+			return sent, said, client.IgnoreNotFound(err)
 		}
 		here := make([]theirWord, 0, len(t.Status.Said)+1)
 		for i, text := range t.Status.Said {
@@ -210,16 +220,13 @@ func (s *Server) messages(ctx context.Context, name string) (all []theirWord, sa
 			after, _ := strconv.ParseInt(t.Annotations[openedAfterAnnotation], 10, 64)
 			here = append([]theirWord{{Text: t.Spec.Input, Age: time.Duration(after) * time.Second}}, here...)
 		}
-		if len(all) == 0 {
+		if len(sent) == 0 {
 			said = t.Status.SaidTo
 		}
-		for i := range here {
-			here[i].Text = typed(here[i].Text)
-		}
-		all = append(here, all...)
+		sent = slices.Concat(here, sent)
 		name = t.Spec.Parent
 	}
-	return all, said, nil
+	return sent, said, nil
 }
 
 // typed is what a person wrote of a message, without what the console adds
@@ -228,17 +235,46 @@ func (s *Server) messages(ctx context.Context, name string) (all []theirWord, sa
 // and >>> (failureAsk, E-579). That asks for nothing in the person's name,
 // and neither does what they only pass on (E-1077).
 func typed(text string) string {
+	before, after := aroundConsole(text)
+	if after == "" {
+		return withoutPassedOn(before)
+	}
+	return withoutPassedOn(before) + "\n\n" + withoutPassedOn(after)
+}
+
+// passedOnNo tells whether the person passed on a "no" in a message after the
+// one that holds words: a colleague's "please do not open it yet", or a stop of
+// their own below a mail. It asks for nothing, but a request before it is
+// clear no more (E-1325). In the message that asks, a mail is what it is about.
+func passedOnNo(sent []string, words string) bool {
+	for _, text := range slices.Backward(sent) {
+		own := typed(text)
+		if mentions(own, words) {
+			return false
+		}
+		before, after := aroundConsole(text)
+		for _, s := range sentences(before + "\n\n" + after) {
+			if p := heard(spoken(s)); !mentions(own, s) && (saysNo.MatchString(p) || halts.MatchString(p) || letsBe.MatchString(p)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// aroundConsole is what stands before and after what the console added to a
+// message.
+func aroundConsole(text string) (before, after string) {
 	text, _, _ = strings.Cut(text, "\n\n(Asked about ")
 	before, quote, ok := strings.Cut(text, "<<<")
 	if !ok {
-		return withoutPassedOn(text)
+		return before, ""
 	}
 	// Up to the last mark: a quote cannot end itself early.
-	after := ""
 	if i := strings.LastIndex(quote, ">>>"); i >= 0 {
 		after = quote[i+len(">>>"):]
 	}
-	return withoutPassedOn(before) + "\n\n" + withoutPassedOn(after)
+	return before, after
 }
 
 var (
@@ -651,13 +687,18 @@ func (s *Server) waysToSay(ctx context.Context, username string) ([]string, erro
 	if err != nil {
 		return nil, identityError(err)
 	}
+	return waysOf(users, username), nil
+}
+
+// waysOf is waysToSay for users already read.
+func waysOf(users []keycloak.User, username string) []string {
 	ways := []string{username}
 	for _, u := range users {
 		if u.Username == username {
 			ways = append(ways, sayPerson(users, u)...)
 		}
 	}
-	return ways, nil
+	return ways
 }
 
 // planAsked tells whether the request asks for everything plan p does: it

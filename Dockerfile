@@ -10,11 +10,16 @@ WORKDIR /src/console
 COPY console/package.json console/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY api/openapi.yaml /src/api/openapi.yaml
-# The mock, which the unit tests run, reads the guide (E-412).
+# The mock, which the unit tests run, reads the guide (E-412), and a unit test
+# reads the problems the product solves (E-1300).
 COPY docs/guide /src/docs/guide
+COPY docs/problems.md /src/docs/problems.md
 # The mock's capability list and the words of the first setup come from the Go
 # source (E-464, E-680).
 COPY internal/capability/capability.go internal/capability/company.go /src/internal/capability/
+# The check compares what a yes says with the words the platform has for it
+# (E-1282).
+COPY internal/say/deeds /src/internal/say/deeds
 COPY console ./
 RUN npm run build
 # The license and notice files of every package the console ships (E-551);
@@ -29,7 +34,7 @@ RUN npm ls --omit=dev --all --parseable | tail -n +2 | while read -r dir; do \
 # The start page (E-981), built and released by its own repo. The checksum
 # pins the file: a release that changes it stops the build.
 FROM --platform=$BUILDPLATFORM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS start
-ADD --checksum=sha256:e99866b99544be2a10674d1aed41ca807a15c910a39f4ff788499863ad3c5523 https://github.com/eigen-hq/eigen-start/releases/download/v0.1.22/start.tar.gz /start.tar.gz
+ADD --checksum=sha256:7189a995fe2eb886c356fa511a4ba81f311e965630a69042445d914c84bb6df8 https://github.com/eigen-hq/eigen-start/releases/download/v0.1.24/start.tar.gz /start.tar.gz
 RUN tar -xzf /start.tar.gz -C /
 
 FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS build

@@ -2,7 +2,9 @@
   // The agent in the corner (E-552, E-561): always in sight, never in the
   // way. A click and the conversation grows out of it; it stays while the
   // person moves through the console, so a question asked on one page goes
-  // on on the next. What an agent noticed comes first, once (E-557).
+  // on on the next. On a wide screen the page makes room for it (Shell); on a
+  // narrow one it lies over the page and steps aside when it leads to one
+  // (E-1284). What an agent noticed comes first, once (E-557).
   import { tick, untrack } from "svelte";
   import { dialog } from "@cell/ui/keyboard";
   import Icon from "@cell/ui/Icon.svelte";
@@ -166,6 +168,12 @@
     return () => (watch.disconnect(), el.removeEventListener("scroll", at));
   });
 
+  // A link in the conversation leads to a page: one that would lie under it gets free.
+  function leads(e: MouseEvent) {
+    const a = (e.target as Element).closest?.("a");
+    if (a && a.origin === location.origin && !a.target && !e.metaKey && !e.ctrlKey && !matchMedia("(min-width: 1180px)").matches) open = false;
+  }
+
   // What people ask who look after the cell, and who only work here (E-892).
   const SUGGEST = $derived(admin ? ["Is everything running?", "Something is wrong with the mail", "We need a tool for invoices", "Someone new starts on Monday"] : ["Something does not work", "I need a tool for invoices", "I clicked on a strange link", "My computer is gone"]);
 </script>
@@ -188,7 +196,8 @@
   {#if open}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="veil" onclick={toggle}></div>
-    <div class="panel" role="dialog" aria-label="Conversation with the agent" tabindex="-1" bind:this={log} use:dialog={true}>
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
+    <div class="panel" role="dialog" aria-label="Conversation with the agent" tabindex="-1" bind:this={log} use:dialog={true} onclick={leads}>
       <header>
         {#if list}
           <button type="button" class="x" aria-label="Back to the conversation" title="Back" onclick={() => (list = false)}><Icon name="back" size={16} /></button>
@@ -280,16 +289,29 @@
     animation: popin 0.3s var(--ease) both;
     transform-origin: 100% 100%;
   }
+  .veil,
+  .face {
+    display: none;
+  }
+  /* Beside the page: as high as it needs, and no face next to it, which the box itself has a cross for. */
+  @media (min-width: 1180px) {
+    .panel {
+      width: var(--dock-w);
+      max-height: calc(100vh - var(--s5) - 88px);
+    }
+    .open .call {
+      display: none;
+    }
+    .face {
+      display: grid;
+    }
+  }
   .panel :global(.tk-box) {
     position: sticky;
     bottom: calc(-1 * var(--s4));
     margin: 0 calc(-1 * var(--s4)) calc(-1 * var(--s4));
     padding: 12px var(--s4) var(--s4);
     background: var(--bg-page);
-  }
-  .veil,
-  .face {
-    display: none;
   }
   /* What it is about and the ways on stay in sight while one reads. */
   header {

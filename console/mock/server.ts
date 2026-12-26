@@ -2467,7 +2467,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "GET actions":
       // Newest first, as the API answers.
-      return { actions: c.actions.filter((x) => !query.get("task") || x.task === query.get("task")).sort((x, y) => y.startedAt.localeCompare(x.startedAt)) };
+      return { actions: c.actions.filter((x) => (!query.get("task") || x.task === query.get("task")) && (!query.get("broke") || (x.action.startsWith("notice") && (x.endedAt ?? "9") > (query.get("since") ?? "")))).sort((x, y) => y.startedAt.localeCompare(x.startedAt)) };
     // What was done in one go goes back in one go (E-1033, E-1040), unless somebody has used it since.
     case "POST actions/:name/undo": {
       const a = c.actions.find((x) => x.id === b);

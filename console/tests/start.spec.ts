@@ -9,14 +9,14 @@ test("start answers whether all is well and opens each area", async ({ page, bas
   await page.waitForURL(`${baseURL}/`);
   await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(/^Looking at your cell/);
   await expect(page.getByRole("navigation", { name: "Start" }).getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
-  for (const name of [/^Apps:/, /^Backups:/, /^Security:/, /^Team:/, /^Storage:/, /^Changes:/]) {
+  for (const name of [/^Apps:/, /^Backups:/, /^Security:/, /^Storage:/]) {
     await expect(page.getByRole("button", { name })).toBeVisible();
   }
-  await page.getByRole("button", { name: /^Changes:/ }).click();
-  const sheet = page.getByRole("dialog", { name: "Changes" });
+  await page.getByRole("button", { name: /^Backups:/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Backups" });
   await expect(sheet).toBeVisible();
   await sheet.getByRole("link", { name: "Open page ›" }).click();
-  await expect(page).toHaveURL(/\/changes$/);
+  await expect(page).toHaveURL(/\/backups$/);
   expect(errors).toEqual([]);
 });
 

@@ -12,6 +12,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // fillName names the restore that brings a new app its data: a copy's
@@ -68,7 +69,9 @@ func (r *AppReconciler) restoreCopy(ctx context.Context, app *cellv1.App) error 
 // copyWithout gives the templates of a copy empty values for what its
 // original has and a copy goes without (E-318): its call server, people's
 // mailboxes, extra hosts and clients on devices. The app then starts as one
-// that goes without an optional need does (E-444).
+// that goes without an optional need does (E-444). Where an empty value would
+// lead it elsewhere or keep it from starting, it gets one of its own: its
+// files stay in the cell, and so does the key for traces (E-1249).
 func (r *AppReconciler) copyWithout(ctx context.Context, app *cellv1.App, data map[string]any) error {
 	if app.Spec.CopyOf == nil {
 		return nil
@@ -105,5 +108,33 @@ func (r *AppReconciler) copyWithout(ctx context.Context, app *cellv1.App, data m
 			clients[c.Name] = empty("clientId")
 		}
 	}
+	if t := orig.Spec.Needs.Traces; t != nil {
+		if _, err := r.ensureSecret(ctx, Namespace(app.Name), cell.AppTracesSecret, corev1.SecretTypeOpaque, map[string]string{cell.AppTracesKey: t.Prefix + token()}); err != nil {
+			return err
+		}
+		data["traces"] = map[string]any{"secretName": cell.AppTracesSecret}
+	}
+	// Browsers do not reach a copy's bucket: the app works with it from
+	// inside, and pictures it sends people there for stay away.
+	if b, ok := data["bucket"].(map[string]any); ok && orig.Spec.Needs.BucketPublic {
+		b["publicUrl"] = b["url"]
+	}
+	fillEmpty(data, orig.Values())
 	return nil
+}
+
+// fillEmpty adds to data what only values has, empty.
+func fillEmpty(data, values map[string]any) {
+	for k, v := range values {
+		has, ok := data[k]
+		if !ok {
+			data[k] = v
+			continue
+		}
+		if sub, is := v.(map[string]any); is {
+			if at, is := has.(map[string]any); is {
+				fillEmpty(at, sub)
+			}
+		}
+	}
 }

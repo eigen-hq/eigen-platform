@@ -36,6 +36,9 @@ var (
 	takesBack = anyOf(`but only first stop wait hold cancel forget nevermind rather undo
 		aber nur erst zuerst vorher zuvor allerdings stopp halt warte\p{L}* vergiss lieber doch stattdessen abbrechen
 		rückgängig`)
+	// halts is a stop in what somebody else wrote, where the other words of
+	// takesBack are in almost any mail.
+	halts = anyOf(`stop wait hold cancel stopp halt warte\p{L}* abbrechen`)
 	// letsBe says to leave it, where "leave" and "lass" alone are too common
 	// ("let me know").
 	letsBe = regexp.MustCompile(` (?:leave (?:it|that|this|him|her|them)|let (?:it|that) be|lass(?:t|en)? (?:es|das|sie|ihn|mal)) `)
@@ -312,7 +315,7 @@ var (
 	// a limit, somebody's word, a doubt.
 	steers = anyOf(`aber but nur only vorher zuvor erst zuerst first before beforehand bevor bis until unless außer ausser except
 		zustimm\p{L}* zugestimmt einverstanden genehmig\p{L}* erlaub\p{L}* freig\p{L}* agree\p{L}* approv\p{L}* allow\p{L}* ok okay recht right fine
-		dagegen bedenken einw\p{L}* widersp\p{L}* object\p{L}* against minds? concern\p{L}* sinnvoll sense sicher safe gefährlich dangerous riskant risky falsch wrong schlecht\p{L}* bad
+		dagegen bedenken einw\p{L}* widersp\p{L}* object\p{L}* against minds? concern\p{L}* sinnvoll sense sicher safe gefährlich dangerous riskant risky falsch wrong schlecht\p{L}* bad idea idee fr(?:ü|ue)h early
 		brauch\p{L}* nötig notwendig needs? needed necessary soll\p{L}* should
 		warte\p{L}* wait\p{L}* stopp?\p{L}* halt hold abbrech\p{L}* cancel\p{L}* du you`)
 )
@@ -419,7 +422,10 @@ func asking(wrote []string, words string) (asks string, without []detail, clear 
 		for i, s := range all[from : to+1] {
 			// What only the report names is not asked for.
 			if deed := withoutReport(s); deed != s && deed != "" {
-				s = deed + " … "
+				// "Is Ben an admin, and show me who is?" stays a question (E-1325).
+				if s = deed + " … "; strings.Contains(all[from+i], "?") {
+					s = deed + " …? "
+				}
 				all[from+i] = s
 			}
 			clear = isRequest(rest(s)) && clear

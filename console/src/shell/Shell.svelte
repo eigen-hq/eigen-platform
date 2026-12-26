@@ -326,6 +326,13 @@
   main {
     container: sheet / inline-size;
   }
+  /* The page makes room for the conversation beside it, so that it never
+     covers what it is about (E-1284); the page lays itself out anew. */
+  @media (min-width: 1180px) {
+    :global(body:has(.dock.open)) main {
+      margin-right: calc(var(--dock-w) + var(--s5));
+    }
+  }
   .top {
     display: flex;
     align-items: center;

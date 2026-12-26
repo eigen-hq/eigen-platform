@@ -111,8 +111,8 @@ Apps, sign-in and this console are away from the final export until the new cell
   Vom letzten Export an, bis die neue Plattform läuft, sind die Apps, die Anmeldung und diese Console nicht erreichbar. Wie lange das dauert, misst der Export.
 
 // {people}: …
-Each of the {~people} sets a new password and second factor from an invite; accounts, groups and data stay as they are.
-  {people|1 person=Die Person|Jede der {people}} legt über eine Einladung ein neues Passwort und einen neuen zweiten Faktor fest. Konten, Gruppen und Daten bleiben, wie sie sind.
+Each of the {~people} sets a new password from an invite and connects their phone again; accounts, groups and data stay as they are.
+  {people|1 person=Die Person|Jede der {people}} legt über eine Einladung ein neues Passwort fest und verbindet das Handy neu. Konten, Gruppen und Daten bleiben, wie sie sind.
 
 Mail to {mail} sent during the move waits at its senders and arrives at the new cell by itself, within hours of its address pointing there.
   Mails an {mail}, die während des Umzugs kommen, warten beim Absender. Sobald die Adresse auf die neue Plattform zeigt, kommen sie dort innerhalb einiger Stunden von selbst an.

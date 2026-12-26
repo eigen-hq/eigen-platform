@@ -1,0 +1,320 @@
+Who comes in
+  Neu dabei
+
+Address
+  Adresse
+
+Addresses
+  Adressen
+
+Agent
+  Agent
+
+For these agents
+  Für diese Agenten
+
+AI calls a day
+  KI-Anfragen am Tag
+
+May reach
+  Darf erreichen
+
+Allowed
+  Erlaubt
+
+Answer
+  Antwort
+
+App
+  App
+
+Checks what visitors send
+  Prüft, was Besucher schicken
+
+New versions go in
+  Neue Versionen kommen
+
+Apps it works with
+  Arbeitet mit diesen Apps
+
+Apps
+  Apps
+
+Asks first
+  Fragt vorher
+
+With the backups
+  Mit den Backups
+
+Bandwidth
+  Bandbreite
+
+Locks attackers out
+  Sperrt Angreifer aus
+
+Branch
+  Branch
+
+Bucket
+  Bucket
+
+App in the catalog
+  App im Katalog
+
+Comment
+  Kommentar
+
+Uses the shared list of attackers
+  Nutzt die gemeinsame Liste bekannter Angreifer
+
+A day
+  Am Tag
+
+With all its data
+  Mit allen Daten
+
+What it is for
+  Wofür es da ist
+
+Domain
+  Domain
+
+Mail address
+  Mailadresse
+
+Switched on
+  Eingeschaltet
+
+How often
+  Wie oft
+
+For everyone
+  Für alle
+
+Connections a minute
+  Verbindungen pro Minute
+
+Fast model
+  Schnelles Modell
+
+Follows
+  Richtet sich nach
+
+For whom
+  Für wen
+
+From
+  Von
+
+From outside the company
+  Von außerhalb der Firma
+
+Server
+  Server
+
+Addresses it connects to
+  Verbindet sich mit
+
+An hour
+  Pro Stunde
+
+Hours
+  Stunden
+
+Number
+  Nummer
+
+Instructions
+  Anweisungen
+
+Gets an invite by mail
+  Bekommt eine Einladung per Mail
+
+Keeps unsafe computers out
+  Lässt unsichere Computer nicht hinein
+
+Kind
+  Art
+
+Language
+  Sprache
+
+How much it may do
+  Wie viel es darf
+
+At most
+  Höchstens
+
+Limits
+  Grenzen
+
+For a program
+  Für ein Programm
+
+Mails a day
+  Mails am Tag
+
+Holds mail that stands out
+  Hält auffällige Mails zurück
+
+Mails an hour
+  Mails pro Stunde
+
+Mailbox
+  Postfach
+
+Tasks at once
+  Aufgaben gleichzeitig
+
+Megabits a second
+  Megabit pro Sekunde
+
+Memory
+  Arbeitsspeicher
+
+Minutes
+  Minuten
+
+A month
+  Im Monat
+
+Addresses of the office
+  Adressen des Büros
+
+Switched off
+  Ausgeschaltet
+
+In this order
+  In dieser Reihenfolge
+
+Department
+  Abteilung
+
+Letters of a password at least
+  Zeichen eines Passworts mindestens
+
+Path
+  Pfad
+
+Port
+  Port
+
+Product
+  Produkt
+
+Provider
+  Anbieter
+
+Quiet from
+  Ruhe ab
+
+Quiet until
+  Ruhe bis
+
+Opens from
+  Erreichbar von
+
+Only reads with
+  Liest nur mit
+
+Who reads it
+  Wer es liest
+
+Reason
+  Grund
+
+Version
+  Version
+
+May not reach
+  Darf nicht erreichen
+
+Who goes
+  Nicht mehr dabei
+
+Lists it asks
+  Gefragte Listen
+
+Rules
+  Regeln
+
+Minutes until the screen locks
+  Minuten, bis der Bildschirm sperrt
+
+Everyone needs a second factor
+  Alle brauchen einen zweiten Faktor
+
+Writes from it too
+  Schreibt auch von dort
+
+Setup
+  Einrichtung
+
+Starts at
+  Beginnt um
+
+Time zone
+  Zeitzone
+
+To
+  An
+
+Tokens an hour
+  Tokens pro Stunde
+
+Until
+  Bis
+
+Updates by themselves
+  Updates von selbst
+
+Person
+  Person
+
+Verdict
+  Urteil
+
+Who may
+  Wer darf
+
+Why
+  Warum
+
+Leaves out
+  Lässt aus
+
+Works without
+  Arbeitet ohne
+
+Let the agents search the web and read pages there
+  Die Agenten im Web suchen und Seiten lesen lassen
+
+Keep the agents off the web
+  Die Agenten nicht ins Web lassen
+
+Let computers join
+  Erlauben, dass Computer dazukommen
+
+Let no more computers join
+  Keine weiteren Computer aufnehmen
+
+Ask the admins to let you open {app}
+  Die Admins bitten, dass du {app} öffnen darfst
+
+Ask the admins to open {app} to more people
+  Die Admins bitten, {app} für mehr Menschen zu öffnen
+
+Ask the admins for {begin}
+  Die Admins um {begin} bitten
+
+Ask the admins for a new app
+  Die Admins um eine neue App bitten
+
+user
+  =
+
+mailbox
+  =
+
+File
+  Datei

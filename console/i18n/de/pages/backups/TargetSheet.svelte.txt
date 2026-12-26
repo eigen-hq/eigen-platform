@@ -1,5 +1,5 @@
-a bucket, a server or a share in the office
-  ein Bucket, ein Server oder ein Netzlaufwerk im Büro
+online storage, a server or a share in the office
+  ein Online-Speicher, ein Server oder ein Netzlaufwerk im Büro
 
 check failed ${recheck ? ago(recheck.at) : ""}
   Prüfung nicht bestanden${recheck ? `, ${ago(recheck.at)}` : ""}
@@ -97,26 +97,32 @@ Region, optional
 Make a place for the copies
   Einen Ort für die Kopien anlegen
 
-In your project: Object Storage, then Create Bucket. Take {city} and Private, and this name.
-  In deinem Projekt: „Object Storage“, dann „Create Bucket“. Nimm {city}, „Private“ und diesen Namen.
+The button opens Hetzner. Choose your project there, then Object Storage, and press Create Bucket: a bucket is what they call an online folder. Take {city}, Private and the name below.
+  Der Knopf öffnet Hetzner. Wähl dort dein Projekt, dann „Object Storage“, und klick auf „Create Bucket“. So heißt bei Hetzner ein Ordner im Internet. Nimm {city}, „Private“ und den Namen hier unten.
 
 Open Hetzner <span>↗</span>
   Hetzner öffnen <span>↗</span>
 
-Name of the bucket
-  Name des Buckets
+Name for the bucket
+  Name für den Bucket
 
-Make its keys
-  Die Schlüssel dazu anlegen
+Get the two keys to it
+  Hol dir die zwei Schlüssel dazu
 
-In the same project: Security, S3 Credentials, then Generate credentials. You get two, and they show only once.
-  Im selben Projekt: „Security“, „S3 Credentials“, dann „Generate credentials“. Du bekommst zwei Schlüssel, und sie werden nur einmal gezeigt.
+They let me write there, like a user name and a password. In the same project: Security, S3 Credentials, then Generate credentials. Hetzner shows them only once, so leave that page open until both are here.
+  Damit darf ich dort speichern, wie mit Benutzername und Passwort. Im selben Projekt: „Security“, „S3 Credentials“, dann „Generate credentials“. Hetzner zeigt beide nur einmal. Lass die Seite offen, bis beide hier stehen.
 
 Paste both here
   Beide hier einfügen
 
-Access key
-  Zugriffsschlüssel
+Access key (like a user name)
+  Access Key (wie ein Benutzername)
+
+Secret key (like a password)
+  Secret Key (wie ein Passwort)
+
+Bucket (the folder there)
+  Bucket (der Ordner dort)
 
 [placeholder] cell-backups
   =
@@ -190,8 +196,8 @@ SMB is not safe over the internet, so I reach a share only at an address of your
 Plain http on our own network, on purpose
   Unverschlüsselt über http in unserem eigenen Netz, mit Absicht
 
-{form.protocol === "s3" ? "Folder in the bucket" : form.protocol === "smb" ? "Folder in the share" : "Folder"}, optional
-  {form.protocol === "s3" ? "Ordner im Bucket" : form.protocol === "smb" ? "Ordner in der Freigabe" : "Ordner"}, optional
+{form.protocol === "s3" ? "Folder inside it" : form.protocol === "smb" ? "Folder in the share" : "Folder"}, optional
+  {form.protocol === "s3" ? "Ordner darin" : form.protocol === "smb" ? "Ordner in der Freigabe" : "Ordner"}, optional
 
 The backups so far stay where they are. Once the check passed, the next ones go to the new target.
   Die bisherigen Backups bleiben, wo sie sind. Ist die Prüfung bestanden, gehen die nächsten an das neue Ziel.

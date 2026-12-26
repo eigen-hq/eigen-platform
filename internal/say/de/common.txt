@@ -10,9 +10,6 @@
 "{name}" was removed already.
   „{name}“ wurde schon entfernt.
 
-"{name}" was removed or renamed.
-  „{name}“ wurde entfernt oder umbenannt.
-
 "{username}" does not work as a username
   „{username}“ geht nicht als Anmeldename
 
@@ -144,6 +141,9 @@ Choose one.
 Cluster
   =
 
+Code
+  Code
+
 Company
   Firma
 
@@ -194,6 +194,9 @@ Give {~name} another address first.
 
 Go back and start from the overview.
   Geh zurück und fang beim Überblick an.
+
+Groups
+  Gruppen
 
 HTTP {#code}
   =
@@ -283,6 +286,9 @@ It takes {&~names}.
 It was older than you keep them, or deleted.
   Es war älter, als du Backups aufbewahrst, oder wurde gelöscht.
 
+It was removed, or it has another name.
+  Das gibt es nicht mehr, oder es heißt anders.
+
 It was renamed, or there is a typo.
   Vielleicht hat sich der Name geändert, oder ein Tippfehler steckt darin.
 
@@ -325,6 +331,12 @@ Make it shorter.
 Malware scan
   Prüfung auf Schadsoftware
 
+Model
+  Modell
+
+Name
+  Name
+
 No
   Nein
 
@@ -346,6 +358,9 @@ None here is called "{name}". It has another name, or was removed.
 // {group}: agents | assistant | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | …
 None here is called {~group}. It has another name, or was removed.
   Keine heißt {group}. Sie hat einen anderen Namen oder wurde entfernt.
+
+Note
+  Notiz
 
 Nothing changed
   Geändert hat sich nichts
@@ -386,8 +401,14 @@ Open it again, then save.
 Or ask an admin for a mailbox of your own here.
   Oder frag einen Admin nach einem eigenen Postfach hier.
 
+Paused
+  Pausiert
+
 Pending
   =
+
+People
+  Personal
 
 Personal apps get no backups
   Persönliche Apps bekommen keine Backups
@@ -515,6 +536,9 @@ Support
 Take them off one of the two.
   Streich die Person von einer der beiden.
 
+Text
+  Text
+
 That is no address
   Das ist keine Adresse
 
@@ -618,14 +642,17 @@ The value for {name} is empty or too long
 There is already an app of this name
   Eine App mit diesem Namen gibt es schon
 
+There is no agent called {agent}
+  Es gibt keinen Agenten namens {agent}
+
 There is no group {name}
   Die Gruppe {name} gibt es nicht
 
+There is no machine called {name}
+  Es gibt keinen Server namens {name}
+
 There is no place "{name}"
   Einen Ort „{name}“ gibt es nicht
-
-There is no such agent
-  Diesen Agenten gibt es nicht
 
 There is no such app
   Diese App gibt es nicht
@@ -723,9 +750,6 @@ This key does not work
 This limit does not work
   Diese Grenze geht nicht
 
-This machine is not there any more
-  Diesen Server gibt es nicht mehr
-
 This moment has not come yet
   Dieser Zeitpunkt liegt in der Zukunft
 
@@ -789,6 +813,9 @@ Understood
 Unlock it under Team first.
   Entsperre es zuerst unter „Team“.
 
+Username
+  Benutzername
+
 Voice input
   Spracheingabe
 
@@ -800,6 +827,12 @@ Wait until it is done; it shows here.
 
 Waiting
   =
+
+What for
+  Wofür
+
+When
+  Wann
 
 Where
   Wo
@@ -1198,9 +1231,6 @@ warn
 {#n} warnings
   {n} Warnungen
 
-{#x} MB
-  {x} MB
-
 {#x} MB is the most.
   Höchstens {x} MB sind möglich.
 
@@ -1257,9 +1287,6 @@ warn
 
 {name} was removed
   {name} wurde entfernt
-
-{name} was removed or renamed.
-  {name} wurde entfernt oder umbenannt.
 
 {titleOf} did not answer
   {titleOf} hat nicht geantwortet

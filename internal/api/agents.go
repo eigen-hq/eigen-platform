@@ -310,7 +310,7 @@ func (s *Server) updateAgent(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	}
 	var a cellv1.Agent
 	if err := s.Kube.Get(r.Context(), client.ObjectKey{Name: r.PathValue("name")}, &a); apierrors.IsNotFound(err) || err == nil && !a.DeletionTimestamp.IsZero() {
-		return errorf(http.StatusNotFound, "There is no such agent | %s was removed or renamed. | See who is there under AI.", r.PathValue("name"))
+		return errorf(http.StatusNotFound, "There is no agent called %s | It was removed, or it has another name. | See who is there under AI (listAgents)", r.PathValue("name"))
 	} else if err != nil {
 		return err
 	}
