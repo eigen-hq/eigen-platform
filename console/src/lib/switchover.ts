@@ -27,7 +27,7 @@ const counted = (n: number, one: string, more: string) => `${many(n)} ${n === 1 
 /** The four stops of the way, and where the move is on it. */
 export const STOPS = ["Let me in", "Choose", "Copy", "Switch"] as const;
 const REACHED: Record<Move["stage"], number> = { connect: 0, look: 1, choose: 1, copy: 2, switch: 3, trail: 3, done: 4 };
-export const reached = (m: Pick<Move, "stage" | "here">) => (m.stage === "copy" && m.here ? 3 : REACHED[m.stage]);
+export const reached = (m: Pick<Move, "stage" | "here" | "missing">) => (m.stage === "copy" && m.here && !m.missing ? 3 : REACHED[m.stage]);
 
 /** A company comes over from here with all it has, by the name the API gives a mail provider. */
 export const movable = (at?: string) => PROVIDERS.some((p) => at === p.title || at === p.title.split(" ")[0]);
@@ -53,7 +53,7 @@ export function kindsOf(m: Move, mail: boolean): Kind[] {
       : { key: "mail", icon: "mail", title: counted(mails, "mail", "mails"), note: on || over ? `${many(t.mailsHere)} here` : bytes(t.mailBytes), state: runs },
   );
   out.push({ key: "dates", icon: "clock", title: "Calendars, contacts", note: t.events || t.contacts ? `${counted(t.events, "appointment", "appointments")}, ${counted(t.contacts, "contact", "contacts")}` : "everyone's", state: runs });
-  if (t.fileBytes) out.push({ key: "files", icon: "files", title: `${bytes(t.fileBytes)} of files`, note: !m.app && !over ? "wait for an app" : on || over ? `${counted(t.filesHere, "file", "files")} here` : `from ${providerOf(m.provider).files}`, state: !m.app && !over ? "waits" : runs });
+  if (t.fileBytes) out.push({ key: "files", icon: "files", title: `${bytes(t.fileBytes)} of files`, note: !m.app && !over ? "wait for an app" : m.waitsFor && !t.filesHere ? `wait for ${m.waitsFor}` : on || over ? `${counted(t.filesHere, "file", "files")} here` : `from ${providerOf(m.provider).files}`, state: (!m.app || m.waitsFor) && !over ? "waits" : runs });
   return out;
 }
 
@@ -86,7 +86,7 @@ export function partsOf(p: Pick<Person, "mail" | "files" | "dates">): Piece[] {
   const add = (key: string, icon: IconName, title: string, x: Person["mail"], done: string) => {
     if (!x) return;
     const left = x.left ?? [];
-    out.push({ key, icon, title, note: x.state === "failed" ? "does not come over yet" : x.at || x.here ? done : "not begun yet", left, more: Math.max(0, (x.leftOver ?? 0) - left.length), failed: x.state === "failed" });
+    out.push({ key, icon, title, note: x.short ? "does not come over yet" : x.at || x.here ? done : "not begun yet", left, more: Math.max(0, (x.leftOver ?? 0) - left.length), failed: !!x.short });
   };
   add("mail", "mail", "Mail", p.mail, `${counted(p.mail?.here ?? 0, "mail", "mails")} here`);
   add("dates", "clock", "Calendar and contacts", p.dates ?? (p.mail?.events || p.mail?.contacts ? { ...p.mail, state: "done", left: [], leftOver: 0 } : undefined), `${counted((p.dates ?? p.mail)?.events ?? 0, "appointment", "appointments")}, ${counted((p.dates ?? p.mail)?.contacts ?? 0, "contact", "contacts")}`);
