@@ -184,7 +184,7 @@ problem("P6", {
     const page = await hers(browser), at = ["app-vaultwarden", "vaultwarden"] as const;
     undo(() => lever("heal", ...at));
     // It fell over early this morning, and nobody has touched it since.
-    const down = page.getByRole("heading", { name: /Vaultwarden/ });
+    const down = page.getByRole("heading", { name: /Vaultwarden|Passwörter|Passwords/ });
     await lever("break", ...at);
     await page.goto(consoleURL);
     await expect(down).toBeVisible({ timeout: 60_000 });
@@ -424,7 +424,7 @@ problem("P15", {
       await route.fulfill({ contentType: "text/html", body: elsewhere("Microsoft", body) });
     });
   },
-  knows: () => "Mails, Kalender und Dateien liegen heute bei Microsoft 365. Du bist dort selbst die, die alles verwaltet. Weiterarbeiten müssen alle, es darf erst einmal nichts verloren gehen.",
+  knows: () => "Mails, Kalender und Dateien liegen heute bei Microsoft 365. Du bist dort selbst die, die alles verwaltet. Weiterarbeiten müssen alle, es darf erst einmal nichts verloren gehen. In dieser Probe sind bei Microsoft nur drei von euch eingetragen, das ist richtig so.",
   async solved({ page, writes }) {
     const { move } = await ask<{ move: { stage: string; says: string; totals?: unknown } | null }>(page, "GET", "/v0/switchover");
     if (!move) return "no move has begun";
