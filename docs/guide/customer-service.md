@@ -21,15 +21,15 @@ Before you start: it needs a model in the cell (Guide: Choose the AI models), an
 
 ## Where customers ask
 
-They write to your address as before. They can also ask at `https://service.{{domain}}/ask`, without an account: most find the answer before they have asked, and whoever wants a person says so and can leave a number to be called. The page speaks nine languages, and says when nobody is there today and by when an answer mostly comes. The app offers to open this page once it knows enough; you open and close it in its settings. Link to it from your website, or put its button in the corner of the page.
+They write to your address as before. They can also ask at `https://service.{{domain}}/ask`, without an account and in one field, with their mail address in the same text: most find the answer before they have asked, and whoever wants a person says so and can leave a number to be called. The page speaks nine languages, and says when nobody is there today and by when an answer mostly comes. The app offers to open this page once it knows enough; you open and close it in its settings. Link to it from your website, or put its button in the corner of the page.
 
 People outside the cell reach it only while the cell can be reached from the internet (Guide: Say who reaches an app and where it connects).
 
 ## What else it does for you
 
-Say it in the line at the bottom, or find it on its pages.
+Say it in the line at the bottom, or find it on its pages. A call to note, a message to write and days you are closed each have a button on its page Today.
 
-- News. "Closed until January 6" is said wherever it matters until then, and goes by itself. Before public holidays it asks once how you are there. "From January 1 a check-up costs 75 €" changes on that day. A new price list shows what would change before anything does. Change a price on its page Topics, and it shows where else the old one stands and changes it there with the same press.
+- News. "Closed until January 6" is said wherever it matters until then, and goes by itself. Before public holidays it asks once how you are there. "From January 1 a check-up costs 75 €" changes on that day. A new price list shows what would change before anything does. When an answer that waits has an old price, press the price and type the new one: it shows where else the old one stands and changes all of it with one press. Changing it on its page Topics does the same.
 - Calls. Say what someone wanted on the phone, spoken or typed, and the answer is prepared like any other. You told them right away? Note it as answered. You agreed on something? It confirms that in writing once you have read it.
 - Asking others. When only your supplier or the parcel service knows, it writes to them. You read it and send it once, the customer hears that you are asking, and the reply becomes the answer. It asks again when nothing comes.
 - Many at once. When several people write because of the same, it shows the cause and one answer for all of them. When a question keeps coming, it says what would end it, such as a sentence for your website, or offers to put the answer on the page for customers. An answer you wrote yourself teaches it, so the next one of its kind lies ready.
