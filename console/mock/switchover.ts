@@ -149,7 +149,7 @@ function view(r: Run): S["Switchover"] {
       [says, what] = ["Almost everything is here", `Still missing: the files of Mira Schulz. The platform tries again every few minutes. Nothing is lost, all of it is still at ${title}.`];
       next = { text: "Give it a little time. If it stays like this, let the assistant look into it." };
     } else if (r.here && !proven) {
-      [says, what] = ["Everything is here", `One entry at your domain is missing. It changes nothing yet: it only shows that ${D} is yours, so that your mail is trusted from the first day.`];
+      [says, what] = ["Everything is here", `There is no hurry: what is new comes over too. Before you switch, ${D} needs one more entry, and somebody else can add it for you.`];
       next = { text: "Add the entry where you manage your domain. The platform sees it within a minute or two." };
     } else if (r.here) {
       [says, what] = ["Everything is here. Switch when it suits you", `What is new at ${title} keeps coming over until then. Evenings and Fridays are good moments: people find an invite in their mailbox and start here the next morning.`];
@@ -168,7 +168,7 @@ function view(r: Run): S["Switchover"] {
       room: r.stage === "choose" ? (r.full ? { needs: 212 * GB, free: 96 * GB, fits: false } : { needs: 212 * GB, free: 640 * GB, fits: true }) : undefined,
       people: r.stage === "connect" || r.stage === "look" ? [] : each, teams: r.stage === "connect" || r.stage === "look" ? [] : groups, app: { name: "nextcloud", title: "Nextcloud", url: "https://nextcloud.localhost" },
       stays: ["Passwords: everyone chooses a new one with their invite.", ...(google ? ["Messages in Google Chat, and Google Forms and Sites.", "Google Docs, Sheets and Slides come as Word, Excel and PowerPoint files."] : ["Messages in Teams.", "OneNote notebooks come as files, not as notes to open here."]), "Who else may open a single file or folder, and links for people outside: its owner shares it again here. Teams keep their files together.", "Bookable rooms and devices: Meeting room 1, Van."],
-      records: r.stage === "connect" || r.stage === "look" ? [] : records(r.sets), proven, copying: r.copying ? new Date(r.copying).toISOString() : undefined, here: r.here ? new Date(r.here).toISOString() : undefined, switched: r.switched ? new Date(r.switched).toISOString() : undefined, arrives: r.arrives ? new Date(r.arrives).toISOString() : undefined,
+      records: r.stage === "connect" || r.stage === "look" ? [] : records(r.sets), proven, missing: r.miss || undefined, copying: r.copying ? new Date(r.copying).toISOString() : undefined, here: r.here ? new Date(r.here).toISOString() : undefined, switched: r.switched ? new Date(r.switched).toISOString() : undefined, arrives: r.arrives ? new Date(r.arrives).toISOString() : undefined,
       ends: r.stage === "trail" ? at(-((r.arrives ? 6 : 60) * DAY)) : undefined, ended: r.ended ? new Date(r.ended).toISOString() : undefined, stopped: r.stopped, left: r.stage === "done",
     },
   };

@@ -397,6 +397,9 @@ Nothing waits for you. One thing would protect you better.
 Nothing waits for you. ${Word(open.length)} things would protect you better.
   Nichts wartet auf dich. ${Word(open.length)} Sachen würden euch besser schützen.
 
+As far as I can see, nothing waits.
+  Soweit ich sehe, wartet nichts.
+
 Nothing waits for you.
   Nichts wartet auf dich.
 

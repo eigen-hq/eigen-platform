@@ -74,8 +74,10 @@ type moveOver struct {
 	Records []switchRecord `json:"records"`
 	Proven  bool           `json:"proven"`
 
-	Copying  *time.Time `json:"copying,omitempty"`
-	Here     *time.Time `json:"here,omitempty"`
+	Copying *time.Time `json:"copying,omitempty"`
+	Here    *time.Time `json:"here,omitempty"`
+	// Missing: some of it did not come over yet although it was tried.
+	Missing  bool       `json:"missing,omitempty"`
 	Switched *time.Time `json:"switched,omitempty"`
 	Arrives  *time.Time `json:"arrives,omitempty"`
 	// Ends is when it ends by itself.
@@ -266,6 +268,7 @@ func (s *Server) viewSwitch(ctx context.Context, v *switchRun, mail bool) (*move
 			m.Records = append(m.Records, n)
 		}
 	}
+	m.Missing = v.moves() && len(v.missing()) > 0
 	if !mail || !hasMail(v) {
 		m.Proven = true // no mail comes along, so nothing has to be proven
 	}
@@ -386,7 +389,7 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 			step("Give it a little time. If it stays like this, let the assistant look into it.", "")
 		case hasMail(v) && mail && !m.Proven && len(v.Records) > 0:
 			m.Says = "Everything is here"
-			m.What = "One entry at your domain is missing. It changes nothing yet: it only shows that " + v.Domain + " is yours, so that your mail is trusted from the first day."
+			m.What = "There is no hurry: what is new comes over too. Before you switch, " + v.Domain + " needs one more entry, and somebody else can add it for you."
 			step("Add the entry where you manage your domain. The platform sees it within a minute or two.", "")
 		default:
 			m.Says = "Everything is here. Switch when it suits you"

@@ -118,6 +118,7 @@ test("what was down is said until a day after it is over, before anything that o
   assert.match(said.line, /^Wiki was down .* from .* to .*\. You need not do anything\.$/);
   assert.match(said.beside!, /^Wiki was down .* from .* to .* and runs again\.$/);
   assert.equal(calmly(d, true, now + DAY).line, "Nothing waits for you.");
+  assert.equal(calmly(d, true, now + DAY, true).line, "As far as I can see, nothing waits.");
   // Two at once are counted; one that still lasts is no news of the past.
   const two = { ...d, broke: { actions: [outage("1", "app/wiki", "2026-12-14T03:12:00Z", "2026-12-14T03:52:00Z"), outage("3", "node/m2", "2026-12-14T06:00:00Z", "2026-12-14T06:10:00Z"), outage("4", "cell", "2026-12-14T11:50:00Z")] } };
   assert.match(calmly(two, true, now).line, /^Two times/);

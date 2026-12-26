@@ -8,7 +8,9 @@
 package say
 
 import (
+	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"unicode"
@@ -69,6 +71,9 @@ type table struct {
 	// word, "" being for those that start with an argument; row is the most.
 	rows map[string]int
 	row  int
+	// commas are those that start small and have a comma of their own: no row
+	// of things, though they look like one.
+	commas []*sentence
 	grammar
 
 	kept memory
@@ -218,6 +223,9 @@ func (t *round) compose(text string, words int) (string, bool) {
 	if len(parts) > t.row+1 {
 		return t.run(parts, words) // no sentence of the table is so long
 	}
+	if out, ok := t.beside(text, words); ok {
+		return out, true
+	}
 	whole, ok, loose := t.look(text, words)
 	if ok && !loose {
 		return whole, true
@@ -235,6 +243,51 @@ func (t *round) compose(text string, words int) (string, bool) {
 		}
 	}
 	return whole, true
+}
+
+// andMore ends a row that names only the first few.
+var andMore = regexp.MustCompile(` and (\d+) more$`)
+
+// beside says things the code put in a row, "the files of Ada, the mail of
+// Ben and 2 more", if it knows each of them. Read as one, all of it would be
+// the files of somebody with a long name.
+func (t *round) beside(text string, words int) (string, bool) {
+	if !startsWith(text, unicode.IsLower) || strings.HasSuffix(text, ".") || t.whole[text] != nil {
+		return "", false
+	}
+	row, rest := text, ""
+	if at := andMore.FindStringSubmatchIndex(text); at != nil {
+		row, rest = text[:at[0]], fmt.Sprintf(t.more, text[at[2]:at[3]])
+	}
+	parts := strings.Split(row, ", ")
+	if len(parts) == 1 && rest == "" || slices.ContainsFunc(t.commas, func(s *sentence) bool { _, ok := s.match(t, text); return ok }) {
+		return "", false
+	}
+	out, ok := t.each(parts, words)
+	return strings.Join(out, ", ") + rest, ok
+}
+
+// each says the things of a row one by one. One that names several has a
+// comma itself, so what is not known yet may go on behind it.
+func (t *round) each(parts []string, words int) ([]string, bool) {
+	if len(parts) == 0 {
+		return nil, true
+	}
+	if !startsWith(parts[0], unicode.IsLower) {
+		return nil, false // a name: it belongs to what is before it
+	}
+	for i := 1; i <= min(len(parts), 6) && t.left > 0; i++ {
+		one := strings.Join(parts[:i], ", ")
+		if likeName(one) {
+			return nil, false
+		}
+		if said, ok, loose := t.look(one, words); ok && !loose {
+			if rest, ok := t.each(parts[i:], words); ok {
+				return append([]string{said}, rest...), true
+			}
+		}
+	}
+	return nil, false
 }
 
 func (t *round) apart(text string, parts []string, words int) (string, bool) {

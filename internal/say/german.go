@@ -11,6 +11,8 @@ import (
 // durations and moments.
 type grammar struct {
 	and, or string
+	// more says how many there are besides those named.
+	more string
 	// lasts says a duration after what stands before it, if it is one.
 	lasts func(value, before string) (string, bool)
 	// day says a date, if it is one.
@@ -19,7 +21,7 @@ type grammar struct {
 	switched map[string]string
 }
 
-var german = grammar{and: "und", or: "oder", lasts: germanDuration, day: germanDay, switched: map[string]string{"on": "an", "off": "aus"}}
+var german = grammar{and: "und", or: "oder", more: " und %s weitere", lasts: germanDuration, day: germanDay, switched: map[string]string{"on": "an", "off": "aus"}}
 
 var (
 	oneDuration = `(\d+) (second|minute|hour|day|week|month|year)s?`

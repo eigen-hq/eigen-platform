@@ -70,12 +70,6 @@ Look at ${first}
 Open ${first}'s page
   Seite von ${first} öffnen
 
-Who it is
-  Wer es ist
-
-Works here
-  Arbeitet hier
-
 What it is called
   Wie das Skript heißt
 
@@ -90,6 +84,12 @@ Your name or mail address
 
 Name or mail address, or several
   Name oder Mailadresse, auch mehrere
+
+Who it is
+  Wer es ist
+
+Works here
+  Arbeitet hier
 
 {other} is another company, so {first} comes in from outside and opens only what you tap. <button>{first} works here</button>
   {other} ist eine andere Firma. {first} kommt deshalb von außen dazu und öffnet nur, was du antippst. <button>{first} arbeitet hier</button>

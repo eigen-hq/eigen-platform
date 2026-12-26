@@ -311,6 +311,16 @@ func TestMoveFromMicrosoft(t *testing.T) {
 	m.ask(switchover.Done)
 	m.later(time.Minute)
 
+	// Something that did not come is said, and until it is here nobody is asked for the entry.
+	m.ask(switchover.Failed)
+	if v := m.stage("copy"); v["missing"] != true || !strings.HasPrefix(v["what"].(string), "Still missing: the mail of ") || strings.Contains(fmt.Sprint(v["next"]), "entry") {
+		t.Error(v["missing"], v["what"], v["next"])
+	}
+	m.ask(switchover.Done)
+	if v := m.stage("copy"); v["missing"] != nil || !strings.Contains(fmt.Sprint(v["next"]), "entry") {
+		t.Error(v["missing"], v["next"])
+	}
+
 	// The entry that proves the domain comes first.
 	code, no := m.do("POST", "/v0/switchover/switch", "admin", nil)
 	if code != 409 || !strings.Contains(fmt.Sprint(field(no, "error")), "entry") {

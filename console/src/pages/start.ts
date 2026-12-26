@@ -437,7 +437,7 @@ export function sinceWhen(last: string, now = Date.now()): { from: number; visit
 
 /** The line under a calm headline (E-1320): what was down and runs again comes first, then what is missing though nothing presses, so
  * that Start never says less than the pages behind it. href leads to where it is done. */
-export function calmly(d: Data, admin: boolean, now = Date.now()): { title?: string; line: string; /** The line when something else waits for them. */ beside?: string; href?: string; go?: string } {
+export function calmly(d: Data, admin: boolean, now = Date.now(), /** An app did not say what waits in it. */ unheard = false): { title?: string; line: string; /** The line when something else waits for them. */ beside?: string; href?: string; go?: string } {
   const over = downs(d).filter((x) => x.to && now - x.to < DAY), last = over[0];
   if (last)
     return {
@@ -448,7 +448,8 @@ export function calmly(d: Data, admin: boolean, now = Date.now()): { title?: str
   if (admin && d.apps.length && d.setup?.steps.some((s) => s.id === "backups" && s.state !== "done")) return { line: "Your data has no copy yet.", href: "/setup#backups", go: "Choose a place" };
   const open = d.layers ? gaps(d.layers) : [];
   if (admin && open.length) return { line: open.length === 1 ? "Nothing waits for you. One thing would protect you better." : `Nothing waits for you. ${Word(open.length)} things would protect you better.`, href: "/security", go: "Show me" };
-  return { line: "Nothing waits for you." };
+  // Both are one short line, so that nothing below moves when an app is away for a moment (E-1338).
+  return { line: unheard ? "As far as I can see, nothing waits." : "Nothing waits for you." };
 }
 export const sentence = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
 

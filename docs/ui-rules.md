@@ -39,7 +39,7 @@ What is quoted often and does not carry a rule here: "seven plus or minus two" i
 A page may fill up bit by bit, and what happens may show while somebody looks. The room for it is there before (E-1360):
 
 1. **What surely comes** keeps its room from the start: `holds` and `holdsAll` (`@cell/ui/holds`, shared by every surface) give a part the height it had when this person last saw it on this screen, else a guess. `Section`, `Head` and `Tile` take it as `hold`.
-2. **What rarely comes** (a card, a warning, a line of news) keeps no empty room. It has one fixed area that is known for it, where it goes to the end and slides in; never a new box between two others.
+2. **What rarely comes** (a card, a warning, a line of news) keeps no empty room. It has one fixed area that is known for it, where it goes to the end and slides in; never a new box between two others. A line that comes and goes within seconds, such as "an app does not answer", stands at the end of the page: above a button it pushed it away from under a finger (E-1338).
 3. **Small things** (a tick, a number, a badge) stand in a place of their own beside the text, drawn from the start, empty until known.
 4. **What the headline needs is read together.** A headline that changes its mind moves the page and people's trust.
 5. **Under a waiting sign stands nothing.** The rest of the page comes with it or after it, downwards.
