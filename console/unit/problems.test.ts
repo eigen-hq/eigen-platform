@@ -28,6 +28,8 @@ test("the level of a run", () => {
     const got = level(count([...did], first, solved), solved, itself, way);
     assert.equal(got.level, want, got.because);
   }
+  // Reading is enough: one look further is fine, two are a detour.
+  for (const [presses, want] of [[0, 3], [1, 3], [2, 1]] as const) assert.equal(level(count([...Array.from({ length: presses }, () => step("press", "Jonas")), step("done")], first, true), true, false, 0).level, want);
 });
 
 test("of several runs the middle one counts, of two the lower", () => {
