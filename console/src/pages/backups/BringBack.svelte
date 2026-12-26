@@ -249,7 +249,7 @@
     {:else if c?.phase === "Succeeded"}
       <Mascot mood="happy" size={32} />
       {#if r.file}
-        <span><b>{base(r.file.shown)} is back.</b>{" "}<small>{got?.beside ? `It lies next to the one there is now, as ${got.name}.` : r.file.path.endsWith("/") ? "What was missing lies where it was, and what is there now stayed as it is." : "It lies where it was."} If the app does not show it yet, it does after its next look through its files. Nothing is left for you to do.</small></span>
+        <span><b>{base(r.file.shown)} is back.</b>{" "}<small>{got?.beside ? `It lies next to the one there is now, as ${got.name}.` : r.file.path.endsWith("/") ? "What was missing lies where it was, and what is there now stayed as it is." : "It lies where it was."}</small></span>
       {:else if r.what === "copy"}
         <span><b>A copy of {called(r.app)} as it was {r.text} runs beside it.</b>{" "}<small>Take what you need, then remove the copy on its page.</small></span><a class="b p" href={`/apps/${encodeURIComponent(`${r.app.name}-copy`)}`}>Open the copy</a>
       {:else}
