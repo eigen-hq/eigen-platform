@@ -67,6 +67,10 @@ func TestCatalogUpdate(t *testing.T) {
 	if cell.UpdateDue(a, "26.11.3", []cellv1.ChangeRequest{undid}) || !cell.UpdateDue(a, "26.11.4", []cellv1.ChangeRequest{undid}) {
 		t.Error("the version a person went back from comes again, or a newer one does not")
 	}
+	undid.Status.AppUID = "removed"
+	if !cell.UpdateDue(a, "26.11.3", []cellv1.ChangeRequest{undid}) {
+		t.Error("an app installed again waits for what was undone at the one before it")
+	}
 
 	now := time.Date(2026, 12, 6, 2, 0, 0, 0, time.UTC)
 	cr := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: actionUpdate,

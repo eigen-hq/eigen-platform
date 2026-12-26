@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"sort"
-	"strings"
 	"time"
 
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
@@ -68,8 +67,7 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 // --- change log ------------------------------------------------------------
 
 type changeView struct {
-	// Undoes is the change this one takes back: its reason says so too, but
-	// in the reader's language.
+	// Undoes is the change this one takes back.
 	Undoes    string        `json:"undoes,omitempty"`
 	Name      string        `json:"name"`
 	App       string        `json:"app"`
@@ -272,13 +270,8 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 		StartedAt: timePtr(cr.Status.StartedAt), FinishedAt: timePtr(cr.Status.FinishedAt),
 		Backup: cr.Status.Backup, Restore: cr.Status.Restore, Task: cr.Spec.Task,
 		Checks: []checkView{}, CheckedFrom: timePtr(cr.Status.CheckedFrom),
-		AskedFor: cr.Spec.AskedFor, WhyYou: cr.Annotations[cellv1.AnnotationWhyPerson],
+		Undoes: cr.Annotations[cellv1.AnnotationUndoes], AskedFor: cr.Spec.AskedFor, WhyYou: cr.Annotations[cellv1.AnnotationWhyPerson],
 		Command: cr.Spec.Command, Direct: cr.Spec.Direct, Call: cr.Spec.Call, Output: cr.Status.Output,
-	}
-	if cr.Spec.Requester.Kind == "Human" {
-		if of, ok := strings.CutPrefix(cr.Spec.Reason, "Undo of "); ok && !strings.ContainsAny(of, " \n") {
-			v.Undoes = of
-		}
 	}
 	switch {
 	case cr.Labels[cell.LabelNewRights] != "":

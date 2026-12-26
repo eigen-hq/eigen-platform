@@ -656,7 +656,7 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	spec.Approval = cellv1.Approval{Required: true}
 	undo := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{GenerateName: app.Name + "-" + spec.Action + "-",
-		Annotations: map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(app.Generation, 10), cellv1.AnnotationAppUID: string(app.UID)}}, Spec: spec}
+		Annotations: map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(app.Generation, 10), cellv1.AnnotationAppUID: string(app.UID), cellv1.AnnotationUndoes: cr.Name}}, Spec: spec}
 	if form := cr.Labels[cell.LabelUpdateForm]; form != "" {
 		// What the catalog brought goes with the version, as no one's choice:
 		// the next version brings it again (E-1170).

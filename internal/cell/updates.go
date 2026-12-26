@@ -364,7 +364,7 @@ func UpdateDue(app *cellv1.App, version string, changes []cellv1.ChangeRequest) 
 	for _, cr := range changes {
 		switch {
 		case cr.Spec.App != app.Name:
-		case underWay(&cr), wentBack(&cr, version):
+		case underWay(&cr), wentBack(app, &cr, version):
 			return false
 		}
 	}
@@ -374,10 +374,13 @@ func UpdateDue(app *cellv1.App, version string, changes []cellv1.ChangeRequest) 
 // WentBack tells whether app had version and went back from it: it rolled
 // back by itself, or a person undid it. A person decides then.
 func WentBack(app *cellv1.App, version string, changes []cellv1.ChangeRequest) bool {
-	return slices.ContainsFunc(changes, func(cr cellv1.ChangeRequest) bool { return cr.Spec.App == app.Name && wentBack(&cr, version) })
+	return slices.ContainsFunc(changes, func(cr cellv1.ChangeRequest) bool { return cr.Spec.App == app.Name && wentBack(app, &cr, version) })
 }
 
-func wentBack(cr *cellv1.ChangeRequest, version string) bool {
+func wentBack(app *cellv1.App, cr *cellv1.ChangeRequest, version string) bool {
+	if cr.Status.AppUID != "" && cr.Status.AppUID != string(app.UID) {
+		return false // An app of the same name that was removed since.
+	}
 	return cr.Status.Phase == cellv1.RunRolledBack && cr.Labels[LabelUpdateTo] == version ||
 		cr.Status.Phase == cellv1.RunSucceeded && cr.Labels[LabelUndone] == version
 }
