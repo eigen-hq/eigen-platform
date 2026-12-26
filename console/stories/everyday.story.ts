@@ -575,7 +575,7 @@ story("B16", async ({ must, as, browser }) => {
     { calls: [{ tool: "sendOffer", input: { companyId: name } }] },
     { text: "The offer is ready. With your yes it goes out." },
   );
-  await within(page, "crm", "say", { text: `${name} just called, they want their oven repaired for 480 euros. Send them the offer to ${mail}.` });
+  await within(page, "crm", "say", { text: `${name} just called, Markt 2, 50667 Köln. Nele Winter there wants their oven repaired for 480 euros. Send them the offer to ${mail}.` });
   const found = async () => (await within<{ proposals: { op: string; ref: string }[] }>(page, "crm", "listProposals")).proposals.find((p) => p.op === "doElsewhere")?.ref ?? "";
   await expect.poll(found, { timeout: 30_000 }).toMatch(/^company\//);
   const id = (await found()).slice("company/".length);
