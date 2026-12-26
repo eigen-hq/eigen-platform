@@ -35,6 +35,15 @@ test("words keep the code of their text, in the order and the forms their langua
   assert.match(inGerman("src/x.svelte", "<p>See <b>all</b> of it</p>", "See <b>all</b> of it\n  Alles ansehen\n").wrong[0]!.why, /tags/);
 });
 
+test("words that call what the file only writes in a text are refused, or the page breaks in that language alone", () => {
+  // The move broke in German when it waited for Microsoft's code: its words called day(), and the file only wrote "day" in a text.
+  const code = '<script lang="ts">import { dayIn } from "./time"; const now = r.when === "day" || r.day;</script><p>Started {dayIn(t)} on the first day.</p>';
+  const key = "Started {dayIn(t)} on the first day.";
+  assert.match(inGerman("src/x.svelte", code, `${key}\n  {day(t)} gestartet, {dayIn(t)}.\n`).wrong[0]!.why, /knows no day/);
+  assert.deepEqual(inGerman("src/x.svelte", code, `${key}\n  Gestartet: {dayIn(t)}.\n`).wrong, []);
+  assert.match(inGerman("src/x.ts", 'const a = (n: Day) => `${n} a day`; const b = x.day;', "${n} a day\n  ${day(n)} am Tag, ${n}\n").wrong[0]!.why, /knows no day/);
+});
+
 test("a tail that starts with a comma may lose it", () => {
   const code = "const t = `${a}${n ? `, and ${n} more` : \"\"}`;";
   assert.equal(inGerman("src/x.ts", code, ", and ${n} more\n  und ${n} weitere\n").code, "const t = `${a}${n ? ` und ${n} weitere` : \"\"}`;");
