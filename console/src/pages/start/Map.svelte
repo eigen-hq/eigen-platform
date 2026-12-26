@@ -20,7 +20,7 @@
   import Head from "../../ds/page/Head.svelte";
   import Unread from "../../ds/page/Unread.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
-  import { holds } from "../../ds/holds";
+  import { holds } from "@cell/ui/holds";
   import Waiting from "../../ds/page/Waiting.svelte";
   import CellMap from "../../ds/viz/CellMap.svelte";
   import LivingCell, { type CellPerson } from "../../ds/viz/LivingCell.svelte";

@@ -12,7 +12,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import { gives, roomOf } from "../../ds/holds";
+  import { gives, roomOf } from "@cell/ui/holds";
   import Section from "../../ds/page/Section.svelte";
   import type { Reach } from "./Bridge.svelte";
   import { SPOKEN } from "../../lib/spoken";

@@ -19,7 +19,7 @@
   import Copy from "../guide/Copy.svelte";
   import Day from "./Day.svelte";
   import MailAddress from "./MailAddress.svelte";
-  import { holds } from "../../ds/holds";
+  import { holds } from "@cell/ui/holds";
   import Fence from "../../ds/page/Fence.svelte";
 
   type Mine = components["schemas"]["MyAssistant"];
