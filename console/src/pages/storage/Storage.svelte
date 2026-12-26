@@ -8,7 +8,6 @@
   import { money } from "../../lib/deploy";
   import { areas } from "../../lib/weeklog";
   import type { components } from "../../lib/api/schema";
-  import { healthOf, onMachine } from "../../lib/health";
   import { logoKeys, mark } from "../../lib/logos";
   import { lasts, sizeOf as big, together } from "../../lib/room";
   import { machineName, plural } from "../../lib/text";
@@ -39,13 +38,13 @@
   import { parts, waits } from "../backups/shared";
   import DiskMap from "./DiskMap.svelte";
   import FileRoom from "./FileRoom.svelte";
-  import { diskFilling } from "./machines";
-  import { cleaning, copies, fileFill, fillOf, head, lastsWith, partsOf, rooms, SMALL, span, tight } from "./storage";
+  import { roomOn, takesAgain, tight } from "./disks";
+  import { cleaning, copies, fileFill, head, lastsWith, partsOf, rooms, SMALL, span } from "./storage";
   import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
   type App = S["App"];
-  type Data = { apps: App[]; nodes: S["Node"][]; cap?: S["Capacity"]; health?: S["CellHealth"] | null; use?: S["Storage"]; changes: S["ChangeRequest"][]; history: { at: number; used: number; size: number }[] };
+  type Data = { apps: App[]; nodes: S["Node"][]; cap?: S["Capacity"]; use?: S["Storage"]; changes: S["ChangeRequest"][]; history: { at: number; used: number; size: number }[] };
 
   let { admin, plan, open: shown, onnavigate }: PageProps = $props();
 
@@ -61,14 +60,13 @@
       const asked = parts({
         cap: from.GET("/v0/capacity").then(must),
         use: from.GET("/v0/storage").then(must),
-        health: healthOf(),
         changes: from.GET("/v0/changes").then(must),
         // The week of each machine's disk, for the line of how full it was.
         usage: asking.then((nodes) => Promise.all(nodes.filter((n) => n.ready).map((n) => from.GET("/v0/nodes/{name}/usage", { params: { path: { name: n.name }, query: { range: "7d" } } }).then(must)))),
       });
       const [apps, nodes] = await Promise.all([from.GET("/v0/apps").then(must), asking]);
       const p = await asked;
-      d = { apps, nodes, cap: p.got.cap, health: p.got.health, use: p.got.use, changes: p.got.changes ?? [], history: together((p.got.usage ?? []).map((u) => u.points)) };
+      d = { apps, nodes, cap: p.got.cap, use: p.got.use, changes: p.got.changes ?? [], history: together((p.got.usage ?? []).map((u) => u.points)) };
       missed = p.missed;
       failed = null;
     } catch (e) {
@@ -83,9 +81,11 @@
   });
 
   const logo = (a: App) => mark(logoKeys(a));
-  const fill = $derived(d ? fillOf(d.cap, d.history) : null);
-  const h = $derived(d ? head(fill, d.apps, d.nodes.find((n) => n.ready && diskFilling(onMachine(d!.health ?? null, n.name), n.name)), d.nodes.length === 1) : null);
-  const short = $derived(tight(fill));
+  // The same reading as on Start and Machines (E-1333).
+  const disks = $derived(d ? roomOn(d.cap, d.history, d.nodes) : null);
+  const fill = $derived(disks?.fill ?? null);
+  const h = $derived(d ? head(disks, d.apps) : null);
+  const short = $derived(!!disks?.short);
   $effect(() => dots.set("/storage", h?.dot === "bad" ? "bad" : h?.acting ? "warn" : undefined));
 
   const room = $derived(d ? rooms(d.apps) : []);
@@ -102,6 +102,12 @@
   const left = $derived(d?.use?.leftovers ?? []);
   const leftRoom = $derived(left.reduce((s, l) => s + l.size, 0));
   const canGo = $derived(spareRoom + leftRoom);
+  // Whether what can go right away is enough for a new app, and what takes the most on a machine that runs short alone (E-1333).
+  const cleanFits = $derived(!!fill && canGo > 0 && takesAgain(fill, canGo));
+  const biggest = $derived.by(() => {
+    const on = disks?.machine?.apps ?? [];
+    return d?.apps.filter((a) => on.includes(a.name) && takes(a) > 0).sort((x, y) => takes(y) - takes(x))[0];
+  });
   const appOf = (name: string) => d?.apps.find((a) => a.name === name);
   const machines = $derived((d?.nodes ?? []).filter((n) => n.diskUsed !== undefined && n.disk > 0));
 
@@ -249,6 +255,11 @@
       <span class="ac"><button class="b p" disabled={!!doing} onclick={() => freeRoom(free)}>{doing ? "Deleting …" : `Delete ${big(free.bytes)}`}</button><button class="b" onclick={() => (opened = "more")}>Other ways</button></span>
       {#each free.apps as app (app)}{#if tried[`left:${app}`]}<Failure error={tried[`left:${app}`]!.error} onretry={() => freeRoom(free)} />{/if}{/each}
     </Need>
+  {:else if disks?.short && disks.machine && !disks.shut}
+    <Need title={admin ? undefined : "Waits for an admin"}>
+      <div class="ds-b first"><b>{biggest ? `I recommend: move ${biggest.title || biggest.name} to another machine` : "I recommend: move an app to another machine"}</b><span>The other machines have room. {biggest ? `Of all apps on ${machineName(disks.machine.name)} it takes the most.` : ""} When a disk is full, the apps on it can save nothing new.</span></div>
+      {#if admin}<span class="ac">{#if ask.can && biggest}<button class="b p" onclick={() => ask.open(`The disk of ${machineName(disks!.machine!.name)} is running short. Move ${biggest!.title || biggest!.name} to another machine that has room.`, "Storage", true)}>Move it for me</button>{:else if biggest}<a class="b p" href={itemPath("/apps", biggest.name)}>Open {biggest.title || biggest.name}</a>{/if}<button class="b" onclick={() => (opened = "more")}>Other ways</button></span>{/if}
+    </Need>
   {:else if short && fill}
     <Need title={admin ? undefined : "Waits for an admin"}>
       <div class="ds-b first"><b>I recommend another machine</b><span>{Number.isFinite(fill.days) ? `In ${lasts(fill.days)} the storage is full.` : `${fill.pct} % are used.`} Then nothing more can be saved, and backups fail. {canGo ? "Cleaning up alone is not enough." : ""}</span></div>
@@ -257,11 +268,16 @@
   {/if}
 
   <div class="dgrid top">
+    {#if disks?.shut && !short && !freed && admin}
+      <Section wide icon="apps" title="Room for a new app" statement={cleanFits ? `Clean up ${big(canGo)}, and one fits again` : "Another machine makes room for one"} caption={cleanFits ? "You see what it is before anything goes. There is no hurry: what runs keeps its room." : `${canGo ? "Cleaning up alone is not enough." : "There is nothing to clean up."} There is no hurry: what runs keeps its room.`}>
+        <div class="ac">{#if cleanFits}<button class="b p" onclick={() => clean()}>Show what can go</button><button class="b" onclick={() => (opened = "more")}>Other ways</button>{:else}<button class="b p" onclick={() => (opened = "more")}>More room</button>{/if}</div>
+      </Section>
+    {/if}
     <section class="dsec wide"><Fence>
       <div class="ch"><span class="ct"><Icon name="cloud" /><h2>{fill ? `${big(fill.size)} of storage` : "Storage"}</h2></span>{#if fill}<span class="pc">{fill.pct} % used</span>{/if}</div>
       <div class="ds-b"><b>Where the room goes</b></div>
       {#if fill}
-        <DiskMap {fill} apps={d.apps} {taking} {left} {short} onopen={open} />
+        <DiskMap {fill} apps={d.apps} {taking} {left} short={tight(fill)} onopen={open} />
       {:else}<p class="small">The machines report no disk use yet.</p>{/if}
       <Tech
         cells={[
