@@ -199,6 +199,28 @@ func TestJudgeStep(t *testing.T) {
 	}
 }
 
+// A short step finds what the apps were promised and do not use (E-1249), and
+// what was moved to the disk takes none of it (E-1250).
+func TestStepBesidePromises(t *testing.T) {
+	first := node("a", "8Gi")
+	first.Labels = map[string]string{"node-role.kubernetes.io/control-plane": "true"}
+	first.Status.Capacity = first.Status.Allocatable
+	for name, x := range map[string]struct {
+		used, swapped int64
+		fits          string
+	}{
+		"nobody measures":      {0, 0, No},
+		"much lies idle":       {5 * gib, 0, Yes},
+		"all in use":           {8*gib - gib/8, 0, No},
+		"part of it on a disk": {8*gib - gib/8, 2 * gib, Yes},
+	} {
+		m := Of([]corev1.Node{first}, nil, []cell.MachineRoom{{Name: "a", Memory: 8 * gib, Requested: 7*gib + gib/2, Used: x.used, Swapped: x.swapped}}, nil)
+		if f := m.Judge(Wish{Name: "crm", Step: gib})[0]; f.Fits != x.fits {
+			t.Errorf("%s: %+v", name, f)
+		}
+	}
+}
+
 func TestLeftIsNeverRoundedUp(t *testing.T) {
 	m := Of([]corev1.Node{node("a", "4Gi")}, nil, []cell.MachineRoom{{Name: "a", Memory: 3 * gib, Requested: 20 << 20}}, nil)
 	if f := m.Judge(Wish{Spec: app("3Gi")})[0]; f.Why != "It needs 3 GB of memory, and 2.9 GB is free." {

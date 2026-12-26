@@ -449,6 +449,8 @@ type MachineRoom struct {
 	// the machine moved to its disk for lack of memory (swap). 0: nobody
 	// measures it.
 	Used int64 `json:"used,omitempty"`
+	// Swapped is the part of Used that lies on the disk.
+	Swapped int64 `json:"swapped,omitempty"`
 	// Open: ready and taking new pods.
 	Open bool `json:"open"`
 	// Models are the bytes the copies of each model the cell runs ask for

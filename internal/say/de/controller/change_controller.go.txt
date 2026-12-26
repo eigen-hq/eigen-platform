@@ -169,9 +169,9 @@ Its settings and data are as before, so there is nothing to roll back
 decided by {by}, but no agent made the change: a person decides
   die automatische Freigabe ({by}) gilt nur für Änderungen von Agenten. Hier entscheidet ein Mensch
 
-// {whyPerson}: it changes where the app keeps its data | it changes whose app it is | it deletes the app's data for good | it puts older data in place of today's | it replaces the app's whole manifest | nobody asked to remove the app | only a person starts it | the app is not installed | the app reads and sends people's mail | the app's spec cannot be read | the command deletes something in the app | the spec it writes cannot be read | …
-decided by {by}, but {~whyPerson}: a person decides
-  darüber entscheidet ein Mensch und nicht die automatische Freigabe ({by}), denn {whyPerson}
+// {why}: it changes where the app keeps its data | it changes whose app it is | it deletes the app's data for good | it lets the app do more than before | it puts older data in place of today's | it replaces the app's whole manifest | nobody asked to remove the app | only a person starts it | the app is not installed | the app reads and sends people's mail | the app's spec cannot be read | the command deletes something in the app | …
+decided by {by}, but {~why}: a person decides
+  darüber entscheidet ein Mensch und nicht die automatische Freigabe ({by}), denn {why}
 
 {by} only cuts an app off and puts it back after a false alarm
   die automatische Regel {by} trennt eine App nur vom Netz und verbindet sie nach einem Fehlalarm wieder

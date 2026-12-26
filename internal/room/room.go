@@ -175,7 +175,7 @@ func Read(ctx context.Context, rd client.Reader, rooms []cell.MachineRoom) (*Mac
 	for i := range rooms {
 		// What the machines really use only the operator's round measures.
 		if at := slices.IndexFunc(told, func(r cell.MachineRoom) bool { return r.Name == rooms[i].Name }); at >= 0 {
-			rooms[i].Used = told[at].Used
+			rooms[i].Used, rooms[i].Swapped = told[at].Used, told[at].Swapped
 		}
 	}
 	disks, measured, err := health.Disks(ctx, rd)
@@ -558,12 +558,13 @@ const StepAsks = 320 << 20
 
 // forStep is what a step that asks for asks finds. Apps ask for more than they
 // use, so on a small machine everything can be promised while much lies idle:
-// what really does is enough for something that runs for minutes (E-1249).
+// what really does is enough for something that runs for minutes (E-1249). What
+// was moved to the disk takes none of it (E-1250).
 func (m *machine) forStep(asks int64) int64 {
 	if m.Used == 0 || m.free() < asks {
 		return m.free()
 	}
-	return max(m.free(), m.node.Status.Capacity.Memory().Value()-m.Used)
+	return max(m.free(), m.node.Status.Capacity.Memory().Value()-m.Used+m.Swapped)
 }
 
 // ForStep is what a step of an install finds on the first machine, beside

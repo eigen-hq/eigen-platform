@@ -157,6 +157,9 @@ func firstSentence(s string) string {
 type myApp struct {
 	Name  string `json:"name"`
 	Title string `json:"title"`
+	// Named says that the company gave it its title: that is what people here
+	// call it, before any word for what it is for (E-1250).
+	Named bool   `json:"named,omitempty"`
 	URL   string `json:"url,omitempty"`
 	// Closed says that it runs but is not open to them (E-937): only in an
 	// answer to `for` or for one they named to the agent that asks (E-945), so
@@ -234,7 +237,7 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 			a.Spec.Open() && (len(a.Spec.Access.Groups) > 0 || isGuest(c.Groups)) && !a.Spec.Guarded() {
 			continue
 		}
-		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), URL: a.Status.URL, UsedFor: words.usedFor(a, languageOf(r.Context())), Capabilities: jobs(a).seenBy(c).Capabilities, Personal: a.Spec.Owner == username,
+		m := myApp{Name: a.Name, Title: cmp.Or(a.Spec.Title, a.Name), Named: slices.Contains(a.Chosen(), "title"), URL: a.Status.URL, UsedFor: words.usedFor(a, languageOf(r.Context())), Capabilities: jobs(a).seenBy(c).Capabilities, Personal: a.Spec.Owner == username,
 			Down: isDown(a), State: awayState(a), Logo: logoOf(a)}
 		byName := named(a)
 		if asks != nil && !asks(a, m.Capabilities, words) && !byName {

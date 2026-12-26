@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"encoding/json"
 	"strconv"
 	"strings"
 	"testing"
@@ -9,6 +10,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -55,11 +57,23 @@ func TestMachineRoom(t *testing.T) {
 	a := node("a", "16Gi", true, false)
 	a.Status.Capacity = a.Status.Allocatable
 	c := fakeClient(healthScheme(), &a)
-	r := &ModelRoom{Client: c, Reader: c, Metrics: func(context.Context, string) ([]cell.Series, error) {
-		return []cell.Series{{Metric: map[string]string{"node": "a"}, Value: []any{1.0, "17179869184"}}, {Metric: map[string]string{"node": "gone"}, Value: []any{1.0, "1"}}}, nil
+	r := &ModelRoom{Client: c, Reader: c, Metrics: func(_ context.Context, q string) ([]cell.Series, error) {
+		value := "15032385536" // 14 GiB
+		if q == machineSwaps {
+			value = "2147483648"
+		}
+		return []cell.Series{{Metric: map[string]string{"node": "gone"}, Value: []any{1.0, "1"}}, {Metric: map[string]string{"node": "a"}, Value: []any{1.0, value}}}, nil
 	}}
 	if err := r.Sync(t.Context()); err != nil {
 		t.Fatal(err)
+	}
+	var cm corev1.ConfigMap
+	var told []cell.MachineRoom
+	if err := c.Get(t.Context(), client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelsRoom}, &cm); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(cm.Data[cell.ModelsRoomKey]), &told); err != nil || len(told) != 1 || told[0].Used != 16*gi || told[0].Swapped != 2*gi {
+		t.Errorf("what the machine uses: %+v %v", told, err)
 	}
 	spec := cellv1.AppSpec{Source: cellv1.Source{Image: &cellv1.ImageSource{}}}
 	if f, err := roomFor(t.Context(), c, "notes", &spec); err != nil || f.Fits != room.Yes {

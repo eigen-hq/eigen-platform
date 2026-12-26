@@ -16,7 +16,8 @@ import (
 
 // ownKeys are what the catalog leaves to the app: whose it is, what it is
 // called, where it runs, who opens it, and the version, which updates bring.
-var ownKeys = []string{"owner", "copyOf", "assistant", "title", "usedFor", "words", "version", "digests", "architectures", "autoUpdate", "paused", "placement", "secondCopy",
+// What it is for is the catalog's to say until a person says it (E-1250).
+var ownKeys = []string{"owner", "copyOf", "assistant", "title", "version", "digests", "architectures", "autoUpdate", "paused", "placement", "secondCopy",
 	"access.subdomain", "access.domain", "access.aliases", "access.groups", "access.reach"}
 
 // Brings is what entry, the catalog's, has that app lacks, as merge patches
@@ -37,6 +38,9 @@ func Brings(app, entry *App, kept []string) (itself, asks json.RawMessage, err e
 	kept = slices.Concat(kept, app.Chosen(), ownKeys)
 	if app.Spec.Access.Auth.Mode != entry.Spec.Access.Auth.Mode {
 		kept = append(kept, "access.auth") // fixed once installed
+	}
+	if stays(kept, "usedFor", false) {
+		kept = append(kept, "words") // a person's word holds in every language
 	}
 	var cur, want map[string]any
 	base, err := asMap(app.Spec, &cur)

@@ -1211,11 +1211,13 @@ func TestUsage(t *testing.T) {
 		t.Errorf("usage %+v, %v", used, err)
 	}
 	// Cache writes cost a quarter more than input.
-	answer = `{"model":"claude-sonnet-4-5","choices":[{"message":{"role":"assistant","content":"hi"},"finish_reason":"stop"}],` +
-		`"usage":{"prompt_tokens":100,"completion_tokens":5,"total_tokens":105,"cache_creation_input_tokens":80}}`
-	if _, _, used, err := m.complete(context.Background(), []message{{Role: "user", Text: "hi"}}, nil, "high", nil); err != nil ||
-		used != (usage{Model: "claude-sonnet-4-5", Input: 120, Output: 5}) {
-		t.Errorf("usage with cache writes %+v, %v", used, err)
+	for _, told := range []string{`"cache_creation_input_tokens":80`, `"prompt_tokens_details":{"cache_write_tokens":80}`} {
+		answer = `{"model":"claude-sonnet-4-5","choices":[{"message":{"role":"assistant","content":"hi"},"finish_reason":"stop"}],` +
+			`"usage":{"prompt_tokens":100,"completion_tokens":5,"total_tokens":105,` + told + `}}`
+		if _, _, used, err := m.complete(context.Background(), []message{{Role: "user", Text: "hi"}}, nil, "high", nil); err != nil ||
+			used != (usage{Model: "claude-sonnet-4-5", Input: 120, Output: 5}) {
+			t.Errorf("usage with cache writes (%s) %+v, %v", told, used, err)
+		}
 	}
 	// What came from the cache is told apart, as Anthropic and as OpenAI
 	// name it (E-773).

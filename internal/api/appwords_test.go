@@ -39,7 +39,7 @@ func TestAppsSpeakTheirLanguage(t *testing.T) {
 		a.Spec.Title, a.Spec.UsedFor, a.Spec.Words = "App "+name, usedFor, words
 		a.Spec.Source.Image.Repository = image
 		if chosen {
-			a.Annotations = map[string]string{cellv1.AnnotationChosen: `["usedFor"]`}
+			a.Annotations = map[string]string{cellv1.AnnotationChosen: `["title","usedFor"]`}
 		}
 		return a
 	}
@@ -82,6 +82,10 @@ func TestAppsSpeakTheirLanguage(t *testing.T) {
 			var says []string
 			for _, a := range get(q.who, q.path, tc.reads).([]any) {
 				says = append(says, fmt.Sprint(field(a, "name"), ": ", field(a, "usedFor")))
+				// A start page calls by its title what the company named (E-1250).
+				if named := field(a, "named") == true; q.who == "none" && named != (field(a, "name") == "safe") {
+					t.Errorf("%v: named %v", field(a, "name"), named)
+				}
 			}
 			if slices.Sort(says); strings.Join(says, ", ") != tc.want {
 				t.Errorf("%s in %q, on their account %q: %v, want %s", q.path, tc.reads, tc.own, says, tc.want)

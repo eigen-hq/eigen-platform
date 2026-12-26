@@ -11790,6 +11790,7 @@ components:
       properties:
         name: {type: string}
         title: {type: string, description: "The app's title; its name when it has none."}
+        named: {type: boolean, description: "The company gave it its title: people here call it so, and a start page shows that name before usedFor."}
         url: {type: string, description: Where the person opens it; absent when it is closed to them.}
         closed: {type: boolean, description: "It runs here but is not open to them: they can ask for access to it (createMyRequest, kind access). Only in an answer to `for`, and for an app they named to the agent that asks (E-945)."}
         usedFor: {type: string, description: "What it is for in a word, such as Files (E-562), in the language the call asks for (Accept-Language), else the caller's: the catalog's word has it in each (E-1135), one the company chose stays as it is."}

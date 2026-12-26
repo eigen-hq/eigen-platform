@@ -204,13 +204,13 @@ type completion struct {
 		Input  int64 `json:"prompt_tokens"`
 		Output int64 `json:"completion_tokens"`
 		Total  int64 `json:"total_tokens"`
-		// CacheWrite is in Input too: Anthropic's cache writes.
+		// CacheWrite and CacheRead are in Input too, as Anthropic names
+		// them; the others tell both in Details.
 		CacheWrite int64 `json:"cache_creation_input_tokens"`
-		// CacheRead is in Input too, as Anthropic names it; the others tell
-		// it in Details.
-		CacheRead int64 `json:"cache_read_input_tokens"`
-		Details   struct {
-			Cached int64 `json:"cached_tokens"`
+		CacheRead  int64 `json:"cache_read_input_tokens"`
+		Details    struct {
+			Cached  int64 `json:"cached_tokens"`
+			Written int64 `json:"cache_write_tokens"`
 		} `json:"prompt_tokens_details"`
 	} `json:"usage"`
 }
@@ -303,7 +303,7 @@ func (m *Model) complete(ctx context.Context, msgs []message, tools []tool, effo
 	// most MaxTokens.
 	used = usage{Model: res.Model, Input: int64(len(body)), Output: int64(req.MaxTokens)}
 	if u := res.Usage; u != nil && u.Input+u.Output+u.Total > 0 {
-		used.Input, used.Output = u.Input+(u.CacheWrite+3)/4, max(u.Output, u.Total-u.Input)
+		used.Input, used.Output = u.Input+(max(u.CacheWrite, u.Details.Written)+3)/4, max(u.Output, u.Total-u.Input)
 		used.Cached = min(max(u.CacheRead, u.Details.Cached), u.Input)
 	}
 	return reply, res.Choices[0].FinishReason, used, nil

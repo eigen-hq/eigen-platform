@@ -897,7 +897,7 @@ func (s *Server) approvalAsked(ctx context.Context, q request, p *planOperation,
 		return false, nil
 	}
 	spec.AskedFor = q.Words
-	why, err := s.whyPerson(ctx, spec, taskOf(ctx), &cellv1.App{})
+	why, err := s.whyPerson(withFormOf(ctx, cr), spec, taskOf(ctx), &cellv1.App{})
 	return why == "", err
 }
 

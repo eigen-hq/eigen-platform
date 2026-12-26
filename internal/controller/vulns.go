@@ -363,7 +363,7 @@ func (c *VulnChecker) startScan(ctx context.Context, tags []string) error {
 	b := c.Builder
 	// The scan of the 1.1 GB assistant image's SBOM took 360 MiB.
 	job := withMemory(b.job("", vulnJob, 1800, []corev1.Container{b.source("fetch", append([]string{"vulnfetch", "/work"}, tags...)...), b.trivy("scan", vulns.ScanScript)},
-		b.source("store", append([]string{"vulns", "/work"}, tags...)...)), scanMemory)
+		b.source("store", append([]string{"vulns", "/work"}, tags...)...)), scanMemory, scanMemory)
 	job.Labels[labelVulnJob] = "scan"
 	job.Annotations = map[string]string{annotationImages: strings.Join(tags, " ")}
 	if err := c.Client.Create(ctx, job); client.IgnoreAlreadyExists(err) != nil {

@@ -305,8 +305,9 @@ func (p *restorePass) sameApp(ctx context.Context) (ctrl.Result, error) {
 		return p.fail(ctx, "app "+p.app.Name+" was removed and reinstalled while the restore ran")
 	}
 	// Removing the app waits for a restore that is replacing data; one that
-	// has not touched data yet gives way.
-	if p.removing && (p.rs.Status.Step == stepLookup || p.rs.Status.Step == stepCheck || p.rs.Status.Step == stepStop || p.rs.Status.Step == stepKeys) {
+	// has not touched data yet gives way. So does a copy's at any step: its
+	// data goes with its namespace, and the job that fills it too (E-1250).
+	if p.removing && (p.app.Spec.CopyOf != nil || p.rs.Status.Step == stepLookup || p.rs.Status.Step == stepCheck || p.rs.Status.Step == stepStop || p.rs.Status.Step == stepKeys) {
 		return p.fail(ctx, "app "+p.app.Name+" is being removed")
 	}
 	return ctrl.Result{}, errNext

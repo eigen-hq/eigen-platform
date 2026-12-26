@@ -688,6 +688,12 @@ func (p *changePass) apply(ctx context.Context) (ctrl.Result, error) {
 		// What an update brought from the catalog is nobody's choice (E-1170).
 		if p.cr.Spec.ByPerson() && p.cr.Labels[cell.LabelUpdateForm] == "" {
 			p.app.Choose(spec)
+		} else if p.cr.Spec.Requester.Kind == "Agent" {
+			// An agent renames an app only once a person agreed: the name is
+			// theirs (E-1250).
+			named := *p.app.Spec.DeepCopy()
+			named.Title = spec.Title
+			p.app.Choose(named)
 		}
 		p.app.Spec = spec
 		metav1.SetMetaDataAnnotation(&p.app.ObjectMeta, cellv1.AnnotationChange, string(p.cr.UID))

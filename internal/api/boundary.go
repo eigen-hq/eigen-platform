@@ -655,15 +655,15 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 				if js := jobsOf[name]; len(js) > 0 {
 					data += ": " + strings.Join(js, ", ")
 				}
-				use(p, "app", name, data, r.Model, r.Input, 0, r.Output, true)
+				use(p, "app", name, data, r.Model, r.Input, r.Cached, r.Output, true)
 			case strings.HasPrefix(r.Account, cell.ClientPrefix):
-				use(p, "key", strings.TrimPrefix(r.Account, cell.ClientPrefix), "what the program holding this key sends", r.Model, r.Input, 0, r.Output, true)
+				use(p, "key", strings.TrimPrefix(r.Account, cell.ClientPrefix), "what the program holding this key sends", r.Model, r.Input, r.Cached, r.Output, true)
 			case strings.HasPrefix(r.Account, cell.OwnAccountPrefix):
 				own := strings.TrimPrefix(r.Account, cell.OwnAccountPrefix)
 				person, _, _ := strings.Cut(own, "/")
-				use(p, "own", own, "what "+person+"'s own app sends", r.Model, r.Input, 0, r.Output, true)
+				use(p, "own", own, "what "+person+"'s own app sends", r.Model, r.Input, r.Cached, r.Output, true)
 			case r.Account == cell.PlatformAccount:
-				use(p, "knowledge", "knowledge search", "the knowledge entries it makes searchable, and what the setup was told about the company", r.Model, r.Input, 0, r.Output, true)
+				use(p, "knowledge", "knowledge search", "the knowledge entries it makes searchable, and what the setup was told about the company", r.Model, r.Input, r.Cached, r.Output, true)
 			}
 		}
 	}

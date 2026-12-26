@@ -408,7 +408,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 					people[name] = b.OwnApps
 				}
 			}
-			m.spent[name] += price(r.Account, r.Model).cost(r.Input, 0, r.Output)
+			m.spent[name] += price(r.Account, r.Model).cost(r.Input, r.Cached, r.Output)
 		}
 	}
 	sp.Reached, sp.Nearly = over(sp.All, b.Monthly), nearly(sp.All, b.Monthly)

@@ -37,9 +37,6 @@ everything in the app becomes findable for all who may open it
 the app uses other apps' tools in people's names
   die App nutzt im Namen der Leute die Werkzeuge anderer Apps
 
-a new version may change the app's data, which has no backup
-  eine neue Version kann die Daten der App verändern, und davon gibt es kein Backup
-
 // {inWords}: from where people reach the app | how much memory and processor it gets | how much room the app has | how much the app sends | how much the app takes on | how people reach the app | how the platform checks the app | the app's name | the app's settings | the version it stays at | what of the app goes to Knowledge | what the app gets from the cell | …
 a person set {~inWords}
   ein Mensch hat festgelegt, {inWords}
@@ -47,6 +44,9 @@ a person set {~inWords}
 // {inWords}: from where people reach the app | how much memory and processor it gets | how much room the app has | how much the app sends | how much the app takes on | how people reach the app | how the platform checks the app | the app's name | the app's settings | the version it stays at | what of the app goes to Knowledge | what the app gets from the cell | …
 nobody asked to change {~inWords}
   niemand hat darum gebeten, dass sich ändert, {inWords}
+
+a new version may change the app's data, which has no backup
+  eine neue Version kann die Daten der App verändern, und davon gibt es kein Backup
 
 it changes whose app it is
   die Änderung legt neu fest, wem die App gehört

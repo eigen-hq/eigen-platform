@@ -252,7 +252,7 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 	if leftover {
 		cr.Labels = map[string]string{cellv1.LabelLeftover: "true"}
 	}
-	if form, ok := ctx.Value(updateFormKey{}).(string); ok {
+	if form := formOf(ctx); form != "" {
 		metav1.SetMetaDataLabel(&cr.ObjectMeta, cell.LabelUpdateForm, form)
 	}
 	for _, a := range pin {
@@ -592,7 +592,11 @@ func (s *Server) whyPerson(ctx context.Context, spec cellv1.ChangeRequestSpec, t
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: spec.App}, a); err != nil {
 			return "the app is not installed", client.IgnoreNotFound(err)
 		}
-		if why := spec.WhyPerson(a); why != "" {
+		why := spec.WhyPerson
+		if formOf(ctx) != "" {
+			why = spec.WhyPersonCatalog
+		}
+		if why := why(a); why != "" {
 			return why, nil
 		}
 		if why, err := s.roomToGrow(ctx, spec, a); err != nil || why != "" {
