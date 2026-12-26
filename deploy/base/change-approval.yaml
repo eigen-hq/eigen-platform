@@ -1,7 +1,8 @@
 # A change is recorded without a decision, and only the platform API
 # records the decision, once, in a call of its own. This holds for every
 # account, cluster admins included. An approved install that still waits for
-# room can be called off (E-791), and the operator takes back what an agent
+# room (E-791), or a step that waits for the one before it (E-1289), can be
+# called off, and the operator takes back what an agent
 # proposed once its problem is gone, as policy:settled (E-841).
 #
 # Three policies decide by rule at creation (E-190, E-192, E-205):
@@ -85,8 +86,9 @@ spec:
          has(object.spec.approval.decision) && object.spec.approval.decision == 'Rejected' &&
          has(object.spec.approval.by) && object.spec.approval.by == 'policy:settled') ||
         (variables.api && object.spec.approval.required && has(object.spec.approval.decision) && object.spec.approval.decision == 'Rejected' &&
-         oldObject.spec.action == 'install' && has(oldObject.status) && has(oldObject.status.code) && oldObject.status.code == 'no-room' &&
-         has(oldObject.status.phase) && oldObject.status.phase == 'Pending')
+         has(oldObject.status) && has(oldObject.status.phase) && oldObject.status.phase == 'Pending' &&
+         (oldObject.spec.action == 'install' && has(oldObject.status.code) && oldObject.status.code == 'no-room' ||
+          has(oldObject.metadata.annotations) && 'cell.internal/after' in oldObject.metadata.annotations))
       message: "only the platform API records the decision on a change, once"
 ---
 apiVersion: admissionregistration.k8s.io/v1

@@ -41,7 +41,7 @@
 {#if c?.mayDecide && !closed}
   <div class="tk-card">
     <div class="tk-ch"><Icon name="todo" size={15} /><b>{headline(c, f.title(c.app))}</b></div>
-    {#if c.removal}<p class="mn">{goes(c)}</p>{:else if c.command?.effect === "delete"}<p class="mn">It deletes something in {f.title(c.app)}.</p>{/if}
+    {#if c.removal}<p class="mn">{goes(c)}</p>{/if}
     <Exactly text={exactly(c)} />
     <div class="btns">
       <button type="button" class="b sm p" disabled={busy} onclick={() => decide(true)}>{busy ? "One moment" : "Yes, do it"}</button>

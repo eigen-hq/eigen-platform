@@ -138,7 +138,7 @@ func commandOf(app *cellv1.App, req commandRequest) (*cellv1.ChangeCommand, erro
 	if err := checkPlace(req.Container, req.User); err != nil {
 		return nil, err
 	}
-	plain, err := plainWords(req.Says, req.Argv[0])
+	plain, err := plainWords(req.Says, req.Argv)
 	if err != nil {
 		return nil, err
 	}
@@ -149,15 +149,22 @@ func commandOf(app *cellv1.App, req commandRequest) (*cellv1.ChangeCommand, erro
 	return cc, nil
 }
 
-// plainWords are says, what a command of program does for the person who
-// decides on it. A card shows them in place of the command, so they may not be
+// plainWords are says, what the command argv does for the person who decides
+// on it. A card shows them in place of the command, so they may not be
 // one (E-1289).
-func plainWords(says, program string) (string, error) {
+func plainWords(says string, argv []string) (string, error) {
 	says = strings.TrimRight(strings.Join(strings.Fields(says), " "), ".")
+	program, first := argv[0], ""
+	if len(argv) > 1 {
+		first = argv[1]
+	}
+	command := strings.ContainsAny(says, "`|{}") || strings.Contains(says, "--") || strings.Contains(program, "/") && strings.Contains(says, program) ||
+		first != "" && (strings.Contains(says, path.Base(program)+" "+first) || strings.ContainsAny(first, ":/=_") && strings.Contains(says, first)) ||
+		strings.ContainsFunc(says, func(r rune) bool { return !unicode.IsPrint(r) })
 	switch {
 	case len([]rune(says)) > 120:
 		return "", errorf(http.StatusBadRequest, "What it says it does is too long to read at a glance | A card has room for 120 characters | Say it shorter, such as \"See who has an account\" (runAppCommand)")
-	case strings.ContainsAny(says, "`|{}") || strings.Contains(says, "--") || len(program) > 2 && strings.Contains(says, program) || strings.ContainsFunc(says, func(r rune) bool { return !unicode.IsPrint(r) }):
+	case command:
 		return "", errorf(http.StatusBadRequest, "What it says it does reads like the command itself | The person who decides reads these words in place of the command | Write in says what it does for them, such as \"See who has an account\" (runAppCommand)")
 	}
 	return says, nil
@@ -172,6 +179,9 @@ func commandTitle(title string, c *cellv1.ChangeCommand) string {
 		return "Change something in " + title
 	case len(c.Help) > 0:
 		return "Look something up in the help of " + title
+	case c.Plain != "" && c.Effect == cellv1.EffectDelete:
+		// That it deletes is never left to the agent's words.
+		return doesIn(c.Effect, title) + ": " + c.Plain
 	case c.Plain != "":
 		return title + ": " + c.Plain
 	}

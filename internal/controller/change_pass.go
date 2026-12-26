@@ -112,8 +112,9 @@ func (p *changePass) end(ctx context.Context, phase cellv1.RunPhase, msg string)
 	// rejected one it hears once, with nothing to follow (E-178).
 	switch {
 	// A command that only read or added the call waited for: its task
-	// read the outcome in its answer (E-531).
-	case p.cr.Spec.Task != "" && phase != cellv1.RunRejected && !quietCommand(p.cr):
+	// read the outcome in its answer (E-531), unless it waited for its turn
+	// longer than the call did (E-1289).
+	case p.cr.Spec.Task != "" && phase != cellv1.RunRejected && (!quietCommand(p.cr) || p.cr.Annotations[cellv1.AnnotationAfter] != ""):
 		p.cr.Status.FollowedBy = followTask
 	case p.cr.Labels[cellv1.LabelDeploy] != "" && (phase == cellv1.RunFailed || phase == cellv1.RunRolledBack):
 		// A deploy's own change: its person hears it there (E-197).
@@ -317,7 +318,13 @@ func (p *changePass) itsTurn(ctx context.Context) (bool, ctrl.Result, error) {
 	if err := p.Get(ctx, client.ObjectKey{Name: name}, &before); err != nil {
 		return apierrors.IsNotFound(err), ctrl.Result{}, client.IgnoreNotFound(err)
 	}
+	why := "This did not start, because the step before it did not work. Nothing changed."
+	stopped, err := p.taskStopped(ctx)
 	switch {
+	case err != nil:
+		return false, ctrl.Result{}, err
+	case stopped:
+		why = "This did not start, because the work it belongs to was stopped. Nothing changed."
 	case !finished(before.Status.Phase):
 		res, err := p.set(ctx, cellv1.RunPending, "starts right after the step before it", changeWait)
 		return false, res, err
@@ -336,8 +343,18 @@ func (p *changePass) itsTurn(ctx context.Context) (bool, ctrl.Result, error) {
 		return true, ctrl.Result{}, nil
 	}
 	p.cr.Status.Phase, p.cr.Status.Code, p.cr.Status.FinishedAt = cellv1.RunFailed, cellv1.CodeStepBefore, ptr(metav1.NewTime(p.now()))
-	p.cr.Status.Message = "This did not start, because the step before it did not work. Nothing changed."
+	p.cr.Status.Message = why
 	return false, ctrl.Result{}, p.Status().Update(ctx, p.cr)
+}
+
+// taskStopped tells whether a person stopped the change's task since it
+// proposed the change.
+func (p *changePass) taskStopped(ctx context.Context) (bool, error) {
+	var t cellv1.Task
+	if err := p.Get(ctx, client.ObjectKey{Name: p.cr.Spec.Task}, &t); err != nil {
+		return false, client.IgnoreNotFound(err)
+	}
+	return t.Status.Stopped != nil && !t.Status.Stopped.At.Before(&p.cr.CreationTimestamp), nil
 }
 
 // begun writes down that the change runs and what it does first.

@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -179,6 +180,7 @@ func TestStepsOfOneRequest(t *testing.T) {
 		{"it worked", cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, AppliedGeneration: 4}, 4, cellv1.RunRunning, "", true, ""},
 		{"it changed no setting", cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded}, 3, cellv1.RunRunning, "", true, ""},
 		{"someone changed the app after it", cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, AppliedGeneration: 4}, 5, cellv1.RunFailed, "", false, "Someone changed notes meanwhile"},
+		{"its task was stopped", cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning}, 3, cellv1.RunFailed, cellv1.CodeStepBefore, false, "was stopped"},
 		{"it failed", cellv1.ChangeRequestStatus{Phase: cellv1.RunFailed}, 3, cellv1.RunFailed, cellv1.CodeStepBefore, false, "did not start"},
 		{"it was rolled back", cellv1.ChangeRequestStatus{Phase: cellv1.RunRolledBack, AppliedGeneration: 4}, 5, cellv1.RunFailed, cellv1.CodeStepBefore, false, "did not start"},
 	} {
@@ -194,7 +196,11 @@ func TestStepsOfOneRequest(t *testing.T) {
 		}
 		first, second := change("first", map[string]string{}), change("second", map[string]string{cellv1.AnnotationAfter: "first"})
 		first.Status = c.before
-		k := fakeClient(k8s.Scheme(), app, pod, first, second)
+		job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job"}}
+		if strings.Contains(c.name, "stopped") {
+			job.Status.Stopped = &cellv1.TaskStop{By: "ada", At: metav1.Now()}
+		}
+		k := fakeClient(k8s.Scheme(), app, pod, job, first, second)
 		ran := 0
 		r := &ChangeReconciler{Client: k, Command: func(context.Context, string, string, string, []string, int64) ([]byte, error) {
 			ran++
@@ -215,6 +221,50 @@ func TestStepsOfOneRequest(t *testing.T) {
 		if got.Status.Phase != c.phase || got.Status.Code != c.code || (ran == 1) != c.started || !strings.Contains(got.Status.Message, c.message) {
 			t.Errorf("%s: %s %q %q, %d runs", c.name, got.Status.Phase, got.Status.Code, got.Status.Message, ran)
 		}
+	}
+}
+
+// A command a rule lets run by itself may wait for its turn longer than the
+// call that made it: then its task hears how it went, as nothing after it
+// starts (E-1289).
+func TestTaskHearsOfAStepInLine(t *testing.T) {
+	ctx := context.Background()
+	argv := []string{"occ", "group:add", "marketing"}
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes", Generation: 3}, Status: cellv1.AppStatus{ObservedGeneration: 3}}
+	app.Spec.CommandRules = []cellv1.CommandRule{{Argv: argv, Effect: cellv1.EffectAdd}}
+	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "notes-0", Namespace: "app-notes"},
+		Status: corev1.PodStatus{Phase: corev1.PodRunning, ContainerStatuses: []corev1.ContainerStatus{{Name: "app", State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{}}}}}}
+	step := func(name, after string, cc *cellv1.ChangeCommand) *cellv1.ChangeRequest {
+		return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name, Annotations: map[string]string{cellv1.AnnotationAppGeneration: "3", cellv1.AnnotationAfter: after}},
+			Spec: cellv1.ChangeRequestSpec{App: "notes", Action: actionCommand, Task: "job", AskedFor: "Make a folder for Marketing in Notes", Command: cc,
+				Requester: cellv1.Requester{Kind: "Agent", Name: "ops"},
+				Approval:  cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyAutonomy, At: ptr(metav1.Now())}}}
+	}
+	first := step("first", "", &cellv1.ChangeCommand{Argv: []string{"occ", "x"}, Effect: cellv1.EffectChange})
+	first.Status = cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, AppliedGeneration: 3}
+	quiet := step("quiet", "first", &cellv1.ChangeCommand{Argv: argv, Effect: cellv1.EffectAdd, Trusted: true})
+	last := step("last", "quiet", &cellv1.ChangeCommand{Argv: []string{"occ", "folder:share", "marketing"}, Effect: cellv1.EffectChange})
+	k := fakeClient(k8s.Scheme(), app, pod, first, quiet, last)
+	r := &ChangeReconciler{Client: k, Command: func(context.Context, string, string, string, []string, int64) ([]byte, error) {
+		return nil, errors.New("exit 1")
+	}}
+	told := false
+	for _, cr := range []*cellv1.ChangeRequest{quiet, last} {
+		for range 6 {
+			if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(cr)}); err != nil {
+				t.Fatal(err)
+			}
+			if err := k.Get(ctx, client.ObjectKeyFromObject(cr), cr); err != nil {
+				t.Fatal(err)
+			}
+			if cr.Status.Phase.Ended() {
+				break
+			}
+		}
+		told = told || cr.Status.FollowedBy != ""
+	}
+	if !told {
+		t.Error("two steps did not work, and the task hears of neither")
 	}
 }
 

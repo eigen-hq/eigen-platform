@@ -2,7 +2,7 @@
 // E-531), in the platform's words.
 import type { components } from "../../lib/api/schema";
 import type { Task } from "../../lib/task";
-import { argvText } from "../../lib/change.ts";
+import { argvText, runsAs } from "../../lib/change.ts";
 import { word } from "../../lib/soul.ts";
 import { localTimes } from "../../lib/time.ts";
 
@@ -66,7 +66,11 @@ export const stepSays = (st: { says?: string; means?: string }) => (st.means ? l
 export const stepText = (st: { says?: string }) => (st.says ?? "").slice(line(st.says).length).trim();
 /** What a step runs in an app to the letter, for who wants to see it (E-1289). */
 export const stepExactly = (st: PlanStep) =>
-  st.command ? argvText(st.command.argv) + (st.command.user ? ` (as ${st.command.user})` : "") : st.call ? `${st.call.method} ${st.call.path}` : "";
+  st.command
+    ? argvText(st.command.argv) + runsAs(st.command.user)
+    : st.call
+      ? [`${st.call.method} ${st.call.path}`, ...Object.entries(st.call.headers ?? {}).map(([k, v]) => `${k}: ${v}`), ...(st.call.body === undefined ? [] : [typeof st.call.body === "string" ? st.call.body : JSON.stringify(st.call.body, null, 2)])].join("\n")
+      : "";
 /** What its card is called: several steps are things to do, not "a plan" (E-1216). */
 export const proposalName = (p: Proposal) => {
   const n = planSteps(p).length;

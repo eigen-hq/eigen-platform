@@ -25,14 +25,14 @@ Put ${title} back on the network
 Look something up in the help of ${title}
   In der Hilfe von ${title} nachsehen
 
+Delete something in ${title}
+  In ${title} etwas löschen
+
 Look something up in ${title}
   In ${title} etwas nachsehen
 
 Add something in ${title}
   In ${title} etwas hinzufügen
-
-Delete something in ${title}
-  In ${title} etwas löschen
 
 Change something in ${title}
   In ${title} etwas ändern
@@ -420,6 +420,9 @@ Backed up first if it keeps backups; they stay in the bucket
 
 Backed up first if it keeps backups; the data stays in the cell for a reinstall
   Wird die App gesichert, gibt es vorher noch ein Backup. Die Daten bleiben hier, falls du sie wieder installierst
+
+(as ${user})
+  (als ${user})
 
 [label] Waiting
   Wartet

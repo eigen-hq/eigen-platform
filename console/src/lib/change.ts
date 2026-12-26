@@ -77,8 +77,10 @@ export function headline(c: Change, title: string): string {
     case "command": {
       const cmd = c.command;
       if (cmd?.help?.length) return `Look something up in the help of ${title}`;
+      // That it deletes is never left to the agent's words.
+      if (cmd?.effect === "delete") return `Delete something in ${title}` + (cmd.says ? `: ${cmd.says}` : "");
       if (cmd?.says) return `${title}: ${cmd.says}`;
-      return cmd?.effect === "read" ? `Look something up in ${title}` : cmd?.effect === "add" ? `Add something in ${title}` : cmd?.effect === "delete" ? `Delete something in ${title}` : `Change something in ${title}`;
+      return cmd?.effect === "read" ? `Look something up in ${title}` : cmd?.effect === "add" ? `Add something in ${title}` : `Change something in ${title}`;
     }
     case "call":
       return c.call?.tool ? `Use a tool of ${title} by a rule` : `Change something in ${title} by a rule`;
@@ -318,10 +320,12 @@ export const argvText = (argv: string[]) => argv.map((a) => (plainArg.test(a) ? 
 /** What runs in the app to the letter, for who wants to see it; "" for every other change. */
 export function exactly(c: Change): string {
   const { command: cmd, call: k, direct: d } = c;
-  if (cmd) return cmd.help?.length ? argvText([cmd.help[0]!, "--help", ...cmd.help.slice(1)]) : argvText(cmd.argv ?? []);
-  if (k) return k.tool ?? [k.method, k.path].filter(Boolean).join(" ");
-  return d?.sql ?? d?.path ?? "";
+  if (cmd) return (cmd.help?.length ? argvText([cmd.help[0]!, "--help", ...cmd.help.slice(1)]) : argvText(cmd.argv ?? [])) + runsAs(cmd.user);
+  if (k) return [k.tool ?? [k.method, k.path].filter(Boolean).join(" "), k.body || k.arguments].filter(Boolean).join("\n");
+  return d?.sql ?? [d?.path, ...(d?.edits ?? []).map((e) => JSON.stringify(e))].filter(Boolean).join("\n");
 }
+/** The user of the container a command runs as. */
+export const runsAs = (user?: string) => (user ? ` (as ${user})` : "");
 
 /** A command the platform knows only reads or adds: its CLI's help, or one
  * an admin's rule says so of. An agent's word on one it found out counts

@@ -417,9 +417,9 @@ func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpe
 		after = ""
 	case before.rejected:
 		return "a person said no to a change of this task", "", nil, nil
-	case before.waits, spec.AskedFor == "" && before.open:
+	case before.waits, before.others, spec.AskedFor == "" && before.open:
 		return "another change of the app or the task has not ended", "", nil, nil
-	case target != nil && slices.ContainsFunc(before.line, func(cr *cellv1.ChangeRequest) bool { return samePlace(cr.Spec.Patch, spec.Patch) }):
+	case target != nil && before.sets(spec.Patch):
 		// It was made for the app as it is, so it would take back what the
 		// one before it does.
 		return "", "", nil, errorf(http.StatusConflict, "An earlier step of this request still changes the same setting of %s | What you propose is made for how it is now, so it would undo that step | Wait for the news of %s, look at the app again (getApp) and then propose this", titleOf(target), after)
@@ -451,11 +451,17 @@ type earlier struct {
 	rejected bool // of the task: a person said no
 	open     bool // of the task or the app: one has not ended
 	waits    bool // of the task, for this app: one waits for a person
+	others   bool // of the app: another task's that applied itself has not ended
 	// Of the task, for this app, with a yes and not ended: they run one after
-	// the other, and runs is the last of them.
+	// the other, and runs is the last of them. approving keeps it one line.
 	line []*cellv1.ChangeRequest
 	runs string
 	last *cellv1.ChangeRequest
+}
+
+// sets tells whether one that still runs sets a field patch sets too.
+func (e *earlier) sets(patch *apiextensionsv1.JSON) bool {
+	return slices.ContainsFunc(e.line, func(cr *cellv1.ChangeRequest) bool { return samePlace(cr.Spec.Patch, patch) })
 }
 
 // samePlace tells whether two merge patches set the same field.
@@ -508,6 +514,17 @@ func (s *Server) changesBefore(ctx context.Context, app, task string) (e earlier
 	goes := func(cr *cellv1.ChangeRequest) bool {
 		return cr.Spec.App == app && run != nil && cr.CreationTimestamp.Before(run)
 	}
+	named := map[string]*cellv1.ChangeRequest{}
+	for i := range changes.Items {
+		named[changes.Items[i].Name] = &changes.Items[i]
+	}
+	// One behind a change that did not work never starts, also when the
+	// operator has not written that down yet.
+	var never func(cr *cellv1.ChangeRequest) bool
+	never = func(cr *cellv1.ChangeRequest) bool {
+		b := named[cr.Annotations[cellv1.AnnotationAfter]]
+		return cr.Status.StartedAt == nil && b != nil && (b.Status.Phase.Ended() && b.Status.Phase != cellv1.RunSucceeded || !b.Status.Phase.Ended() && never(b))
+	}
 	for i, cr := range changes.Items {
 		// It changed nothing (E-531, E-536), or it was a call a rule
 		// let run, whose failure is mostly the app refusing a wrong id:
@@ -516,7 +533,7 @@ func (s *Server) changesBefore(ctx context.Context, app, task string) (e earlier
 		// An install that waits for room changed nothing yet, maybe for
 		// days (E-791). One that never started, because the one before it
 		// did not work, says nothing beside that one (E-1289).
-		if cr.Status.Code == cellv1.CodeStepBefore || cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() || cr.Spec.Action == "call" || cr.Status.Phase == cellv1.RunPending && cr.Status.Code == cellv1.CodeNoRoom {
+		if cr.Status.Code == cellv1.CodeStepBefore || !cr.Status.Phase.Ended() && never(&cr) || cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() || cr.Spec.Action == "call" || cr.Status.Phase == cellv1.RunPending && cr.Status.Code == cellv1.CodeNoRoom {
 			continue
 		}
 		// Nor does the next change of the app wait for a person while its
@@ -533,6 +550,7 @@ func (s *Server) changesBefore(ctx context.Context, app, task string) (e earlier
 			e.open = true
 		}
 		if cr.Spec.Task != task {
+			e.others = e.others || cr.Spec.App == app && cr.Spec.Approval.By == cellv1.PolicyAutonomy && !cr.Status.Phase.Ended()
 			continue
 		}
 		switch cr.Status.Phase {
@@ -545,8 +563,10 @@ func (s *Server) changesBefore(ctx context.Context, app, task string) (e earlier
 		case cellv1.RunSucceeded:
 		default:
 			switch {
-			case cr.Spec.Approval.Decision == "" && goes(&cr):
-			case cr.Spec.App != app:
+			case cr.Spec.Approval.Decision == "Rejected":
+				// Decided; the operator is about to end it.
+				e.rejected = e.rejected || !cr.Spec.Approval.SetAside()
+			case cr.Spec.App != app, cr.Spec.Approval.Decision == "" && goes(&cr):
 				e.open = true
 			case cr.Spec.Approval.Decision == "Approved":
 				e.open = true

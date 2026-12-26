@@ -1217,7 +1217,7 @@ func OpensPorts(app string, before, after Access) bool {
 const CodeNoRoom = "no-room"
 
 // CodeStepBefore: a change never started, because the one it was to run after
-// did not work (E-1289).
+// did not work or a person stopped the task meanwhile (E-1289).
 const CodeStepBefore = "step-before"
 
 type ChangeRequestStatus struct {

@@ -19,3 +19,6 @@ What broke is either asked for or not.
 
 Ask again with true or false.
   Frag noch einmal, mit „true“ oder „false“.
+
+I cannot tell right now which apps run again
+  Welche Apps wieder laufen, kann ich gerade nicht sagen
