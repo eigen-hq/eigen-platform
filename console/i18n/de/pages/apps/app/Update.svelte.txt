@@ -28,8 +28,11 @@ Apply by themselves
 Where new versions come from
   Woher neue Versionen kommen
 
-Its registry did not answer
-  Die Registry hat nicht geantwortet
+Where it comes from did not answer
+  Die Quelle hat nicht geantwortet
+
+Technical details
+  Technische Details
 
 Move to another repository
   Zu einem anderen Repository wechseln

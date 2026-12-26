@@ -3,7 +3,7 @@
   // one it runs, the ones before lie behind it, the next one ahead, with a
   // backup on the way. Light runs to the next one while the update does.
   // It leads the page (E-1340): what runs, how to go back, what comes next.
-  import { goesBack, runsIn, isVersion, versionOf, whenOf } from "../../../lib/updates";
+  import { goesBack, runsIn, isVersion, leftBehind, versionOf, whenOf } from "../../../lib/updates";
   import { ago } from "../../../lib/time";
   import { ended } from "../../../lib/change";
   import { waits } from "../../../lib/decide";
@@ -28,24 +28,26 @@
   const other = $derived(s.changes.some((c) => c.phase === "Running" && !isVersion(c)));
   const running = $derived(s.updating?.phase === "Running" || (app.phase === "Updating" && !other));
   const back = $derived(!!s.updating && goesBack(s.updating));
+  // The version a person went back from: it stands after the one that runs, as what it is.
+  const left = $derived(s.updating || running ? "" : leftBehind(ups, s.runs));
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
   type Stop = { v: string; note: string; at: "old" | "on" | "next" | "run" };
   const stops = $derived.by((): Stop[] => {
-    const seen = new Set([s.runs, next]);
+    const seen = new Set([s.runs, next, left]);
     const old = done.filter((c) => !seen.has(versionOf(c)) && seen.add(versionOf(c))).slice(0, 2).reverse();
     const now = done.find((c) => versionOf(c) === s.runs);
     return [
       ...old.map((c): Stop => ({ v: versionOf(c), note: day(whenOf(c)), at: "old" })),
       { v: s.runs || "?", note: now ? `since ${day(whenOf(now))}` : "runs now", at: "on" },
-      ...(next && next !== s.runs ? [{ v: next, note: running ? (back ? "comes back now" : "coming now") : s.updating ? (waits(s.updating) ? "waits for a yes" : "coming now") : plan?.state === "window" && plan.runsAt ? runsIn(plan.runsAt) : plan?.state === "postponed" ? "put off" : plan?.state === "wentBack" ? "waits for you" : plan?.state === "noBackup" ? "waits for a place for copies" : "is out", at: running ? "run" : "next" } satisfies Stop] : []),
+      ...(next && next !== s.runs ? [{ v: next, note: running ? (back ? "comes back now" : "coming now") : s.updating ? (waits(s.updating) ? "waits for a yes" : "coming now") : plan?.state === "window" && plan.runsAt ? runsIn(plan.runsAt) : plan?.state === "postponed" ? "put off" : plan?.state === "wentBack" ? "waits for you" : plan?.state === "noBackup" ? "waits for a place for copies" : "is out", at: running ? "run" : "next" } satisfies Stop] : left ? [{ v: left, note: "taken back", at: "old" } satisfies Stop] : []),
     ];
   });
 
   // The way behind is done; the one ahead waits until the update runs.
   const road = $derived<Wire[]>([
     ...stops.slice(1).map((x, i): Wire => ({ from: stops[i]!.v, to: x.at === "old" || x.at === "on" ? x.v : "bk", state: x.at === "run" ? "works" : "rest", dashed: x.at === "next" })),
-    ...(stops.length === 1 ? [{ from: stops[0]!.v, to: "ahead", state: "rest", dashed: true } as const] : stops.at(-1)!.at === "on" ? [] : [{ from: "bk", to: stops.at(-1)!.v, state: running ? "works" : "rest", dashed: !running } as const]),
+    ...(stops.length === 1 ? [{ from: stops[0]!.v, to: "ahead", state: "rest", dashed: true } as const] : ["on", "old"].includes(stops.at(-1)!.at) ? [] : [{ from: "bk", to: stops.at(-1)!.v, state: running ? "works" : "rest", dashed: !running } as const]),
   ]);
 
   // A catalog app takes new versions or holds; one from a repository may also ask before each.
@@ -65,12 +67,15 @@
   // whoever took one back whether it returns at night.
   const caption = $derived.by(() => {
     if (running || s.updating) return "";
-    if (s.newer && plan?.state === "wentBack") return `${s.newer} does not come again by itself. A newer one does.`;
+    const gone = plan?.state === "wentBack" ? s.newer : s.newer ? "" : left;
+    if (gone) return policy === "self" ? `${gone} does not come again by itself. A newer one does.` : `${gone} does not come again by itself.`;
     if (!s.offered || s.newer || s.soon || app.adapted || !app.catalog?.follows) return "";
     const at = app.catalog.follows.lookedAt;
+    if (unread) return `Whether a newer one is out, I do not know right now: where it comes from did not answer${at ? ` ${ago(at)}` : ""}. I ask again within the hour.`;
     return at ? `I look for a newer one every hour, last ${ago(at)}.` : "I look for a newer one every hour.";
   });
-  const statement = $derived(running ? (back ? `It goes back to ${next}` : "An update runs right now") : s.updating ? (waits(s.updating) ? `${next} waits for a yes` : `${next} is on its way`) : s.newer && plan?.state === "wentBack" ? `It stays at ${s.runs}` : s.newer ? `${s.newer} is out` : app.adapted ? "Runs with your changes" : s.soon ? `${s.soon} ${s.autoUpdate ? `comes on ${day(app.catalog!.follows!.from!)}` : "is out"}` : s.offered ? `${s.runs} is the newest I know` : `Runs ${s.runs}`);
+  const unread = $derived(!!app.catalog?.follows?.unread);
+  const statement = $derived(running ? (back ? `It goes back to ${next}` : "An update runs right now") : s.updating ? (waits(s.updating) ? `${next} waits for a yes` : `${next} is on its way`) : (s.newer ? plan?.state === "wentBack" : left) ? `It stays at ${s.runs}` : s.newer ? `${s.newer} is out` : app.adapted ? "Runs with your changes" : s.soon ? `${s.soon} ${s.autoUpdate ? `comes on ${day(app.catalog!.follows!.from!)}` : "is out"}` : s.offered && !unread ? `${s.runs} is the newest I know` : `Runs ${s.runs}`);
 </script>
 
 <Section icon="up" title="Version" {statement} {caption} wide>
