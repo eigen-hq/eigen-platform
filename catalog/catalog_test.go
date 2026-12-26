@@ -47,6 +47,13 @@ func TestManifests(t *testing.T) {
 		if rule, err := cell.FollowRuleOf(&app); err != nil || app.Spec.AutoUpdate != (rule.Follows != "") {
 			t.Errorf("%s: follows %q: %v", f, rule.Follows, err)
 		}
+		// What it asks the cell for, it also hands on: a need without its values
+		// installs, and the app says the cell has none.
+		for what, need := range map[string]bool{".mail.host": app.Spec.Needs.Mail, ".mail.imapHost": app.Spec.Needs.SharedMailboxes, ".mailboxes.imapHost": app.Spec.Needs.Mailboxes} {
+			if need != strings.Contains(string(data), "{{ "+what+" }}") {
+				t.Errorf("%s: asks for the mail behind %s: %v, and hands it on: %v", f, what, need, !need)
+			}
+		}
 		// A manifest never lets commands run by themselves: an admin's yes
 		// on one does (E-531).
 		if len(app.Spec.CommandRules) > 0 {

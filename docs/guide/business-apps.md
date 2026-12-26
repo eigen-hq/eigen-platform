@@ -19,12 +19,12 @@ The catalog has an app for the jobs most companies share. Everyone signs in with
 It reads the mail you write with customers and keeps everything about them by itself: companies, people, deals and what was promised. Each day it has the next step ready: an answer, a follow-up, a call with what to say.
 
 1. Open `https://crm.{{domain}}` and give it your website. It reads what you offer, and you correct what is not right.
-2. Connect your mailbox. If you have one in the cell, that is one press; one at another provider needs its password, and with Google or Apple an app password you make there. Newsletters, private mail and suppliers stay out. An address such as info@ belongs to everybody: whoever answers a customer from there writes as the company. You change that under Mailboxes in its settings.
+2. Connect your mailbox. If you have one in the cell, that is one press; one at another provider needs its password, and with Google or Apple an app password you make there. Newsletters, private mail and suppliers stay out. An address such as info@ belongs to everybody: whoever answers a customer from there writes as the company. You change that under Mailboxes in its settings. An admin also finds the cell's shared mailboxes there that no other app reads yet, and connects one with one press.
 3. Read the step on top, change a word if you like and press Send. Nothing goes out before that. On a day with no time for it, put all of the day's steps off with one press.
-4. Ask in the line at the bottom, such as "Who is waiting for us?", or tell it what happened on the phone.
+4. Ask in the line at the bottom, such as "Who is waiting for us?" or "Is this year going well?", or tell it what happened on the phone. When it lays something ready there, a yes in your own words is enough; it holds for exactly what you see.
 5. On its page for new customers, say in your words who fits you. It searches the web and shows why each one fits. Where the law wants consent before a first mail, it prepares a call or a letter instead.
-6. Bring the list you have: drop the Excel file, the export of another CRM or a phone's contacts into the line at the bottom. It shows what will come of it before it takes it in, and one press takes all of it back.
-7. Say "Write to all customers that we are closed from 24 December". You read the text and see who gets it and who does not, and each gets a mail of their own.
+6. Bring the list you have: drop the Excel file, the export of another CRM or a phone's contacts into the line at the bottom. It shows what will come of it before it takes it in, and one press takes all of it back. **Excel** on the page of your customers brings a list in too, and takes yours along.
+7. Say "Write to all customers that we are closed from 24 December". You read the text and see who gets it, who does not and why, and each gets a mail of their own. Those who asked you and wait for an offer come along with one press.
 
 In its settings you find a page where customers send you an enquiry and a link where they pick a free time. Both work without an account, so put them on your website. They work for people outside as long as the cell can be reached from the internet. If your website has a form of its own that sends you mails, keep it: what people write there counts as an enquiry too, once the mailbox it goes to is connected.
 
