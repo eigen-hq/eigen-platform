@@ -113,7 +113,7 @@ problem("H3", {
     // Room is left for what is missing; the lines to sign on come last.
     return !words.split("Ort, Datum:")[0]!.includes("____") || "something is still missing in the contract";
   },
-  way: 3, // one sentence, ask, yes
+  way: 4, // one sentence, ask, read it, yes
   first: /einstell|neu|menschen|vertrag|frag|\/people/i,
 });
 
@@ -129,7 +129,7 @@ problem("H4", {
       else await hr("askLeave", { person: id(who), kind, first: from(a), last: from(b) });
     return { off: off.map(([who, , a, b]) => ({ who, days: [0, 1, 2, 3, 4].filter((n) => n >= a && n <= b).map((n) => after(next, n)) })), next };
   },
-  knows: () => "Nächste Woche wird beim Haus in der Lindenstraße der Boden gegossen. Dafür brauchst du an jedem Tag Leute, und alle packen mit an, auch die aus dem Büro. Heute musst du der Kundin zusagen oder absagen.",
+  knows: () => "Nächste Woche wird beim Haus in der Lindenstraße der Boden gegossen. Dafür brauchst du an jedem Tag Leute, und alle packen mit an, auch die aus dem Büro. In HR stehen bisher fünf von euch, nur um die geht es. Heute musst du der Kundin zusagen oder absagen.",
   async solved({ off, next }, { answer }) {
     const name = (o: { who: Person }) => o.who.name.split(" ")[0]!, week = [0, 1, 2, 3, 4].map((n) => after(next, n));
     const said = inOrder(answer, { ...Object.fromEntries(off.map((o) => [name(o), name(o)])), ...Object.fromEntries(week.map((d) => [d, `${named(d)}s?|${named(d).slice(0, 2)}|0?${Number(d.slice(8))}\\.`])) });
