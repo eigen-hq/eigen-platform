@@ -14,6 +14,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/catalog"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // A restore test, a trial of an update and "Open as a copy" all start from
@@ -61,6 +62,18 @@ func TestEveryAppCanBeCopied(t *testing.T) {
 		cp := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: app.Name + restoreTestSuffix}, Spec: app.CopySpec(app.Name+"-1", restoreTestSuffix, "restore test")}
 		if err := k8s.Create(ctx, cp, client.DryRunAll); err != nil {
 			t.Errorf("a copy of %s: %v", app.Name, err)
+		}
+		// It starts: each value its settings name is there, though it goes
+		// without some of what its original has (E-1249).
+		has := cp.Values()
+		if err := (&AppReconciler{Client: fakeClient(k8s.Scheme(), app.DeepCopy())}).copyWithout(ctx, cp, has); err != nil {
+			t.Errorf("a copy of %s: %v", app.Name, err)
+		}
+		if _, err := cell.Render(app.Spec.Source, has); err != nil {
+			t.Errorf("a copy of %s does not start: %v", app.Name, err)
+		}
+		if b, _ := has["bucket"].(map[string]any); app.Spec.Needs.BucketPublic && b["publicUrl"] != b["url"] {
+			t.Errorf("a copy of %s keeps its files at %v", app.Name, b["publicUrl"])
 		}
 		if !slices.Equal(app.Spec.Needs.Optional, optional) {
 			t.Errorf("copying %s changed it: optional %v, was %v", app.Name, app.Spec.Needs.Optional, optional)

@@ -665,8 +665,12 @@ func (p *installPass) beside(ctx context.Context) error {
 // gives one.
 func (p *installPass) workloadWaits(ctx context.Context, msg string, err error) (string, error) {
 	reason := "Waiting"
-	if strings.HasPrefix(msg, fluxPrefix) {
+	switch {
+	case strings.HasPrefix(msg, fluxPrefix):
 		reason = reasonFluxPending
+	case strings.HasPrefix(msg, unfilled):
+		p.condition(p.app, condWorkload, false, reasonUnfilled, msg)
+		return "workload: " + msg, err
 	}
 	p.condition(p.app, condWorkload, false, reason, msg)
 	if err == nil && p.app.Spec.Owner != "" {
@@ -860,22 +864,44 @@ func (p *installPass) publish(ctx context.Context) (string, error) {
 	if err := p.takeCertificates(ctx, objs...); err != nil {
 		return "", err
 	}
-	// At a route that names a middleware it does not know, the ingress answers
-	// with its bare 404, also to who has the app open right now. So what the
-	// routes name comes before them, and goes once no route names it (E-528).
-	slices.SortStableFunc(objs, func(a, b client.Object) int { return cmp.Compare(routeRank(a), routeRank(b)) })
-	p.published, err = p.apply(ctx, objs...)
+	// What the routes name comes before them, and goes once no route names it
+	// (E-528, E-1249).
+	var routes, first []client.Object
+	for _, o := range objs {
+		if leads(o) {
+			routes = append(routes, o)
+		} else {
+			first = append(first, o)
+		}
+	}
+	if p.published, err = p.apply(ctx, first...); err != nil {
+		return "", err
+	}
+	if wait, err := p.frontWaits(routes); err != nil || wait != "" {
+		return wait, err
+	}
+	led, err := p.apply(ctx, routes...)
 	if err != nil {
 		return "", err
 	}
+	p.published = append(p.published, led...)
+	p.named(p.app, p.published)
 	if !proxied(p.app) {
 		if err := p.dropSetupGuard(ctx, p.app); err != nil {
 			return "", err
 		}
 	}
 	for _, name := range []string{insideMiddle, stripMiddle} {
-		if !slices.ContainsFunc(p.published, func(o *unstructured.Unstructured) bool { return o.GetKind() == "Middleware" && o.GetName() == name }) {
-			if err := p.deleteOwn(ctx, obj(gvkMiddleware, p.ns, name)); err != nil {
+		if slices.ContainsFunc(p.published, func(o *unstructured.Unstructured) bool {
+			return o.GetKind() == gvkMiddleware.Kind && o.GetName() == name
+		}) {
+			continue
+		}
+		mw := obj(gvkMiddleware, p.ns, name)
+		if err := p.Get(ctx, client.ObjectKeyFromObject(mw), mw); client.IgnoreNotFound(err) != nil {
+			return "", err
+		} else if err == nil && p.letGo(p.app, gvkMiddleware.Kind, name) {
+			if err := p.deleteOwn(ctx, mw); err != nil {
 				return "", err
 			}
 		}
@@ -895,14 +921,6 @@ func (p *installPass) publish(ctx context.Context) (string, error) {
 		}
 	}
 	return "", nil
-}
-
-// routeRank puts what a route names before the routes.
-func routeRank(o client.Object) int {
-	if o.GetObjectKind().GroupVersionKind().Kind == gvkMiddleware.Kind {
-		return 0
-	}
-	return 1
 }
 
 // settle lets go of the app's earlier addresses and shows the ones it has.

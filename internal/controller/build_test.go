@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -28,6 +29,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
+	"github.com/eigen-hq/eigen-platform/internal/room"
 )
 
 func TestDetect(t *testing.T) {
@@ -309,6 +311,7 @@ func TestDeployWaitsForMemory(t *testing.T) {
 	const both = (512 + 128 + 2*32) << 20
 	node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "node-1", Labels: map[string]string{serverLabel: "true"}}, Status: corev1.NodeStatus{
 		Conditions:  []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}},
+		Capacity:    corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("2Gi")},
 		Allocatable: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("2Gi")}}}
 	other := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "crm", Namespace: "app-crm"}, Spec: corev1.PodSpec{NodeName: "node-1",
 		Containers: []corev1.Container{{Name: "app", Resources: memory(2<<30-both+1, 4<<30)}}}}
@@ -363,6 +366,42 @@ func TestDeployWaitsForMemory(t *testing.T) {
 	}
 	if _, err := r.build(ctx, b); err != nil || b.Status.NeedsMemory != both || !noJob() || !noDaemon() {
 		t.Errorf("a build whose Job finds no room: %v %+v", err, b.Status)
+	}
+	// All promised but what it asks for, and enough of it idle: it finds its
+	// room, unless another build is about to take the same (E-1249).
+	asks := cell.PodMemory(r.Builder.buildDaemon(b)) + cell.PodMemory(&corev1.Pod{Spec: job.Spec.Template.Spec}) + 2*sandboxOverhead
+	if asks != room.StepAsks {
+		t.Errorf("a build asks for %d, the rule on room says %d", asks, int64(room.StepAsks))
+	}
+	other.Spec.Containers[0].Resources = memory(2<<30-asks, 4<<30)
+	used := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsRoom}}
+	if err := errors.Join(c.Delete(ctx, pod), c.Update(ctx, other), c.Create(ctx, used)); err != nil {
+		t.Fatal(err)
+	}
+	free := func(idle int64) int64 {
+		used.Data = map[string]string{cell.ModelsRoomKey: fmt.Sprintf(`[{"name":"node-1","used":%d}]`, 2<<30-idle)}
+		if idle < 0 {
+			used.Data = nil
+		}
+		if err := c.Update(ctx, used); err != nil {
+			t.Fatal(err)
+		}
+		n, _, err := r.buildRoom(ctx, b, both)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if a, b, n := free(1<<30), free(both-1), free(-1); a != 1<<30 || b != both-1 || n != asks {
+		t.Errorf("room with 1 GB idle: %d, with too little: %d, measured by nobody: %d", a, b, n)
+	}
+	next := b.DeepCopy()
+	next.Name = "deploy-c"
+	if err := c.Create(ctx, r.Builder.buildDaemon(next)); err != nil {
+		t.Fatal(err)
+	}
+	if n := free(1 << 30); n >= both {
+		t.Errorf("room while another build begins: %d", n)
 	}
 	raw, err := os.ReadFile("../../deploy/base/sandbox.yaml")
 	if err != nil || !strings.Contains(string(raw), "memory: 32Mi}") {

@@ -89,7 +89,7 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 	if src.Image != nil {
 		img, err := cell.Render(*src.Image, data)
 		if err != nil {
-			return false, err.Error(), nil
+			return false, unfilled + cell.CauseDetails + err.Error(), nil
 		}
 		bridge := ""
 		if cell.InDomain(cfg.Domain, "localhost") {
@@ -128,7 +128,7 @@ func (r *AppReconciler) ensureWorkload(ctx context.Context, app *cellv1.App, cfg
 	}
 	helm, err := cell.Render(*src.Helm, data)
 	if err != nil {
-		return false, err.Error(), nil
+		return false, unfilled + cell.CauseDetails + err.Error(), nil
 	}
 	objs, err := helmWorkload(app, helm, restart, dns)
 	if err != nil {

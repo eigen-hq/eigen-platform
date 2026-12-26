@@ -352,7 +352,8 @@ func (s *Server) stepRoom(ctx context.Context, c *Caller, d *cellv1.Deploy) (*ro
 	}
 	wishes := []room.Wish{{Name: cmp.Or(name, d.Name), Step: d.Status.NeedsMemory}}
 	out := &roomCheck{Ways: []roomWay{}}
-	out.Size.Memory, out.Free.Memory = m.First()
+	out.Size.Memory, _ = m.First()
+	out.Free.Memory, _ = m.ForStep(0)
 	before := m.Clone()
 	if out.Wishes = m.Judge(wishes...); out.Wishes[0].Fits != room.No || c.Role != RoleAdmin && c.Role != RoleAgent {
 		return out, nil

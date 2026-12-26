@@ -383,7 +383,15 @@ func (p *recordPass) comparedTo(ctx context.Context) (ctrl.Result, error) {
 		if base == nil {
 			return p.fail(p.d, "No earlier deploy of app "+p.st.Name+" put it in place to compare with: change the app itself, or remove it and deploy again.")
 		}
-		p.from = base
+		// The app holds its schema's defaults, and a manifest seldom names
+		// them: a port without its protocol is no other port than one with
+		// TCP that someone set by hand (E-1249).
+		if p.from, err = p.filled(ctx, base); err != nil {
+			return ctrl.Result{}, err
+		}
+		if p.desired, err = p.filled(ctx, p.desired); err != nil {
+			return ctrl.Result{}, err
+		}
 	} else if p.app.Spec.Guarded() {
 		// The live app's setup guard is the operator's, never in a
 		// manifest: a repair keeps it until an admin marks the setup
@@ -394,6 +402,22 @@ func (p *recordPass) comparedTo(ctx context.Context) (ctrl.Result, error) {
 		}
 	}
 	return ctrl.Result{}, errNext
+}
+
+// filled is the manifest as the cluster would keep it, with the schema's
+// defaults. One the cluster does not take stays as it is: whoever puts it in
+// place hears why.
+func (r *DeployReconciler) filled(ctx context.Context, manifest []byte) ([]byte, error) {
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{GenerateName: "as-kept-"}}
+	if err := json.Unmarshal(manifest, &app.Spec); err != nil {
+		return manifest, nil
+	}
+	if err := r.Create(ctx, app, client.DryRunAll); apierrors.IsInvalid(err) || apierrors.IsBadRequest(err) || apierrors.IsForbidden(err) {
+		return manifest, nil
+	} else if err != nil {
+		return nil, err
+	}
+	return json.Marshal(app.Spec)
 }
 
 // keepPorts leaves the ports people opened on the app by hand.

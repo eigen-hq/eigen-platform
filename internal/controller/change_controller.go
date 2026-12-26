@@ -367,6 +367,11 @@ func (r *ChangeReconciler) installer(ctx context.Context, cr *cellv1.ChangeReque
 // does not become healthy stays installed for diagnosis.
 func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, set setFunc, end endFunc) (ctrl.Result, error) {
 	since := cr.Status.AppliedAt.Time
+	if neverRuns(app, cr.Status.AppliedGeneration) {
+		f := broken(cr, app)
+		f.State = stayed(app)
+		return end(ctx, cellv1.RunFailed, f.String())
+	}
 	// An app that starts with data from a backup is installed once it runs
 	// with it (E-908): the data takes as long as it takes, and the restore
 	// has its own limits.
@@ -386,6 +391,9 @@ func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeReque
 		case cellv1.RunRunning:
 			return set(ctx, cellv1.RunRunning, "bringing the data back from the backup", 5*time.Second)
 		default:
+			if res, ended, err := r.makesWay(ctx, cr, app, end); ended || err != nil {
+				return res, err
+			}
 			// Not begun: the app is not set up for it yet.
 			timeout := fluxGrace + healthDeadline(app, cr.Status.AppliedGeneration)
 			if r.now().Sub(since) < timeout {
@@ -404,7 +412,7 @@ func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeReque
 		// A failed check would undo nothing, so the checks hold up nobody:
 		// the next change of the app starts now (E-840).
 		if cr.Status.CheckedFrom != nil && ready {
-			next, err := r.nextWaits(ctx, cr)
+			next, err := r.nextWaits(ctx, cr, "")
 			if err != nil {
 				return ctrl.Result{}, err
 			}
@@ -420,6 +428,9 @@ func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeReque
 		if !finished(cr.Status.Phase) && res.RequeueAfter > makeWayEvery {
 			res.RequeueAfter = makeWayEvery
 		}
+		return res, err
+	}
+	if res, ended, err := r.makesWay(ctx, cr, app, end); ended || err != nil {
 		return res, err
 	}
 	from, err := r.healthFrom(ctx, cr, app, since)
@@ -442,15 +453,25 @@ func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeReque
 // its app that waits for it.
 const makeWayEvery = 10 * time.Second
 
-// nextWaits tells whether another change of cr's app may run and waits for
-// its turn.
-func (r *ChangeReconciler) nextWaits(ctx context.Context, cr *cellv1.ChangeRequest) (bool, error) {
+// makesWay ends an install whose app someone removes before it runs: nobody
+// waits for an app they no longer want (E-1249).
+func (r *ChangeReconciler) makesWay(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App, end endFunc) (ctrl.Result, bool, error) {
+	if removed, err := r.nextWaits(ctx, cr, actionRemove); err != nil || !removed {
+		return ctrl.Result{}, false, err
+	}
+	res, err := end(ctx, cellv1.RunFailed, "The install stopped, because someone removes "+cmp.Or(app.Spec.Title, app.Name)+" again.")
+	return res, true, err
+}
+
+// nextWaits tells whether another change of cr's app, of the given action if
+// any, may run and waits for its turn.
+func (r *ChangeReconciler) nextWaits(ctx context.Context, cr *cellv1.ChangeRequest, action string) (bool, error) {
 	var all cellv1.ChangeRequestList
 	if err := r.List(ctx, &all, client.UnsafeDisableDeepCopy); err != nil {
 		return false, err
 	}
 	for _, o := range all.Items {
-		if o.Name != cr.Name && o.Spec.App == cr.Spec.App && o.Status.Phase == cellv1.RunPending && o.DeletionTimestamp.IsZero() {
+		if o.Name != cr.Name && o.Spec.App == cr.Spec.App && (action == "" || o.Spec.Action == action) && o.Status.Phase == cellv1.RunPending && o.DeletionTimestamp.IsZero() {
 			return true, nil
 		}
 	}
@@ -468,6 +489,13 @@ func stayed(app *cellv1.App) string {
 	}
 	of := strings.TrimSuffix(cmp.Or(app.Spec.Title, app.Spec.CopyOf.App), " (copy)")
 	return of + " itself was not touched. The copy stays, so an agent can find out why; remove it to try again"
+}
+
+// broken says why the app never runs as the change made it (neverRuns).
+func broken(cr *cellv1.ChangeRequest, app *cellv1.App) cell.Failure {
+	c := apimeta.FindStatusCondition(app.Status.Conditions, condWorkload)
+	why, raw := cell.PlainCause("workload: " + c.Message)
+	return cell.Failure{What: subject(cr, app) + " stopped", Why: why, Raw: raw}
 }
 
 // unhealthy says why the app missed its health check (E-519): a step of
