@@ -58,8 +58,8 @@ Invite someone else
 The link works until {done.until}.
   Der Link gilt bis zum {done.until}.
 
-{first} opens {opensSaid}.{#if same?.all}{" "}Everyone else here opens exactly the same: {likeSaid}.{:else if same?.names.length}{" "}{same.names.length === 1 ? `${likeSaid} opens exactly the same.` : `${likeSaid} open exactly the same.`}{/if}{#if guest}{" "}Whether {first} may only look or change things too, you set in the app, where it tells the two apart.{/if}
-  {first} hat Zugriff auf {opensSaid}.{#if same?.all}{" "}Alle anderen hier haben genau dieselben Apps: {likeSaid}.{:else if same?.names.length}{" "}{same.names.length === 1 ? `${likeSaid} hat genau dieselben Apps.` : `${likeSaid} haben genau dieselben Apps.`}{/if}{#if guest}{" "}Ob {first} nur ansehen oder auch ändern darf, legst du in der App fest, wenn die App das unterscheidet.{/if}
+{first} opens {opensSaid}.{#if same?.all}{" "}Everyone else here opens exactly the same: {likeSaid}.{:else if same?.names.length}{" "}{same.names.length === 1 ? `${likeSaid} opens exactly the same.` : `${likeSaid} open exactly the same.`}{/if}
+  {first} hat Zugriff auf {opensSaid}.{#if same?.all}{" "}Alle anderen hier haben genau dieselben Apps: {likeSaid}.{:else if same?.names.length}{" "}{same.names.length === 1 ? `${likeSaid} hat genau dieselben Apps.` : `${likeSaid} haben genau dieselben Apps.`}{/if}
 
 Another one
   Noch ein Konto
@@ -99,9 +99,6 @@ Opens only
 
 someone from outside
   jemand von außen
-
-Inside an app they see what a new colleague would see there. Whether they may only look or change things too, you set in the app, where it tells the two apart. The rest of your company stays closed.
-  In diesen Apps sieht die Person, was auch jemand Neues im Team dort sehen würde. Ob sie nur ansehen oder auch ändern darf, legst du in der App fest, wenn die App das unterscheidet. Der Rest deiner Firma bleibt zu.
 
 There is no app yet to let someone in to. <a>Find the first one</a>
   Noch gibt es keine App, auf die du Zugriff geben kannst. <a>Erste App aussuchen</a>

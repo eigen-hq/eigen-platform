@@ -135,6 +135,7 @@ spec.firstSignIn.reset array
 spec.firstSignIn.reset[] string
 spec.firstSignIn.secret string
 spec.firstSignIn.way string enum=cell|command|default|file|log|password|secret|wizard
+spec.guests string
 spec.health object
 spec.health.path string
 spec.health.timeoutSeconds integer
@@ -446,6 +447,7 @@ spec.version string required
 spec.words object
 spec.words{} object
 spec.words{}.description string
+spec.words{}.guests string
 spec.words{}.usedFor string
 status object
 status.aliases array

@@ -24,6 +24,8 @@ spec:
     de:
       usedFor: Briefe und Belege
       description: Briefe, Rechnungen und Verträge einscannen oder hineinziehen und jedes Stück über ein Wort darin wiederfinden. Die App liest und sortiert alles und beantwortet Fragen dazu.
+      guests: Sieht alle Dokumente der Firma und kann sie ändern, außer denen mit dem Tag Privat.
+  guests: Sees every document of the company and can change it, except those with the tag Private.
   version: "3.6.3"
   autoUpdate: true
   digests:

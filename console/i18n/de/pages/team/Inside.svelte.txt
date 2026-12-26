@@ -1,0 +1,5 @@
+Tap an app, and I say what they see in it. The rest of your company stays closed.
+  Tipp auf eine App, dann steht hier, was die Person darin sieht. Der Rest deiner Firma bleibt zu.
+
+<b>{names}</b> {who || "The person"} sees what a new colleague would see there. Whether {who || "the person"} may only look or change things too, you set in the app, where it tells the two apart.
+  <b>{names}</b> {who || "Die Person"} sieht dort, was auch jemand Neues im Team sehen würde. Ob {who || "die Person"} nur ansehen oder auch ändern darf, legst du in der App fest, wenn die App das unterscheidet.
