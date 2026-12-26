@@ -179,7 +179,7 @@ story("B4", async ({ must, as, undo }) => {
   await must("She reads in plain words that it is down and that it is being looked after.", async () => {
     await expect(async () => {
       await hers.goto(app("passwords"));
-      await expect(hers.getByRole("heading", { name: /^Vaultwarden (startet gerade neu|geht gerade nicht)$/ })).toBeVisible({ timeout: 1000 });
+      await expect(hers.getByRole("heading", { name: /^Die App Passwörter (startet gerade neu|geht gerade nicht)$/ })).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 30_000 });
     await expect(hers.getByText("Du musst nichts tun: Sobald es wieder da ist, öffnet diese Seite es von selbst.")).toBeVisible();
   });
@@ -190,8 +190,8 @@ story("B4", async ({ must, as, undo }) => {
   });
   await must("Anna reads what happened, not a log.", async () => {
     const page = await as(anna);
-    // Start calls it what its tile there does; its own page has the name of the product (E-1334).
-    for (const [at, name] of [["/", "The app Passwords"], ["/apps/vaultwarden", "Vaultwarden"]] as const) {
+    // Start calls it what its tile there does; its own page has the name of the product too (E-1334, E-1335).
+    for (const [at, name] of [["/", "The app Passwords"], ["/apps/vaultwarden", "Passwords (Vaultwarden)"]] as const) {
       await page.goto(at);
       await expect(page.getByRole("heading", { name: `${name} does not answer.` })).toBeVisible();
     }

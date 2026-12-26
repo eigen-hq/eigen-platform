@@ -574,6 +574,9 @@ The agent stopped before an answer
 The agent stopped before it finished
   Der Agent hat aufgehört, bevor er fertig war
 
+The app {name}
+  Die App {name}
+
 The cell has no AI model yet: an admin adds one on the AI page.
   Noch gibt es hier kein KI-Modell. Ein Admin fügt unter „KI“ eins hinzu.
 

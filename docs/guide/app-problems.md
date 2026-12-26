@@ -12,7 +12,7 @@ When an app is slow, stops answering or fails an update, its page says what is w
 ## See what is wrong
 
 1. Open Apps, `https://console.{{domain}}/apps`, and press the app.
-2. Read the headline: "<App> is running", "needs a look", "does not answer", "is down", "did not start" for an app that never ran, or "does not start, I am repairing it" while an agent is on it. The line below says why, in plain words, and what goes on by itself: the cell keeps trying, and the app opens as soon as what held it up is over.
+2. Read the headline. It calls the app what your people do, with its product beside it, such as "Passwords (Vaultwarden) is running". It says "is running", "needs a look", "does not answer", "is down", "did not start" for an app that never ran, or "does not start, I am repairing it" while an agent is on it. The line below says why, in plain words, and what goes on by itself: the cell keeps trying, and the app opens as soon as what held it up is over.
 3. If something is wrong, the way on stands at the top under **Waits for you**. What the platform saw, word for word, is under **Show for technicians** there.
 4. To read what the app itself wrote, press **Log** at the top. **Use over time** has its charts and **Events** failed pulls, failed mounts or killed containers. **Show for technicians** at the end lists each container with its memory and its own log.
 
@@ -27,7 +27,7 @@ The rows under **Waits for you** stand in the order that helps most often. None 
 
 ## What your people see meanwhile
 
-Whoever opens the app while nothing in it answers gets a page of the cell in their language: that it is starting, being updated, coming back from a backup, down or switched off, since when, and how long it took last time. The page opens the app by itself as soon as it is back, so nobody has to try again or ask around. A public page without a sign-in only says that it is back in a moment, without the app's name. What the app itself answers, such as the maintenance page of its own update, stays as it is.
+Whoever opens the app while nothing in it answers gets a page of the cell in their language: that it is starting, being updated, coming back from a backup, down or switched off, since when, and how long it took last time. It calls the app as its tile does, such as "The app Passwords is starting again". The page opens the app by itself as soon as it is back, so nobody has to try again or ask around. A public page without a sign-in only says that it is back in a moment, without the app's name. What the app itself answers, such as the maintenance page of its own update, stays as it is.
 
 ## Restart it
 

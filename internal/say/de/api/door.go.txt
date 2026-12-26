@@ -1,23 +1,23 @@
-{title} is getting ready
-  {title} wird gerade eingerichtet
+{name} is getting ready
+  {name} wird gerade eingerichtet
 
-{title} is being updated
-  {title} wird gerade aktualisiert
+{name} is being updated
+  {name} wird gerade aktualisiert
 
-{title} is coming back from a backup
-  {title} kommt gerade aus einem Backup zurück
+{name} is coming back from a backup
+  {name} kommt gerade aus einem Backup zurück
 
-{title} is starting again
-  {title} startet gerade neu
+{name} is starting again
+  {name} startet gerade neu
 
-{title} is not working right now
-  {title} geht gerade nicht
+{name} is not working right now
+  {name} geht gerade nicht
 
-{title} is switched off
-  {title} ist ausgeschaltet
+{name} is switched off
+  {name} ist ausgeschaltet
 
-{title} is resting
-  {title} ruht gerade
+{name} is resting
+  {name} ruht gerade
 
 It is new here, and its first start takes a few minutes.
   Es ist neu hier, und der erste Start dauert ein paar Minuten.

@@ -29,7 +29,7 @@ a:focus-visible{outline:3px solid #4fb0e8;outline-offset:3px}
 {{- else if eq .Face "sorry"}}<g transform="rotate(-9 80 80)"><rect class="eye" x="36.8" y="42.2" width="26" height="45.2" rx="13"/><rect class="eye" x="92.8" y="42.2" width="26" height="45.2" rx="13"/><path d="M48.9 138.6 78.7 134.4 108.4 138.6" fill="none" stroke="url(#g)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/></g>
 {{- else}}<g class="look"><rect class="eye" x="47.1" y="24.5" width="26" height="52.2" rx="13"/><rect class="eye" x="103.1" y="24.5" width="26" height="52.2" rx="13"/></g><path d="M58.5 121.6 84.9 127.3 111.3 121.6" fill="none" stroke="url(#g)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
 {{- end}}</g></svg>
-{{if .For}}<p class="for">{{.For}}</p>{{end}}<h1>{{.Title}}</h1>
+{{if .Product}}<p class="for">{{.Product}}</p>{{end}}<h1>{{.Title}}</h1>
 <p class="why">{{.Why}}</p>
 {{range .Text}}<p>{{.}}</p>{{end}}
 {{if or .Since .Took}}<p>{{if .Since}}<span id="since" hidden>{{.SinceWord}} <time datetime="{{.Since}}"></time>. </span>{{end}}{{.Took}}</p>{{end}}
