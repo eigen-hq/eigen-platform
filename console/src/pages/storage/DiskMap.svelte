@@ -11,7 +11,8 @@
   import Icon from "@cell/ui/Icon.svelte";
   import Num from "../../ds/Num.svelte";
   import Vessel from "../../ds/viz/Vessel.svelte";
-  import { SMALL, type Fill } from "./storage";
+  import type { Fill } from "./disks";
+  import { SMALL } from "./storage";
 
   type S = components["schemas"];
   let { fill, apps, taking, left, short, onopen }: { fill: Fill; apps: S["App"][]; /** What each app takes: files and database, in bytes. */ taking: { app: string; files: number; database: number }[]; left: S["Storage"]["leftovers"]; short: boolean; onopen: (key: string) => void } = $props();

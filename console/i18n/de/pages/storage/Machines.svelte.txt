@@ -31,11 +31,14 @@ ${machineName(away.name)} stopped answering ${ago(away.since)}.
 Often it is only switched off or stuck, and a restart brings it back. If it is gone for good, I go on without it.
   Oft ist er nur ausgeschaltet oder hängt, und ein Neustart holt ihn zurück. Ist er endgültig weg, mache ich ohne ihn weiter.
 
-The disk of ${machineName(full.name)} is filling up.
-  Die Platte von ${machineName(full.name)} wird voll.
+The disk of ${machineName(disks.machine.name)} is running short.
+  Auf ${machineName(disks.machine.name)} wird der Speicherplatz knapp.
 
-See what can go
-  Ansehen, was weg kann
+The disks are running short.
+  Der Speicherplatz wird knapp.
+
+See what helps
+  Ansehen, was hilft
 
 If ${machineName(spare.machine)} failed, ${names} would stand still.
   Fällt ${machineName(spare.machine)} aus, ${spare.apps.length === 1 ? "steht" : "stehen"} ${names || "seine Apps"} still.
