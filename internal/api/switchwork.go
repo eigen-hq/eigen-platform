@@ -113,7 +113,7 @@ func (s *Server) switchWork(w http.ResponseWriter, r *http.Request, _ *Caller) e
 	if err != nil {
 		return err
 	}
-	if app == nil || app.Name != v.App || app.Status.Phase != cellv1.PhaseReady && app.Status.Phase != cellv1.PhaseNeedsAttention {
+	if app == nil || app.Name != v.App || !takesFiles(app) {
 		dav = nil // the driver has not readied it yet, or it is being changed
 	}
 	work.Errands = v.errands(dav)
@@ -140,10 +140,15 @@ func (v *switchRun) report(rep switchover.Report) {
 }
 
 func keepPart(at **switchover.Part, now *switchover.Part) {
-	if now == nil || reflect.DeepEqual(*at, now) {
+	if now == nil {
 		return
 	}
-	if was := *at; was != nil {
+	was := *at
+	now.Short = now.State == switchover.Failed || now.State != switchover.Done && was != nil && was.Short
+	if reflect.DeepEqual(was, now) {
+		return
+	}
+	if was != nil {
 		now.Here, now.Bytes = max(now.Here, was.Here), max(now.Bytes, was.Bytes)
 		if now.At == nil {
 			now.At, now.Round = was.At, was.Round
@@ -249,6 +254,11 @@ type davApp struct {
 
 func (d *davApp) files(username string) string {
 	return strings.ReplaceAll(d.Files, "{username}", url.PathEscape(username))
+}
+
+// takesFiles tells whether the app runs, so that files can go into it.
+func takesFiles(app *cellv1.App) bool {
+	return app.Status.Phase == cellv1.PhaseReady || app.Status.Phase == cellv1.PhaseNeedsAttention
 }
 
 // filesApp is the app of the company's that keeps people's files, nil for

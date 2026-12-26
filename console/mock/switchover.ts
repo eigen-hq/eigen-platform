@@ -3,7 +3,7 @@
 // last mail in about two minutes. A cookie opens it at one place and holds
 // it there: document.cookie = "mock-move=here; path=/", with one of code,
 // expired, link, key, google, allow, keyfile, look, choose, full, start, copy,
-// trouble, entry, here, almost, switch, trail, arrives, done, stopped, nomail.
+// trouble, entry, here, almost, waits, switch, trail, arrives, done, stopped, nomail.
 import type { components } from "../src/lib/api/schema";
 import type { Cell } from "./data.ts";
 import { Refused } from "./server.ts";
@@ -42,7 +42,7 @@ const records = (set: number): Move["records"] => {
   return r.map(([type, name, value, when], i) => ({ type, name, value, when, set: i < set }));
 };
 
-type Run = { provider: "microsoft" | "google"; way: "code" | "link" | "key"; stage: Move["stage"]; since: number; people: Person[]; teams: Move["teams"]; sets: number; allow?: boolean; expired?: boolean; copying?: number; here?: number; switched?: number; arrives?: number; ended?: number; stopped?: boolean; full?: boolean; miss?: boolean; noMail?: boolean; held?: string; by: string };
+type Run = { provider: "microsoft" | "google"; way: "code" | "link" | "key"; stage: Move["stage"]; since: number; people: Person[]; teams: Move["teams"]; sets: number; allow?: boolean; expired?: boolean; copying?: number; here?: number; switched?: number; arrives?: number; ended?: number; stopped?: boolean; full?: boolean; miss?: boolean; /** No file has come: the app takes none. */ waits?: boolean; noMail?: boolean; held?: string; by: string };
 let run: Run | null = null;
 
 function fresh(provider: Run["provider"], way: Run["way"], by: string): Run {
@@ -62,6 +62,7 @@ function held(where: string): Run {
   if (where === "entry") to("copy", { copying: c, here: c + HOUR });
   if (where === "here") to("copy", { copying: c, here: c + HOUR, sets: 1 });
   if (where === "almost") to("copy", { copying: c, here: c + HOUR, sets: 1, miss: true });
+  if (where === "waits") to("copy", { copying: c, here: c + HOUR, miss: true, waits: true });
   if (where === "switch") to("switch", { copying: c, here: c + HOUR, sets: 1 });
   if (where === "trail") to("trail", { copying: c, here: c, switched: Date.now() - 40 * MIN, sets: 1 });
   if (where === "arrives") to("trail", { copying: c, here: c, switched: Date.now() - DAY, arrives: Date.now() - 20 * HOUR, sets: 4 });
@@ -104,23 +105,24 @@ function view(r: Run): S["Switchover"] {
   const each = r.people.map((p): Person => {
     if (!p.take) return { ...p, state: "stays" };
     if (!r.copying) return { ...p, state: "waiting" };
-    const s = shareOf(taken.indexOf(p)), over = s >= 1, bad = (r.held === "trouble" || r.miss) && p.username === "mira";
+    const s = shareOf(taken.indexOf(p)), over = s >= 1, bad = (r.held === "trouble" || r.miss) && !r.waits && p.username === "mira";
     const out: Person = { ...p, state: bad ? "trouble" : over ? "here" : s > 0 ? "copying" : "waiting" };
     if (s > 0 && p.kind !== "group") {
       out.mail = part(Math.round(p.mails * s), over, over && p.username === "jana.mueller" ? { left: ["Offer Hansen (58 MB), larger than a mail may be"], leftOver: 1 } : {});
       if (p.kind === "person") {
-        out.files = bad ? { ...part(812, false), state: "failed" } : part(Math.round(p.fileBytes / (3 * MB) * s), over);
+        out.files = r.waits ? { ...part(0, true), state: "failed", short: true } : bad ? { ...part(812, false), state: "failed", short: true } : part(Math.round(p.fileBytes / (3 * MB) * s), over);
         if (over) out.dates = part(120, true, { events: 90 + p.name.length * 11, contacts: 20 + p.name.length * 7 });
       }
     }
     if (r.held === "start") out.says = "Ready here, the copy comes next";
+    if (r.waits && p.kind === "person") Object.assign(out, { state: "waiting", says: "The mail is here. The files wait for Nextcloud." });
     if (bad) out.says = "Something does not come over yet. The platform tries again every few minutes, and nothing is lost: it is still there.";
     if (r.switched) out.invited = new Date(r.switched).toISOString();
     return out;
   });
   const groups = r.teams.map((t, i) => {
     const s = shareOf(taken.length + i), over = s >= 1;
-    return { ...t, state: !t.take ? ("stays" as const) : !r.copying || s <= 0 ? ("waiting" as const) : over ? ("here" as const) : ("copying" as const), ...(r.copying && s > 0 && t.take && { files: part(Math.round((t.fileBytes / (4 * MB)) * s), over) }) };
+    return { ...t, state: !t.take ? ("stays" as const) : !r.copying || s <= 0 ? ("waiting" as const) : over ? ("here" as const) : ("copying" as const), ...(r.copying && s > 0 && t.take && { files: part(Math.round((t.fileBytes / (4 * MB)) * s), over) }), ...(r.waits && t.take && { state: "waiting" as const, says: "The files wait for Nextcloud.", files: { ...part(0, true), state: "failed" as const, short: true } }) };
   });
   const on = each.filter((p) => p.take), sum = (f: (p: Person) => number) => on.reduce((x, p) => x + f(p), 0);
   const totals: Move["totals"] = {
@@ -129,7 +131,7 @@ function view(r: Run): S["Switchover"] {
     mailsHere: sum((p) => p.mail?.here ?? 0), filesHere: sum((p) => p.files?.here ?? 0) + groups.reduce((x, t) => x + (t.files?.here ?? 0), 0),
     events: sum((p) => p.dates?.events ?? 0), contacts: sum((p) => p.dates?.contacts ?? 0),
   };
-  const percent = Math.min(r.miss ? 96 : 100, Math.round(k * 100)), proven = !!r.noMail || r.sets > 0;
+  const percent = Math.min(r.waits ? 31 : r.miss ? 96 : 100, Math.round(k * 100)), proven = !!r.noMail || r.sets > 0;
   let [says, what] = ["", ""], next: Move["next"];
   const connect: Move["connect"] = r.stage !== "connect" ? undefined : google
     ? r.allow ? { way: "script", allow: "https://admin.google.com/ac/owl/domainwidedelegation?clientIdToAdd=1" } : r.way === "key" ? { way: "key" } : { way: "script", shell: "https://shell.cloud.google.com/?show=terminal", script: `bash <<'END'\n# Makes a key with which the server of Mueller Bau GmbH may read what moves.\nset -eu\nproject="move-$(date +%s)"\ngcloud projects create "$project" --name "Move" --quiet\ngcloud services enable gmail.googleapis.com drive.googleapis.com --project "$project"\n…\nEND` }
@@ -145,7 +147,10 @@ function view(r: Run): S["Switchover"] {
   } else if (r.stage === "copy") {
     [says, what] = [`${percent} % is here`, `About 4 hours to go. Everyone goes on working at ${title}. What is new there comes over too. On the way right now: the mail of Jonas Keller, the files of Anna Weber and 3 more.`];
     if (!percent) [says, what] = ["Getting ready to copy", `The accounts and mailboxes here are ready. Now the part that copies is starting. How long it takes shows as soon as a little of it is here. You can close this page, and everyone goes on working at ${title}.`];
-    if (r.miss) {
+    if (r.waits) {
+      what = `All mail is here. No file has arrived in Nextcloud yet. The platform tries again every few minutes. Nothing is lost, all of it is still at ${title}.`;
+      next = { text: "Give it a little time. If it stays like this, let the assistant look into it." };
+    } else if (r.miss) {
       [says, what] = ["Almost everything is here", `Still missing: the files of Mira Schulz. The platform tries again every few minutes. Nothing is lost, all of it is still at ${title}.`];
       next = { text: "Give it a little time. If it stays like this, let the assistant look into it." };
     } else if (r.here && !proven) {
@@ -168,7 +173,7 @@ function view(r: Run): S["Switchover"] {
       room: r.stage === "choose" ? (r.full ? { needs: 212 * GB, free: 96 * GB, fits: false } : { needs: 212 * GB, free: 640 * GB, fits: true }) : undefined,
       people: r.stage === "connect" || r.stage === "look" ? [] : each, teams: r.stage === "connect" || r.stage === "look" ? [] : groups, app: { name: "nextcloud", title: "Nextcloud", url: "https://nextcloud.localhost" },
       stays: ["Passwords: everyone chooses a new one with their invite.", ...(google ? ["Messages in Google Chat, and Google Forms and Sites.", "Google Docs, Sheets and Slides come as Word, Excel and PowerPoint files."] : ["Messages in Teams.", "OneNote notebooks come as files, not as notes to open here."]), "Who else may open a single file or folder, and links for people outside: its owner shares it again here. Teams keep their files together.", "Bookable rooms and devices: Meeting room 1, Van."],
-      records: r.stage === "connect" || r.stage === "look" ? [] : records(r.sets), proven, missing: r.miss || undefined, copying: r.copying ? new Date(r.copying).toISOString() : undefined, here: r.here ? new Date(r.here).toISOString() : undefined, switched: r.switched ? new Date(r.switched).toISOString() : undefined, arrives: r.arrives ? new Date(r.arrives).toISOString() : undefined,
+      records: r.stage === "connect" || r.stage === "look" ? [] : records(r.sets), proven, missing: r.miss || undefined, waitsFor: r.waits ? "Nextcloud" : undefined, copying: r.copying ? new Date(r.copying).toISOString() : undefined, here: r.here ? new Date(r.here).toISOString() : undefined, switched: r.switched ? new Date(r.switched).toISOString() : undefined, arrives: r.arrives ? new Date(r.arrives).toISOString() : undefined,
       ends: r.stage === "trail" ? at(-((r.arrives ? 6 : 60) * DAY)) : undefined, ended: r.ended ? new Date(r.ended).toISOString() : undefined, stopped: r.stopped, left: r.stage === "done",
     },
   };

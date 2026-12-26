@@ -77,6 +77,8 @@ type moveOver struct {
 	Copying *time.Time `json:"copying,omitempty"`
 	Here    *time.Time `json:"here,omitempty"`
 	// Missing: some of it did not come over yet although it was tried.
+	// WaitsFor is the app the files wait for, by its name.
+	WaitsFor string     `json:"waitsFor,omitempty"`
 	Missing  bool       `json:"missing,omitempty"`
 	Switched *time.Time `json:"switched,omitempty"`
 	Arrives  *time.Time `json:"arrives,omitempty"`
@@ -88,6 +90,9 @@ type moveOver struct {
 	// take it away by hand if not.
 	Left     bool   `json:"left"`
 	RemoveAt string `json:"removeAt,omitempty"`
+
+	// down: the app for the files does not run right now.
+	down bool
 }
 
 type switchConnectView struct {
@@ -286,6 +291,11 @@ func (s *Server) viewSwitch(ctx context.Context, v *switchRun, mail bool) (*move
 		}
 		if app != nil {
 			m.App = &switchApp{Name: app.Name, Title: titleOf(app), URL: app.Status.URL}
+			m.down = !takesFiles(app)
+			if v.moves() && (m.down && v.filesOpen() || v.filesStuck()) {
+				m.WaitsFor = m.App.Title
+				v.waitFor(m)
+			}
 		} else if v.fileRoom() > 0 {
 			entries, err := s.catalog()
 			if err != nil {
@@ -370,22 +380,30 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 		if left := v.left(s.now()); left > 0 {
 			m.What = "About " + spell(left) + " to go. " + m.What
 		}
+		waits := m.WaitsFor != "" && (m.Percent > 0 || v.Here != nil)
+		if waits {
+			m.What = v.waiting(m, mail)
+		}
 		// A count that stands at nothing reads as if nothing went on (E-1334):
 		// what goes on, and when one can tell how long it takes (E-1337).
-		if m.Percent == 0 {
+		if m.Percent == 0 && !waits {
 			m.Says = "Copying has begun"
 			if v.Began == nil {
 				m.Says = "Getting ready to copy"
 			}
 			m.What = v.doing() + " How long it takes shows as soon as a little of it is here. You can close this page, and everyone goes on working at " + m.Title + "."
-		} else if coming := v.coming(); len(coming) > 0 {
+		} else if coming := v.coming(); len(coming) > 0 && !waits {
 			m.What += " On the way right now: " + some(coming, 2) + "."
 		}
 		switch {
 		case v.Here == nil:
 		case len(v.missing()) > 0:
-			m.Says = "Almost everything is here"
-			m.What = "Still missing: " + some(v.missing(), 3) + ". The platform tries again every few minutes. Nothing is lost, all of it is still at " + m.Title + "."
+			if m.Percent >= 90 {
+				m.Says = "Almost everything is here"
+			}
+			if !waits {
+				m.What = "Still missing: " + some(v.missing(), 3) + ". The platform tries again every few minutes. Nothing is lost, all of it is still at " + m.Title + "."
+			}
 			step("Give it a little time. If it stays like this, let the assistant look into it.", "")
 		case hasMail(v) && mail && !m.Proven && len(v.Records) > 0:
 			m.Says = "Everything is here"
@@ -429,6 +447,11 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 		m.Trouble = &switchTrouble{Error: "The copying does not start", Code: "copy-not-started", Detail: "The part that copies has not reported yet. Nothing is lost, and all of it is still at " + m.Title + ".",
 			Next: []Step{{Text: "Let the assistant look into it."}}}
 	}
+	// By then it is no app that still starts.
+	if v.moves() && v.filesStuck() && !m.down && v.Here != nil && s.now().Sub(*v.Here) > 20*time.Minute && m.Trouble == nil {
+		m.Trouble = &switchTrouble{Error: "No file arrives in " + m.WaitsFor, Code: "files-stand", Detail: "The platform has tried for a while. Nothing is lost, and all files are still at " + m.Title + ".",
+			Next: []Step{{Text: "Let the assistant look into it."}}, Raw: v.filesRaw()}
+	}
 	if v.Stuck != "" && v.moves() && m.Trouble == nil {
 		m.Trouble = &switchTrouble{Error: "The mail stands still right now", Code: "mail-stands", Detail: "Nothing is lost. The platform tries again every few minutes.",
 			Next: []Step{{Text: "If it stays like this, let the assistant look into it."}}, Raw: v.Stuck}
@@ -450,7 +473,83 @@ func codeLasts(left time.Duration) string {
 
 // missing names what does not come over although it was tried.
 func (v *switchRun) missing() []string {
-	return v.those(func(p *switchover.Part) bool { return p.State == switchover.Failed })
+	return v.those(func(p *switchover.Part) bool { return p.Short })
+}
+
+// filesParts are the files that come along, nil where none was tried yet.
+func (v *switchRun) filesParts() []*switchover.Part {
+	var out []*switchover.Part
+	for i := range v.People {
+		if p := &v.People[i]; p.Take && v.files(p) {
+			out = append(out, p.Progress.Files)
+		}
+	}
+	for i := range v.Teams {
+		if t := &v.Teams[i]; t.Take && v.App != "" {
+			out = append(out, t.Files)
+		}
+	}
+	return out
+}
+
+// filesOpen tells whether files are still to come.
+func (v *switchRun) filesOpen() bool {
+	return slices.ContainsFunc(v.filesParts(), func(p *switchover.Part) bool { return p == nil || p.At == nil || p.Short })
+}
+
+// filesStuck tells whether all were tried and not one file arrived: then it
+// is about the app, not about whose files they are.
+func (v *switchRun) filesStuck() bool {
+	all := v.filesParts()
+	return len(all) > 0 && !slices.ContainsFunc(all, func(p *switchover.Part) bool { return p == nil || !p.Short || p.Here > 0 })
+}
+
+// filesRaw is why, as the tool said it.
+func (v *switchRun) filesRaw() string {
+	for _, p := range v.filesParts() {
+		if p != nil && p.Raw != "" {
+			return p.Raw
+		}
+	}
+	return ""
+}
+
+// waitFor says on each line what waits for the app: nobody has to do
+// something about each of them.
+func (v *switchRun) waitFor(m *moveOver) {
+	for i := range m.People {
+		x, p := &m.People[i], &v.People[i]
+		if f := p.Progress.Files; !p.Take || !p.Ready || p.Trouble != nil || !v.files(p) || f != nil && f.At != nil && !f.Short {
+			continue
+		}
+		switch mail := p.Progress.Mail; {
+		case !v.mails(p):
+			x.State, x.Says = overWaits, "The files wait for "+m.WaitsFor+"."
+		case mail != nil && mail.At != nil && !mail.Short:
+			x.State, x.Says = overWaits, "The mail is here. The files wait for "+m.WaitsFor+"."
+		}
+	}
+	for i := range m.Teams {
+		if x, t := &m.Teams[i], &v.Teams[i]; t.Take && (t.Files == nil || t.Files.At == nil || t.Files.Short) {
+			x.State, x.Says = overWaits, "The files wait for "+m.WaitsFor+"."
+		}
+	}
+}
+
+// waiting is what the page says while the files wait for the app.
+func (v *switchRun) waiting(m *moveOver, mail bool) string {
+	out := ""
+	if mail && hasMail(v) && !slices.ContainsFunc(v.People, func(p switchPerson) bool {
+		return p.Take && v.mails(&p) && (p.Progress.Mail == nil || p.Progress.Mail.At == nil || p.Progress.Mail.Short)
+	}) {
+		out = "All mail is here. "
+	}
+	if m.down {
+		out += "The files wait for " + m.WaitsFor + ", which does not run right now. They follow by themselves once it does."
+	} else {
+		out += "No file has arrived in " + m.WaitsFor + " yet. The platform tries again every few minutes."
+	}
+	return out + " Nothing is lost, all of it is still at " + m.Title + "."
 }
 
 // coming names what comes over right now for the first time.
@@ -589,7 +688,7 @@ func (v *switchRun) viewPerson(p *switchPerson) moverPerson {
 	if v.files(p) {
 		parts = append(parts, p.Progress.Files)
 	}
-	if d := p.Progress.Dates; d != nil && d.State == switchover.Failed {
+	if d := p.Progress.Dates; d != nil && d.Short {
 		parts = append(parts, d)
 	}
 	x.State, x.Says = partsState(parts)
@@ -626,7 +725,7 @@ func partsState(parts []*switchover.Part) (state, says string) {
 			if state == overHere {
 				state = overWaits
 			}
-		case p.State == switchover.Failed:
+		case p.Short:
 			return overTrouble, "Something does not come over yet. The platform tries again every few minutes, and nothing is lost: it is still there."
 		case p.At == nil:
 			state = overCopies
@@ -668,13 +767,12 @@ func (v *switchRun) totals() (t switchTotals) {
 }
 
 // percent is how much of everything is here, by size: never all of it
-// before it is.
+// before it is, and what was tried and did not come counts as not here.
 func (v *switchRun) percent() int {
 	if v.Here != nil || v.Stage == switchDay || v.Stage == switchTrail || v.Stage == switchDone && !v.Stopped {
-		if v.Stage == switchCopy && len(v.missing()) > 0 {
-			return 99
+		if v.Ended != nil || len(v.missing()) == 0 {
+			return 100
 		}
-		return 100
 	}
 	var here, all float64
 	add := func(p *switchover.Part, part, bytes float64) {
@@ -682,7 +780,7 @@ func (v *switchRun) percent() int {
 		all += bytes
 		switch {
 		case p == nil:
-		case p.At != nil:
+		case p.At != nil && !p.Short:
 			here += bytes
 		default:
 			here += bytes * min(part, 0.99)
@@ -698,8 +796,14 @@ func (v *switchRun) percent() int {
 			if m := p.Progress.Mail; m != nil && p.Mails > 0 {
 				// Read there is half of the way.
 				part = (float64(m.Read) + float64(m.Here)) / 2 / float64(p.Mails)
+				if m.Short {
+					part = float64(m.Here) / float64(p.Mails)
+				}
 			}
 			add(p.Progress.Mail, part, float64(p.MailBytes))
+		}
+		if d := p.Progress.Dates; d != nil && v.files(p) {
+			add(d, 0, 0)
 		}
 		if v.files(p) {
 			add(p.Progress.Files, partOf(p.Progress.Files, p.FileBytes), float64(p.FileBytes))

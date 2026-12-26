@@ -213,6 +213,13 @@ The part that copies has not reported yet. Nothing is lost, and all of it is sti
 Let the assistant look into it.
   Lass den Assistenten nachsehen.
 
+No file arrives in {waitsFor}
+  In {waitsFor} kommt keine Datei an
+
+// {title}: Google Workspace | Microsoft 365
+The platform has tried for a while. Nothing is lost, and all files are still at {~title}.
+  Die Plattform versucht es schon eine Weile. Nichts ist verloren, alle Dateien liegen noch bei {title}.
+
 The mail stands still right now
   Die Mails stehen gerade still
 
@@ -234,6 +241,25 @@ It has run out, so ask for a new one first.
 // {count}: …
 It works for {~count}.
   Er gilt noch {count|1 more minute=eine Minute|{count}}.
+
+The files wait for {waitsFor}.
+  Die Dateien warten auf {waitsFor}.
+
+The mail is here. The files wait for {waitsFor}.
+  Die Mails sind hier. Die Dateien warten auf {waitsFor}.
+
+All mail is here.
+  Alle Mails sind hier.
+
+The files wait for {waitsFor}, which does not run right now. They follow by themselves once it does.
+  Die Dateien warten auf {waitsFor}, denn die App läuft gerade nicht. Sobald sie wieder läuft, kommen die Dateien von selbst nach.
+
+No file has arrived in {waitsFor} yet. The platform tries again every few minutes.
+  In {waitsFor} ist noch keine Datei angekommen. Die Plattform versucht es alle paar Minuten noch einmal.
+
+// {title}: Google Workspace | Microsoft 365
+Nothing is lost, all of it is still at {~title}.
+  Nichts ist verloren, alles liegt noch bei {title}.
 
 First everyone gets their account and mailbox here: {#ready} of {#all} are ready.
   Zuerst bekommen alle hier ihr Konto und ihr Postfach: {ready} von {all} sind fertig.
