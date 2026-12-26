@@ -62,7 +62,7 @@ const (
 )
 
 // searchSpent is what a person reads of the search at its budget.
-const searchSpent = "It has used up its budget for this month. It understands meaning again when the month ends or its budget on the AI page is raised."
+const searchSpent = "The AI budget for this month is used up. It understands meaning again when the month ends or the budget on the AI page is raised."
 
 // errSearchSpent is the search at its budget.
 var errSearchSpent = errors.New("the search is at its budget for this month")

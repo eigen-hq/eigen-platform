@@ -516,7 +516,7 @@ export function cell(now: number, domain: string): Cell {
   const catalog: S["CatalogEntry"][] = [
     entry("crm", "Eigen CRM", "Customers", "Reads your mail with customers, keeps companies, deals and promises by itself, and lays the next step ready for your yes.", "0.6.0", "crm", { database: undefined, storage: "5Gi" }),
     entry("documenso", "Documenso", "Files and documents", "Send contracts and offers to sign, and get them back signed the same day. People sign in the browser, without an account, and you see who still has to.", "2.23.1", "sign", { storage: "1Gi" }),
-    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.9.1", "erp", { database: undefined, storage: "5Gi" }),
+    entry("erp", "Eigen ERP", "Finance", "Writes your quotes and invoices, reads your bills, matches the bank account and hands each month to the tax advisor. You look it over and say yes.", "0.10.0", "erp", { database: undefined, storage: "5Gi" }),
     entry("erpnext", "ERPNext", "Finance", "Run the whole business in one place, from the offer and the stock to the invoice, the payment and the books. For companies that buy, store or make things.", "16.63.0", "erpnext", { database: "mariadb", storage: "10Gi" }),
     entry("forgejo", "Forgejo", "Development", "Keep code in Git repositories, review changes together and run automated builds.", "15.0.12", "git", { source: "helm", bucket: true }),
     entry("hermes", "Hermes Agent", "AI assistant", "Your own AI assistant. It writes you by mail, remembers, learns your recurring work and does it in your apps, with your rights.", "1.0.2", "assistant", { auth: "proxy", database: undefined, storage: "2Gi", perPerson: true }),
@@ -2825,7 +2825,7 @@ export function cell(now: number, domain: string): Cell {
     },
     modelsBudget: {
       currency: "USD",
-      monthly: 200,
+      monthly: 250,
       agents: { ops: 120, packer: 40 },
       keys: { ci: 20, laptop: 50 },
       apps: { nextcloud: 15 },
@@ -2837,7 +2837,7 @@ export function cell(now: number, domain: string): Cell {
         // Midnight on the 1st in Berlin (winter time), kept in UTC (E-426).
         since: new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 1) - 3600e3).toISOString(),
         timeZone: "Europe/Berlin",
-        all: 131.42,
+        all: 196.31,
         agents: { ops: 92.18, packer: 39.24 },
         keys: { ci: 20.04, laptop: 12.6 },
         apps: { nextcloud: 12.9 },
@@ -2847,7 +2847,7 @@ export function cell(now: number, domain: string): Cell {
         departments: { finance: 31.7 },
         unpriced: [],
         guess: { input: 3, output: 14 },
-        enough: 200,
+        enough: 250,
         reached: false,
         agentsReached: [],
         nearly: false,

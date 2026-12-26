@@ -51,7 +51,7 @@ func (d *DB) UsageOf(ctx context.Context, task string) ([]Usage, error) {
 	if err := d.migrate(ctx); err != nil {
 		return nil, err
 	}
-	rows, err := d.pool.Query(ctx, `select task, seq, call_id, agent, model, input_tokens, output_tokens, cached_tokens, requester, at
+	rows, err := d.pool.Query(ctx, `select task, seq, call_id, agent, model, input_tokens, cached_tokens, written_tokens, output_tokens, requester, at
 		from model_usage where task = $1 order by seq, at`, task)
 	if err != nil {
 		return nil, err

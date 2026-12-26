@@ -26,8 +26,8 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
-// The money budget of the cell's agents (E-169). An admin sets what all
-// agents together and each named one may spend on models per calendar
+// The money budget of the cell's AI (E-169). An admin sets what all of it
+// together (E-1351) and each named one may spend on models per calendar
 // month in the cell's time zone (E-426), and the prices per million
 // tokens. An agent sends the tokens of each model call with its
 // transcript; spend is those tokens at the prices set now. Before each
@@ -49,28 +49,29 @@ type Usage interface {
 	UsageByTask(ctx context.Context, since time.Time) ([]store.TaskUsage, error)
 }
 
-// Budget is what the cell's agents may spend on models per month.
+// Budget is what the cell may spend on models per month: Monthly for
+// everything, and below it whatever an admin wants to bound on its own
+// (E-1351).
 type Budget struct {
 	Currency string `json:"currency"`
-	// Monthly bounds all agents together; 0 is no bound.
+	// Monthly bounds everything that asks a model: agents, apps, people's
+	// own apps and assistants, keys from outside and the search of the
+	// knowledge; 0 is no bound.
 	Monthly float64 `json:"monthly"`
 	// Agents bound each named agent: a share of Monthly when it is set.
 	Agents map[string]float64 `json:"agents"`
-	// Keys bound each named key from outside (E-232), apart from Monthly,
-	// which is the agents'.
+	// Keys bound each named key from outside (E-232).
 	Keys map[string]float64 `json:"keys"`
-	// Apps bound each named app's calls with its own key (E-283), apart
-	// from Monthly, as Keys.
+	// Apps bound each named app's calls with its own key (E-283).
 	Apps map[string]float64 `json:"apps"`
 	// OwnApps bounds what the own apps of each person spend together
-	// (E-492), apart from Monthly; 0 closes the models to own apps.
+	// (E-492); 0 closes the models to own apps.
 	OwnApps float64 `json:"ownApps"`
 	// Departments bound what agents spend on the tasks of each named
-	// department's people, its teams' too (E-284); that spend counts in
-	// Monthly as well.
+	// department's people, its teams' too (E-284).
 	Departments map[string]float64 `json:"departments"`
 	// Knowledge bounds what the platform's own search of the knowledge
-	// spends at a provider (E-483), apart from Monthly; 0 is no bound.
+	// spends at a provider (E-483); 0 is no bound.
 	Knowledge float64 `json:"knowledge"`
 	// Prices are per million tokens, by model.
 	Prices map[string]Price `json:"prices"`
@@ -80,14 +81,21 @@ type Price struct {
 	Input  float64 `json:"input"`
 	Output float64 `json:"output"`
 	// off is what the provider takes off the input price for a token it
-	// reads from its cache, as a share, by the release's price list.
-	off float64
+	// reads from its cache and more what it adds for one it puts there, as
+	// shares, by the release's price list.
+	off, more float64
 }
 
-// cost is what in input tokens, cached of them read from the provider's
-// cache, and out output tokens cost at p.
-func (p Price) cost(in, cached, out int64) float64 {
-	return ((float64(in)-float64(cached)*p.off)*p.Input + float64(out)*p.Output) / 1e6
+// cost is what t costs at p: the one place where tokens become money, for
+// agents, apps, assistants and keys alike (E-1350).
+func (p Price) cost(t store.Tokens) float64 {
+	return ((float64(t.Input)-float64(t.Cached)*p.off+float64(t.Written)*p.more)*p.Input + float64(t.Output)*p.Output) / 1e6
+}
+
+// usedTokens are the tokens of calls, cached and written being parts of in.
+func usedTokens(in, cached, written, out int64) store.Tokens {
+	cached = min(cached, in)
+	return store.Tokens{Input: in, Cached: cached, Written: min(written, in-cached), Output: out}
 }
 
 // UnmarshalJSON wants both rates: a missing one is no free one.
@@ -107,13 +115,14 @@ func (p *Price) UnmarshalJSON(b []byte) error {
 // of a float64 sum, so 80.20 and 20.10 fit into 100.30.
 const cent = 1e-6
 
-// Spent is what the agents spent this month at the prices set now: the
+// Spent is what the cell's AI spent this month at the prices set now: the
 // company's month, in the cell's time zone (E-426).
 type Spent struct {
-	Since    time.Time          `json:"since"`
-	TimeZone string             `json:"timeZone"`
-	All      float64            `json:"all"`
-	Agents   map[string]float64 `json:"agents"`
+	Since    time.Time `json:"since"`
+	TimeZone string    `json:"timeZone"`
+	// All is everything, what Monthly bounds.
+	All    float64            `json:"all"`
+	Agents map[string]float64 `json:"agents"`
 	// Unpriced are the models used whose price nobody knows: their tokens
 	// count at Guess, which is more than most models cost (E-935).
 	Unpriced []string `json:"unpriced"`
@@ -127,10 +136,10 @@ type Spent struct {
 	People map[string]float64 `json:"people"`
 	// Departments is what agents spent on each department's tasks (E-284).
 	Departments map[string]float64 `json:"departments"`
-	// Enough is the budget of all agents that would last to the end of the
+	// Enough is the budget for everything that would last to the end of the
 	// month: what to set where the one they have does not (E-1037).
 	Enough float64 `json:"enough"`
-	// Reached tells whether all agents together reached their budget;
+	// Reached tells whether everything together reached Monthly;
 	// AgentsReached are the agents that reached their own.
 	Reached       bool     `json:"reached"`
 	AgentsReached []string `json:"agentsReached"`
@@ -177,11 +186,12 @@ type budgetView struct {
 type tokens struct {
 	// Call names the model calls, so a post sent again counts once and a
 	// turn made again after a restart counts anew (E-184).
-	Call   string `json:"call"`
-	Model  string `json:"model"`
-	Input  int64  `json:"inputTokens"`
-	Cached int64  `json:"cachedTokens"`
-	Output int64  `json:"outputTokens"`
+	Call    string `json:"call"`
+	Model   string `json:"model"`
+	Input   int64  `json:"inputTokens"`
+	Cached  int64  `json:"cachedTokens"`
+	Written int64  `json:"writtenTokens"`
+	Output  int64  `json:"outputTokens"`
 }
 
 var currency = regexp.MustCompile(`^[A-Z]{3}$`)
@@ -206,7 +216,7 @@ func (b Budget) check() error {
 		sum += v
 	}
 	if b.Monthly > 0 && sum > b.Monthly+cent {
-		return fmt.Errorf("the agents' budgets add up to %.2f, more than the %.2f of all agents", sum, b.Monthly)
+		return fmt.Errorf("the agents' budgets add up to %.2f, more than the %.2f for all AI", sum, b.Monthly)
 	}
 	for name, v := range b.Keys {
 		if v <= 0 {
@@ -287,7 +297,7 @@ func (b Budget) price(model string) (Price, bool) {
 	if m := dated.FindStringSubmatch(model); !ok && m != nil {
 		p, ok = b.Prices[m[1]]
 	}
-	p.off = modelprices.CacheOff(model)
+	p.off, p.more = modelprices.CacheOff(model), modelprices.CacheMore(model)
 	return p, ok
 }
 
@@ -330,7 +340,7 @@ func modeOf(account string) string {
 	return ""
 }
 
-// spent is what the agents spent of b this month.
+// spent is what the cell's AI spent of b this month.
 func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 	loc, err := cell.Zone(ctx, s.Kube)
 	if err != nil {
@@ -369,7 +379,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 				deps = append(deps, d)
 			}
 		}
-		cost := price("", r.Model).cost(r.Input, r.Cached, r.Output)
+		cost := price("", r.Model).cost(r.Tokens)
 		sp.Agents[r.Agent] += cost
 		sp.All += cost
 		for _, d := range deps {
@@ -395,6 +405,8 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 		{cell.PlatformAccount, searchCap, search, &searchReached, &searchNearly},
 	}
 	for _, r := range keyRows {
+		cost := price(r.Account, r.Model).cost(r.Tokens)
+		sp.All += cost
 		for _, m := range metered {
 			name, ok := strings.CutPrefix(r.Account, m.prefix)
 			if !ok {
@@ -408,7 +420,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 					people[name] = b.OwnApps
 				}
 			}
-			m.spent[name] += price(r.Account, r.Model).cost(r.Input, r.Cached, r.Output)
+			m.spent[name] += cost
 		}
 	}
 	sp.Reached, sp.Nearly = over(sp.All, b.Monthly), nearly(sp.All, b.Monthly)
@@ -506,7 +518,7 @@ func (s *Server) budgetReached(ctx context.Context, agent, requester string, mod
 	case ofDepartment:
 		return fmt.Sprintf("the tasks of department %s spent %.2f of its %.2f %s this month", gone.name, gone.spent, gone.limit, b.Currency) + sp.guessed(" (", ")"), nil
 	}
-	return fmt.Sprintf("the agents spent %.2f of their %.2f %s this month", gone.spent, gone.limit, b.Currency) + sp.guessed(" (", ")"), nil
+	return fmt.Sprintf("all AI together spent %.2f of its %.2f %s this month", gone.spent, gone.limit, b.Currency) + sp.guessed(" (", ")"), nil
 }
 
 // guessed says which models' price is a guess, so that whoever meets the
@@ -787,7 +799,7 @@ func (s *Server) warnBudget(ctx context.Context) error {
 			nearBy = append(nearBy, due{month + key, line})
 		}
 	}
-	add("all", "All agents together", sp.All, b.Monthly)
+	add("all", "All AI together", sp.All, b.Monthly)
 	for _, name := range slices.Sorted(maps.Keys(b.Agents)) {
 		add("agent/"+name, "The agent "+name, sp.Agents[name], b.Agents[name])
 	}

@@ -31,7 +31,7 @@ export function brokeAI(c: Cell): void {
   const now = new Date(), since = new Date(Date.now() - 25 * 60_000).toISOString();
   const until = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString();
   const b = c.modelsBudget;
-  b.monthly = 130;
+  b.monthly = 190;
   b.spent = { ...b.spent, reached: true, nearly: true };
   for (const t of c.tasks) if (t.phase === "Running") Object.assign(t, { phase: "Pending", waits: { for: "the next month, because the budget for AI is used up for this one; an admin can raise it on the AI page, under Models and budgets", reason: "budget", since, until } });
 }

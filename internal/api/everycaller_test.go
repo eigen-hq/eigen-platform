@@ -458,7 +458,7 @@ func markedHarness(t *testing.T) (*harness, map[string]string) {
 		must(err)
 		must(mem.PutAttachment(ctx, store.Attachment{ID: "att-" + name, Task: uid, Uploader: by.ID, Name: w + "file.txt", MediaType: "text/plain", Size: 5, At: now}, []byte(w+"filedata"), 1<<30))
 		must(mem.Rate(ctx, store.Rating{Task: uid, Seq: 0, PersonID: by.ID, Person: by.Name, Comment: w + "rating", At: now}))
-		must(mem.RecordUsage(ctx, store.Usage{Task: uid, Agent: "ops", Model: "m", Input: 1000, Output: 1000, Requester: by.Name, At: now}))
+		must(mem.RecordUsage(ctx, store.Usage{Task: uid, Agent: "ops", Model: "m", Tokens: store.Tokens{Input: 1000, Output: 1000}, Requester: by.Name, At: now}))
 		p, err := mem.AddPromise(ctx, store.Promise{Task: name, Agent: "ops", Person: by.Name, PersonID: by.ID, What: w + "promise", Due: now.Add(time.Hour), At: now, State: "open", Private: true})
 		must(err)
 		ids["promise-"+name] = fmt.Sprint(p.ID)

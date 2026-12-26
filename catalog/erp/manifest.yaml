@@ -18,10 +18,10 @@ spec:
     de:
       usedFor: Rechnungen und Ausgaben
       description: Schreibt deine Angebote und Rechnungen, liest, was du bezahlen musst, gleicht das Bankkonto ab und gibt jeden Monat fertig an die Steuerberatung. Du schaust drüber und sagst ja.
-  version: '0.9.1'
+  version: '0.10.0'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:
-    '0.9.1': sha256:f0f3521f7bebe5082700ea445f8de5411fd065619fe9415f90c3b3bb56c7810c
+    '0.10.0': sha256:7fc10ced3a3f823d3d10a357285ec236e47a3844a55365fc7f04d21c2ad0a9b4
   autoUpdate: true
   architectures: [amd64, arm64]
   source:

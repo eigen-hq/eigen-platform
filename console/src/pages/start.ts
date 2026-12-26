@@ -241,10 +241,9 @@ function ai(d: Data): TileModel | null {
   if (!s) return null;
   const money = (v: number) => new Intl.NumberFormat([], { style: "currency", currency: s.currency || "EUR", maximumFractionDigits: v < 10 ? 2 : 0 }).format(v);
   const now = new Date(), days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  // The budget bounds the agents alone (E-169), so beside it stands what they spent.
   const budget = d.budget?.monthly || s.monthly || undefined;
   let sum = 0;
-  const sofar = [0, ...s.thisMonth.map((x) => (sum += budget ? x.agents : x.all))];
+  const sofar = [0, ...s.thisMonth.map((x) => (sum += x.all))];
   const month = now.toLocaleDateString("en", { month: "long" });
   const agents = s.thisMonth.reduce((q, x) => q + x.agents, 0);
   // A provider that refuses its key, its account or its model waits for a person (E-1055).
@@ -252,7 +251,7 @@ function ai(d: Data): TileModel | null {
   const spent = !!d.budget?.spent.reached && !!budget, bad = !!refuses || spent;
   return {
     key: "ai", title: "AI", icon: "ai", page: "/ai",
-    hero: money(sum), caption: refuses ? what(refuses) : spent ? `of ${money(budget!)}: the budget is used up` : budget ? `of ${money(budget)} for the agents` : `in ${month}, no budget set`,
+    hero: money(sum), caption: refuses ? what(refuses) : spent ? `of ${money(budget!)}: the budget is used up` : budget ? `of ${money(budget)} in ${month}` : `in ${month}, no budget set`,
     tone: bad || (budget && sum > budget) ? "bad" : undefined, state: bad ? "bad" : undefined, flag: bad ? "Needs you" : undefined,
     visual: { kind: "spark", sofar, days, budget, label: `Spend in ${month}: ${money(sum)} so far${budget ? `, budget ${money(budget)}` : ""}` },
     peek: { wide: true, suggest: ["What does most of it go to?", "Can I change the budget?"] },

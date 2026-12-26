@@ -364,7 +364,7 @@ func (s *Server) keepingDeed(ctx context.Context, p planOperation) deed {
 	return d
 }
 
-// budgetDeed says each limit a call changes, that of all agents first:
+// budgetDeed says each limit a call changes, that for all AI first:
 // "monthly 5000" tells nobody that it was 50.
 func (s *Server) budgetDeed(ctx context.Context, p planOperation) deed {
 	was, err := s.budget(ctx)
@@ -403,7 +403,7 @@ func (s *Server) budgetDeed(ctx context.Context, p planOperation) deed {
 		}
 	}
 	people, _ := s.peopleNow(ctx)
-	limit("the agents", was.Monthly, same.Monthly, next.Monthly)
+	limit("all AI together", was.Monthly, same.Monthly, next.Monthly)
 	limits(was.Agents, same.Agents, next.Agents, func(n string) string { return say.Ours("the " + sentence(n) + " agent") })
 	limits(was.Departments, same.Departments, next.Departments, func(n string) string {
 		return say.Ours("the agents working for " + people.called("group/"+n))
@@ -440,7 +440,7 @@ func (s *Server) budgetDeed(ctx context.Context, p planOperation) deed {
 	if next.Currency != was.Currency {
 		d := deed{Says: "Count what AI costs in " + next.Currency + " instead of " + was.Currency}
 		if same.Monthly == next.Monthly && was.Monthly > 0 {
-			d.Means = "The agents' limit of " + amount(was.Monthly, was.Currency) + " a month becomes " + amount(next.Monthly, next.Currency) + "."
+			d.Means = "The limit of " + amount(was.Monthly, was.Currency) + " a month becomes " + amount(next.Monthly, next.Currency) + "."
 		}
 		out = append(out, d)
 	}

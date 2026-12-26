@@ -53,9 +53,9 @@ func TestModelsSpend(t *testing.T) {
 	// The harness's now is 2026-11-19 12:00 UTC, 13:00 in Berlin.
 	at := func(s string) time.Time { t, _ := time.Parse(time.RFC3339, s); return t }
 	for i, u := range []store.Usage{
-		{Agent: "ops", Model: "m1", Input: 1_000_000, Output: 100_000, At: at("2026-11-19T10:00:00Z")},
-		{Agent: "ops", Model: "m1", Input: 1_000_000, At: at("2026-10-31T23:30:00Z")}, // November 1 in Berlin
-		{Agent: "ops", Model: "m1", Input: 2_000_000, At: at("2026-10-31T22:30:00Z")}, // still October 31
+		{Agent: "ops", Model: "m1", Tokens: store.Tokens{Input: 1_000_000, Output: 100_000}, At: at("2026-11-19T10:00:00Z")},
+		{Agent: "ops", Model: "m1", Tokens: store.Tokens{Input: 1_000_000}, At: at("2026-10-31T23:30:00Z")}, // November 1 in Berlin
+		{Agent: "ops", Model: "m1", Tokens: store.Tokens{Input: 2_000_000}, At: at("2026-10-31T22:30:00Z")}, // still October 31
 	} {
 		u.Task, u.Seq = "t", i
 		if err := mem.RecordUsage(ctx, u); err != nil {
@@ -63,7 +63,7 @@ func TestModelsSpend(t *testing.T) {
 		}
 	}
 	if err := mem.RecordGatewayUsage(ctx, []store.GatewayUsage{
-		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Output: 100_000, At: at("2026-11-18T12:00:00Z")},
+		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Tokens: store.Tokens{Output: 100_000}, At: at("2026-11-18T12:00:00Z")},
 		{Account: cell.ClientPrefix + "x", Model: "dear", At: at("2026-11-18T12:00:00Z")},
 	}); err != nil {
 		t.Fatal(err)
@@ -98,7 +98,7 @@ func TestModelsSpend(t *testing.T) {
 	}
 	sum := 0.0
 	for _, d := range v.ThisMonth {
-		sum += d.Agents
+		sum += d.All
 	}
 	if _, body := h.do("GET", "/v0/models/budget", "admin", nil); field(body, "spent", "all") != sum {
 		t.Errorf("the days add up to %v, the budget counts %v", sum, field(body, "spent", "all"))
@@ -141,17 +141,17 @@ func TestModelsTokens(t *testing.T) {
 	ctx := context.Background()
 	now := h.server.now()
 	if err := mem.RecordGatewayUsage(ctx, []store.GatewayUsage{
-		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Input: 6000, Output: 1000, At: now.Add(-3 * 24 * time.Hour)},
-		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Input: 2000, Output: 1000, At: now.Add(-time.Hour)},
+		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Tokens: store.Tokens{Input: 6000, Output: 1000}, At: now.Add(-3 * 24 * time.Hour)},
+		{Account: cell.AppAccountPrefix + "shop", Model: "m1", Tokens: store.Tokens{Input: 2000, Output: 1000}, At: now.Add(-time.Hour)},
 		// Too little a usual day to compare with.
-		{Account: cell.ClientPrefix + "laptop", Model: "m1", Input: 7, At: now.Add(-2 * 24 * time.Hour)},
-		{Account: cell.ClientPrefix + "laptop", Model: "m1", Input: 500, At: now.Add(-time.Hour)},
-		{Account: cell.AppAccountPrefix + "notes", Model: "m1", Input: 10, At: now.Add(-20 * 24 * time.Hour)},
-		{Account: cell.AppAccountPrefix + "notes", Model: "m1", Input: 99, At: now.Add(-40 * 24 * time.Hour)},
+		{Account: cell.ClientPrefix + "laptop", Model: "m1", Tokens: store.Tokens{Input: 7}, At: now.Add(-2 * 24 * time.Hour)},
+		{Account: cell.ClientPrefix + "laptop", Model: "m1", Tokens: store.Tokens{Input: 500}, At: now.Add(-time.Hour)},
+		{Account: cell.AppAccountPrefix + "notes", Model: "m1", Tokens: store.Tokens{Input: 10}, At: now.Add(-20 * 24 * time.Hour)},
+		{Account: cell.AppAccountPrefix + "notes", Model: "m1", Tokens: store.Tokens{Input: 99}, At: now.Add(-40 * 24 * time.Hour)},
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := mem.RecordUsage(ctx, store.Usage{Task: "t", Agent: "ops", Model: "m1", Input: 40, Output: 10, At: now.Add(-2 * time.Hour)}); err != nil {
+	if err := mem.RecordUsage(ctx, store.Usage{Task: "t", Agent: "ops", Model: "m1", Tokens: store.Tokens{Input: 40, Output: 10}, At: now.Add(-2 * time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -256,8 +256,8 @@ func TestAIUnusual(t *testing.T) {
 	use := func(app string, before, today int64) {
 		t.Helper()
 		if err := mem.RecordGatewayUsage(ctx, []store.GatewayUsage{
-			{Account: cell.AppAccountPrefix + app, Model: "m1", Input: before, At: now.Add(-3 * 24 * time.Hour)},
-			{Account: cell.AppAccountPrefix + app, Model: "m1", Input: today, At: now.Add(-time.Hour)},
+			{Account: cell.AppAccountPrefix + app, Model: "m1", Tokens: store.Tokens{Input: before}, At: now.Add(-3 * 24 * time.Hour)},
+			{Account: cell.AppAccountPrefix + app, Model: "m1", Tokens: store.Tokens{Input: today}, At: now.Add(-time.Hour)},
 		}); err != nil {
 			t.Fatal(err)
 		}

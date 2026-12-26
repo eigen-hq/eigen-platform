@@ -1,5 +1,5 @@
 <script lang="ts">
-  // What the agents may spend on models a month (E-560, the design's
+  // What AI may cost a month (E-560, the design's
   // Budget): the month's spend against it, and a stepper to change it with
   // Apply as on the AI page, and where the month's money went, by model
   // (E-566).
@@ -34,14 +34,14 @@
       // The API replaces the budget: everything else goes back as it was.
       must(await api.PUT("/v0/models/budget", { body: { currency: b.currency, monthly: to, agents: b.agents, keys: b.keys, apps: b.apps, ownApps: b.ownApps, departments: b.departments, knowledge: b.knowledge, prices: b.prices } }));
       draft = null;
-      return to ? `The agents may spend ${money(g, to)} a month from now on.` : "The agents' spend has no bound now.";
+      return to ? `AI may cost ${money(g, to)} a month from now on.` : "Nothing limits what AI costs now.";
     });
 </script>
 
 <Frame {r} {act} reading="reading the AI budget" doing="the AI budget" gone="The AI budget is gone.">
   {#snippet children(g)}
     {@const now = g.budget.monthly ?? 0}
-    {@const m = month(g.spend, now > 0 ? "agents" : "all")}
+    {@const m = month(g.spend)}
     {@const v = draft ?? now}
     <div class="pline0">
       <span class="cap2">Budget a month</span>

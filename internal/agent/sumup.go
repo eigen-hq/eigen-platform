@@ -89,5 +89,6 @@ func (tr *transcript) count(used usage, billed string) {
 	tr.used.Model = cmp.Or(used.Model, billed)
 	tr.used.Input += used.Input
 	tr.used.Cached += used.Cached
+	tr.used.Written += used.Written
 	tr.used.Output += used.Output
 }

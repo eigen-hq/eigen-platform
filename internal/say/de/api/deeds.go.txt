@@ -250,22 +250,22 @@ Until now it was {~count}, and always the last {#copies} of each app.
 What is older than that is deleted for good.
   Was älter ist, wird endgültig gelöscht.
 
-// {who}: the agents | the search of the company's knowledge | …
+// {who}: all AI together | the search of the company's knowledge | …
 Let {~who} spend up to {amount} a month
   Budget für {who}: bis zu {amount} im Monat
 
 Until now it was {amount}.
   Bisher waren es {amount}.
 
-// {who}: the agents | the search of the company's knowledge | …
+// {who}: all AI together | the search of the company's knowledge | …
 Let {~who} spend without a limit
   Budget für {who}: ohne Grenze
 
 Until now there was no limit.
   Bisher gab es keine Grenze.
 
-the agents
-  die Agenten
+all AI together
+  die gesamte KI
 
 the {sentence} agent
   den Agenten {sentence}
@@ -304,5 +304,5 @@ Count {m} at the price the platform knows for it
 Count what AI costs in {currency} instead of {currency2}
   KI-Kosten in {currency} statt in {currency2} rechnen
 
-The agents' limit of {amount} a month becomes {amount2}.
-  Die Grenze der Agenten ist dann {amount2} im Monat statt {amount}.
+The limit of {amount} a month becomes {amount2}.
+  Die Grenze ist dann {amount2} im Monat statt {amount}.

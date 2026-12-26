@@ -384,6 +384,9 @@ func (s *Server) spansOf(ctx context.Context, a endedRun) (*tracepb.TracesData, 
 		if u.Cached > 0 {
 			kv = append(kv, attrInt("gen_ai.usage.cache_read.input_tokens", u.Cached))
 		}
+		if u.Written > 0 {
+			kv = append(kv, attrInt("gen_ai.usage.cache_creation.input_tokens", u.Written))
+		}
 		if !private {
 			kv = append(kv, attrMessages("gen_ai.input.messages", in...), attrMessages("gen_ai.output.messages", joined(out)...))
 		}

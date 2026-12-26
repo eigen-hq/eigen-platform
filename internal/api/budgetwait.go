@@ -19,7 +19,7 @@ import (
 // at once when somebody raises the budget. The admins see that once, as one
 // thing to decide, with the budget that would last.
 
-// gone is a budget with nothing left this month: that of all agents, of the
+// gone is a budget with nothing left this month: that for all AI, of the
 // agent name, or of the department name.
 type gone struct {
 	of, name     string
@@ -33,7 +33,7 @@ const (
 )
 
 // gone is the budget that stops agent as it works for requester, the person
-// its task is for ("" for the platform's): its own, that of all agents, or one
+// its task is for ("" for the platform's): its own, that for all AI, or one
 // of the person's departments (E-284). nil lets it go on.
 func (b Budget) gone(sp Spent, agent, requester string) *gone {
 	switch {
@@ -83,7 +83,7 @@ func (s *Server) nextMonth(ctx context.Context) (time.Time, error) {
 	return time.Date(now.Year(), now.Month()+1, 1, 0, 0, 0, 0, loc).UTC(), nil
 }
 
-// pace is what the agents spent this month by now, what they will have by its
+// pace is what the cell's AI spent this month by now, what they will have by its
 // end if they go on so, and what they spent last month.
 type pace struct{ now, end, last float64 }
 
@@ -101,11 +101,8 @@ func (s *Server) pace(ctx context.Context, b Budget, loc *time.Location) (p pace
 	}
 	today := 0.0
 	for _, u := range rows {
-		if u.Agent == "" {
-			continue
-		}
 		price, _ := b.counts(u.Model, modeOf(u.Account))
-		cost := price.cost(u.Input, u.Cached, u.Output)
+		cost := price.cost(u.Tokens)
 		if u.Day.Before(first) {
 			p.last += cost
 			continue
@@ -165,7 +162,7 @@ func (b Budget) raised(g *gone, p pace) (to float64, body map[string]any) {
 	}
 	agents := with(b.Agents)
 	body = map[string]any{"agents": agents}
-	// The agents' own budgets are shares of that of all.
+	// The agents' own budgets are shares of that for all.
 	sum := 0.0
 	for _, v := range agents {
 		sum += v
@@ -177,7 +174,7 @@ func (b Budget) raised(g *gone, p pace) (to float64, body map[string]any) {
 }
 
 // waitingBudget is each budget that work of the agents waits for, with the
-// yes that raises it; that of all agents from the moment it is used up, since
+// yes that raises it; that for all AI from the moment it is used up, since
 // from then on nobody gets an answer (E-1322).
 func (s *Server) waitingBudget(ctx context.Context, add func(inboxItem)) error {
 	var tasks cellv1.TaskList
@@ -262,10 +259,10 @@ func (s *Server) waitingBudget(ctx context.Context, add func(inboxItem)) error {
 		to, body := b.raised(h.gone, p)
 		means := waitFor(h.people, h.jobs) + " With more money this goes on at once, otherwise at the start of next month. Your apps, backups and updates keep running."
 		if len(h.people)+h.jobs == 0 {
-			means = "The agents answer nobody and repair nothing. With more money they go on at once, otherwise at the start of next month. Your apps, backups and updates keep running."
+			means = "The agents answer nobody and repair nothing, and your apps get no answers from AI. With more money this goes on at once, otherwise at the start of next month. Your apps, backups and updates keep running."
 		}
 		if all, more := body["monthly"].(float64); more && h.of != ofAll {
-			means += " All agents together may then spend up to " + amount(all, b.Currency) + " a month; until now it was " + amount(b.Monthly, b.Currency) + "."
+			means += " All AI together may then spend up to " + amount(all, b.Currency) + " a month; until now it was " + amount(b.Monthly, b.Currency) + "."
 		}
 		add(inboxItem{ID: fmt.Sprintf("budget:%s:%s:%g", sp.month, key, h.limit), Kind: "budget", Title: title, Ours: true, Means: means,
 			By: byOf(cellv1.Requester{}), At: h.since, Open: refp("getModelsBudget"),

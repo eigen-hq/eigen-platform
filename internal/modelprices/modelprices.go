@@ -80,11 +80,28 @@ func Of(prices map[string]Price, model string) (Price, bool) {
 // they read from their cache, as a share of it: the least of those that
 // list the model, 0 for one no list knows.
 func CacheOff(model string) float64 {
+	off, _ := cacheOf(model)
+	return off
+}
+
+// writeMore is what putting a token into the cache costs more than reading
+// it plain where no list says it: Anthropic's share, and most others'.
+const writeMore = 0.25
+
+// CacheMore is what the providers add to model's input price for a token
+// they put into their cache, as a share of it: the most of those that list
+// the model.
+func CacheMore(model string) float64 {
+	_, more := cacheOf(model)
+	return more
+}
+
+func cacheOf(model string) (off, more float64) {
 	l, err := Get()
 	if err != nil {
-		return 0
+		return 0, writeMore
 	}
-	off, found := 0.0, false
+	found, wrote := false, false
 	for _, prices := range l.Prices {
 		p, ok := Of(prices, model)
 		if !ok || p.Input <= 0 {
@@ -97,6 +114,23 @@ func CacheOff(model string) float64 {
 		if !found || o < off {
 			off, found = o, true
 		}
+		if p.CacheWrite > 0 {
+			more, wrote = max(more, p.CacheWrite/p.Input-1), true
+		}
 	}
-	return off
+	if !found {
+		// A new version, or a name without its maker.
+		if p, ok := Named(model); ok && p.Input > 0 {
+			if p.CacheRead > 0 && p.CacheRead < p.Input {
+				off = 1 - p.CacheRead/p.Input
+			}
+			if p.CacheWrite > 0 {
+				more, wrote = max(0, p.CacheWrite/p.Input-1), true
+			}
+		}
+	}
+	if !wrote {
+		more = writeMore
+	}
+	return off, more
 }

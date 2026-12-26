@@ -46,8 +46,7 @@ func utcDays(now time.Time) []time.Time {
 }
 
 // spendDay is what the cell spent on models on one day at the prices set
-// now: All of it, and of it Agents, the part the budget of all agents
-// bounds.
+// now: All of it, which the monthly budget bounds, and of it Agents.
 type spendDay struct {
 	Day    time.Time `json:"day"`
 	Agents float64   `json:"agents"`
@@ -57,7 +56,7 @@ type spendDay struct {
 type modelsSpend struct {
 	Currency string `json:"currency"`
 	TimeZone string `json:"timeZone"`
-	// Monthly is the budget of all agents, 0 without one.
+	// Monthly is the budget for all of it, 0 without one.
 	Monthly   float64    `json:"monthly"`
 	ThisMonth []spendDay `json:"thisMonth"`
 	LastMonth []spendDay `json:"lastMonth"`
@@ -139,7 +138,7 @@ func (s *Server) getModelsSpend(w http.ResponseWriter, r *http.Request, c *Calle
 			if !known && !slices.Contains(v.Unpriced, u.Model) {
 				v.Unpriced = append(v.Unpriced, u.Model)
 			}
-			cost := p.cost(u.Input, u.Cached, u.Output)
+			cost := p.cost(u.Tokens)
 			d.All += cost
 			if u.Agent != "" {
 				d.Agents += cost

@@ -453,7 +453,7 @@ func TestKnowledgeSearchAtAProvider(t *testing.T) {
 	// Its budget holds: the gateway counted 2 million tokens, 4 cents. The
 	// provider names the model without its maker.
 	l.server.Usage = &store.Memory{}
-	if err := l.server.Usage.RecordGatewayUsage(ctx, []store.GatewayUsage{{Account: cell.PlatformAccount, Model: "maker/Embed", Input: 2e6}}); err != nil {
+	if err := l.server.Usage.RecordGatewayUsage(ctx, []store.GatewayUsage{{Account: cell.PlatformAccount, Model: "maker/Embed", Tokens: store.Tokens{Input: 2e6}}}); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct {
