@@ -13,6 +13,8 @@ export type Place = Seen & {
   scope?: string;
   /** Only where it exists. */
   only?: "desktop" | "phone";
+  /** What the made-up cell is told first, by a cookie. */
+  cookie?: { name: string; value: string };
 };
 
 const nav: Nav[] = [...START_TABS, ...AREAS.flatMap((a) => (typeof a === "string" ? [] : a.tabs.length ? a.tabs : [a])), SETTINGS];
@@ -64,6 +66,8 @@ export const OPENED: Place[] = [
   { name: "Team, an invitation", path: "/team", opener: button(/Invite/, /einladen/), scope: DIALOG },
   { name: "Team, someone from outside", path: "/team", opener: button(/Carla Neumann/), scope: DIALOG },
   { name: "Team, letting someone in", path: "/team", opener: button(/from outside$/, /von außen einladen/), scope: DIALOG },
+  // Before a step that does lasting harm (E-1142).
+  { name: "Signing in once more", path: "/team", cookie: { name: "mock-who", value: "old" }, opener: button(/^Install it$/, /^Installieren$/), scope: DIALOG },
   { name: "Backups, all settings", path: "/backups", opener: button(/Every backup and setting/, /Alle Backups und Einstellungen/), scope: DIALOG },
   { name: "Machines, adding one", path: "/machines", opener: button(/Add a machine/, /Server hinzufügen/), scope: DIALOG },
   { name: "Devices, one computer", path: "/devices", opener: button(/Jonas Keller/), scope: DIALOG },

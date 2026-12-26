@@ -58,7 +58,7 @@ story("D1", async ({ must, as, browser, undo }) => {
     await expect(hers.getByRole("option").first()).toBeVisible();
     expect(await hers.locator("body").innerText()).not.toMatch(notHers);
     undo(() => api(hers, "DELETE", "/v0/me/assistants"));
-    const assistant = await connectAssistant(hers);
+    const assistant = await connectAssistant(hers, lea);
     // Her assistant gets the tools she can use, not the company's.
     const tools = new Map(assistant.tools.map((t) => [t.name, t]));
     expect([...tools.keys()]).toEqual(expect.arrayContaining(["whoami", "listMyApps", "findOperation", "readOperation", "createTask"]));

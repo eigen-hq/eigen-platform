@@ -47,6 +47,9 @@ type operation struct {
 	NeedsYes string `json:"x-needs-yes"`
 	// Opens says that it gives rights or reach.
 	Opens bool `json:"x-opens"`
+	// Fresh says where the marks above do not tell whether whoever calls it
+	// signed in a short while ago (E-1142).
+	Fresh *bool `json:"x-fresh"`
 }
 
 // assistantSays is what an assistant reads of an operation that is a tool of
@@ -368,6 +371,7 @@ func (s *Server) whoami(w http.ResponseWriter, r *http.Request, c *Caller) error
 		// Outside is there for someone from outside alone (E-939).
 		Outside *outsideView `json:"outside,omitempty"`
 	}{Caller: c}
+	s.noteSignIn(r.Context(), c)
 	// Who they are does not wait for what they read.
 	if err := s.learnLanguage(r, c); err != nil {
 		s.log().Warn("the language somebody reads is not kept yet", "error", err)

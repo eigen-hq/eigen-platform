@@ -1,0 +1,14 @@
+Please confirm that it is you
+  Bitte bestätige kurz, dass du es bist
+
+You signed in over twelve hours ago. Before somebody gets rights, a password goes out or something opens up, I ask once more, in case somebody else sits at your device.
+  Deine Anmeldung ist über zwölf Stunden her. Bevor jemand Rechte bekommt, ein Passwort herausgeht oder sich etwas öffnet, frage ich noch einmal nach, falls gerade jemand anderes an deinem Gerät sitzt.
+
+Sign in once more, then it goes on.
+  Melde dich einmal neu an, dann geht es weiter.
+
+You signed in over an hour ago. Before something is gone for good, costs money or makes somebody an admin, I ask once more, in case somebody else sits at your device.
+  Deine Anmeldung ist über eine Stunde her. Bevor etwas endgültig weg ist, Geld kostet oder jemand Admin wird, frage ich noch einmal nach, falls gerade jemand anderes an deinem Gerät sitzt.
+
+Confirm it on this page, then do it once more here.
+  Bestätige es auf dieser Seite und mach es dann hier noch einmal.

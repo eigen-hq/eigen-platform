@@ -3,7 +3,7 @@
      Keycloak's own page with the same fields, in plain paragraphs: its
      sentences were headings, which a screen reader lists as places to go. -->
 <@layout.registrationLayout bodyClass="oauth"; section>
-    <#assign who = client.name?has_content?then(advancedMsg(client.name!""), client.clientId)>
+    <#assign who = layout.asking(client)>
     <#if section = "header">
         <#if client.attributes.logoUri??><img src="${client.attributes.logoUri}" alt=""></#if>
         ${msg("oauthGrantTitle", who)}

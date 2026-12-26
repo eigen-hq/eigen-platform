@@ -3,7 +3,7 @@
 // browser and then speaks MCP with what they may do.
 import { createHash, randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { app } from "./people.ts";
+import { app, signIn, type Person } from "./people.ts";
 
 export type Tool = { name: string; description?: string; inputSchema: { properties?: Record<string, unknown>; required?: string[] }; annotations?: { readOnlyHint?: boolean } };
 export type Assistant = {
@@ -16,8 +16,8 @@ export type Assistant = {
 
 const back = "http://localhost:33418/callback";
 
-/** Connects an assistant to the cell as the person whose browser this is. */
-export async function connectAssistant(page: Page, name = "Claude"): Promise<Assistant> {
+/** Connects an assistant to the cell as this person, whose browser this is. */
+export async function connectAssistant(page: Page, who: Person, name = "Claude"): Promise<Assistant> {
   const ask = page.request;
   const json = async <T>(url: string, more?: Parameters<typeof ask.fetch>[1]) => {
     const r = await ask.fetch(url, more);
@@ -34,7 +34,6 @@ export async function connectAssistant(page: Page, name = "Claude"): Promise<Ass
   const { client_id } = await json<{ client_id: string }>(found.registration_endpoint, { method: "POST", data: { client_name: name, redirect_uris: [back] } });
 
   const secret = randomBytes(32).toString("base64url"), state = randomBytes(8).toString("hex");
-  const answer = page.waitForRequest((r) => r.url().startsWith(back));
   await page.route(`${back}**`, (r) => r.fulfill({ body: "You can close this page." }));
   await page.goto(
     `${found.authorization_endpoint}?${new URLSearchParams({
@@ -42,8 +41,10 @@ export async function connectAssistant(page: Page, name = "Claude"): Promise<Ass
       code_challenge: createHash("sha256").update(secret).digest("base64url"), code_challenge_method: "S256",
     })}`,
   );
-  await page.locator("[name=accept]").click();
-  const code = new URL((await answer).url()).searchParams;
+  // They are signed in here, and it asks for the password all the same (E-1142).
+  await signIn(page, who);
+  const [answer] = await Promise.all([page.waitForRequest((r) => r.url().startsWith(back)), page.locator("[name=accept]").click()]);
+  const code = new URL(answer.url()).searchParams;
   if (code.get("state") !== state || !code.get("code")) throw new Error(`the sign-in answered the assistant with ${code}`);
   const { access_token } = await json<{ access_token: string }>(found.token_endpoint, {
     method: "POST", form: { grant_type: "authorization_code", client_id, redirect_uri: back, code: code.get("code")!, code_verifier: secret, resource },

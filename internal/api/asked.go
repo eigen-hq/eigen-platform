@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -46,6 +47,8 @@ type request struct {
 	Seen string
 	By   *keycloak.User
 	Role string
+	// Age is how long before they asked they had signed in (E-1142).
+	Age time.Duration
 	// Without is what they leave out of the account they ask for (E-899).
 	Without []detail
 	// app is the app the task is about, which its words need not name;
@@ -76,7 +79,8 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	if err != nil {
 		return request{}, err
 	}
-	wrote := typedAll(sent)
+	texts := textsOf(sent)
+	wrote := typedAll(texts)
 	// The whole sentence counts, whatever part of it the agent quotes.
 	asks, without, clear := asking(wrote, withoutPassedOn(words))
 	if asks == "" {
@@ -86,7 +90,7 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	}
 	// Only a plan makes an account, and only planAsked holds it to what they
 	// leave out.
-	if !clear || passedOnNo(sent, withoutPassedOn(words)) || utf8.RuneCountInString(asks) > maxAskedFor || len(without) > 0 && task.Op != "runPlan" && task.Op != "callOperation" {
+	if !clear || passedOnNo(texts, withoutPassedOn(words)) || utf8.RuneCountInString(asks) > maxAskedFor || len(without) > 0 && task.Op != "runPlan" && task.Op != "callOperation" {
 		return request{}, notClear(task.Requester.Name)
 	}
 	// Their answer to the agent's offer asks for what the agent said.
@@ -124,8 +128,29 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	for _, g := range groups {
 		titles[g.Name] = cmp.Or(g.Title, g.Name)
 	}
-	return request{Words: asks, Seen: seen, By: u, Role: role, Without: without, app: task.App, called: called, titles: titles}, nil
+	return request{Words: asks, Seen: seen, By: u, Role: role, Age: ageOf(sent, withoutPassedOn(words)), Without: without, app: task.App, called: called, titles: titles}, nil
 }
+
+// ageOf is how long before a person had signed in who wrote words in sent, or
+// anything after them: that had a say in what they ask for too.
+func ageOf(sent []theirWord, words string) (age time.Duration) {
+	from := 0
+	for i, m := range sent {
+		if mentions(typed(m.Text), words) {
+			from = i
+		}
+	}
+	for _, m := range sent[from:] {
+		age = max(age, m.Age)
+	}
+	return age
+}
+
+// yesTo tells whether the request is a yes to what takes a sign-in no longer
+// ago than within: somebody else may sit at a device that stays signed in for
+// weeks. Without it the call waits for them, and their yes to it asks for the
+// sign-in (E-1142).
+func (q request) yesTo(within time.Duration) bool { return within == 0 || q.Age <= within }
 
 // byAdmin tells whether an admin asked: only their words are the yes to what
 // an agent does with the cell's own rights.
@@ -144,8 +169,8 @@ func agentsTask(ctx context.Context) string {
 
 // wrote are the messages of sent, as far as the person typed them.
 func (s *Server) wrote(ctx context.Context, name string) (texts []string, said string, err error) {
-	texts, said, err = s.sent(ctx, name)
-	return typedAll(texts), said, err
+	sent, said, err := s.sent(ctx, name)
+	return typedAll(textsOf(sent)), said, err
 }
 
 func typedAll(sent []string) []string {
@@ -156,29 +181,52 @@ func typedAll(sent []string) []string {
 	return out
 }
 
+// theirWord is a message the person of a task sent, and how long before it
+// they had signed in, 0 where that says nothing.
+type theirWord struct {
+	Text string
+	Age  time.Duration
+}
+
+func textsOf(sent []theirWord) []string {
+	texts := make([]string, len(sent))
+	for i, m := range sent {
+		texts[i] = m.Text
+	}
+	return texts
+}
+
 // sent are the messages the person of task name sent in it and in the
 // tasks above it, oldest first: an agent wrote what a task below another
 // starts with, and what one it opened in their name does. said is what the
 // agent offered before the last of them (E-900).
-func (s *Server) sent(ctx context.Context, name string) (texts []string, said string, err error) {
+func (s *Server) sent(ctx context.Context, name string) (sent []theirWord, said string, err error) {
 	for name != "" {
 		var t cellv1.Task
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &t); err != nil {
-			return texts, said, client.IgnoreNotFound(err)
+			return sent, said, client.IgnoreNotFound(err)
 		}
-		here := t.Status.Said
+		here := make([]theirWord, 0, len(t.Status.Said)+1)
+		for i, text := range t.Status.Said {
+			m := theirWord{Text: text}
+			if i < len(t.Status.SaidAfter) {
+				m.Age = time.Duration(t.Status.SaidAfter[i]) * time.Second
+			}
+			here = append(here, m)
+		}
 		// Once messages after it were dropped, nobody knows whether one of
 		// them took the first one back.
 		if t.Spec.Parent == "" && t.Spec.Kind == "ask" && t.Annotations[cellv1.AnnotationWrittenBy] == "" && len(here) < maxSaid {
-			here = append([]string{t.Spec.Input}, here...)
+			after, _ := strconv.ParseInt(t.Annotations[openedAfterAnnotation], 10, 64)
+			here = append([]theirWord{{Text: t.Spec.Input, Age: time.Duration(after) * time.Second}}, here...)
 		}
-		if len(texts) == 0 {
+		if len(sent) == 0 {
 			said = t.Status.SaidTo
 		}
-		texts = slices.Concat(here, texts)
+		sent = slices.Concat(here, sent)
 		name = t.Spec.Parent
 	}
-	return texts, said, nil
+	return sent, said, nil
 }
 
 // typed is what a person wrote of a message, without what the console adds
@@ -331,11 +379,15 @@ func keepSaid(ctx context.Context, t *cellv1.Task, c *Caller, text string, now t
 		// What staff or an app wrote steers these: no yes comes from them.
 		return false
 	case c.ID != me.ID:
-		t.Status.Said, t.Status.SaidBy = nil, &cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
+		t.Status.Said, t.Status.SaidAfter, t.Status.SaidBy = nil, nil, &cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	}
+	for len(t.Status.SaidAfter) < len(t.Status.Said) {
+		t.Status.SaidAfter = append(t.Status.SaidAfter, 0) // from before it was noted
+	}
+	t.Status.SaidAfter = append(t.Status.SaidAfter, int64(c.signedInFor(now)/time.Second))
 	t.Status.Said, t.Status.SaidTo, t.Status.LastWord = append(t.Status.Said, text), lastOffer(t), wordOf(c, now)
 	if n := len(t.Status.Said); n > maxSaid {
-		t.Status.Said = t.Status.Said[n-maxSaid:]
+		t.Status.Said, t.Status.SaidAfter = t.Status.Said[n-maxSaid:], t.Status.SaidAfter[n-maxSaid:]
 	}
 	return true
 }
@@ -658,6 +710,9 @@ func (s *Server) planAsked(ctx context.Context, c *Caller, p *plan) (bool, error
 	q := task.Asked
 	if q.By == nil {
 		return false, nil
+	}
+	if within, err := s.planWithin(ctx, p); err != nil || !q.yesTo(within) {
+		return false, err
 	}
 	if account, against := q.keeps(p); !account && len(q.Without) > 0 {
 		return false, notClear(task.Requester.Name)

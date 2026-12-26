@@ -265,13 +265,17 @@ func (s *Server) actionOf(rt route, r *http.Request, c *Caller) store.Action {
 	return a
 }
 
+// viaAssistant starts the detail of what a person's assistant did. The console
+// looks for it (spoken.ts).
+const viaAssistant = "via assistant"
+
 // via adds to a call's detail that the person's assistant made it.
 func via(c *Caller, detail string) string {
 	tag := c.Support
 	switch c.Via {
 	case "":
 	case ViaAssistant:
-		tag = "via assistant" // the console looks for it (spoken.ts)
+		tag = viaAssistant
 	default:
 		tag = "via " + c.Via
 	}

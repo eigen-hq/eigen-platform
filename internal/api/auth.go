@@ -238,6 +238,7 @@ func (t *Tokens) introspect(ctx context.Context, token string) (Caller, time.Tim
 		Scope    string   `json:"scope"`
 		Locale   string   `json:"locale"`
 		SignedIn int64    `json:"auth_time"`
+		Session  string   `json:"sid"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
 		return refuse("%w: introspection: %w", keycloak.ErrAway, err)
@@ -274,7 +275,7 @@ func (t *Tokens) introspect(ctx context.Context, token string) (Caller, time.Tim
 	if via != "" && slices.Contains(info.Groups, cell.AgentGroup) {
 		return refuse("an agent's account calls the API with a token of its own, not through an assistant or an app")
 	}
-	caller := Caller{ID: info.Sub, Username: info.Username, Groups: info.Groups, Role: RoleOf(info.Groups), Via: via, App: app, Client: assistant, Language: cell.LanguageOf(info.Locale)}
+	caller := Caller{ID: info.Sub, Username: info.Username, Groups: info.Groups, Role: RoleOf(info.Groups), Via: via, App: app, Client: assistant, Language: cell.LanguageOf(info.Locale), Session: info.Session}
 	if caller.Groups == nil {
 		caller.Groups = []string{}
 	}

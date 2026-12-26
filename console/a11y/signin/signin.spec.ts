@@ -57,7 +57,8 @@ const WAYS: Record<string, [string, (page: Page) => Promise<unknown>]> = {
   "the code": [".code.on", (p) => enter(p, person({ phones: [FIRST] }))],
   "a wrong code": [".field-error", async (p) => (await enter(p, person({ phones: [FIRST] })), send(p, () => p.fill("#otp", "111111")))],
   "the code of one of two phones": [".ways", (p) => enter(p, person({ phones: [FIRST, NAMELESS] }))],
-  "what an assistant may do": ["#kc-oauth", (p) => enter(p, person({ known: true }), "a11y-assistant")],
+  "what an assistant may do": ["#kc-oauth", (p) => enter(p, person({ known: true }), "cell-assistant-a11y")],
+  "sign in to connect an assistant": ["main .rule", (p) => p.goto(auth("cell-assistant-a11y"))],
   "an address that leads nowhere": ["#kc-error-message", (p) => p.goto(auth("nobody-knows-this"))],
   "a page that is old": ["#loginContinueLink", async (p) => {
     await p.goto(auth());

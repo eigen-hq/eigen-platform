@@ -1,8 +1,8 @@
 // Every day. Each story leaves the cell as it found it, or works with an app
 // of its own.
 import type { BrowserContext, Page } from "@playwright/test";
-import { connectAssistant } from "./assistant.ts";
-import { anna, api, app, ben, carla, comeIn, expect, forget, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelHeard, modelSaw, modelSays, modelSaysSlowly, newcomer, remember, setPassword, shutOut, signIn, start, within, type Person } from "./people.ts";
+import { connectAssistant, type Assistant } from "./assistant.ts";
+import { anna, api, app, ask, ben, carla, comeIn, confirms, expect, forget, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelHeard, modelSaw, modelSays, modelSaysSlowly, newcomer, remember, setPassword, shutOut, signIn, start, within, type Person } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A8", async ({ must, as }) => {
@@ -400,7 +400,10 @@ story("B11", async ({ must, as, browser, undo }) => {
   // The identity closes them a moment later.
   await expect.poll(async () => JSON.stringify(await (await api(page, "GET", "/v0/me/apps")).json()), { timeout: 30_000 }).not.toContain('"erp"');
   undo(() => api(page, "DELETE", "/v0/me/assistants"));
-  const assistant = await connectAssistant(page);
+  let assistant!: Assistant;
+  await must("She connects it with her password, also where she is signed in.", async () => {
+    assistant = await connectAssistant(page, lea);
+  });
   const ask = (name: string, tool: string, args: Record<string, unknown> = {}) => assistant.call("readAppTool", { name, tool, arguments: args });
   await must("It looks things up in every app she may open, as her, and in no other.", async () => {
     // It knows their tools by name, and the client may let those that only look run without asking.
@@ -424,7 +427,7 @@ story("B11", async ({ must, as, browser, undo }) => {
     // Jonas may: his assistant finds the draft in the books as well, said the way people say it, and the hit opens it.
     const his = await as(jonas);
     undo(() => api(his, "DELETE", "/v0/me/assistants"));
-    const jonass = await connectAssistant(his);
+    const jonass = await connectAssistant(his, jonas);
     expect(await jonass.call("callAppTool", { name: "erp", tool: "createDocument", arguments: { customer: { name }, lines: [{ title: "Tisch", qty: 1, price: 300 }] } })).toMatchObject({ refused: false });
     const found = await jonass.call("searchEverything", { q: `Rechnungen für ${name}` });
     const erp = JSON.parse(found.said.slice(found.said.indexOf("{"))).apps.find((a: { app: string }) => a.app === "erp");
@@ -449,7 +452,7 @@ story("B12", async ({ must, as, browser, undo }) => {
   await has(browser, "erp");
   const page = await as(mira, "phone");
   undo(() => api(page, "DELETE", "/v0/me/assistants"));
-  const assistant = await connectAssistant(page);
+  const assistant = await connectAssistant(page, mira);
   const what = `Parkuhr in Bonn ${Date.now() % 10_000}`;
   await must("She tells her assistant once, and it stands with her own receipts in the books.", async () => {
     const handed = await assistant.call("callAppTool", { name: "erp", tool: "handIn", arguments: { gross: 4.5, date: new Date().toISOString().slice(0, 10), text: what } });
@@ -504,6 +507,43 @@ story("B14", async ({ must, as, browser, undo }) => {
     await expect(laptop.getByText("Ab und zu ist auch hier das Passwort dran.")).toBeVisible();
     await expect(laptop.locator("#username")).toHaveValue(lea.id);
     await expect(laptop.locator("#password")).toBeFocused();
+  });
+});
+
+story("B15", async ({ must, as, undo }) => {
+  const page = await as(anna), admins = "/v0/groups/cell-admins/members";
+  const isAdmin = async () => (await ask<{ username: string; groups: string[] }[]>(page, "GET", "/v0/users")).find((u) => u.username === lea.id)!.groups.includes("cell-admins");
+  undo(() => api(page, "PATCH", admins, { remove: [lea.id] }));
+  // An hour does not pass in a story: the first call hears what the platform says after one, and the identity takes a second for it.
+  const old = () =>
+    page.route(`**${admins}`, (r) => r.fulfill({ status: 401, headers: { "WWW-Authenticate": 'Bearer error="insufficient_user_authentication", max_age="1"' }, json: { error: "Please confirm that it is you", code: "sign-in-again", detail: "You signed in over an hour ago." } }), { times: 1 });
+  await page.goto("/team");
+  await page.getByRole("button", { name: lea.name }).first().click();
+  const sheet = page.getByRole("dialog", { name: lea.name }), asks = page.getByRole("dialog", { name: "Please confirm that it is you" });
+  const gives = () => sheet.getByRole("group", { name: "Lea's role in the console" }).getByRole("button", { name: /^Admin/ }).click();
+  await must("She leaves it, and nothing has changed.", async () => {
+    await old();
+    await gives();
+    await asks.getByRole("button", { name: "Not now" }).click();
+    await expect(sheet.getByText("Nothing has changed.")).toBeVisible();
+    expect(await isAdmin()).toBe(false);
+  });
+  await old();
+  await gives();
+  await expect(asks).toBeVisible();
+  const [small] = await Promise.all([page.context().waitForEvent("page"), asks.getByRole("button", { name: "Sign in once more" }).click()]);
+  await must("Before Lea gets the rights, a small window asks Anna for her password, at the sign-in and nowhere else.", async () => {
+    await expect(small.locator("#password")).toBeFocused();
+    expect(new URL(small.url()).hostname).toMatch(/^auth\./);
+    await expect(asks.locator("input")).toHaveCount(0);
+    expect(await isAdmin()).toBe(false);
+  });
+  await must("Once she has typed it, the window closes and Lea is an admin, without another click.", async () => {
+    await confirms(small, anna);
+    await expect(asks).toBeHidden();
+    await expect(sheet.getByRole("button", { name: /^Admin/ })).toHaveAttribute("aria-pressed", "true");
+    expect(await isAdmin()).toBe(true);
+    expect(small.isClosed()).toBe(true);
   });
 });
 

@@ -4775,6 +4775,11 @@ func (in *TaskStatus) DeepCopyInto(out *TaskStatus) {
 		*out = make([]string, len(*in))
 		copy(*out, *in)
 	}
+	if in.SaidAfter != nil {
+		in, out := &in.SaidAfter, &out.SaidAfter
+		*out = make([]int64, len(*in))
+		copy(*out, *in)
+	}
 	if in.LastWord != nil {
 		in, out := &in.LastWord, &out.LastWord
 		*out = new(TaskWord)

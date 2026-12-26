@@ -21,7 +21,9 @@ import (
 // mail. The mail is an action of its own (warnAdmins), keyed by the action
 // it tells of, so a restart of the API mails nothing twice and the audit
 // log shows who was told. Nobody is told what they did themself, nor a new
-// admin that they are one; whom it was done to reads it as theirs (E-1139).
+// admin that they are one; whom it was done to reads it as theirs (E-1139), and
+// so does whoever had an assistant do it: somebody else may have told it to
+// (E-1142).
 
 // securityWindow: an action older than this is not mailed any more, so a
 // mail server set later or an API that was down does not mail old ones
@@ -137,13 +139,19 @@ func accountsOf(a store.Action) []string {
 func adminsMoved(a store.Action) (came, went []string) {
 	list, _, _ := strings.Cut(a.Detail, ", "+outside)
 	for _, part := range strings.Split(list, "; ") {
-		if l, ok := strings.CutPrefix(part, "added "); ok {
+		// The first follows what via says.
+		if _, l, ok := strings.Cut(part, "added "); ok {
 			came = strings.Split(l, ", ")
-		} else if l, ok := strings.CutPrefix(part, "removed "); ok {
+		} else if _, l, ok := strings.Cut(part, "removed "); ok {
 			went = strings.Split(l, ", ")
 		}
 	}
 	return came, went
+}
+
+// throughAssistant tells whether whoever did a had their assistant do it.
+func throughAssistant(a store.Action) bool {
+	return a.ActorKind == store.ByPerson && strings.HasPrefix(a.Detail, viaAssistant)
 }
 
 // newAdmins are who an action made an admin: they learn it from whoever
@@ -253,10 +261,13 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 	var errs []error
 	for _, a := range due {
 		what, letter := securityLetter(a, users, nil, cfg)
-		// Whoever did it knows, and so does a new admin. Whom it was done to
-		// reads it as theirs, also without a part in running the cell.
+		// Whoever did it knows, and so does a new admin. Whom it was done to,
+		// or whose assistant did it, reads it as theirs, also without a part in
+		// running the cell.
 		knows, theirs := newAdmins(a), accountsOf(a)
-		if a.ActorKind == store.ByPerson {
+		if throughAssistant(a) {
+			theirs = append(theirs, a.Actor)
+		} else if a.ActorKind == store.ByPerson {
 			knows = append(knows, a.Actor)
 		}
 		if a.Action == leaveAction || away != nil {
@@ -335,10 +346,17 @@ func securityLetter(a store.Action, users []keycloak.User, reader *keycloak.User
 	case store.ByOperator:
 		who = "the cell itself"
 	default:
+		if mine := reader != nil && a.Actor == reader.Username; mine && throughAssistant(a) {
+			who, help = "your assistant", "If you asked it to, all is well. If not, sign it out right away under Your assistant, then tell the Ops agent: it checks what else happened and helps you undo it."
+			break
+		}
 		if who == "someone" {
 			break
 		}
 		help = "If you know about it, all is well. If not, ask " + who + ". If they do not know either, tell the Ops agent right away: it checks what else happened and helps you undo it."
+		if throughAssistant(a) {
+			who = "the assistant of " + who
+		}
 	}
 	what = securityWords(a, who, called)
 	at := fmt.Sprintf("%s. That was on %s.", strings.TrimSuffix(what, "."), a.StartedAt.UTC().Format(cell.Stamp))

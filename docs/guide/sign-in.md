@@ -56,6 +56,16 @@ On a device that only you use, tick "Stay signed in on this device" on the sign-
 - Lost the device? A computer of the company you lock yourself (Guide: Look after everyone's computers); for any other one ask an admin for **Sign out everywhere** (Guide: Remove a person, or bring them back).
 - What the agents do for you in apps goes on for a week after you last wrote to them, however long you stay signed in.
 
+### Why it asks for your password again
+
+Before something that cannot be taken back, the console and your start page ask whether it is still you, in case somebody else sits at your device. A small window opens at the cell's sign-in. You type your password there, the window closes, and what you started goes on by itself. If you press **Not now** instead, nothing changes.
+
+- Once in twelve hours: giving somebody rights or opening something, a new password or key, and everything about you in one file.
+- Once in an hour: what is gone for good, what costs money, and making somebody an admin.
+- Type your password only on the cell's sign-in page. No app and no agent ever asks you for it. An app that needs to know that it is you sends you to your start page, which asks at the sign-in; then you go back and do it once more.
+- Told the agent instead, on a sign-in from yesterday? It gets everything ready, and the last step waits for your button.
+- An assistant of your own is not asked: it works as you until you disconnect it. So connecting one always takes your password, even where you are signed in already (Guide: Connect your own assistant). When it makes somebody an admin or resets somebody's second factor, you get a mail about it.
+
 While the sign-in itself restarts, nobody is signed out. Most updates of the cell do without it: the new sign-in starts beside the old one. A bigger one, or a full machine, does not. The console says so and goes on by itself, usually within two minutes. What you wrote to the agent, or were about to share under Knowledge, waits in that browser tab until you send it, close it or sign out, also when the page loads again. Only someone who wants to sign in just then has to wait.
 
 ## Who sees what

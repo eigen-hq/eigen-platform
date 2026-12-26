@@ -89,6 +89,9 @@ type Caller struct {
 	// SignedIn is when they last typed their password (auth_time); a renewal
 	// of the token keeps it (E-1141). Zero for an account that has none.
 	SignedIn time.Time `json:"-"`
+	// Session is the browser session they signed in to, which an app's token
+	// for them names too; empty without one.
+	Session string `json:"-"`
 	// Token is the bearer token of the request, which the platform
 	// exchanges for one of an app when it acts there as the caller (E-535).
 	Token string `json:"-"`
@@ -1084,21 +1087,13 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 				}
 			}
 			forWhom(w, c)
-			if err := s.roleMay(r, c, rt); err != nil {
+			if err := s.callerMay(r, c, rt); err != nil {
 				s.refuse(rt, w, r, c, err)
 				return
 			}
-			if c.Via == ViaAssistant {
-				if err := directly(r.Context(), rt); err != nil {
-					s.refuse(rt, w, r, c, err)
-					return
-				}
-			}
-			if c.Via == ViaApp {
-				if err := s.appMay(r.Context(), c.App, rt); err != nil {
-					s.refuse(rt, w, r, c, err)
-					return
-				}
+			if err := s.recentForRoute(r.Context(), c, rt); err != nil {
+				s.fail(w, r, err)
+				return
 			}
 			if c.Role == RoleAgent {
 				ctx, err := s.withAgent(r.Context(), c)
@@ -1157,6 +1152,21 @@ func (s *Server) wrap(rt route) http.HandlerFunc {
 			s.fail(w, r, err)
 		}
 	}
+}
+
+// callerMay refuses c a call of rt that their role does not reach, or that
+// they make through an assistant or an app that may not make it for them.
+func (s *Server) callerMay(r *http.Request, c *Caller, rt route) error {
+	if err := s.roleMay(r, c, rt); err != nil {
+		return err
+	}
+	switch c.Via {
+	case ViaAssistant:
+		return directly(r.Context(), rt)
+	case ViaApp:
+		return s.appMay(r.Context(), c.App, rt)
+	}
+	return nil
 }
 
 // agentCall checks a call of rt an agent makes in its task, recorded

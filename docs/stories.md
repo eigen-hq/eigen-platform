@@ -166,6 +166,7 @@ A bad file comes into an app or by mail.
 
 Lea uses Claude at work, and it knows the company's apps.
 
+- She connects it with her password, also where she is signed in.
 - It looks things up in every app she may open, as her, and in no other.
 - She asks about a customer without naming an app, and gets what each of her apps has.
 - What it gets wrong it can put right by itself, and nothing happens until then.
@@ -193,6 +194,14 @@ Lea ticks on the sign-in page that she stays signed in on this device: nobody el
 
 - She closes the browser for the night, and in the morning her start page opens without a password.
 - Anna signs her out everywhere, and the laptop asks for the password again.
+
+### B15 Anna makes Lea an admin, days after she signed in
+
+Anna goes on holiday, and Lea looks after the cell meanwhile.
+
+- Before Lea gets the rights, a small window asks Anna for her password, at the sign-in and nowhere else.
+- She leaves it, and nothing has changed.
+- Once she has typed it, the window closes and Lea is an admin, without another click.
 
 ## C. Months later
 

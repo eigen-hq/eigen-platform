@@ -14,7 +14,7 @@ The assistant is Hermes Agent by Nous Research, from the cell's catalog. Nothing
 ## Switch it on
 
 1. Open **Your assistant**, `https://console.{{domain}}/assistant`, in Settings under **What is yours** (your initials at the top right lead there).
-2. Press **Switch on my assistant**. The cell's sign-in page asks whether "Your assistant in the cell" may work in your name. Agree.
+2. Press **Switch on my assistant**. The cell's sign-in page asks for your password, then whether your assistant in the cell may act for you. Agree.
 3. You are back on the page, which says it starts. A few minutes later it sends you a first mail from its own address in the cell, `assistant-` followed by your user name at the cell's mail domain. The page shows that address with **Write to it**, and three mails to start from, such as **A weekly summary**.
 
 While it is on, it takes about 400 MB of the cell's memory. If the button cannot be pressed, the page says why: an admin switched assistants off, the cell has no mail server of its own yet, or no AI model is set up.

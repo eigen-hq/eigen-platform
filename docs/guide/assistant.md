@@ -7,13 +7,13 @@ icon: spark
 page: /assistant
 ---
 
-The AI assistant you already use, in a chat app, your code editor or a terminal, can work with the cell in your name and with your rights: read the state of the cell and its apps, search what people shared, ask the cell's agents for work, and use the tools of the apps you may use. It connects to the cell's MCP address and signs in with your cell account, through the cell's own sign-in page. No password or token to copy.
+The AI assistant you already use can work with the cell in your name and with your rights: read the state of the cell and its apps, search what people shared, ask the cell's agents for work, and use the tools of the apps you may use. It connects to the cell's MCP address and signs in with your cell account. No password or token to copy.
 
 The cell's MCP address: `https://mcp.{{domain}}/mcp`
 
-Assistants show the cell with its own icon beside its tools. Opening `https://mcp.{{domain}}` in a browser leads to the page below.
+Opening `https://mcp.{{domain}}` in a browser leads to the page below.
 
-The page **Your assistant**, `https://console.{{domain}}/assistant`, draws your assistants, the cell and your apps as one picture. Under **Connect the one you use**, pick yours (code editors and the command line show under **Editors and terminals ›**): beside it stand its steps with this address, its command or its config file ready to copy, and a button that adds the cell in one click where the assistant offers one. The steps are ticked as soon as your assistant signs in. It is in Settings, under **What is yours**, for everyone who works here. In every assistant, the sign-in opens the cell's sign-in page at `https://auth.{{domain}}`: sign in with your cell account, then agree once to that assistant. The page names who asks: the platform for a chat app or editor that signs in through its website (ChatGPT, Claude, VS Code, ...), or the name the assistant gave with "on this computer" for one that signs in on your own computer. Agree only to an assistant you just connected yourself.
+The page **Your assistant**, `https://console.{{domain}}/assistant`, draws your assistants, the cell and your apps as one picture. Under **Connect the one you use**, pick yours (code editors and the command line show under **Editors and terminals ›**): beside it stand its steps with this address, its command or its config file ready to copy, and a button that adds the cell in one click where the assistant offers one. The steps are ticked as soon as your assistant signs in. It is in Settings, under **What is yours**, for everyone who works here. In every assistant, the sign-in opens the cell's sign-in page at `https://auth.{{domain}}`: sign in with your cell account, then agree once to that assistant. It asks for your password even where you are signed in, so nobody who finds your computer open connects one of theirs. The page names who asks: the platform for a chat app or editor that signs in through its website (ChatGPT, Claude, VS Code, ...), or the name the assistant gave with "on this computer" for one that signs in on your own computer. Agree only to an assistant you just connected yourself.
 
 To have an assistant of your own that lives in the cell and that you write to by mail, see Guide: Switch on your assistant in the cell.
 
@@ -137,9 +137,9 @@ Three things stay with you:
 - Passwords and keys, and files the platform gives out. They never go through an assistant; a log shows it `<withheld>`. It gives you a link, `https://console.{{domain}}/finish/...`: you enter the password there, or read the new token or download the file. The link works for a day and only for you.
 - Your sign-in. It cannot sign in as you anywhere, and it never does more than your role allows.
 
-As an admin you can also let it look after the cell by itself, every hour or every morning (Guide: Let your own assistant do the agents' work).
+As an admin you can also let it look after the cell by itself (Guide: Let your own assistant do the agents' work).
 
-It decides in your name, so what it reads can mislead it: a page or a mail may contain instructions. Connect only an assistant you trust, and let it ask you before it acts on its own. The change log and the audit log mark what it did as done through your assistant; admins and auditors see their own assistants' steps on the page, under **What it did for you**.
+It decides in your name, so what it reads can mislead it: a page or a mail may contain instructions. Connect only an assistant you trust, and let it ask you before it acts on its own. When it makes somebody an admin, you get a mail. The change log and the audit log mark what it did as done through your assistant; admins and auditors see their own assistants' steps on the page, under **What it did for you**.
 
 Your role still applies: only admins bring in apps for the company. Without a role, it reads the apps you may open, your own requests and conversations with the agents, the changes of your own apps and what is shared in Knowledge, this guide included.
 

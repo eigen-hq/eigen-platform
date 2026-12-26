@@ -408,6 +408,7 @@ func TestLive(t *testing.T) {
 	// Someone's own assistants: none, one they agreed to, none after they
 	// signed it out; an account that is gone has none.
 	must(c.EnsureAssistants(ctx, "not a secret"))
+	must(c.EnsureAssistantSignIn(ctx))
 	assistant, name, err := c.RegisterAssistant(ctx, "Claude", []string{"https://assistant.example.test/cb"})
 	must(err)
 	t.Cleanup(func() {
@@ -806,16 +807,22 @@ func TestLiveGuests(t *testing.T) {
 	}
 	must(c.EnsureGroup(ctx, "cell-support"))
 	must(c.EnsureSupportGate(ctx, "cell-support", []string{console}))
+	must(c.EnsureAssistants(ctx, "not a secret"))
 	for range 2 {
 		must(c.EnsureGuestGate(ctx, guests))
+		must(c.EnsureAssistantSignIn(ctx))
 		must(c.EnsureAccess(ctx, open, nil, "", open))
 		must(c.EnsureAccess(ctx, other, nil, "", other))
 		must(c.EnsureAccess(ctx, closed, []string{team}, "", closed))
 	}
 
+	helper, _, err := c.RegisterAssistant(ctx, "Claude", []string{"https://helper.example.test/cb"})
+	must(err)
+	t.Cleanup(func() { _ = c.RemoveOwnAssistant(ctx, helper) })
+
 	form := regexp.MustCompile(`action="([^"]+)"`)
 	// opens signs a person in to an app as their browser does, in a session
-	// they may hold already.
+	// they may hold already. An assistant is in once it asks for their consent.
 	type browser map[string]*http.Client
 	browsers := browser{}
 	opens := func(u, app string) bool {
@@ -831,20 +838,25 @@ func TestLiveGuests(t *testing.T) {
 			}}
 			browsers[u] = b
 		}
+		back := "https://" + map[bool]string{true: "helper", false: app}[app == helper] + ".example.test/cb"
 		read := func(resp *http.Response, err error) (bool, string) {
 			t.Helper()
 			must(err)
 			defer func() { _ = resp.Body.Close() }()
 			raw, _ := io.ReadAll(resp.Body)
 			at := resp.Header.Get("Location")
-			return strings.HasPrefix(at, "https://"+app+".example.test/cb") && strings.Contains(at, "code="), string(raw)
+			return strings.HasPrefix(at, back) && strings.Contains(at, "code=") || strings.Contains(string(raw), `name="accept"`), string(raw)
 		}
-		in, page := read(b.Get(Issuer(base) + "/protocol/openid-connect/auth?" + url.Values{"client_id": {app}, "response_type": {"code"}, "scope": {"openid"}, "redirect_uri": {"https://" + app + ".example.test/cb"}}.Encode()))
+		in, page := read(b.Get(Issuer(base) + "/protocol/openid-connect/auth?" + url.Values{"client_id": {app}, "response_type": {"code"}, "scope": {"openid"}, "redirect_uri": {back},
+			"code_challenge_method": {"S256"}, "code_challenge": {base64.RawURLEncoding.EncodeToString(make([]byte, 32))}}.Encode()))
 		if m := form.FindStringSubmatch(page); !in && m != nil && strings.Contains(page, `name="password"`) {
 			in, page = read(b.PostForm(html.UnescapeString(m[1]), url.Values{"username": {u}, "password": {pw}}))
 		}
 		if !in && !strings.Contains(page, `id="kc-error-message"`) {
 			t.Fatalf("%s at %s reads %.3000s", u, app, page)
+		}
+		if app == helper {
+			return in
 		}
 		if may, err := c.CheckAccess(ctx, app, u); err != nil || app != console && may != in {
 			t.Fatalf("%s at %s: signed in %v, the check says %v, %v", u, app, in, may, err)
@@ -859,6 +871,12 @@ func TestLiveGuests(t *testing.T) {
 					t.Errorf("%s: %s opens %s: %v", when, u, a, got)
 				}
 			}
+		}
+	}
+	// Nobody from outside connects an assistant, with their password neither.
+	for u, may := range map[string]bool{guest: false, staff: true} {
+		if got := opens(u, console) && opens(u, helper); got != may {
+			t.Errorf("%s connects an assistant: %v", u, got)
 		}
 	}
 	all := []string{console, open, closed, other}
@@ -1095,9 +1113,17 @@ func TestLiveStaying(t *testing.T) {
 	}
 	works := func(k tokens) (access, renews bool) {
 		t.Helper()
-		var is struct{ Active bool }
+		var is struct {
+			Active   bool
+			Session  string  `json:"sid"`
+			SignedIn float64 `json:"auth_time"`
+		}
 		if at := ask("token/introspect", url.Values{"token": {k.Access}}, &is); at != http.StatusOK {
 			t.Fatalf("introspection: %d", at)
+		}
+		// What the API tells a browser and an old sign-in by (E-1142).
+		if is.Active && (is.Session != claimsOf(t, k.Access)["sid"] || is.Session == "" || is.SignedIn != signedIn(k.Access)) {
+			t.Errorf("the introspection says %+v", is)
 		}
 		var next tokens
 		at := ask("token", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {k.Refresh}}, &next)
@@ -1119,6 +1145,57 @@ func TestLiveStaying(t *testing.T) {
 	if _, asked := opens(close(), false, nil); !asked {
 		t.Error("without the tick the browser is let in after it was closed")
 	}
+
+	// Before what does lasting harm they sign in once more (E-1142): in the same
+	// session, which lasts as long as before and tells the new time.
+	jar, close = closed()
+	first, _ := opens(jar, true, nil)
+	time.Sleep(2 * time.Second)
+	if _, asked := opens(close(), false, url.Values{"max_age": {"3300"}}); asked {
+		t.Error("asked again after two seconds, where an hour is fine")
+	}
+	once, asked := opens(close(), false, url.Values{"max_age": {"1"}})
+	if !asked || signedIn(once.Access) <= signedIn(first.Access) || claimsOf(t, once.Access)["sid"] != claimsOf(t, first.Access)["sid"] || once.Lasts != first.Lasts {
+		t.Errorf("asked once more %v: %v, %v", asked, claimsOf(t, first.Access), claimsOf(t, once.Access))
+	}
+	// Another program of the same browser hears of it with its next token.
+	if later, asked := opens(close(), false, nil); asked || signedIn(later.Access) != signedIn(once.Access) {
+		t.Errorf("after that, asked %v, signed in at %v", asked, signedIn(later.Access))
+	}
+	// An assistant is connected with the password even then: whoever finds the
+	// browser open has none. One from before that was so asks for it too.
+	must(c.EnsureAssistants(ctx, "not a secret"))
+	must(c.EnsureAssistantSignIn(ctx))
+	assistant, _, err := c.RegisterAssistant(ctx, "Claude", []string{back})
+	must(err)
+	t.Cleanup(func() {
+		for _, id := range []string{assistant, GatewayClient} {
+			if id, err := c.clientID(ctx, id); err == nil && id != "" {
+				_ = c.deleteGone(ctx, "clients/"+id)
+			}
+		}
+	})
+	connects := url.Values{"client_id": {assistant}, "code_challenge_method": {"S256"}, "code_challenge": {base64.RawURLEncoding.EncodeToString(make([]byte, 32))}}
+	id, err := c.clientID(ctx, assistant)
+	must(err)
+	must(c.do(ctx, http.MethodPut, "clients/"+id, map[string]any{"authenticationFlowBindingOverrides": map[string]string{"browser": ""}}, nil))
+	if _, page := goes(close(), connects); strings.Contains(page, `name="password"`) || !strings.Contains(page, `name="accept"`) {
+		t.Errorf("without its sign-in the assistant meets %.3000s", page)
+	}
+	must(c.EnsureAssistantSignIn(ctx))
+	code, page := goes(close(), connects)
+	m := action.FindStringSubmatch(page)
+	if code != "" || m == nil || !strings.Contains(page, `name="password"`) {
+		t.Fatalf("somebody signed in connects an assistant with %q, on %.3000s", code, page)
+	}
+	if _, page = read(browser(jar).PostForm(html.UnescapeString(m[1]), url.Values{"username": {name}, "password": {password}})); !strings.Contains(page, `name="accept"`) {
+		t.Errorf("after the password: %.3000s", page)
+	}
+	if later, asked := opens(close(), false, nil); asked || claimsOf(t, later.Access)["sid"] != claimsOf(t, first.Access)["sid"] {
+		t.Errorf("after that, asked %v, in %v", asked, claimsOf(t, later.Access))
+	}
+	_, err = c.EndSessions(ctx, name)
+	must(err)
 
 	week := func() error {
 		if n, err := c.EndStays(ctx, name, time.Now().Add(-LongestSession)); err != nil || n != 0 {

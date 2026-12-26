@@ -2,8 +2,8 @@
   // The console: login, then the shell (cell, tabs, account) with the view
   // the path picks.
   import { onMount, tick } from "svelte";
-  import { asked, change, finishSignIn, lasts, signIn, signOut } from "./lib/api/auth";
-  import { api, ApiError, isEnded, must, noAnswer, onEnded, setCaller, type Caller } from "./lib/api/client";
+  import { asked, change, confirmed, finishSignIn, handsOver, lasts, signIn, signOut } from "./lib/api/auth";
+  import { api, ApiError, isEnded, must, noAnswer, onEnded, onWho, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
   import { say, turned } from "@cell/ui/keyboard";
   import { onAway } from "./lib/api/starts";
@@ -26,6 +26,8 @@
   import { moment } from "./shell/moment.svelte";
   import { setup } from "./shell/setup.svelte";
   import Starting from "./shell/Starting.svelte";
+  import Again from "./shell/Again.svelte";
+  import { again } from "./shell/again.svelte";
   import { asks, type Role } from "./shell/nav";
   import { ask } from "./shell/ask.svelte";
   import type { Component } from "svelte";
@@ -34,10 +36,11 @@
 
   let waiting = $state({ mail: 0, signin: 0 });
   onAway((on, what) => (waiting[what] += on ? 1 : -1));
+  onWho(again.ask);
 
   const cell = location.hostname.replace(/^console\./, "");
 
-  let screen = $state<{ kind: "loading" } | { kind: "new"; token: string } | { kind: "error"; /** What happened, where the console itself is fine. */ title?: string; message: string; /** Nothing answered: the console looks again by itself. */ away?: boolean } | { kind: "ready"; me: Caller }>({ kind: "loading" });
+  let screen = $state<{ kind: "loading" } | { kind: "new"; token: string } | { kind: "handed"; /** The page that opened this window has the sign-in. */ waited: boolean } | { kind: "error"; /** What happened, where the console itself is fine. */ title?: string; message: string; /** Nothing answered: the console looks again by itself. */ away?: boolean } | { kind: "ready"; me: Caller }>({ kind: "loading" });
   let path = $state(location.pathname);
   // The first part of the path picks the view; the rest is the view's (for
   // example /apps/<name> opens that app).
@@ -250,6 +253,8 @@
       e.preventDefault();
       navigate(a.pathname + a.hash, a);
     });
+    // The small window of somebody who signed in once more (E-1142).
+    if (handsOver((waited) => (screen = { kind: "handed", waited }))) return;
     // The link of a new cell (E-681): nobody has an account to sign in with yet.
     if (path === "/welcome") {
       screen = { kind: "new", token: location.hash.slice(1) };
@@ -276,6 +281,7 @@
           if (!setup.used) await isNew;
         }
         screen = { kind: "ready", me };
+        if (confirmed()) moment.show("happy", "Thanks, it is you. Now do it once more.");
       } catch (e) {
         broke(e);
       }
@@ -358,6 +364,13 @@
 {:else if screen.kind === "new"}
   {@const { token } = screen}
   <Page of={WELCOME}>{#snippet children(P)}<P {cell} {token} />{/snippet}</Page>
+{:else if screen.kind === "handed"}
+  <div class="notice alone" role="status">
+    <Mascot mood="happy" size={48} />
+    <h1>You are signed in.</h1>
+    {#if screen.waited}<p>Close this window. What you started goes on in the other one.</p>
+    {:else}<p>The page you came from is not open any more, and nothing has changed there.</p><a class="b p" href="/">Open the console</a>{/if}
+  </div>
 {:else if screen.kind === "error"}
   <div class="notice alone" role="alert">
     <Mascot mood="worry" size={48} />
@@ -419,6 +432,7 @@
   </Shell>
 {/if}
 <Starting {...waiting} />
+{#if again.asked}<Again {...again.asked} />{/if}
 
 <style>
   .readonly.start {

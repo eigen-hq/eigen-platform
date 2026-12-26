@@ -3426,6 +3426,11 @@ export function mock(): Plugin {
           res.setHeader("Retry-After", "2");
           return send(503, { error: "The sign-in does not answer right now", code: "sign-in-away", detail: "Mostly it restarts, which takes a minute or two. You stay signed in, and nothing is lost.", next: [{ text: "Try again in a minute." }] });
         }
+        // The cookie mock-who=old: they signed in a while ago, and what they change waits until they did it once more (E-1142).
+        if (/(?:^|; )mock-who=old/.test(req.headers.cookie ?? "") && req.method !== "GET" && !path.startsWith("/v0/identity")) {
+          res.setHeader("WWW-Authenticate", 'Bearer error="insufficient_user_authentication", max_age="3600"');
+          return send(401, { error: "Please confirm that it is you", code: "sign-in-again", detail: "You signed in over an hour ago. Before something is gone for good, costs money or makes somebody an admin, I ask once more, in case somebody else sits at your device.", next: [{ text: "Sign in once more, then it goes on." }] });
+        }
         if (path === "/v0/events") {
           res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
           res.write(": connected\n\n");
@@ -3557,6 +3562,12 @@ export function mock(): Plugin {
         }
         // The link of a new cell (E-681): /welcome#<anything>, "over" for one that ended. There is no identity here, so its sign-in is the setup
         // itself, and a new password or phone (E-933) is there at once.
+        // Somebody who signs in once more (E-1142) gets a page of it to press, in the small window.
+        const asked = new URL(req.url!, "http://x").searchParams;
+        if (path === "/v0/identity" && asked.has("max_age")) {
+          if (!asked.has("yes")) return void res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(`<!doctype html><title>Sign in</title><body style="font:16px system-ui;padding:48px"><h1>Sign in</h1><p>The cell's sign-in asks for the password here.</p><a href="${req.url!.replace(/&/g, "&amp;")}&amp;yes=1">Sign in</a>`);
+          return void res.writeHead(302, { "Set-Cookie": "mock-who=; Path=/; Max-Age=0", Location: `/?code=mock&state=${encodeURIComponent(asked.get("state") ?? "")}` }).end();
+        }
         if (path === "/v0/identity") return void res.writeHead(302, { Location: identity(new URL(req.url!, "http://x").searchParams) }).end();
         if (path === "/v0/identity/token") return send(200, { access_token: "mock", id_token: "mock", expires_in: 1e9 });
         if (path === "/v0/login") return send(200, { issuer: "", authorizationEndpoint: `http://${req.headers.host}/v0/identity`, tokenEndpoint: "/v0/identity/token", endSessionEndpoint: "", clientId: "cell-console", redirectUri: "", scope: "openid" });

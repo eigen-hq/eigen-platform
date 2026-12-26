@@ -186,6 +186,9 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 				Evidence: "/v0/changes/" + cr.Name}
 		}
 		if decision == "Approved" {
+			if err := s.recentFor(r.Context(), c, cr.Spec); err != nil {
+				return err
+			}
 			if err := s.approving(r.Context(), c, mine, cr, revision); err != nil {
 				return err
 			}
@@ -252,6 +255,9 @@ func (s *Server) approveChange(w http.ResponseWriter, r *http.Request, c *Caller
 	}
 	var rule *cellv1.CommandRule
 	if req.Trust != nil {
+		if err := s.recent(r.Context(), c, today); err != nil {
+			return err
+		}
 		var err error
 		if rule, err = s.trusting(r.Context(), c, r.PathValue("name"), req.Trust.Open); err != nil {
 			return err

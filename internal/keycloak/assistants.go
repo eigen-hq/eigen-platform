@@ -40,6 +40,11 @@ const (
 	// mappings only to a person who holds one of its roles, so on one scope
 	// everyone else would lose the audience too.
 	accessScope = "cell-assistant-access"
+	// assistantFlow is how somebody signs in to connect an assistant: as
+	// everywhere, but with the password each time, also where the browser is
+	// signed in (E-1142). An assistant works on in their name for long, and
+	// whoever finds their computer open could connect one of their own.
+	assistantFlow = "cell-assistant"
 	// registeredAttr is when an assistant's client registered, in Unix
 	// seconds: an unused one goes a day later (PruneAssistants).
 	registeredAttr = "cell.registered"
@@ -176,6 +181,49 @@ func (c *Client) EnsureAssistants(ctx context.Context, secret string) error {
 		audienceMapper("platform audience", PlatformClient), audienceMapper("gateway audience", GatewayClient))
 }
 
+// EnsureAssistantSignIn makes the sign-in to connect an assistant, and has
+// every assistant there is use it. Like an app open to everyone who works here
+// it turns away support and guests.
+func (c *Client) EnsureAssistantSignIn(ctx context.Context) error {
+	flow, err := c.ensureAppFlow(ctx, assistantFlow)
+	if err != nil {
+		return err
+	}
+	const standing = "auth-cookie"
+	step, err := c.flowProvider(ctx, assistantFlow, standing, "")
+	if err != nil {
+		return err
+	}
+	if step == nil {
+		return fmt.Errorf("keycloak: flow %q lacks its step %q", assistantFlow, standing)
+	}
+	if err := c.require(ctx, assistantFlow, step, "DISABLED"); err != nil {
+		return err
+	}
+	if err := c.asksFor(ctx, assistantFlow, everyoneRole); err != nil {
+		return err
+	}
+	if err := c.gateFlow(ctx, assistantFlow); err != nil {
+		return err
+	}
+	if err := c.guestGate(ctx, assistantFlow); err != nil {
+		return err
+	}
+	all, err := c.assistantClients(ctx)
+	if err != nil {
+		return err
+	}
+	for _, k := range all {
+		if k.Flows["browser"] == flow {
+			continue
+		}
+		if err := c.do(ctx, http.MethodPut, "clients/"+k.ID, map[string]any{"authenticationFlowBindingOverrides": map[string]string{"browser": flow}}, nil); err != nil && !notFound(err) {
+			return err
+		}
+	}
+	return nil
+}
+
 // ensureScope returns the id of the client scope name, made with attrs
 // when there is none.
 func (c *Client) ensureScope(ctx context.Context, name string, attrs map[string]string) (string, error) {
@@ -215,8 +263,8 @@ func (c *Client) RegisterAssistant(ctx context.Context, clientName string, redir
 }
 
 // createAssistant makes an assistant's client: public, code with PKCE,
-// consent asked, no full scope, five-minute tokens, and the two scopes all
-// assistants share.
+// the password and the consent asked, no full scope, five-minute tokens, and
+// the two scopes all assistants share.
 func (c *Client) createAssistant(ctx context.Context, clientID, name string, redirects []string, attrs map[string]string) error {
 	var sids []string
 	for _, s := range []string{assistantScope, accessScope} {
@@ -229,6 +277,13 @@ func (c *Client) createAssistant(ctx context.Context, clientID, name string, red
 		}
 		sids = append(sids, sid)
 	}
+	flow, err := c.flowID(ctx, assistantFlow)
+	if err == nil && flow == "" { // the cell starts: without it the cookie alone would do
+		err = fmt.Errorf("sign-in flow %q: %w", assistantFlow, ErrNotFound)
+	}
+	if err != nil {
+		return err
+	}
 	a := map[string]string{
 		"pkce.code.challenge.method": "S256",
 		"access.token.lifespan":      strconv.Itoa(int(AssistantTokenValidity.Seconds())),
@@ -240,6 +295,7 @@ func (c *Client) createAssistant(ctx context.Context, clientID, name string, red
 		"standardFlowEnabled": true, "consentRequired": true, "directAccessGrantsEnabled": false,
 		"implicitFlowEnabled": false, "serviceAccountsEnabled": false, "fullScopeAllowed": false,
 		"redirectUris": redirects, "webOrigins": []string{"+"}, "attributes": a,
+		"authenticationFlowBindingOverrides": map[string]string{"browser": flow},
 	})
 	if err != nil {
 		return err
@@ -258,6 +314,20 @@ type assistantRep struct {
 	ClientID   string            `json:"clientId"`
 	Name       string            `json:"name"`
 	Attributes map[string]string `json:"attributes"`
+	Flows      map[string]string `json:"authenticationFlowBindingOverrides"`
+}
+
+// assistantClients are the clients of all assistants.
+func (c *Client) assistantClients(ctx context.Context) ([]assistantRep, error) {
+	var cs []assistantRep
+	for _, start := range []string{AssistantPrefix, "https://"} {
+		var some []assistantRep
+		if err := c.do(ctx, http.MethodGet, "clients?search=true&max=1000&clientId="+esc(start), nil, &some); err != nil {
+			return nil, err
+		}
+		cs = append(cs, some...)
+	}
+	return slices.DeleteFunc(cs, func(k assistantRep) bool { return !IsAssistant(k.ClientID) }), nil
 }
 
 // Assistant is one of a person's assistants: a client they agreed to.
@@ -399,18 +469,14 @@ func (c *Client) SignOutAssistants(ctx context.Context, username string) (int, e
 // a time and have no sign-in left, and returns how many went. Registration
 // is open to anyone, so this bounds what it leaves behind.
 func (c *Client) PruneAssistants(ctx context.Context, before time.Time) (int, error) {
-	var cs []assistantRep
-	for _, start := range []string{AssistantPrefix, "https://"} {
-		var some []assistantRep
-		if err := c.do(ctx, http.MethodGet, "clients?search=true&max=1000&clientId="+esc(start), nil, &some); err != nil {
-			return 0, err
-		}
-		cs = append(cs, some...)
+	cs, err := c.assistantClients(ctx)
+	if err != nil {
+		return 0, err
 	}
 	n := 0
 	for _, k := range cs {
 		at, err := strconv.ParseInt(k.Attributes[registeredAttr], 10, 64)
-		if !IsAssistant(k.ClientID) || err != nil || !time.Unix(at, 0).Before(before) {
+		if err != nil || !time.Unix(at, 0).Before(before) {
 			continue
 		}
 		used := false

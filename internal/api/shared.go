@@ -37,10 +37,10 @@ type Shared interface {
 	PruneShared(ctx context.Context, prefix string, age time.Duration) error
 }
 
-// PruneShared drops what no pod needs any more: sign-ins never finished
-// and links and downloads that ended among it.
+// PruneShared drops what no pod needs any more: sign-ins never finished,
+// links and downloads that ended and when somebody signed in last.
 func (s *Server) PruneShared(ctx context.Context) error {
-	return errors.Join(s.shared().PruneShared(ctx, signinState, signinFor), s.shared().PruneShared(ctx, handoffState, handoffKept), s.shared().PruneShared(ctx, passState, passFor))
+	return errors.Join(s.shared().PruneShared(ctx, signinState, signinFor), s.shared().PruneShared(ctx, handoffState, handoffKept), s.shared().PruneShared(ctx, passState, passFor), s.shared().PruneShared(ctx, againState, today))
 }
 
 // shared is Shared, or this process's memory without it.

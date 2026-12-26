@@ -88,8 +88,9 @@ for (const [what, path, press, said] of SAID)
 
 // What opens over a page, not the next scene of one.
 for (const place of OPENED.filter((p) => p.only !== "phone" && p.scope !== "main"))
-  test(`By keyboard: ${place.name}`, async ({ page }, info) => {
+  test(`By keyboard: ${place.name}`, async ({ page, context, baseURL }, info) => {
     const found = new Found(place.name), over = page.locator(place.scope!).first();
+    if (place.cookie) await context.addCookies([{ ...place.cookie, url: baseURL! }]);
     await visit(page, place);
     const opener = (await place.opener!(page).elementHandle())!;
     const open = async () => {

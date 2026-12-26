@@ -208,6 +208,11 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 	if err := s.fromTask(ctx, c, &spec); err != nil {
 		return nil, err
 	}
+	if c.Role != RoleAgent {
+		if err := s.recentFor(ctx, c, spec); err != nil {
+			return nil, err
+		}
+	}
 	// why a person decides on an agent's change (E-690).
 	why := ""
 	var run *metav1.Time
@@ -382,10 +387,17 @@ func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpe
 	tries := target != nil && target.Spec.CopyOf != nil
 	// A command that only reads changes nothing to repeat (E-531).
 	reads := spec.Command.Reads()
+	within, err := s.changeWithin(*spec, target)
+	if err != nil {
+		return "", nil, err
+	}
+	old := false // what they asked for is no yes to this (E-1142)
 	if ok, err := s.asksFor(ctx, task.Asked, *spec, target); err != nil {
 		return "", nil, err
 	} else if ok && task.Asked.byAdmin() {
-		spec.AskedFor = task.Asked.Words
+		if old = !task.Asked.yesTo(within); !old {
+			spec.AskedFor = task.Asked.Words
+		}
 	}
 	switch {
 	case tries || reads:
@@ -403,6 +415,9 @@ func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpe
 	}
 	judged = &cellv1.App{}
 	if why, err := s.whyPerson(ctx, *spec, task, judged); err != nil || why != "" {
+		if err == nil && old {
+			why = "whoever asked for it signed in on an earlier day, and it gives rights or cannot be undone"
+		}
 		return why, nil, err
 	}
 	spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyAutonomy, &metav1.Time{Time: s.now()}

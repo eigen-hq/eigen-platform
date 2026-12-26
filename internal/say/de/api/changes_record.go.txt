@@ -46,6 +46,9 @@ the app's last change applied itself and failed
 a person set the agent to ask first
   Jemand hat eingestellt, dass der Agent erst fragt
 
+whoever asked for it signed in on an earlier day, and it gives rights or cannot be undone
+  Wer darum gebeten hat, war seit einem früheren Tag angemeldet, und es gibt Rechte oder lässt sich nicht zurücknehmen
+
 // {action}: call | command | direct | install | isolate | password | reconnect | remove | restart | restore | update
 // {name2}: commit watch
 // {warn}: …
