@@ -7,6 +7,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -244,6 +245,7 @@ func (s *Server) waitingBudget(ctx context.Context, add func(inboxItem)) error {
 	if sp.Reached && by[ofAll+"/"] == nil {
 		by[ofAll+"/"] = &held{gone: &gone{ofAll, "", sp.All, b.Monthly}, since: s.now()}
 	}
+	everyone := sync.OnceValues(func() (peopleNow, error) { return s.peopleNow(ctx) })
 	for _, key := range slices.Sorted(maps.Keys(by)) {
 		h := by[key]
 		title := "The AI budget for this month is used up"
@@ -251,7 +253,7 @@ func (s *Server) waitingBudget(ctx context.Context, add func(inboxItem)) error {
 		case ofAgent:
 			title = "The agent " + h.name + " has used up its budget for this month"
 		case ofDepartment:
-			now, err := s.peopleNow(ctx)
+			now, err := everyone()
 			if err != nil {
 				return err
 			}
