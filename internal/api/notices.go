@@ -626,7 +626,13 @@ func (s *Server) tellThem(ctx context.Context, t *teller, items []inboxItem) err
 	if !t.morning() || t.mail == nil || t.to.Email == "" {
 		return failed
 	}
-	return errors.Join(failed, s.post(ctx, *t.mail, []cell.Reader{reader(*t.to)}, s.morningLetter(items, t.now)))
+	if err := s.post(ctx, *t.mail, []cell.Reader{reader(*t.to)}, s.morningLetter(items, t.now)); err != nil {
+		return errors.Join(failed, err)
+	}
+	if failed != nil { // they know by mail: said again it would come every few minutes
+		s.log().Warn("no browser took the word of the morning, the mail did", "person", t.to.UID, "error", failed)
+	}
+	return nil
 }
 
 // said is the title of an item in a language. The platform's own has its

@@ -358,6 +358,14 @@ func TestTheWordInTheMorning(t *testing.T) {
 		t.Errorf("the mail says\n%s", letter)
 	}
 	expect("five minutes later", at(29, 7, 5))
+	// A push service that is down costs nobody ten mails.
+	if err := h.server.Notices.SetHeard(ctx, "uid-"+anna, store.Heard{Morning: "2026-12-28"}); err != nil {
+		t.Fatal(err)
+	}
+	phones.down = true
+	expect("no phone takes it", at(29, 7, 10), "anna@example.com 2 things wait for you")
+	expect("and the mail said it once", at(29, 7, 15))
+	phones.down = false
 
 	angry := task("4", "Berger is waiting on the phone", `,"priority":1`)
 	waits(anna, offer, call, angry)
