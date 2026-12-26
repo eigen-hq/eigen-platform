@@ -25,11 +25,11 @@ Your export from {@utc} is complete. What people changed since stays behind: exp
 Mail from outside waits at its senders since {@utc}; they try again for a few days. If you stay after all, take mail again.
   Mails von außen warten seit dem {utc} beim Absender. Er versucht es noch ein paar Tage lang. Bleibst du doch hier, klick auf „Mails wieder annehmen“.
 
-On each machine in this order, the joined ones first and the server last. Each removes everything of the cell there and proves that nothing is left.
-  Führe den Befehl auf jedem Server aus, in dieser Reihenfolge: zuerst auf den später hinzugefügten, zuletzt auf dem ersten. Er entfernt dort alles von der Plattform und weist nach, dass nichts übrig ist.
+On the server. It removes everything of the cell there and on the machines that joined it, and proves that nothing is left. Your backups and exports stay.
+  Führe den Befehl auf dem ersten Server aus. Er entfernt dort und auf den später hinzugefügten Servern alles von der Plattform und weist nach, dass nichts übrig ist. Deine Backups und Exporte bleiben.
 
-On the server. It removes everything of the cell there and proves that nothing is left.
-  Führe den Befehl auf dem Server aus. Er entfernt dort alles von der Plattform und weist nach, dass nichts übrig ist.
+On the server. It removes everything of the cell there and proves that nothing is left. Your backups and exports stay.
+  Führe den Befehl auf dem Server aus. Er entfernt dort alles von der Plattform und weist nach, dass nichts übrig ist. Deine Backups und Exporte bleiben.
 
 End your plan at {name}
   Deinen Tarif bei {name} kündigen

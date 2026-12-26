@@ -265,6 +265,9 @@ Move to a new server
 Leave for good
   Endgültig gehen
 
+Stop or delete it
+  Anhalten oder löschen
+
 [label] backups
   Backups
 
@@ -300,6 +303,12 @@ Move the cell, or leave
 
 moving the whole cell to a new server, or leaving for good
   Umzug der ganzen Plattform auf einen neuen Server oder endgültiger Abschied
+
+Stop or delete the cell
+  Plattform anhalten oder löschen
+
+stopping the whole cell or deleting it, and what stays
+  das Anhalten oder Löschen der ganzen Plattform und was davon bleibt
 
 Take it along, or bring a cell here
   Mitnehmen oder hierher holen

@@ -425,6 +425,11 @@ rules:
     resources: [configmaps]
     resourceNames: [cell-setup]
     verbs: [get, patch]
+  # An admin's order to end the cell (E-1430).
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [cell-end]
+    verbs: [get, patch]
   # Web access for agents (E-359): on or off.
   - apiGroups: [""]
     resources: [configmaps]
@@ -793,6 +798,14 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: cell-setup
+  namespace: cell-system
+---
+# An admin's order to end the cell (E-1430); ships without data, so an update
+# keeps it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cell-end
   namespace: cell-system
 ---
 # The model provider (E-80): the API reads what the operator tells about it

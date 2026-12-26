@@ -21,7 +21,7 @@
 
   type S = components["schemas"];
   type For = "move" | "leave";
-  let { apps = [], what = $bindable("move"), ontarget }: { apps?: S["App"][]; what?: For; ontarget?: () => void } = $props();
+  let { apps = [], what = $bindable("move"), ontarget, onend }: { apps?: S["App"][]; what?: For; ontarget?: () => void; onend?: () => void } = $props();
 
   let plan = $state<S["MoveOutPlan"] | null>(null);
   let failed = $state<unknown>(null);
@@ -131,7 +131,10 @@
         {#if s.machines?.length && s.machines.length > 1}
           <ol class="order" aria-label="In this order">{#each s.machines as m, k (m)}<li><b>{k + 1}</b>{machineName(m)}</li>{/each}</ol>
         {/if}
-        {#if s.id === "end"}<p class="proof"><Icon name="check" size={13} />Each machine ends with its proof: what went, and that nothing is left.</p>{/if}
+        {#if s.id === "end"}
+          {#if plan.for === "leave" && onend}<div class="acts"><button class="b" onclick={onend}>Or do it from here</button></div>{/if}
+          <p class="proof"><Icon name="check" size={13} />It ends with its proof: what went, and that nothing is left.</p>
+        {/if}
         {#if s.id === "plan" && plan.plan}<div class="acts"><a class="b" href={plan.plan.url} target="_blank" rel="noreferrer">Open {plan.plan.name} <Icon name="out" size={13} /></a></div>{/if}
       </Step>
     {/each}

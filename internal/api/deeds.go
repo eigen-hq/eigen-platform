@@ -228,6 +228,20 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 
 	case "removeMachine":
 		return deed{"Take the machine " + name + " out of the cell", "What runs on it moves to the other machines first. After that nothing of the cell is on it."}
+	case "endCell":
+		d := deed{"End the whole cell, for everyone", "Every app, the sign-in and the mail stop. The data stays on the server, and the installation command there brings everything back."}
+		switch stays := text("stays"); stays {
+		case "backups":
+			d.Says = "End the whole cell and delete the data on its servers"
+			d.Means = "Every app, the sign-in and the mail stop for everyone. Only the backups stay: with the emergency sheet they bring the cell back on any server."
+			if t, err := s.backupTarget(ctx); err == nil && !t.Configured {
+				d.Means = "Every app, the sign-in and the mail stop for everyone. The cell has no backups, so nothing brings anything back."
+			}
+		case "nothing":
+			d.Says = "End the whole cell and delete everything, the backups and exports too"
+			d.Means = "Every app, the sign-in and the mail stop for everyone. Nobody can bring anything back afterwards."
+		}
+		return d
 	case "declareGone":
 		return deed{"Give up the machine " + name + " for good", "Its apps start again on the other machines. What only it held comes back from the newest backup, and is lost where there is none."}
 	case "removeLeftover":

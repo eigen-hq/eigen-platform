@@ -124,6 +124,33 @@ func (s *Server) moveOutPlan(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	return nil
 }
 
+// hostPlan is the plan at whoever hosts the cell; nil on the company's own servers.
+func (s *Server) hostPlan(ctx context.Context) (*planView, cell.Hosting, error) {
+	cm, err := s.systemConfig(ctx, cell.HostingProfile)
+	if err != nil || cm == nil {
+		return nil, cell.Hosting{}, err
+	}
+	h, err := cell.ReadHosting(cm.Data)
+	if err != nil || h.PlanURL == "" {
+		return nil, h, err
+	}
+	return &planView{Name: h.PlanName, URL: h.PlanURL}, h, nil
+}
+
+// serverLast names the machines in the order a cell ends on them.
+func serverLast(nodes []corev1.Node) []string {
+	joined, server := []string{}, []string{}
+	for i := range nodes {
+		if v := viewNode(&nodes[i]); v.Role == "server" {
+			server = append(server, v.Name)
+		} else {
+			joined = append(joined, v.Name)
+		}
+	}
+	slices.Sort(joined)
+	return append(joined, server...)
+}
+
 func (s *Server) outFacts(ctx context.Context, what string) (outFacts, error) {
 	f := outFacts{installer: cell.InstallerURL, now: s.now()}
 	switch what {
@@ -143,21 +170,15 @@ func (s *Server) outFacts(ctx context.Context, what string) (outFacts, error) {
 	} else if o != nil {
 		f.mail, f.paused = o.domain, o.paused
 	}
-	if cm, err := s.systemConfig(ctx, cell.HostingProfile); err != nil {
+	var h cell.Hosting
+	if f.plan, h, err = s.hostPlan(ctx); err != nil {
 		return f, err
-	} else if cm != nil {
-		h, err := cell.ReadHosting(cm.Data)
+	} else if f.plan != nil {
+		t, err := s.backupTarget(ctx)
 		if err != nil {
 			return f, err
 		}
-		if h.PlanURL != "" {
-			f.plan = &planView{Name: h.PlanName, URL: h.PlanURL}
-			t, err := s.backupTarget(ctx)
-			if err != nil {
-				return f, err
-			}
-			f.hostsTo = h.HostsTarget(t.Where)
-		}
+		f.hostsTo = h.HostsTarget(t.Where)
 	}
 	var exports cellv1.ExportList
 	if err := s.Kube.List(ctx, &exports); err != nil {
@@ -202,16 +223,7 @@ func (s *Server) outFacts(ctx context.Context, what string) (outFacts, error) {
 	if err := s.Kube.List(ctx, &nodes); err != nil {
 		return f, err
 	}
-	var server []string
-	for i := range nodes.Items {
-		if v := viewNode(&nodes.Items[i]); v.Role == "server" {
-			server = append(server, v.Name)
-		} else {
-			f.machines = append(f.machines, v.Name)
-		}
-	}
-	slices.Sort(f.machines)
-	f.machines = append(f.machines, server...)
+	f.machines = serverLast(nodes.Items)
 	if f.left, err = s.exportLeft(ctx, nil); err != nil {
 		return f, err
 	}
@@ -284,11 +296,12 @@ func outPlan(f outFacts) moveOutPlan {
 	}
 	p.Steps = append(p.Steps, exp)
 
-	end := moveOutStep{ID: "end", Where: "machines", Command: "sudo cell-remove", Machines: f.machines, Minutes: len(f.machines)}
+	// The server takes it off the machines that joined first (E-1430).
+	end := moveOutStep{ID: "end", Where: "machines", Command: "sudo cell-remove --purge", Machines: f.machines[max(len(f.machines)-1, 0):], Minutes: 2 * len(f.machines)}
 	if len(f.machines) > 1 {
-		end.Says = "On each machine in this order, the joined ones first and the server last. Each removes everything of the cell there and proves that nothing is left."
+		end.Says = "On the server. It removes everything of the cell there and on the machines that joined it, and proves that nothing is left. Your backups and exports stay."
 	} else {
-		end.Says = "On the server. It removes everything of the cell there and proves that nothing is left."
+		end.Says = "On the server. It removes everything of the cell there and proves that nothing is left. Your backups and exports stay."
 	}
 	// On a host's servers nobody of the company has root: the host ends the
 	// cell there, once the plan ends.

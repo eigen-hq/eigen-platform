@@ -129,6 +129,9 @@ func TestFinalDeeds(t *testing.T) {
 		{op: "deleteTask", path: "name=bens", want: "Delete the conversation of Ben “Why does the printer on the second floor not take my file, and who can help me…” from 2026-11-18 02:00 UTC for good. Every word, file and step in it goes, and nothing brings them back. What came of it stays as it is."},
 		{op: "deleteTask", path: "name=private", want: "Delete a conversation with the agents for good. Every word, file and step in it goes, and nothing brings them back. What came of it stays as it is."},
 
+		{op: "endCell", body: `{"stays":"data"}`, want: "End the whole cell, for everyone. Every app, the sign-in and the mail stop. The data stays on the server, and the installation command there brings everything back."},
+		{op: "endCell", body: `{"stays":"backups"}`, want: "End the whole cell and delete the data on its servers. Every app, the sign-in and the mail stop for everyone. Only the backups stay: with the emergency sheet they bring the cell back on any server."},
+		{op: "endCell", body: `{"stays":"nothing"}`, want: "End the whole cell and delete everything, the backups and exports too. Every app, the sign-in and the mail stop for everyone. Nobody can bring anything back afterwards."},
 		{op: "removeMachine", path: "name=node-2", want: "Take the machine node-2 out of the cell. What runs on it moves to the other machines first. After that nothing of the cell is on it."},
 		{op: "declareGone", path: "name=node-2", want: "Give up the machine node-2 for good. Its apps start again on the other machines. What only it held comes back from the newest backup, and is lost where there is none."},
 		{op: "removeLeftover", path: "name=notes", want: "Delete the data that notes left behind when it was removed. It is gone from the cell for good. Its backup of 2026-11-18 02:00 UTC stays."},

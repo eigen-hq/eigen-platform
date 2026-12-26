@@ -250,6 +250,28 @@ export function moves(c: Cell, domain: string, method: string, a: string, b: str
   throw new Refused(404, `No route ${method} /v0/${[a, b, d].filter(Boolean).join("/")}.`);
 }
 
+const serverLast = (c: Cell) => [...c.nodes.filter((n) => n.role !== "server").map((n) => n.name).sort(), ...c.nodes.filter((n) => n.role === "server").map((n) => n.name)];
+
+// Ending the cell (E-1430). An order that lets nothing stay fails after a
+// few seconds, so that this can be seen too; the others stay under way.
+let ending: S["EndPlan"]["ordered"];
+export function endPlan(c: Cell, domain: string, hosted: boolean, by: string, order?: { stays: "data" | "backups" | "nothing"; domain: string }): S["EndPlan"] {
+  exports ??= seed(domain);
+  if (order) {
+    if (order.domain.toLowerCase() !== domain) throw new Refused(400, `That is not this cell's address | Typing it makes sure that the right cell ends. | Type ${domain} and try again.`);
+    ending = { stays: order.stays, by, at: at(0) };
+  }
+  const failed = ending?.stays === "nothing" && Date.now() - Date.parse(ending.at) > 8000;
+  const t = c.backupTarget;
+  return {
+    domain, machines: serverLast(c), backups: t.configured ? t.where : undefined, places: (t.places ?? []).map((p) => p.title), exports: exports.length,
+    plan: hosted ? { name: "Example Hosting", url: "https://hosting.example/account" } : undefined,
+    command: "curl -fsSL https://get.eigen-platform.com | bash",
+    ordered: failed ? undefined : ending,
+    failed: failed ? { what: "The storage did not delete all of the backups. The cell and its data are still here, part of the backups may be gone.", todo: "Look at the storage whether something protects them from being deleted, then try again. Or let the backups stay and delete them there yourself.", raw: "AccessDenied: object is locked until 2027-01-31" } : undefined,
+  };
+}
+
 // The plan for moving the whole cell or leaving for good (E-616), as the
 // API works it out: here from the newest complete export, this cell's two
 // machines and its own mail server. With MOCK_HOSTED a host runs it, whose
@@ -272,7 +294,7 @@ export function outPlan(c: Cell, domain: string, leave: boolean, hosted: boolean
   const fresh = !!x && Date.now() - Date.parse(x.completed!) < DAY && (!mail || (!!paused && x.started! >= paused));
   const utc = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
   const bring = 2 + Math.floor(takes.bytes / (30 * MB) / 60);
-  const machines = [...c.nodes.filter((n) => n.role !== "server").map((n) => n.name).sort(), ...c.nodes.filter((n) => n.role === "server").map((n) => n.name)];
+  const machines = serverLast(c);
   const steps: S["MoveOutPlan"]["steps"] = [
     {
       id: "export", title: "Take the final export", where: "here", minutes: exportMin, state: fresh ? "done" : "later",
@@ -283,8 +305,8 @@ export function outPlan(c: Cell, domain: string, leave: boolean, hosted: boolean
         (paused ? ` Mail from outside waits at its senders since ${utc(paused)}; they try again for a few days. If you stay after all, take mail again.` : ""),
     },
   ];
-  const end = { id: "end" as const, where: "machines" as const, state: "later" as const, command: "sudo cell-remove", machines, minutes: machines.length,
-    says: "On each machine in this order, the joined ones first and the server last. Each removes everything of the cell there and proves that nothing is left." };
+  const end = { id: "end" as const, where: "machines" as const, state: "later" as const, command: "sudo cell-remove --purge", machines: machines.slice(-1), minutes: 2 * machines.length,
+    says: `On the server. It removes everything of the cell there${machines.length > 1 ? " and on the machines that joined it," : ""} and proves that nothing is left. Your backups and exports stay.` };
   const host = "Example Hosting";
   if (hosted)
     steps.unshift({

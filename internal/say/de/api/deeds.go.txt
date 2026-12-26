@@ -153,6 +153,27 @@ Take the machine {name} out of the cell
 What runs on it moves to the other machines first. After that nothing of the cell is on it.
   Was darauf läuft, zieht zuerst auf die anderen Server um. Danach liegt darauf nichts mehr von euch.
 
+End the whole cell, for everyone
+  Die ganze Plattform beenden, für alle
+
+Every app, the sign-in and the mail stop. The data stays on the server, and the installation command there brings everything back.
+  Alle Apps, die Anmeldung und die Mails hören auf. Die Daten bleiben auf dem Server, und der Installationsbefehl bringt dort alles zurück.
+
+End the whole cell and delete the data on its servers
+  Die ganze Plattform beenden und die Daten auf ihren Servern löschen
+
+Every app, the sign-in and the mail stop for everyone. Only the backups stay: with the emergency sheet they bring the cell back on any server.
+  Alle Apps, die Anmeldung und die Mails hören für alle auf. Nur die Backups bleiben: Mit dem Notfallblatt kommt die Plattform daraus auf jedem Server zurück.
+
+Every app, the sign-in and the mail stop for everyone. The cell has no backups, so nothing brings anything back.
+  Alle Apps, die Anmeldung und die Mails hören für alle auf. Es gibt keine Backups, also lässt sich nichts zurückholen.
+
+End the whole cell and delete everything, the backups and exports too
+  Die ganze Plattform beenden und alles löschen, auch die Backups und Exporte
+
+Every app, the sign-in and the mail stop for everyone. Nobody can bring anything back afterwards.
+  Alle Apps, die Anmeldung und die Mails hören für alle auf. Danach kann niemand mehr etwas zurückholen.
+
 Give up the machine {name} for good
   Den Server {name} endgültig aufgeben
 

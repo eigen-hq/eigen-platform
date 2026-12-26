@@ -60,12 +60,17 @@ if [ -n "${CELL_SETTINGS_FILE:-}" ]; then
 fi
 settings_ok
 saved=(CELL_DOMAIN CELL_APPS_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER CELL_STORAGE CELL_NODE_IP CELL_INGRESS_IP CELL_PUBLIC_IP CELL_NAMES_URL CELL_REPO CELL_UPDATES)
-ui '\n  %s%s the cell%s %s%s%s\n\n' "$ui_bold" "$action" "$ui_off" "$ui_dim" "$version" "$ui_off"
+# Data that stayed here when its cell was removed (E-1430): this run goes on
+# with it, as an update of a cell that stood still.
+kept=$(sed -n 's/^SINCE=//p' /etc/cell/kept 2>/dev/null) || kept=""
+ui '\n  %s%s the cell%s %s%s%s\n\n' "$ui_bold" "$([ -n "$kept" ] && echo "Bringing back" || echo "$action")" "$ui_off" "$ui_dim" "$version" "$ui_off"
+[ -z "$kept" ] || ui '  With everything it left on this machine on %s.\n  For an empty cell instead, stop here and run sudo cell-remove --purge first.\n\n' "$kept"
 
 # A lost cell comes back with the code of its emergency sheet (E-905). It
 # stays here until the cell is ready, so a run that stopped goes on with it.
 recovery=/etc/cell/recovery.env
 if [ -n "${CELL_RECOVERY_CODE:-}" ] && [ ! -f "$recovery" ]; then
+  [ -z "$kept" ] || refuse "the data of a cell is still on this machine, since $kept. Install without the code to go on with it, or delete it with sudo cell-remove --purge and run this again"
   [ "$action" = Installing ] || refuse "a cell runs here already: a recovery code brings a lost cell back on a new server"
   recovery_open "$CELL_RECOVERY_CODE" "$recovery" || refuse "CELL_RECOVERY_CODE is not the whole code of an emergency sheet: copy it again, from its first to its last character"
 elif [ "$action" = Installing ] && [ -t 0 ] && [ ! -f "$recovery" ] && [ -z "${CELL_DOMAIN:-}${CELL_NAME:-}${CELL_NAMES_LABEL:-}" ]; then
@@ -157,6 +162,15 @@ if [ -f "$recovery" ] && [ ! -f "$settings" ]; then
     ! CELL_DOMAIN=$name lost_cell_answers "$at" ||
       die "the cell $name still runs, on the server with the address $at. Two cells on the same backups would ruin them. If it works again, you do not need a new one: open https://console.$name. If you want this server to take its place, switch the old one off first and run this again."
   done
+fi
+
+# Nor beside the server it moved to while its data waited here.
+if [ -n "$kept" ]; then
+  name=$CELL_DOMAIN
+  [ -n "$name" ] || name=$(sed -n 's/^CELL_NAMES_DOMAIN=//p' /etc/cell/names.env | tr -d "'\"")
+  at=$(getent ahostsv4 "api.$name" | awk 'NR == 1 {print $1}') || true
+  ! CELL_DOMAIN=$name lost_cell_answers "$at" ||
+    die "the cell $name runs on another server now, with the address $at. Two of it would ruin its backups. If that one is the one you use, delete what is left here with sudo cell-remove --purge. If this one should take its place, switch the other one off first and run this again."
 fi
 
 if [ "$CELL_TLS" = acme ] && [ -n "$CELL_DOMAIN" ]; then
@@ -371,6 +385,7 @@ ui '  %-11s %s\n' Console "https://console.$CELL_DOMAIN"
 ui '  %-11s %s\n' "Start page" "https://start.$CELL_DOMAIN, for everyone who works here"
 [ -z "${CELL_INVITED:-}" ] || ui '  %-11s %s\n' Invite "sent to $CELL_ADMIN_EMAIL"
 if [ -f "$recovery" ]; then ui '  %-11s %s\n' Apps "come back by themselves with their data: watch them in the console under Backups"
+elif [ -n "$kept" ]; then ui '  %-11s %s\n' Back "with the people, the apps and the data from before; the apps start one after the other"
 elif [ -n "${CELL_MOVED:-}" ]; then ui '  %-11s %s\n' Moving "the people are here; the apps come in with their data, see the console under Backups"; fi
 if [ "${CELL_HOSTING:-}" = none ]; then
   ui '  %-11s %s\n' "Handed over" "the host's plan and support account are gone. Still here, and only you know whose:"
@@ -469,6 +484,6 @@ gateway=gateway.networking.k8s.io groups=groupsnapshot.storage.k8s.io
   note "could not take unused kinds away: the next update tries again"
 # The secrets this run got are in the cell now: their file goes.
 [ -z "${CELL_SETTINGS_FILE:-}" ] || rm -f "$CELL_SETTINGS_FILE"
-rm -f "$recovery"
+rm -f "$recovery" /etc/cell/kept
 report ready
 ui '\n'

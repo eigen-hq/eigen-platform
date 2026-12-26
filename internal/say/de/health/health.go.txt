@@ -218,8 +218,8 @@ Job {failed} in cell-system says why
 reading what the naming service took: {error}
   was der Namensdienst übernommen hat, ließ sich nicht lesen: {error}
 
-the cell moved: another server holds its name since {@utc}. End this one: sudo cell-remove on each of its machines. To stay here instead, run on its first machine sudo k3s kubectl -n cell-system delete configmap cell-names-address and it takes its name back within ten minutes
-  die Plattform ist umgezogen: Seit dem {utc} hat ein anderer Server ihren Namen. Beende diese hier mit sudo cell-remove auf jedem ihrer Server. Soll sie stattdessen hier bleiben, führe auf ihrem ersten Server sudo k3s kubectl -n cell-system delete configmap cell-names-address aus. Dann holt sie sich ihren Namen in spätestens zehn Minuten zurück
+the cell moved: another server holds its name since {@utc}. End this one: sudo cell-remove --purge on its first machine. To stay here instead, run on its first machine sudo k3s kubectl -n cell-system delete configmap cell-names-address and it takes its name back within ten minutes
+  die Plattform ist umgezogen: Seit dem {utc} hat ein anderer Server ihren Namen. Beende diese hier mit sudo cell-remove --purge auf ihrem ersten Server. Soll sie stattdessen hier bleiben, führe auf ihrem ersten Server sudo k3s kubectl -n cell-system delete configmap cell-names-address aus. Dann holt sie sich ihren Namen in spätestens zehn Minuten zurück
 
 the naming service did not take the cell's address since {@utc}; it takes the cell's name away after 30 days
   der Namensdienst hat die Adresse der Plattform seit dem {utc} nicht übernommen. Nach 30 Tagen nimmt er ihr den Namen weg

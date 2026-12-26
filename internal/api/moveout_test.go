@@ -51,7 +51,7 @@ func TestMoveOutPlan(t *testing.T) {
 	if c := step(p, "install").Command; c != "curl -fsSL https://get.example | CELL_DOMAIN=acme.example bash" {
 		t.Errorf("install %q", c)
 	}
-	if e := step(p, "end"); e.Command != "sudo cell-remove" || !slices.Equal(e.Machines, []string{"office-box", "server-1"}) {
+	if e := step(p, "end"); e.Command != "sudo cell-remove --purge" || !slices.Equal(e.Machines, []string{"server-1"}) || !strings.Contains(e.Says, "machines that joined") {
 		t.Errorf("end %+v", e)
 	}
 	if n := strings.Join(p.Notice, " "); !strings.Contains(n, "about 1 hour 20 minutes") || !strings.Contains(n, "12 people") || strings.Contains(n, "waits at the sender") {

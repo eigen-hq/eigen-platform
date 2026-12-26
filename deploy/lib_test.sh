@@ -803,7 +803,7 @@ unset -f curl uname k3s_sums sha install_k3s
 eval "$(functions "$here/node.sh" keep_datastore)"
 data=$tmp/k3s/data
 mkdir -p "$data/server/db"
-systemctl() { echo "$1" >>"$tmp/k3s/systemctl"; }
+systemctl() { [ "$1" = cat ] || echo "$1" >>"$tmp/k3s/systemctl"; }
 state() { rm -f "$tmp/k3s/systemctl" && printf '%s' "$1" >"$data/server/db/state.db" && printf 'log' >"$data/server/db/state.db-wal"; }
 copy() { echo "$(cat "$data/server/db-before/version"):$(cat "$data/server/db-before/state.db")$(cat "$data/server/db-before/state.db-wal"):$(cat "$tmp/k3s/systemctl" 2>/dev/null)"; }
 K3S_VERSION=v1.37.2+k3s1 keep_datastore "$data" ""
@@ -819,6 +819,10 @@ check "nor does going back" "v1.37.2+k3s1:twolog:" "$(copy)"
 out=$(: >"$CELL_STEP_FILE"; state four; cp() { return 1; }; K3S_VERSION=v1.38.0+k3s1 keep_datastore "$data" v1.37.10+k3s1 2>&1) && rc=0 || rc=$?
 check "without room for a copy k3s runs on and nothing changes" "1:v1.37.2+k3s1:twolog:stop
 start" "$rc:$(copy)"
+# A cell that comes back to its kept data (E-1430) has no k3s to stop.
+systemctl() { [ "$1" != cat ] || return 1; echo "$1" >>"$tmp/k3s/systemctl"; }
+state five && K3S_VERSION=v1.38.0+k3s1 keep_datastore "$data" v1.37.10+k3s1
+check "kept data gets its copy too" "v1.37.10+k3s1:fivelog:" "$(copy)"
 unset -f systemctl state copy keep_datastore
 
 # name_k3s_runc widens the apparmor package's runc profile to k3s' runc and
@@ -2092,6 +2096,77 @@ sed -i.bak '/^# cell: longhorn$/,/^}$/d' "$r/etc/multipath.conf"
 rm -f "$r"/etc/*/*.bak "$r"/etc/*.bak
 touch "$r/usr/local/bin/kubectl"
 check "cell-remove leaves the machine's own things alone" "" "$(REMOVE_ROOT=$r remove_leftovers)"
+# Keeping the data (E-1430): what the way back needs is no leftover, and what
+# runs beside it still is.
+k=$tmp/kept
+mkdir -p "$k/etc/cell" "$k/opt/cell" "$k/opt/cell.old" "$k/var/lib/cell" "$k/etc/rancher/k3s" "$k/var/lib/longhorn/replicas" "$k/var/lib/kubelet/pods" \
+  "$k/var/lib/rancher/k3s/server/db" "$k/var/lib/rancher/k3s/storage" "$k/var/lib/rancher/k3s/agent" "$k/var/lib/rancher/k3s/data" "$k/usr/local/sbin" "$k/var/log/pods"
+touch "$k/etc/cell/kept" "$k/usr/local/sbin/cell-remove" "$k/usr/local/sbin/cell-watchdog"
+check "keeping the data takes what runs and leaves the rest" \
+  "/usr/local/sbin/cell-watchdog /var/lib/kubelet /var/lib/rancher/k3s/agent /var/lib/rancher/k3s/data /var/log/pods" \
+  "$(REMOVE_ROOT=$k REMOVE_KEEP=1 remove_leftovers | sed 's/^file //' | sort | xargs)"
+check "without keeping it all goes" \
+  "/etc/cell /etc/rancher /opt/cell /opt/cell.old /usr/local/sbin/cell-remove /usr/local/sbin/cell-watchdog /var/lib/cell /var/lib/kubelet /var/lib/longhorn /var/lib/rancher /var/log/pods" \
+  "$(REMOVE_ROOT=$k remove_leftovers | sed 's/^file //' | sort -u | xargs)"
+# Which way it goes, before anything does: a stand-in says what would run.
+way() { # <role> <since> <arguments>: the way cell-remove takes
+  (
+    was_role=$1 was_since=$2; shift 2
+    id() { echo 0; }
+    exec() { :; }
+    flock() { :; }
+    systemctl() { :; }
+    remove_role() { echo "$was_role"; }
+    remove_noted() { [ "$1" != SINCE ] || echo "$was_since"; }
+    remove_kube() { :; }
+    remove_note() { :; }
+    remove_where() { :; }
+    remove_joined() { echo joined-too; }
+    remove_leftovers() { :; }
+    remove_backups() { echo backups; }
+    remove_run() { [ -n "$REMOVE_KEEP" ] && echo keep || echo purge; }
+    remove_main "$@" </dev/null 2>/dev/null
+    echo "=$?"
+  ) | grep -xE 'joined-too|backups|keep|purge|=[0-9]+' | xargs
+}
+check "on a server --yes alone keeps the data" "keep =0" "$(way server "" --yes)"
+check "a purge takes the joined machines along" "joined-too purge =0" "$(way server "" --purge --yes)"
+check "the backups go before the server" "backups joined-too purge =0" "$(way server "" --purge-backups --yes)"
+check "a joined machine that goes, goes with its data" "purge =0" "$(way joined "" --yes)"
+check "and does not keep it alone" "=2" "$(way joined "" --keep-data --yes)"
+check "kept data stays until somebody says purge" "keep =0" "$(way none "2027-01-01" --yes)"
+check "and goes then" "purge =0" "$(way none "2027-01-01" --purge --yes)"
+check "a stopped cell cannot delete its backups" "=2" "$(way none "2027-01-01" --purge-backups --yes)"
+check "nothing goes without an answer" "=2" "$(way server "" --purge)"
+check "nor with two ways at once, or one nobody knows" "=2|=2" "$(way server "" --purge --keep-data --yes)|$(way server "" --prune --yes)"
+unset -f way
+# The backups (E-1430): only this cell's folders, and a cell that cannot lose
+# them all stays.
+wiped() { # <what the address answers> <folder whose deletion fails>
+  (
+    answer=$1 fails_at=${2:-}
+    curl() { echo "$answer"; }
+    remove_quiet() { :; }
+    remove_loud() { echo restored >&3; }
+    remove_domain() { echo example.org; }
+    remove_kube() {
+      case $* in
+        *readyz*) echo ok ;;
+        *exec*) cat >/dev/null; printf 'example.org-2026-12-01-1200/\nexample.org-1/\nexample.org-shop-2026-12-01-1200/\nmy.example.org-2026-12-01-1200/\nother.org-2026-12-01-1200/\n' ;;
+        *exports*) printf 'example.org-1\n\n../others\n' ;;
+        *backup-places*) printf '{"data": {"nas.json": "%s"}}' "$(printf '{"root": "disk/cell"}' | base64 | tr -d '\n')" ;;
+      esac
+    }
+    remove_secret() { case $2 in root) echo cells/example.org ;; *) printf '[target]\ntype = s3\n' ;; esac; }
+    remove_wipe() { cat >/dev/null; echo "$1" >&3; [ "$1" != "$fails_at" ] || { echo "locked" >&2; return 1; }; }
+    remove_backups 3>&1 || echo "$REMOVE_CODE"
+  ) | xargs
+}
+check "a cell's backups, exports and copies go, and nothing beside them" \
+  "target:cells/example.org/apps target:cells/exports/example.org-1 target:cells/exports/example.org-2026-12-01-1200 target:disk/cell/apps target:disk/cell.removed" "$(wiped "")"
+check "a storage that refuses ends it there, and the cell goes on" "target:cells/example.org/apps target:cells/exports/example.org-1 restored storage" "$(wiped "" target:cells/exports/example.org-1)"
+check "a cell that runs elsewhere keeps its backups" "restored elsewhere" "$(wiped ok)"
+unset -f wiped
 # What deletes on a machine never takes more than it means to, also when a
 # name is missing (E-1116). Where that is tried, a stand-in says what rm would
 # have taken.

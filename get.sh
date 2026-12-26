@@ -183,6 +183,8 @@ ahead() {
   local image before=$dir
   [ ! -d "$dir.old" ] || before=$dir.old
   [ -d "$before" ] || return 0
+  # Nothing runs: the cell was removed and comes back to its data (E-1430).
+  command -v k3s >/dev/null || return 0
   (
     load "$new" "$before"
     image=$(cat "$new/IMAGE")
