@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"net/http"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // rightsTTL is how long an answer of the identity about a person's access
@@ -83,7 +85,8 @@ func (s *Server) caller(ctx context.Context, token string) (*Caller, error) {
 // mayUse tells whether a person may use an app (E-144): the check of the
 // app's login, so an agent working for them reaches what they reach. An
 // app without a login has nothing to check; it is open only if it names no
-// access groups.
+// access groups. An error that is about this app alone (aboutOne) is one that
+// a list of apps goes on without.
 func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (bool, error) {
 	// While it waits for its setup, its proxy's client says (E-420).
 	slug := app.Name
@@ -103,6 +106,11 @@ func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (
 		return e.ok, nil
 	}
 	pass, err := s.Identity.CheckAccess(ctx, slug, username)
+	if errors.Is(err, keycloak.ErrNotFound) {
+		// It is the app that the sign-in does not know, not the person: it is
+		// being installed or removed, or gets its sign-in right now.
+		return false, errorf(http.StatusConflict, "%s does not open right now | The sign-in has no way in to it yet, as it is just being set up or removed. | Try again in a few minutes. | raw: %v", calledTo(username, app), err)
+	}
 	if err != nil {
 		return false, err
 	}
@@ -113,4 +121,11 @@ func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (
 	s.rights.m[key] = rightsEntry{ok: pass, until: now.Add(rightsTTL), of: app.Status.ObservedGeneration}
 	s.rights.mu.Unlock()
 	return pass, nil
+}
+
+// aboutOne tells what mayUse says of one app from a sign-in that does not
+// answer at all.
+func aboutOne(err error) bool {
+	var e *Error
+	return errors.As(err, &e)
 }

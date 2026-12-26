@@ -79,6 +79,8 @@ type fakeIdentity struct {
 	policy  keycloak.LoginPolicy
 	// access holds who passes which app's login, as {username, app}.
 	access map[[2]string]bool
+	// starting are the apps the sign-in does not know yet.
+	starting map[string]bool
 	// mailboxes are who holds the mailbox role (E-446).
 	mailboxes []string
 	// taken are the addresses the last GiveAddresses kept off people.
