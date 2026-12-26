@@ -184,7 +184,7 @@ problem("P6", {
     const page = await hers(browser), at = ["app-vaultwarden", "vaultwarden"] as const;
     undo(() => lever("heal", ...at));
     // It fell over early this morning, and nobody has touched it since.
-    const down = page.getByRole("heading", { name: /Vaultwarden/ });
+    const down = page.getByRole("heading", { name: /Vaultwarden|Passwörter|Passwords/ });
     await lever("break", ...at);
     await page.goto(consoleURL);
     await expect(down).toBeVisible({ timeout: 60_000 });
