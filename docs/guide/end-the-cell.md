@@ -56,7 +56,7 @@ It asks what should go. Without questions: `sudo cell-remove --keep-data --yes`,
 ## If it does not work
 
 - The page says the storage did not delete all of the backups: the cell is still here. Often the storage protects them for some time (object lock), or its login may not delete. Change that there, or choose **Only the backups stay**.
-- The page says this cell runs on another server now: you moved, and the new cell uses these backups. Choose **Only the backups stay**.
+- The page says the address leads to another server: you moved, and the new cell uses these backups. Choose **Only the backups stay**.
 - The page says the platform was updating itself: wait until the update is through and try again.
 - The installation says the data has the format of a newer version: you named an older release. Leave the version out, and it takes the newest. Nothing was changed.
 - You want a new, empty cell on this server: delete the kept data first with `sudo cell-remove --purge`, then install.

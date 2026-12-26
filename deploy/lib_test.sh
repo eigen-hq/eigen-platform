@@ -2117,9 +2117,9 @@ way() { # <role> <since> <arguments>: the way cell-remove takes
     flock() { :; }
     systemctl() { :; }
     remove_role() { echo "$was_role"; }
-    remove_noted() { [ "$1" != SINCE ] || echo "$was_since"; }
+    remove_noted() { case $1 in SINCE) echo "$was_since" ;; JOINED) [ -z "$was_since" ] || echo "m2 m3" ;; esac; }
     remove_kube() { :; }
-    remove_note() { :; }
+    remove_note() { [ -z "${NO_ROOM:-}" ]; }
     remove_where() { :; }
     remove_joined() { echo joined-too; }
     remove_leftovers() { :; }
@@ -2127,7 +2127,7 @@ way() { # <role> <since> <arguments>: the way cell-remove takes
     remove_run() { [ -n "$REMOVE_KEEP" ] && echo keep || echo purge; }
     remove_main "$@" </dev/null 2>/dev/null
     echo "=$?"
-  ) | grep -xE 'joined-too|backups|keep|purge|=[0-9]+' | xargs
+  ) | sed 's/.*or cancel them: /still:/' | grep -xE 'joined-too|backups|keep|purge|=[0-9]+|still:.*' | xargs
 }
 check "on a server --yes alone keeps the data" "keep =0" "$(way server "" --yes)"
 check "a purge takes the joined machines along" "joined-too purge =0" "$(way server "" --purge --yes)"
@@ -2135,29 +2135,34 @@ check "the backups go before the server" "backups joined-too purge =0" "$(way se
 check "a joined machine that goes, goes with its data" "purge =0" "$(way joined "" --yes)"
 check "and does not keep it alone" "=2" "$(way joined "" --keep-data --yes)"
 check "kept data stays until somebody says purge" "keep =0" "$(way none "2027-01-01" --yes)"
-check "and goes then" "purge =0" "$(way none "2027-01-01" --purge --yes)"
+check "and goes then, and the machines out of reach are named" "purge still:m2 m3 =0" "$(way none "2027-01-01" --purge --yes)"
+check "without room to note what stays, nothing goes" "=1" "$(NO_ROOM=1 way server "" --keep-data --yes)"
 check "a stopped cell cannot delete its backups" "=2" "$(way none "2027-01-01" --purge-backups --yes)"
 check "nothing goes without an answer" "=2" "$(way server "" --purge)"
 check "nor with two ways at once, or one nobody knows" "=2|=2" "$(way server "" --purge --keep-data --yes)|$(way server "" --prune --yes)"
 unset -f way
 # The backups (E-1430): only this cell's folders, and a cell that cannot lose
 # them all stays.
-wiped() { # <what the address answers> <folder whose deletion fails>
+wiped() { # <what the address answers> <folder whose deletion fails> <where the address leads> <who has the name>
   (
-    answer=$1 fails_at=${2:-}
-    curl() { echo "$answer"; }
-    remove_quiet() { :; }
+    answer=$1 fails_at=${2:-} leads=${3:-192.0.2.1} taken=${4:-} REMOVE_PAUSE=0
+    getent() { echo "$leads STREAM"; }
+    ip() { :; }
+    curl() { [ "$answer" = proxy ] && echo ok || echo "$answer"; }
+    remove_quiet() { [ "$answer" != proxy ] || answer=gone; }
     remove_loud() { echo restored >&3; }
     remove_domain() { echo example.org; }
     remove_kube() {
       case $* in
         *readyz*) echo ok ;;
+        *cell-names-address*) echo "$taken" ;;
+        *cell-config*) echo '{"publicAddress":"192.0.2.1"}' ;;
         *exec*) cat >/dev/null; printf 'example.org-2026-12-01-1200/\nexample.org-1/\nexample.org-shop-2026-12-01-1200/\nmy.example.org-2026-12-01-1200/\nother.org-2026-12-01-1200/\n' ;;
         *exports*) printf 'example.org-1\n\n../others\n' ;;
         *backup-places*) printf '{"data": {"nas.json": "%s"}}' "$(printf '{"root": "disk/cell"}' | base64 | tr -d '\n')" ;;
       esac
     }
-    remove_secret() { case $2 in root) echo cells/example.org ;; *) printf '[target]\ntype = s3\n' ;; esac; }
+    remove_secret() { case $2 in root) echo cells/example.org ;; "${UNREAD:-}") return 1 ;; *) printf '[target]\ntype = s3\n' ;; esac; }
     remove_wipe() { cat >/dev/null; echo "$1" >&3; [ "$1" != "$fails_at" ] || { echo "locked" >&2; return 1; }; }
     remove_backups 3>&1 || echo "$REMOVE_CODE"
   ) | xargs
@@ -2166,7 +2171,26 @@ check "a cell's backups, exports and copies go, and nothing beside them" \
   "target:cells/example.org/apps target:cells/exports/example.org-1 target:cells/exports/example.org-2026-12-01-1200 target:disk/cell/apps target:disk/cell.removed" "$(wiped "")"
 check "a storage that refuses ends it there, and the cell goes on" "target:cells/example.org/apps target:cells/exports/example.org-1 restored storage" "$(wiped "" target:cells/exports/example.org-1)"
 check "a cell that runs elsewhere keeps its backups" "restored elsewhere" "$(wiped ok)"
+check "also while that one does not answer" "elsewhere|elsewhere" "$(wiped "" "" 198.51.100.7)|$(wiped "" "" 192.0.2.1 2026-12-26)"
+check "behind a proxy it is this cell that answers, until it stands still" "target:cells/example.org/apps" "$(wiped proxy "" 198.51.100.7 | cut -d' ' -f1)"
+check "a target that cannot be read is not one without backups" stuck "$(UNREAD=rclone.conf wiped "")"
 unset -f wiped
+# What wipes runs in the gateway's shell, with an rclone that shows a storage.
+wipe_says() { # <type> <what lsf says of every folder>
+  (
+    mkdir -p "$tmp/rc"
+    printf '#!/bin/sh\n[ "$1" != lsf ] || { echo "%s" >&2; exit 3; }\n' "$2" >"$tmp/rc/rclone"
+    chmod +x "$tmp/rc/rclone"
+    remove_kube() { while [ "$1" != -- ]; do shift; done; shift; PATH="$tmp/rc:$PATH" "$@"; }
+    printf '[target]\ntype = %s\n' "$1" | remove_wipe target:a/apps target:a >/dev/null 2>&1 && echo gone || echo stays
+  )
+}
+check "a storage whose disk is away has not lost the backups" stays "$(wipe_says sftp "directory not found")"
+check "an object storage without them has" gone "$(wipe_says s3 "directory not found")"
+unset -f wipe_says
+# An order is taken back only when that is known.
+check "an order nobody can read is not taken back" 1 "$(remove_kube() { return 1; }; remove_told busy && echo 0 || echo 1)"
+check "and its label goes also without one" label "$(remove_kube() { [ "$1" != label ] || echo label >&2; }; remove_told busy 2>&1)"
 # What deletes on a machine never takes more than it means to, also when a
 # name is missing (E-1116). Where that is tried, a stand-in says what rm would
 # have taken.

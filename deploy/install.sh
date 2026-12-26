@@ -164,8 +164,9 @@ if [ -f "$recovery" ] && [ ! -f "$settings" ]; then
   done
 fi
 
-# Nor beside the server it moved to while its data waited here.
-if [ -n "$kept" ]; then
+# Nor beside the server it moved to while its data waited here. A run after one
+# that stopped in the middle finds this very cell, perhaps behind a proxy.
+if [ -n "$kept" ] && ! systemctl is-active -q k3s; then
   name=$CELL_DOMAIN
   [ -n "$name" ] || name=$(sed -n 's/^CELL_NAMES_DOMAIN=//p' /etc/cell/names.env | tr -d "'\"")
   at=$(getent ahostsv4 "api.$name" | awk 'NR == 1 {print $1}') || true

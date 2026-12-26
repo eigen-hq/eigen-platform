@@ -140,7 +140,7 @@ func whyNotEnded(reason, raw string) *failedEnd {
 		f.What = "The platform was updating itself just then. Nothing was removed."
 		f.Todo = "Wait until the update is through, then end the cell again."
 	case cell.EndElsewhere:
-		f.What = "This cell runs on another server now, and the backups are in use there. Nothing was removed."
+		f.What = "This cell's address leads to another server, which may be using the backups. Nothing was removed."
 		f.Todo = "Let the backups stay: the cell here can go without them."
 	case cell.EndStorage:
 		f.What = "The storage did not delete all of the backups. The cell and its data are still here, part of the backups may be gone."

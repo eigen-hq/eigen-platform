@@ -972,7 +972,7 @@ watch_args=$service
 reload=0
 put /usr/local/sbin/cell-watchdog "$(watchdog_script)"
 chmod 755 /usr/local/sbin/cell-watchdog
-put /etc/systemd/system/cell-watchdog.service "$(printf '[Unit]\nDescription=Machine watchdog of the cell\n\n[Service]\nType=oneshot\nTimeoutStartSec=5min\nEnvironment=HOME=/root\nExecStart=/usr/local/sbin/cell-watchdog %s\n' "$watch_args")"
+put /etc/systemd/system/cell-watchdog.service "$(printf '[Unit]\nDescription=Machine watchdog of the cell\n\n[Service]\nType=oneshot\nTimeoutStartSec=5min\nEnvironment=HOME=/root\nExecStartPre=-/bin/sh -c "[ ! -e /var/lib/cell/ending ] || exec /usr/local/sbin/cell-remove --resume"\nExecStart=/usr/local/sbin/cell-watchdog %s\n' "$watch_args")"
 put /etc/systemd/system/cell-watchdog.timer "$(printf '[Unit]\nDescription=Machine watchdog of the cell, every minute\n\n[Timer]\nOnBootSec=10min\nOnUnitActiveSec=1min\nAccuracySec=5s\n\n[Install]\nWantedBy=timers.target\n')"
 put /etc/systemd/system/cell-planned.service "$(planned_unit "$watch_args")"
 if [ -n "$node_ip6" ]; then

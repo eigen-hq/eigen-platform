@@ -4,8 +4,8 @@ The platform was updating itself just then. Nothing was removed.
 Wait until the update is through, then end the cell again.
   Warte, bis das Update durch ist, und beende die Plattform dann noch einmal.
 
-This cell runs on another server now, and the backups are in use there. Nothing was removed.
-  Diese Plattform läuft inzwischen auf einem anderen Server, und dort werden die Backups gebraucht. Es wurde nichts entfernt.
+This cell's address leads to another server, which may be using the backups. Nothing was removed.
+  Die Adresse dieser Plattform führt zu einem anderen Server, der die Backups vielleicht gerade nutzt. Es wurde nichts entfernt.
 
 Let the backups stay: the cell here can go without them.
   Lass die Backups stehen: Hier kann die Plattform auch ohne sie gelöscht werden.

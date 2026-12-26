@@ -277,8 +277,13 @@ remove_secret() { remove_kube get secret "$1" --ignore-not-found -o "jsonpath={.
 remove_note() {
   # A run that goes on after one that stopped: it has asked already.
   [ -x /usr/local/bin/k3s ] || [ ! -s /etc/cell/kept ] || return 0
-  printf 'SINCE=%s\nK3S=%s\nBACKUPS=%s\n' "$(date -u '+%F %H:%M UTC')" "$(k3s --version 2>/dev/null | awk 'NR == 1 {print $3}')" "$(remove_where)" >/etc/cell/kept
-  sync /etc/cell/kept
+  local at=${REMOVE_ROOT:-}/etc/cell joined
+  joined=$(remove_kube get nodes -l '!node-role.kubernetes.io/control-plane' -o 'jsonpath={.items[*].metadata.name}' 2>/dev/null)
+  # An order to end it from before this moment ended with it: the cell-end pod
+  # (base/node-update.yaml) reads this when the cell is back.
+  date +%s >"$at/ended" &&
+    printf 'SINCE=%s\nK3S=%s\nBACKUPS=%s\nJOINED=%s\n' "$(date -u '+%F %H:%M UTC')" "$(k3s --version 2>/dev/null | awk 'NR == 1 {print $3}')" "$(remove_where)" "$joined" >"$at/kept.new" &&
+    sync "$at/ended" "$at/kept.new" && mv "$at/kept.new" "$at/kept" && sync "$at" && grep -q '^SINCE=.' "$at/kept"
 }
 # remove_where prints where the cell's backups lie, nothing without any.
 remove_where() {
@@ -292,11 +297,12 @@ remove_noted() { sed -n "s/^$1=//p" /etc/cell/kept 2>/dev/null; }
 # (ConfigMap cell-end, internal/api/ending.go), with why nothing came of it:
 # data that stays must not start again with an order to end the cell.
 remove_told() {
-  local patch
-  [ -n "$(remove_kube get configmap cell-end --ignore-not-found -o 'jsonpath={.data.mode}')" ] || return 0
+  local patch mode
+  mode=$(remove_kube get configmap cell-end --ignore-not-found -o 'jsonpath={.data.mode}') &&
+    remove_kube label node --all node-restriction.kubernetes.io/cell-end- >/dev/null || return 1
+  [ -n "$mode" ] || return 0
   patch=$(python3 -c 'import json, sys; print(json.dumps({"data": {"mode": None, "due": None, "failed": sys.argv[1] or None, "raw": sys.argv[2] or None}}))' "${1:-}" "${2:-}") &&
-    remove_kube patch configmap cell-end --type merge -p "$patch" >/dev/null &&
-    remove_kube label node --all node-restriction.kubernetes.io/cell-end- >/dev/null
+    remove_kube patch configmap cell-end --type merge -p "$patch" >/dev/null
 }
 
 # remove_wipe runs rclone where the backup gateway did and deletes one folder
@@ -316,6 +322,10 @@ remove_wipe() {
     none() { [ -z "$(rclone lsf -R --files-only "$@" "$at" 2>"$conf.err" | head -n 1)" ] && { [ ! -s "$conf.err" ] || grep -q "directory not found" "$conf.err"; }; }
     # Some storages know no versions and say so.
     gone() { none && { [ -z "$old" ] || none --s3-versions || grep -qi "not *implemented" "$conf.err"; }; }
+    # A storage whose disk is away shows no folder either: what the cell made
+    # there itself has to be there before anything counts as gone. An object
+    # storage has no folders of its own.
+    [ -n "$old" ] || rclone lsf --max-depth 1 "$2" >/dev/null 2>"$conf.err" || { echo "the storage does not show the folder of the backups" >&2; tail -n 1 "$conf.err" >&2; exit 1; }
     for try in 1 2 3; do
       ! gone || exit 0
       rclone purge "$at" 2>"$conf.why"
@@ -324,7 +334,35 @@ remove_wipe() {
     done
     ! gone || exit 0
     tail -n 3 "$conf.why" "$conf.err" >&2
-    exit 1' _ "$1"
+    exit 1' _ "$1" "$2"
+}
+
+# remove_answers <domain> tells whether a cell answers at its address.
+remove_answers() {
+  local _
+  [ -n "$1" ] || return 1
+  for _ in 1 2 3; do
+    [ "$(curl -sk --max-time 10 "https://api.$1/healthz" 2>/dev/null)" != ok ] || return 0
+    sleep "${REMOVE_PAUSE:-5}"
+  done
+  return 1
+}
+
+# remove_elsewhere <domain> tells whether the cell's address leads to another
+# server, while this one still runs: the naming service gave the name to it,
+# or it leads to an address that is not this cell's and nothing answers there.
+# One that answers may be this cell behind a proxy: that shows once it stands
+# still. What cannot be asked counts as elsewhere.
+remove_elsewhere() {
+  local held ours at
+  held=$(remove_kube get configmap cell-names-address --ignore-not-found -o 'jsonpath={.data.held}') || return 0
+  [ -z "$held" ] || return 0
+  at=$(getent ahosts "api.$1" 2>/dev/null | awk '{print $1}' | sort -u)
+  [ -n "$at" ] || return 1
+  ours=$(remove_kube get configmap cell-config -o 'jsonpath={.data}') || return 0
+  ours+=" $(ip -o addr show 2>/dev/null | awk '{sub(/\/.*/, "", $4); print "\"" $4 "\""}' | paste -sd' ')"
+  while read -r at; do [[ $ours != *"\"$at\""* ]] || return 1; done <<<"$at"
+  ! remove_answers "$1"
 }
 
 # remove_exports <folder> <domain> prints the folders in it that hold an export
@@ -348,9 +386,10 @@ remove_backups() {
   local root conf places name at domain folder list found ok=1
   REMOVE_CODE=stuck REMOVE_WHY="the cell on this machine does not answer, and only it has the keys to its backups"
   [ "$(remove_kube get --raw /readyz 2>/dev/null)" = ok ] || return 1
-  root=$(remove_secret backup-target root) && conf=$(remove_secret backup-target rclone.conf; echo x) || return 1
+  root=$(remove_secret backup-target root) && conf=$(remove_secret backup-target rclone.conf && echo x) || return 1
   conf=${conf%x}
-  [ -n "$root" ] && [ -n "$conf" ] || { REMOVE_WHY='' && return 0; }
+  [ -n "$root" ] || { REMOVE_WHY='' && return 0; }
+  [ -n "$conf" ] || return 1
   list=$(remove_kube get exports.cell.internal -o 'jsonpath={range .items[*]}{.spec.folder}{"\n"}{end}') &&
     places=$(remove_kube get secret backup-places --ignore-not-found -o json | python3 -c '
 import base64, json, sys
@@ -358,6 +397,11 @@ data = json.loads(sys.stdin.read() or "{}").get("data") or {}
 for key, value in data.items():
     if key.endswith(".json"):
         print(key[:-5], json.loads(base64.b64decode(value))["root"])') || return 1
+  domain=$(remove_domain)
+  if remove_elsewhere "$domain"; then
+    REMOVE_CODE=elsewhere REMOVE_WHY="${domain:-its address} leads to another server, which may be using these backups"
+    return 1
+  fi
   # Whoever writes there stops: the operator with its jobs, the API, and the
   # gateway itself, whose place rclone takes with the same configuration.
   REMOVE_WHY="the parts that write backups did not stop"
@@ -365,25 +409,24 @@ for key, value in data.items():
   remove_quiet || { remove_loud; return 1; }
   # A cell that moved, or came back elsewhere, goes on with these backups. Its
   # API answers while this one's is away.
-  domain=$(remove_domain)
-  if [ -n "$domain" ] && [ "$(curl -sk --max-time 10 "https://api.$domain/healthz" 2>/dev/null)" = ok ]; then
+  if remove_answers "$domain"; then
     REMOVE_CODE=elsewhere REMOVE_WHY="the cell $domain runs on another server now, and these are its backups"
     remove_loud
     return 1
   fi
   REMOVE_CODE=storage
   REMOVE_WHY=$({
-    remove_wipe "target:$root/apps" <<<"$conf" || exit 1
+    remove_wipe "target:$root/apps" "target:$root" <<<"$conf" || exit 1
     # Beside those it knows, the ones an earlier installation of this cell
     # left: their folders begin with its domain and end with their time.
     found=$(remove_exports "$(dirname "$root")/exports" "$domain" <<<"$conf") || exit 1
     while read -r folder; do
-      [[ -z $folder ]] || [[ ! $folder =~ ^[a-z0-9][a-z0-9.-]*$ ]] || remove_wipe "target:$(dirname "$root")/exports/$folder" <<<"$conf" || exit 1
+      [[ -z $folder ]] || [[ ! $folder =~ ^[a-z0-9][a-z0-9.-]*$ ]] || remove_wipe "target:$(dirname "$root")/exports/$folder" "target:$root" <<<"$conf" || exit 1
     done < <(sort -u <<<"$list"$'\n'"$found")
     while read -r name at; do
       [ -n "$name" ] || continue
       for folder in "$at/apps" "$at.removed"; do
-        remove_secret backup-places "$name.conf" | remove_wipe "target:$folder" || exit 1
+        remove_secret backup-places "$name.conf" | remove_wipe "target:$folder" "target:$at" || exit 1
       done
     done <<<"$places"
   } 2>&1 >/dev/null </dev/null) || ok=''
@@ -395,6 +438,8 @@ for key, value in data.items():
 # remove_quiet stops what writes backups, remove_loud lets it write again.
 remove_quiet() {
   local end=$((SECONDS + 180)) image
+  # Cut off in the middle, the watchdog lets them run again (--resume).
+  mkdir -p /var/lib/cell && touch /var/lib/cell/ending && sync /var/lib/cell/ending || return 1
   remove_kube scale deployment cell-operator cell-api --replicas=0 >/dev/null || return 1
   remove_kube delete jobs -l app.kubernetes.io/name=backup-place --ignore-not-found --wait=false >/dev/null || return 1
   image=$(remove_kube get deployment backup-gateway -o 'jsonpath={.spec.template.spec.containers[0].image}') || return 1
@@ -410,7 +455,18 @@ remove_loud() {
   trap - INT TERM
   [ "$(remove_kube get deployment backup-gateway -o 'jsonpath={.spec.template.spec.containers[0].command[0]}' 2>/dev/null)" != sleep ] ||
     remove_kube rollout undo deployment backup-gateway >/dev/null 2>&1
-  remove_kube scale deployment cell-operator cell-api --replicas=1 >/dev/null 2>&1
+  remove_kube scale deployment cell-operator cell-api --replicas=1 >/dev/null 2>&1 && rm -f /var/lib/cell/ending
+}
+
+# remove_resume lets a cell run on whose removal was cut off (a power cut, a
+# killed program) while its backups were being deleted. Whoever still works on
+# it holds the lock.
+remove_resume() {
+  [ -e /var/lib/cell/ending ] || return 0
+  exec 8>/run/cell-install.lock
+  flock -n 8 || return 0
+  [ "$(remove_kube get --raw /readyz 2>/dev/null)" = ok ] || return 1
+  remove_loud && remove_told storage "the removal was cut off"
 }
 
 # remove_joined has the other machines of the cell take it off themselves, as
@@ -452,6 +508,7 @@ remove_main() {
     case $a in
       --yes) ask='' ;;
       --check) check=1 ;;
+      --resume) remove_resume; return ;;
       --keep-data) way+=keep ;;
       --purge) way+=purge ;;
       --purge-backups) way+=backups ;;
@@ -558,7 +615,12 @@ remove_main() {
     # The marker is on the disk before anything stops: a machine that goes off
     # in the middle still says what this is. A machine whose Kubernetes no
     # longer answers has no order to take back.
-    remove_note
+    if ! remove_note; then
+      rm -f /etc/cell/kept
+      printf '\n  ✗ There is no room to note on the disk what stays. Nothing was removed; make\n    some room and run this again.\n\n' >&2
+      systemctl start cell-update.timer cell-address.timer >/dev/null 2>&1
+      return 1
+    fi
     if [ "$(remove_kube get --raw /readyz 2>/dev/null)" = ok ] && ! remove_told ''; then
       rm -f /etc/cell/kept
       printf '\n  ✗ Kubernetes does not take changes now. Nothing was removed; run this again.\n\n' >&2
@@ -568,7 +630,9 @@ remove_main() {
   fi
   a=$(remove_noted BACKUPS)
   [ -n "$a" ] || [ "$role" != server ] || a=$(remove_where)
-  # A cell that ends for good ends on its other machines too.
+  # A cell that ends for good ends on its other machines too; one that had
+  # stopped before reaches them no more.
+  REMOVE_AWAY=$(remove_noted JOINED)
   [ "$role" != server ] || [ -n "$REMOVE_KEEP" ] || remove_joined
   remove_run
   left=$(remove_leftovers)
@@ -589,7 +653,7 @@ remove_main() {
   printf "  Kept        the machine's own packages and users; kernel limits the cell\n              raised and empty firewall chains go at the next restart\n"
   [ -z "${REMOVE_KEPT:-}" ] || printf "              %s: the machine's own software needs them\n" "$REMOVE_KEPT"
   [ -z "$a" ] || [ "$way" = backups ] || printf '              the backups at %s\n' "$a"
-  [ -z "${REMOVE_AWAY:-}" ] || printf '  To do       these machines of the cell did not answer: run sudo cell-remove on\n              each of them, or cancel them: %s\n' "$REMOVE_AWAY"
+  [ -z "${REMOVE_AWAY:-}" ] || printf '  To do       these machines of the cell were not reached and still hold its data:\n              run sudo cell-remove on each of them, or cancel them: %s\n' "$REMOVE_AWAY"
   printf '\n'
 }
 
@@ -597,6 +661,6 @@ remove_main() {
 remove_script() {
   printf '#!/usr/bin/env bash\n# Takes the cell off this machine (E-615, E-1430), written by node.sh.\nset -uo pipefail\n'
   declare -f remove_paths remove_kept remove_found remove_lines remove_purgeable remove_mounts remove_orphan_mount remove_leftovers remove_role remove_files \
-    remove_settle remove_run remove_domain remove_kube remove_secret remove_note remove_where remove_noted remove_told remove_wipe remove_exports remove_backups remove_quiet remove_loud remove_joined remove_ask remove_main
+    remove_settle remove_run remove_domain remove_kube remove_secret remove_note remove_where remove_noted remove_told remove_wipe remove_answers remove_elsewhere remove_exports remove_backups remove_quiet remove_loud remove_resume remove_joined remove_ask remove_main
   printf 'remove_main "$@"\n'
 }

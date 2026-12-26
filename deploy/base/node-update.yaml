@@ -164,7 +164,12 @@ spec:
       automountServiceAccountToken: false
       nodeSelector:
         node-role.kubernetes.io/control-plane: "true"
-        node-restriction.kubernetes.io/cell-end: "true"
+      # The label names the order, so its value is another each time.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions: [{key: node-restriction.kubernetes.io/cell-end, operator: Exists}]
       tolerations:
         - operator: Exists
       hostPID: true
@@ -182,6 +187,9 @@ spec:
             - |
               case "$MODE" in keep-data | purge | purge-backups) ;; *) exit 0 ;; esac
               [ "$(date +%s)" -lt "$((DUE + 1800))" ] || exit 0
+              # The cell ended since then, and came back.
+              ended=$(nsenter -t 1 -m -- cat /etc/cell/ended 2>/dev/null || echo 0)
+              [ "$DUE" -gt "$ended" ] || exit 0
               exec nsenter -t 1 -m -- systemd-run --quiet --collect --unit=cell-end --on-active=15s \
                 /usr/local/sbin/cell-remove "--$MODE" --yes
           securityContext:

@@ -775,9 +775,6 @@ A complete export as one zip, streamed from the backup target: nothing of it is 
 The plan for moving the whole cell to a new server, or for leaving for good, worked out from the cell: what goes along (from the newest complete export), about how long people cannot work, what they notice, what is at risk, what does not move, and the steps from the final export to the end of this cell, each with who does it (`where`) and, outside the cell, what to type
   Der Plan für den Umzug der ganzen Plattform auf einen neuen Server oder für den Abschied, ausgearbeitet für diese hier: was mitkommt (aus dem neuesten vollständigen Export), wie lange etwa niemand arbeiten kann, was alle davon merken, was schiefgehen kann, was nicht umzieht, und die Schritte vom letzten Export bis zum Ende hier, jeweils damit, wer ihn tut (`where`), und außerhalb der Plattform damit, was einzutippen ist
 
-What ending this cell means, before anybody orders it: the machines it runs on, where its backups and exports lie, the command that brings it back while its data stays on the server, and, after an order, that it is under way (`ordered`) or why nothing was removed (`failed`)
-  Was es bedeutet, diese Plattform zu beenden, bevor es jemand auslöst: auf welchen Servern sie läuft, wo ihre Backups und Exporte liegen, welcher Befehl sie zurückbringt, solange ihre Daten auf dem Server bleiben, und danach, ob es läuft (`ordered`) oder warum nichts entfernt wurde (`failed`)
-
 Ends the whole cell: every app, the sign-in, the mail and this API stop within a few minutes
   Beendet die ganze Plattform: Alle Apps, die Anmeldung, die Mails und diese Schnittstelle hören in wenigen Minuten auf
 
