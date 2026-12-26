@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
@@ -20,6 +22,9 @@ import (
 func (f *fakeIdentity) CheckAccess(_ context.Context, app, username string) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.starting[app] {
+		return false, fmt.Errorf("client %q: %w", app, keycloak.ErrNotFound)
+	}
 	return f.access[[2]string{username, app}], nil
 }
 

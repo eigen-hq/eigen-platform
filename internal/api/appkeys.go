@@ -95,6 +95,9 @@ func (s *Server) setMyAppKey(w http.ResponseWriter, r *http.Request, c *Caller) 
 		if err != nil {
 			return err
 		}
+		if err := stillComing(app); !ok && err != nil {
+			return err
+		}
 		if !ok {
 			return errorf(http.StatusForbidden, "You cannot open this | %s has no access to %s. | Ask an admin for it.", c.Username, calledTo(c.Username, app))
 		}

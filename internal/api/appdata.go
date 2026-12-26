@@ -103,6 +103,8 @@ func (s *Server) lookable(ctx context.Context, name string, c *Caller) (*cellv1.
 	}
 	if ok, err := s.mayUse(ctx, p.Username, app); err != nil {
 		return nil, err
+	} else if err := stillComing(app); !ok && err != nil {
+		return nil, err
 	} else if !ok {
 		return nil, errorf(http.StatusForbidden, "You cannot open this app | %s has no access to %s, so nothing in it either. | Ask an admin for it.", p.Username, calledTo(p.Username, app))
 	}

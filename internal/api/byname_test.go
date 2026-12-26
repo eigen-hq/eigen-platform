@@ -158,12 +158,15 @@ func TestGetUser(t *testing.T) {
 	}
 	own := app("notes-lea", "Lea's notes")
 	own.Spec.Owner = "lea"
-	h := newHarness(t, app("wiki", "Wiki"), app("crm", "Eigen CRM", "sales"), app("erp", "Eigen ERP", "erp-users"), app("hr", "Eigen HR", "office"), app("desk", "Desk", "north", "office"), own)
+	// One that is being installed: the sign-in does not know it yet.
+	soon := app("soon", "Soon")
+	soon.Status.Phase = cellv1.PhaseInstalling
+	h := newHarness(t, soon, app("wiki", "Wiki"), app("crm", "Eigen CRM", "sales"), app("erp", "Eigen ERP", "erp-users"), app("hr", "Eigen HR", "office"), app("desk", "Desk", "north", "office"), own)
 	id := h.server.Identity.(*fakeIdentity)
 	id.structure = map[string]keycloak.Group{"sales": {Name: "sales", Title: "Vertrieb", Kind: keycloak.KindDepartment}, "north": {Name: "north", Kind: keycloak.KindTeam, Parent: "sales"}, "erp-users": {Name: "erp-users", App: "erp"}}
 	id.groups = map[string][]string{"sales": {}, "north": {"lea"}, "office": {}, "erp-users": {"lea"}}
-	id.users["lea"] = keycloak.User{Username: "lea", Name: "Lea Hoffmann", Active: true, Groups: []string{"north", "erp-users"}}
-	id.access = map[[2]string]bool{}
+	id.users["lea"] = keycloak.User{UID: "lea-id", Username: "lea", Name: "Lea Hoffmann", Active: true, Groups: []string{"north", "erp-users"}}
+	id.access, id.starting = map[[2]string]bool{}, map[string]bool{"soon": true}
 	for _, a := range []string{"wiki", "crm", "erp", "desk"} {
 		id.access[[2]string{"lea", a}] = true
 	}
@@ -178,6 +181,15 @@ func TestGetUser(t *testing.T) {
 	}
 	if own, _ := field(body, "ownApps").([]any); len(own) != 1 {
 		t.Errorf("her own app: %v", body)
+	}
+	// Nor does it take their own apps from people, or tell them to ask for it.
+	for _, op := range [][2]string{{"GET", "/v0/me/apps"}, {"GET", "/v0/me/software?for=wiki"}, {"POST", "/v0/me/data"}} {
+		if code, body := h.do(op[0], op[1], "admin", nil); code >= 300 {
+			t.Errorf("%s while an app is being installed: %d %v", op[1], code, body)
+		}
+	}
+	if code, body := h.do("GET", "/v0/apps/soon/tools", "admin", nil); code != 409 || !strings.Contains(fmt.Sprint(body), "Soon is still being set up") {
+		t.Errorf("the tools of an app that is being installed: %d %v", code, body)
 	}
 	if code, body := h.do("GET", "/v0/users/nobody", "admin", nil); code != 404 || !strings.Contains(fmt.Sprint(body), "Nobody and no group of this name") {
 		t.Errorf("nobody: %d %v", code, body)

@@ -25,9 +25,6 @@ It has no page to sign in to.
 Choose an app they work in.
   Wähle eine App, in der sie arbeiten.
 
-{title} is still being set up
-  {title} wird noch eingerichtet
-
 Until that is done only admins open it.
   Bis das erledigt ist, können nur Admins sie öffnen.
 

@@ -81,6 +81,8 @@ func (s *Server) reportProblem(w http.ResponseWriter, r *http.Request, c *Caller
 		}
 		if ok, err := s.mayUse(ctx, who.Username, app); err != nil {
 			return err
+		} else if err := stillComing(app); !ok && err != nil {
+			return err
 		} else if !ok {
 			return errorf(http.StatusForbidden, "%s is not open to them | So it is access they need, not a repair. | Ask for access in their name (createMyRequest) | raw: %s", titleOf(app), app.Name)
 		}

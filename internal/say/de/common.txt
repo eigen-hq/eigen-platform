@@ -1083,9 +1083,9 @@ remove
 removed
   =
 
-// {deviceName}: …
-removed {~deviceName}
-  {deviceName} entfernt
+// {remove}: …
+removed {~remove}
+  {remove} entfernt
 
 restart
   =
@@ -1179,6 +1179,9 @@ the platform
 
 the spec it writes cannot be read
   das neue Manifest lässt sich nicht lesen
+
+unchanged
+  war schon so
 
 update
   =
@@ -1300,6 +1303,9 @@ warn
 
 {title} has no web address
   {title} hat keine Webadresse
+
+{title} is still being set up
+  {title} wird noch eingerichtet
 
 {username} could not be signed in to {name}
   Die Anmeldung von {username} bei {name} hat nicht geklappt

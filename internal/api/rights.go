@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"net/http"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // rightsTTL is how long an answer of the identity about a person's access
@@ -80,6 +82,16 @@ func (s *Server) caller(ctx context.Context, token string) (*Caller, error) {
 	return c, nil
 }
 
+// stillComing says of an app that is still being installed that nobody opens
+// it so far, nil of any other: whoever is refused then needs no access, only a
+// moment.
+func stillComing(app *cellv1.App) error {
+	if app.Status.Phase != cellv1.PhaseInstalling {
+		return nil
+	}
+	return errorf(http.StatusConflict, "%s is still being set up | Nobody opens it yet; that has nothing to do with anyone's access. | Try again in a few minutes.", titleOf(app))
+}
+
 // mayUse tells whether a person may use an app (E-144): the check of the
 // app's login, so an agent working for them reaches what they reach. An
 // app without a login has nothing to check; it is open only if it names no
@@ -103,6 +115,11 @@ func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (
 		return e.ok, nil
 	}
 	pass, err := s.Identity.CheckAccess(ctx, slug, username)
+	if errors.Is(err, keycloak.ErrNotFound) {
+		// The sign-in does not know the app: it is being installed, so nobody
+		// gets in yet (stillComing). Not kept: it may know it in a second.
+		return false, nil
+	}
 	if err != nil {
 		return false, err
 	}
