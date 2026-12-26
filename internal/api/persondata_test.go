@@ -93,18 +93,34 @@ func TestWhatIsKeptAboutAPerson(t *testing.T) {
 		_, err := h.server.Actions.StartAction(ctx, a)
 		must(err)
 	}
+	// One go does several things: what it did to others, and when their access
+	// ends, stays out of it too.
+	for _, x := range []struct {
+		action, detail string
+		parts          []store.Part
+	}{
+		{"runPlan", "leaves on 2026-12-29", []store.Part{{Action: "setLeave", Targets: []string{"user/none-user"}}}},
+		{"approveProposal", "leaves on 2026-12-29", []store.Part{{Action: "setLeave", Targets: []string{"user/ben"}},
+			{Action: partJoins, Targets: []string{"group/JOINED", "user/none-user"}}}},
+		{"undoAction", "took back the change of when Mia Kern leaves", nil},
+	} {
+		id, err := h.server.Actions.StartAction(ctx, store.Action{ActorKind: store.ByPerson, Actor: "admin-user", Action: x.action, StartedAt: now.Add(-time.Hour)})
+		must(err)
+		must(h.server.Actions.KeepParts(ctx, id, 0, x.parts))
+		must(h.server.Actions.EndAction(ctx, id, now, store.Succeeded, x.detail, []string{"user/none-user", "user/ben"}))
+	}
 
 	files, code, said := h.unpacked("/v0/me/data", "none", "de")
 	if code != 200 {
 		t.Fatalf("own: %d %s", code, said)
 	}
 	data, page := files["your-data.json"], files["your-data.html"]
-	for _, has := range []string{"mia@example.com", "203.0.113.9", "I am in hospital on Monday", "MIAS-NOTE", "MIAS-OWN", "MIAS-SHARED", "MIAS-RATING", "It says so on the slip.", `"past"`, "readApp", "updateUser"} {
+	for _, has := range []string{"mia@example.com", "203.0.113.9", "I am in hospital on Monday", "MIAS-NOTE", "MIAS-OWN", "MIAS-SHARED", "MIAS-RATING", "It says so on the slip.", `"past"`, "readApp", "updateUser", "group/JOINED"} {
 		if !strings.Contains(data, has) {
 			t.Errorf("their data lacks %s", has)
 		}
 	}
-	for _, not := range []string{"BENS", "198.51.100.77", "setLeave", "uid-ben"} {
+	for _, not := range []string{"BENS", "198.51.100.77", "setLeave", "uid-ben", "user/ben", "leaves on", "Kern leaves"} {
 		if strings.Contains(data, not) {
 			t.Errorf("their data holds %s", not)
 		}

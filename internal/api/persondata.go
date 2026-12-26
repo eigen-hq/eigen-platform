@@ -494,11 +494,9 @@ func (s *Server) personActions(ctx context.Context, u *keycloak.User, own bool, 
 			return err
 		}
 		for _, a := range page {
-			switch {
-			case a.ActorKind == store.ByPerson && a.Actor == u.Username:
+			if a.ActorKind == store.ByPerson && a.Actor == u.Username {
 				d.Actions = append(d.Actions, a)
-			case own && (a.Action == "setLeave" || a.Action == "cancelLeave"):
-			default:
+			} else if a, ok := onAccount(a, u.Username, own); ok {
 				d.OnAccount = append(d.OnAccount, a)
 			}
 		}
@@ -507,6 +505,42 @@ func (s *Server) personActions(ctx context.Context, u *keycloak.User, own bool, 
 		}
 		f.Before = page[len(page)-1].ID
 	}
+}
+
+// onAccount is what action a of somebody else did to username, without what it
+// did to others. One go does several things (E-1033), so what may not be told
+// is looked for in each of its parts, not only in its name.
+func onAccount(a store.Action, username string, own bool) (store.Action, bool) {
+	secret := func(action string) bool { return own && (action == "setLeave" || action == "cancelLeave") }
+	theirs := func(targets []string) []string {
+		var out []string
+		for _, t := range targets {
+			if !strings.HasPrefix(t, "user/") || t == "user/"+username {
+				out = append(out, t)
+			}
+		}
+		return out
+	}
+	var parts []store.Part
+	hidden := secret(a.Action)
+	for _, p := range a.Parts {
+		switch {
+		case !slices.Contains(p.Targets, "user/"+username):
+		case secret(p.Action):
+			hidden = true
+		default:
+			p.Targets = theirs(p.Targets)
+			parts = append(parts, p)
+		}
+	}
+	if hidden && len(parts) == 0 {
+		return a, false
+	}
+	if withParts[a.Action] || a.Action == "undoAction" {
+		a.Detail = "" // it tells of the whole go
+	}
+	a.Targets, a.Parts = theirs(a.Targets), parts
+	return a, true
 }
 
 // personKnown is what else the platform's database holds by the account.
