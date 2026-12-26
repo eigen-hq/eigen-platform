@@ -1052,9 +1052,15 @@ func (s *Server) accessAsked(ctx context.Context, q request, p *planOperation) (
 	if err != nil {
 		return false, err
 	}
-	for _, u := range a.People.all() {
-		if ways, err := s.waysToSay(ctx, u); err != nil || !q.names(ways...) {
-			return false, err
+	if people := a.People.all(); len(people) > 0 {
+		users, err := s.Identity.ListUsers(ctx)
+		if err != nil {
+			return false, identityError(err)
+		}
+		for _, u := range people {
+			if !q.names(waysOf(users, u)...) {
+				return false, nil
+			}
 		}
 	}
 	return q.about(app.Name, app.Spec.Title) && q.opens(a.widens(app)), nil

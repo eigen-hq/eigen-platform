@@ -635,13 +635,18 @@ func (s *Server) waysToSay(ctx context.Context, username string) ([]string, erro
 	if err != nil {
 		return nil, identityError(err)
 	}
+	return waysOf(users, username), nil
+}
+
+// waysOf is waysToSay for users already read.
+func waysOf(users []keycloak.User, username string) []string {
 	ways := []string{username}
 	for _, u := range users {
 		if u.Username == username {
 			ways = append(ways, sayPerson(users, u)...)
 		}
 	}
-	return ways, nil
+	return ways
 }
 
 // planAsked tells whether the request asks for everything plan p does: it
