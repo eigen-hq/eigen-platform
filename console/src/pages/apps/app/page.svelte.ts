@@ -5,6 +5,7 @@
 // request: approved, backed up and recorded like any other.
 import { untrack } from "svelte";
 import { say } from "@cell/ui/keyboard";
+import type { Adaptation } from "../../../lib/adapted";
 import { api, ApiError, must, type Api } from "../../../lib/api/client";
 import type { components } from "../../../lib/api/schema";
 import { calls, outage, pausedLine, perDay, purposeName, unused, useLine, workOn } from "../../../lib/apps";
@@ -55,6 +56,10 @@ const ENGINES: Record<string, string> = { postgres: "PostgreSQL", mariadb: "Mari
 const absent = (e: unknown) => e instanceof ApiError && e.problem.code === "forbidden";
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** Somebody's own app, closed for the internet: only there the platform reads what it looked for. */
+const looksOut = (a: S["App"], admin: boolean, me: string) =>
+  !!a.owner && !obj(obj(a.spec).needs).internet && !a.copyOf && !a.cutOff && a.phase !== "Removing" && (a.owner === me || admin);
+
 type Props = PageProps & { name: string };
 export class AppPage {
   #p: Props;
@@ -101,6 +106,8 @@ export class AppPage {
   rules = $state<S["ReachRules"]>();
   notes = $state<S["Note"][]>([]);
   promises = $state<S["Promise"][]>([]);
+  /** What stands above the version, so it is there with the page; Adapted reads it again. */
+  adaptation = $state.raw<Adaptation | null>(null);
   wish = $state<{ hosts: string[]; line: string } | null>(null);
   cellSource = $state<"apply" | "wait">("wait");
   missed = $state<string[]>([]);
@@ -138,6 +145,11 @@ export class AppPage {
       const changesP = from.GET("/v0/changes", { params: { query: { app: this.name } } }).then(must);
       backupsP.catch(() => {}); // a gone app answers 404 below; Promise.all reports the rest
       changesP.catch(() => {});
+      // What the first screen says needs these too: its name beside the other
+      // apps', and what it looked for on the internet. Read later, they would
+      // push down what stands below (E-1360).
+      const othersP = this.app ? undefined : from.GET("/v0/apps").then(must);
+      othersP?.catch(() => {}); // the slow round reads them again and says so
       // Each part only for who may read it (the routes in server.go): what
       // runs inside is for admins (E-63).
       const readP = this.#read([
@@ -153,13 +165,16 @@ export class AppPage {
       }
       const a = must(got);
       const cutP = this.#read([
+        ["what it looked for on the internet", !this.app && looksOut(a, this.admin, this.me), async () => (this.wish = must(await from.GET("/v0/apps/{name}/wishes", at))[0] ?? null)],
+        ["its changes", !this.app && !!a.adapted, async () => (this.adaptation = must(await from.GET("/v0/apps/{name}/adaptation", at)))],
         ["what cut it off", this.admin && a.cutOff, async () => (this.sensed = cutFor(must(await from.GET("/v0/alerts", { params: { query: { app: this.name } } })).alerts).get(this.name))],
       ]);
-      const [b, c, missed, cut] = await Promise.all([backupsP, changesP, readP, cutP]);
+      const [b, c, missed, cut, others] = await Promise.all([backupsP, changesP, readP, cutP, othersP?.catch(() => undefined)]);
       missed.push(...cut);
       // A link to its knowledge (/apps/<name>#knowledge), or to who may open it, opens it once.
       if (!this.app && a.knowledge && location.hash === "#knowledge") this.show("knowledge");
       if (!this.app && this.admin && !a.owner && location.hash === "#access") this.show("access");
+      if (others) this.others = others;
       this.app = a;
       this.backups = b.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       this.changes = c.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
@@ -442,7 +457,7 @@ export class AppPage {
   onlineAsked = $derived(this.changes.find((c) => isOpen(c) && c.action === "update" && "internet" in obj(obj(c.patch).needs)));
   // What a person's own app looked for on the internet and may not reach
   // (E-491): its owner decides, at the top.
-  wishes = $derived(!!this.app?.owner && !this.online && !this.app.copyOf && !this.app.cutOff && this.app.phase !== "Removing" && (this.mine || this.admin));
+  wishes = $derived(!!this.app && looksOut(this.app, this.admin, this.me));
   wishing = $derived(!!this.wish && this.mine && this.wish.hosts[0] !== this.later && !this.onlineAsked);
   missing = $derived(this.app?.credentials.filter((c) => !c.set && !c.optional) ?? []);
   // Why a need waits, as the operator says it ("mail: ...").
@@ -553,7 +568,8 @@ export class AppPage {
     if (a.phase === "Ready" && !isUp(a)) return "It may just be starting. If it does not come back within a few minutes, I say here what is wrong.";
     if (a.trouble) return a.trouble.detail;
     if (isDown(a)) return "It does not pass its health check.";
-    const facts = [this.today ? `${this.today === 1 ? "one person" : `${this.today} people`} signed in today` : this.seen === 0 ? unused(this.use) : useLine(this.seen === undefined ? undefined : { ...this.use!, signedIn: this.seen }), a.lastBackup && !a.owner && !a.copyOf ? `backed up ${ago(a.lastBackup.at)}` : "", a.url ? "" : "no web address"].filter(Boolean).join(", ");
+    // Who came is told once all of it is read: before, it would say "nobody" and take it back.
+    const facts = [!this.whole ? "" : this.today ? `${this.today === 1 ? "one person" : `${this.today} people`} signed in today` : this.seen === 0 ? unused(this.use) : useLine(this.seen === undefined ? undefined : { ...this.use!, signedIn: this.seen }), a.lastBackup && !a.owner && !a.copyOf ? `backed up ${ago(a.lastBackup.at)}` : "", a.url ? "" : "no web address"].filter(Boolean).join(", ");
     return facts ? `${facts[0]!.toUpperCase()}${facts.slice(1)}.` : "Nothing here needs you.";
   });
   acting = $derived(!!this.working || this.badge === "upd");

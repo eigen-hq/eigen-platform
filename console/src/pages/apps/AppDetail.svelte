@@ -105,7 +105,7 @@
 
   <div class="dgrid first" {@attach holdsAll(`app/${s.name}`, s.whole)}>
     <Offers {offers} about={t} />
-    {#if app.adapted}<Adapted {app} admin={s.admin} me={s.me} onnavigate={s.onnavigate} onchange={s.reload.run} />{/if}
+    {#if app.adapted}<Adapted {app} read={s.adaptation} admin={s.admin} me={s.me} onnavigate={s.onnavigate} onchange={s.reload.run} />{/if}
     {#if s.theirs.length || (!s.admin && s.wrong.length) || (s.wish && !s.mine && !s.onlineAsked)}
       <section class="dsec wide slim"><Fence>
         {#if s.theirs.length}<Row icon="todo" title={s.theirs.length === 1 ? `${s.short(s.theirs[0]!)} waits for a decision` : `${s.theirs.length} changes wait for a decision`} note="For {deciders(s.theirs)}" href={s.theirs.length === 1 ? `/changes/${encodeURIComponent(s.theirs[0]!.name)}` : "/changes"} />{/if}

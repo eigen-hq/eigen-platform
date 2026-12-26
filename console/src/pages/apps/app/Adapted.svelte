@@ -5,7 +5,7 @@
   // version, or hand the task to the coding tool of whoever looks after the
   // changes). Collisions, commits, files, security holes and the log open
   // from their pill; links, commits and the run's sentence are for technicians.
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { api, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import { collision, FOLLOWS, hostName, joint, misfits, page, repo, steps, type Adaptation } from "../../../lib/adapted";
@@ -24,11 +24,11 @@
 
   type App = components["schemas"]["App"];
   type Follow = (typeof FOLLOWS)[number][0];
-  let { app, admin, me, onnavigate, onchange }: { app: App; admin: boolean; me: string; onnavigate: (href: string) => void; onchange: () => void } = $props();
+  let { app, read, admin, me, onnavigate, onchange }: { app: App; /** What the page read of it already. */ read: Adaptation | null; admin: boolean; me: string; onnavigate: (href: string) => void; onchange: () => void } = $props();
 
   const title = $derived(app.title || app.name);
   const path = $derived({ params: { path: { name: app.name } } });
-  let a = $state<Adaptation | null>(null);
+  let a = $state<Adaptation | null>(untrack(() => read));
   let loadFailed = $state<unknown>(null);
   let failed = $state<unknown>(null);
   let busy = $state(false);
@@ -39,9 +39,9 @@
 
   // Read again whenever the app's own summary moved, and while a run is on.
   const moved = $derived(JSON.stringify(app.adapted));
+  let first = true;
   async function load() {
     try {
-      const first = !a;
       a = must(await api.GET("/v0/apps/{name}/adaptation", path));
       loadFailed = null;
       // A link to this section arrives before the section does.
@@ -49,6 +49,7 @@
         await tick();
         document.getElementById("changes")?.scrollIntoView();
       }
+      first = false;
     } catch (e) {
       loadFailed = e;
     }
