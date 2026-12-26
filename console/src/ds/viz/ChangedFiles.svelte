@@ -110,6 +110,11 @@
     position: absolute;
     inset: 0;
   }
+  /* A button that moves while it is pressed or pointed at holds that area itself: it would shrink to the
+     button under the finger, and letting go would hit the line (E-1361). */
+  li .tr :global(button:is(:hover, :active)) {
+    transform: none;
+  }
   .see {
     position: relative;
     z-index: 1;

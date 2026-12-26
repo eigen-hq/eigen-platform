@@ -501,6 +501,9 @@ func (s *Server) personActions(ctx context.Context, u *keycloak.User, own bool, 
 		if err != nil {
 			return err
 		}
+		if err := s.became(ctx, page); err != nil {
+			return err
+		}
 		for _, a := range page {
 			if a.ActorKind == store.ByPerson && a.Actor == u.Username {
 				d.Actions = append(d.Actions, a)

@@ -347,6 +347,10 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 	}
 	e.Company, e.zone, e.LoginPolicy, e.Incidents = company, zone, policy, broke
 
+	if err := s.became(ctx, actions); err != nil {
+		return nil, record(err)
+	}
+
 	// The action record, oldest first as an auditor reads it, without the
 	// call that makes this package.
 	slices.Reverse(actions)

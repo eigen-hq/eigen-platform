@@ -2,7 +2,7 @@
 // and are put in when it is built, so a name never goes through them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { globSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { operations } from "../i18n/deeds.ts";
 import { find } from "../i18n/find.ts";
 import { put } from "../i18n/put.ts";
@@ -88,4 +88,11 @@ test("every action and every step of an agent is told in both languages", async 
   for (const phrase of Object.values(de.TOLD)) assert.ok(de.knows(phrase.split(" ").at(-1)!), `told.ts knows no participle of the last word: ${phrase}`);
   const [see, sieht] = [await import("../src/lib/steps.ts"), (await import("../i18n/de/lib/steps.ts")) as typeof import("../src/lib/steps.ts")];
   for (const k of ["SEES", "DOES"] as const) assert.deepEqual(Object.keys(see[k]).sort(), Object.keys(sieht[k]).sort(), k);
+});
+
+test("a number as a word grows together with mal: Zweimal, but 13-mal", () => {
+  // "Zwei-mal war etwas ausgefallen" stood on Start (E-1361).
+  const files = globSync("i18n/de/**/*.txt"), bad = files.flatMap((f) => (/[wW]ord\([^)]*\)\}-mal/.test(readFileSync(f, "utf8")) ? [f] : []));
+  assert.ok(files.length > 100);
+  assert.deepEqual(bad, []);
 });

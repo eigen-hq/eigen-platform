@@ -205,6 +205,92 @@ func TestActionRecord(t *testing.T) {
 	}
 }
 
+// The record is closed when the call answers. Who reads it later gets what
+// became of it: only what still waits for a yes says so (E-1361).
+func TestActionsSayWhatBecameOfThem(t *testing.T) {
+	h := newHarness(t, installed("notes", "oidc"))
+	mem := &store.Memory{}
+	h.server.Actions = mem
+	read := func() (string, bool, string) {
+		t.Helper()
+		code, body := h.do("GET", "/v0/actions?limit=1", "admin", nil)
+		if code != 200 {
+			t.Fatal(code, body)
+		}
+		a := field(body, "actions").([]any)[0]
+		outcome, _ := field(a, "outcome").(string)
+		detail, _ := field(a, "detail").(string)
+		return outcome, field(a, "endedAt") != nil, detail
+	}
+	code, body := h.do("POST", "/v0/apps/notes/restart", "agent", map[string]any{"reason": "hangs"})
+	if code != 202 {
+		t.Fatal(code, body)
+	}
+	name := field(body, "name").(string)
+	for _, c := range []struct {
+		phase    cellv1.RunPhase
+		decision string
+		outcome  string
+		ended    bool
+	}{
+		{"", "", store.Accepted, true},
+		{cellv1.RunWaitingForApproval, "", store.Accepted, true},
+		{cellv1.RunPending, "Approved", "", false},
+		{cellv1.RunRunning, "Approved", "", false},
+		{cellv1.RunSucceeded, "Approved", store.Succeeded, true},
+		{cellv1.RunFailed, "Approved", store.Failed, true},
+		{cellv1.RunRolledBack, "Approved", store.RolledBack, true},
+		{cellv1.RunRejected, "Rejected", store.Failed, true},
+	} {
+		var cr cellv1.ChangeRequest
+		if err := h.kube.Get(t.Context(), client.ObjectKey{Name: name}, &cr); err != nil {
+			t.Fatal(err)
+		}
+		cr.Spec.Approval.Decision, cr.Status.Phase = c.decision, c.phase
+		if err := h.kube.Update(t.Context(), &cr); err != nil {
+			t.Fatal(err)
+		}
+		if outcome, ended, detail := read(); outcome != c.outcome || ended != c.ended || (detail == noYes) != (c.phase == cellv1.RunRejected) {
+			t.Errorf("%s: %q, ended %v, %q", c.phase, outcome, ended, detail)
+		}
+	}
+	// A change that left the cluster since does not wait any more.
+	if err := h.kube.Delete(t.Context(), &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name}}); err != nil {
+		t.Fatal(err)
+	}
+	if outcome, _, _ := read(); outcome != store.Succeeded {
+		t.Errorf("gone: %q", outcome)
+	}
+
+	// A setting the agent proposed waits in its task instead.
+	if code, body := h.do("PUT", "/v0/mail", "agent", map[string]any{"host": "smtp.example.com", "from": "cell@example.com"}); code != 202 {
+		t.Fatal(code, body)
+	}
+	if outcome, _, _ := read(); outcome != store.Accepted {
+		t.Errorf("proposed: %q", outcome)
+	}
+	var task cellv1.Task
+	if err := h.kube.Get(t.Context(), client.ObjectKey{Name: agentWork}, &task); err != nil {
+		t.Fatal(err)
+	}
+	task.Status.Proposal = nil
+	if err := h.kube.Status().Update(t.Context(), &task); err != nil {
+		t.Fatal(err)
+	}
+	if outcome, _, detail := read(); outcome != store.Failed || detail != noYes {
+		t.Errorf("nobody approved: %q %q", outcome, detail)
+	}
+	at := h.server.now()
+	id, _ := mem.StartAction(t.Context(), store.Action{ActorKind: store.ByPerson, Actor: "admin-user", Action: "approveProposal", Targets: []string{"task/" + agentWork}, Task: agentWork, StartedAt: at})
+	if err := mem.EndAction(t.Context(), id, at, store.Succeeded, "", nil); err != nil {
+		t.Fatal(err)
+	}
+	_, body = h.do("GET", "/v0/actions?limit=2", "admin", nil)
+	if got := field(body, "actions").([]any)[1]; field(got, "action") != "setMail" || field(got, "outcome") != store.Succeeded {
+		t.Errorf("approved: %v", got)
+	}
+}
+
 // The operator's runs are recorded once each has ended, once also when
 // the API starts again: approved changes and their rollbacks, scheduled
 // and manual backups, but no change's own backup.
