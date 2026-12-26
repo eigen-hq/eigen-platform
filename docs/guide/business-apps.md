@@ -51,11 +51,13 @@ It needs a model in the cell (Guide: Choose the AI models).
 It writes quotes and invoices, reads the bills you get, sees on the bank statement who has paid, and gets each month ready for the tax advisor. It is made for companies in Germany.
 
 1. Open `https://erp.{{domain}}` and drop in an invoice you wrote before. It takes your address, your tax number, your bank account and your numbering from it.
-2. Say what you need in the line at the bottom, such as "Bill Weber for 12 hours of assembly". You get a draft; nothing goes out before you say yes.
+2. Say what you need in the line at the bottom, such as "Bill Weber for 12 hours of assembly". You get the finished invoice to look at; it goes out with your yes, pressed or written.
 3. On its page for expenses, set up an address such as invoices@ and give it to your suppliers. What arrives there is read by itself. This needs the cell's mail (Guide: Set up the cell's mail).
 4. Drop in the statement file from your bank now and then, so it knows what is paid.
 
 If you used another program before, open `https://erp.{{domain}}/bring` and drop in what that program gives you: lists of customers, suppliers and prices, and the invoices nobody has paid yet, as a table or as PDFs. It finds out what is what and asks for what is missing, and you can take all of it back.
+
+An invoice that is already out and wrong: open it, press Correct it, change what is wrong and send it. The old one counts until then. The customer gets its cancellation and the right invoice in one mail.
 
 Without a tax advisor, it works out the VAT return, tells you in time when it is due and writes the file for ELSTER, the tax office's website. You sign in there and send it yourself. Small businesses that charge no VAT hear in time when they get near the limit.
 
