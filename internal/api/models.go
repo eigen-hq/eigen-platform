@@ -234,12 +234,12 @@ type modelsRequest struct {
 	// APIKey empty keeps the key set before, for the same provider and
 	// address.
 	APIKey string `json:"apiKey"`
-	// Monthly is what all agents together may spend per month, set with
+	// Monthly is what all AI together may spend per month, set with
 	// the provider; nil keeps the budget, or gives the first one a limit.
 	Monthly *float64 `json:"monthly"`
 }
 
-// firstMonthly bounds the agents from the first provider that costs money
+// firstMonthly bounds what AI costs from the first provider that costs money
 // on (E-897), in the budget's currency: hundreds of short questions or
 // dozens of repairs a month, and never a bill that surprises. An admin sets
 // another amount in the same form, or any time later.

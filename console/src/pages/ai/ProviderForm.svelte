@@ -255,7 +255,7 @@
   {/if}
   {#if limits}
     <div class="cap">
-      <span><b>At most a month</b><small>{monthly ? `${asks ? "I pause" : "The agents pause"} there, and tell you before.` : `Nothing stops ${asks ? "me" : "the agents"} but your account there.`}</small></span>
+      <span><b>At most a month</b><small>{monthly ? `${asks ? "I pause" : "All AI pauses"} there, and you hear before.` : `Nothing stops ${asks ? "me" : "it"} but your account there.`}</small></span>
       <Amount bind:value={monthly} label="At most a month" sign={signOf(currency)} />
     </div>
   {/if}

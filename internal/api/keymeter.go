@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
@@ -103,15 +104,16 @@ func (s *Server) stopKeysNow(ctx context.Context) error {
 	return s.stopKeys(ctx, b)
 }
 
-// stopKeys marks the keys at their budget on ConfigMap ModelKeys; the
-// operator leaves them out of the gateway, which then refuses them.
+// stopKeys marks the keys at their budget on ConfigMap ModelKeys, and all
+// of them once the budget for everything is used up (E-1351); the operator
+// leaves them out of the gateway, which then refuses them.
 func (s *Server) stopKeys(ctx context.Context, b Budget) error {
 	sp, err := s.spent(ctx, b)
 	if err != nil {
 		return err
 	}
 	// The API is the one who calls for the search: it stops itself.
-	s.searchSpent.Store(sp.KnowledgeReached)
+	s.searchSpent.Store(sp.KnowledgeReached || sp.Reached)
 	s.shareSearch(ctx)
 	cm, err := s.modelKeysMap(ctx)
 	if err != nil || cm.Name == "" {
@@ -132,6 +134,9 @@ func (s *Server) stopKeys(ctx context.Context, b Budget) error {
 	}
 	var allowed []string
 	for _, name := range slices.Sorted(maps.Keys(own)) {
+		if sp.Reached {
+			break
+		}
 		if person, ok := strings.CutPrefix(own[name], cell.AssistantAccountPrefix); ok {
 			if !as.reached(person) {
 				allowed = append(allowed, name)
@@ -145,12 +150,26 @@ func (s *Server) stopKeys(ctx context.Context, b Budget) error {
 		}
 	}
 	var stop []string
-	for _, name := range sp.KeysReached {
-		if _, ok := cm.Data[name]; ok {
+	for _, name := range slices.Sorted(maps.Keys(cm.Data)) {
+		if sp.Reached || slices.Contains(sp.KeysReached, name) {
 			stop = append(stop, name)
 		}
 	}
-	want := map[string]string{cell.ModelKeysStopped: strings.Join(stop, " "), cell.ModelAppsStopped: strings.Join(sp.AppsReached, " "),
+	stopApps := sp.AppsReached
+	if sp.Reached {
+		var apps cellv1.AppList
+		if err := s.Kube.List(ctx, &apps); err != nil {
+			return err
+		}
+		stopApps = nil
+		for i := range apps.Items {
+			if a := &apps.Items[i]; a.Spec.Owner == "" && a.Spec.Needs.ModelKey() {
+				stopApps = append(stopApps, a.Name)
+			}
+		}
+		slices.Sort(stopApps)
+	}
+	want := map[string]string{cell.ModelKeysStopped: strings.Join(stop, " "), cell.ModelAppsStopped: strings.Join(stopApps, " "),
 		cell.ModelOwnAppsAllowed: strings.Join(allowed, " ")}
 	patch := map[string]any{}
 	for k, v := range want {

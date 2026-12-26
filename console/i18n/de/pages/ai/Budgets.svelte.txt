@@ -70,8 +70,8 @@ reading the budgets
 I could not read {missed.join(", ")} just now, so some may be missing. <button>Try again</button>
   Gerade konnte ich {missed.join(", ")} nicht laden, deshalb kann etwas fehlen. <button>Noch einmal versuchen</button>
 
-All agents, per month
-  Alle Agenten, pro Monat
+All AI together, per month
+  Die gesamte KI, pro Monat
 
 of ${money(f.monthly)}
   von ${money(f.monthly)}
@@ -79,20 +79,20 @@ of ${money(f.monthly)}
 so far
   bisher
 
-Used up. They pause until next month.
-  Aufgebraucht. Sie pausieren bis nächsten Monat.
+Used up. Everything that uses AI pauses until next month.
+  Aufgebraucht. Alles, was KI nutzt, pausiert bis nächsten Monat.
 
 Nearly used.
   Fast aufgebraucht.
 
-Then they pause. Your apps keep running.
-  Danach pausieren sie. Deine Apps laufen weiter.
+Agents, apps, assistants and keys count toward it. Then their AI pauses; your apps keep running.
+  Agenten, Apps, Assistenten und Schlüssel zählen dazu. Danach pausiert ihre KI, deine Apps laufen weiter.
 
 No limit yet.
   Noch keine Grenze.
 
-All agents together
-  Alle Agenten zusammen
+All AI together
+  Die gesamte KI
 
 {money(s.all)} of {money(f.monthly)}
   {money(s.all)} von {money(f.monthly)}

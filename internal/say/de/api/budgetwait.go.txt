@@ -11,11 +11,11 @@ The agent {name} has used up its budget for this month
 With more money this goes on at once, otherwise at the start of next month. Your apps, backups and updates keep running.
   Mit mehr Budget geht es sofort weiter, sonst Anfang nächsten Monats. Deine Apps, Backups und Updates laufen weiter.
 
-The agents answer nobody and repair nothing. With more money they go on at once, otherwise at the start of next month. Your apps, backups and updates keep running.
-  Die Agenten antworten niemandem und reparieren nichts. Mit mehr Budget machen sie sofort weiter, sonst Anfang nächsten Monats. Deine Apps, Backups und Updates laufen weiter.
+The agents answer nobody and repair nothing, and your apps get no answers from AI. With more money this goes on at once, otherwise at the start of next month. Your apps, backups and updates keep running.
+  Die Agenten antworten niemandem und reparieren nichts, und deine Apps bekommen keine Antworten von der KI. Mit mehr Budget geht es sofort weiter, sonst Anfang nächsten Monats. Deine Apps, Backups und Updates laufen weiter.
 
-All agents together may then spend up to {amount} a month; until now it was {amount2}.
-  Alle Agenten zusammen dürfen dann bis zu {amount} im Monat ausgeben, bisher waren es {amount2}.
+All AI together may then spend up to {amount} a month; until now it was {amount2}.
+  Die gesamte KI darf dann bis zu {amount} im Monat ausgeben, bisher waren es {amount2}.
 
 Raise it to {amount} a month
   Auf {amount} im Monat erhöhen

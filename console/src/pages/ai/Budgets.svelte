@@ -144,8 +144,8 @@
       <form onsubmit={save}>
         {#if missed.length}<p class="sh-said">I could not read {missed.join(", ")} just now, so some may be missing. <button type="button" class="lk" onclick={load}>Try again</button></p>{/if}
         <section class="top">
-          <div><small>All agents, per month</small><b>{money(s.all)}{f.monthly ? ` of ${money(f.monthly)}` : " so far"}</b><span class:bad={s.reached}>{s.reached ? "Used up. They pause until next month." : s.nearly ? "Nearly used." : f.monthly ? "Then they pause. Your apps keep running." : "No limit yet."}</span></div>
-          <Amount bind:value={f.monthly} label="All agents together" {sign} />
+          <div><small>All AI together, per month</small><b>{money(s.all)}{f.monthly ? ` of ${money(f.monthly)}` : " so far"}</b><span class:bad={s.reached}>{s.reached ? "Used up. Everything that uses AI pauses until next month." : s.nearly ? "Nearly used." : f.monthly ? "Agents, apps, assistants and keys count toward it. Then their AI pauses; your apps keep running." : "No limit yet."}</span></div>
+          <Amount bind:value={f.monthly} label="All AI together" {sign} />
           {#if f.monthly}<div class="tank"><Tank pct={(s.all / f.monthly) * 100} bad={s.reached} height={72} label="{money(s.all)} of {money(f.monthly)}" /></div>{/if}
         </section>
 

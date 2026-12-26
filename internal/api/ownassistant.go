@@ -311,7 +311,11 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 	since := a.CreationTimestamp.UTC()
 	out.App, out.Name, out.Since, out.Paused = a.Name, a.Spec.Title, &since, a.Spec.Assistant.Paused
 	out.Limit, out.Spent = m.limit[username], m.spent[username]
-	out.Reached = m.reached(username)
+	sp, err := s.spent(ctx, b)
+	if err != nil {
+		return out, err
+	}
+	out.Reached = sp.Reached || m.reached(username)
 	out.QuietFrom, out.QuietTo = cmp.Or(a.Spec.Assistant.QuietFrom, set.QuietFrom), cmp.Or(a.Spec.Assistant.QuietTo, set.QuietTo)
 	if a.Status.Mail != nil {
 		out.Address = a.Status.Mail.Address
@@ -349,7 +353,9 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 		out.State, out.Why = "signedOut", "It is signed out of your account, so it cannot work in your apps. Sign it in again."
 	case a.Status.Phase == cellv1.PhaseReady:
 		out.State = "running"
-		if out.Reached {
+		if sp.Reached {
+			out.Why = "The company's AI budget for this month is used up. It gets answers again next month, or as soon as an admin raises the budget."
+		} else if out.Reached {
 			out.Why = "It used this month's limit and gets no answers from the AI models until next month."
 		}
 	case a.Status.Phase == cellv1.PhaseNeedsAttention:

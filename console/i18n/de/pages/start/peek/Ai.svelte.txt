@@ -10,8 +10,8 @@ Other
 Others
   Übrige
 
-of ${money(budget)} for the agents in ${name}
-  von ${money(budget)} für die Agenten im ${name}
+of ${money(budget)} in ${name}
+  von ${money(budget)} im ${name}
 
 in ${name}, no budget set
   im ${name}, kein Budget gesetzt

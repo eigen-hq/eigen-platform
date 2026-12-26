@@ -44,6 +44,8 @@ type ownLimit struct {
 	Spent    float64 `json:"spent"`
 	Currency string  `json:"currency"`
 	Reached  bool    `json:"reached"`
+	// all: the budget for everything is used up, not this one.
+	all bool
 }
 
 func (s *Server) ownLimit(ctx context.Context, person string) (ownLimit, error) {
@@ -67,7 +69,7 @@ func (s *Server) ownLimit(ctx context.Context, person string) (ownLimit, error) 
 	if err != nil {
 		return out, err
 	}
-	out.Spent, out.Reached = sp.People[person], slices.Contains(sp.PeopleReached, person)
+	out.Spent, out.Reached, out.all = sp.People[person], sp.Reached || slices.Contains(sp.PeopleReached, person), sp.Reached
 	return out, nil
 }
 
@@ -90,6 +92,8 @@ func (s *Server) ownModelsOpen(ctx context.Context, person string) error {
 		return err
 	case l.Closed != "":
 		return errorf(http.StatusConflict, "Your own apps have no AI yet | %s", l.Closed)
+	case l.all:
+		return errorf(http.StatusConflict, "This month's AI budget is used up | It holds for all AI in the company, so your own apps get no answers either until next month. | An admin can raise it under AI (setModelsBudget)")
 	case l.Reached:
 		return errorf(http.StatusConflict, "Your own apps used up this month's AI budget | They had %.2f %s and get no answers until next month. | An admin can raise it under AI (setModelsBudget)", l.Limit, l.Currency)
 	}

@@ -559,6 +559,30 @@ story("B15", async ({ must, as, undo }) => {
   });
 });
 
+story("B16", async ({ must, as, browser }) => {
+  await has(browser, "crm", "erp");
+  const page = await as(jonas), mail = `kontakt-${Date.now()}@winter.example`;
+  await within(page, "erp", "updateCompany", { change: { seller: { street: "Werkstraße 3", zip: "50667", city: "Köln", taxNumber: "214/5678/0123", vatId: "DE136695976", iban: "DE02120300000000202051" } } });
+  const { id } = await within<{ id: number }>(page, "crm", "createCompany", { name: `Bäckerei Winter ${Date.now()}`, street: "Markt 2", zip: "50667", city: "Köln", billingMail: mail });
+  await within(page, "crm", "createPerson", { companyId: id, name: "Nele Winter", mails: [mail] });
+  const theirs = async () => (await mailsTo({ mail })).length;
+  await within(page, "crm", "writeOffer", { companyId: id, title: "Oven", lines: [{ title: "Repair of the oven", qty: 1, unit: "flat", price: 48000 }] });
+  await page.goto(`${app("crm")}/companies/${id}`);
+  const card = page.getByRole("article").filter({ hasText: mail });
+  await must("The mail with the offer lies in front of him, beside the customer, and nothing has left yet.", async () => {
+    await expect(card.getByRole("heading", { name: /571\.20/ })).toBeVisible();
+    await expect(card.getByRole("link", { name: /^Look at it in/ })).toBeVisible();
+    expect(await theirs()).toBe(0);
+  });
+  await must("His one yes there sends it, and nothing waits for a second one in the books.", async () => {
+    await card.getByRole("button", { name: "Send", exact: true }).click();
+    await expect.poll(theirs, { timeout: 30_000 }).toBe(1);
+    await expect(card).toHaveCount(0);
+    expect((await mailsTo({ mail })).at(-1)!.files.length).toBeGreaterThan(0);
+    expect((await within<{ proposals: { op: string }[] }>(page, "erp", "listProposals")).proposals.filter((p) => p.op === "sendDocument")).toHaveLength(0);
+  });
+});
+
 /** Anna wrote down in the HR app how many days of leave these people have left. */
 const files = (hers: Page, ...of: [Person, number][]) =>
   within(hers, "hr", "enterStaff", { people: of.map(([who, left]) => ({ name: who.name, mail: who.mail, start: "2022-03-01", hours: 40, days: 5, leave: 30, left })) });
