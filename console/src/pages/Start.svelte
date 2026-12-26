@@ -32,7 +32,7 @@
   import Talk from "../ds/talk/Talk.svelte";
   import Tile from "../ds/Tile.svelte";
   import TileWait from "../ds/TileWait.svelte";
-  import { holds, roomOf } from "../ds/holds";
+  import { holds, roomOf } from "@cell/ui/holds";
   import { moves } from "../ds/alive";
   import Waiting from "../ds/page/Waiting.svelte";
   import Arcs from "../ds/viz/Arcs.svelte";
