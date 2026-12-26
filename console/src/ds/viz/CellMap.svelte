@@ -7,6 +7,7 @@
   // stands faded, its lines broken. A tap on anything lights what it is
   // wired to, a second one opens its place. A narrow screen gets the same map
   // upright: as many apps in a row as fit, and the lines run down between them.
+  import { calls } from "../../lib/apps";
   import { plural } from "../../lib/text";
   import type { AppState } from "../AppIcon.svelte";
   import { icons, type IconName } from "@cell/ui/icons";
@@ -48,11 +49,8 @@
     return short(s, n);
   };
   // Under a tile, what the app is for, as people say it; its name where two share a word.
-  const label = $derived.by(() => {
-    const n = new Map<string, number>();
-    for (const a of m.apps) if (a.app.usedFor) n.set(a.app.usedFor, (n.get(a.app.usedFor) ?? 0) + 1);
-    return (a: (typeof m.apps)[number]) => (a.app.usedFor && n.get(a.app.usedFor) === 1 ? a.app.usedFor : a.title);
-  });
+  const called = $derived(calls(m.apps.map((a) => a.app)));
+  const label = (a: (typeof m.apps)[number]) => called.short(a.app.name);
 
   // How thick a measured line is: against the biggest of its own unit.
   const top = $derived.by(() => {

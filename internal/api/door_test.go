@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	discoveryv1 "k8s.io/api/discovery/v1"
@@ -30,7 +31,7 @@ func TestDoor(t *testing.T) {
 	away := &metav1.Time{Time: now.Add(-4 * time.Minute)}
 	app := func(phase cellv1.Phase, change ...func(*cellv1.App)) *cellv1.App {
 		a := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes", UID: "n"},
-			Spec:   cellv1.AppSpec{Title: "Notes", UsedFor: "Writing things down", Access: cellv1.Access{Auth: cellv1.Auth{Mode: "oidc"}}},
+			Spec:   cellv1.AppSpec{Title: "Notes", UsedFor: "Writing down", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/x/notes"}}, Access: cellv1.Access{Auth: cellv1.Auth{Mode: "oidc"}}},
 			Status: cellv1.AppStatus{Phase: phase, URL: "https://notes.x", Away: away}}
 		for _, f := range change {
 			f(a)
@@ -47,6 +48,8 @@ func TestDoor(t *testing.T) {
 	}
 	updating := []client.Object{run("c1", cellv1.RunSucceeded, now.Add(-90*time.Hour), 9*time.Minute),
 		run("c2", cellv1.RunSucceeded, now.Add(-50*time.Hour), 150*time.Second), run("c3", cellv1.RunRunning, now, 0)}
+	words := fstest.MapFS{"notes/manifest.yaml": {Data: []byte(`{apiVersion: cell.internal/v1alpha1, kind: App, metadata: {name: notes},
+		spec: {title: Notes, usedFor: Writing down, words: {de: {usedFor: Mitschreiben}}, version: "1", source: {image: {repository: ghcr.io/x/notes}}}}`)}}
 	open := func(a *cellv1.App) { a.Spec.Access.Auth.Mode = "none" }
 	for name, c := range map[string]struct {
 		app        *cellv1.App
@@ -54,18 +57,21 @@ func TestDoor(t *testing.T) {
 		mark, lang string
 		says, not  []string
 	}{
-		"an update":              {app: app(cellv1.PhaseUpdating), has: updating, mark: "updating", says: []string{"Notes is being updated", "Writing things down", "What you saved in it stays", "Last time it took about 3 minutes", `datetime="2026-12-25T09:26:00Z"`, "https://start.x/"}},
-		"in German":              {app: app(cellv1.PhaseUpdating), has: updating, mark: "updating", lang: "de-DE,de;q=0.9,en;q=0.5", says: []string{`lang="de"`, "Notes wird gerade aktualisiert", "Beim letzten Mal hat es etwa 3 Minuten gedauert"}},
+		"an update":              {app: app(cellv1.PhaseUpdating), has: updating, mark: "updating", says: []string{"The app Writing down is being updated", `<p class="for">Notes</p>`, "What you saved in it stays", "Last time it took about 3 minutes", `datetime="2026-12-25T09:26:00Z"`, "https://start.x/"}},
+		"in German":              {app: app(cellv1.PhaseUpdating), has: updating, mark: "updating", lang: "de-DE,de;q=0.9,en;q=0.5", says: []string{`lang="de"`, "Die App Mitschreiben wird gerade aktualisiert", `<p class="for">Notes</p>`, "Beim letzten Mal hat es etwa 3 Minuten gedauert"}},
 		"in no language of ours": {app: app(cellv1.PhaseUpdating), mark: "updating", lang: "fr", says: []string{`lang="en"`}},
+		"an app the company named": {app: app(cellv1.PhaseReady, func(a *cellv1.App) { a.Annotations = map[string]string{cellv1.AnnotationChosen: `["title"]`} }), mark: "restarting",
+			says: []string{"<h1>Notes is starting again"}, not: []string{"Writing"}},
+		"an app nobody said what it is for": {app: app(cellv1.PhaseReady, func(a *cellv1.App) { a.Spec.UsedFor = "" }), mark: "restarting", says: []string{"<h1>Notes is starting again"}, not: []string{`class="for"`}},
 		"an update that hangs": {app: app(cellv1.PhaseUpdating, func(a *cellv1.App) { a.Status.Away = &metav1.Time{Time: now.Add(-11 * time.Minute)} }), has: updating, mark: "updating-slow",
 			says: []string{"goes back to the one before by itself"}, not: []string{"Last time"}},
-		"its first start": {app: app(cellv1.PhaseInstalling), mark: "starting", says: []string{"Notes is getting ready", "as soon as it is ready"}},
+		"its first start": {app: app(cellv1.PhaseInstalling), mark: "starting", says: []string{"The app Writing down is getting ready", "as soon as it is ready"}},
 		"a restore":       {app: app(cellv1.PhaseRestoring), mark: "restoring", says: []string{"coming back from a backup"}},
-		"a crash":         {app: app(cellv1.PhaseReady), mark: "restarting", says: []string{"Notes is starting again", "The platform noticed"}, not: []string{"Last time"}},
+		"a crash":         {app: app(cellv1.PhaseReady), mark: "restarting", says: []string{"The app Writing down is starting again", "The platform noticed"}, not: []string{"Last time"}},
 		"a restart somebody asked for": {app: app(cellv1.PhaseReady), has: []client.Object{run("c3", cellv1.RunRunning, now, 0)}, mark: "restarting",
 			says: []string{"usually takes a minute or two"}, not: []string{"noticed"}},
-		"down":   {app: app(cellv1.PhaseNeedsAttention), mark: "down", says: []string{"Notes is not working right now", "knows about it", "cannot wait"}},
-		"paused": {app: app(cellv1.PhasePaused, func(a *cellv1.App) { a.Status.Away = nil }), mark: "paused", says: []string{"Notes is switched off", "ask them to start it again"}, not: []string{"<time"}},
+		"down":   {app: app(cellv1.PhaseNeedsAttention), mark: "down", says: []string{"The app Writing down is not working right now", "knows about it", "cannot wait"}},
+		"paused": {app: app(cellv1.PhasePaused, func(a *cellv1.App) { a.Status.Away = nil }), mark: "paused", says: []string{"The app Writing down is switched off", "ask them to start it again"}, not: []string{"<time"}},
 		"an assistant that rests": {app: app(cellv1.PhaseReady, func(a *cellv1.App) {
 			a.Spec.Title, a.Spec.UsedFor, a.Spec.Owner = "Ada's assistant", "", "ada"
 			a.Status.Conditions = []metav1.Condition{{Type: "Ready", Status: metav1.ConditionTrue, Reason: cell.AssistantRests}}
@@ -76,11 +82,11 @@ func TestDoor(t *testing.T) {
 		"no app at this address":     {app: app(cellv1.PhaseReady, func(a *cellv1.App) { a.Status.URL = "https://other.x" }), mark: "restarting", says: []string{"This page is back in a moment"}, not: []string{"Notes"}},
 		"a second address": {app: app(cellv1.PhaseReady, func(a *cellv1.App) {
 			a.Status.URL, a.Status.Hosts = "https://other.x", []cellv1.HostStatus{{Address: "notes.x"}}
-		}), mark: "restarting", says: []string{"Notes is starting again"}},
+		}), mark: "restarting", says: []string{"The app Writing down is starting again"}},
 	} {
 		// Nothing answers behind the app's address.
 		silent := &networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Name: "notes", Namespace: "app-notes"}, Spec: networkingv1.IngressSpec{Rules: []networkingv1.IngressRule{leads("notes.x", "notes")}}}
-		d := &Door{Kube: asTheAPI(t, fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(append(c.has, c.app, silent)...).Build()), Log: slog.New(slog.DiscardHandler), Start: "start.x", Console: "console.x", Now: func() time.Time { return now }}
+		d := &Door{Kube: asTheAPI(t, fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(append(c.has, c.app, silent)...).Build()), Log: slog.New(slog.DiscardHandler), Start: "start.x", Console: "console.x", Catalog: words, Now: func() time.Time { return now }}
 		ask := func(method, accept string, more ...string) *httptest.ResponseRecorder {
 			r := httptest.NewRequest(method, "https://notes.x/some/page?of=it", nil)
 			r.Header.Set("Accept", accept)

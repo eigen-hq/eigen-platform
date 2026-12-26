@@ -21,12 +21,15 @@ export function purposeName(jobs: S["AppJob"][] | undefined, usedFor?: string): 
   return `${t[0]}, ${low(t[1]!)}${t.length > 2 ? " and more" : ""}`;
 }
 
+/** The word people call an app by: what it is for, none where the company gave it a name of its own (E-1336). */
+export const wordOf = (a: Pick<App, "named" | "usedFor">) => (a.named ? "" : (a.usedFor ?? ""));
+
 /** What Start calls an app, the same in every place (E-1334): the word its people use ("Passwords") while no other app has it too, else
  * its name. A button or a change says the app, for "Remove Passwords" would read as something else. */
-export function calls(apps: Pick<App, "name" | "title" | "usedFor">[]) {
+export function calls(apps: Pick<App, "name" | "title" | "named" | "usedFor">[]) {
   const word = (n: string) => {
-    const a = apps.find((x) => x.name === n), w = a?.usedFor;
-    return w && w !== a.title && apps.filter((x) => x.usedFor === w).length === 1 ? w : "";
+    const a = apps.find((x) => x.name === n), w = a && wordOf(a);
+    return w && w !== a.title && apps.filter((x) => wordOf(x) === w).length === 1 ? w : "";
   };
   const own = (n: string) => apps.find((x) => x.name === n)?.title || n;
   return {

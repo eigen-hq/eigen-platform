@@ -53,9 +53,6 @@ The agent {name}
 The key from outside {name}
   Der Schlüssel {name} für außen
 
-The app {name}
-  Die App {name}
-
 The own apps of {called}
   Die eigenen Apps von {called}
 

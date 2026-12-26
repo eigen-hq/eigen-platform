@@ -7,7 +7,7 @@ import { untrack } from "svelte";
 import { say } from "@cell/ui/keyboard";
 import { api, ApiError, must, type Api } from "../../../lib/api/client";
 import type { components } from "../../../lib/api/schema";
-import { outage, pausedLine, perDay, purposeName, unused, useLine, workOn } from "../../../lib/apps";
+import { calls, outage, pausedLine, perDay, purposeName, unused, useLine, workOn } from "../../../lib/apps";
 import { headline, obj, open as isOpen, withChange, type Change } from "../../../lib/change";
 import type { Container, Pod } from "../../../lib/container";
 import { speaks } from "../../../lib/speaks";
@@ -515,10 +515,11 @@ export class AppPage {
   short = (c: Change) => headline(c, this.title);
   up = $derived(!!this.app && isUp(this.app) && !this.app.cutOff);
 
-  // The one sentence, and the line under it.
+  // The one sentence, and the line under it. It has both names, for people come from a tile that says "Passwords" (E-1335).
   sentence = $derived.by(() => {
-    const a = this.app, t = this.title;
+    const a = this.app;
     if (!a) return "";
+    const t = calls(this.others.length ? this.others : [a]).full(a.name);
     if (a.cutOff) return `${t} is cut off from the network.`;
     if (isDown(a)) return this.working ? `${t} does not start.` : downSaid(a, t);
     if (this.certWait) return `${t} waits for its certificate.`;

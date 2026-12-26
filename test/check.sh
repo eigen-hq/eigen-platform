@@ -2,11 +2,14 @@
 # Fast check of what changed (make check): format, vet, lint, unit tests and build, only for the
 # packages the changed files sit in, never their dependents. Takes seconds, never starts a cell;
 # the envtest suites skip (make test-pkg runs them). Docs-only changes run nothing.
-# Changed = uncommitted changes and untracked files against BASE (default HEAD).
-# BASE=origin/main make check covers everything a branch changed.
+# Changed = uncommitted changes and untracked files against BASE. BASE is HEAD while something is
+# uncommitted, else where the branch left main: after the commit it checks all the branch changed.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-BASE=${BASE:-HEAD}
+if [ -z "${BASE:-}" ]; then
+  BASE=HEAD
+  [ -n "$(git status --porcelain)" ] || BASE=$(git merge-base HEAD origin/main 2>/dev/null || echo HEAD)
+fi
 CHANGED=$( { git diff --name-only --no-renames "$BASE"; git ls-files --others --exclude-standard; } | sort -u)
 # Docs never need a check; prompt.md, the guide (docs/guide, embedded in the API) and other files
 # under the code directories still count.
@@ -43,6 +46,12 @@ if has '\.go$|^go\.(mod|sum)$|^(api|catalog|cmd|deploy|docs/guide|internal|test/
     for p in $PKGS; do
       if grep -qs KUBEBUILDER_ASSETS "$p"/*_test.go; then NOTRUN="${NOTRUN:-} $p"; fi
     done
+  fi
+  # Every sentence has its German (E-1134). They are found in the whole source, so no package's own
+  # tests see one that is missing (E-1336).
+  if [ "$PKGS" != ./... ] && ! grep -qx ./internal/say <<<"$PKGS" && grep -E '^(api|internal)/' <<<"$CODE" | grep -v '_test\.go$' | grep -qE '\.go$|^api/openapi\.yaml$|^internal/say/'; then
+    step every sentence has its German
+    go test -run '^TestWords$' ./internal/say
   fi
   # What cells store keeps its form or gets a step (E-670); an addition is noted in
   # internal/format/shapes by the tests, which is why their result is never cached.

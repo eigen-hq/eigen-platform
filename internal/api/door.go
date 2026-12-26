@@ -7,6 +7,7 @@ import (
 	_ "embed"
 	"fmt"
 	"html/template"
+	"io/fs"
 	"log/slog"
 	"math"
 	"net/http"
@@ -22,6 +23,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	appcatalog "github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/say"
 )
@@ -93,8 +95,9 @@ var (
 
 // doorView is the page as door.html takes it.
 type doorView struct {
-	Lang, Nonce, Face      string
-	Title, Why, For        string
+	Lang, Nonce, Face string
+	// Product is what the app is called beside the word people know it by.
+	Title, Why, Product    string
 	Text                   []string
 	SinceWord, Since, Took string
 	OthersWord, Others     string
@@ -119,7 +122,9 @@ type Door struct {
 	Console string
 	// SignIn is the host of the cell's sign-in.
 	SignIn string
-	Now    func() time.Time
+	// Catalog has the words apps are known by in other languages.
+	Catalog fs.FS
+	Now     func() time.Time
 	// looked is when the page last looked at each address (release).
 	looked sync.Map
 }
@@ -255,6 +260,18 @@ func doorLanguage(r *http.Request) string {
 	return cmp.Or(cell.LanguageOf(r.Header.Get("Accept-Language")), "en")
 }
 
+// words are the catalog's: without them an app has its own.
+func (d *Door) words() appWords {
+	if d.Catalog == nil {
+		return nil
+	}
+	entries, err := appcatalog.Entries(d.Catalog)
+	if err != nil {
+		d.Log.Info("the page of an app that does not answer: the catalog's words", "error", err)
+	}
+	return entries
+}
+
 func (d *Door) view(app *cellv1.App, state string, slow bool, took int, asked bool, lang string) doorView {
 	in := func(words string) string { return say.In(lang, words) }
 	v := doorView{Lang: lang, Face: "think"}
@@ -275,10 +292,12 @@ func (d *Door) view(app *cellv1.App, state string, slow bool, took int, asked bo
 		v.Text = []string{in("You don't have to do anything: it opens here by itself.")}
 		return v
 	}
-	v.Title = in(fmt.Sprintf(doorTitle[state], cmp.Or(app.Spec.Title, app.Name)))
-	if app.Spec.Owner == "" && app.Spec.UsedFor != app.Spec.Title {
-		v.For = app.Spec.UsedFor
+	// By the name on its tile, for that is what they pressed (E-1335).
+	name := cmp.Or(app.Spec.Title, app.Name)
+	if word := d.words().tile(app, lang); word != "" {
+		name, v.Product = in("The app "+word), name
 	}
+	v.Title = in(fmt.Sprintf(doorTitle[state], name))
 	v.Why = in(doorWhy[state])
 	if state == appRestarting && asked {
 		v.Why = in("That usually takes a minute or two.")

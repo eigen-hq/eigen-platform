@@ -86,6 +86,17 @@ func (w appWords) usedFor(a *cellv1.App, lang string) string {
 	return cmp.Or(w.of(a)[lang].UsedFor, a.Spec.UsedFor)
 }
 
+// tile is the word an app's tile has in place of its title, in lang: what it
+// is for ("Passwords"). "" where the title stands there: the company gave it
+// one, it is a person's own, or nobody said what it is for.
+func (w appWords) tile(a *cellv1.App, lang string) string {
+	word := w.usedFor(a, lang)
+	if a.Spec.Owner != "" || word == a.Spec.Title || slices.Contains(a.Chosen(), "title") {
+		return ""
+	}
+	return word
+}
+
 // all are the short words for what a is for in every language, each once and
 // in lower case: people ask for an app by any of them.
 func (w appWords) all(a *cellv1.App) []string {
