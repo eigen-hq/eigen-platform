@@ -186,7 +186,7 @@ story("C3", async ({ must, as, undo }) => {
     await machine({ disk: now.used + 12 * now.growth });
     await expect(async () => {
       await page.goto("/");
-      await expect(page.getByText(/^Paperless left [\d.]+ GB behind when removed\. Without that, the room lasts about \d+ weeks\.$/)).toBeVisible();
+      await expect(page.getByText(/^Paperless left [\d.]+ GB behind when removed\. Once you delete that, the room lasts about \d+ weeks\.$/)).toBeVisible();
     }).toPass({ timeout: 90_000 });
     await page.getByRole("button", { name: "Free the room" }).click();
     await page.getByRole("button", { name: /^Delete [\d.]+ GB$/ }).click();
@@ -289,6 +289,8 @@ story("C9", async ({ must, as, undo }) => {
     // The page tells one thing at a time: what else is new, such as an app, stands before it until she puts it away.
     const done = hers.getByRole("button", { name: `Fertig: ${later}` }), away = hers.getByRole("button", { name: "Ausblenden" });
     await expect(async () => {
+      // Each has the same button to put it away, her answer too: only what stands there and is not her answer goes.
+      await expect(away).toBeVisible({ timeout: 1000 });
       if (await done.isHidden()) await away.click({ timeout: 1000 });
       await expect(done).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 60_000 });
