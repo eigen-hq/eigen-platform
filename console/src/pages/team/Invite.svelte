@@ -199,9 +199,10 @@
 {:else}
   <form onsubmit={send}>
     {#if failed}<Failure error={failed} />{/if}
-    {#if !script && !setup}<div class="from"><Seg label="Who it is" options={[["here", "Works here"], ["outside", "From outside"]]} bind:value={() => from, (v) => (chose = v)} /></div>{/if}
     <!-- svelte-ignore a11y_autofocus -->
     <input class="big" bind:value={line} aria-label={script ? "What it is called" : "Name or mail address"} placeholder={script ? "Nightly report" : setup === "you" ? "Your name or mail address" : guest ? "Name or mail address" : "Name or mail address, or several"} autocomplete="off" autofocus />
+    <!-- Below the line: the address often says it already, so nobody has to choose first (E-1338). -->
+    {#if !script && !setup}<div class="from"><Seg label="Who it is" options={[["here", "Works here"], ["outside", "From outside"]]} bind:value={() => from, (v) => (chose = v)} /></div>{/if}
     {#if other && guest && !chose}<p class="lacks" role="status">{other} is another company, so {first} comes in from outside and opens only what you tap. <button type="button" class="lk" onclick={() => (chose = "here")}>{first} works here</button></p>{/if}
     {#if setup === "colleague"}
       <div class="chips"><button type="button" class:on={picked.includes(ADMINS)} aria-pressed={picked.includes(ADMINS)} onclick={() => (picked = picked.includes(ADMINS) ? picked.filter((x) => x !== ADMINS) : [...picked, ADMINS])}>{#if picked.includes(ADMINS)}<Icon name="check" size={12} />{/if}Runs the cell with me</button></div>

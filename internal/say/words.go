@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"unicode"
 )
 
 // The words files: one per Go file below de, and de/common.txt for what
@@ -124,6 +125,9 @@ func (t *table) add(entries []Entry) []error {
 			continue
 		}
 		open = append(open, s)
+		if startsWith(e.Key, unicode.IsLower) && slices.ContainsFunc(s.pieces, func(p piece) bool { return p.name == "" && strings.Contains(p.text, ", ") }) {
+			t.commas = append(t.commas, s)
+		}
 		ps, ws := s.anchors()
 		for _, p := range ps {
 			pairs[p]++

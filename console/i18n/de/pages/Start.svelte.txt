@@ -190,12 +190,6 @@ What are you doing? ›
 {Word(putOff)} {putOff === 1 ? "waits" : "wait"} for later ›
   {putOff === 1 ? "Eine Sache wartet" : `${Word(putOff)} Sachen warten`} auf später ›
 
-{inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "does" : "do"} not answer right now, so what waits there is missing here.
-  {inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "antwortet" : "antworten"} gerade nicht. Was dort wartet, fehlt deshalb hier.
-
-I could not read everything just now. What is missing comes back by itself. <button>Try again</button>
-  Ich konnte gerade nicht alles lesen. Was fehlt, kommt von selbst wieder. <button>Noch einmal versuchen</button>
-
 Your answer
   Deine Antwort
 
@@ -285,6 +279,12 @@ Later
 
 What would you like to do?
   Was möchtest du tun?
+
+{inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "does" : "do"} not answer right now, so what waits there is missing here.
+  {inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "antwortet" : "antworten"} gerade nicht. Was dort wartet, fehlt deshalb hier.
+
+I could not read everything just now. What is missing comes back by itself. <button>Try again</button>
+  Ich konnte gerade nicht alles lesen. Was fehlt, kommt von selbst wieder. <button>Noch einmal versuchen</button>
 
 Add an app
   App hinzufügen

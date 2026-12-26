@@ -11752,6 +11752,7 @@ components:
             proven: {type: boolean, description: "The entry before the switch is there, or no mail comes along that needs it."}
             copying: {type: string, format: date-time}
             here: {type: string, format: date-time, description: When everything was here first.}
+            missing: {type: boolean, description: "Some of it did not come over yet although it was tried. The platform goes on trying, and no entry at the domain is needed meanwhile."}
             switched: {type: string, format: date-time}
             arrives: {type: string, format: date-time, description: Since when mail from outside arrives here.}
             ends: {type: string, format: date-time}

@@ -137,8 +137,8 @@ Give it a little time. If it stays like this, let the assistant look into it.
 Everything is here
   Alles ist hier
 
-One entry at your domain is missing. It changes nothing yet: it only shows that {domain} is yours, so that your mail is trusted from the first day.
-  Bei deiner Domain fehlt ein Eintrag. Er ändert noch nichts, er zeigt nur, dass {domain} dir gehört. So vertrauen andere deinen Mails vom ersten Tag an.
+There is no hurry: what is new comes over too. Before you switch, {domain} needs one more entry, and somebody else can add it for you.
+  Das hat Zeit: Was neu ist, kommt weiter mit herüber. Vor dem Wechsel braucht {domain} noch einen Eintrag, und den kann auch jemand anders für dich machen.
 
 Add the entry where you manage your domain. The platform sees it within a minute or two.
   Füg den Eintrag dort hinzu, wo du deine Domain verwaltest. Die Plattform merkt es nach ein, zwei Minuten.

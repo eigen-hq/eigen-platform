@@ -289,7 +289,7 @@
   /** The wishes and what happened, on a day without a card. */
   const FIRST_ROOM = 440;
   const known = roomOf("start/first", 0) > 0;
-  const calm = $derived(d && settled && told?.well ? calmly(d, admin) : null);
+  const calm = $derived(d && settled && told?.well ? calmly(d, admin, Date.now(), !!inbox.quiet.length) : null);
   // The answer: what needs the person, in their words, when nothing is broken.
   const lines = $derived.by((): [string, string] | null => {
     if (!answer) return null;
@@ -487,8 +487,6 @@
         </span>
       </div>
     {/if}
-    {#if inbox.quiet.length}<p class="missed">{inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "does" : "do"} not answer right now, so what waits there is missing here.</p>{/if}
-    {#if missed.length}<p class="missed">I could not read everything just now. What is missing comes back by itself. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
   {/if}
 </div>
 
@@ -652,6 +650,14 @@
   </div>
 {/if}
 
+<!-- What could not be read comes and goes within seconds. It has its room at the end: above the buttons it pushed one away from under a finger (E-1338). -->
+<div class="tail" role="status">
+  {#if settled && lines && !failed}
+    {#if inbox.quiet.length}<p class="missed">{inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "does" : "do"} not answer right now, so what waits there is missing here.</p>{/if}
+    {#if missed.length}<p class="missed">I could not read everything just now. What is missing comes back by itself. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
+  {/if}
+</div>
+
 {#snippet add()}<a class="cadd" href="/catalog" aria-label="Add an app" title="Add an app" onclick={(e) => e.stopPropagation()}><Icon name="plus" size={14} /></a>{/snippet}
 
 {#snippet prow(r: Row, close: () => void)}
@@ -792,7 +798,10 @@
     grid-auto-rows: minmax(calc(var(--s1) * 49), auto);
     grid-auto-flow: row dense;
     margin-top: var(--s3);
-    padding-bottom: calc(var(--s8) + 72px);
+  }
+  .tail {
+    min-height: calc(var(--s8) + 72px);
+    padding: 0 var(--pad) var(--s4);
   }
   /* One alone takes the row. */
   .ctodos > :global(:only-child) {
@@ -1233,6 +1242,7 @@
     .head,
     .ctodos,
     .wish,
+    .tail,
     .cgrid {
       padding-left: var(--s4);
       padding-right: var(--s4);

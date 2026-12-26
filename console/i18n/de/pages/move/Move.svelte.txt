@@ -148,11 +148,8 @@ Your domain
 One entry at your domain, then you can switch
   Ein Eintrag bei deiner Domain, dann kannst du wechseln
 
-Before you switch: one entry at your domain
-  Vor dem Wechsel: ein Eintrag bei deiner Domain
-
-{m.here ? "" : "Not today, the copying goes on without it. "}It shows that {m.domain} is yours, so your mail is trusted from the first day, and it changes nothing else. It goes where your company pays for {m.domain}.
-  {m.here ? "" : "Das eilt nicht, das Kopieren läuft auch ohne ihn. "}Er zeigt, dass {m.domain} dir gehört. So vertrauen andere deinen Mails vom ersten Tag an, und sonst ändert er nichts. Eingetragen wird er bei der Firma, bei der ihr für {m.domain} bezahlt.
+It shows that {m.domain} is yours, so your mail is trusted from the first day, and it changes nothing else. It goes where your company pays for {m.domain}.
+  Er zeigt, dass {m.domain} dir gehört. So vertrauen andere deinen Mails vom ersten Tag an, und sonst ändert er nichts. Eingetragen wird er bei der Firma, bei der ihr für {m.domain} bezahlt.
 
 Send your mail here
   Lass deine Mails hier ankommen
@@ -225,6 +222,18 @@ What does not come along
 
 No move brings these. Better to know it now than to miss it later.
   Das bringt kein Umzug mit. Besser, du weißt es jetzt, als dass es dir später fehlt.
+
+For later
+  Für später
+
+Nothing to do at {m.domain} today
+  Bei {m.domain} ist heute nichts zu tun
+
+Before you switch, your domain needs one entry. I remind you once everything is here.
+  Vor dem Wechsel braucht deine Domain einen Eintrag. Ich melde mich damit, sobald alles hier ist.
+
+Get it ready now
+  Jetzt schon vorbereiten
 
 Stop the move? {m.copying ? "What is here stays here. " : ""}At {m.title} nothing changes, and I take my access away.
   Den Umzug stoppen? {m.copying ? "Was hier ist, bleibt hier. " : ""}Bei {m.title} ändert sich nichts, und ich gebe meinen Zugriff dort ab.

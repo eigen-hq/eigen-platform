@@ -56,3 +56,26 @@ for (const place of PLACES.filter((p) => !p.opener && !p.html))
     expect.soft(far(first.filter((j) => j.from < SEEN)), "opened for the first time, the page jumps").toEqual([]);
     expect.soft(far(again), "opened again, the page jumps").toEqual([]);
   });
+
+// An app that is set up anew does not answer for a moment, and Start says so.
+// Whoever is about to press a button there hits it all the same (E-1338).
+test("Start stays where it is when an app stops answering and answers again", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "mock-state", value: "calm", url: baseURL! }]);
+  let away = false;
+  await page.route("**/v0/inbox", async (route) => {
+    const answer = await route.fetch(), inbox = await answer.json();
+    await route.fulfill({ response: answer, json: { ...inbox, unreached: away ? [{ app: "crm", title: "Eigen CRM" }] : [] } });
+  });
+  await page.clock.install();
+  await page.goto("/");
+  const invite = page.getByRole("link", { name: "Invite someone" }), note = page.getByText("Eigen CRM does not answer right now");
+  await invite.waitFor();
+  const places = () => page.locator(".wish > *, .cgrid > *").evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().top + scrollY)));
+  await page.clock.runFor(1000);
+  const before = await places();
+  for (away of [true, false]) {
+    await page.clock.runFor(31_000); // Start asks again every half minute
+    await expect(note).toHaveCount(away ? 1 : 0);
+    expect(await places(), away ? "it stopped answering" : "it answers again").toEqual(before);
+  }
+});

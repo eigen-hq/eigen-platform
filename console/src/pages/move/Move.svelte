@@ -98,14 +98,16 @@
     });
 
   const stop4 = $derived(m ? reached(m) : 0);
-  const missing = $derived(!!m?.here && m.stage === "copy" && m.next?.operation !== "switchOver" && m.proven);
+  const missing = $derived(m?.stage === "copy" && !!m.missing);
   const first = $derived(m ? missingEntries(m, "now") : []);
   const onDay = $derived(m?.records.filter((r) => r.when === "day") ?? []);
   const alone = $derived(m?.people.filter((x) => x.take && x.noInvite) ?? []);
-  const dot = $derived(!m || m.stage === "connect" ? "none" : m.trouble || missing || (m.stage === "choose" && m.room?.fits === false) ? "warn" : "");
+  const dot = $derived(!m || m.stage === "connect" ? "none" : m.trouble || (m.stage === "choose" && m.room?.fits === false) ? "warn" : "");
   const full = (t: string) => (/[.?!]$/.test(t) ? t : `${t}.`);
   const said = $derived(m && p ? `${m.title} on one side, ${company || "your cell"} on the other. ${kindsOf(m, v!.mail).map((k) => `${k.title}: ${k.note}`).join(". ")}. ${m.copying && m.percent ? `${m.percent} percent is here.` : ""}` : "");
   const busy = $derived(!!doing.busy);
+  /** They want the entry at the domain ready before it is needed. */
+  let early = $state(false);
   const chosen = $derived(m ? m.people.filter((x) => x.take).length + m.teams.filter((x) => x.take).length : 0);
 </script>
 
@@ -178,8 +180,8 @@
       {/if}
       {#if doing.said.app}<div class="wide1"><Notice>{doing.said.app}</Notice></div>{/if}
 
-      {#if m.stage === "copy" && first.length}
-        <Section icon="globe" title={m.domain ?? "Your domain"} statement={m.here ? "One entry at your domain, then you can switch" : "Before you switch: one entry at your domain"} caption="{m.here ? "" : "Not today, the copying goes on without it. "}It shows that {m.domain} is yours, so your mail is trusted from the first day, and it changes nothing else. It goes where your company pays for {m.domain}." wide need={!!m.here}><Entries {m} entries={first} later={!m.here} /></Section>
+      {#if m.stage === "copy" && first.length && m.here && !missing}
+        <Section icon="globe" title={m.domain ?? "Your domain"} statement="One entry at your domain, then you can switch" caption="It shows that {m.domain} is yours, so your mail is trusted from the first day, and it changes nothing else. It goes where your company pays for {m.domain}." wide><Entries {m} entries={first} later /></Section>
       {:else if m.stage === "trail" && onDay.length && !m.arrives}
         <Section icon="globe" title={m.domain ?? "Your domain"} statement="Send your mail here" caption="Change these where you manage {m.domain}. Nothing gets lost on the way: what still arrives at {m.title}, I bring over." wide need><Entries {m} entries={onDay} /></Section>
       {/if}
@@ -210,6 +212,12 @@
       {#if m.stays.length && (m.stage === "choose" || m.stage === "copy")}
         <Section icon="info" title="Good to know" statement="What does not come along" caption="No move brings these. Better to know it now than to miss it later." wide>
           <ul class="stays">{#each m.stays as s}<li>{s}</li>{/each}</ul>
+        </Section>
+      {/if}
+      <!-- What nobody needs today stands last and behind a press: it held people up who thought they had to (E-1338). -->
+      {#if m.stage === "copy" && first.length && (!m.here || missing)}
+        <Section icon="globe" title="For later" statement="Nothing to do at {m.domain} today" caption="Before you switch, your domain needs one entry. I remind you once everything is here." wide>
+          {#if early}<Entries {m} entries={first} later />{:else}<button type="button" class="lk" onclick={() => (early = true)}>Get it ready now</button>{/if}
         </Section>
       {/if}
     {/if}

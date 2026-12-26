@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"unicode"
 
 	"github.com/eigen-hq/eigen-platform/internal/say/source"
 )
@@ -242,6 +243,50 @@ func TestTranslations(t *testing.T) {
 						t.Errorf("%s: %q changes the name %q: %q", at, e.Key, n, got)
 					}
 				}
+			}
+		}
+	}
+}
+
+// The code puts things in a row: "the files of Ada, the mail of Ben and 2
+// more". Each is said as it is alone, whatever stands beside it.
+func TestRows(t *testing.T) {
+	for _, lang := range Languages() {
+		files, err := Files(lang)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, name := range slices.Sorted(maps.Keys(files)) {
+			entries, _ := Entries(files[name])
+			var before string
+			for _, e := range entries {
+				// What can stand in a row starts small and does not end.
+				if e.Text == Open || e.Text == Same || !startsWith(e.Key, unicode.IsLower) || strings.ContainsAny(e.Key, ",;:.?!") || strings.Contains(shapeOf(e.Key), "{}{}") || len(wordsOf(argument.ReplaceAllString(e.Key, ""))) < 2 {
+					continue
+				}
+				s, err := newSentence(e.Key, e.Text)
+				if err != nil {
+					continue // told by TestTranslations
+				}
+				one, _ := sample(e.Key, s.to)
+				if before == "" {
+					before = one
+				}
+				for _, row := range [][]string{{one, one}, {before, one}, {one, before, one}} {
+					var want []string
+					for _, x := range row {
+						want = append(want, In(lang, x))
+					}
+					if got, want := In(lang, strings.Join(row, ", ")+" and 2 more"), strings.Join(want, ", ")+fmt.Sprintf(tableOf(lang).more, "2"); got != want {
+						t.Errorf("%s/%s:%d: in a row that goes on %q is said as\n got %q\nwant %q", lang, name, e.Line, e.Key, got, want)
+						break
+					}
+					if got, want := In(lang, strings.Join(row, ", ")), strings.Join(want, ", "); got != want {
+						t.Errorf("%s/%s:%d: in a row %q is said as\n got %q\nwant %q", lang, name, e.Line, e.Key, got, want)
+						break
+					}
+				}
+				before = one
 			}
 		}
 	}
