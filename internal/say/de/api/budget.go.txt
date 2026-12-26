@@ -13,8 +13,8 @@ agent {name} spent {#spent} of its {#limit} {currency} this month{guessed}
 the tasks of department {name} spent {#spent} of its {#limit} {currency} this month{guessed}
   für die Aufgaben der Abteilung {name} wurden diesen Monat {spent} von {limit} {currency} ausgegeben{guessed}
 
-the agents spent {#spent} of their {#limit} {currency} this month{guessed}
-  die Agenten haben diesen Monat zusammen {spent} von {limit} {currency} ausgegeben{guessed}
+all AI together spent {#spent} of its {#limit} {currency} this month{guessed}
+  die gesamte KI hat diesen Monat {spent} von {limit} {currency} ausgegeben{guessed}
 
 There is no agent {name}
   Den Agenten {name} gibt es nicht
@@ -40,12 +40,12 @@ There is no department {name}
 It may have been removed or renamed.
   Vielleicht wurde sie entfernt oder umbenannt.
 
-// {what}: All agents together | The search of the knowledge | …
+// {what}: All AI together | The search of the knowledge | …
 {~what}: {#spent} of {#cap} {currency} spent this month.
   {what}: diesen Monat {spent} von {cap} {currency} ausgegeben.
 
-All agents together
-  Alle Agenten zusammen
+All AI together
+  Die gesamte KI
 
 The agent {name}
   Agent {name}

@@ -17,10 +17,10 @@ test("the projection goes by the full days and waits for three of them", () => {
   assert.equal(projection([2, 2, 2, 9], 4), 15);
 });
 
-test("a month reads the agents' part or all of it", () => {
+test("a month reads all that AI costs, not the agents alone", () => {
   const day = (d: number, agents: number, all: number) => ({ day: `2026-12-0${d}T00:00:00Z`, agents, all });
-  const m = month({ currency: "EUR", timeZone: "UTC", monthly: 0, unpriced: [], thisMonth: [day(1, 1, 3), day(2, 1, 3)], lastMonth: [day(1, 2, 2)] }, "agents");
-  assert.deepEqual(m.sofar, [1, 2]);
+  const m = month({ currency: "EUR", timeZone: "UTC", monthly: 0, unpriced: [], thisMonth: [day(1, 1, 3), day(2, 1, 3)], lastMonth: [day(1, 2, 2)] });
+  assert.deepEqual(m.sofar, [3, 6]);
   assert.deepEqual(m.last, [2]);
   assert.equal(m.length, 31);
   assert.equal(m.end, undefined);

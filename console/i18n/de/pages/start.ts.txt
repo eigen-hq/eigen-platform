@@ -169,8 +169,8 @@ AI
 of ${money(budget!)}: the budget is used up
   von ${money(budget!)}, das Budget ist aufgebraucht
 
-of ${money(budget)} for the agents
-  von ${money(budget)} für die Agenten
+of ${money(budget)} in ${month}
+  von ${money(budget)} im ${month}
 
 in ${month}, no budget set
   im ${month}, kein Budget gesetzt

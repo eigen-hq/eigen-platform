@@ -38,6 +38,9 @@ It talks to you by mail, and I do not know where you read yours. Tell me, and it
 It is signed out of your account, so it cannot work in your apps. Sign it in again.
   Er ist von deinem Konto abgemeldet und kann deshalb nicht in deinen Apps arbeiten. Melde ihn wieder an.
 
+The company's AI budget for this month is used up. It gets answers again next month, or as soon as an admin raises the budget.
+  Das KI-Budget der Firma für diesen Monat ist aufgebraucht. Er bekommt nächsten Monat wieder Antworten oder sobald ein Admin das Budget erhöht.
+
 It used this month's limit and gets no answers from the AI models until next month.
   Er hat seine Grenze für diesen Monat erreicht und bekommt bis zum nächsten Monat keine Antworten von den KI-Modellen.
 

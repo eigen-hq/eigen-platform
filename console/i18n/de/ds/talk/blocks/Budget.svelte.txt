@@ -1,8 +1,8 @@
-The agents may spend ${money(g, to)} a month from now on.
-  Die Agenten dürfen ab jetzt ${money(g, to)} im Monat ausgeben.
+AI may cost ${money(g, to)} a month from now on.
+  KI darf ab jetzt ${money(g, to)} im Monat kosten.
 
-The agents' spend has no bound now.
-  Die Ausgaben der Agenten haben jetzt keine Grenze.
+Nothing limits what AI costs now.
+  Die Kosten für KI haben jetzt keine Grenze.
 
 reading the AI budget
   das Laden des KI-Budgets

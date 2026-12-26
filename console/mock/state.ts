@@ -4,7 +4,7 @@
 // calm: every app runs, nothing waits, no agent works. repair: as calm, but
 // one app is down and an agent repairs it. need: as calm, but two things
 // wait for an OK (a change and a staff request). fixed: as calm, but an app
-// was down last night. broke: as calm, but the agents' money for the month
+// was down last night. broke: as calm, but the money for AI for the month
 // is spent. No cookie keeps the full data. Only reads are shaped: writes still change the one mock cell.
 import type { components } from "../src/lib/api/schema";
 import type { Cell } from "./data.ts";
@@ -58,12 +58,12 @@ function quietMail(c: Cell): Pick<Cell, "mail" | "mailboxes"> {
 function quietModels(c: Cell): Pick<Cell, "modelsBudget" | "mcpServers"> {
   const b = c.modelsBudget;
   return {
-    modelsBudget: { ...b, spent: { ...b.spent, all: 42, agents: { ops: 30.5, packer: 11.5 }, keys: { laptop: 6.2 }, apps: { nextcloud: 4.1 }, people: { anna: 1.2 }, agentsNearly: [], keysReached: [], keysNearly: [], appsNearly: [], peopleNearly: [], peopleReached: [], reached: false, nearly: false } },
+    modelsBudget: { ...b, spent: { ...b.spent, all: 62.1, agents: { ops: 30.5, packer: 11.5 }, keys: { laptop: 6.2 }, apps: { nextcloud: 4.1 }, people: { anna: 1.2 }, agentsNearly: [], keysReached: [], keysNearly: [], appsNearly: [], peopleNearly: [], peopleReached: [], reached: false, nearly: false } },
     mcpServers: c.mcpServers.map((m) => ({ ...m, lastCall: { ok: true, at: new Date(Date.now() - 9 * 60_000).toISOString() } })),
   };
 }
 
-/** The month's money of all agents is spent (E-1322). */
+/** The month's money for AI is spent (E-1322). */
 const spent = (b: S["ModelsBudgetView"]): S["ModelsBudgetView"] => ({ ...b, spent: { ...b.spent, all: b.monthly + 0.4, reached: true, nearly: false } });
 
 /** What broke in the last days, from the record (E-1038): in fixed, an app was down for forty minutes in the night. */

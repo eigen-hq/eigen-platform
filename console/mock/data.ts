@@ -2825,7 +2825,7 @@ export function cell(now: number, domain: string): Cell {
     },
     modelsBudget: {
       currency: "USD",
-      monthly: 200,
+      monthly: 250,
       agents: { ops: 120, packer: 40 },
       keys: { ci: 20, laptop: 50 },
       apps: { nextcloud: 15 },
@@ -2837,7 +2837,7 @@ export function cell(now: number, domain: string): Cell {
         // Midnight on the 1st in Berlin (winter time), kept in UTC (E-426).
         since: new Date(Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), 1) - 3600e3).toISOString(),
         timeZone: "Europe/Berlin",
-        all: 131.42,
+        all: 196.31,
         agents: { ops: 92.18, packer: 39.24 },
         keys: { ci: 20.04, laptop: 12.6 },
         apps: { nextcloud: 12.9 },
@@ -2847,7 +2847,7 @@ export function cell(now: number, domain: string): Cell {
         departments: { finance: 31.7 },
         unpriced: [],
         guess: { input: 3, output: 14 },
-        enough: 200,
+        enough: 250,
         reached: false,
         agentsReached: [],
         nearly: false,

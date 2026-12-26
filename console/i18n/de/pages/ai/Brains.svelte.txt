@@ -1,5 +1,5 @@
-Saved. For about a minute, a call may still fail.${body.monthly ? ` The agents spend at most ${body.monthly.toLocaleString("en", { style: "currency", currency, maximumFractionDigits: 0 })} a month.` : ""}
-  Gespeichert. Etwa eine Minute lang kann eine Anfrage noch danebengehen.${body.monthly ? ` Die Agenten geben höchstens ${body.monthly.toLocaleString("de-DE", { style: "currency", currency, maximumFractionDigits: 0 })} im Monat aus.` : ""}
+Saved. For about a minute, a call may still fail.${body.monthly ? ` AI costs at most ${body.monthly.toLocaleString("en", { style: "currency", currency, maximumFractionDigits: 0 })} a month.` : ""}
+  Gespeichert. Etwa eine Minute lang kann eine Anfrage noch danebengehen.${body.monthly ? ` KI kostet höchstens ${body.monthly.toLocaleString("de-DE", { style: "currency", currency, maximumFractionDigits: 0 })} im Monat.` : ""}
 
 Your cell gets its own model. It downloads 2.5 GB once.
   Du bekommst ein eigenes Modell. Dafür werden einmal 2,5 GB heruntergeladen.

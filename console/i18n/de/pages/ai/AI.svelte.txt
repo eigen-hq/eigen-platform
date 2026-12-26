@@ -43,11 +43,11 @@ A new model is starting.
 ${pretty(d.models.model ?? "It")} is ready in about a minute.
   ${pretty(d.models.model ?? "Es")} ist in etwa einer Minute bereit.
 
-The agents' budget is used up.
-  Das Budget der Agenten ist aufgebraucht.
+The AI budget is used up.
+  Das KI-Budget ist aufgebraucht.
 
-They pause until ${nextName}. Your apps keep running.
-  Sie pausieren bis ${nextName}. Deine Apps laufen weiter.
+Everything that uses AI pauses until ${nextName}. Your apps keep running.
+  Alles, was KI nutzt, pausiert bis ${nextName}. Deine Apps laufen weiter.
 
 About ${money(m.end)} by the end of ${name}.
   Bis Ende ${name} werden es etwa ${money(m.end)}.
@@ -55,8 +55,8 @@ About ${money(m.end)} by the end of ${name}.
 Too early in ${name} to say where it ends.
   Wie viel es im ${name} wird, lässt sich noch nicht sagen.
 
-The agents used ${money(m.now)} of ${money(monthly)}.
-  Die Agenten haben ${money(m.now)} von ${money(monthly)} verbraucht.
+AI used ${money(m.now)} of ${money(monthly)}.
+  KI hat ${money(m.now)} von ${money(monthly)} verbraucht.
 
 ${money(m.now)} for AI in ${name}.
   ${money(m.now)} für KI im ${name}.
@@ -67,8 +67,8 @@ Saved
 The budget is used up
   Das Budget ist aufgebraucht
 
-Nothing holds the agents
-  Nichts bremst die Agenten
+Nothing limits what AI costs
+  Nichts begrenzt die Kosten für KI
 
 The budget will not quite last
   Das Budget reicht nicht ganz
@@ -253,8 +253,8 @@ How much may it cost
 Each one's limit ›
   Einzelne Grenzen ›
 
-Budget of all agents per month
-  Budget aller Agenten pro Monat
+Budget for all AI per month
+  Budget für alle KI pro Monat
 
 Apply
   Übernehmen
@@ -268,11 +268,11 @@ I do not know what {d.spend.unpriced.map(pretty).join(", ")} {d.spend.unpriced.l
 {stopped.slice(0, 2).map((u) => u.title).join(" and ")}{stopped.length > 2 ? ` and ${stopped.length - 2} more` : ""} stopped at {stopped.length === 1 ? "its" : "their"} limit. <button>Raise it ›</button>
   {stopped.slice(0, 2).map((u) => u.title).join(stopped.length > 2 ? ", " : " und ")}{stopped.length > 2 ? ` und ${stopped.length - 2} weitere` : ""} {stopped.length === 1 && stopped[0]!.who.kind !== "own" ? "hat" : "haben"} die eigene Grenze erreicht. <button>Erhöhen ›</button>
 
-The agents pause at ${money(shown)}
-  Bei ${money(shown)} pausieren die Agenten
+We pause at ${money(shown)}
+  Bei ${money(shown)} pausieren wir
 
-${bounded ? "The agents' spend" : "Spend"} in ${name}: ${money(m.now)} so far${m.end !== undefined ? `, about ${money(m.end)} at this pace` : ""}${shown ? `, budget ${money(shown)}` : ""}${m.last.length ? `, ${lastName} ${money(m.last.at(-1) ?? 0)}` : ""}.
-  ${bounded ? "Ausgaben der Agenten" : "Ausgaben"} im ${name}: bisher ${money(m.now)}${m.end !== undefined ? `, bei diesem Tempo am Ende etwa ${money(m.end)}` : ""}${shown ? `, Budget ${money(shown)}` : ""}${m.last.length ? `, ${lastName} ${money(m.last.at(-1) ?? 0)}` : ""}.
+Spend in ${name}: ${money(m.now)} so far${m.end !== undefined ? `, about ${money(m.end)} at this pace` : ""}${shown ? `, budget ${money(shown)}` : ""}${m.last.length ? `, ${lastName} ${money(m.last.at(-1) ?? 0)}` : ""}.
+  Ausgaben im ${name}: bisher ${money(m.now)}${m.end !== undefined ? `, bei diesem Tempo am Ende etwa ${money(m.end)}` : ""}${shown ? `, Budget ${money(shown)}` : ""}${m.last.length ? `, ${lastName} ${money(m.last.at(-1) ?? 0)}` : ""}.
 
 Which brain works for what
   Welches Modell wofür denkt

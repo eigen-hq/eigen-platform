@@ -87,7 +87,7 @@
     models = applied(answer);
     form = null;
     loadOffers();
-    note = { text: body.provider !== "cell" ? `Saved. For about a minute, a call may still fail.${body.monthly ? ` The agents spend at most ${body.monthly.toLocaleString("en", { style: "currency", currency, maximumFractionDigits: 0 })} a month.` : ""}` : "Your cell gets its own model. It downloads 2.5 GB once." };
+    note = { text: body.provider !== "cell" ? `Saved. For about a minute, a call may still fail.${body.monthly ? ` AI costs at most ${body.monthly.toLocaleString("en", { style: "currency", currency, maximumFractionDigits: 0 })} a month.` : ""}` : "Your cell gets its own model. It downloads 2.5 GB once." };
   }
   function fastFor(p: Provider) {
     const o = offers.find((x) => x.name === p.name);
