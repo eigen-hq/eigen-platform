@@ -336,7 +336,7 @@ func (m *Model) answer(r *http.Request, script Script) (map[string]any, request,
 		finish = turn.Finish
 	}
 	return map[string]any{
-		"id": fmt.Sprintf("chatcmpl-%d", id), "object": "chat.completion", "model": "scripted",
+		"id": fmt.Sprintf("chatcmpl-%d", id), "object": "chat.completion", "model": req.Model,
 		"choices": []any{map[string]any{"index": 0, "message": msg, "finish_reason": finish}},
 		"usage":   map[string]any{"prompt_tokens": max(1, turn.Tokens), "completion_tokens": max(1, turn.Tokens), "total_tokens": 2 * max(1, turn.Tokens)},
 	}, req, nil

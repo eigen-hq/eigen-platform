@@ -284,8 +284,10 @@ type Turn = { text?: string; calls?: { tool: string; input: unknown }[]; /** Wha
 export const modelSays = (when: string, ...turns: Turn[]) => cue({ when, turns });
 /** The same, by a model that thinks for so many seconds before each turn. */
 export const modelSaysSlowly = (slow: number, when: string, ...turns: Turn[]) => cue({ when, turns, slow });
+/** The run of a problem whose situation is being set up (make problems): what it says holds beside a stand-in. */
+export const setUp = { run: "" };
 async function cue(what: { when: string; turns: Turn[]; slow?: number }) {
-  const answer = await fetch(`${process.env.WORLD_CONTROL}/model`, { method: "POST", body: JSON.stringify(what) });
+  const answer = await fetch(`${process.env.WORLD_CONTROL}/model`, { method: "POST", body: JSON.stringify({ ...what, run: setUp.run }) });
   if (!answer.ok) throw new Error(await answer.text());
 }
 /** What the tools told the model after somebody said this, all it got to see. */
