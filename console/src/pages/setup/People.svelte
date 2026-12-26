@@ -4,7 +4,7 @@
   // with their invite; what no mail brings is ready to hand over.
   import { tick } from "svelte";
   import { signOut } from "../../lib/api/auth";
-  import { guests, listed, note, type Guest } from "../../lib/onboard";
+  import { guests, listed, note, unasked, type Guest } from "../../lib/onboard";
   import { initials, staffOf, uninvited } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -51,6 +51,7 @@
   async function invite(list: Guest[]) {
     busy = true;
     failed = null;
+    const rest = unasked(text, on.users, list);
     for (const g of list) {
       const was = sent.find((s) => s.username === g.username);
       try {
@@ -63,7 +64,7 @@
         sent = was ? sent.map((s) => (s === was ? got : s)) : [...sent, got];
       }
     }
-    text = "";
+    text = rest;
     busy = false;
     scrollTo({ top: 0 }); // where they come in, and what is next
     await tick();

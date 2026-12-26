@@ -2,7 +2,7 @@
 // the people they paste, and the scene that comes next.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { because, goesOn, guests, listed, missing, sceneOf, spoken, understood, type PlanApp } from "../src/lib/onboard.ts";
+import { because, goesOn, guests, listed, missing, sceneOf, spoken, unasked, understood, type PlanApp } from "../src/lib/onboard.ts";
 import { WORDS, type Step } from "../src/lib/setup.ts";
 import { cell } from "../mock/data.ts";
 import { needs, planOf } from "../mock/plan.ts";
@@ -63,4 +63,11 @@ test("the mock reads a sentence by the API's rule and plans the fewest apps", ()
   // Only jobs nobody on the shelf does: they are said, and there is still something to begin with.
   const none = planOf(c, { about: "We lose track of vacations" });
   assert.ok(none.gaps.length > 0 && none.apps.length > 0 && !none.guess && none.apps.every((a) => a.for.every((n) => n.because === "basic")));
+});
+
+test("asking some people in keeps whom else somebody named", () => {
+  const users = [{ username: "tom", name: "Tom Berg", email: "tom@example.com" }];
+  const text = "Jana Mueller <jana@example.com>, Lea Brandt";
+  assert.equal(unasked(text, users, [{ name: "Tom Berg", email: "tom@example.com", username: "tom", here: true }]), "Jana Mueller <jana@example.com>\nLea Brandt");
+  assert.equal(unasked(text, users, guests(text, users)), "");
 });
