@@ -18,6 +18,7 @@
     page,
     wide = false,
     mid = false,
+    still = false,
     asks = true,
     about,
     onclose,
@@ -31,6 +32,8 @@
     wide?: boolean;
     /** Between the narrow and the wide sheet: one person, one request. */
     mid?: boolean;
+    /** What is in it grows while one types: a phone gives it all its height at once, so the line one types in stays. */
+    still?: boolean;
     /** Its own ask box; a sheet that is a conversation has one already. */
     asks?: boolean;
     /** What a question here is about, when the title does not name it for the agent. */
@@ -51,7 +54,7 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div class="back" onclick={onclose}></div>
-<div class="sheet" class:wide class:mid role="dialog" aria-label={title} tabindex="-1" use:dialog>
+<div class="sheet" class:wide class:mid class:still role="dialog" aria-label={title} tabindex="-1" use:dialog>
   <div class="hd">
     <span class="t">{#if lead}{@render lead()}{:else}<Icon name={icon} size={18} />{/if}<h2>{title}</h2></span>
     <span class="r">
@@ -199,6 +202,9 @@
       width: auto;
       max-height: 86dvh;
       padding: var(--s4);
+    }
+    .sheet.still {
+      height: 86dvh;
     }
   }
 </style>

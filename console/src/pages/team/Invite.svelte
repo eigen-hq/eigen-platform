@@ -90,6 +90,8 @@
   const login = $derived(taken && own.login === undefined ? free : username);
   const groups = $derived(ordered(d.groups));
   const gets = $derived(guest ? may.filter((a) => opens.includes(a.name)) : appsOf({ username, name, groups: picked, active: true } as User, d.apps, d.groups));
+  // The badge has room for all the apps somebody could get: it stands above the line, which would move whenever they change (E-1362).
+  const most = $derived(Math.max(may.length, appsOf({ username: "", name: "", groups: d.groups.map((g) => g.name), active: true } as User, d.apps, d.groups).length));
   const ends = $derived(until ? untilWords({ leave: { at: new Date(until).toISOString(), mailbox: "stays", by: "" } }) : "");
   // What is still to say before the button works; the invite of someone from outside goes to their own address.
   const lacks = $derived(!guest || !name ? "" : !email ? "Their mail address is still missing: the invite goes there." : !opens.length ? `Tap what ${name.split(/\s+/)[0]} needs.` : "");
@@ -181,7 +183,7 @@
   <span class="fa" data-i={script || !name ? undefined : initials(name)}>{#if script}<Icon name="tools" size={26} />{:else if !name}<Icon name="user" size={26} />{/if}{#if done}<i><Icon name="check" size={14} /></i>{/if}</span>
   <b>{name || (script ? "A script" : "Someone new")}</b>
   <small>{guest ? `From outside${ends ? `, ${ends}` : ""}` : (done?.username ?? (name ? login : " "))}</small>
-  <span class="as" role={gets.length ? "img" : undefined} aria-label={gets.length ? `Opens ${plural(gets.length, "app")}` : undefined}>{#each gets.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{/each}{#if gets.length > 12}<em>+{gets.length - 12}</em>{/if}</span>
+  <span class="as" style:--rows={done ? 0 : Math.ceil(Math.min(most, 13) / 7)} role={gets.length ? "img" : undefined} aria-label={gets.length ? `Opens ${plural(gets.length, "app")}` : undefined}>{#each gets.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{/each}{#if gets.length > 12}<em>+{gets.length - 12}</em>{/if}</span>
 </div>
 
 {/if}
@@ -364,7 +366,9 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
+    align-content: flex-start;
     gap: 5px;
+    min-height: calc(var(--rows) * 31px - 5px);
     margin-top: 10px;
   }
   .as em {
