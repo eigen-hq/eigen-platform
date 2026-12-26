@@ -563,8 +563,23 @@ func TestQuotedAsRead(t *testing.T) {
 		`"open":false`:                  false,
 		" ":                             false,
 	} {
-		if got := quoted(st, quote); got != want {
+		if got := quoted(st, quote, time.UTC); got != want {
 			t.Errorf("%s: %v", quote, got)
+		}
+	}
+	// In its words for times and sizes, also from the end of a long answer.
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, excerpt := range []string{
+		`[{"name":"one","disk":257698037760,"systemUpdatedAt":"2026-12-25T21:13:05Z"}]`,
+		`[{"name":"ze … ro"},{"name":"one","disk":257698037760,"systemUpdatedAt":"2026-12-25T21:13:05Z"}`,
+	} {
+		for _, quote := range []string{`"disk": "240 GB"`, `"2026-12-25T22:13:05+01:00"`, `"disk":257698037760`} {
+			if !quoted(store.Step{Call: "GET /v0/nodes", Excerpt: excerpt}, quote, berlin) {
+				t.Errorf("%s is not found in %s", quote, excerpt)
+			}
 		}
 	}
 }

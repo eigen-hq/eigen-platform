@@ -24,6 +24,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/say"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -1049,5 +1050,5 @@ func (e *evidencePack) html() ([]byte, error) {
 	if e.lang != "" {
 		return []byte(say.Times(e.lang, buf.String(), e.zone)), nil
 	}
-	return []byte(cell.LocalTimes(buf.String(), e.zone)), nil
+	return []byte(inwords.LocalTimes(buf.String(), e.zone)), nil
 }

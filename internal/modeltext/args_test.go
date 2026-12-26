@@ -15,10 +15,15 @@ func TestArgs(t *testing.T) {
 		"half":      map[string]any{"type": "boolean"},
 		"until":     map[string]any{"type": []any{"string", "null"}},
 		"zip":       map[string]any{"type": "string"},
+		"disk":      map[string]any{"type": "integer"},
 		"lines": map[string]any{"type": "array", "items": map[string]any{"type": "object", "properties": map[string]any{
 			"qty": map[string]any{"type": "number"}, "note": map[string]any{"type": "string"}}}},
 	}, "required": []any{"summary"}}
 	for args, want := range map[string]string{
+		// A size goes back as an answer said it (E-1285).
+		`{"disk":"240 GB","summary":"8 GB"}`:               `{"disk":257698037760,"summary":"8 GB"}`,
+		`{"disk":"1.5Gi","summary":"x"}`:                   `{"disk":1610612736,"summary":"x"}`,
+		`{"disk":"2 people","summary":"x"}`:                `{"disk":"2 people","summary":"x"}`,
 		`{"summary":"x","unchecked":"the mail server"}`:    `{"summary":"x","unchecked":["the mail server"]}`,
 		`{"summary":"x","unchecked":"[\"a\",\"b\"]"}`:      `{"summary":"x","unchecked":["a","b"]}`,
 		`{"summary":"x","unchecked":"","findings":"[]"}`:   `{"findings":[],"summary":"x","unchecked":[]}`,

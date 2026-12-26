@@ -12,10 +12,11 @@ export async function speaks(browser: Browser, who: Person, tongue: "de" | "en")
   return page;
 }
 
-/** Nobody has asked the agents anything yet: what an earlier run said stands in nobody's way, and helps nobody. */
+/** They have not asked the agents anything yet: what an earlier run said stands in nobody's way, and helps nobody. What somebody else is asking right now stays. */
 export async function silent(browser: Browser, who: Person) {
   const page = await open(browser, who);
-  for (const { name } of await ask<{ name: string }[]>(page, "GET", "/v0/tasks")) await api(page, "DELETE", `/v0/tasks/${name}`);
+  for (const { name, requester } of await ask<{ name: string; requester: { kind: string; name: string } }[]>(page, "GET", "/v0/tasks"))
+    if (requester.kind !== "Human" || requester.name === who.id) await api(page, "DELETE", `/v0/tasks/${name}`);
 }
 
 /** The company has just got this app, with nothing in it: for a situation an earlier run would give away. Problems of one app run one after the other. */

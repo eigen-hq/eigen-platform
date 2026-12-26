@@ -43,8 +43,11 @@ Someone changed the models at the same time
 Open them again, then enter the key once more.
   Öffne sie noch einmal und gib den Schlüssel dann neu ein.
 
-This provider is not connected
-  Dieser Anbieter ist nicht verbunden
+No provider called {name} is connected
+  Es ist kein Anbieter namens {name} verbunden
+
+It was disconnected, or it has another name.
+  Er wurde getrennt oder heißt anders.
 
 See what is connected.
   Sieh nach, was verbunden ist.

@@ -127,6 +127,15 @@ func scanEntry(row pgx.CollectableRow) (ContextEntry, error) {
 // words also match as prefixes, so backup finds backups.
 const ctxQuery = `regexp_replace(websearch_to_tsquery('simple', @text)::text, '''(?:[^'']|'''')*''', '\&:*', 'g')::tsquery`
 
+// titleNamed is how much of an entry's title the search names, from half of it
+// and two words on, or all of it: "how do I connect my own assistant" asks for
+// "Connect your own assistant" (E-1286). A long text holds the same words more
+// often than the page about them, which is all ts_rank counts.
+const titleNamed = `coalesce((select case when named = words or named >= 2 and 2 * named >= words then named::float8 / words else 0 end from (
+			select count(*) as words, count(*) filter (where exists (
+				select from unnest(tsvector_to_array(to_tsvector('simple', @text))) q where q = t or length(q) > 3 and starts_with(t, q))) as named
+			from unnest(tsvector_to_array(to_tsvector('simple', regexp_replace(title, '^Guide: ', '')))) t) of_title where words > 0), 0)`
+
 // readable is what of the entries a query may tell anything of: who may
 // read one is decided here alone, also for what is near in meaning or
 // holds the words as parts of longer ones.
@@ -158,7 +167,7 @@ func (d *DB) ContextEntries(ctx context.Context, q ContextQuery) ([]ContextEntry
 		similar, far = "not "+wordsMatch+" and not "+wholeMatch, "coalesce(1 / (1 + held.says), 0)"
 		snippet = `case when ` + wordsMatch + ` then ` + headline(ctxQuery) + ` else ` + headline("coalesce("+partsQuery+", "+ctxQuery+")") + ` end`
 		order = `case when ` + wordsMatch + ` or held.whole and held.starts then 0 when held.whole then 1 else 2 end,
-			case when ` + wordsMatch + ` then ts_rank(search, ` + ctxQuery + `) else 0 end desc, held.says desc nulls last, `
+			case when ` + wordsMatch + ` or held.whole then ` + titleNamed + ` else 0 end desc, case when ` + wordsMatch + ` then ts_rank(search, ` + ctxQuery + `) else 0 end desc, held.says desc nulls last, `
 	}
 	if m := q.Meaning; m != nil {
 		args["vector"], args["model"], args["within"], args["beside"] = m.Vector, m.Model, m.Within, m.Beside
@@ -172,7 +181,7 @@ func (d *DB) ContextEntries(ctx context.Context, q ContextQuery) ([]ContextEntry
 		// stand in an entry that lacks some says nothing: Postgres ranks it by
 		// those it has, and a long text has every "to" and "do".
 		order = `case when ` + wordsFirst + ` or held.whole and held.starts then 0 when held.whole then 1 when ` + numberMatch + ` then 2 else 3 end,
-			case when ` + wordsFirst + ` then ts_rank(search, ` + ctxQuery + `) else 0 end desc, case when held.whole and not ` + wordsFirst + ` then held.says end desc nulls last, ` + farMatch + `, `
+			case when ` + wordsFirst + ` or held.whole then ` + titleNamed + ` else 0 end desc, case when ` + wordsFirst + ` then ts_rank(search, ` + ctxQuery + `) else 0 end desc, case when held.whole and not ` + wordsFirst + ` then held.says end desc nulls last, ` + farMatch + `, `
 	}
 	rows, err := d.pool.Query(ctx, with+" select id, title, case when @nobody then '' else body end, "+entryRest+", "+snippet+", "+similar+", "+far+`
 		from context_entries `+from+`

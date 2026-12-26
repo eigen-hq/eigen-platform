@@ -268,7 +268,7 @@ func (s *Server) removeOutside(w http.ResponseWriter, r *http.Request, creds str
 
 // removeRemoteAgent removes a remote agent.
 func (s *Server) removeRemoteAgent(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	return s.removeOutside(w, r, remoteAgentsSecret, &cellv1.RemoteAgent{}, errorf(http.StatusNotFound, "This outside agent is not there any more | %q was removed or renamed. | See what is there under AI.", r.PathValue("name")))
+	return s.removeOutside(w, r, remoteAgentsSecret, &cellv1.RemoteAgent{}, errorf(http.StatusNotFound, "There is no outside agent called %s | It was removed, or it has another name. | See what is there under AI (listRemoteAgents)", r.PathValue("name")))
 }
 
 // remote is the remote agent of the path if the caller may ask it, with
@@ -281,7 +281,7 @@ func (s *Server) remote(ctx context.Context, name string) (*cellv1.RemoteAgent, 
 	}
 	// An agent not listed learns nothing of it, as in the list.
 	if err != nil || !ra.DeletionTimestamp.IsZero() || !allowed(ctx, ra.Spec.Allows) {
-		return nil, remoteCred{}, errorf(http.StatusNotFound, "This outside agent is not there any more | %q was removed or renamed. | See what is there under AI.", name)
+		return nil, remoteCred{}, errorf(http.StatusNotFound, "There is no outside agent called %s | It was removed, or it has another name. | See what is there under AI (listRemoteAgents)", name)
 	}
 	c, err := s.credFor(ctx, name, ra.Spec.URL)
 	if err != nil {

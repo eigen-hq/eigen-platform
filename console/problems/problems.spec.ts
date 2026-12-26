@@ -4,7 +4,7 @@
 import { chmodSync, copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { test } from "@playwright/test";
-import { digits, fresh, mailsTo, open, stranger } from "../stories/people.ts";
+import { digits, fresh, isIn, mailsTo, open, stranger } from "../stories/people.ts";
 import { german, silent } from "./given.ts";
 import { hand } from "./hands.ts";
 import { brief, persons, peter } from "./persons.ts";
@@ -37,12 +37,11 @@ for (const [id, how] of problems) {
       // situation needs the answers it says itself.
       mkdirSync(`${standin}/active`, { recursive: true });
       if (!readdirSync(`${standin}/active`).length) await model("?live=false", "POST");
-      const facts = await how.given({ browser, undo: (what) => undo.unshift(what) });
       const role = persons[p.who]!;
-      if (role.is !== peter) {
-        await german(browser, role.is);
-        await silent(browser, role.is);
-      }
+      // First, since what the situation asks the agents belongs to it.
+      if (role.is !== peter && isIn(role.is)) await silent(browser, role.is);
+      const facts = await how.given({ browser, undo: (what) => undo.unshift(what) });
+      if (role.is !== peter) await german(browser, role.is);
       const page = await (role.is === peter ? fresh : how.out ? stranger : open)(browser, { ...role.is, language: "de-DE" }, p.device);
       await how.arrive?.(page, facts);
       await page.goto(how.at());

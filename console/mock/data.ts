@@ -1157,6 +1157,7 @@ export function cell(now: number, domain: string): Cell {
           steps: [
             { person: { username: "mia", name: "Mia Krüger", email: "mia@example.com", invite: true }, says: "Create an account for Mia Krüger (mia, mia@example.com) and mail an invite" },
             { members: { group: "finance", add: ["mia"] }, says: "Add Mia Krüger to Finance" },
+            { operation: { operation: "setSharedMailboxPerson", path: { name: "invoices", user: "mia" }, body: { sends: true } }, says: "Let Mia Krüger read the shared mailbox invoices", with: [{ name: "Writes from it too", value: true }] },
             { operation: { operation: "deleteExport", path: { folder: "example.com-2026-05-04-080000" } }, says: "Delete the export of 2026-05-04 08:00 UTC", means: "It is gone from the backup storage for good.", why: "Paul left, and nobody has fetched it" },
           ],
         },

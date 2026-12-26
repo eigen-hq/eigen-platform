@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
@@ -28,7 +29,7 @@ func (a *Agent) item(ctx context.Context, t task, tools []tool) string {
 // noticed is what the platform's rules found for a round (E-936), so its
 // letter does not depend on where the model looks first.
 func (a *Agent) noticed(ctx context.Context, t task) string {
-	step, body, err := a.answer(ctx, http.MethodPost, "/v0/operations/listNoticed", t.Name, map[string]any{})
+	step, body, _, err := a.answer(ctx, http.MethodPost, "/v0/operations/listNoticed", t.Name, map[string]any{})
 	var found []struct {
 		Kind string `json:"kind"`
 		Says string `json:"says"`
@@ -71,10 +72,11 @@ func (a *Agent) readAbout(ctx context.Context, t task, tools []tool) (string, er
 	if err != nil {
 		return "", err
 	}
-	step, body, err := a.answer(ctx, http.MethodGet, path, t.Name, nil)
+	step, body, loc, err := a.answer(ctx, http.MethodGet, path, t.Name, nil)
 	if err != nil {
 		return "", err
 	}
+	body = apidoc.Read(http.MethodGet, path, body, loc)
 	said := "This is what " + ab.Operation + " answers for it now"
 	if ab.Item != "" {
 		if one := entry(body, ab); one != nil {

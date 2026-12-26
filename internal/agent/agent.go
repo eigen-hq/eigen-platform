@@ -1135,7 +1135,7 @@ func (a *Agent) conversation(ctx context.Context, t task, tr *transcript, tools 
 
 // clockNote tells a run what time it is for the people it talks with (E-945):
 // a person who reads "05:30 UTC" has to convert, and "at 4" is by their clock.
-const clockNote = "Their clock shows %s. Times in results and arguments of tools are UTC. Tell people theirs, by this clock and without naming a zone, and read the times they name by it too."
+const clockNote = "Their clock shows %s. Times in results are by it too, with its offset; one that ends in Z or UTC, as in logs, is not. Tell people times by this clock and without naming a zone, read the times they name by it, and give tools a time with its offset."
 
 // said reads the transcript at path.
 func (a *Agent) said(ctx context.Context, path string) ([]item, error) {

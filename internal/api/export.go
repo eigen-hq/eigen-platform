@@ -14,7 +14,6 @@ import (
 	"os"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -27,6 +26,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/format"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/s3"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
@@ -1275,17 +1275,17 @@ func exportReadme(x *cell.ExportIndex, folder string) string {
 	for _, a := range x.Apps {
 		db := "none"
 		if a.Database != "" {
-			db = a.Database + ", " + humanBytes(a.DatabaseBytes)
+			db = a.Database + ", " + inwords.Size(a.DatabaseBytes)
 		}
 		bucket := "none"
 		if a.Bucket {
-			bucket = fmt.Sprintf("%s, %s", count(int(a.BucketObjects), "file", "files"), humanBytes(a.BucketBytes))
+			bucket = fmt.Sprintf("%s, %s", count(int(a.BucketObjects), "file", "files"), inwords.Size(a.BucketBytes))
 		}
 		state := "complete"
 		if a.Phase != cellv1.RunCompleted {
 			state = "failed: " + a.Message
 		}
-		p("| %s | %s, %s | %s | %s | %s |\n", cmp.Or(a.Title, a.Name), count(int(a.Files), "file", "files"), humanBytes(a.Bytes), db, bucket, state)
+		p("| %s | %s, %s | %s | %s | %s |\n", cmp.Or(a.Title, a.Name), count(int(a.Files), "file", "files"), inwords.Size(a.Bytes), db, bucket, state)
 	}
 	p("\n## The rest\n\n")
 	for _, part := range x.Parts {
@@ -1313,7 +1313,7 @@ func exportReadme(x *cell.ExportIndex, folder string) string {
 func partCount(p cellv1.ExportPart) string {
 	switch p.Name {
 	case "mail":
-		return fmt.Sprintf("%s, %s, %s", count(int(p.Count), "mailbox", "mailboxes"), count(int(p.Messages), "message", "messages"), humanBytes(p.Bytes))
+		return fmt.Sprintf("%s, %s, %s", count(int(p.Count), "mailbox", "mailboxes"), count(int(p.Messages), "message", "messages"), inwords.Size(p.Bytes))
 	case "people":
 		return count(int(p.Count), "person", "people")
 	case "groups":
@@ -1323,17 +1323,5 @@ func partCount(p cellv1.ExportPart) string {
 	case "manifests":
 		return count(int(p.Count), "app", "apps")
 	}
-	return humanBytes(p.Bytes)
-}
-
-func humanBytes(n int64) string {
-	switch {
-	case n >= 1<<30:
-		return strconv.FormatFloat(float64(n)/(1<<30), 'f', 1, 64) + " GB"
-	case n >= 1<<20:
-		return strconv.FormatFloat(float64(n)/(1<<20), 'f', 1, 64) + " MB"
-	case n >= 1<<10:
-		return strconv.FormatFloat(float64(n)/(1<<10), 'f', 0, 64) + " KB"
-	}
-	return strconv.FormatInt(n, 10) + " bytes"
+	return inwords.Size(p.Bytes)
 }
