@@ -103,6 +103,10 @@ export function guests(text: string, users: { username: string; email?: string; 
   return out;
 }
 
+/** The text without those just asked in: who else was named in it stays, one per line. */
+export const unasked = (text: string, users: Parameters<typeof guests>[1], asked: Guest[]) =>
+  guests(text, users).filter((g) => !asked.some((a) => a.username === g.username)).map((g) => (g.email ? `${g.name} <${g.email}>` : g.name)).join("\n");
+
 /** What someone writes to a colleague whose access no mail brings. */
 export const note = (g: { name: string; username: string }, company: string, link: string, password: string) =>
   `Hello ${g.name.split(/\s+/)[0]},\n\nhere is your access to ${company ? `the apps of ${company}` : "our apps"}:\n\n${link}\nName: ${g.username}\nPassword for the first time: ${password}\n\nYou choose your own password when you sign in.`;
