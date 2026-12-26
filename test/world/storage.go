@@ -543,7 +543,8 @@ func (a *around) measure(ctx context.Context) error {
 }
 
 // provider starts what a provider of storage runs: a bucket behind S3, with
-// one key. The internet leads there as s3.provider.example (inside).
+// one key. The internet leads there as s3.provider.example and as Hetzner's
+// storage, which the setup recommends (inside).
 func (w *World) provider(ctx context.Context) error {
 	_, err := docker(ctx, "run", "-d", "--name", label+"-provider", "--label", label, "--network", label, "--ip", providerIP, "--entrypoint", "sh",
 		"rclone/rclone:"+w.version("RCLONE_VERSION"), "-c", "mkdir -p /data/mueller-bau && exec rclone serve s3 /data --addr :9000 --auth-key mueller-bau,the-right-key")

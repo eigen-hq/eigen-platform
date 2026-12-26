@@ -83,6 +83,9 @@ func run(own netip.Addr, domain, kubeconfig, cert, key, ca string, registries []
 	for _, h := range movefake.Hosts {
 		sites[h] = old
 	}
+	for _, region := range []string{"fsn1", "nbg1", "hel1"} { // the one the setup recommends
+		sites[region+".your-objectstorage.com"] = leadsTo(provider)
+	}
 	for _, h := range registries {
 		sites[h] = leadsTo(images)
 	}

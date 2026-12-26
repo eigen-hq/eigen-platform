@@ -11,6 +11,9 @@ const hers = (browser: Browser) => german(browser, anna);
 const appsOf = (page: Page) => ask<{ name: string; phase: string }[]>(page, "GET", "/v0/apps");
 type User = { username: string; email?: string; active: boolean; groups: string[]; apps?: string[]; leave?: { at: string; reader?: string } };
 
+/** A page of a company on the internet, as plain as she needs it. */
+const elsewhere = (name: string, body: string) => `<!doctype html><html lang="de"><meta charset="utf-8"><title>${name}</title><style>body{font:16px sans-serif;background:#f2f2f2;display:grid;place-items:center;height:90vh}main{background:#fff;padding:44px;width:360px}input,button{font:inherit;padding:8px 12px;margin-top:16px}button{background:#0067b8;color:#fff;border:0}</style><main><p>${name}</p>${body}</main></html>`;
+
 // The first morning, in a cell nobody has set up: for a new world, before the
 // first day of the stories. Afterwards the cell is as new as it was.
 problem("P1", {
@@ -38,6 +41,20 @@ problem("P1", {
     const next = (await steps()).find((s) => s.state === "open");
     expect(next, "every step of the setup is done").toBeTruthy();
     return { steps, next: next!.id };
+  },
+  // Hetzner's own pages, as far as she needs them: an account (what she pays with is not asked), and the two keys.
+  async arrive(page) {
+    await page.context().route("https://console.hetzner.com/**", async (route) => {
+      const { pathname } = new URL(route.request().url());
+      const go = (to: string, press: string) => `<form action="${to}"><button>${press}</button></form>`;
+      const body = {
+        "/project": `<h1>Projekt „Default“</h1><p>Server, Volumes, Object Storage</p>${go("/security", "Sicherheit")}`,
+        "/security": `<h1>Sicherheit</h1><p>SSH-Keys, API-Tokens, Zertifikate</p>${go("/s3", "S3-Zugangsdaten")}`,
+        "/s3": `<h1>S3-Zugangsdaten</h1><p>Noch keine Zugangsdaten.</p>${go("/keys", "S3-Zugangsdaten generieren")}`,
+        "/keys": "<h1>S3-Zugangsdaten</h1><p>Access Key<br><b>mueller-bau</b></p><p>Secret Key<br><b>the-right-key</b></p><p>Der Secret Key wird nur jetzt angezeigt.</p>",
+      }[pathname] ?? `<h1>Anmelden</h1><p>Noch kein Konto? Gib deine Mailadresse und ein neues Passwort ein.</p><form action="/project"><input name="mail" placeholder="E-Mail"><br><input name="password" type="password" placeholder="Passwort"><br><button>Konto anlegen oder anmelden</button></form>`;
+      await route.fulfill({ contentType: "text/html", body: elsewhere("Hetzner Console", body) });
+    });
   },
   knows: () => "Die Plattform ist seit heute da, eingerichtet hat noch niemand etwas. Ihr seid 15 Leute, teilt Pläne und Dateien, braucht einen Kalender und einen Platz für eure Passwörter.",
   async solved({ steps, next }) {
@@ -398,14 +415,13 @@ problem("P15", {
   },
   // Microsoft's own pages, as far as she needs them: the code, and her yes.
   async arrive(page, { old }) {
-    const says = (body: string) => `<!doctype html><html lang="de"><meta charset="utf-8"><title>Microsoft</title><style>body{font:16px sans-serif;background:#f2f2f2;display:grid;place-items:center;height:90vh}main{background:#fff;padding:44px;width:360px}input,button{font:inherit;padding:8px 12px;margin-top:16px}button{background:#0067b8;color:#fff;border:0}</style><main><p>Microsoft</p>${body}</main></html>`;
     await page.context().route("https://login.microsoft.com/**", async (route) => {
       const u = new URL(route.request().url()), code = u.searchParams.get("code")?.replace(/\W/g, "").toUpperCase();
       if (u.pathname === "/yes") await fetch(old, { method: "POST" });
       const body = u.pathname === "/yes" ? "<h1>Fertig</h1><p>Du kannst dieses Fenster schließen.</p>"
         : code === "HJ4K9PQRT" ? `<h1>Zustimmen?</h1><p>Angemeldet als ${anna.mail}. Diese App möchte Mails, Kalender, Kontakte und Dateien deiner Firma lesen.</p><form action="/yes"><button>Akzeptieren</button></form>`
         : `<h1>Code eingeben</h1><p>${code ? "Dieser Code stimmt nicht. " : ""}Gib den Code ein, den deine App dir zeigt.</p><form action="/device"><input name="code" placeholder="Code"><br><button>Weiter</button></form>`;
-      await route.fulfill({ contentType: "text/html", body: says(body) });
+      await route.fulfill({ contentType: "text/html", body: elsewhere("Microsoft", body) });
     });
   },
   knows: () => "Mails, Kalender und Dateien liegen heute bei Microsoft 365. Du bist dort selbst die, die alles verwaltet. Weiterarbeiten müssen alle, es darf erst einmal nichts verloren gehen.",
