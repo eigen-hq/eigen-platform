@@ -46,7 +46,10 @@ The machines clear program images and finished jobs by themselves.
 When the room lasts less than two weeks, or the disks are 85 percent full, the cell recommends one thing at the top, and Start says so too:
 
 - If what removed apps left is enough to end the shortage and a backup still holds it, the cell recommends deleting that. It says which apps, how much it frees and how long the room lasts after it. Press **Delete** with the size, and the data goes; its backups stay. **Other ways** shows the rest.
+- If only one machine runs short and others have room, it recommends moving the app that takes the most there. **Move it for me** hands that to an agent.
 - Otherwise it recommends another machine.
+
+Earlier, when every machine is 75 percent full, no new app fits any more, while what runs keeps its room. **Room for a new app** then says what makes room again: cleaning up where that is enough, otherwise another machine.
 
 Before it gets tight, **More room** under **How it grows** opens the ways. They stand side by side, each with what it costs and, while the disks fill, **The room then lasts**:
 

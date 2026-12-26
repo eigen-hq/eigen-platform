@@ -37,6 +37,7 @@ spec.command.container string
 spec.command.effect string enum=add|change|delete|read required
 spec.command.help array
 spec.command.help[] string
+spec.command.says string
 spec.command.trusted boolean
 spec.command.user string
 spec.deleteData boolean

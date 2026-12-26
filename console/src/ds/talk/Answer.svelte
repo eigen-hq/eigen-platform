@@ -26,13 +26,14 @@
   import Advice from "./Advice.svelte";
   import With from "./With.svelte";
   import Asked from "./Asked.svelte";
+  import Exactly from "./Exactly.svelte";
   import Blocks from "./Blocks.svelte";
   import AppIcon from "../AppIcon.svelte";
   import Changed from "./Changed.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import { onlyOwn, running, type Followed } from "./follow.svelte";
   import ProposedChange from "./ProposedChange.svelte";
-  import { credentialLabel, onlyStep, proposalName, shownValue, stepKind, stepSays, stepText, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
+  import { credentialLabel, onlyStep, proposalName, shownValue, stepExactly, stepKind, stepSays, stepText, valueText, planSteps, type PlanStep, type Proposal } from "./proposal";
   import CallRule from "./CallRule.svelte";
   import type { components } from "../../lib/api/schema";
   import { asks } from "../../shell/nav";
@@ -276,6 +277,7 @@
       {#if one}
         {#if one.why}<p class="why">{@render words(one.why)}</p>{/if}
         {#if stepText(one)}<Asked text={stepText(one)} />{/if}
+        <Exactly text={stepExactly(one)} />
         {@render offer(p, one, 0)}
       {:else}
         <ol class="tk-plan">
@@ -284,6 +286,7 @@
               <span>{@render words(stepSays(st))}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.means}<span class="mn">{localTimes(st.means)}</span>{/if}{#if st.why}<small class="pw">{@render words(st.why)}</small>{/if}
               {#if stepText(st)}<Asked text={stepText(st)} />{/if}
               <With values={st.with} />
+              <Exactly text={stepExactly(st)} />
               {@render offer(p, st, i)}
             </li>
           {/each}

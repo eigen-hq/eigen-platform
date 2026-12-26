@@ -3,23 +3,10 @@
 import type { components } from "../../lib/api/schema";
 import { daysLeft, lasts, roomOf, sizeOf as big } from "../../lib/room.ts";
 import { machineName, plural } from "../../lib/text.ts";
-import { diskSay, fitsFor } from "./machines.ts";
+import { tight, type Fill, type Room } from "./disks.ts";
 
 type S = components["schemas"];
 type App = S["App"];
-
-/** `images` of `used` go by themselves: old program versions, so the days leave them out. `growth` is NaN where only the machines' history tells. */
-export type Fill = { pct: number; used: number; images: number; size: number; growth: number; days: number };
-
-/** How full the cell's disks are: the platform's own sum where it has one, else the machines' history. */
-export function fillOf(cap: S["Capacity"] | undefined, history: { used: number; size: number }[]): Fill | null {
-  const d = cap?.disk ?? (history.length ? { ...history.at(-1)!, images: 0, growth: NaN } : undefined);
-  if (!d || !d.size) return null;
-  return { pct: Math.round((100 * d.used) / d.size), used: d.used, images: d.images, size: d.size, growth: d.growth, days: daysLeft(d.size, d.used - d.images, d.growth) };
-}
-
-/** Short of room: full within two weeks at this pace, or 85 % used. */
-export const tight = (f: Fill | null) => !!f && (f.days < 14 || f.pct >= 85);
 
 export type Head = { title: string; sub: string; dot: "" | "warn" | "bad"; acting: boolean };
 
@@ -32,19 +19,16 @@ export function cleaning(f: Fill | null, use: S["Storage"] | undefined): Clean |
   return tight(after) ? null : { apps: safe.map((l) => l.app), bytes, days: after.days, backup: safe.map((l) => l.backup!).sort()[0]! };
 }
 
-/** The page's one answer; `filling` is a machine whose disk the platform warns of, in the words its own page has for it. Where it is the
- * only one, its disk is the storage: one number says how long that lasts, and no second one beside it (E-1332). */
-export function head(f: Fill | null, apps: App[], filling?: S["Node"], alone = false): Head {
+/** The page's one answer, from the reading Start and Machines have too (E-1333): one number for how long the room lasts, and orange or red only where somebody has something to do. */
+export function head(r: Room | null, apps: App[]): Head {
   const copying = apps.filter((a) => a.data?.secondCopy === "Copying");
   if (copying.length) return { title: copying.length === 1 ? `${copying[0]!.title || copying[0]!.name} gets a second copy.` : `${plural(copying.length, "app")} get a second copy.`, sub: "I am copying the data to another machine, so a broken disk loses nothing.", dot: "warn", acting: true };
-  if (!f) return { title: "Storage is not measured here.", sub: "The machines report no disk use yet.", dot: "", acting: false };
-  const pace = Number.isFinite(f.days) ? `, full in ${lasts(f.days)} at this pace` : "";
-  if (tight(f)) return { title: "Storage is running short.", sub: `${f.pct} % used${pace}.`, dot: "bad", acting: false };
-  if (filling && alone && Number.isFinite(f.days)) return { title: `The room lasts ${lasts(f.days)}.`, sub: `${f.pct} % used. ${fitsFor(filling) < 1 ? "What runs goes on; only a new app no longer fits." : "You need not do anything now."}`, dot: "", acting: false };
-  if (filling) return { title: `The disk of ${machineName(filling.name)} is filling up.`, sub: diskSay(filling), dot: "warn", acting: false };
-  if (f.pct >= 65) return { title: "Storage is getting fuller.", sub: `${f.pct} % used${pace}.`, dot: "warn", acting: false };
-  if (Number.isFinite(f.days)) return { title: f.days >= 730 ? "The room lasts for years." : `The room lasts ${lasts(f.days)}.`, sub: `${f.pct} % used.`, dot: "", acting: false };
-  return { title: "There is plenty of room.", sub: Number.isNaN(f.growth) ? `${f.pct} % used.` : `${f.pct} % used, and it is not growing.`, dot: "", acting: false };
+  if (!r) return { title: "Storage is not measured here.", sub: "The machines report no disk use yet.", dot: "", acting: false };
+  const f = r.fill;
+  if (r.short) return { title: r.machine ? `The disk of ${machineName(r.machine.name)} is running short.` : "Storage is running short.", sub: `${r.pct} % used${Number.isFinite(r.days) ? `, full in ${lasts(r.days)} at this pace` : ""}.`, dot: "bad", acting: false };
+  const title = Number.isFinite(f.days) ? (f.days >= 730 ? "The room lasts for years." : `The room lasts ${lasts(f.days)}.`) : r.shut ? "What runs has enough room." : f.pct >= 65 ? "There is enough room." : "There is plenty of room.";
+  if (r.shut) return { title, sub: `${f.pct} % used. What runs goes on; only a new app no longer fits.`, dot: "", acting: false };
+  return { title, sub: f.growth === 0 ? `${f.pct} % used, and it is not growing.` : `${f.pct} % used.`, dot: "", acting: false };
 }
 
 /** Less than this share of what is used, and an app goes with the small ones. */

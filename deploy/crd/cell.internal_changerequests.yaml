@@ -315,6 +315,12 @@ spec:
                       type: string
                     maxItems: 6
                     type: array
+                  says:
+                    description: |-
+                      Plain is what the command does for the person who decides on it, in
+                      the agent's words (E-1289): a card shows it in place of the command.
+                    maxLength: 120
+                    type: string
                   trusted:
                     description: |-
                       Trusted says that a rule of the app lets it run by itself; Effect is

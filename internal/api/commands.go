@@ -33,6 +33,7 @@ type commandRequest struct {
 	Container string   `json:"container,omitempty"`
 	User      string   `json:"user,omitempty"`
 	Effect    string   `json:"effect"`
+	Says      string   `json:"says,omitempty"`
 }
 
 var (
@@ -137,37 +138,89 @@ func commandOf(app *cellv1.App, req commandRequest) (*cellv1.ChangeCommand, erro
 	if err := checkPlace(req.Container, req.User); err != nil {
 		return nil, err
 	}
-	cc := &cellv1.ChangeCommand{Argv: req.Argv, Container: req.Container, User: req.User, Effect: req.Effect}
+	plain, err := plainWords(req.Says, req.Argv)
+	if err != nil {
+		return nil, err
+	}
+	cc := &cellv1.ChangeCommand{Argv: req.Argv, Container: req.Container, User: req.User, Effect: req.Effect, Plain: plain}
 	if r, ok := app.Spec.CommandRule(cc); ok {
 		cc.Trusted, cc.Effect = true, r.Effect
 	}
 	return cc, nil
 }
 
-// commandSays is the command in words, as a person reads it before it
-// runs: exactly what runs.
-func commandSays(app string, c *cellv1.ChangeCommand) string {
-	if len(c.Help) > 0 {
-		return "In " + app + ", read " + c.Says()
+// plainWords are says, what the command argv does for the person who decides
+// on it. A card shows them in place of the command, so they may not be
+// one (E-1289).
+func plainWords(says string, argv []string) (string, error) {
+	says = strings.TrimRight(strings.Join(strings.Fields(says), " "), ".")
+	program, first := argv[0], ""
+	if len(argv) > 1 {
+		first = argv[1]
 	}
-	run, as := cellv1.ArgvText(c.Argv), ""
-	if c.User != "" {
-		as = " as " + c.User
+	command := strings.ContainsAny(says, "`|{}") || strings.Contains(says, "--") || strings.Contains(program, "/") && strings.Contains(says, program) ||
+		first != "" && (strings.Contains(says, path.Base(program)+" "+first) || strings.ContainsAny(first, ":/=_") && strings.Contains(says, first)) ||
+		strings.ContainsFunc(says, func(r rune) bool { return !unicode.IsPrint(r) })
+	switch {
+	case len([]rune(says)) > 120:
+		return "", errorf(http.StatusBadRequest, "What it says it does is too long to read at a glance | A card has room for 120 characters | Say it shorter, such as \"See who has an account\" (runAppCommand)")
+	case command:
+		return "", errorf(http.StatusBadRequest, "What it says it does reads like the command itself | The person who decides reads these words in place of the command | Write in says what it does for them, such as \"See who has an account\" (runAppCommand)")
 	}
-	if c.Trusted {
-		return fmt.Sprintf("In %s, run `%s`%s (an admin let commands like it run by themselves; it %s)", app, run, as, effectWord(c.Effect))
-	}
-	return fmt.Sprintf("In %s, run `%s`%s (the agent expects it to %s)", app, run, as, c.Effect)
+	return says, nil
 }
 
-func effectWord(e string) string {
-	return map[string]string{cellv1.EffectRead: "only reads", cellv1.EffectAdd: "only adds", cellv1.EffectChange: "changes", cellv1.EffectDelete: "deletes"}[e]
+// commandTitle is what a card calls a command in the app people know as
+// title: what it does, never the command itself, which stands one click
+// deeper. The words are the agent's; without them, what it expects.
+func commandTitle(title string, c *cellv1.ChangeCommand) string {
+	switch {
+	case c == nil:
+		return "Change something in " + title
+	case len(c.Help) > 0:
+		return "Look something up in the help of " + title
+	case c.Plain != "" && c.Effect == cellv1.EffectDelete:
+		// That it deletes is never left to the agent's words.
+		return doesIn(c.Effect, title) + ": " + c.Plain
+	case c.Plain != "":
+		return title + ": " + c.Plain
+	}
+	return doesIn(c.Effect, title)
+}
+
+// doesIn is something with effect in the app people know as title.
+func doesIn(effect, title string) string {
+	switch effect {
+	case cellv1.EffectRead:
+		return "Look something up in " + title
+	case cellv1.EffectAdd:
+		return "Add something in " + title
+	case cellv1.EffectDelete:
+		return "Delete something in " + title
+	}
+	return "Change something in " + title
+}
+
+// directTitle is what a card calls a direct access to the data of the app
+// people know as title (E-536): the file or the query stands one click deeper.
+func directTitle(title string, d *cellv1.ChangeDirect) string {
+	switch {
+	case d == nil:
+		return "Reach " + title + "'s data directly"
+	case d.Kind == cellv1.DirectList || d.Kind == cellv1.DirectRead:
+		return "Look into the files of " + title
+	case d.Kind == cellv1.DirectEdit:
+		return "Change a file of " + title
+	case d.Kind == cellv1.DirectQuery:
+		return "Look into the database of " + title
+	}
+	return "Change the database of " + title
 }
 
 // commandSpec is the change that runs c in app. A command found out is
 // high risk: nothing but the person who reads it knows what it does; one
 // by an admin's rule as that admin said.
-func commandSpec(app string, c *cellv1.ChangeCommand, reason string) cellv1.ChangeRequestSpec {
+func commandSpec(app *cellv1.App, c *cellv1.ChangeCommand, reason string) cellv1.ChangeRequestSpec {
 	risk := "high"
 	switch {
 	case c.Quiet():
@@ -175,7 +228,7 @@ func commandSpec(app string, c *cellv1.ChangeCommand, reason string) cellv1.Chan
 	case c.Trusted:
 		risk = "medium"
 	}
-	return cellv1.ChangeRequestSpec{App: app, Action: "command", Reason: cmp.Or(reason, commandSays(app, c)), Risk: risk, Command: c}
+	return cellv1.ChangeRequestSpec{App: app.Name, Action: "command", Reason: cmp.Or(reason, commandTitle(titleOf(app), c)), Risk: risk, Command: c}
 }
 
 // commandWait bounds how long a call waits for a command that applies
@@ -201,7 +254,7 @@ func (s *Server) runAppCommand(w http.ResponseWriter, r *http.Request, c *Caller
 	if err != nil {
 		return err
 	}
-	return s.runCommand(w, r, c, commandSpec(app.Name, cc, req.Reason))
+	return s.runCommand(w, r, c, commandSpec(app, cc, req.Reason))
 }
 
 // readAppHelp reads the help of the app's CLI, which applies itself.
@@ -225,7 +278,7 @@ func (s *Server) readAppHelp(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	cc := &cellv1.ChangeCommand{Help: req.Words, Container: req.Container, User: req.User, Effect: cellv1.EffectRead}
-	return s.runCommand(w, r, c, commandSpec(app.Name, cc, ""))
+	return s.runCommand(w, r, c, commandSpec(app, cc, ""))
 }
 
 func (s *Server) runCommand(w http.ResponseWriter, r *http.Request, c *Caller, spec cellv1.ChangeRequestSpec) error {
@@ -293,7 +346,7 @@ func (s *Server) runCommandStep(ctx context.Context, c *Caller, st planStep, r *
 	if err != nil {
 		return err
 	}
-	cr, err := s.newChange(ctx, c, commandSpec(app.Name, cc, st.Why))
+	cr, err := s.newChange(ctx, c, commandSpec(app, cc, st.Why))
 	if err != nil {
 		return err
 	}

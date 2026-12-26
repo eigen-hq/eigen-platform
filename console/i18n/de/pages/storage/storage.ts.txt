@@ -10,38 +10,38 @@ I am copying the data to another machine, so a broken disk loses nothing.
 Storage is not measured here.
   Hier wird der Speicher nicht gemessen.
 
-, full in ${lasts(f.days)} at this pace
-  , in diesem Tempo ${f.days >= 730 ? "erst in Jahren" : `in ${lasts(f.days, "in")}`} voll
+The disk of ${machineName(r.machine.name)} is running short.
+  Auf ${machineName(r.machine.name)} wird der Speicherplatz knapp.
 
 Storage is running short.
   Der Speicher wird knapp.
 
-${f.pct} % used${pace}.
-  ${f.pct} % belegt${pace}.
-
-The room lasts ${lasts(f.days)}.
-  Der Platz reicht noch ${lasts(f.days)}.
-
-${f.pct} % used. ${fitsFor(filling) < 1 ? "What runs goes on; only a new app no longer fits." : "You need not do anything now."}
-  ${f.pct} % belegt. ${fitsFor(filling) < 1 ? "Was läuft, läuft weiter; nur für eine neue App reicht er nicht mehr." : "Du musst jetzt nichts tun."}
-
-The disk of ${machineName(filling.name)} is filling up.
-  Die Platte von ${machineName(filling.name)} wird voll.
-
-Storage is getting fuller.
-  Der Speicher füllt sich.
+${r.pct} % used${Number.isFinite(r.days) ? `, full in ${lasts(r.days)} at this pace` : ""}.
+  ${r.pct} % belegt${Number.isFinite(r.days) ? `, full in ${lasts(r.days)} at this pace` : ""}.
 
 The room lasts for years.
   Der Platz reicht noch Jahre.
 
-${f.pct} % used.
-  ${f.pct} % belegt.
+The room lasts ${lasts(f.days)}.
+  Der Platz reicht noch ${lasts(f.days)}.
+
+What runs has enough room.
+  Was läuft, hat genug Platz.
+
+There is enough room.
+  Es ist genug Platz da.
 
 There is plenty of room.
   Es ist reichlich Platz da.
 
+${f.pct} % used. What runs goes on; only a new app no longer fits.
+  ${f.pct} % belegt. Was läuft, läuft weiter, nur für eine neue App reicht es nicht mehr.
+
 ${f.pct} % used, and it is not growing.
   ${f.pct} % belegt, und es kommt nichts dazu.
+
+${f.pct} % used.
+  ${f.pct} % belegt.
 
 Apps' files
   Dateien der Apps

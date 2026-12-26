@@ -37,40 +37,56 @@ Name the CLI's own file (it starts with #!), such as /var/www/html/occ.
 Or run the interpreter with the script and its help as a command, which an admin approves.
   =
 
-// {says}: …
-In {app}, read {~says}
-  In {app} {says} lesen
+What it says it does is too long to read at a glance
+  =
 
-as {user}
-  als {user}
+A card has room for 120 characters
+  =
 
-// {as}: …
-// {effectWord}: changes | deletes | only adds | only reads
-In {app}, run `{run}`{~as} (an admin let commands like it run by themselves; it {~effectWord})
-  In {app} `{run}`{as} ausführen (ein Admin hat erlaubt, dass solche Befehle von selbst laufen, und dieser {effectWord|only reads=liest nur|only adds=fügt nur etwas hinzu|changes=ändert etwas|deletes=löscht etwas|{effectWord}})
+Say it shorter, such as "See who has an account".
+  =
 
-// {as}: …
-// {effect}: change | read
-In {app}, run `{run}`{~as} (the agent expects it to {~effect})
-  In {app} `{run}`{as} ausführen (der Agent rechnet damit, dass der Befehl {effect|read=nur liest|add=nur etwas hinzufügt|change=etwas ändert|delete=etwas löscht|{effect}})
+What it says it does reads like the command itself
+  =
 
-only reads
-  liest nur
+The person who decides reads these words in place of the command
+  =
 
-only adds
-  fügt nur hinzu
+Write in says what it does for them, such as "See who has an account".
+  =
 
-changes
-  Änderungen
+Change something in {title}
+  In {title} etwas ändern
 
-deletes
-  löscht
+Look something up in the help of {title}
+  In der Hilfe von {title} nachsehen
+
+Look something up in {title}
+  In {title} etwas nachsehen
+
+Add something in {title}
+  In {title} etwas hinzufügen
+
+Delete something in {title}
+  In {title} etwas löschen
+
+Reach {title}'s data directly
+  Direkt auf die Daten von {title} zugreifen
+
+Look into the files of {title}
+  In den Dateien von {title} nachsehen
+
+Change a file of {title}
+  Eine Datei von {title} ändern
+
+Look into the database of {title}
+  In der Datenbank von {title} nachsehen
+
+Change the database of {title}
+  Die Datenbank von {title} ändern
 
 command
   Befehl
-
-read
-  =
 
 // {like}: …
 Commands like `{~like}` wait for a person again in {name}

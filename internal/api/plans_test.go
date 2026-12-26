@@ -68,7 +68,7 @@ func TestPlan(t *testing.T) {
 		}
 	}
 	// A task about the cell runs a command in a company app too, as a change.
-	lock := map[string]any{"argv": []string{"/opt/crm/bin/crm", "lock", "anna"}, "effect": "change"}
+	lock := map[string]any{"argv": []string{"/opt/crm/bin/crm", "lock", "anna"}, "effect": "change", "says": "Lock Anna's account"}
 	if code, body := h.do("POST", "/v0/apps/crm/commands", "agent", lock); code != 202 || field(body, "app") != "crm" {
 		t.Errorf("a command from the cell's task: %d %v", code, body)
 	}
@@ -76,8 +76,8 @@ func TestPlan(t *testing.T) {
 		t.Errorf("a command in a person's own app from the cell's task: %d %v", code, body)
 	}
 	// A command found out from the app's docs is a step too, read as it runs.
-	if code, body := h.do("POST", "/v0/plans", "agent", map[string]any{"steps": []any{map[string]any{"command": map[string]any{"app": "crm", "argv": []string{"/opt/crm/bin/crm", "lock", "anna"}, "effect": "change"}}}}); code != 202 ||
-		field(nth(field(body, "values", "steps"), 0), "says") != "In crm, run `/opt/crm/bin/crm lock anna` (the agent expects it to change)" {
+	if code, body := h.do("POST", "/v0/plans", "agent", map[string]any{"steps": []any{map[string]any{"command": map[string]any{"app": "crm", "argv": []string{"/opt/crm/bin/crm", "lock", "anna"}, "effect": "change", "says": "Lock Anna's account"}}}}); code != 202 ||
+		field(nth(field(body, "values", "steps"), 0), "says") != "CRM: Lock Anna's account" || fmt.Sprint(field(nth(field(body, "values", "steps"), 0), "command", "argv")) != "[/opt/crm/bin/crm lock anna]" {
 		t.Errorf("a found-out command in a plan: %d %v", code, body)
 	}
 	plan := map[string]any{"summary": "Anna moves to Finance", "steps": []any{
@@ -204,15 +204,20 @@ func TestAppCommands(t *testing.T) {
 	h.inPerson()
 	run := func(path string, body map[string]any) (int, any) {
 		t.Helper()
+		if path == "commands" && body["says"] == nil {
+			body["says"] = ""
+		}
 		return h.do("POST", "/v0/apps/notes/"+path, "agent", body)
 	}
 	for name, body := range map[string]map[string]any{
-		"a shell":          {"argv": []string{"/bin/sh", "-c", "occ user:list"}, "effect": "read"},
-		"a wrapper":        {"argv": []string{"env", "A=1", "occ"}, "effect": "read"},
-		"inline code":      {"argv": []string{"php", "-r", "echo 1;"}, "effect": "read"},
-		"no effect":        {"argv": []string{"/var/www/html/occ", "user:list"}},
-		"a hidden turn":    {"argv": []string{"/var/www/html/occ", "group:add", "x\u202egnp.exe"}, "effect": "add"},
-		"too long to read": {"argv": []string{"/var/www/html/occ", strings.Repeat("x", 990), strings.Repeat("y", 990), strings.Repeat("z", 990)}, "effect": "read"},
+		"a shell":            {"argv": []string{"/bin/sh", "-c", "occ user:list"}, "effect": "read"},
+		"a wrapper":          {"argv": []string{"env", "A=1", "occ"}, "effect": "read"},
+		"inline code":        {"argv": []string{"php", "-r", "echo 1;"}, "effect": "read"},
+		"no effect":          {"argv": []string{"/var/www/html/occ", "user:list"}},
+		"a hidden turn":      {"argv": []string{"/var/www/html/occ", "group:add", "x\u202egnp.exe"}, "effect": "add"},
+		"a command as words": {"argv": []string{"/var/www/html/occ", "user:list"}, "effect": "read", "says": "/var/www/html/occ user:list"},
+		"an option as words": {"argv": []string{"occ", "user:list"}, "effect": "read", "says": "List people with --all"},
+		"too long to read":   {"argv": []string{"/var/www/html/occ", strings.Repeat("x", 990), strings.Repeat("y", 990), strings.Repeat("z", 990)}, "effect": "read"},
 	} {
 		if code, body := run("commands", body); code != 400 {
 			t.Errorf("%s: %d %v", name, code, body)
@@ -228,14 +233,15 @@ func TestAppCommands(t *testing.T) {
 			t.Errorf("help of %s: %d %v", name, code, body)
 		}
 	}
-	// Shown whole, where each argument ends: nothing a person approves is cut.
-	if _, body := run("commands", map[string]any{"argv": []string{"/var/www/html/occ", "group:add", "Sales Team"}, "user": "www-data", "effect": "add"}); field(body, "reason") != "In notes, run `/var/www/html/occ group:add \"Sales Team\"` as www-data (the agent expects it to add)" {
+	// A card says what it does, the agent's words or what it expects, and
+	// never the command; that is there whole for who opens it (E-1289).
+	if _, body := run("commands", map[string]any{"argv": []string{"/var/www/html/occ", "group:add", "Sales Team"}, "user": "www-data", "effect": "add"}); field(body, "reason") != "Add something in Notes" || fmt.Sprint(field(body, "command", "argv")) != "[/var/www/html/occ group:add Sales Team]" {
 		t.Errorf("an argument with a space: %v", body)
 	}
-	add := map[string]any{"argv": []string{"/var/www/html/occ", "group:adduser", "editors", "anna"}, "user": "www-data", "effect": "read"}
+	add := map[string]any{"argv": []string{"/var/www/html/occ", "group:adduser", "editors", "anna"}, "user": "www-data", "effect": "read", "says": "Let Anna edit."}
 	code, body := run("commands", add)
 	if code != 202 || field(body, "approval", "decision") != nil || field(body, "risk") != "high" || fmt.Sprint(field(body, "ruleOffer", "openable")) != "[1 2 3]" ||
-		field(body, "reason") != "In notes, run `/var/www/html/occ group:adduser editors anna` as www-data (the agent expects it to read)" {
+		field(body, "reason") != "Notes: Let Anna edit" || field(body, "command", "says") != "Let Anna edit" {
 		t.Fatalf("a command found out waits, whatever the agent expects: %d %v", code, body)
 	}
 	name := fmt.Sprint(field(body, "name"))

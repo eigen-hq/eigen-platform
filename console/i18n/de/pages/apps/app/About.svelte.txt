@@ -178,6 +178,9 @@ Protection
 Data and workings
   Daten und Technik
 
+[$derived] anywhere
+  von überall
+
 [is] none
   keine
 

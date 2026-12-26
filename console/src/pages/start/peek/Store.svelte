@@ -9,9 +9,10 @@
   import Failure from "../../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Vessel from "../../../ds/viz/Vessel.svelte";
-  import { fillOf, partsOf, tight } from "../../storage/storage";
+  import { roomOn } from "../../storage/disks";
+  import { partsOf } from "../../storage/storage";
   import type { Data } from "../../start";
-  import { decimal } from "../../../lib/text";
+  import { decimal, machineName } from "../../../lib/text";
 
   let { d, title }: { d: Data; title: (app: string) => string } = $props();
 
@@ -28,7 +29,8 @@
   $effect(() => void load());
 
   const c = $derived(d.capacity!);
-  const fill = $derived(fillOf(c, []));
+  const disks = $derived(roomOn(c, [], d.nodes ?? []));
+  const fill = $derived(disks?.fill ?? null);
   const parts = $derived(use ? partsOf(use, fill) : []);
   const memory = $derived(Math.round((100 * c.memory.reserved) / (c.memory.size || 1)));
   const problems = $derived(d.findings?.problems ?? []);
@@ -38,7 +40,7 @@
 
 {#if fill}
   {@const rest = parts.find((p) => p.rest)}
-  <Vessel pct={fill.pct} bad={tight(fill)} used={fill.used} height={300} label="{fill.pct} percent used{parts.length ? `: ${parts.map((p) => `${p.name} ${p.text}`).join(', ')}` : ''}" items={parts.filter((p) => !p.rest).map((p) => ({ key: p.key, title: p.key === "left" ? "Removed apps" : p.name, size: p.bytes, text: p.text, spare: p.key === "left" }))} rest={rest && { key: "rest", title: rest.name, text: rest.text }}>
+  <Vessel pct={fill.pct} bad={disks?.short} used={fill.used} height={300} label="{fill.pct} percent used{parts.length ? `: ${parts.map((p) => `${p.name} ${p.text}`).join(', ')}` : ''}" items={parts.filter((p) => !p.rest).map((p) => ({ key: p.key, title: p.key === "left" ? "Removed apps" : p.name, size: p.bytes, text: p.text, spare: p.key === "left" }))} rest={rest && { key: "rest", title: rest.name, text: rest.text }}>
     {#snippet lead(key, size)}<Icon name={key === "rest" ? "server" : key === "db" ? "db" : "files"} size={Math.round(size * 0.7)} />{/snippet}
     <div class="hero"><b>{fill.pct} %</b><span>of {sizeOf(fill.size)} used</span></div>
   </Vessel>
@@ -59,7 +61,8 @@
 {/if}
 
 <div class="wf">
-  {#if fill}<div class="st" class:bad={tight(fill)}><span>Lasts</span><b>{Number.isFinite(fill.days) ? lasts(fill.days) : "a long time"}</b></div>{/if}
+  {#if fill}<div class="st" class:bad={disks?.short}><span>{disks?.machine ? machineName(disks.machine.name) : "Lasts"}</span><b>{disks?.short && !Number.isFinite(disks.days) ? `${disks.pct} % used` : Number.isFinite(disks?.days) ? lasts(disks!.days) : Number.isNaN(fill.growth) ? "not measured yet" : "a long time"}</b></div>{/if}
+  {#if disks?.shut}<div class="st"><span>New apps</span><b>no room</b></div>{/if}
   <div class="st"><span>Memory</span><b>{memory} % taken</b></div>
   <div class="st"><span>Processors</span><b>{decimal(c.cpu.reserved)} of {c.cpu.size} cores</b></div>
 </div>

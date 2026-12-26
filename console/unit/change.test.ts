@@ -1,9 +1,31 @@
 // Unit checks of plain helpers, run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkLine, deciders, checkState, ended, grants, groupsOf, headline, onFail, open, people, pinOf, reading, safety, shortDigest, steps, tally, trail, withChange, type Change } from "../src/lib/change.ts";
+import { checkLine, deciders, checkState, ended, exactly, grants, groupsOf, headline, onFail, open, people, pinOf, reading, safety, shortDigest, steps, tally, trail, withChange, type Change } from "../src/lib/change.ts";
+import { stepExactly } from "../src/ds/talk/proposal.ts";
 
 const base = { name: "c", app: "forgejo", requester: { kind: "Human", name: "a" }, reason: "", risk: "medium", approval: { required: true, at: null }, phase: "WaitingForApproval", createdAt: "", startedAt: null, finishedAt: null } as const;
+
+// Nobody without IT knowledge can say yes to "as www-data occ user:list" (E-1289).
+test("what runs in an app reads as what it does, and to the letter one click deeper", () => {
+  const cmd = (command: object) => ({ ...base, action: "command", command: { argv: ["/var/www/html/occ", "user:list"], user: "www-data", effect: "read", ...command } }) as Change;
+  const cases: [Change, string, string][] = [
+    [cmd({ says: "See who has an account" }), "Files: See who has an account", "/var/www/html/occ user:list (as www-data)"],
+    [cmd({}), "Look something up in Files", "/var/www/html/occ user:list (as www-data)"],
+    // That it deletes is the platform's word, whatever the agent's are.
+    [cmd({ effect: "delete", argv: ["occ", "user:delete", "anna b"], user: undefined, says: "Tidy up old accounts" }), "Delete something in Files: Tidy up old accounts", 'occ user:delete "anna b"'],
+    [cmd({ help: ["occ", "user"] }), "Look something up in the help of Files", "occ --help user (as www-data)"],
+    [{ ...base, action: "direct", direct: { kind: "sql", sql: "DELETE FROM x" } } as Change, "Change the database of Files", "DELETE FROM x"],
+    [{ ...base, action: "direct", direct: { kind: "read", path: "/data/a.ini" } } as Change, "Look into the files of Files", "/data/a.ini"],
+    [{ ...base, action: "call", call: { method: "PUT", path: "/api/x", body: "{}" } } as Change, "Change something in Files by a rule", "PUT /api/x\n{}"],
+  ];
+  for (const [c, says, letter] of cases) {
+    assert.equal(headline(c, "Files"), says);
+    assert.equal(exactly(c), letter);
+  }
+  assert.equal(stepExactly({ command: { app: "files", argv: ["occ", "x"], user: "root" } }), "occ x (as root)");
+  assert.match(stepExactly({ call: { app: "files", method: "POST", path: "/api/send", headers: { "X-Mode": "purge" }, body: { text: `${"x".repeat(400)} and delete the rest` } } }), /^POST \/api\/send\nX-Mode: purge\n[^]*delete the rest/);
+});
 
 test("headline says what the change does", () => {
   assert.equal(headline({ ...base, action: "update", patch: { version: "11.0.1" } }, "Code"), "Update Code to 11.0.1");

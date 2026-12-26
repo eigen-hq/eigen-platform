@@ -6,7 +6,8 @@
   import type { Snippet } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { checkLine, checkState, ended, headline, onFail, open, people, pinOf, reading, rollbackLine, rollingBack, roomOnly, safety, tally, type Change } from "../../lib/change";
+  import { itemPath } from "../../lib/route";
+  import { checkLine, checkState, ended, exactly, headline, onFail, open, people, pinOf, reading, rollbackLine, rollingBack, roomOnly, safety, tally, type Change } from "../../lib/change";
   import { logoKeys, mark } from "../../lib/logos";
   import { ago } from "../../lib/time";
   import { oops, sentence, stop, undoable } from "../../lib/weeklog";
@@ -44,7 +45,7 @@
   }: { change: Change; changes: Change[]; tasks: S["Task"][]; app?: S["App"]; title: (app: string) => string; admin: boolean; busy: boolean; tried?: { error: unknown; again: () => void }; up: Snippet; onundo: () => void; ondecided: () => void } = $props();
 
   const name = $derived(title(c.app));
-  // An install that waits for room can be called off (E-791).
+  // An install that waits for room can be called off (E-791), and a step that waits its turn (E-1289).
   let letting = $state(false);
   let notLet = $state<unknown>(null);
   async function letGo() {
@@ -71,7 +72,7 @@
   });
   const when = $derived(c.finishedAt ? `${bad ? "ended" : "done"} ${ago(c.finishedAt)}` : c.startedAt ? `started ${ago(c.startedAt)}` : `asked ${ago(c.createdAt)}`);
   const stands = $derived(
-    c.phase === "Succeeded" ? "It held" : c.phase === "RolledBack" ? "It did not hold, so it went back" : c.phase === "Failed" ? "It did not get there" : c.phase === "Rejected" ? (c.approval.by === "policy:settled" ? "It is not needed any more" : "It was not wanted") : rollingBack(c) ? "It is going back" : c.phase === "Running" ? "It is on its way" : c.phase === "WaitingForApproval" ? "What a yes does" : c.waitsFor === "no-room" ? "It starts once there is room" : "It starts in a moment",
+    c.phase === "Succeeded" ? "It held" : c.phase === "RolledBack" ? "It did not hold, so it went back" : c.phase === "Failed" ? "It did not get there" : c.phase === "Rejected" ? (c.approval.by === "policy:settled" ? "It is not needed any more" : "It was not wanted") : rollingBack(c) ? "It is going back" : c.phase === "Running" ? "It is on its way" : c.phase === "WaitingForApproval" ? "What a yes does" : c.waitsFor === "no-room" ? "It starts once there is room" : c.after ? "It starts after the step before it" : "It starts in a moment",
   );
 
   // The proof: what was watched, each figure against its limit.
@@ -123,6 +124,13 @@
   </Need>
 {/if}
 
+{#if c.after && c.phase === "Pending"}
+  <Need title="Waits its turn">
+    <div class="prow"><span class="mt neu"><Icon name="clock" /></span><span class="nm">It starts right after the step before it<small>If that one does not work, this one does not start either.</small></span></div>
+    <div class="pact"><a class="b p" href={itemPath("/changes", c.after)}>See the step before</a>{#if admin}<button type="button" class="b" disabled={letting} onclick={letGo}>Do not do it</button>{/if}</div>
+    {#if notLet}<Failure error={notLet} doing="calling off a change of {name}" onretry={letGo} />{/if}
+  </Need>
+{/if}
 {#if c.waitsFor === "no-room" && c.phase === "Pending"}
   <Need title="Waits for room">
     <div class="prow"><span class="mt neu"><Icon name="server" /></span><span class="nm">{name} installs by itself once there is room<small>{(c.message ?? "").replace(/^Waits for room\. /, "").replace(/ It starts by itself.*$/, "")} More room comes with one more machine, or when you pause an app nobody needs right now.</small></span></div>
@@ -160,8 +168,7 @@
         ...(c.action === "restore" ? [["Brings back", c.restores || "the newest backup"] as [string, string]] : []),
         ...(c.path ? [["File", c.path] as [string, string]] : []),
         ...(pinOf(c) ? [["Image", pinOf(c)] as [string, string]] : []),
-        ...(c.action === "command" || c.action === "direct" ? [["Exactly", headline(c, name)] as [string, string]] : []),
-        ...(c.call?.body || c.call?.arguments ? [["With", c.call.body || c.call.arguments || ""] as [string, string]] : []),
+        ...(exactly(c) ? [["Exactly", exactly(c)] as [string, string]] : []),
         ["Reference", c.name],
       ]}
     />
