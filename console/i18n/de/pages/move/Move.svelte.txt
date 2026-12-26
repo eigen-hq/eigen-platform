@@ -4,8 +4,8 @@ for the files that come from ${m!.title}
 ${app.title} is on its way. The files follow by themselves once it is there.
   ${app.title} ist unterwegs. Sobald die App da ist, kommen die Dateien von selbst nach.
 
-${m.title} on one side, ${company || "your cell"} on the other. ${kindsOf(m, v!.mail).map((k) => `${k.title}: ${k.note}`).join(". ")}. ${m.copying ? `${m.percent} percent is here.` : ""}
-  Auf der einen Seite ${m.title}, auf der anderen ${company || "deine Plattform"}. ${kindsOf(m, v!.mail).map((k) => `${k.title}: ${k.note}`).join(". ")}. ${m.copying ? `${m.percent} Prozent sind hier.` : ""}
+${m.title} on one side, ${company || "your cell"} on the other. ${kindsOf(m, v!.mail).map((k) => `${k.title}: ${k.note}`).join(". ")}. ${m.copying && m.percent ? `${m.percent} percent is here.` : ""}
+  Auf der einen Seite ${m.title}, auf der anderen ${company || "deine Plattform"}. ${kindsOf(m, v!.mail).map((k) => `${k.title}: ${k.note}`).join(". ")}. ${m.copying && m.percent ? `${m.percent} Prozent sind hier.` : ""}
 
 I could not read your move.
   Ich konnte deinen Umzug nicht laden.

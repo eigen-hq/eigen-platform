@@ -145,3 +145,6 @@ set {~username}'s assistant:
 // {username}: the installation
 remove {~username}'s own assistant with its memory
   den eigenen Assistenten von {username} samt Gedächtnis entfernen
+
+assistants
+  Assistenten

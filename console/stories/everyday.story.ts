@@ -190,9 +190,10 @@ story("B4", async ({ must, as, undo }) => {
   });
   await must("Anna reads what happened, not a log.", async () => {
     const page = await as(anna);
-    for (const at of ["/", "/apps/vaultwarden"]) {
+    // Start calls it what its tile there does; its own page has the name of the product (E-1334).
+    for (const [at, name] of [["/", "The app Passwords"], ["/apps/vaultwarden", "Vaultwarden"]] as const) {
       await page.goto(at);
-      await expect(page.getByRole("heading", { name: "Vaultwarden does not answer." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: `${name} does not answer.` })).toBeVisible();
     }
   });
   // Longer than a restart takes, though far from what the operator waits before it gives up: an outage people remember (E-1329).
@@ -207,9 +208,9 @@ story("B4", async ({ must, as, undo }) => {
     const page = await as(anna);
     await expect(async () => {
       await page.goto("/");
-      await expect(page.locator("main").getByText(/^Vaultwarden was down (today|yesterday) from /)).toBeVisible({ timeout: 5000 });
+      await expect(page.locator("main").getByText(/^The app Passwords was down (today|yesterday) from /)).toBeVisible({ timeout: 5000 });
     }).toPass({ timeout: 60_000 });
-    await expect(page.locator("main").getByText(/^Vaultwarden was down for \d+ minutes?$/)).toBeVisible();
+    await expect(page.locator("main").getByText(/^The app Passwords was down for \d+ minutes?$/)).toBeVisible();
   });
 });
 

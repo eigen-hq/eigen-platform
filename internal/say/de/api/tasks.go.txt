@@ -4,7 +4,7 @@ its answer is unknown: it may or may not have run
 it asked agent {agent} for task {name}: read it with getAgentTask
   =
 
-// {ra}: cell | mail | switchover
+// {ra}: assistants | cell | devices | mail | switchover
 it started remote task {id} of agent {~ra}: read it with getRemoteTask
   =
 

@@ -28,8 +28,8 @@ Show me
 Find an app
   App aussuchen
 
-Open ${title(down.name)}
-  ${title(down.name)} öffnen
+Open ${called.said(down.name)}
+  ${called.said(down.name)} öffnen
 
 An admin adds the first app.
   Die erste App fügt ein Admin hinzu.

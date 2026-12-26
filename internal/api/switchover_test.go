@@ -435,6 +435,10 @@ func TestMoveFromGoogle(t *testing.T) {
 	m.stage("choose")
 	m.ok("POST", "/v0/switchover/copy", nil)
 	m.later(time.Second)
+	// Nothing is counted yet: it says that it began, and not that nothing is here (E-1334).
+	if v := m.stage("copy"); v["percent"] != 0.0 || v["says"] != "Copying has begun" || !strings.HasPrefix(v["what"].(string), "It goes on by itself") {
+		t.Error(v["percent"], v["says"], v["what"])
+	}
 	if e := errandOf(m.ask(""), "anna.berger@nordlicht.example"); e["folder"] != "Google Drive" || e["reader"] != "anna.berger@nordlicht.example" {
 		t.Error(e)
 	}

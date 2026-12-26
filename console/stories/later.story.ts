@@ -65,10 +65,13 @@ story("C1", async ({ must, as, browser, undo }) => {
   await sheet.getByRole("button", { name: "Tom is leaving" }).click();
   await must("Before that, Anna reads what stays closed once he is gone, and what he has to share first.", async () => {
     await expect(sheet).toContainText("Only Tom can unlock it. Nobody opens it once Tom is gone, not even an admin.");
-    await expect(sheet).toContainText("What the company needs from it, Tom shares there first.");
+    await expect(sheet).toContainText("What the company needs from it, Tom shares there by that day.");
   });
+  // The end of the month stands there already. She presses it all the same: who does loses nothing.
   await sheet.getByRole("button", { name: /^\w+ 31 \w+ 18:00$/ }).click();
-  await sheet.getByRole("button", { name: "Lea reads it on" }).click();
+  await must("Who reads his mail on is chosen already, where only one colleague can.", async () => {
+    await expect(sheet.getByRole("button", { name: "Lea reads it on" })).toHaveAttribute("aria-pressed", "true");
+  });
   await sheet.getByRole("button", { name: "Set the date" }).click();
   await sheet.getByRole("button", { name: "Tom stays" }).waitFor();
   // And the day comes.

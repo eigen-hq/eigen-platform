@@ -21,6 +21,24 @@ export function purposeName(jobs: S["AppJob"][] | undefined, usedFor?: string): 
   return `${t[0]}, ${low(t[1]!)}${t.length > 2 ? " and more" : ""}`;
 }
 
+/** What Start calls an app, the same in every place (E-1334): the word its people use ("Passwords") while no other app has it too, else
+ * its name. A button or a change says the app, for "Remove Passwords" would read as something else. */
+export function calls(apps: Pick<App, "name" | "title" | "usedFor">[]) {
+  const word = (n: string) => {
+    const a = apps.find((x) => x.name === n), w = a?.usedFor;
+    return w && w !== a.title && apps.filter((x) => x.usedFor === w).length === 1 ? w : "";
+  };
+  const own = (n: string) => apps.find((x) => x.name === n)?.title || n;
+  return {
+    /** Under its sign and in lists: "Passwords". */
+    short: (n: string) => word(n) || own(n),
+    /** What a sentence is about: "the app Passwords". */
+    said: (n: string) => (word(n) ? `the app ${word(n)}` : own(n)),
+    /** In the name of a change: "Passwords (Vaultwarden)", as the API has it in what people ask for. */
+    full: (n: string) => (word(n) ? `${word(n)} (${own(n)})` : own(n)),
+  };
+}
+
 /** Requests through its address on each of the last seven days, oldest first, today last. */
 export function perDay(u: S["Usage"], now = Date.now()): number[] {
   // A point averages requests per second over its step.

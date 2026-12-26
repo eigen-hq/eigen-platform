@@ -78,6 +78,7 @@ story("A4", async ({ must, as, skip }) => {
   skip(has.configured || !!has.pending, "the AI has its key already");
   await page.goto("/setup#models");
   await page.getByText("Another provider", { exact: true }).click();
+  await page.getByRole("button", { name: "I have the key already" }).click();
   const connect = async (key: string) => {
     await page.getByLabel("Key").fill(key);
     await page.getByRole("button", { name: "Connect" }).click();
@@ -134,6 +135,10 @@ story("A5", async ({ must, as, skip }) => {
   await must("She reads which place to take, what it costs and where its two keys are.", async () => {
     await expect(page.getByText("I recommend online storage at Hetzner")).toBeVisible();
     await expect(page.getByRole("link", { name: "Open Hetzner" })).toBeVisible();
+    // What to press there, and the names on its page, wait until she is there.
+    await expect(page.getByText("S3 Credentials")).toBeHidden();
+    await page.getByRole("button", { name: "I have the keys already" }).click();
+    await expect(page.getByText("S3 Credentials")).toBeVisible();
     await expect(page.getByLabel(/^The (upper|lower) one/)).toHaveCount(2);
   });
   await page.getByRole("button", { name: "I have room elsewhere" }).click();

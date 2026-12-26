@@ -78,13 +78,13 @@ The account of {names} was used by {~who}
 
 // {detail}:  and the bucket | , app healthy | , the database | , with the mailbox | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | …
 // {guardWho}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
-// {targets}: cell | mail | switchover
+// {targets}: assistants | cell | devices | mail | switchover
 Mail from {~targets} is held back by {~guardWho}: {~detail}
   {guardWho|a person=Jemand hält|an agent=Ein Agent hält|an admin of the identity=Ein Admin der Anmeldung hält|the cell's flood rule=Der Flut-Wächter der Plattform hält|the cell's mail guard=Der Mail-Wächter der Plattform hält|{guardWho} hält} Mails von {targets} zurück: {detail}
 
 // {detail}:  and the bucket | , app healthy | , the database | , with the mailbox | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | …
 // {guardWho}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
-// {targets}: cell | mail | switchover
+// {targets}: assistants | cell | devices | mail | switchover
 {~targets} now checks its visitors, switched on by {~guardWho} ({~detail})
   {targets} prüft jetzt alle Besucher, eingeschaltet hat das {guardWho|a person=jemand|an agent=ein Agent|an admin of the identity=ein Admin der Anmeldung|the cell's flood rule=der Flut-Wächter der Plattform|the cell's mail guard=der Mail-Wächter der Plattform|{guardWho}} ({detail})
 

@@ -109,6 +109,12 @@ Everyone goes on working at {~title}. What is new there comes over too.
 About {~spell} to go.
   Noch etwa {spell}.
 
+Copying has begun
+  Das Kopieren hat begonnen
+
+It goes on by itself, also with this page closed.
+  Es läuft von selbst weiter, auch wenn du diese Seite schließt.
+
 Almost everything is here
   Fast alles ist hier
 

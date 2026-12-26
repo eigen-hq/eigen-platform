@@ -58,20 +58,29 @@ Which provider
 Open {guide.title} and sign in
   Öffne {guide.title} und melde dich an
 
-Or make an account there, with your mail address.
-  Oder leg dort mit deiner Mailadresse ein Konto an.
+Or make an account there, with your mail address. You pay {guide.title} for what I use.
+  Oder leg dort mit deiner Mailadresse ein Konto an. Was ich verbrauche, bezahlst du bei {guide.title}.
 
 Open {guide.title} <span>↗</span>
   {guide.title} öffnen <span>↗</span>
 
-Press “{guide.press}” and copy the key
-  Klick auf „{guide.press}“ und kopier den Schlüssel
+I have the key already
+  Ich habe den Schlüssel schon
+
+Press “${guide.press}” and copy the key
+  Klick auf „${guide.press}“ und kopier den Schlüssel
+
+Copy a key there
+  Dort einen Schlüssel kopieren
 
 It shows only once.
   Er ist nur einmal zu sehen.
 
-You pay {guide.title} for what I use. Without some credit there I stay silent. <a>Add credit ↗</a>
-  Was ich verbrauche, bezahlst du bei {guide.title}. Ohne Guthaben dort bleibe ich stumm. <a>Guthaben aufladen ↗</a>
+It lets me think there for you, like a password. I show you what to press once you are there.
+  Damit darf ich die KI dort nutzen, wie mit einem Passwort. Was du drücken musst, zeige ich dir, sobald du dort bist.
+
+Without some credit there I stay silent. <a>Add credit ↗</a>
+  Ohne Guthaben dort bleibe ich stumm. <a>Guthaben aufladen ↗</a>
 
 Stays in the cell. No agent or app sees it.
   Bleibt auf der Plattform. Kein Agent und keine App sieht ihn.

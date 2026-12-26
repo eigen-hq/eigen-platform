@@ -287,31 +287,67 @@ platform_image_here() {
 # identity_strategy says how the sign-in changes to its new form: the new one
 # comes up beside the old one, which answers until then (E-1225). That needs
 # the same version of Keycloak, since a newer one may change the database under
-# the old one, and room for a second one on the first machine, or Kubernetes
-# would stop an app for it. Otherwise the old one stops first.
+# the old one, and room for a second one on the first machine: 400 MiB that are
+# free, which it takes at most until it answers, and the 640 MiB it asks for, or
+# Kubernetes would stop an app for it. Where the apps asked for all there is,
+# the old one lends it what it asked for itself (E-1252). Otherwise the old one
+# stops first.
 identity_strategy() {
   local runs
   runs=$(kubectl -n cell-system get deployment keycloak --ignore-not-found -o jsonpath='{.spec.template.spec.containers[0].image}') || runs=""
   runs=${runs%@*}
-  if [ "${runs##*:}" = "$KEYCLOAK_VERSION" ] && [ "$(mib_free)" -ge 1024 ]; then
+  if [ "${runs##*:}" = "$KEYCLOAK_VERSION" ] && [ "$(mib_unused)" -ge 400 ] && { [ "$(mib_unasked)" -ge 640 ] || identity_lends; }; then
     echo RollingUpdate
   else
     echo Recreate
   fi
 }
-# mib_free prints how much memory the first machine has left for one more
-# part: what no pod asked for yet, or what is free right now if that is less.
-mib_free() {
-  local asked now
-  asked=$(kubectl describe node -l node-role.kubernetes.io/control-plane=true 2>/dev/null | awk '
+# identity_asks <memory> has the sign-in that runs ask for so much, without a
+# restart; what it uses and may use stays. One that is about to go is left out.
+identity_asks() {
+  local pod pods
+  pods=$(kubectl -n cell-system get pods -l app.kubernetes.io/name=keycloak --no-headers -o custom-columns=N:.metadata.name,D:.metadata.deletionTimestamp | awk '$2 == "<none>" {print $1}') && [ -n "$pods" ] || return 1
+  for pod in $pods; do
+    kubectl -n cell-system patch pod "$pod" --subresource resize -p "{\"spec\":{\"containers\":[{\"name\":\"keycloak\",\"resources\":{\"requests\":{\"memory\":\"$1\"}}}]}}" >/dev/null 2>&1 || return 1
+  done
+}
+# identity_lends has it ask for next to nothing and waits until the machine
+# counts it, a few seconds. It fails when that is not enough for a second one.
+identity_lends() {
+  local i asks
+  identity_asks 64Mi || return 1
+  for i in {1..20}; do
+    asks=$(kubectl -n cell-system get pods -l app.kubernetes.io/name=keycloak -o jsonpath='{range .items[*]}{.status.containerStatuses[0].resources.requests.memory}{"\n"}{end}') || return 1
+    if [ "$(sort -u <<<"$asks")" = 64Mi ]; then
+      [ "$(mib_unasked)" -ge 640 ]
+      return
+    fi
+    sleep "${RETRY_DELAY:-1}"
+  done
+  return 1
+}
+# identity_whole gives a sign-in that lent what it asked for and stayed, as
+# nothing changed or the new one was taken back, its own again.
+identity_whole() {
+  local asks
+  asks=$(kubectl -n cell-system get deployment keycloak -o jsonpath='{.spec.template.spec.containers[0].resources.requests.memory}') || return 0
+  [ -z "$asks" ] || identity_asks "$asks" || true
+}
+# mib_unasked prints how much memory of the first machine no pod asked for yet,
+# at least: Kubernetes leaves out what is over a whole percent.
+mib_unasked() {
+  kubectl describe node -l node-role.kubernetes.io/control-plane=true 2>/dev/null | awk '
     /^Allocatable:/ {in_all = 1}
     in_all && $1 == "memory:" {all = $2; in_all = 0}
     /^Allocated resources:/ {in_asked = 1}
     in_asked && $1 == "memory" && match($0, /\([0-9]+%\)/) {used = substr($0, RSTART + 1, RLENGTH - 3); in_asked = 0}
-    END {if (all ~ /Ki$/ && used != "") printf "%d\n", all / 1024 * (100 - used) / 100; else print 0}')
-  now=$(awk '/^MemAvailable:/ {printf "%d\n", $2 / 1024}' "${MEMINFO:-/proc/meminfo}" 2>/dev/null) || now=0
-  asked=${asked:-0} now=${now:-0}
-  echo $((asked < now ? asked : now))
+    END {if (all ~ /Ki$/ && used != "") printf "%d\n", (used < 99 ? all / 1024 * (99 - used) / 100 : 0); else print 0}'
+}
+# mib_unused prints how much memory this machine can still give out before it
+# starts to stop apps: twice what kubelet_room keeps free (node.sh).
+mib_unused() {
+  awk '/^MemTotal:/ {all = $2 / 1024} /^MemAvailable:/ {free = $2 / 1024}
+    END {keep = all * 0.04; if (keep < 256) keep = 256; if (keep > 1024) keep = 1024; free -= 2 * keep; printf "%d\n", (free > 0 ? free : 0)}' "${MEMINFO:-/proc/meminfo}" 2>/dev/null || echo 0
 }
 
 # snapshotter <folder> prints the manifests external-snapshotter has there, as

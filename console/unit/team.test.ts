@@ -1,7 +1,7 @@
 // Unit checks of Team and access (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appsOf, asking, chart, freeLogin, guestsOf, justInvited, letsIn, loudest, marks, newPeople, reach, sameAs, staffOf, swayed, swayWords, uninvited, untilWords, withKind } from "../src/lib/team.ts";
+import { appsOf, asking, chart, freeLogin, guestsOf, justInvited, letsIn, loudest, marks, newPeople, nextReader, reach, sameAs, staffOf, swayed, swayWords, uninvited, untilWords, withKind } from "../src/lib/team.ts";
 
 const now = Date.parse("2026-12-14T12:00:00Z");
 const user = (username: string, groups: string[], more = {}) => ({ username, name: username, groups, active: true, lastLogin: "2026-12-14T08:00:00Z", ...more }) as never;
@@ -128,4 +128,14 @@ test("after an invite it says who opens the same (E-1331)", () => {
   assert.deepEqual(as([], [lea, tom, ben]), { all: false, names: ["tom"] });
   assert.deepEqual(as(["sales"], [lea, tom, ben]), { all: false, names: ["lea"] });
   assert.deepEqual(as([], [tom, user("mira", []), ben]), { all: true, names: ["tom", "mira"] });
+});
+
+test("who reads somebody's mail on is said by a rule only where it is clear", () => {
+  const groups = [group("sales", "team"), group("build", "team"), group("cell-admins", "group")];
+  const tom = user("tom", ["sales", "cell-admins"]), lea = user("lea", ["sales"]), ben = user("ben", ["build", "cell-admins"]), eva = user("eva", ["sales"]);
+  const who = (could: never[]) => nextReader(tom, could, groups)?.username;
+  assert.equal(who([ben]), "ben", "the only one who can");
+  assert.equal(who([ben, lea]), "lea", "a role is no group they work in");
+  assert.equal(who([ben, lea, eva]), undefined, "two fit as well");
+  assert.equal(who([]), undefined);
 });

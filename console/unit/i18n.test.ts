@@ -33,6 +33,9 @@ test("words keep the code of their text, in the order and the forms their langua
   assert.equal(inGerman("src/x.ts", code, `${key}\n  Auf \${who} \${n === 1 ? "wartet eine App" : \`warten \${n} Apps\`}\n`).code, "export const line = (n: number, who: string) => `Auf ${who} ${n === 1 ? \"wartet eine App\" : `warten ${n} Apps`}`;");
   assert.match(inGerman("src/x.ts", code, `${key}\n  \${n} Apps warten\n`).wrong[0]!.why, /\{who\} is missing/);
   assert.match(inGerman("src/x.ts", code, `${key}\n  Auf \${who} warten \${plural(n, "App|Apps")}\n`).wrong[0]!.why, /knows no plural/);
+  // A text inside a text is easily left as it was: "7 % belegt, full in 9 days at this pace" (E-1334).
+  const pace = '${p} % used${d ? `, full in ${d} at this pace` : ""}.';
+  assert.match(inGerman("src/x.ts", `export const s = (p: number, d: string) => \`${pace}\`;`, `${pace}\n  \${p} % belegt\${d ? \`, full in \${d} at this pace\` : ""}.\n`).wrong[0]!.why, /still says ", full in "|still says "/);
   assert.match(inGerman("src/x.svelte", "<p>See <b>all</b> of it</p>", "See <b>all</b> of it\n  Alles ansehen\n").wrong[0]!.why, /tags/);
 });
 

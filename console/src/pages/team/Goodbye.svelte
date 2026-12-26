@@ -12,7 +12,7 @@
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
   import { bytes } from "../../lib/change";
-  import { appsOf, firstName, initials, nameOf, peopleOf, type User } from "../../lib/team";
+  import { appsOf, firstName, initials, nameOf, nextReader, peopleOf, type User } from "../../lib/team";
   import { closings, fieldTime, whenAt } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -42,7 +42,9 @@
   const set = untrack(() => u.leave);
   const opened = Date.now();
   const picks = closings(opened);
-  let at = $state(set ? Date.parse(set.at) : 0); // 0 is now
+  // Most people leave with a month: that stands there, and one press on another day changes it (E-1334). Who is locked out already goes now.
+  const month = picks.find((t) => new Date(t + 864e5).getDate() === 1);
+  let at = $state(set ? Date.parse(set.at) : untrack(() => u.active) ? month! : 0); // 0 is now
   let other = $state(!!set && !picks.includes(Date.parse(set.at)));
   // Time enough to share something: the first of those moments that is not today or tomorrow.
   const DAY = 864e5;
@@ -53,7 +55,9 @@
     other = false;
   }
 
-  let mail = $state<"stays" | "goes" | string>(set?.mailbox === "shared" ? `to/${set.reader}` : (set?.mailbox ?? "stays"));
+  // Somebody who reads on what still comes is the better start than nobody, where it is clear who (E-1334).
+  const guess = set || !untrack(() => box) ? undefined : untrack(() => nextReader(u, readers, d.groups));
+  let mail = $state<"stays" | "goes" | string>(set?.mailbox === "shared" ? `to/${set.reader}` : (set?.mailbox ?? untrack(() => (guess ? `to/${guess.username}` : "stays"))));
   // What is chosen counts, also when the mail server is away or the reader cannot read by now: the API says so.
   const readsOn = $derived(mail.startsWith("to/") ? mail.slice(3) : "");
   const reader = $derived(readers.find((x) => x.username === readsOn));
@@ -221,9 +225,9 @@
 {#if done}
   <div class="acts"><button class="b" disabled={!!busy} onclick={back}><Icon name="undo" size={14} />Bring {first} back</button><small>20 days to change your mind.</small></div>
 {:else if at || other}
-  <div class="acts"><button class="b p" disabled={!!busy || late} onclick={plan}>{busy === "leave" ? "Setting the date …" : "Set the date"}</button><button class="b" disabled={!!busy} onclick={onback}>Not yet</button><small role="status">{late ? (Number.isNaN(at) ? "Choose a day and a time." : "That time is over.") : `Closes by itself ${whenAt(at)}, gone 20 days later.${own.length ? ` ${own.length === 1 ? "The own app goes" : "Own apps go"} then, for good.` : ""}`}</small></div>
+  <div class="acts"><button class="b p" disabled={!!busy || late} onclick={plan}>{busy === "leave" ? "Setting the date …" : "Set the date"}</button><button class="b" disabled={!!busy} onclick={onback}>Not yet</button><small role="status">{late ? (Number.isNaN(at) ? "Choose a day and a time." : "That time is over.") : `Closes by itself ${whenAt(at)}, gone 20 days later.${reader ? ` ${firstName(reader)} reads the mail on.` : ""}${own.length ? ` ${own.length === 1 ? "The own app goes" : "Own apps go"} then, for good.` : ""}`}</small></div>
 {:else}
-  <div class="acts"><button class="b p" disabled={!!busy} onclick={leave}>{busy === "leave" ? "Saying goodbye …" : `Remove ${first}`}</button><button class="b" disabled={!!busy} onclick={onback}>Not yet</button><small>Out at once, gone after 20 days.{own.length ? ` ${own.length === 1 ? "The own app goes" : "Own apps go"} now, for good.` : ""}</small></div>
+  <div class="acts"><button class="b p" disabled={!!busy} onclick={leave}>{busy === "leave" ? "Saying goodbye …" : `Remove ${first}`}</button><button class="b" disabled={!!busy} onclick={onback}>Not yet</button><small>Out at once, gone after 20 days.{reader ? ` ${firstName(reader)} reads the mail on.` : ""}{own.length ? ` ${own.length === 1 ? "The own app goes" : "Own apps go"} now, for good.` : ""}</small></div>
 {/if}
 
 <style>

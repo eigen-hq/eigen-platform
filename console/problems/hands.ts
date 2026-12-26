@@ -124,7 +124,12 @@ export async function hand({ page: first, dir, home, phone, mails, code, files, 
     const said = news.splice(0);
     return { picture, text: [`Bild: ${dir}/${picture}  (sieh es dir an)`, ...said.map((s) => `! ${s}`), "Zum Drücken oder Ausfüllen:", ...list, above ? "Weiter oben ist noch mehr." : "", below ? "Weiter unten ist noch mehr." : ""].filter(Boolean).join("\n") };
   };
-  const tap = async (x: number, y: number) => void (phone ? await page.touchscreen.tap(x, y) : await page.mouse.click(x, y));
+  const tap = async (x: number, y: number) => {
+    // A number or an address hands over to the device, which a browser without one waits for for ever.
+    const other = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest<HTMLAnchorElement>("a[href^='tel:'],a[href^='mailto:']")?.href, [x, y]).catch(() => undefined);
+    if (other) return void news.push(`Dein Gerät öffnet dafür ${other.startsWith("tel:") ? "das Telefon" : "dein Mailprogramm"}: ${decodeURIComponent(other)}`);
+    return void (phone ? await page.touchscreen.tap(x, y) : await page.mouse.click(x, y));
+  };
 
   /** Does one thing and says what stood there; undefined for something nobody can do. */
   const act = async (verb: string, args: string[]): Promise<{ did: string; what: string } | string> => {

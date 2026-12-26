@@ -8,6 +8,7 @@
   import { type Caller, api, ApiError, must, signedIn } from "../lib/api/client";
   import { initials } from "../lib/team";
   import type { components } from "../lib/api/schema";
+  import { calls } from "../lib/apps";
   import { goes, safety, type Change } from "../lib/change";
   import { healthOf, heldBy, isDefaultWarning, plannedLine, type Health } from "../lib/health";
   import { hero, isDown } from "../lib/home";
@@ -45,7 +46,7 @@
   import Asked from "../ds/talk/Asked.svelte";
   import { stepSays } from "../ds/talk/proposal";
   import { lastRead, unread, type Rounds } from "../lib/rounds";
-  import { calmly, inOrder, named, OUTLINE, since, tiles, waits, wishes, type Card, type Data, type Row, type TileModel, type Wait } from "./start";
+  import { calmly, inOrder, named, OUTLINE, sentence, since, tiles, waits, wishes, type Card, type Data, type Row, type TileModel, type Wait } from "./start";
   import News from "./start/News.svelte";
   import Peek from "./start/Peek.svelte";
   import PeekApps from "./start/peek/Apps.svelte";
@@ -193,7 +194,9 @@
     return () => (clearInterval(t), clearTimeout(soon), reload.stop(), stop());
   });
 
-  const title = (app: string) => d?.apps.find((a) => a.name === app)?.title || app || "the cell";
+  const called = $derived(calls(d?.apps ?? []));
+  /** An app in the name of a change; what belongs to none is the cell's. */
+  const title = (app: string) => (app ? called.full(app) : "the cell");
   const markOf = (a: components["schemas"]["App"]) => mark(logoKeys(a));
   const model = $derived(d ? tiles({ ...d, tasks: d.tasks && ask.atWork(d.tasks) }, markOf) : []);
   // The overview as it will be: a tile still read shows its name and a light at work.
@@ -217,7 +220,7 @@
   const others = $derived(d ? waits(d, admin) : []);
   const planned = $derived(d?.planned ?? []);
   const told = $derived(
-    d && inbox.read ? hero(d.apps, d.changes, title, d.findings?.problems.length ?? 0, planned[0] && { machine: planned[0].machine, apps: planned[0].apps, line: planned[0].line }, inbox.items.filter((i) => i.kind !== "change").length + others.filter((w) => !w.key.startsWith("cut/")).length, ask.brain) : null,
+    d && inbox.read ? hero(d.apps, d.changes, (n) => sentence(called.said(n)), d.findings?.problems.length ?? 0, planned[0] && { machine: planned[0].machine, apps: planned[0].apps, line: planned[0].line }, inbox.items.filter((i) => i.kind !== "change").length + others.filter((w) => !w.key.startsWith("cut/")).length, ask.brain) : null,
   );
   const answer = $derived(told?.lines ?? null);
   // By the clock of the person's device; the name as the team list has it, else from the username.
@@ -237,7 +240,7 @@
     if (admin && d.apps.some((a) => a.cutOff)) return { href: "/malware", label: "Show me" };
     if (admin && told?.empty) return { href: "/catalog", label: "Find an app" };
     const down = d.apps.find((a) => a.cutOff) ?? d.apps.find(isDown);
-    if (down) return { href: `/apps/${encodeURIComponent(down.name)}`, label: `Open ${title(down.name)}` };
+    if (down) return { href: `/apps/${encodeURIComponent(down.name)}`, label: `Open ${called.said(down.name)}` };
     if (d.findings?.problems.length) return { tile: "store", label: "Show me" };
     return undefined;
   });
@@ -298,7 +301,7 @@
     // Something was down and runs again: that is said beside what waits, too.
     return [`${Word(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.`, calm?.beside ?? (d!.apps.length ? "Everything else runs." : "Everything else is ready.")];
   });
-  const wants = $derived(d && settled ? wishes(admin, !d.apps.length) : []);
+  const wants = $derived(d && settled ? wishes(admin, !d.apps.length, d) : []);
   const changeOf = (i: Item) => (i.kind === "change" ? d?.changes.find((c) => `change:${c.name}` === i.id) : undefined);
   const todoOf = (i: Item) => (i.kind === "todo" ? d?.todos?.find((t) => `todo:${t.task}:${t.id}` === i.id) : undefined);
   const nameOf = (username: string) => d?.users?.find((u) => u.username === username)?.name || username;
@@ -672,7 +675,7 @@
       {:else if t.key === "backup"}<PeekBackup d={data} {t} />
       {:else if t.key === "sec" && t.visual.kind === "arcs"}<PeekSec {t} layers={t.visual.layers} />
       {:else if t.key === "store"}<PeekStore d={data} {title} />
-      {:else if t.key === "ai"}<PeekAi d={data} {title} />{/if}
+      {:else if t.key === "ai"}<PeekAi d={data} title={called.short} />{/if}
     {/snippet}
   </Peek>
 {/if}
