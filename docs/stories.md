@@ -206,7 +206,7 @@ Anna goes on holiday, and Lea looks after the cell meanwhile.
 
 ### B16 Jonas sends an offer without leaving the customer
 
-Jonas writes a bakery an offer in the app for customers. The offer itself stands in the books, which is another app.
+A bakery just called for the first time. Jonas tells the app for customers and says "send them the offer". The offer itself stands in the books, which is another app.
 
 - The mail with the offer lies in front of him, beside the customer, and nothing has left yet.
 - His one yes there sends it, and nothing waits for a second one in the books.

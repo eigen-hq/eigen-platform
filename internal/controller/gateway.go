@@ -129,7 +129,7 @@ func (r *GatewayReconciler) SetupWithManager(mgr ctrl.Manager) error {
 //   - /mcp is for a person's own assistant: the platform API alone, which also
 //     hands it what the apps offer (E-1204).
 //   - /mcp/apps is for the apps that use other apps' tools for people (E-529):
-//     one target per app, open to the accounts with that app's access role (if
+//     one target per app, and /mcp/apps/<app> for that app alone (E-1157), open to the accounts with that app's access role (if
 //     it has none, to everyone who works here and to those from outside who
 //     were let in, E-939), the rule the app's login follows. Tool names start
 //     with the app's name.
@@ -306,13 +306,22 @@ func gatewayConfig(cfg cell.Config, apps []cellv1.App) (string, error) {
 		// (E-445), never through the gateway.
 	}, []string{notAgent + " && !(" + anApp + ")"}))
 	if len(targets) > 0 {
-		routes = append(routes, way([]any{at("exact", appToolsWay)}, map[string]any{
-			// An app that is down drops out instead of failing the rest.
-			"failureMode": "failOpen",
-			// Tool names keep their app prefix however many apps there are.
-			"prefixMode": "always",
-			"targets":    targets,
-		}, rules))
+		// Tool names keep their app prefix however many apps there are.
+		between := func(path string, targets []any, rules []string) map[string]any {
+			return way([]any{at("exact", path)}, map[string]any{"prefixMode": "always", "targets": targets}, rules)
+		}
+		all := between(appToolsWay, targets, rules)
+		// An app that is down drops out instead of failing the rest.
+		all["backends"].([]any)[0].(map[string]any)["mcp"].(map[string]any)["failureMode"] = "failOpen"
+		routes = append(routes, all)
+		// Each app alone as well: the gateway asks all apps of a way which
+		// version of MCP they speak, and one that knows only an older one
+		// holds the others to it. Since 2026-07-28 an app can ask before it
+		// acts, so on the shared way its question would not come through
+		// (E-1157).
+		for i, t := range targets {
+			routes = append(routes, between(appToolsWay+"/"+t.(map[string]any)["name"].(string), []any{t}, rules[i:i+1]))
+		}
 	}
 	conf["routes"] = routes
 	out, err := yaml.Marshal(conf)
