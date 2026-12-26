@@ -11,13 +11,18 @@ import (
 	"time"
 )
 
+type fakeScope struct {
+	role
+	Attributes map[string]string `json:"attributes"`
+}
+
 // fakeMailRealm is the part of a realm the mailbox access uses (E-446):
 // realm roles and their holders, client scopes with mappers and role
 // mappings, and clients' default scopes.
 type fakeMailRealm struct {
 	mu       sync.Mutex
 	roles    map[string]bool
-	scopes   []role
+	scopes   []fakeScope
 	mappers  map[string][]string
 	scoped   map[string][]string // scope id: realm roles mapped
 	users    []kuser
@@ -47,7 +52,7 @@ func (f *fakeMailRealm) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && p == "client-scopes":
 		answer(f.scopes)
 	case r.Method == http.MethodPost && p == "client-scopes":
-		var x role
+		var x fakeScope
 		_ = json.NewDecoder(r.Body).Decode(&x)
 		x.ID = "s" + x.Name
 		f.scopes = append(f.scopes, x)
@@ -98,8 +103,8 @@ func (f *fakeMailRealm) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case len(parts) == 3 && parts[0] == "clients" && parts[2] == "default-client-scopes" && r.Method == http.MethodGet:
 		out := []role{}
 		for _, id := range f.defaults[parts[1]] {
-			i := slices.IndexFunc(f.scopes, func(s role) bool { return s.ID == id })
-			out = append(out, f.scopes[i])
+			i := slices.IndexFunc(f.scopes, func(s fakeScope) bool { return s.ID == id })
+			out = append(out, f.scopes[i].role)
 		}
 		answer(out)
 	case len(parts) == 4 && parts[0] == "clients" && parts[2] == "default-client-scopes":

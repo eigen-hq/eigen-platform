@@ -501,6 +501,7 @@ func (s *Server) getChange(w http.ResponseWriter, r *http.Request, c *Caller) er
 		if v.WhoDecides, err = s.whoDecides(r.Context(), taskOf(r.Context()), cr); err != nil {
 			return err
 		}
+		v.WhoDecides = notYet + v.WhoDecides
 	}
 	writeJSON(w, http.StatusOK, v)
 	return nil

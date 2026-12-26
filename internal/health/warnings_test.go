@@ -364,7 +364,7 @@ func TestSystemWarnings(t *testing.T) {
 	if want := []string{"system-updates/off", "system-updates/both", "reboot/both", "clock/late"}; !slices.Equal(ids, want) {
 		t.Fatalf("warnings %v, want %v", ids, want)
 	}
-	if r := byID(out, "reboot/both"); r.Grace != 0 || !strings.Contains(r.Detail, "waited 15 days for a restart") || !strings.Contains(r.Detail, "sudo reboot") {
+	if r := byID(out, "reboot/both"); r.Grace != 0 || !strings.Contains(r.Detail, "waited 15 days for a restart") || !strings.Contains(r.Detail, "with the restart button") || strings.Contains(r.Detail, "sudo") {
 		t.Errorf("a restart that waits: %+v", r)
 	}
 	if r := byID(out, "system-updates/off"); r.Grace != systemGrace || !strings.Contains(r.Detail, "sudo apt-get install -y unattended-upgrades") {

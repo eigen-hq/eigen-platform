@@ -3,9 +3,20 @@
      what browsers flag as phishing). Keycloak's own pages fill the
      sections; this file is the frame around them, with the light beside it
      (login.light.js) that shows how it goes. -->
-<#-- Who asks to act for the person: the assistant in the cell is called in their own language. -->
+<#-- Who asks to act for the person, in the person's language: what the cell adds to a name
+     (internal/keycloak/assistants.go) is said here, the name itself stays as it is. -->
 <#function asking client>
-    <#return ((client.name!"") == "Your assistant in the cell")?then(msg("cellOwnAssistant"), client.name?has_content?then(advancedMsg(client.name!""), client.clientId))>
+    <#local name = client.name!"">
+    <#if name == "Your assistant in the cell">
+        <#return msg("cellOwnAssistant")>
+    <#elseif name == "An assistant on this computer">
+        <#return msg("cellSomeAssistant")>
+    <#elseif name?ends_with(" on this computer")>
+        <#return msg("cellOnThisComputer", name?remove_ending(" on this computer"))>
+    <#elseif name?ends_with(" and this computer")>
+        <#return msg("cellAndThisComputer", name?remove_ending(" and this computer")?replace(" and ", ", "))>
+    </#if>
+    <#return name?has_content?then(advancedMsg(name), client.clientId)>
 </#function>
 <#macro registrationLayout bodyClass="" displayInfo=false displayMessage=true displayRequiredFields=false>
 <#assign wrong = (message?has_content && message.type = "error") || pageId = "error" || pageId = "login-page-expired">

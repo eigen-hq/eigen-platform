@@ -408,6 +408,15 @@ func TestLive(t *testing.T) {
 	// Someone's own assistants: none, one they agreed to, none after they
 	// signed it out; an account that is gone has none.
 	must(c.EnsureAssistants(ctx, "not a secret"))
+	// What the scope says is set right in a cell that has it from before.
+	sid, err := c.ensureScope(ctx, assistantScope, map[string]string{"consent.screen.text": "Work with the cell"})
+	must(err)
+	must(c.EnsureAssistants(ctx, "not a secret"))
+	var scope struct{ Attributes map[string]string }
+	must(c.do(ctx, http.MethodGet, "client-scopes/"+sid, nil, &scope))
+	if a := scope.Attributes; a["consent.screen.text"] != "${assistantScopeConsentText}" || a["display.on.consent.screen"] != "true" || a["include.in.token.scope"] != "false" {
+		t.Errorf("the scope of an assistant's rights: %v", a)
+	}
 	must(c.EnsureAssistantSignIn(ctx))
 	assistant, name, err := c.RegisterAssistant(ctx, "Claude", []string{"https://assistant.example.test/cb"})
 	must(err)

@@ -53,6 +53,8 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		if v.WhoDecides, err = s.whoDecides(ctx, taskOf(ctx), cr); err != nil {
 			// The change stands; an error would have the agent propose it again.
 			slog.WarnContext(ctx, "who decides on a change", "change", cr.Name, "error", err)
+		} else {
+			v.WhoDecides = notYet + v.WhoDecides
 		}
 	}
 	// An approval names the app as it is now (E-247), and a removal what
@@ -103,6 +105,10 @@ func (s *Server) approveOwn(ctx context.Context, c *Caller, cr *cellv1.ChangeReq
 	}
 	return s.change(ctx, cr.Name)
 }
+
+// notYet begins every whoDecides: a model told only who says yes wrote "made
+// Anna an admin, but not carried out yet" (E-1288).
+const notYet = "Nothing has happened yet. Write what will be once they say yes (\"Say yes, and Anna becomes an admin\"), never that you did it. Who says yes: "
 
 // decidesHere is whoDecides for one who says yes in the conversation itself.
 const decidesHere = "The person you answer, right here: a yes from them is enough. Ask for it at the end of your answer (with answer, not with ask), without a change number. " + theyDecide + " If they write something else first, propose it again before you ask again."

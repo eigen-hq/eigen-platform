@@ -5769,8 +5769,9 @@ paths:
         and it deletes nothing. Else it waits for a yes to the whole plan. The
         steps run in order as the person who approves it and stop at the first
         that fails: the ones before it stay done, and you hear how each went,
-        for the receipt. A step never touches the platform's roles (groups
-        cell-*), sets no password and removes no person; a group goes with a
+        for the receipt. A step puts people into the platform's roles (groups
+        cell-*) and takes them out, never makes or removes such a group; it
+        sets no password and removes no person; a group goes with a
         group step with remove, after getGroupRemoval. What changes or deletes
         inside an app is a step too: one of its MCP tools (tool), or a call of
         its own API (call).

@@ -1,5 +1,5 @@
 ---
-when: "Doing something inside an app for a person: its tools, API and commands"
+when: "Numbers of their business, and doing something inside an app for a person: its tools, API and commands"
 tools: [listAppTools, callAppTool, findAppApi, callAppApi, readAppHelp, runAppCommand, describeAppData, queryAppData, setAppTools, setMyAppKey, listDeployFiles, runPlan]
 covers: ["apps/*/tools", "apps/*/app-tools", "apps/*/api", "apps/*/commands", "apps/*/command-rules", "apps/*/help", "apps/*/documents", "apps/*/data"]
 ---
