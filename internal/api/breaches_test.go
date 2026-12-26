@@ -162,6 +162,10 @@ func TestBreachSeen(t *testing.T) {
 	if err := d.kube.Get(t.Context(), client.ObjectKey{Name: "notes"}, &notes); err != nil {
 		t.Fatal(err)
 	}
+	second := &cellv1.Alert{ObjectMeta: metav1.ObjectMeta{Name: "notes-2"}, Spec: cellv1.AlertSpec{App: "notes", AppUID: string(notes.UID), Rule: "shell", Program: "/bin/bash"}}
+	if err := d.kube.Create(t.Context(), second); err != nil {
+		t.Fatal(err)
+	}
 	alert := &cellv1.Alert{ObjectMeta: metav1.ObjectMeta{Name: "notes-1"}, Spec: cellv1.AlertSpec{App: "notes", AppUID: string(notes.UID), Rule: "shell", Program: "/bin/sh"}}
 	if err := d.kube.Create(t.Context(), alert); err != nil {
 		t.Fatal(err)
@@ -174,7 +178,7 @@ func TestBreachSeen(t *testing.T) {
 	if len(by) != 2 || by[locked].State != store.BreachNotNeeded || by[locked].Reason == "" || by[bare].State != store.BreachOpen || by[bare].Advice.Do != "find" {
 		t.Errorf("lost computers, and an alert nobody has judged: %+v", by)
 	}
-	set := func(change func(*cellv1.Alert)) {
+	set := func(alert *cellv1.Alert, change func(*cellv1.Alert)) {
 		t.Helper()
 		if err := d.kube.Get(t.Context(), client.ObjectKeyFromObject(alert), alert); err != nil {
 			t.Fatal(err)
@@ -195,11 +199,28 @@ func TestBreachSeen(t *testing.T) {
 		t.Fatal("no case for the attacked app")
 		return breachView{}
 	}
-	set(func(a *cellv1.Alert) { a.Status.Cut = "notes-cut-off-1" })
+	attacked := func(a *cellv1.Alert) { a.Status.Cut = "notes-cut-off-1" }
+	harmless := func(a *cellv1.Alert) {
+		a.Status.Verdict, a.Status.Decided = cellv1.VerdictHarmless, &cellv1.AlertDecision{By: "admin-user", At: metav1.Now()}
+	}
+	set(alert, attacked)
+	set(second, attacked)
 	if v := of(); v.State != store.BreachOpen || !strings.HasPrefix(v.What, "Notes ") {
 		t.Errorf("attacked: %+v", v)
 	}
-	set(func(a *cellv1.Alert) { a.Status.Cut, a.Status.Verdict = "", cellv1.VerdictHarmless })
+	// Somebody closes the case: the second alert of the same attack opens none.
+	d.ok("PATCH", "/v0/breaches/"+of().ID, "admin", map[string]any{"state": store.BreachReported})
+	d.look()
+	if cs := d.cases("admin"); len(cs) != 3 || of().State != store.BreachReported {
+		t.Errorf("one attack is one case: %+v", cs)
+	}
+	d.ok("PATCH", "/v0/breaches/"+of().ID, "admin", map[string]any{"state": store.BreachOpen})
+	// It was none once a person found every alert of it harmless.
+	set(alert, harmless)
+	if v := of(); v.State != store.BreachOpen {
+		t.Errorf("one of two is harmless: %+v", v)
+	}
+	set(second, harmless)
 	if v := of(); v.State != store.BreachNotNeeded || v.DecidedBy != "" {
 		t.Errorf("harmless: %+v", v)
 	}
