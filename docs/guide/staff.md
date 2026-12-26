@@ -34,6 +34,7 @@ Say it in the line at the bottom, or find it on its pages.
 - Time to talk. Once a year it finds a quiet day for each person and whoever leads them, and any other talk is set with a day and a time. Only the two read what they agree on.
 - The month for your payroll. Press "Hand over" under Payroll and read the mail it writes. The first time it asks where it goes and remembers the address. When your payroll office waits for it before the month is over, hand it over from ten days before the end: the last days stay open, and what comes after goes along with the next month.
 - Many at once. Close for some days, raise pay or give everyone their payslip: you see what it means for each person first, and one yes does it. Each payslip says what is different from the one before.
+- One sentence fills in a form. Open "Change" beside what is no longer right, or the form for a bonus, a shift, closed days or a last day, and say it as you would to a colleague: "from March 30 hours on four days". The fields below fill in while you type. Look them over, change what you like by hand, and press the button. What it did not understand stays empty.
 - New pay or other hours. Before anything is entered you read what it was, what it will be and whether the person has to agree. A new address, or a new lead for a team, can begin on a day of its own.
 - A letter that went out by mistake. Withdraw it, and the other side reads that it no longer counts.
 

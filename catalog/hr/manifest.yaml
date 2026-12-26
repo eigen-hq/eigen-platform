@@ -18,10 +18,10 @@ spec:
     de:
       usedFor: Personal und Arbeitszeit
       description: Personalakten, Urlaub, Krankmeldungen, Arbeitszeit und Schichtplan, Verträge und Bewerbungen. Die App erledigt den Papierkram und fragt nur, wo ein Mensch entscheiden muss.
-  version: '0.7.2'
+  version: '0.8.0'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:
-    '0.7.2': sha256:7cd7ddb5d1c55a732b914eabb032631537ebab2918638b9124a5bf78885a27a3
+    '0.8.0': sha256:ba85703cce5e3c97c76e6ea21206c032bf0f5fd6862990db5a48ed2620a9b7f7
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
