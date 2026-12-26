@@ -195,6 +195,8 @@ export const TOLD: Record<string, string> = {
   setMyPreferences: "die eigenen Einstellungen ändern",
   setMyMailAddress: "die eigene Mailadresse ändern",
   removeMyPhone: "das eigene Handy aus der Anmeldung entfernen",
+  addMyCompany: "eine weitere Firma in die eigene Liste setzen",
+  removeMyCompany: "eine Firma aus der eigenen Liste nehmen",
   connectMyNotices: "ein Handy für Nachrichten verbinden",
   disconnectMyNotices: "ein eigenes Handy von den Nachrichten trennen",
   tryMyNotices: "eine Probenachricht ans eigene Handy schicken",

@@ -29,7 +29,7 @@ Your list is full
   Deine Liste ist voll
 
 It holds {#maxOtherCompanies} companies.
-  Mehr als {#maxOtherCompanies} Firmen passen nicht hinein.
+  Mehr als {maxOtherCompanies} Firmen passen nicht hinein.
 
 Take one off that you no longer need, then add this one.
   Nimm eine heraus, die du nicht mehr brauchst, dann füg diese hinzu.
