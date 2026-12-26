@@ -258,6 +258,11 @@ func (p *changePass) begin(ctx context.Context) (ctrl.Result, error) {
 	if why := byPolicy(p.cr, p.gone, p.app, p.now()); why != "" {
 		return p.end(ctx, cellv1.RunFailed, why)
 	}
+	if stopped, err := p.taskStopped(ctx); err != nil {
+		return ctrl.Result{}, err
+	} else if stopped {
+		return p.neverStarts(ctx, "This did not start, because the work it belongs to was stopped. Nothing changed.")
+	}
 	if turn, res, err := p.itsTurn(ctx); err != nil || !turn {
 		return res, err
 	}
@@ -318,13 +323,7 @@ func (p *changePass) itsTurn(ctx context.Context) (bool, ctrl.Result, error) {
 	if err := p.Get(ctx, client.ObjectKey{Name: name}, &before); err != nil {
 		return apierrors.IsNotFound(err), ctrl.Result{}, client.IgnoreNotFound(err)
 	}
-	why := "This did not start, because the step before it did not work. Nothing changed."
-	stopped, err := p.taskStopped(ctx)
 	switch {
-	case err != nil:
-		return false, ctrl.Result{}, err
-	case stopped:
-		why = "This did not start, because the work it belongs to was stopped. Nothing changed."
 	case !finished(before.Status.Phase):
 		res, err := p.set(ctx, cellv1.RunPending, "starts right after the step before it", changeWait)
 		return false, res, err
@@ -342,19 +341,33 @@ func (p *changePass) itsTurn(ctx context.Context) (bool, ctrl.Result, error) {
 		}
 		return true, ctrl.Result{}, nil
 	}
-	p.cr.Status.Phase, p.cr.Status.Code, p.cr.Status.FinishedAt = cellv1.RunFailed, cellv1.CodeStepBefore, ptr(metav1.NewTime(p.now()))
-	p.cr.Status.Message = why
-	return false, ctrl.Result{}, p.Status().Update(ctx, p.cr)
+	res, err := p.neverStarts(ctx, "This did not start, because the step before it did not work. Nothing changed.")
+	return false, res, err
 }
 
-// taskStopped tells whether a person stopped the change's task since it
-// proposed the change.
+// neverStarts ends a change that did nothing yet; its task hears nothing of it.
+func (p *changePass) neverStarts(ctx context.Context, why string) (ctrl.Result, error) {
+	p.cr.Status.Phase, p.cr.Status.Code, p.cr.Status.FinishedAt = cellv1.RunFailed, cellv1.CodeStepBefore, ptr(metav1.NewTime(p.now()))
+	p.cr.Status.Message = why
+	return ctrl.Result{}, p.Status().Update(ctx, p.cr)
+}
+
+// taskStopped tells whether the change's task was stopped after the yes to
+// the change: then what did not start yet stays undone, whatever it waits for.
+// Cutting an app off guards the cell and goes on.
 func (p *changePass) taskStopped(ctx context.Context) (bool, error) {
+	if p.cr.Spec.Task == "" || p.fencing {
+		return false, nil
+	}
 	var t cellv1.Task
 	if err := p.Get(ctx, client.ObjectKey{Name: p.cr.Spec.Task}, &t); err != nil {
 		return false, client.IgnoreNotFound(err)
 	}
-	return t.Status.Stopped != nil && !t.Status.Stopped.At.Before(&p.cr.CreationTimestamp), nil
+	yes := &p.cr.CreationTimestamp
+	if at := p.cr.Spec.Approval.At; yes.Before(at) {
+		yes = at
+	}
+	return t.Status.Stopped != nil && !t.Status.Stopped.At.Before(yes), nil
 }
 
 // begun writes down that the change runs and what it does first.

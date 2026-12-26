@@ -222,3 +222,25 @@ func TestRetryOfTheSameSetting(t *testing.T) {
 		t.Errorf("%d %v", code, body)
 	}
 }
+
+// "Install Notes and open it to Marketing": the second step names the install it
+// runs after, so it starts only when that worked. What nobody asked for, such as
+// a repair of the install, waits for no success of it (E-840).
+func TestStepAfterAnInstall(t *testing.T) {
+	install := lineChange("notes-install-1", "job", cellv1.PolicyAutonomy, cellv1.RunRunning, 50*time.Second)
+	install.Spec.Action, install.Spec.Command, install.Spec.Patch = "install", nil, &apiextensionsv1.JSON{Raw: []byte(`{"title":"Notes","paused":false}`)}
+	h := lineCell(t, install)
+	code, body := h.pauseNotes()
+	if code != 202 || field(body, "approval", "decision") != "Approved" || field(body, "after") != install.Name {
+		t.Fatalf("the step after it: %d %v after %v", code, field(body, "approval"), field(body, "after"))
+	}
+	next, body := h.do("PATCH", "/v0/apps/notes", "agent", map[string]any{"patch": map[string]any{"access": map[string]any{"groups": []string{"staff", "marketing"}}}})
+	if after := fmt.Sprint(field(body, "after")); next != 202 || !strings.HasPrefix(after, "notes-update-") {
+		t.Errorf("the third step runs after %s: %d", after, next)
+	}
+	h = lineCell(t, install.DeepCopy())
+	h.asked = ""
+	if code, body := h.do("POST", "/v0/apps/notes/restart", "agent", map[string]any{"reason": "It does not come up"}); code != 202 || field(body, "approval", "decision") != "Approved" || field(body, "after") != nil {
+		t.Errorf("a repair of the install: %d %v after %v", code, field(body, "approval"), field(body, "after"))
+	}
+}
