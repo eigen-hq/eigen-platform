@@ -372,6 +372,9 @@ func (s *Server) proposeSetting(sp settingProposal, w http.ResponseWriter, r *ht
 	return s.keepProposal(w, r, sp.op, raw, need)
 }
 
+// proposedDetail is the detail of an action that proposed, before its task.
+const proposedDetail = "proposed; a person approves it in task "
+
 // keepProposal keeps the values of op as the proposal of the caller's task.
 func (s *Server) keepProposal(w http.ResponseWriter, r *http.Request, op string, raw []byte, need []string) error {
 	if len(raw) > 16384 {
@@ -396,7 +399,7 @@ func (s *Server) keepProposal(w http.ResponseWriter, r *http.Request, op string,
 	if err != nil {
 		return err
 	}
-	actionDetail(r.Context(), "proposed; a person approves it in task "+ref.Name)
+	actionDetail(r.Context(), proposedDetail+ref.Name)
 	v := viewProposal(p)
 	if v.WhoDecides, err = s.whoApproves(r.Context(), ref, p); err != nil {
 		return err

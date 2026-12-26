@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -408,6 +409,9 @@ func (s *Server) listActions(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	}
 	called := sync.OnceValue(func() team { return s.team(r.Context()) })
 	forReaders(list, func(u string) string { return called().called(u) })
+	if err := s.became(r.Context(), list); err != nil {
+		return upstream(http.StatusServiceUnavailable, err, "I cannot tell right now what became of what was asked for")
+	}
 	page := actionPage{Actions: list}
 	if len(list) == f.Limit {
 		page.Actions = list[:len(list)-1]
@@ -415,6 +419,83 @@ func (s *Server) listActions(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	}
 	writeJSON(w, http.StatusOK, page)
 	return nil
+}
+
+// became says of the actions the API took on what became of them. The record
+// was closed when the call answered, so it knows only that there was no end
+// yet: accepted stays for what still waits for a person's yes, and everything
+// else ends as its change did, or runs (E-1361).
+func (s *Server) became(ctx context.Context, list []store.Action) error {
+	if !slices.ContainsFunc(list, func(a store.Action) bool { return a.Outcome == store.Accepted }) {
+		return nil
+	}
+	var changes cellv1.ChangeRequestList
+	var tasks cellv1.TaskList
+	if err := errors.Join(s.Kube.List(ctx, &changes, client.UnsafeDisableDeepCopy), s.Kube.List(ctx, &tasks, client.UnsafeDisableDeepCopy)); err != nil {
+		return err
+	}
+	change, task := map[string]*cellv1.ChangeRequest{}, map[string]*cellv1.Task{}
+	for i := range changes.Items {
+		change[changes.Items[i].Name] = &changes.Items[i]
+	}
+	for i := range tasks.Items {
+		task[tasks.Items[i].Name] = &tasks.Items[i]
+	}
+	for i := range list {
+		a := &list[i]
+		if a.Outcome != store.Accepted {
+			continue
+		}
+		// What left the cluster since, or runs without a change, was taken on.
+		a.Outcome = store.Succeeded
+		if strings.Contains(a.Detail, proposedDetail) {
+			if t := task[a.Task]; t != nil && t.Status.Proposed() != nil && t.Status.Proposed().Operation == a.Action && !t.Status.Proposed().At.Time.Before(a.StartedAt.Truncate(time.Second)) {
+				a.Outcome = store.Accepted
+			} else if yes, err := s.saidYes(ctx, a); err != nil {
+				return err
+			} else if !yes {
+				a.Outcome, a.Detail = store.Failed, noYes
+			}
+			continue
+		}
+		// A change that sets older ones aside names them after itself.
+		at := slices.IndexFunc(a.Targets, func(t string) bool {
+			return change[strings.TrimPrefix(t, "change/")] != nil && strings.HasPrefix(t, "change/")
+		})
+		if at < 0 {
+			continue
+		}
+		cr := change[strings.TrimPrefix(a.Targets[at], "change/")]
+		switch p := cr.Status.Phase; {
+		case p == cellv1.RunRejected:
+			a.Outcome, a.Detail = store.Failed, noYes
+		case p.Ended():
+			a.Outcome = runOutcome[p]
+		case cr.Spec.Approval.Decision == "" && p != cellv1.RunRunning:
+			a.Outcome = store.Accepted
+		default:
+			a.Outcome, a.EndedAt = "", nil
+		}
+	}
+	return nil
+}
+
+// noYes is why something asked for never happened.
+const noYes = "nobody said yes to it"
+
+// saidYes tells whether a person approved what a proposed.
+func (s *Server) saidYes(ctx context.Context, a *store.Action) (bool, error) {
+	later, err := s.Actions.Actions(ctx, store.ActionFilter{Task: a.Task, Since: a.StartedAt, Limit: 1000})
+	for _, x := range slices.Backward(later) {
+		switch {
+		case x.ID <= a.ID:
+		case x.Action == a.Action && x.Outcome == store.Accepted:
+			return false, nil // it proposed anew, and this one was over
+		case x.Action == "approveProposal" && x.Outcome != store.Failed:
+			return true, nil
+		}
+	}
+	return false, err
 }
 
 var runOutcome = map[cellv1.RunPhase]string{

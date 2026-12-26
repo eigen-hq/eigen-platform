@@ -387,6 +387,10 @@ func (s *Server) createBackups(w http.ResponseWriter, r *http.Request, c *Caller
 			out.Skipped = append(out.Skipped, skippedView{App: n, Reason: "a backup of it started this second already"})
 			continue
 		}
+		// Without an app the record says every app (E-1361).
+		if len(req.Apps) > 0 {
+			affects(r.Context(), "app/"+n)
+		}
 		affects(r.Context(), "backup/"+b.Name)
 		out.Backups = append(out.Backups, viewBackup(b))
 	}
