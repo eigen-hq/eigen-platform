@@ -388,12 +388,14 @@ CROWD
 }
 
 # critical lists the containers a person needs to sign in and to be helped,
-# with how often each started. A pod stopped for room has another name.
+# with how often each started. A pod stopped for room has another name. One an
+# update replaced is not among them: it still ends what it had begun, for up to
+# five minutes (E-1242), and its end is no loss.
 critical() {
   kc get pods -A -o json | python3 -c '
 import json, sys
 for p in json.load(sys.stdin)["items"]:
-    if p["spec"].get("priorityClassName", "").startswith("system-") and p["metadata"]["namespace"] != "longhorn-system" and p["status"]["phase"] == "Running":
+    if "deletionTimestamp" not in p["metadata"] and p["spec"].get("priorityClassName", "").startswith("system-") and p["metadata"]["namespace"] != "longhorn-system" and p["status"]["phase"] == "Running":
         for c in p["status"].get("containerStatuses", []):
             print(p["metadata"]["namespace"], p["metadata"]["name"], c["name"], c["restartCount"])' | sort
 }

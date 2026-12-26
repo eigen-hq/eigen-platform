@@ -133,8 +133,8 @@ story("D2", async ({ must, as, browser, undo }) => {
     // The app asks itself, with the whole mail as it would go out.
     await expect(await card(`(mail to ${stranger.email})`)).toContainText("€571.20");
     await expect(await card(`(mail to ${stranger.email})`)).toContainText("Freundliche Grüße");
-    await expect(await card("Let the agents spend up to 5,000 USD a month")).toContainText(`Until now it was ${before.budget} USD.`);
-    const gone = await card("Remove Umami and delete its data");
+    await expect(await card("Let all AI together spend up to 5,000 USD a month")).toContainText(`Until now it was ${before.budget} USD.`);
+    const gone = await card("Remove Visitor analytics (Umami) and delete its data");
     await expect(gone).toContainText("deleted from the cell for good");
     await gone.getByRole("button", { name: "Yes, do it" }).click();
     await expect.poll(() => phaseOf(page, "umami"), { timeout: 60_000 }).toBeUndefined();
