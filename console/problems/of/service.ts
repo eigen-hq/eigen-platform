@@ -74,12 +74,14 @@ async function weeks() {
   const { DatabaseSync } = await import("node:sqlite");
   const db = new DatabaseSync(kept, { timeout: 5000 }), at = (days: number, hour: number) => new Date(new Date().setUTCHours(hour, 0, 0, 0) - days * 864e5).toISOString();
   try {
-    if (db.prepare("SELECT count(*) AS n FROM customer WHERE email='vor@wochen.example'").get()!.n) return;
-    const who = db.prepare("INSERT INTO customer (name,email,lang,at) VALUES ('Früher Gefragt','vor@wochen.example','de',?)").run(at(50, 8)).lastInsertRowid;
+    if (db.prepare("SELECT count(*) AS n FROM customer WHERE email='frueher@wochen.example'").get()!.n) return;
+    const who = db.prepare("INSERT INTO customer (name,email,lang,at) VALUES ('Früher Gefragt','frueher@wochen.example','de',?)").run(at(50, 8)).lastInsertRowid;
     for (let days = 7; days < 42; days++) {
       if ([0, 6].includes(new Date(at(days, 10)).getUTCDay())) continue;
-      const r = db.prepare("INSERT INTO request (customer,channel,state,gist,token,at,last_at) VALUES (?,'mail','done','Hatte eine Frage',?,?,?)").run(who, crypto.randomUUID() + days, at(days, 8), at(days, 10)).lastInsertRowid;
-      for (const [dir, author, hour] of [["in", "customer", 8], ["out", "person", 10]] as const) db.prepare("INSERT INTO message (request,dir,author,via,state,text,at,files) VALUES (?,?,?,'mail','sent','…',?,'[]')").run(r, dir, author, at(days, hour));
+      // An hour to seven after it was asked: somebody who always takes the same time answers "at once", and the page names no time.
+      const came = 9 + (days % 4) * 2;
+      const r = db.prepare("INSERT INTO request (customer,channel,state,gist,token,at,last_at) VALUES (?,'mail','done','Hatte eine Frage',?,?,?)").run(who, crypto.randomUUID() + days, at(days, 8), at(days, came)).lastInsertRowid;
+      for (const [dir, author, hour] of [["in", "customer", 8], ["out", "person", came]] as const) db.prepare("INSERT INTO message (request,dir,author,via,state,text,at,files) VALUES (?,?,?,'mail','sent','…',?,'[]')").run(r, dir, author, at(days, hour));
     }
   } finally {
     db.close();
@@ -147,7 +149,7 @@ problem("K2", {
   first: /haustür|bestell|auftrag|frage|schreib|2291/i,
 });
 /** The words that say on which day, or at what time. */
-const day = /heute|morgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|vormittag|mittag|nachmittag|abend|\d+(?= ?uhr)/gi;
+const day = /heute|morgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|vormittag|mittag|nachmittag|abend|stunde|\d+(?= ?uhr)/gi;
 
 problem("K3", {
   at: () => `${app("service")}/ask`,
