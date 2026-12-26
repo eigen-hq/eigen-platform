@@ -236,7 +236,7 @@ Go on with it
   Weitermachen
 
 Started by {byWhom(m.by)}, {dayIn(m.started)}. You can close this page: it goes on by itself.
-  {day(m.started).match(/\d/) ? "Am " : ""}{dayIn(m.started)} von {byWhom(m.by)} gestartet. Du kannst die Seite schließen, es geht von selbst weiter.
+  Gestartet {dated(m.started)} von {byWhom(m.by)}. Du kannst die Seite schließen, es geht von selbst weiter.
 
 Stop the move
   Umzug stoppen

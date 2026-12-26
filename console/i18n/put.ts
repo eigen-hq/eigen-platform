@@ -1,6 +1,6 @@
 // Puts the words of another language in the place of a file's texts.
 import ts from "typescript";
-import { find, type Tag, type Text } from "./find.ts";
+import { find, names as namesOf, type Tag, type Text } from "./find.ts";
 import type { Words } from "./words.ts";
 
 export type Put = {
@@ -21,7 +21,7 @@ export function put(file: string, code: string, own: Words, common: Words, local
   const out: Put = { code: "", keys: [], missing: [], wrong: [], compared: [] };
   type Change = { start: number; end: number; to: (piece: (start: number, end: number) => string) => string };
   const changes: Change[] = locales.map((l) => ({ ...l, to: () => locale }));
-  const names = new Set(code.match(/[A-Za-z_$][\w$]*/g));
+  const names = namesOf(file, code);
 
   for (const t of texts) {
     out.keys.push(t.key);
@@ -136,6 +136,7 @@ function stranger(said: string, names: ReadonlySet<string>): string | undefined 
   for (const c of codeIn(said)) {
     const own = new Set<string>(), used: string[] = [];
     const walk = (n: ts.Node): void => {
+      if (ts.isTypeNode(n)) return;
       if (ts.isParameter(n) && ts.isIdentifier(n.name)) own.add(n.name.text);
       const p = n.parent;
       if (ts.isIdentifier(n) && !(p && ((ts.isPropertyAccessExpression(p) && p.name === n) || (ts.isPropertyAssignment(p) && p.name === n)))) used.push(n.text);

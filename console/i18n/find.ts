@@ -61,6 +61,34 @@ export function find(file: string, code: string, enums: ReadonlySet<string>): Fo
   return f.found;
 }
 
+/** The names a file's code goes by: what it imports, declares and uses. A word that only stands in a text, a type or behind a dot is none. */
+export function names(file: string, code: string): Set<string> {
+  const out = new Set<string>();
+  if (!file.endsWith(".svelte")) {
+    const walk = (n: ts.Node): void => {
+      if (ts.isTypeNode(n) || ts.isInterfaceDeclaration(n) || ts.isTypeAliasDeclaration(n)) return;
+      const p = n.parent;
+      if (ts.isIdentifier(n) && !((ts.isPropertyAccessExpression(p) || ts.isPropertyAssignment(p)) && p.name === n)) out.add(n.text);
+      ts.forEachChild(n, walk);
+    };
+    walk(ts.createSourceFile("x.ts", code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS));
+    return out;
+  }
+  type Any = { type?: string; name?: string; computed?: boolean; shorthand?: boolean; key?: unknown; property?: unknown; expression?: unknown };
+  const walk = (x: unknown): void => {
+    if (Array.isArray(x)) return x.forEach(walk);
+    if (!x || typeof x !== "object") return;
+    const n = x as Any;
+    // Of a type nothing is left when it runs; an "as" keeps what stands before it.
+    if (n.type?.startsWith("TS")) return walk(n.expression);
+    if (n.type === "Identifier") out.add(n.name!);
+    for (const [k, v] of Object.entries(n)) if (n.computed || n.shorthand || !((k === "property" && n.type === "MemberExpression") || (k === "key" && n.type === "Property"))) walk(v);
+  };
+  const ast = parse(code, { modern: true });
+  walk([ast.module, ast.instance, ast.fragment]);
+  return out;
+}
+
 const LOCALE = Symbol("locale");
 /** Where a value goes: what takes it, "" when it is shown as it is, "?" when that is not to be seen, null when the code compares or looks it up. */
 type Slot = string | null | typeof LOCALE;
