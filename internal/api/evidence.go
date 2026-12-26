@@ -354,7 +354,7 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 		if a.ID == skip {
 			continue
 		}
-		a.Security = securityEvent(a, asRecorded)
+		a.Security = securityEventOf(a, asRecorded)
 		e.AuditLog = append(e.AuditLog, a)
 		switch {
 		case a.Action == "backup" && a.ActorKind == store.ByOperator:
