@@ -69,13 +69,14 @@ func main() {
 	flag.StringVar(&r.dir, "C", ".", "folder of the module")
 	by := flag.String("by", "", "packages, with commas, whose tests are asked about what its own do not find")
 	flag.IntVar(&r.most, "tests", 4, "ask this many tests at once about a fault, those that see the least first, and more only while nobody finds it")
+	flag.IntVar(&r.enough, "enough", 40, "a fault that this many tests met and nobody noticed is one that nobody finds")
 	flag.IntVar(&r.sample, "sample", 0, "look at only this many faults, picked by chance (0: all)")
 	flag.StringVar(&r.shard, "shard", "", "look at only a part of the faults: 2/6")
 	flag.IntVar(&r.procs, "p", runtime.NumCPU(), "tests at once")
 	flag.DurationVar(&r.limit, "for", time.Hour, "stop after this time with what is known")
 	flag.DurationVar(&r.each, "each", 5*time.Minute, "a slow test gets this long per round, with as many faults as fit, picked by chance")
 	only := flag.String("run", "", "only tests whose name matches")
-	out := flag.String("o", "faults.json", "where the result goes")
+	flag.StringVar(&r.out, "o", "faults.json", "where the result goes, and after each round what is known so far")
 	flag.Parse()
 	if flag.NArg() != 1 {
 		fmt.Fprintln(os.Stderr, "faults [-C module] [-o result.json] ./package")
@@ -90,7 +91,7 @@ func main() {
 	}
 	res, err := r.weigh(pkgs)
 	if err == nil {
-		err = writeJSON(*out, res)
+		err = writeJSON(r.out, res)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
@@ -100,8 +101,9 @@ func main() {
 }
 
 type runner struct {
-	dir, shard          string
+	dir, shard, out     string
 	most, sample, procs int
+	enough              int
 	limit, each         time.Duration
 	only                *regexp.Regexp
 
@@ -171,7 +173,7 @@ func (r *runner) weigh(pkgs []string) (*result, error) {
 	}
 	// First everybody who sees the least of the code, then for what is still
 	// open the others, until one finds it.
-	for from := 0; ; from += r.most {
+	for from := 0; from < r.enough; from += r.most {
 		ask := map[string][]int{}
 		for id, v := range verdicts {
 			if len(v.Found) > 0 || from >= len(by[id]) {
@@ -192,17 +194,12 @@ func (r *runner) weigh(pkgs []string) (*result, error) {
 			}
 		}
 		r.ask(ask, took, verdicts, res)
-	}
-	for _, v := range verdicts {
-		slices.Sort(v.Found)
-		for _, t := range v.Found {
-			res.Tests[t].Found++
-		}
-		if len(v.Found) == 1 {
-			res.Tests[v.Found[0]].Only++
+		res.count(began)
+		if err := writeJSON(r.out, res); err != nil { // what is known so far, if it ends before its time
+			return nil, err
 		}
 	}
-	res.Minutes = time.Since(began).Minutes()
+	res.count(began)
 	return res, nil
 }
 
@@ -517,8 +514,8 @@ func (r *runner) one(worker int, name string, ids []int, took float64) (got []li
 		begun, clean := 0, 0
 		for _, l := range ls {
 			switch {
-			case l.ID == 0 && l.Failed:
-			case l.ID == 0:
+			case l.ID <= 0 && l.Failed: // even without a fault it failed, or took too long this time
+			case l.ID <= 0:
 				clean++
 			case l.How == "begins":
 				begun = l.ID
@@ -546,6 +543,23 @@ func (r *runner) one(worker int, name string, ids []int, took float64) (got []li
 		odd = "runs only once per process"
 	}
 	return got, odd
+}
+
+// count sums up what each test found.
+func (res *result) count(began time.Time) {
+	for _, t := range res.Tests {
+		t.Found, t.Only = 0, 0
+	}
+	for _, v := range res.Faults {
+		slices.Sort(v.Found)
+		for _, t := range v.Found {
+			res.Tests[t].Found++
+		}
+		if len(v.Found) == 1 {
+			res.Tests[v.Found[0]].Only++
+		}
+	}
+	res.Minutes = time.Since(began).Minutes()
 }
 
 func (res *result) say() string {

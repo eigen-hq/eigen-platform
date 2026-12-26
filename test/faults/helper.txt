@@ -58,12 +58,12 @@ func init() {
 		for {
 			time.Sleep(100 * time.Millisecond)
 			if t := left.Load(); t != 0 && time.Now().UnixNano() > t {
-				say(line{ID: int(on.Load()), Failed: true, How: "hangs"})
+				say(line{ID: int(max(on.Load(), 0)), Failed: true, How: "hangs"})
 				os.Exit(3)
 			}
 			var m runtime.MemStats
 			if runtime.ReadMemStats(&m); m.HeapAlloc > 3<<30 {
-				say(line{ID: int(on.Load()), Failed: true, How: "memory"})
+				say(line{ID: int(max(on.Load(), 0)), Failed: true, How: "memory"})
 				os.Exit(3)
 			}
 		}
