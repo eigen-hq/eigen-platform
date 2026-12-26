@@ -81,6 +81,8 @@ type fakeIdentity struct {
 	access map[[2]string]bool
 	// starting are the apps the sign-in does not know yet.
 	starting map[string]bool
+	// mute are the apps it is asked about in vain: it does not answer.
+	mute map[string]bool
 	// mailboxes are who holds the mailbox role (E-446).
 	mailboxes []string
 	// taken are the addresses the last GiveAddresses kept off people.

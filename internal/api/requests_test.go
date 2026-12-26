@@ -639,7 +639,11 @@ func TestRequestMails(t *testing.T) {
 		Data: cell.Mail{Host: "smtp.example.org", Port: 587, From: "cell@example.org"}.Data()}
 	planner := installed("planner", "oidc")
 	planner.Spec.Access.PlatformAPI = []string{"createMyRequest"}
-	h := newRequests(t, ms, planner)
+	// The sign-in does not know this one yet, which holds back nobody's mail.
+	board := installed("board", "oidc")
+	board.Spec.Access.PlatformEvents = &cellv1.PlatformEvents{Path: "/events"}
+	h := newRequests(t, ms, planner, board)
+	h.id.starting = map[string]bool{"board": true}
 	h.id.access[[2]string{"cai", "planner"}] = true
 	admin := h.id.users["admin-user"]
 	admin.Email = "admin@example.com"

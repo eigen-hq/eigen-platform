@@ -5,6 +5,7 @@ import (
 	"errors"
 	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -86,7 +87,7 @@ func (s *Server) caller(ctx context.Context, token string) (*Caller, error) {
 // app's login, so an agent working for them reaches what they reach. An
 // app without a login has nothing to check; it is open only if it names no
 // access groups. An error that is about this app alone (aboutOne) is one that
-// a list of apps goes on without.
+// a list of apps goes on without; meantFor tells who reads of the app then.
 func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (bool, error) {
 	// While it waits for its setup, its proxy's client says (E-420).
 	slug := app.Name
@@ -107,20 +108,43 @@ func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (
 	}
 	pass, err := s.Identity.CheckAccess(ctx, slug, username)
 	if errors.Is(err, keycloak.ErrNotFound) {
-		// It is the app that the sign-in does not know, not the person: it is
-		// being installed or removed, or gets its sign-in right now.
-		return false, errorf(http.StatusConflict, "%s does not open right now | The sign-in has no way in to it yet, as it is just being set up or removed. | Try again in a few minutes. | raw: %v", calledTo(username, app), err)
+		return false, unsure{noWayIn(app, err)}
 	}
 	if err != nil {
-		return false, err
+		return false, unsure{err}
 	}
 	s.rights.mu.Lock()
+	defer s.rights.mu.Unlock()
+	if !s.rights.changed[username].Before(now) || !s.rights.changed[""].Before(now) {
+		return pass, nil // their access changed meanwhile: the next one asks anew
+	}
 	if s.rights.m == nil {
 		s.rights.m = map[[2]string]rightsEntry{}
 	}
 	s.rights.m[key] = rightsEntry{ok: pass, until: now.Add(rightsTTL), of: app.Status.ObservedGeneration}
-	s.rights.mu.Unlock()
 	return pass, nil
+}
+
+// unsure is an error of mayUse: nobody can say now who may open the app, so
+// nobody gets in.
+type unsure struct{ error }
+
+func (e unsure) Unwrap() error { return e.error }
+
+// codeNoWayIn: the sign-in does not know the app yet, or any more.
+const codeNoWayIn = "no-way-in-yet"
+
+// noWayIn is what mayUse says then. It is the app that the sign-in does not
+// know, not the person: it is being installed or removed, gets its sign-in
+// right now, or its setup stopped before that. It names the app as they did,
+// as mayNotOpen does.
+func noWayIn(app *cellv1.App, err error) error {
+	e := errorf(http.StatusConflict, "%s does not open right now | The sign-in has no way in to it yet, as it is just being set up or removed. | Try again in a few minutes. | raw: %v", app.Name, err)
+	if isDown(app) {
+		e = errorf(http.StatusConflict, "%s does not open right now | Its setup stopped halfway, so the sign-in has no way in to it yet. The platform keeps trying. | An admin sees the cause on its page and can have it repaired. | raw: %v", app.Name, err)
+	}
+	e.Code = codeNoWayIn
+	return e
 }
 
 // aboutOne tells what mayUse says of one app from a sign-in that does not
@@ -128,4 +152,43 @@ func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (
 func aboutOne(err error) bool {
 	var e *Error
 	return errors.As(err, &e)
+}
+
+// meantFor is whether app is for a person in groups by its settings, which is
+// all the sign-in is told of it. It lets nobody in: while the sign-in cannot
+// say, it decides who reads that the app is being changed or did not answer,
+// and for everyone else the app is closed as ever.
+func (s *Server) meantFor(ctx context.Context, app *cellv1.App, username string, groups []string) bool {
+	if app.Spec.Owner != "" || app.Spec.CopyOf != nil {
+		return app.Spec.Owner != "" && app.Spec.Owner == username
+	}
+	open := cell.OpensTo(&app.Spec)
+	if isGuest(groups) && !app.Spec.Guarded() {
+		if let, err := s.Identity.GuestApps(ctx, username); err == nil && slices.Contains(let, app.Name) {
+			return true
+		}
+	}
+	if len(open) == 0 {
+		return !isGuest(groups)
+	}
+	in := func(g string) bool { return slices.Contains(open, g) }
+	if slices.ContainsFunc(groups, in) {
+		return true
+	}
+	// A team opens what its department opens. Without an answer their own
+	// groups are all one knows.
+	parent, err := s.Identity.GroupParents(ctx)
+	return err == nil && slices.ContainsFunc(groups, func(g string) bool { return parent[g] != "" && in(parent[g]) })
+}
+
+// missed is whether p reads that app did not answer, when it was asked for
+// them and ended in err: not of an app that is none for them, or that works
+// for no one through the platform.
+func (s *Server) missed(ctx context.Context, p whom, app *cellv1.App, err error) bool {
+	var u unsure
+	if errors.As(err, &u) {
+		return s.meantFor(ctx, app, p.Username, p.Groups)
+	}
+	var e *Error
+	return !errors.As(err, &e) || e.Status >= http.StatusInternalServerError || e.Code == codeNoSignIn
 }
