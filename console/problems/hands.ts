@@ -147,7 +147,8 @@ export async function hand({ page: first, dir, home, phone, mails, code, files, 
         // The browser's field for a day or a time has parts of its own, and the press lands in one of them. A person
         // sees that and puts it right: so what they wrote goes in whole.
         const kind = await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.type ?? "");
-        const day = /(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/.exec(args[1]), time = /(\d{1,2}):(\d{2})/.exec(args[1]);
+        const said = args[1].replace(/\b(\d{4})-(\d{2})-(\d{2})\b/, "$3.$2.$1").replace(/^(\d{2})(\d{2})(\d{4})$/, "$1.$2.$3"); // 23.12.2026, 2026-12-23 or 23122026
+        const day = /(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/.exec(said), time = /(\d{1,2}):(\d{2})/.exec(args[1]);
         const parts = [kind.startsWith("date") && day && `${day[3]}-${day[2]!.padStart(2, "0")}-${day[1]!.padStart(2, "0")}`, /time/.test(kind) && time && `${time[1]!.padStart(2, "0")}:${time[2]}`].filter(Boolean);
         if (parts.length === (kind === "datetime-local" ? 2 : 1)) await page.locator(":focus").fill(parts.join("T")).catch(() => page.keyboard.type(args[1]!, { delay: 5 }));
         else await page.keyboard.type(args[1], { delay: 5 });

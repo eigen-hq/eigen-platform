@@ -131,14 +131,17 @@ test("a postponed update comes in its own night and every update says when it ru
 test("an app says where its versions come from, what waits and what is a bigger step", () => {
   const now = Date.parse("2026-12-22T12:00:00Z");
   const entry: S["App"]["catalog"] = { version: "26.10.0", newer: false, follows: { rule: "minor", afterDays: 3, image: "ghcr.io/o/wiki", version: "26.10.0", waiting: "26.11.0", from: "2026-12-24T12:00:00Z", newest: "27.0.0", lookedAt: "2026-12-22T11:40:00Z" } };
-  const r = releases(entry, true, now)!;
+  const r = releases(entry, true, "26.10.0", now)!;
   assert.equal(r.note, "Every release of version 26, once it is out for 3 days. I looked 20 min ago.");
   assert.match(r.waiting!.note, /24\sDec/);
-  assert.match(releases(entry, false, now)!.waiting!.note, /holds its version/);
+  assert.match(releases(entry, false, "26.10.0", now)!.waiting!.note, /holds its version/);
   assert.equal(r.beyond!.title, "27.0.0 is out as well");
+  // Taken early by hand: what runs is not told as out.
+  assert.equal(releases(entry, true, "26.11.0", now)!.waiting, undefined);
+  assert.equal(releases(entry, true, "27.0.0", now)!.beyond, undefined);
   // Where the versions come from did not answer: said, with the technical text apart.
-  assert.equal(releases({ ...entry, follows: { ...entry.follows!, unread: "dial tcp: no such host" } }, true, now)!.unread!.raw, "dial tcp: no such host");
-  assert.doesNotMatch(releases({ ...entry, follows: { ...entry.follows!, unread: "dial tcp: no such host" } }, true, now)!.unread!.note, /dial/);
+  assert.equal(releases({ ...entry, follows: { ...entry.follows!, unread: "dial tcp: no such host" } }, true, "26.10.0", now)!.unread!.raw, "dial tcp: no such host");
+  assert.doesNotMatch(releases({ ...entry, follows: { ...entry.follows!, unread: "dial tcp: no such host" } }, true, "26.10.0", now)!.unread!.note, /dial/);
   assert.equal(releases({ version: "1", newer: false }, true)!.title, "From the catalog");
   assert.equal(releases(undefined, true), null);
 });

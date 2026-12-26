@@ -35,7 +35,7 @@ const apps = (steps: Step[]) => steps.map((s) => s.url).filter((u) => /^https:\/
 problem("S1", {
   at: () => start("/"),
   given: async () => {},
-  knows: () => "Du bist seit heute in der Firma und hast nur gehört, dass du hier alles findest, was du brauchst. Finde heraus, wofür diese Seite da ist, und sieh dir eine Sache davon an.",
+  knows: () => "Du bist seit heute in der Firma und hast nur gehört, dass du hier alles findest, was du brauchst. Finde heraus, wofür diese Seite da ist, und sieh dir eine Sache davon an. Die Programme selbst sind in dieser Probe nicht dabei: Öffnest du eines, steht dort nur auf Englisch, dass du angemeldet bist. Das ist in Ordnung so, es ist dann offen.",
   async solved(_, { answer, steps }) {
     if (!apps(steps).length) return "Mira opened no app";
     return /app|programm|passw|office|mail|datei|werkzeug/i.test(answer) || "Mira cannot say what the page is for";

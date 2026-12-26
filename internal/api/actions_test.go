@@ -158,7 +158,10 @@ func TestActionRecord(t *testing.T) {
 	}
 	restart, failed, created := all[0], all[1], all[2] // newest first, by id when they start together
 	if created.ActorKind != store.ByPerson || created.Actor != "admin-user" || created.Action != "createUser" ||
-		!slices.Equal(created.Targets, []string{"user/bob", "group/staff"}) || created.Outcome != store.Succeeded || created.EndedAt == nil {
+		!slices.Equal(created.Targets, []string{"user/bob", "group/staff"}) || created.Outcome != store.Succeeded || created.EndedAt == nil ||
+		// The groups go on the part too, so a plan or a proposal that carried
+		// the account can be read as making an admin (E-1352).
+		len(created.Parts) != 1 || !slices.Equal(created.Parts[0].Targets, []string{"user/bob", "group/staff"}) {
 		t.Errorf("created: %+v", created)
 	}
 	if failed.Outcome != store.Failed || !strings.Contains(failed.Detail, "does not work as a username") || !slices.Equal(failed.Targets, []string{"cell"}) {
