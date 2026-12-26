@@ -153,13 +153,9 @@ func (s *Server) waitsInApps(ctx context.Context, p whom, only string) ([]inboxI
 			got, err := s.waitsIn(ctx, a, p, loc)
 			mu.Lock()
 			defer mu.Unlock()
-			var e *Error
-			switch {
-			case err == nil:
+			if err == nil {
 				items = append(items, got...)
-			case errors.As(err, &e) && e.Status < http.StatusInternalServerError && e.Code != codeNoSignIn:
-				// Not an app for this person, or for no one through the platform.
-			default:
+			} else if s.missed(p, a, err) {
 				quiet = append(quiet, quietApp{App: a.Name, Title: titleOf(a)})
 			}
 		})

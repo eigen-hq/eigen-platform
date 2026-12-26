@@ -638,7 +638,7 @@ func (s *Server) mailPerson(ctx context.Context, now *requestsNow, r *outreach, 
 	byApp := false
 	for _, a := range apps {
 		ok, err := s.opens(ctx, q.Spec.Person.Name, a)
-		if err != nil {
+		if err != nil && !aboutOne(err) {
 			return err
 		}
 		byApp = byApp || ok

@@ -7,8 +7,14 @@ Nobody can tell who may open this
 An admin puts the cell's sign-in in front, on its page.
   Ein Admin schaltet auf der Seite der App die Anmeldung der Plattform davor.
 
-{calledTo} does not open right now
-  {calledTo} lässt sich gerade nicht öffnen
+{called} does not open right now
+  {called} lässt sich gerade nicht öffnen
 
 The sign-in has no way in to it yet, as it is just being set up or removed.
   Die Anmeldung kennt den Weg dorthin noch nicht, weil die App gerade eingerichtet oder entfernt wird.
+
+Its setup stopped halfway, so the sign-in has no way in to it yet. The platform keeps trying.
+  Die Einrichtung ist auf halbem Weg stehen geblieben, deshalb kennt die Anmeldung den Weg dorthin noch nicht. Die Plattform versucht es weiter.
+
+An admin sees the cause on its page and can have it repaired.
+  Ein Admin sieht die Ursache auf der Seite der App und kann sie reparieren lassen.

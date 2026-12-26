@@ -5,6 +5,7 @@ import (
 	"errors"
 	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -86,7 +87,8 @@ func (s *Server) caller(ctx context.Context, token string) (*Caller, error) {
 // app's login, so an agent working for them reaches what they reach. An
 // app without a login has nothing to check; it is open only if it names no
 // access groups. An error that is about this app alone (aboutOne) is one that
-// a list of apps goes on without.
+// a list of apps goes on without; for as long as nobody can say who gets in,
+// seemsIn and mayHear tell who reads of the app all the same.
 func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (bool, error) {
 	// While it waits for its setup, its proxy's client says (E-420).
 	slug := app.Name
@@ -107,9 +109,7 @@ func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (
 	}
 	pass, err := s.Identity.CheckAccess(ctx, slug, username)
 	if errors.Is(err, keycloak.ErrNotFound) {
-		// It is the app that the sign-in does not know, not the person: it is
-		// being installed or removed, or gets its sign-in right now.
-		return false, errorf(http.StatusConflict, "%s does not open right now | The sign-in has no way in to it yet, as it is just being set up or removed. | Try again in a few minutes. | raw: %v", calledTo(username, app), err)
+		return false, s.noWayIn(username, app, err)
 	}
 	if err != nil {
 		return false, err
@@ -123,9 +123,75 @@ func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (
 	return pass, nil
 }
 
+// codeNoWayIn: the sign-in does not know the app yet, or any more, so nobody
+// can say who may open it.
+const codeNoWayIn = "no-way-in-yet"
+
+// noWayIn is what mayUse says then. It is the app that the sign-in does not
+// know, not the person: it is being installed or removed, gets its sign-in
+// right now, or its setup stopped before that.
+func (s *Server) noWayIn(username string, app *cellv1.App, err error) error {
+	called := app.Name
+	if s.mayHear(username, app) {
+		called = titleOf(app)
+	}
+	e := errorf(http.StatusConflict, "%s does not open right now | The sign-in has no way in to it yet, as it is just being set up or removed. | Try again in a few minutes. | raw: %v", called, err)
+	if isDown(app) {
+		e = errorf(http.StatusConflict, "%s does not open right now | Its setup stopped halfway, so the sign-in has no way in to it yet. The platform keeps trying. | An admin sees the cause on its page and can have it repaired. | raw: %v", called, err)
+	}
+	e.Code = codeNoWayIn
+	return e
+}
+
 // aboutOne tells what mayUse says of one app from a sign-in that does not
 // answer at all.
 func aboutOne(err error) bool {
 	var e *Error
 	return errors.As(err, &e)
+}
+
+// lastSaid is what mayUse last found about a person and an app, however long
+// ago. What needs no asking is always known: their own app, and one without a
+// login.
+func (s *Server) lastSaid(username string, app *cellv1.App) (in, known bool) {
+	if app.Spec.Owner != "" && app.Spec.Owner == username || app.Spec.Open() && !app.Spec.Guarded() && len(app.Spec.Access.Groups) == 0 {
+		return true, true
+	}
+	s.rights.mu.Lock()
+	defer s.rights.mu.Unlock()
+	e, ok := s.rights.m[[2]string{username, app.Name}]
+	return e.ok, ok
+}
+
+// seemsIn is whether a person in groups gets into app as far as one can tell
+// while the sign-in cannot: so an app they work in does not vanish from their
+// lists. It opens nothing.
+func (s *Server) seemsIn(username string, groups []string, app *cellv1.App) bool {
+	in, known := s.lastSaid(username, app)
+	if known || !mapped(app) {
+		return in
+	}
+	if len(app.Spec.Access.Groups) == 0 {
+		return !isGuest(groups)
+	}
+	return slices.ContainsFunc(app.Spec.Access.Groups, func(g string) bool { return slices.Contains(groups, g) })
+}
+
+// mayHear is whether a person may read what app is called, and that it does
+// not answer, while nobody can say if they get in: not of one that was closed
+// to them, that is somebody else's own, or a copy on trial.
+func (s *Server) mayHear(username string, app *cellv1.App) bool {
+	in, known := s.lastSaid(username, app)
+	return in || !known && nameable(app)
+}
+
+// missed is whether p reads that app did not answer, when it was asked for
+// them and ended in err: not of an app that is none for them, or that works
+// for no one through the platform.
+func (s *Server) missed(p whom, app *cellv1.App, err error) bool {
+	var e *Error
+	if errors.As(err, &e) && e.Status < http.StatusInternalServerError && e.Code != codeNoSignIn && e.Code != codeNoWayIn {
+		return false
+	}
+	return s.mayHear(p.Username, app)
 }

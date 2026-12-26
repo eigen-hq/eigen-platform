@@ -79,10 +79,14 @@ func (s *Server) reportProblem(w http.ResponseWriter, r *http.Request, c *Caller
 		if err != nil {
 			return err
 		}
-		if ok, err := s.mayUse(ctx, who.Username, app); err != nil {
+		ok, err := s.mayUse(ctx, who.Username, app)
+		// That it opens for nobody is what they tell of.
+		nobody := aboutOne(err) && (mapped(app) || app.Spec.Owner == who.Username)
+		if err != nil && !nobody {
 			return err
-		} else if !ok {
-			return errorf(http.StatusForbidden, "%s is not open to them | So it is access they need, not a repair. | Ask for access in their name (createMyRequest) | raw: %s", titleOf(app), app.Name)
+		}
+		if !ok && !nobody {
+			return errorf(http.StatusForbidden, "%s is not open to them | So it is access they need, not a repair. | Ask for access in their name (createMyRequest) | raw: %s", calledTo(who.Username, app), app.Name)
 		}
 		title = titleOf(app)
 		// The first thing they want to know: is it me?

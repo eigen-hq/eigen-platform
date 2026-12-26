@@ -590,7 +590,7 @@ func (s *Server) same(ctx context.Context, d *requestDesk, g []*cellv1.Request, 
 		x := sameJob{App: name, Title: d.called(a), Open: true}
 		for _, q := range g {
 			ok, err := s.opens(ctx, q.Spec.Person.Name, a)
-			if err != nil {
+			if err != nil && !aboutOne(err) {
 				return nil, err
 			}
 			x.Open = x.Open && ok

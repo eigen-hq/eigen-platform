@@ -328,7 +328,10 @@ func (s *Server) personApps(ctx context.Context, u *keycloak.User) (titles map[s
 		}
 		if u.Active {
 			ok, err := s.mayUse(ctx, u.Username, a)
-			if err != nil && !aboutOne(err) {
+			if aboutOne(err) { // it may hold something all the same, so it is named
+				ok, err = s.seemsIn(u.Username, u.Groups, a), nil
+			}
+			if err != nil {
 				return nil, nil, err
 			}
 			if !ok {

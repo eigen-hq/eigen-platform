@@ -5,7 +5,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -215,10 +214,9 @@ func (s *Server) findInApps(ctx context.Context, p whom, q string, in func(app s
 		case <-late.C:
 			waits = false
 		case a := <-answers:
-			var e *Error
+			delete(asked, a.app.Name)
 			switch {
 			case a.err == nil:
-				delete(asked, a.app.Name)
 				if a.appFound == nil {
 					break
 				}
@@ -226,17 +224,16 @@ func (s *Server) findInApps(ctx context.Context, p whom, q string, in func(app s
 					return nil, nil, err
 				}
 				found = append(found, *a.appFound)
-			case errors.As(a.err, &e) && e.Status < http.StatusInternalServerError && e.Code != codeNoSignIn:
-				delete(asked, a.app.Name) // not an app for this person, or for no one through the platform
-			default:
+			case s.missed(p, a.app, a.err):
 				s.log().Warn("an app was not searched", "app", a.app.Name, "user", p.Username, "err", a.err)
-				delete(asked, a.app.Name)
 				quiet = append(quiet, quietApp{App: a.app.Name, Title: titleOf(a.app)})
 			}
 		}
 	}
 	for _, a := range asked {
-		quiet = append(quiet, quietApp{App: a.Name, Title: titleOf(a)})
+		if s.mayHear(p.Username, a) {
+			quiet = append(quiet, quietApp{App: a.Name, Title: titleOf(a)})
+		}
 	}
 	slices.SortFunc(found, func(a, b appFound) int { return strings.Compare(a.Title, b.Title) })
 	slices.SortFunc(quiet, func(a, b quietApp) int { return strings.Compare(a.Title, b.Title) })
