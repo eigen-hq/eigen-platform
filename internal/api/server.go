@@ -223,6 +223,8 @@ type Identity interface {
 	AdminChanges(ctx context.Context, since time.Time) ([]keycloak.AdminChange, error)
 	// SetPreferences keeps a person's preferences on their account (E-554).
 	SetPreferences(ctx context.Context, username string, p cell.Preferences) (keycloak.User, error)
+	// SetCompanies keeps the other companies a person switches to (E-1420).
+	SetCompanies(ctx context.Context, username string, l []cell.OtherCompany) (keycloak.User, error)
 	// SetLanguage keeps the language a person reads; EnsureCompany has the
 	// sign-in show the company's name and speak its language where nobody's
 	// own is known (E-1130).
@@ -353,6 +355,9 @@ type Server struct {
 	// reaches public addresses only.
 	SearchURL string
 	Fetch     *http.Client
+	// Companies asks another company's platform for its sign-in (E-1420);
+	// nil means a client that reaches public addresses only.
+	Companies *http.Client
 	// SearchWait is how long a search waits for an engine that still starts
 	// (E-943); 0 means 30 seconds.
 	SearchWait time.Duration
@@ -836,6 +841,10 @@ func (s *Server) routes() []route {
 		// How a person wants to be spoken to and when (E-554).
 		{"GET", "/v0/me/preferences", RoleNone, s.getMyPreferences},
 		{"PUT", "/v0/me/preferences", RoleNone, s.setMyPreferences},
+		// The other companies they work at, each with a platform of its own (E-1420).
+		{"GET", "/v0/me/companies", RoleNone, s.listMyCompanies},
+		{"POST", "/v0/me/companies", RoleNone, s.addMyCompany},
+		{"DELETE", "/v0/me/companies/{domain}", RoleNone, s.removeMyCompany},
 		{"GET", "/v0/me/notices", RoleNone, s.getMyNotices},
 		{"POST", "/v0/me/notices", RoleNone, s.connectMyNotices},
 		{"DELETE", "/v0/me/notices/{id}", RoleNone, s.disconnectMyNotices},

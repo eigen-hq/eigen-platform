@@ -8,18 +8,22 @@ import (
 	"testing"
 	"testing/fstest"
 
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 func TestLogin(t *testing.T) {
-	h := newHarness(t)
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Company}, Data: map[string]string{"name": "Bakery"}})
 	if code, _ := h.do("GET", "/v0/login", "", nil); code != http.StatusNotFound {
 		t.Errorf("without a login: %d", code)
 	}
 	h.server.Login = &Login{Issuer: "https://auth.x/application/o/cell-console/", AuthorizationEndpoint: "https://auth.x/application/o/authorize/",
 		TokenEndpoint: "https://auth.x/application/o/token/", EndSessionEndpoint: "https://auth.x/application/o/cell-console/end-session/",
 		ClientID: "cell-console", RedirectURI: "https://console.x/", Scope: "openid profile email"}
-	if code, body := h.do("GET", "/v0/login", "", nil); code != http.StatusOK || field(body, "clientId") != "cell-console" {
+	if code, body := h.do("GET", "/v0/login", "", nil); code != http.StatusOK || field(body, "clientId") != "cell-console" || field(body, "company") != "Bakery" {
 		t.Errorf("login: %d %v", code, body)
 	}
 	// Nobody is sent to a sign-in that is away (E-1056).

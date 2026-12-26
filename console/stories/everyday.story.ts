@@ -276,6 +276,8 @@ story("B7", async ({ must, as, browser, undo }) => {
   // Not "Let someone in from outside": her address says it (E-1337).
   await hers.getByRole("button", { name: "Invite someone" }).first().click();
   const sheet = hers.getByRole("dialog"), ends = sheet.getByRole("group", { name: "Until when" }).getByRole("button", { name: /^End of/ });
+  // Nobody is asked before there is an address (E-1339).
+  await expect(sheet.getByRole("button", { name: "From outside" })).toHaveCount(0);
   await sheet.getByLabel("Name or mail address").fill(`${carla.name} ${carla.mail}`);
   await expect(sheet.getByRole("button", { name: "From outside" })).toHaveAttribute("aria-pressed", "true");
   await sheet.getByRole("button", { name: "Vaultwarden" }).click();

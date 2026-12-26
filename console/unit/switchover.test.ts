@@ -32,6 +32,9 @@ test("what comes along says what stays, and why it waits", () => {
   assert.deepEqual(notes(move({ stage: "choose" })), ["11 people: and 3 shared addresses", "1,200 mails: 5 GB", "Calendars, contacts: everyone's", "8 GB of files: from OneDrive and SharePoint"]);
   assert.deepEqual(notes(move({ stage: "choose", app: undefined }), false).slice(1), ["Mail: stays where it is", "Calendars, contacts: everyone's", "8 GB of files: wait for an app"]);
   assert.equal(notes(move())[1], "1,200 mails: 300 here");
+  // Not one file came: the picture names what they wait for, and the way does not stand at the switch.
+  assert.equal(notes(move({ waitsFor: "Nextcloud", totals: { ...totals, filesHere: 0 } }))[3], "8 GB of files: wait for Nextcloud");
+  assert.equal(reached(move({ here: "2026-12-23T08:00:00Z", missing: true })), 2);
 });
 
 test("each one's line says how far they are", () => {

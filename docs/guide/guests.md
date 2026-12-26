@@ -15,7 +15,7 @@ Before you start: you need an admin role, their mail address, and a cell that se
 
 1. Open Team, `https://console.{{domain}}/team`, and press **Let someone in from outside**.
 2. Type their name and mail address, such as "Carla Neumann carla@neumann-steuer.example".
-   Pressed **Invite someone** instead? An address of another company comes in as **From outside** by itself, and the sheet says so. If they work for you, press **Works here** under the address. A private address, such as one at Gmail or GMX, says nothing about it, so choose yourself.
+   Pressed **Invite someone** instead? An address of another company comes in as **From outside** by itself, and the sheet says so. If they work for you, press **Works here** under the address. A private address, such as one at Gmail or GMX, says nothing about it, so choose yourself. The choice shows as soon as there is an address.
 3. Under **Opens only**, tap the apps they need. Below the tiles stands what they see in each and whether they can change anything there.
 4. Under **Until**, tap the end of a month, or **Another day** for a day of your own. **No end** lets them in until you say otherwise.
 5. Press the button that lets them in, such as "Let Carla in".

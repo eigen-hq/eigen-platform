@@ -321,6 +321,37 @@ func TestMoveFromMicrosoft(t *testing.T) {
 		t.Error(v["missing"], v["next"])
 	}
 
+	// A try that failed and runs again is still not here, and no number says otherwise.
+	again := func(state string, files int64) map[string]any {
+		t.Helper()
+		w, at := m.ask(""), m.clock
+		rep := switchover.Report{ID: w["id"].(string), Progress: map[string]switchover.Progress{}}
+		for _, e := range w["errands"].([]any) {
+			e := e.(map[string]any)
+			p := switchover.Progress{}
+			if e["files"] != nil {
+				p.Files = &switchover.Part{State: state, Here: files, Round: 1, At: &at}
+				if state == switchover.Running {
+					p.Files.At = nil
+				}
+			}
+			rep.Progress[e["key"].(string)] = p
+		}
+		if code, v := m.do("POST", "/v0/switchover/work", string(m.secret()["key"]), rep); code != 200 {
+			t.Fatal(code, v)
+		}
+		return m.stage("copy")
+	}
+	for _, state := range []string{switchover.Failed, switchover.Running} {
+		if v := again(state, 0); v["missing"] != true || v["percent"].(float64) >= 99 || v["percent"].(float64) == 0 || field(v["next"], "operation") == "switchOver" {
+			t.Error(state, v["missing"], v["percent"], v["says"], v["next"])
+		}
+	}
+	m.ask(switchover.Done)
+	if v := m.stage("copy"); v["missing"] != nil || v["percent"] != 100.0 {
+		t.Error(v["missing"], v["percent"])
+	}
+
 	// The entry that proves the domain comes first.
 	code, no := m.do("POST", "/v0/switchover/switch", "admin", nil)
 	if code != 409 || !strings.Contains(fmt.Sprint(field(no, "error")), "entry") {
@@ -710,5 +741,67 @@ func TestMoveKnowsWhereTheCompanyIs(t *testing.T) {
 	m.ok("POST", "/v0/switchover", map[string]any{"provider": "microsoft"})
 	if v := m.ok("GET", "/v0/switchover", nil); field(v, "found") != nil {
 		t.Error("it still looks for one while a move is under way:", v)
+	}
+}
+
+// Not one file arrives in the app that keeps them: the move says how much is
+// really here and what the files wait for, never "almost everything" (E-1339).
+func TestMoveSaysWhatItWaitsFor(t *testing.T) {
+	m := movingOver(t)
+	m.starts()
+	m.ok("POST", "/v0/switchover/copy", nil)
+	m.later(time.Second)
+	m.later(time.Minute)
+	w, at := m.ask(""), m.clock
+	rep := switchover.Report{ID: w["id"].(string), Progress: map[string]switchover.Progress{}}
+	for _, e := range w["errands"].([]any) {
+		e := e.(map[string]any)
+		p := switchover.Progress{}
+		if e["mailbox"] != nil {
+			p.Mail = &switchover.Part{State: switchover.Done, Read: 40, Here: 40, Round: 1, At: &at}
+		}
+		if e["files"] != nil {
+			p.Files = &switchover.Part{State: switchover.Failed, Raw: "405 Method Not Allowed", Round: 1, At: &at}
+		}
+		rep.Progress[e["key"].(string)] = p
+	}
+	if code, v := m.do("POST", "/v0/switchover/work", string(m.secret()["key"]), rep); code != 200 {
+		t.Fatal(code, v)
+	}
+	m.later(time.Minute)
+	v := m.stage("copy")
+	n := v["percent"].(float64)
+	if n < 20 || n > 80 || v["says"] != fmt.Sprintf("%d %% is here", int(n)) || !strings.HasPrefix(v["what"].(string), "All mail is here. No file has arrived in ") || v["waitsFor"] == nil {
+		t.Error(n, v["says"], v["what"], v["waitsFor"])
+	}
+	if a := personIn(v, "anna.berger@nordlicht.example"); a["state"] != "waiting" || !strings.HasPrefix(fmt.Sprint(a["says"]), "The mail is here. The files wait for ") {
+		t.Error(a["state"], a["says"])
+	}
+	if v["trouble"] != nil {
+		t.Error("trouble after a minute:", v["trouble"])
+	}
+
+	// The app does not run: that is why.
+	phase := func(p cellv1.Phase) {
+		t.Helper()
+		var app cellv1.App
+		if err := m.kube.Get(t.Context(), client.ObjectKey{Name: "files"}, &app); err != nil {
+			t.Fatal(err)
+		}
+		app.Status.Phase = p
+		if err := m.kube.Update(t.Context(), &app); err != nil {
+			t.Fatal(err)
+		}
+	}
+	phase(cellv1.PhaseUpdating)
+	if v := m.stage("copy"); !strings.Contains(v["what"].(string), "which does not run right now") {
+		t.Error(v["what"])
+	}
+	phase(cellv1.PhaseReady)
+
+	m.later(21 * time.Minute)
+	m.ask("")
+	if v := m.stage("copy"); field(v["trouble"], "code") != "files-stand" || field(v["trouble"], "raw") != "405 Method Not Allowed" {
+		t.Error("files that never arrive say nothing:", v["trouble"])
 	}
 }

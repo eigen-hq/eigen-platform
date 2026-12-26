@@ -45,6 +45,20 @@ To sign out, people open Settings (their initials at the top right) and press **
 
 After the password people type a 6-digit code from an authenticator app on their phone (often called a second factor), so a stolen password alone opens nothing. As the cell ships, everyone needs one. An admin can change that in the sign-in rules. A person who has none yet connects their phone before they get in: they scan a code with the authenticator app and type the six digits it shows. On the phone itself there is nothing to scan: one press hands the key to the app.
 
+## Switch between companies
+
+Every company has its own platform, with its own account and its own sign-in. If you work at several, keep them in one list and go over with one press.
+
+1. Open Settings, `https://console.{{domain}}/me`, and find **Your companies**. Without a role in the cell you find the same behind your initials on the start page, `https://start.{{domain}}`.
+2. Press **Add a company** and paste an address you use there: what stands at the top of the browser, or the one in your invitation.
+3. Press **Add it**. The cell looks whether a platform like this one answers there and takes the company's name from it.
+
+Result: the company is in your list, on all your devices. Press it to go there; you sign in once with your account there.
+
+You need an account there first: that company invites you. Neither company learns that you work at the other, and your admins do not see your list. Check the address beside the name before you enter a password. A company whose platform opens only in its own network cannot be added from here.
+
+You can also ask an agent or your own assistant: "Take me to my other company." It gives you the link. The operations: `listMyCompanies`, `addMyCompany`, `removeMyCompany`.
+
 ## How long a sign-in lasts
 
 A sign-in ends after 12 hours without use, and after 7 days at the most. Then people sign in again. Apps keep their own sessions, which can last longer than the cell's.

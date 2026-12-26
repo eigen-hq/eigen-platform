@@ -1,7 +1,7 @@
 ---
 when: "Accounts and who may do what: people, departments, teams, roles, someone joins, moves or leaves, signing in, machine accounts for programs and scripts, who may open which app"
 tools: [runPlan, listUsers, listGroups, getAccess, getGroupRemoval, setLeave, getSignIns, grantSupport]
-covers: [users, groups, "apps/*/access", login-policy, sign-ins, support, first-account]
+covers: [users, groups, "apps/*/access", login-policy, sign-ins, "me/companies", support, first-account]
 ---
 Read who and what is there now, then do the whole job as one plan (runPlan), in the order it must happen, with the person's words as `askedFor`. A plan with more in it than they asked for waits for an admin; call runPlan again to replace it.
 
@@ -14,6 +14,7 @@ Read who and what is there now, then do the whole job as one plan (runPlan), in 
 - What only the leaver can open in an app stays closed for everyone afterwards, and nobody can move it for them. In an app with `sealed` (listApps), such as a password vault, that is for good. Name those apps, and what to do: they share there what the company needs before the day. For somebody who goes now, recommend a day first, unless they must be out at once. Missed after all: within the 20 days unlockUser brings them back to share it.
 - A password someone else may know (phishing, a note, a leak): replacePassword, not lockUser. The old one is dead at once, everyone signed in with it is out, app and mail passwords included: nothing is left to end or to check. The person works on with a new one.
 - Their own password or a new phone: getMySignIn has the link for whoever asks; no admin is needed while they can still sign in. Forgot it: the sign-in page mails a link ("Forgot your password?"), else inviteUser. The phone is gone: resetSecondFactor.
+- Someone works at another company too: it has a platform and accounts of its own, so nothing there can be read or done from here. listMyCompanies has the link to switch; addMyCompany adds one by the address they say.
 - A department goes after its teams. Say who loses which app (getGroupRemoval).
 - One app opened to one more group needs no plan: patch `access.groups` with updateApp, for example `{"access": {"groups": ["marketing"]}}`. No groups means everyone in the cell; the cell's admins are `cell-admins`.
 - A role in the platform is a `members` step on its group: `cell-admins`, `cell-managers`, `cell-auditors`, `cell-viewers`. Those groups themselves stay. Passwords and removing a person are no steps of a plan: call them alone.

@@ -66,6 +66,9 @@ type Part struct {
 	LeftOver int      `json:"leftOver,omitempty"`
 	// Raw is why it failed, as the tool said it.
 	Raw string `json:"raw,omitempty"`
+	// Short: the last time it came to an end, not all of it had come. It
+	// stays while the next try runs. The API knows it, not the mover.
+	Short bool `json:"short,omitempty"`
 	// Round is the round it last came to its end in, At when.
 	Round int        `json:"round"`
 	At    *time.Time `json:"at,omitempty"`

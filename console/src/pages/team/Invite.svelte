@@ -61,6 +61,8 @@
   const other = $derived(script || setup || (line.match(/@/g) ?? []).length > 1 ? "" : otherCompany((own.email ?? newPerson(line).email).trim(), d.users, d.boxes?.domain));
   const from = $derived(chose || (picked.length ? "here" : opens.length || until || other ? "outside" : "here"));
   const guest = $derived(from === "outside");
+  // Asked only once there is an address: shown before, people answer what the address says anyway (E-1339).
+  const addressed = $derived(/[^\s@]@[^\s@,;<>]+\.[^\s@,;<>.]{2,}/.test(own.email ?? line));
   const may = $derived(letsIn(d.apps).sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name)));
   let busy = $state(false);
   let failed = $state<unknown>(null);
@@ -201,8 +203,8 @@
     {#if failed}<Failure error={failed} />{/if}
     <!-- svelte-ignore a11y_autofocus -->
     <input class="big" bind:value={line} aria-label={script ? "What it is called" : "Name or mail address"} placeholder={script ? "Nightly report" : setup === "you" ? "Your name or mail address" : guest ? "Name or mail address" : "Name or mail address, or several"} autocomplete="off" autofocus />
-    <!-- Below the line: the address often says it already, so nobody has to choose first (E-1338). -->
-    {#if !script && !setup}<div class="from"><Seg label="Who it is" options={[["here", "Works here"], ["outside", "From outside"]]} bind:value={() => from, (v) => (chose = v)} /></div>{/if}
+    <!-- Its room is there from the start, so nothing below moves when it comes. -->
+    {#if !script && !setup}<div class="from" class:later={!addressed}><Seg label="Who it is" options={[["here", "Works here"], ["outside", "From outside"]]} bind:value={() => from, (v) => (chose = v)} /></div>{/if}
     {#if other && guest && !chose}<p class="lacks" role="status">{other} is another company, so {first} comes in from outside and opens only what you tap. <button type="button" class="lk" onclick={() => (chose = "here")}>{first} works here</button></p>{/if}
     {#if setup === "colleague"}
       <div class="chips"><button type="button" class:on={picked.includes(ADMINS)} aria-pressed={picked.includes(ADMINS)} onclick={() => (picked = picked.includes(ADMINS) ? picked.filter((x) => x !== ADMINS) : [...picked, ADMINS])}>{#if picked.includes(ADMINS)}<Icon name="check" size={12} />{/if}Runs the cell with me</button></div>
@@ -229,6 +231,8 @@
           <label>Sign-in name<input bind:value={() => login, (v) => (own.login = v)} required pattern={"[a-z0-9][a-z0-9._\\-]{1,62}"} autocomplete="off" spellcheck="false" />{#if taken && own.login !== undefined}<small class="bad">Someone has this one. {free} is free.</small>{/if}</label>
         </div>
       </details>
+    {:else if !crew.length}
+      <div class="soon"></div>
     {/if}
     <div class="acts"><button class="b p" disabled={busy || (!crew.length && (!name || login.length < 2)) || (taken && own.login !== undefined) || (guest && (!email || !opens.length))}>{busy ? "Inviting …" : crew.length ? `Invite ${crew.length} people` : guest ? `Let ${first || "them"} in` : script ? "Make the account" : setup === "you" ? "Make my account" : first ? `Invite ${first}` : "Invite"}</button></div>
     {#if lacks}<p class="lacks" role="status">{lacks}</p>{/if}
@@ -432,6 +436,9 @@
     display: flex;
     justify-content: center;
   }
+  .from.later {
+    visibility: hidden;
+  }
   .lb {
     display: grid;
     gap: 8px;
@@ -451,6 +458,11 @@
     text-align: center;
   }
   .none {
+    font-size: var(--t-sm);
+  }
+  /* The line of the address, before there is one. */
+  .soon {
+    height: 1lh;
     font-size: var(--t-sm);
   }
   summary {

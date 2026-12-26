@@ -25,6 +25,7 @@
   import type { PageProps } from "../page";
   import AppKeys from "./AppKeys.svelte";
   import CellFacts from "./CellFacts.svelte";
+  import Companies from "./Companies.svelte";
   import CellNotes from "./CellNotes.svelte";
   import Channels from "./Channels.svelte";
   import HowTalk from "./HowTalk.svelte";
@@ -226,6 +227,7 @@
 
   <div class="dh"><span class="ct"><Icon name="user" /><h2>What is yours</h2></span></div>
   <div class="dgrid">
+    <Companies />
     <MySignIn />
     <Yours {role} />
     <AppKeys wide />

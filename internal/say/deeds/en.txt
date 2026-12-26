@@ -7,6 +7,8 @@ addDatabaseClient
   Give a program access to the database of the cell
 addModelKey
   Make a key for the AI models
+addMyCompany
+  Put another company on your own list
 adjustDeploy
   Adjust the setup of {on}
   Adjust the setup of the cell
@@ -384,6 +386,8 @@ removeMyAppKey
   Take back your own key for the cell
 removeMyAssistant
   Remove your assistant
+removeMyCompany
+  Take a company off your own list
 removeMyDevice
   Take your own computer off the list
 removeMyPhone

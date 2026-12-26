@@ -79,3 +79,22 @@ test("Start stays where it is when an app stops answering and answers again", as
     expect(await places(), away ? "it stopped answering" : "it answers again").toEqual(before);
   }
 });
+
+// Asked before there is an address, people answer what the address says anyway (E-1339).
+test("The invite asks who it is only once an address is there, and nothing moves", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); // the sheet grows while it opens
+  await page.goto("/team");
+  await page.getByRole("button", { name: "Invite someone" }).first().click();
+  const sheet = page.getByRole("dialog"), asks = sheet.getByRole("button", { name: "From outside" });
+  const line = sheet.getByLabel("Name or mail address"), send = sheet.getByRole("button", { name: /^Invite/ });
+  const room = async () => Math.round((await send.boundingBox())!.y - (await line.boundingBox())!.y);
+  await expect(line).toBeVisible();
+  await expect(asks).toHaveCount(0);
+  const before = await room(), still = async () => expect(Math.abs((await room()) - before), "the button moved").toBeLessThan(3); // half pixels round both ways
+  await line.fill("Nina Koch");
+  await expect(asks).toHaveCount(0);
+  await still();
+  await line.fill("nina@gmail.com");
+  await expect(asks).toBeVisible();
+  await still();
+});

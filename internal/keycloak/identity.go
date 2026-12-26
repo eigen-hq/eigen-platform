@@ -88,6 +88,8 @@ type User struct {
 	// Preferences are how the person wants to be spoken to and when
 	// (E-554): their own, else cell.DefaultPreferences.
 	Preferences cell.Preferences
+	// Companies are where else they have an account and switch to (E-1420).
+	Companies []cell.OtherCompany
 	// Invite is the last invite the platform sent; nil for none (E-563).
 	Invite *InviteNote
 	// Leave is when the person's access closes by itself; nil for no date
@@ -229,7 +231,7 @@ func (u kuser) machine() bool {
 func (u kuser) view(groups []string, superuser bool, last *time.Time) User {
 	return User{Username: u.Username, Name: strings.TrimSpace(u.FirstName + " " + u.LastName), Email: u.mailedAt(), Address: u.Email, AtMailbox: u.atMailbox(), NewAddress: u.newAddress(), UID: u.ID,
 		Groups: groups, Active: u.Enabled, LastLogin: last, Joined: time.UnixMilli(u.Created).UTC(), Superuser: superuser, Machine: u.machine(), Removed: u.removed(), SignedOut: time.Unix(u.NotBefore, 0).UTC(),
-		DropMailbox: u.removed() != nil && len(u.Attributes[dropMailboxAttr]) > 0, Support: u.support(), Preferences: u.preferences(), Invite: u.invite(), Leave: u.leave()}
+		DropMailbox: u.removed() != nil && len(u.Attributes[dropMailboxAttr]) > 0, Support: u.support(), Preferences: u.preferences(), Companies: u.companies(), Invite: u.invite(), Leave: u.leave()}
 }
 
 // removedAttr marks a removed person with the time of the removal; an

@@ -70,6 +70,9 @@ ${bytes(t.fileBytes)} of files
 wait for an app
   warten auf eine App
 
+wait for ${m.waitsFor}
+  warten auf ${m.waitsFor}
+
 ${counted(t.filesHere, "file", "files")} here
   ${counted(t.filesHere, "Datei", "Dateien")} hier
 
