@@ -367,6 +367,8 @@ CROWD
   echo "/* another look */" >>"$root/deploy/base/identity-theme/cell.css"
   cell_install
   date +%s >>"$work/asked"
+  alone() { [ "$(asks | wc -l)" = 1 ]; }
+  within 2 "the old sign-in stays beside the new one" alone
   now=$(asks)
   echo "the sign-in before: $was; after: $now"
   [ "${now%% *}" != "${was%% *}" ] || fail "the sign-in did not change, so nothing was tried"

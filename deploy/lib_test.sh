@@ -475,9 +475,9 @@ sign_in() { # <version that runs> <memory asked for, %> <free, MiB> [what the ma
         *"get deployment keycloak"*requests.memory*) echo 640Mi ;;
         *"get deployment keycloak"*) printf '%s' "quay.io/keycloak/keycloak:$RUNS@sha256:0123" ;;
         *"describe node"*) printf 'Capacity:\n  memory:  16384000Ki\nAllocatable:\n  cpu:     4\n  memory:  8192000Ki\nAllocated resources:\n  Resource  Requests  Limits\n  cpu     1 (25%%)  0 (0%%)\n  memory  4000Mi (%s%%)  9Gi (110%%)\n' "$([ -s "$asked" ] && [ "$COUNTS" = 64Mi ] && echo $((ASKED - 8)) || echo "$ASKED")" ;;
-        *"get pods"*"-o name") echo pod/keycloak-1 ;;
+        *"get pods"*custom-columns*) printf 'keycloak-0   2026-12-26T15:03:51Z\nkeycloak-1   <none>\n' ;;
         *"get pods"*) echo "$COUNTS" ;;
-        *"patch pod/keycloak-1 --subresource resize"*) grep -o '[0-9]*Mi' <<<"$*" >>"$asked" ;;
+        *"patch pod keycloak-1 --subresource resize"*) grep -o '[0-9]*Mi' <<<"$*" >>"$asked" ;;
         *) return 1 ;;
       esac
     }

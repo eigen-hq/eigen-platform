@@ -303,12 +303,12 @@ identity_strategy() {
   fi
 }
 # identity_asks <memory> has the sign-in that runs ask for so much, without a
-# restart; what it uses and may use stays.
+# restart; what it uses and may use stays. One that is about to go is left out.
 identity_asks() {
   local pod pods
-  pods=$(kubectl -n cell-system get pods -l app.kubernetes.io/name=keycloak -o name) && [ -n "$pods" ] || return 1
+  pods=$(kubectl -n cell-system get pods -l app.kubernetes.io/name=keycloak --no-headers -o custom-columns=N:.metadata.name,D:.metadata.deletionTimestamp | awk '$2 == "<none>" {print $1}') && [ -n "$pods" ] || return 1
   for pod in $pods; do
-    kubectl -n cell-system patch "$pod" --subresource resize -p "{\"spec\":{\"containers\":[{\"name\":\"keycloak\",\"resources\":{\"requests\":{\"memory\":\"$1\"}}}]}}" >/dev/null 2>&1 || return 1
+    kubectl -n cell-system patch pod "$pod" --subresource resize -p "{\"spec\":{\"containers\":[{\"name\":\"keycloak\",\"resources\":{\"requests\":{\"memory\":\"$1\"}}}]}}" >/dev/null 2>&1 || return 1
   done
 }
 # identity_lends has it ask for next to nothing and waits until the machine
