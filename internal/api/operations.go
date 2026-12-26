@@ -818,11 +818,22 @@ func (s *Server) runOperation(ctx context.Context, c *Caller, p *planOperation, 
 	if hand, err := s.byHand(ctx, op, *p, nil); err != nil || hand {
 		return cmp.Or(err, error(errorf(http.StatusConflict, "The answer to this is for you alone | It holds a password to hand over, because no mail reaches them. | Do it from their sheet under Team, which shows it to you once. | raw: %s", op.ID)))
 	}
+	note, _ := ctx.Value(actionKey{}).(*actionNote)
+	if note != nil {
+		note.unchanged = false
+	}
 	body, err := s.perform(ctx, c, op, *p)
 	if err != nil {
 		return err
 	}
 	r.Output = excerpt(body, 2000)
+	// The operation went through but changed nothing (actionUnchanged): the
+	// step keeps nothing in the plan's parts, so the admins hear of no change
+	// that was none (E-1352).
+	if note != nil && note.unchanged {
+		r.Outcome = stepUnchanged
+		return nil
+	}
 	if !op.changes || decides[op.ID] {
 		return nil
 	}

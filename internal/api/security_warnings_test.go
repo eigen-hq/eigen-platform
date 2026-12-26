@@ -88,6 +88,10 @@ func TestSecurityWarnings(t *testing.T) {
 		"an admin's own": {store.ByPerson, "jon", "resetSecondFactor", "", []string{"user/ann"},
 			[]string{"ann@example.org|Did you know? Your second step to sign in was reset by Jon Keller|", "bob@example.org|Did you know? The second step to sign in was reset for Ann Weber by Jon Keller|"},
 			nil, []string{"Ann Weber right away"}},
+		// Nothing was there to reset (the record says "removed 0"): no admin
+		// and not the person is warned of a change that was none (E-1352).
+		"a second step that was not there": {store.ByPerson, "ann", "resetSecondFactor", "removed 0", []string{"user/lea"},
+			nil, nil, []string{"second step"}},
 		"no admin any more": {store.ByPerson, "jon", "changeGroupMembers", "added bob; removed lea", []string{"group/" + GroupAdmins, "user/bob", "user/lea"},
 			[]string{"ann@example.org|Did you know? Bob Miller is a new admin, added by Jon Keller, and Lea Hoffmann is no admin any more, taken off the list by Jon Keller|",
 				"lea@example.org|Did you know? You are no admin any more, taken off the list by Jon Keller|"}, nil, nil},
