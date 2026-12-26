@@ -43,7 +43,7 @@ jobs:
           BY: ${{ matrix.by }}
           ARGS: ${{ matrix.args }}
         run: |
-          set -uo pipefail
+          set +e -uo pipefail
           export KUBEBUILDER_ASSETS="$(go tool setup-envtest use 1.37.0 --bin-dir "$PWD/bin/envtest" -p path)"
           go build -o /tmp/faults ./test/faults
           mkdir -p /tmp/out

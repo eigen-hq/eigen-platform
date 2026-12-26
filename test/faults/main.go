@@ -123,6 +123,9 @@ func (r *runner) weigh(pkgs []string) (*result, error) {
 		return nil, err
 	}
 	defer func() { _ = os.RemoveAll(r.work) }()
+	if err := r.apiServer(); err != nil {
+		return nil, err
+	}
 	faults, err := r.build(pkgs)
 	if err != nil {
 		return nil, err
@@ -332,8 +335,30 @@ func (r *runner) lines(name string) (ls []line, err error) {
 	return ls, sc.Err()
 }
 
+// apiServer lets the API server of envtest start where no way leads out: it
+// asks for the address others would reach it at, and gets one.
+func (r *runner) apiServer() error {
+	from := os.Getenv("KUBEBUILDER_ASSETS")
+	if from == "" {
+		return nil
+	}
+	to := filepath.Join(r.work, "assets")
+	if err := os.Mkdir(to, 0o755); err != nil {
+		return err
+	}
+	for _, name := range []string{"etcd", "kubectl"} {
+		if err := os.Symlink(filepath.Join(from, name), filepath.Join(to, name)); err != nil {
+			return err
+		}
+	}
+	return os.WriteFile(filepath.Join(to, "kube-apiserver"), []byte("#!/bin/sh\nexec '"+from+"/kube-apiserver' --advertise-address=192.0.2.1 \"$@\"\n"), 0o755)
+}
+
 func (r *runner) test(s suite, mode, out string, more []string, args ...string) *exec.Cmd {
 	env := append(os.Environ(), "HOME=/tmp", "TMPDIR=/tmp", "FAULTS_MODE="+mode, "FAULTS_OUT="+filepath.Join(place, out))
+	if os.Getenv("KUBEBUILDER_ASSETS") != "" {
+		env = append(env, "KUBEBUILDER_ASSETS="+filepath.Join(place, "assets"))
+	}
 	return sandboxed(r.work, s.at, append(env, more...), append([]string{filepath.Join(place, s.bin), "-test.parallel=1", "-test.timeout=0"}, args...)...)
 }
 
