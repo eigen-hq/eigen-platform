@@ -1,0 +1,69 @@
+# Rules for our pages
+
+How a page is laid out so that people get along with it, and what each rule rests on (E-1340). They hold for every page of the console and for our products. How it looks is not decided here: the look is `@cell/ui`.
+
+**Beauty hides trouble.** People take a beautiful screen for an easy one, and are wrong. In the first study of this, 252 people judged 26 screens: how easy a screen looked went with how beautiful it was (r = 0.59), and much less with how easy it really was [1]; a repeat found even 0.92 between looks and seeming ease [2]. So "it looks great" never answers "can people use it". Count (below), and watch people.
+
+Each rule says how firm it stands:
+
+- **Proven**: measured in research, more than once or with many people.
+- **Practice**: what the design systems and products of the leading makers do alike. Good reason to follow, no law.
+
+## The rules
+
+| # | Rule | How firm | Our measure |
+|---|---|---|---|
+| 1 | **What people come for stands on the first screen.** People spend 57 % of their time above the fold and 74 % within two screens [3]. | Proven | The three most frequent tasks of a page begin without scrolling, at 1440 × 900 |
+| 2 | **One thing leads, the rest is quieter.** Size and place say what matters. When all cards are equal, none leads. At most one filled button per card or bar [4]. | Practice | One filled button in the first screen |
+| 3 | **Fewer things to look at.** The more complex a page, the less people like it at first sight, within half a second and more than any color (548 people) [5]; simple pages that look as expected do best [6]. | Proven for the first impression | Count of what can be pressed; it falls with every rebuild |
+| 4 | **Say each fact once.** A second place for the same number is one more thing to read and compare. | Follows from 3 | No fact twice on a page |
+| 5 | **Groups of about four.** We hold three to five things in mind at once [7]; what stands close or in one frame is seen as one [8]. | Proven | Three to five rows in a group, each group with a heading |
+| 6 | **Rather one page to glance over than deep ways.** Deeper structures cost time and lead astray; a middle way of breadth and depth beats both ends [9]. | Proven | Nothing deeper than one click from the page of the thing |
+| 7 | **The rare one click deeper, never the frequent.** The page has what most need; the rest waits behind a name that says what is there. | Practice | What somebody does daily is never under "for technicians" |
+| 8 | **A name says what comes.** People follow words that smell of their goal. Two words, the thing or the deed: "Log", "Give access". No statement instead of a name, no picture instead of a word. | Practice, from research on search for information | A test person's first press is right |
+| 9 | **The setting shows its value.** A row says what it is and how it stands ("Internet: open"), so that most looks need no click. | Practice | No row without its value |
+| 10 | **The same place, every time.** What acts on the whole thing stands at the top: open, restart [10]. What cannot be undone stands apart at the end and asks. | Practice | Deeds in one bar; Remove last |
+| 11 | **Tabs only for separate jobs.** At most seven, never for what people compare or have to find; sections on one page come first [11]. | Practice | – |
+| 12 | **Large enough to hit.** At least 24 × 24 px for a pointer (WCAG 2.2, AA) [12]; we take 36 in bars and rows, 44 on a phone. | Standard | `make a11y` |
+
+What is quoted often and does not carry a rule here: "seven plus or minus two" is about lists held in memory, not about menus. Hick's law (more choices take longer) has known limits: practice, well matched answers and very large sets [13]. It is no reason to hide what people need.
+
+## What products like ours put first
+
+| Product | The page of one app or service opens with |
+|---|---|
+| Vercel | the production deployment, then the previews: "the two most important aspects of your projects" [14] |
+| Render | its deploys: "Which commit is serving traffic? Did the deploy go through? If it didn't, what went wrong?" Roll back is right there [15] |
+| AWS (Cloudscape) | name, deeds for the whole thing, a summary, then sections [10] |
+| Shopify | what defines the thing in the wide column, status and summaries beside it; Delete among the secondary deeds, with a question [16] |
+
+They agree: name and state, deeds at the top, **what runs now and whether the last change worked**, then the rest in named sections.
+
+## How to rebuild a page
+
+1. Write down who comes and for what, the most frequent first. Count for each how many presses it takes today and whether it begins on the first screen.
+2. Give the frequent ones the top: a bar with their deeds, then at most three cards that answer their questions.
+3. Everything else becomes a row in a group: name, value, one click to change it. A picture stays where it answers faster than words.
+4. Cross out what stands there twice.
+5. Count again, and let somebody who did not build it measure (`make problems`, [testing.md](testing.md)).
+
+## Sources
+
+Read on 2026-12-26. 7, 8 and 13 are the known reviews of their field; of 8 and 7 we checked the reference, not the whole text.
+
+1. Kurosu, Kashimura 1995, [Apparent usability vs. inherent usability](https://chi1995.chistatic.hosting.acm.org/proceedings/shortppr/mk_bdy.htm)
+2. Tractinsky 1997, [Aesthetics and apparent usability](https://chi1997.acm.org/proceedings/paper/nt.html), 293 students in three experiments
+3. Nielsen Norman Group 2018, [Scrolling and attention](https://www.nngroup.com/articles/scrolling-and-attention/), 120 people, 130,000 fixations
+4. Shopify, [Layout](https://shopify.dev/docs/apps/design-guidelines/layout)
+5. Reinecke and others 2013, [Predicting users' first impressions](https://kgajos.seas.harvard.edu/papers/reinecke13aesthetics.pdf)
+6. Tuch and others 2012, [Visual complexity and prototypicality](https://research.google/pubs/pub38315/), 59 and 82 people
+7. Cowan 2001, [The magical number 4](https://pubmed.ncbi.nlm.nih.gov/11515286/)
+8. Wagemans and others 2012, [A century of Gestalt psychology](https://pmc.ncbi.nlm.nih.gov/articles/PMC3482144)
+9. Larson, Czerwinski 1998, [Memory, structure and scent](https://www.microsoft.com/en-us/research/publication/web-page-design-implications-memory-structure-scent-information-retrieval/)
+10. AWS Cloudscape, [Details page](https://cloudscape.design/patterns/resource-management/details/details-page/)
+11. AWS Cloudscape, [Details page with tabs](https://cloudscape.design/patterns/resource-management/details/details-page-with-tabs/); Nielsen Norman Group, [Tabs, used right](https://www.nngroup.com/articles/tabs-used-right/)
+12. W3C, [Target size (minimum)](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)
+13. Proctor, Schneider 2018, [Hick's law for choice reaction time](https://www.pubmed.gov/28434379/)
+14. Vercel, [Dashboard redesign](https://vercel.com/blog/dashboard-redesign)
+15. Render, [Deploys page](https://render.com/blog/deploys-page)
+16. Shopify, [Details template](https://shopify.dev/docs/api/app-home/latest/patterns/templates/details)

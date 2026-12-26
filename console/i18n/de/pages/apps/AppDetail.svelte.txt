@@ -43,18 +43,6 @@ Looking at {s.name}
 {s.cut?.approval.by === "policy:sensor" ? "The platform saw it do something no app does for its work" : s.cut?.approval.by === "policy:malware" ? "The platform found a malicious package in it" : "An admin decided to keep it apart"} and took it off the network. Its data is untouched; an admin decides when it comes back.
   {s.cut?.approval.by === "policy:sensor" ? "Die App hat etwas getan, was keine App für ihre Arbeit braucht. Deshalb hat die Plattform sie vom Netz getrennt" : s.cut?.approval.by === "policy:malware" ? "Die Plattform hat ein schädliches Paket darin gefunden und die App vom Netz getrennt" : "Ein Admin hat die App vom Netz getrennt"}. Ihre Daten sind unberührt. Wann sie zurückkommt, entscheidet ein Admin.
 
-Something wrong with {t}?
-  Stimmt etwas nicht mit {t}?
-
-What did you notice?
-  Was ist dir aufgefallen?
-
-Who uses ${t}?
-  Wer nutzt ${t}?
-
-What did you do with ${t} last night?
-  Was hast du letzte Nacht mit ${t} gemacht?
-
 ${s.short(s.theirs[0]!)} waits for a decision
   ${s.short(s.theirs[0]!)}: wartet auf eine Entscheidung
 
@@ -78,3 +66,15 @@ Looked for {s.wish.hosts[0]}{s.wish.hosts.length > 1 ? ` and ${s.wish.hosts.leng
 
 Closed for it; its owner decides
   Für die App gesperrt. Das entscheidet die Person, der sie gehört
+
+Something wrong with {t}?
+  Stimmt etwas nicht mit {t}?
+
+What did you notice?
+  Was ist dir aufgefallen?
+
+Who uses ${t}?
+  Wer nutzt ${t}?
+
+What did you do with ${t} last night?
+  Was hast du letzte Nacht mit ${t} gemacht?

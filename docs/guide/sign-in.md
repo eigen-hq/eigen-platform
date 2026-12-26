@@ -74,7 +74,7 @@ Signing in only proves who someone is. What they may do in the console comes fro
 
 ## Apps and outside services
 
-An app installed with the cell's sign-in opens for the people its groups allow (Guide: Choose who can open an app). They sign in on the same page, once, and are in. For apps with phone or computer apps of their own, the app's page shows under **How you get there** where to get them and the server address to type in, and under **Addresses** the cell's sign-in address (Guide: Use apps on phones and computers).
+An app installed with the cell's sign-in opens for the people its groups allow (Guide: Choose who can open an app). They sign in on the same page, once, and are in. For apps with phone or computer apps of their own, the app's page shows under **On phone and computer** where to get them and the server address to type in, and under **Address** the cell's sign-in address (Guide: Use apps on phones and computers).
 
 Services outside the cell, such as a CRM or a chat, can use the same account (Guide: Let people sign in to outside services). A person who is locked or removed in the cell loses access there too.
 

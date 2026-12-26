@@ -11,9 +11,9 @@ Most apps open in the browser. Some also have apps for phones and computers, suc
 
 ## Find what people need
 
-1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and find **How you get there**.
-2. **On the phone** shows a code. Press it to see it large, with three steps. An app without apps for devices opens right there: hold the phone's camera on the code and tap the link, then keep it on the home screen.
-3. When the vendor has apps for devices, the first step lists them by name with the devices they are for. **On a computer** does the same for Windows, macOS and Linux.
+1. Open the app's page from Apps, `https://console.{{domain}}/apps`, and press **On phone and computer** under **How one gets in**.
+2. It shows a code for the phone, with three steps. An app without apps for devices opens right there: hold the phone's camera on the code and tap the link, then keep it on the home screen.
+3. When the vendor has apps for devices, the first step lists them by name with the devices they are for, Windows, macOS and Linux included.
 4. Copy the address under **Give it the address**. It is the app's address in the cell, `<name>.{{domain}}`, or its own domain if you gave it one.
 
 Result: you know which app each person installs and what they type into it.
@@ -43,7 +43,7 @@ Result: the app on their device works with the app in the cell.
 
 ## Details
 
-- Devices are Windows, macOS and Linux; iPhone and iPad; Android. The catalog tile says which devices have apps. Viewers and managers see **How you get there** too, for everyone who helps people set up their devices.
+- Devices are Windows, macOS and Linux; iPhone and iPad; Android. The catalog tile says which devices have apps. Viewers and managers see **On phone and computer** too, for everyone who helps people set up their devices.
 - Catalog apps have their links taken from the vendor's own page and checked by hand. For other apps the agents fill them in only from the app's own files or the vendor's site, never from a model's memory, so a wrong link cannot send a person to a stranger's download.
 - An app with its own sign-in clients also shows the cell's sign-in address and each client's ID, with copy buttons: press **Addresses** and look under **On people's devices**. If the vendor app asks only for a client ID, give the person the one shown.
 - Each such app gets a public login client: the sign-in runs through the system browser with no secret on the device, and a link leads back into the app. Its tokens belong to that app only and carry none of the person's cell roles, so a stolen phone's token does not carry an admin's rights. A command line tool on a laptop takes the sign-in on a loopback address.

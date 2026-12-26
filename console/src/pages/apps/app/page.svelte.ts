@@ -10,6 +10,7 @@ import type { components } from "../../../lib/api/schema";
 import { outage, pausedLine, perDay, purposeName, unused, useLine, workOn } from "../../../lib/apps";
 import { headline, obj, open as isOpen, withChange, type Change } from "../../../lib/change";
 import type { Container, Pod } from "../../../lib/container";
+import { speaks } from "../../../lib/speaks";
 import { andList, madeBy, type Deploy } from "../../../lib/deploy";
 import { appState, downSaid, isDown, isUp, startsAgain, faults, waitsForCert } from "../../../lib/home";
 import { follow } from "../../../lib/live";
@@ -20,7 +21,7 @@ import { cutFor, type Alert } from "../../../lib/sensor";
 import { ask } from "../../../shell/ask.svelte";
 import { task } from "../../../lib/task";
 import { ago, localTimes } from "../../../lib/time";
-import { isVersion } from "../../../lib/updates";
+import { goesBack, isVersion, versionOf } from "../../../lib/updates";
 import type { PageProps } from "../../page";
 import { appBadge } from "../../start";
 import { sentenceEnd } from "../../../lib/text";
@@ -37,7 +38,7 @@ export type Attack = { app: string; since: string; until: string; by?: string; w
 /** A part opened one click deeper; a way outside carries its name in `way`. */
 export type Peek =
   | "" | "access" | "address" | "devices" | "update" | "usedFor" | "keys" | "models" | "acts" | "wiring" | "outside" | "way" | "door" | "purpose" | "knowledge" | "placement"
-  | "store" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "mail" | "calls" | "container" | "repo" | "change" | "source" | "holes";
+  | "store" | "datacopy" | "database" | "setup" | "history" | "events" | "signin" | "backups" | "mail" | "calls" | "container" | "repo" | "change" | "source" | "holes" | "notes" | "picture";
 
 /** The first sentence of a long reason or message, as a sentence: the rest is one click deeper. */
 export const first = (t: string) => {
@@ -117,6 +118,13 @@ export class AppPage {
   copied = $state("");
   later = $state("");
   close = () => (this.peek = "");
+  /** Right to what the app itself wrote. */
+  openLog = () => {
+    const it = speaks(this.pods ?? [], this.name);
+    if (!it) return;
+    this.inspect = it;
+    this.peek = "container";
+  };
   show = (p: Peek) => (this.peek = p);
 
   #at() { return { params: { path: { name: this.name } } }; }
@@ -514,7 +522,7 @@ export class AppPage {
     if (a.phase === "RollingBack") return `${t} goes back to how it was.`;
     // A new setting goes through the same steps as a new version, and is none.
     const last = this.changes.toSorted((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
-    if (this.badge === "upd") return last && !isVersion(last) ? `${t} is taking over a change.` : `${t} is getting an update.`;
+    if (this.badge === "upd") return last && !isVersion(last) ? `${t} is taking over a change.` : last && goesBack(last) ? `${t} goes back to ${versionOf(last)}.` : `${t} is getting an update.`;
     if (startsAgain(a)) return `${t} is starting again.`;
     if (a.phase === "Ready" && !isUp(a)) return `${t} does not answer.`;
     if (a.phase === "NeedsAttention") return `${t} needs a look.`;

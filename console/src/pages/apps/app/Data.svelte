@@ -1,17 +1,14 @@
 <script lang="ts">
-  // An app's backups and data (E-578, E-587): the last nights to go back to
-  // as moons, tonight as the ring it still is, a check under the one that
-  // was tried for real, and the machines its data lies on as vessels, as
-  // full as they are, one line between them that keeps them the same.
-  import { plural, decimal } from "../../../lib/text";
+  // An app's backups (E-578, E-587): the last nights to go back to as moons,
+  // tonight as the ring it still is, a check under the one that was tried
+  // for real. Where the data lies is a row under it (About).
+  import { plural } from "../../../lib/text";
   import { ago, localTimes } from "../../../lib/time";
   import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
   import Moon from "../../../ds/viz/Moon.svelte";
-  import Tank from "../../../ds/viz/Tank.svelte";
-  import Wires from "../../../ds/viz/Wires.svelte";
   import { nightsOf } from "../../backups/backups";
-  import { doneAt, gib, type AppPage } from "./page.svelte";
+  import { doneAt, type AppPage } from "./page.svelte";
 
   let { s }: { s: AppPage } = $props();
   const app = $derived(s.app!);
@@ -28,16 +25,6 @@
   const date = (at: number) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const tried = $derived(kept && app.restoreTest ? app.restoreTest : undefined);
   const triedOn = $derived(tried ? new Date(tried.at).toDateString() : "");
-  // What its files and its database take on the disks now, every copy
-  // counted, of the room they may fill: each machine holds its share.
-  const homes = $derived(app.data?.machines?.length ? app.data.machines : s.machines);
-  const two = $derived(s.copyOn || homes.length > 1);
-  const took = $derived(s.disk ? (s.disk.files + s.disk.database) / (app.data?.secondCopy === "On" ? 2 : 1) : 0);
-  const room = $derived(app.data ? gib(app.data.size) * 1024 ** 3 : 0);
-  const size = (n: number) => (n >= 1024 ** 3 ? `${decimal(n / 1024 ** 3, n >= 10 * 1024 ** 3 ? 0 : 1, true)} GB` : `${Math.max(1, Math.round(n / 1024 ** 2))} MB`);
-  const full = $derived(took && room ? Math.min(100, (took / Math.max(room, took)) * 100) : 0);
-  const holds = $derived(room ? (took ? `${size(took)} of ${size(room)}` : size(room)) : "");
-  const first = $derived(homes[0] ?? (s.up ? "Your machines" : "No machine yet")), second = $derived(homes[1] ?? "A second machine"), copy = $derived(app.data?.secondCopy === "Copying" ? "being copied" : "the same again");
   function open(night = "") {
     s.night = night;
     s.show("backups");
@@ -57,20 +44,12 @@
     <div class="ends"><span>{date(nights[0]!.at)}</span><span>{date(nights.at(-1)!.at)}</span><span>tonight</span></div>
     {#if none}<p class="small held">{plural(none, "night")} without a backup</p>{/if}
   {/if}
-  {#if kept && (s.backups?.length || tried)}
+  {#if kept && tried}
     <div class="ax-acts go">
-      {#if s.backups?.length}<button class="b" onclick={() => open()}><Icon name="reset" size={14} />Bring something back</button>{/if}
-      {#if tried}{#if tried.passed}<span class="okm"><Icon name="check" size={14} />Tried for real, {ago(tried.at)}</span>{:else}<a class="lk" href="/backups">Its copy did not come up ›</a>{/if}{/if}
+      {#if tried.passed}<span class="okm"><Icon name="check" size={14} />Tried for real, {ago(tried.at)}</span>{:else}<a class="lk" href="/backups">Its copy did not come up ›</a>{/if}
     </div>
   {/if}
   {#if kept && app.restoreTestHeld}<p class="small held">The next try waits: {localTimes(app.restoreTestHeld.message)}</p>{/if}
-  {#if app.data || s.nodes.length > 1 || s.mine}
-    <button type="button" class="hm" class:two onclick={() => s.show("store")} aria-label="Where it lies: {first} {holds}{two ? `, ${second} ${copy}` : ''}">
-      {#if two}<Wires wires={[{ from: "m1", to: "m2", both: true, state: app.data?.secondCopy === "Waiting" ? "rest" : "works" }]} />{/if}
-      <span class="m" data-at="m1"><span class="v"><Tank pct={full} height={100} label={holds} /></span><Icon name="server" size={16} /><b>{first}</b>{" "}<small>{holds}</small></span>
-      {#if two}<span class="m" data-at="m2"><span class="v"><Tank pct={app.data?.secondCopy === "Copying" || app.data?.secondCopy === "Waiting" ? 0 : full} height={100} label={holds} /></span><Icon name="copy" size={16} /><b>{second}</b>{" "}<small>{copy}</small></span>{/if}
-    </button>
-  {/if}
   {#if s.growAsked}<p class="small held">More room is on its way.</p>{/if}
 </Section>
 
@@ -126,60 +105,6 @@
   .held {
     margin-top: 10px;
   }
-  /* The machines its data lies on, each as full as it is. */
-  .hm {
-    position: relative;
-    display: grid;
-    gap: 44px;
-    width: 100%;
-    margin-top: 20px;
-    padding: 0;
-    background: none;
-    text-align: left;
-  }
-  .hm.two {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .m {
-    position: relative;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    align-content: start;
-    gap: 0 10px;
-    height: 100px;
-    padding: 10px 14px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    overflow: hidden;
-    transition: box-shadow var(--d1) var(--ease);
-  }
-  .hm:hover .m {
-    box-shadow: inset 0 0 0 1px var(--hl3);
-  }
-  .v {
-    position: absolute;
-    inset: 0;
-  }
-  .m > :not(.v) {
-    position: relative;
-    text-shadow: 0 0 3px var(--bg-page), 0 0 6px var(--bg-page), 0 0 9px var(--bg-page);
-  }
-  .m > :global(svg) {
-    grid-row: 1 / span 2;
-  }
-  .m b {
-    overflow-wrap: anywhere;
-    font-size: var(--t-sm);
-    line-height: 1.35;
-  }
-  .m small {
-    grid-column: 2;
-    font-size: var(--t-cap);
-    line-height: 1.35;
-    color: var(--t2);
-    font-variant-numeric: tabular-nums;
-  }
   /* A night stays wide enough for a finger; the one to come needs no tap. */
   @container sec (max-width: 420px) {
     .n14 {
@@ -188,12 +113,6 @@
     }
     .n14 :global(i) {
       width: 15px;
-    }
-  }
-  @container sec (max-width: 320px) {
-    .hm.two {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 28px;
     }
   }
 </style>

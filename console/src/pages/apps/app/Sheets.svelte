@@ -23,7 +23,9 @@
   import Mail from "./Mail.svelte";
   import Models from "./Models.svelte";
   import Seen from "./Seen.svelte";
+  import Notes from "./Notes.svelte";
   import Outside from "./Outside.svelte";
+  import Picture from "./Picture.svelte";
   import type { AppPage, Peek } from "./page.svelte";
   import Place from "./Placement.svelte";
   import Purpose from "./Purpose.svelte";
@@ -79,6 +81,8 @@
     source: [`Where ${t} comes from`, "files", "mid"],
     repo: [`${t} from its repository`, "log", "mid"],
     change: [`Change what ${t} can do`, "wrench", "wide"],
+    notes: [`What I know about ${t}`, "book", "mid"],
+    picture: [`What belongs to ${t}`, "map", "wide"],
     holes: [`Known holes in ${t}`, "bug", "mid"],
     container: [inside ? (inside.c.name === s.name ? `Inside ${t}` : `${inside.c.name} of ${t}`) : t, "server", "wide"],
   });
@@ -97,6 +101,8 @@
       {:else if s.peek === "keys"}<Keys {app} may={s.admin && !app.copyOf && (!app.owner || s.mine)} onsaved={s.reload.run} />
       {:else if s.peek === "models"}<Models {app} admin={s.admin} me={s.me} changes={s.changes} act={s.act} outcome={s.outcome} bind:asking={s.asking} />{#if s.admin && !app.owner && !app.copyOf && s.talks}<Seen {s} />{/if}
       {:else if s.peek === "acts"}<ActsFor {app} admin={s.admin} changes={s.changes} ask={s.patch} onuse={s.setAppTools} />
+      {:else if s.peek === "notes"}<Notes {s} />
+      {:else if s.peek === "picture"}<Picture {s} />
       {:else if s.peek === "wiring"}<Wiring app={s.name} title={t} others={s.others} />
       {:else if s.peek === "outside"}<Outside {app} admin={s.admin} nodes={s.nodes} changes={s.changes} act={s.act} outcome={s.outcome} bind:asking={s.asking} mine={s.mine} online={s.online} onlineAsked={s.onlineAsked} setOnline={s.setOnline} note={s.note} />
       {:else if s.peek === "way"}<Way {s} />

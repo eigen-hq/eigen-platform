@@ -31,7 +31,7 @@
   <Need>
     {#if s.wishing && s.wish}
       {@const w = s.wish}
-      <Row icon="globe" title="{s.title} wants to reach {w.hosts[0]}{w.hosts.length > 1 ? ` and ${w.hosts.length - 1} more` : ''} on the internet" note="The internet is closed for it. Allow it when you know why it needs it; you close it again under Outside in the picture.">
+      <Row icon="globe" title="{s.title} wants to reach {w.hosts[0]}{w.hosts.length > 1 ? ` and ${w.hosts.length - 1} more` : ''} on the internet" note="The internet is closed for it. Allow it when you know why it needs it; you close it again under Internet, further down.">
         {#snippet trail()}
           <button class="b p" disabled={s.asking} onclick={() => s.setOnline(true)}>Allow the internet</button>
           <button class="b" onclick={() => (s.later = w.hosts[0] ?? "")}>Not now</button>

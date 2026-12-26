@@ -18,6 +18,7 @@ import (
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -655,11 +656,18 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	spec.Approval = cellv1.Approval{Required: true}
 	undo := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{GenerateName: app.Name + "-" + spec.Action + "-",
-		Annotations: map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(app.Generation, 10), cellv1.AnnotationAppUID: string(app.UID)}}, Spec: spec}
+		Annotations: map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(app.Generation, 10), cellv1.AnnotationAppUID: string(app.UID), cellv1.AnnotationUndoes: cr.Name}}, Spec: spec}
 	if form := cr.Labels[cell.LabelUpdateForm]; form != "" {
 		// What the catalog brought goes with the version, as no one's choice:
 		// the next version brings it again (E-1170).
 		undo.Labels = map[string]string{cell.LabelUpdateForm: form}
+	}
+	if v := app.Spec.Version; spec.Action == "update" && versionOf(cr.Status.PreviousSpec) != v && len(validation.IsValidLabelValue(v)) == 0 {
+		// The next night does not bring back what a person just took away.
+		if undo.Labels == nil {
+			undo.Labels = map[string]string{}
+		}
+		undo.Labels[cell.LabelUndone] = v
 	}
 	ctx, cancel := toEnd(r.Context())
 	defer cancel()

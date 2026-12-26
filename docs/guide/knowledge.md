@@ -78,7 +78,7 @@ Or ask an agent, or your own assistant: "Share with everyone: the printer on the
 
 Most of what a company knows sits in its apps: files, tasks, notes, contacts, tickets. An admin brings an app in with one press, and from then on people ask instead of searching: "what did we agree with Akkutec, and what is still open?"
 
-1. In Knowledge, go to **Your apps** and press **Bring it in** beside the app. Or open the app under Apps and press **Bring it into Knowledge** under **My notes**.
+1. In Knowledge, go to **Your apps** and press **Bring it in** beside the app. Or open the app under Apps and press **Knowledge** under **How it is set up**.
 2. Read who finds it then. Whoever may open the app finds everything in it, also what someone keeps private in there, such as own notes or a board for two. Of some apps, such as Paperless and Documenso, the cell knows what is private: of those only what everyone in the app sees goes in, and the page says so. If that is too many people, press **Change who** first. While the app still waits for its setup, only admins find what is in it.
 3. Press **Bring it into Knowledge**.
 
@@ -94,7 +94,7 @@ Or ask an agent, or your own assistant: "Bring Nextcloud into Knowledge."
 
 Some apps bring what people write in them by themselves, such as Eigen CRM and Eigen Service; there is nothing to set up. The first entries take a few minutes after the install, thousands of them up to an hour. Each person finds only what the app lets them read: close a page there, and it is gone from their search here at once.
 
-An admin sees how it goes on the app's page: under **My notes**, press **In Knowledge** for how many entries, since when, and when it last looked.
+An admin sees how it goes on the app's page: press **Knowledge** under **How it is set up** for how many entries, since when, and when it last looked.
 
 1. To leave an app out, open it under Apps and press **Keep it out of Knowledge**, then **Yes, keep it out**. Its entries leave for everyone. In the app nothing changes.
 2. To let it in again, press **Bring it into Knowledge**.

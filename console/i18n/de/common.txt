@@ -1231,9 +1231,6 @@ May change data
 Sign in
   Anmelden
 
-Asleep
-  Schläft
-
 [Failed] Failed
   Nicht geklappt
 

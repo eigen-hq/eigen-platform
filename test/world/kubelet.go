@@ -13,7 +13,9 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -184,7 +186,9 @@ func (m *machine) wrote(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "previous terminated container not found", http.StatusBadRequest)
 		return
 	}
-	if name == "" {
+	if name == "" { // Only played: it says what a test wrote down for its namespace.
+		said, _ := os.ReadFile(filepath.Join(m.w.dir, "says", filepath.Base(r.PathValue("namespace"))))
+		_, _ = w.Write(said)
 		return
 	}
 	args := []string{"logs"}

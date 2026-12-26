@@ -113,6 +113,8 @@ var (
 	// JSON list of their paths in the manifest: an agent changes them only
 	// when a person asks.
 	AnnotationChosen = GroupVersion.Group + "/chosen"
+	// AnnotationUndoes on an undo names the change it takes back (E-1341).
+	AnnotationUndoes = GroupVersion.Group + "/undoes"
 	// AnnotationWhyPerson on an agent's change that waits says why a person
 	// decides on it (E-690).
 	AnnotationWhyPerson = GroupVersion.Group + "/why-person"

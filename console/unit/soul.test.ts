@@ -34,7 +34,7 @@ test("since the last visit: who did what, whether it needed a person, and the ag
     change("b", "Agent", "RolledBack", 3),
     change("c", "Agent", "Succeeded", 4, { approval: { required: true, decision: "Approved", by: "anna", at: at(4) } }),
     change("d", "Agent", "Succeeded", 5),
-    change("undo-d", "Human", "Succeeded", 1, { reason: "Undo of d" }),
+    change("undo-d", "Human", "Succeeded", 1, { reason: "Undo of d", undoes: "d" }),
     change("old", "Agent", "Succeeded", 30),
   ];
   const s = since(changes, at(10), (a) => a, now)!;

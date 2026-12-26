@@ -31,7 +31,7 @@ Result: you are in, with one project, "AI in this cell". Within a few minutes it
 
 For a company app that uses the cell's models, such as Paperless. Nothing changes in the app.
 
-1. Open Apps, `https://console.{{domain}}/apps`, open the app and press **AI** in the picture of what belongs to it.
+1. Open Apps, `https://console.{{domain}}/apps`, open the app and press **AI** under **How it is set up**.
 2. Under **See what it is asked**, press **Show them**. Or tell Ops "show me in Langfuse what Paperless asks its AI".
 
 Result: each question and answer is in "AI in this cell" a few seconds after it, under the app's name, with its model, its tokens and how long it took. **Stop showing them** ends it; what is there stays.

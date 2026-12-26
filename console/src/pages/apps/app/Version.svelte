@@ -2,15 +2,17 @@
   // An app's versions as a road (E-578, E-587): the app itself stands at the
   // one it runs, the ones before lie behind it, the next one ahead, with a
   // backup on the way. Light runs to the next one while the update does.
-  // What happens with new ones is the same road, small.
-  import { runsIn, isVersion, versionOf, whenOf } from "../../../lib/updates";
+  // It leads the page (E-1340): what runs, how to go back, what comes next.
+  import { goesBack, runsIn, isVersion, versionOf, whenOf } from "../../../lib/updates";
   import { ago } from "../../../lib/time";
   import { ended } from "../../../lib/change";
   import { waits } from "../../../lib/decide";
+  import { api, must } from "../../../lib/api/client";
+  import { again } from "../../../lib/deploy";
   import { undoable } from "../../../lib/weeklog";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
-  import type { IconName } from "@cell/ui/icons";
+  import Seg from "../../../ds/page/Seg.svelte";
   import Section from "../../../ds/page/Section.svelte";
   import Wires, { type Wire } from "../../../ds/viz/Wires.svelte";
   import type { AppPage } from "./page.svelte";
@@ -22,7 +24,10 @@
   const last = $derived(ups.find((c) => c.phase === "Succeeded" || c.phase === "RolledBack" || c.phase === "Failed"));
   const plan = $derived(s.plans[0]);
   const next = $derived(s.updating ? versionOf(s.updating) : s.newer || (app.runningVersion && app.runningVersion !== app.version ? app.version : ""));
-  const running = $derived(s.updating?.phase === "Running" || app.phase === "Updating");
+  // A new setting goes through the same steps, and brings no version.
+  const other = $derived(s.changes.some((c) => c.phase === "Running" && !isVersion(c)));
+  const running = $derived(s.updating?.phase === "Running" || (app.phase === "Updating" && !other));
+  const back = $derived(!!s.updating && goesBack(s.updating));
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
   type Stop = { v: string; note: string; at: "old" | "on" | "next" | "run" };
@@ -33,7 +38,7 @@
     return [
       ...old.map((c): Stop => ({ v: versionOf(c), note: day(whenOf(c)), at: "old" })),
       { v: s.runs || "?", note: now ? `since ${day(whenOf(now))}` : "runs now", at: "on" },
-      ...(next && next !== s.runs ? [{ v: next, note: running ? "coming now" : s.updating ? (waits(s.updating) ? "waits for a yes" : "coming now") : plan?.state === "window" && plan.runsAt ? runsIn(plan.runsAt) : plan?.state === "postponed" ? "put off" : plan?.state === "wentBack" ? "did not work" : plan?.state === "noBackup" ? "waits for a place for copies" : "is out", at: running ? "run" : "next" } satisfies Stop] : []),
+      ...(next && next !== s.runs ? [{ v: next, note: running ? (back ? "comes back now" : "coming now") : s.updating ? (waits(s.updating) ? "waits for a yes" : "coming now") : plan?.state === "window" && plan.runsAt ? runsIn(plan.runsAt) : plan?.state === "postponed" ? "put off" : plan?.state === "wentBack" ? "waits for you" : plan?.state === "noBackup" ? "waits for a place for copies" : "is out", at: running ? "run" : "next" } satisfies Stop] : []),
     ];
   });
 
@@ -47,16 +52,28 @@
   type Policy = "self" | "ask" | "hold";
   const catalog = $derived(s.admin && !!s.offered && !app.owner && !app.copyOf && !app.adapted);
   const policy = $derived<Policy>(s.gitSource ? (s.following === "hold" ? "hold" : app.owner || s.applies === "apply" ? "self" : "ask") : s.autoUpdate ? "self" : "hold");
-  const options = $derived<[Policy, string, IconName][]>([["self", "By themselves", "moon"], ...(s.gitSource && !app.owner ? [["ask", "Ask me first", "user"] as [Policy, string, IconName]] : []), ["hold", "Hold this one", "lock"]]);
+  const options = $derived<[Policy, string][]>([["self", "By themselves"], ...(s.gitSource && !app.owner ? [["ask", "Ask me first"] as [Policy, string]] : []), ["hold", "Hold this one"]]);
   function choose(p: Policy) {
     if (p === policy) return;
     if (!s.gitSource) return s.setAutoUpdate(p === "self");
     return s.setUpdates(p === "hold" ? "hold" : s.following === "hold" ? "releases" : s.following, p === "hold" ? undefined : p === "ask" ? "wait" : "apply");
   }
-  const statement = $derived(running ? "An update runs right now" : s.updating ? (waits(s.updating) ? `${next} waits for a yes` : `${next} is on its way`) : s.newer ? `${s.newer} is out` : app.adapted ? "Runs with your changes" : s.soon ? `${s.soon} ${s.autoUpdate ? `comes on ${day(app.catalog!.follows!.from!)}` : "is out"}` : s.offered ? "The newest version" : `Runs ${s.runs}`);
+  // What lies in its repository now, built and brought in: no sheet in between.
+  const fromSource = $derived((s.admin || s.mine) && !!s.source && !app.adapted && again(s.source) === "read" && !s.updating && !s.paused);
+  const build = () => s.toDeploy(async () => must(await api.POST("/v0/deploys/{name}/again", { params: { path: { name: s.source!.name } }, body: {} })));
+  // Whoever just brought one out wonders whether it was seen at all, and
+  // whoever took one back whether it returns at night.
+  const caption = $derived.by(() => {
+    if (running || s.updating) return "";
+    if (s.newer && plan?.state === "wentBack") return `${s.newer} does not come again by itself. A newer one does.`;
+    if (!s.offered || s.newer || s.soon || app.adapted || !app.catalog?.follows) return "";
+    const at = app.catalog.follows.lookedAt;
+    return at ? `I look for a newer one every hour, last ${ago(at)}.` : "I look for a newer one every hour.";
+  });
+  const statement = $derived(running ? (back ? `It goes back to ${next}` : "An update runs right now") : s.updating ? (waits(s.updating) ? `${next} waits for a yes` : `${next} is on its way`) : s.newer && plan?.state === "wentBack" ? `It stays at ${s.runs}` : s.newer ? `${s.newer} is out` : app.adapted ? "Runs with your changes" : s.soon ? `${s.soon} ${s.autoUpdate ? `comes on ${day(app.catalog!.follows!.from!)}` : "is out"}` : s.offered ? `${s.runs} is the newest I know` : `Runs ${s.runs}`);
 </script>
 
-<Section icon="up" title="Version" {statement}>
+<Section icon="up" title="Version" {statement} {caption} wide>
   {#snippet link()}{#if s.admin}<button class="lk" onclick={() => s.show("update")}>Versions ›</button>{/if}{/snippet}
   <div class="road"><Wires wires={road} /><ol class="vl" aria-label="Its versions, oldest first">
     {#each stops as x, i (x.v)}
@@ -66,27 +83,21 @@
         <b title={x.v}>{x.v}</b><small>{x.note}</small>
         {#if x.at === "next" && s.admin && s.newer && !s.updating && !s.paused}<button class="b p" onclick={() => s.change({ version: s.newer }, `version ${s.newer} from the catalog, from the console`)}>Update now</button>
         {:else if x.at === "on" && last?.phase === "Succeeded" && versionOf(last) === x.v}
-          {#if s.admin && undoable(last)}<button class="b" onclick={() => s.undo(last!)}><Icon name="undo" size={13} />Undo</button>{:else}<a class="lk" href="/changes/{encodeURIComponent(last.name)}">What changed ›</a>{/if}
+          {#if s.admin && undoable(last) && !goesBack(last)}<button class="b" onclick={() => s.undo(last!)}><Icon name="undo" size={13} />Undo</button>{:else}<a class="lk" href="/changes/{encodeURIComponent(last.name)}">What changed ›</a>{/if}
         {/if}
       </li>
     {/each}
     {#if stops.length === 1}<li class="next" aria-hidden="true"><span class="st" data-at="ahead"><i></i></span><small>the next</small></li>{/if}
   </ol></div>
   {#if last && last.phase !== "Succeeded"}<a class="went" href="/changes/{encodeURIComponent(last.name)}"><Icon name="undo" size={15} /><span><b>{versionOf(last)} did not work</b> It runs as before. {ended(last).label}, {ago(whenOf(last))} ›</span></a>{/if}
-  {#if catalog || (s.admin && s.gitSource)}
+  {#if catalog || (s.admin && s.gitSource) || fromSource}
     <div class="pol">
-      <span class="ax-cap">New versions</span>
-      {#if s.autoAsked}<p class="small">A change of its updates is on its way</p>
-      {:else}
-        <div class="ps" role="group" aria-label="New versions">
-          {#each options as [k, label, sign] (k)}
-            <button type="button" class={k} class:pick={policy === k} aria-pressed={policy === k} onclick={() => choose(k)}>
-              <span class="w" aria-hidden="true"><AppIcon title={s.title} mark={s.mark} size={22} /><u></u><em><Icon name={sign} size={13} /></em><u></u><i></i></span>
-              <b>{label}</b>
-            </button>
-          {/each}
-        </div>
+      {#if catalog || (s.admin && s.gitSource)}
+        <span class="ax-cap">New versions</span>
+        {#if s.autoAsked}<p class="small">A change of its updates is on its way</p>
+        {:else}<Seg bind:value={() => policy, choose} {options} label="New versions" />{/if}
       {/if}
+      {#if fromSource}<button class="b" onclick={build}><Icon name="reset" size={14} />Get the newest from its source</button>{/if}
     </div>
   {/if}
 </Section>
@@ -210,98 +221,14 @@
     color: var(--ink);
     font-weight: 600;
   }
-  /* What happens with a new one: the app, the way, what stands on it. */
   .pol {
-    display: grid;
-    gap: 8px;
-    margin-top: 24px;
-  }
-  .ps {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
-    gap: 8px;
-  }
-  .ps button {
-    display: grid;
-    gap: 10px;
-    min-width: 0;
-    padding: 14px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    text-align: left;
-    transition: box-shadow var(--d1) var(--ease);
-  }
-  .ps button:hover {
-    box-shadow: inset 0 0 0 1px var(--hl3);
-  }
-  .ps .pick {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-  .ps b {
-    white-space: normal;
-  }
-  .ps .pick b {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .w {
-    display: grid;
-    grid-template-columns: 22px minmax(4px, 1fr) 24px minmax(4px, 1fr) 14px;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    opacity: 0.55;
-    transition: opacity var(--d1) var(--ease);
+    gap: var(--s2) var(--s3);
+    margin-top: var(--s5);
   }
-  .pick .w,
-  button:hover .w {
-    opacity: 1;
-  }
-  .w u {
-    height: 1.5px;
-    background: linear-gradient(90deg, transparent, var(--ink));
-  }
-  .w em {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-  }
-  .w i {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--ink);
-  }
-  :global(:root[data-lv]) .self.pick .w i {
-    box-shadow: 0 0 14px 1px color-mix(in oklch, var(--g2) 80%, transparent);
-  }
-  /* Asked: it stops at the person. Held: it goes nowhere. */
-  .ask em,
-  .hold em {
-    background: var(--ink);
-    color: var(--bg-page);
-  }
-  .ask em + u,
-  .hold em + u {
-    background: linear-gradient(90deg, var(--hl3), transparent);
-  }
-  .ask i,
-  .hold i {
-    background: var(--hl3);
-  }
-  .hold u:first-of-type,
-  .hold em + u {
-    background: none;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    :global(:root[data-lv]) .self.pick:hover .w > :global(.tile) {
-      animation: there 1.6s var(--ease);
-    }
-  }
-  @keyframes there {
-    60%,
-    80% {
-      transform: translateX(46px);
-    }
+  .pol .b {
+    margin-left: auto;
   }
 </style>

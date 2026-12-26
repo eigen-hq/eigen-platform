@@ -7,8 +7,8 @@ postponed${u.postponed?.by ? ` by ${byWhom(u.postponed.by)}` : ""}${u.postponed?
 held at its version: it waits for you
   bleibt auf dieser Version und wartet auf dich
 
-rolled back once: it waits for you
-  wurde schon einmal zurückgenommen und wartet auf dich
+it went back from it before: it waits for you
+  Von dieser Version ging sie schon einmal zurück. Sie wartet auf dich
 
 update to ${u.to} from an agent's answer in the console
   Update auf ${u.to} aus der Antwort eines Agenten in der Console

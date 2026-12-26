@@ -371,8 +371,8 @@ export function since(changes: Change[], last: string, title: (app: string) => s
     .filter((c) => c.finishedAt && Date.parse(c.finishedAt) > t && (c.phase === "Succeeded" || c.phase === "RolledBack" || c.phase === "Failed"))
     .sort((x, y) => y.finishedAt!.localeCompare(x.finishedAt!));
   if (!Number.isFinite(t) || !done.length) return null;
-  // An undo is a person's change named "Undo of <change>" (E-557).
-  const undoneBy = new Map(changes.filter((c) => !byAgent(c)).flatMap((c) => { const m = /^Undo of (\S+)$/.exec(c.reason); return m ? [[m[1]!, personName(c.requester.name)] as const] : []; }));
+  // An undo is a person's change that names the one it takes back (E-557).
+  const undoneBy = new Map(changes.filter((c) => !byAgent(c)).flatMap((c) => (c.undoes ? [[c.undoes, personName(c.requester.name)] as const] : [])));
   const oops = (c: Change) => byAgent(c) && (c.phase !== "Succeeded" || undoneBy.has(c.name));
   const mine = done.filter(byAgent).length, people = done.length - mine, wrong = done.filter(oops).length;
   const own = done.length - mine === done.filter((c) => !byAgent(c) && c.requester.name === me).length;

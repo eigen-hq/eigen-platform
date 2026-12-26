@@ -12,6 +12,8 @@ type S = components["schemas"];
 /** A change of an app's version. */
 export const isVersion = (c: Change) => c.action === "update" && typeof obj(c.patch).version === "string";
 export const versionOf = (c: Change) => String(obj(c.patch).version ?? "");
+/** It takes a version back that somebody did not want: never told as an update (E-1341). */
+export const goesBack = (c: Change) => isVersion(c) && !!c.undoes;
 /** When a change ran, or was asked for while it has not. */
 export const whenOf = (c: Change) => c.finishedAt ?? c.startedAt ?? c.createdAt;
 

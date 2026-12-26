@@ -1,10 +1,10 @@
 <script lang="ts">
   // One app (E-552, E-578): how it stands in a sentence, what waits for the
-  // person, one picture of the app and what belongs to it, then a question
-  // per card: who uses it, how to get there, its version, its data, what
-  // protects it, what the agent knows, and what when nobody needs it. The
-  // settings behind each open one click deeper (Sheets), what runs inside
-  // only for technicians. The state and every action are in page.svelte.ts.
+  // person, a bar with what people come to do, then what runs now, who uses
+  // it and what is backed up (E-1340). Everything one looks up or sets now
+  // and then is a row with how it stands (About) and opens one click deeper
+  // (Sheets). Pausing and removing stand last. The state and every action
+  // are in page.svelte.ts, the rules for the layout in docs/ui-rules.md.
   import { untrack } from "svelte";
   import { misfits } from "../../lib/adapted";
   import { deciders, ended, headline } from "../../lib/change";
@@ -24,21 +24,19 @@
   import Row from "../../ds/page/Row.svelte";
   import { dots } from "../../shell/dots.svelte";
   import type { PageProps } from "../page";
+  import About from "./app/About.svelte";
   import Adapted from "./app/Adapted.svelte";
   import Cut from "./app/Cut.svelte";
   import Data from "./app/Data.svelte";
+  import Deeds from "./app/Deeds.svelte";
   import End from "./app/End.svelte";
   import Inside from "./app/Inside.svelte";
-  import Notes from "./app/Notes.svelte";
   import { AppPage } from "./app/page.svelte";
   import People from "./app/People.svelte";
-  import Picture from "./app/Picture.svelte";
-  import Protect from "./app/Protect.svelte";
   import Sheets from "./app/Sheets.svelte";
   import SignIn from "./app/SignIn.svelte";
   import Version from "./app/Version.svelte";
   import Waits from "./app/Waits.svelte";
-  import Ways from "./app/Ways.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
   let props: PageProps & { name: string } = $props();
@@ -90,6 +88,7 @@
   <Head title={s.sentence} sub={s.sub} acting={s.acting} dot={s.dot} about={t} />
   {#if s.missed.length || s.missedSlow.length}<p class="missed">I could not read everything just now. <button class="lk" onclick={() => (s.reload.run(), s.slow())}>Try again</button></p>{/if}
 
+  <Deeds {s} />
   <Waits {s} {asks} />
   {#if app.cutOff}
     <div class="dwrap dtop">
@@ -103,11 +102,8 @@
     <div class="dwrap dtop"><section class="dsec need"><Fence><SignIn {s} /></Fence></section></div>
   {/if}
 
-  <div class="dwrap dtop"><Picture {s} /></div>
-  <div class="dgrid">
+  <div class="dgrid first">
     <Offers {offers} about={t} />
-    <!-- Without an AI, the way to one already stands above, beside what is wrong. -->
-    {#if ask.brain || !app.trouble}<AskBand title="Something wrong with {t}?" placeholder="What did you notice?" about={t} suggest={[`Who uses ${t}?`, asks, `What did you do with ${t} last night?`]} />{/if}
     {#if app.adapted}<Adapted {app} admin={s.admin} me={s.me} onnavigate={s.onnavigate} onchange={s.reload.run} />{/if}
     {#if s.theirs.length || (!s.admin && s.wrong.length) || (s.wish && !s.mine && !s.onlineAsked)}
       <section class="dsec wide slim"><Fence>
@@ -117,13 +113,13 @@
       </Fence></section>
     {/if}
 
-    <!-- Nobody opens a database on its own: the picture says which apps do. -->
-    {#if !s.block}<People {s} />{/if}
-    {#if !s.block || app.ports.length}<Ways {s} />{/if}
     <Version {s} />
+    <!-- Without an AI, the way to one already stands above, beside what is wrong. -->
+    {#if ask.brain || !app.trouble}<AskBand title="Something wrong with {t}?" placeholder="What did you notice?" about={t} suggest={[`Who uses ${t}?`, asks, `What did you do with ${t} last night?`]} />{/if}
+    <!-- Nobody opens a database on its own: its picture says which apps do. -->
+    {#if !s.block}<People {s} />{/if}
     <Data {s} />
-    <Protect {s} wide={!s.admin && !app.purpose} />
-    <Notes {s} />
+    <About {s} />
     {#if (s.admin || s.mine) && app.phase !== "Removing"}<End {s} />{/if}
     <Inside {s} />
     {#if s.recent}<Last text="{headline(s.recent, t)}, {lower(ended(s.recent).label)}, {ago(s.recent.createdAt)}" label={t} did={s.changes} />{/if}
@@ -141,6 +137,9 @@
 {/if}
 
 <style>
+  .dgrid.first {
+    margin-top: var(--s6);
+  }
   .missed {
     margin: var(--s3) var(--pad) 0;
     font-size: var(--t-sm);

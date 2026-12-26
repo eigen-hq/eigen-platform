@@ -51,7 +51,7 @@ test("names the last change as what took an app down, only when it can be taken 
   assert.equal(culprit([upd, change("r", { finishedAt: at(5) })], "memos", at(6))?.name, "upd");
   assert.equal(culprit([upd], "memos", new Date(Date.parse(at(4)) + 30 * 36e5).toISOString()), undefined, "a day later it is something else");
   assert.equal(culprit([upd], "memos"), undefined, "an app that runs");
-  assert.equal(culprit([upd, change("b", { action: "update", finishedAt: at(5), reason: "Undo of upd" })], "memos", at(6)), undefined, "taken back already");
+  assert.equal(culprit([upd, change("b", { action: "update", finishedAt: at(5), reason: "Undo of upd", undoes: "upd" })], "memos", at(6)), undefined, "taken back already");
   assert.equal(culprit([upd], "wiki", at(6)), undefined);
   assert.equal(culprit([upd, change("room", { action: "update", finishedAt: at(5), rollback: { kind: "stays" } })], "memos", at(6))?.name, "upd", "more room after it is in nobody's way");
 });

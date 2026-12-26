@@ -20,6 +20,7 @@ import (
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
@@ -49,11 +50,15 @@ func TestUndoChange(t *testing.T) {
 	}
 	code, body := h.do("POST", "/v0/changes/notes-update-a/undo", "admin", nil)
 	if code != 202 || field(body, "action") != "update" || field(body, "patch", "version") != "1.0" ||
-		field(body, "approval", "decision") != "Approved" || field(body, "approval", "by") != "admin-user" || field(body, "reason") != "Undo of notes-update-a" {
+		field(body, "approval", "decision") != "Approved" || field(body, "approval", "by") != "admin-user" || field(body, "reason") != "Undo of notes-update-a" || field(body, "undoes") != "notes-update-a" {
 		t.Fatalf("undo: %d %v", code, body)
 	}
 	if field(body, "patch", "health", "timeoutSeconds") != 30.0 || field(body, "replace") != nil {
 		t.Errorf("undo patch: %v", body)
+	}
+	var undo cellv1.ChangeRequest
+	if err := h.kube.Get(t.Context(), client.ObjectKey{Name: field(body, "name").(string)}, &undo); err != nil || undo.Labels[cell.LabelUndone] != "1.1" {
+		t.Errorf("the next night does not learn that 1.1 was taken back: %v %v", undo.Labels, err)
 	}
 	if code, _ := h.do("POST", "/v0/changes/"+field(body, "name").(string)+"/undo", "admin", nil); code != 409 {
 		t.Errorf("undo of a change that has not run: %d", code)

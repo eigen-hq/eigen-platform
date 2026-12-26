@@ -13,7 +13,7 @@ Before you start: you need an admin role, and machines with their **Site** and *
 
 ## Choose where it runs
 
-1. Open the app's page, press **Show for technicians** at its end, then **Where it runs**: your sites as lanes, each machine as a tile, and, when a rule holds it there, why.
+1. Open the app's page, press **Where it runs** under **Data and workings**: your sites as lanes, each machine as a tile, and, when a rule holds it there, why.
 2. Press **Change** at the top of it.
 3. Under **Runs in**, keep **Any site** or pick one of your sites. The app then runs and keeps its data only there.
 4. If the app holds sensitive data, pick **Sensitive: trusted machines only** under **Its data**: it then runs only on trusted machines, never beside personal apps.
