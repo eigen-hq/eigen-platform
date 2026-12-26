@@ -18,7 +18,7 @@
   import Icon from "@cell/ui/Icon.svelte";
   import AskBand from "../../ds/page/AskBand.svelte";
   import Head from "../../ds/page/Head.svelte";
-  import { holdsAll } from "../../ds/holds";
+  import { holdsAll } from "@cell/ui/holds";
   import Waiting from "../../ds/page/Waiting.svelte";
   import Last from "../../ds/page/Last.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";

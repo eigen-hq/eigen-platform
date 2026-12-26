@@ -22,38 +22,38 @@ Cut ${title} off from the network
 Put ${title} back on the network
   ${title} wieder mit dem Netz verbinden
 
-Read the help of ${cmd.help.join(" ")} in ${title}
-  In ${title} die Hilfe zu ${cmd.help.join(" ")} lesen
+Look something up in the help of ${title}
+  In der Hilfe von ${title} nachsehen
 
-Run ${argvText(cmd?.argv ?? [])} in ${title}${cmd?.user ? ` as ${cmd.user}` : ""}
-  In ${title}${cmd?.user ? ` als ${cmd.user}` : ""} „${argvText(cmd?.argv ?? [])}“ ausführen
+Delete something in ${title}
+  In ${title} etwas löschen
 
-Use ${k.tool} in ${title}
-  In ${title} das Werkzeug ${k.tool} nutzen
+Look something up in ${title}
+  In ${title} etwas nachsehen
 
-Call ${k.method} ${k.path} in ${title}
-  In ${title} ${k.method} ${k.path} aufrufen
+Add something in ${title}
+  In ${title} etwas hinzufügen
 
-Call ${title}'s own API
-  Die API von ${title} aufrufen
+Change something in ${title}
+  In ${title} etwas ändern
 
-list the folder ${d?.path}
-  den Ordner ${d?.path} auflisten
+Use a tool of ${title} by a rule
+  Nach einer Regel ein Werkzeug von ${title} nutzen
 
-read the file ${d?.path}
-  die Datei ${d?.path} lesen
+Change something in ${title} by a rule
+  Nach einer Regel in ${title} etwas ändern
 
-edit the file ${d?.path}
-  die Datei ${d?.path} ändern
+Look into the files of ${title}
+  In den Dateien von ${title} nachsehen
 
-read its database with ${d?.sql}
-  die Datenbank mit „${d?.sql}“ abfragen
+Change a file of ${title}
+  Eine Datei von ${title} ändern
 
-run ${d?.sql} in its database
-  in der Datenbank „${d?.sql}“ ausführen
+Look into the database of ${title}
+  In der Datenbank von ${title} nachsehen
 
-Reach ${title}'s data directly: ${does[d?.kind ?? ""] ?? "access"}
-  Direkt auf die Daten von ${title} zugreifen${does[d?.kind ?? ""] ? `: ${does[d?.kind ?? ""]}` : ""}
+Change the database of ${title}
+  Die Datenbank von ${title} ändern
 
 Let ${title} do more since its update
   ${title} nach dem Update mehr erlauben
@@ -420,6 +420,9 @@ Backed up first if it keeps backups; they stay in the bucket
 
 Backed up first if it keeps backups; the data stays in the cell for a reinstall
   Wird die App gesichert, gibt es vorher noch ein Backup. Die Daten bleiben hier, falls du sie wieder installierst
+
+(as ${user})
+  (als ${user})
 
 [label] Waiting
   Wartet

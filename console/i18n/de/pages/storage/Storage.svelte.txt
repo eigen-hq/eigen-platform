@@ -136,11 +136,50 @@ Delete ${big(free.bytes)}
 Other ways
   Andere Wege
 
+I recommend: move ${biggest.title || biggest.name} to another machine
+  Ich empfehle: ${biggest.title || biggest.name} auf einen anderen Server umziehen
+
+I recommend: move an app to another machine
+  Ich empfehle: eine App auf einen anderen Server umziehen
+
+The other machines have room. {biggest ? `Of all apps on ${machineName(disks.machine.name)} it takes the most.` : ""} When a disk is full, the apps on it can save nothing new.
+  Auf den anderen Servern ist Platz. {biggest ? `Von allen Apps auf ${machineName(disks.machine.name)} braucht sie am meisten.` : ""} Ist eine Platte voll, können die Apps darauf nichts Neues mehr speichern.
+
+The disk of ${machineName(disks!.machine!.name)} is running short. Move ${biggest!.title || biggest!.name} to another machine that has room.
+  Auf ${machineName(disks!.machine!.name)} wird der Speicherplatz knapp. Zieh ${biggest!.title || biggest!.name} auf einen anderen Server um, der Platz hat.
+
+Move it for me
+  Umziehen lassen
+
+Open {biggest.title || biggest.name}
+  {biggest.title || biggest.name} öffnen
+
 I recommend another machine
   Ich empfehle einen weiteren Server
 
 {Number.isFinite(fill.days) ? `In ${lasts(fill.days)} the storage is full.` : `${fill.pct} % are used.`} Then nothing more can be saved, and backups fail. {canGo ? "Cleaning up alone is not enough." : ""}
   {Number.isFinite(fill.days) ? `In ${lasts(fill.days, "in")} ist der Speicher voll.` : `${fill.pct} % sind belegt.`} Dann lässt sich nichts mehr speichern, und Backups schlagen fehl. {canGo ? "Aufräumen allein reicht nicht." : ""}
+
+Room for a new app
+  Platz für eine neue App
+
+Clean up ${big(canGo)}, and one fits again
+  Räum ${big(canGo)} auf, dann passt wieder eine
+
+Another machine makes room for one
+  Dafür braucht es noch einen Server
+
+You see what it is before anything goes. There is no hurry: what runs keeps its room.
+  Du siehst vorher, was weggeht. Es eilt nicht, denn was läuft, behält seinen Platz.
+
+${canGo ? "Cleaning up alone is not enough." : "There is nothing to clean up."} There is no hurry: what runs keeps its room.
+  ${canGo ? "Aufräumen allein reicht nicht." : "Aufzuräumen gibt es nichts."} Es eilt nicht, denn was läuft, behält seinen Platz.
+
+Show what can go
+  Zeigen, was weg kann
+
+More room
+  Mehr Platz
 
 ${big(fill.size)} of storage
   ${big(fill.size)} Speicher
@@ -249,9 +288,6 @@ in ${lasts(fill.days)}
 
 The last week
   Die letzte Woche
-
-More room
-  Mehr Platz
 
 ${big(files.used)} of ${big(files.limit)} used
   ${big(files.used)} von ${big(files.limit)} belegt

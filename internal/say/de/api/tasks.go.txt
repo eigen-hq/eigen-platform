@@ -139,6 +139,24 @@ worked
 unclear
   unklar
 
+Confirmed
+  Bestätigt
+
+Suspected
+  Vermutet
+
+Ruled out
+  Ausgeschlossen
+
+Found
+  Gefunden
+
+Options
+  Möglichkeiten
+
+Recommended
+  Empfohlen
+
 Change: {change}
   Änderung: {change}
 
@@ -155,6 +173,9 @@ Done when: {unmark}
 // {outcome}: unclear | worked
 Receipt for change {change}: {~outcome}
   Ergebnis der Änderung {change}: {outcome|worked=hat geklappt|didNotWork=hat nicht geklappt|unclear=unklar|{outcome}}
+
+Affected
+  Betroffen
 
 Checked and healthy
   Geprüft und in Ordnung

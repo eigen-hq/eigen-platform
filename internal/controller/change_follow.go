@@ -65,6 +65,9 @@ func news(cr *cellv1.ChangeRequest) string {
 			over = false
 		}
 	}
+	if cr.Status.Phase != cellv1.RunSucceeded {
+		b.WriteString("\nIf you proposed more for the app to run after it, none of that started.")
+	}
 	switch {
 	case cr.Status.Phase != cellv1.RunSucceeded || len(cr.Spec.Checks) == 0:
 	case cr.Status.CheckedFrom == nil:

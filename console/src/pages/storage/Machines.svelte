@@ -40,7 +40,8 @@
   import Extras from "./Extras.svelte";
   import MachineRoom from "./MachineRoom.svelte";
   import MachineSheet from "./MachineSheet.svelte";
-  import { busy, canDeclare, diskFilling, diskSay, head, load as loadOf, pct } from "./machines";
+  import { roomOn } from "./disks";
+  import { busy, canDeclare, diskShort, head, load as loadOf, pct } from "./machines";
   import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
@@ -138,7 +139,8 @@
   const cores = $derived((d?.nodes ?? []).filter((n) => n.ready).reduce((s, n) => s + n.cpu, 0));
   const series = $derived(d ? loadOf([...d.usage.values()], cores) : []);
   const shares = $derived(series.map((p) => p.share));
-  const h = $derived(d ? head(d.nodes, d.cap, (n) => onMachine(d!.health, n.name), shares) : null);
+  const disks = $derived(d ? roomOn(d.cap, [], d.nodes) : null);
+  const h = $derived(d ? head(d.nodes, d.cap, (n) => onMachine(d!.health, n.name), shares, disks) : null);
   $effect(() => dots.set("/machines", h?.dot === "bad" ? "bad" : h?.dot === "warn" || h?.acting ? "warn" : undefined));
   const step = $derived([...(d?.usage.values() ?? [])][0]?.step ?? 300);
   const marks = $derived([...(d?.usage.values() ?? [])].flatMap((u) => (u.actions ?? []).map((a) => ({ at: Date.parse(a.startedAt), label: `${Whom(a.actor, a.actorKind)}: ${a.detail || said(a.action)}`, tone: a.actorKind === "person" ? ("plain" as const) : ("agent" as const) }))));
@@ -164,12 +166,11 @@
   const offers = $derived.by((): (Offer | null | undefined | false)[] => {
     if (!d || !admin) return [];
     const away = d.nodes.find((n) => canDeclare(n));
-    const full = d.nodes.find((n) => n.ready && diskFilling(onMachine(d!.health, n.name), n.name));
     const spare = d.cap?.spare;
     const names = (spare?.apps ?? []).map((a) => d!.apps.find((x) => x.name === a)?.title || a).join(" and ");
     return [
       away && { key: `gone/${away.name}/${away.since}`, say: `${machineName(away.name)} stopped answering ${ago(away.since)}.`, why: "Often it is only switched off or stuck, and a restart brings it back. If it is gone for good, I go on without it.", yes: "See what to do", open: () => show(away.name) },
-      full && { key: `full/${full.name}`, say: `The disk of ${machineName(full.name)} is filling up.`, why: diskSay(full), yes: "See what can go", href: "/storage#clean" },
+      disks?.short && { key: `full/${disks.machine?.name ?? ""}`, say: disks.machine ? `The disk of ${machineName(disks.machine.name)} is running short.` : "The disks are running short.", why: diskShort(disks), yes: "See what helps", href: "/storage" },
       !d.cap?.enough && spare && { key: `spare/${spare.machine}`, say: `If ${machineName(spare.machine)} failed, ${names} would stand still.`, why: `The other machines are ${big(spare.short)} of memory short. One more machine${d.cap?.add?.memory ? ` with ${big(d.cap.add.memory)} or more` : ""} closes the gap.`, yes: "Add a machine", ...more },
       // Short with every machine running: within a budget the cell books by itself (E-661).
       plan?.books && booked && !coming.length && d.cap && !d.cap.enough && !spare && (budget?.over
@@ -205,7 +206,7 @@
   <div class="dgrid top">
     <Offers {offers} about="Machines" />
     <section class="dsec wide"><Fence>
-      <MachineRoom nodes={d.nodes} apps={d.apps} cap={d.cap} filling={d.nodes.filter((n) => diskFilling(onMachine(d!.health, n.name), n.name)).map((n) => n.name)} onopen={show} add={admin ? one : undefined} />
+      <MachineRoom nodes={d.nodes} apps={d.apps} cap={d.cap} filling={disks?.short ? (disks.machine ? [disks.machine.name] : d.nodes.length === 1 ? [d.nodes[0]!.name] : []) : []} onopen={show} add={admin ? one : undefined} />
     </Fence></section>
 
     <AskBand title="Something slow?" placeholder="What would you like to know?" about="Machines" suggest={["Why was everything slow yesterday afternoon?", "Is there room for more apps?", "Which machine can go?"]} />

@@ -241,9 +241,7 @@
   // Whether the card on their use shows, so the last card fills its row.
   const used = $derived([...useOf.values()].some((u) => u.signedIn !== undefined));
 
-  // A change in a few words: a command line stays under Details.
   const first = (t: string) => (/^(.{24,}?[.:;])\s/.exec(t)?.[1]!.replace(/[:;]$/, ".") ?? t).replace(/\s*\([^)]*\)/g, "");
-  const short = (c: Change) => (c.action === "command" ? `Run a command in ${titleOf(c.app)}` : c.action === "call" ? (c.call?.tool ? `Use a tool of ${titleOf(c.app)} by a rule` : `Call the API of ${titleOf(c.app)} by a rule`) : c.action === "direct" ? `Reach the data of ${titleOf(c.app)} directly` : headline(c, titleOf(c.app)));
 
   const newest = $derived(changes.find((c) => c.app));
   // Three here; the rest wait one click away.
@@ -268,7 +266,7 @@
       {#if admin}{@render broken(all ? 99 : 3)}{/if}
       {#each waiting.slice(0, all ? 99 : Math.max(0, 3 - hurt)) as c (c.name)}
         {@const s = said[c.name]}
-        <Row icon="todo" title={short(c)} note={goes(c) || first(plain(c.reason || safety(c)))} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
+        <Row icon="todo" title={headline(c, titleOf(c.app))} note={goes(c) || first(plain(c.reason || safety(c)))} href={s?.word ? `/changes/${encodeURIComponent(c.name)}` : undefined}>
           {#snippet trail()}
             {#if s?.word}<span class="okm"><Icon name="check" size={14} />{s.word}</span>
             {:else}

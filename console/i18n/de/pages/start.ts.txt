@@ -133,8 +133,20 @@ lasts about ${Math.round(days / 30)} months
 lasts years
   reicht Jahre
 
+used; one machine runs short
+  belegt, auf einem Server wird es knapp
+
+used, nearly full
+  belegt, fast voll
+
 used; ${plural(problems.length, "problem")} under the apps
   belegt, ${plural(problems.length, "Problem", "Probleme")} unter den Apps
+
+used, no room for a new app
+  belegt, kein Platz für eine neue App
+
+used
+  belegt
 
 used, ${lasts}
   belegt, ${lasts}
@@ -183,21 +195,6 @@ What does most of it go to?
 
 Can I change the budget?
   Kann ich das Budget ändern?
-
-Read a command's help in ${title}
-  In ${title} die Hilfe zu einem Befehl lesen
-
-Run a command in ${title}${c.command?.user ? ` as ${c.command.user}` : ""}
-  In ${title} einen Befehl ausführen${c.command?.user ? ` als ${c.command.user}` : ""}
-
-Reach ${title}'s data directly
-  Direkt auf die Daten von ${title} zugreifen
-
-Use a tool of ${title} by a rule
-  Nach einer Regel ein Werkzeug von ${title} nutzen
-
-Call ${title}'s API by a rule
-  Nach einer Regel die API von ${title} aufrufen
 
 Bring back one file of ${title}
   Eine Datei von ${title} zurückholen
@@ -274,8 +271,8 @@ Look and update
 Machines and storage
   Server und Speicher
 
-The storage is full in about ${plural(Math.max(1, Math.round(days)), "day")}
-  Der Speicher ist in etwa ${plural(Math.max(1, Math.round(days)), "Tag", "Tagen")} voll
+${room.machine ? `The disk of ${machineName(room.machine.name)}` : "The storage"} is ${days < 14 ? `full in about ${plural(Math.max(1, Math.round(days)), "day")}` : `${room.pct} % full`}
+  ${room.machine ? `Die Platte von ${machineName(room.machine.name)}` : "Der Speicher"} ist ${days < 14 ? `in etwa ${plural(Math.max(1, Math.round(days)), "Tag", "Tagen")} voll` : `zu ${room.pct} % voll`}
 
 ${names(spare.apps.map(sentence))} left ${sizeOf(spare.bytes)} behind when removed. Without that, the room lasts ${roomLasts(spare.days) || "for years"}.
   Nach dem Entfernen von ${names(spare.apps.map(sentence))} sind noch ${sizeOf(spare.bytes)} übrig. Ohne sie reicht der Platz ${roomLasts(spare.days) || "für Jahre"}.

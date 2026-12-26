@@ -32,7 +32,7 @@
   import Talk from "../ds/talk/Talk.svelte";
   import Tile from "../ds/Tile.svelte";
   import TileWait from "../ds/TileWait.svelte";
-  import { holds, roomOf } from "../ds/holds";
+  import { holds, roomOf } from "@cell/ui/holds";
   import { moves } from "../ds/alive";
   import Waiting from "../ds/page/Waiting.svelte";
   import Arcs from "../ds/viz/Arcs.svelte";
@@ -105,6 +105,8 @@
       // Planned work an admin set, or any that holds a failure (E-421).
       planned: nodes.filter((n) => n.planned && (n.planned.kind === "window" || heldBy(h, n.name).length)).map((n) => ({ machine: machineName(n.name), line: plannedLine(n.planned!), apps: n.apps })),
     } as Parts & Data & { alerts?: components["schemas"]["Sensor"] };
+    // The disks are read from both (E-1333): with one of them alone the tile would say something else a moment later.
+    if (due.includes("nodes") && !raw.nodes) delete next.capacity;
     // The layers of protection by the same rule as the Security page, once all of them are known.
     if (!due.some((k) => LAYERS.includes(k))) layered = next.security && layers({ ...next, sensor: next.alerts, behind: behind(next.apps, next.changes), admin });
     next.layers = layered;

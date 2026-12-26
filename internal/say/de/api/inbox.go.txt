@@ -41,25 +41,6 @@ Cut {title} off from the network
 Put {title} back on the network
   {title} wieder mit dem Netz verbinden
 
-Run a command in {title}
-  Einen Befehl in {title} ausführen
-
-Read the help of {help} in {title}
-  In {title} die Hilfe zu {help} lesen
-
-Run {argvText} in {title} as {user}
-  In {title} als {user} „{argvText}“ ausführen
-
-Run {argvText} in {title}
-  In {title} „{argvText}“ ausführen
-
-// {s}: …
-Reach {title}'s data directly: {~s}
-  Direkt auf die Daten von {title} zugreifen: {s}
-
-Reach {title}'s data directly
-  Direkt auf die Daten von {title} zugreifen
-
 Change the settings of {title}
   Die Einstellungen von {title} ändern
 

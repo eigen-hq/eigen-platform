@@ -75,7 +75,7 @@ func TestCallsGoOnlyWhereAsked(t *testing.T) {
 		return map[string]any{"call": map[string]any{"app": "notes", "method": "POST", "path": path, "body": body}}
 	}
 	argv := func(words ...string) map[string]any {
-		return map[string]any{"command": map[string]any{"app": "notes", "argv": words, "effect": "change"}}
+		return map[string]any{"command": map[string]any{"app": "notes", "argv": words, "effect": "change", "says": "Look around"}}
 	}
 	for _, c := range []struct {
 		why  string

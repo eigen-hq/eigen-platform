@@ -17,7 +17,7 @@
   let next = $state(untrack(() => s.newer || (s.app?.version ?? "")));
   let failed = $state<unknown>(null);
   // What the cell found at the registry of its image (E-640).
-  const from = $derived(!app.owner && !app.copyOf ? releases(app.catalog, s.autoUpdate) : null);
+  const from = $derived(!app.owner && !app.copyOf ? releases(app.catalog, s.autoUpdate, s.runs) : null);
   async function ask() {
     const v = next.trim();
     if (s.asking || !v) return;

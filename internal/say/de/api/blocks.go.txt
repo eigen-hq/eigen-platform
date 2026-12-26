@@ -48,3 +48,6 @@ block {id}: step {#step} reads change {name} of app {app}; the task is about {ap
 
 block {id}: step {#step} reads app {app}; the task is about {app2}
   =
+
+Shown
+  Gezeigt

@@ -4,7 +4,7 @@ Asking
 installed from the catalog
   aus dem Katalog installiert
 
-Waits for approval
+Waits for a yes
   Wartet auf ein Ja
 
 ${coming[0]!.title} is on the way.
@@ -15,6 +15,12 @@ ${coming.length} apps are on the way.
 
 I am setting up. You can go on.
   Ich richte alles ein. Du kannst weitermachen.
+
+${unsaid.length === 1 ? `${unsaid[0]!.title} waits` : `${unsaid.length} apps wait`} for a yes.
+  ${unsaid.length === 1 ? `${unsaid[0]!.title} wartet` : `${unsaid.length} Apps warten`} auf ein Ja.
+
+${unsaid.length === 1 ? "It starts" : "They start"} right after it.
+  Danach geht es sofort los.
 
 ${held.length === 1 ? `${held[0]!.title} waits` : `${held.length} apps wait`} for room.
   ${held.length === 1 ? `${held[0]!.title} wartet` : `${held.length} Apps warten`} auf Platz.

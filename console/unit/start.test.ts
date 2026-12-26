@@ -60,6 +60,12 @@ test("storage says how long it lasts, and turns red when it is nearly full", () 
   const full = store(cap(95e9, 1e9));
   assert.equal(full.caption, "full in about 5 days");
   assert.equal(full.state, "bad");
+  // One machine alone, and what the cell's sum does not know: as the pages behind it say (E-1333).
+  const node = (name: string, used: number, diskGrowth?: number) => ({ name, ready: true, disk: 50e9, diskUsed: used, diskGrowth });
+  const on = (c: never, ...nodes: unknown[]) => tiles({ apps: [], changes: [], capacity: c, nodes: nodes as never }, noMark).find((t) => t.key === "store")!;
+  assert.deepEqual([on(cap(58e9, 0), node("a", 46e9, 1e9), node("b", 12e9, 0))].map((t) => [t.caption, t.state]), [["used; one machine runs short", "bad"]]);
+  assert.deepEqual([on(cap(78e9, 0), node("a", 39e9), node("b", 39e9))].map((t) => [t.caption, t.state]), [["used, no room for a new app", undefined]]);
+  assert.equal(on(cap(58e9, 0), node("a", 29e9), node("b", 29e9)).caption, "used", "no pace was measured");
   // The page's one answer says it too, to who can do something about it.
   const waiting = (c: never, admin: boolean) => waits({ apps: [], changes: [], capacity: c }, admin).map((w) => w.question);
   assert.deepEqual(waiting(cap(95e9, 1e9), true), ["The storage is full in about 5 days"]);

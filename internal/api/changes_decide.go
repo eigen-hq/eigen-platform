@@ -178,6 +178,8 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 			return nil // their yes stands, a second one adds nothing (E-692)
 		case decision == "Rejected" && cr.Status.Code == cellv1.CodeNoRoom && cr.Status.Phase == cellv1.RunPending:
 			// An install that waits for room can be let go (E-791).
+		case decision == "Rejected" && cr.Annotations[cellv1.AnnotationAfter] != "" && cr.Status.Phase == cellv1.RunPending:
+			// So can one that waits for the step before it (E-1289).
 		case cr.Spec.Approval.Decision != "":
 			return &Error{Status: http.StatusConflict, Code: "already-decided", Msg: "This change was already decided",
 				Detail:   fmt.Sprintf("%s %s it, so your decision changes nothing.", cr.Spec.Approval.By, strings.ToLower(string(cr.Spec.Approval.Decision))),
@@ -492,6 +494,17 @@ func (s *Server) approving(ctx context.Context, c *Caller, mine func(*cellv1.Cha
 	var t cellv1.Task
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: cr.Spec.Task}, &t); err != nil {
 		return client.IgnoreNotFound(err)
+	}
+	// It joins the line of the task's changes for the app (E-1289), unless it
+	// was made for the app without what one before it sets.
+	if cr.Spec.Action != "install" && !cr.Spec.Command.Reads() && !cr.Spec.Direct.Reads() {
+		before, err := s.changesBefore(ctx, cr.Spec.App, cr.Spec.Task)
+		if err != nil {
+			return err
+		}
+		if before.runs != "" && !before.sets(cr.Spec.Patch) {
+			metav1.SetMetaDataAnnotation(&cr.ObjectMeta, cellv1.AnnotationAfter, before.runs)
+		}
 	}
 	// Its answer, or the letter the conversation went on from (E-1039).
 	var a *cellv1.TaskAnswer

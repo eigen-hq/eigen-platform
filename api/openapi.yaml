@@ -1469,7 +1469,7 @@ paths:
         shell; an interpreter runs a script of the app, never inline code; user
         runs it as that user of the container). It runs when an admin asked for
         it (askedFor) and it deletes nothing, else it waits for one, who reads
-        exactly what runs and the effect you expect. The app is backed up first
+        what it does (says) and, under Details, what runs. The app is backed up first
         and restored when it is not healthy a minute after. The admin may let it
         run by itself from then on; such a command then runs at once, with what
         it printed in output. Several commands, or commands with changes to
@@ -13557,12 +13557,13 @@ components:
     AppCommandRun:
       type: object
       additionalProperties: false
-      required: [argv, effect]
+      required: [argv, effect, says]
       properties:
         argv: {type: array, minItems: 1, maxItems: 32, items: {type: string, maxLength: 1000}, description: "The program and its arguments, run as given."}
         container: {type: string, description: "The container of the app's pods; default app."}
         user: {type: string, description: "A user of the container to run it as, such as www-data."}
         effect: {type: string, enum: [read, add, change, delete], description: "What you expect it to do, for the admin who reads it; it decides nothing."}
+        says: {type: string, maxLength: 120, description: "What it does for the person, as the headline of the card they say yes to: in their language and words, such as \"See who has an account\". Never the command; that stands under Details."}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the command does."}
     Plan:
       type: object
@@ -13628,7 +13629,7 @@ components:
         command:
           type: object
           additionalProperties: false
-          required: [app, argv, effect]
+          required: [app, argv, effect, says]
           description: "A command in the app, as runAppCommand takes it. One that a rule covers and that only reads runs at once with runAppCommand instead."
           properties:
             app: {type: string}
@@ -13636,6 +13637,7 @@ components:
             container: {type: string}
             user: {type: string}
             effect: {type: string, enum: [read, add, change, delete]}
+            says: {type: string, maxLength: 120, description: "What it does for the person, in their language and words, as runAppCommand takes it."}
         operation:
           type: object
           additionalProperties: false
@@ -14520,6 +14522,7 @@ components:
         app: {type: string}
         action: {type: string, enum: [install, update, remove, restore, restart, isolate, reconnect, password, command, direct, call]}
         undoes: {type: string, description: "The change this one takes back (undoChange), by its name."}
+        after: {type: string, description: "The change of the same task this one starts after, by itself: the person asked for both. When that one does not work, this one never starts, so propose what is left again (E-1289)."}
         askedFor: {type: string, description: "The words of the person who asked an agent for it, as they wrote them: their request was the yes (E-690)."}
         whyYou: {type: string, description: "Why an agent's change, or the platform's question, waits for a person, as the rest of the sentence after because (E-690)."}
         catalog: {type: string, enum: [update, rights], description: "What the app's entry in the catalog brings it with this change (E-1170). update: what its version needs beside it, such as a setting or a volume. rights: the platform asks an admin whether the app may do what its version could do more; it works on without that until someone says yes."}
@@ -14564,6 +14567,7 @@ components:
             container: {type: string}
             user: {type: string}
             trusted: {type: boolean, description: "A rule an admin gave the app lets it run by itself; effect is then the rule's."}
+            says: {type: string, description: "What it does for the person, in the agent's words (E-1289). Viewers get none."}
             effect: {type: string, enum: [read, add, change, delete], description: "argv's as the agent expects, or the rule's when trusted; read for help."}
         ruleOffer:
           type: object

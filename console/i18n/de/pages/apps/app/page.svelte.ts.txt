@@ -124,18 +124,6 @@ I ask before each new version from now on.
 New versions come by themselves from now on.
   Neue Versionen kommen ab jetzt von selbst.
 
-Run a command in ${this.title}
-  In ${this.title} einen Befehl ausführen
-
-Use a tool of ${this.title} by a rule
-  Nach einer Regel ein Werkzeug von ${this.title} nutzen
-
-Call the API of ${this.title} by a rule
-  Nach einer Regel die API von ${this.title} aufrufen
-
-Reach the data of ${this.title} directly
-  Direkt auf die Daten von ${this.title} zugreifen
-
 ${t} is cut off from the network.
   ${t} ist vom Netz abgeschnitten.
 

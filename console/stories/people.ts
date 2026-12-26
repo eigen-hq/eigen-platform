@@ -313,6 +313,8 @@ export const registries = () => pull("registries", {});
 export const runsForReal = (namespace: string) => pull("real", { namespace });
 /** Gives the apps that update themselves what they would get tonight. */
 export const tonightsUpdates = () => pull("update", {});
+/** The cell asked a moment ago what the newest version of an app is, and this is it. */
+export const looked = (app: string, newest: string) => pull("looked", { app, newest });
 /** Lets the agents' round begin that comes by itself on a Monday morning, and mails its letter once it is written. */
 export async function mondayMorning(page: Page) {
   const rounds = () => ask<{ running?: string; letter?: { task: string } }>(page, "GET", "/v0/rounds"), before = (await rounds()).letter?.task;

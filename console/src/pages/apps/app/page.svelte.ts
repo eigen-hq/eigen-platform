@@ -21,7 +21,7 @@ import { cutFor, type Alert } from "../../../lib/sensor";
 import { ask } from "../../../shell/ask.svelte";
 import { task } from "../../../lib/task";
 import { ago, localTimes } from "../../../lib/time";
-import { goesBack, isVersion, versionOf } from "../../../lib/updates";
+import { goesBack, isVersion, cameAfter, versionOf } from "../../../lib/updates";
 import type { PageProps } from "../../page";
 import { appBadge } from "../../start";
 import { sentenceEnd } from "../../../lib/text";
@@ -464,7 +464,10 @@ export class AppPage {
   // The catalog's version, for an app that comes from the catalog alone (E-636).
   offered = $derived(this.app?.catalog?.version ?? "");
   /** A release that is out and not taken yet: not long enough out, for what gives it time (E-640). */
-  soon = $derived(this.app?.catalog?.follows?.waiting ?? "");
+  soon = $derived.by(() => {
+    const out = this.app?.catalog?.follows?.waiting ?? "";
+    return out && cameAfter(out, this.runs) ? out : "";
+  });
   newer = $derived(this.app?.catalog?.newer ? this.app.catalog.version : "");
   source = $derived(this.app ? madeBy(this.deploys, this.app.uid) : undefined);
   gitSource = $derived(this.source?.input.kind === "git" && this.source.start && !this.app?.adapted ? this.source : undefined);
@@ -509,8 +512,7 @@ export class AppPage {
   cut = $derived(this.changes.find((c) => c.action === "isolate"));
   returning = $derived(this.changes.some((c) => c.action === "reconnect" && isOpen(c)));
   recent = $derived(this.changes.find((c) => c.phase !== "WaitingForApproval"));
-  // A change in a few words: a command line or a path stays under Details.
-  short = (c: Change) => (c.action === "command" ? `Run a command in ${this.title}` : c.action === "call" ? (c.call?.tool ? `Use a tool of ${this.title} by a rule` : `Call the API of ${this.title} by a rule`) : c.action === "direct" ? `Reach the data of ${this.title} directly` : headline(c, this.title));
+  short = (c: Change) => headline(c, this.title);
   up = $derived(!!this.app && isUp(this.app) && !this.app.cutOff);
 
   // The one sentence, and the line under it.

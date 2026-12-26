@@ -239,7 +239,7 @@ func TestAgentWorksInAppForTheRequester(t *testing.T) {
 	}
 	h.agentTask = ""
 	code, body = h.do("POST", "/v0/plans", "admin", plan)
-	if code != 200 || field(nth(field(body, "steps"), 0), "outcome") != "done" || !strings.HasSuffix(field(nth(field(body, "steps"), 0), "says").(string), ", call DELETE /api/v1/tasks/7") ||
+	if code != 200 || field(nth(field(body, "steps"), 0), "outcome") != "done" || !strings.HasPrefix(field(nth(field(body, "steps"), 0), "says").(string), "Delete something in ") ||
 		!strings.HasPrefix(field(nth(field(body, "steps"), 0), "output").(string), `200 {"id":7`) {
 		t.Fatalf("run: %d %v", code, body)
 	}

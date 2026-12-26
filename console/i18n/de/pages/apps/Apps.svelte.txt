@@ -16,18 +16,6 @@ I would keep ${titleOf(twice.keep)} for ${job?.toLowerCase() ?? "this job"}.
 ${andList(twice.others.map((o) => titleOf(o.app)))} ${twice.others.length === 1 ? "does" : "do"} the same.
   ${andList(twice.others.map((o) => titleOf(o.app)))} ${twice.others.length === 1 ? "macht" : "machen"} dasselbe.
 
-Run a command in ${titleOf(c.app)}
-  In ${titleOf(c.app)} einen Befehl ausführen
-
-Use a tool of ${titleOf(c.app)} by a rule
-  Nach einer Regel ein Werkzeug von ${titleOf(c.app)} nutzen
-
-Call the API of ${titleOf(c.app)} by a rule
-  Nach einer Regel die API von ${titleOf(c.app)} aufrufen
-
-Reach the data of ${titleOf(c.app)} directly
-  Direkt auf die Daten von ${titleOf(c.app)} zugreifen
-
 Looking at your apps
   Ich sehe nach deinen Apps
 

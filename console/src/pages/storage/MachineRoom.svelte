@@ -17,7 +17,7 @@
 
   type S = components["schemas"];
   type Node = S["Node"];
-  let { nodes, apps, cap, filling = [], onopen, add }: { nodes: Node[]; apps: S["App"][]; cap?: S["Capacity"]; /** The machines whose disk the platform warns of (E-612). */ filling?: string[]; onopen: (name: string) => void; /** The free place for one more. */ add?: Snippet } = $props();
+  let { nodes, apps, cap, filling = [], onopen, add }: { nodes: Node[]; apps: S["App"][]; cap?: S["Capacity"]; /** The machines whose disk runs short (E-1333). */ filling?: string[]; onopen: (name: string) => void; /** The free place for one more. */ add?: Snippet } = $props();
 
   const app = (name: string) => apps.find((a) => a.name === name);
   const title = (name: string) => app(name)?.title || name;

@@ -493,10 +493,18 @@ func callSays(app *cellv1.App, c cellv1.AppCall) string {
 		return fmt.Sprintf("In %s, %s: %s", title, readableName(c.Tool), sent)
 	case c.Tool != "":
 		return fmt.Sprintf("In %s, %s", title, readableName(c.Tool))
-	case sent != "":
-		return fmt.Sprintf("In %s, call %s %s: %s", title, c.Method, c.Path, sent)
 	}
-	return fmt.Sprintf("In %s, call %s %s", title, c.Method, c.Path)
+	// The method and the path stay with the step (E-1289).
+	effect := cellv1.EffectChange
+	if reads(c.Method) {
+		effect = cellv1.EffectRead
+	} else if c.Method == http.MethodDelete {
+		effect = cellv1.EffectDelete
+	}
+	if sent != "" {
+		return doesIn(effect, title) + ": " + sent
+	}
+	return doesIn(effect, title)
 }
 
 // toolSays is a call of an app's tool in words for the person who says yes to

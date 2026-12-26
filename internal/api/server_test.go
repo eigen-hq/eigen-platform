@@ -1532,6 +1532,14 @@ func TestAgentCatalogInstallsApplyThemselves(t *testing.T) {
 	if by := install(map[string]any{"catalog": "notes", "name": "wiki", "subdomain": "wiki"}); by != cellv1.PolicyAutonomy {
 		t.Errorf("catalog install: %q", by)
 	}
+	// Its words in other languages stay with the catalog (E-1135) and make it
+	// no other app: every entry that had them waited for a yes (E-1289).
+	was := h.server.Catalog
+	h.server.Catalog = fstest.MapFS{"vault/manifest.yaml": {Data: []byte(vaultEntry)}}
+	if by := install(map[string]any{"catalog": "vault", "name": "wiki", "subdomain": "wiki"}); by != cellv1.PolicyAutonomy {
+		t.Errorf("install of an entry with words: %q", by)
+	}
+	h.server.Catalog = was
 	if by := install(map[string]any{"catalog": "notes", "name": "wiki", "subdomain": "wiki", "groups": []string{"finance"}}); by != "" {
 		t.Errorf("catalog install for other groups: %q", by)
 	}

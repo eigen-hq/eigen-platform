@@ -129,6 +129,60 @@ func TestAskedFor(t *testing.T) {
 	}
 }
 
+// What one request takes runs step by step on its one yes (E-1289): each starts
+// after the one before it, in place of a card of its own.
+func TestOneYesForAllStepsAsked(t *testing.T) {
+	ctx := context.Background()
+	const asks = "Please open Notes to Marketing and pause it. Pause the wiki too."
+	job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job", Annotations: map[string]string{assistantAnnotation: "false"}},
+		Spec:   cellv1.TaskSpec{Kind: "ask", Input: asks, Requester: cellv1.Requester{Kind: "Human", Name: "admin-user", ID: "uid-admin-user"}},
+		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: opsAccount}}
+	notes, wiki := installed("notes", "oidc"), installed("wiki", "oidc")
+	notes.Spec.Access.Groups = []string{"staff"}
+	h := newHarness(t, job, notes, wiki)
+	h.haveGroups("marketing", "finance")
+	h.agentTask, h.asked = "job", asks
+	propose := func(app string, patch map[string]any) (int, any) {
+		t.Helper()
+		return h.do("PATCH", "/v0/apps/"+app, "agent", map[string]any{"patch": patch})
+	}
+	step := func(app string, patch map[string]any, after any) string {
+		t.Helper()
+		code, body := propose(app, patch)
+		if code != 202 || field(body, "approval", "by") != cellv1.PolicyAutonomy || field(body, "after") != after {
+			t.Fatalf("%s %v: %d %v", app, patch, code, body)
+		}
+		return field(body, "name").(string)
+	}
+	open := map[string]any{"access": map[string]any{"groups": []string{"staff", "marketing"}}}
+	first := step("notes", open, nil)
+	second := step("notes", map[string]any{"paused": true}, first)
+	// Another app is nothing the first two hold up.
+	step("wiki", map[string]any{"paused": true}, nil)
+	// Made for how it is now, this would close Notes to Marketing again.
+	if code, body := propose("notes", map[string]any{"access": map[string]any{"groups": []string{"marketing"}}}); code != 409 || !strings.Contains(fmt.Sprint(body), second) {
+		t.Errorf("a second change of the same setting: %d %v", code, body)
+	}
+	// What nobody asked for still waits for a yes while they run.
+	h.asked = ""
+	if code, body := propose("notes", map[string]any{"backup": map[string]any{"schedule": "weekly"}}); code != 202 || field(body, "approval", "decision") != nil || field(body, "after") != nil {
+		t.Errorf("a change of the agent's own: %d %v", code, body)
+	}
+	// And after a no to one of them, so does the rest.
+	h.asked = asks
+	var cr cellv1.ChangeRequest
+	if err := h.kube.Get(ctx, client.ObjectKey{Name: second}, &cr); err != nil {
+		t.Fatal(err)
+	}
+	cr.Spec.Approval, cr.Status.Phase = cellv1.Approval{Decision: "Rejected", By: "admin-user"}, cellv1.RunRejected
+	if err := h.kube.Update(ctx, &cr); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := propose("notes", map[string]any{"paused": true}); code != 202 || field(body, "approval", "decision") != nil {
+		t.Errorf("after a no: %d %v", code, body)
+	}
+}
+
 // A plan the admin asked for in full runs at once, as them; one with more
 // in it waits (E-690).
 func TestPlanAsked(t *testing.T) {
