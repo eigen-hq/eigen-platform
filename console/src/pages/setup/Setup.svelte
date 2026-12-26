@@ -255,7 +255,7 @@
             <h1 bind:this={title} tabindex="-1">{moves ? moves : target?.configured ? "Which cell should come here?" : "Where does your old cell keep its copies?"}</h1>
             <p class="why">{move?.run ? (halted ? "Below you see what stopped it, and start it again." : gaps && !moving ? "Below you see what is missing and why." : "Go on here; the move does not need you.") : target?.configured ? "I bring its apps, people, mail and knowledge. You see what comes before anything changes." : "Name the same place here, and I find the old cell in it. From then on this cell keeps its own copies there too."}</p>
             <div class="dsec">
-              {#if target?.configured || move?.run}<MoveSheet bring />{:else if target}<TargetSheet {target} admin asks onchanged={async () => {}} />{/if}
+              {#if target?.configured || move?.run}<MoveSheet bring />{:else if target}<TargetSheet {target} admin asks existing onchanged={async () => {}} />{/if}
             </div>
             <div class="act">
               {#if move?.run}<button class="b p big" onclick={() => go(goesOn(on.steps, true))}>Go on</button>{:else}<button class="b big" onclick={() => go("hello")}><Icon name="back" size={14} />Start fresh instead</button>{/if}

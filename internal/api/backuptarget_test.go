@@ -3,6 +3,8 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -132,6 +134,25 @@ func TestBackupTarget(t *testing.T) {
 	}
 	if req.StringData["privateNetwork"] != "true" || req.StringData["endpoint"] != "http://10.0.0.5:9000" {
 		t.Errorf("private request: %v", req.StringData)
+	}
+
+	// No bucket named: the cell makes one of its own (E-1327).
+	if err := h.kube.Delete(context.Background(), &req); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.kube.Create(context.Background(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-config"}, Data: map[string]string{"domain": "müller-bau.example.org"}}); err != nil {
+		t.Fatal(err)
+	}
+	own := with("bucket", "")
+	delete(own, "bucket")
+	if code, body := h.do("PUT", "/v0/backup-target", "admin", own); code != 202 || !regexp.MustCompile(`\.com/[a-z0-9-]+-backups-[a-z0-9]{6}/cell$`).MatchString(fmt.Sprint(field(body, "check", "target"))) {
+		t.Fatalf("own bucket: %d %v", code, body)
+	}
+	if err := h.kube.Get(context.Background(), client.ObjectKey{Namespace: "cell-system", Name: cell.BackupTargetRequest}, &req); err != nil {
+		t.Fatal(err)
+	}
+	if req.StringData[cell.BucketMakeKey] != "true" {
+		t.Errorf("own bucket request: %v", req.StringData)
 	}
 
 	// A Storage Box over SFTP.

@@ -199,7 +199,9 @@ func (b BackupTarget) Fails() bool {
 const (
 	BackupPlaces = "backup-places"
 	// A place's request is a BackupTargetRequest with these keys too.
-	PlaceRequestKey  = "place"
+	PlaceRequestKey = "place"
+	// BucketMakeKey: the bucket is the cell's own, and the check makes it (E-1327).
+	BucketMakeKey    = "make"
 	PlaceTitleKey    = "title"
 	PlaceRemoveKey   = "remove"
 	CopyRunning      = "copying"

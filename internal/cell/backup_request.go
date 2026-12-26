@@ -3,6 +3,7 @@ package cell
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
@@ -77,6 +78,19 @@ var (
 	hostName    = regexp.MustCompile(`^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$`)
 	domainName  = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 )
+
+// NewBucket is the name of a bucket the cell makes for itself (E-1327): after
+// its domain, with an end nobody else has, since everyone at a storage
+// provider shares the names.
+func NewBucket(domain string) string {
+	name := strings.Trim(notInBucket.ReplaceAllString(strings.ToLower(domain), "-"), "-")
+	if len(name) > 40 {
+		name = strings.TrimRight(name[:40], "-")
+	}
+	return strings.TrimPrefix(name+"-backups-", "-") + strings.ToLower(rand.Text()[:6])
+}
+
+var notInBucket = regexp.MustCompile(`[^a-z0-9]+`)
 
 // configSyntax holds what rclone's config parser reads as more than the
 // value itself: quotes it strips, %(name)s it fills in, comments.

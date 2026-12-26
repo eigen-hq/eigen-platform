@@ -131,9 +131,14 @@ story("A5", async ({ must, as, skip }) => {
   const place = (await (await api(page, "GET", "/v0/backup-target")).json()) as { configured: boolean };
   skip(place.configured, "the backups have a place already");
   await page.goto("/setup#backups");
+  await must("She reads which place to take, what it costs and where its two keys are.", async () => {
+    await expect(page.getByText("I recommend online storage at Hetzner")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open Hetzner" })).toBeVisible();
+    await expect(page.getByLabel(/^The (upper|lower) one/)).toHaveCount(2);
+  });
+  await page.getByRole("button", { name: "I have room elsewhere" }).click();
   await page.getByText("Another service", { exact: true }).click();
   await page.getByLabel("Endpoint").fill("https://s3.provider.example");
-  await page.getByLabel("Bucket (the folder there)").fill("mueller-bau");
   const use = async (secret: string) => {
     await page.getByLabel("Access key").fill("mueller-bau");
     await page.getByLabel("Secret key").fill(secret);
@@ -144,10 +149,12 @@ story("A5", async ({ must, as, skip }) => {
     await use("a-wrong-key");
     await expect(page.locator("main").getByText(/It does not accept the access key or password/)).toBeVisible({ timeout: 60_000 });
   });
-  await must("With the right one the cell checks the place and says when the first backup comes.", async () => {
+  await must("With the right one the cell makes its folder there, checks it and says when the first backup comes.", async () => {
     await page.getByRole("button", { name: "Try another place" }).click();
     await use("the-right-key");
     await expect(page.locator("main").getByText(/^That place works\. The first copy goes there right away/)).toBeVisible({ timeout: 60_000 });
+    const { bucket } = (await (await api(page, "GET", "/v0/backup-target")).json()) as { bucket?: string };
+    expect(bucket).toMatch(/^mueller-bau-cell-example-backups-[a-z0-9]{6}$/);
   });
   await must("The emergency sheet is offered.", async () => {
     await page.goto("/backups");

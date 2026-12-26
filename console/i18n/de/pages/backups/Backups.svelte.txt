@@ -76,12 +76,6 @@ The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.
 The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.
   Die Kopie unserer Backups bei ${placeTitle(p)} ist seit ${when(p.late ?? p.added)} nicht aktuell. Schau nach, warum, und bring es mit mir in Ordnung.
 
-All copies lie in one place.
-  Alle Kopien liegen an einem einzigen Ort.
-
-If the company that keeps them fails or closes your account, every copy is gone.
-  Fällt die Firma aus, bei der sie liegen, oder sperrt sie dein Konto, ist jede Kopie weg.
-
 ${r.path ? `A file of ${title(r.app)}` : title(r.app)} was brought back from a backup, ${ago(r.createdAt)}.
   Zuletzt kam ${r.path ? `eine Datei von ${title(r.app)}` : title(r.app)} aus einem Backup zurück (${ago(r.createdAt)}).
 

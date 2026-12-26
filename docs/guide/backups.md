@@ -12,25 +12,23 @@ The cell copies every company app's data on a schedule, but only once you tell i
 
 Before you start: you need an admin role and a place for the copies with its own login. Any of these works:
 
-- Online storage (S3): a folder at Hetzner Object Storage, AWS, MinIO or another S3 service. They call the folder a bucket, and give you two keys to it that work like a user name and a password: the access key and the secret key. They have to allow reading, writing and deleting.
+- Online storage (S3): a folder at Hetzner Object Storage, AWS, MinIO or another S3 service. You need only two keys from them, which work like a user name and a password: the access key and the secret key. The cell makes its own folder there, which they call a bucket.
 - SFTP or a Hetzner Storage Box: a server you reach over SSH, with a password or an SSH key.
 - WebDAV: a folder on Nextcloud, ownCloud or another WebDAV server, with a user and password.
 - SMB: a share on a NAS or file server in your own network.
 
 ## No place yet
 
-The simplest one is online storage at a company that offers it: it is away from your machine, and nobody has to look after it. At Hetzner it takes a few minutes; the first setup of a cell leads through the same steps.
+The simplest one is online storage at a company that offers it: it is away from your machine, and nobody has to look after it. The console recommends Hetzner, a German company, where up to 1 TB costs about €6.50 a month plus VAT. It takes some ten minutes, and you need no name, address or region from there, only two keys:
 
 1. Sign in at `https://console.hetzner.com`, or make an account, and open a project.
-2. Under Object Storage press Create Bucket: a bucket is what they call an online folder. Take a location near you and "Private". The name must be one nobody else has, such as `mueller-bau-backups-x7k2`.
-3. In the same project open Security, then S3 Credentials, and press Generate credentials. You get an access key and a secret key. Copy both right away: the secret one shows only once.
-
-In the first setup, paste both and press **Use this place**. Later you enter them as below.
+2. Open Security, then S3 Credentials, and press Generate credentials. You get an access key, the upper one, and a secret key, the lower one. Leave that page open until both are in the cell: the secret one shows only once.
+3. Paste both into the form and press **Use this place** in the first setup, or **Check and use** later. The cell makes its folder there and puts the copies in it.
 
 ## Set the target
 
 1. Open Backups, `https://console.{{domain}}/backups`, and press **Choose a place** in the picture. It opens **Where the backups go**; press **Set a target** there.
-2. Choose the **Kind** and fill in what the form asks for: for **Online storage (S3)** the **Provider**, **Bucket**, **Access key** and **Secret key**; for SFTP the server and a **Password** or an **SSH key**; for WebDAV the folder's **URL**; for SMB the **Address** and **Share**.
+2. Without a place yet, follow the three steps the form shows. With one, press **I have room elsewhere**, say **Where do you have room?** and fill in what the form asks for: for **Online storage** the **Provider** and the two keys; for SFTP the server and a **Password** or an **SSH key**; for WebDAV the folder's **URL**; for SMB the **Address** and **Share**.
 3. Press **Check and use**. The cell writes a small test file to the target, reads it back and deletes it. This takes a few seconds, at most two minutes.
 
 Result: the target shows **in use**, and the picture under **Copies** shows it as the first copy. From now on each app with data is backed up on its schedule, daily unless its maker set another. To have copies right away, see Guide: Back up now, or keep a backup.
@@ -50,7 +48,7 @@ One place outside the cell is enough to survive a lost machine. A second place a
 Before you start: online storage (S3) in another place than the target, with keys that may read, write and delete in it. Another provider or location works, and so does a machine in your office that runs an S3 server.
 
 1. Under **Copies** on Backups, press **Add a place**.
-2. Under **What do you call it?** give it a name people recognize, such as Office NAS. Pick **Hetzner Object Storage** and its **Location**, or **Another service** and its **Endpoint**; then the **Bucket**, **Access key** and **Secret key**. For a machine in your office reached over plain `http`, tick that it is on your own network.
+2. Pick **Hetzner Object Storage**, or **Another service** and its address, and paste the two keys. The cell makes the folder there itself; **Change** lets you name one that exists. For a machine in your office reached over plain `http`, tick that it stands in your own network.
 3. Press **Check and add**. The cell checks the place as it checks a target, then keeps it. The backup target stays as it is.
 
 Result: the picture under **Copies** shows the place next to the target. Once the backups of a night are done, the cell copies them to every place, and each place shows a check with the time of its last complete copy. Press a place to see what it holds, or **Remove this place** to stop the copies; what it holds stays there.
@@ -58,13 +56,13 @@ Result: the picture under **Copies** shows the place next to the target. Once th
 If the cell is lost, your emergency sheet brings it back from the target. If the target is gone as well, install the new cell with your backup key and one of the places as its backup target: the place holds the same backups, so the new cell brings the apps back from them (Guide: Bring a lost cell back). If only the target is lost, the apps keep running: set a new target, and the places keep the copies made so far.
 
 
-- **The new target did not pass**: the cell could not use the target, so nothing changed, and the line under it says why. Usually a wrong key or secret, a bucket or folder that does not exist, a key that may only read, a wrong port (a Storage Box answers on 23 with SSH support on, else on 22), or a firewall. Fix it and press **Check and use** again.
+- **The new target did not pass**: the cell could not use the target, so nothing changed, and the line under it says why. Usually a wrong key or secret, a folder that does not exist, a key that may not make a folder or may only read, a wrong port (a Storage Box answers on 23 with SSH support on, else on 22), or a firewall. Fix it and press **Check and use** again.
 - **check failed** on the target in use, and the top of Backups says so, with **Open the target**: the cell can no longer reach it, for example because a key expired, the bucket was deleted or the target is full. The line under it says which of these it is and what to do. Fix it at the target; the cell checks again within 10 minutes.
 - An SMB address is refused: SMB is not safe over the internet, so the cell takes only an address in your private network.
 
 ## Details
 
-- What each kind asks for: S3 with **Hetzner Object Storage** (its **Location**) or **Another service** (its **Endpoint** and an optional region); SFTP with **Hetzner Storage Box** (a user such as `u123456`) or **Another SFTP server** (host, port, user), signing in with a password or a private key without a passphrase whose public key is already on the server; WebDAV with the server type (**Nextcloud**, **ownCloud** or **Another**); SMB with **Port** (445) and an optional **Domain** such as `WORKGROUP`.
+- What each kind asks for: S3 with **Hetzner Object Storage** or **Another service** (its **Endpoint**). **Change** opens what is decided for you: the **Location** at Hetzner, an optional region elsewhere, and a bucket you have there already. Without one the cell makes a bucket named after its domain, such as `mueller-bau-de-backups-x7k2qa`, which the keys must be allowed to; SFTP with **Hetzner Storage Box** (a user such as `u123456`) or **Another SFTP server** (host, port, user), signing in with a password or a private key without a passphrase whose public key is already on the server; WebDAV with the server type (**Nextcloud**, **ownCloud** or **Another**); SMB with **Port** (445) and an optional **Domain** such as `WORKGROUP`.
 - Every kind takes an optional folder. Empty means a folder named after the cell's domain, so several cells can share one bucket.
 - Plain `http` without TLS is refused unless you tick that it is on a private network on purpose, and then only to a private address.
 - SFTP trusts the server's host key it reads at the check, and only that one (`Trusts host key` on the page). Compare its fingerprint with the one your provider shows.

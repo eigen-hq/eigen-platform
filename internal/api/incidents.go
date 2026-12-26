@@ -117,6 +117,7 @@ func (s *Server) incidents(ctx context.Context, now time.Time) (map[string]incid
 		a.Key, a.StartedAt, a.ActorKind, a.Actor = keyOf(about, since), since.UTC(), store.ByOperator, operator
 		out[about] = incident{Action: a, counts: counts}
 	}
+	planned := slices.ContainsFunc(st.Findings, func(f health.Finding) bool { return f.Planned != "" })
 	byName := map[string]*cellv1.App{}
 	for i := range apps.Items {
 		a := &apps.Items[i]
@@ -128,7 +129,7 @@ func (s *Server) incidents(ctx context.Context, now time.Time) (map[string]incid
 			continue
 		}
 		why, _ := cell.PlainCause(ready.Message)
-		note("app/"+a.Name, ready.LastTransitionTime.Time, isDown(a), store.Action{Action: noticeOutage, Targets: []string{"app/" + a.Name},
+		note("app/"+a.Name, ready.LastTransitionTime.Time, isDown(a) || !planned && silent(a, ready, now), store.Action{Action: noticeOutage, Targets: []string{"app/" + a.Name},
 			Detail: fmt.Sprintf("%s is down: %s.", titleOf(a), strings.TrimSuffix(why, "."))})
 	}
 	for _, f := range st.Findings {
@@ -190,6 +191,17 @@ func (s *Server) incidents(ctx context.Context, now time.Time) (map[string]incid
 		note("alert/"+al.Name, cmp.Or(v.FirstAt, new(al.CreationTimestamp.UTC())).UTC(), true, a)
 	}
 	return out, nil
+}
+
+// restartTakes is how long an app may be away for a restart: that is no outage.
+const restartTakes = 30 * time.Second
+
+// silent says that nobody can use an app for longer than a restart takes,
+// though the operator still waits for it to come back (E-1329): people miss it
+// from now on, and Start says so. While something changes it, or only its
+// certificate or the sign-in in front of it is on its way, it is as expected.
+func silent(a *cellv1.App, ready *metav1.Condition, now time.Time) bool {
+	return a.Status.Phase == cellv1.PhaseReady && ready.Reason == "Unhealthy" && now.Sub(ready.LastTransitionTime.Time) >= restartTakes
 }
 
 // alertBecame says what was done about an alert, by its state.

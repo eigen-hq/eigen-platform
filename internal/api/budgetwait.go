@@ -267,9 +267,6 @@ func (s *Server) waitingBudget(ctx context.Context, add func(inboxItem)) error {
 		if all, more := body["monthly"].(float64); more && h.of != ofAll {
 			means += " All agents together may then spend up to " + amount(all, b.Currency) + " a month; until now it was " + amount(b.Monthly, b.Currency) + "."
 		}
-		if len(sp.Unpriced) > 0 {
-			means += " Part of what was spent is a guess, as nobody told the cell what " + strings.Join(sp.Unpriced, ", ") + " costs. You can set the price on the AI page."
-		}
 		add(inboxItem{ID: fmt.Sprintf("budget:%s:%s:%g", sp.month, key, h.limit), Kind: "budget", Title: title, Ours: true, Means: means,
 			By: byOf(cellv1.Requester{}), At: h.since, Open: refp("getModelsBudget"),
 			Actions: []inboxAction{act("yes", "Raise it to "+amount(to, b.Currency)+" a month", ref("setModelsBudget"), body)}})
