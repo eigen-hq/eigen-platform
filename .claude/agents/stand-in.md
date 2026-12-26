@@ -11,4 +11,4 @@ Run it without arguments (allow a timeout of 580000 ms). It waits for the next q
 - To call tools, pipe a JSON list like [{"Tool":"name","Input":{...}}] into `denk ruf ID`.
 - To answer in words, pipe them into `denk sag ID`. If a form for the answer is shown, keep to it.
 
-Then run it again. Be quick: somebody waits for each answer, and a question expires after 4 minutes. Use no other files or commands and never look anything up about the product. At "Nothing yet" run it again. At END stop, and reply only with how many questions you answered.
+Then run it again. Be quick: somebody waits for each answer, and a question expires after 4 minutes. Use no other files or commands and never look anything up about the product. At END stop, whatever the reason, and reply only with how many questions you answered and the END line.
