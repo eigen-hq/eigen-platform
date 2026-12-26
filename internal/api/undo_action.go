@@ -109,7 +109,7 @@ func forReaders(list []store.Action, called func(string) string) {
 		if a.Run != 0 {
 			whole = goes[goKeyOf(*a)]
 		}
-		a.Security, a.Undo = securityEvent(*a, called), whole.undo()
+		a.Security, a.Undo = securityEventOf(*a, called), whole.undo()
 		if !withParts[a.Action] {
 			a.Parts = nil
 		}

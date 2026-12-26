@@ -560,13 +560,22 @@ story("B15", async ({ must, as, undo }) => {
 });
 
 story("B16", async ({ must, as, browser }) => {
-  await has(browser, "crm", "erp");
-  const page = await as(jonas), mail = `kontakt-${Date.now()}@winter.example`;
+  await has(browser, "crm", "erp", "hr", "service"); // side by side, as in a real cell: one app must not hold up another's question
+  const page = await as(jonas), stamp = Date.now(), name = `Bäckerei Winter ${stamp}`, mail = `kontakt-${stamp}@winter.example`;
   await within(page, "erp", "updateCompany", { change: { seller: { street: "Werkstraße 3", zip: "50667", city: "Köln", taxNumber: "214/5678/0123", vatId: "DE136695976", iban: "DE02120300000000202051" } } });
-  const { id } = await within<{ id: number }>(page, "crm", "createCompany", { name: `Bäckerei Winter ${Date.now()}`, street: "Markt 2", zip: "50667", city: "Köln", billingMail: mail });
-  await within(page, "crm", "createPerson", { companyId: id, name: "Nele Winter", mails: [mail] });
   const theirs = async () => (await mailsTo({ mail })).length;
-  await within(page, "crm", "writeOffer", { companyId: id, title: "Oven", lines: [{ title: "Repair of the oven", qty: 1, unit: "flat", price: 48000 }] });
+  await modelSays(
+    `${name} just called`,
+    { calls: [{ tool: "createCompany", input: { name, street: "Markt 2", zip: "50667", city: "Köln", billingMail: mail } }] },
+    { calls: [{ tool: "createPerson", input: { companyId: name, name: "Nele Winter", mails: [mail] } }, { tool: "addMoment", input: { companyId: name, kind: "call", dir: "them", text: "They want their oven repaired, for 480 euros." } }] },
+    { calls: [{ tool: "writeOffer", input: { companyId: name, title: "Oven", lines: [{ title: "Repair of the oven", qty: 1, unit: "flat", price: 48000 }] } }] },
+    { calls: [{ tool: "sendOffer", input: { companyId: name } }] },
+    { text: "The offer is ready. With your yes it goes out." },
+  );
+  await within(page, "crm", "say", { text: `${name} just called, they want their oven repaired for 480 euros. Send them the offer to ${mail}.` });
+  const found = async () => (await within<{ proposals: { op: string; ref: string }[] }>(page, "crm", "listProposals")).proposals.find((p) => p.op === "doElsewhere")?.ref ?? "";
+  await expect.poll(found, { timeout: 30_000 }).toMatch(/^company\//);
+  const id = (await found()).slice("company/".length);
   await page.goto(`${app("crm")}/companies/${id}`);
   const card = page.getByRole("article").filter({ hasText: mail });
   await must("The mail with the offer lies in front of him, beside the customer, and nothing has left yet.", async () => {

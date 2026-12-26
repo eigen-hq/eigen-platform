@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -124,7 +125,7 @@ func TestGatewayConfig(t *testing.T) {
 	if conf.Config.Logging.Format != "json" || conf.FrontendPolicies.AccessLog.Add["cell.user"] != "jwt.preferred_username" || conf.FrontendPolicies.AccessLog.Add["cell.client"] != "jwt.azp" {
 		t.Errorf("access log: %s", out)
 	}
-	if len(conf.Routes) != 4 || conf.Gateways["default"].Port != 3000 {
+	if len(conf.Routes) != 6 || conf.Gateways["default"].Port != 3000 {
 		t.Fatalf("routes: %s", out)
 	}
 	// The listener for the API: one route per app, without the token checks.
@@ -155,6 +156,10 @@ func TestGatewayConfig(t *testing.T) {
 		{[]string{"/mcp", "/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server"},
 			[]string{"cell-api=http://cell-api.cell-system.svc.cluster.local:80/v0/mcp"}, "conditional", ""},
 		{[]string{"/mcp/apps"}, []string{"journal=http://journal.app-journal.svc.cluster.local:5230/mcp", "notes=http://notes.app-notes.svc.cluster.local:5230/mcp"}, "always", "failOpen"},
+		// Each alone too, so an app that speaks only an older MCP does not
+		// hold the others to it (E-1157).
+		{[]string{"/mcp/apps/journal"}, []string{"journal=http://journal.app-journal.svc.cluster.local:5230/mcp"}, "always", ""},
+		{[]string{"/mcp/apps/notes"}, []string{"notes=http://notes.app-notes.svc.cluster.local:5230/mcp"}, "always", ""},
 	} {
 		got := conf.Routes[2+i]
 		var paths, targets []string
@@ -197,8 +202,18 @@ func TestGatewayConfig(t *testing.T) {
 			t.Errorf("target %s keeps the token: %+v", tg.Name, tg.Pol)
 		}
 	}
+	// An app's own way is the shared one without the others: the same token
+	// for it, the same rule.
+	alone := map[string][]string{}
+	for i, app := range []string{"journal", "notes"} {
+		own := conf.Routes[4+i]
+		if !reflect.DeepEqual(own.Backends[0].MCP.Targets[0], between.Backends[0].MCP.Targets[i]) {
+			t.Errorf("%s alone: %+v", app, own.Backends[0].MCP.Targets[0])
+		}
+		alone[app] = own.Policies.MCPAuthorization.Rules
+	}
 	issuer, jwks := "https://auth.cell.test/realms/cell", "http://keycloak.cell-system.svc.cluster.local:8080/realms/cell/protocol/openid-connect/certs"
-	for _, route := range []int{2, 3} {
+	for _, route := range []int{2, 3, 4, 5} {
 		route := conf.Routes[route]
 		// The login check is the route's only token check: the gateway turns
 		// it into a jwtAuth, which a jwtAuth of the route's own would replace
@@ -225,11 +240,7 @@ func TestGatewayConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	allowed := func(target string, claims map[string]any) bool {
-		rules := between.Policies.MCPAuthorization.Rules
-		if target == "cell-api" {
-			rules = theirs.Policies.MCPAuthorization.Rules
-		}
+	allowed := func(rules []string, target string, claims map[string]any) bool {
 		for _, rule := range rules {
 			ast, iss := env.Compile(rule)
 			if iss.Err() != nil {
@@ -293,8 +304,17 @@ func TestGatewayConfig(t *testing.T) {
 		{"notes", map[string]any{"azp": "gone", "scope": "profile " + keycloak.AppToolsScope}, false},
 		{"cell-api", map[string]any{"azp": "cell-assistant-x", "scope": "openid cell-app-toolsx"}, true},
 	} {
-		if got := allowed(c.target, c.claims); got != c.want {
+		rules := between.Policies.MCPAuthorization.Rules
+		if c.target == "cell-api" {
+			rules = theirs.Policies.MCPAuthorization.Rules
+		}
+		if got := allowed(rules, c.target, c.claims); got != c.want {
 			t.Errorf("%s for %v: allowed %v, want %v", c.target, c.claims, got, c.want)
+		}
+		for app, rules := range alone {
+			if got := allowed(rules, c.target, c.claims); got != (c.want && c.target == app) {
+				t.Errorf("%s on the way of %s alone for %v: allowed %v", c.target, app, c.claims, got)
+			}
 		}
 	}
 }
