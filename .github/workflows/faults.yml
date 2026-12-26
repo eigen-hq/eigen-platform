@@ -1,0 +1,60 @@
+# What the tests are worth: plants small mistakes into the code and looks which
+# tests notice (test/faults). Takes hours, so only when somebody asks.
+name: faults
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-r2tw0o]
+    paths: [test/faults/**, .github/workflows/faults.yml]
+permissions:
+  contents: read
+concurrency:
+  group: faults-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  faults:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - { name: small, packages: rest }
+          - { name: cell, packages: ./internal/cell, by: "./internal/api,./internal/controller", args: "-each 1m" }
+          - { name: libs, packages: ./internal/appdata ./internal/health ./internal/stalwart ./internal/keycloak ./internal/store ./internal/agent ./api/v1alpha1 ./internal/say ./internal/notify ./internal/oci ./internal/mailcheck ./internal/device, by: "./internal/api,./internal/controller", args: "-each 30s -for 25m" }
+          - { name: api-1, packages: ./internal/api, args: "-shard 1/5" }
+          - { name: api-2, packages: ./internal/api, args: "-shard 2/5" }
+          - { name: api-3, packages: ./internal/api, args: "-shard 3/5" }
+          - { name: api-4, packages: ./internal/api, args: "-shard 4/5" }
+          - { name: api-5, packages: ./internal/api, args: "-shard 5/5" }
+          - { name: controller-1, packages: ./internal/controller, args: "-shard 1/5" }
+          - { name: controller-2, packages: ./internal/controller, args: "-shard 2/5" }
+          - { name: controller-3, packages: ./internal/controller, args: "-shard 3/5" }
+          - { name: controller-4, packages: ./internal/controller, args: "-shard 4/5" }
+          - { name: controller-5, packages: ./internal/controller, args: "-shard 5/5" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Plant and look
+        env:
+          PACKAGES: ${{ matrix.packages }}
+          BY: ${{ matrix.by }}
+          ARGS: ${{ matrix.args }}
+        run: |
+          set -uo pipefail
+          export KUBEBUILDER_ASSETS="$(go tool setup-envtest use 1.37.0 --bin-dir "$PWD/bin/envtest" -p path)"
+          go build -o /tmp/faults ./test/faults
+          mkdir -p /tmp/out
+          if [ "$PACKAGES" = rest ]; then
+            PACKAGES=$(go list -f '{{if or .TestGoFiles .XTestGoFiles}}{{if .GoFiles}}{{.ImportPath}}{{end}}{{end}}' ./... | grep -vE '/internal/(api|controller|cell|appdata|health|stalwart|keycloak|store|agent|say|notify|oci|mailcheck|device)$|/api/v1alpha1$|/test/')
+          fi
+          for p in $PACKAGES; do
+            sudo env "PATH=$PATH" "HOME=$HOME" GOFLAGS=-buildvcs=false "KUBEBUILDER_ASSETS=$KUBEBUILDER_ASSETS" \
+              /tmp/faults -for 5h $ARGS ${BY:+-by "$BY"} -o "/tmp/out/$(basename "$p").json" "$p" 2>&1 | tail -n 60
+          done
+          ls -la /tmp/out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: "faults-${{ matrix.name }}", path: /tmp/out, retention-days: 14 }
