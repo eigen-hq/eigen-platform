@@ -97,6 +97,25 @@ func securityWords(a store.Action, who string, called func(string) string) strin
 			out = append(out, called(u)+" is no admin any more, taken off the list by "+who)
 		}
 		return cmp.Or(strings.Join(out, ", and "), "The list of admins was changed by "+who)
+	// A plan or a proposal an agent runs keeps the admin move in its parts
+	// (E-1352): joinGroup and leaveGroup into the admins say it the way
+	// changeGroupMembers does above.
+	case (a.Action == partJoins || a.Action == partLeaves) && slices.Contains(a.Targets, "group/"+GroupAdmins):
+		if mine {
+			if a.Action == partJoins {
+				return "" // a new admin hears it from whoever did it
+			}
+			return "You are no admin any more, taken off the list by " + who
+		}
+		word := " is a new admin, added by "
+		if a.Action == partLeaves {
+			word = " is no admin any more, taken off the list by "
+		}
+		var out []string
+		for _, u := range them {
+			out = append(out, u+word+who)
+		}
+		return cmp.Or(strings.Join(out, ", and "), "The list of admins was changed by "+who)
 	// Only from the identity's own console (importIdentityChanges).
 	case a.Action == "grantIdentityRights":
 		return say("%s may now manage how everyone signs in, allowed by %s", "You may now manage how everyone signs in, allowed by %s")
@@ -163,8 +182,71 @@ func newAdmins(a store.Action) []string {
 	case "changeGroupMembers":
 		came, _ := adminsMoved(a)
 		return came
+	case partJoins:
+		if slices.Contains(a.Targets, "group/"+GroupAdmins) {
+			return accountsOf(a)
+		}
 	}
 	return nil
+}
+
+// partAsAction reads a part of a call that carried out several things as an
+// action of its own: by the part's own name and targets, but the actor,
+// task and time of the call it was part of. The detail of that call is about
+// the call, not the part, so it is dropped; only whether an assistant did it
+// is kept, as it holds for every part.
+func partAsAction(a store.Action, p store.Part) store.Action {
+	assistant := throughAssistant(a)
+	a.Action, a.Targets, a.Parts, a.Outcome, a.Detail = p.Action, p.Targets, nil, store.Succeeded, ""
+	if assistant {
+		a.Detail = viaAssistant
+	}
+	return a
+}
+
+// securityItem is a security event to tell the admins of: an action, or one
+// read from a part of a bigger call, and the key of the mail that tells of it.
+type securityItem struct {
+	a   store.Action
+	key string
+}
+
+// securityItems are the events in an action. A direct call says what it did
+// in its own name; a call that carries out others (a plan, a proposal it
+// approves, a callOperation of an agent) keeps the real change in its parts
+// (E-1352), so each part that counts is an event of its own, by the part's
+// names and targets, not by the name of the call around it.
+func securityItems(a store.Action) []securityItem {
+	if withParts[a.Action] {
+		var out []securityItem
+		for i, p := range a.Parts {
+			if pa := partAsAction(a, p); securityEvent(pa, asRecorded) != "" {
+				out = append(out, securityItem{pa, warnKey(a.ID) + strconv.Itoa(i) + "/"})
+			}
+		}
+		return out
+	}
+	if securityEvent(a, asRecorded) != "" {
+		return []securityItem{{a, warnKey(a.ID)}}
+	}
+	return nil
+}
+
+// securityEventOf is what an action means for security as a reader sees it,
+// the parts of a call that carried out others included (E-1352).
+func securityEventOf(a store.Action, called func(string) string) string {
+	out := []string{}
+	if ev := securityEvent(a, called); ev != "" {
+		out = append(out, ev)
+	}
+	if withParts[a.Action] {
+		for _, p := range a.Parts {
+			if ev := securityEvent(partAsAction(a, p), called); ev != "" {
+				out = append(out, ev)
+			}
+		}
+	}
+	return strings.Join(out, "; ")
 }
 
 // outside marks an action that was made in the identity's own admin
@@ -234,17 +316,16 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	var due []store.Action
+	var due []securityItem
 	for _, a := range list {
-		if securityEvent(a, asRecorded) == "" {
-			continue
-		}
-		told, err := s.Actions.Actions(ctx, store.ActionFilter{KeyPrefix: warnKey(a.ID), Limit: 1})
-		if err != nil {
-			return err
-		}
-		if len(told) == 0 {
-			due = append(due, a)
+		for _, it := range securityItems(a) {
+			told, err := s.Actions.Actions(ctx, store.ActionFilter{KeyPrefix: it.key, Limit: 1})
+			if err != nil {
+				return err
+			}
+			if len(told) == 0 {
+				due = append(due, it)
+			}
 		}
 	}
 	if len(due) == 0 {
@@ -259,7 +340,8 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 	users, away := s.Identity.ListUsers(ctx)
 	admins, unknown := notify.Admins(ctx, s.Kube, func(context.Context) ([]keycloak.User, error) { return users, away })
 	var errs []error
-	for _, a := range due {
+	for _, it := range due {
+		a := it.a
 		what, letter := securityLetter(a, users, nil, cfg)
 		// Whoever did it knows, and so does a new admin. Whom it was done to,
 		// or whose assistant did it, reads it as theirs, also without a part in
@@ -321,7 +403,7 @@ func (s *Server) warnSecurity(ctx context.Context) error {
 			detail += "; not yet everywhere, the cell tries again: " + told.Missed.Error()
 		}
 		at := now
-		if _, err := s.Actions.RecordAction(ctx, store.Action{Key: warnKey(a.ID), ActorKind: store.ByOperator, Actor: operator,
+		if _, err := s.Actions.RecordAction(ctx, store.Action{Key: it.key, ActorKind: store.ByOperator, Actor: operator,
 			Action: "warnAdmins", Targets: a.Targets, Detail: detail, Outcome: store.Succeeded, StartedAt: at, EndedAt: &at}); err != nil {
 			errs = append(errs, err)
 		}
