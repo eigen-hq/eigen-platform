@@ -37,11 +37,11 @@ everything in the app becomes findable for all who may open it
 the app uses other apps' tools in people's names
   die App nutzt im Namen der Leute die Werkzeuge anderer Apps
 
-// {inWords}: from where people reach the app | how much memory and processor it gets | how much room the app has | how much the app sends | how much the app takes on | how people reach the app | how the platform checks the app | the app's name | the app's settings | the version it stays at | what of the app goes to Knowledge | what the app gets from the cell | …
+// {inWords}: from where people reach the app | how much memory and processor it gets | how much room the app has | how much the app sends | how much the app takes on | how people reach the app | how the platform checks the app | the app's name | the app's settings | the version it stays at | what it says of people from outside | what of the app goes to Knowledge | …
 a person set {~inWords}
   ein Mensch hat festgelegt, {inWords}
 
-// {inWords}: from where people reach the app | how much memory and processor it gets | how much room the app has | how much the app sends | how much the app takes on | how people reach the app | how the platform checks the app | the app's name | the app's settings | the version it stays at | what of the app goes to Knowledge | what the app gets from the cell | …
+// {inWords}: from where people reach the app | how much memory and processor it gets | how much room the app has | how much the app sends | how much the app takes on | how people reach the app | how the platform checks the app | the app's name | the app's settings | the version it stays at | what it says of people from outside | what of the app goes to Knowledge | …
 nobody asked to change {~inWords}
   niemand hat darum gebeten, dass sich ändert, {inWords}
 
@@ -113,6 +113,9 @@ whether it updates by itself
 
 the app's name
   wie die App heißt
+
+what it says of people from outside
+  was sie über Leute von außen sagt
 
 who can open what a person keeps in the app
   wer öffnen kann, was jemand in der App aufbewahrt
