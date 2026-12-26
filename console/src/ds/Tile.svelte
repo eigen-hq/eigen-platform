@@ -5,7 +5,7 @@
   import type { Snippet } from "svelte";
   import { theme } from "@cell/ui/theme";
   import Icon from "@cell/ui/Icon.svelte";
-  import { holds } from "./holds";
+  import { holds } from "@cell/ui/holds";
   import Num from "./Num.svelte";
   import type { IconName } from "@cell/ui/icons";
 

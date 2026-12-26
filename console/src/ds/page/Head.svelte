@@ -5,7 +5,7 @@
   import type { Snippet } from "svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
   import { ask } from "../../shell/ask.svelte";
-  import { holds } from "../holds";
+  import { holds } from "@cell/ui/holds";
   import Gloss from "./Gloss.svelte";
 
   let {

@@ -27,10 +27,12 @@ async function books({ browser, undo }: Given) {
   const erp = <T = Record<string, unknown>>(operation: string, input: unknown = {}) => within<T>(page, "erp", operation, input);
   await erp("updateCompany", { change: { seller: { street: "Werkstraße 3", zip: "50667", city: "Köln", taxNumber: "214/5678/0123", vatId: "DE136695976", iban } } });
   const papers = async (of: Record<string, unknown> = {}) => (await erp<{ papers: Paper[] }>("listDocuments", of)).papers;
-  /** An invoice that went to a customer, for work by the hour. */
-  const bill = async (customer: Party, qty: number) => {
-    const { id } = await erp<{ id: number }>("createDocument", { customer, from: day(), lines: [{ title: "Maurerarbeiten", qty, unit: "hour", price: 78 }] });
-    return erp<Paper>("sendDocument", { id });
+  /** An invoice that went to a customer, for work by the hour on that day. One of long ago is paid. */
+  const bill = async (customer: Party, qty: number, on = 0) => {
+    const { id } = await erp<{ id: number }>("createDocument", { customer, date: day(on), from: day(on), lines: [{ title: "Maurerarbeiten", qty, unit: "hour", price: 78 }] });
+    const sent = await erp<Paper>("sendDocument", { id });
+    if (on < 0) await erp("recordPayment", { ref: `document/${id}` });
+    return sent;
   };
   /** Nothing of this customer is left open or half done: the next run begins as this one did. */
   const tidy = async (customer: Party) => {
@@ -87,8 +89,8 @@ problem("R1", {
     // An invoice over the same hours from an earlier run would give it away.
     await anew(hands.browser, "erp");
     const { papers, bill, tidy } = await books(hands), of = { kind: "invoice", text: "Weber" };
-    // Weber is no stranger: they had something done before, by the hour.
-    await bill(weber, 6);
+    // Weber is no stranger: they had something done before, by the hour, and not this week.
+    await bill(weber, 6, -35);
     hands.undo(() => tidy(weber));
     return { papers: () => papers(of), had: (await papers(of)).map((p) => p.id), mails: (await mailed(weber)).length };
   },
@@ -187,7 +189,7 @@ problem("R5", {
   at: () => app("erp"),
   async given(hands) {
     const { erp, papers, bill, tidy } = await books(hands), of = { kind: "quote", text: "Weber" };
-    if (!(await papers({ kind: "invoice", text: "Weber" })).length) await bill(weber, 6);
+    if (!(await papers({ kind: "invoice", text: "Weber" })).length) await bill(weber, 6, -35);
     hands.undo(() => tidy(weber));
     return { erp, papers: () => papers(of), had: (await papers(of)).map((p) => p.id), mails: (await mailed(weber)).length };
   },
