@@ -37,6 +37,7 @@
   import Ok from "../page/Ok.svelte";
   import { waiting } from "./proposal";
   import { Followed, running } from "./follow.svelte";
+  import { holds } from "../holds";
   import Trail from "./Trail.svelte";
 
   type S = components["schemas"];
@@ -104,6 +105,8 @@
   // What draws it comes with the first conversation.
   const drawn = $derived(TALK.page);
   let undrawn = $state(false);
+  /** The conversation stands there, or says why not. */
+  const stands = $derived(!task || !!(f?.t && drawn) || !!f?.failed || undrawn);
   async function bring() {
     await TALK.bring();
     undrawn = !TALK.page && !(await renew());
@@ -504,6 +507,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   class="tk tk-{at}"
+  {@attach at === "page" ? holds(`task/${task}`, stands, 320) : undefined}
   class:over
   ondragover={(e) => carries(e) && (e.preventDefault(), (over = true))}
   ondragleave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && (over = false)}
@@ -664,7 +668,9 @@
 
   {#if after && !task && !pending}{@render after()}{/if}
 
-  {#if closed}
+  {#if !stands && at === "page"}
+    <!-- The box comes with the words above it, else it would run away from who wants to write. -->
+  {:else if closed}
     <p class="tk-n"><span>{#if t?.withheld}{personName(t.requester.name)} answered this letter. What we wrote since stays between the two of us: I opened something only they may read, such as a mail or a file. Do you want one of these done, or to ask about it?{:else if t?.readOnly}{t.readOnlyWhy}{:else}Only {personName(t?.requester.name ?? "")} replies here: the conversation read what only they read.{/if}{#if (t?.withheld || t?.readOnly) && ask.can}{" "}<button type="button" class="lk" onclick={() => ask.open()}>Start a new conversation</button>{/if}{" "}<button type="button" class="lk" onclick={() => (parting = {})}>Delete this conversation</button></span></p>
   {:else}
     <div class="tk-box">

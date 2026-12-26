@@ -30,6 +30,8 @@
   import { signOf } from "../../shell/nav";
   import { when } from "./team";
   import { cap } from "./words";
+  import type { Followed } from "../../ds/talk/follow.svelte";
+  import { TALK } from "../../shell/code.svelte";
   import Work from "./Work.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
@@ -77,6 +79,9 @@
   // Who asked and when, as one sentence: the time does not stand last in every language.
   const asker = (t: Task, at: string) => (t.kind === "round" ? (t.askedBy ? `${personName(t.askedBy)} asked ${at}` : `Nobody had to ask, ${at}`) : t.reportedBy ? `${tellers(t.reportedBy)} told me ${at}` : t.requester.kind === "Operator" ? `The platform asked for it ${at}` : t.requester.kind === "Human" ? `${personName(t.requester.name)} asked ${at}` : `${Whom(t.requester.name, t.requester.kind)} asked for it ${at}`);
   let mood = $state<Mood>("neutral");
+  // What was written stands before anything comes under it.
+  let followed = $state.raw<Followed | null>(null);
+  const written = $derived(!!followed && (!!followed.failed || (!!followed.t && !!TALK.page)));
   // The one the person just deleted here.
   let gone = $state("");
 
@@ -145,7 +150,7 @@
           <p>I opened something here that only {them} may read, such as a mail or a file. So what we wrote is for the two of us.</p>
           <p class="small">If they need you, they pass it on to you from the conversation. Then you get a mail and read all of it here.</p>
         </div>
-      {:else}{#key name}<Talk task={name} at="page" bind:mood ongone={() => (gone = name)} />{/key}{/if}
+      {:else}{#key name}<Talk task={name} at="page" bind:mood bind:followed ongone={() => (gone = name)} />{/key}{/if}
     </Fence></section>
     <aside class="dsec side">
       <button type="button" class="who" onclick={() => who && onagent(who)} disabled={!who}>
@@ -164,7 +169,7 @@
       {#if app}<a class="app" href="/apps/{encodeURIComponent(app.name)}"><AppIcon title={title(app.name)} mark={mark(logoKeys(app))} size={32} /><b>{title(app.name)}</b><Icon name="arrow" size={14} /></a>{/if}
     </aside>
   </div>
-  {#if before.length && !t.withheld}
+  {#if before.length && !t.withheld && written}
     <div class="dgrid">
       <Section icon="log" title="Before" wide statement={t.app ? `What they did for ${title(t.app)}` : "What they did like this"}><Work tasks={before} all={tasks} {apps} {title} flat /></Section>
     </div>

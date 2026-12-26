@@ -239,7 +239,7 @@
   <Head title={hd.title} sub={hd.sub} dot={hd.dot} acting={hd.acting} about="Updates" />
 {/if}
 
-{#if mine.length}
+{#if loaded && mine.length}
   <Need>
     {#each mine as c (c.name)}
       <Row title={headline(c, title(c.app))} note="Asked by {c.requester.kind === 'Human' ? personName(c.requester.name) : 'an agent'}, {ago(c.createdAt)}" href="/changes/{encodeURIComponent(c.name)}">

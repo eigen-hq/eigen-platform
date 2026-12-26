@@ -186,6 +186,8 @@ export class AppPage {
   readRules = async (from: Api = api) => {
     this.rules = must(await from.GET("/v0/apps/{name}/rules", this.#at()));
   };
+  /** All of it was read once: from then on every part is as high as it is. */
+  whole = $state(false);
   slow = async (from: Api = api) => {
     const name = this.name, a = this.app;
     if (!a) return;
@@ -222,6 +224,7 @@ export class AppPage {
       ["what it looked for on the internet", this.wishes, async () => (this.wish = must(await from.GET("/v0/apps/{name}/wishes", this.#at()))[0] ?? null)],
     ]);
     if (!this.wishes) this.wish = null;
+    this.whole = true;
   };
   reload = visit(this.load);
   #rest = visit(this.slow);

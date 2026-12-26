@@ -10,7 +10,8 @@
     "build": "npm run check && node i18n/build.ts",
     "mock": "npm run gen && vite --mode mock --port 5210 --strictPort",
     "e2e": "playwright test",
-    "a11y": "npm run gen && playwright test --config a11y/playwright.config.ts"
+    "a11y": "npm run gen && playwright test --config a11y/playwright.config.ts",
+    "steady": "npm run gen && playwright test --config steady/playwright.config.ts"
   },
   "dependencies": {
     "@cell/ui": "https://github.com/eigen-hq/eigen-ui/releases/download/v0.4.27/cell-ui-0.4.27.tgz",

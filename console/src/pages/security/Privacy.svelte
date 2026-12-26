@@ -41,7 +41,10 @@
   let failed = $state<unknown>(null);
   async function load() {
     try {
-      v = must(await api.GET("/v0/processing"));
+      // The headline says both, so it waits for both; the list under it says when the cases do not load.
+      const [got, cases] = await Promise.all([api.GET("/v0/processing").then(must), api.GET("/v0/breaches").then(must, () => null)]);
+      running = cases?.breaches.filter((b) => b.advice.do !== "nothing").length ?? 0;
+      v = got;
       failed = null;
     } catch (e) {
       failed = e;

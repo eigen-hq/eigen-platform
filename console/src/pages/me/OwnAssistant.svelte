@@ -19,6 +19,7 @@
   import Copy from "../guide/Copy.svelte";
   import Day from "./Day.svelte";
   import MailAddress from "./MailAddress.svelte";
+  import { holds } from "../../ds/holds";
   import Fence from "../../ds/page/Fence.svelte";
 
   type Mine = components["schemas"]["MyAssistant"];
@@ -159,7 +160,7 @@
 
 {#snippet tell()}<button class="b p" disabled={!!busy} onclick={askMail}><Icon name="mail" size={14} />{busy === "mail" ? "One moment …" : "Say where you read mail"}</button>{/snippet}
 
-<section class="dsec own" class:offer={mine?.state === "off"} id="own"><Fence>
+<section class="dsec own" class:offer={mine?.state === "off"} id="own" {@attach holds("assistant/own", !!mine || !!lost)}><Fence>
   {#if !mine}
     {#if lost}<Failure error={lost} doing="reading your assistant" onretry={load} />{:else}<div class="ds-b first"><b>Looking at your assistant …</b></div>{/if}
   {:else}

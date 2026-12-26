@@ -79,7 +79,7 @@
   const statement = $derived(!all ? "" : all.settings.off ? "Assistants are off" : all.people.length ? `${Word(all.people.length)} ${all.people.length === 1 ? "assistant" : "assistants"}, ${fmt(spent)} this month` : "Nobody has one yet");
 </script>
 
-<Section icon="team" title="Everyone's assistants" wide statement={all ? statement : lost ? "Everyone's assistants did not load" : "Reading …"}>
+<Section icon="team" title="Everyone's assistants" wide hold="assistant/everyone" ready={!!all || !!lost} statement={all ? statement : lost ? "Everyone's assistants did not load" : "Reading …"}>
   {#snippet link()}{#if all && !form}<button class="lk" onclick={() => ((form = { ...all!.settings }), (said = ""), (failed = null))}>Change ›</button>{/if}{/snippet}
   {#if lost && !all}<Failure error={lost} doing="reading everyone's assistants" onretry={load} />{/if}
   {#if all}

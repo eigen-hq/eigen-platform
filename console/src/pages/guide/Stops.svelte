@@ -23,7 +23,7 @@
     <li class:done={ticks[s.slug]}>
       <a href="/guide/{s.slug}">
         <span class="n" aria-hidden="true">{#if ticks[s.slug]}<Icon name="check" size={14} />{:else}{start + k}{/if}</span>
-        <span class="pt"><b lang={WRITTEN}>{s.title}</b>{#if ticks[s.slug]}<em>Done in this cell</em>{/if}{#if s.rest.length}<small lang={WRITTEN}>{@render line(s.rest)}</small>{/if}</span>
+        <span class="pt"><b lang={WRITTEN}>{s.title}</b><em title="Done in this cell">{#if ticks[s.slug]}Done{/if}</em>{#if s.rest.length}<small lang={WRITTEN}>{@render line(s.rest)}</small>{/if}</span>
         <Icon name="caret" size={14} />
       </a>
     </li>
@@ -88,6 +88,8 @@
   }
   .pt {
     display: grid;
+    /* Beside the title and always there: a tick that comes later moves nothing. */
+    grid-template-columns: minmax(0, 1fr) 6ch;
     padding-top: 3px;
     min-width: 0;
   }
@@ -97,11 +99,14 @@
   }
   .pt em {
     font-style: normal;
+    text-align: right;
+    align-self: center;
     font-size: var(--t-cap);
     font-weight: 600;
     color: var(--ink);
   }
   .pt small {
+    grid-column: 1 / -1;
     font-size: var(--t-cap);
     color: var(--mute);
   }
