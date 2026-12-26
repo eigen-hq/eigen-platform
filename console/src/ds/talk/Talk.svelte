@@ -37,7 +37,7 @@
   import Ok from "../page/Ok.svelte";
   import { waiting } from "./proposal";
   import { Followed, running } from "./follow.svelte";
-  import { holds } from "../holds";
+  import { holds } from "@cell/ui/holds";
   import Trail from "./Trail.svelte";
 
   type S = components["schemas"];

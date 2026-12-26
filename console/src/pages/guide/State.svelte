@@ -5,7 +5,7 @@
   import { pageName } from "../../lib/guide";
   import { readState, type GuideState } from "../../lib/guidestate";
   import Icon from "@cell/ui/Icon.svelte";
-  import { holds } from "../../ds/holds";
+  import { holds } from "@cell/ui/holds";
   import { icon } from "./icons";
 
   let { slug, page = "", live = false, stacked = false }: { slug: string; page?: string; live?: boolean; /** In a narrow column: the button under the words. */ stacked?: boolean } = $props();
