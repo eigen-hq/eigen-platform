@@ -21,6 +21,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/say"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -715,7 +716,7 @@ func (d *personData) at(lang string, t time.Time) string {
 	if lang == "de" {
 		return say.Times(lang, text, d.zone)
 	}
-	return cell.LocalTimes(text, d.zone)
+	return inwords.LocalTimes(text, d.zone)
 }
 
 // title is what a conversation is about: how its person began it.
@@ -795,7 +796,7 @@ func (d *personData) page(lang string) personPage {
 		}
 	}
 	for _, x := range a.Phones {
-		account.Rows = append(account.Rows, row(in("Second factor"), strings.TrimSpace(x.Name+" "+at(x.Added))))
+		account.Rows = append(account.Rows, row(in("Code from the phone"), strings.TrimSpace(x.Name+" "+at(x.Added))))
 	}
 	for _, x := range a.Assistants {
 		account.Rows = append(account.Rows, row(in("Assistant with access"), x.Name+", "+at(x.Since)))

@@ -94,7 +94,7 @@
 </script>
 
 {#if !t.configured && !editing && !asks}
-  <CopyTo title="No place yet" state="none" note="a bucket, a server or a share in the office" />
+  <CopyTo title="No place yet" state="none" note="online storage, a server or a share in the office" />
 {:else if t.configured}
   <CopyTo title={kindTitle(t)} state={failing ? "failed" : "ok"} note={failing ? `check failed ${recheck ? ago(recheck.at) : ""}` : recheck ? `checked ${ago(recheck.at)}` : "in use"} />
   {#if failing}<p class="lead">New backups wait until this is fixed.</p>{/if}
@@ -143,23 +143,23 @@
         {/if}
         {#if guided}
           <ol class="steps">
-            <Step n={1} title="Make a place for the copies" note="In your project: Object Storage, then Create Bucket. Take {city} and Private, and this name." state={pasted ? "done" : "now"} always>
+            <Step n={1} title="Make a place for the copies" note="The button opens Hetzner. Choose your project there, then Object Storage, and press Create Bucket: a bucket is what they call an online folder. Take {city}, Private and the name below." state={pasted ? "done" : "now"} always>
               <div class="do"><a class="b" href={HETZNER} target="_blank" rel="noreferrer" onclick={() => (went = true)}>Open Hetzner <span aria-hidden="true">↗</span></a></div>
-              <label>Name of the bucket<span class="name"><input bind:value={form.bucket} oninput={() => (copied = false)} required autocomplete="off" spellcheck="false" /><button type="button" class="b" onclick={copyName}>{copied ? "Copied" : "Copy"}</button></span></label>
+              <label>Name for the bucket<span class="name"><input bind:value={form.bucket} oninput={() => (copied = false)} required autocomplete="off" spellcheck="false" /><button type="button" class="b" onclick={copyName}>{copied ? "Copied" : "Copy"}</button></span></label>
             </Step>
-            <Step n={2} title="Make its keys" note="In the same project: Security, S3 Credentials, then Generate credentials. You get two, and they show only once." state={pasted ? "done" : went ? "now" : "later"} />
+            <Step n={2} title="Get the two keys to it" note="They let me write there, like a user name and a password. In the same project: Security, S3 Credentials, then Generate credentials. Hetzner shows them only once, so leave that page open until both are here." state={pasted ? "done" : went ? "now" : "later"} />
             <Step n={3} title="Paste both here" state={pasted ? "now" : "later"} always>
               <div class="pair">
-                <label>Access key<input bind:value={form.accessKey} required autocomplete="off" spellcheck="false" /></label>
-                <label>Secret key<input type="password" bind:value={form.secretKey} required autocomplete="new-password" /></label>
+                <label>Access key (like a user name)<input bind:value={form.accessKey} required autocomplete="off" spellcheck="false" /></label>
+                <label>Secret key (like a password)<input type="password" bind:value={form.secretKey} required autocomplete="new-password" /></label>
               </div>
             </Step>
           </ol>
         {:else}
-          <label>Bucket<input bind:value={form.bucket} required placeholder="cell-backups" autocomplete="off" spellcheck="false" /></label>
+          <label>Bucket (the folder there)<input bind:value={form.bucket} required placeholder="cell-backups" autocomplete="off" spellcheck="false" /></label>
           <div class="pair">
-            <label>Access key<input bind:value={form.accessKey} required autocomplete="off" spellcheck="false" /></label>
-            <label>Secret key<input type="password" bind:value={form.secretKey} required autocomplete="new-password" /></label>
+            <label>Access key (like a user name)<input bind:value={form.accessKey} required autocomplete="off" spellcheck="false" /></label>
+            <label>Secret key (like a password)<input type="password" bind:value={form.secretKey} required autocomplete="new-password" /></label>
           </div>
         {/if}
       {:else if form.protocol === "sftp"}
@@ -206,7 +206,7 @@
         <p class="hint">SMB is not safe over the internet, so I reach a share only at an address of your own network.</p>
       {/if}
       {#if plainHttp(form)}<label class="pick"><input type="checkbox" bind:checked={form.privateNetwork} />Plain http on our own network, on purpose</label>{/if}
-      {#if !asks}<label>{form.protocol === "s3" ? "Folder in the bucket" : form.protocol === "smb" ? "Folder in the share" : "Folder"}, optional<input bind:value={form.prefix} placeholder={t.prefix || "the cell's domain"} autocomplete="off" spellcheck="false" /></label>{/if}
+      {#if !asks}<label>{form.protocol === "s3" ? "Folder inside it" : form.protocol === "smb" ? "Folder in the share" : "Folder"}, optional<input bind:value={form.prefix} placeholder={t.prefix || "the cell's domain"} autocomplete="off" spellcheck="false" /></label>{/if}
       {#if t.configured}<p class="hint">The backups so far stay where they are. Once the check passed, the next ones go to the new target.</p>{/if}
       {#if failed}<Failure error={failed} doing="setting the backup target" />{/if}
       <div class="pact">

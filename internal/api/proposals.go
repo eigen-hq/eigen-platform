@@ -288,15 +288,17 @@ func proposeModels(body []byte) (any, []string, error) {
 }
 
 type proposalView struct {
-	Operation   string          `json:"operation"`
-	Values      json.RawMessage `json:"values"`
-	Credentials []string        `json:"credentials"`
-	Step        int32           `json:"step"`
-	At          time.Time       `json:"at"`
-	Sent        *time.Time      `json:"sent,omitempty"`
-	Outcome     string          `json:"outcome,omitempty" said:"platform"`
-	Ended       string          `json:"ended,omitempty" said:"platform"`
-	WhoDecides  string          `json:"whoDecides,omitempty" said:"platform"`
+	Operation string `json:"operation"`
+	// Values are the call's, a *plan for runPlan so that its steps are said in
+	// the person's language, else as they are kept.
+	Values      any        `json:"values"`
+	Credentials []string   `json:"credentials"`
+	Step        int32      `json:"step"`
+	At          time.Time  `json:"at"`
+	Sent        *time.Time `json:"sent,omitempty"`
+	Outcome     string     `json:"outcome,omitempty" said:"platform"`
+	Ended       string     `json:"ended,omitempty" said:"platform"`
+	WhoDecides  string     `json:"whoDecides,omitempty" said:"platform"`
 }
 
 func viewProposal(p *cellv1.TaskProposal) *proposalView {
@@ -305,7 +307,9 @@ func viewProposal(p *cellv1.TaskProposal) *proposalView {
 	}
 	v := &proposalView{Operation: p.Operation, Values: json.RawMessage(p.Values), Credentials: p.Credentials, Step: p.Step, At: p.At.Time, Ended: p.Ended}
 	if p.Operation == "runPlan" {
-		v.Values = withOpenable(p.Values)
+		if pl := planShown(p.Values); pl != nil {
+			v.Values = pl
+		}
 	}
 	if v.Credentials == nil {
 		v.Credentials = []string{}
@@ -482,7 +486,7 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 			enter = append(enter, "credentials."+f)
 		}
 		actionDetail(ctx, "a link for the person to enter "+strings.Join(p.Credentials, ", "))
-		return s.handOff(w, r, op, planOperation{Operation: op.ID, Path: strs{"name": t.Name}, Body: map[string]json.RawMessage{"step": json.RawMessage(strconv.Itoa(int(p.Step)))}},
+		return s.handOff(w, r, c, op, planOperation{Operation: op.ID, Path: strs{"name": t.Name}, Body: map[string]json.RawMessage{"step": json.RawMessage(strconv.Itoa(int(p.Step)))}},
 			enter, handoff{Account: c.ID, By: c.Via})
 	}
 	if why := forGood(p); why != "" {

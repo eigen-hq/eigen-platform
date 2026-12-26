@@ -176,7 +176,8 @@ func (b Budget) raised(g *gone, p pace) (to float64, body map[string]any) {
 }
 
 // waitingBudget is each budget that work of the agents waits for, with the
-// yes that raises it.
+// yes that raises it; that of all agents from the moment it is used up, since
+// from then on nobody gets an answer (E-1322).
 func (s *Server) waitingBudget(ctx context.Context, add func(inboxItem)) error {
 	var tasks cellv1.TaskList
 	if err := s.Kube.List(ctx, &tasks); err != nil {
@@ -186,15 +187,12 @@ func (s *Server) waitingBudget(ctx context.Context, add func(inboxItem)) error {
 		w := t.Status.Waits
 		return t.Status.Phase != cellv1.RunPending || w == nil || w.Reason != cellv1.WaitBudget
 	})
-	if len(stopped) == 0 {
-		return nil
-	}
 	b, err := s.budget(ctx)
-	if err != nil {
+	if err != nil || len(stopped) == 0 && b.Monthly == 0 {
 		return err
 	}
 	sp, err := s.spent(ctx, b)
-	if err != nil {
+	if err != nil || len(stopped) == 0 && !sp.Reached {
 		return err
 	}
 	p, err := s.pace(ctx, b, sp.zone)
@@ -243,6 +241,9 @@ func (s *Server) waitingBudget(ctx context.Context, add func(inboxItem)) error {
 			h.people = append(h.people, name)
 		}
 	}
+	if sp.Reached && by[ofAll+"/"] == nil {
+		by[ofAll+"/"] = &held{gone: &gone{ofAll, "", sp.All, b.Monthly}, since: s.now()}
+	}
 	for _, key := range slices.Sorted(maps.Keys(by)) {
 		h := by[key]
 		title := "The AI budget for this month is used up"
@@ -258,13 +259,16 @@ func (s *Server) waitingBudget(ctx context.Context, add func(inboxItem)) error {
 		}
 		to, body := b.raised(h.gone, p)
 		means := waitFor(h.people, h.jobs) + " With more money this goes on at once, otherwise at the start of next month. Your apps, backups and updates keep running."
+		if len(h.people)+h.jobs == 0 {
+			means = "The agents answer nobody and repair nothing. With more money they go on at once, otherwise at the start of next month. Your apps, backups and updates keep running."
+		}
 		if all, more := body["monthly"].(float64); more && h.of != ofAll {
 			means += " All agents together may then spend up to " + amount(all, b.Currency) + " a month; until now it was " + amount(b.Monthly, b.Currency) + "."
 		}
 		if len(sp.Unpriced) > 0 {
 			means += " Part of what was spent is a guess, as nobody told the cell what " + strings.Join(sp.Unpriced, ", ") + " costs. You can set the price on the AI page."
 		}
-		add(inboxItem{ID: fmt.Sprintf("budget:%s:%s:%g", sp.month, key, h.limit), Kind: "budget", Title: title, Means: means,
+		add(inboxItem{ID: fmt.Sprintf("budget:%s:%s:%g", sp.month, key, h.limit), Kind: "budget", Title: title, Ours: true, Means: means,
 			By: byOf(cellv1.Requester{}), At: h.since, Open: refp("getModelsBudget"),
 			Actions: []inboxAction{act("yes", "Raise it to "+amount(to, b.Currency)+" a month", ref("setModelsBudget"), body)}})
 	}

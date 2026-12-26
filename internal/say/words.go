@@ -76,7 +76,11 @@ var tables = map[string]func() *table{
 			e, _ := Entries(all[name])
 			entries = append(entries, e...)
 		}
-		_ = t.add(entries)
+		// The source's own sentences come first: they know more of the matter.
+		more, _ := deedEntries("de")
+		_ = t.add(slices.Concat(entries, slices.DeleteFunc(more, func(m Entry) bool {
+			return slices.ContainsFunc(entries, func(e Entry) bool { return e.Key == m.Key })
+		})))
 		return t
 	}),
 }

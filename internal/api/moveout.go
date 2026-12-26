@@ -348,7 +348,7 @@ func outPlan(f outFacts) moveOutPlan {
 		} else {
 			p.Notice = append(p.Notice, "Apps, sign-in and this console are away from the final export until the new cell runs; the export measures how long.")
 		}
-		p.Notice = append(p.Notice, "Each of the "+people+" sets a new password and second factor from an invite; accounts, groups and data stay as they are.")
+		p.Notice = append(p.Notice, "Each of the "+people+" sets a new password from an invite and connects their phone again; accounts, groups and data stay as they are.")
 		if f.mail != "" {
 			p.Notice = append(p.Notice, "Mail to "+f.mail+" sent during the move waits at its senders and arrives at the new cell by itself, within hours of its address pointing there.")
 		}

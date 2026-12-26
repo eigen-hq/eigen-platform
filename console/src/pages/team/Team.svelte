@@ -85,6 +85,12 @@
   let over = $state<Open | null>(null);
   const sheet = $derived<Open | null>(over ?? (!open ? null : open.startsWith("agents/") ? { agent: open.slice(7) } : { person: open }));
   const shut = () => (over ? (over = null) : onnavigate("/team"));
+  // Start leads right to the invite (E-1320).
+  $effect(() => {
+    if (location.hash !== "#invite" || !admin) return;
+    history.replaceState(history.state, "", location.pathname);
+    over = { invite: "here" };
+  });
   // An old /organization/<group> link opens the group on Access.
   let opened = false;
   $effect(() => {

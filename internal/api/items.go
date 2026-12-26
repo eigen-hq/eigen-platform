@@ -67,6 +67,8 @@ type item struct {
 	Output    string `json:"output,omitempty"`
 	Text      string `json:"text,omitempty"`
 	Signature string `json:"signature,omitempty"`
+	// Platform marks a message the platform wrote in a person's name.
+	Platform bool `json:"platform,omitempty"`
 }
 
 // part is text, or a file a person sent (E-209): its ID and name.

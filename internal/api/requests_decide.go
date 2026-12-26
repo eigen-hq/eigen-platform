@@ -23,6 +23,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/room"
 	"github.com/eigen-hq/eigen-platform/internal/say"
@@ -184,7 +185,7 @@ func gains(app string, s *cellv1.AppSpec, called func([]string) []string) []gain
 		own("database", "A database of its own")
 	}
 	if len(n.Volumes) > 0 {
-		own("volumes", "%s of storage, backed up", size(storageOf(s)))
+		own("volumes", "%s of storage, backed up", inwords.Size(storageOf(s)))
 	}
 	if n.Bucket {
 		own("bucket", "A place for files of its own, backed up")
@@ -225,13 +226,6 @@ func storageOf(s *cellv1.AppSpec) int64 {
 		n += d.Size.Value()
 	}
 	return n
-}
-
-func size(b int64) string {
-	if b < 1<<30 {
-		return fmt.Sprintf("%d MB", b>>20)
-	}
-	return strings.TrimSuffix(fmt.Sprintf("%.1f", float64(b)/(1<<30)), ".0") + " GB"
 }
 
 // asNamed keeps groups by their names, where nobody reads them.
@@ -748,10 +742,10 @@ func (d *requestDesk) fits(spec *cellv1.AppSpec) *requestRoom {
 	}
 	var needs []string
 	if f.Memory > 0 {
-		needs = append(needs, fmt.Sprintf("%s of memory of %s free", size(f.Memory), size(d.room.Free(spec))))
+		needs = append(needs, fmt.Sprintf("%s of memory of %s free", inwords.Size(f.Memory), inwords.Size(d.room.Free(spec))))
 	}
 	if free, ok := d.room.Disk(); ok && f.Disk > 0 {
-		needs = append(needs, fmt.Sprintf("%s of disk of %s", size(f.Disk), size(free)))
+		needs = append(needs, fmt.Sprintf("%s of disk of %s", inwords.Size(f.Disk), inwords.Size(free)))
 	}
 	if len(needs) == 0 {
 		return &requestRoom{Fits: true, Says: "It fits."}

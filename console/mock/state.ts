@@ -3,18 +3,20 @@
 //   document.cookie = "mock-state=calm; path=/"   then reload.
 // calm: every app runs, nothing waits, no agent works. repair: as calm, but
 // one app is down and an agent repairs it. need: as calm, but two things
-// wait for an OK (a change and a staff request). No cookie keeps the full
-// data. Only reads are shaped: writes still change the one mock cell.
+// wait for an OK (a change and a staff request). fixed: as calm, but an app
+// was down last night. broke: as calm, but the agents' money for the month
+// is spent. No cookie keeps the full data. Only reads are shaped: writes still change the one mock cell.
 import type { components } from "../src/lib/api/schema";
 import type { Cell } from "./data.ts";
 import { requests } from "./requests.ts";
 
 type S = components["schemas"];
-export type MockState = "calm" | "repair" | "need";
+export const STATES = ["calm", "repair", "need", "fixed", "broke"] as const;
+export type MockState = (typeof STATES)[number];
 
 export function mockState(cookie: string | undefined): MockState | undefined {
   const v = /(?:^|;\s*)mock-state=([a-z]+)/.exec(cookie ?? "")?.[1];
-  return v === "calm" || v === "repair" || v === "need" ? v : undefined;
+  return STATES.find((s) => s === v);
 }
 
 const open = (phase: string) => phase === "Pending" || phase === "Running" || phase === "WaitingForInput" || phase === "WaitingForApproval";
@@ -61,6 +63,18 @@ function quietModels(c: Cell): Pick<Cell, "modelsBudget" | "mcpServers"> {
   };
 }
 
+/** The month's money of all agents is spent (E-1322). */
+const spent = (b: S["ModelsBudgetView"]): S["ModelsBudgetView"] => ({ ...b, spent: { ...b.spent, all: b.monthly + 0.4, reached: true, nearly: false } });
+
+/** What broke in the last days, from the record (E-1038): in fixed, an app was down for forty minutes in the night. */
+function broken(s: MockState): S["Action"][] {
+  if (s !== "fixed") return [];
+  const at = new Date();
+  at.setHours(4, 12, 0, 0);
+  if (at.getTime() + 40 * 60_000 > Date.now()) at.setDate(at.getDate() - 1);
+  return [{ id: "90", actorKind: "operator", actor: "cell-operator", action: "noticeOutage", targets: ["app/vaultwarden"], detail: "Vaultwarden is down: it ran out of memory.", outcome: "succeeded", startedAt: at.toISOString(), endedAt: new Date(at.getTime() + 40 * 60_000).toISOString() }];
+}
+
 /** The app an agent repairs in the repair state: the first one down, else the first company app that runs. */
 function repairing(c: Cell): string {
   const down = c.apps.find((a) => a.phase === "NeedsAttention" && !a.cutOff && a.conditions.some((x) => x.type === "Ready" && x.status === "False"));
@@ -71,11 +85,11 @@ function repairing(c: Cell): string {
 export function shaped(c: Cell, s: MockState): Cell {
   const fix = s === "repair" ? repairing(c) : "";
   const now = new Date().toISOString();
-  // calm: every app also takes its new version by itself, so no update waits for an admin.
+  // All but need: every app also takes its new version by itself, so no update waits for an admin.
   const apps = c.apps.map((a): S["App"] =>
     a.name === fix
       ? { ...a, cutOff: false, phase: "NeedsAttention", conditions: [{ type: "Ready", status: "False", reason: "Unhealthy", message: "health check: timeout" }], trouble: { error: `${a.title || a.name} is down`, detail: "Its program does not answer. Its data stays where it is, and the cell keeps trying by itself.", raw: "timeout", since: new Date(Date.now() - 40 * 60_000).toISOString() } }
-      : s === "calm" ? { ...ok(a), spec: { ...a.spec, autoUpdate: true } } : ok(a),
+      : s !== "need" ? { ...ok(a), spec: { ...a.spec, autoUpdate: true } } : ok(a),
   );
   // Ended tasks stay, with no to-do open; in repair one agent works on the app.
   let tasks = c.tasks.filter((t) => !open(t.phase)).map((t) => ({ ...t, todos: t.todos.filter((d) => d.state !== "open"), rights: t.rights.filter((r) => r.state !== "open") }));
@@ -94,10 +108,12 @@ export function shaped(c: Cell, s: MockState): Cell {
     quiet: true,
     ...quietMail(c),
     ...quietModels(c),
+    ...(s === "broke" && { modelsBudget: spent(quietModels(c).modelsBudget) }),
+    actions: [...broken(s), ...c.actions.filter((a) => !a.action.startsWith("notice"))],
     apps,
     tasks,
-    // calm: no update went back either.
-    changes: c.changes.filter((x) => (!open(x.phase) || x.name === first) && !(s === "calm" && (x.phase === "RolledBack" || x.phase === "Failed"))),
+    // All but need: no update went back either.
+    changes: c.changes.filter((x) => (!open(x.phase) || x.name === first) && !(s !== "need" && (x.phase === "RolledBack" || x.phase === "Failed"))),
     requests: c.requests.filter((r) => !r.waits || r.id === asked),
     nodes: c.nodes.map(roomy),
     deploys: c.deploys.filter((d) => d.stage === "Ready" || d.stage === "Cancelled"),

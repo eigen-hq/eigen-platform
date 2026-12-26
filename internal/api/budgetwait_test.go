@@ -148,7 +148,13 @@ func TestBudgetInbox(t *testing.T) {
 				}
 				return out
 			}
-			if got := items(); len(got) != 0 {
+			// Nobody waits yet. That of all agents is said all the same: from now
+			// on nobody gets an answer (E-1322).
+			if got := items(); tc.dep == 0 && tc.wantOwn == 0 {
+				if len(got) != 1 || field(got[0], "id") != tc.id || !strings.HasPrefix(field(got[0], "means").(string), "The agents answer nobody and repair nothing. ") {
+					t.Fatalf("used up, and nobody waits: %v", got)
+				}
+			} else if len(got) != 0 {
 				t.Fatalf("nothing waits yet: %v", got)
 			}
 			for _, task := range []string{"by-anna", "again", "by-ben", "found"} {

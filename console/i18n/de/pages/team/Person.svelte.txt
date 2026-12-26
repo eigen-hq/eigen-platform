@@ -25,8 +25,8 @@ Their mail passwords end once the mail server answers again.
 The old password is dead.
   Das alte Passwort gilt nicht mehr.
 
-${first} had no second factor.${later(r.mailRevoking)}
-  ${first} hatte keinen zweiten Faktor.${later(r.mailRevoking)}
+${first} had no phone connected.${later(r.mailRevoking)}
+  ${first} hatte kein Handy verbunden.${later(r.mailRevoking)}
 
 ${plural(r.removed, "device")} removed.${later(r.mailRevoking)}
   ${r.removed === 1 ? "Ein Gerät" : `${r.removed} Geräte`} entfernt.${later(r.mailRevoking)}

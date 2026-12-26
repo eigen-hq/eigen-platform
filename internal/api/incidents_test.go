@@ -124,6 +124,13 @@ func TestIncidents(t *testing.T) {
 	is("the app that is back", got["app/wiki"], noticeOutage, "app/wiki", "Wiki is down: its program does not answer.", began.Add(-20*time.Minute), &over)
 	is("the disk with room", got["disk/n1"], noticeOutage, "node/n1", "The disk of machine n1 fills up.", began.Add(-time.Hour), &over)
 
+	// Start asks for what broke since somebody was here, also where it began before (E-1321).
+	for since, want := range map[time.Time]int{began: 3, over: 0} {
+		if code, body := h.do("GET", "/v0/actions?broke=true&since="+since.Format(time.RFC3339), "admin", nil); code != 200 || len(field(body, "actions").([]any)) != want {
+			t.Errorf("what broke since %s: %d %v", since, code, body)
+		}
+	}
+
 	// An admin sees it otherwise: the alert is here again, as an incident of its own.
 	alert.Status.Verdict, alert.Status.Cut, alert.Status.Decided = cellv1.VerdictMalicious, "shop-isolate-1", &cellv1.AlertDecision{By: "admin-user", At: ago(0)}
 	save(h.kube.Status().Update(t.Context(), alert))

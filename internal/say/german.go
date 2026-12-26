@@ -104,7 +104,7 @@ const stamp = "2006-01-02 15:04 UTC"
 var germanMonths = [...]string{"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"}
 
 // Times writes the moments a text names as people of a language do, in their
-// zone: "8. Dezember 2026, 16:04 Uhr". English is for cell.LocalTimes.
+// zone: "8. Dezember 2026, 16:04 Uhr". English is for inwords.LocalTimes.
 func Times(lang, text string, zone *time.Location) string {
 	if lang != "de" {
 		return text

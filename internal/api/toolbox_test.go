@@ -194,6 +194,9 @@ func TestAssistantInApps(t *testing.T) {
 	if says, refused := h.useTool("none", "readAppTool", map[string]any{"name": "notes", "tool": "notes_find_note", "arguments": map[string]any{"words": "x"}}); refused || says != `find_note{"words":"x"}` {
 		t.Errorf("a tool with its app before it: %s", says)
 	}
+	if says, refused := h.useTool("none", "readOperation", map[string]any{"operation": "notes find_note", "words": "x"}); refused || says != `find_note{"words":"x"}` {
+		t.Errorf("a tool as if it were an operation: %s", says)
+	}
 	// One the gateway does not know yet is there with the next try.
 	now, played.fresh = now.Add(offersKept), map[string]bool{"notes": true}
 	h.server.toolOffers = offerCache{}

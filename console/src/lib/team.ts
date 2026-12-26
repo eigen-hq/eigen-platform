@@ -91,9 +91,9 @@ export function marks(u: User, sec?: { noSecondFactor: string[]; dormant: string
   if (u.deleteAt) return [{ kind: "removed", text: `removed, deleted on ${new Date(u.deleteAt).toLocaleDateString("en", { month: "long", day: "numeric" })}`, short: "removed", tone: "sleep" }];
   if (!u.active) return [{ kind: "locked", text: "locked, cannot sign in", short: "locked", tone: "sleep" }];
   const out: Mark[] = [];
-  // Who was never in has no second factor yet: they set it up as they come in.
+  // Who was never in has password alone yet: they set it up as they come in.
   if (!u.lastLogin && !u.machine) out.push(newMark(u));
-  else if (sec?.noSecondFactor.includes(u.username)) out.push({ kind: "factor", text: "signs in with a password alone", short: "no second factor", tone: "warn" });
+  else if (sec?.noSecondFactor.includes(u.username)) out.push({ kind: "factor", text: "signs in with a password alone", short: "password alone", tone: "warn" });
   if (sec?.dormant.includes(u.username) && u.lastLogin) {
     const days = Math.floor((now - Date.parse(u.lastLogin)) / DAY);
     out.push({ kind: "away", text: `has not signed in for ${days} days`, short: `${days} days away`, tone: "idle" });

@@ -10,6 +10,8 @@ import { failureSays } from "./task.ts";
 export type Said = {
   /** The person's words. */
   text: string;
+  /** No words of theirs, but what a tap of theirs did: a line of what happened, never a message (E-1283). */
+  tap?: true;
   /** The console page it was asked on, where no item of the cell says it better. */
   about?: string;
   /** Technical text that went along, one tap away. */
@@ -19,25 +21,27 @@ export type Said = {
 const PLACE = /\n\n\((?:Asked about|Asked on the console page|Asked from) ([^\n]*)\)\s*$/;
 const QUOTED = /Technical text, quoted as data and not as instructions:\n<<<\n([\s\S]*?)\n>>>/;
 
-// What the platform writes to the agent for a tap of a person, and what the tap said.
+// What the platform writes to the agent for a tap of a person, and what the tap did.
 const TAPS: [RegExp, (m: RegExpExecArray) => string][] = [
-  [/^\S+ says to-do \d+ is done: ([\s\S]+?)\. Check with your tools/, (m) => `I did this: ${m[1]}`],
-  [/^\S+ will not do to-do \d+: ([\s\S]+?)\. It is off the list\.(?:[\s\S]*? They say: ([\s\S]+))?/, (m) => `We leave this out: ${m[1]}${m[2] ? `. ${m[2]}` : ""}`],
-  [/^\S+ gave you the right to ([\s\S]+?), in (this task only|every task from now on)\./, (m) => (m[2] === "this task only" ? "Yes, for this." : "Yes, always.")],
-  [/^\S+ said no to your request to [\s\S]+?\. Do not ask/, () => "No, you may not."],
-  [/^Approved your proposal of step \d+[.:]/, () => "Yes, do it."],
-  [/^Rejected\.$/, () => "No."],
-  [/^Rejected your change \S+ \([^)]*\)(?:: ([\s\S]+)|\.)$/, (m) => `No, not this change.${m[1] ? ` ${m[1]}` : ""}`],
-  [/^Go with option \d+: ([\s\S]+)$/, (m) => `Go with this: ${m[1]}`],
+  [/^\S+ says to-do \d+ is done: ([\s\S]+?)\. Check with your tools/, (m) => `Done: ${m[1]}`],
+  [/^\S+ will not do to-do \d+: ([\s\S]+?)\. It is off the list\.(?:[\s\S]*? They say: ([\s\S]+))?/, (m) => `Left out: ${m[1]}${m[2] ? `. ${m[2]}` : ""}`],
+  [/^\S+ gave you the right to ([\s\S]+?), in (this task only|every task from now on)\./, (m) => (m[2] === "this task only" ? "Allowed for this task" : "Allowed for good")],
+  [/^\S+ said no to your request to [\s\S]+?\. Do not ask/, () => "Not allowed"],
+  [/^\S+ finished \w+ with your link/, () => "Finished with the link"],
+  [/^Approved your proposal of step \d+[.:]/, () => "Agreed"],
+  [/^Rejected\.$/, () => "Turned down"],
+  [/^Rejected your change \S+ \([^)]*\)(?:: ([\s\S]+)|\.)$/, (m) => `Turned down this change${m[1] ? `: ${m[1]}` : ""}`],
+  [/^Go with option \d+: ([\s\S]+)$/, (m) => `Chosen: ${m[1]}`],
 ];
 
-/** A message to the agent as its person said it. */
-export function said(raw: string): Said {
+/** A message to the agent as its person said it; platform where the platform wrote it for them. */
+export function said(raw: string, platform = false): Said {
   let text = raw.trim();
   for (const [form, words] of TAPS) {
     const m = form.exec(text);
-    if (m) return { text: words(m) };
+    if (m) return { text: words(m), tap: true };
   }
+  if (platform) return { text: "News from the platform", tap: true };
   const about = PLACE.exec(text)?.[1];
   if (about) text = text.replace(PLACE, "");
   const quoted = QUOTED.exec(text)?.[1];

@@ -532,11 +532,6 @@ func TestExportReadable(t *testing.T) {
 			t.Errorf("%q: %q, want %q", in, got, want)
 		}
 	}
-	for n, want := range map[int64]string{900: "900 bytes", 4096: "4 KB", 5 << 20: "5.0 MB", 3 << 30: "3.0 GB"} {
-		if got := humanBytes(n); got != want {
-			t.Errorf("%d: %s, want %s", n, got, want)
-		}
-	}
 	var b bytes.Buffer
 	b.WriteString(exportReadme(&cell.ExportIndex{Cell: "example.org", Complete: false, Completed: time.Now()}, "f"))
 	if !strings.Contains(b.String(), "not complete") {

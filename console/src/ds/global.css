@@ -1,6 +1,11 @@
 /* What only the console's own page frame needs; the scale, buttons and the rest
    are the shared base (@cell/ui/base.css). */
 
+:root {
+  /* The conversation with the agent beside a page (Dock, Shell). */
+  --dock-w: 420px;
+}
+
 @property --ang {
   syntax: "<angle>";
   inherits: false;

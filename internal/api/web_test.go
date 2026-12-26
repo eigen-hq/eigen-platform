@@ -134,7 +134,7 @@ func TestWebOffered(t *testing.T) {
 	h := newHarness(t, installed("notes", "oidc"), task, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}})
 	h.agentTask = "diagnose-notes"
 	code, body := h.do("POST", "/v0/operations/setWebAccess", "agent", map[string]any{"body": map[string]any{"enabled": true}})
-	if code != 202 || field(nth(field(body, "values", "steps"), 0), "says") != "Web search and web pages for the cell's agents: on" {
+	if code != 202 || field(nth(field(body, "values", "steps"), 0), "says") != "Let the agents search the web and read pages there" {
 		t.Fatalf("the offer: %d %v", code, body)
 	}
 	if _, now := h.do("GET", "/v0/web-access", "admin", nil); field(now, "enabled") != false {
@@ -163,7 +163,7 @@ func TestSearchAsksForTheWeb(t *testing.T) {
 	search("under your answer")
 	search("under your answer") // once more in the same turn: still one question
 	_, v := h.do("GET", "/v0/tasks/ask-1", "admin", nil)
-	if says := field(nth(field(v, "proposal", "values", "steps"), 0), "says"); says != "Web search and web pages for the cell's agents: on" {
+	if says := field(nth(field(v, "proposal", "values", "steps"), 0), "says"); says != "Let the agents search the web and read pages there" {
 		t.Fatalf("what waits: %v", v)
 	}
 	if _, now := h.do("GET", "/v0/web-access", "admin", nil); field(now, "enabled") != false {

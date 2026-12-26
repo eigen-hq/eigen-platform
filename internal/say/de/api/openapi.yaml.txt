@@ -326,7 +326,7 @@ Creates a new app password of a script's machine account for API logins; the one
   Erstellt ein neues App-Passwort für das technische Konto eines Skripts; das bisherige gilt nicht mehr
 
 Invites a person to set their password, and a second factor where one is required
-  Lädt eine Person ein, ihr Passwort zu setzen, und einen zweiten Faktor, wo er Pflicht ist
+  Lädt eine Person ein, ihr Passwort zu setzen und, wo es Pflicht ist, ihr Handy zu verbinden
 
 Which apps someone from outside opens: exactly these from now on, so name the ones that stay too
   Welche Apps jemand von außen öffnet: von jetzt an genau diese, nenn also auch die, die bleiben
@@ -347,7 +347,7 @@ Signs a person out everywhere the identity knows of: its sessions and the tokens
   Meldet eine Person überall ab, wo sie über die Plattform angemeldet ist: in allen Sitzungen und in den Apps
 
 Removes all of a person's second-factor devices, for someone who lost theirs
-  Entfernt alle Geräte für den zweiten Faktor einer Person, wenn sie ihres verloren hat
+  Trennt alle Handys, die einer Person den Code zum Anmelden geben, wenn sie ihres verloren hat
 
 A stolen password, or one someone else may know: its person typed it into a fake page (phishing), wrote it on a note, used it elsewhere where it leaked, or an account does things they did not do
   Ein gestohlenes Passwort, oder eines, das jemand anderes kennen könnte: auf einer gefälschten Seite eingegeben (Phishing), auf einen Zettel geschrieben, anderswo benutzt und dort bekannt geworden, oder ein Konto tut Dinge, die die Person nicht getan hat
@@ -404,7 +404,7 @@ Takes back what one action did with people, groups and who opens an app, all of 
   Nimmt zurück, was eine Aktion mit Menschen, Gruppen und den Rechten auf Apps gemacht hat, alles auf einmal: Was ein Plan angelegt hat, geht wieder, wer verschoben wurde, ist wieder am alten Platz, und was geändert wurde, ist wie vorher
 
 Changes how everyone signs in: whether a second factor is required and how long a password has to be
-  Ändert, wie sich alle anmelden: ob ein zweiter Faktor Pflicht ist und wie lang ein Passwort sein muss
+  Ändert, wie sich alle anmelden: ob ein Code vom Handy Pflicht ist und wie lang ein Passwort sein muss
 
 Sets the SMTP server the cell sends through
   Legt den Mailserver fest, über den die Plattform ihre Mails verschickt (SMTP)
@@ -791,7 +791,7 @@ Asks the cell to look into the backup target again now; the answer says looking 
   Lässt die Plattform jetzt noch einmal am Ziel der Backups nachsehen; die Antwort sagt looking, bis sie damit fertig ist
 
 Invites everyone the move brought in who has not signed in yet: each sets a new password, and a second factor where the cell requires one
-  Lädt alle ein, die der Umzug mitgebracht hat und die sich noch nicht angemeldet haben: Alle setzen ein neues Passwort, und einen zweiten Faktor, wo er Pflicht ist
+  Lädt alle ein, die der Umzug mitgebracht hat und die sich noch nicht angemeldet haben: Alle setzen ein neues Passwort und verbinden ihr Handy, wo es Pflicht ist
 
 The company's name, which apps show for it: their shared space, organization or title, read as \{\{ .cell.company }}; empty while nobody set one
   Der Name der Firma, den die Apps für sie zeigen: in ihrem gemeinsamen Bereich, als Organisation oder Titel, gelesen als \{\{ .cell.company }}; leer, solange niemand einen gesetzt hat

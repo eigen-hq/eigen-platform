@@ -261,9 +261,6 @@ What data is used for
 Each app, and what the platform itself keeps.
   Jede App und was die Plattform selbst speichert.
 
-What for
-  Wofür
-
 How long
   Wie lange
 

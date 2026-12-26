@@ -24,6 +24,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/say"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -622,10 +623,10 @@ func (e *evidencePack) sections() []evidenceSection {
 	admins := tally(e.People, func(p evidencePerson) bool { return p.Active && p.Admin && !p.Service })
 	adminAccounts := tally(e.People, func(p evidencePerson) bool { return p.Active && p.Admin && p.Service })
 	if !e.LoginPolicy.SecondFactorRequired {
-		gaps = append(gaps, evidenceGap{"A second factor is not required at sign-in.", "/security"})
+		gaps = append(gaps, evidenceGap{"Signing in does not need a code from the phone (second factor).", "/security"})
 	}
 	if noFactor > 0 {
-		gaps = append(gaps, evidenceGap{count(noFactor, "person signs", "people sign") + " in without a second factor.", "/security"})
+		gaps = append(gaps, evidenceGap{count(noFactor, "person signs", "people sign") + " in without a code from the phone (second factor).", "/security"})
 	}
 	if unused > 0 {
 		gaps = append(gaps, evidenceGap{count(unused, "account", "accounts") + " unused for 90 days, still open.", "/team"})
@@ -1047,5 +1048,5 @@ func (e *evidencePack) html() ([]byte, error) {
 	if e.lang != "" {
 		return []byte(say.Times(e.lang, buf.String(), e.zone)), nil
 	}
-	return []byte(cell.LocalTimes(buf.String(), e.zone)), nil
+	return []byte(inwords.LocalTimes(buf.String(), e.zone)), nil
 }

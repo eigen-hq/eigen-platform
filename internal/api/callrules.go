@@ -249,30 +249,23 @@ func groupOffers(steps []planStep) {
 	}
 }
 
-// withOpenable adds to each offer of a plan's values the places an admin
-// may open (callOffer.Openable), for the person who decides.
-func withOpenable(values string) json.RawMessage {
+// planShown is a plan as the person who decides reads it, with the places an
+// admin may open in each offer (callOffer.Openable); nil for values that are
+// no plan.
+func planShown(values string) *plan {
 	var pl plan
 	if json.Unmarshal([]byte(values), &pl) != nil {
-		return json.RawMessage(values)
+		return nil
 	}
-	any := false
 	for i := range pl.Steps {
 		st := &pl.Steps[i]
 		if o := st.Offer; o != nil && o.Never == "" && o.By == 0 {
 			if _, call, ok := st.appCall(); ok {
-				o.Openable, any = call.Openable(o.Template), true
+				o.Openable = call.Openable(o.Template)
 			}
 		}
 	}
-	if !any {
-		return json.RawMessage(values)
-	}
-	out, err := json.Marshal(pl)
-	if err != nil {
-		return json.RawMessage(values)
-	}
-	return out
+	return &pl
 }
 
 // appCall is a plan's call or tool step as the call a rule keeps.

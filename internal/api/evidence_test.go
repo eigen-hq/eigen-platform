@@ -101,7 +101,7 @@ func TestEvidence(t *testing.T) {
 		t.Errorf("backups: %v", sections["backups"])
 	}
 	// Lea has no second factor and has not signed in for 90 days; the gaps name nobody.
-	if g := gaps("access"); !strings.Contains(g, "1 person signs in without a second factor.") || !strings.Contains(g, "1 account unused for 90 days") || strings.Contains(g, "lea") {
+	if g := gaps("access"); !strings.Contains(g, "1 person signs in without a code from the phone (second factor).") || !strings.Contains(g, "1 account unused for 90 days") || strings.Contains(g, "lea") {
 		t.Errorf("access gaps: %q", g)
 	}
 	// An admin service account is no admin person; a rolled back update was not applied, and a setting is no update.

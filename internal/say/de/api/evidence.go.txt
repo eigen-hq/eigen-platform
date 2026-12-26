@@ -149,12 +149,12 @@ restore tests failed
 apps with a proven restore
   Apps mit bestätigtem Backup
 
-A second factor is not required at sign-in.
-  Ein zweiter Faktor ist bei der Anmeldung keine Pflicht.
+Signing in does not need a code from the phone (second factor).
+  Der Code vom Handy (zweiter Faktor) ist bei der Anmeldung keine Pflicht.
 
 // {count}: …
-{~count} in without a second factor.
-  {count} ohne zweiten Faktor an.
+{~count} in without a code from the phone (second factor).
+  {count} ohne Code vom Handy (zweiter Faktor) an.
 
 // {count}: …
 {~count} unused for 90 days, still open.

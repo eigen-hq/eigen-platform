@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/say"
 )
 
@@ -58,7 +59,7 @@ type Letter struct {
 func (l Letter) In(lang string, zone *time.Location) (subject, body string) {
 	zone = cmp.Or(zone, time.UTC)
 	if lang = l.goesOutIn(lang); lang == "" {
-		return LocalTimes(l.Subject, zone), LocalTimes(l.Text(), zone)
+		return inwords.LocalTimes(l.Subject, zone), inwords.LocalTimes(l.Text(), zone)
 	}
 	return say.Times(lang, say.In(lang, l.Subject), zone), say.Times(lang, l.text(lang), zone)
 }

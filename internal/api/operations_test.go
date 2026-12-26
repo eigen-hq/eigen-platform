@@ -326,7 +326,7 @@ func TestAgentCallsAnyOperation(t *testing.T) {
 		t.Errorf("someone they did not name: %d %v", code, body)
 	}
 	var kept plan
-	if p := proposal(); p == nil || json.Unmarshal([]byte(p.Values), &kept) != nil || !strings.Contains(kept.Steps[0].Says, "name ben") {
+	if p := proposal(); p == nil || json.Unmarshal([]byte(p.Values), &kept) != nil || kept.Steps[0].Says != "Lock Ben" {
 		t.Errorf("the plan: %+v", kept)
 	}
 	// A decision is made for them only when they asked for it.

@@ -114,6 +114,8 @@ func TestAsSaid(t *testing.T) {
 		{"operation": "changeGroupMembers", "name": "Vertrieb", "add": []string{"Lea Hoffmann"}},
 		{"operation": "changeGroupMembers", "body": map[string]any{"name": "Vertrieb", "add": []string{"Lea Hoffmann"}}},
 		{"operation": "changeGroupMembers", "path": map[string]any{"name": "Vertrieb"}, "query": nil, "add": []string{"Lea Hoffmann"}},
+		// Under the word for it, and one person without the list (E-1282).
+		{"operation": "changeGroupMembers", "group": "Vertrieb", "add": "Lea Hoffmann"},
 	} {
 		if text, refused := h.useTool("assistant", "callOperation", args); refused || !strings.Contains(text, `"lea"`) {
 			t.Errorf("%v: %s", args, text)
@@ -121,6 +123,22 @@ func TestAsSaid(t *testing.T) {
 	}
 	if text, refused := h.useTool("assistant", "callOperation", map[string]any{"operation": "changeGroupMembers", "name": "Vertrieb", "adds": []string{"Lea"}}); !refused || !strings.Contains(text, "takes no adds") {
 		t.Errorf("a field nothing takes: %s", text)
+	}
+	// What the one missing field holds may stand beside it, and a field it does
+	// not have is refused as one of its own.
+	for args, want := range map[string]string{
+		`{"operation":"updateApp","app":"Team notes","title":"Notes of the team"}`: `"action":"update"`,
+		`{"operation":"updateApp","app":"Team notes","versoin":"2"}`:               `versoin`,
+		`{"operation":"readUser","user":"lea"}`:                                    `readUser`,
+		`{"operation":"getUser","user":"Lea Hoffmann"}`:                            `"username":"lea"`,
+	} {
+		var in map[string]any
+		if err := json.Unmarshal([]byte(args), &in); err != nil {
+			t.Fatal(err)
+		}
+		if text, _ := h.useTool("assistant", "callOperation", in); !strings.Contains(text, want) {
+			t.Errorf("%s: %s, want %s", args, text, want)
+		}
 	}
 	// An agent's own tools take them too, in a call without callOperation.
 	if code, body := h.doRaw("GET", "/v0/apps/Team%20notes", "agent", nil); code != 200 || field(body, "name") != "notes" {
