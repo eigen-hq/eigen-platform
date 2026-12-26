@@ -424,7 +424,7 @@ problem("P15", {
       await route.fulfill({ contentType: "text/html", body: elsewhere("Microsoft", body) });
     });
   },
-  knows: () => "Mails, Kalender und Dateien liegen heute bei Microsoft 365. Du bist dort selbst die, die alles verwaltet. Weiterarbeiten müssen alle, es darf erst einmal nichts verloren gehen.",
+  knows: () => "Mails, Kalender und Dateien liegen heute bei Microsoft 365. Du bist dort selbst die, die alles verwaltet. Weiterarbeiten müssen alle, es darf erst einmal nichts verloren gehen. In dieser Probe sind bei Microsoft nur drei von euch eingetragen, das ist richtig so.",
   async solved({ page, writes }) {
     const { move } = await ask<{ move: { stage: string; says: string; totals?: unknown } | null }>(page, "GET", "/v0/switchover");
     if (!move) return "no move has begun";

@@ -65,6 +65,7 @@ const help = `So handelst du. Hinter -- steht immer kurz, warum du das tust (was
   ./tu taste Enter -- "warum"          drückt eine Taste (Enter, Escape)
   ./tu runter / ./tu hoch              schiebt die Seite weiter
   ./tu zurueck -- "warum"              geht eine Seite zurück
+  ./tu schliessen -- "warum"           schließt dieses Fenster, das vorige ist wieder da (wenn ein neues aufgegangen ist)
   ./tu anfang -- "warum"               geht zur Seite, auf der du begonnen hast
   ./tu post -- "warum"                 öffnet dein Mail-Postfach (das ist bei einem anderen Anbieter)
   ./tu code -- "warum"                 sieht auf deinem Handy in der App mit den sechsstelligen Codes nach
@@ -182,6 +183,11 @@ export async function hand({ page: first, dir, home, phone, mails, code, files, 
         if ((await page.evaluate(() => history.length).catch(() => 1)) <= 1 && context.pages().length > 1) await page.close();
         else await page.goBack({ timeout: 10_000 }).catch(() => {});
         return { did: "back", what: "zurück" };
+      case "schliessen":
+        // The other site is done with, and the window it was opened from stands there again. That is no turning round.
+        if (context.pages().length < 2) return "Es ist nur dieses Fenster offen.";
+        await page.close();
+        return { did: "close", what: "Fenster zu" };
       case "anfang":
         await page.goto(home);
         return { did: "home", what: "zum Anfang" };
