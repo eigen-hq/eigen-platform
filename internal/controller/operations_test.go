@@ -707,11 +707,14 @@ func TestChangeResumesAfterInterruption(t *testing.T) {
 	changePhase(t, "journal-resume", cellv1.RunWaitingForApproval)
 	// The interrupted run: the app already carries the change, written
 	// with its marker as the change controller writes it ...
-	app.Spec.Version = "1.5"
-	metav1.SetMetaDataAnnotation(&app.ObjectMeta, cellv1.AnnotationChange, string(cr.UID))
-	if err := k8s.Update(ctx, app); err != nil {
-		t.Fatal(err)
-	}
+	eventually(t, func() error {
+		if err := k8s.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil {
+			return err
+		}
+		app.Spec.Version = "1.5"
+		metav1.SetMetaDataAnnotation(&app.ObjectMeta, cellv1.AnnotationChange, string(cr.UID))
+		return k8s.Update(ctx, app)
+	})
 	// ... and the change recorded only its backup and the original spec.
 	eventually(t, func() error {
 		if err := k8s.Get(ctx, client.ObjectKey{Name: "journal-resume"}, cr); err != nil {
