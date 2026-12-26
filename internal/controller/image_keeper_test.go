@@ -87,13 +87,17 @@ func TestImageKeeper(t *testing.T) {
 	fresh := deploy("fresh", 1, 0)
 	objs = append(objs, never, runs, fresh)
 	// One that failed five days ago is still on the person's list, with its
-	// files. The stack runs images of others, so its deploys have only sources.
+	// files. The stack runs images of others, some of its deploys the same one,
+	// so all they have here is their source.
 	tried := deploy("tried", 1, 5)
 	tried.Status = cellv1.DeployStatus{Stage: cellv1.DeployFailed}
-	objs = append(objs, tried, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "stack"}})
+	objs = append(objs, tried, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "stack"}, Spec: spec("node")})
 	for i := 1; i <= lastBuilds+2; i++ {
 		d := deploy("stack", i, 60-i)
 		d.Status.Image = ""
+		if i%2 == 0 {
+			d.Status.Image = "docker.io/library/node:22-alpine@" + digest("node")
+		}
 		objs = append(objs, d)
 	}
 

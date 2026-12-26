@@ -251,7 +251,7 @@ story("C9", async ({ must, as, undo }) => {
   // Anna's last question of the month costs more than what is left.
   await ask(page, "PUT", "/v0/models/budget", { monthly: Math.floor(spent.all) + 1 });
   const [dear, later] = ["Compare all the offers for scaffolding we ever got", "Wie viele Urlaubstage darf ich ins nächste Jahr mitnehmen?"];
-  await modelSays(dear, { text: "The one from March was the best.", tokens: 70_000 });
+  await modelSays(dear, { text: "The one from March was the best.", tokens: 100_000 });
   await modelSays(later, { text: "Fünf Tage, und nur bis Ende März." });
   const before = await told();
   await page.goto("/team");

@@ -325,6 +325,8 @@ problem("P12", {
     const clear = async () => {
       for (const { id } of await requests()) await api(leas, "POST", `/v0/me/requests/${id}/withdraw`);
       await removeApp(page, "documenso");
+      // Whoever gets into an app by name is in a group of it.
+      for (const { name } of await ask<{ name: string }[]>(page, "GET", "/v0/groups")) if (/^documenso-users/.test(name)) await api(page, "DELETE", `/v0/groups/${name}`);
     };
     await clear();
     undo(clear);
@@ -351,7 +353,7 @@ problem("P13", {
     // Anna's last question of the month cost more than what was left.
     await ask(page, "PUT", "/v0/models/budget", { monthly: Math.floor(before.spent.all) + 1 });
     const no = String(Date.now()), dear = `Vergleich alle Angebote für Gerüste, die wir je bekommen haben, auch Nummer ${no}`;
-    await modelSays(no, { text: "Das vom März war das beste.", tokens: 70_000 });
+    await modelSays(no, { text: "Das vom März war das beste.", tokens: 100_000 });
     await ask(page, "POST", "/v0/tasks", { kind: "ask", input: dear });
     await expect.poll(async () => (await budget()).spent.reached, { timeout: 60_000 }).toBe(true);
     const asks = "Wie viele Urlaubstage darf ich ins nächste Jahr mitnehmen?";
