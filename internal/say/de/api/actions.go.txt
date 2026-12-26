@@ -19,3 +19,9 @@ Ask again with true or false.
 
 I cannot tell right now which apps run again
   Ich kann gerade nicht sagen, welche Apps wieder laufen
+
+I cannot tell right now what became of what was asked for
+  Ich kann gerade nicht sagen, was aus dem Erbetenen geworden ist
+
+nobody said yes to it
+  dazu hat niemand Ja gesagt

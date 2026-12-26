@@ -104,3 +104,20 @@ test("The invite asks who it is only once an address is there, and nothing moves
   await expect(asks).toBeVisible();
   await still();
 });
+
+// The whole line of a deleted folder brings it back, not only its button (E-1361).
+test("Pressing a deleted folder brings it back", async ({ page }) => {
+  await page.goto("/backups");
+  const back = page.locator("#back");
+  await back.getByRole("button", { name: /^A file/ }).click();
+  await back.getByRole("button", { name: "Nextcloud" }).click();
+  const line = page.getByRole("treeitem").filter({ hasText: "Scans" });
+  const name = line.getByText("Scans").first();
+  await name.scrollIntoViewIfNeeded();
+  const at = (await name.boundingBox())!;
+  await page.mouse.move(at.x + 5, at.y + 5);
+  await page.mouse.down();
+  await page.waitForTimeout(200); // a finger stays a moment, and the button has moved by then
+  await page.mouse.up();
+  await expect(line.getByRole("button", { name: "Bring back Scans" })).toHaveCount(0);
+});

@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,6 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
 // The apps without a working backup, by the rule of the health warnings:
@@ -126,9 +129,19 @@ func TestBackupBatch(t *testing.T) {
 			a.Labels = map[string]string{cellv1.LabelRestoreTest: "wiki"}
 			a.Spec.CopyOf = &cellv1.CopyOf{App: "wiki", Backup: "wiki-1"}
 		}))
+	mem := &store.Memory{}
+	h.server.Actions = mem
+	// on is what the record says the last call backed up: no app is every app.
+	on := func() []string {
+		last, _ := mem.Actions(t.Context(), store.ActionFilter{Limit: 1})
+		return slices.DeleteFunc(last[0].Targets, func(t string) bool { return !strings.HasPrefix(t, "app/") })
+	}
 	code, body := h.do("POST", "/v0/backups", "admin", map[string]any{})
 	if code != 201 {
 		t.Fatalf("all: %d %v", code, body)
+	}
+	if got := on(); len(got) != 0 {
+		t.Errorf("all, on record: %v", got)
 	}
 	batch, _ := field(body, "batch").(string)
 	started, _ := field(body, "backups").([]any)
@@ -157,6 +170,10 @@ func TestBackupBatch(t *testing.T) {
 	if code, body := h.do("POST", "/v0/backups", "admin", map[string]any{"apps": []string{"notes"}}); code != 201 ||
 		field(field(body, "skipped").([]any)[0], "reason") != "a backup of it started this second already" {
 		t.Errorf("same second: %d %v", code, body)
+	}
+	h.server.Now = func() time.Time { return time.Now().Add(time.Minute) }
+	if code, body := h.do("POST", "/v0/backups", "admin", map[string]any{"apps": []string{"notes"}}); code != 201 || !slices.Equal(on(), []string{"app/notes"}) {
+		t.Errorf("one app, on record: %d %v %v", code, body, on())
 	}
 	// The harness's agent works on notes.
 	h = newHarness(t, app("notes", nil), app("wiki", nil))

@@ -24,7 +24,8 @@ const ByMachine = "machine"
 // Outcomes of an action; one that has not ended has none.
 const (
 	Succeeded = "succeeded"
-	// Accepted is a proposal: the change waits for an approval.
+	// Accepted is what the API took on without an end yet: a proposal, or work
+	// that goes on after the call. Who reads the record gets what became of it.
 	Accepted   = "accepted"
 	Failed     = "failed"
 	RolledBack = "rolledBack"

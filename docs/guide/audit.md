@@ -19,7 +19,7 @@ Before you start: you need the admin or auditor role. Nobody else sees the log.
 4. Or tap: a face shows one person or agent, their lights of a day, a day everyone on it, and under **On** an app's logo what happened to it. **All**, **People**, **Agents**, **The platform**, **Machines**, **Did not go through** (failed and rolled back), **Incidents** (what broke or was at risk) and **Security** pick a kind. What you picked stands above the list; press one to take it away, or **Show everything**.
 5. Pick the period beside **Who did what**: 7, 30 or 90 days. To read further back in it, press **Show older**.
 
-Result: the days, newest first, each told in sentences: who did what, with the time on the right. The same thing done several times is one; press it to see each. What did not go through is orange and says "tried to"; what waits for a yes or touched security says so.
+Result: the days, newest first, each told in sentences: who did what, with the time on the right. The same thing done several times is one; press it to see each. What did not go through is orange and says "tried to"; what still waits for a yes, is under way or touched security says so. Once somebody decided, the entry says how it ended; without a yes it reads "tried to".
 
 Press what someone did to open it: who did it and when, the detail, what it acted on (each opens its page; a change has its plan and its way back), the agent's task with its reasons, and how it ended. For an action on an app or a machine, an admin presses **What it did to** the app to see its key figures before and after, and what else happened to it around then. **Find out why** hands one that did not go through to the agent.
 

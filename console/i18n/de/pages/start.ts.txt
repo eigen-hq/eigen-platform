@@ -377,13 +377,13 @@ ${sentence(last.name)} was down ${spanned(last, now)}. You need not do anything.
   ${sentence(last.name)} war ${spanned(last, now)} ausgefallen. Du musst nichts tun.
 
 ${Word(over.length)} times something was down for a while. You need not do anything.
-  ${Word(over.length)}-mal war eine Zeit lang etwas ausgefallen. Du musst nichts tun.
+  ${Word(over.length)}${over.length > 12 ? "-" : ""}mal war eine Zeit lang etwas ausgefallen. Du musst nichts tun.
 
 ${sentence(last.name)} was down ${spanned(last, now)} and runs again.
   ${sentence(last.name)} war ${spanned(last, now)} ausgefallen und läuft wieder.
 
 ${Word(over.length)} times something was down for a while. It all runs again.
-  ${Word(over.length)}-mal war eine Zeit lang etwas ausgefallen. Alles läuft wieder.
+  ${Word(over.length)}${over.length > 12 ? "-" : ""}mal war eine Zeit lang etwas ausgefallen. Alles läuft wieder.
 
 Your data has no copy yet.
   Von deinen Daten gibt es noch keine Kopie.
