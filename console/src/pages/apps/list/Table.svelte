@@ -22,11 +22,11 @@
   {#each apps as a (a.name)}
     {@const badge = appBadge(a, tasks)}
     {@const s = appState(a)}
-    {@const p = purposeName(a.purpose?.capabilities, a.usedFor)}
+    {@const p = a.named ? "" : purposeName(a.purpose?.capabilities, a.usedFor)}
     {@const u = use.get(a.name)}
     <div class="r">
       <AppIcon title={title(a)} mark={mark(logoKeys(a))} state={badge} size={32} />
-      <span class="nm"><a class="ov" href="/apps/{encodeURIComponent(a.name)}"><b>{p || title(a)}</b></a><small>{p ? title(a) : a.name}</small></span>
+      <span class="nm"><a class="ov" href="/apps/{encodeURIComponent(a.name)}"><b>{p || title(a)}</b></a><small>{p ? title(a) : (a.named && a.usedFor) || a.name}</small></span>
       {#if badge === "work"}<span class="cflag warn"><i></i><span>The agent is repairing it</span></span>
       {:else if badge === "new"}<span class="cflag warn"><i></i><span>The agent is setting it up</span></span>
       {:else}<span class="zs {s.tone}"><i></i>{s.label}</span>{/if}

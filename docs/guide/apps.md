@@ -78,6 +78,8 @@ Result: the apps page shows your word above the product's name. It is a label: t
 
 The names from the catalog come in German and English: whoever reads German sees "Passwörter", whoever reads English "Passwords". A name you choose is the same for everyone. If it should differ by language, tell an agent: "Call it Vault, and Tresor in German".
 
+If your company gave the app a title of its own, such as "Safe" instead of Vaultwarden, that title stands first everywhere: on the tiles your people press, on Start and on the apps page, with the word for its use below.
+
 ## Pause an app nobody needs right now
 
 An app nobody uses for a while, such as a survey tool between two surveys, still takes memory. Pause it, and start it again when you need it: it keeps all its data and settings. Admins only.
