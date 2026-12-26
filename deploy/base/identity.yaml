@@ -579,8 +579,10 @@ spec:
             # more than Keycloak itself as it starts: during an update it does
             # this beside the old one (E-1252).
             - {name: JAVA_OPTS_KC_HEAP, value: -Xms64m -Xmx256m}
+          # The pod asks for what Keycloak does, which is more: this only says
+          # what is left of that when Keycloak lends its part (identity_lends).
           resources:
-            requests: {cpu: 100m, memory: 256Mi}
+            requests: {cpu: 100m, memory: 64Mi}
             limits: {memory: 1Gi}
           securityContext:
             allowPrivilegeEscalation: false

@@ -296,7 +296,7 @@ identity_strategy() {
   local runs
   runs=$(kubectl -n cell-system get deployment keycloak --ignore-not-found -o jsonpath='{.spec.template.spec.containers[0].image}') || runs=""
   runs=${runs%@*}
-  if [ "${runs##*:}" = "$KEYCLOAK_VERSION" ] && [ "$(mib_unused)" -ge 400 ] && { [ "$(mib_unasked)" -ge 704 ] || identity_lends; }; then
+  if [ "${runs##*:}" = "$KEYCLOAK_VERSION" ] && [ "$(mib_unused)" -ge 400 ] && { [ "$(mib_unasked)" -ge 640 ] || identity_lends; }; then
     echo RollingUpdate
   else
     echo Recreate
@@ -311,13 +311,17 @@ identity_asks() {
     kubectl -n cell-system patch "$pod" --subresource resize -p "{\"spec\":{\"containers\":[{\"name\":\"keycloak\",\"resources\":{\"requests\":{\"memory\":\"$1\"}}}]}}" >/dev/null 2>&1 || return 1
   done
 }
-# identity_lends does so and waits until the machine counts it, a few seconds.
+# identity_lends has it ask for next to nothing and waits until the machine
+# counts it, a few seconds. It fails when that is not enough for a second one.
 identity_lends() {
   local i asks
   identity_asks 64Mi || return 1
   for i in {1..20}; do
     asks=$(kubectl -n cell-system get pods -l app.kubernetes.io/name=keycloak -o jsonpath='{range .items[*]}{.status.containerStatuses[0].resources.requests.memory}{"\n"}{end}') || return 1
-    [ "$(sort -u <<<"$asks")" != 64Mi ] || return 0
+    if [ "$(sort -u <<<"$asks")" = 64Mi ]; then
+      [ "$(mib_unasked)" -ge 640 ]
+      return
+    fi
     sleep "${RETRY_DELAY:-1}"
   done
   return 1
@@ -329,14 +333,15 @@ identity_whole() {
   asks=$(kubectl -n cell-system get deployment keycloak -o jsonpath='{.spec.template.spec.containers[0].resources.requests.memory}') || return 0
   [ -z "$asks" ] || identity_asks "$asks" || true
 }
-# mib_unasked prints how much memory of the first machine no pod asked for yet.
+# mib_unasked prints how much memory of the first machine no pod asked for yet,
+# at least: Kubernetes leaves out what is over a whole percent.
 mib_unasked() {
   kubectl describe node -l node-role.kubernetes.io/control-plane=true 2>/dev/null | awk '
     /^Allocatable:/ {in_all = 1}
     in_all && $1 == "memory:" {all = $2; in_all = 0}
     /^Allocated resources:/ {in_asked = 1}
     in_asked && $1 == "memory" && match($0, /\([0-9]+%\)/) {used = substr($0, RSTART + 1, RLENGTH - 3); in_asked = 0}
-    END {if (all ~ /Ki$/ && used != "") printf "%d\n", all / 1024 * (100 - used) / 100; else print 0}'
+    END {if (all ~ /Ki$/ && used != "") printf "%d\n", (used < 99 ? all / 1024 * (99 - used) / 100 : 0); else print 0}'
 }
 # mib_unused prints how much memory this machine can still give out before it
 # starts to stop apps: twice what kubelet_room keeps free (node.sh).

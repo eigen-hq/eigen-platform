@@ -339,7 +339,7 @@ crowded_updates() {
   asks() { kc -n cell-system get pods -l app.kubernetes.io/name=keycloak -o jsonpath='{range .items[*]}{.metadata.name} {.spec.containers[0].resources.requests.memory} {.status.containerStatuses[0].resources.requests.memory}{"\n"}{end}'; }
   crowd() { kc -n outage get pods -l app=crowd -o jsonpath='{.items[*].metadata.name} {.items[*].status.phase}'; }
   free=$(source "$root/deploy/lib.sh" >/dev/null 2>&1; mib_unasked)
-  [ "${free:-0}" -gt 500 ] || fail "the machine says $free MiB are left to ask for"
+  [ "${free:-0}" -gt 600 ] || fail "the machine says $free MiB are left to ask for"
   kc create namespace outage >/dev/null
   kc apply -f - >/dev/null <<CROWD
 apiVersion: apps/v1
@@ -354,7 +354,7 @@ spec:
         - name: crowd
           image: $(umami get deploy umami -o jsonpath='{.spec.template.spec.containers[?(@.name=="app")].image}')
           command: [node, -e, "setInterval(()=>{},1000)"]
-          resources: {requests: {cpu: 10m, memory: $((free - 300))Mi}}
+          resources: {requests: {cpu: 10m, memory: $((free - 400))Mi}}
 CROWD
   kc -n outage rollout status deploy/crowd --timeout=3m || fail "nothing asks for the memory"
   was=$(asks) crowd=$(crowd)

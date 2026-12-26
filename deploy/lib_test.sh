@@ -467,14 +467,14 @@ check "wait_ready says what the operator failed at" "1" "$(grep -c 'not made yet
 # The sign-in (E-1225): the new one beside the old one only for the same version
 # and with room for it. Where only what the apps asked for leaves none, the old
 # one lends it what it asked for (E-1252).
-sign_in() { # <version that runs> <memory asked for, %> <free, MiB> [what the machine counts for the old one]: prints the way, and what the old one was told to ask for
+sign_in() { # <version that runs> <memory asked for, %> <free, MiB> [what the machine counts for the old one]: prints the way, and what the old one was told to ask for; what it lends is 8 %
   (
     asked=$(mktemp)
     kubectl() {
       case "$*" in
         *"get deployment keycloak"*requests.memory*) echo 640Mi ;;
         *"get deployment keycloak"*) printf '%s' "quay.io/keycloak/keycloak:$RUNS@sha256:0123" ;;
-        *"describe node"*) printf 'Capacity:\n  memory:  16384000Ki\nAllocatable:\n  cpu:     4\n  memory:  8192000Ki\nAllocated resources:\n  Resource  Requests  Limits\n  cpu     1 (25%%)  0 (0%%)\n  memory  4000Mi (%s%%)  9Gi (110%%)\n' "$ASKED" ;;
+        *"describe node"*) printf 'Capacity:\n  memory:  16384000Ki\nAllocatable:\n  cpu:     4\n  memory:  8192000Ki\nAllocated resources:\n  Resource  Requests  Limits\n  cpu     1 (25%%)  0 (0%%)\n  memory  4000Mi (%s%%)  9Gi (110%%)\n' "$([ -s "$asked" ] && [ "$COUNTS" = 64Mi ] && echo $((ASKED - 8)) || echo "$ASKED")" ;;
         *"get pods"*"-o name") echo pod/keycloak-1 ;;
         *"get pods"*) echo "$COUNTS" ;;
         *"patch pod/keycloak-1 --subresource resize"*) grep -o '[0-9]*Mi' <<<"$*" >>"$asked" ;;
@@ -490,6 +490,7 @@ sign_in() { # <version that runs> <memory asked for, %> <free, MiB> [what the ma
   )
 }
 check "the new sign-in comes up beside the old one" "RollingUpdate" "$(sign_in 26.8.3 90 1700)"
+check "a second one that would not fit even then waits" "Recreate 64Mi" "$(sign_in 26.8.3 100 6000 64Mi)"
 check "a newer Keycloak waits until the old one is gone" "Recreate" "$(sign_in 26.8.2 50 6000)"
 check "the apps asked for all: the old one lends its part" "RollingUpdate 64Mi" "$(sign_in 26.8.3 95 6000 64Mi)"
 check "a sign-in that stayed gets it back" "RollingUpdate 64Mi 640Mi" "$(sign_in 26.8.3 95 6000 64Mi back)"
