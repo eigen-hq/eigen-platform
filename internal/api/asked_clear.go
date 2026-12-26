@@ -312,7 +312,7 @@ var (
 	// a limit, somebody's word, a doubt.
 	steers = anyOf(`aber but nur only vorher zuvor erst zuerst first before beforehand bevor bis until unless außer ausser except
 		zustimm\p{L}* zugestimmt einverstanden genehmig\p{L}* erlaub\p{L}* freig\p{L}* agree\p{L}* approv\p{L}* allow\p{L}* ok okay recht right fine
-		dagegen bedenken einw\p{L}* widersp\p{L}* object\p{L}* against minds? concern\p{L}* sinnvoll sense sicher safe gefährlich dangerous riskant risky falsch wrong schlecht\p{L}* bad
+		dagegen bedenken einw\p{L}* widersp\p{L}* object\p{L}* against minds? concern\p{L}* sinnvoll sense sicher safe gefährlich dangerous riskant risky falsch wrong schlecht\p{L}* bad idea idee fr(?:ü|ue)h early
 		brauch\p{L}* nötig notwendig needs? needed necessary soll\p{L}* should
 		warte\p{L}* wait\p{L}* stopp?\p{L}* halt hold abbrech\p{L}* cancel\p{L}* du you`)
 )

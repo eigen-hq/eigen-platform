@@ -307,6 +307,8 @@ func TestAsking(t *testing.T) {
 		{de, "Sag mir, ob ich das für alle tun soll wie öffne das Wiki für Marketing", nil, false},
 		{en, "Open the wiki to marketing and see whether anybody objects.", nil, false},
 		{en, "Open the wiki to marketing, tell me whether that is wrong.", nil, false},
+		{en, "Open the wiki to marketing and tell me if that is not a good idea.", nil, false},
+		{de, "Öffne das Wiki für Marketing und sag mir, ob das nicht zu früh ist.", nil, false},
 		// A question stays one when its end asks for a report (E-1325).
 		{"the wiki open to marketing", "Is the wiki open to marketing, and tell me who else can open it?", nil, false},
 		{"wir das wiki für marketing öffnen", "Sollten wir das Wiki für Marketing öffnen, und schau mal, was da drin steht?", nil, false},
