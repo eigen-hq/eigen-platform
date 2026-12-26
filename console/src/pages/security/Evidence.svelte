@@ -5,7 +5,7 @@
   // parts. A part opens with its numbers, the controls it supports and the
   // files that hold it.
   import { api, must } from "../../lib/api/client";
-  import { downloadEvidence, headOf, ICONS, labelFor, lead, ownPeriod, periodWords, shortPrint, sinceDays, SPANS, stateWord, type Span, type Summary } from "../../lib/evidence";
+  import { downloadEvidence, headOf, ICONS, labelFor, lead, ownPeriod, periodWords, sinceDays, SPANS, stateWord, type Span, type Summary } from "../../lib/evidence";
   import { Word } from "../../lib/layers";
   import { newest, STALE } from "@cell/ui/newest";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -68,13 +68,13 @@
   const words = $derived(got ? periodWords(got) : "");
 
   let making = $state(false);
-  let made = $state<{ file: string; fingerprint: string } | null>(null);
+  let made = $state("");
   let makeFailed = $state<unknown>(null);
   async function make() {
     const p = period;
     if (!p) return;
     making = true;
-    made = null;
+    made = "";
     makeFailed = null;
     try {
       made = await downloadEvidence(p.since, p.until);
@@ -129,10 +129,10 @@
         </div>
         <div class="hand">
           <button type="button" class="b p" disabled={making || !period} onclick={make}><Icon name="out" size={14} />{making ? "Making the package" : "Download the proof"}</button>
-          <span>A summary to print, the data for the auditor's tools and a fingerprint, {words}.</span>
+          <span>One file with a summary to print and the data for the auditor's tools, {words}.</span>
         </div>
         {#if made}
-          <Notice>Saved <b>{made.file}</b>. {#if made.fingerprint}Its fingerprint <code title={made.fingerprint}>{shortPrint(made.fingerprint)}</code> is in the <a class="lk" href="/audit">audit log</a>, so the cell can show it is unaltered.{/if}</Notice>
+          <Notice>Saved as <b>{made}</b>. Give the auditor this one file, nothing else is needed.</Notice>
         {/if}
         {#if makeFailed}<div class="fail"><Failure error={makeFailed} doing="making the package" onretry={make} /></div>{/if}
       {/if}

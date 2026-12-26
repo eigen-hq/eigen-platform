@@ -125,7 +125,7 @@ test("after an invite it says who opens the same (E-1331)", () => {
   const groups = [group("sales", "department")], apps = [app("crm", ["sales"]), app("wiki", [])];
   const lea = user("lea", ["sales"]), tom = user("tom", []), ben = user("ben", []);
   const as = (groups2: string[], users: never[]) => sameAs("ben", appsOf(user("ben", groups2), apps, groups), users, apps, groups);
-  assert.deepEqual(as([], [lea, tom, ben]), ["tom"]);
-  assert.deepEqual(as(["sales"], [lea, tom, ben]), ["lea"]);
-  assert.equal(as([], [tom, user("mira", []), ben]), "everyone");
+  assert.deepEqual(as([], [lea, tom, ben]), { all: false, names: ["tom"] });
+  assert.deepEqual(as(["sales"], [lea, tom, ben]), { all: false, names: ["lea"] });
+  assert.deepEqual(as([], [tom, user("mira", []), ben]), { all: true, names: ["tom", "mira"] });
 });

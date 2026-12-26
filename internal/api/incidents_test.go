@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/csv"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -117,6 +118,15 @@ func TestIncidents(t *testing.T) {
 	wiki.Status.Phase, wiki.Status.Conditions = cellv1.PhaseReady, []metav1.Condition{{Type: "Ready", Status: metav1.ConditionTrue, Reason: "Healthy", LastTransitionTime: ago(0)}}
 	save(h.kube.Update(t.Context(), wiki))
 	over := now
+	// Whoever looks before the record follows reads that the app runs again; the disk is still full (E-1332).
+	if _, body := h.do("GET", "/v0/actions?broke=true&since="+began.Format(time.RFC3339), "admin", nil); true {
+		for _, x := range field(body, "actions").([]any) {
+			a := x.(map[string]any)
+			if about := fmt.Sprint(a["targets"]); about == "[app/wiki]" && a["endedAt"] != over.Format(time.RFC3339) || about == "[node/n1]" && a["endedAt"] != nil {
+				t.Errorf("before the record follows: %v", a)
+			}
+		}
+	}
 	for range 2 {
 		got = look(map[string]bool{})
 		now = now.Add(time.Minute)

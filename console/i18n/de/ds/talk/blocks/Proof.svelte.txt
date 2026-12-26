@@ -7,8 +7,8 @@ the proof since {since ? dayIn(since) : 'then'}
 The evidence is gone.
   Die Nachweise gibt es nicht mehr.
 
-Saved ${m.file}${m.fingerprint ? `; its fingerprint ${shortPrint(m.fingerprint)} is in the audit log` : ""}.
-  ${m.file} ist gespeichert${m.fingerprint ? `, der Fingerabdruck ${shortPrint(m.fingerprint)} steht im Protokoll` : ""}.
+Saved as ${file}. Give the auditor this one file, nothing else is needed.
+  Gespeichert als ${file}. Gib dem Prüfer diese eine Datei, mehr braucht er nicht.
 
 Making the package
   Paket wird erstellt

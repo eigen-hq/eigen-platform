@@ -3,7 +3,7 @@
   // answer: the ring of its parts, what to fix first, and Download, which
   // makes the package as the Evidence page does.
   import { api, must } from "../../../lib/api/client";
-  import { downloadEvidence, headOf, shortPrint } from "../../../lib/evidence";
+  import { downloadEvidence, headOf } from "../../../lib/evidence";
   import { dayIn } from "../../../lib/time";
   import Icon from "@cell/ui/Icon.svelte";
   import ProofRing from "../../viz/ProofRing.svelte";
@@ -43,8 +43,8 @@
           disabled={!!act.busy}
           onclick={() =>
             act.run("make", async () => {
-              const m = await downloadEvidence(since, until);
-              return `Saved ${m.file}${m.fingerprint ? `; its fingerprint ${shortPrint(m.fingerprint)} is in the audit log` : ""}.`;
+              const file = await downloadEvidence(since, until);
+              return `Saved as ${file}. Give the auditor this one file, nothing else is needed.`;
             })}><Icon name="out" size={14} />{act.busy ? "Making the package" : "Download the proof"}</button
         >
         <a class="b q" href="/evidence">Open Evidence ›</a>

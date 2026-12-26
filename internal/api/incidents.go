@@ -9,8 +9,10 @@ import (
 	"strings"
 	"time"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -88,6 +90,29 @@ func (s *Server) recordIncidents(ctx context.Context, done map[string]bool) erro
 			return err
 		}
 		done[is.Key] = is.EndedAt != nil
+	}
+	return nil
+}
+
+// runAgain ends the outages of apps that run again by now. The record follows
+// up to half a minute later, and until then nobody should read that an app is
+// down which the page beside it shows running (E-1332).
+func (s *Server) runAgain(ctx context.Context, list []store.Action) error {
+	for i := range list {
+		a := &list[i]
+		name, ok := strings.CutPrefix(aboutOf(a.Key), "app/")
+		if !ok || a.EndedAt != nil || a.Action != noticeOutage {
+			continue
+		}
+		var app cellv1.App
+		if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &app); apierrors.IsNotFound(err) {
+			continue
+		} else if err != nil {
+			return err
+		}
+		if ready := apimeta.FindStatusCondition(app.Status.Conditions, "Ready"); ready != nil && ready.Status == metav1.ConditionTrue && ready.LastTransitionTime.After(a.StartedAt) {
+			a.EndedAt = new(ready.LastTransitionTime.UTC())
+		}
 	}
 	return nil
 }
