@@ -1,3 +1,6 @@
+Hetzner ${hetznerRegions.find((r) => r.id === form.region)?.city}
+  =
+
 {placeTitle(place)} is removed: no copy goes there any more. What it holds stays at {place.where}; delete it there once you no longer need it.
   {placeTitle(place)} ist entfernt: Dorthin geht keine Kopie mehr. Was dort liegt, bleibt unter {place.where}. Lösch es dort, sobald du es nicht mehr brauchst.
 
@@ -58,50 +61,17 @@ Remove this place
 Checking {check.target} with a small file. This takes two minutes at most.
   Ich prüfe {check.target} mit einer kleinen Datei. Das dauert höchstens zwei Minuten.
 
-The new place
-  Der neue Ort
-
-another provider or city is best
-  am besten ein anderer Anbieter oder eine andere Stadt
+One copy is safe already. A second one at another company also helps if the first closes or locks your account.
+  Eine Kopie ist schon sicher. Eine zweite bei einer anderen Firma hilft auch dann, wenn die erste ausfällt oder dein Konto sperrt.
 
 adding a place for the backups
   das Hinzufügen eines Orts für Backups
-
-What do you call it?
-  Wie nennst du ihn?
-
-Office NAS, Second provider
-  Büro-NAS, zweiter Anbieter
 
 Hetzner Object Storage
   =
 
 Another service
   Anderer Dienst
-
-Endpoint
-  Endpunkt
-
-Region, optional
-  =
-
-[placeholder] us-east-1
-  =
-
-It is on our own network, on purpose: plain http to a private address
-  Er steht in unserem eigenen Netz, mit Absicht: unverschlüsselt über http an eine private Adresse
-
-Bucket (the folder there)
-  Bucket (der Ordner dort)
-
-[placeholder] cell-copies
-  =
-
-Access key (like a user name)
-  Access Key (wie ein Benutzername)
-
-Secret key (like a password)
-  Secret Key (wie ein Passwort)
 
 Asking …
   Einen Moment …

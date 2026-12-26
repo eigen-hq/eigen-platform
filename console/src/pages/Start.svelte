@@ -4,7 +4,7 @@
   // cards answered right there. I need something: the row of wishes. What
   // happened? The news. Is all well? A tile per area with the detail a click
   // deeper.
-  import { api, ApiError, must, signedIn } from "../lib/api/client";
+  import { type Caller, api, ApiError, must, signedIn } from "../lib/api/client";
   import { initials } from "../lib/team";
   import type { components } from "../lib/api/schema";
   import { goes, safety, type Change } from "../lib/change";
@@ -51,7 +51,7 @@
   import PeekSec from "./start/peek/Sec.svelte";
   import PeekStore from "./start/peek/Store.svelte";
 
-  let { admin, role, onnavigate }: { admin: boolean; cell: string; role: Role; onnavigate: (href: string) => void } = $props();
+  let { admin, role, me, onnavigate }: { admin: boolean; cell: string; role: Role; me: Caller; onnavigate: (href: string) => void } = $props();
   const oversees = $derived(admin || role === "auditor");
 
   let d = $state<Data | null>(null);
@@ -273,7 +273,7 @@
     if (!cards.length) return calm ? [calm.title ?? answer[0], calm.line] : answer;
     if (!waiting) return ["All done.", "Thanks."];
     // Something was down and runs again: that is said beside what waits, too.
-    return [`${Word(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.`, calm?.title ? calm.line : d!.apps.length ? "Everything else runs." : "Everything else is ready."];
+    return [`${Word(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.`, calm?.beside ?? (d!.apps.length ? "Everything else runs." : "Everything else is ready.")];
   });
   const wants = $derived(d && settled ? wishes(admin, !d.apps.length) : []);
   const changeOf = (i: Item) => (i.kind === "change" ? d?.changes.find((c) => `change:${c.name}` === i.id) : undefined);
@@ -587,7 +587,7 @@
   </nav>
 {/if}
 
-{#if d && settled && d.apps.length}<News {d} last={before} {letter} {working} {title} {markOf} onall={(h) => (happened = h)} />{/if}
+{#if d && settled && d.apps.length}<News {d} me={me.username} last={before} {letter} {working} {title} {markOf} onall={(h) => (happened = h)} />{/if}
 
 {#if !d && !failed}<Waiting height={440} />{/if}
 {#if d}

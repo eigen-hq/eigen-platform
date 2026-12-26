@@ -345,6 +345,9 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	}
 
 	job := checkJob(checkJobName, cell.BackupTargetRequest, r.RcloneImage, root)
+	if string(req.Data[cell.BucketMakeKey]) == "true" && q.Type == cell.TargetS3 {
+		makeBucket(job, q)
+	}
 	if ok, err := ensureChild(ctx, r, job, string(req.UID)); err != nil || !ok {
 		return running, false, err
 	}
@@ -639,9 +642,11 @@ func (r *BackupTargetReconciler) gatewayRolledOut(ctx context.Context, sum strin
 // checkScript writes a small object under the target's root, reads it
 // back, finds it in a listing and deletes it, as backups and restores do:
 // that fails on a wrong key, a missing bucket and a key that may only read
-// or may not list. ROOT and OBJECT are env values, never part of the script.
+// or may not list. With MAKE it makes that bucket first, unless it is there.
+// ROOT, OBJECT and MAKE are env values, never part of the script.
 const checkScript = `set -eu
 want="written by the cell to check its backup target; safe to delete"
+[ -z "${MAKE:-}" ] || RCLONE_CONFIG_TARGET_NO_CHECK_BUCKET=false rclone mkdir "target:$MAKE"
 echo "$want" | rclone rcat "target:$ROOT/$OBJECT"
 got=$(rclone cat "target:$ROOT/$OBJECT") || exit 1
 [ "$got" = "$want" ] || { echo "reading the test object back gave other content" >&2; exit 1; }
@@ -694,6 +699,16 @@ func checkJob(name, secret, image, root string) *batchv1.Job {
 				}}},
 			},
 		},
+	}
+}
+
+// makeBucket has the check make the bucket the cell named itself (E-1327), in
+// the region it is asked for: a store with several takes no bucket without one.
+func makeBucket(job *batchv1.Job, q cell.TargetRequest) {
+	c := &job.Spec.Template.Spec.Containers[0]
+	c.Env = append(c.Env, corev1.EnvVar{Name: "MAKE", Value: q.Bucket})
+	if q.Region != cell.DefaultRegion {
+		c.Env = append(c.Env, corev1.EnvVar{Name: "RCLONE_CONFIG_TARGET_LOCATION_CONSTRAINT", Value: q.Region})
 	}
 }
 

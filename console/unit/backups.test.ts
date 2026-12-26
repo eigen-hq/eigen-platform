@@ -26,7 +26,7 @@ test("a running backup or restore is the agent at work", () => {
 test("all well says so, with when", () => {
   const h = head({ apps: [wiki], backups: [done], target, gaps: [] }, now);
   assert.equal(h.title, "Everything is backed up.");
-  assert.match(h.sub, /^Last backup .* at .*\.$/);
+  assert.match(h.sub, /^The last copy is from .* at .*, and it lies outside this server\. If the server breaks, I bring your data back from there\.$/); // what a person asks (P7)
 });
 
 test("tonight's backup that has not run yet is no missed night", () => {

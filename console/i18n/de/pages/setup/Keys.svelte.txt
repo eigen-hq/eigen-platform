@@ -46,9 +46,6 @@ Your own assistant comes by and does the agents' work.
 Look at it ›
   Ansehen ›
 
-No storage yet? <a>Which one to take ›</a>
-  Noch keinen Platz dafür? <a>Was ich empfehle ›</a>
-
 Your own mail server is on its way. Go on meanwhile: once it is up, invites and warnings go out through it.
   Dein eigener Mailserver startet. Mach ruhig weiter: Sobald er läuft, verschicke ich darüber Einladungen und Warnungen.
 

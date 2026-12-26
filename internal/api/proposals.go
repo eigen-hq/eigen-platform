@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -168,10 +169,12 @@ func proposeBackup(body []byte) (any, []string, error) {
 	}
 	// Check runs with stand-ins for the credentials the person enters.
 	var need []string
+	bucket := q.Bucket
 	switch q.Type {
 	case "", cell.TargetS3:
 		need = []string{"accessKey", "secretKey"}
 		q.AccessKey, q.SecretKey = "standin", "standin"
+		q.Bucket = cmp.Or(bucket, q.AccessKey) // none: the cell makes one (E-1327)
 	case cell.TargetSFTP:
 		need = []string{"password", "privateKey"}
 		q.Password = "standin"
@@ -182,7 +185,7 @@ func proposeBackup(body []byte) (any, []string, error) {
 	if err := q.Check(); err != nil {
 		return nil, nil, unfit(err)
 	}
-	q.AccessKey, q.SecretKey, q.Password = "", "", ""
+	q.AccessKey, q.SecretKey, q.Password, q.Bucket = "", "", "", bucket
 	return q, need, nil
 }
 

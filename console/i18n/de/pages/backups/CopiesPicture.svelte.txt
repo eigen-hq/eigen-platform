@@ -13,6 +13,9 @@ ${a.title}, kept twice, on two machines
 Choose a place
   Ort wählen
 
+in case that company fails too
+  falls auch diese Firma ausfällt
+
 so a lost machine does not take the data with it
   damit die Daten bleiben, wenn ein Server verloren geht
 

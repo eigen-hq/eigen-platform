@@ -51,6 +51,12 @@ test("since the last visit: who did what, whether it needed a person, and the ag
       ["What I did", true, false],
     ],
   );
+  // Whoever did it all alone reads what they did, not that a person agreed to it (P1).
+  const hers = ["wiki", "crm", "erp"].map((app, i) => change(app, "Human", "Succeeded", i + 1, { app, action: "install", approval: { required: true, decision: "Approved", by: "jonas", at: at(i + 1) } }));
+  const alone = since(hers, at(10), (a) => a, now, "jonas")!;
+  assert.equal(alone.did, "You changed three things");
+  assert.match(alone.note, /wiki.*crm.* and 1 more$/);
+  assert.equal(since(hers, at(10), (a) => a, now, "anna")!.did, "People made three changes");
   assert.equal(since(changes, at(0.5), (a) => a, now), null);
   assert.equal(since(changes, "", (a) => a, now), null);
 });

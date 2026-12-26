@@ -36,7 +36,7 @@
       </button>
     {/each}
     {#if onadd}
-      <button type="button" class="sp free" data-at="free" onclick={onadd}><span class="mt neu"><Icon name="plus" /></span><span class="nm"><b>{places.length ? "Add a place" : "Choose a place"}</b>{#if !places.length}<small>so a lost machine does not take the data with it</small>{/if}</span></button>
+      <button type="button" class="sp free" data-at="free" onclick={onadd}><span class="mt neu"><Icon name="plus" /></span><span class="nm"><b>{places.length ? "Add a place" : "Choose a place"}</b>{#if places.length < 2}<small>{places.length ? "in case that company fails too" : "so a lost machine does not take the data with it"}</small>{/if}</span></button>
     {:else if !places.length}
       <div class="sp free" data-at="free"><span class="nm"><b>No place yet</b><small>An admin chooses one</small></span></div>
     {/if}

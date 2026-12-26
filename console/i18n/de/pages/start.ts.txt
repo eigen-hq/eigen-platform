@@ -304,11 +304,20 @@ For an emergency
 I did ${word(mine)} ${mine === 1 ? "thing" : "things"}
   Ich habe ${mine === 1 ? "eine Sache" : `${word(mine)} Sachen`} erledigt
 
+You changed ${word(people)} ${people === 1 ? "thing" : "things"}
+  Du hast ${people === 1 ? "eine Sache" : `${word(people)} Sachen`} geändert
+
 People made ${word(people)} ${people === 1 ? "change" : "changes"}
   Im Team gab es ${people === 1 ? "eine Änderung" : `${word(people)} Änderungen`}
 
+I did ${word(mine)} ${mine === 1 ? "thing" : "things"}, and you changed ${word(people)}
+  Ich habe ${mine === 1 ? "eine Sache" : `${word(mine)} Sachen`} erledigt, und du hast ${people === 1 ? "eine Sache" : `${word(people)} Sachen`} geändert
+
 I did ${word(mine)} ${mine === 1 ? "thing" : "things"}, and people made ${word(people)} ${people === 1 ? "change" : "changes"}
   Ich habe ${mine === 1 ? "eine Sache" : `${word(mine)} Sachen`} erledigt, im Team gab es ${people === 1 ? "eine Änderung" : `${word(people)} Änderungen`}
+
+${names} and ${done.length - 2} more
+  ${names} und ${done.length - 2} weitere
 
 ${Word(needed)} needed a person's yes.
   ${needed === 1 ? "Eine davon brauchte" : `${Word(needed)} davon brauchten`} das Ja eines Menschen.
@@ -369,6 +378,12 @@ ${sentence(last.name)} was down ${spanned(last, now)}. You need not do anything.
 
 ${Word(over.length)} times something was down for a while. You need not do anything.
   ${Word(over.length)}-mal war eine Zeit lang etwas ausgefallen. Du musst nichts tun.
+
+${sentence(last.name)} was down ${spanned(last, now)} and runs again.
+  ${sentence(last.name)} war ${spanned(last, now)} ausgefallen und läuft wieder.
+
+${Word(over.length)} times something was down for a while. It all runs again.
+  ${Word(over.length)}-mal war eine Zeit lang etwas ausgefallen. Alles läuft wieder.
 
 Your data has no copy yet.
   Von deinen Daten gibt es noch keine Kopie.

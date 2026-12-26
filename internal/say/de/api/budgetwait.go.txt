@@ -17,10 +17,6 @@ The agents answer nobody and repair nothing. With more money they go on at once,
 All agents together may then spend up to {amount} a month; until now it was {amount2}.
   Alle Agenten zusammen dürfen dann bis zu {amount} im Monat ausgeben, bisher waren es {amount2}.
 
-// {unpriced}: any
-Part of what was spent is a guess, as nobody told the cell what {~unpriced} costs. You can set the price on the AI page.
-  Ein Teil der Ausgaben ist geschätzt, denn was {unpriced} kostet, hat der Plattform niemand gesagt. Den Preis kannst du unter „KI“ eintragen.
-
 Raise it to {amount} a month
   Auf {amount} im Monat erhöhen
 

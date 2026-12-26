@@ -145,8 +145,7 @@
           {#snippet mine()}<DutySteps away onhere={visited} />{/snippet}
         </ProviderForm>
       {:else if at === "backups"}
-        {#if target}<TargetSheet {target} admin asks company={on.called} onchanged={targetChanged} />{/if}
-        {#if !checking}<p class="tip"><Icon name="cloud" size={14} /><span>No storage yet? <a class="lk" href="/guide/backups" target="_blank">Which one to take ›</a></span></p>{/if}
+        {#if target}<TargetSheet {target} admin asks onchanged={targetChanged} />{/if}
       {:else if mail}
         {#if on.mailStarts}
           <p class="ok"><Icon name="mail" size={16} /><span>Your own mail server is on its way. Go on meanwhile: once it is up, invites and warnings go out through it.</span></p>

@@ -18034,12 +18034,12 @@ components:
     BackupPlaceRequest:
       type: object
       additionalProperties: false
-      required: [endpoint, bucket, accessKey, secretKey]
+      required: [endpoint, accessKey, secretKey]
       properties:
         title: {type: string, maxLength: 60, description: "What people call it, such as Office NAS."}
         endpoint: {type: string, description: "An https URL with a host only, such as https://hel1.your-objectstorage.com. Plain http only with privateNetwork and an address of a private network as the host, such as an S3 server in the office."}
         region: {type: string, description: "Default: us-east-1."}
-        bucket: {type: string}
+        bucket: {type: string, description: "Left out, the cell makes one of its own there; the key must be allowed to."}
         accessKey: {type: string, x-credential: true}
         secretKey: {type: string, x-credential: true, description: "Stays in the cell, no answer holds it."}
         prefix: {type: string, description: "Path in the bucket; default: the target's (the cell's domain)."}
@@ -18077,7 +18077,7 @@ components:
         type: {type: string, enum: [s3, sftp, webdav, smb], description: "Default: s3."}
         endpoint: {type: string, description: "s3: an https URL with a host only, such as https://fsn1.your-objectstorage.com. webdav: the folder's https URL, such as https://cloud.example.com/remote.php/dav/files/backup/. Plain http only with privateNetwork and an address of a private network as the host."}
         region: {type: string, description: "s3; default: us-east-1."}
-        bucket: {type: string, description: s3.}
+        bucket: {type: string, description: "s3; left out, the cell makes one of its own there, which the key must be allowed to. Name one only to use what is there already."}
         accessKey: {type: string, x-credential: true, description: "s3: the key's ID; an agent neither sends nor reads it (E-202)."}
         secretKey: {type: string, x-credential: true, description: "s3; stays in the cell, no answer holds it."}
         host: {type: string, description: "sftp: a host name or IP address, such as u123456.your-storagebox.de. smb: an IP address of a private network."}

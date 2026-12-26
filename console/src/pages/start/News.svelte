@@ -15,6 +15,7 @@
 
   let {
     d,
+    me,
     last,
     letter,
     working,
@@ -23,6 +24,8 @@
     onall,
   }: {
     d: Data;
+    /** The account of who looks. */
+    me: string;
     /** The visit before this one. */
     last: string;
     /** The agent's letter that was not read yet. */
@@ -37,7 +40,7 @@
   const now = $derived.by(() => (void d, Date.now()));
   const when = $derived(sinceWhen(last, now));
   const broke = $derived(downs(d).filter((x) => (x.to ?? now) > when.from));
-  const did = $derived(since(d.changes, new Date(when.from).toISOString(), title, now));
+  const did = $derived(since(d.changes, new Date(when.from).toISOString(), title, now, me));
   const big = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
 
   // Each night's backup once, at the hour the last of it was done.

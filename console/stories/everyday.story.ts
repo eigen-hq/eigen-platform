@@ -194,10 +194,21 @@ story("B4", async ({ must, as, undo }) => {
       await expect(page.getByRole("heading", { name: "Vaultwarden does not answer." })).toBeVisible();
     }
   });
+  // Longer than a restart takes, though far from what the operator waits before it gives up: an outage people remember (E-1329).
+  const annas = await as(anna), known = () => ask<{ actions: { detail: string; endedAt?: string }[] }>(annas, "GET", "/v0/actions?broke=true").then((a) => a.actions.some((x) => !x.endedAt && x.detail.startsWith("Vaultwarden is down")));
+  await expect.poll(known, { timeout: 75_000, intervals: [3000] }).toBe(true);
   // What kept it from starting is over; nobody does anything about the app.
   await back();
   await must("The cell starts it again by itself, and the page she left open is the app again.", async () => {
     await expect(hers.getByText(`Signed in as ${lea.name}`)).toBeVisible({ timeout: 90_000 });
+  });
+  await must("When it is over, Start still says for a day what was down, and from when to when.", async () => {
+    const page = await as(anna);
+    await expect(async () => {
+      await page.goto("/");
+      await expect(page.locator("main").getByText(/^Vaultwarden was down (today|yesterday) from /)).toBeVisible({ timeout: 5000 });
+    }).toPass({ timeout: 60_000 });
+    await expect(page.locator("main").getByText(/^Vaultwarden was down for \d+ minutes?$/)).toBeVisible();
   });
 });
 

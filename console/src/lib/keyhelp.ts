@@ -18,8 +18,5 @@ export const serviceOf = (p: { provider: string; baseUrl?: string }) => (p.provi
 
 export const HETZNER = "https://console.hetzner.com";
 
-/** A name for a bucket nobody else has: they are shared by everyone at a storage provider. */
-export function bucketName(company: string, random: () => number = Math.random): string {
-  const plain = company.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/, "");
-  return `${plain || "cell"}-backups-${Math.floor(random() * 36 ** 4).toString(36).padStart(4, "0")}`;
-}
+/** What storage there costs up to 1 TB, without VAT, as its price page said in December 2026. */
+export const STORAGE_PRICE = "about €6.50";

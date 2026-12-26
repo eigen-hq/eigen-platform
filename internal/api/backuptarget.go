@@ -89,10 +89,28 @@ func (s *Server) setBackupTarget(w http.ResponseWriter, r *http.Request, c *Call
 	if err := readJSON(r, &q); err != nil {
 		return err
 	}
+	extra := map[string]string{}
+	if err := s.ownBucket(r.Context(), &q, extra); err != nil {
+		return err
+	}
 	if err := q.Check(); err != nil {
 		return unfit(err)
 	}
-	return s.askTarget(w, r, c, q, nil)
+	return s.askTarget(w, r, c, q, extra)
+}
+
+// ownBucket names a bucket when the request names none: the check makes it, so
+// nobody has to know what a bucket is (E-1327).
+func (s *Server) ownBucket(ctx context.Context, q *cell.TargetRequest, extra map[string]string) error {
+	if q.Bucket != "" || q.Type != "" && q.Type != cell.TargetS3 {
+		return nil
+	}
+	cfg, err := cell.LoadConfig(ctx, s.Kube)
+	if err != nil {
+		return err
+	}
+	q.Bucket, extra[cell.BucketMakeKey] = cell.NewBucket(cfg.Domain), "true"
+	return nil
 }
 
 // BackupPlaceRequest is a place for a copy of the backups (E-565): an S3
@@ -101,7 +119,7 @@ type BackupPlaceRequest struct {
 	Title          string `json:"title,omitempty"`
 	Endpoint       string `json:"endpoint"`
 	Region         string `json:"region,omitempty"`
-	Bucket         string `json:"bucket"`
+	Bucket         string `json:"bucket,omitempty"`
 	AccessKey      string `json:"accessKey"`
 	SecretKey      string `json:"secretKey"`
 	Prefix         string `json:"prefix,omitempty"`
@@ -128,10 +146,14 @@ func (s *Server) setBackupPlace(w http.ResponseWriter, r *http.Request, c *Calle
 	if err := cell.CheckPlace(name, title); err != nil {
 		return unfit(err)
 	}
+	extra := map[string]string{cell.PlaceRequestKey: name, cell.PlaceTitleKey: title}
+	if err := s.ownBucket(r.Context(), &q, extra); err != nil {
+		return err
+	}
 	if err := q.Check(); err != nil {
 		return unfit(err)
 	}
-	return s.askTarget(w, r, c, q, map[string]string{cell.PlaceRequestKey: name, cell.PlaceTitleKey: title})
+	return s.askTarget(w, r, c, q, extra)
 }
 
 // removeBackupPlace asks the operator to forget a place; the copy there
