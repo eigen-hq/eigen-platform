@@ -419,7 +419,10 @@ func asking(wrote []string, words string) (asks string, without []detail, clear 
 		for i, s := range all[from : to+1] {
 			// What only the report names is not asked for.
 			if deed := withoutReport(s); deed != s && deed != "" {
-				s = deed + " … "
+				// "Is Ben an admin, and show me who is?" stays a question (E-1325).
+				if s = deed + " … "; strings.Contains(all[from+i], "?") {
+					s = deed + " …? "
+				}
 				all[from+i] = s
 			}
 			clear = isRequest(rest(s)) && clear
