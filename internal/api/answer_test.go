@@ -219,15 +219,29 @@ func TestFinishReceipt(t *testing.T) {
 func TestRenderScope(t *testing.T) {
 	got := render(&cellv1.TaskAnswer{Summary: "Notes is down.", Options: []cellv1.TaskOption{{Title: "Restart it"}},
 		Affected: []string{"notes", "its sign-in"}, Healthy: []cellv1.TaskChecked{{What: "the database", Steps: []int32{2}}, {What: "the machine"}},
-		Unchecked: []string{"the mail server"}})
+		Unchecked: []string{"the mail server"}}, "")
 	want := "Notes is down.\n\nOptions:\n1. Restart it\n\nAffected:\n- notes\n- its sign-in\n\nChecked and healthy:\n- the database (step 2)\n- the machine\n\nNot checked:\n- the mail server"
 	if got != want {
 		t.Errorf("render = %q\nwant %q", got, want)
 	}
 }
 
+// The headings stand between the agent's words, so they are said in the
+// reader's language before the text is put together (E-1333).
+func TestRenderInTheirLanguage(t *testing.T) {
+	got := render(&cellv1.TaskAnswer{Summary: "Notes steht.", Findings: []cellv1.TaskFinding{{Claim: "Zu wenig Speicher.", Status: "ruledOut"}},
+		Blocks:   []cellv1.TaskBlock{{Component: "App", Title: "Notes", Subject: "notes"}},
+		Options:  []cellv1.TaskOption{{Title: "Neu starten", Recommended: true, Risk: "low", Effort: "eine Minute", Done: "Notes geht auf"}},
+		Affected: []string{"Notes"}, Healthy: []cellv1.TaskChecked{{What: "die Datenbank"}}, Unchecked: []string{"die Mail"}}, "de")
+	want := "Notes steht.\n\nGefunden:\n- [ausgeschlossen] Zu wenig Speicher.\n\nGezeigt:\n- Notes: notes\n\nMöglichkeiten:\n1. Neu starten (empfohlen) Risiko: gering. Aufwand: eine Minute Ziel: Notes geht auf" +
+		"\n\nBetroffen:\n- Notes\n\nGeprüft und in Ordnung:\n- die Datenbank\n\nNicht geprüft:\n- die Mail"
+	if got != want {
+		t.Errorf("render = %q\nwant %q", got, want)
+	}
+}
+
 func TestRenderUnmarks(t *testing.T) {
-	got := render(&cellv1.TaskAnswer{Summary: "Notes is **down: `OOMKilled`**, **skips `**/c/**`**.", Findings: []cellv1.TaskFinding{{Claim: "It ran `**/x/**`.", Status: "confirmed", Quote: "a **b**"}}, Healthy: []cellv1.TaskChecked{{What: "`**/x/**`"}}})
+	got := render(&cellv1.TaskAnswer{Summary: "Notes is **down: `OOMKilled`**, **skips `**/c/**`**.", Findings: []cellv1.TaskFinding{{Claim: "It ran `**/x/**`.", Status: "confirmed", Quote: "a **b**"}}, Healthy: []cellv1.TaskChecked{{What: "`**/x/**`"}}}, "")
 	want := "Notes is down: OOMKilled, skips **/c/**.\n\nFound:\n- [confirmed] It ran **/x/**. \"a **b**\"\n\nChecked and healthy:\n- **/x/**"
 	if got != want {
 		t.Errorf("render = %q\nwant %q", got, want)

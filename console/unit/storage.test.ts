@@ -1,7 +1,9 @@
 // Unit checks of what fills the disks and how long room lasts after a way to more (E-564), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleaning, fileFill, fileSteps, fillOf, head, lastsWith, nextStep, partsOf, span } from "../src/pages/storage/storage.ts";
+import { fillOf, roomOn } from "../src/pages/storage/disks.ts";
+import { head as machinesHead } from "../src/pages/storage/machines.ts";
+import { cleaning, fileFill, fileSteps, head, lastsWith, nextStep, partsOf, span } from "../src/pages/storage/storage.ts";
 
 const GB = 2 ** 30;
 const fill = { pct: 50, used: 100 * GB, images: 0, size: 200 * GB, growth: 1 * GB, days: 100 };
@@ -25,18 +27,29 @@ test("room lasts longer by what a way frees or adds", () => {
   assert.equal(span(2000, 3000), 100);
 });
 
-test("the page says of a disk what the machines' page says, and claims no pace nobody measured", () => {
-  const disk = { size: 100 * GB, used: 58 * GB, images: 0, growth: 0 };
-  const node = { name: "web-1", disk: 100 * GB, diskUsed: 58 * GB, diskGrowth: 20 * GB } as Parameters<typeof head>[2];
-  const calm = fillOf({ disk } as Parameters<typeof fillOf>[0], []);
-  assert.equal(head(calm, []).sub, "58 % used, and it is not growing.");
-  assert.match(head(calm, [], node).title, /^The disk of .* is filling up\.$/);
-  assert.equal(head(calm, [], node).sub, "58 % of its disk is used. From today on no new app fits there; what runs there goes on.");
-  // The only machine's disk is the storage: one number says how long it lasts, and nothing warns (E-1330).
-  const grows = fillOf({ disk: { ...disk, growth: 2 * GB } } as Parameters<typeof fillOf>[0], []);
-  assert.deepEqual(head(grows, [], node, true), { title: "The room lasts about 3 weeks.", sub: "58 % used. What runs goes on; only a new app no longer fits.", dot: "", acting: false });
-  assert.equal(head(grows, [], { ...node!, diskGrowth: 2 * GB }, true).sub, "58 % used. You need not do anything now.", "no second number beside the weeks (E-1332)");
-  assert.equal(head(fillOf(undefined, [disk]), []).sub, "58 % used.");
+test("every page reads the disks the same way, warns only where somebody has something to do, and always says what helps (E-1333)", () => {
+  type Args = Parameters<typeof roomOn>;
+  const cap = (used: number, growth: number, size = 100) => ({ disk: { size: size * GB, used: used * GB, images: 0, growth: growth * GB } }) as Args[0];
+  const node = (name: string, used: number, growth?: number, more = {}) => ({ name, ready: true, disk: 100 * GB, diskUsed: used * GB, diskGrowth: growth === undefined ? undefined : growth * GB, ...more }) as Args[2][number];
+  const read = (c: Args[0], ...nodes: Args[2]) => roomOn(c, [], nodes);
+  // A disk that gets emptier takes new apps, and one nobody measured claims no pace: the cell's sum says 0 for both.
+  assert.deepEqual(head(read(cap(58, 0), node("web-1", 58, -20)), []), { title: "There is plenty of room.", sub: "58 % used, and it is not growing.", dot: "", acting: false });
+  assert.equal(head(read(cap(58, 0), node("web-1", 58)), []).sub, "58 % used.");
+  // The machines' pace counts where the sum missed it: Start said "a long time" beside "no new app from today on".
+  const soon = read(cap(58, 0), node("web-1", 58, 1.5))!;
+  assert.deepEqual([soon.short, soon.shut], [false, false]);
+  assert.deepEqual(head(soon, []), { title: "The room lasts about 4 weeks.", sub: "58 % used.", dot: "", acting: false });
+  // Past the line for new apps what runs goes on: said, but no alarm.
+  assert.deepEqual(head(read(cap(76, 1), node("web-1", 76, 1)), []), { title: "The room lasts about 3 weeks.", sub: "76 % used. What runs goes on; only a new app no longer fits.", dot: "", acting: false });
+  assert.equal(read(cap(98, 1, 200), node("web-1", 78, 1), node("web-2", 20, 0))!.shut, false, "another machine takes it");
+  assert.equal(read(cap(98, 1, 200), node("web-1", 78, 1), node("web-2", 20, 0, { ready: false }))!.shut, true);
+  // One machine alone runs short: it is named, on every page.
+  const one = read(cap(110, 2, 200), node("web-1", 90, 2), node("web-2", 20, 0))!;
+  assert.equal(one.machine?.name, "web-1");
+  assert.match(head(one, []).title, /^The disk of .* is running short\.$/);
+  assert.equal(head(one, []).sub, "90 % used, full in about 5 days at this pace.");
+  assert.equal(machinesHead([node("web-1", 90, 2)], undefined, () => [], [], one).sub, "90 % of its disk is used, full in about 5 days at this pace. Storage shows what helps.");
+  assert.equal(head(roomOn(undefined, [{ size: 100 * GB, used: 58 * GB }], []), []).sub, "58 % used.");
 });
 
 test("cleaning up is recommended where it ends the shortage and a backup holds what goes (E-1330)", () => {

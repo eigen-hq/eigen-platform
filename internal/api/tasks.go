@@ -23,6 +23,8 @@ import (
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/say"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -1119,16 +1121,17 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	}
 	// How its person wants to be answered (E-554).
 	var person *claimPerson
-	language, err := cell.ReadCompanyLanguage(r.Context(), s.Kube)
+	u, err := s.requesterOf(r.Context(), t.Person())
 	if err != nil {
 		return err
 	}
-	if u, err := s.requesterOf(r.Context(), t.Person()); err != nil {
+	language, err := s.readsIn(r.Context(), u)
+	if err != nil {
 		return err
-	} else if u != nil {
+	}
+	if u != nil {
 		p := preferencesOf(u)
 		person = &claimPerson{Name: cmp.Or(u.Name, u.Username), Length: p.Length, Words: p.Words}
-		language = cmp.Or(p.Language, language)
 		// The lists of apps leave assistants out, so the agent would guess.
 		if a, err := s.assistantOf(r.Context(), u.Username); err != nil {
 			return err
@@ -1433,7 +1436,10 @@ func (s *Server) finishTask(w http.ResponseWriter, r *http.Request, c *Caller) e
 			if req.Answer.Sources, err = s.sourcesOf(r.Context(), t, req.Answer); err != nil {
 				return err
 			}
-			result = cut(render(req.Answer), maxResult)
+			// An unknown language costs the answer only its headings' words.
+			u, _ := s.requesterOf(r.Context(), t.Person())
+			language, _ := s.readsIn(r.Context(), u)
+			result = cut(render(req.Answer, language), maxResult)
 			// checkAnswer let only a receipt for it answer the news.
 			if news := t.Status.Reply; news != nil && news.Change != "" {
 				if t.Status.Received == nil {
@@ -1782,48 +1788,63 @@ func (s *Server) taskChange(ctx context.Context, t *cellv1.Task, name string) (*
 	return &cr, nil
 }
 
-// render is an answer as plain text, the task's result. What the agent took
-// the task to be stays out: a person on another channel reads the summary in
-// their language, not a label in ours (E-899).
-func render(a *cellv1.TaskAnswer) string {
+// readsIn is the language a task's person reads, for nobody's task (nil) the
+// company's.
+func (s *Server) readsIn(ctx context.Context, u *keycloak.User) (string, error) {
+	language, err := cell.ReadCompanyLanguage(ctx, s.Kube)
+	if err != nil || u == nil {
+		return language, err
+	}
+	return cmp.Or(preferencesOf(u).Language, language), nil
+}
+
+// statusWords are what a finding's status is called in an answer's text.
+var statusWords = map[string]string{"confirmed": "Confirmed", "suspected": "Suspected", "ruledOut": "Ruled out"}
+
+// render is an answer as plain text, the task's result, with its headings in
+// the language of whoever reads it: once they stand between the agent's words
+// nothing says them any more (E-1333). What the agent took the task to be
+// stays out (E-899).
+func render(a *cellv1.TaskAnswer, language string) string {
+	in := func(words string) string { return say.In(language, words) }
 	var b strings.Builder
 	b.WriteString(unmark(strings.TrimSpace(a.Summary)))
 	if len(a.Findings) > 0 {
-		b.WriteString("\n\nFound:")
+		b.WriteString("\n\n" + in("Found") + ":")
 	}
 	for _, f := range a.Findings {
-		fmt.Fprintf(&b, "\n- [%s] %s%s", f.Status, unmark(f.Claim), stepsText(f.Steps))
+		fmt.Fprintf(&b, "\n- [%s] %s%s", strings.ToLower(in(statusWords[f.Status])), unmark(f.Claim), stepsText(f.Steps))
 		if f.Quote != "" {
 			fmt.Fprintf(&b, " %q", f.Quote)
 		}
 	}
-	renderBlocks(&b, a.Blocks)
+	renderBlocks(&b, a.Blocks, in)
 	if len(a.Options) > 0 {
-		b.WriteString("\n\nOptions:")
+		b.WriteString("\n\n" + in("Options") + ":")
 	}
 	for i, o := range a.Options {
 		fmt.Fprintf(&b, "\n%d. %s", i+1, unmark(o.Title))
 		if o.Recommended {
-			b.WriteString(" (recommended)")
+			b.WriteString(" (" + strings.ToLower(in("Recommended")) + ")")
 		}
 		if o.Why != "" {
 			b.WriteString(": " + unmark(o.Why))
 		}
 		if o.Change != "" {
-			b.WriteString(" Change: " + o.Change)
+			b.WriteString(" " + in("Change: "+o.Change))
 		}
 		if o.Risk != "" {
-			b.WriteString(" Risk: " + o.Risk + ".")
+			b.WriteString(" " + in("Risk: "+o.Risk+"."))
 		}
 		if o.Effort != "" {
-			b.WriteString(" Effort: " + unmark(o.Effort))
+			b.WriteString(" " + in("Effort: "+unmark(o.Effort)))
 		}
 		if o.Done != "" {
-			b.WriteString(" Done when: " + unmark(o.Done))
+			b.WriteString(" " + in("Done when: "+unmark(o.Done)))
 		}
 	}
 	if rc := a.Receipt; rc != nil {
-		fmt.Fprintf(&b, "\n\nReceipt for change %s: %s", rc.Change, rc.Outcome)
+		b.WriteString("\n\n" + in(fmt.Sprintf("Receipt for change %s: %s", rc.Change, rc.Outcome)))
 	}
 	b.WriteString(readOn(a.Sources))
 	// The scope comes last: a long one must not cut the options off the result.
@@ -1840,7 +1861,7 @@ func render(a *cellv1.TaskAnswer) string {
 			for i, it := range l.items {
 				items[i] = unmark(it)
 			}
-			b.WriteString("\n\n" + l.title + ":\n- " + strings.Join(items, "\n- "))
+			b.WriteString("\n\n" + in(l.title) + ":\n- " + strings.Join(items, "\n- "))
 		}
 	}
 	return b.String()

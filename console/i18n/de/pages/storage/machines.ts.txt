@@ -1,14 +1,11 @@
-No new app fits there any more; what runs there goes on.
-  Eine neue App passt dort nicht mehr hin. Was läuft, läuft weiter.
+of its disk is used
+  seiner Platte sind belegt
 
-From today on no new app fits there; what runs there goes on.
-  Ab heute passt dort keine neue App mehr hin. Was läuft, läuft weiter.
+of the disk room is used
+  des Speichers sind belegt
 
-In about ${plural(days, "day")} no new app fits there any more; what runs there goes on.
-  In etwa ${plural(days, "Tag", "Tagen")} passt keine neue App mehr hin. Was läuft, läuft weiter.
-
-${pct(n.diskUsed, n.disk)} % of its disk is used.
-  ${pct(n.diskUsed, n.disk)} % seiner Platte sind belegt.
+, full in ${lasts(r.days)} at this pace
+  , in diesem Tempo in ${lasts(r.days, "in")} voll
 
 Mostly under a quarter busy
   Meist zu weniger als einem Viertel ausgelastet
@@ -52,11 +49,17 @@ ${machineName(sick.name)} needs a look.
 A check under the apps failed.
   Eine Prüfung dieses Servers hat ein Problem gefunden.
 
-${machineName(full.name)} is running out of disk.
-  Auf ${machineName(full.name)} wird der Speicherplatz knapp.
+${machineName(room.machine.name)} is running out of disk.
+  Auf ${machineName(room.machine.name)} wird der Speicherplatz knapp.
 
-${diskSay(full)} Storage shows what can go.
-  ${diskSay(full)} Unter „Speicher“ siehst du, was weg kann.
+The machine is running out of disk.
+  Auf dem Server wird der Speicherplatz knapp.
+
+The machines are running out of disk.
+  Auf den Servern wird der Speicherplatz knapp.
+
+${diskShort(room)} Storage shows what helps.
+  ${diskShort(room)} Unter „Speicher“ siehst du, was hilft.
 
 Planned work on ${machineName(planned.name)}.
   Geplante Arbeiten an ${machineName(planned.name)}.
