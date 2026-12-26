@@ -3,7 +3,7 @@
 import type { components } from "../../lib/api/schema";
 import { daysLeft, lasts, roomOf, sizeOf as big } from "../../lib/room.ts";
 import { machineName, plural } from "../../lib/text.ts";
-import { diskSay, fitsSay } from "./machines.ts";
+import { diskSay, fitsFor } from "./machines.ts";
 
 type S = components["schemas"];
 type App = S["App"];
@@ -33,14 +33,14 @@ export function cleaning(f: Fill | null, use: S["Storage"] | undefined): Clean |
 }
 
 /** The page's one answer; `filling` is a machine whose disk the platform warns of, in the words its own page has for it. Where it is the
- * only one, its disk is the storage: one number says how long that lasts, and the warning is a word beside it. */
+ * only one, its disk is the storage: one number says how long that lasts, and no second one beside it (E-1332). */
 export function head(f: Fill | null, apps: App[], filling?: S["Node"], alone = false): Head {
   const copying = apps.filter((a) => a.data?.secondCopy === "Copying");
   if (copying.length) return { title: copying.length === 1 ? `${copying[0]!.title || copying[0]!.name} gets a second copy.` : `${plural(copying.length, "app")} get a second copy.`, sub: "I am copying the data to another machine, so a broken disk loses nothing.", dot: "warn", acting: true };
   if (!f) return { title: "Storage is not measured here.", sub: "The machines report no disk use yet.", dot: "", acting: false };
   const pace = Number.isFinite(f.days) ? `, full in ${lasts(f.days)} at this pace` : "";
   if (tight(f)) return { title: "Storage is running short.", sub: `${f.pct} % used${pace}.`, dot: "bad", acting: false };
-  if (filling && alone && Number.isFinite(f.days)) return { title: `The room lasts ${lasts(f.days)}.`, sub: `${f.pct} % used. ${fitsSay(filling)}`.trim(), dot: "", acting: false };
+  if (filling && alone && Number.isFinite(f.days)) return { title: `The room lasts ${lasts(f.days)}.`, sub: `${f.pct} % used. ${fitsFor(filling) < 1 ? "What runs goes on; only a new app no longer fits." : "You need not do anything now."}`, dot: "", acting: false };
   if (filling) return { title: `The disk of ${machineName(filling.name)} is filling up.`, sub: diskSay(filling), dot: "warn", acting: false };
   if (f.pct >= 65) return { title: "Storage is getting fuller.", sub: `${f.pct} % used${pace}.`, dot: "warn", acting: false };
   if (Number.isFinite(f.days)) return { title: f.days >= 730 ? "The room lasts for years." : `The room lasts ${lasts(f.days)}.`, sub: `${f.pct} % used.`, dot: "", acting: false };

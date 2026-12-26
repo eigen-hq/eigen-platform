@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { gaps, head, layers, mendingSaid, names, signInsSaid, type Parts } from "../src/lib/layers.ts";
-import { behind, neverRan, releases, runsIn, stuck, timeline } from "../src/lib/updates.ts";
+import { behind, leftBehind, neverRan, releases, runsIn, stuck, timeline } from "../src/lib/updates.ts";
 import type { components } from "../src/lib/api/schema";
 
 type S = components["schemas"];
@@ -136,6 +136,19 @@ test("an app says where its versions come from, what waits and what is a bigger 
   assert.match(r.waiting!.note, /24\sDec/);
   assert.match(releases(entry, false, now)!.waiting!.note, /holds its version/);
   assert.equal(r.beyond!.title, "27.0.0 is out as well");
+  // Where the versions come from did not answer: said, with the technical text apart.
+  assert.equal(releases({ ...entry, follows: { ...entry.follows!, unread: "dial tcp: no such host" } }, true, now)!.unread!.raw, "dial tcp: no such host");
+  assert.doesNotMatch(releases({ ...entry, follows: { ...entry.follows!, unread: "dial tcp: no such host" } }, true, now)!.unread!.note, /dial/);
   assert.equal(releases({ version: "1", newer: false }, true)!.title, "From the catalog");
   assert.equal(releases(undefined, true), null);
+});
+
+test("the version a person went back from is known until another one runs", () => {
+  const to = (name: string, version: string, more: object = {}) => ({ name, app: "office", action: "update", patch: { version }, phase: "Succeeded", createdAt: "2026-12-26T10:00:00Z", ...more }) as unknown as S["ChangeRequest"];
+  const up = to("b", "0.1.19"), undo = to("c", "0.1.18", { undoes: "b" });
+  assert.equal(leftBehind([undo, up], "0.1.18"), "0.1.19");
+  assert.equal(leftBehind([up, to("a", "0.1.18")], "0.1.19"), "");
+  assert.equal(leftBehind([to("d", "0.1.20"), undo, up], "0.1.20"), "");
+  assert.equal(leftBehind([to("d", "0.1.19", { undoes: "c" }), undo, up], "0.1.19"), "", "an undo taken back leaves nothing behind");
+  assert.equal(leftBehind([undo, to("b", "0.1.18")], "0.1.18"), "", "never the one that runs");
 });

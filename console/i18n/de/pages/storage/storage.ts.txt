@@ -22,8 +22,8 @@ ${f.pct} % used${pace}.
 The room lasts ${lasts(f.days)}.
   Der Platz reicht noch ${lasts(f.days)}.
 
-${f.pct} % used. ${fitsSay(filling)}
-  ${f.pct} % belegt. ${fitsSay(filling)}
+${f.pct} % used. ${fitsFor(filling) < 1 ? "What runs goes on; only a new app no longer fits." : "You need not do anything now."}
+  ${f.pct} % belegt. ${fitsFor(filling) < 1 ? "Was läuft, läuft weiter; nur für eine neue App reicht er nicht mehr." : "Du musst jetzt nichts tun."}
 
 The disk of ${machineName(filling.name)} is filling up.
   Die Platte von ${machineName(filling.name)} wird voll.

@@ -64,15 +64,8 @@ export function lead(x: Section): string {
 /** A fact's label for its number: "backups failed" of one is "backup failed". Only English has all of it in small letters. */
 export const labelFor = (f: { count: number; label: string }) => (f.count !== 1 || /\p{Lu}/u.test(f.label) || /^(unused|without|waiting|rolled)/.test(f.label) ? f.label : f.label.replace(/^people\b/, "person").replace(/\b([a-z]{2,})s\b/, "$1"));
 
-/** Makes the package and hands it to the browser to save; answers its file name and fingerprint. */
-export async function downloadEvidence(since: string, until?: string): Promise<{ file: string; fingerprint: string }> {
+/** Makes the package and hands it to the browser to save; answers its file name. */
+export async function downloadEvidence(since: string, until?: string): Promise<string> {
   const r = await api.POST("/v0/evidence", { body: { since, until }, parseAs: "blob" });
-  const file = saveAnswer(r.response, must(r) as unknown as Blob, "evidence.zip");
-  return { file, fingerprint: r.response.headers.get("X-Evidence-Fingerprint") ?? "" };
+  return saveAnswer(r.response, must(r) as unknown as Blob, "evidence.zip");
 }
-
-/** A fingerprint short enough to read aloud: its start and its end. */
-export const shortPrint = (f: string) => {
-  const h = f.replace(/^sha256:/, "");
-  return h.length > 16 ? `${h.slice(0, 8)} ... ${h.slice(-8)}` : h;
-};

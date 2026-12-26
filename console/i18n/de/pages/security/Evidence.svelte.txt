@@ -34,11 +34,11 @@ Making the package
 Download the proof
   Nachweise herunterladen
 
-A summary to print, the data for the auditor's tools and a fingerprint, {words}.
-  {words}: eine Zusammenfassung zum Ausdrucken, die Daten für Prüfprogramme und ein Fingerabdruck.
+One file with a summary to print and the data for the auditor's tools, {words}.
+  Eine Datei mit einer Zusammenfassung zum Ausdrucken und den Daten für Prüfprogramme, {words}.
 
-Saved <b>{made.file}</b>. {#if made.fingerprint}Its fingerprint <code>{shortPrint(made.fingerprint)}</code> is in the <a>audit log</a>, so the cell can show it is unaltered.{/if}
-  <b>{made.file}</b> ist gespeichert. {#if made.fingerprint}Der Fingerabdruck <code>{shortPrint(made.fingerprint)}</code> steht im <a>Protokoll</a>. So lässt sich zeigen, dass nichts verändert wurde.{/if}
+Saved as <b>{made}</b>. Give the auditor this one file, nothing else is needed.
+  Gespeichert als <b>{made}</b>. Gib dem Prüfer diese eine Datei, mehr braucht er nicht.
 
 making the package
   das Erstellen des Pakets

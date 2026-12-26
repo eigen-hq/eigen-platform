@@ -19,13 +19,17 @@ const STORAGE_LINE = 0.75;
 /** The platform warns of the machine's disk (E-612): from 65 %, or sooner when it will pass the storage's line within two days. */
 export const diskFilling = (found: Finding[], name: string) => found.some((f) => f.id === `disk/${name}` && f.severity === "warn");
 
+/** For how many whole days a machine's disk still takes a new app: below 0 where it does no more, Infinity where nobody knows. */
+export function fitsFor(n: Node): number {
+  const left = STORAGE_LINE * n.disk - (n.diskUsed ?? 0) + (n.diskImages ?? 0);
+  return left <= 0 ? -1 : n.diskGrowth ? Math.floor(left / n.diskGrowth) : Infinity;
+}
+
 /** From when on a machine's disk takes no new app, "" where nobody knows. What runs there keeps the room it has. */
 export function fitsSay(n: Node): string {
-  const used = n.diskUsed ?? 0;
-  const left = STORAGE_LINE * n.disk - used + (n.diskImages ?? 0);
-  const days = n.diskGrowth && left > 0 ? Math.floor(left / n.diskGrowth) : undefined;
-  if (left <= 0) return "No new app fits there any more; what runs there goes on.";
-  if (days === undefined) return "";
+  const days = fitsFor(n);
+  if (days < 0) return "No new app fits there any more; what runs there goes on.";
+  if (days === Infinity) return "";
   return days < 1 ? "From today on no new app fits there; what runs there goes on." : `In about ${plural(days, "day")} no new app fits there any more; what runs there goes on.`;
 }
 

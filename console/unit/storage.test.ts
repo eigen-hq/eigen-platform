@@ -34,7 +34,8 @@ test("the page says of a disk what the machines' page says, and claims no pace n
   assert.equal(head(calm, [], node).sub, "58 % of its disk is used. From today on no new app fits there; what runs there goes on.");
   // The only machine's disk is the storage: one number says how long it lasts, and nothing warns (E-1330).
   const grows = fillOf({ disk: { ...disk, growth: 2 * GB } } as Parameters<typeof fillOf>[0], []);
-  assert.deepEqual(head(grows, [], node, true), { title: "The room lasts about 3 weeks.", sub: "58 % used. From today on no new app fits there; what runs there goes on.", dot: "", acting: false });
+  assert.deepEqual(head(grows, [], node, true), { title: "The room lasts about 3 weeks.", sub: "58 % used. What runs goes on; only a new app no longer fits.", dot: "", acting: false });
+  assert.equal(head(grows, [], { ...node!, diskGrowth: 2 * GB }, true).sub, "58 % used. You need not do anything now.", "no second number beside the weeks (E-1332)");
   assert.equal(head(fillOf(undefined, [disk]), []).sub, "58 % used.");
 });
 

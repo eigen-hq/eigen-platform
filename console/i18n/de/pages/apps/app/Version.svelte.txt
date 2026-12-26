@@ -19,14 +19,23 @@ waits for a place for copies
 is out
   ist erschienen
 
+taken back
+  zurückgenommen
+
 By themselves
   Von selbst
 
 Hold this one
   Auf dieser bleiben
 
-${s.newer} does not come again by itself. A newer one does.
-  ${s.newer} kommt nicht noch einmal von selbst. Eine neuere schon.
+${gone} does not come again by itself. A newer one does.
+  ${gone} kommt nicht noch einmal von selbst. Eine neuere schon.
+
+${gone} does not come again by itself.
+  ${gone} kommt nicht noch einmal von selbst.
+
+Whether a newer one is out, I do not know right now: where it comes from did not answer${at ? ` ${ago(at)}` : ""}. I ask again within the hour.
+  Ob es eine neuere gibt, weiß ich gerade nicht: Die Quelle hat ${at ? `${ago(at)} ` : ""}nicht geantwortet. Ich frage innerhalb der nächsten Stunde noch einmal.
 
 I look for a newer one every hour, last ${ago(at)}.
   Ich sehe jede Stunde nach einer neueren, zuletzt ${ago(at)}.

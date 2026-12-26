@@ -55,6 +55,9 @@
   const count = (n: Node): number => (n.kind === "folder" ? n.children.reduce((s, c) => s + count(c), 0) : 1);
 </script>
 
+{#snippet folder(n: Node)}<span class="mt neu"><Icon name="files" /></span><span class="nm">{n.name}<small>{count(n) === 1 ? "1 file" : `${count(n)} files`}</small></span>{/snippet}
+{#snippet caret(on: boolean)}<span class="chev" class:on><Icon name="caret" size={14} /></span>{/snippet}
+
 <div class="cf">
   <ul role="tree" aria-label="Files changed or deleted since that night">
     {#each lines as l, i (i)}
@@ -62,12 +65,11 @@
       {#if n.kind === "folder"}
         {@const back = folderOf(n)}
         <li class="fo" role="treeitem" aria-level={l.depth + 1} aria-expanded={open(n, l.depth)} aria-selected="false" style:--d={l.depth}>
-          <button type="button" class="prow ln" onclick={() => toggle(n)}>
-            <span class="mt neu"><Icon name="files" /></span>
-            <span class="nm">{n.name}<small>{count(n) === 1 ? "1 file" : `${count(n)} files`}</small></span>
-            <span class="tr"><span class="chev" class:on={open(n, l.depth)}><Icon name="caret" size={14} /></span></span>
-          </button>
-          {#if back}<span class="tr">{@render trail(back)}</span>{/if}
+          {#if back}
+            <div class="prow ln">{@render folder(n)}</div>
+            <button type="button" class="see" aria-label={open(n, l.depth) ? `Hide what lay in ${n.name}` : `Show what lay in ${n.name}`} onclick={() => toggle(n)}>{@render caret(open(n, l.depth))}</button>
+            <span class="tr">{@render trail(back)}</span>
+          {:else}<button type="button" class="prow ln" onclick={() => toggle(n)}>{@render folder(n)}<span class="tr">{@render caret(open(n, l.depth))}</span></button>{/if}
         </li>
       {:else}
         {@const f = byRel.get(n.path)}
@@ -99,9 +101,33 @@
   li {
     padding-left: calc(var(--d) * 24px);
   }
+  /* What brings a line back is the whole line: pressing its name does what one came for. */
+  li {
+    position: relative;
+  }
+  li .tr :global(button)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .see {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
+  .see:hover {
+    background: var(--tint-ink);
+  }
   .fo {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
     gap: 12px;
   }

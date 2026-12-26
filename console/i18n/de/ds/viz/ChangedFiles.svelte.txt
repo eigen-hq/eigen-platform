@@ -1,11 +1,17 @@
-Files changed or deleted since that night
-  Dateien, die seit dieser Nacht geändert oder gelöscht wurden
-
 1 file
   1 Datei
 
 ${count(n)} files
   ${count(n)} Dateien
+
+Files changed or deleted since that night
+  Dateien, die seit dieser Nacht geändert oder gelöscht wurden
+
+Hide what lay in ${n.name}
+  Zuklappen, was in ${n.name} lag
+
+Show what lay in ${n.name}
+  Zeigen, was in ${n.name} lag
 
 deleted since
   seitdem gelöscht

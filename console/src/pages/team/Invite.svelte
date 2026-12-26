@@ -90,7 +90,9 @@
   const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en", { month: "long", day: "numeric" }) : "");
 
   // Said once it is done, for it is what people look up next: what they open, and whether it is what the others have.
-  const same = $derived(done && !guest && !script ? sameAs(done.username, gets, d.users, d.apps, d.groups) : []);
+  const same = $derived(done && !guest && !script ? sameAs(done.username, gets, d.users, d.apps, d.groups) : null);
+  // By name, also where it is everyone: people look for the one they compare with (E-1332).
+  const likeSaid = $derived(same ? andList(same.names.length > 3 ? [...same.names.slice(0, 2), plural(same.names.length - 2, "other")] : same.names) : "");
   // The badge shows them all; in words only as many as one reads.
   const opensSaid = $derived(gets.length > 6 ? plural(gets.length, "app") : andList(gets.map((a) => a.title || a.name)));
 
@@ -184,7 +186,7 @@
     <div class="way" role="status"><Icon name="mail" size={20} /><Thread /><b>{email}</b><small>The link works until {done.until}.</small></div>
   {:else if done.secret}<Secret {...done.secret} />{/if}
   {#if gets.length && !script}
-    <p class="opens">{first} opens {opensSaid}.{#if same === "everyone"}{" "}That is what everyone here opens.{:else if same.length}{" "}{same.length === 1 ? `${same[0]} opens the same.` : `${andList(same.length > 3 ? [...same.slice(0, 2), plural(same.length - 2, "other")] : same)} open the same.`}{/if}</p>
+    <p class="opens">{first} opens {opensSaid}.{#if same?.all}{" "}Everyone else here opens exactly the same: {likeSaid}.{:else if same?.names.length}{" "}{same.names.length === 1 ? `${likeSaid} opens exactly the same.` : `${likeSaid} open exactly the same.`}{/if}{#if guest}{" "}Whether {first} may only look or change things too, you set in the app, where it tells the two apart.{/if}</p>
   {/if}
   {#if next}{@render next()}{:else}<div class="acts"><button type="button" class="b p" onclick={again}>{script ? "Another one" : "Invite someone else"}</button><a class="b" href={itemPath("/team", done.username)} onclick={() => onlook?.(done!.username)}>{script ? `Look at ${first}` : `Open ${first}'s page`}</a></div>{/if}
 {:else}
@@ -198,7 +200,7 @@
     {/if}
     {#if guest}
       {#if may.length}
-        <div class="lb"><b>Opens only</b><AppPick apps={may} picked={opens} who={first || "someone from outside"} onpick={(a, on) => (opens = on ? [...opens, a] : opens.filter((x) => x !== a))} /><small>Inside an app they see what a new colleague would see there. The rest of your company stays closed.</small></div>
+        <div class="lb"><b>Opens only</b><AppPick apps={may} picked={opens} who={first || "someone from outside"} onpick={(a, on) => (opens = on ? [...opens, a] : opens.filter((x) => x !== a))} /><small>Inside an app they see what a new colleague would see there. Whether they may only look or change things too, you set in the app, where it tells the two apart. The rest of your company stays closed.</small></div>
         <div class="lb"><b>Until</b><Until at={until} onpick={(t) => (until = t)} /></div>
       {:else}<p class="none">There is no app yet to let someone in to. <a class="lk" href="/catalog">Find the first one</a></p>{/if}
     {:else if groups.length && setup !== "you"}
