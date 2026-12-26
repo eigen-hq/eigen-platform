@@ -2,6 +2,7 @@ package world
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -18,6 +19,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/rest"
@@ -172,6 +174,26 @@ func (w *World) Host(ctx context.Context, offers map[string]string) error {
 	return w.kube.Create(ctx, cm)
 }
 
+// Looked makes newest the newest version the cell found when it last asked
+// where the app's image comes from: a moment ago, so for an hour it does not
+// ask the real registry, which knows other versions.
+func (w *World) Looked(ctx context.Context, app, newest string) error {
+	found, err := cell.ReadReleases(ctx, w.kube)
+	if err != nil {
+		return err
+	}
+	found[app] = cell.Followed{LookedAt: time.Now().UTC(), Newest: newest}
+	says, err := json.Marshal(found)
+	if err != nil {
+		return err
+	}
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Releases}, Data: map[string]string{cell.ReleasesKey: string(says)}}
+	if err := w.kube.Update(ctx, cm); !apierrors.IsNotFound(err) {
+		return err
+	}
+	return w.kube.Create(ctx, cm)
+}
+
 // serve offers the levers, the mails and what the model says over HTTP, for
 // tests that are not written in Go.
 func (w *World) serve(ctx context.Context) error {
@@ -231,6 +253,11 @@ func (w *World) serve(ctx context.Context) error {
 		}
 		if err != nil {
 			http.Error(rw, err.Error(), http.StatusBadRequest)
+		}
+	})
+	mux.HandleFunc("POST /looked", func(rw http.ResponseWriter, r *http.Request) {
+		if err := w.Looked(r.Context(), r.FormValue("app"), r.FormValue("newest")); err != nil {
+			http.Error(rw, err.Error(), http.StatusInternalServerError)
 		}
 	})
 	// What the cell's host offers, as the installer writes it (cell.Hosting),

@@ -3,7 +3,7 @@
 // are only looked up, never started, and its log says what stands in the world's folder says.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import type { Browser, Page } from "@playwright/test";
-import { api, ask, consoleURL, expect, jonas, registries } from "../../stories/people.ts";
+import { api, ask, consoleURL, expect, jonas, looked, registries } from "../../stories/people.ts";
 import { german } from "../given.ts";
 import { problem } from "../problem.ts";
 
@@ -29,6 +29,7 @@ async function twice(browser: Browser, undo: (what: () => Promise<unknown>) => v
   undo(() => brought(page, was));
   await brought(page, "0.1.18");
   await brought(page, "0.1.19");
+  await looked("office", "0.1.19");
   return { page };
 }
 

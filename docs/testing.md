@@ -47,6 +47,7 @@ A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 | `POST $WORLD_CONTROL/machine?memory=8Gi&disk=40Gi` | makes the machine that large; without a size it is the usual one again (32 GiB, 480 GiB) |
 | `POST $WORLD_CONTROL/real?namespace=app-paperless` | what is installed there from now on runs as the real app (in a story `runsForReal`); the registries its image comes from answer the cell too |
 | `POST $WORLD_CONTROL/update` | the operator's nightly round of updates, now (in a story `tonightsUpdates`) |
+| `POST $WORLD_CONTROL/looked?app=office&newest=0.1.19` | the cell asked a moment ago for new versions of the app, and this is the newest (in a story `looked`) |
 | `POST $WORLD_CONTROL/monday` | the agents' weekly round through the cell, now (in a story `mondayMorning`) |
 | `POST $WORLD_CONTROL/fill?namespace=app-office&percent=90` | fills what an app keeps, 0 takes it out again |
 | `POST $WORLD_CONTROL/host?planName=…` | the offer of the cell's host, as `cell.ReadHosting` takes it; without a word the company runs the cell on its own |
@@ -114,9 +115,9 @@ problem("V2", {
 });
 ```
 
-It has to work twice in the same world, and beside the other problems: take names nobody else uses, count relative to what was there. The order counts in a new world. P1 is for a cell nobody has set up: `make problems RUN=P1`, alone, and a new world after it, because the person may have set up anything (the cell's own mail server, for example) and the first day of the stories expects a cell as it comes. In that new world, what a person meets without a wish (P6, P9, P12, P13) comes next, before the products are there, which have questions of their own for the first page. Problems of one app, or with the same person, run one after the other; a problem counts for every app it looks at (P11 for the ERP), and those of the CRM, the ERP and HR install it anew.
+It has to work twice in the same world, and beside the other problems: take names nobody else uses, count relative to what was there. The order counts in a new world. P1 is for a cell nobody has set up: `make problems RUN=P1`, alone, and a new world after it, because the person may have set up anything (the cell's own mail server, for example) and the first day of the stories expects a cell as it comes. The first problem in a new world has that first day before it: start the next ones once its READY is there. In that new world, what a person meets without a wish (P6, P9, P12, P13) comes next, before the products are there, which have questions of their own for the first page. Problems of one app, or with the same person, run one after the other; a problem counts for every app it looks at (P11 for the ERP), and those of the CRM, the ERP and HR install it anew.
 
-The shortest way counts what a sensible person does today, such as a yes for each of three who wait, or reading a contract before it leaves. Looking again whether it worked, or doing what the page brings up next, is no part of it: it counts as steps, since the page did not say that all is done.
+The shortest way counts what a sensible person does today, such as a yes for each of three who wait, or reading a contract before it leaves. Looking again whether it worked, or doing what the page brings up next, is no part of it: it counts as steps, since the page did not say that all is done. One step beyond the shortest way is always fine, also where that is only reading (D1).
 
 Whoever builds a surface writes its situations and checks, and somebody else measures. Neither problem, target nor check changes to look better.
 
