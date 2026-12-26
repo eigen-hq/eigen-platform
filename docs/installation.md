@@ -327,13 +327,25 @@ Before the tag, `make malware-index` brings the list of malicious packages in th
 
 ## Remove the cell
 
-On each machine, the joined ones first and the server last:
+On the server:
 
 ```bash
 sudo cell-remove
 ```
 
-It says what it removes, asks, and takes about a minute: Kubernetes, the apps' data on that machine, the cell's services, firewall rules and settings, the packages the installation added and its files. It ends by checking the machine and saying that nothing of the cell is left, or what is. On the server it ends the whole cell: take a complete export first ([Guide: Move the whole cell to a new server, or leave for good](guide/move-or-leave.md)). `sudo cell-remove --check` only looks.
+It asks what should go, says what it removes and waits for a typed word:
+
+| | Goes | Stays |
+|---|---|---|
+| `--keep-data` (recommended) | What runs: Kubernetes' processes, the cell's services, firewall rules and settings, the packages the installation added | The data, the accounts and the settings, on the machine |
+| `--purge` | That, the data on every machine of the cell and every file of it | The backups and exports at their storage |
+| `--purge-backups` | That, and the backups, the exports and the copies in other places, which go first | Nothing |
+
+With `--yes` it asks nothing; alone, `--yes` keeps the data. It ends by checking the machine and saying that nothing of the cell is left, or what is. `sudo cell-remove --check` only looks. The console does the same under Backups ([Guide: Stop or delete the cell](guide/end-the-cell.md)).
+
+After `--keep-data`, run the installation again on the same machine: it finds the kept data and brings the cell back with it, on the newest release. Without the kept data, delete it first (`sudo cell-remove --purge`).
+
+To leave with everything, take a complete export first ([Guide: Move the whole cell to a new server, or leave for good](guide/move-or-leave.md)).
 
 ## Watch the cell from outside
 

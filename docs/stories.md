@@ -261,6 +261,7 @@ Anna reads one letter with her coffee.
 ### C8 The company wants to leave
 
 - Everything comes out in open formats, in one place of their choice. (real cell)
+- What should stay is one question, and "nothing" takes the backups and exports along. (real cell)
 
 ### C9 The AI budget is used up
 
@@ -276,6 +277,13 @@ Lea's laptop is gone, and she has her phone.
 
 - She locks it from there, and the apps are closed to it at once.
 - The lock reaches the laptop when it is online.
+
+### C11 The company takes a break
+
+For half a year nobody needs the platform.
+
+- Anna stops it in the console, and the data stays on her server. (real cell)
+- One line brings it back months later, on the newest release, and everyone signs in as before. (real cell)
 
 ## D. Never
 

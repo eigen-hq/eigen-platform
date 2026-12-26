@@ -25,53 +25,20 @@ Where the cell goes
 working out the plan
   das Erstellen des Plans
 
-A new server
-  Ein neuer Server
-
-Takes along
-  Kommt mit
-
 mailbox
   Postfach
 
 [plural] mailboxes
   Postfächer
 
-People wait
-  Wartezeit
-
-The final export
-  Der letzte Export
-
-about ${hours(plan.quiet)}
-  etwa ${hours(plan.quiet)}
-
-export, install, bring in
-  exportieren, installieren, dort hereinholen
-
-then it ends
-  danach ist Schluss
-
-the export measures it
-  das misst der Export
-
-ends
-  endet
-
-yours to keep
-  bleibt deine
-
-moves with the name
-  zieht mit dem Namen um
-
-stays; DNS changes
-  bleibt, nur das DNS ändert sich
+A new server
+  Ein neuer Server
 
 People notice
   Das merken alle
 
-At risk
-  Risiken
+What can be lost
+  Was verloren gehen kann
 
 Steps
   Schritte
@@ -118,8 +85,8 @@ Take mail again
 In this order
   In dieser Reihenfolge
 
-Each machine ends with its proof: what went, and that nothing is left.
-  Jeder Server endet mit seinem Nachweis: was gelöscht wurde und dass nichts übrig ist.
+Or do it from here
+  Oder von hier aus
 
 Open {plan.plan.name}
   {plan.plan.name} öffnen

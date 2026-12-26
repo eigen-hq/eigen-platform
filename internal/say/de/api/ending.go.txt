@@ -1,0 +1,129 @@
+All apps, and the agents
+  Alle Apps und die Agenten
+
+All apps, with every file and entry in them
+  Alle Apps mit jeder Datei und jedem Eintrag darin
+
+// {apps}: …
+{~apps}, and the agents
+  {apps} und die Agenten
+
+// {apps}: …
+{~apps}, with every file and entry in them
+  {apps} mit jeder Datei und jedem Eintrag darin
+
+// {people}: …
+Sign-in for {~people}
+  Die Anmeldung für {people|1 person=eine Person|{people}}
+
+// {people}: …
+The accounts of {~people}
+  {people|1 person=Das Konto einer Person|Die Konten von {people}}
+
+Sign-in for everyone
+  Die Anmeldung für alle
+
+All accounts
+  Alle Konten
+
+Mail for {mail}
+  Mails für {mail}
+
+The mailboxes of {mail}
+  Alle Postfächer von {mail}
+
+The backups in {backups}
+  Die Backups in {backups}
+
+The copies in {places}
+  Die Kopien in {places}
+
+Rented servers, storage and domains, until you cancel them
+  Gemietete Server, Speicher und Domains, bis du sie selbst kündigst
+
+You are about to stop the cell
+  Du hältst gleich die ganze Plattform an
+
+All data, on the server
+  Alle Daten, auf dem Server
+
+One command on the server brings everything back, months later too. Keep the server: the data goes with it.
+  Ein Befehl auf dem Server bringt alles zurück, auch nach Monaten. Behalte den Server: Ohne ihn sind die Daten weg.
+
+You are about to delete the cell from its servers
+  Du löschst gleich die Plattform von ihren Servern
+
+All data on the servers
+  Alle Daten auf den Servern
+
+What people did since the last backup
+  Alles, was seit dem letzten Backup dazukam
+
+The emergency sheet brings the cell back from the backups, on any server. Without the sheet nobody can open them.
+  Das Notfallblatt bringt die Plattform aus den Backups zurück, auf jedem Server. Ohne das Blatt kann niemand sie öffnen.
+
+You are about to delete everything, for good
+  Du löschst gleich alles, für immer
+
+Nobody can bring any of this back, and neither can we.
+  Niemand kann davon etwas zurückholen, auch wir nicht.
+
+The platform was updating itself just then. Nothing was removed.
+  Die Plattform hat sich in dem Moment gerade aktualisiert. Es wurde nichts entfernt.
+
+Wait until the update is through, then end the cell again.
+  Warte, bis das Update durch ist, und beende die Plattform dann noch einmal.
+
+This cell's address leads to another server, which may be using the backups. Nothing was removed.
+  Die Adresse dieser Plattform führt zu einem anderen Server, der die Backups vielleicht gerade nutzt. Es wurde nichts entfernt.
+
+Let the backups stay: the cell here can go without them.
+  Lass die Backups stehen: Hier kann die Plattform auch ohne sie gelöscht werden.
+
+The storage did not delete all of the backups. The cell and its data are still here, part of the backups may be gone.
+  Der Speicher hat nicht alle Backups gelöscht. Die Plattform und ihre Daten sind noch da, ein Teil der Backups kann schon weg sein.
+
+Look at the storage whether something protects them from being deleted, then try again. Or let the backups stay and delete them there yourself.
+  Sieh beim Speicher nach, ob dort etwas die Backups vor dem Löschen schützt, und versuche es dann noch einmal. Oder lass die Backups stehen und lösche sie dort selbst.
+
+The server did not get to it. Nothing was removed.
+  Der Server ist nicht dazu gekommen. Es wurde nichts entfernt.
+
+Try again. If it stays like this, run sudo cell-remove on the server itself.
+  Versuche es noch einmal. Klappt es wieder nicht, führe auf dem Server selbst sudo cell-remove aus.
+
+It is not clear what should stay
+  Es ist nicht klar, was bleiben soll
+
+The cell can keep its data on the server, only its backups, or nothing.
+  Bleiben können die Daten auf dem Server, nur die Backups oder nichts.
+
+Choose one of the three.
+  Wähle eins davon.
+
+{name} runs this cell for you
+  {name} betreibt diese Plattform für dich
+
+The servers are theirs, and the cell ends with your plan.
+  Die Server gehören dem Anbieter, und die Plattform endet mit deinem Tarif.
+
+End the plan there: {url}
+  Kündige den Tarif dort: {url}
+
+The cell is already ending
+  Die Plattform wird schon beendet
+
+{by} asked for it.
+  {by} hat das ausgelöst.
+
+Wait a few minutes; this page goes away with the cell.
+  Warte ein paar Minuten. Diese Seite verschwindet mit der Plattform.
+
+That is not this cell's address
+  Das ist nicht die Adresse dieser Plattform
+
+Typing it makes sure that the right cell ends.
+  Du tippst sie ein, damit die richtige Plattform beendet wird.
+
+Type {domain} and try again.
+  Gib {domain} ein und versuche es noch einmal.

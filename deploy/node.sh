@@ -137,7 +137,9 @@ os_untested() {
 }
 mem_short() { awk -v min="$1" '$1 == "MemTotal:" && $2 / 1024 < min {printf "%d MiB", $2 / 1024}'; }
 disk_short() { awk -v min="$1" 'END {if ($4 / 1048576 < min) printf "%.0f GB", $4 / 1048576}'; }
-if [ ! -e /etc/systemd/system/k3s.service ] && [ ! -e /etc/systemd/system/k3s-agent.service ]; then
+# A cell that comes back to the data it left here had its check, and most of
+# the room it needs is its own already (E-1430).
+if [ ! -e /etc/systemd/system/k3s.service ] && [ ! -e /etc/systemd/system/k3s-agent.service ] && [ ! -e /etc/cell/kept ]; then
   step "Checking the machine"
   if [ -n "$joining" ]; then min_mem=1800 min_disk=15 min_text="2 GB of memory and 15 GB of free disk"
   else min_mem=7400 min_disk=30 min_text="8 GB of memory (16 recommended) and 30 GB of free disk (80 recommended)"; fi
@@ -557,20 +559,21 @@ fi
 # it over: what that one wrote an older one may not read (E-1057). Going back
 # to an older k3s leaves the copy alone, as it is what the way back needs. No
 # program writes while it is made; the install script starts k3s again, and so
-# does the watchdog, should this end in the middle.
+# does the watchdog, should this end in the middle. Data that stayed when its
+# cell was removed (E-1430) has no k3s to stop.
 keep_datastore() {
   local dir=$1/server copy=$1/server/db-before
   if [ ! -f "$dir/db/state.db" ] || [ "$2" = "$K3S_VERSION" ] || [ "$(printf '%s\n' "$2" "$K3S_VERSION" | sort -V | tail -n 1)" != "$K3S_VERSION" ]; then
     return 0
   fi
-  systemctl stop k3s || return
+  ! systemctl cat k3s >/dev/null 2>&1 || systemctl stop k3s || return
   rm -rf "$copy.new"
   if mkdir -m 700 "$copy.new" && cp -a "$dir"/db/state.db* "$copy.new/" && echo "$2" >"$copy.new/version"; then
     rm -rf "$copy" && mv "$copy.new" "$copy"
     return
   fi
   rm -rf "$copy.new"
-  systemctl start k3s
+  systemctl start k3s 2>/dev/null || true
   die "could not copy the cluster's state before Kubernetes changes, most likely for want of room on the disk; it runs on as it was"
 }
 # install_k3s <role> <dir> puts the pinned k3s binary into dir and runs
@@ -579,7 +582,7 @@ keep_datastore() {
 # in dir as it was, so a rerun tries again. The script sees the new binary
 # as unchanged, so it is told to restart.
 install_k3s() {
-  local file sum script
+  local file sum script was
   case $(uname -m) in
     x86_64) file=k3s sum=$K3S_SHA256_AMD64 ;;
     aarch64) file=k3s-arm64 sum=$K3S_SHA256_ARM64 ;;
@@ -588,7 +591,8 @@ install_k3s() {
   script=$(fetch "https://raw.githubusercontent.com/k3s-io/k3s/$K3S_VERSION/install.sh" "$K3S_INSTALL_SHA256") || return
   fetch "https://github.com/k3s-io/k3s/releases/download/${K3S_VERSION/+/%2B}/$file" "$sum" >"$2/k3s.new" || return
   chmod 755 "$2/k3s.new"
-  [ "$1" = agent ] || keep_datastore /var/lib/rancher/k3s "$("$2/k3s" --version 2>/dev/null | awk 'NR==1{print $3}')" || return
+  was=$("$2/k3s" --version 2>/dev/null | awk 'NR==1{print $3}') || was=$(sed -n 's/^K3S=//p' /etc/cell/kept 2>/dev/null) || was=''
+  [ "$1" = agent ] || keep_datastore /var/lib/rancher/k3s "$was" || return
   mv -f "$2/k3s.new" "$2/k3s"
   INSTALL_K3S_BIN_DIR=$2 INSTALL_K3S_SKIP_DOWNLOAD=binary INSTALL_K3S_FORCE_RESTART=true sh -s - "$1" <<<"$script"
 }
@@ -968,7 +972,7 @@ watch_args=$service
 reload=0
 put /usr/local/sbin/cell-watchdog "$(watchdog_script)"
 chmod 755 /usr/local/sbin/cell-watchdog
-put /etc/systemd/system/cell-watchdog.service "$(printf '[Unit]\nDescription=Machine watchdog of the cell\n\n[Service]\nType=oneshot\nTimeoutStartSec=5min\nEnvironment=HOME=/root\nExecStart=/usr/local/sbin/cell-watchdog %s\n' "$watch_args")"
+put /etc/systemd/system/cell-watchdog.service "$(printf '[Unit]\nDescription=Machine watchdog of the cell\n\n[Service]\nType=oneshot\nTimeoutStartSec=5min\nEnvironment=HOME=/root\nExecStartPre=-/bin/sh -c "[ ! -e /var/lib/cell/ending ] || exec /usr/local/sbin/cell-remove --resume"\nExecStart=/usr/local/sbin/cell-watchdog %s\n' "$watch_args")"
 put /etc/systemd/system/cell-watchdog.timer "$(printf '[Unit]\nDescription=Machine watchdog of the cell, every minute\n\n[Timer]\nOnBootSec=10min\nOnUnitActiveSec=1min\nAccuracySec=5s\n\n[Install]\nWantedBy=timers.target\n')"
 put /etc/systemd/system/cell-planned.service "$(planned_unit "$watch_args")"
 if [ -n "$node_ip6" ]; then

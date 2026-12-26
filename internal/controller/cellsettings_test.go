@@ -328,6 +328,7 @@ var settingsNotKept = map[string]string{
 	"configmaps/cell-found-backups":    "what the cell sees in the target",
 	"configmaps/cell-under-attack":     "the state of a flood",
 	"configmaps/cell-mail-guard":       "the state of the mail guard",
+	"configmaps/cell-end":              "the order that ends this very cell",
 	"configmaps/cell-hosting":          "the installation's: whose server this one is",
 	"configmaps/cell-first-admin":      "of one installation",
 	"configmaps/cell-move-in":          "of one installation",

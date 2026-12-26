@@ -294,6 +294,7 @@ export const TOLD: Record<string, string> = {
   planMachine: "Arbeiten an {on} planen",
   endPlanned: "die geplanten Arbeiten an {on} beenden",
   removeMachine: "{on} herausnehmen",
+  endCell: "die ganze Plattform beenden",
   keepMachine: "{on} behalten",
   declareGone: "{on} als verloren melden",
   createJoin: "mit dem Hinzufügen eines Servers beginnen",

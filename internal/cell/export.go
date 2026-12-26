@@ -128,12 +128,26 @@ var exportFolder = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]{0,120}$`)
 // ExportFolder is the folder of an export the cell of domain starts at
 // t: the domain and the UTC time, so a person sees whose and when.
 func ExportFolder(domain string, t time.Time) string {
+	return exportsOf(domain) + t.UTC().Format("2006-01-02-150405")
+}
+
+// exportsOf is how the folders of the exports of domain's cell begin.
+func exportsOf(domain string) string {
 	d := strings.Trim(strings.ToLower(domain), ".")
 	if len(d) > 90 {
 		d = d[:90]
 	}
-	return d + "-" + t.UTC().Format("2006-01-02-150405")
+	return d + "-"
 }
+
+// ExportOf tells whether the folder holds an export of the cell of domain;
+// remove_exports in deploy/remove.sh goes by the same.
+func ExportOf(folder, domain string) bool {
+	at, ours := strings.CutPrefix(folder, exportsOf(domain))
+	return ours && exportTime.MatchString(at)
+}
+
+var exportTime = regexp.MustCompile(`^[0-9][0-9-]*$`)
 
 // ValidExportFolder tells whether f can name an export folder.
 func ValidExportFolder(f string) bool {
