@@ -30,7 +30,7 @@
   import Section from "../../ds/page/Section.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
-  import Offers, { type Offer } from "../../ds/page/Offers.svelte";
+  import Notice from "../../lib/ui/Notice.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Forecast from "../../ds/viz/Forecast.svelte";
   import Trend from "../../ds/viz/Trend.svelte";
@@ -40,7 +40,7 @@
   import DiskMap from "./DiskMap.svelte";
   import FileRoom from "./FileRoom.svelte";
   import { diskFilling } from "./machines";
-  import { copies, fileFill, fillOf, head, lastsWith, partsOf, rooms, SMALL, span, tight } from "./storage";
+  import { cleaning, copies, fileFill, fillOf, head, lastsWith, partsOf, rooms, SMALL, span, tight } from "./storage";
   import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
@@ -84,7 +84,7 @@
 
   const logo = (a: App) => mark(logoKeys(a));
   const fill = $derived(d ? fillOf(d.cap, d.history) : null);
-  const h = $derived(d ? head(fill, d.apps, d.nodes.find((n) => n.ready && diskFilling(onMachine(d!.health ?? null, n.name), n.name))) : null);
+  const h = $derived(d ? head(fill, d.apps, d.nodes.find((n) => n.ready && diskFilling(onMachine(d!.health ?? null, n.name), n.name)), d.nodes.length === 1) : null);
   const short = $derived(tight(fill));
   $effect(() => dots.set("/storage", h?.dot === "bad" ? "bad" : h?.acting ? "warn" : undefined));
 
@@ -119,13 +119,24 @@
     document.getElementById("clean")?.scrollIntoView({ block: "center", behavior: "smooth" });
   }
 
-  const offers = $derived.by((): (Offer | null | undefined | false)[] => {
-    if (!d || !admin) return [];
-    const l = left[0], c = spare[0];
-    return [
-      !!l && { key: `left/${left.map((x) => x.app).join()}`, say: left.length === 1 ? `${l.app} left ${big(l.size)} behind when it was removed.` : `${left.length} removed apps left ${big(leftRoom)} behind.`, why: left.every((x) => x.backup) ? "A backup still holds it." : "Not all of it is in a backup.", yes: "Clean it up", open: () => clean(left.length === 1 ? `left:${l.app}` : "") },
-      !!c && { key: `copy/${c.name}`, say: `${c.title || c.name} from a backup is still here.`, why: `It takes ${takes(c) ? big(takes(c)) : "room"}. Found what you needed?`, yes: "Remove it", open: () => clean(c.name) },
-    ];
+  // Short of room, and what removed apps left is enough to end it: the one thing I recommend, done from here (E-1330).
+  const free = $derived(admin ? cleaning(fill, d?.use) : null);
+  let freed = $state<{ apps: string[]; bytes: number } | null>(null);
+  const gone = $derived(!!freed && !short && !left.some((l) => freed!.apps.includes(l.app)));
+  // Only the names are left of them; every one is said, for they go.
+  const said = (apps: string[]) => {
+    const all = apps.map((a) => a[0]!.toUpperCase() + a.slice(1));
+    return all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0]!;
+  };
+  async function freeRoom(c: { apps: string[]; bytes: number }) {
+    for (const app of c.apps) await dropLeft(app);
+    if (c.apps.every((a) => !tried[`left:${a}`])) freed = c;
+  }
+  // The disks notice within a minute or two that it is gone.
+  $effect(() => {
+    if (!freed || gone) return;
+    const t = setInterval(() => void load(), 5000), end = setTimeout(() => clearInterval(t), 180_000);
+    return () => (clearInterval(t), clearTimeout(end));
   });
 
   // Removing a copy from a backup: the admin's confirm is the decision.
@@ -230,16 +241,22 @@
   </Head>
   {#if failed}<Unread what="your storage" error={failed} stale onretry={() => load()} />{/if}
 
-  {#if short && fill}
+  {#if freed}
+    <div class="dwrap news">{#if gone}<Notice>{big(freed.bytes)} are free again. The backup of {said(freed.apps)} stays.</Notice>{:else}<Notice kind="wait">I am clearing away what {said(freed.apps)} left. The {big(freed.bytes)} are free within a minute or two.</Notice>{/if}</div>
+  {:else if short && fill && free}
+    <Need>
+      <div class="ds-b first"><b>I recommend: delete what {said(free.apps)} left</b><span>{free.apps.length === 1 ? "The app was removed, but its data stayed" : "The apps were removed, but their data stayed"} and takes {big(free.bytes)}. Nobody uses it any more, and the backup from {ago(free.backup)} stays. The room then lasts {lasts(free.days) || "for years"}{Number.isFinite(fill.days) ? ` instead of ${lasts(fill.days)}` : ""}.</span></div>
+      <span class="ac"><button class="b p" disabled={!!doing} onclick={() => freeRoom(free)}>{doing ? "Deleting …" : `Delete ${big(free.bytes)}`}</button><button class="b" onclick={() => (opened = "more")}>Other ways</button></span>
+      {#each free.apps as app (app)}{#if tried[`left:${app}`]}<Failure error={tried[`left:${app}`]!.error} onretry={() => freeRoom(free)} />{/if}{/each}
+    </Need>
+  {:else if short && fill}
     <Need title={admin ? undefined : "Waits for an admin"}>
-      <div class="ds-b first"><b>Two ways to more room</b><span>{Number.isFinite(fill.days) ? `In ${lasts(fill.days)} the storage is full.` : `${fill.pct} % are used.`} Then nothing more can be saved, and backups fail.</span></div>
+      <div class="ds-b first"><b>I recommend another machine</b><span>{Number.isFinite(fill.days) ? `In ${lasts(fill.days)} the storage is full.` : `${fill.pct} % are used.`} Then nothing more can be saved, and backups fail. {canGo ? "Cleaning up alone is not enough." : ""}</span></div>
       {@render options()}
     </Need>
   {/if}
 
   <div class="dgrid top">
-    <Offers {offers} about="Storage" />
-
     <section class="dsec wide"><Fence>
       <div class="ch"><span class="ct"><Icon name="cloud" /><h2>{fill ? `${big(fill.size)} of storage` : "Storage"}</h2></span>{#if fill}<span class="pc">{fill.pct} % used</span>{/if}</div>
       <div class="ds-b"><b>Where the room goes</b></div>
@@ -337,7 +354,7 @@
   <Sheet title="Room for files" icon="files" onclose={() => (opened = "")}><FileRoom room={d.use.files} apps={d.apps} {admin} onchanged={() => load()} /></Sheet>
 {:else if opened === "more"}
   <Sheet title="More room" icon="plus" onclose={() => (opened = "")}>
-    <div class="ds-b first"><b>No hurry</b><span>When it gets tight, I ask you in time.</span></div>
+    {#if !short}<div class="ds-b first"><b>No hurry</b><span>When it gets tight, I ask you in time.</span></div>{/if}
     {@render options()}
   </Sheet>
 {:else if opened === "rest"}
@@ -359,6 +376,9 @@
     padding: 0;
     font: inherit;
     cursor: pointer;
+  }
+  .news {
+    margin-top: var(--s5);
   }
   .top {
     margin-top: var(--s8);

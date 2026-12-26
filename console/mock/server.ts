@@ -3213,7 +3213,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const q = body as S["BackupTargetRequest"];
       const type = q.type ?? "s3";
       const port = q.port ?? (type === "sftp" ? 22 : 445);
-      const root = [type === "s3" ? q.bucket : type === "smb" ? q.share : "", q.prefix || c.backupTarget.prefix].filter(Boolean).join("/");
+      const root = [type === "s3" ? (q.bucket ??= "mueller-bau-backups-x7k2qa") : type === "smb" ? q.share : "", q.prefix || c.backupTarget.prefix].filter(Boolean).join("/");
       const where = type === "sftp" || type === "smb" ? `${type}://${q.host}:${port}/${root}` : `${(q.endpoint ?? "").replace(/\/$/, "")}/${root}`;
       const check = { state: "checking" as const, target: where, at: now, by: me.username };
       c.backupTarget = { ...c.backupTarget, check };
@@ -3231,7 +3231,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (role !== "admin") throw new Refused(403, "only admins add a place for the backups");
       if (c.backupTarget.check?.state === "checking" || c.backupTarget.placeCheck?.state === "checking") throw new Refused(409, "Another place is being checked right now | One at a time, so each gets a clear result. | Wait for it: two minutes at most.");
       const q = body as S["BackupPlaceRequest"];
-      const root = `${q.bucket}/${q.prefix || c.backupTarget.prefix}`;
+      const root = `${(q.bucket ??= "mueller-bau-backups-p3m9td")}/${q.prefix || c.backupTarget.prefix}`;
       const where = `${q.endpoint.replace(/\/$/, "")}/${root}`;
       if (c.backupTarget.places?.some((p) => p.name === b)) throw new Refused(409, `There is already a place of this name | It is called "${b}". | Pick another name.`);
       const check = { state: "checking" as const, target: where, place: b!, at: now, by: me.username };

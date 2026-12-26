@@ -4,7 +4,7 @@
   // cards answered right there. I need something: the row of wishes. What
   // happened? The news. Is all well? A tile per area with the detail a click
   // deeper.
-  import { api, ApiError, must, signedIn } from "../lib/api/client";
+  import { type Caller, api, ApiError, must, signedIn } from "../lib/api/client";
   import { initials } from "../lib/team";
   import type { components } from "../lib/api/schema";
   import { goes, safety, type Change } from "../lib/change";
@@ -51,7 +51,7 @@
   import PeekSec from "./start/peek/Sec.svelte";
   import PeekStore from "./start/peek/Store.svelte";
 
-  let { admin, role, onnavigate }: { admin: boolean; cell: string; role: Role; onnavigate: (href: string) => void } = $props();
+  let { admin, role, me, onnavigate }: { admin: boolean; cell: string; role: Role; me: Caller; onnavigate: (href: string) => void } = $props();
   const oversees = $derived(admin || role === "auditor");
 
   let d = $state<Data | null>(null);
@@ -117,6 +117,7 @@
         ["gaps", true, () => from.GET("/v0/backup-gaps")],
         ["users", oversees, () => from.GET("/v0/users")],
         ["capacity", true, () => from.GET("/v0/capacity")],
+        ["storage", admin, () => from.GET("/v0/storage")],
         ["spend", admin, () => from.GET("/v0/models/spend")],
         ["budget", admin, () => from.GET("/v0/models/budget")],
         ["security", oversees, () => from.GET("/v0/security")],
@@ -273,7 +274,7 @@
     if (!cards.length) return calm ? [calm.title ?? answer[0], calm.line] : answer;
     if (!waiting) return ["All done.", "Thanks."];
     // Something was down and runs again: that is said beside what waits, too.
-    return [`${Word(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.`, calm?.title ? calm.line : d!.apps.length ? "Everything else runs." : "Everything else is ready."];
+    return [`${Word(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.`, calm?.beside ?? (d!.apps.length ? "Everything else runs." : "Everything else is ready.")];
   });
   const wants = $derived(d && settled ? wishes(admin, !d.apps.length) : []);
   const changeOf = (i: Item) => (i.kind === "change" ? d?.changes.find((c) => `change:${c.name}` === i.id) : undefined);
@@ -421,7 +422,7 @@
   {#if v.kind === "apps" && !v.apps.length}
     <div class="cnone" aria-hidden="true">{#each FIRST as f, i}<span style:--j={i}><AppIcon title={f.title} mark={mark([f.logo])} size={56} /></span>{/each}</div>
   {:else if v.kind === "apps"}
-    <div class="capps">
+    <div class="capps" class:roomy={v.apps.length <= 12}>
       {#each v.apps as a, i (i)}
         <a class="ca" class:far={i >= FEW && v.apps.length + v.more > FEW + 1} href={a.href} style:--j={i} onclick={(e) => e.stopPropagation()} title={a.title}><AppIcon title={a.title} mark={a.mark} state={a.state} /><span>{a.title}</span></a>
       {/each}
@@ -587,7 +588,7 @@
   </nav>
 {/if}
 
-{#if d && settled && d.apps.length}<News {d} last={before} {letter} {working} {title} {markOf} onall={(h) => (happened = h)} />{/if}
+{#if d && settled && d.apps.length}<News {d} me={me.username} last={before} {letter} {working} {title} {markOf} onall={(h) => (happened = h)} />{/if}
 
 {#if !d && !failed}<Waiting height={440} />{/if}
 {#if d}
@@ -1014,6 +1015,10 @@
     gap: var(--s4) var(--s2);
     padding-top: var(--s5);
   }
+  /* Few enough for two rows: a name gets the room it needs. */
+  .capps.roomy {
+    grid-template-columns: repeat(auto-fill, minmax(4.9rem, 1fr));
+  }
   .ca.few {
     display: none;
   }
@@ -1064,8 +1069,8 @@
     hyphenate-limit-chars: 9 4 3;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     overflow: hidden;
     overflow-wrap: anywhere;
   }
@@ -1165,6 +1170,9 @@
     }
     .cgrid {
       grid-auto-rows: auto;
+    }
+    .capps.roomy {
+      grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
     }
     .ca.far {
       display: none;

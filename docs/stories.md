@@ -45,8 +45,9 @@ Anna connects an AI provider, first with a wrong key, then with one of an accoun
 
 Anna says where the copies of the company's data go.
 
+- She reads which place to take, what it costs and where its two keys are.
 - A wrong password is named as the cause.
-- With the right one the cell checks the place and says when the first backup comes.
+- With the right one the cell makes its folder there, checks it and says when the first backup comes.
 - The emergency sheet is offered.
 - The first backup is there the next morning. (real cell)
 
@@ -114,7 +115,7 @@ Lea opens an app that does not run.
 - Her start page says so too.
 - The cell starts it again by itself, and the page she left open is the app again.
 - Anna reads what happened, not a log.
-- When it is over, Start still says for a day what was down, and from when to when. (real cell)
+- When it is over, Start still says for a day what was down, and from when to when.
 - What does not run can still be brought back, paused or removed, also when it cannot be backed up any more. (real cell)
 
 ### B5 A new version breaks an app
@@ -225,6 +226,7 @@ Tom's last day is the 31st.
 - The cell warns early and says what takes the room and what can go.
 - It gives an app more room by itself.
 - It offers the next machine, with its price.
+- Where what a removed app left is enough, it recommends that, and one press frees the room.
 
 ### C4 The machine is gone
 

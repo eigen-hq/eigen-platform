@@ -97,7 +97,7 @@ func (s *Server) watchChecks() func(context.Context) error {
 		}
 		went, err := s.tellAll(ctx, cell.Letter{Subject: "Your cell has stopped looking after itself", Say: []string{
 			fmt.Sprintf("Since %s your cell has not checked itself. Your apps keep running, but until that works again nothing is repaired, no new backup is made, no update comes, and you hear of no other problem.", st.Checked.UTC().Format(cell.Stamp)),
-			"What helps most often: restart the cell's first machine, with the restart button at your host or with sudo reboot on the machine. The apps on it are away for a few minutes. The cell tells you once it looks after itself again."},
+			"What helps most often: restart the cell's first machine, with the restart button at its hosting provider or on the machine itself. The apps on it are away for a few minutes. The cell tells you once it looks after itself again."},
 			See: "See what else is known",
 			Raw: "the operator finished no health check since then; on the first machine sudo k3s kubectl -n " + cell.SystemNamespace + " get pods shows its state, and rollout restart deployment/cell-operator starts it anew"}, now)
 		if err != nil || !went {

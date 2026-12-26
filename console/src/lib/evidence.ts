@@ -38,8 +38,9 @@ export function headOf(s: Summary) {
   const done = s.sections.filter((x) => x.state === "covered").length;
   const missing = s.sections.filter((x) => x.state === "missing").map((x) => x.title.toLowerCase());
   return {
-    title: gaps ? `Your proof is ready, with ${gaps === 1 ? "one thing" : `${Word(gaps).toLowerCase()} things`} to fix.` : "Your proof is ready.",
-    sub: `${Word(done)} of ${Word(s.sections.length).toLowerCase()} parts ${done === 1 ? "is" : "are"} complete${missing.length ? `. Not recorded yet: ${missing.join(", ")}` : ""}.`,
+    title: "Your proof is ready.",
+    // Ready is ready: what is open is what they will be asked about, no reason to wait (E-1331).
+    sub: gaps ? `You can hand it over now. ${gaps === 1 ? "One thing in it is" : `${Word(gaps)} things in it are`} still open, and the auditor may ask about ${gaps === 1 ? "it" : "them"}. Below you see how to close ${gaps === 1 ? "it" : "them"}.${missing.length ? ` Not recorded yet: ${missing.join(", ")}.` : ""}` : `${Word(done)} of ${Word(s.sections.length).toLowerCase()} parts ${done === 1 ? "is" : "are"} complete${missing.length ? `. Not recorded yet: ${missing.join(", ")}` : ""}.`,
     gaps,
   };
 }
@@ -48,13 +49,16 @@ export function headOf(s: Summary) {
 export const periodWords = (s: Summary) => `${day(s.since)} to ${dayIn(s.until)}`;
 
 /** The pill of a part: complete, how many to fix, or not yet. */
-export const stateWord = (x: Section) => (x.state === "covered" ? "Complete" : x.state === "gaps" ? `${x.gaps.length} to fix` : "Not yet");
+export const stateWord = (x: Section) => (x.state === "covered" ? "Complete" : x.state === "gaps" ? `${x.gaps.length} open` : "Not yet");
 
 /** The fact a part is known by, its first number. */
 export function lead(x: Section): string {
   const f = x.facts[0];
   if (f?.count) return `${f.count} ${labelFor(f)}`;
-  return x.key === "incidents" ? "nothing broke" : "nothing to show for this time yet";
+  if (x.key === "incidents") return "nothing broke";
+  // Nobody can tell from an empty count whether that is good: it is said. The third number of the updates is what waits now (evidence.go).
+  if (x.key === "patches" && x.state === "covered") return x.facts[2]?.count ? "none was due, the next ones come by themselves" : "all is up to date, none was needed";
+  return x.key === "vulnerabilities" ? "the first check comes tonight" : "nothing to show for this time yet";
 }
 
 /** A fact's label for its number: "backups failed" of one is "backup failed". Only English has all of it in small letters. */

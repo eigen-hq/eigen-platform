@@ -401,7 +401,7 @@
     {:else if guest}
       <Page of={MINE}>{#snippet children(P)}<P {role} {admin} {cell} {me} onnavigate={navigate} />{/snippet}</Page>
     {:else if section === "/" && runs}
-      <Page of={START}>{#snippet children(P)}<P {admin} {cell} {role} onnavigate={navigate} />{/snippet}</Page>
+      <Page of={START}>{#snippet children(P)}<P {admin} {cell} {role} {me} onnavigate={navigate} />{/snippet}</Page>
       {#if !admin}<p class="readonly start" role="status"><Icon name="eye" size={14} />{roles[role]?.not}</p>{/if}
     {:else if section === "/me"}
       <Page of={ME}>{#snippet children(P)}<P {role} {admin} {cell} {me} plan={hosting.plan} onnavigate={navigate} onsignout={() => leave(signOut)} />{/snippet}</Page>

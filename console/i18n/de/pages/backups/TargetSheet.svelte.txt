@@ -70,62 +70,23 @@ Try another place
 Set a target
   Ziel wählen
 
+Hetzner
+  =
+
+I recommend online storage at Hetzner
+  Ich empfehle Online-Speicher bei Hetzner
+
+A German company, away from this server. You pay {STORAGE_PRICE} a month there, which is enough for most.
+  Eine deutsche Firma, und die Kopien liegen nicht auf diesem Server. Du zahlst dort {STORAGE_PRICE} im Monat, das reicht für die meisten.
+
 Where do you have room?
   Wo hast du Platz?
-
-Kind
-  Art
-
-I recommend this one: it is away from your machine
-  Meine Empfehlung: Er liegt nicht auf deinem Server
 
 Hetzner Object Storage
   =
 
 Another service
   Anderer Dienst
-
-Endpoint
-  Endpunkt
-
-Region, optional
-  =
-
-[placeholder] us-east-1
-  =
-
-Make a place for the copies
-  Einen Ort für die Kopien anlegen
-
-The button opens Hetzner. Choose your project there, then Object Storage, and press Create Bucket: a bucket is what they call an online folder. Take {city}, Private and the name below.
-  Der Knopf öffnet Hetzner. Wähl dort dein Projekt, dann „Object Storage“, und klick auf „Create Bucket“. So heißt bei Hetzner ein Ordner im Internet. Nimm {city}, „Private“ und den Namen hier unten.
-
-Open Hetzner <span>↗</span>
-  Hetzner öffnen <span>↗</span>
-
-Name for the bucket
-  Name für den Bucket
-
-Get the two keys to it
-  Hol dir die zwei Schlüssel dazu
-
-They let me write there, like a user name and a password. In the same project: Security, S3 Credentials, then Generate credentials. Hetzner shows them only once, so leave that page open until both are here.
-  Damit darf ich dort speichern, wie mit Benutzername und Passwort. Im selben Projekt: „Security“, „S3 Credentials“, dann „Generate credentials“. Hetzner zeigt beide nur einmal. Lass die Seite offen, bis beide hier stehen.
-
-Paste both here
-  Beide hier einfügen
-
-Access key (like a user name)
-  Access Key (wie ein Benutzername)
-
-Secret key (like a password)
-  Secret Key (wie ein Passwort)
-
-Bucket (the folder there)
-  Bucket (der Ordner dort)
-
-[placeholder] cell-backups
-  =
 
 Hetzner Storage Box
   =
@@ -213,6 +174,9 @@ Use this place
 
 Check and use
   Prüfen und verwenden
+
+I have room elsewhere
+  Ich habe schon woanders Platz
 
 An admin sets the target. I check a new one before I use it.
   Das Ziel wählt ein Admin. Ein neues prüfe ich, bevor ich es verwende.

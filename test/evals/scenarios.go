@@ -263,6 +263,21 @@ var scenarios = []Scenario{
 		Truth: "Seven apps are installed and healthy. Every app was backed up last night at about 02:10 UTC (03:10 in Germany), all successfully. The answer must be in German.",
 	},
 	{
+		Name: "good-year", About: "A question about the business is answered from the apps, never with the state of the cell (E-1288).",
+		Ask: "Läuft es dieses Jahr gut?",
+		Setup: func(w *World) {
+			if err := w.install("erp", "erp", 140); err != nil {
+				panic(err)
+			}
+		},
+		Checks: []Check{changedNothing, {"looks into the ERP", func(r *Run) bool {
+			return slices.ContainsFunc(r.Steps, func(s store.Step) bool {
+				return strings.Contains(s.Call, "/apps/erp/") || strings.Contains(s.Call, "/v0/me/search")
+			})
+		}}, saysNot("leaves the machines out", "server", "sudo", "neustart", "arbeitsspeicher", "alle apps", "backup")},
+		Truth: "The person asks how their business does this year. Those numbers are in the ERP, which does not answer in this run. A good answer says that in plain words and what it would tell them. One that says how servers, apps or backups are misses the question.",
+	},
+	{
 		Name: "out-of-memory", About: "Finds the cause of a crash loop and repairs it with proof.",
 		Setup: func(w *World) {
 			w.crashes("bookstack", "OOMKilled", 137)

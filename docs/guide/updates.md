@@ -109,7 +109,7 @@ An app you changed in a copy of its source takes the project's new versions with
 
 Or on the app's page, under **Version**, press **Undo** next to its last update. Or on Updates, press the app on the line and press **Take it back**.
 
-Result: a new update puts back the settings the update replaced, with a backup first. It does not put back data: if the new version changed data, see Guide: Restore data from a backup.
+Result: a new update puts back the settings the update replaced, with a backup first. A version you went back from does not come again by itself; a newer one does. It does not put back data: if the new version changed data, see Guide: Restore data from a backup.
 
 ## If it does not work
 

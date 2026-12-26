@@ -10,26 +10,8 @@ what changed
 the last week
   die letzte Woche
 
-${l.app} left ${big(l.size)} behind when it was removed.
-  Von der entfernten App ${l.app} sind noch ${big(l.size)} übrig.
-
-${left.length} removed apps left ${big(leftRoom)} behind.
-  Von ${left.length} entfernten Apps sind noch ${big(leftRoom)} übrig.
-
-A backup still holds it.
-  Ein Backup davon gibt es noch.
-
-Not all of it is in a backup.
-  Nicht alles davon ist in einem Backup.
-
-Clean it up
-  Aufräumen
-
-${c.title || c.name} from a backup is still here.
-  ${c.title || c.name}, eine Kopie aus einem Backup, ist noch da.
-
-It takes ${takes(c) ? big(takes(c)) : "room"}. Found what you needed?
-  Sie belegt ${takes(c) ? big(takes(c)) : "Platz"}. Hast du gefunden, was du gesucht hast?
+${all.slice(0, -1).join(", ")} and ${all.at(-1)}
+  ${all.slice(0, -1).join(", ")} und ${all.at(-1)}
 
 a copy from a backup, removed to free storage on the Storage page
   eine Kopie aus einem Backup, entfernt auf der Seite Speicher, um Platz zu schaffen
@@ -133,11 +115,32 @@ Looking at your storage
 I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Try again</button>
   Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Noch einmal versuchen</button>
 
-Two ways to more room
-  Zwei Wege zu mehr Platz
+{big(freed.bytes)} are free again. The backup of {said(freed.apps)} stays.
+  {big(freed.bytes)} sind wieder frei. Das Backup von {said(freed.apps)} bleibt.
 
-{Number.isFinite(fill.days) ? `In ${lasts(fill.days)} the storage is full.` : `${fill.pct} % are used.`} Then nothing more can be saved, and backups fail.
-  {Number.isFinite(fill.days) ? `In ${lasts(fill.days, "in")} ist der Speicher voll. Dann` : `Der Speicher ist zu ${fill.pct} % belegt. Ist er voll,`} lässt sich nichts mehr speichern, und es gibt keine neuen Backups.
+I am clearing away what {said(freed.apps)} left. The {big(freed.bytes)} are free within a minute or two.
+  Ich räume die Reste von {said(freed.apps)} weg. In ein bis zwei Minuten sind {big(freed.bytes)} frei.
+
+I recommend: delete what {said(free.apps)} left
+  Ich empfehle: die Reste von {said(free.apps)} löschen
+
+{free.apps.length === 1 ? "The app was removed, but its data stayed" : "The apps were removed, but their data stayed"} and takes {big(free.bytes)}. Nobody uses it any more, and the backup from {ago(free.backup)} stays. The room then lasts {lasts(free.days) || "for years"}{Number.isFinite(fill.days) ? ` instead of ${lasts(fill.days)}` : ""}.
+  {free.apps.length === 1 ? "Die App ist entfernt, ihre Daten sind noch da" : "Die Apps sind entfernt, ihre Daten sind noch da"} und belegen {big(free.bytes)}. Niemand nutzt sie mehr, und das letzte Backup ({ago(free.backup)}) bleibt. Danach reicht der Platz {lasts(free.days) || "für Jahre"}{Number.isFinite(fill.days) ? ` statt ${lasts(fill.days, "in")}` : ""}.
+
+Deleting …
+  Lösche …
+
+Delete ${big(free.bytes)}
+  ${big(free.bytes)} löschen
+
+Other ways
+  Andere Wege
+
+I recommend another machine
+  Ich empfehle einen weiteren Server
+
+{Number.isFinite(fill.days) ? `In ${lasts(fill.days)} the storage is full.` : `${fill.pct} % are used.`} Then nothing more can be saved, and backups fail. {canGo ? "Cleaning up alone is not enough." : ""}
+  {Number.isFinite(fill.days) ? `In ${lasts(fill.days, "in")} ist der Speicher voll.` : `${fill.pct} % sind belegt.`} Dann lässt sich nichts mehr speichern, und Backups schlagen fehl. {canGo ? "Aufräumen allein reicht nicht." : ""}
 
 ${big(fill.size)} of storage
   ${big(fill.size)} Speicher

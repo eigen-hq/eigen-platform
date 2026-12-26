@@ -223,6 +223,9 @@ ${decimal(b / (1 << 30))} GB
 ${Math.round(b / (1 << 20))} MB
   =
 
+${Math.round(b / 1024)} KB
+  =
+
 ${b} bytes
   ${b} Bytes
 

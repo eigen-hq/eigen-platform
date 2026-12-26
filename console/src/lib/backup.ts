@@ -107,7 +107,7 @@ export function requestOf(f: TargetForm): Request {
         type: "s3",
         endpoint: hetzner ? hetznerEndpoint(f.region) : f.endpoint.trim(),
         region: (hetzner ? f.region : f.otherRegion.trim()) || undefined,
-        bucket: f.bucket.trim(),
+        bucket: f.bucket.trim() || undefined, // none: the platform makes one (E-1327)
         accessKey: f.accessKey.trim(),
         secretKey: f.secretKey.trim(),
         prefix,

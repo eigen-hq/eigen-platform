@@ -4,7 +4,7 @@
 import { chmodSync, copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { test } from "@playwright/test";
-import { digits, fresh, isIn, mailsTo, open, stranger } from "../stories/people.ts";
+import { digits, fresh, isIn, mailsTo, open, setUp, stranger } from "../stories/people.ts";
 import { german, silent } from "./given.ts";
 import { hand } from "./hands.ts";
 import { brief, persons, peter } from "./persons.ts";
@@ -32,6 +32,7 @@ for (const [id, how] of problems) {
     const run = Math.max(0, ...readdirSync(all).map(Number).filter(Boolean)) + 1, dir = `${all}/${run}`;
     mkdirSync(dir, { recursive: true });
     const undo: (() => Promise<unknown>)[] = [];
+    setUp.run = `${id}-${run}`;
     try {
       // A run that was broken off may have left the stand-in switched on. The
       // situation needs the answers it says itself.
@@ -49,7 +50,7 @@ for (const [id, how] of problems) {
       // runs that go on side by side.
       const begin = `${standin}/active/${id}-${run}`;
       writeFileSync(begin, "");
-      await model("?live=true", "POST");
+      await model(`?live=true&set=${setUp.run}`, "POST");
       undo.unshift(async () => {
         rmSync(begin);
         if (!readdirSync(`${standin}/active`).length) await model("?live=false", "POST");
@@ -94,6 +95,7 @@ for (const [id, how] of problems) {
       writeFileSync(`${dir}/index.html`, protocol(result, steps));
       console.log(`RESULT ${id} run ${run}: level ${result.level} of ${p.target}, ${result.because}. ${dir}/index.html`);
     } finally {
+      await model(`?set=${setUp.run}`, "POST");
       for (const what of undo) await what();
     }
   });

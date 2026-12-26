@@ -536,7 +536,7 @@ func checkSystems(nodes []corev1.Node, now time.Time) []Result {
 		if waited := now.Sub(time.Unix(since, 0)); err == nil && since > 0 && waited > restartAfter {
 			r.ID, r.Grace = "reboot/"+n.Name, 0
 			r.Detail = fmt.Sprintf("An update of its system has waited %s for a restart. Until then the old version runs, with holes that are known by now. "+
-				"Run sudo reboot on the machine at a quiet hour: its apps are away for a few minutes", days(waited))
+				"Restart the machine at a quiet hour, with the restart button at its hosting provider or on the machine itself: its apps are away for a few minutes", days(waited))
 			out = append(out, r)
 		}
 		if clock == "alone" {
@@ -562,7 +562,7 @@ func checkFaults(nodes []corev1.Node) []Result {
 		}
 		var says []string
 		if len(found["readonly"]) > 0 {
-			says = append(says, "Its system stopped writing to the disk after errors, so nothing on this machine can be saved. Run sudo reboot on it: the check at the start repairs what can be repaired")
+			says = append(says, "Its system stopped writing to the disk after errors, so nothing on this machine can be saved. Restart it, with the restart button at its hosting provider or on the machine itself: the check at the start repairs what can be repaired")
 		}
 		if d := found["failing"]; len(d) > 0 {
 			says = append(says, "A disk ("+cell.AndList(d)+") says of itself that it is about to fail")

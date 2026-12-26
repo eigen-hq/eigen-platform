@@ -5,33 +5,28 @@
   import { byWhom } from "../../lib/who";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { hetznerEndpoint, hetznerRegions } from "../../lib/backup";
+  import { emptyForm, hetznerRegions, requestOf } from "../../lib/backup";
   import { bytes } from "../../lib/change";
   import Failure from "../../lib/ui/Failure.svelte";
   import Ok from "../../ds/page/Ok.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Tech from "../../ds/page/Tech.svelte";
   import CopyTo from "./CopyTo.svelte";
+  import Online from "./Online.svelte";
   import { checkFailed, placeName, placeTag, placeTitle, quoted, when } from "./backups";
   import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];
   let { place, target, admin, onchanged, onclose }: { place?: S["BackupPlace"]; target: S["BackupTarget"]; admin: boolean; onchanged: () => Promise<void>; onclose: () => void } = $props();
 
+  const hostOf = (t: S["BackupTarget"]) => t.host ?? URL.parse(t.endpoint ?? "")?.hostname ?? "";
   // Adding: the form, then the check the operator runs.
-  let title = $state("");
-  let provider = $state<"hetzner" | "other">("hetzner");
-  let region = $state<string>(hetznerRegions[2].id);
-  let endpoint = $state("");
-  let otherRegion = $state("");
-  let bucket = $state("");
-  let accessKey = $state("");
-  let secretKey = $state("");
-  let privateNetwork = $state(false);
+  // At the company that has the first copy a second one would go with the account, so the form starts elsewhere then.
+  // svelte-ignore state_referenced_locally
+  let form = $state({ ...emptyForm(), region: hetznerRegions[2].id as string, provider: /\.your-(objectstorage\.com|storagebox\.de)$/.test(hostOf(target)) ? ("other" as const) : ("hetzner" as const) });
   let busy = $state(false);
   let failed = $state<unknown>(null);
   let asked = $state<S["BackupTarget"] | null>(null);
-  const plain = $derived(provider === "other" && /^http:\/\//i.test(endpoint.trim()));
   // The check of this place: the polled one once it is as new as the one asked for.
   const check = $derived.by(() => {
     const mine = asked?.placeCheck;
@@ -46,24 +41,12 @@
     if (busy) return;
     busy = true;
     failed = null;
-    const hetzner = provider === "hetzner";
-    const name = placeName(title, (target.places ?? []).map((p) => p.name));
+    const { type: _, ...body } = requestOf(form);
+    const title = form.provider === "hetzner" ? `Hetzner ${hetznerRegions.find((r) => r.id === form.region)?.city}` : URL.parse(form.endpoint.trim())?.hostname.slice(0, 60);
+    const name = placeName(title ?? "", (target.places ?? []).map((p) => p.name));
     try {
-      asked = must(
-        await api.PUT("/v0/backup-places/{name}", {
-          params: { path: { name } },
-          body: {
-            title: title.trim() || undefined,
-            endpoint: hetzner ? hetznerEndpoint(region) : endpoint.trim(),
-            region: (hetzner ? region : otherRegion.trim()) || undefined,
-            bucket: bucket.trim(),
-            accessKey: accessKey.trim(),
-            secretKey: secretKey.trim(),
-            privateNetwork: (plain && privateNetwork) || undefined,
-          },
-        }),
-      );
-      secretKey = "";
+      asked = must(await api.PUT("/v0/backup-places/{name}", { params: { path: { name } }, body: { ...body, endpoint: body.endpoint!, accessKey: body.accessKey!, secretKey: body.secretKey!, title } }));
+      form.secretKey = "";
       await onchanged();
     } catch (err) {
       failed = err;
@@ -145,24 +128,13 @@
   <Notice kind="wait">Checking {check.target} with a small file. This takes two minutes at most.</Notice>
 {:else}
   <form onsubmit={add}>
-    <CopyTo title={title.trim() || "The new place"} state="none" note="another provider or city is best" />
+    <p class="lead">One copy is safe already. A second one at another company also helps if the first closes or locks your account.</p>
     {#if check?.state === "failed"}<div class="why"><Failure error={checkFailed(check.target, check.message)} doing="adding a place for the backups" /></div>{/if}
     {#if failed}<Failure error={failed} />{/if}
-    <label>What do you call it?<input bind:value={title} required maxlength="60" autocomplete="off" placeholder="Office NAS, Second provider" /></label>
     <span class="cap2">Where</span>
-    <Seg bind:value={provider} options={[["hetzner", "Hetzner Object Storage", "hetzner"], ["other", "Another service"]]} label="Where" />
-    {#if provider === "hetzner"}
-      <span class="cap2">Location</span>
-      <Seg bind:value={region} options={hetznerRegions.map((r) => [r.id, r.city] as [string, string])} label="Location" />
-    {:else}
-      <label>Endpoint<input type="url" bind:value={endpoint} required autocomplete="off" spellcheck="false" placeholder="https://s3.example.com or http://192.168.1.20:3900" /></label>
-      <label>Region, optional<input bind:value={otherRegion} autocomplete="off" spellcheck="false" placeholder="us-east-1" /></label>
-      {#if plain}<label class="pick"><input type="checkbox" bind:checked={privateNetwork} />It is on our own network, on purpose: plain http to a private address</label>{/if}
-    {/if}
-    <label>Bucket (the folder there)<input bind:value={bucket} required autocomplete="off" spellcheck="false" placeholder="cell-copies" /></label>
-    <label>Access key (like a user name)<input bind:value={accessKey} required autocomplete="off" spellcheck="false" /></label>
-    <label>Secret key (like a password)<input type="password" bind:value={secretKey} required autocomplete="new-password" /></label>
-    <div class="send"><button class="b p" disabled={busy || !title.trim()}>{busy ? "Asking …" : "Check and add"}</button></div>
+    <Seg bind:value={form.provider} options={[["hetzner", "Hetzner Object Storage", "hetzner"], ["other", "Another service"]]} label="Where" />
+    <Online bind:form />
+    <div class="send"><button class="b" class:p={form.provider !== "hetzner" || (!!form.accessKey.trim() && !!form.secretKey.trim())} disabled={busy}>{busy ? "Asking …" : "Check and add"}</button></div>
   </form>
 {/if}
 
@@ -171,26 +143,6 @@
     display: grid;
     gap: 12px;
     font-size: var(--t-sm);
-  }
-  label {
-    display: grid;
-    gap: 4px;
-    color: var(--mute);
-  }
-  input:not([type="checkbox"]) {
-    height: 36px;
-    padding: 0 12px;
-    border-radius: var(--r-md);
-    border: 1px solid var(--edge);
-    background: var(--bg-page);
-    color: var(--ink);
-    font: inherit;
-  }
-  .pick {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--ink);
   }
   .lead {
     margin: 0 0 var(--s3);

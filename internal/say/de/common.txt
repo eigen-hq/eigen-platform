@@ -365,6 +365,11 @@ Note
 Nothing changed
   Geändert hat sich nichts
 
+// {whoDecides}: An admin, on the console's Changes page. | …
+// {whoDecides}: …
+Nothing has happened yet. Write what will be once they say yes ("Say yes, and Anna becomes an admin"), never that you did it. Who says yes: {~whoDecides}
+  =
+
 Nothing is entered yet
   Noch ist nichts eingetragen
 
@@ -960,10 +965,6 @@ have
 
 high
   =
-
-// {count}: …
-in {/~count}
-  in {count}
 
 install
   =

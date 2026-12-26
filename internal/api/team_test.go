@@ -38,6 +38,13 @@ func TestNamesPeopleSay(t *testing.T) {
 		}
 	}
 
+	// A new colleague goes by their name from their first moment on.
+	h.id.users["lea"] = keycloak.User{UID: "uid-lea", Username: "lea", Name: "Lea Hoffmann", Active: true}
+	h.as("person:lea", "GET", "/v0/me/requests", nil, 200)
+	if got := h.server.team(t.Context()).called("lea"); got != "Lea Hoffmann" {
+		t.Errorf("a new colleague is called %q", got)
+	}
+
 	h.server.ContextIndex = &store.Memory{}
 	h.as("admin", "POST", "/v0/context", map[string]any{"title": "Holidays", "body": "Ask Mia.", "readers": []string{"*"}}, 201)
 	if e := nth(h.as("person:cai", "GET", "/v0/context?q=holidays", nil, 200), 0); field(e, "owner") != "admin-user" || field(e, "ownerName") != "Anna Weber" {

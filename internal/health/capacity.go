@@ -127,11 +127,11 @@ func Judge(machines []MachineLoad, memPeak, cpuPeak *float64, disk *DiskRoom) Ca
 		}
 		if kept > roomBusy*float64(d.Size) || days < roomDays {
 			add.Disk = upGiB(soon/roomBusy - float64(d.Size))
-			why := fmt.Sprintf("Disks: %s of %s full", Size(kept), Size(float64(d.Size)))
+			why := fmt.Sprintf("%s of %s on the disks are taken.", Size(kept), Size(float64(d.Size)))
 			if d.Growth > 0 {
-				why += fmt.Sprintf(", growing %s a day: past %d%% %s", Size(float64(d.Growth)), int(roomFull*100), when(days))
+				why += fmt.Sprintf(" %s more come each day.", Size(float64(d.Growth))) + fits(days)
 			}
-			v.Reasons = append(v.Reasons, why+".")
+			v.Reasons = append(v.Reasons, why)
 		}
 	}
 	// If a joined machine failed, could the others take its apps? The
@@ -338,13 +338,16 @@ func checkCapacity(ctx context.Context, rd client.Reader, all []corev1.Pod, metr
 	return []Result{r}
 }
 
-// when is the day a disk gets full, as people say it.
-func when(days float64) string {
-	switch {
+// fits says from when on the disks take no new app, as people say it.
+func fits(days float64) string {
+	switch n := int(days); {
 	case days <= 0:
-		return "already"
-	case days < 1:
-		return "today"
+		return " No new app fits there any more."
+	case n == 0:
+		return " From today on no new app fits there any more."
+	case n == 1:
+		return " From tomorrow on no new app fits there any more."
+	default:
+		return fmt.Sprintf(" In %d days no new app fits there any more.", n)
 	}
-	return "in " + cell.Count(int(days), "day")
 }

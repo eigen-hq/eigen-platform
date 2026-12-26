@@ -29,6 +29,9 @@ the check passed;
 the backup target is set: its check passed
   der Ort für die Backups ist eingetragen und geprüft
 
+standin
+  standin
+
 the mailboxes and the cell's sender are on @{domain} now; read getMail to check its records
   die Postfächer und der Absender der Plattform laufen jetzt über @{domain}. Ob die Einträge der Domain stimmen, steht unter Mail (getMail)
 

@@ -136,6 +136,21 @@ Move
 Leave the mailbox as it is
   Postfach so lassen
 
+What happens with {first}
+  Was mit {first} passiert
+
+End it now
+  Jetzt beenden
+
+{first} is leaving
+  {first} geht
+
+${first} gets in nowhere until you unlock. Files and mail stay.
+  ${first} kommt nirgends hinein, bis du entsperrst. Dateien und Mails bleiben.
+
+${first} gets in nowhere from now on. What ${first} made in the apps stays there. You have 20 days to change your mind.
+  ${first} kommt ab jetzt nirgends mehr hinein. Was ${first} in den Apps angelegt hat, bleibt dort. Du hast 20 Tage, um es dir anders zu überlegen.
+
 Removed. Deleted on {day(u.deleteAt)}, in {plural(left, 'day')}
   Entfernt. Gelöscht wird am {day(u.deleteAt)}, in {plural(left, 'Tag|Tagen')}
 
@@ -253,14 +268,14 @@ Still signed in
 reading where {first} is signed in
   das Laden der Anmeldungen von {first}
 
-${first}'s password and sessions end too. A link then sets new ones.
-  Mit dem zweiten Faktor endet auch das Passwort, und ${first} ist überall abgemeldet. Über einen Link richtet ${first} dann beides neu ein.
+The lost phone lets nobody in any more. To be safe, ${first}'s password ends too, and ${first} is signed out everywhere. I send ${first} a link to set up both anew.
+  Mit dem verlorenen Handy kommt dann niemand mehr rein. Zur Sicherheit gilt auch das Passwort nicht mehr, und ${first} ist überall abgemeldet. ${first} bekommt von mir einen Link und richtet beides neu ein.
+
+Block it and send the link
+  Sperren und Link schicken
 
 ${first}'s password stops working at once, and everyone signed in with it is out. App and mail passwords end too. ${first} then chooses a new one.
   Das Passwort von ${first} gilt sofort nicht mehr, und wer damit angemeldet ist, fliegt raus. App- und Mail-Passwörter enden auch. ${first} wählt dann ein neues Passwort.
-
-End it now
-  Jetzt beenden
 
 The account goes with it. You can invite ${first} again any time.
   Damit verschwindet auch das Konto. Du kannst ${first} jederzeit wieder einladen.
@@ -303,15 +318,6 @@ Remove this account
 
 ${nameOf(u)} gets in nowhere from now on, and whatever signs in with it stops working. This cannot be undone, but you can make a new account any time.
   Mit ${nameOf(u)} kommt ab jetzt niemand mehr hinein, und was sich damit anmeldet, funktioniert nicht mehr. Das lässt sich nicht rückgängig machen, aber ein neues Konto kannst du jederzeit anlegen.
-
-{first} is leaving
-  {first} geht
-
-${first} gets in nowhere until you unlock. Files and mail stay.
-  ${first} kommt nirgends hinein, bis du entsperrst. Dateien und Mails bleiben.
-
-${first} gets in nowhere from now on. What ${first} made in the apps stays there. You have 20 days to change your mind.
-  ${first} kommt ab jetzt nirgends mehr hinein. Was ${first} in den Apps angelegt hat, bleibt dort. Du hast 20 Tage, um es dir anders zu überlegen.
 
 ${first} then opens what everyone here opens, and you can add groups.${u.leave ? " The day it was to end no longer counts." : ""}
   ${first} darf dann öffnen, was hier alle öffnen dürfen, und du kannst Gruppen hinzufügen.${u.leave ? " Das festgelegte Ende entfällt." : ""}

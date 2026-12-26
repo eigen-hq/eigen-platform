@@ -80,7 +80,9 @@ export default async function ready() {
   const { port, close } = await post();
   const app = { enabled: true, publicClient: true, standardFlowEnabled: true, redirectUris: [`${URL_}/*`], baseUrl: `${URL_}/` };
   await call("POST", "/clients", { ...app, clientId: "a11y", name: "Eigen Start" });
-  await call("POST", "/clients", { ...app, clientId: "cell-assistant-a11y", name: "Claude", consentRequired: true, attributes: { "policy.uri": "https://assistant.example/privacy" } });
+  // An assistant as internal/keycloak/assistants.go makes one.
+  await call("POST", "/client-scopes", { name: "rights", protocol: "openid-connect", attributes: { "display.on.consent.screen": "true", "consent.screen.text": "${assistantScopeConsentText}" } });
+  await call("POST", "/clients", { ...app, clientId: "cell-assistant-a11y", name: "Claude Code on this computer", consentRequired: true, defaultClientScopes: ["profile", "email", "rights"], attributes: { "policy.uri": "https://assistant.example/privacy" } });
   await call("PUT", "", { resetPasswordAllowed: true, loginWithEmailAllowed: true, displayNameHtml: "Bäckerei Krume", smtpServer: { host: process.env.MAIL_HOST ?? "host.docker.internal", port: String(port), from: "it@cell.test" } });
   return close;
 }

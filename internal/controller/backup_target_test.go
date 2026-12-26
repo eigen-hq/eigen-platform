@@ -492,6 +492,15 @@ func TestCheckJob(t *testing.T) {
 	if len(files) != 3 || files["rclone.conf"] != "/target/rclone.conf" || files["knownHosts"] != cell.KnownHostsFile || files["privateKey"] != cell.SSHKeyFile {
 		t.Errorf("files: %v", files)
 	}
+	// A bucket of the cell's own is made first (E-1327), where the store has regions in the one asked for.
+	makeBucket(job, cell.TargetRequest{Bucket: "bkt", Region: "fsn1"})
+	env := map[string]string{}
+	for _, e := range job.Spec.Template.Spec.Containers[0].Env {
+		env[e.Name] = e.Value
+	}
+	if env["MAKE"] != "bkt" || env["RCLONE_CONFIG_TARGET_LOCATION_CONSTRAINT"] != "fsn1" || !strings.Contains(ctr.Command[2], `rclone mkdir "target:$MAKE"`) {
+		t.Errorf("makes no bucket: %v", env)
+	}
 	failed := &batchv1.Job{Status: batchv1.JobStatus{Conditions: []batchv1.JobCondition{{Type: batchv1.JobFailed, Status: corev1.ConditionTrue, Reason: batchv1.JobReasonDeadlineExceeded}}}}
 	if m := checkMessage(failed, ""); !strings.HasPrefix(m, "It does not answer.") {
 		t.Errorf("deadline: %q", m)

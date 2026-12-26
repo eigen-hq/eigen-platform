@@ -21,6 +21,22 @@ type teamKept struct {
 	mu    sync.Mutex
 	last  team
 	until time.Time
+	seen  map[string]bool // whom greet had the names read anew for
+}
+
+// greet has the names read anew for somebody they do not hold, so that a new
+// colleague goes by their name from the first moment (E-1288): once each, as
+// an app's or an agent's account never gets one.
+func (k *teamKept) greet(username string) {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	if k.last.names[username] != "" || k.seen[username] {
+		return
+	}
+	if k.seen == nil {
+		k.seen = map[string]bool{}
+	}
+	k.seen[username], k.until = true, time.Time{}
 }
 
 // team is what people call each other, and who of them looks after the IT.

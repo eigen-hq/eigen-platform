@@ -183,7 +183,7 @@ export function head(d: { apps: App[]; backups: Backup[]; target?: Target; gaps?
   const fresh = gaps.filter((g) => g.state === "new" && !g.running);
   if (fresh.length && !soft.length) return { title: "Almost everything is backed up.", sub: fresh.length === 1 ? `${names(fresh)} is new, and its first backup comes as soon as it runs.` : `${names(fresh)} are new, and their first backups come as soon as they run.`, dot: "", acting: false };
   if (soft.length) return { title: "Almost everything is backed up.", sub: `${names(soft)}: ${soft.length === 1 ? gapLine(soft[0]!, now) : "a copy is late or lacks its keys."}`, dot: "warn", acting: false };
-  return { title: "Everything is backed up.", sub: `Last backup ${when(last.at, now)}.`, dot: last.ok ? "" : "warn", acting: false };
+  return { title: "Everything is backed up.", sub: d.target && last.ok ? `The last copy is from ${when(last.at, now)}, and it lies outside this server. If the server breaks, I bring your data back from there.` : `Last backup ${when(last.at, now)}.`, dot: last.ok ? "" : "warn", acting: false };
 }
 
 /** The restore tests (E-275): each app's last one, and those that could not run. */

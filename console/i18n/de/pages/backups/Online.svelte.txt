@@ -1,0 +1,62 @@
+Open Hetzner
+  Hetzner öffnen
+
+Sign in, or make an account in about ten minutes. Then choose a project.
+  Melde dich an oder leg in etwa zehn Minuten ein Konto an. Wähl dann ein Projekt.
+
+Open Hetzner <span>↗</span>
+  Hetzner öffnen <span>↗</span>
+
+Get two keys there
+  Dort zwei Schlüssel holen
+
+They let me store there, like a user name and a password. Hetzner shows them only once, so leave that page open until both are here.
+  Damit darf ich dort speichern, wie mit Benutzername und Passwort. Hetzner zeigt sie nur einmal. Lass die Seite offen, bis beide hier stehen.
+
+What to press at Hetzner
+  Was du bei Hetzner anklickst
+
+S3 Credentials
+  S3-Zugangsdaten
+
+Generate credentials
+  S3-Zugangsdaten generieren
+
+Paste both here
+  Beide hier einfügen
+
+The upper one (Access Key)
+  Oberer Schlüssel (Access Key)
+
+The lower one (Secret Key)
+  Unterer Schlüssel (Secret Key)
+
+Bucket, only if you have one there already
+  Bucket, nur wenn du dort schon einen hast
+
+I make the folder there myself, in {city}. <button>Change</button>
+  Den Ordner dort lege ich selbst an, in {city}. <button>Ändern</button>
+
+Its address (Endpoint)
+  Seine Adresse (Endpoint)
+
+Access key (like a user name)
+  Access Key (wie ein Benutzername)
+
+Secret key (like a password)
+  Secret Key (wie ein Passwort)
+
+Bucket (the folder there)
+  Bucket (der Ordner dort)
+
+Region, optional
+  =
+
+[placeholder] us-east-1
+  =
+
+I make the folder there myself. <button>Change</button>
+  Den Ordner dort lege ich selbst an. <button>Ändern</button>
+
+It stands in our own network, so it may answer without encryption
+  Er steht in unserem eigenen Netz und darf ohne Verschlüsselung antworten

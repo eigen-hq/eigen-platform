@@ -69,10 +69,11 @@ func assistantClient(clientName string, redirects []string) (string, []string, e
 		return "", nil, err
 	}
 	if len(hosts) > 0 {
+		name := strings.Join(hosts, " and ")
 		if local {
-			hosts = append(hosts, "this computer")
+			name = say.Ours(name + " and this computer")
 		}
-		if name := strings.Join(hosts, " and "); len(name) <= 120 {
+		if len(name) <= 120 {
 			return name, keep, nil
 		}
 		// The page would cut a longer name, and with it a host.
@@ -168,7 +169,7 @@ func (c *Client) EnsureAssistants(ctx context.Context, secret string) error {
 		return err
 	}
 	sid, err := c.ensureScope(ctx, assistantScope, map[string]string{"include.in.token.scope": "false",
-		"display.on.consent.screen": "true", "consent.screen.text": "Work with the cell in your name, with your rights"})
+		"display.on.consent.screen": "true", "consent.screen.text": "${assistantScopeConsentText}"})
 	if err != nil {
 		return err
 	}
@@ -224,12 +225,26 @@ func (c *Client) EnsureAssistantSignIn(ctx context.Context) error {
 	return nil
 }
 
-// ensureScope returns the id of the client scope name, made with attrs
-// when there is none.
+// ensureScope returns the id of the client scope name, which has attrs. One
+// that has them already stays untouched, as ensureMappers has it.
 func (c *Client) ensureScope(ctx context.Context, name string, attrs map[string]string) (string, error) {
-	sid, err := c.scopeID(ctx, name)
-	if err != nil || sid != "" {
-		return sid, err
+	var scopes []struct {
+		role
+		Attributes map[string]string `json:"attributes"`
+	}
+	if err := c.do(ctx, http.MethodGet, "client-scopes", nil, &scopes); err != nil {
+		return "", err
+	}
+	for _, s := range scopes {
+		if s.Name != name {
+			continue
+		}
+		for k, v := range attrs {
+			if s.Attributes[k] != v {
+				return s.ID, c.do(ctx, http.MethodPut, "client-scopes/"+s.ID, map[string]any{"name": name, "protocol": "openid-connect", "attributes": attrs}, nil)
+			}
+		}
+		return s.ID, nil
 	}
 	return c.create(ctx, "client-scopes", map[string]any{"name": name, "protocol": "openid-connect", "attributes": attrs})
 }

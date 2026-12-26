@@ -2,6 +2,7 @@ package keycloak
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -56,5 +57,34 @@ func TestGroupsAreAlwaysAList(t *testing.T) {
 	}
 	if config := groupsMapper["config"].(map[string]string); config["multivalued"] != "true" {
 		t.Errorf("the groups: %v", config)
+	}
+}
+
+// What the page for an assistant's rights says is a key of the sign-in pages'
+// words, so it is in the person's language (E-1288). A cell from before gets
+// it too, and once it has it the scope stays untouched.
+func TestScopeSaysItInTheirLanguage(t *testing.T) {
+	attrs := map[string]string{"display.on.consent.screen": "true", "consent.screen.text": "Work with the cell in your name"}
+	writes := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/client-scopes/s1") {
+			var x struct{ Attributes map[string]string }
+			_ = json.NewDecoder(r.Body).Decode(&x)
+			attrs = x.Attributes
+			writes++
+			return
+		}
+		_ = json.NewEncoder(w).Encode([]map[string]any{{"id": "s1", "name": assistantScope, "attributes": attrs}})
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), token: "t", expires: time.Now().Add(time.Hour)}
+	want := map[string]string{"display.on.consent.screen": "true", "consent.screen.text": "${assistantScopeConsentText}"}
+	for range 2 {
+		if id, err := c.ensureScope(t.Context(), assistantScope, want); err != nil || id != "s1" {
+			t.Fatal(id, err)
+		}
+	}
+	if writes != 1 || !maps.Equal(attrs, want) {
+		t.Errorf("%d writes, now %v", writes, attrs)
 	}
 }

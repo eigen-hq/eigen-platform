@@ -142,7 +142,7 @@
 
 <div class="dgrid">
   {#if gaps.length}
-    <Section icon="tools" title="Before you hand it over" statement={gaps.length === 1 ? "One thing your auditor will ask about" : `${Word(gaps.length)} things your auditor will ask about`} wide>
+    <Section icon="tools" title="What the auditor may ask about" statement={gaps.length === 1 ? "One thing is still open" : `${Word(gaps.length)} things are still open`} wide>
       {#snippet link()}{#if ask.can}<button type="button" class="b p" onclick={() => ask.open(`Please fix ${gaps.length === 1 ? "this" : "these"} before I hand our audit evidence over:\n${gaps.map((g) => `- ${g.text}`).join("\n")}`, "Audit evidence", false)}>{gaps.length === 1 ? "Fix it with me" : "Fix them with me"}</button>{/if}{/snippet}
       {#each all ? gaps : gaps.slice(0, FEW) as g}
         <Row icon={ICONS[g.part.key]} title={g.text} note={g.part.title}>

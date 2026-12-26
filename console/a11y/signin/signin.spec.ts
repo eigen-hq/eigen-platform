@@ -96,6 +96,14 @@ test("what is wrong is read out with the field one is in", async ({ page }) => {
   }
 });
 
+// What the cell adds to an assistant's name and says of its rights stood there in English once (E-1288).
+test("an assistant asks in the person's language", async ({ page }, { project }) => {
+  const de = project.metadata.lang === "de";
+  await WAYS["what an assistant may do"]![1](page);
+  await expect(page.locator("main")).toContainText(de ? "Darf Claude Code auf diesem Computer für dich handeln?" : "Let Claude Code on this computer act for you?");
+  await expect(page.locator("#kc-oauth li").last()).toContainText(de ? "In deinem Namen mit der Plattform arbeiten, mit deinen Rechten" : "Work with the cell in your name, with your rights");
+});
+
 test("the mail of an invitation", async ({ page }, { project }) => {
   await prepare(page);
   const mail = await invited();

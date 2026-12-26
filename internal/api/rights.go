@@ -67,6 +67,7 @@ func (s *Server) caller(ctx context.Context, token string) (*Caller, error) {
 	if err != nil {
 		return nil, err
 	}
+	s.teamKept.greet(c.Username)
 	s.rights.mu.Lock()
 	changed := s.rights.changed[c.Username]
 	if all := s.rights.changed[""]; all.After(changed) {

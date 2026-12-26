@@ -19,6 +19,12 @@ Storage is running short.
 ${f.pct} % used${pace}.
   ${f.pct} % belegt${pace}.
 
+The room lasts ${lasts(f.days)}.
+  Der Platz reicht noch ${lasts(f.days)}.
+
+${f.pct} % used. ${fitsSay(filling)}
+  ${f.pct} % belegt. ${fitsSay(filling)}
+
 The disk of ${machineName(filling.name)} is filling up.
   Die Platte von ${machineName(filling.name)} wird voll.
 
@@ -27,9 +33,6 @@ Storage is getting fuller.
 
 The room lasts for years.
   Der Platz reicht noch Jahre.
-
-The room lasts ${lasts(f.days)}.
-  Der Platz reicht noch ${lasts(f.days)}.
 
 ${f.pct} % used.
   ${f.pct} % belegt.

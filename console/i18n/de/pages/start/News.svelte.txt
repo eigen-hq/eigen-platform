@@ -19,6 +19,9 @@ nothing was down
 What happened
   Was passiert ist
 
+Your move from {move.title} is under way
+  Dein Umzug von {move.title} läuft
+
 ${big(x.name)} was down for ${lasted(x.to - x.from)}
   ${big(x.name)} war ${lasted(x.to - x.from)} ausgefallen
 

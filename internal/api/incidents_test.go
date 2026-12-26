@@ -143,6 +143,28 @@ func TestIncidents(t *testing.T) {
 	}
 	is("the alert judged anew", last[0], noticeAttack, "app/shop", "Shop started a command line, as attackers do. The cell is cutting the app off.", now, nil)
 
+	// An app that is away for minutes is an outage, though the operator still
+	// waits for it (E-1329); a restart, a sign-in that starts anew and planned
+	// work on a machine are none.
+	planned := finding("node/n1", health.Machine, "n1", health.Fail, time.Minute)
+	planned.Planned = "n1"
+	for _, c := range []struct {
+		reason string
+		away   time.Duration
+		found  []health.Finding
+		want   bool
+	}{{"Unhealthy", 10 * time.Second, nil, false}, {"LoginProxyPending", time.Minute, nil, false}, {"Unhealthy", time.Minute, []health.Finding{planned}, false}, {"Unhealthy", time.Minute, nil, true}} {
+		wiki.Status.Conditions = []metav1.Condition{{Type: "Ready", Status: metav1.ConditionFalse, Reason: c.reason, Message: "health check: dial tcp 10.0.0.7:80: refused", LastTransitionTime: metav1.NewTime(over.Add(-c.away))}}
+		save(h.kube.Update(t.Context(), wiki))
+		raw, _ := json.Marshal(health.Status{Checked: over, Findings: c.found})
+		found.Data = map[string]string{health.Key: string(raw)}
+		save(h.kube.Update(t.Context(), found))
+		here, err := h.server.incidents(t.Context(), over)
+		if is, on := here["app/wiki"]; err != nil || !on || is.counts != c.want {
+			t.Errorf("away for %s (%s): %+v %v", c.away, c.reason, is, err)
+		}
+	}
+
 	// The proof of the last ten minutes holds what lasted into them, and counts
 	// only those minutes.
 	e := &evidencePack{Since: over.Add(-10 * time.Minute), Until: now}

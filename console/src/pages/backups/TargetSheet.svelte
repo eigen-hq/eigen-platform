@@ -7,12 +7,14 @@
   import { byWhom } from "../../lib/who";
   import { api, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { checking, emptyForm, hetznerEndpoint, hetznerRegions, kindTitle, plainHttp, protocols, requestOf, shown, storageBoxHost } from "../../lib/backup";
-  import { bucketName, HETZNER } from "../../lib/keyhelp";
+  import { checking, emptyForm, kindTitle, plainHttp, protocols, requestOf, shown, storageBoxHost } from "../../lib/backup";
+  import { STORAGE_PRICE } from "../../lib/keyhelp";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
-  import { toClipboard } from "../../lib/clipboard";
+  import AppIcon from "../../ds/AppIcon.svelte";
+  import { mark } from "../../lib/logos";
   import CopyTo from "./CopyTo.svelte";
+  import Online from "./Online.svelte";
   import Kinds from "../../ds/page/Kinds.svelte";
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
@@ -21,7 +23,7 @@
   import { quoted } from "./backups";
 
   type Target = components["schemas"]["BackupTarget"];
-  let { target: given, admin, asks = false, company = "", onchanged }: { target: Target; admin: boolean; /** The form stands open and nothing else is shown: the first setup asks for a target. */ asks?: boolean; /** Names the bucket it suggests. */ company?: string; onchanged: (checking?: boolean) => Promise<void> } = $props();
+  let { target: given, admin, asks = false, existing = false, onchanged }: { target: Target; admin: boolean; /** The form stands open and nothing else is shown: the first setup asks for a target. */ asks?: boolean; /** The place holds an old cell's copies: it is named as it is. */ existing?: boolean; onchanged: (checking?: boolean) => Promise<void> } = $props();
 
   // The polled target, and the answer to the admin's request until a poll shows that check or a later one.
   let polled = $state<Target | null>(null);
@@ -54,25 +56,11 @@
   // svelte-ignore state_referenced_locally
   let editing = $state(asks);
   let form = $state(emptyForm());
-  // The first setup leads to the storage's own page and suggests a name nobody has taken.
+  // Who has no place yet gets one recommendation and the way there; every other kind stands one click deeper.
   // svelte-ignore state_referenced_locally
-  const suggested = asks ? bucketName(company) : "";
-  let went = $state(false);
-  let copied = $state(false);
-  const guided = $derived(asks && form.protocol === "s3" && form.provider === "hetzner");
-  $effect(() => {
-    if (guided && !form.bucket) form.bucket = suggested;
-  });
-  async function copyName() {
-    try {
-      await toClipboard(form.bucket);
-      copied = true;
-    } catch {
-      // It is said, and the name stands there to select.
-    }
-  }
-  const city = $derived(hetznerRegions.find((r) => r.id === form.region)?.city ?? "");
-  const pasted = $derived(!!form.accessKey.trim() && !!form.secretKey.trim());
+  let recommended = $state(!given.configured && !existing);
+  // One button leads: first the way to the keys, then this.
+  const ready = $derived(form.protocol !== "s3" || form.provider !== "hetzner" || existing || (!!form.accessKey.trim() && !!form.secretKey.trim()));
   let sending = $state(false);
   let failed = $state<unknown>(null);
   async function submit(e: SubmitEvent) {
@@ -128,40 +116,21 @@
     <div class="pact"><button class="b" class:p={!t.configured} disabled={busy} onclick={() => ((editing = true), (failed = null))}>{busy ? "Checking …" : t.configured ? "Move the backups" : asks ? "Try another place" : "Set a target"}</button></div>
   {:else}
     <form class:asks use:arrived onsubmit={submit}>
-      <span class="cap2">{asks ? "Where do you have room?" : "Kind"}</span>
-      <Kinds bind:value={form.protocol} options={protocols.map((p) => ({ v: p.id, title: asks ? p.plain : p.title, note: asks && p.id === "s3" ? "I recommend this one: it is away from your machine" : p.hint, ...("logo" in p ? { logos: [p.logo] } : { icon: p.icon }) }))} label={asks ? "Where do you have room?" : "Kind"} />
+      {#if recommended}
+        <div class="rec">
+          <AppIcon title="Hetzner" mark={mark(["hetzner"])} size={40} />
+          <p><b>I recommend online storage at Hetzner</b><small>A German company, away from this server. You pay {STORAGE_PRICE} a month there, which is enough for most.</small></p>
+        </div>
+      {:else}
+        <span class="cap2">Where do you have room?</span>
+        <Kinds bind:value={form.protocol} options={protocols.map((p) => ({ v: p.id, title: p.plain, note: p.hint, ...("logo" in p ? { logos: [p.logo] } : { icon: p.icon }) }))} label="Where do you have room?" />
+        {#if form.protocol === "s3"}
+          <span class="cap2">Provider</span>
+          <Seg bind:value={form.provider} options={[["hetzner", "Hetzner Object Storage", "hetzner"], ["other", "Another service"]]} label="Provider" />
+        {/if}
+      {/if}
       {#if form.protocol === "s3"}
-        <span class="cap2">Provider</span>
-        <Seg bind:value={form.provider} options={[["hetzner", "Hetzner Object Storage", "hetzner"], ["other", "Another service"]]} label="Provider" />
-        {#if form.provider === "hetzner"}
-          <span class="cap2">Location</span>
-          <Seg bind:value={form.region} options={hetznerRegions.map((r) => [r.id, r.city] as [string, string])} label="Location" />
-          {#if !asks}<p class="hint mono">{hetznerEndpoint(form.region)}</p>{/if}
-        {:else}
-          <label>Endpoint<input type="url" bind:value={form.endpoint} required placeholder="https://s3.example.com" autocomplete="off" spellcheck="false" /></label>
-          <label>Region, optional<input bind:value={form.otherRegion} placeholder="us-east-1" autocomplete="off" spellcheck="false" /></label>
-        {/if}
-        {#if guided}
-          <ol class="steps">
-            <Step n={1} title="Make a place for the copies" note="The button opens Hetzner. Choose your project there, then Object Storage, and press Create Bucket: a bucket is what they call an online folder. Take {city}, Private and the name below." state={pasted ? "done" : "now"} always>
-              <div class="do"><a class="b" href={HETZNER} target="_blank" rel="noreferrer" onclick={() => (went = true)}>Open Hetzner <span aria-hidden="true">↗</span></a></div>
-              <label>Name for the bucket<span class="name"><input bind:value={form.bucket} oninput={() => (copied = false)} required autocomplete="off" spellcheck="false" /><button type="button" class="b" onclick={copyName}>{copied ? "Copied" : "Copy"}</button></span></label>
-            </Step>
-            <Step n={2} title="Get the two keys to it" note="They let me write there, like a user name and a password. In the same project: Security, S3 Credentials, then Generate credentials. Hetzner shows them only once, so leave that page open until both are here." state={pasted ? "done" : went ? "now" : "later"} />
-            <Step n={3} title="Paste both here" state={pasted ? "now" : "later"} always>
-              <div class="pair">
-                <label>Access key (like a user name)<input bind:value={form.accessKey} required autocomplete="off" spellcheck="false" /></label>
-                <label>Secret key (like a password)<input type="password" bind:value={form.secretKey} required autocomplete="new-password" /></label>
-              </div>
-            </Step>
-          </ol>
-        {:else}
-          <label>Bucket (the folder there)<input bind:value={form.bucket} required placeholder="cell-backups" autocomplete="off" spellcheck="false" /></label>
-          <div class="pair">
-            <label>Access key (like a user name)<input bind:value={form.accessKey} required autocomplete="off" spellcheck="false" /></label>
-            <label>Secret key (like a password)<input type="password" bind:value={form.secretKey} required autocomplete="new-password" /></label>
-          </div>
-        {/if}
+        <Online bind:form {existing} />
       {:else if form.protocol === "sftp"}
         <span class="cap2">Server</span>
         <Seg bind:value={form.server} options={[["storagebox", "Hetzner Storage Box", "hetzner"], ["other", "Another SFTP server"]]} label="Server" />
@@ -205,13 +174,14 @@
         <label>Domain, optional<input bind:value={form.domain} placeholder="WORKGROUP" autocomplete="off" spellcheck="false" /></label>
         <p class="hint">SMB is not safe over the internet, so I reach a share only at an address of your own network.</p>
       {/if}
-      {#if plainHttp(form)}<label class="pick"><input type="checkbox" bind:checked={form.privateNetwork} />Plain http on our own network, on purpose</label>{/if}
+      {#if form.protocol !== "s3" && plainHttp(form)}<label class="pick"><input type="checkbox" bind:checked={form.privateNetwork} />Plain http on our own network, on purpose</label>{/if}
       {#if !asks}<label>{form.protocol === "s3" ? "Folder inside it" : form.protocol === "smb" ? "Folder in the share" : "Folder"}, optional<input bind:value={form.prefix} placeholder={t.prefix || "the cell's domain"} autocomplete="off" spellcheck="false" /></label>{/if}
       {#if t.configured}<p class="hint">The backups so far stay where they are. Once the check passed, the next ones go to the new target.</p>{/if}
       {#if failed}<Failure error={failed} doing="setting the backup target" />{/if}
       <div class="pact">
-        <button class="b p" disabled={sending || busy}>{sending ? "Asking …" : asks ? "Use this place" : "Check and use"}</button>
+        <button class="b" class:p={ready} disabled={sending || busy}>{sending ? "Asking …" : asks ? "Use this place" : "Check and use"}</button>
         {#if !asks}<button type="button" class="b" onclick={() => (editing = false)}>Cancel</button>{/if}
+        {#if recommended}<button type="button" class="lk other" onclick={() => (recommended = false)}>I have room elsewhere</button>{/if}
       </div>
     </form>
   {/if}
@@ -220,19 +190,29 @@
 {/if}
 
 <style>
-  .steps {
-    margin: var(--s2) 0;
-    padding: 0;
-  }
-  .do {
-    margin-bottom: 12px;
-  }
-  .do a {
-    text-decoration: none;
-  }
-  .name {
+  .rec {
     display: flex;
-    gap: 8px;
+    align-items: center;
+    gap: 14px;
+  }
+  .rec p {
+    margin: 0;
+  }
+  .rec b {
+    display: block;
+    font-size: var(--t-lead);
+    font-weight: 600;
+  }
+  .rec small {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--t-sm);
+    line-height: 1.4;
+    color: var(--mute);
+    text-wrap: pretty;
+  }
+  .other {
+    margin-left: auto;
   }
   .lead,
   .why,
@@ -253,11 +233,6 @@
     padding-top: var(--s4);
     border-top: 1px solid var(--hl);
     font-size: var(--t-sm);
-  }
-  .pair {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 12px;
   }
   form.asks {
     margin: 0;

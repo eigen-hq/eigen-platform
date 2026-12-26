@@ -15,6 +15,7 @@
 
   let {
     d,
+    me,
     last,
     letter,
     working,
@@ -23,6 +24,8 @@
     onall,
   }: {
     d: Data;
+    /** The account of who looks. */
+    me: string;
     /** The visit before this one. */
     last: string;
     /** The agent's letter that was not read yet. */
@@ -37,7 +40,7 @@
   const now = $derived.by(() => (void d, Date.now()));
   const when = $derived(sinceWhen(last, now));
   const broke = $derived(downs(d).filter((x) => (x.to ?? now) > when.from));
-  const did = $derived(since(d.changes, new Date(when.from).toISOString(), title, now));
+  const did = $derived(since(d.changes, new Date(when.from).toISOString(), title, now, me));
   const big = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
 
   // Each night's backup once, at the hour the last of it was done.
@@ -58,13 +61,21 @@
     [when.visit ? "Since you were last here" : "The last 24 hours", holes.length ? holes.map((h) => `${h.name} ${h.says}`).join(", ") : "nothing was down", plural(moons.length, "backup"), plural(marks.length, "change")].join(": ").replace(/: (?=[^:]*$)/, ", "),
   );
   const LINES = 2;
-  const calm = $derived(!broke.length && !did && !letter && !working.length);
+  // The company's move while it goes on by itself (E-1330); where it needs the person it is a card further up.
+  const move = $derived(d.switchover?.move && !d.switchover.move.next && d.switchover.move.stage !== "done" ? d.switchover.move : null);
+  const calm = $derived(!move && !broke.length && !did && !letter && !working.length);
 </script>
 
 <section class="news" aria-label="What happened">
   <h2>{when.visit ? "Since you were last here" : "The last 24 hours"}</h2>
   <Lately from={when.from} {now} {holes} {moons} {marks} label={said} />
   <div class="rows">
+    {#if move}
+      <a href="/move">
+        <Mascot mood="think" size={28} ring />
+        <span><b>Your move from {move.title} is under way</b><small>{move.says}</small></span>
+      </a>
+    {/if}
     {#each broke.slice(0, LINES) as x (x.key)}
       {@const app = d.apps.find((a) => a.name === x.app)}
       <a href={x.task ? `/agents/${encodeURIComponent(x.task)}` : app ? `/apps/${encodeURIComponent(app.name)}` : "/storage"}>

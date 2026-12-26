@@ -134,7 +134,7 @@ story("C3", async ({ must, as, undo }) => {
   const vault = "app-vaultwarden";
   undo(async () => {
     await Promise.all([machine(), fill(vault, 0), host()]);
-    await api(page, "DELETE", "/v0/leftovers/umami");
+    await api(page, "DELETE", "/v0/leftovers/paperless");
   });
   await must("It gives an app more room by itself.", async () => {
     await fill(vault, 90);
@@ -144,14 +144,15 @@ story("C3", async ({ must, as, undo }) => {
     const grown = async () => (await ask<{ app: string; phase: string; approval: { by: string } }[]>(page, "GET", "/v0/changes")).find((c) => c.approval.by === "policy:room")?.phase;
     await expect.poll(grown, { timeout: 60_000 }).toBe("Succeeded");
     await page.goto("/changes");
-    const more = page.getByRole("group", { name: "Give Vaultwarden more room" });
+    const more = page.getByRole("group", { name: "Give Vaultwarden more room" }).first();
     await expect(more).toBeVisible();
     await expect(more.getByRole("button", { name: "Undo" })).toHaveCount(0);
   });
 
   // The machine fills up, and an app that went has left what it kept.
-  await addApp(page, "umami");
-  await removeApp(page, "umami", { stays: true });
+  await addApp(page, "paperless");
+  await removeApp(page, "paperless", { stays: true });
+  await fill("app-paperless", 0);
   await host({ planName: "Bauer Hosting", planURL: "https://plan.provider.example", machinePrice: "39", machineCurrency: "EUR", machineDisk: "160Gi" });
   const { disk } = await ask<{ disk: { used: number } }>(page, "GET", "/v0/capacity");
   await machine({ disk: disk.used + 9 * 2 ** 30 });
@@ -165,11 +166,29 @@ story("C3", async ({ must, as, undo }) => {
     await expect(page.getByRole("heading", { name: "Storage is running short." })).toBeVisible();
     await expect(page.getByText(soon).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /^Eigen Office, [\d.]+ GB/ })).toBeVisible();
-    await expect(page.getByText(/^Frees \d+ MB: what umami left\.$/)).toBeVisible();
+    await expect(page.getByText(/^Frees \d+ MB: what paperless left\.$/)).toBeVisible();
   });
   await must("It offers the next machine, with its price.", async () => {
     await expect(page.getByText("€39.00 a month")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "I recommend another machine" }).or(page.getByText("I recommend another machine", { exact: true }))).toBeVisible();
     await expect(page.getByRole("link", { name: "Open your plan" })).toHaveAttribute("href", "https://plan.provider.example");
+  });
+  await must("Where what a removed app left is enough, it recommends that, and one press frees the room.", async () => {
+    const disk = async () => (await ask<{ disk: { used: number; growth: number } }>(page, "GET", "/v0/capacity")).disk, used = async () => (await disk()).used;
+    const was = await used();
+    await fill("app-paperless", 90);
+    await expect.poll(used, { timeout: 60_000 }).toBeGreaterThan(was + 4 * 2 ** 30);
+    // Full within two weeks, and longer than that without what Paperless left.
+    const now = await disk();
+    await machine({ disk: now.used + 12 * now.growth });
+    await expect(async () => {
+      await page.goto("/");
+      await expect(page.getByText(/^Paperless left [\d.]+ GB behind when removed\. Without that, the room lasts about \d+ weeks\.$/)).toBeVisible();
+    }).toPass({ timeout: 90_000 });
+    await page.getByRole("button", { name: "Free the room" }).click();
+    await page.getByRole("button", { name: /^Delete [\d.]+ GB$/ }).click();
+    await expect(page.getByText(/^[\d.]+ GB are free again\. The backup of Paperless stays\.$/).first()).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByRole("heading", { name: /^The room lasts about \d+ weeks\.$/ })).toBeVisible();
   });
 });
 
@@ -232,7 +251,7 @@ story("C9", async ({ must, as, undo }) => {
   // Anna's last question of the month costs more than what is left.
   await ask(page, "PUT", "/v0/models/budget", { monthly: Math.floor(spent.all) + 1 });
   const [dear, later] = ["Compare all the offers for scaffolding we ever got", "Wie viele Urlaubstage darf ich ins nächste Jahr mitnehmen?"];
-  await modelSays(dear, { text: "The one from March was the best.", tokens: 70_000 });
+  await modelSays(dear, { text: "The one from March was the best.", tokens: 100_000 });
   await modelSays(later, { text: "Fünf Tage, und nur bis Ende März." });
   const before = await told();
   await page.goto("/team");

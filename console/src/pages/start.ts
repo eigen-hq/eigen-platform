@@ -14,9 +14,10 @@ import { misfits } from "../lib/adapted.ts";
 import { gaps, mendingSaid, names, type Layer } from "../lib/layers.ts";
 import { heldFrom, heldLately, heldName, MALWARE, scans, turning, are } from "../lib/malware.ts";
 import type { Mark } from "../lib/logos.ts";
-import { sizeOf } from "../lib/room.ts";
+import { lasts as roomLasts, sizeOf } from "../lib/room.ts";
 import { machineName, plural } from "../lib/text.ts";
 import { ago, clock24, onDay } from "../lib/time.ts";
+import { cleaning, fillOf } from "./storage/storage.ts";
 import { word, Word } from "../lib/soul.ts";
 import { nextStep, WORDS } from "../lib/setup.ts";
 import { holesSaid } from "../lib/vulns.ts";
@@ -32,6 +33,8 @@ export type Data = {
   gaps?: S["BackupGap"][];
   users?: S["User"][];
   capacity?: S["Capacity"];
+  /** What removed apps left on the disks (E-564). */
+  storage?: S["Storage"];
   spend?: S["ModelsSpend"];
   budget?: S["ModelsBudgetView"];
   security?: S["Security"];
@@ -220,8 +223,9 @@ function storage(d: Data): TileModel | null {
   const days = disk && disk.growth > 0 ? (disk.size - disk.used + disk.images) / disk.growth : Infinity;
   const lasts = !Number.isFinite(days) ? "lasts a long time" : days < 14 ? `full in about ${plural(Math.max(1, Math.round(days)), "day")}` : days < 60 ? `lasts about ${Math.round(days / 7)} weeks` : days < 730 ? `lasts about ${Math.round(days / 30)} months` : "lasts years";
   const full = days < 14, problems = d.findings?.problems ?? [];
-  const tight = full || !c.enough || problems.length > 0;
-  const why = full ? lasts : problems.length ? `used; ${plural(problems.length, "problem")} under the apps` : !c.enough ? "used; memory or processors run short" : `used, ${lasts}`;
+  // Red only for what somebody has to do (E-1330): the machines' page says how busy they are.
+  const tight = full || problems.length > 0;
+  const why = full ? lasts : problems.length ? `used; ${plural(problems.length, "problem")} under the apps` : `used, ${lasts}`;
   return {
     key: "store", title: "Storage", icon: "server", page: "/storage",
     hero: String(pct), unit: "%",
@@ -326,8 +330,10 @@ export function waits(d: Data, admin: boolean): Wait[] {
     : [];
   // The disks fill up: the Storage tile says so, and so does the page's one answer.
   const disk = d.capacity?.disk, days = disk && disk.growth > 0 ? (disk.size - disk.used + disk.images) / disk.growth : Infinity;
+  // What costs nothing and helps is said right here; the page behind it does it with one press (E-1330).
+  const spare = cleaning(fillOf(d.capacity, []), d.storage);
   const full: Wait[] = admin && days < 14
-    ? [{ key: "storage", lead: { icon: "server" }, head: "Machines and storage", question: `The storage is full in about ${plural(Math.max(1, Math.round(days)), "day")}`, sub: "Then apps can save nothing new. I know what helps.", href: "/storage", go: "See what helps", soon: true }]
+    ? [{ key: "storage", lead: { icon: "server" }, head: "Machines and storage", question: `The storage is full in about ${plural(Math.max(1, Math.round(days)), "day")}`, sub: spare ? `${names(spare.apps.map(sentence))} left ${sizeOf(spare.bytes)} behind when removed. Without that, the room lasts ${roomLasts(spare.days) || "for years"}.` : "Then apps can save nothing new. I know what helps.", href: "/storage", go: spare ? "Free the room" : "See what helps", soon: true }]
     : [];
   // The move from the old provider (E-960), where it goes on only with a person: the API says it in their words.
   const m = d.switchover?.move;
@@ -357,8 +363,9 @@ export function inOrder(ws: Wait[], items: Item[]): Card[] {
 /** What happened since the person was last here (E-552, the soul): the
  * changes that ended since, who made them, whether one needed a person,
  * and the agents' own mistakes (a change of theirs that failed, rolled
- * back or that a person undid) first, in the sorry mood. Null when nothing ended. */
-export function since(changes: Change[], last: string, title: (app: string) => string, now = Date.now()): { did: string; note: string; wrong: boolean; says: string; rows: Row[] } | null {
+ * back or that a person undid) first, in the sorry mood. What the person did
+ * themselves is said as theirs (E-1328). Null when nothing ended. */
+export function since(changes: Change[], last: string, title: (app: string) => string, now = Date.now(), me = ""): { did: string; note: string; wrong: boolean; says: string; rows: Row[] } | null {
   const t = Date.parse(last);
   const done = changes
     .filter((c) => c.finishedAt && Date.parse(c.finishedAt) > t && (c.phase === "Succeeded" || c.phase === "RolledBack" || c.phase === "Failed"))
@@ -368,13 +375,16 @@ export function since(changes: Change[], last: string, title: (app: string) => s
   const undoneBy = new Map(changes.filter((c) => !byAgent(c)).flatMap((c) => (c.undoes ? [[c.undoes, personName(c.requester.name)] as const] : [])));
   const oops = (c: Change) => byAgent(c) && (c.phase !== "Succeeded" || undoneBy.has(c.name));
   const mine = done.filter(byAgent).length, people = done.length - mine, wrong = done.filter(oops).length;
-  const needed = done.filter((c) => c.approval.required && c.approval.by && !c.approval.by.startsWith("policy:")).length;
+  const own = done.length - mine === done.filter((c) => !byAgent(c) && c.requester.name === me).length;
+  // A person's own change needs no telling that a person agreed to it.
+  const needed = done.filter((c) => byAgent(c) && c.approval.required && c.approval.by && !c.approval.by.startsWith("policy:")).length;
   const did = !people
     ? `I did ${word(mine)} ${mine === 1 ? "thing" : "things"}`
     : !mine
-      ? `People made ${word(people)} ${people === 1 ? "change" : "changes"}`
-      : `I did ${word(mine)} ${mine === 1 ? "thing" : "things"}, and people made ${word(people)} ${people === 1 ? "change" : "changes"}`;
-  const note = [needed ? `${Word(needed)} needed a person's yes.` : "None of it needed you.", wrong ? (wrong === 1 ? "One was my mistake." : `${Word(wrong)} were my mistakes.`) : ""].filter(Boolean).join(" ");
+      ? own ? `You changed ${word(people)} ${people === 1 ? "thing" : "things"}` : `People made ${word(people)} ${people === 1 ? "change" : "changes"}`
+      : own ? `I did ${word(mine)} ${mine === 1 ? "thing" : "things"}, and you changed ${word(people)}` : `I did ${word(mine)} ${mine === 1 ? "thing" : "things"}, and people made ${word(people)} ${people === 1 ? "change" : "changes"}`;
+  const names = done.slice(0, 2).map((c) => named(c, title(c.app))).join(", ");
+  const note = !mine ? (done.length > 2 ? `${names} and ${done.length - 2} more` : names) : [needed ? `${Word(needed)} needed a person's yes.` : "None of it needed you.", wrong ? (wrong === 1 ? "One was my mistake." : `${Word(wrong)} were my mistakes.`) : ""].filter(Boolean).join(" ");
   const says = wrong ? `${wrong === 1 ? "One thing" : `${Word(wrong)} things`} you should know first: ${wrong === 1 ? "it was" : "they were"} my mistake.` : people ? "Quiet days. Here is what I did, and what people changed." : "Quiet days. Here is what I did.";
   const who = (c: Change) => Whom(c.requester.name, c.requester.kind);
   const row = (c: Change, section: string): Row => {
@@ -427,12 +437,13 @@ export function sinceWhen(last: string, now = Date.now()): { from: number; visit
 
 /** The line under a calm headline (E-1320): what was down and runs again comes first, then what is missing though nothing presses, so
  * that Start never says less than the pages behind it. href leads to where it is done. */
-export function calmly(d: Data, admin: boolean, now = Date.now()): { title?: string; line: string; href?: string; go?: string } {
+export function calmly(d: Data, admin: boolean, now = Date.now()): { title?: string; line: string; /** The line when something else waits for them. */ beside?: string; href?: string; go?: string } {
   const over = downs(d).filter((x) => x.to && now - x.to < DAY), last = over[0];
   if (last)
     return {
       title: "Everything is running again.",
       line: over.length === 1 ? `${sentence(last.name)} was down ${spanned(last, now)}. You need not do anything.` : `${Word(over.length)} times something was down for a while. You need not do anything.`,
+      beside: over.length === 1 ? `${sentence(last.name)} was down ${spanned(last, now)} and runs again.` : `${Word(over.length)} times something was down for a while. It all runs again.`,
     };
   if (admin && d.apps.length && d.setup?.steps.some((s) => s.id === "backups" && s.state !== "done")) return { line: "Your data has no copy yet.", href: "/setup#backups", go: "Choose a place" };
   const open = d.layers ? gaps(d.layers) : [];

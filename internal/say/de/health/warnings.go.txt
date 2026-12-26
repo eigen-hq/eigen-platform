@@ -61,14 +61,14 @@ Nobody installs the security updates of its system, so known holes stay open. To
   Niemand installiert die Sicherheitsupdates seines Systems, bekannte Lücken bleiben also offen. Zum Einschalten gib auf dem Server ein: sudo apt-get install -y unattended-upgrades && sudo dpkg-reconfigure -plow unattended-upgrades
 
 // {days}: 1 day | less than a day | …
-An update of its system has waited {~days} for a restart. Until then the old version runs, with holes that are known by now. Run sudo reboot on the machine at a quiet hour: its apps are away for a few minutes
-  Ein Update seines Systems wartet seit {days|less than a day=weniger als einem Tag|{days}} auf einen Neustart. Bis dahin läuft die alte Version, mit Lücken, die inzwischen bekannt sind. Gib auf dem Server zu einer ruhigen Stunde sudo reboot ein: Seine Apps sind dann ein paar Minuten weg
+An update of its system has waited {~days} for a restart. Until then the old version runs, with holes that are known by now. Restart the machine at a quiet hour, with the restart button at its hosting provider or on the machine itself: its apps are away for a few minutes
+  Ein Update seines Systems wartet seit {days|less than a day=weniger als einem Tag|{days}} auf einen Neustart. Bis dahin läuft die alte Version, mit Lücken, die inzwischen bekannt sind. Starte den Server zu einer ruhigen Stunde neu, mit dem Knopf zum Neustarten bei deinem Hosting-Anbieter oder direkt am Gerät: Seine Apps sind dann ein paar Minuten weg
 
 Nothing sets its clock, so it drifts away from the real time. Half a minute off, the codes from people's phones no longer fit at the sign-in; a quarter of an hour off, the backup storage turns the cell away. To have it set, run on the machine: sudo apt-get install -y systemd-timesyncd && sudo timedatectl set-ntp true
   Niemand stellt seine Uhr, deshalb läuft sie der echten Zeit davon. Ab einer halben Minute passen die Codes aus den Handys bei der Anmeldung nicht mehr, ab einer Viertelstunde weist der Speicher der Backups die Plattform ab. Damit sie gestellt wird, gib auf dem Server ein: sudo apt-get install -y systemd-timesyncd && sudo timedatectl set-ntp true
 
-Its system stopped writing to the disk after errors, so nothing on this machine can be saved. Run sudo reboot on it: the check at the start repairs what can be repaired
-  Sein System schreibt nach Fehlern nicht mehr auf die Festplatte, auf diesem Server lässt sich also nichts speichern. Gib dort sudo reboot ein: Die Prüfung beim Start repariert, was sich reparieren lässt
+Its system stopped writing to the disk after errors, so nothing on this machine can be saved. Restart it, with the restart button at its hosting provider or on the machine itself: the check at the start repairs what can be repaired
+  Sein System schreibt nach Fehlern nicht mehr auf die Festplatte, auf diesem Server lässt sich also nichts speichern. Starte ihn neu, mit dem Knopf zum Neustarten bei deinem Hosting-Anbieter oder direkt am Gerät: Die Prüfung beim Start repariert, was sich reparieren lässt
 
 A disk ({&d}) says of itself that it is about to fail
   Eine Festplatte ({d}) sagt von sich selbst, dass sie bald ausfällt

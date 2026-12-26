@@ -32,7 +32,7 @@
   const parts = $derived(use ? partsOf(use, fill) : []);
   const memory = $derived(Math.round((100 * c.memory.reserved) / (c.memory.size || 1)));
   const problems = $derived(d.findings?.problems ?? []);
-  const warnings = $derived(d.findings?.warnings ?? []);
+  // Only what somebody has to do, or did, stands here (E-1330): what the checks merely keep an eye on is on the machines' page.
   const known = (since: string) => !since.startsWith("0001-");
 </script>
 
@@ -47,7 +47,7 @@
 {/if}
 {#if failed}<Failure error={failed} doing="reading what fills the disks" onretry={load} />{/if}
 
-{#if problems.length || warnings.length || (d.planned ?? []).length || c.reasons.length}
+{#if problems.length || (d.planned ?? []).length}
   <div class="att">
     {#each d.planned ?? [] as p, i (i)}
       <div><span class="ai"><Icon name="wrench" size={14} /></span><span>{p.machine}: planned work<small>{p.line}</small></span></div>
@@ -55,17 +55,11 @@
     {#each problems as f (f.id)}
       <div><span class="ai bad"><Icon name="warn" size={14} /></span><span>{what(f, title)}<small>{f.detail ?? ""}{known(f.since) ? ` · found ${ago(f.since)}` : ""}</small></span></div>
     {/each}
-    {#each warnings as f (f.id)}
-      <div><span class="ai"><Icon name="info" size={14} /></span><span>{what(f, title)}<small>{f.detail ?? ""}{known(f.since) ? ` · found ${ago(f.since)}` : ""}</small></span></div>
-    {/each}
-    {#each c.reasons as r, i (i)}
-      <div><span class="ai bad"><Icon name="warn" size={14} /></span><span>Why it is tight<small>{r}</small></span></div>
-    {/each}
   </div>
 {/if}
 
 <div class="wf">
   {#if fill}<div class="st" class:bad={tight(fill)}><span>Lasts</span><b>{Number.isFinite(fill.days) ? lasts(fill.days) : "a long time"}</b></div>{/if}
-  <div class="st" class:bad={!c.enough}><span>Memory</span><b>{memory} % taken</b></div>
+  <div class="st"><span>Memory</span><b>{memory} % taken</b></div>
   <div class="st"><span>Processors</span><b>{decimal(c.cpu.reserved)} of {c.cpu.size} cores</b></div>
 </div>

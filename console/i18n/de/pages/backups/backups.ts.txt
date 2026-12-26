@@ -193,6 +193,9 @@ a copy is late or lacks its keys.
 Everything is backed up.
   Alles ist gesichert.
 
+The last copy is from ${when(last.at, now)}, and it lies outside this server. If the server breaks, I bring your data back from there.
+  Die letzte Kopie ist von ${when(last.at, now)} und liegt nicht auf diesem Server. Geht er kaputt, hole ich deine Daten von dort zurück.
+
 Last backup ${when(last.at, now)}.
   Letztes Backup ${onDay(last.at, now)} um ${clock(last.at)} Uhr.
 
