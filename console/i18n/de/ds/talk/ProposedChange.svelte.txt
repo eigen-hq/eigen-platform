@@ -1,3 +1,6 @@
+It deletes something in {f.title(c.app)}.
+  Es löscht etwas in {f.title(c.app)}.
+
 Yes, do it
   Ja, mach das
 

@@ -102,13 +102,16 @@
 
   // Installs not done yet, by app name, and the apps already here.
   const WAITS = "Waits for room";
+  const YES = "Waits for a yes";
   const underway = $derived(
-    new Map(changes.filter((c) => c.action === "install" && ["", "Pending", "WaitingForApproval", "Running"].includes(c.phase)).map((c) => [c.app, waitsForRoom(c) ? WAITS : c.phase === "WaitingForApproval" ? "Waits for approval" : "Being set up"])),
+    new Map(changes.filter((c) => c.action === "install" && ["", "Pending", "WaitingForApproval", "Running"].includes(c.phase)).map((c) => [c.app, waitsForRoom(c) ? WAITS : c.phase === "WaitingForApproval" ? YES : "Being set up"])),
   );
   const installed = $derived(new Map(apps.map((a) => [a.name, a])));
   const stateOf = (e: Entry): "own" | "here" | "coming" | "waits" | "asked" | "free" =>
     e.perPerson ? "own" : underway.get(e.name) === WAITS && !installed.has(e.name) ? "waits" : installed.get(e.name) && installed.get(e.name)!.phase !== "Installing" ? "here" : underway.has(e.name) || installed.has(e.name) ? "coming" : asked[e.name] && !asked[e.name]!.error ? "asked" : "free";
-  const coming = $derived((catalog ?? []).filter((e) => stateOf(e) === "coming" || stateOf(e) === "asked"));
+  // One that waits for a yes is not on its way (E-1289).
+  const unsaid = $derived((catalog ?? []).filter((e) => stateOf(e) === "coming" && underway.get(e.name) === YES));
+  const coming = $derived((catalog ?? []).filter((e) => !unsaid.includes(e) && (stateOf(e) === "coming" || stateOf(e) === "asked")));
   const held = $derived((catalog ?? []).filter((e) => stateOf(e) === "waits"));
   const free = $derived((catalog ?? []).filter((e) => stateOf(e) === "free"));
   const markOf = (e: Entry) => mark(logoKeys({ name: e.name, title: e.title, spec: e.manifest }));
@@ -117,6 +120,7 @@
   const head = $derived.by(() => {
     if (!catalog) return null;
     if (coming.length) return { title: coming.length === 1 ? `${coming[0]!.title} is on the way.` : `${coming.length} apps are on the way.`, sub: "I am setting up. You can go on.", acting: true };
+    if (unsaid.length) return { title: `${unsaid.length === 1 ? `${unsaid[0]!.title} waits` : `${unsaid.length} apps wait`} for a yes.`, sub: `${unsaid.length === 1 ? "It starts" : "They start"} right after it.`, acting: false };
     if (held.length) return { title: `${held.length === 1 ? `${held[0]!.title} waits` : `${held.length} apps wait`} for room.`, sub: `${held.length === 1 ? "It starts by itself" : "They start by themselves"} once there is some.`, acting: false };
     if (!catalog.length) return { title: "The shelf is empty.", sub: "Bring your own app instead.", acting: false };
     return { title: free.length ? `${plural(free.length, "app is", "apps are")} ready for you.` : "You have the whole shelf.", sub: "", acting: false };
@@ -166,7 +170,7 @@
       <ul class="shelf">
         {#each lies as e, i (e.name)}
           {@const st = stateOf(e)}
-          {@const moving = st === "coming" || st === "asked"}
+          {@const moving = (st === "coming" && underway.get(e.name) !== YES) || st === "asked"}
           <li class:here={st === "here"} style:--i={i}>
             <button type="button" class="t" onclick={() => (peek = e.name)} aria-label="{purpose(e) && purpose(e) !== e.title ? `${purpose(e)}: ` : ""}{e.title}. See what comes with it">
               <span class="ic" class:moving><AppIcon title={e.title} mark={markOf(e)} state={moving ? "new" : ""} size={84} />{#if st === "here"}<i><Icon name="check" size={13} /></i>{/if}</span>

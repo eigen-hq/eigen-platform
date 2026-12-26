@@ -72,31 +72,19 @@ export function headline(c: Change, title: string): string {
       return `Cut ${title} off from the network`;
     case "reconnect":
       return `Put ${title} back on the network`;
+    // What runs in the app, by what it does (E-1289): a command, a path or a
+    // query is for who asks for it, so exactly() has it one click deeper.
     case "command": {
-      // A command in the app (E-531): its help, or one found out, exactly
-      // as it runs.
       const cmd = c.command;
-      if (cmd?.help?.length) return `Read the help of ${cmd.help.join(" ")} in ${title}`;
-      return `Run ${argvText(cmd?.argv ?? [])} in ${title}${cmd?.user ? ` as ${cmd.user}` : ""}`;
+      if (cmd?.help?.length) return `Look something up in the help of ${title}`;
+      if (cmd?.says) return `${title}: ${cmd.says}`;
+      return cmd?.effect === "read" ? `Look something up in ${title}` : cmd?.effect === "add" ? `Add something in ${title}` : cmd?.effect === "delete" ? `Delete something in ${title}` : `Change something in ${title}`;
     }
-    case "call": {
-      // An agent's call inside the app that an admin's rule let run by
-      // itself (E-608), exactly as it went.
-      const k = c.call;
-      if (k?.tool) return `Use ${k.tool} in ${title}`;
-      return k?.path ? `Call ${k.method} ${k.path} in ${title}` : `Call ${title}'s own API`;
-    }
+    case "call":
+      return c.call?.tool ? `Use a tool of ${title} by a rule` : `Change something in ${title} by a rule`;
     case "direct": {
-      // The app's data past the app, the last resort (E-536, E-603).
-      const d = c.direct;
-      const does: Record<string, string> = {
-        list: `list the folder ${d?.path}`,
-        read: `read the file ${d?.path}`,
-        edit: `edit the file ${d?.path}`,
-        query: `read its database with ${d?.sql}`,
-        sql: `run ${d?.sql} in its database`,
-      };
-      return `Reach ${title}'s data directly: ${does[d?.kind ?? ""] ?? "access"}`;
+      const kind = c.direct?.kind;
+      return kind === "list" || kind === "read" ? `Look into the files of ${title}` : kind === "edit" ? `Change a file of ${title}` : kind === "query" ? `Look into the database of ${title}` : `Change the database of ${title}`;
     }
     case "update": {
       const keys = changed(p);
@@ -326,6 +314,14 @@ const plainArg = /^[A-Za-z0-9_@%+=:,./-]+$/;
 const escaped = (a: string) =>
   `"${[...a].map((ch) => (ch === '"' || ch === "\\" ? `\\${ch}` : ch >= " " && ch <= "~" ? ch : `\\u${ch.codePointAt(0)!.toString(16).padStart(4, "0")}`)).join("")}"`;
 export const argvText = (argv: string[]) => argv.map((a) => (plainArg.test(a) ? a : escaped(a))).join(" ");
+
+/** What runs in the app to the letter, for who wants to see it; "" for every other change. */
+export function exactly(c: Change): string {
+  const { command: cmd, call: k, direct: d } = c;
+  if (cmd) return cmd.help?.length ? argvText([cmd.help[0]!, "--help", ...cmd.help.slice(1)]) : argvText(cmd.argv ?? []);
+  if (k) return k.tool ?? [k.method, k.path].filter(Boolean).join(" ");
+  return d?.sql ?? d?.path ?? "";
+}
 
 /** A command the platform knows only reads or adds: its CLI's help, or one
  * an admin's rule says so of. An agent's word on one it found out counts

@@ -469,8 +469,9 @@ func TestCallsInWords(t *testing.T) {
 		{cellv1.AppCall{Tool: "sendDocument"}, "In Eigen ERP, send document"},
 		{cellv1.AppCall{Tool: "create_document", Arguments: `{"vatId":null,"customer":{"name":"Bakery Sommer"},"lines":[{"title":"Oven","price":1000000}],"send":false}`},
 			`In Eigen ERP, create document: customer (name "Bakery Sommer"), lines (price 1000000, title "Oven"), send false, vat id empty`},
-		{cellv1.AppCall{Method: "PUT", Path: "/api/pages/7", Body: `{"title":"Holidays"}`}, `In Eigen ERP, call PUT /api/pages/7: title "Holidays"`},
-		{cellv1.AppCall{Method: "POST", Path: "/api/pages", Body: "not JSON"}, "In Eigen ERP, call POST /api/pages: not JSON"},
+		{cellv1.AppCall{Method: "PUT", Path: "/api/pages/7", Body: `{"title":"Holidays"}`}, `Change something in Eigen ERP: title "Holidays"`},
+		{cellv1.AppCall{Method: "POST", Path: "/api/pages", Body: "not JSON"}, "Change something in Eigen ERP: not JSON"},
+		{cellv1.AppCall{Method: "DELETE", Path: "/api/pages/7"}, "Delete something in Eigen ERP"},
 	} {
 		if got := callSays(app, c.call); got != c.want {
 			t.Errorf("%+v: %s", c.call, got)

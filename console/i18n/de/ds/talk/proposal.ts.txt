@@ -43,6 +43,9 @@ Give a sender a limit of its own
 Change a place apps' rules name
   Einen Ort aus den Zugangsregeln ändern
 
+(as ${st.command.user})
+  (als ${st.command.user})
+
 Do these ${word(n)} things
   Diese ${word(n)} Dinge erledigen
 

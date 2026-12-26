@@ -31,6 +31,12 @@ deleting the data the app left
 This update did not go in. {name} no longer takes updates by itself. Start it again if you want it.
   Dieses Update wurde nicht eingespielt. {name} nimmt Updates nicht mehr von selbst an. Starte es noch einmal, wenn du es willst.
 
+starts right after the step before it
+  fängt gleich nach dem Schritt davor an
+
+This did not start, because the step before it did not work. Nothing changed.
+  Das hat nicht angefangen, weil der Schritt davor nicht geklappt hat. Geändert hat sich nichts.
+
 restarting the app
   die App startet neu
 

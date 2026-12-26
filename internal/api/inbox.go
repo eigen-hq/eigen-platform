@@ -398,25 +398,9 @@ func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
 	case "reconnect":
 		return "Put " + title + " back on the network"
 	case "command":
-		cmd := cr.Spec.Command
-		switch {
-		case cmd == nil:
-			return "Run a command in " + title
-		case len(cmd.Help) > 0:
-			return "Read the help of " + strings.Join(cmd.Help, " ") + " in " + title
-		case cmd.User != "":
-			return "Run " + cellv1.ArgvText(cmd.Argv) + " in " + title + " as " + cmd.User
-		}
-		return "Run " + cellv1.ArgvText(cmd.Argv) + " in " + title
+		return commandTitle(title, cr.Spec.Command)
 	case "direct":
-		if d := cr.Spec.Direct; d != nil {
-			s := d.Says()
-			if r := []rune(s); len(r) > 120 {
-				s = string(r[:120]) + "..."
-			}
-			return "Reach " + title + "'s data directly: " + s
-		}
-		return "Reach " + title + "'s data directly"
+		return directTitle(title, cr.Spec.Direct)
 	}
 	var p map[string]any
 	if cr.Spec.Patch == nil || json.Unmarshal(cr.Spec.Patch.Raw, &p) != nil {

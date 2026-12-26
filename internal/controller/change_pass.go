@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 
@@ -256,6 +257,9 @@ func (p *changePass) begin(ctx context.Context) (ctrl.Result, error) {
 	if why := byPolicy(p.cr, p.gone, p.app, p.now()); why != "" {
 		return p.end(ctx, cellv1.RunFailed, why)
 	}
+	if turn, res, err := p.itsTurn(ctx); err != nil || !turn {
+		return res, err
+	}
 	if p.gone && p.removed {
 		p.cr.Status.StartedAt = ptr(metav1.NewTime(p.now()))
 		return p.set(ctx, cellv1.RunRunning, "deleting the data the app left", time.Second)
@@ -299,6 +303,41 @@ func (p *changePass) begin(ctx context.Context) (ctrl.Result, error) {
 		}
 	}
 	return p.begun(ctx)
+}
+
+// itsTurn tells whether the change of the app that the same request had before
+// this one ended well (E-1289). When it did not, this one never starts: what it builds on is
+// not there. The task hears of the one that failed, and that is enough.
+func (p *changePass) itsTurn(ctx context.Context) (bool, ctrl.Result, error) {
+	name := p.cr.Annotations[cellv1.AnnotationAfter]
+	if name == "" {
+		return true, ctrl.Result{}, nil
+	}
+	var before cellv1.ChangeRequest
+	if err := p.Get(ctx, client.ObjectKey{Name: name}, &before); err != nil {
+		return apierrors.IsNotFound(err), ctrl.Result{}, client.IgnoreNotFound(err)
+	}
+	switch {
+	case !finished(before.Status.Phase):
+		res, err := p.set(ctx, cellv1.RunPending, "starts right after the step before it", changeWait)
+		return false, res, err
+	case before.Status.Phase == cellv1.RunSucceeded:
+		// It was made for the app from before that step: what the step left is
+		// no change by someone else.
+		left := before.Annotations[cellv1.AnnotationAppGeneration]
+		if g := before.Status.AppliedGeneration; g > 0 {
+			left = strconv.FormatInt(g, 10)
+		}
+		made := p.cr.Annotations[cellv1.AnnotationAppGeneration]
+		if made != "" && made != left && left == strconv.FormatInt(p.app.Generation, 10) {
+			p.cr.Annotations[cellv1.AnnotationAppGeneration] = left
+			return false, ctrl.Result{RequeueAfter: time.Second}, p.Update(ctx, p.cr)
+		}
+		return true, ctrl.Result{}, nil
+	}
+	p.cr.Status.Phase, p.cr.Status.Code, p.cr.Status.FinishedAt = cellv1.RunFailed, cellv1.CodeStepBefore, ptr(metav1.NewTime(p.now()))
+	p.cr.Status.Message = "This did not start, because the step before it did not work. Nothing changed."
+	return false, ctrl.Result{}, p.Status().Update(ctx, p.cr)
 }
 
 // begun writes down that the change runs and what it does first.

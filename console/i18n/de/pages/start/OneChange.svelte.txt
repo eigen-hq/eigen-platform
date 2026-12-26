@@ -163,6 +163,9 @@ the newest backup
 Exactly
   Genau
 
+Runs as
+  Läuft als
+
 With
   Mit
 

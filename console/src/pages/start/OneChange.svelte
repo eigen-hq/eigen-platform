@@ -6,7 +6,7 @@
   import type { Snippet } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { checkLine, checkState, ended, headline, onFail, open, people, pinOf, reading, rollbackLine, rollingBack, roomOnly, safety, tally, type Change } from "../../lib/change";
+  import { checkLine, checkState, ended, exactly, headline, onFail, open, people, pinOf, reading, rollbackLine, rollingBack, roomOnly, safety, tally, type Change } from "../../lib/change";
   import { logoKeys, mark } from "../../lib/logos";
   import { ago } from "../../lib/time";
   import { oops, sentence, stop, undoable } from "../../lib/weeklog";
@@ -160,7 +160,8 @@
         ...(c.action === "restore" ? [["Brings back", c.restores || "the newest backup"] as [string, string]] : []),
         ...(c.path ? [["File", c.path] as [string, string]] : []),
         ...(pinOf(c) ? [["Image", pinOf(c)] as [string, string]] : []),
-        ...(c.action === "command" || c.action === "direct" ? [["Exactly", headline(c, name)] as [string, string]] : []),
+        ...(exactly(c) ? [["Exactly", exactly(c)] as [string, string]] : []),
+        ...(c.command?.user ? [["Runs as", c.command.user] as [string, string]] : []),
         ...(c.call?.body || c.call?.arguments ? [["With", c.call.body || c.call.arguments || ""] as [string, string]] : []),
         ["Reference", c.name],
       ]}

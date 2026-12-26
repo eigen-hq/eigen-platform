@@ -69,13 +69,6 @@ In {title}, {readableName}: {~sent}
 In {title}, {readableName}
   =
 
-// {sent}: empty
-In {title}, call {method} {path}: {~sent}
-  In {title} {method} {path} aufrufen: {sent}
-
-In {title}, call {method} {path}
-  In {title} {method} {path} aufrufen
-
 In {title}: {name}
   =
 

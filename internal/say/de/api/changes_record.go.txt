@@ -40,6 +40,15 @@ a person said no to a change of this task
 another change of the app or the task has not ended
   Eine andere Änderung der App oder aus dieser Aufgabe läuft noch
 
+An earlier step of this request still changes the same setting of {titleOf}
+  =
+
+What you propose is made for how it is now, so it would undo that step
+  =
+
+Wait for the news of {after}, look at the app again (getApp) and then propose this
+  =
+
 the app's last change applied itself and failed
   Die letzte Änderung der App kam von selbst und hat nicht geklappt
 
