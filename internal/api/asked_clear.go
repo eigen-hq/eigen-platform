@@ -36,6 +36,9 @@ var (
 	takesBack = anyOf(`but only first stop wait hold cancel forget nevermind rather undo
 		aber nur erst zuerst vorher zuvor allerdings stopp halt warte\p{L}* vergiss lieber doch stattdessen abbrechen
 		rückgängig`)
+	// halts is a stop in what somebody else wrote, where the other words of
+	// takesBack are in almost any mail.
+	halts = anyOf(`stop wait hold cancel stopp halt warte\p{L}* abbrechen`)
 	// letsBe says to leave it, where "leave" and "lass" alone are too common
 	// ("let me know").
 	letsBe = regexp.MustCompile(` (?:leave (?:it|that|this|him|her|them)|let (?:it|that) be|lass(?:t|en)? (?:es|das|sie|ihn|mal)) `)
