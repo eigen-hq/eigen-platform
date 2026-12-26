@@ -15,7 +15,7 @@ Before you start: you need an admin role, their mail address, and a cell that se
 
 1. Open Team, `https://console.{{domain}}/team`, and press **Let someone in from outside**.
 2. Type their name and mail address, such as "Carla Neumann carla@neumann-steuer.example".
-3. Under **Opens only**, tap the apps they need.
+3. Under **Opens only**, tap the apps they need. Below the tiles stands what they see in each and whether they can change anything there.
 4. Under **Until**, tap the end of a month, or **Another day** for a day of your own. **No end** lets them in until you say otherwise.
 5. Press the button that lets them in, such as "Let Carla in".
 
@@ -27,7 +27,7 @@ Or say it in one sentence, to the ask band on Team or to your own assistant: "Ou
 
 - Their start page, `https://start.{{domain}}`, has the apps you picked, and their own settings: password, phone, mail address, and a file with what is kept about them. There is nothing of your company on it: no people, no knowledge, no other apps, no agents.
 - An app you did not pick turns them away at the sign-in and leads them back to their apps.
-- Inside an app they see what a new colleague would see there. What is shared with everyone in that app is shared with them, too. When that is too much, share only what they need inside the app, or leave the app out. In Eigen ERP a new colleague sees only their own receipts; whether someone looks at the books or changes them too is said there (Guide: Get going with the business apps).
+- Inside an app they see what a new colleague would see there. What is shared with everyone in that app is shared with them, too. When that is too much, share only what they need inside the app, or leave the app out. Some apps have a rule of their own for people from outside, and the sheet says it when you tap them. In Eigen ERP they see all the books and change nothing; an admin can give more or less there (Guide: Get going with the business apps).
 
 ## Change what they open, or until when
 

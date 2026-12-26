@@ -1076,6 +1076,14 @@ spec:
                   rule: (has(self.way) && self.way == 'default') == has(self.password)
                 - message: 'reset sets the password of login: name it'
                   rule: '!has(self.reset) || has(self.login)'
+              guests:
+                description: |-
+                  Guests is what someone from outside sees in the app and may do there
+                  once they were let in, in one sentence about them such as "Sees every
+                  project and changes nothing." (E-1163). Whoever lets them in reads it
+                  before they do.
+                maxLength: 200
+                type: string
               health:
                 properties:
                   path:
@@ -3024,6 +3032,10 @@ spec:
                         Description is the catalog's sentence on what the app does
                         (AnnotationDescription) in it.
                       maxLength: 300
+                      type: string
+                    guests:
+                      description: Guests is AppSpec.Guests in it.
+                      maxLength: 200
                       type: string
                     usedFor:
                       description: UsedFor is AppSpec.UsedFor in it.

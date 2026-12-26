@@ -68,6 +68,19 @@ func (w appWords) sealed(a *cellv1.App) bool {
 	return a.Spec.Sealed || slices.ContainsFunc(w, func(e cellv1.App) bool { return e.Spec.Sealed && sameSource(&e.Spec, &a.Spec) })
 }
 
+// guests is what someone from outside sees in a and may do there, in lang
+// (E-1163). a says it itself, since it comes with the version that keeps it;
+// its entry has the same sentence in other languages.
+func (w appWords) guests(a *cellv1.App, lang string) string {
+	says := a.Spec.Words[lang].Guests
+	for i := range w {
+		if e := &w[i]; says == "" && a.Spec.Guests != "" && e.Spec.Guests == a.Spec.Guests && sameSource(&e.Spec, &a.Spec) {
+			says = e.Spec.Words[lang].Guests
+		}
+	}
+	return cmp.Or(says, a.Spec.Guests)
+}
+
 // usedFor is the short word for what a is for, in lang.
 func (w appWords) usedFor(a *cellv1.App, lang string) string {
 	return cmp.Or(w.of(a)[lang].UsedFor, a.Spec.UsedFor)

@@ -35,6 +35,9 @@ type appView struct {
 	// UsedFor is the short word for what it is for (E-562), in the language
 	// of who reads it (E-1135).
 	UsedFor string `json:"usedFor,omitempty"`
+	// Guests is what someone from outside sees in it and may do there, in
+	// the language of who reads it (E-1163).
+	Guests string `json:"guests,omitempty"`
 	// Sealed: nobody else ever opens what a person keeps only for themselves
 	// in it (E-627).
 	Sealed  bool   `json:"sealed,omitempty"`
@@ -449,6 +452,7 @@ func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) err
 		}
 		v.Catalog = catalogVersionOf(a, deploys.Items, entries, follows)
 		v.UsedFor, v.Sealed = appWords(entries).usedFor(a, languageOf(r.Context())), appWords(entries).sealed(a)
+		v.Guests = appWords(entries).guests(a, languageOf(r.Context()))
 		v.AppTools, v.UsedBy = s.appToolsOf(a, list.Items)
 		v.Paused = pausedOf(c, a, changes)
 		v.Spec = specInList(v.Spec)
@@ -505,6 +509,7 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request, c *Caller) error
 	}
 	v.Catalog = catalogVersionOf(a, deploys.Items, entries, follows)
 	v.UsedFor, v.Sealed = appWords(entries).usedFor(a, languageOf(r.Context())), appWords(entries).sealed(a)
+	v.Guests = appWords(entries).guests(a, languageOf(r.Context()))
 	if !forViewer(c) {
 		v.Vulnerabilities = a.Status.Vulnerabilities
 	}
