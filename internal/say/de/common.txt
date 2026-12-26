@@ -935,6 +935,9 @@ cut off from the network
 database
   =
 
+devices
+  Geräte
+
 // {name}: backups
 export {~name}
   Export {name}
@@ -1182,6 +1185,9 @@ updates
 
 version {ref}
   Version {ref}
+
+via assistant
+  über den Assistenten
 
 volumes
   =

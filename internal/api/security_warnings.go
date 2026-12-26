@@ -107,13 +107,14 @@ func securityWords(a store.Action, who string, called func(string) string) strin
 			}
 			return "You are no admin any more, taken off the list by " + who
 		}
-		word := " is a new admin, added by "
-		if a.Action == partLeaves {
-			word = " is no admin any more, taken off the list by "
-		}
+		// Whole sentences: halves of them have no words in another language.
 		var out []string
 		for _, u := range them {
-			out = append(out, u+word+who)
+			if a.Action == partLeaves {
+				out = append(out, u+" is no admin any more, taken off the list by "+who)
+			} else {
+				out = append(out, u+" is a new admin, added by "+who)
+			}
 		}
 		return cmp.Or(strings.Join(out, ", and "), "The list of admins was changed by "+who)
 	// Only from the identity's own console (importIdentityChanges).
