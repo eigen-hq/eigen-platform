@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -35,12 +36,93 @@ type endView struct {
 	Places  []string  `json:"places"`
 	Exports int       `json:"exports"`
 	Plan    *planView `json:"plan,omitempty"`
+	// Ways say for each choice what goes and what stays, before the yes.
+	Ways []endWay `json:"ways"`
 	// Command brings the cell back on its server while its data is there.
 	Command string `json:"command"`
 	// Ordered is an order under way.
 	Ordered *endOrder `json:"ordered,omitempty"`
 	// Failed says why the last order changed nothing.
 	Failed *failedEnd `json:"failed,omitempty"`
+}
+
+// endWay is what comes of one choice, short enough to be read before a yes:
+// the console and an assistant say the same.
+type endWay struct {
+	Stays string `json:"stays"`
+	// Says is what the person is about to do.
+	Says string `json:"says" said:"platform"`
+	// Final: what goes is lost for good, not only stopped.
+	Final   bool      `json:"final"`
+	Goes    []endPart `json:"goes"`
+	Remains []endPart `json:"remains"`
+	// Back is how the cell comes back, or that nothing brings it back.
+	Back string `json:"back" said:"platform"`
+}
+
+type endPart struct {
+	About string `json:"about"`
+	Says  string `json:"says" said:"platform"`
+}
+
+// endFacts is what the ways are worked out from.
+type endFacts struct {
+	apps, people, exports int
+	mail, backups         string
+	places                []string
+}
+
+// endingWays works out what each choice means for this cell; it reads
+// nothing, so it is tested alone. Without backups there are two choices.
+func endingWays(f endFacts) []endWay {
+	people := plural(int32(f.people), "person", "people")
+	part := func(about, says string) endPart { return endPart{about, says} }
+	stops := []endPart{part("apps", "All apps, and the agents")}
+	lost := []endPart{part("apps", "All apps, with every file and entry in them")}
+	if f.apps > 0 {
+		apps := plural(int32(f.apps), "app", "apps")
+		stops[0].Says = apps + ", and the agents"
+		lost[0].Says = apps + ", with every file and entry in them"
+	}
+	if f.people > 0 {
+		stops = append(stops, part("people", "Sign-in for "+people))
+		lost = append(lost, part("people", "The accounts of "+people))
+	} else {
+		stops, lost = append(stops, part("people", "Sign-in for everyone")), append(lost, part("people", "All accounts"))
+	}
+	if f.mail != "" {
+		stops = append(stops, part("mail", "Mail for "+f.mail))
+		lost = append(lost, part("mail", "The mailboxes of "+f.mail))
+	}
+	var kept []endPart
+	if f.backups != "" {
+		kept = append(kept, part("backups", "The backups in "+f.backups))
+		if f.exports > 0 {
+			kept = append(kept, part("exports", plural(int32(f.exports), "export", "exports")))
+		}
+		if len(f.places) > 0 {
+			kept = append(kept, part("copies", "The copies in "+strings.Join(f.places, ", ")))
+		}
+	}
+	rent := part("rent", "Rented servers, storage and domains, until you cancel them")
+	ways := []endWay{{
+		Stays: "data", Says: "You are about to stop the cell", Goes: stops,
+		Remains: append([]endPart{part("data", "All data, on the server")}, kept...),
+		Back:    "One command on the server brings everything back, months later too. Keep the server: the data goes with it.",
+	}}
+	if f.backups != "" {
+		ways = append(ways, endWay{
+			Stays: "backups", Says: "You are about to delete the cell from its servers", Final: true,
+			Goes:    []endPart{part("data", "All data on the servers"), part("since", "What people did since the last backup")},
+			Remains: append(slices.Clone(kept), rent),
+			Back:    "The emergency sheet brings the cell back from the backups, on any server. Without the sheet nobody can open them.",
+		})
+	}
+	return append(ways, endWay{
+		Stays: "nothing", Says: "You are about to delete everything, for good", Final: true,
+		Goes: append(slices.Clone(lost), kept...), Remains: []endPart{rent},
+		Back: "Nobody can bring any of this back, and neither can we.",
+	})
 }
 
 type endOrder struct {
@@ -112,6 +194,16 @@ func (s *Server) ending(ctx context.Context) (endView, error) {
 	if v.Plan, _, err = s.hostPlan(ctx); err != nil {
 		return v, err
 	}
+	f := endFacts{exports: v.Exports, backups: v.Backups, places: v.Places}
+	if f.apps, err = s.companyApps(ctx); err != nil {
+		return v, err
+	}
+	// A cell whose sign-in or mail is broken can still be ended.
+	f.people, _ = s.staff(ctx)
+	if o, err := s.ownMail(ctx); err == nil && o != nil {
+		f.mail = o.domain
+	}
+	v.Ways = endingWays(f)
 	cm, err := s.systemConfig(ctx, cell.CellEnd)
 	if err != nil || cm == nil {
 		return v, err

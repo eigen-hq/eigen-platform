@@ -129,9 +129,6 @@ func TestFinalDeeds(t *testing.T) {
 		{op: "deleteTask", path: "name=bens", want: "Delete the conversation of Ben “Why does the printer on the second floor not take my file, and who can help me…” from 2026-11-18 02:00 UTC for good. Every word, file and step in it goes, and nothing brings them back. What came of it stays as it is."},
 		{op: "deleteTask", path: "name=private", want: "Delete a conversation with the agents for good. Every word, file and step in it goes, and nothing brings them back. What came of it stays as it is."},
 
-		{op: "endCell", body: `{"stays":"data"}`, want: "End the whole cell, for everyone. Every app, the sign-in and the mail stop. The data stays on the server, and the installation command there brings everything back."},
-		{op: "endCell", body: `{"stays":"backups"}`, want: "End the whole cell and delete the data on its servers. Every app, the sign-in and the mail stop for everyone. Only the backups stay: with the emergency sheet they bring the cell back on any server."},
-		{op: "endCell", body: `{"stays":"nothing"}`, want: "End the whole cell and delete everything, the backups and exports too. Every app, the sign-in and the mail stop for everyone. Nobody can bring anything back afterwards."},
 		{op: "removeMachine", path: "name=node-2", want: "Take the machine node-2 out of the cell. What runs on it moves to the other machines first. After that nothing of the cell is on it."},
 		{op: "declareGone", path: "name=node-2", want: "Give up the machine node-2 for good. Its apps start again on the other machines. What only it held comes back from the newest backup, and is lost where there is none."},
 		{op: "removeLeftover", path: "name=notes", want: "Delete the data that notes left behind when it was removed. It is gone from the cell for good. Its backup of 2026-11-18 02:00 UTC stays."},
@@ -140,6 +137,9 @@ func TestFinalDeeds(t *testing.T) {
 		{op: "removeBackupPlace", path: "name=nas", want: "Stop copying the backups to Office NAS. The copies that are there stay. No new ones come."},
 		{op: "setBackupSettings", body: `{"retentionDays":14,"keepCopies":3}`, want: "Keep backups for 14 days, and always the last 3 of each app. Until now it was 30 days, and always the last 3 of each app. What is older than that is deleted for good."},
 		{op: "setBackupSettings", body: `{"retentionDays":60,"keepCopies":3}`, want: "Keep backups for 60 days, and always the last 3 of each app. Until now it was 30 days, and always the last 3 of each app."},
+		{op: "endCell", body: `{"stays":"data"}`, want: "Stop the whole cell, for everyone. Every app, the sign-in and the mail stop. Nothing is lost: the data stays on the server. One command on the server brings everything back, months later too. Keep the server: the data goes with it."},
+		{op: "endCell", body: `{"stays":"nothing"}`, want: "Delete the whole cell and everything in it, for good. Lost for good: every app with its files, all accounts, all mail, and every backup and export. Nobody can bring any of this back, and neither can we."},
+		{op: "endCell", body: `{"stays":"backups"}`, want: "Delete the whole cell from its servers. Lost for good: all data on the servers, and what people did since the last backup. The backups stay. The emergency sheet brings the cell back from the backups, on any server. Without the sheet nobody can open them."},
 		{op: "deleteExport", path: "folder=cell.test-2026-11-18-020000", want: "Delete the export of 2026-11-18 02:00 UTC. It is gone from the backup storage for good."},
 	}
 	ops, err := callables()

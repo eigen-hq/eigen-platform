@@ -495,8 +495,8 @@ remove_ask() {
   local n
   printf '\n  What should go?\n\n' >&2
   printf '  1  Only the cell. Its data stays on this machine (recommended)\n     Everything stops. The installation command brings the cell back with all\n     its data, whenever you like, with a newer release too.\n\n' >&2
-  printf '  2  The cell and the data on this machine\n     For good. The backups stay at their storage: with the emergency sheet the\n     cell comes back from them on any server.\n\n' >&2
-  printf '  3  Everything, the backups and exports too\n     For good and everywhere. Nobody can bring anything back afterwards.\n\n' >&2
+  printf '  2  The cell and the data on this machine\n     Gone for good. The backups stay at their storage: with the emergency sheet the\n     cell comes back from them on any server.\n\n' >&2
+  printf '  3  Everything, the backups and exports too\n     Every app, file, account and backup is gone for good. Nobody can bring\n     anything back, and neither can we.\n\n' >&2
   read -r -p '  1, 2 or 3 [1]: ' n
   case ${n:-1} in 1) echo keep ;; 2) echo purge ;; 3) echo backups ;; *) return 1 ;; esac
 }
@@ -579,9 +579,26 @@ remove_main() {
       none) [ -n "$since" ] || printf '\n  This machine runs no cell; this removes what is left of one.\n'
         [ -z "$since" ] || printf '\n  The cell was removed here on %s. Its data (%s) is still on this machine.\n  To bring the cell back, run the installation command instead.\n' "$since" "$data" ;;
     esac
-    printf "\n  It removes    %s, the cell's services,\n                its firewall rules, settings, packages and files\n" "$what"
-    if [ -n "$REMOVE_KEEP" ]; then printf '  It keeps      the data (%s) and the settings of the cell, on this machine\n' "$data"
-    elif [ "$role" != joined ] && [ -n "$data" ]; then word=delete; fi
+    if [ -n "$REMOVE_KEEP" ]; then
+      printf '\n  You are about to stop the cell. Nothing is lost.\n\n'
+      printf '  Stops         every app, the sign-in and the mail, for everyone\n'
+      printf '  Stays         all data (%s), on this machine\n' "$data"
+      printf '  Comes back    with the installation command, whenever you like\n'
+    elif [ "$role" != joined ] && [ -n "$data" ]; then
+      word=delete
+      if [ "$way" = backups ]; then
+        printf '\n  You are about to delete everything, for good.\n\n'
+        printf '  Gone for good every app with its files, all accounts and mail,\n                every backup, export and copy\n'
+        printf '  Comes back    never. Nobody can bring it back, and neither can we\n'
+      else
+        printf '\n  You are about to delete the cell and its data on this machine.\n\n'
+        printf '  Gone for good all data here (%s), and what people did since\n                the last backup\n' "$data"
+        printf '  Stays         the backups, if the cell has any\n'
+        printf '  Comes back    from the backups, with the emergency sheet\n'
+      fi
+    else
+      printf '\n  It removes    %s, its services and its settings\n' "$what"
+    fi
     printf '  It takes      a few minutes\n\n'
     [ -t 0 ] || { printf '  Not a terminal: add --yes to remove without asking.\n\n' >&2; return 2; }
     read -r -p "  Type $word to go on: " left

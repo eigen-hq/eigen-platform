@@ -1,3 +1,73 @@
+All apps, and the agents
+  Alle Apps und die Agenten
+
+All apps, with every file and entry in them
+  Alle Apps mit jeder Datei und jedem Eintrag darin
+
+// {apps}: …
+{~apps}, and the agents
+  {apps} und die Agenten
+
+// {apps}: …
+{~apps}, with every file and entry in them
+  {apps} mit jeder Datei und jedem Eintrag darin
+
+// {people}: …
+Sign-in for {~people}
+  Die Anmeldung für {people|1 person=eine Person|{people}}
+
+// {people}: …
+The accounts of {~people}
+  {people|1 person=Das Konto einer Person|Die Konten von {people}}
+
+Sign-in for everyone
+  Die Anmeldung für alle
+
+All accounts
+  Alle Konten
+
+Mail for {mail}
+  Mails für {mail}
+
+The mailboxes of {mail}
+  Alle Postfächer von {mail}
+
+The backups in {backups}
+  Die Backups in {backups}
+
+The copies in {places}
+  Die Kopien in {places}
+
+Rented servers, storage and domains, until you cancel them
+  Gemietete Server, Speicher und Domains, bis du sie selbst kündigst
+
+You are about to stop the cell
+  Du hältst gleich die ganze Plattform an
+
+All data, on the server
+  Alle Daten, auf dem Server
+
+One command on the server brings everything back, months later too. Keep the server: the data goes with it.
+  Ein Befehl auf dem Server bringt alles zurück, auch nach Monaten. Behalte den Server: Ohne ihn sind die Daten weg.
+
+You are about to delete the cell from its servers
+  Du löschst gleich die Plattform von ihren Servern
+
+All data on the servers
+  Alle Daten auf den Servern
+
+What people did since the last backup
+  Alles, was seit dem letzten Backup dazukam
+
+The emergency sheet brings the cell back from the backups, on any server. Without the sheet nobody can open them.
+  Das Notfallblatt bringt die Plattform aus den Backups zurück, auf jedem Server. Ohne das Blatt kann niemand sie öffnen.
+
+You are about to delete everything, for good
+  Du löschst gleich alles, für immer
+
+Nobody can bring any of this back, and neither can we.
+  Niemand kann davon etwas zurückholen, auch wir nicht.
+
 The platform was updating itself just then. Nothing was removed.
   Die Plattform hat sich in dem Moment gerade aktualisiert. Es wurde nichts entfernt.
 

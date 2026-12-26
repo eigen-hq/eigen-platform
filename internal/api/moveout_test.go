@@ -98,7 +98,7 @@ func TestMoveOutPlan(t *testing.T) {
 	if p.Quiet != 0 || p.Takes.Apps != 4 || p.Takes.People != 3 || p.Takes.Export != nil {
 		t.Errorf("before an export: quiet %d, takes %+v", p.Quiet, p.Takes)
 	}
-	if r := strings.Join(p.Risks, " "); !strings.Contains(r, "cannot be undone") || !strings.Contains(r, "Paperless-ngx") {
+	if r := strings.Join(p.Risks, " "); !strings.Contains(r, "Nobody can undo it") || !strings.Contains(r, "Paperless-ngx") {
 		t.Errorf("risks %q", r)
 	}
 }

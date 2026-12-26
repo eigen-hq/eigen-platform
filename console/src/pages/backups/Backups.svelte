@@ -387,7 +387,7 @@
 {:else if sheet === "out"}
   <Sheet title="Move the cell, or leave" icon="out" page="/guide/move-or-leave" about="moving the whole cell to a new server, or leaving for good" wide onclose={() => ((sheet = ""), load())}><OutSheet apps={d?.apps} bind:what={outFor} ontarget={() => (sheet = "target")} onend={() => ((endStays = "backups"), (sheet = "end"))} /></Sheet>
 {:else if sheet === "end"}
-  <Sheet title="Stop or delete the cell" icon="out" page="/guide/end-the-cell" about="stopping the whole cell or deleting it, and what stays" wide onclose={() => ((sheet = ""), load())}><EndSheet stays={endStays} sheet={target?.sheet} onmove={() => ((outFor = "move"), (sheet = "out"))} /></Sheet>
+  <Sheet title="Stop or delete the cell" icon="out" page="/guide/end-the-cell" about="stopping the whole cell or deleting it, and what stays" wide onclose={() => ((sheet = ""), load())}><EndSheet apps={d?.apps} stays={endStays} sheet={target?.sheet} onmove={() => ((outFor = "move"), (sheet = "out"))} /></Sheet>
 {:else if sheet === "move"}
   <Sheet title="Take it along, or bring a cell here" icon="out" page="/guide/move-out" wide onclose={() => ((sheet = ""), load())}><MoveSheet apps={d?.apps} /></Sheet>
 {:else if sheet === "target" && target}

@@ -64,7 +64,7 @@ saved=(CELL_DOMAIN CELL_APPS_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER CE
 # with it, as an update of a cell that stood still.
 kept=$(sed -n 's/^SINCE=//p' /etc/cell/kept 2>/dev/null) || kept=""
 ui '\n  %s%s the cell%s %s%s%s\n\n' "$ui_bold" "$([ -n "$kept" ] && echo "Bringing back" || echo "$action")" "$ui_off" "$ui_dim" "$version" "$ui_off"
-[ -z "$kept" ] || ui '  With everything it left on this machine on %s.\n  For an empty cell instead, stop here and run sudo cell-remove --purge first.\n\n' "$kept"
+[ -z "$kept" ] || ui '  Nothing is lost: the apps, accounts and data that stayed here on %s come\n  back, and everyone signs in as before.\n  For an empty cell instead, stop here and run sudo cell-remove --purge first.\n\n' "$kept"
 
 # A lost cell comes back with the code of its emergency sheet (E-905). It
 # stays here until the cell is ready, so a run that stopped goes on with it.

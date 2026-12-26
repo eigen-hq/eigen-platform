@@ -1,25 +1,28 @@
 <script lang="ts">
-  // Ending the whole cell (E-1430). One question, what should stay, with the
-  // way back recommended: then what comes of the choice in the cell's own
-  // names, and the address typed so that the right cell ends. This console
-  // goes away with the cell, so what brings it back stands here before.
+  // Ending the whole cell (E-1430), in two steps. First one question, what
+  // should stay, with the way back recommended. Then what the person is about
+  // to do, in the API's words, which an assistant says too: what goes, what
+  // stays, what brings it back, and the address typed so that the right cell
+  // ends. This console goes away with the cell, so all of it stands here before.
   import { onMount } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { KEEP } from "../../lib/backup";
   import { takeSheet } from "../../lib/emergency";
-  import { machineName, plural } from "../../lib/text";
+  import { machineName } from "../../lib/text";
   import { personName } from "../../lib/who";
   import CopyValue from "../../lib/ui/CopyValue.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
+  import AppIcon from "../../ds/AppIcon.svelte";
   import Kinds from "../../ds/page/Kinds.svelte";
+  import { logoKeys, mark } from "../../lib/logos";
 
   type S = components["schemas"];
   type Stays = "data" | "backups" | "nothing";
-  let { stays = "data", sheet, onmove }: { stays?: Stays; /** The emergency sheet, while the company needs one. */ sheet?: S["BackupTarget"]["sheet"]; onmove: () => void } = $props();
+  let { apps = [], stays = "data", sheet, onmove }: { apps?: S["App"][]; stays?: Stays; /** The emergency sheet, while the company needs one. */ sheet?: S["BackupTarget"]["sheet"]; onmove: () => void } = $props();
 
   let v = $state<S["EndPlan"] | null>(null);
   let failed = $state<unknown>(null);
@@ -40,6 +43,8 @@
 
   // svelte-ignore state_referenced_locally
   let picked = $state<Stays>(stays);
+  /** The choice is made, and what comes of it stands there. */
+  let sure = $state(false);
   let typed = $state("");
   let busy = $state(false);
   let saved = $state(false);
@@ -59,16 +64,18 @@
   const getSheet = () => act("making the emergency sheet", async () => (await takeSheet(), void (saved = true)));
 
   const options = $derived([
-    { v: "data" as Stays, title: "Everything stays on the server", note: "Recommended. The cell only stops, and one command brings it back, months later too.", icon: "undo" as IconName },
-    ...(v?.backups ? [{ v: "backups" as Stays, title: "Only the backups stay", note: "The server is emptied. The backups bring the cell back on any server.", icon: "backup" as IconName }] : []),
-    { v: "nothing" as Stays, title: "Nothing stays", note: v?.backups ? "The backups and exports go too. Nobody can bring anything back." : "There are no backups. Nobody can bring anything back.", icon: "out" as IconName },
+    { v: "data" as Stays, title: "All data", note: "Recommended. The cell only stops, and comes back whenever you like.", icon: "undo" as IconName },
+    ...(v?.backups ? [{ v: "backups" as Stays, title: "Only the backups", note: "The servers are emptied. The backups can bring the cell back.", icon: "backup" as IconName }] : []),
+    { v: "nothing" as Stays, title: "Nothing", note: "Everything is deleted. Nothing can bring it back.", icon: "x" as IconName },
   ]);
-  const where = $derived(v?.machines.toSorted().map(machineName).join(", ") ?? "");
+  const signs: Record<S["EndPart"]["about"], IconName> = { apps: "apps", people: "team", mail: "mail", data: "server", since: "clock", backups: "backup", exports: "files", copies: "copy", rent: "card" };
+  const shown = $derived(apps.filter((a) => !a.owner && !a.copyOf).map((a) => ({ title: a.title || a.name, mark: mark(logoKeys(a)) })));
+  const way = $derived(v?.ways.find((w) => w.stays === picked));
   const same = $derived(!!v && typed.trim().toLowerCase() === v.domain.toLowerCase());
 </script>
 
 {#snippet back()}
-  <p class="sh-p">To bring it back, sign in to {machineName(v!.machines.at(-1) ?? "")} as root and run this. It takes the newest release, brings your data up to it, and everyone signs in as before.</p>
+  <p class="sh-p">To bring it back, sign in to {machineName(v!.machines.at(-1) ?? "")} as root and run this. Everyone then signs in as before.</p>
   <div class="cmd"><CopyValue value={v!.command} box label="the command that brings the cell back" /></div>
 {/snippet}
 
@@ -84,63 +91,142 @@
 {:else if v}
   {#if v.failed}<div class="why"><Failure error={`${v.failed.what} ${v.failed.todo}${v.failed.raw ? ` Details: ${v.failed.raw}` : ""}`} doing="ending the cell" /></div>{/if}
 
-  <h3 class="sh-h">What should stay?</h3>
-  <Kinds bind:value={picked} {options} label="What should stay" />
-
-  <div class="then">
-    <p><Icon name="team" size={14} />Sign-in, every app, mail and this page end for everyone within a few minutes.</p>
-    {#if picked === "data"}
-      <p><Icon name="server" size={14} />All data stays on {where}. Keep the server: the data is lost with it. No new backups are made meanwhile.</p>
-    {:else}
-      <p><Icon name="server" size={14} />Everything of the cell goes from {where}. Rented servers go on costing money until you end the rent there.</p>
-      {#if v.backups}<p><Icon name="backup" size={14} />{picked === "nothing" ? `The backups in ${v.backups} go${v.exports ? `, with ${plural(v.exports, "export")}` : ""}${v.places.length ? `, and the copies in ${v.places.join(", ")}` : ""}. If one of them cannot be deleted, the cell stays and I say why.` : `The backups stay in ${v.backups}${v.exports ? `, with ${plural(v.exports, "export")}` : ""}, and cost what that storage costs until you delete them.`}</p>{/if}
-    {/if}
-  </div>
-
-  {#if picked === "data"}{@render back()}
-  {:else if picked === "backups" && sheet}
-    <p class="sh-p">{sheet.current ? "Only the emergency sheet opens the backups. You have the current one: make sure it lies outside the cell." : "Only the emergency sheet opens the backups, and nobody has the current one. Without it they are worth nothing."}</p>
-    <div class="acts"><button class="b" class:p={!sheet.current && !saved} disabled={busy} onclick={getSheet}>{sheet.current || saved ? "Download it again" : "Download the sheet"}</button></div>
-    {#if saved}<Notice>{KEEP}</Notice>{/if}
-  {/if}
-
-  <form class="frm" onsubmit={(e) => (e.preventDefault(), same && end())}>
-    <label>To be sure it is this cell, type its address: {v.domain}<input bind:value={typed} autocapitalize="none" autocomplete="off" spellcheck="false" inputmode="url" /></label>
-    <div class="acts">
-      <button class="b" class:p={picked === "data"} class:warn={picked !== "data"} disabled={busy || !same}>{busy ? "One moment …" : picked === "data" ? "Stop the cell, keep the data" : picked === "backups" ? "Delete the cell, keep the backups" : "Delete everything for good"}</button>
-      <button type="button" class="b" onclick={onmove}>Move to a new server instead</button>
+  {#if !sure || !way}
+    <h3 class="ask">What should stay?</h3>
+    <Kinds bind:value={picked} {options} label="What should stay" />
+    <div class="acts go">
+      <button class="b p" onclick={() => ((sure = true), (typed = ""), (tried = null))}>Continue</button>
+      <button class="b" onclick={onmove}>Move to a new server instead</button>
     </div>
-  </form>
-  {#if tried}<div class="why"><Failure error={tried.error} doing={tried.doing} onretry={tried.again} /></div>{/if}
+  {:else}
+    <h3 class="ask" tabindex="-1" {@attach (h) => h.focus()}>{way.says}</h3>
+    <div class="both">
+      <section class="part" class:lost={way.final}>
+        <h4>{way.final ? "Gone for good" : "Stops for everyone"}</h4>
+        {#if shown.length}<span class="logos">{#each shown.slice(0, 8) as a}<AppIcon title={a.title} mark={a.mark} size={24} />{/each}{#if shown.length > 8}<em>+{shown.length - 8}</em>{/if}</span>{/if}
+        <ul>{#each way.goes as g}<li><Icon name={signs[g.about]} size={15} />{g.says}</li>{/each}</ul>
+      </section>
+      <section class="part">
+        <h4>Stays</h4>
+        <ul>{#each way.remains as r}<li><Icon name={signs[r.about]} size={15} />{r.says}</li>{/each}</ul>
+      </section>
+    </div>
+    <p class="back" class:never={picked === "nothing"}><Icon name={picked === "nothing" ? "warn" : "undo"} size={16} />{way.back}</p>
+    {#if picked === "data"}<div class="cmd"><CopyValue value={v.command} box label="the command that brings the cell back" /></div>{/if}
+
+    {#if picked === "backups" && sheet}
+      <div class="acts sheet"><span>{sheet.current || saved ? "You have the current sheet. Keep it outside the cell." : "Nobody has the current sheet yet."}</span><button class="b" class:p={!sheet.current && !saved} disabled={busy} onclick={getSheet}>{sheet.current || saved ? "Download it again" : "Download the sheet"}</button></div>
+      {#if saved}<Notice>{KEEP}</Notice>{/if}
+    {/if}
+
+    <form class="frm" onsubmit={(e) => (e.preventDefault(), same && end())}>
+      <label>To be sure it is this cell, type its address: {v.domain}<input bind:value={typed} autocapitalize="none" autocomplete="off" spellcheck="false" inputmode="url" /></label>
+      <div class="acts">
+        <button class="b" class:p={!way.final} class:del={way.final} disabled={busy || !same}>{busy ? "One moment …" : picked === "data" ? "Stop the cell" : picked === "backups" ? "Delete it, keep the backups" : "Delete everything for good"}</button>
+        <button type="button" class="b" onclick={() => (sure = false)}>Back</button>
+      </div>
+    </form>
+    {#if tried}<div class="why"><Failure error={tried.error} doing={tried.doing} onretry={tried.again} /></div>{/if}
+  {/if}
 {/if}
 
 <style>
-  .then {
-    display: grid;
-    gap: 8px;
-    margin: var(--s4) 0;
+  .ask {
+    margin: 0 0 var(--s4);
+    font-size: var(--t-lead);
+    font-weight: 600;
+    letter-spacing: var(--tr-s);
+    text-wrap: balance;
+    outline: none;
   }
-  .then p {
+  .both {
     display: grid;
-    grid-template-columns: 16px minmax(0, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
     gap: 8px;
+  }
+  .part {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    min-width: 0;
+    padding: var(--s4);
+    border-radius: var(--r-lg);
+    background: var(--bg-page);
+  }
+  .part h4 {
     margin: 0;
     font-size: var(--t-sm);
-    line-height: 1.45;
+    font-weight: 600;
+    color: var(--mute);
+  }
+  .lost {
+    background: color-mix(in srgb, var(--bad) 9%, var(--bg-page));
+  }
+  .lost h4,
+  .lost li :global(svg) {
+    color: var(--bad);
+  }
+  .logos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .logos em {
+    font-style: normal;
+    font-size: var(--t-cap);
+    color: var(--mute);
+  }
+  .part ul {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .part li,
+  .back {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 10px;
+    font-size: var(--t-sm);
+    line-height: 1.4;
     text-wrap: pretty;
     overflow-wrap: anywhere;
   }
-  .then :global(svg) {
-    margin-top: 3px;
+  .part li :global(svg),
+  .back :global(svg) {
+    margin-top: 2px;
     color: var(--mute);
+  }
+  .back {
+    margin: var(--s4) 0;
+  }
+  .never {
+    font-weight: 600;
+  }
+  .never :global(svg) {
+    color: var(--bad);
   }
   .acts {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
   }
+  .go {
+    margin-top: var(--s4);
+  }
+  .sheet {
+    margin-bottom: var(--s3);
+    font-size: var(--t-sm);
+  }
   .frm {
-    margin-top: var(--s5);
+    margin-top: var(--s4);
+  }
+  .frm .del {
+    background: var(--bad);
+    color: #fff;
   }
   .cmd {
     padding-bottom: 2px;

@@ -4,29 +4,26 @@ ending the cell
 making the emergency sheet
   das Erstellen des Notfallblatts
 
-Everything stays on the server
-  Alles bleibt auf dem Server
+All data
+  Alle Daten
 
-Recommended. The cell only stops, and one command brings it back, months later too.
-  Empfohlen. Die Plattform hält nur an, und ein Befehl bringt sie zurück, auch nach Monaten.
+Recommended. The cell only stops, and comes back whenever you like.
+  Empfohlen. Die Plattform hält nur an und kommt zurück, wann du willst.
 
-Only the backups stay
-  Nur die Backups bleiben
+Only the backups
+  Nur die Backups
 
-The server is emptied. The backups bring the cell back on any server.
-  Der Server wird geleert. Aus den Backups kommt die Plattform auf jedem Server zurück.
+The servers are emptied. The backups can bring the cell back.
+  Die Server werden geleert. Aus den Backups lässt sich die Plattform zurückholen.
 
-Nothing stays
-  Nichts bleibt
+Nothing
+  Nichts
 
-The backups and exports go too. Nobody can bring anything back.
-  Auch Backups und Exporte werden gelöscht. Niemand kann etwas zurückholen.
+Everything is deleted. Nothing can bring it back.
+  Alles wird gelöscht. Nichts davon kommt zurück.
 
-There are no backups. Nobody can bring anything back.
-  Es gibt keine Backups. Niemand kann etwas zurückholen.
-
-To bring it back, sign in to {machineName(v!.machines.at(-1) ?? "")} as root and run this. It takes the newest release, brings your data up to it, and everyone signs in as before.
-  Zum Zurückholen melde dich auf {machineName(v!.machines.at(-1) ?? "")} als root an und führe das hier aus. Es nimmt die neueste Version, bringt deine Daten auf deren Stand, und alle melden sich an wie bisher.
+To bring it back, sign in to {machineName(v!.machines.at(-1) ?? "")} as root and run this. Everyone then signs in as before.
+  Zum Zurückholen melde dich auf {machineName(v!.machines.at(-1) ?? "")} als root an und führe das hier aus. Danach melden sich alle an wie bisher.
 
 the command that brings the cell back
   Befehl, der die Plattform zurückbringt
@@ -55,26 +52,26 @@ What should stay?
 What should stay
   Was bleiben soll
 
-Sign-in, every app, mail and this page end for everyone within a few minutes.
-  Anmeldung, alle Apps, Mail und diese Seite enden für alle innerhalb weniger Minuten.
+Continue
+  Weiter
 
-All data stays on {where}. Keep the server: the data is lost with it. No new backups are made meanwhile.
-  Alle Daten bleiben auf {where}. Behalte den Server: Mit ihm wären auch die Daten weg. Neue Backups gibt es in der Zeit nicht.
+Move to a new server instead
+  Lieber auf einen neuen Server umziehen
 
-Everything of the cell goes from {where}. Rented servers go on costing money until you end the rent there.
-  Alles von der Plattform wird von {where} gelöscht. Gemietete Server kosten weiter Geld, bis du sie beim Anbieter kündigst.
+Gone for good
+  Unwiederbringlich weg
 
-The backups in ${v.backups} go${v.exports ? `, with ${plural(v.exports, "export")}` : ""}${v.places.length ? `, and the copies in ${v.places.join(", ")}` : ""}. If one of them cannot be deleted, the cell stays and I say why.
-  Die Backups in ${v.backups} werden gelöscht${v.exports ? `, dazu ${plural(v.exports, "Export|Exporte")}` : ""}${v.places.length ? ` und die Kopien in ${v.places.join(", ")}` : ""}. Lässt sich davon etwas nicht löschen, bleibt die Plattform, und ich sage dir, warum.
+Stops for everyone
+  Hört für alle auf
 
-The backups stay in ${v.backups}${v.exports ? `, with ${plural(v.exports, "export")}` : ""}, and cost what that storage costs until you delete them.
-  Die Backups bleiben in ${v.backups}${v.exports ? `, dazu ${plural(v.exports, "Export|Exporte")}` : ""}, und kosten, was der Speicher kostet, bis du sie löschst.
+Stays
+  Bleibt
 
-Only the emergency sheet opens the backups. You have the current one: make sure it lies outside the cell.
-  Nur das Notfallblatt öffnet die Backups. Das aktuelle hast du: Achte darauf, dass es außerhalb der Plattform liegt.
+You have the current sheet. Keep it outside the cell.
+  Das aktuelle Notfallblatt hast du. Bewahre es außerhalb der Plattform auf.
 
-Only the emergency sheet opens the backups, and nobody has the current one. Without it they are worth nothing.
-  Nur das Notfallblatt öffnet die Backups, und das aktuelle hat niemand. Ohne das Blatt sind sie wertlos.
+Nobody has the current sheet yet.
+  Das aktuelle Notfallblatt hat noch niemand.
 
 Download it again
   Noch einmal herunterladen
@@ -85,14 +82,14 @@ Download the sheet
 To be sure it is this cell, type its address: {v.domain}
   Damit es die richtige trifft, gib ihre Adresse ein: {v.domain}
 
-Stop the cell, keep the data
-  Anhalten, Daten behalten
+Stop the cell
+  Plattform anhalten
 
-Delete the cell, keep the backups
+Delete it, keep the backups
   Löschen, Backups behalten
 
 Delete everything for good
   Alles endgültig löschen
 
-Move to a new server instead
-  Lieber auf einen neuen Server umziehen
+Back
+  Zurück

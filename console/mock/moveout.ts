@@ -255,6 +255,33 @@ const serverLast = (c: Cell) => [...c.nodes.filter((n) => n.role !== "server").m
 // Ending the cell (E-1430). An order that lets nothing stay fails after a
 // few seconds, so that this can be seen too; the others stay under way.
 let ending: S["EndPlan"]["ordered"];
+// What each choice means, as internal/api/ending.go words it.
+function endWays(c: Cell, backups: string, places: string[]): S["EndPlan"]["ways"] {
+  const apps = `${c.apps.filter((a) => !a.owner && !a.copyOf).length} apps`, mail = c.mail.ownServer?.domain;
+  const kept: S["EndPart"][] = backups
+    ? [{ about: "backups", says: `The backups in ${backups}` }, ...(exports!.length ? [{ about: "exports" as const, says: exports!.length === 1 ? "1 export" : `${exports!.length} exports` }] : []), ...(places.length ? [{ about: "copies" as const, says: `The copies in ${places.join(", ")}` }] : [])]
+    : [];
+  const rent: S["EndPart"] = { about: "rent", says: "Rented servers, storage and domains, until you cancel them" };
+  return [
+    {
+      stays: "data", says: "You are about to stop the cell", final: false, back: "One command on the server brings everything back, months later too. Keep the server: the data goes with it.",
+      goes: [{ about: "apps", says: `${apps}, and the agents` }, { about: "people", says: "Sign-in for 24 people" }, ...(mail ? [{ about: "mail" as const, says: `Mail for ${mail}` }] : [])],
+      remains: [{ about: "data", says: "All data, on the server" }, ...kept],
+    },
+    ...(backups
+      ? [{
+          stays: "backups" as const, says: "You are about to delete the cell from its servers", final: true, back: "The emergency sheet brings the cell back from the backups, on any server. Without the sheet nobody can open them.",
+          goes: [{ about: "data" as const, says: "All data on the servers" }, { about: "since" as const, says: "What people did since the last backup" }],
+          remains: [...kept, rent],
+        }]
+      : []),
+    {
+      stays: "nothing", says: "You are about to delete everything, for good", final: true, back: "Nobody can bring any of this back, and neither can we.",
+      goes: [{ about: "apps", says: `${apps}, with every file and entry in them` }, { about: "people", says: "The accounts of 24 people" }, ...(mail ? [{ about: "mail" as const, says: `The mailboxes of ${mail}` }] : []), ...kept],
+      remains: [rent],
+    },
+  ];
+}
 export function endPlan(c: Cell, domain: string, hosted: boolean, by: string, order?: { stays: "data" | "backups" | "nothing"; domain: string }): S["EndPlan"] {
   exports ??= seed(domain);
   if (order) {
@@ -266,6 +293,7 @@ export function endPlan(c: Cell, domain: string, hosted: boolean, by: string, or
   return {
     domain, machines: serverLast(c), backups: t.configured ? t.where : undefined, places: (t.places ?? []).map((p) => p.title), exports: exports.length,
     plan: hosted ? { name: "Example Hosting", url: "https://hosting.example/account" } : undefined,
+    ways: endWays(c, t.configured ? t.where : "", (t.places ?? []).map((p) => p.title)),
     command: "curl -fsSL https://get.eigen-platform.com | bash",
     ordered: failed ? undefined : ending,
     failed: failed ? { what: "The storage did not delete all of the backups. The cell and its data are still here, part of the backups may be gone.", todo: "Look at the storage whether something protects them from being deleted, then try again. Or let the backups stay and delete them there yourself.", raw: "AccessDenied: object is locked until 2027-01-31" } : undefined,
@@ -300,13 +328,13 @@ export function outPlan(c: Cell, domain: string, leave: boolean, hosted: boolean
       id: "export", title: "Take the final export", where: "here", minutes: exportMin, state: fresh ? "done" : "later",
       says:
         (fresh
-          ? `Your export from ${utc(x!.completed!)} is complete. What people changed since stays behind: export again right before you go on.`
-          : `Everything goes into your backup target in open formats. Tell people to stop working now: what they change after it stays behind.${mail && !paused ? " From then on mail from outside waits at its senders, so none is lost." : ""}`) +
+          ? `Your export from ${utc(x!.completed!)} is complete. Export again right before you go on: what people changed since is not in it.`
+          : `Tell people to stop working first: what they change after it stays behind.${mail && !paused ? " Mail from outside waits meanwhile, so none is lost." : ""}`) +
         (paused ? ` Mail from outside waits at its senders since ${utc(paused)}; they try again for a few days. If you stay after all, take mail again.` : ""),
     },
   ];
   const end = { id: "end" as const, where: "machines" as const, state: "later" as const, command: "sudo cell-remove --purge", machines: machines.slice(-1), minutes: 2 * machines.length,
-    says: `On the server. It removes everything of the cell there${machines.length > 1 ? " and on the machines that joined it," : ""} and proves that nothing is left. Your backups and exports stay.` };
+    says: `It deletes the cell with all its data here${machines.length > 1 ? ", on the machines that joined too," : ""} and proves it. Your backups and exports stay.` };
   const host = "Example Hosting";
   if (hosted)
     steps.unshift({
@@ -321,32 +349,32 @@ export function outPlan(c: Cell, domain: string, leave: boolean, hosted: boolean
   let notice: string[], risks: string[];
   if (leave) {
     steps.push(
-      { id: "keep", title: "Keep the export where you want it", where: "here", state: "later", says: "It stays in your backup target under exports/. Download gives it as one zip. Its README says what is where, and each app's kubernetes.yaml how it runs without us." },
-      ...(mail ? [{ id: "mail" as const, title: "Point your mail elsewhere", where: "dns" as const, state: "later" as const, says: `Set the MX record of ${mail} to your new mail provider within a day or two: what waits at its senders arrives there. Then bring the mailboxes there from the export's mail folder.` }] : []),
+      { id: "keep", title: "Keep the export where you want it", where: "here", state: "later", says: "It lies beside your backups, and Download gives it to you as one zip. Its README says what is where." },
+      ...(mail ? [{ id: "mail" as const, title: "Point your mail elsewhere", where: "dns" as const, state: "later" as const, says: `Set the MX record of ${mail} to your new mail provider within a day or two, so that waiting mail arrives there. Then bring the mailboxes there from the export's mail folder.` }] : []),
       ends("Remove the cell from your servers"),
     );
-    notice = [`Sign-in, every app, the agents and this console end for ${people}.`, ...(mail ? [`Mail to ${mail} waits at its senders from the final export on and arrives at your new mail provider once the MX record names it; without one, senders get it back after a few days.`] : [])];
-    risks = ["Removing the cell cannot be undone: afterwards only the export is left.", "What people change after the final export is lost."];
+    notice = [`Sign-in and every app end for ${people}.`, ...(mail ? [`Mail to ${mail} waits a few days for your new mail provider. Without one, senders get it back.`] : [])];
+    risks = ["The last step deletes the cell with all its data. Nobody can undo it: your backups and exports are what is left.", "What people change after the final export is lost."];
   } else {
     steps.push(
-      { id: "server", title: "Get the new server ready", where: "new", state: "later", says: "Ubuntu 24.04 with root over SSH, at least as much memory and disk as this cell has now, and the ports of the installation guide open." },
+      { id: "server", title: "Get the new server ready", where: "new", state: "later", says: "Ubuntu 24.04 with root access, and at least as much memory and disk as this cell has. The installation guide names the ports." },
       hosted
-        ? { id: "address", title: "Give the new server this cell's name", where: "new", state: "later", command: "sudo install -D -m 600 names.env /etc/cell/names.env", says: "Download names.env here and copy it to the new server, root's alone, before you install there, or give its lines to the host that installs it for you. The install takes the name over: from then on it leads to the new server, this one leaves it alone, and this console is away." }
-        : { id: "address", title: `Point ${domain} at the new server`, where: "dns", state: "later", says: `At your DNS provider, set *.${domain} to the new server's address (A, and AAAA if it has one). From here on this console is away.` },
-      { id: "install", title: "Install the cell on the new server", where: "new", state: "later", minutes: 20, command: `curl -fsSL https://get.eigen-platform.com |${hosted ? "" : ` CELL_DOMAIN=${domain}`} bash`, says: `As root on the new server, or let your host install a cell for ${domain}. Give it the same backup target in its console under Backups.` },
-      { id: "bring", title: "Bring everything in", where: "new", state: "later", minutes: bring, says: "In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites. A host can have the new cell do all this by itself while it installs." },
+        ? { id: "address", title: "Give the new server this cell's name", where: "new", state: "later", command: "sudo install -D -m 600 names.env /etc/cell/names.env", says: "Download names.env here and put it on the new server before you install there, or give it to your host. The install takes the name over: from then on it leads to the new server, this one leaves it alone, and this console is away." }
+        : { id: "address", title: `Point ${domain} at the new server`, where: "dns", state: "later", says: `At your DNS provider, set *.${domain} to the new server's address (A, and AAAA if it has one). From then on this console is away.` },
+      { id: "install", title: "Install the cell on the new server", where: "new", state: "later", minutes: 20, command: `curl -fsSL https://get.eigen-platform.com |${hosted ? "" : ` CELL_DOMAIN=${domain}`} bash`, says: "As root on the new server. Then set the same backup target in its console, under Backups. Your host can do both for you." },
+      { id: "bring", title: "Bring everything in", where: "new", state: "later", minutes: bring, says: "In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites." },
       ends("End the cell here"),
     );
     const quiet = exportMin + 20 + bring;
     notice = [
       exportMin
-        ? `From the final export until the new cell runs, about ${quiet < 60 ? `${quiet} minutes` : `${Math.floor(quiet / 60)} hour${quiet >= 120 ? "s" : ""} ${quiet % 60} minutes`}: apps, sign-in and this console are away.`
-        : "Apps, sign-in and this console are away from the final export until the new cell runs; the export measures how long.",
-      `Each of the ${people} sets a new password and second factor from an invite; accounts, groups and data stay as they are.`,
-      ...(mail ? [`Mail to ${mail} sent during the move waits at its senders and arrives at the new cell by itself, within hours of its address pointing there.`] : []),
-      hosted ? `The address ${domain} stays, when the new server gets this cell's name.` : `The address ${domain} stays; only its DNS record changes.`,
+        ? `Apps, sign-in and this console are away for about ${quiet < 60 ? `${quiet} minutes` : `${Math.floor(quiet / 60)} hour${quiet >= 120 ? "s" : ""} ${quiet % 60} minutes`}.`
+        : "Apps, sign-in and this console are away until the new cell runs.",
+      `Each of the ${people} sets a new password from an invite and connects their phone again.`,
+      ...(mail ? [`Mail to ${mail} waits during the move and arrives at the new cell by itself.`] : []),
+      hosted ? `The address ${domain} stays, when the new server gets this cell's name.` : `The address ${domain} stays.`,
     ];
-    risks = ["What people change after the final export stays behind.", ...(mail ? [`Senders keep trying for a few days, some for only one: point ${domain} at the new server within a day of the final export.`] : [])];
+    risks = ["What people change after the final export stays behind.", ...(mail ? [`Some senders wait only a day for an answer: point ${domain} at the new server within a day of the final export.`] : [])];
   }
   if (hosted) risks.unshift(`The export is lost with your plan at ${host} while it lies in its storage.`);
   const next = steps.findIndex((s) => s.state !== "done");

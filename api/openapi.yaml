@@ -14960,13 +14960,27 @@ components:
     EndPlan:
       type: object
       additionalProperties: false
-      required: [domain, machines, places, exports, command]
+      required: [domain, machines, places, exports, ways, command]
       properties:
         domain: {type: string}
         machines: {type: array, items: {type: string}, description: "The machines the cell runs on, its server last."}
         backups: {type: string, description: "Where the backups lie; absent while there are none."}
         places: {type: array, items: {type: string}, description: Other places with a copy of the backups.}
         exports: {type: integer, description: How many exports lie beside the backups.}
+        ways:
+          type: array
+          description: "What each choice means for this cell. Before a person says yes, tell them says, goes and back of the one they mean, in these words."
+          items:
+            type: object
+            additionalProperties: false
+            required: [stays, says, final, goes, remains, back]
+            properties:
+              stays: {type: string, enum: [data, backups, nothing]}
+              says: {type: string, description: What the person is about to do.}
+              final: {type: boolean, description: "What goes is lost for good, not only stopped."}
+              goes: {type: array, items: {$ref: "#/components/schemas/EndPart"}}
+              remains: {type: array, items: {$ref: "#/components/schemas/EndPart"}}
+              back: {type: string, description: "How the cell comes back, or that nothing brings it back."}
         plan:
           type: object
           additionalProperties: false
@@ -14994,6 +15008,13 @@ components:
             what: {type: string}
             todo: {type: string}
             raw: {type: string}
+    EndPart:
+      type: object
+      additionalProperties: false
+      required: [about, says]
+      properties:
+        about: {type: string, enum: [apps, people, mail, data, since, backups, exports, copies, rent]}
+        says: {type: string}
     MoveOutPlan:
       type: object
       additionalProperties: false

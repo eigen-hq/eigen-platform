@@ -15,7 +15,7 @@ Before you start: you need an admin role and a backup target (see Guide: Set whe
 
 1. Open Backups, `https://console.{{domain}}/backups`, and find **Take it along**.
 2. Press **Move to a new server** or **Leave for good**. You can switch between the two at the top.
-3. Read the plan: what goes along, how long people wait, **People notice** and **At risk**, and **What does not move**. Nothing has changed yet.
+3. Read the plan: what goes along, what **People notice**, how long they wait, **What can be lost**, and **What does not move**. Nothing has changed yet.
 
 You can also ask in the ask box, for example "we want to move to a new server, what does that mean for us?" The agents read the same plan (`moveOutPlan`).
 
@@ -72,7 +72,7 @@ Warning: with `--purge` the whole cell ends for good, and the data on its machin
 
 ## If it does not work
 
-- The final export failed or holds no complete copy of an app: the plan names it under **At risk**. Fix that app, then export again.
+- The final export failed or holds no complete copy of an app: the plan names it under **What can be lost**. Fix that app, then export again.
 - The new cell says "Update this cell first, then bring the export in": the old cell runs a newer version of the platform. Update the new cell, then look inside again. The other way round needs nothing: an export of an older version comes in as it is. Only exports from the platform's first weeks are too old, because they do not hold the apps' keys: make a new one on the old cell.
 - The new cell does not get its certificates: the record of your domain does not point at the new server yet. Check it, then run the installation again.
 - The export says the mail server does not put mail off: nothing started, and mail arrives as before. Look at Mail, `https://console.{{domain}}/mail`, then press **Export now** again.

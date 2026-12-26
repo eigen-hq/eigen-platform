@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -72,5 +73,38 @@ func TestEndCell(t *testing.T) {
 	}
 	if code, body = h.do("POST", "/v0/end", "admin", map[string]any{"stays": "data", "domain": domain}); code != 409 || read()["mode"] != "" {
 		t.Errorf("a cell a host runs ends here: %d %v", code, body)
+	}
+}
+
+// Before a yes each choice says what is lost, what stays and what brings it
+// back: only stopping loses nothing, and what brings nothing back says so.
+func TestEndingWays(t *testing.T) {
+	says := func(ps []endPart) (out []string) {
+		for _, p := range ps {
+			out = append(out, p.About)
+		}
+		return out
+	}
+	full := endingWays(endFacts{apps: 22, people: 1, exports: 3, mail: "example.org", backups: "s3.example", places: []string{"Office NAS"}})
+	for i, want := range []struct {
+		stays         string
+		final         bool
+		goes, remains string
+	}{
+		{"data", false, "apps people mail", "data backups exports copies"},
+		{"backups", true, "data since", "backups exports copies rent"},
+		{"nothing", true, "apps people mail backups exports copies", "rent"},
+	} {
+		w := full[i]
+		if w.Stays != want.stays || w.Final != want.final || strings.Join(says(w.Goes), " ") != want.goes || strings.Join(says(w.Remains), " ") != want.remains || w.Back == "" {
+			t.Errorf("%s: %+v", want.stays, w)
+		}
+	}
+	if got := full[2].Goes[0].Says + ". " + full[2].Goes[1].Says; got != "22 apps, with every file and entry in them. The accounts of 1 person" {
+		t.Error(got)
+	}
+	bare := endingWays(endFacts{})
+	if len(bare) != 2 || bare[1].Stays != "nothing" || strings.Join(says(bare[1].Goes), " ") != "apps people" {
+		t.Errorf("without backups: %+v", bare)
 	}
 }

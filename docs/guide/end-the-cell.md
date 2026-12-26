@@ -11,22 +11,22 @@ Use this when the company does not need the cell for a while, sets its server up
 
 | What stays | What goes | How it comes back |
 |---|---|---|
-| **Everything stays on the server** (recommended) | Only the running cell: apps, sign-in, mail and console stop | One command on the same server, months later too |
-| **Only the backups stay** | The cell and all data on its servers | On any server, with the emergency sheet (Guide: Bring a lost cell back) |
-| **Nothing stays** | The backups, the exports and the copies in other places too | Not at all |
+| **All data** (recommended) | Only the running cell: apps, sign-in, mail and console stop | One command on the same server, months later too |
+| **Only the backups** | The cell and all data on its servers | On any server, with the emergency sheet (Guide: Bring a lost cell back) |
+| **Nothing** | The backups, the exports and the copies in other places too | Not at all |
 
 Before you start: you need an admin role. Tell people first, since it ends for everyone.
 
 ## Stop or delete it
 
 1. Open Backups, `https://console.{{domain}}/backups`, find **Take it along** and press **Stop or delete it**.
-2. Choose under **What should stay?** Below you read what comes of it, with the names of your servers and of the place your backups lie in.
-3. With **Everything stays on the server**, copy the command that brings the cell back and keep it: this page goes away with the cell. With **Only the backups stay**, press **Download the sheet** if nobody has the current emergency sheet: without it nobody can open the backups.
-4. Type the cell's address, then press **Stop the cell, keep the data**, **Delete the cell, keep the backups** or **Delete everything for good**.
+2. Choose under **What should stay?** and press **Continue**. Nothing has happened yet.
+3. Read what you are about to do: what is **Gone for good** or only stops, what **Stays**, and what brings the cell back. With **All data**, copy the command that brings it back and keep it: this page goes away with the cell. With **Only the backups**, press **Download the sheet** if nobody has the current emergency sheet: without it nobody can open the backups. **Back** changes your choice.
+4. Type the cell's address, then press **Stop the cell**, **Delete it, keep the backups** or **Delete everything for good**.
 
 Result: within a few minutes sign-in, every app and the console are away. If something keeps the platform from it, the cell goes on and the page says why.
 
-You can also ask in the ask box or your own assistant, for example "shut the platform down, but keep the data". It says what goes and waits for your yes (`endPlan`, `endCell`).
+You can also ask in the ask box or your own assistant, for example "shut the platform down, but keep the data". It says what is lost for good, what stays and how it comes back, and waits for your yes (`endPlan`, `endCell`).
 
 ## Bring a stopped cell back
 
@@ -55,8 +55,8 @@ It asks what should go. Without questions: `sudo cell-remove --keep-data --yes`,
 
 ## If it does not work
 
-- The page says the storage did not delete all of the backups: the cell is still here. Often the storage protects them for some time (object lock), or its login may not delete. Change that there, or choose **Only the backups stay**.
-- The page says the address leads to another server: you moved, and the new cell uses these backups. Choose **Only the backups stay**.
+- The page says the storage did not delete all of the backups: the cell is still here. Often the storage protects them for some time (object lock), or its login may not delete. Change that there, or choose **Only the backups**.
+- The page says the address leads to another server: you moved, and the new cell uses these backups. Choose **Only the backups**.
 - The page says the platform was updating itself: wait until the update is through and try again.
 - The installation says the data has the format of a newer version: you named an older release. Leave the version out, and it takes the newest. Nothing was changed.
 - You want a new, empty cell on this server: delete the kept data first with `sudo cell-remove --purge`, then install.
@@ -66,5 +66,5 @@ It asks what should go. Without questions: `sudo cell-remove --keep-data --yes`,
 - A host's cell ends with your plan at the host. The page leads there.
 - Not deleted, because they are not the cell's: the rented servers, the storage's bucket itself, your domain and its DNS records. End them where you got them.
 - Your address from a naming service stays the cell's. Its records go after 30 days without the cell and come back with it.
-- **Nothing stays** deletes the backups first and the server last. So a storage that refuses never leaves you with a deleted server and forgotten backups.
+- **Nothing** deletes the backups first and the server last. So a storage that refuses never leaves you with a deleted server and forgotten backups.
 - To remove one app instead, with or without its data, see Guide: Remove an app.
