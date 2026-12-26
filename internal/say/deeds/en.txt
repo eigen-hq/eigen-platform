@@ -435,8 +435,8 @@ resetAppCapabilities
   Take back what {on} is for
   Take back what the cell is for
 resetSecondFactor
-  Reset the second factor of {on}
-  Reset the second factor of the cell
+  Disconnect the lost phone of {on}
+  Disconnect the lost phone of the cell
 restartApp
   Restart {on}
   Restart the cell

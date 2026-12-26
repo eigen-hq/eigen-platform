@@ -435,8 +435,8 @@ resetAppCapabilities
   Den Zweck von {on} zurücksetzen
   Den Zweck von der Plattform zurücksetzen
 resetSecondFactor
-  Den zweiten Faktor von {on} zurücksetzen
-  Den zweiten Faktor von der Plattform zurücksetzen
+  Das verlorene Handy von {on} trennen
+  Das verlorene Handy von der Plattform trennen
 restartApp
   {on} neu starten
   Die Plattform neu starten
