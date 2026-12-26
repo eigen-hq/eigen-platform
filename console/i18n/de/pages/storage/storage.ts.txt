@@ -19,6 +19,9 @@ Storage is running short.
 ${f.pct} % used${pace}.
   ${f.pct} % belegt${pace}.
 
+The disk of ${machineName(filling.name)} is filling up.
+  Die Platte von ${machineName(filling.name)} wird voll.
+
 Storage is getting fuller.
   Der Speicher füllt sich.
 

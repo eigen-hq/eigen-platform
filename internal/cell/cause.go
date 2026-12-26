@@ -75,6 +75,8 @@ func PlainCause(msg string) (why, raw string) {
 		return "keys it needs are missing: " + rest, ""
 	case "login proxy":
 		return "the sign-in in front of it did not start", rest
+	case "in front":
+		return "what checks people in front of it did not start", rest
 	case "":
 		return "it did not get ready", ""
 	}

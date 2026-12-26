@@ -1,7 +1,7 @@
 // Unit checks of what fills the disks and how long room lasts after a way to more (E-564), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fileFill, fileSteps, lastsWith, nextStep, partsOf, span } from "../src/pages/storage/storage.ts";
+import { fileFill, fileSteps, fillOf, head, lastsWith, nextStep, partsOf, span } from "../src/pages/storage/storage.ts";
 
 const GB = 2 ** 30;
 const fill = { pct: 50, used: 100 * GB, images: 0, size: 200 * GB, growth: 1 * GB, days: 100 };
@@ -23,6 +23,16 @@ test("room lasts longer by what a way frees or adds", () => {
   assert.ok(Number.isNaN(lastsWith(fill, undefined)));
   assert.equal(span(150, 300), 50);
   assert.equal(span(2000, 3000), 100);
+});
+
+test("the page says of a disk what the machines' page says, and claims no pace nobody measured", () => {
+  const disk = { size: 100 * GB, used: 58 * GB, images: 0, growth: 0 };
+  const node = { name: "web-1", disk: 100 * GB, diskUsed: 58 * GB, diskGrowth: 20 * GB } as Parameters<typeof head>[2];
+  const calm = fillOf({ disk } as Parameters<typeof fillOf>[0], []);
+  assert.equal(head(calm, []).sub, "58 % used, and it is not growing.");
+  assert.match(head(calm, [], node).title, /^The disk of .* is filling up\.$/);
+  assert.match(head(calm, [], node).sub, /it gets there today at its pace/);
+  assert.equal(head(fillOf(undefined, [disk]), []).sub, "58 % used.");
 });
 
 test("the room for files says what really fits, and its sizes are round", () => {

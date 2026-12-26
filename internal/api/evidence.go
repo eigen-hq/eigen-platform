@@ -1008,7 +1008,7 @@ var evidencePage = paper("evidence", func(lang string) template.FuncMap {
 			}
 			return ""
 		},
-		"day":     func(t time.Time) string { return say.Day(lang, t.UTC()) },
+		"day":     func(t time.Time) string { return say.Day(lang, t) },
 		"decider": func(c evidenceChange) string { return say.In(lang, decider(c)) },
 		"first":   func(n int, list any) any { v := reflect.ValueOf(list); return v.Slice(0, min(n, v.Len())).Interface() },
 		"more":    func(n int, list any) int { return max(reflect.ValueOf(list).Len()-n, 0) },
@@ -1042,7 +1042,9 @@ func decider(c evidenceChange) string {
 // (E-426).
 func (e *evidencePack) html() ([]byte, error) {
 	var buf bytes.Buffer
-	if err := evidencePage[e.lang].Execute(&buf, e); err != nil {
+	page := *e
+	page.Since, page.Until = e.Since.In(e.zone), e.Until.In(e.zone) // a day is the company's too
+	if err := evidencePage[e.lang].Execute(&buf, &page); err != nil {
 		return nil, err
 	}
 	if e.lang != "" {

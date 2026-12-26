@@ -13,7 +13,7 @@ metadata:
     cell.internal/capabilities: time-tracking, staff, absences, recruiting
 spec:
   title: Eigen HR
-  usedFor: People and working time
+  usedFor: People and hours
   words:
     de:
       usedFor: Personal und Arbeitszeit

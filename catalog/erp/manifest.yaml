@@ -13,10 +13,10 @@ metadata:
     cell.internal/capabilities: invoices, expenses
 spec:
   title: Eigen ERP
-  usedFor: Invoices, expenses and projects
+  usedFor: Invoices and expenses
   words:
     de:
-      usedFor: Rechnungen, Ausgaben und Projekte
+      usedFor: Rechnungen und Ausgaben
       description: Schreibt deine Angebote und Rechnungen, liest, was du bezahlen musst, gleicht das Bankkonto ab und gibt jeden Monat fertig an die Steuerberatung. Du schaust drüber und sagst ja.
   version: '0.8.0'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).

@@ -731,6 +731,9 @@ func (p *changePass) check(ctx context.Context) (ctrl.Result, error) {
 		}
 		return p.verify(ctx, p.cr, p.app, p.cr.Status.AppliedGeneration, healthy, p.giveUp, p.set, p.end)
 	}
+	if neverRuns(p.app, p.cr.Status.AppliedGeneration) {
+		return p.giveUp(ctx, broken(p.cr, p.app))
+	}
 	from, err := p.healthFrom(ctx, p.cr, p.app, p.cr.Status.AppliedAt.Time)
 	if err != nil {
 		return ctrl.Result{}, err
