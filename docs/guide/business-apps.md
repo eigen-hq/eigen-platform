@@ -51,7 +51,7 @@ It needs a model in the cell (Guide: Choose the AI models).
 It writes quotes and invoices, reads the bills you get, sees on the bank statement who has paid, and gets each month ready for the tax advisor. It is made for companies in Germany.
 
 1. Open `https://erp.{{domain}}` and drop in an invoice you wrote before. It takes your address, your tax number, your bank account and your numbering from it.
-2. Say what you need in the line at the bottom, such as "Bill Weber for 12 hours of assembly". You get the finished invoice to look at; it goes out with your yes, pressed or written.
+2. Say what you need in the line at the bottom, such as "Bill Weber for 12 hours of assembly". You get the finished invoice to look at; it goes out with your yes, pressed or written. A customer and a sum are enough ("Write Weber an invoice for 480 euros and send it"): what you did not say, such as the day and whether tax is in the sum, is assumed and stands on the card, where you can change it.
 3. On its page for expenses, set up an address such as invoices@ and give it to your suppliers. What arrives there is read by itself. This needs the cell's mail (Guide: Set up the cell's mail).
 4. Drop in the statement file from your bank now and then, so it knows what is paid.
 
@@ -65,7 +65,7 @@ What comes back every month or year, such as rent, insurance and software, is li
 
 With Eigen HR in the cell, the hours people book on a project arrive by themselves once they are confirmed, and become an invoice. It takes customers' addresses the same way from a CRM installed under the name `crm`. Both happen as the person who uses it, and there is nothing to set. To stop it, take the link away (Guide: Let one app use another app's data).
 
-Everyone who works here can open it to get back what they paid for the company. They take a photo of the receipt, or say what they paid when there was none; kilometres in their own car and days on the road are worked out for them. They see their own papers and what comes back to them, and nothing else.
+Everyone who works here can open it to get back what they paid for the company. They take a photo of the receipt, or say in one sentence what they paid when there was none; kilometres in their own car and days on the road are worked out for them. They see their own papers and what comes back to them, and nothing else.
 
 The company's money, wages included, is for the cell's admins and the people who keep the books. Name those in its settings, on the tab Who sees what. If you installed it before version 0.5, only the admins can open it until you open it to everyone (Guide: Choose who can open an app).
 
