@@ -13,7 +13,7 @@ export const incomplete = (b: Backup) => b.phase === "Completed" && !b.holds?.in
 
 /** plain is what the first setup calls it (E-680). */
 export const protocols = [
-  { id: "s3", title: "S3 bucket", plain: "Storage bucket", hint: "Hetzner Object Storage, AWS, MinIO", icon: "cloud" },
+  { id: "s3", title: "Online storage (S3)", plain: "Online storage", hint: "Hetzner Object Storage, AWS, MinIO", icon: "cloud" },
   { id: "sftp", title: "Storage Box or SFTP", plain: "Storage Box or server", hint: "Hetzner Storage Box, any SSH server", icon: "server" },
   { id: "webdav", title: "WebDAV folder", plain: "Nextcloud folder", hint: "Nextcloud, ownCloud, a NAS", logo: "nextcloud" },
   { id: "smb", title: "SMB share", plain: "Network drive", hint: "A NAS or Windows share in the office", icon: "lan" },
@@ -127,7 +127,7 @@ export function requestOf(f: TargetForm): Request {
 }
 
 const kinds = {
-  s3: "S3 bucket",
+  s3: "Online storage (S3)",
   sftp: "SFTP server",
   webdav: "WebDAV folder",
   smb: "SMB share",

@@ -47,7 +47,7 @@
 
 <Sheet title="One more machine" icon="server" mid {onclose}>
   <ol class="steps">
-    <Step n={1} title="Take a server" note="Rented or your own: Ubuntu LTS, in reach of the others.{needs ? ` At least ${needs}.` : ''}" state={join || joined ? "done" : "now"}>
+    <Step n={1} title="Take a server" note="Rented or your own. When you order one, take Ubuntu LTS as its operating system: you pick it from a list there. It has to reach your other machines.{needs ? ` At least ${needs}.` : ''}" state={join || joined ? "done" : "now"}>
       {#if !join && !joined}
         <div class="acts">
           <button class="b p" disabled={busy} onclick={begin}>I have one</button>
@@ -56,7 +56,7 @@
         {#if failed}<div class="tf"><Failure error={failed} doing="making the key" onretry={begin} /></div>{/if}
       {/if}
     </Step>
-    <Step n={2} title="Run one line on it" note={join && !joined ? "As root. It asks for the key, then loads everything from your cell." : ""} state={joined ? "done" : join ? "now" : "later"}>
+    <Step n={2} title="Run one line on it" note={join && !joined ? "Open the server's window for commands, as root: most hosts have a button for it on the server's page, often called Console. Paste the first line and press Enter. When it asks for the key, paste the second one. It stays invisible, and that is right." : ""} state={joined ? "done" : join ? "now" : "later"}>
       {#if join && !joined}
         <div class="code"><code>{join.command}</code><button class="b" onclick={() => copy(join!.command, "command")}><Icon name={copied === "command" ? "check" : "copy"} />{word("command", "Copy")}</button></div>
         <div class="code"><code>{join.key}</code><button class="b" onclick={() => copy(join!.key, "key")}><Icon name={copied === "key" ? "check" : "copy"} />{word("key", "Copy key")}</button></div>

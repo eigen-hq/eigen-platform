@@ -91,11 +91,17 @@ Region, optional
 It is on our own network, on purpose: plain http to a private address
   Er steht in unserem eigenen Netz, mit Absicht: unverschlüsselt über http an eine private Adresse
 
+Bucket (the folder there)
+  Bucket (der Ordner dort)
+
 [placeholder] cell-copies
   =
 
-Access key
-  Zugriffsschlüssel
+Access key (like a user name)
+  Access Key (wie ein Benutzername)
+
+Secret key (like a password)
+  Secret Key (wie ein Passwort)
 
 Asking …
   Einen Moment …

@@ -37,7 +37,7 @@
       const now = must(await api.PUT("/v0/login-policy", { body: { ...before, ...change } }));
       d.policy = now;
       len = undefined;
-      said = change.passwordMinLength ? `From the next password on: ${now.passwordMinLength} characters.` : now.secondFactorRequired ? (without.length ? `${without.map(firstName).join(", ")} set one up at the next sign-in.` : "Everyone has one already.") : "Up to each person now. Who has one keeps it.";
+      said = change.passwordMinLength ? `From the next password on: ${now.passwordMinLength} characters.` : now.secondFactorRequired ? (without.length ? `${without.map(firstName).join(", ")} ${without.length === 1 ? "connects" : "connect"} a phone at the next sign-in.` : "Everyone has connected a phone already.") : "Up to each person now. Whoever signs in with a code from the phone keeps doing so.";
     } catch (e) {
       failed = { error: e, again: () => save(change) };
     } finally {
@@ -65,8 +65,8 @@
     </li>
     <li class="lock two">
       <span class="ph"><Icon name="phone" size={22} /></span>
-      <b>Second factor</b>{@render way(!p.secondFactorRequired)}
-      <span class="set">{#if admin}<Switch on={p.secondFactorRequired} label="Require a second factor" disabled={busy} onflip={() => save({ secondFactorRequired: !p.secondFactorRequired })} />{/if}<small>{p.secondFactorRequired ? "Required" : "Recommended"}</small></span>
+      <b>Code from the phone</b>{@render way(!p.secondFactorRequired)}
+      <span class="set">{#if admin}<Switch on={p.secondFactorRequired} label="Ask everyone for the code" disabled={busy} onflip={() => save({ secondFactorRequired: !p.secondFactorRequired })} />{/if}<small>{p.secondFactorRequired ? "Required" : "Recommended"}</small></span>
       {#if without.length}<a class="miss" href="/team" title="{without.map(nameOf).join(', ')} have none yet">{#each without.slice(0, 4) as u (u.username)}<i class="fa" data-i={initials(nameOf(u))}></i>{/each}<small>without</small></a>{/if}
     </li>
     <li class="in">

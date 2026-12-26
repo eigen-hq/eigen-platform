@@ -127,14 +127,14 @@ complete
 not complete: {failed} failed; the rest is in the folder
   nicht vollständig: Bei {failed} hat es nicht geklappt. Der Rest liegt im Ordner
 
-Every person's password and second factor
-  Passwort und zweiter Faktor von allen
+Every person's password and connected phone
+  Passwort und verbundenes Handy von allen
 
 nothing that signs in leaves a cell
   nichts, womit man sich anmeldet, verlässt die Plattform
 
-On the new cell, press Send the invites: each person sets a new password and second factor
-  Klick auf der neuen Plattform auf „Einladungen senden“. Dann legt jede Person ein neues Passwort und einen neuen zweiten Faktor fest
+On the new cell, press Send the invites: each person sets a new password and connects their phone again
+  Klick auf der neuen Plattform auf „Einladungen senden“. Dann legt jede Person ein neues Passwort fest und verbindet ihr Handy neu
 
 The backup target and the backup key
   Das Ziel der Backups und der Schlüssel dazu

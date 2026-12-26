@@ -34,8 +34,8 @@ Only people can do this.
 People have no app password for this
   Menschen haben dafür kein App-Passwort
 
-They sign in with their own password and second factor.
-  Sie melden sich mit ihrem eigenen Passwort und dem zweiten Faktor an.
+They sign in with their own password and a code from their phone.
+  Sie melden sich mit ihrem eigenen Passwort und einem Code vom Handy an.
 
 Make an account for the program instead.
   Leg stattdessen ein Konto für das Programm an.
@@ -240,7 +240,7 @@ Give the person another address.
 
 // {what}: cancel the leave of | lock | remove | replace the password of | reset the second factor of | set the leave of | sign out | unlock
 You cannot {~what} yourself
-  {what|lock=Dich selbst kannst du nicht sperren|unlock=Dich selbst kannst du nicht entsperren|remove=Dich selbst kannst du nicht entfernen|sign out=Dich selbst kannst du hier nicht abmelden|reset the second factor of=Deinen eigenen zweiten Faktor kannst du nicht zurücksetzen|replace the password of=Dein eigenes Passwort kannst du hier nicht ersetzen|set the leave of=Wann du gehst, kannst du nicht selbst festlegen|cancel the leave of=Dass du gehst, kannst du nicht selbst absagen|Bei dir selbst geht das nicht ({what})}
+  {what|lock=Dich selbst kannst du nicht sperren|unlock=Dich selbst kannst du nicht entsperren|remove=Dich selbst kannst du nicht entfernen|sign out=Dich selbst kannst du hier nicht abmelden|reset the second factor of=Dein eigenes Handy kannst du hier nicht trennen|replace the password of=Dein eigenes Passwort kannst du hier nicht ersetzen|set the leave of=Wann du gehst, kannst du nicht selbst festlegen|cancel the leave of=Dass du gehst, kannst du nicht selbst absagen|Bei dir selbst geht das nicht ({what})}
 
 So nobody locks themselves out.
   So sperrt sich niemand selbst aus.
@@ -265,10 +265,10 @@ sign out
   abmelden
 
 reset the second factor of
-  den zweiten Faktor zurücksetzen von
+  das Handy trennen von
 
 the second factor is reset
-  der zweite Faktor ist zurückgesetzt
+  das Handy ist getrennt
 
 replace the password of
   das Passwort ersetzen von

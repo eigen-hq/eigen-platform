@@ -795,7 +795,7 @@ func (d *personData) page(lang string) personPage {
 		}
 	}
 	for _, x := range a.Phones {
-		account.Rows = append(account.Rows, row(in("Second factor"), strings.TrimSpace(x.Name+" "+at(x.Added))))
+		account.Rows = append(account.Rows, row(in("Code from the phone"), strings.TrimSpace(x.Name+" "+at(x.Added))))
 	}
 	for _, x := range a.Assistants {
 		account.Rows = append(account.Rows, row(in("Assistant with access"), x.Name+", "+at(x.Since)))

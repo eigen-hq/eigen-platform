@@ -11,7 +11,7 @@ The console is where you run the cell: `https://console.{{domain}}`. Its places 
 
 ## The pages
 
-- **Start**, at the top of the bar: the cell at a glance. The headline says whether everything is fine; under it wait the decisions and to-dos for you, each answered right in its card (**Ask back** asks the agent about it there, **Later** puts it off); then a tile per area. A tile opens its detail one click deeper, and from there **Open page ›** leads to the area's page. On Start the tabs **Overview**, **Changes**, **Map** (admins) and **Knowledge** sit at the top.
+- **Start**, at the top of the bar: the cell at a glance. The headline says whether everything is fine; under it wait the decisions and to-dos for you, each answered right in its card (**Ask back** asks the agent about it there, **Later** puts it off); then the things people come for most, what happened lately, and a tile each for apps, backups, security, storage and AI. A tile opens its detail one click deeper, and from there **Open page ›** leads to the area's page. On Start the tabs **Overview**, **Changes**, **Map** (admins) and **Knowledge** sit at the top.
 - **Apps**: what runs, what is on its way, and installing an app. Each app has a page of its own.
 - **Team and access**: people and groups on the tab **Team**, who may use what and how people sign in on the tab **Access** (admins; auditors read it).
 - **Backups**: where the copies go, whether they work, and bringing one back.

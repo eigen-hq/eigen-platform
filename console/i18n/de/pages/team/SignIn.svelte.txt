@@ -1,14 +1,14 @@
 From the next password on: ${now.passwordMinLength} characters.
   Ab dem nächsten Passwort gilt: mindestens ${now.passwordMinLength} Zeichen.
 
-${without.map(firstName).join(", ")} set one up at the next sign-in.
-  ${without.map(firstName).join(", ")} ${without.length === 1 ? "richtet" : "richten"} den zweiten Faktor bei der nächsten Anmeldung ein.
+${without.map(firstName).join(", ")} ${without.length === 1 ? "connects" : "connect"} a phone at the next sign-in.
+  ${without.map(firstName).join(", ")} ${without.length === 1 ? "verbindet" : "verbinden"} beim nächsten Anmelden das Handy.
 
-Everyone has one already.
-  Den zweiten Faktor haben schon alle.
+Everyone has connected a phone already.
+  Alle haben ihr Handy schon verbunden.
 
-Up to each person now. Who has one keeps it.
-  Das entscheiden jetzt alle selbst. Wer einen zweiten Faktor hat, behält ihn.
+Up to each person now. Whoever signs in with a code from the phone keeps doing so.
+  Das entscheiden jetzt alle selbst. Wer schon einen Code vom Handy eingibt, tut das auch weiter.
 
 Signing in
   Anmeldung

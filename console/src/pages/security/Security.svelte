@@ -130,7 +130,7 @@
 
   // The picture: what stands in an attacker's way, from the outside in.
   const ORDER: Key[] = ["edge", "second", "files", "packages", "holes", "updates", "sensor"];
-  const LABEL: Record<Key, string> = { second: "Second factor", edge: "Attacks", sensor: "Running apps", files: "Files and mail", packages: "Packages", holes: "Known holes", updates: "Updates" };
+  const LABEL: Record<Key, string> = { second: "Code from the phone", edge: "Attacks", sensor: "Running apps", files: "Files and mail", packages: "Packages", holes: "Known holes", updates: "Updates" };
   const shells = $derived(ORDER.flatMap((k) => ls.filter((l) => l.key === k)).map((l) => ({ key: l.key, icon: l.icon, label: l.label, value: l.value, done: l.done, tone: l.tone })));
   let picked = $state<string>();
   const shown = $derived(ls.find((l) => l.key === picked) ?? ls.find((l) => l.tone === "bad") ?? ls.find((l) => !l.done) ?? ls.find((l) => l.key === "edge") ?? ls[0]);
@@ -177,7 +177,7 @@
     policy = must(await api.PUT("/v0/login-policy", { body: { secondFactorRequired, passwordMinLength: policy?.passwordMinLength ?? 12 } }));
     load();
   };
-  const requireSecond = () => act("second", async () => (await setPolicy(true), "Done. Whoever has no second factor sets one up at their next sign-in."));
+  const requireSecond = () => act("second", async () => (await setPolicy(true), "Done. Whoever signs in with a password alone connects their phone at the next sign-in."));
   const letAll = (app: string, name: string) =>
     act(`check/${app}`, async () => {
       must(await api.PUT("/v0/apps/{name}/under-attack", { params: { path: { name: app } }, body: { on: false, reason: "ended in the console" } }));
@@ -219,7 +219,7 @@
         key: `second:${missing.join(",")}`,
         say: `${names(missing.map((n) => first(users, n)))} ${missing.length === 1 ? "signs" : "sign"} in with a password alone.`,
         why: "A stolen password is enough to get in.",
-        yes: "Ask for a second factor",
+        yes: "Ask everyone for the code",
         run: async () => {
           await setPolicy(true);
           return { said: "Done. They set it up at their next sign-in.", undo: () => setPolicy(false) };

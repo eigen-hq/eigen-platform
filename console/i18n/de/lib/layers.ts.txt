@@ -55,8 +55,8 @@ everyone signs in with password and phone
 ${people.length - invited - missing.length} of ${people.length - invited}
   ${people.length - invited - missing.length} von ${people.length - invited}
 
-${who} ${missing.length === 1 ? "has" : "have"} no second factor.
-  ${who} ${missing.length === 1 ? "hat" : "haben"} keinen zweiten Faktor.
+${who} ${missing.length === 1 ? "signs" : "sign"} in with a password alone.
+  ${who} ${missing.length === 1 ? "meldet" : "melden"} sich nur mit dem Passwort an.
 
 Attacks
   Angriffe
@@ -139,8 +139,8 @@ The malware scanner does not check files and mail right now.
 the first list of known packages is on its way
   die erste Liste schädlicher Pakete ist unterwegs
 
-the list of known packages is out of date
-  die Liste schädlicher Pakete ist veraltet
+I am getting a newer list of known packages
+  ich hole gerade eine neuere Liste schädlicher Pakete
 
 every app checked against ${p.malware.index.entries.toLocaleString("en")} known ones
   alle Apps mit ${p.malware.index.entries.toLocaleString("de-DE")} bekannten schädlichen Paketen verglichen
@@ -148,8 +148,8 @@ every app checked against ${p.malware.index.entries.toLocaleString("en")} known 
 ${open} found
   ${open} gefunden
 
-list out of date
-  Liste veraltet
+renewing my list
+  ich erneuere die Liste
 
 none found
   keine gefunden
@@ -157,8 +157,8 @@ none found
 ${open === 1 ? "A package known as malicious was" : `${open} packages known as malicious were`} found in your apps.
   In deinen Apps ${open === 1 ? "steckt ein Paket, das als schädlich bekannt ist" : `stecken ${open} Pakete, die als schädlich bekannt sind`}.
 
-The list of known malicious packages is out of date.
-  Die Liste bekannter schädlicher Pakete ist veraltet.
+My list of malicious packages is a few days old. I am getting a newer one.
+  Meine Liste schädlicher Pakete ist ein paar Tage alt. Ich hole eine neuere.
 
 Known holes
   Bekannte Lücken
@@ -169,8 +169,8 @@ every app is scanned from its first night on
 the first list of known holes is on its way
   die erste Liste bekannter Lücken ist unterwegs
 
-the list of known holes is out of date
-  die Liste bekannter Lücken ist veraltet
+I am getting a newer list of known holes
+  ich hole gerade eine neuere Liste bekannter Lücken
 
 ${plural(scanned, "app")} scanned every night
   jede Nacht ${plural(scanned, "App|Apps")} geprüft
@@ -190,8 +190,8 @@ not scanned yet
 ${due.length === 1 ? `${due[0]!.title} has` : `${Word(due.length)} apps have`} serious holes with a fix, and ${due.length === 1 ? "its update waits" : "their updates wait"} for ${who}.
   ${due.length === 1 ? `${due[0]!.title} hat` : `${Word(due.length)} Apps haben`} ernste Lücken. ${due.length === 1 ? "Das Update, das sie schließt, wartet" : "Die Updates, die sie schließen, warten"} auf ${who}.
 
-The list of known holes is out of date.
-  Die Liste bekannter Lücken ist veraltet.
+My list of known holes is a few days old. I am getting a newer one.
+  Meine Liste bekannter Lücken ist ein paar Tage alt. Ich hole eine neuere.
 
 each update backs up first and rolls back by itself if it fails
   jedes Update sichert zuerst und wird von selbst zurückgenommen, wenn es nicht klappt
@@ -201,6 +201,12 @@ ${n} to update
 
 ${n === 1 ? "One app does" : `${Word(n)} apps do`} not run the catalog's version yet.
   ${n === 1 ? "Eine App läuft" : `${Word(n)} Apps laufen`} noch nicht mit der Version aus dem Katalog.
+
+${m[0]!.gap} I take care of it.
+  ${m[0]!.gap} Ich kümmere mich darum.
+
+I am closing ${Word(m.length).toLowerCase()} small gaps myself.
+  ${Word(m.length)} kleine Lücken schließe ich gerade selbst.
 
 ${coming.length === 1 ? `${coming[0]!.label} joins` : `${Word(coming.length)} more join`} by ${coming.length === 1 ? "itself" : "themselves"} within a day.
   ${coming.length === 1 ? `Die Schicht „${coming[0]!.label}“ kommt` : `${Word(coming.length)} weitere kommen`} innerhalb eines Tages von selbst dazu.

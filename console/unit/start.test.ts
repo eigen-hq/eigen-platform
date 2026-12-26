@@ -1,7 +1,7 @@
 // Unit checks of the Start page's tiles (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appBadge, inOrder, nights, tiles, waits, type Data } from "../src/pages/start.ts";
+import { appBadge, calmly, downs, inOrder, lasted, nights, sinceWhen, tiles, waits, wishes, type Data } from "../src/pages/start.ts";
 
 const DAY = 864e5;
 const now = Date.parse("2026-12-14T12:00:00Z");
@@ -42,11 +42,11 @@ test("an app's badge says what goes on, none when all is well", () => {
   assert.equal(appBadge(app("wiki", "NeedsAttention", false), [{ app: "wiki", phase: "Running" } as never]), "work");
 });
 
-test("a tile whose data did not come is left out, and the map is for admins", () => {
+test("a tile whose data did not come is left out", () => {
   const d: Data = { apps: [app("wiki"), app("notes", "NeedsAttention", false)], changes: [] };
-  assert.deepEqual(tiles(d, false, noMark).map((t) => t.key), ["apps", "log"]);
-  assert.deepEqual(tiles(d, true, noMark).map((t) => t.key), ["apps", "log", "map"]);
-  const apps = tiles(d, false, noMark)[0]!;
+  assert.deepEqual(tiles(d, noMark).map((t) => t.key), ["apps"]);
+  assert.deepEqual(tiles({ ...d, backups: [], capacity: { enough: true, memory: { size: 8e9, reserved: 4e9 } } as never }, noMark).map((t) => t.key), ["apps", "backup", "store"]);
+  const apps = tiles(d, noMark)[0]!;
   assert.equal(apps.state, "bad");
   assert.equal(apps.caption, "1 running, 1 needs you");
 });
@@ -54,7 +54,7 @@ test("a tile whose data did not come is left out, and the map is for admins", ()
 test("storage says how long it lasts, and turns red when it is nearly full", () => {
   const room = { size: 8e9, reserved: 4e9 };
   const cap = (used: number, growth: number) => ({ enough: true, summary: "Fine.", memory: room, cpu: { size: 4, reserved: 1 }, disk: { size: 100e9, used, images: 0, growth }, reasons: [] }) as never;
-  const store = (c: never) => tiles({ apps: [], changes: [], capacity: c }, false, noMark).find((t) => t.key === "store")!;
+  const store = (c: never) => tiles({ apps: [], changes: [], capacity: c }, noMark).find((t) => t.key === "store")!;
   assert.equal(store(cap(60e9, 40e9 / 300)).caption, "used, lasts about 10 months");
   assert.equal(store(cap(60e9, 40e9 / 300)).state, undefined);
   const full = store(cap(95e9, 1e9));
@@ -71,13 +71,13 @@ test("an AI provider that refuses is an admin's to solve, and says what waits (E
   const d = { apps: [], changes: [], spend: { thisMonth: [], currency: "EUR" }, findings: { problems: [], warnings: [], all: [f] } } as unknown as Data;
   assert.deepEqual(waits(d, true).map((w) => [w.question, w.sub, w.href]), [["The AI provider anthropic refuses the cell", "It has no credit left. The agents wait.", "/ai"]]);
   assert.deepEqual(waits(d, false), []);
-  const tile = tiles(d, true, noMark).find((t) => t.key === "ai")!;
+  const tile = tiles(d, noMark).find((t) => t.key === "ai")!;
   assert.deepEqual([tile.state, tile.caption], ["bad", "The AI provider anthropic refuses the cell"]);
 });
 
 test("without a place for backups the tile says so, whatever failed for want of one", () => {
   const steps = (state: string) => ({ steps: [{ id: "backups", state }] }) as never;
-  const tile = (state: string, backups: never[]) => tiles({ apps: [app("wiki")], changes: [], backups, setup: steps(state) }, false, noMark).find((t) => t.key === "backup")!;
+  const tile = (state: string, backups: never[]) => tiles({ apps: [app("wiki")], changes: [], backups, setup: steps(state) }, noMark).find((t) => t.key === "backup")!;
   assert.deepEqual([tile("later", [backup(1, "Failed")]).hero, tile("later", [backup(1, "Failed")]).tone, tile("open", []).hero], ["No place yet", undefined, "No place yet"]);
   assert.equal(tile("done", [backup(1, "Failed")]).caption, "the last backup failed");
 });
@@ -97,4 +97,46 @@ test("what stops the company soon comes before what an app would like to know, a
   const i = (id: string, kind: string, priority?: number) => ({ id, kind, priority }) as never;
   const cards = inOrder([w("cut/wiki"), w("storage", true), w("setup/mail")], [i("urgent", "app", 1), i("change", "change"), i("hr", "app", 5)]);
   assert.deepEqual(cards.map((c) => c.key), ["cut/wiki", "urgent", "change", "storage", "hr", "setup/mail"]);
+});
+
+const outage = (id: string, target: string, startedAt: string, endedAt?: string) => ({ id, action: "noticeOutage", targets: [target], startedAt, endedAt }) as never;
+
+test("what was down is said until a day after it is over, before anything that only could be better (E-1321)", () => {
+  const d: Data = { apps: [app("wiki", "Ready", true, { title: "Wiki" })], changes: [], broke: { actions: [outage("1", "app/wiki", "2026-12-14T03:12:00Z", "2026-12-14T03:52:00Z"), outage("2", "app/gone", "2026-12-10T03:00:00Z", "2026-12-10T05:00:00Z")] } };
+  assert.deepEqual(downs(d).map((x) => [x.name, lasted(x.to! - x.from)]), [["Wiki", "40 minutes"], ["gone", "2 hours"]]);
+  const said = calmly(d, true, now);
+  assert.equal(said.title, "Everything is running again.");
+  assert.match(said.line, /^Wiki was down .* from .* to .*\. You need not do anything\.$/);
+  assert.equal(calmly(d, true, now + DAY).line, "Nothing waits for you.");
+  // Two at once are counted; one that still lasts is no news of the past.
+  const two = { ...d, broke: { actions: [outage("1", "app/wiki", "2026-12-14T03:12:00Z", "2026-12-14T03:52:00Z"), outage("3", "node/m2", "2026-12-14T06:00:00Z", "2026-12-14T06:10:00Z"), outage("4", "cell", "2026-12-14T11:50:00Z")] } };
+  assert.match(calmly(two, true, now).line, /^Two times/);
+});
+
+test("Start never says less than the pages behind it: no copy, then a gap a person can close (E-1320, E-1323)", () => {
+  const layer = (key: string, more: object) => ({ key, icon: "key", label: key, note: "", value: "", done: false, tone: "warn", gap: `${key} is open.`, ...more }) as never;
+  const setup = { steps: [{ id: "backups", state: "later" }] } as never;
+  const d: Data = { apps: [app("wiki")], changes: [], setup, layers: [layer("second", {}), layer("holes", { mine: true })] };
+  assert.equal(calmly(d, true, now).href, "/setup#backups");
+  assert.equal(calmly(d, false, now).line, "Nothing waits for you.");
+  assert.equal(calmly({ ...d, setup: undefined }, true, now).line, "Nothing waits for you. One thing would protect you better.");
+  assert.equal(calmly({ ...d, setup: undefined, layers: [layer("holes", { mine: true })] }, true, now).href, undefined);
+});
+
+test("what happened is told since the last visit, at least a day and at most a week back", () => {
+  const at = (days: number) => new Date(now - days * DAY).toISOString();
+  assert.deepEqual([sinceWhen(at(3), now), sinceWhen(at(0.1), now), sinceWhen("", now), sinceWhen(at(30), now)].map((x) => [(now - x.from) / DAY, x.visit]), [[3, true], [1, false], [1, false], [7, true]]);
+});
+
+test("what people come for leads right there, and an empty cell offers only what makes sense in it", () => {
+  assert.deepEqual(wishes(true).map((w) => w.href), ["/team#invite", "/catalog", "/backups#back", "/evidence"]);
+  assert.deepEqual(wishes(true, true).map((w) => w.key), ["app", "invite"]);
+  assert.deepEqual(wishes(false), []);
+});
+
+test("a serious hole whose update waits for a yes is a card for an admin (E-1323)", () => {
+  const vulns = { apps: [{ app: "wiki", title: "Wiki", takesUpdates: false, check: { update: "2", fixable: { critical: 1, high: 1 }, counts: { critical: 1, high: 1 } } }] };
+  const d = { apps: [app("wiki")], changes: [], vulns } as unknown as Data;
+  assert.deepEqual(waits(d, false), []);
+  assert.deepEqual(waits(d, true).map((w) => [w.key, w.question, w.href]), [["holes/wiki", "Shall I update Wiki?", "/updates"]]);
 });

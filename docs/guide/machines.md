@@ -20,11 +20,11 @@ Nothing moves by itself because of it: you add a machine, or ask an agent to mov
 
 ## Add a machine
 
-Before you start: you need an admin role and a machine with Ubuntu 24.04 LTS or 26.04 LTS, x86_64 or arm64, at least 2 GB of memory, 15 GB of free disk and root access.
+Before you start: you need an admin role and a machine with Ubuntu 24.04 LTS or 26.04 LTS, x86_64 or arm64, at least 2 GB of memory, 15 GB of free disk and root access. Ubuntu LTS is the machine's operating system: when you order one, you pick it from a list there.
 
 1. Make sure the new machine reaches the cell's first machine, the server. In one private network (a hoster's private network, a LAN or a VPN) nothing more is needed. Without one, open TCP 6443 and UDP 51820 on every machine, only for the addresses of the other machines, never to the whole internet.
 2. Under Machines, press **Add a machine**, the free place beside your machines, then **I have one**. Under **Run one line on it** it shows a command and a join key, with **Copy** and **Copy key**. On a hosted plan you book it instead (see below).
-3. On the new machine, open a terminal as root, or as a user who may use `sudo`. It must be a terminal you are looking at, not an automated step.
+3. On the new machine, open its window for commands, the terminal, as root (most hosts have a button for it on the machine's page, often called Console), or as a user who may use `sudo`. It must be a terminal you are looking at, not an automated step.
 4. Run `curl -fsSL https://api.{{domain}}/v0/nodes/join.sh | bash`.
 5. When it asks for the join key, paste it. Nothing shows as you type.
 

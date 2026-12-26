@@ -73,10 +73,10 @@ The card **People** on the app's page says the rule, and who of these people cam
 - Your company's network: every device in the cell's network. A cell on your own servers, in your office network, also lets in the private addresses there (10.x, 172.16 to 172.31, 192.168.x and their IPv6 kind) and the IPv6 network its machines sit in. On a cell with a public address, such as one we host, devices in your office get in through the cell's network.
 - **Anyone** on an app behind the cell's sign-in that is limited to groups lets everyone in: the change drops its groups and says so.
 - An admin's assistant or script sets the rule with `setAccess`, and it holds at once: `groups` is the whole list, `people` lets single people in and out and leaves everyone else as they are. The platform keeps those people in a group of the app's own, which stands nowhere as a group. An agent opens an app at once when you ask for it and name the group; what it comes up with itself waits for you.
-- The cell's sign-in in front: a sign-in page at `auth.{{domain}}` before the app, with the cell account's name, password and second factor if the sign-in rules ask for it. The session lasts 24 hours. It suits apps without accounts of their own and is the only way for a personal app.
+- The cell's sign-in in front: a sign-in page at `auth.{{domain}}` before the app, with the cell account's name, password and the code from the phone if the sign-in rules ask for it. The session lasts 24 hours. It suits apps without accounts of their own and is the only way for a personal app.
 - Sign-in with cell accounts: the app has its own sign-in screen with a button for the cell's account, and keeps its own roles. Apps with phone and desktop clients use this way (Guide: Use apps on phones and computers).
 - Open: anyone with the link, as for a public page or a form. Who may do what inside an app with its own user list is that app's setting.
 - Open ports and extra names skip the cell's sign-in, because they are for devices and programs that cannot sign in through a browser, so an admin approves each one (Guide: Open a port for an app). An app behind the cell's sign-in cannot have an extra name.
-- Sign-in rules, the second factor and app passwords: Guide: How people sign in.
+- Sign-in rules, the code from the phone and app passwords: Guide: How people sign in.
 
 For more than these choices, such as only your offices, a path open to anyone, or a partner's server on one port, see Guide: Say who reaches an app and where it connects.

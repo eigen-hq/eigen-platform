@@ -1,5 +1,5 @@
-who lacks a second factor
-  wer keinen zweiten Faktor hat
+who signs in with a password alone
+  wer sich nur mit dem Passwort anmeldet
 
 the sign-in rules
   die Regeln für die Anmeldung

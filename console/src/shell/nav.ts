@@ -58,7 +58,7 @@ export const AREAS: (Area | string)[] = [
     for: oversees,
     words: "protection",
     tabs: [
-      { href: "/security", label: "Security", icon: "sec", words: "attacks protection second factor" },
+      { href: "/security", label: "Security", icon: "sec", words: "attacks protection code phone second factor" },
       { href: "/updates", label: "Updates", icon: "up", words: "versions patches" },
       { href: "/in-and-out", label: "In and out", icon: "globe", words: "firewall boundary outside traffic" },
       { href: "/malware", label: "Malware", icon: "shield", for: admin, words: "virus quarantine scanner sensor" },

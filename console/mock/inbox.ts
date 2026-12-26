@@ -45,7 +45,7 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
       actions: [act("yes", "Approve", "approveChange", name, { revision: x.revision ?? "" }), act("no", "Decline", "rejectChange", name)],
     });
   }
-  if (!c.sample) out.push(...inApps());
+  if (!c.sample && !c.quiet) out.push(...inApps());
   if (role !== "admin") return out;
   if (!c.requests.length && !c.sample) c.requests = requests(c, Date.now());
   for (const r of c.requests.filter((x) => x.waits)) {
@@ -95,19 +95,21 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
       actions: [act("release", "Release, it was wanted", "releaseMailSender", p), act("lock", "Lock the mailbox", "lockMailSender", p)],
     });
   }
-  if (!c.sample) for (const b of breaches().breaches.filter((x) => x.advice.do !== "nothing")) {
+  if (!c.sample && !c.quiet) for (const b of breaches().breaches.filter((x) => x.advice.do !== "nothing")) {
     out.push({
       id: `breach:${b.id}`, kind: "breach", title: b.advice.title, why: b.what, by: b.by ? { kind: "person", name: b.by } : { kind: "operator", name: "Operator" }, at: b.knownAt, ...(b.state === "open" && { due: b.dueAt }), open: { operation: "listBreaches" },
       actions: b.advice.do === "close" ? [act("close", "Close it", "updateBreach", { id: b.id }, { state: "notNeeded" })] : [],
     });
   }
   const broke = c.tasks.filter((t) => t.waits?.reason === "budget"), money = c.modelsBudget;
-  if (broke.length) {
+  if (broke.length || money.spent.reached) {
     const more = `${money.spent.enough} ${money.currency}`;
     out.push({
       id: `budget:2026-12:all/:${money.monthly}`, kind: "budget", title: "The AI budget for this month is used up",
-      means: `Lea Vogt waits for an answer, and ${broke.length} jobs of the agents wait. With more money this goes on at once, otherwise at the start of next month. Your apps, backups and updates keep running.`,
-      by: { kind: "operator", name: "Operator" }, at: broke[0]!.waits!.since, open: { operation: "getModelsBudget" }, actions: [act("yes", `Raise it to ${more} a month`, "setModelsBudget", {}, { monthly: money.spent.enough })],
+      means: broke.length
+        ? `Lea Vogt waits for an answer, and ${broke.length} jobs of the agents wait. With more money this goes on at once, otherwise at the start of next month. Your apps, backups and updates keep running.`
+        : "The agents answer nobody and repair nothing. With more money they go on at once, otherwise at the start of next month. Your apps, backups and updates keep running.",
+      by: { kind: "operator", name: "Operator" }, at: broke[0]?.waits?.since ?? new Date(Date.now() - 3 * 3600_000).toISOString(), open: { operation: "getModelsBudget" }, actions: [act("yes", `Raise it to ${more} a month`, "setModelsBudget", {}, { monthly: money.spent.enough })],
     });
   }
   const own = c.mail.ownServer;
@@ -141,7 +143,7 @@ export function inbox(c: Cell, role: string, held: () => S["HeldSender"][], refu
   const all = (): S["Inbox"] => {
     const items = waiting(c, role, held(), alerts), off = (i: Item) => (later.get(i.id) ?? "") > new Date().toISOString();
     const now = items.filter((i) => !off(i));
-    return { count: now.length, items: now, later: items.filter(off).map((i) => ({ ...i, later: later.get(i.id)! })), unreached: c.sample ? [] : [{ app: "crm", title: "Eigen CRM" }] };
+    return { count: now.length, items: now, later: items.filter(off).map((i) => ({ ...i, later: later.get(i.id)! })), unreached: c.sample || c.quiet ? [] : [{ app: "crm", title: "Eigen CRM" }] };
   };
   if (a === "inbox" && method === "GET" && !b) return { answer: all() };
   if (a === "apps" && d === "tools" && method === "POST" && b === "erp") {

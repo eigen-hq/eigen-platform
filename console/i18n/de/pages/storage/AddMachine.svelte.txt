@@ -10,8 +10,8 @@ ${big(cap.add.disk)} of disk
 Take a server
   Nimm einen Server
 
-Rented or your own: Ubuntu LTS, in reach of the others.{needs ? ` At least ${needs}.` : ''}
-  Gemietet oder dein eigener, mit Ubuntu LTS. Er muss die anderen Server erreichen können.{needs ? ` Er braucht mindestens ${needs}.` : ''}
+Rented or your own. When you order one, take Ubuntu LTS as its operating system: you pick it from a list there. It has to reach your other machines.{needs ? ` At least ${needs}.` : ''}
+  Gemietet oder dein eigener. Beim Bestellen wählst du aus einer Liste das Betriebssystem: Nimm „Ubuntu LTS“. Der Server muss deine anderen Server erreichen können.{needs ? ` Er braucht mindestens ${needs}.` : ''}
 
 I have one
   Ich habe einen
@@ -28,8 +28,8 @@ making the key
 Run one line on it
   Führ einen Befehl darauf aus
 
-As root. It asks for the key, then loads everything from your cell.
-  Als root. Der Befehl fragt nach dem Schlüssel und lädt dann alles von deiner Plattform.
+Open the server's window for commands, as root: most hosts have a button for it on the server's page, often called Console. Paste the first line and press Enter. When it asks for the key, paste the second one. It stays invisible, and that is right.
+  Öffne das Fenster für Befehle auf dem Server, als „root“. Bei den meisten Anbietern gibt es dafür auf der Seite des Servers einen Knopf, oft „Konsole“. Füg die erste Zeile ein und drück Enter. Fragt er nach dem Schlüssel, füg die zweite ein. Sie bleibt dabei unsichtbar, das ist richtig so.
 
 [word] command
   =

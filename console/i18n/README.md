@@ -51,7 +51,10 @@ Like a colleague who knows IT, takes care of it and tells you about it. Read it 
 | change, approve, approval, decline | Änderung, freigeben (or „Ja sagen“), Freigabe, ablehnen |
 | request | Anfrage |
 | sign in, sign-in, sign out, account | anmelden, Anmeldung, abmelden, Konto |
-| password, one-time password, second factor, passkey | Passwort, Einmalpasswort, zweiter Faktor, Passkey |
+| password, one-time password, passkey | Passwort, Einmalpasswort, Passkey |
+| code from the phone, to connect a phone (never „second factor“; only the evidence for auditors names it in brackets) | Code vom Handy, das Handy verbinden (nie „zweiter Faktor“) |
+| online storage (bucket, access key and secret key only beside the provider's own buttons, each with what it is) | Online-Speicher |
+| my list is old | „Ich hole eine neuere Liste“, nie „veraltet“, wo die Plattform es selbst erledigt |
 | invite, link | Einladung, Link |
 | team, department, group, role, right, access | Team, Abteilung, Gruppe, Rolle, Recht, Zugriff |
 | admin, manager, auditor, viewer | Admin, Leitung, Prüfung, Einblick |
