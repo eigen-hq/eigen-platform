@@ -165,7 +165,7 @@ func TestConsole(t *testing.T) {
 		"asCompanyApp": "controller/ownapps.go.txt", "falseAlarm": "health/malware.go.txt", "hourlyCheck": "health/health.go.txt",
 		"credentials": "controller/deploy", "malicious": "controller/malware.go.txt", "unneeded": "api/room.go.txt",
 		"mayNotRead": "controller/adapted.go.txt", "inviteWent": "api/support.go.txt", "notInGroups": "api/v1alpha1/rules.go.txt",
-		"noRuleFits": "api/v1alpha1/rules.go.txt", "viaAssistant": "api/actions.go.txt",
+		"noRuleFits": "api/v1alpha1/rules.go.txt", "viaAssistant": "common.txt",
 	}
 	all := regexp.MustCompile(`(?m)^  (\w+): /(.+)/(i?),$`).FindAllStringSubmatch(string(src), -1)
 	if len(all) != len(about) {

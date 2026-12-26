@@ -17,7 +17,7 @@ Storage is running short.
   Der Speicher wird knapp.
 
 ${r.pct} % used${Number.isFinite(r.days) ? `, full in ${lasts(r.days)} at this pace` : ""}.
-  ${r.pct} % belegt${Number.isFinite(r.days) ? `, full in ${lasts(r.days)} at this pace` : ""}.
+  ${r.pct} % belegt${Number.isFinite(r.days) ? `, in diesem Tempo in ${lasts(r.days, "in")} voll` : ""}.
 
 The room lasts for years.
   Der Platz reicht noch Jahre.

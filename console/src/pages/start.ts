@@ -6,6 +6,7 @@ import { Whom, personName } from "../lib/who.ts";
 import type { components } from "../lib/api/schema";
 import type { AppState } from "../ds/AppIcon.svelte";
 import type { IconName } from "@cell/ui/icons";
+import { calls } from "../lib/apps.ts";
 import { ended, headline, type Change } from "../lib/change.ts";
 import { initials } from "../lib/team.ts";
 import { what, type Finding } from "../lib/finding.ts";
@@ -22,6 +23,7 @@ import { cleaning } from "./storage/storage.ts";
 import { word, Word } from "../lib/soul.ts";
 import { nextStep, WORDS } from "../lib/setup.ts";
 import { holesSaid } from "../lib/vulns.ts";
+import { providerOf } from "../lib/switchover.ts";
 
 type S = components["schemas"];
 export type Data = {
@@ -89,7 +91,6 @@ export type TileModel = {
 };
 
 
-const title = (d: Data) => (name: string) => d.apps.find((a) => a.name === name)?.title || name;
 const DAY = 864e5;
 const known = (f: Finding) => !f.since.startsWith("0001-");
 // Names of days and months are in the console's language; numbers and times in the reader's.
@@ -110,6 +111,7 @@ export type MarkOf = (a: S["App"]) => Mark | undefined;
 function apps(d: Data, markOf: MarkOf): TileModel {
   const st = d.apps.map((a) => appBadge(a, d.tasks));
   const n = (s: AppState) => st.filter((x) => x === s).length;
+  const say = calls(d.apps);
   const running = d.apps.filter((a, i) => isUp(a) && !st[i]).length;
   const parts = [`${running} running`, n("sleep") && `${n("sleep")} paused`, n("upd") && `${n("upd")} updating`, n("new") && `${n("new")} being set up`, n("work") && `${n("work")} being repaired`, n("need") && `${n("need")} ${n("need") === 1 ? "needs" : "need"} you`].filter(Boolean);
   const working = n("work") || n("new");
@@ -122,12 +124,12 @@ function apps(d: Data, markOf: MarkOf): TileModel {
     caption: d.apps.length ? parts.join(", ") : "None yet",
     state: n("need") ? "bad" : working ? "warn" : undefined,
     flag: n("need") ? "Needs you" : n("work") ? "Agent repairing" : n("new") ? "Agent setting up" : undefined,
-    visual: { kind: "apps", more: Math.max(0, lie.length - fit), apps: lie.slice(0, fit).map(({ a, s }) => ({ title: a.usedFor || a.title || a.name, mark: markOf(a), state: s, href: `/apps/${encodeURIComponent(a.name)}` })) },
+    visual: { kind: "apps", more: Math.max(0, lie.length - fit), apps: lie.slice(0, fit).map(({ a, s }) => ({ title: say.short(a.name), mark: markOf(a), state: s, href: `/apps/${encodeURIComponent(a.name)}` })) },
     peek: {
       wide: true,
       suggest: [
-        ...d.apps.filter((a, i) => st[i] === "need" || st[i] === "work").slice(0, 1).map((a) => `What is wrong with ${a.title || a.name}?`),
-        ...d.apps.filter((a, i) => st[i] === "sleep").slice(0, 1).map((a) => `Why is ${a.title || a.name} paused?`),
+        ...d.apps.filter((a, i) => st[i] === "need" || st[i] === "work").slice(0, 1).map((a) => `What is wrong with ${say.full(a.name)}?`),
+        ...d.apps.filter((a, i) => st[i] === "sleep").slice(0, 1).map((a) => `Why is ${say.said(a.name)} paused?`),
         "Which apps does hardly anyone use?",
         "We need a tool for invoices",
       ].slice(0, 2),
@@ -166,14 +168,14 @@ export function nights(backups: S["Backup"][], now = Date.now(), n = 14, apps?: 
   const first = Math.min(...backups.map((b) => Date.parse(b.createdAt)));
   const by = new Map<string, S["Backup"][]>();
   for (const b of backups) by.set(b.app, [...(by.get(b.app) ?? []), b]);
-  const known = apps && new Map(apps.map((a) => [a.name, a]));
+  const known = apps && new Map(apps.map((a) => [a.name, a])), called = calls(apps ?? []).short;
   const out: { state: NightState; label: string; day: string }[] = [];
   for (let i = n - 1; i >= 0; i--) {
     const day = now - i * DAY;
     if (!Number.isFinite(first) || (day < first && localDay(day) !== localDay(first))) continue;
     const that = backups.filter((b) => localDay(Date.parse(endOf(b))) === localDay(day));
     const how = [...by].filter(([a]) => !known || known.has(a)).map(([a, own]) => ({ a, is: known?.get(a)?.phase === "Paused" && !that.some((b) => b.app === a) ? undefined : went(own, day, real) }));
-    const missing = how.filter((x) => x.is === "out").map((x) => known?.get(x.a)?.title || x.a);
+    const missing = how.filter((x) => x.is === "out").map((x) => called(x.a));
     const state: NightState = !that.some((b) => b.phase === "Completed") ? "miss" : missing.length ? "part" : how.some((x) => x.is === "late") ? "late" : "ok";
     const k = early ? i + 1 : i;
     const when = k === 0 ? "Today" : k === 1 ? "Yesterday" : `${k} days ago`;
@@ -288,7 +290,7 @@ export type Wait = { key: string; lead: Lead; head: string; question: string; su
 /** What waits for you and is no item of the inbox: an app cut off, own
  * changes that do not fit, an AI provider that refuses, the malware scanner, the next step of the setup. Each is answered on its page. */
 export function waits(d: Data, admin: boolean): Wait[] {
-  const t = title(d);
+  const t = calls(d.apps).full;
   const cut = admin ? d.apps.filter((a) => a.cutOff).map((a): Wait => ({
     key: `cut/${a.name}`, lead: { icon: "shield" }, head: "Cut off from the network",
     question: `${t(a.name)} brought a malicious package.`, sub: "It runs, but reaches nothing until the package is gone.", href: "/malware", go: "See what to do",
@@ -316,11 +318,11 @@ export function waits(d: Data, admin: boolean): Wait[] {
     : [];
   // Serious holes whose fix waits for a yes (E-1323): the gap somebody can close with one press.
   const holes = admin ? (d.vulns?.apps ?? []).filter((a) => holesSaid(a.check, a.takesUpdates, a.title).act === "update") : [];
-  const first = holes[0];
+  const first = holes[0], hole = (a: { app: string; title: string }) => (t(a.app) === a.app ? a.title : t(a.app));
   const fix: Wait[] = first
     ? [{
         key: `holes/${holes.map((a) => a.app).join("+")}`, lead: { icon: "bug" }, head: "Protection",
-        question: holes.length === 1 ? `Shall I update ${first.title}?` : `Shall I update ${names(holes.map((a) => a.title))}?`,
+        question: holes.length === 1 ? `Shall I update ${hole(first)}?` : `Shall I update ${names(holes.map(hole))}?`,
         sub: `${holes.length === 1 ? "It has" : "They have"} serious holes that attackers know, and the new version may close them. I make a backup first and go back if it does not work.`,
         href: "/updates", go: "Look and update",
       }]
@@ -330,7 +332,7 @@ export function waits(d: Data, admin: boolean): Wait[] {
   // What costs nothing and helps is said right here; the page behind it does it with one press (E-1330).
   const spare = cleaning(room?.fill ?? null, d.storage);
   const full: Wait[] = admin && room?.short
-    ? [{ key: "storage", lead: { icon: "server" }, head: "Machines and storage", question: `${room.machine ? `The disk of ${machineName(room.machine.name)}` : "The storage"} is ${days < 14 ? `full in about ${plural(Math.max(1, Math.round(days)), "day")}` : `${room.pct} % full`}`, sub: spare ? `${names(spare.apps.map(sentence))} left ${sizeOf(spare.bytes)} behind when removed. Without that, the room lasts ${roomLasts(spare.days) || "for years"}.` : "Then apps can save nothing new. I know what helps.", href: "/storage", go: spare ? "Free the room" : "See what helps", soon: true }]
+    ? [{ key: "storage", lead: { icon: "server" }, head: "Machines and storage", question: `${room.machine ? `The disk of ${machineName(room.machine.name)}` : "The storage"} is ${days < 14 ? `full in about ${plural(Math.max(1, Math.round(days)), "day")}` : `${room.pct} % full`}`, sub: spare ? `${names(spare.apps.map(sentence))} left ${sizeOf(spare.bytes)} behind when removed. Once you delete that, the room lasts ${roomLasts(spare.days) || "for years"}.` : "Then apps can save nothing new. I know what helps.", href: "/storage", go: spare ? "Free the room" : "See what helps", soon: true }]
     : [];
   // The move from the old provider (E-960), where it goes on only with a person: the API says it in their words.
   const m = d.switchover?.move;
@@ -409,11 +411,12 @@ export function since(changes: Change[], last: string, title: (app: string) => s
 export type Down = { key: string; app?: string; name: string; from: number; to?: number; /** The task of the agent that looked into it. */ task?: string };
 /** What was down lately, the newest first, from the record (E-1321). */
 export function downs(d: Data): Down[] {
+  const say = calls(d.apps).said;
   return (d.broke?.actions ?? [])
     .filter((a) => a.action === "noticeOutage")
     .map((a): Down => {
       const [kind, id = ""] = (a.targets[0] ?? "").split("/"), app = kind === "app" ? d.apps.find((x) => x.name === id) : undefined;
-      return { key: a.id, app: app?.name, name: kind === "app" ? app?.title || id : kind === "node" ? `the machine ${machineName(id)}` : "the cell", from: Date.parse(a.startedAt), to: a.endedAt ? Date.parse(a.endedAt) : undefined, task: a.task };
+      return { key: a.id, app: app?.name, name: kind === "app" ? say(id) : kind === "node" ? `the machine ${machineName(id)}` : "the cell", from: Date.parse(a.startedAt), to: a.endedAt ? Date.parse(a.endedAt) : undefined, task: a.task };
     })
     .sort((x, y) => y.from - x.from);
 }
@@ -447,12 +450,15 @@ export function calmly(d: Data, admin: boolean, now = Date.now()): { title?: str
   if (admin && open.length) return { line: open.length === 1 ? "Nothing waits for you. One thing would protect you better." : `Nothing waits for you. ${Word(open.length)} things would protect you better.`, href: "/security", go: "Show me" };
   return { line: "Nothing waits for you." };
 }
-const sentence = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
+export const sentence = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
 
 /** What people come to Start for when nothing is wrong (E-1320): each leads right to where it is done. */
 export type Wish = { key: string; icon: IconName; label: string; href: string };
-export function wishes(admin: boolean, empty = false): Wish[] {
+export function wishes(admin: boolean, empty = false, d?: Pick<Data, "switchover" | "setup">, now = Date.now()): Wish[] {
   if (!admin) return [];
+  // A company comes over in its first months, or once its mail turns out to be at one of them (E-1334): after that the button would only stand in the way.
+  const s = d?.switchover, begun = Date.parse(d?.setup?.startedAt ?? ""), young = !(now - begun > 90 * DAY);
+  const over: Wish[] = s && !s.move && (s.found || young) ? [{ key: "move", icon: "cloud", label: s.found ? `Move here from ${providerOf(s.found).title}` : "Move here from Microsoft or Google", href: "/move" }] : [];
   const add: Wish = { key: "app", icon: "apps", label: "Add an app", href: "/catalog" }, invite: Wish = { key: "invite", icon: "team", label: "Invite someone", href: "/team#invite" };
-  return empty ? [add, invite] : [invite, add, { key: "back", icon: "undo", label: "Bring something back", href: "/backups#back" }, { key: "proof", icon: "shield", label: "Proof for an auditor", href: "/evidence" }];
+  return empty ? [add, invite, ...over] : [invite, add, ...over, { key: "back", icon: "undo", label: "Bring something back", href: "/backups#back" }, { key: "proof", icon: "shield", label: "Proof for an auditor", href: "/evidence" }];
 }

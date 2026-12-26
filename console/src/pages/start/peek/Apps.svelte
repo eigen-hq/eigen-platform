@@ -4,6 +4,7 @@
   import { api, ApiError, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import type { Mark } from "../../../lib/logos";
+  import { calls } from "../../../lib/apps";
   import { plural } from "../../../lib/text";
   import Failure from "../../../lib/ui/Failure.svelte";
   import AppIcon, { STATE_LABEL } from "../../../ds/AppIcon.svelte";
@@ -28,7 +29,10 @@
   }
   $effect(() => void load());
 
-  const name = (a: App) => a.usedFor || a.title || a.name;
+  const say = $derived(calls(d.apps));
+  const name = (a: App) => say.short(a.name);
+  /** Its product's name, where it goes by another. */
+  const also = (a: App) => (a.title && a.title !== name(a) ? a.title : "");
   const states = $derived(d.apps.map((a) => ({ a, s: appBadge(a, d.tasks) })));
   const count = (s: string) => states.filter((x) => x.s === s).length;
   const top = $derived(
@@ -49,7 +53,7 @@
     {#each states as { a, s }, i (a.name)}
       <a class="it" href="/apps/{encodeURIComponent(a.name)}" style:--j={i}>
         <AppIcon title={name(a)} mark={markOf(a)} state={s} size={54} />
-        <span>{name(a)}<small>{a.usedFor && a.title ? a.title : ""}</small></span>
+        <span>{name(a)}<small>{also(a)}</small></span>
       </a>
     {/each}
   </div>
@@ -58,7 +62,7 @@
     {#each states as { a, s } (a.name)}
       <a class="r" href="/apps/{encodeURIComponent(a.name)}">
         <AppIcon title={name(a)} mark={markOf(a)} size={30} />
-        <span class="nm">{name(a)}<small>{[a.usedFor && a.title ? a.title : "", a.runningVersion || a.version].filter(Boolean).join(" ")}</small></span>
+        <span class="nm">{name(a)}<small>{[also(a), a.runningVersion || a.version].filter(Boolean).join(" ")}</small></span>
         <span class="s {s}"><i></i>{STATE_LABEL[s]}</span>
       </a>
     {/each}

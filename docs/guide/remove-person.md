@@ -14,8 +14,8 @@ Before you start: you need an admin role. You cannot remove or lock yourself: an
 ## Remove a person
 
 1. Open Team, `https://console.{{domain}}/team`, and click the person in the org chart or among the cards.
-2. At the top of their sheet, press the button that says they are leaving, such as "Jonas is leaving". The sheet shows what hangs on them: their apps, their mailbox, their computer and the apps they made for themselves.
-3. If they have a mailbox, say what happens to it. Tap a colleague who **reads it on**: it becomes a shared mailbox of the same address, and new mail keeps arriving. **Just keep it** leaves it under Mail, and nobody reads it. **Goes too** deletes the mailbox and its mail with the account.
+2. At the top of their sheet, press the button that says they are leaving, such as "Jonas is leaving". The sheet shows what hangs on them: their apps, their mailbox, their computer and the apps they made for themselves. The end of the month stands under **When**, because most people leave then: tap **Now** to remove them at once.
+3. If they have a mailbox, look at what happens to it. Where it is clear which colleague **reads it on** (the only one who can, or the one who shares the most groups with them), that colleague is chosen already. Tap another one to change it: the mailbox becomes a shared mailbox of the same address, and new mail keeps arriving. **Just keep it** leaves it under Mail, and nobody reads it. **Goes too** deletes the mailbox and its mail with the account.
 4. If they have a computer on Devices, it **Locks itself**: nobody gets into it until you have it back (Guide: Look after everyone's computers). If it is not the company's, press the button that says it is theirs: it leaves the company's list and stays open.
 5. The apps they made for themselves and their assistant go with them, each with its data. To keep one of those apps for the company, press **Keep it for the company** next to it before you go on (see below).
 6. What they made in the apps stays there, with everyone it is shared with. What only they can open is closed for everyone once they are gone, and nobody can move it for them, so they share it first. The sheet names each app where that is for good, such as Passwords: only they can unlock their own part of it, and nobody opens it after them, not even an admin. If they still have something to share, press the button there that gives them a few days, or pick a day under **When**. With a model set up, **Plan the handover with me** goes through it with you. If their address is at a mail service outside the cell, the sheet reminds you to close it there or send its mail on.
@@ -30,8 +30,8 @@ What they read: a page of the cell they still have open says within a minute tha
 Anna's last day is the 31st, or everything of hers should close on Friday at 18:00: say it once, today.
 
 1. Open the same goodbye on their sheet, such as "Anna is leaving".
-2. Under **When**, tap the end of the week or the end of the month, or **Another time** for a day and time of your own. It is your own time, as your browser has it.
-3. Answer the rest as for a removal: who **reads it on**, and which of their apps to keep. Keep an app before the date; on the date it goes with them.
+2. Under **When**, the end of the month is chosen already. Tap the end of the week instead, or **Another time** for a day and time of your own. It is your own time, as your browser has it.
+3. Look at the rest as for a removal: who **reads it on**, and which of their apps to keep. Keep an app before the date; on the date it goes with them.
 4. Press **Set the date**.
 
 Until then nothing changes for them, and they can share what only they can open. Their sheet says when they leave, who set it and in which app nobody opens their own part afterwards, and Team shows them under **Stands out**.

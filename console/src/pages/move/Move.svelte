@@ -104,7 +104,7 @@
   const alone = $derived(m?.people.filter((x) => x.take && x.noInvite) ?? []);
   const dot = $derived(!m || m.stage === "connect" ? "none" : m.trouble || missing || (m.stage === "choose" && m.room?.fits === false) ? "warn" : "");
   const full = (t: string) => (/[.?!]$/.test(t) ? t : `${t}.`);
-  const said = $derived(m && p ? `${m.title} on one side, ${company || "your cell"} on the other. ${kindsOf(m, v!.mail).map((k) => `${k.title}: ${k.note}`).join(". ")}. ${m.copying ? `${m.percent} percent is here.` : ""}` : "");
+  const said = $derived(m && p ? `${m.title} on one side, ${company || "your cell"} on the other. ${kindsOf(m, v!.mail).map((k) => `${k.title}: ${k.note}`).join(". ")}. ${m.copying && m.percent ? `${m.percent} percent is here.` : ""}` : "");
   const busy = $derived(!!doing.busy);
   const chosen = $derived(m ? m.people.filter((x) => x.take).length + m.teams.filter((x) => x.take).length : 0);
 </script>
@@ -134,7 +134,7 @@
       {#each ["start", "give"] as k (k)}{#if doing.tried[k]}<div class="wide1">{@render trouble(k, `letting me in at ${m.title}`)}</div>{/if}{/each}
     {:else}
       <section class="dsec wide pic"><Fence>
-        <Passage from={{ title: m.title, note: m.stage === "done" && !m.stopped ? "no longer needed" : m.stage === "trail" ? "only late mail" : "everyone works there", marks: [{ title: m.title, mark: mark([p!.logo]) }] }} to={{ title: company || "Your cell", note: m.stage === "trail" || (m.stage === "done" && !m.stopped) ? "everyone works here" : m.copying ? "is here already" : "yours" }} loads={m.stage === "look" ? kindsOf(m, v.mail).map((k) => ({ ...k, title: { people: "People", mail: "Mail", dates: "Calendars, contacts", files: "Files" }[k.key], note: "looking …", state: "rest" as const })) : kindsOf(m, v.mail)} percent={m.copying ? m.percent : undefined} done={m.stage === "done" && !m.stopped} label={said} />
+        <Passage from={{ title: m.title, note: m.stage === "done" && !m.stopped ? "no longer needed" : m.stage === "trail" ? "only late mail" : "everyone works there", marks: [{ title: m.title, mark: mark([p!.logo]) }] }} to={{ title: company || "Your cell", note: m.stage === "trail" || (m.stage === "done" && !m.stopped) ? "everyone works here" : m.copying && m.percent ? "is here already" : "yours" }} loads={m.stage === "look" ? kindsOf(m, v.mail).map((k) => ({ ...k, title: { people: "People", mail: "Mail", dates: "Calendars, contacts", files: "Files" }[k.key], note: "looking …", state: "rest" as const })) : kindsOf(m, v.mail)} percent={m.copying ? m.percent : undefined} done={m.stage === "done" && !m.stopped} label={said} />
 
         {#if m.stage === "choose"}
           <div class="go">

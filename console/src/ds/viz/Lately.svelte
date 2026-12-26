@@ -29,7 +29,7 @@
   } = $props();
 
   const H = 92, LINE = 56, EDGE = 6;
-  let cv = $state<HTMLCanvasElement>(), wide = $state(0), drawn: ReturnType<typeof loop> | undefined;
+  let cv = $state<HTMLCanvasElement>(), wide = $state(0), named = $state(0), drawn: ReturnType<typeof loop> | undefined;
   const X = (t: number, w: number) => EDGE + ((t - from) / Math.max(1, now - from)) * (w - EDGE * 2 - 10);
   // A short hole is as wide as a finger all the same: it is what the picture is for.
   const span = (h: Hole, w: number): [number, number] => {
@@ -117,7 +117,7 @@
       {@const [a, b] = span(h, wide)}
       <span class="hole" style:left="{a}px" style:width="{b - a}px" title="{h.name}: {h.says}"></span>
       <!-- One name is read, more would cover each other: the list below says them all. -->
-      {#if i === 0}<span class="name" class:end={a > wide * 0.6} style:left={a > wide * 0.6 ? undefined : `${a}px`} style:right={a > wide * 0.6 ? `${wide - b}px` : undefined}><b>{h.name}</b> {h.says}</span>{/if}
+      {#if i === 0}<span class="name" bind:clientWidth={named} style:left="{Math.max(0, Math.min(a > wide * 0.6 ? b - named : a, wide - named))}px"><b>{h.name}</b> {h.says}</span>{/if}
     {/each}
     {#each marks as m, i (i)}<span class="mark" style:left="{X(m.at, wide)}px" title={m.label}></span>{/each}
     {#each ticks as k (k.x)}<span class="tick" style:left="{k.x}px">{k.says}</span>{/each}
@@ -164,6 +164,9 @@
     pointer-events: none;
   }
   .name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
     top: 2px;
   }
   .name b {

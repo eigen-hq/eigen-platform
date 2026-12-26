@@ -41,7 +41,7 @@
         <circle cx="80" cy="80" r={R} class="bed" />
         {#if percent}<circle cx="80" cy="80" r={R} class="full" stroke="url(#{id}g)" stroke-dasharray="{(LEN * percent) / 100} {LEN}" transform="rotate(-90 80 80)" />{/if}
       </svg>
-      <span class="in">{#if done}<Icon name="check" size={40} />{:else if percent === undefined}<Icon name="home" size={40} />{:else}<b>{percent}<i>%</i></b>{/if}</span>
+      <span class="in">{#if done}<Icon name="check" size={40} />{:else if !percent}<Icon name="home" size={40} />{:else}<b>{percent}<i>%</i></b>{/if}</span>
     </span>
     <span class="w"><b>{to.title}</b><small>{to.note}</small></span>
   </div>

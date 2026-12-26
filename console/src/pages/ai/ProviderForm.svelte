@@ -63,6 +63,9 @@
     offer = null;
   });
 
+  /** The way to the provider is still ahead: its words, the field and the limit come once they were there (E-1334). */
+  const ahead = $derived(!!guide && !went);
+
   const own = $derived(f.provider === "cell");
   // A saved provider at another type or address is asked like a new one.
   const fresh = $derived(!provider || f.provider !== provider.provider || f.baseUrl.trim() !== (provider.baseUrl ?? ""));
@@ -188,13 +191,13 @@
   {#if guide}
     {@const pasted = !!f.apiKey.trim()}
     <ol class="steps">
-      <Step n={1} title="Open {guide.title} and sign in" note="Or make an account there, with your mail address." state={went || pasted ? "done" : "now"} always>
-        <a class="b" href={guide.keys} target="_blank" rel="noreferrer" onclick={() => (went = true)}>Open {guide.title} <span aria-hidden="true">↗</span></a>
+      <Step n={1} title="Open {guide.title} and sign in" note="Or make an account there, with your mail address. You pay {guide.title} for what I use." state={went || pasted ? "done" : "now"} always>
+        <div class="go"><a class="b" class:p={!went && !pasted} href={guide.keys} target="_blank" rel="noreferrer" onclick={() => (went = true)}>Open {guide.title} <span aria-hidden="true">↗</span></a>{#if !went}<button type="button" class="lk" onclick={() => (went = true)}>I have the key already</button>{/if}</div>
       </Step>
-      <Step n={2} title="Press “{guide.press}” and copy the key" note="It shows only once." state={pasted ? "done" : went ? "now" : "later"} always>
-        {#if guide.credit}<p class="pay">You pay {guide.title} for what I use. Without some credit there I stay silent. <a class="lk" href={guide.credit} target="_blank" rel="noreferrer">Add credit ↗</a></p>{/if}
+      <Step n={2} title={went ? `Press “${guide.press}” and copy the key` : "Copy a key there"} note={went ? "It shows only once." : "It lets me think there for you, like a password. I show you what to press once you are there."} state={pasted ? "done" : went ? "now" : "later"}>
+        {#if guide.credit}<p class="pay">Without some credit there I stay silent. <a class="lk" href={guide.credit} target="_blank" rel="noreferrer">Add credit ↗</a></p>{/if}
       </Step>
-      <Step n={3} title="Paste it here" state={pasted ? "now" : "later"} always>
+      <Step n={3} title="Paste it here" state={pasted ? "now" : "later"} always={went}>
         <label><span class="vh">Key</span><input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required autocomplete="new-password" /><small>Stays in the cell. No agent or app sees it.</small></label>
       </Step>
     </ol>
@@ -253,16 +256,16 @@
       {/if}
     </fieldset>
   {/if}
-  {#if limits}
+  {#if limits && !ahead}
     <div class="cap">
       <span><b>At most a month</b><small>{monthly ? `${asks ? "I pause" : "All AI pauses"} there, and you hear before.` : `Nothing stops ${asks ? "me" : "it"} but your account there.`}</small></span>
       <Amount bind:value={monthly} label="At most a month" sign={signOf(currency)} />
     </div>
   {/if}
-  <div class="acts">
+  {#if !ahead}<div class="acts">
     <button class="b p" disabled={!!busy || following}>{busy === "asking" ? (asks ? "Connecting …" : "Asking the provider …") : busy ? "Saving …" : own ? "Save" : !choosing ? (asks ? "Connect" : "See its models") : fresh ? "Use these models" : "Save"}</button>
     {#if onclose}<button type="button" class="b" onclick={onclose}>Cancel</button>{/if}
-  </div>
+  </div>{/if}
   {/if}
 </form>
 
@@ -276,8 +279,14 @@
     padding: 0;
   }
   .steps a.b {
-    justify-self: start;
     text-decoration: none;
+  }
+  .go {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2) var(--s4);
+    font-size: var(--t-sm);
   }
   .pay {
     margin: 0;
