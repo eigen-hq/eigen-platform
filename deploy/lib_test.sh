@@ -2248,6 +2248,10 @@ unset -f apt-get; unset REMOVE_PACKAGES_FILE
 check "cell-remove is a whole program" 0 "$(remove_script | bash -n && echo 0)"
 check "and brings along every function it calls" "" "$(script=$(remove_script)
   for f in $(compgen -A function remove_); do ! grep -qw "$f" <<<"$script" || grep -q "^$f ()" <<<"$script" || echo "$f"; done)"
+# What runs cell-remove from a pod is a unit of the cell itself: named as
+# left behind, a removal that went well would end as one that did not.
+check "cell-remove does not count the units it runs in as left behind" "" "$(grep -rhoE -- '--unit=cell-[a-z-]+' "$(dirname "$0")/base" | sed 's/.*=cell-//' | sort -u | while read -r u; do
+  sed -n 's/.*!~ .^cell-(\(.*\))\\\..*/\1/p' "$(dirname "$0")/remove.sh" | tr '|' '\n' | grep -qx "$u" || echo "$u"; done)"
 # Every file node.sh puts on a machine is one cell-remove takes off: a new
 # one without a line in remove_paths fails here, not first on a machine.
 uncovered=$(grep -oE '^ *put +"?/[^ "$]+' "$(dirname "$0")/node.sh" | sed -E 's/^ *put +"?//' | sort -u | while read -r f; do

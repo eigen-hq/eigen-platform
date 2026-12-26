@@ -61,6 +61,7 @@ now=$(kc -n cell-system get configmap cell-format -o jsonpath='{.data.format}')
 kc -n cell-system patch configmap cell-format --type merge -p "{\"data\":{\"format\":\"$((now - 1))\"}}" >/dev/null
 [ "$(person ask POST /v0/end '{"stays":"data","domain":"'"$domain"'"}' | field ordered.stays)" = data ] || fail "the order was not taken"
 within 15 "the cell does not stop" stopped
+! journalctl -u cell-end --no-pager | grep 'Not everything went' -A 5 || fail "the removal from the console did not end well"
 off
 log "1. the installation brings it back"
 back

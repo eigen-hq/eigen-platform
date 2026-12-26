@@ -143,6 +143,8 @@ def attempt(who, otp):
 def sign_in():
     with open(file) as f:
         who = json.load(f)
+    # Keycloak takes each code once, and arrive has just used one.
+    time.sleep(31 - time.time() % 30)
     right = code(who["secret"], time.time())
     for what, person, otp in (("code", who, "%06d" % ((int(right) + 1) % 1000000)), ("password", dict(who, password="not-" + who["password"]), right)):
         token, refused = attempt(person, otp)

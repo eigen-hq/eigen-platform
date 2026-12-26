@@ -115,7 +115,7 @@ remove_leftovers() {
   for f in rpcbind.service rpcbind.socket; do [ "$(readlink "$root/etc/systemd/system/$f" 2>/dev/null)" = /dev/null ] && echo "masked $f"; done
   [ -z "$root" ] || return 0
   # Not the units that run node.sh or this: they end by themselves.
-  systemctl list-units --all --plain --no-legend 'cell-*' 'k3s*' 2>/dev/null | awk '$1 !~ /^cell-(leave|node-update)\./ {print "unit " $1}'
+  systemctl list-units --all --plain --no-legend 'cell-*' 'k3s*' 2>/dev/null | awk '$1 !~ /^cell-(leave|node-update|end)\./ {print "unit " $1}'
   nft list tables 2>/dev/null | awk '$3 ~ /^cell_(relay|conns|services)$/ {print "firewall table " $2 " " $3}'
   { iptables-save; ip6tables-save; } 2>/dev/null | grep -Eq -- '-j (KUBE-|CNI-|FLANNEL)|^:(KUBE-|CNI-|FLANNEL)' && echo "firewall rules of Kubernetes"
   ip -o link show 2>/dev/null | awk -F': ' '$2 ~ /^(cni0|flannel|kube-)/ {sub(/@.*/, "", $2); print "network link " $2}'
