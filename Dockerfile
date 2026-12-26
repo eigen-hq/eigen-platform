@@ -17,6 +17,9 @@ COPY docs/problems.md /src/docs/problems.md
 # The mock's capability list and the words of the first setup come from the Go
 # source (E-464, E-680).
 COPY internal/capability/capability.go internal/capability/company.go /src/internal/capability/
+# The check compares what a yes says with the words the platform has for it
+# (E-1282).
+COPY internal/say/deeds /src/internal/say/deeds
 COPY console ./
 RUN npm run build
 # The license and notice files of every package the console ships (E-551);
