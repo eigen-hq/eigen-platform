@@ -70,7 +70,7 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 type changeView struct {
 	// Undoes is the change this one takes back: its reason says so too, but
 	// in the reader's language.
-	Undoes string `json:"undoes,omitempty"`
+	Undoes    string        `json:"undoes,omitempty"`
 	Name      string        `json:"name"`
 	App       string        `json:"app"`
 	Action    string        `json:"action"`
