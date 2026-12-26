@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"regexp"
 	"strconv"
+	"strings"
 	"sync"
 )
 
@@ -49,8 +50,8 @@ type Conversation struct {
 	// Notes are the agent's messages after the task since the model's last
 	// turn.
 	Notes []string
-	// Last is the last user message, and Since counts the model's answers
-	// after it.
+	// Last is the last thing somebody said, and Since counts the model's
+	// answers after it.
 	Last  string
 	Since int
 	// Turn counts the model's earlier answers.
@@ -275,7 +276,11 @@ func (m *Model) answer(r *http.Request, script Script) (map[string]any, request,
 			}
 		case "user":
 			c.Files = append(c.Files, files...)
-			c.Last, c.Since = text, 0
+			// The clock the agent puts at the end is no word of somebody (E-945).
+			if !strings.HasPrefix(text, "Their clock shows ") {
+				c.Last = text
+			}
+			c.Since = 0
 			if c.Task == "" {
 				c.Task = text
 			} else {

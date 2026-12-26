@@ -367,7 +367,7 @@ func placeJob(place, image, root, placeRoot string, now time.Time, keepDays int)
 // somewhere else.
 func placeInvalid(q cell.TargetRequest, name, title, where string, target *corev1.Secret) error {
 	if q.Type != cell.TargetS3 {
-		return cell.Unfit("This kind of storage cannot hold a second copy | Only an S3 bucket can. | Choose a bucket. | raw: type s3")
+		return cell.Unfit("This kind of storage cannot hold a second copy | Only online storage of the kind called S3 can. | Choose one of those. | raw: type s3")
 	}
 	if err := cell.CheckPlace(name, title); err != nil {
 		return err

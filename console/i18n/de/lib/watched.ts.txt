@@ -25,8 +25,8 @@ What apps bring along
 ${plural(bad, "app")} with malware
   ${plural(bad, "App", "Apps")} mit Schadsoftware
 
-Old list
-  Alte Liste
+I am renewing my list
+  Ich erneuere meine Liste
 
 ${compared(m).toLocaleString("en")} packages
   ${compared(m).toLocaleString("de-DE")} Pakete

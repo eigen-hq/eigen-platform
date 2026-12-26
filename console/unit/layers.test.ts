@@ -1,7 +1,7 @@
 // Unit checks of the Security and Updates pages' counting, run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { head, layers, names, signInsSaid, type Parts } from "../src/lib/layers.ts";
+import { gaps, head, layers, mendingSaid, names, signInsSaid, type Parts } from "../src/lib/layers.ts";
 import { behind, neverRan, releases, runsIn, stuck, timeline } from "../src/lib/updates.ts";
 import type { components } from "../src/lib/api/schema";
 
@@ -18,13 +18,13 @@ test("layers count people with an account, and a locked or machine account is no
   const ls = layers(parts);
   assert.deepEqual(ls.map((l) => [l.key, l.done]), [["second", false], ["edge", true], ["files", true]]);
   assert.equal(ls[0]!.value, "1 of 3");
-  assert.equal(ls[0]!.gap, "Lea and Paul have no second factor.");
+  assert.equal(ls[0]!.gap, "Lea and Paul sign in with a password alone.");
   assert.equal(ls[1]!.value, "3 caught today");
 });
 
 test("the head says protected with one gap, asks for a decision first, and never claims what it could not read", () => {
   const ls = layers(parts);
-  assert.deepEqual(head(ls, 0), { title: "You are protected.", sub: "Lea and Paul have no second factor.", dot: "" });
+  assert.deepEqual(head(ls, 0), { title: "You are protected.", sub: "Lea and Paul sign in with a password alone.", dot: "" });
   assert.equal(head(ls, 1).title, "I could not check everything.");
   const cut = layers({ ...parts, sensor: { machines: 2, watched: 2, alerts: [{ state: "cut" } as S["Alert"]] } });
   assert.equal(head(cut, 1).title, "Something needs your decision.");
@@ -43,6 +43,20 @@ test("on the first day, what comes by itself is no gap", () => {
   assert.deepEqual(ls.map((l) => [l.key, l.done, !!l.coming]), [["second", true, false], ["edge", true, false], ["files", true, false], ["packages", false, true]]);
   assert.equal(ls[0]!.value, "1 of 1");
   assert.deepEqual(head(ls, 0), { title: "You are protected.", sub: "3 of 4 layers are closed. Packages joins by itself within a day.", dot: "" });
+});
+
+test("what the platform closes by itself is no gap for a person (E-1323)", () => {
+  const ls = layers({
+    ...parts,
+    security: { ...parts.security!, noSecondFactor: [] },
+    malware: { index: { entries: 9, stale: true, refreshed: "2026-12-01T00:00:00Z" }, apps: [] } as unknown as S["Malware"],
+    sensor: { machines: 2, watched: 1, alerts: [] },
+  });
+  assert.deepEqual(ls.filter((l) => l.mine).map((l) => l.key), ["sensor", "packages"]);
+  assert.deepEqual(gaps(ls), []);
+  assert.equal(mendingSaid(ls), "I am closing two small gaps myself.");
+  assert.equal(head(ls, 0).dot, "");
+  assert.equal(gaps(layers(parts)).length, 1);
 });
 
 test("names stay short", () => {

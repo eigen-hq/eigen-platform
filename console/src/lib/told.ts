@@ -168,7 +168,7 @@ export const TOLD: Record<string, string> = {
   lockUser: "lock {on}",
   unlockUser: "unlock {on}",
   endSessions: "sign {on} out everywhere",
-  resetSecondFactor: "reset the second factor of {on}",
+  resetSecondFactor: "disconnect the lost phone of {on}",
   replacePassword: "make the old password of {on} useless",
   createMailbox: "give {on} a mailbox",
   removeMailbox: "delete the mailbox of {on}",

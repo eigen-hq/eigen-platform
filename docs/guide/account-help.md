@@ -38,15 +38,15 @@ Note: a new link alone does not do this, and neither does "Forgot your password?
 
 With the old phone at hand they need nobody: in their Settings, under **How you sign in**, they press **New phone**, scan the code with the new one and take the old one out (Guide: How people sign in). Only a phone that is gone is yours to reset.
 
-## Reset a lost second factor
+## Their phone is lost
 
-1. On their sheet, press **Lost it** under **Second factor**.
+1. On their sheet, press **Lost it** under **Code from the phone**.
 2. Press **Remove it** to confirm.
 3. Make sure the new invite reaches them: by mail, or hand over the one-time password the sheet shows.
 
-Result: they choose a new password with the invite. When the cell requires a second factor, they set up a new authenticator app at their next sign-in.
+Result: they choose a new password with the invite. When the cell asks for a code from the phone (a second factor), they connect the new phone at their next sign-in.
 
-Note: this also ends their password, app passwords, sessions and mail passwords, because without a device the sign-in would skip the second factor. The invite is their only way back in.
+Note: this also ends their password, app passwords, sessions and mail passwords, because without a device the sign-in would skip the code. The invite is their only way back in.
 
 ## Unlock an account
 
@@ -66,15 +66,15 @@ Until then their open page says that the account is locked for now and which adm
 - The invite is refused for a locked account: unlock them, then send the invite.
 - The link in the invite mail does not work: it ran out after 7 days, or a newer invite replaced it. The person's sheet shows **Invitation ran out** with the day; press **Send the link again**. Who sent it and when stands under **Show for technicians**. An invite that waits shows **Invitation waits** the same way, and the person is marked invited on Team until they sign in. To take an invite back, press **Withdraw** there: someone who never signed in has nothing to keep, so the account goes with it, and you can invite them again any time.
 - A right password is refused: ten wrong tries may have blocked the sign-in for a while. Wait.
-- The code from the authenticator app is refused: the phone's clock may be off. Or reset the second factor.
+- The code from the authenticator app is refused: the phone's clock may be off. Or disconnect the phone as above.
 - The new password is refused: it is shorter than the cell's password length, or equal to the username (Guide: Set the sign-in rules).
 - Signing in loops back to the sign-in page: the person has no account, or it is locked or removed. Check Team.
 - The console says "Something went wrong": press **Sign in again**.
 
 ## Details
 
-- You cannot unlock, sign out or reset the second factor of yourself, a machine account, an agent's account or a superuser: another admin does it.
-- A person with no authenticator device shows "missing" under **Second factor**, or "at the next sign-in" when the cell requires one, with no **Lost it**: there is nothing to reset.
+- You cannot unlock, sign out or disconnect the phone of yourself, a machine account, an agent's account or a superuser: another admin does it.
+- A person with no authenticator device shows "missing" under **Code from the phone**, or "at the next sign-in" when the cell requires one, with no **Lost it**: there is nothing to reset.
 - **Change name or mail address** saves only what you changed, so two admins editing one person do not undo each other. An empty email takes the address away. With a mailbox on the cell, their mail goes there from then on; without one, apps know the person by an address the cell gives them, `firstname.lastname@{{domain}}`, and nobody mails them. Either way, invites then show a one-time password.
 - If the mail server does not answer at that moment, their mail passwords end once it does. Until then Team shows the person under **Stands out** with "mail still open".
-- Every one of these steps is in the audit log (Guide: Read the audit log). A reset of a second factor also mails the other admins, and the person themselves: "Your second step to sign in was reset by" and your name.
+- Every one of these steps is in the audit log (Guide: Read the audit log). A phone disconnected this way also mails the other admins, and the person themselves: "Your second step to sign in was reset by" and your name.

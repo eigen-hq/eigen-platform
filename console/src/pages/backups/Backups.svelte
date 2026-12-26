@@ -243,7 +243,7 @@
       failing && { key: `target/${target.recheck?.at.slice(0, 10)}`, say: `No backup gets to ${kindTitle(target)}.`, why: `${causeOf(target, target.recheck?.message)} New backups wait until then.`, yes: "Open the target", open: () => (sheet = "target") },
       !!p && { key: `late/${p.name}/${p.late}`, say: `The copy to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}.`, why: `${p.copy?.state === "failed" && p.copy.message ? `${sentenceOf(plainOf(p.copy.message))} ` : ""}${oneFewer}`, yes: "Fix it with me", open: () => ask.open(`The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.added)}. Look up why, and fix it with me.`, "Backups", true) },
       !failing && !!gap && { key: `sheet/${target.sheet?.at ?? ""}`, ...gap, run: async () => (await takeSheet(), { said: KEEP }) },
-      target.configured && !failing && !(target.places ?? []).length && { key: "second", say: "All copies lie in one place.", why: "If that provider fails or locks you out, every copy is gone.", yes: "Add a place", open: () => openPlace("") },
+      target.configured && !failing && !(target.places ?? []).length && { key: "second", say: "All copies lie in one place.", why: "If the company that keeps them fails or closes your account, every copy is gone.", yes: "Add a place", open: () => openPlace("") },
     ];
   });
 

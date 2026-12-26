@@ -1,7 +1,9 @@
 <script lang="ts">
-  // Start (E-552): the one answer to "is everything fine?", what waits for
-  // you as cards you answer right there, then a tile per area, each one
-  // statement and one picture with the detail a click deeper.
+  // Start (E-552, E-1320): who comes here asks one of four things, and the
+  // page answers in that order. Do I have to do something? The headline, then
+  // cards answered right there. I need something: the row of wishes. What
+  // happened? The news. Is all well? A tile per area with the detail a click
+  // deeper.
   import { api, ApiError, must, signedIn } from "../lib/api/client";
   import { initials } from "../lib/team";
   import type { components } from "../lib/api/schema";
@@ -11,7 +13,6 @@
   import { follow } from "../lib/live";
   import { logoKeys, mark } from "../lib/logos";
   import { visit } from "../lib/visit";
-  import { task } from "../lib/task";
   import { layers, type Parts } from "../lib/layers";
   import { behind } from "../lib/updates";
   import { machineName, plural } from "../lib/text";
@@ -31,32 +32,23 @@
   import Tile from "../ds/Tile.svelte";
   import TileWait from "../ds/TileWait.svelte";
   import Waiting from "../ds/page/Waiting.svelte";
-  import Address from "../ds/viz/Address.svelte";
   import Arcs from "../ds/viz/Arcs.svelte";
   import Tank from "../ds/viz/Tank.svelte";
-  import Cylinders from "../ds/viz/Cylinders.svelte";
   import { arrived } from "@cell/ui/keyboard";
-  import MiniCloud from "../ds/viz/MiniCloud.svelte";
-  import MiniMap from "../ds/viz/MiniMap.svelte";
-  import Faces from "../ds/viz/Faces.svelte";
   import Nights from "../ds/viz/Nights.svelte";
   import Spark from "../ds/viz/Spark.svelte";
-  import Piles from "../ds/viz/Piles.svelte";
   import { word, Word } from "../lib/soul";
   import Asked from "../ds/talk/Asked.svelte";
   import { stepSays } from "../ds/talk/proposal";
   import { lastRead, unread, type Rounds } from "../lib/rounds";
-  import { inOrder, named, OUTLINE, since, tiles, waits, type Card, type Data, type Row, type TileModel, type Wait } from "./start";
+  import { calmly, inOrder, named, OUTLINE, since, tiles, waits, wishes, type Card, type Data, type Row, type TileModel, type Wait } from "./start";
+  import News from "./start/News.svelte";
   import Peek from "./start/Peek.svelte";
   import PeekApps from "./start/peek/Apps.svelte";
-  import PeekAddr from "./start/peek/Addr.svelte";
   import PeekAi from "./start/peek/Ai.svelte";
   import PeekBackup from "./start/peek/Backup.svelte";
-  import PeekDb from "./start/peek/Db.svelte";
-  import PeekLog from "./start/peek/Log.svelte";
   import PeekSec from "./start/peek/Sec.svelte";
   import PeekStore from "./start/peek/Store.svelte";
-  import PeekTeam from "./start/peek/Team.svelte";
 
   let { admin, role, onnavigate }: { admin: boolean; cell: string; role: Role; onnavigate: (href: string) => void } = $props();
   const oversees = $derived(admin || role === "auditor");
@@ -80,14 +72,8 @@
   const SEEN = `cell.start.seen.${user}`;
   const before = sessionStorage.getItem(SEEN) ?? localStorage.getItem(SEEN) ?? "";
   sessionStorage.setItem(SEEN, before);
-  let last = $state(before);
-  // Once read, the line steps back for the usual one, as a colleague says it once.
+  // All that was changed since then, opened from the news.
   let happened = $state<ReturnType<typeof since>>(null);
-  function tell() {
-    happened = seen;
-    last = new Date().toISOString();
-    sessionStorage.setItem(SEEN, last);
-  }
 
   // The letter of the agent's last round (E-891): one line until it is read.
   const letter = $derived(unread((d as { rounds?: Rounds } | null)?.rounds, lastRead(user)));
@@ -129,18 +115,15 @@
         ["target", admin, () => from.GET("/v0/backup-target")],
         ["gaps", true, () => from.GET("/v0/backup-gaps")],
         ["users", oversees, () => from.GET("/v0/users")],
-        ["agents", admin, () => from.GET("/v0/agents")],
-        ["databases", admin, () => from.GET("/v0/databases")],
         ["capacity", true, () => from.GET("/v0/capacity")],
         ["spend", admin, () => from.GET("/v0/models/spend")],
         ["budget", admin, () => from.GET("/v0/models/budget")],
         ["security", oversees, () => from.GET("/v0/security")],
-        ["mail", admin, () => from.GET("/v0/mail")],
-        ["graph", true, () => from.GET("/v0/context/graph")],
         ["tasks", admin, () => from.GET("/v0/tasks")],
         ["setup", admin, () => from.GET("/v0/setup")],
         ["switchover", admin, () => from.GET("/v0/switchover")],
         ["todos", admin, () => from.GET("/v0/todos")],
+        ["broke", admin, () => from.GET("/v0/actions", { params: { query: { broke: true, since: new Date(Date.now() - 7 * 864e5).toISOString() } } })],
         ["rounds", admin, () => from.GET("/v0/rounds")],
         ["nodes", true, () => from.GET("/v0/nodes")],
         ["quarantine", oversees, () => from.GET("/v0/quarantine")],
@@ -203,8 +186,10 @@
 
   const title = (app: string) => d?.apps.find((a) => a.name === app)?.title || app || "the cell";
   const markOf = (a: components["schemas"]["App"]) => mark(logoKeys(a));
-  const model = $derived(d ? tiles({ ...d, tasks: d.tasks && ask.atWork(d.tasks) }, admin, markOf) : []);
+  const model = $derived(d ? tiles({ ...d, tasks: d.tasks && ask.atWork(d.tasks) }, markOf) : []);
   // The overview as it will be: a tile still read shows its name and a light at work.
+  /** As many apps as two rows hold on a phone, beside the place that counts the rest. */
+  const FEW = 7;
   const FIRST = [{ title: "Vaultwarden", logo: "vaultwarden" }, { title: "Paperless-ngx", logo: "paperless-ngx" }, { title: "Nextcloud", logo: "nextcloud" }];
   const grid = $derived.by(() => {
     const at = new Map(model.map((t) => [t.key, t]));
@@ -212,8 +197,8 @@
     return all.map((o) => ({ o, t: at.get(o.key) }));
   });
   // Fewer tiles, as for someone who sees less, fill three columns where four would leave holes.
-  const units = $derived(grid.reduce((sum, { o }) => sum + (o.kind === "apps" ? 4 : o.kind === "door" ? 2 : 1), 0));
-  const three = $derived(units % 4 !== 0 && units % 3 === 0 && grid.filter(({ o }) => o.kind === "door").length < 2);
+  const units = $derived(grid.reduce((sum, { o }) => sum + (o.kind === "apps" ? 4 : 1), 0));
+  const three = $derived(units % 4 !== 0 && units % 3 === 0);
   const peekOf = (key: string) => {
     const t = model.find((x) => x.key === key);
     if (t?.peek) open = { t, at: tileTop };
@@ -226,8 +211,6 @@
     d && inbox.read ? hero(d.apps, d.changes, title, d.findings?.problems.length ?? 0, planned[0] && { machine: planned[0].machine, apps: planned[0].apps, line: planned[0].line }, inbox.items.filter((i) => i.kind !== "change").length + others.filter((w) => !w.key.startsWith("cut/")).length, ask.brain) : null,
   );
   const answer = $derived(told?.lines ?? null);
-  // In a calm cell, what happened since the last visit comes first.
-  const seen = $derived(d && told?.mood === "good" && last ? since(d.changes, last, title) : null);
   // By the clock of the person's device; the name as the team list has it, else from the username.
   const first = $derived.by(() => {
     const full = d?.users?.find((u) => u.username === user)?.name.trim();
@@ -278,14 +261,20 @@
   const putOff = $derived(inbox.later.length);
   // An agent repairs an app that is down: it says so, and the person need not do anything.
   const fixing = $derived(d ? working.find((t) => d!.apps.some((a) => a.name === t.app && isDown(a))) : undefined);
+  // What is worth saying though nothing waits. Not before everything is read: a headline that changes its mind is worse than a late one.
+  const calm = $derived(d && settled && told?.well ? calmly(d, admin) : null);
   // The answer: what needs the person, in their words, when nothing is broken.
   const lines = $derived.by((): [string, string] | null => {
     if (!answer) return null;
     if (told?.empty && !admin) return [answer[0], "An admin adds the first app."];
-    if (!told?.well || !cards.length) return answer;
+    if (!told?.well) return answer;
+    if (!settled) return null;
+    if (!cards.length) return calm ? [calm.title ?? answer[0], calm.line] : answer;
     if (!waiting) return ["All done.", "Thanks."];
-    return [`${Word(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.`, "Everything else runs."];
+    // Something was down and runs again: that is said beside what waits, too.
+    return [`${Word(waiting)} ${waiting === 1 ? "thing needs" : "things need"} you.`, calm?.title ? calm.line : d!.apps.length ? "Everything else runs." : "Everything else is ready."];
   });
+  const wants = $derived(d && settled ? wishes(admin, !d.apps.length) : []);
   const changeOf = (i: Item) => (i.kind === "change" ? d?.changes.find((c) => `change:${c.name}` === i.id) : undefined);
   const todoOf = (i: Item) => (i.kind === "todo" ? d?.todos?.find((t) => `todo:${t.task}:${t.id}` === i.id) : undefined);
   const nameOf = (username: string) => d?.users?.find((u) => u.username === username)?.name || username;
@@ -433,20 +422,15 @@
   {:else if v.kind === "apps"}
     <div class="capps">
       {#each v.apps as a, i (i)}
-        <a class="ca" href={a.href} style:--j={i} onclick={(e) => e.stopPropagation()} title={a.title}><AppIcon title={a.title} mark={a.mark} state={a.state} /><span>{a.title}</span></a>
+        <a class="ca" class:far={i >= FEW && v.apps.length + v.more > FEW + 1} href={a.href} style:--j={i} onclick={(e) => e.stopPropagation()} title={a.title}><AppIcon title={a.title} mark={a.mark} state={a.state} /><span>{a.title}</span></a>
       {/each}
-      {#if v.more}<a class="ca" href="/apps" onclick={(e) => e.stopPropagation()} aria-label="{v.more} more apps"><span class="cmo">+{v.more}</span><span>more</span></a>{/if}
+      {#if v.apps.length + v.more > FEW + 1}{@const more = v.apps.length + v.more - FEW}<a class="ca few" href="/apps" onclick={(e) => e.stopPropagation()} aria-label="{more} more apps"><span class="cmo">+{more}</span><span>more</span></a>{/if}
+      {#if v.more}<a class="ca far" href="/apps" onclick={(e) => e.stopPropagation()} aria-label="{v.more} more apps"><span class="cmo">+{v.more}</span><span>more</span></a>{/if}
     </div>
   {:else if v.kind === "nights"}<Nights nights={v.nights} />
   {:else if v.kind === "arcs"}<Arcs layers={v.layers} />
-  {:else if v.kind === "faces"}<Faces people={v.people} agents={v.agents} />
   {:else if v.kind === "bar"}<Tank pct={v.pct} bad={v.bad} label={v.label} />
-  {:else if v.kind === "spark"}<Spark sofar={v.sofar} days={v.days} budget={v.budget} label={v.label} />
-  {:else if v.kind === "addr"}<Address first={v.first} more={v.more} />
-  {:else if v.kind === "cyl"}<Cylinders items={v.items} label={v.label} />
-  {:else if v.kind === "week"}<Piles small days={v.days.map((x) => ({ when: x.title, note: `${x.agents} by agents, ${x.people} by people`, up: x.agents + x.people, plain: x.people }))} label={v.label} />
-  {:else if v.kind === "map"}<MiniMap apps={v.apps} services={v.services} links={v.links} />
-  {:else if v.kind === "graph"}<MiniCloud graph={v.graph} markOf={(g) => { const a = d?.apps.find((x) => x.name === g); return a ? markOf(a) : mark([g]); }} />{/if}
+  {:else if v.kind === "spark"}<Spark sofar={v.sofar} days={v.days} budget={v.budget} label={v.label} />{/if}
 {/snippet}
 
 <div class="head">
@@ -466,26 +450,14 @@
     {:else}
       <div class="sub">
         {#if cards.length && !waiting}<Mascot mood="wink" size={28} />{:else}<span class="sdot" class:bad={bad || waiting > 0}></span>{/if}
-        <span class="hst">{seen ? seen.line : lines[1]}
-          {#if seen}<button class="lk" onclick={tell}>What happened? ›</button>
-          {:else if waiting > SHOWN}<button class="lk" onclick={() => (all = true)}>{plural(waiting - SHOWN, "more waits", "more wait")} in the list ›</button>
+        <span class="hst">{lines[1]}
+          {#if waiting > SHOWN}<button class="lk" onclick={() => (all = true)}>{plural(waiting - SHOWN, "more waits", "more wait")} in the list ›</button>
+          {:else if calm?.href && !cards.length}<a class="lk" href={calm.href}>{calm.go} ›</a>
           {:else if putOff && !forward}<button class="lk" onclick={() => (all = true)}>{Word(putOff)} {putOff === 1 ? "waits" : "wait"} for later ›</button>
           {:else if forward?.href}<a class="lk" href={forward.href}>{forward.label} ›</a>
           {:else if forward?.tile}<button class="lk" onclick={() => peekOf(forward.tile!)}>{forward.label} ›</button>{/if}
         </span>
       </div>
-      {#if letter}
-        <div class="sub">
-          <Mascot mood="happy" size={28} />
-          <span class="hst"><span class="agentv">{letter.line}</span> <a class="lk" href="/agents/{encodeURIComponent(letter.task)}">Read my letter ›</a></span>
-        </div>
-      {/if}
-      {#if working.length}
-        <div class="sub">
-          <Mascot mood="think" size={28} ring />
-          <span class="hst"><span class="agentv">{task(working[0]!, title(working[0]!.app))}</span>{#if working.length > 1}<span class="more">{`, and ${plural(working.length - 1, "more thing", "more things")}`}</span>{/if}</span>
-        </div>
-      {/if}
     {/if}
     {#if inbox.quiet.length}<p class="missed">{inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "does" : "do"} not answer right now, so what waits there is missing here.</p>{/if}
     {#if missed.length}<p class="missed">I could not read everything just now. What is missing comes back by itself. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
@@ -606,6 +578,15 @@
   </div>
 {/if}
 
+{#if wants.length}
+  <nav class="wish" aria-label="What would you like to do?">
+    {#each wants as w (w.key)}<a class="b" href={w.href}><Icon name={w.icon} size={15} />{w.label}</a>{/each}
+    {#if ask.can}<button class="b" onclick={() => ask.open()}><Icon name="chat" size={15} />Something else</button>{/if}
+  </nav>
+{/if}
+
+{#if d && settled && d.apps.length}<News {d} last={before} {letter} {working} {title} {markOf} onall={(h) => (happened = h)} />{/if}
+
 {#if !d && !failed}<Waiting height={440} />{/if}
 {#if d}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -623,7 +604,7 @@
         state={t.state}
         flag={t.flag}
         kind={t.kind}
-        wide={!three && units % 4 === 3 && t.key === "log"}
+        wide={!three && units % 4 === 3 && i === grid.length - 1}
         index={i}
         onopen={() => (t.peek ? (open = { t, at: tileTop }) : t.page && go(t.page))}
         corner={t.key === "apps" && admin ? add : undefined}
@@ -659,19 +640,15 @@
       {#if t.key === "apps"}<PeekApps d={data} {admin} {markOf} />
       {:else if t.key === "backup"}<PeekBackup d={data} {t} />
       {:else if t.key === "sec" && t.visual.kind === "arcs"}<PeekSec {t} layers={t.visual.layers} />
-      {:else if t.key === "team"}<PeekTeam d={data} {say} />
       {:else if t.key === "store"}<PeekStore d={data} {title} />
-      {:else if t.key === "ai"}<PeekAi d={data} {title} />
-      {:else if t.key === "addr"}<PeekAddr d={data} {markOf} />
-      {:else if t.key === "db"}<PeekDb d={data} {markOf} />
-      {:else if t.key === "log"}<PeekLog d={data} {title} />{/if}
+      {:else if t.key === "ai"}<PeekAi d={data} {title} />{/if}
     {/snippet}
   </Peek>
 {/if}
 
 {#if happened}
   {@const h = happened}
-  <Sheet title="Since you were last here" icon="log" page="/changes" onclose={() => (happened = null)}>
+  <Sheet title="What was changed" icon="log" page="/changes" onclose={() => (happened = null)}>
     <p class="says">{h.says}</p>
     {#each h.rows as r, i (i)}
       {#if r.section && r.section !== h.rows[i - 1]?.section}<h3 class="shd">{r.section}</h3>{/if}
@@ -726,9 +703,6 @@
     color: var(--mute);
     letter-spacing: var(--tr-s);
     line-height: 1.2;
-  }
-  .sub + .sub {
-    margin-top: var(--s2);
   }
   .sub {
     display: flex;
@@ -793,8 +767,25 @@
   .cgrid.three {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  :global(.news) + .cgrid,
   .ctodos + .cgrid {
     margin-top: var(--s3);
+  }
+  /* What people come for, one press away. */
+  .wish {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    padding: 0 var(--pad);
+    margin: var(--s5) 0 var(--s5);
+  }
+  .wish .b {
+    height: 36px;
+    padding: 0 14px;
+    gap: 8px;
+    font-size: var(--t-sm);
+    font-weight: 500;
+    animation: rise 0.3s var(--ease) both;
   }
   .missed {
     margin: var(--s3) 0 0;
@@ -1021,6 +1012,9 @@
     gap: var(--s4) var(--s2);
     padding-top: var(--s5);
   }
+  .ca.few {
+    display: none;
+  }
   /* No app yet: the places wait, with what others start with. */
   .cnone {
     flex: 1;
@@ -1170,6 +1164,12 @@
     .cgrid {
       grid-auto-rows: auto;
     }
+    .ca.far {
+      display: none;
+    }
+    .ca.few {
+      display: flex;
+    }
     .btns {
       padding-left: 0;
     }
@@ -1192,6 +1192,7 @@
   @media (max-width: 720px) {
     .head,
     .ctodos,
+    .wish,
     .cgrid {
       padding-left: var(--s4);
       padding-right: var(--s4);

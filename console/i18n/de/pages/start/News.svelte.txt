@@ -1,0 +1,50 @@
+down for ${lasted(x.to - x.from)}
+  ${lasted(x.to - x.from)} ausgefallen
+
+is down
+  ist ausgefallen
+
+Since you were last here
+  Seit du zuletzt hier warst
+
+nothing was down
+  nichts ist ausgefallen
+
+[plural] backup
+  Backup|Backups
+
+[plural] change
+  Änderung|Änderungen
+
+What happened
+  Was passiert ist
+
+${big(x.name)} was down for ${lasted(x.to - x.from)}
+  ${big(x.name)} war ${lasted(x.to - x.from)} ausgefallen
+
+${big(x.name)} is down
+  ${big(x.name)} ist ausgefallen
+
+${big(spanned(x, now))}. It runs again.
+  ${big(spanned(x, now))}. Jetzt läuft alles wieder.
+
+For ${lasted(now - x.from)} so far.
+  Schon ${lasted(now - x.from)}.
+
+more outage
+  weiterer Ausfall|weitere Ausfälle
+
+All of them are in the list of what happened.
+  Alle stehen in der Liste der Änderungen.
+
+I am at it right now, and at ${plural(working.length - 1, "more thing", "more things")}.
+  Ich bin gerade dabei und an ${plural(working.length - 1, "weiteren Sache", "weiteren Sachen")}.
+
+I am at it right now.
+  Ich bin gerade dabei.
+
+Read my letter
+  Meinen Brief lesen
+
+Nothing broke, and nothing was changed. It just ran.
+  Nichts ist ausgefallen, und nichts wurde geändert. Es lief einfach.

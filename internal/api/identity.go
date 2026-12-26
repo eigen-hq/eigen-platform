@@ -48,7 +48,7 @@ var identityRefusals = []struct {
 	{keycloak.ErrSuperuser, http.StatusForbidden, "This account cannot be changed here | It holds the highest rights over the sign-in itself. | Change it in the sign-in service, under Apps."},
 	{keycloak.ErrInvalidName, http.StatusBadRequest, "This name does not work | It has characters nobody can see. | Type it again instead of pasting it."},
 	{keycloak.ErrNotPerson, http.StatusBadRequest, "This account belongs to a program | Only people can do this. | Pick a person (listUsers)"},
-	{keycloak.ErrPerson, http.StatusBadRequest, "People have no app password for this | They sign in with their own password and second factor. | Make an account for the program instead."},
+	{keycloak.ErrPerson, http.StatusBadRequest, "People have no app password for this | They sign in with their own password and a code from their phone. | Make an account for the program instead."},
 	{keycloak.ErrWeakPassword, http.StatusBadRequest, "This password is too short | Someone could guess it. | Take a longer one; three or four words are easy to remember."},
 	{keycloak.ErrReserved, http.StatusConflict, "This name is reserved | The platform needs it itself. | Pick another one."},
 	{keycloak.ErrExists, http.StatusConflict, "This name is taken | There is one of this name already. | Pick another one."},

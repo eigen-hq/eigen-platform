@@ -33,7 +33,7 @@ const MEANS: [RegExp, string][] = [
   // How it went, and who did it.
   [starts("ausgefallen|ausf[aä]ll|ausfiel|kaputt|abgestürzt|abst[uü]rz|störung|vorf[aä]ll|angriff|angegriffen|nicht erreichbar|down|offline"), "outage"],
   [starts("fehlgeschl|fehlschl|fehler|schief|daneben|gescheitert|scheiter|misslungen|zurückgenommen|nicht (?:\\S+ )?(?:geklappt|funktioniert|gegangen|gelungen|gelaufen|durch)"), "failed"],
-  [starts("sicherheit|admin[ -]?recht|zweite[nrm]? faktor|(?:neue[rn]?|zum|als) admin|admin geworden"), "security"],
+  [starts("sicherheit|admin[ -]?recht|zweite[nrm]? faktor|codes? vom handy|(?:verlorene|neue)[sn]? handy|(?:neue[rn]?|zum|als) admin|admin geworden"), "security"],
   [starts("agent"), "agents"],
   [starts("plattform|von selbst|von allein|automatisch"), "platform"],
   [starts("server (?:hinzugefügt|dazu|aufgenommen|entfernt|herausgenommen)"), "machines added"],

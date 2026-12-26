@@ -4,11 +4,11 @@ the copy ran longer than {@placeLimit} and was stopped; the next one goes on whe
 This kind of storage cannot hold a second copy
   Auf dieser Art von Speicher geht keine zweite Kopie
 
-Only an S3 bucket can.
-  Das geht nur in einem S3-Bucket.
+Only online storage of the kind called S3 can.
+  Das geht nur in einem Online-Speicher der Art „S3“.
 
-Choose a bucket.
-  Wähle einen Bucket.
+Choose one of those.
+  Nimm so einen.
 
 Your backups are already there
   Dort liegen deine Backups schon

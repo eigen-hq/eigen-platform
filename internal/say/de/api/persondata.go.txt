@@ -94,8 +94,8 @@ Last sign-in
 Password set
   Passwort gesetzt
 
-Second factor
-  Zweiter Faktor
+Code from the phone
+  Code vom Handy
 
 Assistant with access
   Assistent mit Zugriff

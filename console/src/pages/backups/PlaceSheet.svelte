@@ -159,9 +159,9 @@
       <label>Region, optional<input bind:value={otherRegion} autocomplete="off" spellcheck="false" placeholder="us-east-1" /></label>
       {#if plain}<label class="pick"><input type="checkbox" bind:checked={privateNetwork} />It is on our own network, on purpose: plain http to a private address</label>{/if}
     {/if}
-    <label>Bucket<input bind:value={bucket} required autocomplete="off" spellcheck="false" placeholder="cell-copies" /></label>
-    <label>Access key<input bind:value={accessKey} required autocomplete="off" spellcheck="false" /></label>
-    <label>Secret key<input type="password" bind:value={secretKey} required autocomplete="new-password" /></label>
+    <label>Bucket (the folder there)<input bind:value={bucket} required autocomplete="off" spellcheck="false" placeholder="cell-copies" /></label>
+    <label>Access key (like a user name)<input bind:value={accessKey} required autocomplete="off" spellcheck="false" /></label>
+    <label>Secret key (like a password)<input type="password" bind:value={secretKey} required autocomplete="new-password" /></label>
     <div class="send"><button class="b p" disabled={busy || !title.trim()}>{busy ? "Asking …" : "Check and add"}</button></div>
   </form>
 {/if}

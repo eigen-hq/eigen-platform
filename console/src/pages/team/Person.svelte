@@ -131,7 +131,7 @@
   const resetFactor = () =>
     act("factor", async () => {
       const r = must(await api.DELETE("/v0/users/{name}/authenticators", p()));
-      if (!r.removed) return `${first} had no second factor.${later(r.mailRevoking)}`;
+      if (!r.removed) return `${first} had no phone connected.${later(r.mailRevoking)}`;
       // The password ended with the devices: a new link is the way back.
       return invite(`${plural(r.removed, "device")} removed.${later(r.mailRevoking)} `);
     });
@@ -316,7 +316,7 @@
           {@render door("lock", "Password", u.lastLogin ? "set" : "not yet", u.lastLogin ? "" : "off", pw)}
         {/if}
         {#snippet fa()}{#if admin && !self && !noFactor && u.lastLogin}<button class="b sm" disabled={!!busy} onclick={() => (confirm = "factor")}>Lost it</button>{/if}{/snippet}
-        {@render door("phone", "Second factor", noFactor ? (d.policy?.secondFactorRequired ? "at the next sign-in" : "missing") : u.lastLogin ? "set" : "not yet", noFactor ? "warn" : u.lastLogin ? "" : "off", fa)}
+        {@render door("phone", "Code from the phone", noFactor ? (d.policy?.secondFactorRequired ? "at the next sign-in" : "missing") : u.lastLogin ? "set" : "not yet", noFactor ? "warn" : u.lastLogin ? "" : "off", fa)}
         {#snippet se()}{#if admin && !self && u.lastLogin}<button class="b sm" disabled={!!busy} onclick={signOut}>Sign out everywhere</button>{/if}{/snippet}
         {@render door("login", "Signed in", u.lastLogin ? ago(u.lastLogin) : "never yet", u.lastLogin ? (stands.some((m) => m.kind === "away") ? "warn" : "") : "off", se)}
         {#snippet ma()}{#if admin}<button class="b sm" disabled={!!busy} onclick={() => (edit = { name: u.name, email: u.email ?? "" })}>{u.email ? "Change" : "Add"}</button>{/if}{/snippet}
