@@ -30,7 +30,7 @@
         ? `postponed${u.postponed?.by ? ` by ${byWhom(u.postponed.by)}` : ""}${u.postponed?.reason ? `, ${u.postponed.reason}` : ""}; comes ${u.runsAt ? runsIn(u.runsAt) : "later"}`
         : u.state === "holds"
           ? "held at its version: it waits for you"
-          : "rolled back once: it waits for you";
+          : "it went back from it before: it waits for you";
   const updateNow = (u: Pending) =>
     act.run("update", async () => {
       const c = must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: u.app } }, body: { patch: { version: u.to }, reason: `update to ${u.to} from an agent's answer in the console` } }));

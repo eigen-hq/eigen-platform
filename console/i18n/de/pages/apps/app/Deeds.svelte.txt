@@ -1,0 +1,20 @@
+What would you like to do?
+  Was möchtest du tun?
+
+Start
+  Start
+
+Open
+  Öffnen
+
+Give access
+  Zugriff geben
+
+Log
+  =
+
+A restart is on its way
+  Ein Neustart ist unterwegs
+
+It is away for a moment. Its data and settings stay.
+  Sie ist einen Moment weg. Daten und Einstellungen bleiben.

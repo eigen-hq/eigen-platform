@@ -13,7 +13,7 @@ Before you start: you need an admin role. The app that uses the other one needs 
 
 ## Let an app use another
 
-1. Open the app that should use the other one from Apps, `https://console.{{domain}}/apps`, and under **People** press **In people's names**.
+1. Open the app that should use the other one from Apps, `https://console.{{domain}}/apps`, and under **How one gets in** press **Acts in people's names**.
 2. Press **Let it use another app**.
 3. Pick the app, and pick the groups to allow it for. A department brings its teams with it. If you pick no group, it works for everyone who may open both apps.
 4. Press **Save**. The change under Changes, `https://console.{{domain}}/changes`, says which app it uses and for whom.
@@ -27,11 +27,11 @@ You can also ask Ops on the page of the app that should use the other one, in yo
 ## See who reaches an app's data
 
 - On In and out, `https://console.{{domain}}/in-and-out`, press the app. Under **Who can open it**, each app that reaches it for people is listed, with the groups.
-- On the app's own page, **In people's names** lists the apps that use it.
+- On the app's own page, **Acts in people's names** lists the apps that use it.
 
 ## Take it away
 
-1. Open the page of the app that uses the other one, and open **In people's names** under **People**.
+1. Open the page of the app that uses the other one, and open **Acts in people's names** under **How one gets in**.
 2. Press **Take away** next to the other app.
 
 Result: from the moment the change runs, the cell refuses the app any call to the other app. People keep using both apps as before.

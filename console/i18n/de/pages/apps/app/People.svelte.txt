@@ -40,9 +40,6 @@ Requests to {s.title} through its address on each of the last seven days
 Goes after {until}, unless it is opened.
   Wird sie nicht geöffnet, verschwindet sie nach dem {until}.
 
-In people's names{s.links ? `: ${plural(s.links, "link")}` : ""}
-  Im Namen von Menschen{s.links ? `: ${plural(s.links, "Verbindung", "Verbindungen")}` : ""}
-
 Others can use it then, after an admin's OK
   Dann können auch andere sie nutzen, sobald ein Admin Ja sagt
 

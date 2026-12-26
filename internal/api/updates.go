@@ -63,7 +63,7 @@ type pendingUpdate struct {
 	To    string `json:"to"`
 	// State: window (it takes it by itself in the update window), postponed
 	// (an admin moved it), holds (the app holds its version), wentBack (this
-	// version rolled back once, so it waits for a person) or noBackup (it
+	// version rolled back or a person undid it, so it waits for one) or noBackup (it
 	// comes by itself once the cell has a place for backups, E-910).
 	State string `json:"state"`
 	// RunsAt is when the operator may start it, for window and postponed:
@@ -113,9 +113,7 @@ func (s *Server) pendingUpdates(ctx context.Context, now time.Time, only string)
 		case held:
 			u.State = "holds"
 		case !cell.UpdateDue(a, e.Spec.Version, changes.Items):
-			if !slices.ContainsFunc(changes.Items, func(c cellv1.ChangeRequest) bool {
-				return c.Spec.App == a.Name && c.Status.Phase == cellv1.RunRolledBack && c.Labels[cell.LabelUpdateTo] == e.Spec.Version
-			}) {
+			if !cell.WentBack(a, e.Spec.Version, changes.Items) {
 				continue // another change is under way; the changes show it
 			}
 			u.State = "wentBack"

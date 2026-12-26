@@ -41,13 +41,13 @@ Press the agent in the bottom right corner of the console and write what you nee
 
 The cell takes over the way the app hands its first admin in. The app's page tells admins, and the owner of a personal app, how to sign in.
 
-1. Open the app's page from Apps. While its setup is not done, how to sign in shows at the top. Later, press **Admin password** under the app in its picture, or **Sign-in** beside it.
+1. Open the app's page from Apps. While its setup is not done, how to sign in shows at the top. Later, press **Sign in as its admin** under **How one gets in**.
 2. Press **Show** to read the value it names, or **Copy** to copy it.
 3. Open the app and sign in. If the page names the app's well-known default password, change it in the app at once.
 
 ## Get back in when the admin password is lost
 
-1. Open the app's page from Apps and press **Admin password** in its picture.
+1. Open the app's page from Apps and press **Sign in as its admin** under **How one gets in**.
 2. Press **Make a new one** and confirm. The new password shows there in a moment; the old one stops working. Everyone who used the old one needs the new one.
 3. Press **Copy**, open the app and sign in with the login it names.
 
@@ -57,10 +57,13 @@ If it says **Ask the agent** instead, nobody told the cell yet how this app sets
 
 Press an app on Apps, `https://console.{{domain}}/apps`. Its page says first how it is, then what waits for you about it. Below:
 
-- The picture of the app and what belongs to it: who goes in, what it needs in your house, such as sign-in, storage and a database, and the ways outside, dashed. Press any part to see it or change it.
+- A bar with what people come for: **Open**, **Give access**, **Bring something back**, **Log**, **Settings** and **Restart**. While it is paused, **Start** stands there.
+- **Version**: what it runs, the way back to the one before, and what happens with new ones. An app you build has **Get the newest from its source** there.
 - **Something wrong with** the app? Say it the way you noticed it, and the agent looks.
-- One card for each question: **People** (who uses it, who may), **How you get there** (its address, phone, computer, who gets in from where), **Version**, **Backup and data**, **Protection**, **My notes** (what the agent learned and promised about it) and **When you no longer need it**.
-- **Show for technicians** at the end: what runs in it, with logs, events, use over time, its setup and its source.
+- **People** (who uses it, who may) and **Backup and data**.
+- Everything one looks up or sets now and then, as rows that say how it stands: **How one gets in**, **How it is set up**, **Protection** and **Data and workings**. Press a row to see it or change it. **What belongs to it** draws the app with all it needs and the ways outside.
+- **When you no longer need it**: pause or remove it.
+- **Show for technicians** at the end: each container with its memory and its log, and what the cell knows of it.
 
 Managers, auditors and viewers see the same page with what their role may read, and no buttons they cannot use.
 
@@ -68,9 +71,8 @@ Managers, auditors and viewers see the same page with what their role may read, 
 
 Apps and catalog cards show what an app is for above the product's name, such as "Passwords" above Vaultwarden. The catalog gives each app a short word. For your own app, or to use your company's word:
 
-1. Open the app's page and find **My notes**.
-2. Press the note with its short name, or the one that asks "What do people call it?". Admins only.
-3. Under **What people call it**, type one or two words and press **Save**. Leave it empty and press **Take the name back** to return to what its jobs say.
+1. Open the app's page and press **What people call it** under **How it is set up**. Admins only.
+2. Type one or two words and press **Save**. Leave it empty and press **Take the name back** to return to what its jobs say.
 
 Result: the apps page shows your word above the product's name. It is a label: the app is not touched.
 
@@ -106,7 +108,7 @@ Result: everyone the app's access names can open it (Guide: Choose who can open 
 
 Some apps use keys of other services, such as a stock photo service's API key. You keep them in the console, not in each app.
 
-1. Open the app's page from Apps, and in the picture of what belongs to it, press **Keys**. It lists each key the app reads, what it is for, and whether it is set.
+1. Open the app's page from Apps, and under **How it is set up** press **Keys**. It lists each key the app reads, what it is for, and whether it is set.
 2. Press **Enter key**, or **Replace** for one that is set, paste the key and press **Save**.
 
 Result: the app restarts with it within a minute. The key goes straight into the cell: no page and no agent reads it back. To stop using an optional key, press **Replace**, then **Take it away**.
@@ -114,8 +116,8 @@ Result: the app restarts with it within a minute. The key goes straight into the
 ## Good to know
 
 - Some of what an app uses is optional: mail, a relay for calls, a key. On a cell that cannot give it yet, such as one without a mail server of its own, the app runs without it. Its page says what it runs without, in words, and not as a fault. Once the cell has it, the app gets it by itself, with no reinstall. Mail is in Guide: Set up the cell's mail.
-- How people sign in to an app is set when you install it. **Its setup**, under **Show for technicians** on its page, shows it but does not change it: to change it, remove the app and install it again.
-- To give a running app another password, key or access, open **Its setup**, press **Change** beside **Settings and secrets**, then **Add a secret**, and enter its name and value. **Make it a secret** beside a setting hides one that is there; it keeps its value until you enter a new one. A setting can be read by everyone who sees the setup, a secret by nobody.
+- How people sign in to an app is set when you install it. **Settings**, at the top of its page, shows it but does not change it: to change it, remove the app and install it again.
+- To give a running app another password, key or access, press **Settings** at the top of its page, then **Change** beside **Settings and secrets**, then **Add a secret**, and enter its name and value. **Make it a secret** beside a setting hides one that is there; it keeps its value until you enter a new one. A setting can be read by everyone who sees the setup, a secret by nobody.
 - An app named like an earlier app that left data behind takes that data over. The change says so and counts as high risk, so look at it before you accept it.
 
 ## If it does not work

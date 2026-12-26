@@ -54,7 +54,7 @@ Its own database, cache, bucket and folders need no question: they belong to the
 
 ## Give it what the cell has
 
-Press **Show for technicians** at the end of the app's page, then **Its setup**. It switches on what your app needs from the cell:
+Press **Settings** at the top of the app's page. It switches on what your app needs from the cell:
 
 - Its own, as much as you like: a database, a cache, a bucket and folders. They are made for this app, only it reads them, and they go when it goes.
 - Shared, within your limit: the company's **AI models**. An admin sets once what each person's own apps may spend a month. The deploy asks you before an app uses them, and the app's page shows what is used. While no admin has set a limit, the switch is off and says so.
@@ -62,7 +62,7 @@ Press **Show for technicians** at the end of the app's page, then **Its setup**.
 
 ## Keep it, or let it go
 
-A personal app you have not opened for 14 days is removed with its data. On day 10 you get a mail saying when. To keep the app, just open it; there is no Keep button. To remove it earlier, press **Remove it and its data** under **When you no longer need it** on its page, or on **Your own apps** press **Remove** under it and confirm. It goes at once, with its data.
+A personal app you have not opened for 14 days is removed with its data. On day 10 you get a mail saying when. To keep the app, just open it; there is no Keep button. To remove it earlier, press **Remove and delete** under **When you no longer need it** on its page, or on **Your own apps** press **Remove** under it and confirm. It goes at once, with its data.
 
 ## Work on a copy of company data
 
@@ -80,7 +80,7 @@ Good to know: the copy is of the last backup, not of this minute. It comes as Po
 
 When your app has a database, you can look into its data with a program on your own laptop, such as DBeaver, TablePlus or Excel.
 
-1. On the app's page, in the picture of what belongs to it, press **Database**, then **Open to a program**.
+1. On the app's page, under **Data and workings**, press **Database**, then **Open to a program**.
 2. Name the program, such as `dbeaver`, and pick **May change data** only if it should write.
 3. Press **Open**. Pick your program's tab and copy what it shows. Copy the password now: it is never shown again.
 

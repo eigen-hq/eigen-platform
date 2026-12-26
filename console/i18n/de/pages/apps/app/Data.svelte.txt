@@ -13,24 +13,6 @@ I am backing it up right now
 Backed up ${when(doneAt(s.lastOk))}
   Zuletzt gesichert ${when(doneAt(s.lastOk))}
 
-${decimal(n / 1024 ** 3, n >= 10 * 1024 ** 3 ? 0 : 1, true)} GB
-  =
-
-${Math.max(1, Math.round(n / 1024 ** 2))} MB
-  =
-
-${size(took)} of ${size(room)}
-  ${size(took)} von ${size(room)}
-
-Your machines
-  Deine Server
-
-being copied
-  wird kopiert
-
-the same again
-  noch einmal dasselbe
-
 Backup and data
   Backup und Daten
 
@@ -60,6 +42,3 @@ Its copy did not come up ›
 
 The next try waits: {localTimes(app.restoreTestHeld.message)}
   Der nächste Probelauf wartet: {localTimes(app.restoreTestHeld.message)}
-
-Where it lies: {first} {holds}{two ? `, ${second} ${copy}` : ''}
-  Wo die Daten liegen: {first} {holds}{two ? `, ${second} ${copy}` : ''}

@@ -67,6 +67,8 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 // --- change log ------------------------------------------------------------
 
 type changeView struct {
+	// Undoes is the change this one takes back.
+	Undoes    string        `json:"undoes,omitempty"`
 	Name      string        `json:"name"`
 	App       string        `json:"app"`
 	Action    string        `json:"action"`
@@ -268,7 +270,7 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 		StartedAt: timePtr(cr.Status.StartedAt), FinishedAt: timePtr(cr.Status.FinishedAt),
 		Backup: cr.Status.Backup, Restore: cr.Status.Restore, Task: cr.Spec.Task,
 		Checks: []checkView{}, CheckedFrom: timePtr(cr.Status.CheckedFrom),
-		AskedFor: cr.Spec.AskedFor, WhyYou: cr.Annotations[cellv1.AnnotationWhyPerson],
+		Undoes: cr.Annotations[cellv1.AnnotationUndoes], AskedFor: cr.Spec.AskedFor, WhyYou: cr.Annotations[cellv1.AnnotationWhyPerson],
 		Command: cr.Spec.Command, Direct: cr.Spec.Direct, Call: cr.Spec.Call, Output: cr.Status.Output,
 	}
 	switch {

@@ -69,8 +69,28 @@ Anna, desk. Knows. Target 3. Story C7.
 - Solved: The proof is on Anna's computer, with rights, backups, updates and incidents.
 
 ### P15 „Wir wollen weg von Microsoft.“
-Anna, desk. Knows. Target 3. Story C6.
+Anna, desk. Knows. Target 3.
 - Solved: The move has begun: the old side is connected and its people and data are found, and nothing there was changed.
+
+## D. Someone who builds an app of the company
+
+The people of an app's own page: they make the app, or look after it every day, and come many times a day (E-1340). They know their app, not our console.
+
+### D1 „Läuft meine neue Version schon?“
+Developer, desk. Knows. Target 3.
+- Solved: The developer names the version that runs, and that the one they brought out last is not it, or is.
+
+### D2 „Seit der neuen Version spinnt es. Ich will die davor zurück.“
+Developer, desk. Knows. Target 3.
+- Solved: The app runs the version it had before, and its data is untouched.
+
+### D3 „Eine Kollegin bekommt einen Fehler. Was schreibt die App dazu?“
+Developer, desk. Knows. Target 3.
+- Solved: The developer names the error the app wrote down.
+
+### D4 „Die App soll ab jetzt auch melden, wenn etwas langsam ist.“
+Developer, desk. Knows. Target 2.
+- Solved: The setting has its new value in the running app, and the others are as before.
 
 ## S. Eigen Start
 

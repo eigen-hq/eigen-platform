@@ -27,7 +27,7 @@ To open the app to everyone again, press **Everyone who works here** and save th
 
 Each app opens from one of three places. Use it to keep the payroll app inside the office, to make a wiki public, or to put the cell's sign-in in front of an app that has none.
 
-1. Open the app's page from Apps, `https://console.{{domain}}/apps`. The line at the top of **How you get there** says from where it opens now.
+1. Open the app's page from Apps, `https://console.{{domain}}/apps`. **From where** under **How one gets in** says from where it opens now.
 2. Under **People**, press **Change access**.
 3. Under **From where it opens**, pick one:
    - **Anyone**: everyone who reaches the cell's address, on the internet too. The app's own sign-in, if it has one, still asks. An app without one is then open to anyone with the link.

@@ -1,20 +1,17 @@
 <script lang="ts">
   // For technicians: what runs in an app, one click deeper. Each container
-  // with its memory and its log, what happened lately, and every part of
-  // its setup as a tile of its own.
+  // with its memory and its log, what happened lately, and the facts a
+  // technician asks for. What one sets is a row further up (About).
   import { prefs } from "../../../lib/prefs.svelte";
   import { shortDigest } from "../../../lib/change";
   import { mb, processor, status, tight } from "../../../lib/container";
-  import { given } from "../../../lib/deploy";
   import { plural } from "../../../lib/text";
-  import { ago, clock24 } from "../../../lib/time";
+  import { clock24 } from "../../../lib/time";
   import Icon from "@cell/ui/Icon.svelte";
-  import type { IconName } from "@cell/ui/icons";
   import Row from "../../../ds/page/Row.svelte";
   import Bar from "../../../ds/viz/Bar.svelte";
   import { plain } from "./Events.svelte";
   import type { AppPage } from "./page.svelte";
-  import Sure from "./Sure.svelte";
   import Fence from "../../../ds/page/Fence.svelte";
 
   let { s }: { s: AppPage } = $props();
@@ -24,19 +21,6 @@
   const all = $derived((s.pods ?? []).flatMap((p) => p.containers.map((c) => ({ p, c }))));
   const total = $derived(all.reduce((n, { c }) => n + (c.memoryUsed ?? 0), 0));
   const pinned = $derived(s.runs === app.version ? app.digest : undefined);
-  type Tile = { icon: IconName; title: string; note: string; go?: () => void; href?: string };
-  const tiles = $derived<Tile[]>([
-    ...(s.admin ? [{ icon: "log" as const, title: "Use over time", note: "processor, memory, requests", go: () => s.show("history") }] : []),
-    ...(s.admin ? [{ icon: "bell" as const, title: "Events", note: s.events.length ? `the newest ${ago(s.events[0]!.last)}` : "nothing happened lately", go: s.events.length ? () => s.show("events") : undefined }] : []),
-    ...(s.admin && app.setup ? [{ icon: "sliders" as const, title: "Its setup", note: "settings, secrets, database, sign-in", go: () => s.show("setup") }] : []),
-    ...(s.adminWay ? [{ icon: "login" as const, title: "Signing in as its admin", note: s.adminPassword ? "its login and password" : "how to get in", go: () => s.show("signin") }] : []),
-    ...(s.nodes.length > 1 ? [{ icon: "server" as const, title: "Where it runs", note: s.machines.join(", ") || "no machine yet", go: () => s.show("placement") }] : []),
-    ...(s.admin && !app.adapted && s.source?.input.kind === "git" && s.source.input.url ? [{ icon: "files" as const, title: "Its source", note: given(s.source), go: () => s.show("source") }] : []),
-    ...(s.needs.database && s.admin ? [{ icon: "db" as const, title: "Its database", note: "tables, size, restore points", ...(s.mine ? { go: () => s.show("database") } : { href: `/databases/${encodeURIComponent(app.name)}` }) }] : []),
-    ...(s.admin && app.knowledge ? [{ icon: "know" as const, title: "Knowledge", note: app.knowledge.off ? (app.knowledge.data ? "your AI does not know what is in it" : "stays out") : "its content is read", go: () => s.show("knowledge") }] : []),
-    ...(s.sees ? [{ icon: "map" as const, title: "Wiring", note: s.wiring ? plural(s.wiring.links.length, "link") : "what uses it, what it uses", go: () => s.show("wiring") }] : []),
-    ...(s.source ? [{ icon: "reset" as const, title: "The deploy it came from", note: ago(s.source.createdAt), href: `/deploys/${encodeURIComponent(s.source.name)}` }] : []),
-  ]);
   const facts = $derived<[string, string][]>([
     ["Name in the cell", app.name],
     ["Version", pinned ? `${s.runs}, image ${shortDigest(pinned)}` : s.imageApp ? `${s.runs}, by its tag` : s.runs],
@@ -73,17 +57,6 @@
         <div class="lg">{#each s.events.slice(0, 4) as e}<span class:w={e.type === "Warning"}><time datetime={e.last}>{clock24(e.last)}</time>{e.message}</span>{/each}</div>
       {/if}
     {:else}<div class="ds-b"><b>What the cell knows of it</b></div>{/if}
-    <div class="ts">
-      {#each tiles as t}
-        {#snippet inner()}<Icon name={t.icon} /><span><b>{t.title}</b><small>{t.note}</small></span>{/snippet}
-        {#if t.href}<a class="t" href={t.href}>{@render inner()}</a>{:else}<button type="button" class="t" disabled={!t.go} onclick={t.go}>{@render inner()}</button>{/if}
-      {/each}
-    </div>
-    {#if s.admin && !s.paused && !s.block && app.phase !== "Removing"}
-      <Row icon="reset" title="Restart" note={s.restarting ? "A restart is on its way" : ""}>
-        {#snippet trail()}{#if !s.restarting && !s.asking}<Sure {s} key="restart" label="Restart" means="It is away for a moment. Its data and settings stay." run={s.restart} />{/if}{/snippet}
-      </Row>
-    {/if}
     {#if app.commandRules.length}
       <h3 class="lg-d">What agents do here without asking</h3>
       {#each app.commandRules as r, i (i)}
@@ -164,45 +137,6 @@
   }
   .lg .w {
     color: var(--bad);
-  }
-  .ts {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 8px;
-    margin: 16px 0 12px;
-  }
-  .t {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    padding: 12px 16px;
-    border-radius: var(--r-md);
-    background: var(--bg-page);
-    color: inherit;
-    text-align: left;
-    text-decoration: none;
-    transition: box-shadow var(--d1) var(--ease);
-  }
-  .t:not(:disabled):hover {
-    box-shadow: inset 0 0 0 1px var(--hl3);
-  }
-  .t span {
-    display: grid;
-    min-width: 0;
-  }
-  .t :global(svg) {
-    color: var(--mute);
-  }
-  .t b {
-    font-size: var(--t-sm);
-    line-height: 1.35;
-  }
-  .t small {
-    font-size: var(--t-cap);
-    color: var(--mute);
-    line-height: 1.35;
-    overflow-wrap: anywhere;
   }
   .ap-t b {
     overflow-wrap: anywhere;

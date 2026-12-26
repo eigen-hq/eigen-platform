@@ -391,7 +391,7 @@ func (n *needed) appNeeds(cr *cellv1.ChangeRequest) bool {
 		}
 	}
 	// What the catalog asked or tried does not come again.
-	for _, l := range []string{cell.LabelUpdateForm, cell.LabelNewRights, cell.LabelUpdateTo} {
+	for _, l := range []string{cell.LabelUpdateForm, cell.LabelNewRights, cell.LabelUpdateTo, cell.LabelUndone} {
 		if cr.Labels[l] != "" && (l != cell.LabelUpdateTo || cr.Status.Phase == cellv1.RunRolledBack) {
 			stays = n.newest(l+"/"+name, 3) || stays
 		}
