@@ -150,6 +150,9 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 - Changed what a person meets? Run its story too (`make stories RUN=B1`), or `make smoke` when it has none: two minutes, on your computer, with a whole cell (`docs/testing.md`). A new promise starts with a line in `docs/stories.md`.
 - When the work is done, commit, open the pull request and merge it into `main` yourself.
 - The real test happens when the user deploys `main` to the VPS. The nightly review catches the rest, and we fix what turns up then.
+- **What turns up becomes a test (E-1326).** A bug found on the test cell, in a review or by a test person is fixed together with the test that would have caught it, at the lowest place in `docs/testing.md` that can show it; the test fails without the fix. Only a real machine shows it: a line in `test/e2e` or `test/outage.sh`. No test is possible or worth it: the pull request says why in one sentence.
+- **Who builds does not judge what is risky (E-1326).** `make check` names it: larger changes to rights and yeses, sign-in, deleting and restoring, the installer and updates, and to what cells store. Then one agent with a fresh context reads the diff before the merge. It gets the aim and the diff, not your reasoning, and one task: break it, and prove each finding by a failing test or the exact way there. One round, no second; fix what is proven, then merge. Nothing else gets a review (E-701).
+- **Stop when nothing moves (E-1326).** Every wait has an end and a limit, set before it starts. Two looks without news: stop waiting, find out whether the other side still lives, then go on or report. The same way failed three times: take another or report, never a fourth try. Whoever starts a helper tells it when to stop, and stops it when what it was for is over. An idle agent is not free: each look sends its whole conversation again.
 
 ## Architecture guardrails
 

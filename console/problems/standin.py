@@ -10,6 +10,7 @@ import hashlib, json, os, sys, time, urllib.error, urllib.request
 
 CONTROL, HERE = os.environ["WORLD_CONTROL"], os.path.dirname(os.path.abspath(__file__))
 SHOWN, ACTIVE = os.path.join(HERE, "shown.json"), os.path.join(HERE, "active")
+WAIT = int(os.environ.get("STANDIN_WAIT", 540))
 web = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
@@ -69,7 +70,7 @@ def main():
         except urllib.error.HTTPError as e:
             sys.exit(e.read().decode())
         return
-    until, busy = time.time() + 540, time.time()
+    until, busy = time.time() + WAIT, time.time()
     while time.time() < until:
         if os.listdir(ACTIVE):
             busy = time.time()
@@ -83,7 +84,11 @@ def main():
             show(waiting[0])
             return
         time.sleep(0.5)
-    print("Nothing yet. Call denk again.")
+    # Runs that ask nothing for so long are mostly broken off, and their mark in ACTIVE stays. Waiting on
+    # costs the whole conversation of who waits, each time (E-1326).
+    if os.path.exists(SHOWN):
+        os.remove(SHOWN)
+    print(f"END: nobody asked for {WAIT // 60} minutes. Still marked as running: {', '.join(sorted(os.listdir(ACTIVE)))}.")
 
 
 main()
