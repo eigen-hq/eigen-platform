@@ -43,7 +43,7 @@ export function lenses({ q, m, sensor, apps, logo }: Seen): Lens[] {
   return [
     { key: "files", label: "Files", draw: "files", apps: s.apps.map((a) => ({ name: a.app, title: a.title, mark: logo(a.app) })), ...scan(s.apps.length > 0) },
     { key: "mail", label: "Mail", draw: "mail", ...scan(s.mail) },
-    { key: "packages", label: "What apps bring along", draw: "dots", bad, tone: bad ? "bad" : old ? "warn" : m.checked ? "ok" : "idle", value: bad ? `${plural(bad, "app")} with malware` : old ? "Old list" : m.checked ? `${compared(m).toLocaleString("en")} packages` : "Not compared yet" },
+    { key: "packages", label: "What apps bring along", draw: "dots", bad, tone: bad ? "bad" : old ? "idle" : m.checked ? "ok" : "idle", value: bad ? `${plural(bad, "app")} with malware` : old ? "I am renewing my list" : m.checked ? `${compared(m).toLocaleString("en")} packages` : "Not compared yet" },
     {
       key: "running",
       label: "What apps do",

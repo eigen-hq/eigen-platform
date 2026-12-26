@@ -12,17 +12,17 @@ The cell copies every company app's data on a schedule, but only once you tell i
 
 Before you start: you need an admin role and a place for the copies with its own login. Any of these works:
 
-- S3: a bucket at Hetzner Object Storage, AWS, MinIO or another S3 service, with an access key and secret key that may read, write and delete in it.
+- Online storage (S3): a folder at Hetzner Object Storage, AWS, MinIO or another S3 service. They call the folder a bucket, and give you two keys to it that work like a user name and a password: the access key and the secret key. They have to allow reading, writing and deleting.
 - SFTP or a Hetzner Storage Box: a server you reach over SSH, with a password or an SSH key.
 - WebDAV: a folder on Nextcloud, ownCloud or another WebDAV server, with a user and password.
 - SMB: a share on a NAS or file server in your own network.
 
 ## No place yet
 
-The simplest one is a storage bucket at a provider: it is away from your machine, and nobody has to look after it. At Hetzner it takes a few minutes; the first setup of a cell leads through the same steps.
+The simplest one is online storage at a company that offers it: it is away from your machine, and nobody has to look after it. At Hetzner it takes a few minutes; the first setup of a cell leads through the same steps.
 
 1. Sign in at `https://console.hetzner.com`, or make an account, and open a project.
-2. Under Object Storage press Create Bucket. Take a location near you and "Private". The name must be one nobody else has, such as `mueller-bau-backups-x7k2`.
+2. Under Object Storage press Create Bucket: a bucket is what they call an online folder. Take a location near you and "Private". The name must be one nobody else has, such as `mueller-bau-backups-x7k2`.
 3. In the same project open Security, then S3 Credentials, and press Generate credentials. You get an access key and a secret key. Copy both right away: the secret one shows only once.
 
 In the first setup, paste both and press **Use this place**. Later you enter them as below.
@@ -30,7 +30,7 @@ In the first setup, paste both and press **Use this place**. Later you enter the
 ## Set the target
 
 1. Open Backups, `https://console.{{domain}}/backups`, and press **Choose a place** in the picture. It opens **Where the backups go**; press **Set a target** there.
-2. Choose the **Kind** and fill in what the form asks for: for S3 the **Provider**, **Bucket**, **Access key** and **Secret key**; for SFTP the server and a **Password** or an **SSH key**; for WebDAV the folder's **URL**; for SMB the **Address** and **Share**.
+2. Choose the **Kind** and fill in what the form asks for: for **Online storage (S3)** the **Provider**, **Bucket**, **Access key** and **Secret key**; for SFTP the server and a **Password** or an **SSH key**; for WebDAV the folder's **URL**; for SMB the **Address** and **Share**.
 3. Press **Check and use**. The cell writes a small test file to the target, reads it back and deletes it. This takes a few seconds, at most two minutes.
 
 Result: the target shows **in use**, and the picture under **Copies** shows it as the first copy. From now on each app with data is backed up on its schedule, daily unless its maker set another. To have copies right away, see Guide: Back up now, or keep a backup.
@@ -47,7 +47,7 @@ Under **Copies**, press the target in the picture, then **Move the backups**, an
 
 One place outside the cell is enough to survive a lost machine. A second place also survives a lost provider, a closed account or a target someone wiped. Each place holds a copy of the same backups, still encrypted with your backup key.
 
-Before you start: an S3 bucket in another place than the target, with an access key that may read, write and delete in it. Another provider or location works, and so does a machine in your office that runs an S3 server.
+Before you start: online storage (S3) in another place than the target, with keys that may read, write and delete in it. Another provider or location works, and so does a machine in your office that runs an S3 server.
 
 1. Under **Copies** on Backups, press **Add a place**.
 2. Under **What do you call it?** give it a name people recognize, such as Office NAS. Pick **Hetzner Object Storage** and its **Location**, or **Another service** and its **Endpoint**; then the **Bucket**, **Access key** and **Secret key**. For a machine in your office reached over plain `http`, tick that it is on your own network.

@@ -1,7 +1,7 @@
-S3 bucket
-  S3-Bucket
+Online storage (S3)
+  Online-Speicher (S3)
 
-Storage bucket
+Online storage
   Online-Speicher
 
 Hetzner Object Storage, AWS, MinIO

@@ -88,8 +88,8 @@ locked, cannot sign in
 signs in with a password alone
   meldet sich nur mit dem Passwort an
 
-no second factor
-  kein zweiter Faktor
+password alone
+  nur mit Passwort
 
 has not signed in for ${days} days
   seit ${days} Tagen nicht angemeldet

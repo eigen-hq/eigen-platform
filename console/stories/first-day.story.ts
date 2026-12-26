@@ -133,7 +133,7 @@ story("A5", async ({ must, as, skip }) => {
   await page.goto("/setup#backups");
   await page.getByText("Another service", { exact: true }).click();
   await page.getByLabel("Endpoint").fill("https://s3.provider.example");
-  await page.getByLabel("Bucket", { exact: true }).fill("mueller-bau");
+  await page.getByLabel("Bucket (the folder there)").fill("mueller-bau");
   const use = async (secret: string) => {
     await page.getByLabel("Access key").fill("mueller-bau");
     await page.getByLabel("Secret key").fill(secret);

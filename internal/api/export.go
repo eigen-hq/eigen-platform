@@ -1174,8 +1174,8 @@ func (s *Server) endExport(ctx context.Context, st *s3.Client, ex *cellv1.Export
 // cell, not a fixed list.
 func (s *Server) exportLeft(ctx context.Context, ex *cellv1.Export) ([]cellv1.ExportLeft, error) {
 	left := []cellv1.ExportLeft{
-		{What: "Every person's password and second factor", Why: "nothing that signs in leaves a cell",
-			Todo: "On the new cell, press Send the invites: each person sets a new password and second factor"},
+		{What: "Every person's password and connected phone", Why: "nothing that signs in leaves a cell",
+			Todo: "On the new cell, press Send the invites: each person sets a new password and connects their phone again"},
 		{What: "The backup target and the backup key", Why: "they belong to where this cell keeps its backups",
 			Todo: "Install the new cell with the same backup target to bring this export in; its backups then start anew"},
 	}

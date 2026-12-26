@@ -70,7 +70,7 @@ export function readAsk(text: string, ctx: { people: Record<string, string>; app
   if (app) out.target = `app/${app[0]}`;
   if (/\b(broke|broken|outages?|incidents?|attack(s|ed)?|crash(es|ed)?|(?<!shut )down|off ?line)\b/.test(q)) out.kind = "incident";
   else if (/\b(fail|went wrong|go through|did not work|refused|rolled back|error)/.test(q)) out.kind = "failed";
-  else if (/\b(security|admin rights|second factor|became (an )?admin|new admin|impersonat)/.test(q)) out.kind = "security";
+  else if (/\b(security|admin rights|second factor|codes? from the phone|(lost|new) phone|became (an )?admin|new admin|impersonat)/.test(q)) out.kind = "security";
   else if (/\bagents?\b/.test(q)) out.kind = "agent";
   else if (/\b(operator|platform|by itself|automatic)/.test(q)) out.kind = "operator";
   else if (/\bmachines? (join|leave|left|added)/.test(q)) out.kind = "machine";

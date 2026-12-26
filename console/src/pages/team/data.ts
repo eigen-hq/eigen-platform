@@ -66,7 +66,7 @@ export async function readTeam(admin: boolean, also: (keyof TeamData)[], from: A
   return { d: d as TeamData, lost };
 }
 
-const WORDS: Partial<Record<keyof TeamData, string>> = { security: "who lacks a second factor", policy: "the sign-in rules", agents: "the agents", requests: "what colleagues asked for", actions: "the record", company: "the company", settings: "the time zone", boxes: "the mailboxes", revoking: "whose mail is still open", sso: "the other services", move: "where your company is today" };
+const WORDS: Partial<Record<keyof TeamData, string>> = { security: "who signs in with a password alone", policy: "the sign-in rules", agents: "the agents", requests: "what colleagues asked for", actions: "the record", company: "the company", settings: "the time zone", boxes: "the mailboxes", revoking: "whose mail is still open", sso: "the other services", move: "where your company is today" };
 /** The parts that failed, in words. */
 export const lostWords = (lost: string[]) => lost.map((k) => WORDS[k as keyof TeamData] ?? k).join(", ");
 

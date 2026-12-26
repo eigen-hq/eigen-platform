@@ -79,8 +79,8 @@ The copy of our backups to ${placeTitle(p)} is behind since ${when(p.late ?? p.a
 All copies lie in one place.
   Alle Kopien liegen an einem einzigen Ort.
 
-If that provider fails or locks you out, every copy is gone.
-  Fällt der Anbieter aus oder sperrt er dich aus, sind alle Kopien weg.
+If the company that keeps them fails or closes your account, every copy is gone.
+  Fällt die Firma aus, bei der sie liegen, oder sperrt sie dein Konto, ist jede Kopie weg.
 
 ${r.path ? `A file of ${title(r.app)}` : title(r.app)} was brought back from a backup, ${ago(r.createdAt)}.
   Zuletzt kam ${r.path ? `eine Datei von ${title(r.app)}` : title(r.app)} aus einem Backup zurück (${ago(r.createdAt)}).

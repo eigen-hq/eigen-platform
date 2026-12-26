@@ -577,8 +577,8 @@ Map
 Audit log
   Protokoll
 
-Second factor
-  Zweiter Faktor
+Code from the phone
+  Code vom Handy
 
 not needed
   nicht nötig
@@ -1630,8 +1630,8 @@ What would you like to know?
 The machines report no disk use yet.
   Die Server melden noch keinen belegten Platz.
 
-Require a second factor
-  Zweiten Faktor verlangen
+Ask everyone for the code
+  Code vom Handy verlangen
 
 New group
   Neue Gruppe

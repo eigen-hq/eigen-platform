@@ -109,29 +109,14 @@ Security
 Protected
   Geschützt
 
-Gaps open
-  Lücken offen
+gaps to close
+  Lücken zu schließen
 
-${done} of ${layers.length} layers complete${done + open < layers.length ? `, ${layers.length - done - open} on the way` : ""}
-  ${done} von ${layers.length} Schichten ${done === 1 ? "steht" : "stehen"}${done + open < layers.length ? `, ${layers.length - done - open} auf dem Weg` : ""}
+every layer holds
+  alles ist geschützt
 
 What was blocked today?
   Was wurde heute abgewehrt?
-
-Team
-  Team
-
-with access
-  mit Zugriff
-
-[plural] agent
-  Agent|Agenten
-
-Who has not signed in for a while?
-  Wer hat sich lange nicht angemeldet?
-
-Someone new starts on Monday
-  Am Montag fängt jemand Neues an
 
 lasts a long time
   reicht noch lange
@@ -184,6 +169,9 @@ What would more storage cost?
 AI
   KI
 
+of ${money(budget!)}: the budget is used up
+  von ${money(budget!)}, das Budget ist aufgebraucht
+
 of ${money(budget)} for the agents
   von ${money(budget)} für die Agenten
 
@@ -198,66 +186,6 @@ What does most of it go to?
 
 Can I change the budget?
   Kann ich das Budget ändern?
-
-mail waits at its senders
-  Mails warten beim Absender
-
-mail arrives
-  Mails kommen an
-
-mail not proven yet
-  Mailempfang noch ungeprüft
-
-mail goes out
-  Mails gehen raus
-
-no mail yet
-  noch keine Mail
-
-Addresses and mail
-  Adressen und Mail
-
-${open.length} waiting
-  ${open.length} ${open.length === 1 ? "wartet" : "warten"}
-
-Encrypted
-  Geschützt
-
-[plural] address
-  Adresse
-
-addresses
-  Adressen
-
-no address yet
-  noch keine Adresse
-
-Set up a new address
-  Richte eine neue Adresse ein
-
-Why is one only reachable in the office?
-  Warum ist eine nur im Büro erreichbar?
-
-Does our mail arrive?
-  Kommen unsere Mails an?
-
-[title] Databases
-  Datenbanken
-
-in ${plural(d.databases.length, "database")}
-  in ${plural(d.databases.length, "Datenbank", "Datenbanken")}
-
-size unknown
-  Größe unbekannt
-
-${plural(d.databases.length, "database")} by size
-  ${plural(d.databases.length, "Datenbank", "Datenbanken")} nach Größe
-
-Bring ${sorted[0]?.title || sorted[0]?.app || "a database"} back to yesterday 5 pm
-  Hol ${sorted[0]?.title || sorted[0]?.app || "eine Datenbank"} auf den Stand von gestern 17 Uhr zurück
-
-What grows fastest?
-  Was wächst am schnellsten?
 
 Read a command's help in ${title}
   In ${title} die Hilfe zu einem Befehl lesen
@@ -276,54 +204,6 @@ Call ${title}'s API by a rule
 
 Bring back one file of ${title}
   Eine Datei von ${title} zurückholen
-
-[title] Changes
-  Änderungen
-
-this week
-  diese Woche
-
-nothing changed
-  nichts geändert
-
-${week.filter(byAgent).length} of them by agents
-  ${week.filter(byAgent).length} davon von Agenten
-
-all by people
-  alle von Menschen
-
-${plural(week.length, "change")} this week, ${week.filter(byAgent).length} by agents
-  ${plural(week.length, "Änderung", "Änderungen")} diese Woche, ${week.filter(byAgent).length} von Agenten
-
-What did you do last night?
-  Was hast du letzte Nacht gemacht?
-
-Take back the last change
-  Nimm die letzte Änderung zurück
-
-Map
-  Karte
-
-How it all fits together
-  Wie alles zusammenhängt
-
-${plural(d.apps.length, "app")}, ${SERVICES.length} services
-  ${plural(d.apps.length, "App", "Apps")}, ${SERVICES.length} Dienste
-
-Knowledge
-  Wissen
-
-What your apps know
-  Was deine Apps wissen
-
-entry
-  Eintrag
-
-entries
-  Einträge
-
-[plural] link
-  Verbindung|Verbindungen
 
 Cut off from the network
   Vom Netz abgeschnitten
@@ -379,6 +259,21 @@ Its signatures do not renew. See why, and have Ops repair it.
 ${heldFrom(held[0]!)}. Nobody got it.
   ${heldFrom(held[0]!)}. Niemand hat sie bekommen.
 
+Protection
+  Schutz
+
+Shall I update ${first.title}?
+  Soll ich ${first.title} aktualisieren?
+
+Shall I update ${names(holes.map((a) => a.title))}?
+  Soll ich ${names(holes.map((a) => a.title))} aktualisieren?
+
+${holes.length === 1 ? "It has" : "They have"} serious holes that attackers know, and the new version may close them. I make a backup first and go back if it does not work.
+  ${holes.length === 1 ? "Die App hat" : "Die Apps haben"} ernste Lücken, die Angreifer kennen. Die neue Version schließt sie voraussichtlich. Ich sichere vorher alles und gehe zurück, falls es nicht klappt.
+
+Look and update
+  Ansehen und aktualisieren
+
 Machines and storage
   Server und Speicher
 
@@ -407,16 +302,13 @@ For an emergency
   Für den Notfall
 
 I did ${word(mine)} ${mine === 1 ? "thing" : "things"}
-  habe ich ${mine === 1 ? "eine Sache" : `${word(mine)} Sachen`} erledigt
+  Ich habe ${mine === 1 ? "eine Sache" : `${word(mine)} Sachen`} erledigt
 
-people made ${word(people)} ${people === 1 ? "change" : "changes"}
-  haben Menschen ${people === 1 ? "eine Änderung" : `${word(people)} Änderungen`} gemacht
+People made ${word(people)} ${people === 1 ? "change" : "changes"}
+  Im Team gab es ${people === 1 ? "eine Änderung" : `${word(people)} Änderungen`}
 
-, and
-  und
-
-Since you were last here, ${ago(last, now)}, ${did}.
-  Seit deinem letzten Besuch ${ago(last, now)} ${did}.
+I did ${word(mine)} ${mine === 1 ? "thing" : "things"}, and people made ${word(people)} ${people === 1 ? "change" : "changes"}
+  Ich habe ${mine === 1 ? "eine Sache" : `${word(mine)} Sachen`} erledigt, im Team gab es ${people === 1 ? "eine Änderung" : `${word(people)} Änderungen`}
 
 ${Word(needed)} needed a person's yes.
   ${needed === 1 ? "Eine davon brauchte" : `${Word(needed)} davon brauchten`} das Ja eines Menschen.
@@ -453,3 +345,48 @@ What people changed
 
 What I did
   Was ich gemacht habe
+
+the machine ${machineName(id)}
+  der Server ${machineName(id)}
+
+minute
+  Minute|Minuten
+
+hour
+  Stunde|Stunden
+
+[plural] day
+  Tag|Tage
+
+${onDay(iso(x.from), now)} from ${clock24(iso(x.from))} to ${clock24(iso(x.to ?? now))}
+  ${onDay(iso(x.from), now)} von ${clock24(iso(x.from))} bis ${clock24(iso(x.to ?? now))} Uhr
+
+Everything is running again.
+  Alles läuft wieder.
+
+${sentence(last.name)} was down ${spanned(last, now)}. You need not do anything.
+  ${sentence(last.name)} war ${spanned(last, now)} ausgefallen. Du musst nichts tun.
+
+${Word(over.length)} times something was down for a while. You need not do anything.
+  ${Word(over.length)}-mal war eine Zeit lang etwas ausgefallen. Du musst nichts tun.
+
+Your data has no copy yet.
+  Von deinen Daten gibt es noch keine Kopie.
+
+Choose a place
+  Ort wählen
+
+Nothing waits for you. One thing would protect you better.
+  Nichts wartet auf dich. Eine Sache würde euch besser schützen.
+
+Nothing waits for you. ${Word(open.length)} things would protect you better.
+  Nichts wartet auf dich. ${Word(open.length)} Sachen würden euch besser schützen.
+
+Nothing waits for you.
+  Nichts wartet auf dich.
+
+Invite someone
+  Jemanden einladen
+
+Proof for an auditor
+  Nachweis für Prüfer
