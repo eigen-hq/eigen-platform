@@ -27,7 +27,7 @@ People outside the cell reach it only while the cell can be reached from the int
 
 ## What else it does for you
 
-Say it in the line at the bottom, or find it on its pages. A call to note, a message to write and days you are closed each have a button on its page Today.
+Say it in the line at the bottom, or find it on its pages. A call to note, a message to write and days you are closed each have a button on its page Today. Say it there in one sentence, such as "Sabine Krüger, her brake squeaks, Tom calls back tomorrow": the form fills itself while you type, marks what it assumed, and says above its button what happens next. What you set in a field yourself stays.
 
 - News. "Closed until January 6" is said wherever it matters until then, and goes by itself. Before public holidays it asks once how you are there. "From January 1 a check-up costs 75 €" changes on that day. A new price list shows what would change before anything does. When an answer that waits has an old price, press the price and type the new one: it shows where else the old one stands and changes all of it with one press. Changing it on its page Topics does the same.
 - Calls. Say what someone wanted on the phone, spoken or typed, and the answer is prepared like any other. You told them right away? Note it as answered. You agreed on something? It confirms that in writing once you have read it.
@@ -35,6 +35,7 @@ Say it in the line at the bottom, or find it on its pages. A call to note, a mes
 - Many at once. When several people write because of the same, it shows the cause and one answer for all of them. When a question keeps coming, it says what would end it, such as a sentence for your website, or offers to put the answer on the page for customers. An answer you wrote yourself, or a word to its question, teaches it: the next one of its kind lies ready, and others who already wait for the same get their draft, too.
 - Writing first. "Tell Paul Hartmann that his bike is ready": you read the mail before it leaves.
 - Your colleagues. Give a request to someone with a word about it, or keep one for later.
+- Who a customer is. A wrong name, address or number is changed beside the request, with the word Change next to it.
 - Looking after things. "Tell me every Friday at 3 pm who is still waiting" lies on its page Today then, only for you.
 
 With Eigen CRM or Eigen ERP in the cell, it can look up who a customer is and which invoice is open, as the person who asks. Note a call from someone only those apps know, and their address and number come along. None of it goes into an answer unless you ask for it and read the answer first. To stop it, take the link away (Guide: Let one app use another app's data).
