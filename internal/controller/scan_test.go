@@ -223,10 +223,10 @@ func TestScanStacks(t *testing.T) {
 func TestScanBudget(t *testing.T) {
 	files := map[string]string{".env.example": "PORT=8080\n"}
 	var code strings.Builder
-	for i := range 5000 {
+	for i := range maxScanVariables + 100 {
 		fmt.Fprintf(&code, "process.env.SOME_LONG_VARIABLE_NAME_OF_THE_APP_%05d\n", i)
 	}
-	for i := range 40 {
+	for i := range maxScanFrom + 1 {
 		files[fmt.Sprintf("src/m%02d/index.js", i)] = code.String()
 	}
 	scan, err := scanSource(walkOf(files), "")

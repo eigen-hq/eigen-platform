@@ -76,9 +76,12 @@ ENVTEST_ASSETS = KUBEBUILDER_ASSETS="$$(go tool setup-envtest use $(ENVTEST_K8S_
 check: ## Fast check of what changed: format, vet, lint, unit tests, build (seconds, no cell)
 	test/check.sh
 
-test: console lint ## Full suite for a finished feature: lint, unit and envtest suites, console check (10-20 min)
+test: console lint test-go ## Full suite for a finished feature: console check, lint, all Go tests (10 min)
+
+test-go: ## All Go tests, those against a test API server too (5 min with 4 cores)
 	deploy/lib_test.sh
 	go vet ./...
+	go vet -tags 'e2e dr' ./test/e2e/...
 	$(ENVTEST_ASSETS) go test -timeout 20m $$(go list ./... | grep -vE '/internal/(controller|api)$$')
 # These two share one cell per process and mostly wait: split over processes (4 cores: 5 min instead of 14).
 	$(ENVTEST_ASSETS) test/shards.sh ./internal/api 3
@@ -131,8 +134,8 @@ world: tools ## A whole cell on this computer, up in 2 min and kept until Ctrl-C
 smoke: tools console/node_modules ## Does it work at all: a new cell, its first day, every page of the console (2 min; 40 s in make world)
 	$(call STORIES,--project smoke)
 
-stories: tools console/node_modules ## The stories of docs/stories.md in a real browser, in a whole cell (RUN=B1 tells one, with a trace; KEYS=1 without a mouse)
-	KEYS=$(KEYS) $(call STORIES,--project stories $(if $(RUN),--grep "$(RUN)"))
+stories: tools console/node_modules ## The smoke test and the stories of docs/stories.md in a real browser, in a whole cell (10 min; RUN=B1 tells one, with a trace; KEYS=1 without a mouse)
+	KEYS=$(KEYS) $(call STORIES,--project stories $(if $(RUN),--grep "$(RUN)",--project smoke))
 
 problems: tools console/node_modules ## How well a problem of docs/problems.md is solved: makes its situation and waits for a test person, a "READY" line says what to give them (RUN=P5; docs/testing.md)
 	@test -n "$(RUN)" || { echo "Which one? make problems RUN=P5"; exit 1; }
