@@ -103,6 +103,11 @@ test("The invite asks who it is only once an address is there, and nothing moves
   await line.fill("nina@gmail.com");
   await expect(asks).toBeVisible();
   await still();
+  // Another company's address opens the choice of apps, and the line stays under one's fingers (E-1362).
+  const top = async () => (await line.boundingBox())!.y, was = await top();
+  await line.fill("carla@neumann-tax.example");
+  await expect(sheet.getByText("Opens only", { exact: true })).toBeVisible();
+  expect(Math.abs((await top()) - was), "the line moved").toBeLessThan(3);
 });
 
 // The whole line of a deleted folder brings it back, not only its button (E-1361).

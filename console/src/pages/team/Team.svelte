@@ -356,7 +356,7 @@
       <AgentCard {a} apps={d.apps} />
     </Sheet>
   {:else if "invite" in s}
-    <Sheet title={s.invite === "outside" ? "Let someone in from outside" : "Invite someone"} icon={s.invite === "outside" ? "login" : "plus"} onclose={shut}>
+    <Sheet title={s.invite === "outside" ? "Let someone in from outside" : "Invite someone"} icon={s.invite === "outside" ? "login" : "plus"} still onclose={shut}>
       <Invite {d} outside={s.invite === "outside"} onlook={() => (over = null)} onchanged={() => load()} />
     </Sheet>
   {:else}
