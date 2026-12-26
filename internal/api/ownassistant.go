@@ -141,7 +141,7 @@ func (s *Server) assistantSpend(ctx context.Context, b Budget) (assistantMoney, 
 			continue
 		}
 		p, _ := b.counts(r.Model, "")
-		m.spent[person] += p.cost(r.Input, 0, r.Output)
+		m.spent[person] += p.cost(r.Input, r.Cached, r.Output)
 	}
 	return m, nil
 }

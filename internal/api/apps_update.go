@@ -52,7 +52,7 @@ func (s *Server) updateApp(w http.ResponseWriter, r *http.Request, c *Caller) er
 		return err
 	} else if form != "" {
 		if pin, err := s.prepareUpdate(r.Context(), app, &with); err == nil {
-			return s.recordUpdate(context.WithValue(r.Context(), updateFormKey{}, form), w, c, app, with, pin)
+			return s.recordUpdate(withFormName(r.Context(), form), w, c, app, with, pin)
 		}
 	}
 	return s.update(w, r, c, app, req)
@@ -62,15 +62,34 @@ func (s *Server) updateApp(w http.ResponseWriter, r *http.Request, c *Caller) er
 // beside its version (cell.LabelUpdateForm).
 type updateFormKey struct{}
 
-// withForm is a person's update of app to the catalog's version with what
-// else that version's entry brings it (E-1170), and its name; "" for any
-// other change. An agent's stays the version alone, which applies itself:
-// the rest follows in the next window.
+func withFormName(ctx context.Context, form string) context.Context {
+	return context.WithValue(ctx, updateFormKey{}, form)
+}
+
+// withFormOf is ctx while cr is judged again, which may be such an update.
+func withFormOf(ctx context.Context, cr *cellv1.ChangeRequest) context.Context {
+	return withFormName(ctx, cr.Labels[cell.LabelUpdateForm])
+}
+
+// formOf is the name of what the update in ctx brings, "" for nothing.
+func formOf(ctx context.Context) string {
+	form, _ := ctx.Value(updateFormKey{}).(string)
+	return form
+}
+
+// withForm is an update of app to the catalog's version with what else that
+// version's entry brings it (E-1170), and its name; "" for any other change.
+// An agent's brings it too, and applies itself with it (E-1250): a new version
+// without the mailboxes or tools it counts on fails people the same day.
 func (s *Server) withForm(ctx context.Context, c *Caller, app *cellv1.App, req updateRequest) (updateRequest, string, error) {
-	var patch map[string]json.RawMessage
-	var version string
-	if c.Role == RoleAgent || json.Unmarshal(req.Patch, &patch) != nil || len(patch) != 1 || json.Unmarshal(patch["version"], &version) != nil {
-		return req, "", nil
+	var asked struct {
+		Version string                   `json:"version"`
+		Digests map[string]cellv1.Digest `json:"digests"`
+	}
+	only := json.NewDecoder(bytes.NewReader(req.Patch))
+	only.DisallowUnknownFields()
+	if only.Decode(&asked) != nil || asked.Version == "" {
+		return req, "", nil // it changes something else too
 	}
 	var deploys cellv1.DeployList
 	var changes cellv1.ChangeRequestList
@@ -82,8 +101,13 @@ func (s *Server) withForm(ctx context.Context, c *Caller, app *cellv1.App, req u
 		return req, "", err
 	}
 	entry := cell.CatalogOf(app, deploys.Items, entries)
-	if entry == nil || entry.Spec.Version != version {
+	if entry == nil || entry.Spec.Version != asked.Version {
 		return req, "", nil
+	}
+	for v, d := range asked.Digests {
+		if v != asked.Version || d != entry.Spec.Digests[v] {
+			return req, "", nil // another image than the catalog's
+		}
 	}
 	form, name := cell.Form(app, entry, deploys.Items, changes.Items)
 	if form == nil {

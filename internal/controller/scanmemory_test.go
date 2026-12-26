@@ -26,7 +26,7 @@ func TestJobsHaveMemory(t *testing.T) {
 		Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/r.git"}, Start: &cellv1.DeployStart{Name: "notes"}},
 		Status: cellv1.DeployStatus{Source: &cellv1.DeploySource{Artifact: "sources/deploy-m@" + testDigest},
 			Detected: &cellv1.DeployDetected{Kind: "language"}}}
-	image := b.imageJob("", "read", "docker.io/made/up@"+testDigest, scanMemory)
+	image := b.imageJob("", "read", "docker.io/made/up@"+testDigest, scanMemory, scanMemory)
 	for _, job := range []*batchv1.Job{b.fetchJob(d), b.buildJob(d, nil), b.listJob(d, "list"), image} {
 		spec := job.Spec.Template.Spec
 		for _, c := range append(spec.InitContainers, spec.Containers...) {

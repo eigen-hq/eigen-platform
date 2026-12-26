@@ -112,15 +112,16 @@ func TestNoPlaceForBackups(t *testing.T) {
 	}
 }
 
-// A person's update to the catalog's version brings what that needs beside
-// it, as nobody's setting, and leaves what would let the app do more to a
-// question of its own; another version goes alone, and so does an agent's
-// (E-1170).
+// An update to the catalog's version brings what that needs beside it, as
+// nobody's setting, and leaves what would let the app do more to a question of
+// its own; another version, or another image of it, goes alone (E-1170). An
+// agent's brings the same and still applies itself (E-1250).
 func TestUpdateBringsTheForm(t *testing.T) {
 	notes := installed("notes", "oidc")
+	notes.Spec.UsedFor = "Notes"
 	h := newHarness(t, notes, backupsSet())
 	entry := notes.DeepCopy()
-	entry.Spec.Version = "1.1"
+	entry.Spec.Version, entry.Spec.UsedFor = "1.1", "Notes and lists"
 	entry.Spec.Source.Image.Env = append(entry.Spec.Source.Image.Env, corev1.EnvVar{Name: "TOOLS_URL", Value: "{{ .auth.appTools.url }}"})
 	entry.Spec.Access.AppTools = []cellv1.AppTools{{App: "office"}}
 	manifest, err := yaml.Marshal(entry)
@@ -128,9 +129,13 @@ func TestUpdateBringsTheForm(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.server.Catalog = fstest.MapFS{"notes/manifest.yaml": {Data: manifest}}
-	update := func(who, version string) cellv1.ChangeRequest {
+	update := func(who, version string, digest ...string) cellv1.ChangeRequest {
 		t.Helper()
-		code, body := h.do("PATCH", "/v0/apps/notes", who, map[string]any{"patch": map[string]any{"version": version}, "reason": "newer"})
+		patch := map[string]any{"version": version}
+		for _, d := range digest {
+			patch["digests"] = map[string]any{version: d}
+		}
+		code, body := h.do("PATCH", "/v0/apps/notes", who, map[string]any{"patch": patch, "reason": "newer"})
 		if code != 202 {
 			t.Fatalf("%s to %s: %d %v", who, version, code, body)
 		}
@@ -145,17 +150,26 @@ func TestUpdateBringsTheForm(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if env := next.Source.Image.Env; next.Version != "1.1" || len(env) == 0 || env[len(env)-1].Name != "TOOLS_URL" || len(next.Access.AppTools) != 0 {
+	if env := next.Source.Image.Env; next.Version != "1.1" || len(env) == 0 || env[len(env)-1].Name != "TOOLS_URL" || len(next.Access.AppTools) != 0 || next.UsedFor != "Notes and lists" {
 		t.Errorf("the update makes %+v", next)
 	}
 	if cr.Labels[cell.LabelUpdateForm] == "" || cr.Annotations[cellv1.AnnotationAppGeneration] == "" || changeTitle(&cr, nil) != "Update notes to 1.1" {
 		t.Errorf("recorded as %q: %+v", changeTitle(&cr, nil), cr.ObjectMeta)
 	}
-	for who, version := range map[string]string{"admin": "1.0.9", "agent": "1.1"} {
-		if cr := update(who, version); cr.Labels[cell.LabelUpdateForm] != "" || strings.Contains(string(cr.Spec.Patch.Raw), "TOOLS_URL") {
-			t.Errorf("%s to %s brings %s", who, version, cr.Spec.Patch.Raw)
+	for _, cr := range []cellv1.ChangeRequest{update("admin", "1.0.9"), update("admin", "1.1", "sha256:"+strings.Repeat("ab", 32))} {
+		if cr.Labels[cell.LabelUpdateForm] != "" || strings.Contains(string(cr.Spec.Patch.Raw), "TOOLS_URL") {
+			t.Errorf("what is not the catalog's brings %s", cr.Spec.Patch.Raw)
 		}
 	}
+	all := h
+	h = newHarness(t, notes.DeepCopy(), backupsSet())
+	h.server.Catalog = all.server.Catalog
+	h.inPerson()
+	cr = update("agent", "1.1")
+	if cr.Labels[cell.LabelUpdateForm] == "" || !strings.Contains(string(cr.Spec.Patch.Raw), "TOOLS_URL") || cr.Spec.Approval.By != cellv1.PolicyAutonomy {
+		t.Errorf("an agent's update brings %s, decided by %+v", cr.Spec.Patch.Raw, cr.Spec.Approval)
+	}
+	h = all
 	// What the app could not run with is refused before anyone says yes, and
 	// an entry that asks for it brings the version alone (E-1171).
 	mail := []corev1.EnvVar{{Name: "SMTP", Value: "{{ .mail.host }}"}}

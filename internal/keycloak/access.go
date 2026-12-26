@@ -73,9 +73,12 @@ func mapper(name, kind string, config map[string]string) map[string]any {
 	return map[string]any{"name": name, "protocol": "openid-connect", "protocolMapper": kind, "config": config}
 }
 
-// groupsMapper puts the account's group names into the tokens.
+// groupsMapper puts the account's group names into the tokens. multivalued
+// says that they are a list: without it Keycloak writes it into the mapper
+// while it makes a token, and tokens made at the same moment had one group as
+// text or none at all (E-1250).
 var groupsMapper = mapper("groups", "oidc-group-membership-mapper", map[string]string{
-	"claim.name": "groups", "full.path": "false",
+	"claim.name": "groups", "full.path": "false", "multivalued": "true",
 	"access.token.claim": "true", "id.token.claim": "true", "userinfo.token.claim": "true", "introspection.token.claim": "true",
 })
 
@@ -127,18 +130,23 @@ func (c *Client) ensureClient(ctx context.Context, rep map[string]any, mappers .
 }
 
 // ensureMappers creates or replaces by name the mappers of a client or a
-// client scope at base.
+// client scope (base, clients/<id> or client-scopes/<id>). One that is as it
+// should be stays untouched: every write empties what the identity remembers
+// of the client.
 func (c *Client) ensureMappers(ctx context.Context, base string, mappers ...map[string]any) error {
-	var existing []role
+	var existing []claimMapper
 	if err := c.do(ctx, http.MethodGet, base+"/protocol-mappers/models", nil, &existing); err != nil {
 		return err
 	}
 	for _, m := range mappers {
-		i := slices.IndexFunc(existing, func(e role) bool { return e.Name == m["name"] })
+		i := slices.IndexFunc(existing, func(e claimMapper) bool { return e.Name == m["name"] })
 		if i < 0 {
 			if _, err := c.create(ctx, base+"/protocol-mappers/models", m); err != nil {
 				return err
 			}
+			continue
+		}
+		if config, _ := m["config"].(map[string]string); existing[i].Kind == m["protocolMapper"] && maps.Equal(existing[i].Config, config) {
 			continue
 		}
 		m = maps.Clone(m)
@@ -251,10 +259,15 @@ func (c *Client) EnsureOIDC(ctx context.Context, o OIDC) error {
 	if err := c.optionalScope(ctx, o.Slug, PlatformScope, o.PlatformAPI && !o.Public, audienceMapper("platform audience", PlatformClient)); err != nil {
 		return err
 	}
-	return c.optionalScope(ctx, o.Slug, AppToolsScope, o.AppTools != "" && !o.Public, audienceMapper("gateway audience", o.AppTools),
+	return c.optionalScope(ctx, o.Slug, AppToolsScope, o.AppTools != "" && !o.Public, appToolsMappers(o.AppTools)...)
+}
+
+// appToolsMappers are the claims of AppToolsScope, whose tokens gateway takes.
+func appToolsMappers(gateway string) []map[string]any {
+	return []map[string]any{audienceMapper("gateway audience", gateway),
 		mapper("group paths", "oidc-group-membership-mapper", map[string]string{
-			"claim.name": GroupPathsClaim, "full.path": "true", "access.token.claim": "true", "introspection.token.claim": "true",
-		}))
+			"claim.name": GroupPathsClaim, "full.path": "true", "multivalued": "true", "access.token.claim": "true", "introspection.token.claim": "true",
+		})}
 }
 
 // optionalScope adds the optional scope name, made with mappers, to a
@@ -269,6 +282,8 @@ func (c *Client) optionalScope(ctx context.Context, slug, name string, on bool, 
 			"attributes": map[string]string{"include.in.token.scope": "true", "display.on.consent.screen": "false"}}); err != nil {
 			return err
 		}
+	}
+	if on {
 		if err := c.ensureMappers(ctx, "client-scopes/"+sid, mappers...); err != nil {
 			return err
 		}
@@ -335,6 +350,14 @@ func (c *Client) flowID(ctx context.Context, alias string) (string, error) {
 type role struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+}
+
+// claimMapper is what of a mapper tells whether it is as it should be.
+type claimMapper struct {
+	ID     string            `json:"id"`
+	Name   string            `json:"name"`
+	Kind   string            `json:"protocolMapper"`
+	Config map[string]string `json:"config"`
 }
 
 // execution is a step of a sign-in flow.

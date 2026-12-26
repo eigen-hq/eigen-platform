@@ -3,6 +3,7 @@ package controller
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"time"
@@ -28,10 +29,14 @@ type ModelRoom struct {
 	Metrics health.Query
 }
 
-// machineNeeds is the memory all that runs on each machine needs: in use and
-// swapped out. The kubelet moves no pod to swap, but k3s and the rest of the
-// machine go there when it runs short, and in use alone then stops growing.
-const machineNeeds = `last_over_time(node_memory_working_set_bytes[2m]) + on(node) (last_over_time(node_swap_usage_bytes[2m]) or on(node) 0 * last_over_time(node_memory_working_set_bytes[2m]))`
+// machineUses and machineSwaps are the memory all that runs on each machine
+// needs: in use and swapped out. The kubelet moves no pod to swap, but k3s and
+// the rest of the machine go there when it runs short, and in use alone then
+// stops growing.
+const (
+	machineUses  = `last_over_time(node_memory_working_set_bytes[2m])`
+	machineSwaps = `last_over_time(node_swap_usage_bytes[2m])`
+)
 
 func (m *ModelRoom) Start(ctx context.Context) error {
 	return again(ctx, 30*time.Second, "writing the machines' room for models", m.Sync)
@@ -48,15 +53,26 @@ func (m *ModelRoom) Sync(ctx context.Context) error {
 	}
 	rooms := machineRoom(nodes.Items, pods.Items)
 	if m.Metrics != nil {
-		// A store that does not answer is no reason to tell nothing.
-		if used, err := m.Metrics(ctx, machineNeeds); err != nil {
+		uses, err := m.Metrics(ctx, machineUses)
+		swaps, err2 := m.Metrics(ctx, machineSwaps)
+		if err := errors.Join(err, err2); err != nil {
+			// A store that does not answer is no reason to tell nothing.
 			ctrl.Log.Error(err, "reading what the machines use")
-		} else {
-			for _, s := range used {
-				i := slices.IndexFunc(rooms, func(r cell.MachineRoom) bool { return r.Name == s.Metric["node"] })
-				if _, v, ok := cell.Sample(s.Value); ok && i >= 0 {
-					rooms[i].Used = int64(v)
-				}
+			uses, swaps = nil, nil
+		}
+		of := func(told []cell.Series, node string) int64 {
+			i := slices.IndexFunc(told, func(s cell.Series) bool { return s.Metric["node"] == node })
+			if i < 0 {
+				return 0
+			}
+			_, v, _ := cell.Sample(told[i].Value)
+			return int64(v)
+		}
+		for i := range rooms {
+			r := &rooms[i]
+			if used := of(uses, r.Name); used > 0 {
+				r.Swapped = of(swaps, r.Name)
+				r.Used = used + r.Swapped
 			}
 		}
 	}

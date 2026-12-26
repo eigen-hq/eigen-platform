@@ -138,8 +138,8 @@ func (m *Memory) Spent(_ context.Context, since time.Time) ([]Spend, error) {
 // GatewayUsage is the tokens the model gateway counted for an account of a
 // model (E-232): keys from outside report nothing themselves.
 type GatewayUsage struct {
-	Account, Model string
-	Input, Output  int64
+	Account, Model        string
+	Input, Cached, Output int64
 	// At is when it was recorded; the store sets it, Memory only when it
 	// is zero.
 	At time.Time
@@ -152,7 +152,7 @@ func (d *DB) RecordGatewayUsage(ctx context.Context, us []GatewayUsage) error {
 	}
 	b := &pgx.Batch{}
 	for _, u := range us {
-		b.Queue(`insert into gateway_usage (account, model, input_tokens, output_tokens) values ($1, $2, $3, $4)`, u.Account, u.Model, u.Input, u.Output)
+		b.Queue(`insert into gateway_usage (account, model, input_tokens, cached_tokens, output_tokens) values ($1, $2, $3, $4, $5)`, u.Account, u.Model, u.Input, u.Cached, u.Output)
 	}
 	return pgx.BeginFunc(ctx, d.pool, func(tx pgx.Tx) error { return tx.SendBatch(ctx, b).Close() })
 }
@@ -163,14 +163,14 @@ func (d *DB) GatewaySpent(ctx context.Context, since time.Time) ([]GatewayUsage,
 	if err := d.migrate(ctx); err != nil {
 		return nil, err
 	}
-	rows, err := d.pool.Query(ctx, `select account, model, sum(input_tokens)::bigint, sum(output_tokens)::bigint
+	rows, err := d.pool.Query(ctx, `select account, model, sum(input_tokens)::bigint, sum(cached_tokens)::bigint, sum(output_tokens)::bigint
 		from gateway_usage where at >= $1 group by account, model order by account, model`, since)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (GatewayUsage, error) {
 		var u GatewayUsage
-		return u, r.Scan(&u.Account, &u.Model, &u.Input, &u.Output)
+		return u, r.Scan(&u.Account, &u.Model, &u.Input, &u.Cached, &u.Output)
 	})
 }
 
@@ -199,6 +199,7 @@ func (m *Memory) GatewaySpent(_ context.Context, since time.Time) ([]GatewayUsag
 			out, i = append(out, GatewayUsage{Account: u.Account, Model: u.Model}), len(out)
 		}
 		out[i].Input += u.Input
+		out[i].Cached += u.Cached
 		out[i].Output += u.Output
 	}
 	slices.SortFunc(out, func(a, b GatewayUsage) int {
@@ -224,7 +225,7 @@ func (d *DB) UsageByDay(ctx context.Context, since time.Time, loc *time.Location
 	rows, err := d.pool.Query(ctx, `select date_trunc('day', at, $2), agent, '', model, sum(input_tokens)::bigint, sum(cached_tokens)::bigint, sum(output_tokens)::bigint
 		from model_usage where at >= $1 group by 1, 2, 4
 		union all
-		select date_trunc('day', at, $2), '', account, model, sum(input_tokens)::bigint, 0::bigint, sum(output_tokens)::bigint
+		select date_trunc('day', at, $2), '', account, model, sum(input_tokens)::bigint, sum(cached_tokens)::bigint, sum(output_tokens)::bigint
 		from gateway_usage where at >= $1 group by 1, 3, 4
 		order by 1, 2, 3, 4`, since, loc.String())
 	if err != nil {
@@ -257,7 +258,7 @@ func (m *Memory) UsageByDay(_ context.Context, since time.Time, loc *time.Locati
 		add(u.At, u.Agent, "", u.Model, u.Input, u.Cached, u.Output)
 	}
 	for _, u := range m.gateway {
-		add(u.At, "", u.Account, u.Model, u.Input, 0, u.Output)
+		add(u.At, "", u.Account, u.Model, u.Input, u.Cached, u.Output)
 	}
 	slices.SortFunc(out, func(a, b DayUsage) int {
 		return cmp.Or(a.Day.Compare(b.Day), cmp.Compare(a.Agent, b.Agent), cmp.Compare(a.Account, b.Account), cmp.Compare(a.Model, b.Model))

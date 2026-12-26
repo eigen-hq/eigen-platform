@@ -389,6 +389,13 @@ func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeReque
 			why, raw, _ := strings.Cut(rs.Status.Message, cell.CauseDetails)
 			return end(ctx, cellv1.RunFailed, cell.Failure{What: subject(cr, app) + " stopped", Why: "the data did not come back from the backup", State: stayed(app), Raw: cmp.Or(raw, why)}.String())
 		case cellv1.RunRunning:
+			// Nobody waits for the data of a copy they throw away (E-1250).
+			// What another app gets back is its only data: that ends first.
+			if app.Spec.CopyOf != nil {
+				if res, ended, err := r.makesWay(ctx, cr, app, end); ended || err != nil {
+					return res, err
+				}
+			}
 			return set(ctx, cellv1.RunRunning, "bringing the data back from the backup", 5*time.Second)
 		default:
 			if res, ended, err := r.makesWay(ctx, cr, app, end); ended || err != nil {
@@ -798,11 +805,15 @@ func installed(app *cellv1.App, gone bool) *cellv1.App {
 func byPolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Time) string {
 	by := cr.Spec.Approval.By
 	if by == cellv1.PolicyAutonomy {
-		switch {
-		case cr.Spec.Requester.Kind != "Agent" || cr.Labels[cellv1.LabelDeploy] != "":
+		if cr.Spec.Requester.Kind != "Agent" || cr.Labels[cellv1.LabelDeploy] != "" {
 			return "decided by " + by + ", but no agent made the change: a person decides"
-		case cr.Spec.WhyPerson(installed(app, gone)) != "":
-			return "decided by " + by + ", but " + cr.Spec.WhyPerson(installed(app, gone)) + ": a person decides"
+		}
+		why := cr.Spec.WhyPerson
+		if cr.Labels[cell.LabelUpdateForm] != "" {
+			why = cr.Spec.WhyPersonCatalog
+		}
+		if why := why(installed(app, gone)); why != "" {
+			return "decided by " + by + ", but " + why + ": a person decides"
 		}
 		return ""
 	}

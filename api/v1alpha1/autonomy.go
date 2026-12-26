@@ -111,19 +111,9 @@ func (s ChangeRequestSpec) whyInstall(asked bool) string {
 }
 
 func (s ChangeRequestSpec) whyUpdate(app *App, asked bool) string {
-	if app == nil {
-		return "the app is not installed"
-	}
-	next, ok, err := s.Next(app)
-	if !ok || err != nil {
-		return "the spec it writes cannot be read"
-	}
-	cur, err := app.Spec.plain()
-	if err != nil {
-		return "the app's spec cannot be read"
-	}
-	if app.HasData() && !app.Backed() && cur.CopyOf == nil && movesBuild(cur, next) {
-		return "a new version may change the app's data, which has no backup"
+	cur, next, why := s.updates(app)
+	if why != "" {
+		return why
 	}
 	if why := standing(cur, next); why != "" {
 		return why
@@ -138,6 +128,40 @@ func (s ChangeRequestSpec) whyUpdate(app *App, asked bool) string {
 		return "nobody asked to change " + inWords(left)
 	}
 	return ""
+}
+
+// updates is app's spec before and after the update s, or why a person has to
+// look at any such update.
+func (s ChangeRequestSpec) updates(app *App) (cur, next AppSpec, why string) {
+	if app == nil {
+		return cur, next, "the app is not installed"
+	}
+	next, ok, err := s.Next(app)
+	if !ok || err != nil {
+		return cur, next, "the spec it writes cannot be read"
+	}
+	if cur, err = app.Spec.plain(); err != nil {
+		return cur, next, "the app's spec cannot be read"
+	}
+	if app.HasData() && !app.Backed() && cur.CopyOf == nil && movesBuild(cur, next) {
+		return cur, next, "a new version may change the app's data, which has no backup"
+	}
+	return cur, next, ""
+}
+
+// WhyPersonCatalog is WhyPerson of an agent's update s that the API made the
+// catalog's: the version with what its entry brings (E-1250). Nobody has to
+// have asked for each setting in it, as at night (E-1170); what the entry
+// lets the app do more is no part of it.
+func (s ChangeRequestSpec) WhyPersonCatalog(app *App) string {
+	cur, next, why := s.updates(app)
+	if why != "" {
+		return why
+	}
+	if keys := app.choices(cur, next); s.AskedFor == "" && len(keys) > 0 {
+		return "a person set " + inWords(keys)
+	}
+	return app.BeyondCatalog(next)
 }
 
 // standing says why next is a person's to decide also when one asked an

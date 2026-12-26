@@ -24,20 +24,25 @@ import (
 func TestKeysGrown(t *testing.T) {
 	last := map[series]sums{
 		{"client-a", "m"}:       {input: 100, output: 10},
-		{"client-b", "m"}:       {input: 500, output: 50},
+		{"client-b", "m"}:       {input: 500, cached: 400, output: 50},
+		{"client-e", "m"}:       {input: 1000, cached: 100, written: 80, output: 5},
 		{"cell-agent-ops", "m"}: {input: 1, output: 1},
 	}
 	now := map[series]sums{
 		{"client-a", "m"}:       {input: 150, output: 10}, // grew
 		{"client-b", "m"}:       {input: 20, output: 2},   // restarted
-		{"client-c", "x"}:       {input: 7, output: 0},    // new
-		{"client-d", "m"}:       {input: 0, output: 0},    // nothing yet
-		{"cell-agent-ops", "m"}: {input: 9, output: 9},    // agents report themselves
+		{"client-e", "m"}:       {input: 2000, cached: 900, written: 160, output: 6},
+		{"client-c", "x"}:       {input: 7, output: 0}, // new
+		{"client-d", "m"}:       {input: 0, output: 0}, // nothing yet
+		{"cell-agent-ops", "m"}: {input: 9, output: 9}, // agents report themselves
 	}
 	want := []store.GatewayUsage{
 		{Account: "client-a", Model: "m", Input: 50},
 		{Account: "client-b", Model: "m", Input: 20, Output: 2},
 		{Account: "client-c", Model: "x", Input: 7},
+		// What was read from the cache is told apart, what was written there
+		// counts a quarter more (E-1250).
+		{Account: "client-e", Model: "m", Input: 1020, Cached: 800, Output: 1},
 	}
 	if got := keysGrown(last, now); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v", got)

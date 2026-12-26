@@ -700,12 +700,13 @@ type ModelUsage struct {
 }
 
 // series is one account's calls to one model; sums are its input and
-// output tokens, its answered requests and what they did.
+// output tokens, its answered requests and what they did. Of the input,
+// cached was read from the provider's cache and written went into it.
 type (
 	series struct{ account, model string }
 	sums   struct {
-		input, output, requests int64
-		operation               string
+		input, cached, written, output, requests int64
+		operation                                string
 	}
 )
 
@@ -764,6 +765,10 @@ func tokenSeries(in io.Reader) (map[series]sums, error) {
 			t.requests += int64(v)
 		case labels["gen_ai_token_type"] == "input":
 			t.input += int64(v)
+		case labels["gen_ai_token_type"] == "input_cache_read":
+			t.cached += int64(v)
+		case labels["gen_ai_token_type"] == "input_cache_write":
+			t.written += int64(v)
 		case labels["gen_ai_token_type"] == "output":
 			t.output += int64(v)
 		}

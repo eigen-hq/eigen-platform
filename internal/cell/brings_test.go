@@ -59,6 +59,8 @@ func TestBrings(t *testing.T) {
 		Backup: cellv1.BackupPolicy{Hooks: []cellv1.BackupHook{{Name: "copy", When: "before", Container: "app", Command: []string{"backup"}}}},
 		Access: cellv1.Access{Subdomain: "hr", Port: 8080, Auth: cellv1.Auth{Mode: "oidc"}, AppTools: []cellv1.AppTools{{App: "office"}}}}}
 	entry.Spec.Knowledge = &cellv1.Knowledge{Shared: []cellv1.SharedData{{Table: "notes", Where: "private = false"}}}
+	app.Spec.UsedFor, app.Spec.Words = "People", map[string]cellv1.Words{"de": {UsedFor: "Personal"}}
+	entry.Spec.UsedFor, entry.Spec.Words = "People and hours", map[string]cellv1.Words{"de": {UsedFor: "Personal und Zeiten"}}
 	// An agent set LOG in a change that went through.
 	prev := app.DeepCopy()
 	prev.Spec.Source.Image.Env[0].Value = "info"
@@ -101,7 +103,30 @@ func TestBrings(t *testing.T) {
 	if why := app.BeyondCatalog(next.Spec); why != "" || name == "" {
 		t.Errorf("the update is refused: %s", why)
 	}
+	// What it is for in each language comes too, until a person says it (E-1250).
+	if s := next.Spec; s.UsedFor != "People and hours" || s.Words["de"].UsedFor != "Personal und Zeiten" {
+		t.Errorf("what it is for: %q, %+v", s.UsedFor, s.Words)
+	}
+	ours := app.DeepCopy()
+	ours.Annotations[cellv1.AnnotationChosen] = `["usedFor"]`
+	said, _ := Form(ours, entry, nil, changes)
+	if s := patched(t, ours, said).Spec; s.UsedFor != "People" || s.Words["de"].UsedFor != "Personal" {
+		t.Errorf("what a person said it is for went: %q, %+v", s.UsedFor, s.Words)
+	}
 	asks := NewRights(app, entry, nil, changes)
+	// An agent's update that brings it needs nobody, unless the app is held at
+	// its version or the update lets it do more.
+	agents := func(app *cellv1.App, patch json.RawMessage) string {
+		return cellv1.ChangeRequestSpec{App: "hr", Action: "update", Patch: &apiextensionsv1.JSON{Raw: patch}}.WhyPersonCatalog(app)
+	}
+	if why := agents(app, form); why != "" {
+		t.Errorf("an agent's update waits: %s", why)
+	}
+	held := app.DeepCopy()
+	held.Annotations[cellv1.AnnotationChosen] = `["autoUpdate"]`
+	if agents(app, asks) == "" || agents(held, json.RawMessage(`{"version":"0.2.0"}`)) == "" {
+		t.Error("an agent gives an app more, or moves one a person holds")
+	}
 	if string(asks) != `{"access":{"appTools":[{"app":"office"}]}}` {
 		t.Errorf("asks for %s", asks)
 	}

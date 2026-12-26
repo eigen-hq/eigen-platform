@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -117,6 +118,7 @@ func TestInstallWithData(t *testing.T) {
 	}
 	for name, tc := range map[string]struct {
 		plain  bool // no copy: an app that starts empty
+		moved  bool // no copy: an app a move brought in, with its only data
 		rs     *cellv1.RestoreStatus
 		ready  string // why the app is not ready, "" when it is
 		from   *metav1.Time
@@ -141,7 +143,8 @@ func TestInstallWithData(t *testing.T) {
 		"cannot run": {rs: restore(cellv1.RunPending, "waiting for the app to be set up", nil), never: true, ready: "workload: " + unfilled, after: 5 * time.Second, phase: cellv1.RunFailed,
 			says: "The install of Shop (copy) stopped: " + unfilled + ". Shop itself was not touched. The copy stays, so an agent can find out why; remove it to try again. Details: placeholder"},
 		"removed before its data comes":             {ready: "database: starting", remove: true, after: time.Minute, phase: cellv1.RunFailed, says: "The install stopped, because someone removes Shop (copy) again."},
-		"removed while its data comes":              {rs: restore(cellv1.RunRunning, "restoring volumes", nil), ready: dead, remove: true, after: time.Minute, phase: cellv1.RunRunning, says: "bringing the data back"},
+		"removed while its data comes":              {rs: restore(cellv1.RunRunning, "restoring volumes", nil), ready: dead, remove: true, after: time.Minute, phase: cellv1.RunFailed, says: "someone removes Shop (copy) again"},
+		"moved in, removed while its data comes":    {moved: true, rs: restore(cellv1.RunRunning, "restoring volumes", nil), ready: dead, remove: true, after: time.Minute, phase: cellv1.RunRunning, says: "bringing the data back"},
 		"removed before it runs":                    {plain: true, ready: dead, remove: true, from: at(5 * time.Second), after: time.Minute, phase: cellv1.RunFailed, says: "someone removes", window: at(5 * time.Second)},
 		"an empty app, certificate":                 {plain: true, ready: coming, from: at(5 * time.Second), after: 5*time.Minute + 10*time.Second, phase: cellv1.RunRunning},
 		"an empty app, Let's Encrypt has a problem": {plain: true, ready: certPrefix + problemOfTheirs + " on 2026-12-24 08:06 UTC", from: at(5 * time.Second), after: 5*time.Minute + 10*time.Second, phase: cellv1.RunRunning},
@@ -149,7 +152,9 @@ func TestInstallWithData(t *testing.T) {
 	} {
 		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop-copy", UID: uid, Generation: 1}, Spec: cellv1.AppSpec{Title: "Shop (copy)", Source: cellv1.Source{Image: &cellv1.ImageSource{}},
 			Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data"}}}}}
-		if !tc.plain {
+		if tc.moved {
+			app.Annotations = map[string]string{cellv1.AnnotationMovedIn: cell.MovedInBackups, cellv1.AnnotationMovedInBackup: "shop-1"}
+		} else if !tc.plain {
 			app.Spec.CopyOf = &cellv1.CopyOf{App: "shop", Backup: "shop-1"}
 		}
 		app.Status.ObservedGeneration, app.Status.WorkloadGeneration = 1, 1
@@ -186,6 +191,24 @@ func TestInstallWithData(t *testing.T) {
 		})
 		if err != nil || phase != tc.phase || !strings.Contains(says, tc.says) || !cr.Status.HealthFrom.Equal(tc.window) {
 			t.Errorf("%s: %s %q, window from %v, %v", name, phase, says, cr.Status.HealthFrom, err)
+		}
+	}
+
+	// The restore that fills a removed copy ends in any step, one that brings
+	// an app's own data back only before it touches the data.
+	for step, stays := range map[string]bool{stepLookup: false, stepKeys: false, stepVolumes: true, stepDatabase: true} {
+		for _, copied := range []bool{true, false} {
+			app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop-copy", UID: uid}}
+			if copied {
+				app.Spec.CopyOf = &cellv1.CopyOf{App: "shop", Backup: "shop-1"}
+			}
+			rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "fill"}, Spec: cellv1.RestoreSpec{App: app.Name}, Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: step, AppUID: uid}}
+			c := fakeClient(k8s.Scheme(), app, rs)
+			p := &restorePass{RestoreReconciler: &RestoreReconciler{Client: c}, rs: rs, app: app, holder: "Restore/fill", removing: true}
+			_, err := p.sameApp(ctx)
+			if goesOn := errors.Is(err, errNext); goesOn != (stays && !copied) || !goesOn && (err != nil || rs.Status.Phase != cellv1.RunFailed) {
+				t.Errorf("removed at %s, copy %v: %s, %v", step, copied, rs.Status.Phase, err)
+			}
 		}
 	}
 

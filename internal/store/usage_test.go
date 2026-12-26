@@ -58,7 +58,7 @@ func testUsage(t *testing.T, s usage) {
 	// What the gateway counted sums per account and model (E-232).
 	for _, us := range [][]GatewayUsage{
 		{{Account: "client-laptop", Model: "m", Input: 10, Output: 1}, {Account: "client-ci", Model: "m", Input: 3}},
-		{{Account: "client-laptop", Model: "m", Input: 5, Output: 2}},
+		{{Account: "client-laptop", Model: "m", Input: 5, Cached: 4, Output: 2}},
 	} {
 		if err := s.RecordGatewayUsage(ctx, us); err != nil {
 			t.Fatal(err)
@@ -68,7 +68,7 @@ func testUsage(t *testing.T, s usage) {
 	for i := range gw {
 		gw[i].At = time.Time{}
 	}
-	if want := []GatewayUsage{{Account: "client-ci", Model: "m", Input: 3}, {Account: "client-laptop", Model: "m", Input: 15, Output: 3}}; err != nil || !slices.Equal(gw, want) {
+	if want := []GatewayUsage{{Account: "client-ci", Model: "m", Input: 3}, {Account: "client-laptop", Model: "m", Input: 15, Cached: 4, Output: 3}}; err != nil || !slices.Equal(gw, want) {
 		t.Fatalf("gateway spent: %v %v, want %v", gw, err, want)
 	}
 	if got, err := s.GatewaySpent(ctx, time.Now().Add(time.Minute)); err != nil || len(got) != 0 {
@@ -85,7 +85,7 @@ func testUsage(t *testing.T, s usage) {
 			days[i].Day = time.Time{}
 		}
 	}
-	if want := []DayUsage{{Account: "client-ci", Model: "m", Input: 3}, {Account: "client-laptop", Model: "m", Input: 15, Output: 3},
+	if want := []DayUsage{{Account: "client-ci", Model: "m", Input: 3}, {Account: "client-laptop", Model: "m", Input: 15, Cached: 4, Output: 3},
 		{Agent: "aide", Model: "m", Input: 7, Output: 2}, {Agent: "ops", Model: "m", Input: 304, Cached: 120, Output: 32}, {Agent: "ops", Model: "n", Input: 5, Output: 1}}; err != nil || !slices.Equal(days, want) {
 		t.Errorf("by day: %v %v, want %v", days, err, want)
 	}
