@@ -43,8 +43,8 @@ ${f.newest} is out as well
 A bigger step. It comes with the catalog, once its way over is checked.
   Das ist ein größerer Schritt. Die Version kommt über den Katalog, sobald der Umstieg geprüft ist.
 
-I ask again within the hour. ${f.unread}
-  In der nächsten Stunde frage ich noch einmal. ${f.unread}
+Whether a newer one is out, I do not know right now. I ask again within the hour.
+  Ob es eine neuere gibt, weiß ich gerade nicht. Ich frage innerhalb der nächsten Stunde noch einmal.
 
 now, the window is open
   jetzt, das Zeitfenster ist offen

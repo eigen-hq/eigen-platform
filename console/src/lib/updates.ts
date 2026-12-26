@@ -14,6 +14,13 @@ export const isVersion = (c: Change) => c.action === "update" && typeof obj(c.pa
 export const versionOf = (c: Change) => String(obj(c.patch).version ?? "");
 /** It takes a version back that somebody did not want: never told as an update (E-1341). */
 export const goesBack = (c: Change) => isVersion(c) && !!c.undoes;
+/** The version a person went back from, while the app runs the one before it; empty when nobody did. Changes newest first. */
+export function leftBehind(changes: Change[], runs: string): string {
+  const last = changes.find((c) => isVersion(c) && c.phase === "Succeeded");
+  if (!last || !goesBack(last) || versionOf(last) !== runs) return "";
+  const was = changes.find((c) => c.name === last.undoes);
+  return was && isVersion(was) && !goesBack(was) && versionOf(was) !== runs ? versionOf(was) : "";
+}
 /** When a change ran, or was asked for while it has not. */
 export const whenOf = (c: Change) => c.finishedAt ?? c.startedAt ?? c.createdAt;
 
@@ -33,7 +40,7 @@ export function releases(e: S["App"]["catalog"], auto: boolean, now = Date.now()
     note: `${which}${out}. ${looked}`,
     waiting: f.waiting ? { title: `${f.waiting} is out`, note: auto ? `I give it time to prove itself and take it from ${day}. You can take it now below.` : "It holds its version, so nothing happens until you take it below." } : undefined,
     beyond: f.newest && f.newest !== known ? { title: `${f.newest} is out as well`, note: "A bigger step. It comes with the catalog, once its way over is checked." } : undefined,
-    unread: f.unread ? `I ask again within the hour. ${f.unread}` : undefined,
+    unread: f.unread ? { note: "Whether a newer one is out, I do not know right now. I ask again within the hour.", raw: f.unread } : undefined,
   };
 }
 

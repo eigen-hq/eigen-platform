@@ -62,7 +62,7 @@
     <Row icon="log" title={from.title} note={from.note} />
     {#if from.waiting}<Row icon="moon" title={from.waiting.title} note={from.waiting.note} />{/if}
     {#if from.beyond}<Row icon="lock" title={from.beyond.title} note={from.beyond.note} />{/if}
-    {#if from.unread}<Row icon="warn" title="Its registry did not answer" note={from.unread} />{/if}
+    {#if from.unread}<Row icon="log" title="Where it comes from did not answer" note={from.unread.note} /><details class="raw"><summary>Technical details</summary><p class="ax-note ax-mono">{from.unread.raw}</p></details>{/if}
   </div>
 {/if}
 {#if s.switchable}
