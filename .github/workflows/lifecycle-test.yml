@@ -1,11 +1,13 @@
 # The life of a cell (E-1430): stopped with its data kept and brought back,
 # moved into a new cell, and deleted with its backups. Once a week on main,
-# and by hand, on a branch too: it takes a machine for about an hour and a half.
+# by hand, on a branch too, and when what removes a cell changes: it takes a machine for about an hour and a half.
 name: lifecycle-test
 on:
   schedule:
     - cron: '17 1 * * 0'
   workflow_dispatch:
+  pull_request:
+    paths: [deploy/remove.sh, test/lifecycle.sh, test/person.py, .github/workflows/lifecycle-test.yml]
 permissions:
   contents: read
   packages: write
