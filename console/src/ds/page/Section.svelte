@@ -5,7 +5,7 @@
   import type { IconName } from "@cell/ui/icons";
   import Icon from "@cell/ui/Icon.svelte";
   import Gloss from "./Gloss.svelte";
-  import { holds } from "../holds";
+  import { holds } from "@cell/ui/holds";
   import Fence from "./Fence.svelte";
 
   let {

@@ -3,7 +3,7 @@
   // light wanders in it, as the one under the pointer does.
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
-  import { holds } from "./holds";
+  import { holds } from "@cell/ui/holds";
   let { title, icon, kind = "", index = 0, hold = "" }: { title: string; icon: IconName; kind?: "" | "apps" | "door"; index?: number; /** Under which name the tile noted its height (Tile). */ hold?: string } = $props();
 </script>
 

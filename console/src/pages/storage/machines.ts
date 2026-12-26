@@ -2,8 +2,9 @@
 // what happens if one fails, and where they stand. Pure.
 import type { components } from "../../lib/api/schema";
 import { obj } from "../../lib/change.ts";
-import { sizeOf as big } from "../../lib/room.ts";
+import { lasts, sizeOf as big } from "../../lib/room.ts";
 import { machineName, plural } from "../../lib/text.ts";
+import type { Room } from "./disks.ts";
 
 type S = components["schemas"];
 type Node = S["Node"];
@@ -13,28 +14,9 @@ type Finding = S["CellHealth"]["findings"][number];
 export type Head = { title: string; sub: string; dot: "" | "warn" | "bad"; acting: boolean };
 
 export const pct = (used: number | undefined, size: number) => (used === undefined || !size ? undefined : Math.round((100 * used) / size));
-/** Past this share of its disk a machine takes no new app and gives none more room (the cell's line, health.roomFull). */
-const STORAGE_LINE = 0.75;
 
-/** The platform warns of the machine's disk (E-612): from 65 %, or sooner when it will pass the storage's line within two days. */
-export const diskFilling = (found: Finding[], name: string) => found.some((f) => f.id === `disk/${name}` && f.severity === "warn");
-
-/** For how many whole days a machine's disk still takes a new app: below 0 where it does no more, Infinity where nobody knows. */
-export function fitsFor(n: Node): number {
-  const left = STORAGE_LINE * n.disk - (n.diskUsed ?? 0) + (n.diskImages ?? 0);
-  return left <= 0 ? -1 : n.diskGrowth ? Math.floor(left / n.diskGrowth) : Infinity;
-}
-
-/** From when on a machine's disk takes no new app, "" where nobody knows. What runs there keeps the room it has. */
-export function fitsSay(n: Node): string {
-  const days = fitsFor(n);
-  if (days < 0) return "No new app fits there any more; what runs there goes on.";
-  if (days === Infinity) return "";
-  return days < 1 ? "From today on no new app fits there; what runs there goes on." : `In about ${plural(days, "day")} no new app fits there any more; what runs there goes on.`;
-}
-
-/** How full a machine's disk is and how long it has, in one line. */
-export const diskSay = (n: Node) => [`${pct(n.diskUsed, n.disk)} % of its disk is used.`, fitsSay(n)].filter(Boolean).join(" ");
+/** Why the disks need somebody, in one line. */
+export const diskShort = (r: Room) => `${r.pct} % ${r.machine ? "of its disk is used" : "of the disk room is used"}${Number.isFinite(r.days) ? `, full in ${lasts(r.days)} at this pace` : ""}.`;
 
 /** Away, unless planned work explains it. */
 export const down = (n: Node) => !n.ready && !n.planned;
@@ -55,7 +37,7 @@ export function busy(shares: number[]): string {
 }
 
 /** The page's one answer to "are the machines all right?". */
-export function head(nodes: Node[], cap: S["Capacity"] | undefined, found: (n: Node) => Finding[], shares: number[]): Head {
+export function head(nodes: Node[], cap: S["Capacity"] | undefined, found: (n: Node) => Finding[], shares: number[], room?: Room | null): Head {
   const one = nodes.length === 1;
   if (!nodes.length) return { title: "No machine reports yet.", sub: "Once the first one runs, it shows here.", dot: "", acting: false };
   const leaving = nodes.find((n) => n.leaving);
@@ -64,8 +46,7 @@ export function head(nodes: Node[], cap: S["Capacity"] | undefined, found: (n: N
   if (away.length) return { title: away.length === 1 ? `${machineName(away[0]!.name)} does not answer.` : `${plural(away.length, "machine")} do not answer.`, sub: away.some((n) => n.role === "server") ? "It runs the cell itself, so nothing new starts until it is back." : "Its apps move to the other machines, unless their data is only there.", dot: "bad", acting: false };
   const sick = nodes.find((n) => found(n).some((f) => f.confirmed));
   if (sick) return { title: `${machineName(sick.name)} needs a look.`, sub: found(sick).find((f) => f.confirmed)!.detail ?? "A check under the apps failed.", dot: "bad", acting: false };
-  const full = nodes.find((n) => diskFilling(found(n), n.name));
-  if (full) return { title: `${machineName(full.name)} is running out of disk.`, sub: `${diskSay(full)} Storage shows what can go.`, dot: "warn", acting: false };
+  if (room?.short) return { title: room.machine ? `${machineName(room.machine.name)} is running out of disk.` : one ? "The machine is running out of disk." : "The machines are running out of disk.", sub: `${diskShort(room)} Storage shows what helps.`, dot: "warn", acting: false };
   const planned = nodes.find((n) => n.planned);
   if (planned) return { title: `Planned work on ${machineName(planned.name)}.`, sub: "The cell leaves it alone meanwhile and raises no alarm.", dot: "warn", acting: false };
   if (cap && !cap.enough) return { title: one ? "The machine is getting tight." : "The machines are getting tight.", sub: cap.summary, dot: "warn", acting: false };

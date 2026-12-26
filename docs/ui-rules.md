@@ -33,7 +33,7 @@ What is quoted often and does not carry a rule here: "seven plus or minus two" i
 
 A page may fill up bit by bit, and what happens may show while somebody looks. The room for it is there before (E-1360):
 
-1. **What surely comes** keeps its room from the start: `holds` and `holdsAll` (`console/src/ds/holds.ts`) give a part the height it had when this person last saw it on this screen, else a guess. `Section`, `Head` and `Tile` take it as `hold`.
+1. **What surely comes** keeps its room from the start: `holds` and `holdsAll` (`@cell/ui/holds`, shared by every surface) give a part the height it had when this person last saw it on this screen, else a guess. `Section`, `Head` and `Tile` take it as `hold`.
 2. **What rarely comes** (a card, a warning, a line of news) keeps no empty room. It has one fixed area that is known for it, where it goes to the end and slides in; never a new box between two others.
 3. **Small things** (a tick, a number, a badge) stand in a place of their own beside the text, drawn from the start, empty until known.
 4. **What the headline needs is read together.** A headline that changes its mind moves the page and people's trust.

@@ -22,8 +22,20 @@ reading what fills the disks
 Lasts
   Reicht noch
 
+${disks.pct} % used
+  ${disks.pct} % belegt
+
+not measured yet
+  noch nicht gemessen
+
 a long time
   lange
+
+New apps
+  Neue Apps
+
+no room
+  kein Platz
 
 Memory
   Arbeitsspeicher

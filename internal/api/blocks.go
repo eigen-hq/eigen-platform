@@ -265,9 +265,9 @@ func (s *Server) checkBlocks(ctx context.Context, t *cellv1.Task, blocks []cellv
 	return nil
 }
 
-func renderBlocks(b *strings.Builder, blocks []cellv1.TaskBlock) {
+func renderBlocks(b *strings.Builder, blocks []cellv1.TaskBlock, in func(string) string) {
 	if len(blocks) > 0 {
-		b.WriteString("\n\nShown:")
+		b.WriteString("\n\n" + in("Shown") + ":")
 	}
 	for _, bl := range blocks {
 		name := bl.Title
