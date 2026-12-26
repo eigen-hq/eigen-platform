@@ -1,6 +1,12 @@
 On its way. It takes a moment.
   Ist unterwegs. Es dauert einen Moment.
 
+what it looked for on the internet
+  =
+
+its changes
+  =
+
 what cut it off
   =
 
@@ -44,9 +50,6 @@ my notes
   =
 
 my promises
-  =
-
-what it looked for on the internet
   =
 
 Sent for approval. It runs once someone approves it.

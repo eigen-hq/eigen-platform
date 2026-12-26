@@ -44,7 +44,13 @@ async function open(page: Page, path: string, ready: string) {
   return page.evaluate(() => (window as unknown as { jumps: Jump[] }).jumps);
 }
 
-for (const place of PLACES.filter((p) => !p.opener && !p.html))
+// Apps that say more than most on their first screen: one of a person's own that
+// looked for the internet, and one that shares its everyday name with another.
+const MORE = [
+  { name: "An app of somebody's own", path: "/apps/standup", ready: ".deeds" },
+  { name: "An app with a name of its own", path: "/apps/umami", ready: ".deeds" },
+];
+for (const place of [...PLACES.filter((p) => !p.opener && !p.html), ...MORE])
   test(place.name, async ({ page, context, baseURL }, info) => {
     await page.addInitScript(watch);
     await context.addCookies([{ name: "mock-slow", value: "0.5", url: baseURL! }]);
