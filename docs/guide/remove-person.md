@@ -14,7 +14,7 @@ Before you start: you need an admin role. You cannot remove or lock yourself: an
 ## Remove a person
 
 1. Open Team, `https://console.{{domain}}/team`, and click the person in the org chart or among the cards.
-2. On their sheet, press the button that says they are leaving, such as "Jonas is leaving". The sheet shows what hangs on them: their apps, their mailbox, their computer and the apps they made for themselves.
+2. At the top of their sheet, press the button that says they are leaving, such as "Jonas is leaving". The sheet shows what hangs on them: their apps, their mailbox, their computer and the apps they made for themselves.
 3. If they have a mailbox, say what happens to it. Tap a colleague who **reads it on**: it becomes a shared mailbox of the same address, and new mail keeps arriving. **Just keep it** leaves it under Mail, and nobody reads it. **Goes too** deletes the mailbox and its mail with the account.
 4. If they have a computer on Devices, it **Locks itself**: nobody gets into it until you have it back (Guide: Look after everyone's computers). If it is not the company's, press the button that says it is theirs: it leaves the company's list and stays open.
 5. The apps they made for themselves and their assistant go with them, each with its data. To keep one of those apps for the company, press **Keep it for the company** next to it before you go on (see below).

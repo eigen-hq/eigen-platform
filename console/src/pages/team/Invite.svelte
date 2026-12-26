@@ -8,8 +8,9 @@
   import { api, must } from "../../lib/api/client";
   import { logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
+  import { andList } from "../../lib/deploy";
   import { plural } from "../../lib/text";
-  import { appsOf, initials, letsIn, newPerson, ordered, untilWords, type User } from "../../lib/team";
+  import { appsOf, freeLogin, initials, letsIn, newPeople, newPerson, ordered, sameAs, untilWords, type User } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -27,6 +28,7 @@
     outside = false,
     setup,
     next,
+    onlook,
     onchanged,
   }: {
     d: TeamData;
@@ -38,6 +40,8 @@
     setup?: "colleague" | "you";
     /** What comes after it, instead of the next invite. */
     next?: Snippet;
+    /** Their page opens in place of this one. */
+    onlook?: (username: string) => void;
     onchanged: () => Promise<void>;
   } = $props();
   const ADMINS = "cell-admins";
@@ -57,16 +61,24 @@
   let failed = $state<unknown>(null);
   let done = $state<{ username: string; mailed: boolean; until: string; secret?: { label: string; value: string; note: string } } | null>(null);
 
+  // Several at once: a list of addresses pasted into the same line (E-1331).
+  const crew = $derived.by(() => {
+    if (script || guest || setup === "you") return [];
+    const used = new Set(d.users.map((u) => u.username));
+    return newPeople(line).map((p) => {
+      const login = freeLogin(p.username, p.name, (x) => used.has(x));
+      used.add(login);
+      return { ...p, login };
+    });
+  });
+  let sent = $state<{ name: string; until: string; secret?: { label: string; value: string; note: string } }[]>([]);
+  let through = $state(false);
   const read = $derived(newPerson(line));
   const name = $derived((own.name ?? read.name).trim());
   const email = $derived((own.email ?? read.email).trim());
   const username = $derived(own.login ?? read.username);
   const taken = $derived(d.users.some((u) => u.username === username));
-  const free = $derived.by(() => {
-    if (!taken) return "";
-    const last = name.split(/\s+/).at(-1)!.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g, "");
-    return [`${username}.${last}`, ...Array.from({ length: 9 }, (_, i) => `${username}${i + 2}`)].find((x) => !x.endsWith(".") && !d.users.some((u) => u.username === x)) ?? "";
-  });
+  const free = $derived(taken ? freeLogin(username, name, (x) => d.users.some((u) => u.username === x)) : "");
   // Until someone types their own, a taken sign-in name gives way to a free one.
   const login = $derived(taken && own.login === undefined ? free : username);
   const groups = $derived(ordered(d.groups));
@@ -77,9 +89,42 @@
   const first = $derived(name.split(/\s+/)[0] ?? "");
   const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en", { month: "long", day: "numeric" }) : "");
 
+  // Said once it is done, for it is what people look up next: what they open, and whether it is what the others have.
+  const same = $derived(done && !guest && !script ? sameAs(done.username, gets, d.users, d.apps, d.groups) : []);
+  // The badge shows them all; in words only as many as one reads.
+  const opensSaid = $derived(gets.length > 6 ? plural(gets.length, "app") : andList(gets.map((a) => a.title || a.name)));
+
+  // One after the other: whoever is in leaves the line, so a second try takes only the rest.
+  async function sendAll() {
+    busy = true;
+    failed = null;
+    const all = crew;
+    let made = 0;
+    try {
+      for (const p of all) {
+        const u = must(await api.POST("/v0/users", { body: { username: p.login, name: p.name, email: p.email, groups: picked, invite: true }, keepalive: true }));
+        made++;
+        if (u.invite) sent.push({ name: p.name, until: day(u.invite.expires) });
+        else {
+          const inv = must(await api.POST("/v0/users/{name}/invite", { params: { path: { name: u.username } } }));
+          sent.push({ name: p.name, until: day(inv.expires), ...(inv.mailed ? {} : { secret: { label: `One-time password for ${p.name}`, value: inv.password ?? "", note: `Give it only to ${p.name}, with ${inv.link ?? "the cell's address"}. It works once.` } }) });
+        }
+      }
+      through = true;
+      moment.show("happy", `${sent.length} people are in`, setup ? undefined : "/team");
+    } catch (err) {
+      failed = err;
+      line = all.slice(made).map((p) => `${p.name} <${p.email}>`).join(", ");
+      moment.show("sorry");
+    } finally {
+      busy = false;
+      await onchanged();
+    }
+  }
   async function send(e: SubmitEvent) {
     e.preventDefault();
     if (busy) return;
+    if (crew.length) return void sendAll();
     busy = true;
     failed = null;
     try {
@@ -105,6 +150,8 @@
   }
   export function again() {
     done = null;
+    sent = [];
+    through = false;
     line = "";
     own = {};
     picked = [];
@@ -113,6 +160,12 @@
   }
 </script>
 
+{#if crew.length || sent.length}
+  <ul class="crew" aria-label="Who comes in">
+    {#each sent as p, i (i)}<li class="in"><span class="fa" data-i={initials(p.name)}><i><Icon name="check" size={10} /></i></span><b>{p.name}</b><small>{p.secret ? "gets a password from you" : `has a link until ${p.until}`}</small></li>{/each}
+    {#if !through}{#each crew as p (p.email)}<li><span class="fa" data-i={initials(p.name)}></span><b>{p.name}</b><small>{p.email}</small></li>{/each}{/if}
+  </ul>
+{:else}
 <div class="badge" class:done={!!done} class:blank={!name}>
   <span class="clip" aria-hidden="true"></span>
   <span class="fa" data-i={script || !name ? undefined : initials(name)}>{#if script}<Icon name="tools" size={26} />{:else if !name}<Icon name="user" size={26} />{/if}{#if done}<i><Icon name="check" size={14} /></i>{/if}</span>
@@ -121,17 +174,25 @@
   <span class="as" role={gets.length ? "img" : undefined} aria-label={gets.length ? `Opens ${plural(gets.length, "app")}` : undefined}>{#each gets.slice(0, 12) as a (a.name)}<AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{/each}{#if gets.length > 12}<em>+{gets.length - 12}</em>{/if}</span>
 </div>
 
-{#if done}
+{/if}
+
+{#if through}
+  {#each sent as p, i (i)}{#if p.secret}<Secret {...p.secret} />{/if}{/each}
+  {#if next}{@render next()}{:else}<div class="acts"><button type="button" class="b p" onclick={again}>Invite someone else</button></div>{/if}
+{:else if done}
   {#if done.mailed}
     <div class="way" role="status"><Icon name="mail" size={20} /><Thread /><b>{email}</b><small>The link works until {done.until}.</small></div>
   {:else if done.secret}<Secret {...done.secret} />{/if}
-  {#if next}{@render next()}{:else}<div class="acts"><button type="button" class="b p" onclick={again}>{script ? "Another one" : "Invite someone else"}</button><a class="b" href={itemPath("/team", done.username)}>Look at {first}</a></div>{/if}
+  {#if gets.length && !script}
+    <p class="opens">{first} opens {opensSaid}.{#if same === "everyone"}{" "}That is what everyone here opens.{:else if same.length}{" "}{same.length === 1 ? `${same[0]} opens the same.` : `${andList(same.length > 3 ? [...same.slice(0, 2), plural(same.length - 2, "other")] : same)} open the same.`}{/if}</p>
+  {/if}
+  {#if next}{@render next()}{:else}<div class="acts"><button type="button" class="b p" onclick={again}>{script ? "Another one" : "Invite someone else"}</button><a class="b" href={itemPath("/team", done.username)} onclick={() => onlook?.(done!.username)}>{script ? `Look at ${first}` : `Open ${first}'s page`}</a></div>{/if}
 {:else}
   <form onsubmit={send}>
     {#if failed}<Failure error={failed} />{/if}
     {#if !script && !setup}<div class="from"><Seg label="Who it is" options={[["here", "Works here"], ["outside", "From outside"]]} bind:value={from} /></div>{/if}
     <!-- svelte-ignore a11y_autofocus -->
-    <input class="big" bind:value={line} aria-label={script ? "What it is called" : "Name or mail address"} placeholder={script ? "Nightly report" : setup === "you" ? "Your name or mail address" : "Name or mail address"} autocomplete="off" autofocus />
+    <input class="big" bind:value={line} aria-label={script ? "What it is called" : "Name or mail address"} placeholder={script ? "Nightly report" : setup === "you" ? "Your name or mail address" : guest ? "Name or mail address" : "Name or mail address, or several"} autocomplete="off" autofocus />
     {#if setup === "colleague"}
       <div class="chips"><button type="button" class:on={picked.includes(ADMINS)} aria-pressed={picked.includes(ADMINS)} onclick={() => (picked = picked.includes(ADMINS) ? picked.filter((x) => x !== ADMINS) : [...picked, ADMINS])}>{#if picked.includes(ADMINS)}<Icon name="check" size={12} />{/if}Runs the cell with me</button></div>
     {/if}
@@ -148,7 +209,7 @@
         {/each}
       </div>
     {/if}
-    {#if name}
+    {#if name && !crew.length}
       <details open={(!!own.login && taken) || (guest && !read.email) || undefined}>
         <summary>{script ? login : email || (guest ? "Their mail address" : "No mail address: you hand over a password")}</summary>
         <div class="more">
@@ -158,12 +219,58 @@
         </div>
       </details>
     {/if}
-    <div class="acts"><button class="b p" disabled={busy || !name || login.length < 2 || (taken && own.login !== undefined) || (guest && (!email || !opens.length))}>{busy ? "Inviting …" : guest ? `Let ${first || "them"} in` : script ? "Make the account" : setup === "you" ? "Make my account" : first ? `Invite ${first}` : "Invite"}</button></div>
+    <div class="acts"><button class="b p" disabled={busy || (!crew.length && (!name || login.length < 2)) || (taken && own.login !== undefined) || (guest && (!email || !opens.length))}>{busy ? "Inviting …" : crew.length ? `Invite ${crew.length} people` : guest ? `Let ${first || "them"} in` : script ? "Make the account" : setup === "you" ? "Make my account" : first ? `Invite ${first}` : "Invite"}</button></div>
     {#if lacks}<p class="lacks" role="status">{lacks}</p>{/if}
   </form>
 {/if}
 
 <style>
+  /* Several at once, a line each. */
+  .crew {
+    display: grid;
+    gap: 2px;
+    margin: var(--s3) 0 var(--s4);
+    padding: 0;
+    list-style: none;
+    max-height: 260px;
+    overflow: auto;
+  }
+  .crew li {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: center;
+    padding: 6px 0;
+    font-size: var(--t-sm);
+  }
+  .crew .fa {
+    grid-row: 1 / 3;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    font-size: var(--t-cap);
+  }
+  .crew .fa i {
+    width: 16px;
+    height: 16px;
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .crew b {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .crew small {
+    font-size: var(--t-cap);
+    color: var(--mute);
+    overflow-wrap: anywhere;
+  }
+  .opens {
+    margin: var(--s4) 0 0;
+    font-size: var(--t-sm);
+    line-height: 1.45;
+    text-align: center;
+    text-wrap: pretty;
+  }
   .badge {
     position: relative;
     display: grid;

@@ -226,6 +226,7 @@ Tom's last day is the 31st.
 - The cell warns early and says what takes the room and what can go.
 - It gives an app more room by itself.
 - It offers the next machine, with its price.
+- Where what a removed app left is enough, it recommends that, and one press frees the room.
 
 ### C4 The machine is gone
 

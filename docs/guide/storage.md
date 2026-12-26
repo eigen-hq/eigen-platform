@@ -1,6 +1,6 @@
 ---
 title: "See how full the storage is"
-summary: "See what takes room, what can go, how long the room lasts, and the two ways to more room when it gets tight."
+summary: "See what takes room, what can go, how long the room lasts, and the one thing the cell recommends when it gets tight."
 area: Machines and health
 order: 8
 icon: disk
@@ -34,7 +34,7 @@ From 90 percent on, the cell warns the admins. Give the files more room here, or
 
 ## Clean up
 
-When something can go, an offer at the top says so; **Clean it up** leads to the list. **Clean up** shows what nobody uses any more, each with how much it frees:
+**Clean up** shows what nobody uses any more, each with how much it frees:
 
 - Copies opened from backups: **Remove** and then **Remove the copy** delete a copy and its data at once; the original app stays as it is.
 - Data a removed app left: an app removed while keeping its data leaves its files and database in the cell for a reinstall. Each tile says whether it is in a backup. **Delete** and then **Delete the data** delete it for good; its backups stay, so it can come back from the newest.
@@ -43,7 +43,12 @@ The machines clear program images and finished jobs by themselves.
 
 ## When it gets tight
 
-When the room lasts less than two weeks, or the disks are 85 percent full, **Two ways to more room** shows at the top. Before that, **More room** under **How it grows** opens them. They stand side by side, each with what it costs and, while the disks fill, **The room then lasts**:
+When the room lasts less than two weeks, or the disks are 85 percent full, the cell recommends one thing at the top, and Start says so too:
+
+- If what removed apps left is enough to end the shortage and a backup still holds it, the cell recommends deleting that. It says which apps, how much it frees and how long the room lasts after it. Press **Delete** with the size, and the data goes; its backups stay. **Other ways** shows the rest.
+- Otherwise it recommends another machine.
+
+Before it gets tight, **More room** under **How it grows** opens the ways. They stand side by side, each with what it costs and, while the disks fill, **The room then lasts**:
 
 - **Another machine**: its disk adds to the cell's. On a hosted plan it shows the price a month and the disk your host names, and **Open your plan** leads to your plan's page; without a price from the host the cell says it knows none. Elsewhere **Add a machine** leads to Machines (Guide: Add a machine).
 - **Clean up**: costs nothing and frees what **Clean up** lists. **Show them** leads there. With nothing to clean up, **Look for me** asks an agent what nobody needs any more, and it asks you before anything goes.

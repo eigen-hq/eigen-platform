@@ -1,7 +1,7 @@
 // Unit checks of what fills the disks and how long room lasts after a way to more (E-564), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fileFill, fileSteps, fillOf, head, lastsWith, nextStep, partsOf, span } from "../src/pages/storage/storage.ts";
+import { cleaning, fileFill, fileSteps, fillOf, head, lastsWith, nextStep, partsOf, span } from "../src/pages/storage/storage.ts";
 
 const GB = 2 ** 30;
 const fill = { pct: 50, used: 100 * GB, images: 0, size: 200 * GB, growth: 1 * GB, days: 100 };
@@ -31,8 +31,20 @@ test("the page says of a disk what the machines' page says, and claims no pace n
   const calm = fillOf({ disk } as Parameters<typeof fillOf>[0], []);
   assert.equal(head(calm, []).sub, "58 % used, and it is not growing.");
   assert.match(head(calm, [], node).title, /^The disk of .* is filling up\.$/);
-  assert.match(head(calm, [], node).sub, /it gets there today at its pace/);
+  assert.equal(head(calm, [], node).sub, "58 % of its disk is used. From today on no new app fits there; what runs there goes on.");
+  // The only machine's disk is the storage: one number says how long it lasts, and nothing warns (E-1330).
+  const grows = fillOf({ disk: { ...disk, growth: 2 * GB } } as Parameters<typeof fillOf>[0], []);
+  assert.deepEqual(head(grows, [], node, true), { title: "The room lasts about 3 weeks.", sub: "58 % used. From today on no new app fits there; what runs there goes on.", dot: "", acting: false });
   assert.equal(head(fillOf(undefined, [disk]), []).sub, "58 % used.");
+});
+
+test("cleaning up is recommended where it ends the shortage and a backup holds what goes (E-1330)", () => {
+  const of = (used: number, growth = GB) => fillOf({ disk: { size: 100 * GB, used: used * GB, images: 0, growth } } as Parameters<typeof fillOf>[0], []);
+  const use = (size: number, backup?: string) => ({ measured: true, apps: [], leftovers: [{ app: "wiki", size: size * GB, backup }] });
+  assert.deepEqual(cleaning(of(90), use(20, "2026-12-25T02:00:00Z")), { apps: ["wiki"], bytes: 20 * GB, days: 30, backup: "2026-12-25T02:00:00Z" });
+  assert.equal(cleaning(of(90), use(20)), null, "no backup holds it");
+  assert.equal(cleaning(of(95), use(2, "2026-12-25T02:00:00Z")), null, "too little to matter");
+  assert.equal(cleaning(of(40), use(20, "2026-12-25T02:00:00Z")), null, "there is room");
 });
 
 test("the room for files says what really fits, and its sizes are round", () => {

@@ -1,12 +1,12 @@
 // {size}: …
 // {size2}: …
-Disks: {~size} of {~size2} full
-  Platten: {size} von {size2} belegt
+{~size} of {~size2} on the disks are taken.
+  Von {size2} auf den Platten sind {size} belegt.
 
+// {fits}:  No new app fits there any more. | …
 // {size}: …
-// {when}: already | today | …
-growing {~size} a day: past {#x}% {~when}
-  jeden Tag kommen {size} dazu: {when|already=schon jetzt|today=heute|{when}} über {x} %
+{~size} more come each day.{~fits}
+  Jeden Tag kommen {size} dazu.{fits}
 
 // {size}: …
 If {machine} failed, {&apps} would not fit on the other machines: {~size} of memory short.
@@ -45,8 +45,14 @@ machines
 reading the machines' room: {error}
   der Platz auf den Servern ließ sich nicht lesen: {error}
 
-already
-  schon jetzt
+No new app fits there any more.
+  Eine neue App passt dort nicht mehr hin.
 
-today
-  heute
+From today on no new app fits there any more.
+  Ab heute passt dort keine neue App mehr hin.
+
+From tomorrow on no new app fits there any more.
+  Ab morgen passt dort keine neue App mehr hin.
+
+In {#n} days no new app fits there any more.
+  In {n} Tagen passt dort keine neue App mehr hin.

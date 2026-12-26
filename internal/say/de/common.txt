@@ -961,10 +961,6 @@ have
 high
   =
 
-// {count}: …
-in {/~count}
-  in {count}
-
 install
   =
 

@@ -117,6 +117,7 @@
         ["gaps", true, () => from.GET("/v0/backup-gaps")],
         ["users", oversees, () => from.GET("/v0/users")],
         ["capacity", true, () => from.GET("/v0/capacity")],
+        ["storage", admin, () => from.GET("/v0/storage")],
         ["spend", admin, () => from.GET("/v0/models/spend")],
         ["budget", admin, () => from.GET("/v0/models/budget")],
         ["security", oversees, () => from.GET("/v0/security")],
@@ -421,7 +422,7 @@
   {#if v.kind === "apps" && !v.apps.length}
     <div class="cnone" aria-hidden="true">{#each FIRST as f, i}<span style:--j={i}><AppIcon title={f.title} mark={mark([f.logo])} size={56} /></span>{/each}</div>
   {:else if v.kind === "apps"}
-    <div class="capps">
+    <div class="capps" class:roomy={v.apps.length <= 12}>
       {#each v.apps as a, i (i)}
         <a class="ca" class:far={i >= FEW && v.apps.length + v.more > FEW + 1} href={a.href} style:--j={i} onclick={(e) => e.stopPropagation()} title={a.title}><AppIcon title={a.title} mark={a.mark} state={a.state} /><span>{a.title}</span></a>
       {/each}
@@ -1014,6 +1015,10 @@
     gap: var(--s4) var(--s2);
     padding-top: var(--s5);
   }
+  /* Few enough for two rows: a name gets the room it needs. */
+  .capps.roomy {
+    grid-template-columns: repeat(auto-fill, minmax(4.9rem, 1fr));
+  }
   .ca.few {
     display: none;
   }
@@ -1064,8 +1069,8 @@
     hyphenate-limit-chars: 9 4 3;
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
     overflow: hidden;
     overflow-wrap: anywhere;
   }
@@ -1165,6 +1170,9 @@
     }
     .cgrid {
       grid-auto-rows: auto;
+    }
+    .capps.roomy {
+      grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
     }
     .ca.far {
       display: none;

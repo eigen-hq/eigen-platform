@@ -1,6 +1,9 @@
 signed in
   angemeldet
 
+in {/groups}
+  in {groups}
+
 signed in as {/people}
   angemeldet als {people}
 

@@ -136,9 +136,6 @@ lasts years
 used; ${plural(problems.length, "problem")} under the apps
   belegt, ${plural(problems.length, "Problem", "Probleme")} unter den Apps
 
-used; memory or processors run short
-  belegt, Arbeitsspeicher oder Rechenleistung wird knapp
-
 used, ${lasts}
   belegt, ${lasts}
 
@@ -280,8 +277,14 @@ Machines and storage
 The storage is full in about ${plural(Math.max(1, Math.round(days)), "day")}
   Der Speicher ist in etwa ${plural(Math.max(1, Math.round(days)), "Tag", "Tagen")} voll
 
+${names(spare.apps.map(sentence))} left ${sizeOf(spare.bytes)} behind when removed. Without that, the room lasts ${roomLasts(spare.days) || "for years"}.
+  Nach dem Entfernen von ${names(spare.apps.map(sentence))} sind noch ${sizeOf(spare.bytes)} übrig. Ohne sie reicht der Platz ${roomLasts(spare.days) || "für Jahre"}.
+
 Then apps can save nothing new. I know what helps.
   Dann können Apps nichts Neues mehr speichern. Ich weiß, was hilft.
+
+Free the room
+  Platz schaffen
 
 See what helps
   Ansehen, was hilft

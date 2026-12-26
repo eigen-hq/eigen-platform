@@ -19,9 +19,6 @@ reading what fills the disks
 · found ${ago(f.since)}
   · gefunden ${ago(f.since)}
 
-Why it is tight<small>{r}</small>
-  Warum es eng ist<small>{r}</small>
-
 Lasts
   Reicht noch
 

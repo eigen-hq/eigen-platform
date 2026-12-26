@@ -3,7 +3,7 @@
 import type { components } from "../../lib/api/schema";
 import { daysLeft, lasts, roomOf, sizeOf as big } from "../../lib/room.ts";
 import { machineName, plural } from "../../lib/text.ts";
-import { diskSay } from "./machines.ts";
+import { diskSay, fitsSay } from "./machines.ts";
 
 type S = components["schemas"];
 type App = S["App"];
@@ -23,13 +23,24 @@ export const tight = (f: Fill | null) => !!f && (f.days < 14 || f.pct >= 85);
 
 export type Head = { title: string; sub: string; dot: "" | "warn" | "bad"; acting: boolean };
 
-/** The page's one answer; `filling` is a machine whose disk the platform warns of, in the words its own page has for it. */
-export function head(f: Fill | null, apps: App[], filling?: S["Node"]): Head {
+/** What removed apps left and a backup still holds, where it is enough to end the shortage: the way that costs nothing comes first (E-1330). */
+export type Clean = { apps: string[]; bytes: number; days: number; backup: string };
+export function cleaning(f: Fill | null, use: S["Storage"] | undefined): Clean | null {
+  const safe = (use?.leftovers ?? []).filter((l) => l.backup && l.size > 0), bytes = sum(safe, (l) => l.size);
+  if (!f || !bytes || !tight(f)) return null;
+  const used = f.used - bytes, after = { ...f, used, pct: Math.round((100 * used) / f.size), days: daysLeft(f.size, used - f.images, f.growth) };
+  return tight(after) ? null : { apps: safe.map((l) => l.app), bytes, days: after.days, backup: safe.map((l) => l.backup!).sort()[0]! };
+}
+
+/** The page's one answer; `filling` is a machine whose disk the platform warns of, in the words its own page has for it. Where it is the
+ * only one, its disk is the storage: one number says how long that lasts, and the warning is a word beside it. */
+export function head(f: Fill | null, apps: App[], filling?: S["Node"], alone = false): Head {
   const copying = apps.filter((a) => a.data?.secondCopy === "Copying");
   if (copying.length) return { title: copying.length === 1 ? `${copying[0]!.title || copying[0]!.name} gets a second copy.` : `${plural(copying.length, "app")} get a second copy.`, sub: "I am copying the data to another machine, so a broken disk loses nothing.", dot: "warn", acting: true };
   if (!f) return { title: "Storage is not measured here.", sub: "The machines report no disk use yet.", dot: "", acting: false };
   const pace = Number.isFinite(f.days) ? `, full in ${lasts(f.days)} at this pace` : "";
   if (tight(f)) return { title: "Storage is running short.", sub: `${f.pct} % used${pace}.`, dot: "bad", acting: false };
+  if (filling && alone && Number.isFinite(f.days)) return { title: `The room lasts ${lasts(f.days)}.`, sub: `${f.pct} % used. ${fitsSay(filling)}`.trim(), dot: "", acting: false };
   if (filling) return { title: `The disk of ${machineName(filling.name)} is filling up.`, sub: diskSay(filling), dot: "warn", acting: false };
   if (f.pct >= 65) return { title: "Storage is getting fuller.", sub: `${f.pct} % used${pace}.`, dot: "warn", acting: false };
   if (Number.isFinite(f.days)) return { title: f.days >= 730 ? "The room lasts for years." : `The room lasts ${lasts(f.days)}.`, sub: `${f.pct} % used.`, dot: "", acting: false };

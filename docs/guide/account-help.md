@@ -41,7 +41,7 @@ With the old phone at hand they need nobody: in their Settings, under **How you 
 ## Their phone is lost
 
 1. On their sheet, press **Lost it** under **Code from the phone**.
-2. Press **Remove it** to confirm.
+2. Press **Block it and send the link** to confirm.
 3. Make sure the new invite reaches them: by mail, or hand over the one-time password the sheet shows.
 
 Result: they choose a new password with the invite. When the cell asks for a code from the phone (a second factor), they connect the new phone at their next sign-in.
