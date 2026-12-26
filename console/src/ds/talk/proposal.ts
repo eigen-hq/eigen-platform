@@ -1,5 +1,6 @@
 // A setting, a call or a plan an agent proposed in its task (E-202, E-203,
 // E-531), in the platform's words.
+import type { components } from "../../lib/api/schema";
 import type { Task } from "../../lib/task";
 import { word } from "../../lib/soul.ts";
 import { localTimes } from "../../lib/time.ts";
@@ -34,6 +35,8 @@ export type PlanStep = {
   says?: string;
   /** What follows from it that nothing takes back (E-1035). */
   means?: string;
+  /** What a call of the platform brings that says does not name (E-1283). */
+  with?: components["schemas"]["CallValue"][];
   why?: string;
   group?: unknown;
   members?: unknown;

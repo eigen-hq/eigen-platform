@@ -21,6 +21,9 @@ type item struct {
 	Output    string `json:"output,omitempty"`
 	Text      string `json:"text,omitempty"`
 	Signature string `json:"signature,omitempty"`
+	// Platform says that the platform wrote a message in the name of a person
+	// who pressed something: no words of theirs (E-1283).
+	Platform bool `json:"platform,omitempty"`
 }
 
 // part is text, or a file a person sent (E-209): its ID and name, without
@@ -44,7 +47,7 @@ func itemsOf(m message) []item {
 			return []item{{Type: "compaction", Text: strings.TrimPrefix(m.Text, sumHead)}}
 		}
 		it := text("user")
-		it.Name = m.Name
+		it.Name, it.Platform = m.Name, m.Platform
 		for _, f := range m.Files {
 			it.Parts = append(it.Parts, part{MediaType: f.MediaType, Attachment: f.ID, Name: f.Name})
 		}
@@ -99,7 +102,7 @@ func messagesOf(items []item) []message {
 				text.WriteString(p.Text)
 			}
 			if it.Role != "assistant" {
-				out = append(out, message{Role: "user", Name: it.Name, Text: text.String(), Files: files})
+				out = append(out, message{Role: "user", Name: it.Name, Text: text.String(), Files: files, Platform: it.Platform})
 				continue
 			}
 			if !turn || out[last].Text != "" || len(out[last].Calls) > 0 {

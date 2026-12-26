@@ -1,3 +1,9 @@
+Leave the budget for AI as it is
+  Das Budget für KI so lassen, wie es ist
+
+Nothing changes.
+  Es ändert sich nichts.
+
 Ask your host for one more machine
   Bei deinem Hosting-Anbieter einen weiteren Server anfragen
 
@@ -300,9 +306,3 @@ Count what AI costs in {currency} instead of {currency2}
 
 The agents' limit of {amount} a month becomes {amount2}.
   Die Grenze der Agenten ist dann {amount2} im Monat statt {amount}.
-
-Leave the budget for AI as it is
-  Das Budget für KI so lassen, wie es ist
-
-Nothing changes.
-  Es ändert sich nichts.

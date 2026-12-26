@@ -180,7 +180,7 @@ func (s *Server) removeLocalModel(w http.ResponseWriter, r *http.Request, _ *Cal
 	m.Name = name
 	err := s.Kube.Delete(r.Context(), m)
 	if apierrors.IsNotFound(err) {
-		return errorf(http.StatusNotFound, "This model is not there | %q was removed or renamed. | See what is there (getModels)", name)
+		return errorf(http.StatusNotFound, "There is no model called %s | It was removed, or it has another name. | See what is there (getModels)", name)
 	}
 	if err != nil {
 		return err

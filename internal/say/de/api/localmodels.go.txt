@@ -16,8 +16,8 @@ The size is missing
 The model needs room on the disk.
   Das Modell braucht Speicherplatz.
 
-This model is not there
-  Dieses Modell gibt es nicht
+There is no model called {name}
+  Es gibt kein Modell namens {name}
 
 // {gib}: …
 a copy needs {~gib}; no machine takes new copies now

@@ -21,6 +21,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/say"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -715,7 +716,7 @@ func (d *personData) at(lang string, t time.Time) string {
 	if lang == "de" {
 		return say.Times(lang, text, d.zone)
 	}
-	return cell.LocalTimes(text, d.zone)
+	return inwords.LocalTimes(text, d.zone)
 }
 
 // title is what a conversation is about: how its person began it.

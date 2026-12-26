@@ -133,11 +133,14 @@ func TestForgedWords(t *testing.T) {
 		t.Fatal(err)
 	}
 	add, _ := json.Marshal(append(many, "mallory"))
-	if says := op.says(planOperation{Body: map[string]json.RawMessage{"add": add}}); !strings.Contains(says, "mallory") {
+	words := func(body map[string]json.RawMessage) string {
+		return h.server.wordsFor(ctx, &Caller{Username: "admin-user", Role: RoleAdmin}, op, planOperation{Operation: op.ID, Path: strs{"name": "finance"}, Body: body}).whole()
+	}
+	if says := words(map[string]json.RawMessage{"add": add}); !strings.Contains(strings.ToLower(says), "mallory") {
 		t.Errorf("hides a name: %s", says)
 	}
 	long, _ := json.Marshal(strings.Repeat("a", 1000))
-	if says := op.says(planOperation{Body: map[string]json.RawMessage{"text": long}}); !strings.Contains(says, "and 700 more characters") {
+	if says := words(map[string]json.RawMessage{"text": long}); !strings.Contains(says, "(+700)") {
 		t.Errorf("hides a text: %s", says)
 	}
 

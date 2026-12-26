@@ -561,7 +561,7 @@ func (s *Server) removeModelProvider(w http.ResponseWriter, r *http.Request, _ *
 	}
 	i := slices.IndexFunc(before.Providers, func(x cell.ProviderView) bool { return x.Name == name })
 	if i < 0 {
-		return errorf(http.StatusNotFound, "This provider is not connected | %s was removed or renamed. | See what is connected (getModels)", name)
+		return errorf(http.StatusNotFound, "No provider called %s is connected | It was disconnected, or it has another name. | See what is connected (getModels)", name)
 	}
 	next := before.Settings()
 	next.Providers = slices.Delete(next.Providers, i, i+1)

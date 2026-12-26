@@ -105,7 +105,7 @@ func (s *Server) planRemoval(ctx context.Context, name string) (*removalPlan, er
 	}
 	i := slices.IndexFunc(nodes.Items, func(n corev1.Node) bool { return n.Name == name })
 	if i < 0 {
-		return nil, errorf(http.StatusNotFound, "This machine is not there any more | %q was removed or renamed. | See what is there (listNodes)", name)
+		return nil, errorf(http.StatusNotFound, "There is no machine called %s | It was removed, or it has another name. | See what is there (listNodes)", name)
 	}
 	node := &nodes.Items[i]
 	switch v := viewNode(node); {
@@ -264,7 +264,7 @@ func (s *Server) keepMachine(w http.ResponseWriter, r *http.Request, _ *Caller) 
 	}
 	var node corev1.Node
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &node); apierrors.IsNotFound(err) {
-		return errorf(http.StatusNotFound, "This machine is not there any more | %q was removed or renamed. | See what is there (listNodes)", name)
+		return errorf(http.StatusNotFound, "There is no machine called %s | It was removed, or it has another name. | See what is there (listNodes)", name)
 	} else if err != nil {
 		return err
 	}

@@ -289,7 +289,7 @@ func (s *Server) oneShared(ctx context.Context, mb Mailboxes, name string) (shar
 	if i := slices.IndexFunc(all, func(v sharedView) bool { return v.Name == name }); i >= 0 {
 		return all[i], nil
 	}
-	return sharedView{}, errorf(http.StatusNotFound, "This shared mailbox is not there any more | %q was removed or renamed. | See what is there (getMail)", name)
+	return sharedView{}, errorf(http.StatusNotFound, "There is no shared mailbox called %s | It was removed, or it has another name. | See what is there (getMail)", name)
 }
 
 // sharedName checks a new shared mailbox's name: a plain address that is
@@ -455,7 +455,7 @@ func (s *Server) removeSharedMailbox(w http.ResponseWriter, r *http.Request, _ *
 	defer unlock()
 	if err := mb.RemoveShared(r.Context(), name); err != nil {
 		if errors.Is(err, stalwart.ErrNotFound) {
-			return errorf(http.StatusNotFound, "This shared mailbox is not there any more | %q was removed or renamed. | See what is there (getMail)", name)
+			return errorf(http.StatusNotFound, "There is no shared mailbox called %s | It was removed, or it has another name. | See what is there (getMail)", name)
 		}
 		return mailboxError(err)
 	}
@@ -592,7 +592,7 @@ func (s *Server) changeRecord(w http.ResponseWriter, r *http.Request, about stri
 	}
 	people, ok := records[name]
 	if !ok {
-		return errorf(http.StatusNotFound, "This shared mailbox is not there any more | %q was removed or renamed. | See what is there (getMail)", name)
+		return errorf(http.StatusNotFound, "There is no shared mailbox called %s | It was removed, or it has another name. | See what is there (getMail)", name)
 	}
 	people = maps.Clone(people)
 	if err := change(mb, people); err != nil {

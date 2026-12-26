@@ -4,11 +4,8 @@ You now see how {name} stands.
 Look at it again, then save.
   Sieh ihn dir noch einmal an, dann speichere.
 
-This outside tool is not there any more
-  Dieses System gibt es hier nicht mehr
-
-"{name}" was renamed or removed.
-  „{name}“ wurde entfernt oder umbenannt.
+There is no outside tool called {name}
+  Es ist kein System namens {name} verbunden
 
 {name} is being changed right now
   {name} wird gerade geändert

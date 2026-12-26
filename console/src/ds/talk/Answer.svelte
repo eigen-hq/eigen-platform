@@ -24,6 +24,7 @@
   import Prose from "../../lib/ui/Prose.svelte";
   import Acts from "./Acts.svelte";
   import Advice from "./Advice.svelte";
+  import With from "./With.svelte";
   import Asked from "./Asked.svelte";
   import Blocks from "./Blocks.svelte";
   import AppIcon from "../AppIcon.svelte";
@@ -266,6 +267,7 @@
     {#if one}
       <div class="tk-ch one">{#if stepApp(one)}<AppIcon title={stepApp(one)} size={22} />{:else}<Icon name="team" size={15} />{/if}<b>{@render words(stepSays(one))}</b></div>
       {#if one.means}<p class="mn">{localTimes(one.means)}</p>{/if}
+      <With values={one.with} />
     {:else}
       <div class="tk-ch"><Icon name={call ? "globe" : p.operation === "setCellModel" ? "spark" : p.operation === "runPlan" ? "team" : "key"} size={15} /><b>{proposalName(p)}</b></div>
     {/if}
@@ -281,6 +283,7 @@
             <li>
               <span>{@render words(stepSays(st))}</span>{#if stepKind(st)}<small>{stepKind(st)}</small>{/if}{#if st.means}<span class="mn">{localTimes(st.means)}</span>{/if}{#if st.why}<small class="pw">{@render words(st.why)}</small>{/if}
               {#if stepText(st)}<Asked text={stepText(st)} />{/if}
+              <With values={st.with} />
               {@render offer(p, st, i)}
             </li>
           {/each}

@@ -467,8 +467,12 @@
   );
 </script>
 
-{#snippet q(raw: string, by = "", files: { id: string; name: string; mediaType: string }[] = [], next = false)}
-  {@const x = spoken(raw)}
+{#snippet q(raw: string, by = "", files: { id: string; name: string; mediaType: string }[] = [], next = false, platform = false)}
+  {@const x = spoken(raw, platform)}
+  {#if x.tap}
+    <!-- What a tap did is no message of theirs (E-1283). -->
+    <p class="tk-n"><Icon name="check" size={13} /><span>{#if by && by !== me()}{Whom(by)}: {/if}{x.text}</span></p>
+  {:else}
   <div class="tk-q" class:next>
     {#if by && by !== me()}<small>{Whom(by)}</small>{/if}
     {x.text}
@@ -476,6 +480,7 @@
     {#if files.length}<Files {task} files={files.map((x) => ({ ...x, mediaType: x.mediaType as S["TaskAttachment"]["mediaType"] }))} />{/if}
     {#if next}<small>I read it next</small>{/if}
   </div>
+  {/if}
 {/snippet}
 
 {#snippet opened(from: From)}
@@ -485,7 +490,7 @@
     <p class="tk-n"><Icon name={n?.ended === "Succeeded" ? "check" : "log"} size={13} />{#if n}<span>{n.ended === "Succeeded" ? "Went through" : "Did not go through"}: <a class="lk" href={itemPath("/changes", n.change)}>{c ? headline(c, f!.title(c.app)) : `the change to ${f!.title(n.app)}`}</a></span>{:else}<span>{heard(from.text)}</span>{/if}</p>
   {:else if from.first && !byPerson}
     {#if at !== "page"}<p class="tk-n"><span>{line(t!, f!.title(t!.app))}</span></p>{/if}
-  {:else}{@render q(from.first ? t!.input : from.text, from.by || (from.first ? t!.requester.name : ""), from.files)}{/if}
+  {:else}{@render q(from.first ? t!.input : from.text, from.by || (from.first ? t!.requester.name : ""), from.files, false, from.platform)}{/if}
 {/snippet}
 
 {#snippet letter()}

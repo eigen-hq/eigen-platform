@@ -7,9 +7,10 @@
 //                                 and one whose code alone changed keeps its words
 //   node i18n/check.ts --doubts src/lib/x.ts
 //                                 the lone words of a file that may be texts
-import { globSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parse } from "svelte/compiler";
+import { deeds } from "./deeds.ts";
 import { find } from "./find.ts";
 import { commonFile, enums, LANGUAGES, ownModule, said, source, textFiles, words, wordsFile } from "./files.ts";
 import { write, type Words } from "./words.ts";
@@ -45,6 +46,16 @@ function carried(key: string, gone: Words): string | undefined {
 }
 
 let [bad, missing] = [0, 0];
+for (const [path, now] of await deeds()) {
+  if (mode === "--write") {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, now);
+  } else if (!existsSync(path) || readFileSync(path, "utf8") !== now) {
+    console.error(`internal/say/deeds is not what told.ts says: npm run words writes it anew`);
+    bad++;
+    break;
+  }
+}
 for (const [lang, { ready }] of Object.entries(LANGUAGES)) {
   const common = words(commonFile(lang));
   const all = new Map<string, string>();

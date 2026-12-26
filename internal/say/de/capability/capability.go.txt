@@ -13,9 +13,6 @@ Customers
 Finance
   Finanzen
 
-People
-  Personal
-
 Data and AI
   Daten und KI
 
@@ -249,9 +246,6 @@ Design
 
 Draw screens, graphics and print.
   Oberflächen, Grafiken und Drucksachen gestalten.
-
-Code
-  Code
 
 Keep source code, with its history and reviews.
   Quellcode aufheben, mit Verlauf und Reviews.

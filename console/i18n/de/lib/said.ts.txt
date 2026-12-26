@@ -1,29 +1,35 @@
-I did this: ${m[1]}
-  Das habe ich gemacht: ${m[1]}
+Done: ${m[1]}
+  Erledigt: ${m[1]}
 
-We leave this out: ${m[1]}${m[2] ? `. ${m[2]}` : ""}
-  Das lassen wir weg: ${m[1]}${m[2] ? `. ${m[2]}` : ""}
+Left out: ${m[1]}${m[2] ? `. ${m[2]}` : ""}
+  Weggelassen: ${m[1]}${m[2] ? `. ${m[2]}` : ""}
 
-Yes, for this.
-  Ja, für diese Aufgabe.
+Allowed for this task
+  Für diese Aufgabe erlaubt
 
-Yes, always.
-  Ja, immer.
+Allowed for good
+  Dauerhaft erlaubt
 
-No, you may not.
-  Nein, das darfst du nicht.
+Not allowed
+  Nicht erlaubt
 
-Yes, do it.
-  Ja, mach das.
+Finished with the link
+  Über den Link erledigt
 
-No.
-  Nein.
+Agreed
+  Zugestimmt
 
-No, not this change.${m[1] ? ` ${m[1]}` : ""}
-  Nein, diese Änderung nicht.${m[1] ? ` ${m[1]}` : ""}
+Turned down
+  Abgelehnt
 
-Go with this: ${m[1]}
-  Das nehmen wir: ${m[1]}
+Turned down this change${m[1] ? `: ${m[1]}` : ""}
+  Diese Änderung abgelehnt${m[1] ? `: ${m[1]}` : ""}
+
+Chosen: ${m[1]}
+  Ausgesucht: ${m[1]}
+
+News from the platform
+  Neues von der Plattform
 
 News about ${about}
   Neues zu ${about}
