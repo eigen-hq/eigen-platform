@@ -543,7 +543,7 @@ func (w *World) connect(ctx context.Context, at string) error {
 
 // network starts the part of the world inside the cell's network.
 func (w *World) network(ctx context.Context) error {
-	crt, key, err := w.ca.issue(slices.Concat([]string{"*.example", "*.provider.example", "api.openai.com"}, movefake.Hosts, registries))
+	crt, key, err := w.ca.issue(slices.Concat([]string{"*.example", "*.provider.example", "*.your-objectstorage.com", "api.openai.com"}, movefake.Hosts, registries))
 	if err != nil {
 		return err
 	}
