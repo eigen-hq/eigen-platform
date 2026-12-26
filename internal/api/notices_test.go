@@ -383,11 +383,12 @@ func TestTheWordInTheMorning(t *testing.T) {
 	waits(anna, offer, invoice)
 	h.server.Now = func() time.Time { return time.Date(2026, 12, 30, 16, 0, 0, 0, berlin) }
 	h.server.waits = waitsCache{}
+	before, _ := h.server.Notices.Heard(ctx) // two as well, but not these
 	if titles := h.titles("admin"); len(titles) != 2 {
 		t.Fatalf("on her page: %v", titles)
 	}
 	for range 200 {
-		if heard, _ := h.server.Notices.Heard(ctx); len(heard["uid-"+anna].Items) == 2 {
+		if heard, _ := h.server.Notices.Heard(ctx); len(heard["uid-"+anna].Items) == 2 && !slices.Equal(heard["uid-"+anna].Items, before["uid-"+anna].Items) {
 			break
 		}
 		time.Sleep(5 * time.Millisecond)
