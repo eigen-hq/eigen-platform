@@ -134,6 +134,31 @@ func TestSilentCountryData(t *testing.T) {
 	<-asked // the second look began, too
 }
 
+// A daily look that fails takes nothing away: with data from before, nobody
+// outside is locked out until the next one (E-1244).
+func TestFailedCountryData(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "away", http.StatusBadGateway)
+	}))
+	defer srv.Close()
+	defer func(url string) { geoSumURL = url }(geoSumURL)
+	geoSumURL = srv.URL
+	old := &maxminddb.Reader{}
+	g := geoData{db: old}
+	if db, err := g.reader(t.Context()); db != old || err != nil {
+		t.Fatalf("while it looks: %v %v", db, err)
+	}
+	g.mu.Lock()
+	ends := g.loading
+	g.mu.Unlock()
+	if ends != nil {
+		<-ends
+	}
+	if db, err := g.reader(t.Context()); db != old || err != nil {
+		t.Errorf("after it failed: %v %v", db, err)
+	}
+}
+
 // The data is taken only when its bytes match the published checksum, and
 // fetched again only when that changed.
 func TestFetchGeoChecksum(t *testing.T) {

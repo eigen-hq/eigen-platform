@@ -80,8 +80,11 @@ func (g *geoData) reader(ctx context.Context) (*maxminddb.Reader, error) {
 	}
 	db, loading, err := g.db, g.loading, g.err
 	g.mu.Unlock()
-	if db != nil || loading == nil {
-		return db, err
+	if db != nil {
+		return db, nil // a refresh that failed takes nothing away
+	}
+	if loading == nil {
+		return nil, err
 	}
 	select {
 	case <-loading:
