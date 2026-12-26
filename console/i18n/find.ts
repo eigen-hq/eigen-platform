@@ -324,7 +324,7 @@ function judge(said: string, slot: string, enums: ReadonlySet<string>): "text" |
   if (!letters(t) || NEVER.has(slot)) return "";
   if (/^(https?:|mailto:|tel:|data:|blob:|[/#@?&*]|\.{0,2}\/|--)/.test(t) || /^[\w-]+[:/]\0/.test(said)) return "";
   if (/\s/.test(t) || /\0\s+\p{L}|\p{L}\s+\0/u.test(said)) {
-    const drawn = /^[Mm][\d. -]/.test(t) || /\b(var\(|calc\(|translate|rotate\(|scale\(|rgba?\(|linear-gradient|cubic-bezier)|\dpx\b/.test(t);
+    const drawn = /^[Mm][\d. -]/.test(t) || /\b(var\(|calc\(|min\(\d+%|translate|rotate\(|scale\(|rgba?\(|linear-gradient|cubic-bezier)|\dpx\b/.test(t);
     return drawn ? "" : "text";
   }
   if (/^\p{L}+[.:,…!?]+$/u.test(t)) return "text";
