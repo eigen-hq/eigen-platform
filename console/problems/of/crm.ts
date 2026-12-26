@@ -1,6 +1,7 @@
 // The problems of the CRM (docs/problems.md, V). Lea looks after customers, Anna leads.
 import type { Browser } from "@playwright/test";
-import { anna, api, app, expect, has, lea, modelSays, open, within, type Person } from "../../stories/people.ts";
+import { anna, api, app, expect, lea, modelSays, open, within, type Person } from "../../stories/people.ts";
+import { anew } from "../given.ts";
 import { type Given, problem } from "../problem.ts";
 
 type Company = { id: number; name: string; city?: string };
@@ -10,9 +11,12 @@ type Whole = { company: Company; people: { name: string; mails: string[]; phone?
 type Many = { id: number; state: string; texts: Record<string, { text: string }>; to: { companyId: number; way: string; ownText?: string; no?: string; momentId?: number }[] };
 type Customer = { name: string; person: string; mail: string; phone?: string; city?: string };
 
-/** The CRM as this person uses it, with a mailbox of the cell to write from. */
+/** The CRM as the company has just got it, with a new mailbox of the cell to write from: in the ones of an earlier run lie its mails, and it reads them in. */
 async function crm(browser: Browser, who: Person) {
-  await has(browser, "crm");
+  const admin = await open(browser, anna);
+  await api(admin, "DELETE", `/v0/users/${who.id}/mailbox`);
+  await expect.poll(async () => (await api(admin, "POST", `/v0/users/${who.id}/mailbox`, {})).status(), { timeout: 5 * 60_000, intervals: [5000] }).not.toBe(503);
+  await anew(browser, "crm");
   const page = await open(browser, who);
   await within(page, "crm", "getMe");
   const call = async <T = Record<string, unknown>>(op: string, input: unknown = {}): Promise<T> => {
@@ -20,14 +24,13 @@ async function crm(browser: Browser, who: Person) {
     expect(a.ok(), `crm ${op}: ${a.status()} ${text}`).toBe(true);
     return (text ? JSON.parse(text) : undefined) as T;
   };
-  // Her mailbox stays when the run is over: the next one, and those beside it, write from it too.
   const boxes = () => call<{ mailboxes?: unknown[]; offers?: unknown[] }>("listMailboxes");
-  if (!(await boxes()).mailboxes?.length) {
-    const admin = await open(browser, anna);
-    await expect.poll(async () => (await api(admin, "POST", `/v0/users/${who.id}/mailbox`, {})).status(), { timeout: 5 * 60_000, intervals: [5000] }).not.toBe(503);
-    await expect.poll(async () => (await boxes()).offers?.length ?? 0, { timeout: 60_000 }).toBeGreaterThan(0);
-    await call("connectCellMailbox");
-  }
+  await expect.poll(async () => (await boxes()).offers?.length ?? 0, { timeout: 60_000 }).toBeGreaterThan(0);
+  await call("connectCellMailbox");
+  // The way to the model opens a moment after the app has come: until then what it is to read waits for minutes.
+  const words = "Leute an der Küste, die gut zahlen";
+  await modelSays(`^${words}`, { calls: [{ tool: "answer", input: { only: "", stage: "", colleague: "", cities: [], industries: [], amountFrom: 0, amountTo: 0, noneSince: "", spokenSince: "", details: [], words: [] } }] });
+  await expect.poll(async () => (await page.request.post(`${app("crm")}/api/understandSearch`, { data: { text: `${words} ${Date.now()}` } })).ok(), { timeout: 90_000, intervals: [2000] }).toBe(true);
   return call;
 }
 type CRM = Awaited<ReturnType<typeof crm>>;
@@ -56,7 +59,7 @@ const nothing = {
   people: [], facts: [], promises: [], meetings: [], left: [], keptIds: [], objections: [], aside: [],
   deal: { id: 0, title: "", stage: "", amount: 0, per: "once", closeOn: "", why: "", reason: "", quote: "", n: 0 },
   terms: { until: "", notice: "", renews: 0, leaves: false, why: "", quote: "", n: 0 },
-  came: { how: "", quote: "", n: 0 },
+  came: { how: "", quote: "", n: 0 }, standing: "", mood: "", moodWhy: "",
 };
 /** What the product had its model read and prepare before the person came by. The same words in every run. */
 async function prepared(c: Customer, gist: string, next: Partial<typeof step>) {
@@ -106,7 +109,7 @@ problem("V1", {
     const n = (await mails()).length;
     return n === 1 || `${who}, who has waited longest, got ${n} mails`;
   },
-  way: 1, // the yes below the answer
+  way: 3, // the yes below each of the three answers
   first: /senden|rothkamp|antwort/i,
 });
 

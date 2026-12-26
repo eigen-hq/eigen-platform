@@ -54,6 +54,9 @@ type cue struct {
 	Turns []agenttest.Turn `json:"turns"`
 	// Slow is how many seconds it thinks before each turn.
 	Slow int `json:"slow"`
+	// Run is the run of a problem whose situation says it (make problems): it
+	// holds while that is set up, also when a stand-in answers for others.
+	Run string `json:"run"`
 
 	when *regexp.Regexp
 }
@@ -97,7 +100,7 @@ func (m *model) next(c agenttest.Conversation) (agenttest.Turn, error) {
 // standIn is what the stand-in answers, if there is one.
 func (m *model) standIn(c agenttest.Conversation) (agenttest.Turn, bool) {
 	m.mu.Lock()
-	if !m.live {
+	if !m.live || slices.ContainsFunc(m.cues, func(q cue) bool { return q.Run != "" && q.says(c) }) {
 		m.mu.Unlock()
 		return agenttest.Turn{}, false
 	}
@@ -128,10 +131,14 @@ func (m *model) take(id int) *question {
 }
 
 // questions answers what waits for the stand-in; with live=true in the
-// question one is there from now on, with live=false no more.
+// question one is there from now on, with live=false no more. With set=<run>
+// the situation of that run is set up, and what it said is over.
 func (m *model) questions(w http.ResponseWriter, r *http.Request) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if run := r.FormValue("set"); run != "" {
+		m.cues = slices.DeleteFunc(m.cues, func(q cue) bool { return q.Run == run })
+	}
 	if v := r.FormValue("live"); v != "" {
 		if m.live = v == "true"; !m.live {
 			for _, q := range m.open {
@@ -162,12 +169,17 @@ func (m *model) answered(w http.ResponseWriter, r *http.Request) {
 	q.answer <- a.Turn
 }
 
+// says reports whether the cue has the next turn of this conversation.
+func (q cue) says(c agenttest.Conversation) bool {
+	return q.when.MatchString(c.Last) && c.Since < len(q.Turns)
+}
+
 func (m *model) turn(c agenttest.Conversation) (turn agenttest.Turn, slow int) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.asked = append(m.asked, c)
 	for _, q := range slices.Backward(m.cues) {
-		if q.when.MatchString(c.Last) && c.Since < len(q.Turns) {
+		if (!m.live || q.Run != "") && q.says(c) {
 			return read(q.Turns[c.Since], c.Results), q.Slow
 		}
 	}

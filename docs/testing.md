@@ -113,7 +113,9 @@ problem("V2", {
 });
 ```
 
-It has to work twice in the same world, and beside the other problems: take names nobody else uses, count relative to what was there. The order counts in a new world. P1 is for a cell nobody has set up: `make problems RUN=P1`, alone, and a new world after it, because the person may have set up anything (the cell's own mail server, for example) and the first day of the stories expects a cell as it comes. In that new world, what a person meets without a wish (P6, P9, P12, P13) comes next, before the products are there, which have questions of their own for the first page. Problems of one app, or with the same person, run one after the other.
+It has to work twice in the same world, and beside the other problems: take names nobody else uses, count relative to what was there. The order counts in a new world. P1 is for a cell nobody has set up: `make problems RUN=P1`, alone, and a new world after it, because the person may have set up anything (the cell's own mail server, for example) and the first day of the stories expects a cell as it comes. In that new world, what a person meets without a wish (P6, P9, P12, P13) comes next, before the products are there, which have questions of their own for the first page. Problems of one app, or with the same person, run one after the other; a problem counts for every app it looks at (P11 for the ERP), and those of the CRM, the ERP and HR install it anew.
+
+The shortest way counts what a sensible person does today, such as a yes for each of three who wait, or reading a contract before it leaves. Looking again whether it worked, or doing what the page brings up next, is no part of it: it counts as steps, since the page did not say that all is done.
 
 Whoever builds a surface writes its situations and checks, and somebody else measures. Neither problem, target nor check changes to look better.
 
