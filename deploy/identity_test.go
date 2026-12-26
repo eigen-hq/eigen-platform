@@ -129,6 +129,10 @@ func TestKeycloakIsBuiltAhead(t *testing.T) {
 			t.Errorf("Keycloak is built from %s with %d settings and runs from %s", build.Image, len(build.Env), server.Image)
 		}
 		for _, e := range build.Env {
+			// What Java may take is no setting of Keycloak's (E-1252).
+			if !strings.HasPrefix(e.Name, "KC_") {
+				continue
+			}
 			if !slices.ContainsFunc(server.Env, func(o corev1.EnvVar) bool { return o.Name == e.Name && o.Value == e.Value }) {
 				t.Errorf("Keycloak is built with %s=%s and starts with another value", e.Name, e.Value)
 			}

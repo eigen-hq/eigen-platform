@@ -4,6 +4,7 @@
 # after the other, each as a company meets it:
 #   older     Longhorn and Kubernetes one version back, which the next
 #             installation brings up to date while the app runs; only first
+#   crowded   an update changes the sign-in while apps asked for all the memory
 #   parts     every part of the platform is killed, one after the other
 #   power     the power goes, and comes back while the internet is away
 #   target    the backup target is away until the app's database runs full
@@ -31,7 +32,7 @@ set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 source "$(dirname "$0")/second.sh"
 shift
-parts=${*:-older parts power target database disk full damaged failing memory build broken}
+parts=${*:-older crowded parts power target database disk full damaged failing memory build broken}
 fail_more() {
   df -h /
   kc get configmap -n cell-system cell-health -o jsonpath='{.data}' | head -c 6000
@@ -330,6 +331,60 @@ older_updates() {
   back 5 "after its volumes followed"
 }
 
+# An update brings the sign-in's new form up beside the old one, also where
+# the apps asked for all the memory there is, and stops no app for it (E-1252).
+crowded_updates() {
+  log "an update changes the sign-in while apps asked for all the memory"
+  local free was now asker worst
+  asks() { kc -n cell-system get pods -l app.kubernetes.io/name=keycloak -o jsonpath='{range .items[*]}{.metadata.name} {.spec.containers[0].resources.requests.memory} {.status.containerStatuses[0].resources.requests.memory}{"\n"}{end}'; }
+  crowd() { kc -n outage get pods -l app=crowd -o jsonpath='{.items[*].metadata.name} {.items[*].status.phase}'; }
+  free=$(source "$root/deploy/lib.sh" >/dev/null 2>&1; mib_unasked)
+  [ "${free:-0}" -gt 500 ] || fail "the machine says $free MiB are left to ask for"
+  kc create namespace outage >/dev/null
+  kc apply -f - >/dev/null <<CROWD
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: crowd, namespace: outage}
+spec:
+  selector: {matchLabels: {app: crowd}}
+  template:
+    metadata: {labels: {app: crowd}}
+    spec:
+      containers:
+        - name: crowd
+          image: $(umami get deploy umami -o jsonpath='{.spec.template.spec.containers[?(@.name=="app")].image}')
+          command: [node, -e, "setInterval(()=>{},1000)"]
+          resources: {requests: {cpu: 10m, memory: $((free - 300))Mi}}
+CROWD
+  kc -n outage rollout status deploy/crowd --timeout=3m || fail "nothing asks for the memory"
+  was=$(asks) crowd=$(crowd)
+  # Someone asks the sign-in twice a second.
+  (while :; do
+    [ "$(curl -sk -m 3 -o /dev/null -w '%{http_code}' "https://auth.$domain/realms/cell")" != 200 ] || date +%s
+    sleep 0.5
+  done) >"$work/asked" &
+  asker=$!
+  echo "/* another look */" >>"$root/deploy/base/identity-theme/cell.css"
+  cell_install
+  date +%s >>"$work/asked"
+  now=$(asks)
+  echo "the sign-in before: $was; after: $now"
+  [ "${now%% *}" != "${was%% *}" ] || fail "the sign-in did not change, so nothing was tried"
+  [ "${now#* }" = "${was#* }" ] || fail "the new sign-in asks for another part of the memory"
+  [ "$(crowd)" = "$crowd" ] || fail "an app was stopped for the sign-in: $crowd, now $(crowd)"
+  # Nothing new: the sign-in stays, and what it lent comes back.
+  cell_install
+  kill "$asker"
+  date +%s >>"$work/asked"
+  lent() { [ "$(asks)" = "$now" ]; }
+  within 2 "the sign-in that stayed does not ask for its part again" lent
+  worst=$(awk 'NR > 1 && $1 - last > worst {worst = $1 - last} {last = $1} END {print worst + 0}' "$work/asked")
+  echo "the longest the sign-in did not answer: $worst s, asked $(wc -l <"$work/asked") times"
+  [ "$worst" -le 5 ] || fail "the sign-in did not answer for $worst s during an update"
+  kc delete namespace outage >/dev/null
+  back 10 "after an update on a crowded machine"
+}
+
 # critical lists the containers a person needs to sign in and to be helped,
 # with how often each started. A pod stopped for room has another name.
 critical() {
@@ -559,6 +614,7 @@ within 10 "a part of the cell does not run" whole
 for part in $parts; do
   case $part in
   older) older_updates ;;
+  crowded) crowded_updates ;;
   parts) parts_die ;;
   power) power_goes ;;
   target) target_goes ;;

@@ -828,6 +828,7 @@ for i in $(seq 600); do
   sleep 1
 done
 wait_ready Keycloak cell-system 10 keycloak
+identity_whole
 # Apps give up their own certificates only once the wildcard serves.
 kubectl -n cell-system patch configmap cell-config --type merge -p "{\"data\":{\"wildcard\":\"$wildcard\"}}" >/dev/null
 # The platform's client signs in with its secret; the secret goes in on

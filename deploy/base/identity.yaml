@@ -527,7 +527,7 @@ spec:
   replicas: 1
   # An update of the platform brings the new one up beside the old one where
   # that is safe and there is room, so people can sign in all the while
-  # (bootstrap.sh, E-1225). The null takes away what Kubernetes filled in for
+  # (identity_strategy, E-1225). The null takes away what Kubernetes filled in for
   # the one way, which it refuses with the other.
   strategy: {type: "${IDENTITY_STRATEGY}", rollingUpdate: null}
   selector:
@@ -575,6 +575,10 @@ spec:
             - &health {name: KC_HEALTH_ENABLED, value: "true"}
             # One instance: no cluster cache to discover.
             - &cache {name: KC_CACHE, value: local}
+            # Held to this it takes 390 instead of 680 MiB and no longer, no
+            # more than Keycloak itself as it starts: during an update it does
+            # this beside the old one (E-1252).
+            - {name: JAVA_OPTS_KC_HEAP, value: -Xms64m -Xmx256m}
           resources:
             requests: {cpu: 100m, memory: 256Mi}
             limits: {memory: 1Gi}
