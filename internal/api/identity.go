@@ -261,7 +261,9 @@ func (s *Server) getUser(w http.ResponseWriter, r *http.Request, _ *Caller) erro
 					o.By, o.Groups = "group", append(o.Groups, g)
 				}
 			}
-		} else if v.Guest {
+		} else if v.Guest && !a.Spec.Open() {
+			// An open app lets everyone in, so a guest opens it like anyone
+			// else, not because they were invited to it (E-1352).
 			o.By = "person"
 		}
 		v.Opens = append(v.Opens, o)
@@ -1183,6 +1185,12 @@ func (s *Server) resetSecondFactor(w http.ResponseWriter, r *http.Request, c *Ca
 	n, err := s.Identity.ResetSecondFactor(ctx, name)
 	if err != nil {
 		return identityError(err)
+	}
+	// Nothing was there to reset: the record says so and no admin is warned
+	// of a reset that changed nothing (E-1352), on a plan's way as on this one.
+	actionDetail(r.Context(), "removed "+strconv.Itoa(n))
+	if n == 0 {
+		actionUnchanged(r.Context())
 	}
 	waits, err := s.revokeMail(ctx, name, "the second factor is reset")
 	if err != nil {

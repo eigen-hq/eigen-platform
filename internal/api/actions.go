@@ -63,12 +63,13 @@ type actionKey struct{}
 
 // actionNote is what a handler adds to its call's action record.
 type actionNote struct {
-	id      int64
-	targets []string
-	detail  string `said:"mixed"` // it comes back as store.Action.Detail
-	failed  bool
-	parts   []store.Part
-	run     int32 // the run of a task it is done in
+	id        int64
+	targets   []string
+	detail    string `said:"mixed"` // it comes back as store.Action.Detail
+	failed    bool
+	unchanged bool // the call went through but changed nothing (E-1352)
+	parts     []store.Part
+	run       int32 // the run of a task it is done in
 }
 
 // affects names what a call acts on beyond its path, as kind/name: the
@@ -108,6 +109,16 @@ func actionDetail(ctx context.Context, detail string) {
 func actionFailed(ctx context.Context) {
 	if n, ok := ctx.Value(actionKey{}).(*actionNote); ok {
 		n.failed = true
+	}
+}
+
+// actionUnchanged records a call that went through but changed nothing: a
+// reset of a second factor an account did not have, say. A step of a plan
+// that marks itself so keeps nothing in the plan's parts (runOperation), so
+// it warns the admins of nothing (E-1352).
+func actionUnchanged(ctx context.Context) {
+	if n, ok := ctx.Value(actionKey{}).(*actionNote); ok {
+		n.unchanged = true
 	}
 }
 

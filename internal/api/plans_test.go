@@ -193,6 +193,37 @@ func TestPlanStops(t *testing.T) {
 	}
 }
 
+// A plan step that went through but changed nothing keeps no part, so the
+// admins hear of no change that was none (E-1352): a reset of a second factor
+// an account did not have. One that removed a factor keeps the part as before.
+func TestPlanStepThatChangesNothing(t *testing.T) {
+	h := newHarness(t)
+	ident := h.server.Identity.(*fakeIdentity)
+	ident.mu.Lock()
+	ident.users["lea"] = keycloak.User{Username: "lea", Name: "Lea Hoffmann", Email: "lea@example.org", Active: true}
+	ident.users["mia"] = keycloak.User{Username: "mia", Name: "Mia Vogel", Email: "mia@example.org", Active: true}
+	ident.factors = map[string]int{"lea": 2, "mia": 0}
+	ident.mu.Unlock()
+	admin := &Caller{Username: "admin-user", ID: "uid-admin-user", Role: RoleAdmin}
+	run := func(name string) (stepResult, *actionNote) {
+		note := &actionNote{}
+		ctx := context.WithValue(context.Background(), actionKey{}, note)
+		res := h.server.runSteps(ctx, admin, plan{Steps: []planStep{
+			{Operation: &planOperation{Operation: "resetSecondFactor", Path: strs{"name": name}}, Says: "Reset the second step"},
+		}})
+		return res.Steps[0], note
+	}
+	// Mia had none: the step is unchanged, the plan keeps no part, the record
+	// says nothing was removed.
+	if step, note := run("mia"); step.Outcome != stepUnchanged || len(note.parts) != 0 || note.detail != "removed 0" {
+		t.Errorf("a reset of a factor that was not there: outcome %q, %d parts, detail %q", step.Outcome, len(note.parts), note.detail)
+	}
+	// Lea had two: the step runs and the plan keeps the part that warns.
+	if step, note := run("lea"); step.Outcome != stepDone || len(note.parts) != 1 || note.parts[0].Action != "resetSecondFactor" || note.detail != "removed 2" {
+		t.Errorf("a reset of a factor that was there: outcome %q, %d parts, detail %q", step.Outcome, len(note.parts), note.detail)
+	}
+}
+
 // Commands in an app (E-531): the help of its CLI runs at once; a command
 // found out waits for a person whatever the agent expects of it, and the
 // admin's yes may let commands like it run by themselves, which an agent's

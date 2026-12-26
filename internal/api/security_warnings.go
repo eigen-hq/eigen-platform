@@ -81,6 +81,9 @@ func securityWords(a store.Action, who string, called func(string) string) strin
 	}
 	switch {
 	case a.Action == "resetSecondFactor":
+		if strings.HasSuffix(a.Detail, "removed 0") { // nothing was there to reset (E-1352)
+			return ""
+		}
 		return say("The second step to sign in was reset for %s by %s", "Your second step to sign in was reset by %s")
 	case a.Action == "createUser" && slices.Contains(a.Targets, "group/"+GroupAdmins):
 		return fmt.Sprintf("%s is a new admin, added by %s", names, who)

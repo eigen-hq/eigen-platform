@@ -166,8 +166,16 @@ func (f *fakeIdentity) EndStays(_ context.Context, username string, before time.
 func (f *fakeIdentity) ResetSecondFactor(_ context.Context, username string) (int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	_, err := f.fakePerson(username)
-	return 2, err
+	if _, err := f.fakePerson(username); err != nil {
+		return 0, err
+	}
+	// It clears the factors the person had and says how many; a test that set
+	// none keeps the old default of two, so earlier tests read as before.
+	if n, ok := f.factors[username]; ok {
+		delete(f.factors, username)
+		return n, nil
+	}
+	return 2, nil
 }
 
 func (f *fakeIdentity) CredentialsOf(_ context.Context, username string) (keycloak.Credentials, error) {

@@ -188,3 +188,27 @@ func TestGetUser(t *testing.T) {
 		}
 	}
 }
+
+// A guest opens an open app (one with no sign-in of the cell's) like everyone
+// else, not because they were let in: its "by" stays "everyone", never
+// "person" (E-1352). An app with the cell's sign-in they were invited to shows
+// "person".
+func TestGuestOpensOpenAppForEveryone(t *testing.T) {
+	open := installed("status", "none") // no cell sign-in: open to all
+	open.Spec.Title = "Status"
+	gated := installed("erp", "oidc") // the cell's sign-in, invited per person
+	gated.Spec.Title = "Eigen ERP"
+	h := newHarness(t, open, gated)
+	id := h.server.Identity.(*fakeIdentity)
+	id.users["gus"] = keycloak.User{Username: "gus", Name: "Gus Extern", Active: true, Groups: []string{GroupGuests}}
+	id.access = map[[2]string]bool{{"gus", "erp"}: true}
+	code, body := h.do("GET", "/v0/users/gus", "admin", nil)
+	by := map[string]string{}
+	opens, _ := field(body, "opens").([]any)
+	for _, o := range opens {
+		by[fmt.Sprint(field(o, "title"))] = fmt.Sprint(field(o, "by"))
+	}
+	if code != 200 || by["Status"] != "everyone" || by["Eigen ERP"] != "person" {
+		t.Errorf("guest opens %v, want Status everyone and Eigen ERP person (%d %v)", by, code, body)
+	}
+}
