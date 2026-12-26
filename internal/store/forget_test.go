@@ -123,7 +123,7 @@ func testDropTalks(t *testing.T, db interface {
 		must(err)
 		_, err = db.AddPromise(ctx, Promise{Task: name, Agent: "ops", What: "Look again", Due: time.Now().Add(time.Hour)})
 		must(err)
-		must(db.RecordUsage(ctx, Usage{Task: uid, Agent: "ops", Model: "m", Input: 1, Output: 1}))
+		must(db.RecordUsage(ctx, Usage{Task: uid, Agent: "ops", Model: "m", Tokens: Tokens{Input: 1, Output: 1}}))
 		must(db.KeepPast(ctx, []Past{
 			{Kind: PastTask, UID: uid, Name: name, Person: "ben", Created: time.Now(), Ended: time.Now(), Object: json.RawMessage(`{"spec":{}}`)},
 			{Kind: PastTask, UID: uid + "-child", Name: name + "-child", Person: "ben", Created: time.Now(), Ended: time.Now(), Object: json.RawMessage(`{"spec":{"parent":"` + name + `"}}`)},

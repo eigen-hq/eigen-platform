@@ -57,7 +57,7 @@ The spend is what the tokens cost at the prices set now, like the budget. The AP
 - The agents' own amounts together may not be more than the amount for all agents.
 - A department's budget counts the tasks of its people and of its teams. A person in two departments counts toward both.
 - An app's or a key's budget is apart from the agents' budget, and so is that of the knowledge search. It costs something only while a provider reads the texts (see Guide: Share knowledge with people and agents).
-- The cell counts spend as tokens times your prices, because providers do not tell it what a call cost. Your provider's invoice is the truth.
+- The key you connect a provider with is all it takes: every answer says how many tokens it used, and the cell counts them at the provider's price for each kind: read, read from the provider's cache, put into that cache, and written. It comes close to the invoice, which stays the truth. What you use with the same account outside the cell is only on the invoice.
 
 ## If it does not work
 
@@ -65,13 +65,12 @@ The spend is what the tokens cost at the prices set now, like the budget. The AP
 - A server of your own (at an address inside your network) counts as free. Does it pass the questions on to a paid provider? Then enter that provider's price.
 - **The budget is used up**: the budget of all agents is spent, and what they do waits until next month or a higher budget. Raise it with the button on Start or on AI, or wait for the next month. Your apps, backups and updates keep running either way.
 - No warning mail came: the cell has no mail server or the admin has no address (see Guide: Set up the cell's mail). The console is then the only sign.
-- The spend runs a little above the invoice: cache reads count at the full input price.
 
 ## Details
 
 - What can have a budget: all agents together; one agent, such as Ops; a department, meaning the members of the group of kind department and of its teams; an app whose manifest has `needs.models`, for its own calls; the own apps of each person together; a key from outside (see Guide: Let outside tools use the cell's models); the knowledge search. Each amount is more than 0, and only departments, apps and keys that exist can have one.
 - A task may overshoot by one model call. An app or key at its budget gets `401` until next month or a higher budget.
-- Where a price comes from: what an admin entered; else the price list of the release, for the models of the usual providers; a server of your own is free; and a model nobody knows counts at a price that is higher than that of nine in ten models. `getModelsBudget` names those models as `unpriced`, and `guess` is what they count at.
+- Where a price comes from: what an admin entered; else the price list of the release, for the models of the usual providers; a server of your own is free; a version newer than the list counts as the one before it; and a model nobody knows counts at a price that is higher than that of nine in ten models. `getModelsBudget` names those models as `unpriced`, and `guess` is what they count at.
 - In another currency than US dollars, a price from the list is converted at the euro reference rate of the European Central Bank as of the release, and a tenth is added so that the budget holds when the dollar rises. When you change the currency, the other budgets are converted.
 - A model named with its version date, such as `gpt-5-2025-08-07`, takes the price of the name without the date (`gpt-5`) unless it has its own. Price a model before the cell uses it with **Another model** under **What a model costs**.
 - Agents report their tokens after each call; apps and keys are counted from the gateway once a minute. A budget can be passed by about one call or one minute of use.

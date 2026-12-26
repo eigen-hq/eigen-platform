@@ -105,7 +105,7 @@ func (s *Server) pace(ctx context.Context, b Budget, loc *time.Location) (p pace
 			continue
 		}
 		price, _ := b.counts(u.Model, modeOf(u.Account))
-		cost := price.cost(u.Input, u.Cached, u.Output)
+		cost := price.cost(u.Tokens)
 		if u.Day.Before(first) {
 			p.last += cost
 			continue

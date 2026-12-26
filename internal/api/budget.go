@@ -80,14 +80,21 @@ type Price struct {
 	Input  float64 `json:"input"`
 	Output float64 `json:"output"`
 	// off is what the provider takes off the input price for a token it
-	// reads from its cache, as a share, by the release's price list.
-	off float64
+	// reads from its cache and more what it adds for one it puts there, as
+	// shares, by the release's price list.
+	off, more float64
 }
 
-// cost is what in input tokens, cached of them read from the provider's
-// cache, and out output tokens cost at p.
-func (p Price) cost(in, cached, out int64) float64 {
-	return ((float64(in)-float64(cached)*p.off)*p.Input + float64(out)*p.Output) / 1e6
+// cost is what t costs at p: the one place where tokens become money, for
+// agents, apps, assistants and keys alike (E-1350).
+func (p Price) cost(t store.Tokens) float64 {
+	return ((float64(t.Input)-float64(t.Cached)*p.off+float64(t.Written)*p.more)*p.Input + float64(t.Output)*p.Output) / 1e6
+}
+
+// usedTokens are the tokens of calls, cached and written being parts of in.
+func usedTokens(in, cached, written, out int64) store.Tokens {
+	cached = min(cached, in)
+	return store.Tokens{Input: in, Cached: cached, Written: min(written, in-cached), Output: out}
 }
 
 // UnmarshalJSON wants both rates: a missing one is no free one.
@@ -177,11 +184,12 @@ type budgetView struct {
 type tokens struct {
 	// Call names the model calls, so a post sent again counts once and a
 	// turn made again after a restart counts anew (E-184).
-	Call   string `json:"call"`
-	Model  string `json:"model"`
-	Input  int64  `json:"inputTokens"`
-	Cached int64  `json:"cachedTokens"`
-	Output int64  `json:"outputTokens"`
+	Call    string `json:"call"`
+	Model   string `json:"model"`
+	Input   int64  `json:"inputTokens"`
+	Cached  int64  `json:"cachedTokens"`
+	Written int64  `json:"writtenTokens"`
+	Output  int64  `json:"outputTokens"`
 }
 
 var currency = regexp.MustCompile(`^[A-Z]{3}$`)
@@ -287,7 +295,7 @@ func (b Budget) price(model string) (Price, bool) {
 	if m := dated.FindStringSubmatch(model); !ok && m != nil {
 		p, ok = b.Prices[m[1]]
 	}
-	p.off = modelprices.CacheOff(model)
+	p.off, p.more = modelprices.CacheOff(model), modelprices.CacheMore(model)
 	return p, ok
 }
 
@@ -369,7 +377,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 				deps = append(deps, d)
 			}
 		}
-		cost := price("", r.Model).cost(r.Input, r.Cached, r.Output)
+		cost := price("", r.Model).cost(r.Tokens)
 		sp.Agents[r.Agent] += cost
 		sp.All += cost
 		for _, d := range deps {
@@ -408,7 +416,7 @@ func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
 					people[name] = b.OwnApps
 				}
 			}
-			m.spent[name] += price(r.Account, r.Model).cost(r.Input, r.Cached, r.Output)
+			m.spent[name] += price(r.Account, r.Model).cost(r.Tokens)
 		}
 	}
 	sp.Reached, sp.Nearly = over(sp.All, b.Monthly), nearly(sp.All, b.Monthly)

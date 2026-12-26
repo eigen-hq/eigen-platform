@@ -16750,6 +16750,7 @@ components:
             model: {type: string, description: "The model the gateway named in its answers; default: the one the cell uses now."}
             inputTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000}
             cachedTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000, description: "The part of inputTokens the provider read from its cache, at its lower price."}
+            writtenTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000, description: "The part of inputTokens the provider put into its cache, at the price it takes for that."}
             outputTokens: {type: integer, format: int64, minimum: 0, maximum: 1000000000}
         answered: {type: string, description: The AI provider that answered the last model call.}
         refused: {$ref: "#/components/schemas/RefusedProviders"}

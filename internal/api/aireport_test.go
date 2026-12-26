@@ -56,8 +56,8 @@ func TestAIReport(t *testing.T) {
 	h.server.Now = time.Now
 	ctx := context.Background()
 	for _, u := range []store.Usage{
-		{Task: "u-good", Model: "m", Input: 1e6}, {Task: "u-child", Model: "m", Input: 1e6, Output: 1e5},
-		{Task: "u-wrong", Model: "free"}, {Task: "u-old", Model: "m", Input: 1e6}, {Task: "u-gone", Model: "m", Input: 1e6},
+		{Task: "u-good", Model: "m", Tokens: store.Tokens{Input: 1e6}}, {Task: "u-child", Model: "m", Tokens: store.Tokens{Input: 1e6, Output: 1e5}},
+		{Task: "u-wrong", Model: "free"}, {Task: "u-old", Model: "m", Tokens: store.Tokens{Input: 1e6}}, {Task: "u-gone", Model: "m", Tokens: store.Tokens{Input: 1e6}},
 	} {
 		if err := mem.RecordUsage(ctx, u); err != nil {
 			t.Fatal(err)
@@ -129,14 +129,49 @@ func TestInWords(t *testing.T) {
 	}
 }
 
-// What the provider read from its cache costs what the list says, not the
-// full input price (E-773).
+// What the provider read from its cache and put there costs what the list
+// says, not the full input price (E-773, E-1350).
 func TestCostOfCachedTokens(t *testing.T) {
 	b := Budget{Prices: map[string]Price{"claude-sonnet-5-5": {Input: 2, Output: 10}, "own-model": {Input: 2, Output: 10}}}
-	for model, want := range map[string]float64{"claude-sonnet-5-5": 0.2*2 + 0.8*0.1 + 1, "own-model": 2 + 1} {
+	for model, want := range map[string]float64{"claude-sonnet-5-5": 0.1*2 + 0.1*2.5 + 0.8*0.1 + 1, "own-model": 0.9*2 + 0.1*2.5 + 1} {
 		p, ok := b.price(model)
-		if got := p.cost(1e6, 8e5, 1e5); !ok || math.Abs(got-want) > 1e-9 {
+		if got := p.cost(usedTokens(1e6, 8e5, 1e5, 1e5)); !ok || math.Abs(got-want) > 1e-9 {
 			t.Errorf("%s: %v, want %v", model, got, want)
+		}
+	}
+}
+
+// Three days of the test cell, and what Anthropic billed for them: the
+// count was 40 percent above it before E-1350. What the apps read from the
+// cache on these days is taken from the gateway's sums since the 25th.
+func TestCostIsTheProvidersBill(t *testing.T) {
+	apps := func(in, out int64) store.Tokens { return usedTokens(in, in*812/1000, in*165/1000, out) }
+	b := Budget{Currency: "USD", Prices: map[string]Price{"claude-sonnet-5-5": {Input: 2, Output: 10}, "claude-haiku-5-5": {Input: 0.1, Output: 0.5}}}
+	for _, d := range []struct {
+		day         string
+		agents      store.Tokens // with a quarter of what was written in Input, as then
+		sonnet      store.Tokens
+		haiku       store.Tokens
+		opus, newer store.Tokens
+		billed      float64
+	}{
+		{day: "24", agents: usedTokens(19646212, 14366482, 0, 145224), sonnet: apps(5823858, 56885), haiku: apps(2192, 241), billed: 17.90},
+		{day: "25", agents: usedTokens(10118704, 6924156, 0, 79021), sonnet: apps(2893303, 41459), haiku: apps(147642, 31289),
+			opus: usedTokens(197209, 85895, 0, 2573), newer: usedTokens(136561, 45786, 0, 3006), billed: 10},
+		{day: "26", agents: usedTokens(5038932, 3317574, 0, 44070), sonnet: apps(1876588, 23790), haiku: apps(27130, 7943), billed: 5.46},
+	} {
+		got := 0.0
+		for model, used := range map[string][]store.Tokens{"claude-sonnet-5-5": {d.agents, d.sonnet}, "claude-haiku-5-5": {d.haiku}, "claude-opus-5-6": {d.opus}, "claude-sonnet-5-6": {d.newer}} {
+			p, known := b.counts(model, "")
+			if !known {
+				t.Errorf("no price for %s", model)
+			}
+			for _, u := range used {
+				got += p.cost(u)
+			}
+		}
+		if math.Abs(got-d.billed) > 0.08*d.billed {
+			t.Errorf("December %s: %.2f $, billed %.2f $", d.day, got, d.billed)
 		}
 	}
 }

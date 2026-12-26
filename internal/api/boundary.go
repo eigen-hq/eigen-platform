@@ -599,7 +599,7 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 			jobsOf[apps[i].Name] = append(jobsOf[apps[i].Name], j.Title)
 		}
 	}
-	use := func(p *boundaryProvider, kind, name, data, model string, in, cached, outTokens int64, counts bool) {
+	use := func(p *boundaryProvider, kind, name, data, model string, t store.Tokens, counts bool) {
 		i := slices.IndexFunc(p.Users, func(u boundaryUse) bool { return u.Kind == kind && u.Name == name })
 		if i < 0 {
 			p.Users = append(p.Users, boundaryUse{Kind: kind, Name: name, Data: data, Models: []string{}})
@@ -609,14 +609,14 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 		if !slices.Contains(u.Models, model) {
 			u.Models = append(u.Models, model)
 		}
-		u.Input += in
-		u.Output += outTokens
+		u.Input += t.Input
+		u.Output += t.Output
 		mode := ""
 		if kind == "knowledge" {
 			mode = modelprices.Embedding
 		}
 		price, known := b.counts(model, mode)
-		cost := price.cost(in, cached, outTokens)
+		cost := price.cost(t)
 		u.Cost += cost
 		if !counts {
 			return
@@ -624,8 +624,8 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 		if !slices.Contains(p.Models, model) {
 			p.Models = append(p.Models, model)
 		}
-		p.Input += in
-		p.Output += outTokens
+		p.Input += t.Input
+		p.Output += t.Output
 		p.Cost += cost
 		if !known && !slices.Contains(p.Unpriced, model) {
 			p.Unpriced = append(p.Unpriced, model)
@@ -638,9 +638,9 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 		}
 		for _, r := range rows {
 			p := providerOf(r.Model)
-			use(p, "agent", r.Agent, "what it reads for its tasks: the settings, logs and records of the apps it works on", r.Model, r.Input, r.Cached, r.Output, true)
+			use(p, "agent", r.Agent, "what it reads for its tasks: the settings, logs and records of the apps it works on", r.Model, r.Tokens, true)
 			if r.Requester != "" {
-				use(p, "person", r.Requester, "what they asked agents, and what the agents read for it", r.Model, r.Input, r.Cached, r.Output, false)
+				use(p, "person", r.Requester, "what they asked agents, and what the agents read for it", r.Model, r.Tokens, false)
 			}
 		}
 		keyRows, err := s.Usage.GatewaySpent(ctx, sp.Since)
@@ -655,15 +655,15 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 				if js := jobsOf[name]; len(js) > 0 {
 					data += ": " + strings.Join(js, ", ")
 				}
-				use(p, "app", name, data, r.Model, r.Input, r.Cached, r.Output, true)
+				use(p, "app", name, data, r.Model, r.Tokens, true)
 			case strings.HasPrefix(r.Account, cell.ClientPrefix):
-				use(p, "key", strings.TrimPrefix(r.Account, cell.ClientPrefix), "what the program holding this key sends", r.Model, r.Input, r.Cached, r.Output, true)
+				use(p, "key", strings.TrimPrefix(r.Account, cell.ClientPrefix), "what the program holding this key sends", r.Model, r.Tokens, true)
 			case strings.HasPrefix(r.Account, cell.OwnAccountPrefix):
 				own := strings.TrimPrefix(r.Account, cell.OwnAccountPrefix)
 				person, _, _ := strings.Cut(own, "/")
-				use(p, "own", own, "what "+person+"'s own app sends", r.Model, r.Input, r.Cached, r.Output, true)
+				use(p, "own", own, "what "+person+"'s own app sends", r.Model, r.Tokens, true)
 			case r.Account == cell.PlatformAccount:
-				use(p, "knowledge", "knowledge search", "the knowledge entries it makes searchable, and what the setup was told about the company", r.Model, r.Input, r.Cached, r.Output, true)
+				use(p, "knowledge", "knowledge search", "the knowledge entries it makes searchable, and what the setup was told about the company", r.Model, r.Tokens, true)
 			}
 		}
 	}

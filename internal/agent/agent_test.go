@@ -1210,12 +1210,12 @@ func TestUsage(t *testing.T) {
 		used != (usage{Model: "gemini-3-pro", Input: 10, Output: 30}) {
 		t.Errorf("usage %+v, %v", used, err)
 	}
-	// Cache writes cost a quarter more than input.
+	// What was put into the cache is told apart, for its own price (E-1350).
 	for _, told := range []string{`"cache_creation_input_tokens":80`, `"prompt_tokens_details":{"cache_write_tokens":80}`} {
 		answer = `{"model":"claude-sonnet-4-5","choices":[{"message":{"role":"assistant","content":"hi"},"finish_reason":"stop"}],` +
 			`"usage":{"prompt_tokens":100,"completion_tokens":5,"total_tokens":105,` + told + `}}`
 		if _, _, used, err := m.complete(context.Background(), []message{{Role: "user", Text: "hi"}}, nil, "high", nil); err != nil ||
-			used != (usage{Model: "claude-sonnet-4-5", Input: 120, Output: 5}) {
+			used != (usage{Model: "claude-sonnet-4-5", Input: 100, Written: 80, Output: 5}) {
 			t.Errorf("usage with cache writes (%s) %+v, %v", told, used, err)
 		}
 	}
@@ -2541,7 +2541,7 @@ func TestStartAtBudget(t *testing.T) {
 	if _, err := c.items.AddNote(context.Background(), store.Note{Scope: store.AppScope("board"), Text: strings.Repeat("n", 300), WriterKind: store.ByPerson, Writer: "alice"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.items.RecordUsage(context.Background(), store.Usage{Task: "uid-before", Agent: "ops", Model: "scripted", Input: 10_000_000, At: time.Now()}); err != nil {
+	if err := c.items.RecordUsage(context.Background(), store.Usage{Task: "uid-before", Agent: "ops", Model: "scripted", Tokens: store.Tokens{Input: 10_000_000}, At: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
 	// Long tasks wait for the model for long ones.

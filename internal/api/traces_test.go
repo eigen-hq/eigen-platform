@@ -149,12 +149,12 @@ func TestSpans(t *testing.T) {
 		time.Sleep(2 * time.Millisecond)
 	}
 	add(0, `{"type":"message","role":"user","parts":[{"mediaType":"text/plain","text":"Is the wiki up?"}]}`)
-	if err := mem.RecordUsage(ctx, store.Usage{Task: "u", Seq: 1, Call: "a", Agent: "ops", Model: "m", Input: 100, Cached: 80, Output: 5}); err != nil {
+	if err := mem.RecordUsage(ctx, store.Usage{Task: "u", Seq: 1, Call: "a", Agent: "ops", Model: "m", Tokens: store.Tokens{Input: 100, Cached: 80, Output: 5}}); err != nil {
 		t.Fatal(err)
 	}
 	add(1, `{"type":"reasoning","text":"look"}`, `{"type":"function_call","callId":"c1","name":"getApp","arguments":"{\"name\":\"wiki\"}"}`)
 	add(3, `{"type":"function_call_output","callId":"c1","output":"Ready"}`)
-	if err := mem.RecordUsage(ctx, store.Usage{Task: "u", Seq: 4, Call: "b", Agent: "ops", Model: "m", Input: 120, Output: 3}); err != nil {
+	if err := mem.RecordUsage(ctx, store.Usage{Task: "u", Seq: 4, Call: "b", Agent: "ops", Model: "m", Tokens: store.Tokens{Input: 120, Output: 3}}); err != nil {
 		t.Fatal(err)
 	}
 	add(4, `{"type":"message","role":"assistant","parts":[{"mediaType":"text/plain","text":"Yes."}]}`)
