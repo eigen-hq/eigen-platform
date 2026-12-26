@@ -329,8 +329,13 @@ func (r *AppReconciler) dropSetupGuard(ctx context.Context, app *cellv1.App) err
 	} else if err != nil {
 		return err
 	}
+	if err := r.Delete(ctx, &networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}}); client.IgnoreNotFound(err) != nil {
+		return err
+	}
+	if !r.letGo(app, "Deployment", loginProxy) {
+		return nil
+	}
 	for _, o := range []client.Object{
-		&networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
 		obj(gvkMiddleware, ns, authMiddle),
 		&corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},
 		&networkingv1.NetworkPolicy{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: loginProxy}},

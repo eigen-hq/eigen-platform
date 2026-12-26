@@ -19,10 +19,10 @@ spec:
     de:
       usedFor: Kunden und Verkauf
       description: Liest, was du mit deiner Kundschaft schreibst, hält Firmen, Geschäfte und Zusagen von selbst fest und legt dir den nächsten Schritt hin. Du sagst nur noch ja.
-  version: '0.4.3'
+  version: '0.5.0'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:
-    '0.4.3': sha256:7a5258611ffc12938c32a7da84468a9d915746e5508fd41c076c972e6ec5d581
+    '0.5.0': sha256:259a0a39edde51c021ddec006a0b732d84083be3886dbd0b8bc4c9a6bd81cc55
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
@@ -60,7 +60,18 @@ spec:
         - { name: MAILBOX_IMAP_PORT, value: '{{ .mailboxes.imapPort }}' }
         - { name: MAILBOX_SMTP_HOST, value: '{{ .mailboxes.smtpHost }}' }
         - { name: MAILBOX_SMTP_PORT, value: '{{ .mailboxes.smtpPort }}' }
-        # The platform for searching the web, and what the other apps know (quotes, requests).
+        # Mail of the app's own, such as a booking's confirmation, and the login that opens the shared
+        # mailboxes an admin gives it, such as info@. Empty on a cell without a mail server too.
+        - { name: SMTP_HOST, value: '{{ .mail.host }}' }
+        - { name: SMTP_PORT, value: '{{ .mail.port }}' }
+        - { name: SMTP_USER, value: '{{ .mail.username }}' }
+        - { name: MAIL_FROM, value: '{{ .mail.from }}' }
+        - name: SMTP_PASSWORD
+          valueFrom: { secretKeyRef: { name: '{{ .mail.secretName }}', key: password } }
+        - { name: SHARED_IMAP_HOST, value: '{{ .mail.imapHost }}' }
+        - { name: SHARED_IMAP_PORT, value: '{{ .mail.imapPort }}' }
+        # The platform, for searching the web and for opening a shared mailbox, and what the other apps
+        # know (quotes, requests).
         - { name: PLATFORM_API_URL, value: '{{ .auth.platformApi.url }}' }
         - { name: PLATFORM_API_AUDIENCE, value: '{{ .auth.platformApi.audience }}' }
         - { name: PLATFORM_API_SCOPE, value: '{{ .auth.platformApi.scope }}' }
@@ -81,8 +92,10 @@ spec:
     volumes:
       - { name: data, size: 5Gi, mountPath: /data }
     secrets: [scim, key]
+    mail: true
     mailboxes: true
-    optional: [mailboxes]
+    sharedMailboxes: true
+    optional: [mail, mailboxes]
     context: true
     models:
       - { name: default, model: default }
@@ -116,8 +129,8 @@ spec:
       redirectPaths: [/auth/callback]
       backchannelLogout:
         path: /auth/ended
-    # Finding companies that fit.
-    platformApi: [webSearch]
+    # Finding companies that fit, and info@ for the admin who connects it from the app's own page.
+    platformApi: [webSearch, listMailboxes, setSharedMailboxApp]
   mcp:
     path: /mcp
     waiting: listWaiting

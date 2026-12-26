@@ -157,11 +157,6 @@
     font-weight: 600;
     letter-spacing: var(--tr-s);
     line-height: 1.25;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    overflow: hidden;
     overflow-wrap: anywhere;
     text-wrap: balance;
   }
@@ -171,11 +166,6 @@
     font-size: var(--t-cap);
     line-height: 1.3;
     color: var(--mute);
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-    overflow: hidden;
     overflow-wrap: anywhere;
   }
   .w small.bad {

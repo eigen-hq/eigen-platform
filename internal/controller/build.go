@@ -31,6 +31,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
+	"github.com/eigen-hq/eigen-platform/internal/room"
 )
 
 // Builder fetches and builds sources in Jobs of the build namespace
@@ -317,6 +318,9 @@ const (
 	helperTakes = 512 << 20
 )
 
+// buildTakes is what BuildKit takes at least while it builds an app.
+const buildTakes = 512 << 20
+
 // sandboxOverhead is what the sandbox takes beside a pod's containers, as the
 // cell adds it to each (deploy/base/sandbox.yaml).
 const sandboxOverhead = 32 << 20
@@ -369,6 +373,9 @@ const daemonPort = 1234
 // BuildKit (deploy/base/build.yaml).
 const daemons = "cell-build-daemons"
 
+// The label of each build's BuildKit.
+const buildDaemonLabel, buildDaemonApp = "app.kubernetes.io/name", "cell-build-daemon"
+
 func buildDaemonName(d *cellv1.Deploy) string { return d.Name + "-buildkitd" }
 
 // daemonHost is the name a build's BuildKit has under daemons: a DNS
@@ -384,7 +391,7 @@ func daemonHost(d *cellv1.Deploy) string {
 // Its Job, which alone reaches the registry, runs nothing of the source:
 // it sends the source over the connection and takes the image back.
 func (b *Builder) buildDaemon(d *cellv1.Deploy) *corev1.Pod {
-	l := map[string]string{"app.kubernetes.io/name": "cell-build-daemon", cellv1.LabelDeploy: d.Name}
+	l := map[string]string{buildDaemonLabel: buildDaemonApp, cellv1.LabelDeploy: d.Name}
 	return &corev1.Pod{
 		ObjectMeta: metav1.ObjectMeta{Name: buildDaemonName(d), Namespace: buildNamespace, Labels: l},
 		Spec: corev1.PodSpec{
@@ -414,13 +421,11 @@ func (b *Builder) buildDaemon(d *cellv1.Deploy) *corev1.Pod {
 				// this container alone names none; what reaches the machine
 				// is gVisor's own short list.
 				SecurityContext: &corev1.SecurityContext{},
-				// A request that fits the smallest server (4 GB, with the
-				// cell's own services); the limit lets a build take more when
-				// it is free.
-				Resources: corev1.ResourceRequirements{
-					Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("512Mi")},
-					Limits:   corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("4Gi")},
-				},
+				// It asks for little, so it finds a place on a server whose
+				// memory is all promised and not all used; buildRoom sees
+				// that what it takes is really there (E-1249). The limit lets
+				// a build take more when it is free.
+				Resources:                memory(helperAsks, 4<<30),
 				TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
 			}},
 			Volumes: []corev1.Volume{{Name: "buildkit", VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{SizeLimit: ptr(resource.MustParse("8Gi"))}}}},
@@ -838,7 +843,7 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	// Both parts run at once, each in a sandbox, so nothing starts before
 	// there is room for both: the first would hold its memory and wait for
 	// the second, which waits for that memory (E-1240).
-	needs := cell.PodMemory(daemon) + cell.PodMemory(&corev1.Pod{Spec: work.Spec.Template.Spec}) + 2*sandboxOverhead
+	needs := buildTakes + cell.PodMemory(&corev1.Pod{Spec: work.Spec.Template.Spec}) + 2*sandboxOverhead
 	building := func() { r.to(d, cellv1.DeployBuild, "The platform builds the image of "+d.Spec.Start.Name+".") }
 	var runs corev1.Pod
 	err = r.Get(ctx, client.ObjectKeyFromObject(daemon), &runs)
@@ -858,7 +863,7 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 		return ctrl.Result{RequeueAfter: 5 * time.Second}, nil
 	case gone:
 		if !ended {
-			if free, ok, err := r.buildRoom(ctx); err != nil {
+			if free, ok, err := r.buildRoom(ctx, d, needs); err != nil {
 				return ctrl.Result{}, err
 			} else if ok && free < needs {
 				building()
@@ -1033,28 +1038,38 @@ func builtVersion(d *cellv1.Deploy, digest string) string {
 	return "sha256-" + strings.TrimPrefix(digest, "sha256:")[:12]
 }
 
-// buildRoom is how much memory the scheduler still has to give on the machine
-// builds run on; not ok when none takes pods, which the scheduler says itself.
-func (r *DeployReconciler) buildRoom(ctx context.Context) (free int64, ok bool, err error) {
+// buildRoom is how much memory a build of d finds on the machine builds run
+// on; not ok when none takes pods, which the scheduler says itself. Another
+// build counts with needs, also one that began a moment ago and has taken
+// nothing yet.
+func (r *DeployReconciler) buildRoom(ctx context.Context, d *cellv1.Deploy, needs int64) (free int64, ok bool, err error) {
 	var nodes corev1.NodeList
-	if err := r.Reader.List(ctx, &nodes, client.HasLabels{serverLabel}); err != nil || len(nodes.Items) == 0 {
+	if err := r.Reader.List(ctx, &nodes); err != nil {
 		return 0, false, err
 	}
+	first := slices.IndexFunc(nodes.Items, func(n corev1.Node) bool { _, is := n.Labels[serverLabel]; return is })
 	var pods corev1.PodList
-	if err := r.Reader.List(ctx, &pods); err != nil {
+	if err := r.Reader.List(ctx, &pods); err != nil || first < 0 {
 		return 0, false, err
 	}
+	var others int64
 	for i := range pods.Items {
-		// Another build that began a moment ago has no machine yet.
-		if p := &pods.Items[i]; p.Namespace == buildNamespace && p.Spec.NodeName == "" {
-			p.Spec.NodeName = nodes.Items[0].Name
+		p := &pods.Items[i]
+		if p.Namespace != buildNamespace {
+			continue
+		}
+		if p.Spec.NodeName == "" {
+			p.Spec.NodeName = nodes.Items[first].Name
+		}
+		if p.Labels[buildDaemonLabel] == buildDaemonApp && p.Name != buildDaemonName(d) && p.Status.Phase != corev1.PodSucceeded && p.Status.Phase != corev1.PodFailed {
+			others += needs
 		}
 	}
-	for _, m := range machineRoom(nodes.Items, pods.Items) {
-		if m.Open {
-			free, ok = max(free, m.Memory-m.Requested), true
-		}
+	m, err := room.Read(ctx, r.Reader, machineRoom(nodes.Items, pods.Items))
+	if err != nil {
+		return 0, false, err
 	}
+	free, ok = m.ForStep(others)
 	return free, ok, nil
 }
 
