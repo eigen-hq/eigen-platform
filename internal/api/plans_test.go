@@ -50,7 +50,8 @@ func TestPlan(t *testing.T) {
 	}
 	// The platform's role groups stay; who is in them a plan changes, in words.
 	if code, body := h.do("POST", "/v0/plans", "agent", map[string]any{"steps": []any{map[string]any{"members": map[string]any{"group": "cell-admins", "add": []string{"anna"}}}}}); code != 202 ||
-		field(nth(field(body, "values", "steps"), 0), "says") != "Make Anna an admin of the cell" {
+		field(nth(field(body, "values", "steps"), 0), "says") != "Make Anna an admin of the cell" ||
+		!strings.HasPrefix(fmt.Sprint(field(body, "whoDecides")), "Nothing has happened yet. ") {
 		t.Errorf("a role in a plan: %d %v", code, body)
 	}
 	for _, st := range []map[string]any{

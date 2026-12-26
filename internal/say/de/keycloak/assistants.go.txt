@@ -1,3 +1,6 @@
+{name} and this computer
+  {name} und dieser Computer
+
 An assistant
   Ein Assistent
 

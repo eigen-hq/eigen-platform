@@ -401,6 +401,7 @@ func (s *Server) keepProposal(w http.ResponseWriter, r *http.Request, op string,
 	if v.WhoDecides, err = s.whoApproves(r.Context(), ref, p); err != nil {
 		return err
 	}
+	v.WhoDecides = notYet + v.WhoDecides
 	writeJSON(w, http.StatusAccepted, v)
 	return nil
 }

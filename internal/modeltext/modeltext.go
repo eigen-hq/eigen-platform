@@ -225,7 +225,9 @@ type Reading struct {
 	of string // what the object or list it is in is
 }
 
-func (r Reading) at(name string) Reading { return Reading{r.Meaning.field(name), r.Say, r.Whole, r.is()} }
+func (r Reading) at(name string) Reading {
+	return Reading{r.Meaning.field(name), r.Say, r.Whole, r.is()}
+}
 
 func (r Reading) is() string { return cmp.Or(r.Meaning.is(), r.of) }
 

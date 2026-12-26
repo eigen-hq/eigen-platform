@@ -369,6 +369,7 @@ func (s *Server) createUser(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if err != nil {
 		return identityError(err)
 	}
+	s.teamKept.greet(u.Username)
 	// All of it, or no account: half of it would keep someone out, or in for
 	// longer than was said.
 	err = s.finishUser(ctx, &u, apps, req.Until, c)
