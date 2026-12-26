@@ -66,7 +66,10 @@ type inboxItem struct {
 	// Text is all an app shows before the yes, word for word, such as the
 	// mail that goes out (E-1205); its first line is the title.
 	Text string `json:"text,omitempty"`
-	App  string `json:"app,omitempty"`
+	// With are the values of a call of the platform that the title does not
+	// name (E-1283).
+	With []callValue `json:"with,omitempty"`
+	App  string      `json:"app,omitempty"`
 	// AppTitle, UID, Priority, Due and URL are those of what waits in an app
 	// (E-1210): UID is the app's own name for it, URL its page there.
 	// InApp says that a yes does something inside App and nowhere else (E-1216).
@@ -99,6 +102,8 @@ type inboxStep struct {
 	Says  string `json:"says" said:"platform"`
 	Means string `json:"means,omitempty" said:"platform"`
 	Text  string `json:"text,omitempty"`
+	// With are the values of a call of the platform that Says does not name.
+	With []callValue `json:"with,omitempty"`
 }
 
 type inboxView struct {
@@ -622,7 +627,8 @@ func (it *inboxItem) proposalSays(p *cellv1.TaskProposal) {
 	case n == 0 || plan.Steps[0].Says == "":
 		it.Title = cmp.Or(proposalTitles[p.Operation], p.Operation)
 	case n == 1:
-		it.Title, it.Means, it.Text = begin(plan.Steps[0].Says, 200), plan.Steps[0].Means, plan.Steps[0].Text
+		st := plan.Steps[0]
+		it.Title, it.Means, it.Text, it.With = begin(st.Says, 200), st.Means, st.Text, st.With
 	default:
 		it.Title, it.Does = begin(plan.Steps[0].Says, 160)+", and "+count(n-1, "more step", "more steps"), plan.Steps
 	}

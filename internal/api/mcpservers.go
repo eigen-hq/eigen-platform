@@ -221,7 +221,7 @@ func (s *Server) setMCPServer(w http.ResponseWriter, r *http.Request, _ *Caller)
 
 // removeMCPServer removes an outside MCP server.
 func (s *Server) removeMCPServer(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	return s.removeOutside(w, r, mcpServersSecret, &cellv1.MCPServer{}, errorf(http.StatusNotFound, "This outside tool is not there any more | %q was renamed or removed. | See what is there under AI.", r.PathValue("name")))
+	return s.removeOutside(w, r, mcpServersSecret, &cellv1.MCPServer{}, errorf(http.StatusNotFound, "There is no outside tool called %s | It was removed, or it has another name. | See what is there under AI (listMCPServers)", r.PathValue("name")))
 }
 
 // mcpServer is the server of the path if the caller may call it, with its
@@ -234,7 +234,7 @@ func (s *Server) mcpServer(ctx context.Context, name string) (*cellv1.MCPServer,
 	}
 	// An agent not listed learns nothing of it, as in the list.
 	if err != nil || !m.DeletionTimestamp.IsZero() || !allowed(ctx, m.Spec.Allows) {
-		return nil, remoteCred{}, errorf(http.StatusNotFound, "This outside tool is not there any more | %q was renamed or removed. | See what is there under AI.", name)
+		return nil, remoteCred{}, errorf(http.StatusNotFound, "There is no outside tool called %s | It was removed, or it has another name. | See what is there under AI (listMCPServers)", name)
 	}
 	creds, err := s.creds(ctx, mcpServersSecret)
 	if err != nil {

@@ -1,0 +1,723 @@
+// Written by `npm run words` in console from told.ts. Change the words there.
+acceptDeployMalware
+  Let {on} in despite a finding
+  Let the cell in despite a finding
+addDatabaseClient
+  Give a program access to the database of {on}
+  Give a program access to the database of the cell
+addModelKey
+  Make a key for the AI models
+adjustDeploy
+  Adjust the setup of {on}
+  Adjust the setup of the cell
+againDeploy
+  Set up {on} anew
+  Set up the cell anew
+allowDeploy
+  Decide what {on} may reach outside
+  Decide what the cell may reach outside
+allowDevice
+  Let a computer in although it is not safe
+answerMyRequest
+  Answer a question about your request
+answerRight
+  Decide about a right for an agent
+answerTodo
+  Answer what an agent asked you to do
+appendTaskItems
+  Write down the steps of a task
+approveChange
+  Say yes to a change in {on}
+  Say yes to a change
+approveProposal
+  Say yes to what an agent proposed
+askAgent
+  Ask {agent}
+  Ask an agent
+askDataCopy
+  Ask for a copy of the company's data for {on}
+  Ask for a copy of the company's data for the cell
+askMachineBudget
+  Ask for a budget for machines
+askOfferedModels
+  Ask an AI provider for its models
+bookMachine
+  Book a machine
+callAgent
+  Ask {agent}
+  Ask an agent
+callAppApi
+  Work in {on}
+  Work in the cell
+callAppTool
+  Work in {on}
+  Work in the cell
+callMCPTool
+  Use the tool {on}
+  Use the tool
+callOperation
+  Use the platform for {on}
+  Use the platform
+callSwitchoverApp
+  Bring over files and calendars
+cancelDeploy
+  Stop setting up {on}
+  Stop setting up the cell
+cancelLeave
+  Take back the last day of {on}
+  Take back the last day of the cell
+changeGroupMembers
+  Change who is in {group} ({others})
+  Change who is in a group ({others})
+  Change who is in {group}
+  Change who is in a group
+checkMoveIn
+  Check what a move would bring
+checkPackages
+  Check packages for malware
+checkReach
+  Check who reaches {on}
+  Check who reaches the cell
+checkTodo
+  Check what a person did
+chooseSwitchover
+  Choose who moves along
+claimTask
+  Start on a task
+connectContextEntries
+  Connect two entries of the knowledge
+connectMyNotices
+  Connect a phone for messages
+copyApp
+  Copy {on}
+  Copy the cell
+copySwitchover
+  Start copying from the old provider
+createBackup
+  Back up {on}
+  Back up the cell
+createBackups
+  Back up {on}
+  Back up every app
+createBreach
+  Say that data may have got out
+createBreachRegister
+  Make the list of all cases of lost data
+createBreachReport
+  Make the report for the authority
+createContextEntry
+  Share something with the team
+createDeploy
+  Start to set up {on}
+  Start to set up the cell
+createDeviceCode
+  Start to add a computer
+createEmergencySheet
+  Take the emergency sheet
+createEvidence
+  Make the proof for an audit
+createExport
+  Start an export of everything
+createGroup
+  Make {on}
+  Make a group
+createJoin
+  Start to add a machine
+createMailPassword
+  Make a mail password for {on}
+  Make a mail password for the cell
+createMailbox
+  Give {on} a mailbox
+  Give the cell a mailbox
+createMyData
+  Take along what is kept about you
+createMyRequest
+  Ask for {on}
+  Ask for software
+createNote
+  Keep a note
+createProcessingRecord
+  Make the record of processing
+createPromise
+  Promise to come back later
+createSSOClient
+  Set up the sign-in for {on}
+  Set up the sign-in for a service
+createSharedMailbox
+  Make the shared mailbox {mailbox}
+  Make the shared mailbox
+createTask
+  Give the agents a task about {on}
+  Give the agents a task
+createTodo
+  Leave a person something to do
+createUser
+  Add {on}
+  Add an account
+createUserData
+  Take along what is kept about {on}
+  Take along what is kept about the cell
+createUserToken
+  Make a new app password for {on}
+  Make a new app password for the cell
+decideAlert
+  Decide about an alert about {on}
+  Decide about an alert
+decideLearning
+  Decide when an agent asks first
+decideRequest
+  Decide about a request
+declareGone
+  Give up {on} for good
+  Give up the cell for good
+deleteContextEntry
+  Delete an entry of the knowledge
+deleteExport
+  Delete an export
+deleteFind
+  Delete a file held back for malware
+deleteGroup
+  Delete {on}
+  Delete a group
+deleteNote
+  Forget a note
+deleteTask
+  Delete a conversation with the agents
+describeMachine
+  Describe {on}
+  Describe the cell
+disconnectContextEntries
+  Separate two entries of the knowledge
+disconnectMyNotices
+  Stop messages on one of your phones
+doWork
+  Do a step of the IT's work
+editAppFile
+  Change a file of {on}
+  Change a file of the cell
+endDuty
+  Let an assistant off its rounds
+endMachineBudget
+  End the budget for machines
+endPlanned
+  End the planned work on {on}
+  End the planned work on the cell
+endSessions
+  Sign {on} out everywhere
+  Sign the cell out everywhere
+endSupport
+  End the support access of {on}
+  End the support access
+eraseDevice
+  Erase a computer
+findDevice
+  Unlock a computer that turned up again
+findMyDevice
+  Unlock your own computer again
+finishAssistantSignin
+  Sign your assistant in
+finishMyHandoff
+  Finish a step an assistant prepared
+finishSetup
+  Finish the setup of {on}
+  Finish the setup of the cell
+finishSwitchover
+  Finish the move from the old provider
+finishTask
+  Finish a task
+forgetMyNote
+  Remove a note about themselves
+getSwitchoverWork
+  Carry on with the move from the old provider
+giveSwitchoverAccess
+  Give the move access to the old provider
+grantSupport
+  Let {on} in for support
+  Let somebody in for support
+handOver
+  Bring a person into a task
+holdFind
+  Hold back a file with malware
+holdMailSender
+  Hold the mail of {on}
+  Hold the mail of the cell
+installApp
+  Install {on}
+  Install the cell
+inviteUser
+  Invite {on}
+  Invite the cell
+joinDevice
+  Add a computer
+judgeRoom
+  Check what fits on the machines
+keepBackup
+  Keep a backup of {on} longer
+  Keep a backup longer
+keepMachine
+  Keep {on}
+  Keep the cell
+liftBan
+  Let {on} back in
+  Let the cell back in
+listAppFiles
+  Look through the files of {on}
+  Look through the files of the cell
+lockMailSender
+  Lock the sender {on}
+  Lock the sender the cell
+lockUser
+  Lock {on}
+  Lock the cell
+lookBackupChanges
+  Compare a backup of {on} with today
+  Compare a backup with today
+lookForBackups
+  Look for backups
+loseDevice
+  Report a computer as lost
+loseMyDevice
+  Report your own computer as lost
+makeFirstAccount
+  Make the first account
+moveOutName
+  Take the cell's name along
+newAdminPassword
+  Make a new admin password for {on}
+  Make a new admin password for the cell
+planMachine
+  Plan work on {on}
+  Plan work on the cell
+planSetup
+  Ask which apps fit the company
+postTaskProgress
+  Report how far a task is
+postponeUpdate
+  Postpone the update of {on}
+  Postpone the update of the cell
+prepareRequest
+  Prepare a request
+purgeNote
+  Delete a note for good
+putAppDocuments
+  Add what {on} holds to the knowledge
+  Add what the cell holds to the knowledge
+queryAppData
+  Look into the data of {on}
+  Look into the data of the cell
+rateAnswer
+  Rate an answer
+readAppFile
+  Read a file of {on}
+  Read a file of the cell
+readAppHelp
+  Read how {on} works
+  Read how the cell works
+reconnectApp
+  Connect {on} to the network again
+  Connect the cell to the network again
+registerAssistant
+  Register an assistant
+rejectChange
+  Say no to a change in {on}
+  Say no to a change
+releaseBackup
+  Stop keeping a backup of {on}
+  Stop keeping a backup
+releaseFind
+  Release a file held back for malware
+releaseMailSender
+  Let the mail of {on} go out again
+  Let the mail of the cell go out again
+releasePromise
+  Let an agent off a promise
+removeAdaptation
+  Take {on} back to the original
+  Take the cell back to the original
+removeApp
+  Remove {on}
+  Remove the cell
+removeBackupPlace
+  Remove a place for copies of the backups
+removeCellModel
+  Remove the cell's own AI model {on}
+  Remove the cell's own AI model
+removeChannel
+  Remove the channel for warnings {on}
+  Remove the channel for warnings
+removeDNSZone
+  Stop the cell keeping the DNS records of {on}
+  Stop the cell keeping the DNS records
+removeDatabaseClient
+  Take a program off the database of {on}
+  Take a program off the database of the cell
+removeDevice
+  Take a computer off the list
+removeDeviceApp
+  Take an app off the company's computers
+removeDeviceWiFi
+  Take the Wi-Fi off the company's computers
+removeGitAccess
+  Take away the access to a Git repository
+removeLeftover
+  Delete the data {on} left behind
+  Delete the data the cell left behind
+removeMCPServer
+  Disconnect the tool {on}
+  Disconnect the tool
+removeMachine
+  Take {on} out of the cell
+  Take the cell out of the cell
+removeMailPassword
+  End a mail password of {on}
+  End a mail password of the cell
+removeMailbox
+  Delete the mailbox of {on}
+  Delete the mailbox of the cell
+removeModelKey
+  Remove a key for the AI models
+removeModelProvider
+  Disconnect the AI provider {on}
+  Disconnect the AI provider
+removeMyAppKey
+  Take back your own key for {on}
+  Take back your own key for the cell
+removeMyAssistant
+  Remove your assistant
+removeMyDevice
+  Take your own computer off the list
+removeMyPhone
+  Take your own phone out of the sign-in
+removePingAddress
+  Remove the ping address
+removePlace
+  Remove the place {on}
+  Remove the place the cell
+removeRating
+  Take back a rating
+removeRemoteAgent
+  Disconnect the outside agent {on}
+  Disconnect the outside agent
+removeSSOClient
+  End the sign-in for {on}
+  End the sign-in for a service
+removeSharedMailbox
+  Delete the shared mailbox {mailbox}
+  Delete the shared mailbox
+removeSharedMailboxApp
+  Take the shared mailbox {mailbox} away from {app}
+  Take the shared mailbox away from {app}
+removeSharedMailboxPerson
+  Take the shared mailbox {mailbox} away from {user}
+  Take the shared mailbox away from {user}
+removeUser
+  Remove {on}
+  Remove the cell
+replaceDeployMalware
+  Replace the harmful packages of {on}
+  Replace the harmful packages of the cell
+replaceDeployPackages
+  Replace the harmful packages of {on}
+  Replace the harmful packages of the cell
+replacePassword
+  Make the old password of {on} useless
+  Make the old password of the cell useless
+replyTask
+  Reply to an agent
+reportDevice
+  Report how a computer is
+reportProblem
+  Report a problem with {on}
+  Report a problem
+requestRight
+  Ask for a right
+resetAppCapabilities
+  Take back what {on} is for
+  Take back what the cell is for
+resetSecondFactor
+  Reset the second factor of {on}
+  Reset the second factor of the cell
+restartApp
+  Restart {on}
+  Restart the cell
+restoreApp
+  Bring {on} back from a backup
+  Bring the cell back from a backup
+restoreDatabase
+  Bring the database of {on} back to an earlier minute
+  Bring the database of the cell back to an earlier minute
+restoreMail
+  Bring the mailboxes back from a backup
+restoreMyNote
+  Bring back a note about themselves
+restoreNote
+  Bring back a note
+restorePromise
+  Hold an agent to a promise again
+resumeUpdate
+  Let the update of {on} go ahead
+  Let the update of the cell go ahead
+runAppCommand
+  Run a command in {on}
+  Run a command in the cell
+runAppSql
+  Query the database of {on}
+  Query the database of the cell
+runPlan
+  Work through a plan
+sendMoveInvites
+  Invite everyone who moved in
+sendRemoteMessage
+  Ask the outside agent {on}
+  Ask the outside agent
+serveTools
+  Give an assistant its tools
+setAccess
+  Change who opens {on}
+  Change who opens the cell
+setAdaptation
+  Adapt {on}
+  Adapt the cell
+setAppBandwidth
+  Limit what {on} sends out
+  Limit what the cell sends out
+setAppCapabilities
+  Say what {on} is for
+  Say what the cell is for
+setAppCredentials
+  Enter credentials for {on}
+  Enter credentials for the cell
+setAppSetup
+  Change the setup of {on}
+  Change the setup of the cell
+setAppTools
+  Change which apps {on} works with
+  Change which apps the cell works with
+setAssistantSettings
+  Change the rules for assistants
+setBackupPlace
+  Set up a place for copies of the backups
+setBackupSettings
+  Change how long backups are kept
+setBackupTarget
+  Change where the backups go
+setCellModel
+  Set up the cell's own AI model {on}
+  Set up the cell's own AI model
+setChannel
+  Set the channel for warnings {on}
+  Set the channel for warnings
+setCompany
+  Change what the company is called
+setDNSRecords
+  Set DNS records of {on}
+  Set DNS records
+setDNSZone
+  Let the cell keep the DNS records of {on}
+  Let the cell keep the DNS records
+setDeployCapabilities
+  Say what {on} is for
+  Say what the cell is for
+setDeployCredentials
+  Enter credentials for {on}
+  Enter credentials for the cell
+setDeployManifest
+  Write down what {on} needs
+  Write down what the cell needs
+setDeployUpdates
+  Decide how {on} gets its updates
+  Decide how the cell gets its updates
+setDeviceApp
+  Put an app on the company's computers
+setDeviceSettings
+  Change the settings of the company's computers
+setDeviceWiFi
+  Give the company's computers the Wi-Fi
+setExpectedHosts
+  Confirm where {on} connects to
+  Confirm where the cell connects to
+setExportSchedule
+  Change how often everything is exported
+setExtra
+  Switch an extra service
+setFileRoom
+  Change how much room files may take
+setGitAccess
+  Let the cell read a Git repository
+setGroupStructure
+  Change {on}
+  Change a group
+setGuestApps
+  Change what {on} may open
+  Change what the cell may open
+setKnowledgeSearch
+  Change how the knowledge is searched
+setLeave
+  Set the last day of {on}
+  Set the last day of the cell
+setLoginPolicy
+  Change how everyone signs in
+setMCPServer
+  Connect the tool {on}
+  Connect the tool
+setMail
+  Set the mail server
+setMailDomain
+  Change the mail domain
+setMalwareScanner
+  Change when files are checked for malware
+setModelRouting
+  Change which AI model answers
+setModels
+  Set up the AI models
+setModelsBudget
+  Set the budget for the AI
+setMyAppKey
+  Leave your own key for {on}
+  Leave your own key for the cell
+setMyMailAddress
+  Change your own mail address
+setMyPreferences
+  Change your own settings
+setOwnAppsPolicy
+  Decide who may start apps of your own
+setPingAddress
+  Set the ping address
+setPlace
+  Change the place {on}
+  Change the place the cell
+setPlatformUpdate
+  Change when the platform updates itself
+setProcessing
+  Add to the record of processing
+setProtection
+  Change how the cell protects itself
+setReach
+  Change from where {on} opens
+  Change from where the cell opens
+setReachRules
+  Change who reaches {on}
+  Change who reaches the cell
+setRemoteAgent
+  Connect the outside agent {on}
+  Connect the outside agent
+setRounds
+  Change how often an agent makes its rounds
+setRouteLimits
+  Limit how often visitors call {on}
+  Limit how often visitors call the cell
+setSenderLimit
+  Change how much a sender may send
+setSensorAllowed
+  Change what {on} may do without an alert
+  Change what the cell may do without an alert
+setSharedMailboxApp
+  Let {app} read the shared mailbox {mailbox}
+  Let {app} read the shared mailbox
+setSharedMailboxPerson
+  Let {user} read the shared mailbox {mailbox}
+  Let {user} read the shared mailbox
+setUnderAttack
+  Switch the protection of {on} against attacks
+  Switch the protection of the cell against attacks
+setUpdateSettings
+  Change when updates come
+setWebAccess
+  Change whether agents may search the web
+shareMailbox
+  Turn the mailbox of {on} into a shared one
+  Turn the mailbox of the cell into a shared one
+signOutAssistant
+  Sign out one of your assistants
+signOutAssistants
+  Sign out all your assistants
+snoozeInbox
+  Put something off for later
+sortAlert
+  Judge an alert about {on}
+  Judge an alert
+speak
+  Read a text aloud
+startDeploy
+  Set up {on}
+  Set up the cell
+startExportDownload
+  Download an export of everything
+startMoveIn
+  Start to move in
+startSwitchover
+  Start the move from the old provider
+stopSwitchover
+  Stop the move from the old provider
+stopTask
+  Stop a task
+switchDevices
+  Change whether computers may join
+switchOnAssistant
+  Switch your assistant on
+switchOver
+  Switch over from the old provider
+switchSource
+  Change where {on} comes from
+  Change where the cell comes from
+takeAgentRight
+  Take back a right of {agent}
+  Take back a right of an agent
+takeBackCommandRule
+  Take back a rule for commands in {on}
+  Take back a rule for commands in the cell
+takeMailAgain
+  Let mail from outside in again
+takeRight
+  Take back a right of an agent
+takeSensorHits
+  Report what stood out
+takeSwitchoverKey
+  Take the key of the old provider
+takeWork
+  Take on work of the IT
+testChannel
+  Test the channel for warnings {on}
+  Test the channel for warnings
+transcribe
+  Write down what was said
+tryMyNotices
+  Send a message to try to your own phone
+undoAction
+  Take back what was done with {on}
+  Take back what was done
+undoChange
+  Take back a change in {on}
+  Take back a change
+unlockUser
+  Unlock {on}
+  Unlock the cell
+updateAgent
+  Change {agent}
+  Change an agent
+updateApp
+  Change {on}
+  Change the cell
+updateBreach
+  Write into a case of lost data
+updateContextEntry
+  Change an entry of the knowledge
+updateMyAssistant
+  Change your assistant
+updateNote
+  Correct a note
+updateSSOClient
+  Change the sign-in for {on}
+  Change the sign-in for a service
+updateSetup
+  Go on with the setup
+updateUser
+  Change the account of {on}
+  Change the account of the cell
+uploadAttachment
+  Send the agents a file
+uploadDeploy
+  Upload the files of {on}
+  Upload the files of the cell
+withdrawMyRequest
+  Withdraw your request

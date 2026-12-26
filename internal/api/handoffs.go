@@ -55,7 +55,7 @@ type handoffView struct {
 	Next      string         `json:"next,omitempty"`
 }
 
-func (s *Server) viewHandoff(h handoff) (handoffView, error) {
+func (s *Server) viewHandoff(ctx context.Context, c *Caller, h handoff) (handoffView, error) {
 	op, err := callableOf(h.Call.Operation)
 	if err != nil {
 		return handoffView{}, err
@@ -73,7 +73,7 @@ func (s *Server) viewHandoff(h handoff) (handoffView, error) {
 	if enter == nil {
 		enter = []string{}
 	}
-	v := handoffView{ID: h.ID, Link: "https://console." + s.Domain + "/finish/" + h.ID, Operation: op.ID, Says: op.inWords(), About: about,
+	v := handoffView{ID: h.ID, Link: "https://console." + s.Domain + "/finish/" + h.ID, Operation: op.ID, Says: s.wordsFor(ctx, c, op, h.Call).Says, About: about,
 		Enter: enter, Reads: op.ForPerson, NeedsYes: op.NeedsYes, By: h.By, Task: h.Task, At: h.At, Until: h.Until, Done: h.Done}
 	switch {
 	case h.Done != nil:
@@ -87,14 +87,14 @@ func (s *Server) viewHandoff(h handoff) (handoffView, error) {
 }
 
 // handOff keeps op's call for the person h names and answers its link.
-func (s *Server) handOff(w http.ResponseWriter, r *http.Request, op *callable, p planOperation, enter []string, h handoff) error {
+func (s *Server) handOff(w http.ResponseWriter, r *http.Request, c *Caller, op *callable, p planOperation, enter []string, h handoff) error {
 	h.ID, h.Call, h.Enter = randomToken(32), p, slices.Compact(slices.Sorted(slices.Values(enter)))
 	h.At = s.now().UTC()
 	h.Until = h.At.Add(handoffFor)
 	if err := s.keepHandoff(r.Context(), h); err != nil {
 		return err
 	}
-	v, err := s.viewHandoff(h)
+	v, err := s.viewHandoff(r.Context(), c, h)
 	if err != nil {
 		return err
 	}
@@ -142,7 +142,7 @@ func (s *Server) getMyHandoff(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return err
 	}
-	v, err := s.viewHandoff(h)
+	v, err := s.viewHandoff(r.Context(), c, h)
 	if err != nil {
 		return err
 	}

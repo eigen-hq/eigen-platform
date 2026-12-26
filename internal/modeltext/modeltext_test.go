@@ -106,7 +106,7 @@ func TestLight(t *testing.T) {
 		if same {
 			want = in
 		}
-		got, left := Light([]byte(in), nil)
+		got, left := Light([]byte(in), nil, Reading{})
 		if string(got) != want || left != (!same && !strings.Contains(in, "withheld")) {
 			t.Errorf("%s: %s, %v", in, got, left)
 		}
@@ -114,7 +114,7 @@ func TestLight(t *testing.T) {
 
 	in := `{"next":"7","actions":[{"id":"1","actor":"anna","app":{"name":"erp","at":1,"open":false},"paused":false,"why":{"asked":false,"by":[]}}]}`
 	want := `{"actions":[{"actor":"anna","app":{"name":"erp"},"why":{"asked":false}}]}`
-	if got, left := Light([]byte(in), Keep([]string{"actions.actor", "actions.app.name", "actions.app.open", "actions.paused", "actions.why"})); string(got) != want || !left {
+	if got, left := Light([]byte(in), Keep([]string{"actions.actor", "actions.app.name", "actions.app.open", "actions.paused", "actions.why"}), Reading{}); string(got) != want || !left {
 		t.Errorf("kept %s", got)
 	}
 }

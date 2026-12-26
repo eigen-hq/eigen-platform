@@ -1,14 +1,19 @@
 package api
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/http"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"sigs.k8s.io/yaml"
 
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
 
@@ -21,73 +26,212 @@ type Brief struct {
 	Whole string   `json:"whole"`
 }
 
-// briefs are the operations with x-brief, as method and path and by the path
-// that calls them by name.
-var briefs = sync.OnceValue(func() map[string]*Brief {
+// answer is what the contract says of an operation's answer.
+type answer struct {
+	brief *Brief // nil without one
+	means *modeltext.Meaning
+	// verbatim: its texts are somebody else's (x-verbatim).
+	verbatim bool
+}
+
+// answers are what the contract says of each operation's answer, as method and
+// path and by the path that calls it by name.
+var answers = sync.OnceValue(func() map[string]*answer {
+	type response struct {
+		Ref     string `json:"$ref"`
+		Brief   *Brief `json:"x-brief"`
+		Content map[string]struct {
+			Schema *schema `json:"schema"`
+		} `json:"content"`
+	}
 	var doc struct {
 		Paths      map[string]map[string]json.RawMessage `json:"paths"`
 		Components struct {
-			Responses map[string]struct {
-				Brief *Brief `json:"x-brief"`
-			} `json:"responses"`
+			Responses map[string]response `json:"responses"`
+			Schemas   map[string]*schema  `json:"schemas"`
 		} `json:"components"`
 	}
-	out := map[string]*Brief{}
+	out := map[string]*answer{}
 	if yaml.Unmarshal(OpenAPI, &doc) != nil {
 		return out // the contract's tests say what is wrong
 	}
+	m := meanings{doc.Components.Schemas, map[string]*modeltext.Meaning{}}
 	for path, item := range doc.Paths {
 		for method, raw := range item {
 			var op struct {
-				ID        string `json:"operationId"`
-				Brief     *Brief `json:"x-brief"`
-				Responses map[string]struct {
-					Ref string `json:"$ref"`
-				} `json:"responses"`
+				ID        string              `json:"operationId"`
+				Brief     *Brief              `json:"x-brief"`
+				Verbatim  bool                `json:"x-verbatim"`
+				Responses map[string]response `json:"responses"`
 			}
 			if json.Unmarshal(raw, &op) != nil || op.ID == "" {
 				continue // what all of the path's operations share
 			}
-			for code, answer := range op.Responses {
-				if b := doc.Components.Responses[strings.TrimPrefix(answer.Ref, "#/components/responses/")].Brief; b != nil && code[0] == '2' {
-					op.Brief = b
+			a := &answer{brief: op.Brief, verbatim: op.Verbatim, means: &modeltext.Meaning{}}
+			for code, r := range op.Responses {
+				if code[0] != '2' {
+					continue
 				}
+				if r.Ref != "" {
+					r = doc.Components.Responses[strings.TrimPrefix(r.Ref, "#/components/responses/")]
+				}
+				a.brief = cmp.Or(a.brief, r.Brief)
+				a.means.Also = append(a.means.Also, m.of(r.Content["application/json"].Schema))
 			}
-			if op.Brief != nil {
-				out[strings.ToUpper(method)+" "+path], out["/v0/operations/"+op.ID] = op.Brief, op.Brief
-			}
+			out[strings.ToUpper(method)+" "+path], out["/v0/operations/"+op.ID] = a, a
 		}
 	}
 	return out
 })
 
-// briefOf is the brief of the operation called with method at path.
-func briefOf(method, path string) *Brief {
+// schema is what of a JSON Schema tells how a value reads.
+type schema struct {
+	Ref    string             `json:"$ref"`
+	Unit   string             `json:"x-unit"`
+	Format string             `json:"format"`
+	Props  map[string]*schema `json:"properties"`
+	Items  *schema            `json:"items"`
+	// Any is true, false or a schema.
+	Any json.RawMessage `json:"additionalProperties"`
+	All []*schema       `json:"allOf"`
+	One []*schema       `json:"oneOf"`
+	Or  []*schema       `json:"anyOf"`
+}
+
+// meanings are what the values of the contract's schemas are, each named one
+// once: some hold themselves.
+type meanings struct {
+	schemas map[string]*schema
+	named   map[string]*modeltext.Meaning
+}
+
+func (m meanings) of(s *schema) *modeltext.Meaning {
+	if s == nil {
+		return nil
+	}
+	if name, ok := strings.CutPrefix(s.Ref, "#/components/schemas/"); ok {
+		if m.named[name] == nil {
+			m.named[name] = &modeltext.Meaning{}
+			if of := m.of(m.schemas[name]); of != nil {
+				*m.named[name] = *of
+			}
+		}
+		return m.named[name]
+	}
+	out := &modeltext.Meaning{Is: s.Unit, Of: map[string]*modeltext.Meaning{}, Each: m.of(s.Items)}
+	if s.Format == "date-time" {
+		out.Is = s.Format
+	}
+	var any schema
+	if json.Unmarshal(s.Any, &any) == nil {
+		out.Each = cmp.Or(out.Each, m.of(&any))
+	}
+	for name, p := range s.Props {
+		out.Of[name] = m.of(p)
+	}
+	for _, more := range slices.Concat(s.All, s.One, s.Or) {
+		out.Also = append(out.Also, m.of(more))
+	}
+	return out
+}
+
+// answerOf is what the contract says of the answer of the operation called with
+// method at path.
+func answerOf(method, path string) *answer {
 	path, _, _ = strings.Cut(path, "?")
 	if strings.HasPrefix(path, "/v0/operations/") {
-		return briefs()[path]
+		return cmp.Or(answers()[path], &answer{})
 	}
 	parts := strings.Split(path, "/")
-	for at, b := range briefs() {
+	for at, b := range answers() {
 		if of, template, _ := strings.Cut(at, " "); of == method && slices.EqualFunc(parts, strings.Split(template, "/"), func(part, name string) bool {
 			return part == name || strings.HasPrefix(name, "{") && part != ""
 		}) {
 			return b
 		}
 	}
-	return nil
+	return &answer{}
+}
+
+// Read is what the API answered to method at path in the words of Told and in
+// full.
+func Read(method, path string, body []byte, loc *time.Location) []byte {
+	r := answerOf(method, path).reading(loc)
+	r.Whole = true
+	body, _ = modeltext.Light(body, nil, r)
+	return body
+}
+
+func (a *answer) reading(loc *time.Location) modeltext.Reading {
+	return modeltext.Reading{Meaning: a.means, Say: a.said(loc)}
+}
+
+// said is how a model reads a text or number of an answer: sizes as people say
+// them, times by the clock in loc.
+func (a *answer) said(loc *time.Location) func(is string, v any) any {
+	return func(is string, v any) any {
+		switch v := v.(type) {
+		case json.Number:
+			if n, err := v.Float64(); err == nil && is == "bytes" {
+				return inwords.Size(int64(n))
+			}
+		case string:
+			switch {
+			case is == "date-time":
+				return byClock(v, loc)
+			case !a.verbatim:
+				return inwords.LocalTimes(v, loc)
+			}
+		}
+		return v
+	}
+}
+
+// byClock is the time at, as RFC 3339 writes it, by the clock in loc.
+func byClock(at string, loc *time.Location) string {
+	t, err := time.Parse(time.RFC3339, at)
+	if err != nil {
+		return at
+	}
+	return t.In(loc).Format(time.RFC3339Nano)
+}
+
+var (
+	cutTimes = regexp.MustCompile(`"\d{4}-\d\d-\d\dT[0-9:.]+Z"`)
+	cutSizes = regexp.MustCompile(`":(\d+)\b`)
+)
+
+// ToldPiece is a piece of an answer's JSON with every time as Told writes it,
+// and with sizes every number: what of it is a size only the whole tells.
+func ToldPiece(body string, sizes bool, loc *time.Location) string {
+	body = cutTimes.ReplaceAllStringFunc(inwords.LocalTimes(body, loc), func(at string) string {
+		return `"` + byClock(at[1:len(at)-1], loc) + `"`
+	})
+	if !sizes {
+		return body
+	}
+	return cutSizes.ReplaceAllStringFunc(body, func(n string) string {
+		b, err := strconv.ParseInt(n[2:], 10, 64)
+		if err != nil {
+			return n
+		}
+		return `":"` + inwords.Size(b) + `"`
+	})
 }
 
 // Told is what the API answered to method at path as a model reads it, about n
 // bytes at most: the same for the cell's agents and for people's own
-// assistants.
-func Told(method, path string, body []byte, n int) string {
+// assistants. Times are by the clock in loc, and sizes as people say them: a
+// model that converts them itself gets them wrong (E-1285).
+func Told(method, path string, body []byte, n int, loc *time.Location) string {
 	if toolCalled(method, path) {
 		return ofTool(body, n)
 	}
-	said := modeltext.None(path, body)
-	if b := briefOf(method, path); b != nil && !refused(body) {
-		if short, left := modeltext.Light(body, modeltext.Keep(b.Keep)); left {
+	loc = cmp.Or(loc, time.UTC)
+	said, a := modeltext.None(path, body), answerOf(method, path)
+	reading := a.reading(loc)
+	if b := a.brief; b != nil && !refused(body) {
+		if short, left := modeltext.Light(body, modeltext.Keep(b.Keep), reading); left {
 			note := "[in short, without what is empty or no"
 			if b.Whole != "" {
 				note += ": " + b.Whole + " has all of one"
@@ -97,12 +241,14 @@ func Told(method, path string, body []byte, n int) string {
 	}
 	// Said only where it saves more than it costs to say.
 	const note = "[without the fields that hold nothing]\n"
-	short, left := modeltext.Light(body, nil)
+	short, left := modeltext.Light(body, nil, reading)
 	switch {
 	case !left:
 		body = short
 	case len(body)-len(short) > 2*len(note):
 		said, body = said+note, short
+	default:
+		body = Read(method, path, body, loc)
 	}
 	return said + modeltext.Answer(body, n)
 }
@@ -120,6 +266,9 @@ func refused(body []byte) bool {
 func toolCalled(method, path string) bool {
 	if method != http.MethodPost {
 		return false
+	}
+	if of, ok := strings.CutPrefix(path, "/v0/operations/"); ok && strings.Contains(of, "%20") {
+		return true // "erp createDocument" (E-1287)
 	}
 	at := strings.Split(strings.TrimPrefix(path, "/v0/"), "/")
 	return len(at) == 4 && (at[0] == "apps" || at[0] == "mcp-servers") && at[2] == "tools" ||

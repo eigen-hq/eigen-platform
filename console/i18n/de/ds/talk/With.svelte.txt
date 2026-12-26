@@ -1,0 +1,8 @@
+[text] yes
+  ja
+
+[text] no
+  nein
+
+[text] nothing
+  nichts

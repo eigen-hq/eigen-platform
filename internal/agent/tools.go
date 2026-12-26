@@ -15,10 +15,12 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"sigs.k8s.io/yaml"
 
 	apidoc "github.com/eigen-hq/eigen-platform/api"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
 
@@ -424,19 +426,23 @@ func (b *brevity) watch(tools []tool) {
 
 // call makes one API call in task and returns its body for the model.
 func (a *Agent) call(ctx context.Context, method, path, task string, in any) (string, error) {
-	step, body, err := a.answer(ctx, method, path, task, in)
+	step, body, loc, err := a.answer(ctx, method, path, task, in)
 	if err != nil {
 		return "", err
 	}
-	return step + apidoc.Told(method, path, body, maxResult), nil
+	return step + apidoc.Told(method, path, body, maxResult, loc), nil
 }
 
-// answer makes one API call in task: the line that names its step, and its
-// whole body.
-func (a *Agent) answer(ctx context.Context, method, path, task string, in any) (string, []byte, error) {
+// answer makes one API call in task: the line that names its step, its whole
+// body, and the time zone its reader lives by.
+func (a *Agent) answer(ctx context.Context, method, path, task string, in any) (string, []byte, *time.Location, error) {
 	code, body, h, err := a.API.do(ctx, method, path, task, in)
 	if err != nil {
-		return "", nil, err
+		return "", nil, nil, err
+	}
+	loc, err := time.LoadLocation(h.Get(ZoneHeader))
+	if err != nil {
+		loc = time.UTC
 	}
 	// After the cut, so the step stays first: the answer names it (E-100).
 	step := ""
@@ -444,7 +450,7 @@ func (a *Agent) answer(ctx context.Context, method, path, task string, in any) (
 		step = "[step " + strconv.Itoa(n) + "]\n"
 	}
 	if code >= 300 {
-		return "", nil, fmt.Errorf("%sHTTP %d: %s", step, code, modeltext.Cut(string(body), maxResult))
+		return "", nil, nil, fmt.Errorf("%sHTTP %d: %s", step, code, modeltext.Cut(inwords.LocalTimes(string(body), loc), maxResult))
 	}
-	return step, body, nil
+	return step, body, loc, nil
 }

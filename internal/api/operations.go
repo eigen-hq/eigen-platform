@@ -18,7 +18,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"unicode/utf8"
 
 	"sigs.k8s.io/yaml"
 
@@ -241,6 +240,34 @@ type operationCall struct {
 	Confirmed bool                       `json:"confirmed"`
 }
 
+// ofApp makes a call of "erp createDocument" the call of that tool of the app
+// (E-1287): findOperation takes and names tools so, and no operation has a
+// space in its name. The arguments come as the call's body or in its arguments.
+func (p *planOperation) ofApp() {
+	id := strings.TrimSpace(p.Operation)
+	i := strings.LastIndexByte(id, ' ')
+	if i < 0 {
+		return // an operation
+	}
+	args := p.Body
+	if in := map[string]json.RawMessage(nil); len(args) == 1 && json.Unmarshal(args["arguments"], &in) == nil && in != nil {
+		args = in
+	}
+	args = maps.Clone(args)
+	if args == nil {
+		args = map[string]json.RawMessage{}
+	}
+	for _, in := range []strs{p.Path, p.Query} {
+		for name, v := range in {
+			if args[name] == nil && !slices.Contains([]string{"name", "app", "tool"}, name) {
+				args[name], _ = json.Marshal(v)
+			}
+		}
+	}
+	raw, _ := json.Marshal(args)
+	*p = planOperation{Operation: callTool, Path: strs{"name": strings.TrimSpace(id[:i]), "tool": id[i+1:]}, Body: map[string]json.RawMessage{"arguments": raw}, File: p.File}
+}
+
 // place puts each field of p that stands in the wrong part of the call into
 // the one that takes it (E-1219): an operation has no name twice, and where
 // an address ends and a body begins is nothing to know. A field no part takes
@@ -256,11 +283,7 @@ func (op *callable) place(p *planOperation) {
 		p.Body = map[string]json.RawMessage{}
 	}
 	moves := func(in, name string, v json.RawMessage) bool {
-		i := slices.IndexFunc([]string{"path", "query", "body"}, func(part string) bool {
-			schema, _ := op.takes[part].(map[string]any)
-			props, _ := schema["properties"].(map[string]any)
-			return props[name] != nil
-		})
+		i := slices.IndexFunc([]string{"path", "query", "body"}, func(part string) bool { return op.takesIn(part, name) })
 		text, err := asText(v)
 		switch {
 		case i == 0 && in != "path" && p.Path[name] == "" && err == nil:
@@ -274,15 +297,45 @@ func (op *callable) place(p *planOperation) {
 		}
 		return true
 	}
+	// What the operation knows under another name: app for its name.
+	known := func(in, name string, v json.RawMessage) bool {
+		for _, part := range []string{"path", "query"} {
+			schema, _ := op.takes[part].(map[string]any)
+			props, _ := schema["properties"].(map[string]any)
+			has := func(name string) bool { return p.Path[name] != "" || p.Query[name] != "" }
+			if as := modeltext.OwnName(props, has, name); as != "" && !op.takesIn("body", name) && moves(in, as, v) {
+				return true
+			}
+		}
+		return moves(in, name, v)
+	}
 	text := func(in string) func(name, v string) bool {
 		return func(name, v string) bool {
 			raw, err := json.Marshal(v)
-			return err == nil && moves(in, name, raw)
+			return err == nil && known(in, name, raw)
 		}
 	}
 	maps.DeleteFunc(p.Path, text("path"))
 	maps.DeleteFunc(p.Query, text("query"))
-	maps.DeleteFunc(p.Body, func(name string, v json.RawMessage) bool { return moves("body", name, v) })
+	maps.DeleteFunc(p.Body, func(name string, v json.RawMessage) bool { return known("body", name, v) })
+	// The rest as a tool of its own takes it: a list's only item without the
+	// list, a number in quotes, what belongs into the one field that is not
+	// there. A field only the person enters is refused as it was given.
+	if schema, _ := op.takes["body"].(map[string]any); schema != nil && len(p.Body) > 0 && !slices.ContainsFunc(slices.Collect(maps.Keys(p.Body)), op.credentialField) {
+		if raw, err := json.Marshal(p.Body); err == nil {
+			var body map[string]json.RawMessage
+			if json.Unmarshal(modeltext.OwnArgs(schema, raw), &body) == nil {
+				p.Body = body
+			}
+		}
+	}
+}
+
+// takesIn tells whether the operation takes name in this part of a call.
+func (op *callable) takesIn(part, name string) bool {
+	schema, _ := op.takes[part].(map[string]any)
+	props, _ := schema["properties"].(map[string]any)
+	return props[name] != nil
 }
 
 // check refuses a call that does not fit op, before anyone is asked for it.
@@ -400,58 +453,6 @@ func (s *Server) routeFor(op *callable) (route, error) {
 // inWords is what the operation does, in a sentence for a person.
 func (op *callable) inWords() string { return apidoc.InWords(op.Description) }
 
-// onOff reads a call that only switches something: "on" or "off".
-func onOff(p planOperation) (string, bool) {
-	if len(p.Path)+len(p.Query) > 0 || len(p.Body) != 1 || p.File != nil {
-		return "", false
-	}
-	for _, v := range p.Body {
-		switch string(v) {
-		case "true":
-			return "on", true
-		case "false":
-			return "off", true
-		}
-	}
-	return "", false
-}
-
-// says is the call for the person who decides on it: what the operation
-// does, and with what. One that needs a yes has words of its own (deedOf).
-func (op *callable) says(p planOperation) string {
-	out := op.inWords()
-	if on, ok := onOff(p); ok {
-		return out + ": " + on
-	}
-	var with []string
-	for _, k := range slices.Sorted(maps.Keys(p.Path)) {
-		with = append(with, k+" "+p.Path[k])
-	}
-	for _, k := range slices.Sorted(maps.Keys(p.Query)) {
-		with = append(with, k+" "+p.Query[k])
-	}
-	for _, k := range slices.Sorted(maps.Keys(p.Body)) {
-		// A yes counts for what the person saw: names and settings stand
-		// there in full, and a long text says how much more of it there is.
-		v := string(p.Body[k])
-		var plain string
-		if json.Unmarshal(p.Body[k], &plain) == nil {
-			v = begin(plain, 300)
-			if n := utf8.RuneCountInString(strings.TrimSpace(plain)) - utf8.RuneCountInString(v) + 1; n > 1 {
-				v += fmt.Sprintf(" and %d more characters", n)
-			}
-		}
-		with = append(with, k+" "+v)
-	}
-	if p.File != nil {
-		with = append(with, "file "+p.File.says())
-	}
-	if len(with) > 0 {
-		out += " (" + strings.Join(with, "; ") + ")"
-	}
-	return out
-}
-
 // callOperation calls any operation of the contract for whoever works
 // through words (E-710). A person and their assistant call it as
 // themselves, with all the checks of a direct call; an agent as the person
@@ -461,14 +462,15 @@ func (s *Server) callOperation(w http.ResponseWriter, r *http.Request, c *Caller
 	if err := readJSONUpTo(r, &in, maxCallBody); err != nil {
 		return err
 	}
-	op, err := callableOf(r.PathValue("operation"))
+	p := planOperation{Operation: r.PathValue("operation"), Path: in.Path, Query: in.Query, Body: in.Body, File: in.File}
+	p.ofApp()
+	op, err := callableOf(p.Operation)
 	if err != nil {
 		return err
 	}
 	if op.ID == "findOperation" || op.ID == "callOperation" {
 		return errorf(http.StatusBadRequest, "%s is a tool of its own: call it directly", op.ID)
 	}
-	p := planOperation{Operation: op.ID, Path: in.Path, Query: in.Query, Body: in.Body, File: in.File}
 	op.place(&p)
 	if err := s.asSaid(r.Context(), c, op, &p); err != nil {
 		return err
@@ -513,13 +515,16 @@ func (s *Server) callOperation(w http.ResponseWriter, r *http.Request, c *Caller
 			return err
 		}
 		if hand {
-			return s.handOff(w, r, op, p, in.Enter, handoff{Account: c.ID, By: c.Via})
+			return s.handOff(w, r, c, op, p, in.Enter, handoff{Account: c.ID, By: c.Via})
 		}
 		if op.NeedsYes != "" && !in.Confirmed {
 			if err := s.noYesHelps(r.Context(), c, op, p); err != nil {
 				return err
 			}
-			return saidYes(r.Context(), c, s.deedOf(r.Context(), c, op, p).whole())
+			if d := s.deedOf(r.Context(), c, op, p); d.deed != sameBudget {
+				return saidYes(r.Context(), c, d.whole())
+			}
+			in.Confirmed = true
 		}
 	}
 	if in.Confirmed {
@@ -630,7 +635,7 @@ func (s *Server) callForAgent(w http.ResponseWriter, r *http.Request, c *Caller,
 	}
 	if hand {
 		actionDetail(ctx, op.ID+": a link for the person to finish it")
-		return s.handOff(w, r, op, p, enter, handoff{Account: who.ID, By: agentOf(ctx).Name, Task: task.Name})
+		return s.handOff(w, r, who, op, p, enter, handoff{Account: who.ID, By: agentOf(ctx).Name, Task: task.Name})
 	}
 	if op.Method == http.MethodGet {
 		if who.ID != "" && personal(op.Path) {
@@ -725,8 +730,8 @@ func (s *Server) mayCallFor(ctx context.Context, c *Caller, op *callable, p plan
 
 // checkOperation checks an operation step of a plan as far as it goes
 // before it runs, and says it in the platform's words.
-func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation) (deed, error) {
-	var none deed
+func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation) (callWords, error) {
+	var none callWords
 	op, err := callableOf(p.Operation)
 	if err != nil {
 		return none, err
@@ -762,7 +767,7 @@ func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation
 	}
 	if op.ID == "undoAction" {
 		says, err := s.undoSays(ctx, p.Path["id"])
-		return deed{Says: says}, err
+		return callWords{deed: deed{Says: says}}, err
 	}
 	if err := s.noYesHelps(ctx, as, op, *p); err != nil {
 		return none, err

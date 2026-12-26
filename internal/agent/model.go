@@ -73,8 +73,7 @@ type message struct {
 	// Files are the files a person sent with a user message (E-209).
 	Files []file
 	// Platform says that the platform wrote a user message for the person in
-	// Name, such as after they pressed a button (E-1217). The transcript does
-	// not keep it: a later run reads it among older messages.
+	// Name, such as after they pressed a button (E-1217).
 	Platform bool
 	// Sum tells the agent's own summary of what was said before (E-890).
 	Sum bool

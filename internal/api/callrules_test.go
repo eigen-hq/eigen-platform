@@ -453,8 +453,8 @@ func TestPlanOfCallsFits(t *testing.T) {
 	if len(kept) > 16384 {
 		t.Errorf("the plan keeps %d bytes", len(kept))
 	}
-	if v := withOpenable(string(kept)); !strings.Contains(string(v), `"openable"`) {
-		t.Errorf("the view adds no openable: %s", v)
+	if pl := planShown(string(kept)); pl == nil || len(pl.Steps[0].Offer.Openable) == 0 {
+		t.Errorf("the view adds no openable: %+v", pl)
 	}
 }
 

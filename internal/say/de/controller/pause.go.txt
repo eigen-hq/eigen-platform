@@ -6,6 +6,3 @@ Pausing
 
 nothing of it runs, its data stays
   nichts von ihr läuft, ihre Daten bleiben
-
-Paused
-  Pausiert

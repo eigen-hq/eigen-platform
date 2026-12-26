@@ -5,6 +5,7 @@ package modeltext
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -174,16 +175,70 @@ func Keep(names []string) Fields {
 	return out
 }
 
-// Light is a JSON answer without the fields that hold nothing (null, "", []
-// and {}) and with <, > and & as they are, in the order it came. keep, when
-// it is not nil, leaves only its fields, and of those none that is no
-// (false). What is no JSON stays as it is. The second result says that a
+// Meaning is what the values of an answer are where that is more than their kind
+// of JSON, such as a size in bytes or a time. Of are the fields of an object,
+// Each is every entry of a list and every other field, Also is what else is
+// said of the same value.
+type Meaning struct {
+	Is   string
+	Of   map[string]*Meaning
+	Each *Meaning
+	Also []*Meaning
+}
+
+// field is the meaning of the field name, or of an entry of a list for "".
+func (s *Meaning) field(name string) *Meaning {
+	if s == nil {
+		return nil
+	}
+	if f := s.Of[name]; f != nil && name != "" {
+		return f
+	}
+	for _, more := range s.Also {
+		if f := more.field(name); f != nil {
+			return f
+		}
+	}
+	return s.Each
+}
+
+func (s *Meaning) is() string {
+	if s == nil {
+		return ""
+	}
+	is := s.Is
+	for _, more := range s.Also {
+		is = cmp.Or(is, more.is())
+	}
+	return is
+}
+
+// Reading is how a model reads the texts and numbers of an answer: Say
+// gives each in its words, from what the meaning says it is, "" where it says
+// nothing.
+type Reading struct {
+	Meaning *Meaning
+	Say     func(is string, v any) any
+	// Whole keeps the fields that hold nothing.
+	Whole bool
+
+	of string // what the object or list it is in is
+}
+
+func (r Reading) at(name string) Reading { return Reading{r.Meaning.field(name), r.Say, r.Whole, r.is()} }
+
+func (r Reading) is() string { return cmp.Or(r.Meaning.is(), r.of) }
+
+// Light is a JSON answer as r reads it, without the fields that hold nothing
+// (null, "", [] and {}) and with <, > and & as they are, in the order it came.
+// keep, when it is not nil, leaves only its fields, and of those none that is
+// no (false). What is no JSON stays as it is. The second result says that a
 // field is missing. Otherwise false and 0 stay: they are answers.
-func Light(body []byte, keep Fields) ([]byte, bool) {
+func Light(body []byte, keep Fields, r Reading) ([]byte, bool) {
 	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.UseNumber()
 	var out bytes.Buffer
-	left, err := light(dec, &out, keep)
+	left, err := light(dec, &out, keep, r)
 	if err != nil || dec.More() || out.Len() == 0 {
 		return body, false
 	}
@@ -192,19 +247,22 @@ func Light(body []byte, keep Fields) ([]byte, bool) {
 
 // light copies the next value of dec to out and tells whether it left a
 // field out.
-func light(dec *json.Decoder, out *bytes.Buffer, keep Fields) (bool, error) {
+func light(dec *json.Decoder, out *bytes.Buffer, keep Fields, r Reading) (bool, error) {
 	t, err := dec.Token()
 	if err != nil {
 		return false, err
 	}
 	open, ok := t.(json.Delim)
 	if !ok {
+		if r.Say != nil {
+			t = r.Say(r.is(), t)
+		}
 		return false, plain(out, t)
 	}
 	left, first := false, true
 	out.WriteByte(byte(open))
 	for dec.More() {
-		before, of, drop := out.Len(), keep, false
+		before, of, drop, name := out.Len(), keep, false, ""
 		if !first {
 			out.WriteByte(',')
 		}
@@ -213,7 +271,7 @@ func light(dec *json.Decoder, out *bytes.Buffer, keep Fields) (bool, error) {
 			if err != nil {
 				return false, err
 			}
-			name := t.(string)
+			name = t.(string)
 			if keep != nil {
 				_, kept := keep[name]
 				of, drop = keep[name], !kept
@@ -224,11 +282,11 @@ func light(dec *json.Decoder, out *bytes.Buffer, keep Fields) (bool, error) {
 			out.WriteByte(':')
 		}
 		at := out.Len()
-		in, err := light(dec, out, of)
+		in, err := light(dec, out, of, r.at(name))
 		if err != nil {
 			return false, err
 		}
-		if open == '{' {
+		if open == '{' && !r.Whole {
 			switch string(out.Bytes()[at:]) {
 			case "null", `""`, "[]", "{}":
 				drop = true

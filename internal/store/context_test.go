@@ -47,6 +47,25 @@ func TestDBContext(t *testing.T) {
 		t.Fatalf("ranked: %+v, %v", got, err)
 	}
 	// A query of only punctuation finds nothing and fails nothing.
+	// The page whose title was asked for comes before a long one that holds the
+	// words more often (E-1286); what is written exactly stays first.
+	long := strings.Repeat("How do I connect my own assistant, remove a machine, add one, or read INV-2041? ", 60)
+	for title, body := range map[string]string{
+		"Guide: Connect your own assistant": "In the settings.", "Guide: Remove a machine": long + "add", "Guide: Add a machine": "One command.",
+		"Guide: Everything": long, "INV-2041": "Paid.", "Invoices like INV 2040": long,
+	} {
+		if _, err := db.AddContextEntry(ctx, ContextEntry{Title: title, Body: body, Owner: "tina", OwnerID: "t1", Readers: []string{}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for text, want := range map[string]string{
+		"connect your own assistant": "Guide: Connect your own assistant", "how do I connect my own assistant": "Guide: Connect your own assistant",
+		"add a machine": "Guide: Add a machine", "remove machine": "Guide: Remove a machine", "INV-2041": "INV-2041",
+	} {
+		if got, err := db.ContextEntries(ctx, ContextQuery{Text: text, User: "t1", Limit: 1}); err != nil || len(got) != 1 || got[0].Title != want {
+			t.Errorf("%q finds first %+v, %v, want %s", text, got, err, want)
+		}
+	}
 	if got, err := db.ContextEntries(ctx, ContextQuery{Text: "!!", User: "a1", Limit: 10}); err != nil || len(got) != 0 {
 		t.Fatalf("punctuation: %+v, %v", got, err)
 	}
