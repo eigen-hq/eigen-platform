@@ -188,14 +188,14 @@ func TestGetUser(t *testing.T) {
 			t.Errorf("%s while an app is being installed: %d %v", op[1], code, body)
 		}
 	}
-	if _, body := h.do("GET", "/v0/me/software?for=soon", "admin", nil); strings.Contains(fmt.Sprint(body), "Soon") {
-		t.Errorf("an app that is being installed is there to ask for: %v", body)
+	if _, body := h.do("GET", "/v0/me/software?for=soon", "admin", nil); !strings.Contains(fmt.Sprint(body), "It is just being changed") || strings.Contains(fmt.Sprint(body), "kind:access") {
+		t.Errorf("an app that is being installed is there to ask for, or not there at all: %v", body)
 	}
 	for _, op := range []struct {
 		method, path string
 		body         any
 	}{{"GET", "/v0/apps/soon/tools", nil}, {"POST", "/v0/me/requests", map[string]any{"kind": "access", "app": "soon"}}} {
-		if code, body := h.do(op.method, op.path, "admin", op.body); code != 409 || !strings.Contains(fmt.Sprint(body), "Soon does not open right now") {
+		if code, body := h.do(op.method, op.path, "admin", op.body); code != 409 || !strings.Contains(fmt.Sprint(body), "soon does not open right now") {
 			t.Errorf("%s of an app that is being installed: %d %v", op.path, code, body)
 		}
 	}

@@ -25,6 +25,9 @@ func (f *fakeIdentity) CheckAccess(_ context.Context, app, username string) (boo
 	if f.starting[app] {
 		return false, fmt.Errorf("client %q: %w", app, keycloak.ErrNotFound)
 	}
+	if f.mute[app] {
+		return false, keycloak.ErrAway
+	}
 	return f.access[[2]string{username, app}], nil
 }
 

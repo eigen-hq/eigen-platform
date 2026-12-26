@@ -75,6 +75,9 @@ func (s *Server) tellApp(ctx context.Context, now *requestsNow, app *cellv1.App)
 		// Someone who may not open the app is none of its business; it reads
 		// their requests when they first sign in to it.
 		ok, err := s.opens(ctx, q.Spec.Person.Name, app)
+		if aboutOne(err) {
+			return nil // told once the sign-in knows the app
+		}
 		if err != nil {
 			return err
 		}

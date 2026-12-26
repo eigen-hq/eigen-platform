@@ -79,17 +79,22 @@ func (s *Server) reportProblem(w http.ResponseWriter, r *http.Request, c *Caller
 		if err != nil {
 			return err
 		}
-		if ok, err := s.mayUse(ctx, who.Username, app); err != nil {
+		ok, err := s.mayUse(ctx, who.Username, app)
+		// That it opens for nobody is what they tell of.
+		var u unsure
+		nobody := errors.As(err, &u) && aboutOne(err) && s.meantFor(ctx, app, who.Username, who.Groups)
+		if err != nil && !nobody {
 			return err
-		} else if !ok {
-			return errorf(http.StatusForbidden, "%s is not open to them | So it is access they need, not a repair. | Ask for access in their name (createMyRequest) | raw: %s", titleOf(app), app.Name)
+		}
+		if !ok && !nobody {
+			return errorf(http.StatusForbidden, "%s is not open to them | So it is access they need, not a repair. | Ask for access in their name (createMyRequest) | raw: %s", calledTo(who.Username, app), app.Name)
 		}
 		title = titleOf(app)
 		// The first thing they want to know: is it me?
-		switch app.Status.Phase {
-		case cellv1.PhaseReady:
+		switch phase := app.Status.Phase; {
+		case phase == cellv1.PhaseReady && !nobody:
 			now = title + " answers the platform's own check right now, so it may be a part of it or only them. "
-		case cellv1.PhaseNeedsAttention:
+		case phase == cellv1.PhaseReady, phase == cellv1.PhaseNeedsAttention:
 			now = title + " does not work properly for anyone right now: it is not them or their computer. "
 		default:
 			now = title + " is being changed right now and may be back in a few minutes. "

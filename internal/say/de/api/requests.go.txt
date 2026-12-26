@@ -8,6 +8,9 @@ Only people of the company ask for software
 Ask from your own account.
   Frag mit deinem eigenen Konto.
 
+It is just being changed. Try again in a few minutes.
+  Die App wird gerade geändert. Versuch es in ein paar Minuten noch einmal.
+
 Just me
   Nur ich
 
