@@ -196,21 +196,6 @@ What does most of it go to?
 Can I change the budget?
   Kann ich das Budget ändern?
 
-Read a command's help in ${title}
-  In ${title} die Hilfe zu einem Befehl lesen
-
-Run a command in ${title}${c.command?.user ? ` as ${c.command.user}` : ""}
-  In ${title} einen Befehl ausführen${c.command?.user ? ` als ${c.command.user}` : ""}
-
-Reach ${title}'s data directly
-  Direkt auf die Daten von ${title} zugreifen
-
-Use a tool of ${title} by a rule
-  Nach einer Regel ein Werkzeug von ${title} nutzen
-
-Call ${title}'s API by a rule
-  Nach einer Regel die API von ${title} aufrufen
-
 Bring back one file of ${title}
   Eine Datei von ${title} zurückholen
 

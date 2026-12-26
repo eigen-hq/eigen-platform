@@ -2,6 +2,7 @@
 // E-531), in the platform's words.
 import type { components } from "../../lib/api/schema";
 import type { Task } from "../../lib/task";
+import { argvText, runsAs } from "../../lib/change.ts";
 import { word } from "../../lib/soul.ts";
 import { localTimes } from "../../lib/time.ts";
 
@@ -30,6 +31,7 @@ export const proposalTitle: Record<Proposal["operation"], string> = {
 
 // A plan's steps, each with what kind of step it is, so a whole job reads as one list.
 type StepCall = { app: string; method: string; path: string; headers?: Record<string, string>; body?: unknown };
+type StepCommand = { app: string; argv: string[]; user?: string; effect?: string };
 type StepTool = { app: string; tool: string; arguments?: Record<string, unknown>; /** What the app itself asks first, in its words (E-1205). */ asks?: string };
 export type PlanStep = {
   says?: string;
@@ -42,7 +44,7 @@ export type PlanStep = {
   members?: unknown;
   person?: unknown;
   access?: unknown;
-  command?: unknown;
+  command?: StepCommand;
   call?: StepCall;
   tool?: StepTool;
   /** Anything else of the platform (E-710). */
@@ -62,6 +64,13 @@ const line = (says = "") => says.split("\n\n", 1)[0]!;
 export const stepSays = (st: { says?: string; means?: string }) => (st.means ? localTimes(line(st.says)) : line(st.says));
 /** All an app shows before a yes to its step, word for word, such as the mail that goes out. */
 export const stepText = (st: { says?: string }) => (st.says ?? "").slice(line(st.says).length).trim();
+/** What a step runs in an app to the letter, for who wants to see it (E-1289). */
+export const stepExactly = (st: PlanStep) =>
+  st.command
+    ? argvText(st.command.argv) + runsAs(st.command.user)
+    : st.call
+      ? [`${st.call.method} ${st.call.path}`, ...Object.entries(st.call.headers ?? {}).map(([k, v]) => `${k}: ${v}`), ...(st.call.body === undefined ? [] : [typeof st.call.body === "string" ? st.call.body : JSON.stringify(st.call.body, null, 2)])].join("\n")
+      : "";
 /** What its card is called: several steps are things to do, not "a plan" (E-1216). */
 export const proposalName = (p: Proposal) => {
   const n = planSteps(p).length;

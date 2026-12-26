@@ -113,6 +113,10 @@ var (
 	// JSON list of their paths in the manifest: an agent changes them only
 	// when a person asks.
 	AnnotationChosen = GroupVersion.Group + "/chosen"
+	// AnnotationAfter on an agent's change names the one of its task it runs
+	// after: the same person asked for both, so neither waits for another yes,
+	// and when that one does not work, this one does not start (E-1289).
+	AnnotationAfter = GroupVersion.Group + "/after"
 	// AnnotationUndoes on an undo names the change it takes back (E-1341).
 	AnnotationUndoes = GroupVersion.Group + "/undoes"
 	// AnnotationWhyPerson on an agent's change that waits says why a person

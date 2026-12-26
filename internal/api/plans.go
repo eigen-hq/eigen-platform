@@ -546,7 +546,7 @@ func (s *Server) checkCommandStep(ctx context.Context, c *Caller, cmd *planComma
 	if err != nil {
 		return "", err
 	}
-	return commandSays(app.Name, cc), nil
+	return commandTitle(titleOf(app), cc), nil
 }
 
 // planApp is an app a step names. An agent whose task stays with one app

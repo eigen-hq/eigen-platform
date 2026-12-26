@@ -509,8 +509,7 @@ export class AppPage {
   cut = $derived(this.changes.find((c) => c.action === "isolate"));
   returning = $derived(this.changes.some((c) => c.action === "reconnect" && isOpen(c)));
   recent = $derived(this.changes.find((c) => c.phase !== "WaitingForApproval"));
-  // A change in a few words: a command line or a path stays under Details.
-  short = (c: Change) => (c.action === "command" ? `Run a command in ${this.title}` : c.action === "call" ? (c.call?.tool ? `Use a tool of ${this.title} by a rule` : `Call the API of ${this.title} by a rule`) : c.action === "direct" ? `Reach the data of ${this.title} directly` : headline(c, this.title));
+  short = (c: Change) => headline(c, this.title);
   up = $derived(!!this.app && isUp(this.app) && !this.app.cutOff);
 
   // The one sentence, and the line under it.

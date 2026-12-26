@@ -540,19 +540,25 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 		}
 	}
 
-	// An approved install is called off only while it waits for room (E-791).
+	// An approved install is called off only while it waits for room (E-791),
+	// a further step of a request while it waits for the one before (E-1289).
 	for _, c := range []struct {
-		name, action, code string
-		k                  client.Client
-		deny               bool
+		name, action, code, after string
+		k                         client.Client
+		deny                      bool
 	}{
-		{"waits for room", "install", cellv1.CodeNoRoom, api, false},
-		{"waits for room, by a person", "install", cellv1.CodeNoRoom, person, true},
-		{"starts any moment", "install", "", api, true},
-		{"another action", "update", cellv1.CodeNoRoom, api, true},
+		{"waits for room", "install", cellv1.CodeNoRoom, "", api, false},
+		{"waits for room, by a person", "install", cellv1.CodeNoRoom, "", person, true},
+		{"starts any moment", "install", "", "", api, true},
+		{"another action", "update", cellv1.CodeNoRoom, "", api, true},
+		{"waits for the step before", "update", "", "first", api, false},
+		{"waits for the step before, by a person", "update", "", "first", person, true},
 	} {
 		cr := change(c.action, "")
 		cr.Name, cr.Spec.Patch = "off", &apiextensionsv1.JSON{Raw: []byte(`{"version":"2"}`)}
+		if c.after != "" {
+			cr.Annotations = map[string]string{cellv1.AnnotationAfter: c.after}
+		}
 		if err := api.Create(ctx, cr); err != nil {
 			t.Fatal(err)
 		}

@@ -31,6 +31,9 @@ What a yes does
 It starts once there is room
   Es startet, sobald Platz ist
 
+It starts after the step before it
+  Es fängt nach dem Schritt davor an
+
 I am looking
   Ich prüfe noch
 
@@ -75,6 +78,21 @@ What people write until then is lost.
 
 See what I proposed ›
   Meinen Vorschlag ansehen ›
+
+Waits its turn
+  Kommt noch dran
+
+It starts right after the step before it<small>If that one does not work, this one does not start either.</small>
+  Das fängt gleich nach dem Schritt davor an<small>Klappt der nicht, fängt auch dieser nicht an.</small>
+
+See the step before
+  Den Schritt davor ansehen
+
+Do not do it
+  Doch nicht machen
+
+calling off a change of {name}
+  das Absagen einer Änderung an {name}
 
 {name} installs by itself once there is room<small>{(c.message ?? "").replace(/^Waits for room\. /, "").replace(/ It starts by itself.*$/, "")} More room comes with one more machine, or when you pause an app nobody needs right now.</small>
   {name} wird von selbst installiert, sobald Platz ist<small>{(c.message ?? "").replace(/^Waits for room\. /, "").replace(/ It starts by itself.*$/, "")} Mehr Platz gibt es mit einem weiteren Server oder wenn du eine App pausierst, die gerade niemand braucht.</small>
@@ -162,9 +180,6 @@ the newest backup
 
 Exactly
   Genau
-
-With
-  Mit
 
 Show the exact change
   Genaue Änderung anzeigen

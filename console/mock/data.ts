@@ -688,7 +688,7 @@ export function cell(now: number, domain: string): Cell {
       reason: "Anna is to edit the shared documents, so she joins the group that may",
       risk: "high",
       approval: { required: true, at: null },
-      command: { argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change" },
+      command: { argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change", says: "Let Anna edit the shared documents" },
       ruleOffer: { openable: [1, 2, 3] },
     }),
     change("memos-remove-h4dc", "memos", "remove", "WaitingForApproval", 12 * MIN, {
@@ -1132,8 +1132,8 @@ export function cell(now: number, domain: string): Cell {
             { members: { group: "Sales", remove: ["anna"] }, says: "Take Anna Weber out of Sales" },
             { access: { app: "crm", groups: ["Sales"] }, says: "Open CRM to Sales (now: everyone)" },
             {
-              command: { app: "nextcloud", argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change" },
-              says: "In nextcloud, run `/var/www/html/occ group:adduser editors anna` as www-data (the agent expects it to change)",
+              command: { app: "nextcloud", argv: ["/var/www/html/occ", "group:adduser", "editors", "anna"], user: "www-data", effect: "change", says: "Let Anna edit the shared documents" },
+              says: "Nextcloud: Let Anna edit the shared documents",
               why: "Anna is to edit the shared documents, so she joins the group that may",
             },
           ],

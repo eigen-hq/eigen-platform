@@ -68,7 +68,9 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 
 type changeView struct {
 	// Undoes is the change this one takes back.
-	Undoes    string        `json:"undoes,omitempty"`
+	Undoes string `json:"undoes,omitempty"`
+	// After is the change of the same task this one starts after (E-1289).
+	After     string        `json:"after,omitempty"`
 	Name      string        `json:"name"`
 	App       string        `json:"app"`
 	Action    string        `json:"action"`
@@ -266,12 +268,15 @@ func viewChange(cr *cellv1.ChangeRequest) changeView {
 		Restores:  cr.Spec.Backup, Path: cr.Spec.Path, At: timePtr(cr.Spec.At), DeleteData: cr.Spec.DeleteData, Patch: json.RawMessage("null"),
 		Approval: approvalView{Required: cr.Spec.Approval.Required, Decision: cr.Spec.Approval.Decision,
 			By: cr.Spec.Approval.By, At: timePtr(cr.Spec.Approval.At), Reason: cr.Spec.Approval.Reason},
-		Phase: string(cr.Status.Phase), Message: cr.Status.Message, WaitsFor: cr.Status.Code, CreatedAt: cr.CreationTimestamp.Time,
+		Phase: string(cr.Status.Phase), Message: cr.Status.Message, CreatedAt: cr.CreationTimestamp.Time,
 		StartedAt: timePtr(cr.Status.StartedAt), FinishedAt: timePtr(cr.Status.FinishedAt),
 		Backup: cr.Status.Backup, Restore: cr.Status.Restore, Task: cr.Spec.Task,
 		Checks: []checkView{}, CheckedFrom: timePtr(cr.Status.CheckedFrom),
-		Undoes: cr.Annotations[cellv1.AnnotationUndoes], AskedFor: cr.Spec.AskedFor, WhyYou: cr.Annotations[cellv1.AnnotationWhyPerson],
+		Undoes: cr.Annotations[cellv1.AnnotationUndoes], After: cr.Annotations[cellv1.AnnotationAfter], AskedFor: cr.Spec.AskedFor, WhyYou: cr.Annotations[cellv1.AnnotationWhyPerson],
 		Command: cr.Spec.Command, Direct: cr.Spec.Direct, Call: cr.Spec.Call, Output: cr.Status.Output,
+	}
+	if cr.Status.Code == cellv1.CodeNoRoom {
+		v.WaitsFor = cr.Status.Code
 	}
 	switch {
 	case cr.Labels[cell.LabelNewRights] != "":

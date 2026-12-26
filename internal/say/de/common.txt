@@ -923,9 +923,6 @@ calls
 cell
   =
 
-change
-  =
-
 checking that everything works
   es wird geprüft, ob alles läuft
 

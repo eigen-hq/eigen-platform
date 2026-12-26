@@ -220,7 +220,7 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		}
 	}
 	// why a person decides on an agent's change (E-690).
-	why := ""
+	why, after := "", "" // and the change of its task it runs after
 	var run *metav1.Time
 	if c.Role == RoleAgent {
 		// The news of each change wakes the task again (E-109): a cap keeps
@@ -232,7 +232,7 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 		}
 		defer unlock()
 		var judged *cellv1.App
-		if why, judged, err = s.agentsChange(ctx, &spec); err != nil {
+		if why, after, judged, err = s.agentsChange(ctx, &spec); err != nil {
 			return nil, err
 		}
 		if judged != nil {
@@ -263,6 +263,9 @@ func (s *Server) newChange(ctx context.Context, c *Caller, spec cellv1.ChangeReq
 	}
 	for _, a := range pin {
 		cr.Annotations = map[string]string{cellv1.AnnotationAppGeneration: strconv.FormatInt(a.Generation, 10), cellv1.AnnotationAppUID: string(a.UID)}
+	}
+	if after != "" {
+		metav1.SetMetaDataAnnotation(&cr.ObjectMeta, cellv1.AnnotationAfter, after)
 	}
 	if spec.Approval.Decision == "" && why != "" {
 		metav1.SetMetaDataAnnotation(&cr.ObjectMeta, cellv1.AnnotationWhyPerson, why)
@@ -364,28 +367,32 @@ func (s *Server) ownersChange(ctx context.Context, c *Caller, spec *cellv1.Chang
 }
 
 // agentsChange settles an agent's change: it applies itself, on the app as it
-// was judged here (an install has none), or why says why a person decides.
-func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpec) (why string, judged *cellv1.App, err error) {
+// was judged here (an install has none) and after the task's change that still
+// runs, if any, or why says why a person decides.
+func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpec) (why, after string, judged *cellv1.App, err error) {
 	// An agent proposes changes only for the app its task is about,
 	// and for that app's copy (E-319).
 	task := taskOf(ctx)
 	target, err := s.changeTarget(ctx, *spec, task)
 	if err != nil {
-		return "", nil, err
+		return "", "", nil, err
 	}
 	// Under its Agent's name; the task names the account.
 	spec.Requester = cellv1.Requester{Kind: "Agent", Name: agentOf(ctx).Name}
 	spec.Task = task.Name
 	before, err := s.changesBefore(ctx, spec.App, task.Name)
 	if err != nil {
-		return "", nil, err
+		return "", "", nil, err
 	}
+	after = before.runs
 	if before.failed >= maxFailedChanges {
-		return "", nil, errorf(http.StatusConflict, "%d changes of task %s failed or rolled back: propose no more, answer with what they showed", before.failed, task.Name)
+		return "", "", nil, errorf(http.StatusConflict, "%d changes of task %s failed or rolled back: propose no more, answer with what they showed", before.failed, task.Name)
 	}
 	// After a person rejected one, or while one has not ended (it may
 	// yet fail), or one of the app that applied itself, a person looks at
-	// the next; so too after the app's last change applied itself and
+	// the next, unless one asked for it: a request is one yes to all it takes,
+	// however many steps that is, and they run one after the other (E-1289).
+	// A person looks too after the app's last change applied itself and
 	// failed in another task (a diagnosis of that failure would repeat
 	// it). The task itself tries another way, up to the cap (E-690).
 	// A change of a copy applies itself also after another failed:
@@ -395,11 +402,11 @@ func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpe
 	reads := spec.Command.Reads()
 	within, err := s.changeWithin(*spec, target)
 	if err != nil {
-		return "", nil, err
+		return "", "", nil, err
 	}
 	old := false // what they asked for is no yes to this (E-1142)
 	if ok, err := s.asksFor(ctx, task.Asked, *spec, target); err != nil {
-		return "", nil, err
+		return "", "", nil, err
 	} else if ok && task.Asked.byAdmin() {
 		if old = !task.Asked.yesTo(within); !old {
 			spec.AskedFor = task.Asked.Words
@@ -407,37 +414,81 @@ func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpe
 	}
 	switch {
 	case tries || reads:
+		after = ""
 	case before.rejected:
-		return "a person said no to a change of this task", nil, nil
-	case before.open:
-		return "another change of the app or the task has not ended", nil, nil
+		return "a person said no to a change of this task", "", nil, nil
+	case before.waits, before.others, spec.AskedFor == "" && before.open:
+		return "another change of the app or the task has not ended", "", nil, nil
+	case target != nil && before.sets(spec.Patch):
+		// It was made for the app as it is, so it would take back what the
+		// one before it does.
+		return "", "", nil, errorf(http.StatusConflict, "An earlier step of this request still changes the same setting of %s | What you propose is made for how it is now, so it would undo that step | Wait for the news of %s, look at the app again (getApp) and then propose this", titleOf(target), after)
 	case before.relapse(task.Name):
-		return "the app's last change applied itself and failed", nil, nil
+		return "the app's last change applied itself and failed", "", nil, nil
 	}
 	if ask, err := s.asksFirst(ctx, agentOf(ctx), task.Ancestors, spec.Action); err != nil {
-		return "", nil, err
+		return "", "", nil, err
 	} else if ask {
-		return "a person set the agent to ask first", nil, nil
+		return "a person set the agent to ask first", "", nil, nil
 	}
 	judged = &cellv1.App{}
 	if why, err := s.whyPerson(ctx, *spec, task, judged); err != nil || why != "" {
 		if err == nil && old {
 			why = "whoever asked for it signed in on an earlier day, and it gives rights or cannot be undone"
 		}
-		return why, nil, err
+		return why, "", nil, err
 	}
 	spec.Approval.Decision, spec.Approval.By, spec.Approval.At = "Approved", cellv1.PolicyAutonomy, &metav1.Time{Time: s.now()}
 	if spec.Action == "install" {
-		return "", nil, nil
+		return "", after, nil, nil
 	}
-	return "", judged, nil
+	return "", after, judged, nil
 }
 
 // earlier is what the changes before one say about it.
 type earlier struct {
-	failed         int  // of the task: failed or rolled back
-	open, rejected bool // of the task or the app: not ended; a person said no
-	last           *cellv1.ChangeRequest
+	failed   int  // of the task: failed or rolled back
+	rejected bool // of the task: a person said no
+	open     bool // of the task or the app: one has not ended
+	waits    bool // of the task, for this app: one waits for a person
+	others   bool // of the app: another task's that applied itself has not ended
+	// Of the task, for this app, with a yes and not ended: they run one after
+	// the other, and runs is the last of them. approving keeps it one line.
+	line []*cellv1.ChangeRequest
+	runs string
+	last *cellv1.ChangeRequest
+}
+
+// sets tells whether one that still runs sets a field patch sets too.
+func (e *earlier) sets(patch *apiextensionsv1.JSON) bool {
+	return slices.ContainsFunc(e.line, func(cr *cellv1.ChangeRequest) bool { return samePlace(cr.Spec.Patch, patch) })
+}
+
+// samePlace tells whether two merge patches set the same field.
+func samePlace(a, b *apiextensionsv1.JSON) bool {
+	if a == nil || b == nil {
+		return false
+	}
+	var x, y map[string]any
+	if json.Unmarshal(a.Raw, &x) != nil || json.Unmarshal(b.Raw, &y) != nil {
+		return true
+	}
+	return samePlaces(x, y)
+}
+
+func samePlaces(x, y map[string]any) bool {
+	for k, v := range x {
+		w, both := y[k]
+		if !both {
+			continue
+		}
+		in, ok := v.(map[string]any)
+		of, too := w.(map[string]any)
+		if !ok || !too || samePlaces(in, of) {
+			return true
+		}
+	}
+	return false
 }
 
 // relapse tells that the app's last change applied itself and failed in
@@ -453,14 +504,36 @@ func (s *Server) changesBefore(ctx context.Context, app, task string) (e earlier
 	if err := s.Kube.List(ctx, &changes); err != nil {
 		return e, err
 	}
+	// What waits for a person of a run before this one makes way for the new
+	// change (setAsideRevised), so it holds up nothing.
+	t, err := s.task(ctx, task)
+	if err != nil {
+		return e, err
+	}
+	run := t.Status.StartedAt
+	goes := func(cr *cellv1.ChangeRequest) bool {
+		return cr.Spec.App == app && run != nil && cr.CreationTimestamp.Before(run)
+	}
+	named := map[string]*cellv1.ChangeRequest{}
+	for i := range changes.Items {
+		named[changes.Items[i].Name] = &changes.Items[i]
+	}
+	// One behind a change that did not work never starts, also when the
+	// operator has not written that down yet.
+	var never func(cr *cellv1.ChangeRequest) bool
+	never = func(cr *cellv1.ChangeRequest) bool {
+		b := named[cr.Annotations[cellv1.AnnotationAfter]]
+		return cr.Status.StartedAt == nil && b != nil && (b.Status.Phase.Ended() && b.Status.Phase != cellv1.RunSucceeded || !b.Status.Phase.Ended() && never(b))
+	}
 	for i, cr := range changes.Items {
 		// It changed nothing (E-531, E-536), or it was a call a rule
 		// let run, whose failure is mostly the app refusing a wrong id:
 		// it must not keep the app's next update from applying itself
 		// (E-608). Its backup and health check are its own (E-618).
 		// An install that waits for room changed nothing yet, maybe for
-		// days (E-791).
-		if cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() || cr.Spec.Action == "call" || cr.Status.Phase == cellv1.RunPending && cr.Status.Code == cellv1.CodeNoRoom {
+		// days (E-791). One that never started, because the one before it
+		// did not work, says nothing beside that one (E-1289).
+		if cr.Status.Code == cellv1.CodeStepBefore || !cr.Status.Phase.Ended() && never(&cr) || cr.Spec.Command.Reads() || cr.Spec.Direct.Reads() || cr.Spec.Action == "call" || cr.Status.Phase == cellv1.RunPending && cr.Status.Code == cellv1.CodeNoRoom {
 			continue
 		}
 		// Nor does the next change of the app wait for a person while its
@@ -477,6 +550,7 @@ func (s *Server) changesBefore(ctx context.Context, app, task string) (e earlier
 			e.open = true
 		}
 		if cr.Spec.Task != task {
+			e.others = e.others || cr.Spec.App == app && cr.Spec.Approval.By == cellv1.PolicyAutonomy && !cr.Status.Phase.Ended()
 			continue
 		}
 		switch cr.Status.Phase {
@@ -488,7 +562,24 @@ func (s *Server) changesBefore(ctx context.Context, app, task string) (e earlier
 			e.rejected = e.rejected || !cr.Spec.Approval.SetAside()
 		case cellv1.RunSucceeded:
 		default:
-			e.open = true
+			switch {
+			case cr.Spec.Approval.Decision == "Rejected":
+				// Decided; the operator is about to end it.
+				e.rejected = e.rejected || !cr.Spec.Approval.SetAside()
+			case cr.Spec.App != app, cr.Spec.Approval.Decision == "" && goes(&cr):
+				e.open = true
+			case cr.Spec.Approval.Decision == "Approved":
+				e.open = true
+				e.line = append(e.line, &changes.Items[i])
+			default:
+				e.open, e.waits = true, true
+			}
+		}
+	}
+	// The end of the line: the one no other comes after.
+	for _, cr := range e.line {
+		if !slices.ContainsFunc(e.line, func(o *cellv1.ChangeRequest) bool { return o.Annotations[cellv1.AnnotationAfter] == cr.Name }) {
+			e.runs = cr.Name
 		}
 	}
 	return e, nil
@@ -668,6 +759,7 @@ func (s *Server) fromCatalog(cr cellv1.ChangeRequestSpec) (bool, error) {
 		return false, err
 	}
 	for _, e := range apps {
+		e.Spec.Words = nil // an install leaves them with the catalog (E-1135)
 		e.Spec.Access.Subdomain = spec.Access.Subdomain
 		if cr.AskedFor != "" {
 			e.Spec.Access.Groups = spec.Access.Groups

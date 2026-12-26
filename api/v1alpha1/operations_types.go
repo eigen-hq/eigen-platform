@@ -445,6 +445,11 @@ type ChangeCommand struct {
 	// then the rule's. The operator checks the rule again before it runs.
 	// +optional
 	Trusted bool `json:"trusted,omitempty"`
+	// Plain is what the command does for the person who decides on it, in
+	// the agent's words (E-1289): a card shows it in place of the command.
+	// +kubebuilder:validation:MaxLength=120
+	// +optional
+	Plain string `json:"says,omitempty"`
 	// Effect is what the agent expects for argv, which decides nothing, or
 	// the rule's for a trusted one; read for help.
 	// +kubebuilder:validation:Enum=read;add;change;delete
@@ -1210,6 +1215,10 @@ func OpensPorts(app string, before, after Access) bool {
 
 // CodeNoRoom: an install waits until the machines have room for it.
 const CodeNoRoom = "no-room"
+
+// CodeStepBefore: a change never started, because the one it was to run after
+// did not work or a person stopped the task meanwhile (E-1289).
+const CodeStepBefore = "step-before"
 
 type ChangeRequestStatus struct {
 	Phase   RunPhase `json:"phase,omitempty"`
