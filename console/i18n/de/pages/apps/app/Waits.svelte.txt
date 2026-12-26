@@ -4,8 +4,8 @@ What is wrong
 {s.title} wants to reach {w.hosts[0]}{w.hosts.length > 1 ? ` and ${w.hosts.length - 1} more` : ''} on the internet
   {s.title} möchte {w.hosts[0]}{w.hosts.length > 1 ? ` und ${w.hosts.length === 2 ? 'eine weitere Adresse' : `${w.hosts.length - 1} weitere Adressen`}` : ''} im Internet erreichen
 
-The internet is closed for it. Allow it when you know why it needs it; you close it again under Outside in the picture.
-  Das Internet ist für sie zu. Erlaub es, wenn du weißt, warum sie es braucht. Im Bild unter „Draußen“ kannst du es jederzeit wieder schließen.
+The internet is closed for it. Allow it when you know why it needs it; you close it again under Internet, further down.
+  Das Internet ist für sie zu. Erlaube es, wenn du weißt, wofür sie es braucht. Schließen kannst du es wieder weiter unten bei Internet.
 
 Allow the internet
   Internet erlauben

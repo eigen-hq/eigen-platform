@@ -7,7 +7,6 @@
   import { itemPath } from "../../../lib/route";
   import { word, Word } from "../../../lib/soul";
   import { initials } from "../../../lib/team";
-  import { plural } from "../../../lib/text";
   import { groupName } from "../../../lib/groupname";
   import Icon from "@cell/ui/Icon.svelte";
   import Section from "../../../ds/page/Section.svelte";
@@ -74,10 +73,9 @@
     <div class="wk"><span class="ax-cap">How busy it was</span><Bars days={s.week.use} down={s.week.down} small label="Requests to {s.title} through its address on each of the last seven days" /></div>
   {/if}
   {#if until}<p class="small until">Goes after {until}, unless it is opened.</p>{/if}
-  {#if s.actsFor || (app.owner && s.admin)}
+  {#if app.owner && s.admin}
     <div class="ax-pills">
-      {#if s.actsFor}<button class="ax-pill" onclick={() => s.show("acts")}><Icon name="robot" size={15} />In people's names{s.links ? `: ${plural(s.links, "link")}` : ""}</button>{/if}
-      {#if app.owner && s.admin}<button class="ax-pill" title="Others can use it then, after an admin's OK" onclick={() => s.toDeploy(async () => made(must(await api.POST("/v0/deploys", { body: { kind: "app", app: app.name } }))))}><Icon name="team" size={15} />Make it a company app</button>{/if}
+      <button class="ax-pill" title="Others can use it then, after an admin's OK" onclick={() => s.toDeploy(async () => made(must(await api.POST("/v0/deploys", { body: { kind: "app", app: app.name } }))))}><Icon name="team" size={15} />Make it a company app</button>
     </div>
   {/if}
 </Section>

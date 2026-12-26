@@ -154,6 +154,10 @@ func at(s []int, i int) int {
 // LabelUpdateTo names the version an update of the operator brings (E-380).
 const LabelUpdateTo = "cell.internal/update-to"
 
+// LabelUndone names the version a person went back from (E-1341): the
+// operator does not bring it again, only a newer one.
+const LabelUndone = "cell.internal/undone"
+
 // LabelUpdateForm names what an update brings of the way the catalog's entry
 // runs the app, beside its version (E-944, E-1170).
 const LabelUpdateForm = "cell.internal/update-form"
@@ -355,18 +359,27 @@ func underWay(cr *cellv1.ChangeRequest) bool {
 }
 
 // UpdateDue says whether app may take version now: nothing else under way
-// for it, and no update to version rolled back.
+// for it, and version did not go back before.
 func UpdateDue(app *cellv1.App, version string, changes []cellv1.ChangeRequest) bool {
 	for _, cr := range changes {
 		switch {
 		case cr.Spec.App != app.Name:
-		case underWay(&cr):
-			return false
-		case cr.Status.Phase == cellv1.RunRolledBack && cr.Labels[LabelUpdateTo] == version:
+		case underWay(&cr), wentBack(&cr, version):
 			return false
 		}
 	}
 	return true
+}
+
+// WentBack tells whether app had version and went back from it: it rolled
+// back by itself, or a person undid it. A person decides then.
+func WentBack(app *cellv1.App, version string, changes []cellv1.ChangeRequest) bool {
+	return slices.ContainsFunc(changes, func(cr cellv1.ChangeRequest) bool { return cr.Spec.App == app.Name && wentBack(&cr, version) })
+}
+
+func wentBack(cr *cellv1.ChangeRequest, version string) bool {
+	return cr.Status.Phase == cellv1.RunRolledBack && cr.Labels[LabelUpdateTo] == version ||
+		cr.Status.Phase == cellv1.RunSucceeded && cr.Labels[LabelUndone] == version
 }
 
 // Postponement is an admin's wish that an app's update waits: the operator

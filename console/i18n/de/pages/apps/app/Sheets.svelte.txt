@@ -85,6 +85,12 @@ ${t} from its repository
 Change what ${t} can do
   Ändern, was ${t} kann
 
+What I know about ${t}
+  Was ich über ${t} weiß
+
+What belongs to ${t}
+  Was zu ${t} gehört
+
 Known holes in ${t}
   Bekannte Lücken in ${t}
 

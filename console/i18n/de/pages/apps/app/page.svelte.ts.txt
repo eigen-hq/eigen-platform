@@ -157,6 +157,9 @@ ${t} goes back to how it was.
 ${t} is taking over a change.
   ${t} übernimmt eine Änderung.
 
+${t} goes back to ${versionOf(last)}.
+  ${t} geht zurück auf ${versionOf(last)}.
+
 ${t} is getting an update.
   ${t} bekommt ein Update.
 

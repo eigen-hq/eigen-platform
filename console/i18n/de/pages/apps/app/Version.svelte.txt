@@ -4,14 +4,14 @@ since ${day(whenOf(now))}
 runs now
   läuft jetzt
 
+comes back now
+  kommt gerade zurück
+
 coming now
   kommt gerade
 
 put off
   verschoben
-
-did not work
-  hat nicht geklappt
 
 waits for a place for copies
   wartet auf einen Ort für Kopien
@@ -25,6 +25,18 @@ By themselves
 Hold this one
   Auf dieser bleiben
 
+${s.newer} does not come again by itself. A newer one does.
+  ${s.newer} kommt nicht noch einmal von selbst. Eine neuere schon.
+
+I look for a newer one every hour, last ${ago(at)}.
+  Ich sehe jede Stunde nach einer neueren, zuletzt ${ago(at)}.
+
+I look for a newer one every hour.
+  Ich sehe jede Stunde nach einer neueren.
+
+It goes back to ${next}
+  Sie geht zurück auf ${next}
+
 An update runs right now
   Gerade läuft ein Update
 
@@ -33,6 +45,9 @@ ${next} waits for a yes
 
 ${next} is on its way
   ${next} ist unterwegs
+
+It stays at ${s.runs}
+  Sie bleibt bei ${s.runs}
 
 ${s.newer} is out
   ${s.newer} ist erschienen
@@ -43,8 +58,8 @@ Runs with your changes
 comes on ${day(app.catalog!.follows!.from!)}
   kommt am ${day(app.catalog!.follows!.from!)}
 
-The newest version
-  Die neueste Version
+${s.runs} is the newest I know
+  ${s.runs} ist die neueste, die ich kenne
 
 Runs ${s.runs}
   Läuft mit ${s.block ? "" : "Version "}${s.runs}
@@ -78,3 +93,6 @@ New versions
 
 A change of its updates is on its way
   Eine Änderung der Updates ist unterwegs
+
+Get the newest from its source
+  Neueste aus der Quelle holen

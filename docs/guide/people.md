@@ -25,7 +25,7 @@ Without a mail address, apps know them by an address the cell gives them, `first
 
 Or tell the ask band on Team who starts, such as "Lea starts in sales on Monday": an agent creates her account, the invite and her groups. When you named everything, it does so at once; when it had to add something, it shows you one plan to approve. The wrong name or the wrong group? **Undo** under its answer takes all of it back, and the sign-in name is free again (Guide: Hand over a whole job).
 
-An app that looks after your staff, such as one for HR, can do this too when its page lists it under **In people's names**: an admin presses the button there, and the person gets the same invite. It gives them no groups and no role; do that here.
+An app that looks after your staff, such as one for HR, can do this too when its page lists it under **Acts in people's names**: an admin presses the button there, and the person gets the same invite. It gives them no groups and no role; do that here.
 
 Tip: to give someone a role in the cell, open them after the invite and tap the role at the bottom of their sheet. Most people need no role: they only use apps. See Guide: Who may do what.
 

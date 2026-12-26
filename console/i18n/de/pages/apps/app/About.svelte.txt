@@ -1,0 +1,200 @@
+nowhere now
+  gerade nirgends
+
+under attack
+  wird angegriffen
+
+[plural] rule
+  Regel|Regeln
+
+only your network
+  nur aus eurem Netz
+
+[name] Address
+  Adresse
+
+On phone and computer
+  Auf Handy und Computer
+
+has an app
+  eigene App
+
+with a code
+  mit einem Code
+
+Sign in as its admin
+  Als ihr Admin anmelden
+
+own password
+  eigenes Passwort
+
+with your account
+  mit deinem Konto
+
+Acts in people's names
+  Handelt im Namen von Menschen
+
+[plural] link
+  Verbindung|Verbindungen
+
+${s.missing.length} missing
+  ${s.missing.length} ${s.missing.length === 1 ? "fehlt" : "fehlen"}
+
+${app.credentials.filter((c) => c.set).length} of ${app.credentials.length} set
+  ${app.credentials.filter((c) => c.set).length} von ${app.credentials.length} eingetragen
+
+sends none
+  verschickt keine
+
+people's own
+  eigene Postfächer
+
+waits for a login
+  wartet auf Zugang
+
+Calls
+  Anrufe
+
+finds its content
+  kennt die Inhalte
+
+no name yet
+  noch kein Name
+
+nobody said yet
+  noch nicht gesagt
+
+My notes
+  Meine Notizen
+
+note
+  Notiz|Notizen
+
+[name] Internet
+  =
+
+${word(fresh)} new ${fresh === 1 ? "place" : "places"}
+  ${fresh === 1 ? "eine neue Adresse" : `${word(fresh)} neue Adressen`}
+
+Malicious packages
+  Schädliche Pakete
+
+${finds} found
+  ${finds} gefunden
+
+not all checked
+  nicht alle geprüft
+
+Files people put in
+  Hochgeladene Dateien
+
+${q!.waiting} held back
+  ${q!.waiting} zurückgehalten
+
+each one checked
+  jede wird geprüft
+
+could not be read
+  nicht lesbar
+
+Security holes
+  Sicherheitslücken
+
+not scanned yet
+  noch nicht geprüft
+
+update waits
+  Update wartet
+
+${bad} serious
+  ${bad} ernste
+
+none serious
+  keine ernsten
+
+Watched
+  Im Blick
+
+${alerts} to look at
+  ${alerts} zum Ansehen
+
+on ${s.sensor!.watched} of ${s.sensor!.machines} machines
+  auf ${s.sensor!.watched} von ${s.sensor!.machines} Servern
+
+day and night
+  Tag und Nacht
+
+[name] Storage
+  Speicher
+
+, twice
+  , doppelt
+
+keeps no data
+  speichert keine Daten
+
+nowhere yet
+  noch nirgends
+
+Use over time
+  Auslastung im Verlauf
+
+processor, memory
+  Prozessor, Arbeitsspeicher
+
+[name] Events
+  Ereignisse
+
+the newest ${ago(s.events[0]!.last)}
+  zuletzt ${ago(s.events[0]!.last)}
+
+Its source
+  Quelle
+
+The deploy it came from
+  Wie sie eingerichtet wurde
+
+Wiring
+  Verbindungen
+
+what uses it
+  was sie nutzt
+
+What belongs to it
+  Was dazugehört
+
+as a picture
+  als Bild
+
+How one gets in
+  So kommt man hinein
+
+How it is set up
+  So ist sie eingerichtet
+
+Protection
+  Schutz
+
+Data and workings
+  Daten und Technik
+
+[is] none
+  keine
+
+[is] no
+  nein
+
+[is] sends
+  verschickt
+
+[is] starting
+  startet
+
+[is] ready
+  bereit
+
+[is] open
+  offen
+
+[is] closed
+  zu

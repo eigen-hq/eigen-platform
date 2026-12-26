@@ -23,7 +23,7 @@ For the app's tokens per day over the last 30 days, and whether it suddenly uses
 
 ## Switch a model
 
-1. On the app's page, in the picture of what belongs to it, press **AI**, then **Change model** beside the name.
+1. On the app's page, under **How it is set up**, press **AI**, then **Change model** beside the name.
 2. Pick the model: the cell's usual model, its fast one for short, simple work, a provider's own model, a model the cell runs itself, or **Another model of a provider**, which you type as provider and model, such as `anthropic/claude-haiku-4-5`.
 3. Press **Switch**.
 
@@ -31,7 +31,7 @@ Result: a change of the app, which may wait for approval like any other. Once it
 
 ## See each question and answer
 
-With Langfuse in the cell, an admin can have every question to the app's AI and its answer shown there: press **AI** in the app's picture, then **Show them** (Guide: Look into and score the AI's answers).
+With Langfuse in the cell, an admin can have every question to the app's AI and its answer shown there: press **AI** on the app's page, then **Show them** (Guide: Look into and score the AI's answers).
 
 ## Good to know
 

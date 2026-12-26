@@ -62,6 +62,12 @@ func TestCatalogUpdate(t *testing.T) {
 		t.Error("an update while another change runs, or of a version that rolled back")
 	}
 
+	undid := change(cellv1.RunSucceeded, "")
+	undid.Labels = map[string]string{cell.LabelUndone: "26.11.3"}
+	if cell.UpdateDue(a, "26.11.3", []cellv1.ChangeRequest{undid}) || !cell.UpdateDue(a, "26.11.4", []cellv1.ChangeRequest{undid}) {
+		t.Error("the version a person went back from comes again, or a newer one does not")
+	}
+
 	now := time.Date(2026, 12, 6, 2, 0, 0, 0, time.UTC)
 	cr := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: actionUpdate,
 		Patch:     &apiextensionsv1.JSON{Raw: []byte(`{"version":"26.11.3","digests":{"26.11.3":"sha256:new"}}`)},

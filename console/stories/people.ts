@@ -305,6 +305,8 @@ const pull = async (path: string, how: Record<string, string>) => {
 };
 /** Pulls a lever of the world (test/world/levers.go): an app falls over, goes on starting, or is well again. */
 export const lever = (what: "break" | "hold" | "heal", namespace: string, workload = "") => pull(what, { namespace, workload });
+/** Lets the cell find the registries, so that it can look up another version of a played app. */
+export const registries = () => pull("registries", {});
 /** Runs somebody else's app for real from its next start on, with its database, instead of playing it. */
 export const runsForReal = (namespace: string) => pull("real", { namespace });
 /** Gives the apps that update themselves what they would get tonight. */

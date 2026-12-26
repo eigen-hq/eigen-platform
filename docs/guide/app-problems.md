@@ -14,7 +14,7 @@ When an app is slow, stops answering or fails an update, its page says what is w
 1. Open Apps, `https://console.{{domain}}/apps`, and press the app.
 2. Read the headline: "<App> is running", "needs a look", "does not answer", "is down", "did not start" for an app that never ran, or "does not start, I am repairing it" while an agent is on it. The line below says why, in plain words, and what goes on by itself: the cell keeps trying, and the app opens as soon as what held it up is over.
 3. If something is wrong, the way on stands at the top under **Waits for you**. What the platform saw, word for word, is under **Show for technicians** there.
-4. For more, press **Show for technicians** at the end of the page: each container with its memory and its **Log**, **Use over time** for its charts, and **Events** for failed pulls, failed mounts or killed containers.
+4. To read what the app itself wrote, press **Log** at the top. **Use over time** has its charts and **Events** failed pulls, failed mounts or killed containers. **Show for technicians** at the end lists each container with its memory and its own log.
 
 ## An app is down
 
@@ -31,7 +31,7 @@ Whoever opens the app while nothing in it answers gets a page of the cell in the
 
 ## Restart it
 
-1. When the app is down, press **Restart** under **Waits for you**. Otherwise press **Show for technicians** at the end of the page, then **Restart** and "Yes, restart". Or write "restart it" in the ask box.
+1. When the app is down, press **Restart** under **Waits for you**. Otherwise press **Restart** at the top of the page and "Yes, restart". Or write "restart it" in the ask box.
 
 Result: new containers start; settings and data stay. The page says "Running now".
 
@@ -50,14 +50,14 @@ When you are not sure a fix is safe, try it on a copy of the app first.
 
 1. On Backups, choose **A file** under **Bring something back**, press **Open a copy** on the app's row, then **Open the copy** (admins).
 2. The copy `<name>-copy` starts at once and runs at an address of its own.
-3. Let Ops try the fix there. When you are done, remove the copy with **Remove it and its data**.
+3. Let Ops try the fix there. When you are done, remove the copy with **Remove and delete**.
 
 ## If it does not work
 
 - The console does not open at all: open another website. If that fails too, it is your internet. If not, the machine the cell runs on may be off or stuck: restart it on its provider's page. The console keeps trying and opens once the cell answers. If the cell is gone for good, open your emergency sheet (Guide: Bring a lost cell back).
 - The app does not answer, and its page shows nothing wrong: wait a minute after an install or update, then restart it.
 - The app "is not ready" after an update: it rolls back by itself within its health window. Read the change on its page.
-- A restart fails: the new containers did not become healthy in time. Read its **Log** and **Events** under **Show for technicians**, or let Ops diagnose it.
+- A restart fails: the new containers did not become healthy in time. Read its **Log** and **Events**, or let Ops diagnose it.
 - The app says "Waits for certificate": it runs, and its address opens once its certificate is there, usually within a minute. When the page says "Only time helps here", nothing is wrong with the app or the cell: either Let's Encrypt's weekly limit of new certificates for your domain is used up, or Let's Encrypt has a problem of its own at the moment, which is usually over within minutes. Leave the app installed: the cell asks again at the time the page names, and the app opens by itself once the certificate is there. When it says "What holds it up", follow what it names, often a closed port 80. Then wait: the cell asks again by itself.
 - "No space left on device" in a log: the cell measures how full every app is and gives a company app more room by itself from 85 percent on, at most four times a day. When it still runs full, Start says so, and Ops looks into why: the disks have no room left, or the app writes without end. To give more yourself, under **Backup and data** press the machine its data lies on, and under **Give it more room** set bigger sizes in GB. Sizes only grow: no rollback makes them smaller. A personal app gets more room from its owner.
 - Containers killed for lack of memory: the memory chart sits at its limit. Ask Ops what the app needs.

@@ -18,7 +18,7 @@ Open Security at `https://console.{{domain}}/security` and press **Known holes**
 - "fix not shipped yet": somebody fixed the package, but no version of the app carries the fix yet.
 - "no fix yet": nobody has published a fix.
 
-Press an app for its list: each hole with its package, the version the app runs and the one that fixes it. Press a hole's name to read about it. A link under the list adds the medium and low ones. On an app's own page, the tile **Holes** opens the same list.
+Press an app for its list: each hole with its package, the version the app runs and the one that fixes it. Press a hole's name to read about it. A link under the list adds the medium and low ones. On an app's own page, **Security holes** under **Protection** opens the same list.
 
 ## Take the update
 

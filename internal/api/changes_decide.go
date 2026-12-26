@@ -18,6 +18,7 @@ import (
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -660,6 +661,13 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 		// What the catalog brought goes with the version, as no one's choice:
 		// the next version brings it again (E-1170).
 		undo.Labels = map[string]string{cell.LabelUpdateForm: form}
+	}
+	if v := app.Spec.Version; spec.Action == "update" && versionOf(cr.Status.PreviousSpec) != v && len(validation.IsValidLabelValue(v)) == 0 {
+		// The next night does not bring back what a person just took away.
+		if undo.Labels == nil {
+			undo.Labels = map[string]string{}
+		}
+		undo.Labels[cell.LabelUndone] = v
 	}
 	ctx, cancel := toEnd(r.Context())
 	defer cancel()

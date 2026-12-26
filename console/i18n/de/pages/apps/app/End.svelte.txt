@@ -22,17 +22,11 @@ It runs once someone says yes.
 When you no longer need it
   Wenn du sie nicht mehr brauchst
 
-Awake again
-  Wieder wach
+Back in a minute or two.
+  In ein, zwei Minuten ist sie wieder da.
 
-back in a minute or two
-  in ein, zwei Minuten wieder da
-
-frees ${frees} of memory
-  macht ${frees} Arbeitsspeicher frei
-
-everything stays
-  alles bleibt
+Nobody can open it until you start it again. Its data and settings stay${frees ? `, and ${frees} of memory get free` : ""}.
+  Niemand kann sie öffnen, bis du sie wieder startest. Daten und Einstellungen bleiben${frees ? `, und ${frees} Arbeitsspeicher werden frei` : ""}.
 
 It starts in a moment
   Sie startet gleich
@@ -43,38 +37,20 @@ A pause is on its way
 Start
   Starten
 
-Nobody can open it until you start it again. Its data and settings stay.
-  Bis du sie wieder startest, kann niemand sie öffnen. Daten und Einstellungen bleiben.
+Its removal is on its way
+  Sie wird gerade entfernt
 
-Being removed
-  Wird entfernt
-
-Its removal is on its way ›
-  Das Entfernen ist unterwegs ›
-
-Gone, its data stays
-  Weg, die Daten bleiben
-
-for an app of the same name
-  für eine App mit demselben Namen
-
-Remove, keep the data
+Remove it, keep the data
   Entfernen, Daten behalten
 
 Nobody can open it any more. An app of the same name finds the data again.{yes}
   Niemand kann sie mehr öffnen. Eine App mit demselben Namen findet die Daten wieder.{yes}
 
-All of it gone
-  Alles weg
+Remove it and delete the data
+  Entfernen und Daten löschen
 
-for good
-  endgültig
+Everything goes for good. That cannot be undone.{yes}
+  Alles ist dann für immer weg. Das lässt sich nicht rückgängig machen.{yes}
 
-Remove it and its data
-  Samt Daten löschen
-
-Remove and delete the data
-  Entfernen, Daten löschen
-
-Its data goes with it, and that cannot be undone.{yes}
-  Damit sind auch die Daten weg. Das lässt sich nicht rückgängig machen.{yes}
+Remove and delete
+  Entfernen und löschen

@@ -16,7 +16,7 @@ Before you start: you need an admin role. The notes are in Settings, `https://co
 1. In Settings, beside **What I remember**, press **Every note of the cell ›**. The notes lie there as slips: first those **Every task** reads, then those of each app, which only tasks about that app read.
 2. Look at the face on a slip: an agent's, or a person's initials. Press the slip to see who wrote it, with **Conversation ›** for the task it came from.
 
-Or open an app's page: **My notes** shows what stands there about this app, with what an agent promised to do about it and when.
+Or open an app's page and press **My notes**: it shows what stands there about this app, with what an agent promised to do about it and when.
 
 ## Add a note
 
@@ -26,7 +26,7 @@ Or open an app's page: **My notes** shows what stands there about this app, with
 
 Result: every later task in that scope starts with the note.
 
-For a note about one app, write it on the app's page under **My notes** and press **Note it**.
+For a note about one app, open **My notes** on the app's page, write it there and press **Note it**.
 
 Add what is true and what agents cannot find out: a policy, a preference, the reason for an odd setting. A note is a hint the agents check, never an instruction. For a rule that must hold, use the agent's **Instructions** (Guide: Control what the agents may do).
 
