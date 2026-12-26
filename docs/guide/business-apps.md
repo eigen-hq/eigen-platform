@@ -56,6 +56,8 @@ It writes quotes and invoices, reads the bills you get, sees on the bank stateme
 3. On its page for expenses, set up an address such as invoices@ and give it to your suppliers. What arrives there is read by itself. This needs the cell's mail (Guide: Set up the cell's mail).
 4. Drop in the statement file from your bank now and then, so it knows what is paid.
 
+What you would rather enter by hand takes a sentence too: open New customer, a project, a trip, time worked or a regular invoice, and write or paste what you know at the top, such as "Maintenance for Weber, €90 a month from January". The fields below fill in, and you change what is not right.
+
 If you used another program before, open `https://erp.{{domain}}/bring` and drop in what that program gives you: lists of customers, suppliers and prices, and the invoices nobody has paid yet, as a table or as PDFs. It finds out what is what and asks for what is missing, and you can take all of it back.
 
 An invoice that is already out and wrong: open it, press Correct it, change what is wrong and send it. The old one counts until then. The customer gets its cancellation and the right invoice in one mail.
