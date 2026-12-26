@@ -21,10 +21,10 @@ spec:
       guests: Sieht alle Rechnungen, Belege und das Konto und ändert nichts, bis ein Admin dort mehr erlaubt.
   # Holds since 0.12.0: the app lets the group cell-guests look and nothing else (E-1163).
   guests: Sees all invoices, bills and the account and changes nothing, until an admin allows more there.
-  version: '0.12.0'
+  version: '0.13.0'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:
-    '0.12.0': sha256:19927e0db070bfb39154b6628435d586daa4ef0d2f914ad0b923c4ae09d3836e
+    '0.13.0': sha256:66a206c55fbba238afb2c19ac942b387757da827e38e8a71edad4e94edfad7bb
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
