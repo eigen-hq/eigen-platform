@@ -112,6 +112,9 @@ type inboxView struct {
 	Later []inboxItem `json:"later"`
 	// Unreached are the apps that did not say what waits in them.
 	Unreached []quietApp `json:"unreached"`
+	// silent are those and the ones they do not read of: any may still have
+	// what they knew of (still).
+	silent []quietApp
 }
 
 func (s *Server) listInbox(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -147,11 +150,12 @@ func (s *Server) inbox(ctx context.Context, c *Caller) (inboxView, error) {
 	var items []inboxItem
 	var later *corev1.ConfigMap
 	if err := sideBySide(ctx,
-		func(ctx context.Context) (err error) { items, out.Unreached, err = s.waiting(ctx, c, who); return },
+		func(ctx context.Context) (err error) { items, out.silent, err = s.waiting(ctx, c, who); return },
 		func(ctx context.Context) (err error) { later, err = s.systemConfig(ctx, inboxLater); return },
 	); err != nil {
 		return out, err
 	}
+	out.Unreached = slices.DeleteFunc(slices.Clone(out.silent), func(a quietApp) bool { return a.untold })
 	now := s.now()
 	for _, it := range items {
 		if until, err := time.Parse(time.RFC3339, laterOf(later, who.ID, it.ID)); err == nil && until.After(now) {

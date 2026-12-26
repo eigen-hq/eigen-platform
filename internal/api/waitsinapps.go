@@ -40,6 +40,9 @@ const (
 type quietApp struct {
 	App   string `json:"app"`
 	Title string `json:"title"`
+	// untold: nobody can say now whether it is one of theirs, and by its
+	// settings it is not, so they do not read of it.
+	untold bool
 }
 
 // waitsKey is whose answer of which app it is, and whether they were away
@@ -151,13 +154,14 @@ func (s *Server) waitsInApps(ctx context.Context, p whom, only string) ([]inboxI
 		a := &list.Items[i]
 		wg.Go(func() {
 			got, err := s.waitsIn(ctx, a, p, loc)
+			var u unsure
 			missed := err != nil && s.missed(ctx, p, a, err)
 			mu.Lock()
 			defer mu.Unlock()
 			if err == nil {
 				items = append(items, got...)
-			} else if missed {
-				quiet = append(quiet, quietApp{App: a.Name, Title: titleOf(a)})
+			} else if missed || errors.As(err, &u) {
+				quiet = append(quiet, quietApp{App: a.Name, Title: titleOf(a), untold: !missed})
 			}
 		})
 	}

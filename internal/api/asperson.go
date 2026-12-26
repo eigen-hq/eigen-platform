@@ -188,7 +188,8 @@ func claimsOf(token string, claims any) {
 type whom struct {
 	ID, Username string
 	// Groups are theirs, where the call may end in an app that nobody can
-	// say if they open (meantFor); without them it counts as closed to them.
+	// say if they open (meantFor); without them they count as someone who
+	// works here and is in none.
 	Groups []string
 	// Token is their own token when they call themselves; empty for a call
 	// they are not here for (E-1211).

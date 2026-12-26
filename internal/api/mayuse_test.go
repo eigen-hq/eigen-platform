@@ -39,7 +39,9 @@ func TestWhileNobodyKnowsWhoMayOpenIt(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, q := range a {
-			inbox = append(inbox, q.Title)
+			if !q.untold {
+				inbox = append(inbox, q.Title)
+			}
 		}
 		for _, q := range b {
 			search = append(search, q.Title)
@@ -55,6 +57,12 @@ func TestWhileNobodyKnowsWhoMayOpenIt(t *testing.T) {
 	h.server.rights.forget("", h.server.now())
 	if v, err = h.server.inbox(ctx, c); err != nil || len(v.Items) != 0 || !slices.Equal(v.still(knew), knew) {
 		t.Errorf("what she was told is forgotten, so her phone says it again: %+v %v", v, err)
+	}
+	// Someone from outside, or only in a team of its department, cannot be placed
+	// then: they read nothing of it, and still hear nothing twice.
+	id.starting, id.mute = nil, map[string]bool{"crm": true}
+	if v, err = h.server.inbox(ctx, &Caller{ID: anna.UID, Username: anna.Username, Role: RoleNone, Groups: []string{GroupGuests}}); err != nil || len(v.Unreached) != 0 || !slices.Equal(v.still(knew), knew) {
+		t.Errorf("one nobody can place: %+v %v", v, err)
 	}
 	var crm cellv1.App
 	if err := h.kube.Get(ctx, client.ObjectKey{Name: "crm"}, &crm); err != nil {
@@ -118,12 +126,17 @@ func TestListsWhileNobodyKnowsWhoMayOpenIt(t *testing.T) {
 	h.id.starting = map[string]bool{"vikunja": true, "notes-lea": true, "trial": true, "stuck": true, cell.SetupClient("wizard"): true}
 	h.id.structure = map[string]keycloak.Group{"sales": {Name: "sales", Kind: keycloak.KindDepartment}, "north": {Name: "north", Kind: keycloak.KindTeam, Parent: "sales"}}
 	h.id.groups["north"] = []string{"dan"}
+	h.id.users["lena"] = keycloak.User{UID: "uid-lena", Username: "lena", Active: true, Groups: []string{GroupGuests}}
+	if err := h.id.LetIn(t.Context(), "vikunja", nil, nil, "lena"); err != nil {
+		t.Fatal(err)
+	}
 	h.id.users["dan"] = keycloak.User{UID: "uid-dan", Username: "dan", Active: true, Groups: []string{"north"}}
 	h.id.users["gus"] = keycloak.User{UID: "uid-gus", Username: "gus", Active: true, Groups: []string{GroupGuests}}
 	for _, q := range []struct{ who, path, want string }{
 		{"ana", "/v0/me/apps", "updating"}, // she is in the group
 		{"dan", "/v0/me/apps", "updating"}, // his team is
 		{"gus", "/v0/me/apps", ""},
+		{"lena", "/v0/me/apps", "updating"}, // from outside, let in to it
 		{"cai", "/v0/me/apps", ""},
 		{"cai", "/v0/me/apps?for=Vikunja", "updating"},
 		{"ana", "/v0/me/software?for=Vikunja", "open"},

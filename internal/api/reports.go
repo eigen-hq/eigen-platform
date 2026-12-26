@@ -81,7 +81,8 @@ func (s *Server) reportProblem(w http.ResponseWriter, r *http.Request, c *Caller
 		}
 		ok, err := s.mayUse(ctx, who.Username, app)
 		// That it opens for nobody is what they tell of.
-		nobody := aboutOne(err) && s.meantFor(ctx, app, who.Username, who.Groups)
+		var u unsure
+		nobody := errors.As(err, &u) && aboutOne(err) && s.meantFor(ctx, app, who.Username, who.Groups)
 		if err != nil && !nobody {
 			return err
 		}

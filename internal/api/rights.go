@@ -163,6 +163,11 @@ func (s *Server) meantFor(ctx context.Context, app *cellv1.App, username string,
 		return app.Spec.Owner != "" && app.Spec.Owner == username
 	}
 	open := cell.OpensTo(&app.Spec)
+	if isGuest(groups) && !app.Spec.Guarded() {
+		if let, err := s.Identity.GuestApps(ctx, username); err == nil && slices.Contains(let, app.Name) {
+			return true
+		}
+	}
 	if len(open) == 0 {
 		return !isGuest(groups)
 	}
