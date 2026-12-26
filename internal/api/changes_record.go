@@ -412,6 +412,9 @@ func (s *Server) agentsChange(ctx context.Context, spec *cellv1.ChangeRequestSpe
 			spec.AskedFor = task.Asked.Words
 		}
 	}
+	if after == "" && spec.AskedFor != "" && spec.Action != "install" {
+		after = before.install
+	}
 	switch {
 	case tries || reads:
 		after = ""
@@ -456,7 +459,10 @@ type earlier struct {
 	// the other, and runs is the last of them. approving keeps it one line.
 	line []*cellv1.ChangeRequest
 	runs string
-	last *cellv1.ChangeRequest
+	// The task's install of the app that has not ended: what was asked for
+	// comes after it, what repairs it does not wait for it to work.
+	install string
+	last    *cellv1.ChangeRequest
 }
 
 // sets tells whether one that still runs sets a field patch sets too.
@@ -540,6 +546,9 @@ func (s *Server) changesBefore(ctx context.Context, app, task string) (e earlier
 		// install runs or is checked: it starts after it, and an install
 		// has no rollback that would meet it (E-840).
 		if cr.Spec.App == app && cr.Spec.Action == "install" && cr.Spec.Approval.Decision == "Approved" && !cr.Status.Phase.Ended() {
+			if cr.Spec.Task == task {
+				e.install = cr.Name
+			}
 			continue
 		}
 		if f := cr.Status.FinishedAt; cr.Spec.App == app && f != nil && cr.Status.Phase != cellv1.RunRejected && (e.last == nil || e.last.Status.FinishedAt.Before(f)) {

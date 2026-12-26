@@ -224,6 +224,60 @@ func TestStepsOfOneRequest(t *testing.T) {
 	}
 }
 
+// Stop holds up every change of the task that did not start yet, also one that
+// waits for no step before it, such as the first one after an install. What a
+// person says yes to after they stopped the task runs (E-1289).
+func TestStopHoldsWhatWaits(t *testing.T) {
+	ctx := context.Background()
+	at := func(d time.Duration) *metav1.Time {
+		return ptr(metav1.NewTime(time.Now().Add(d).Truncate(time.Second)))
+	}
+	for _, c := range []struct {
+		name    string
+		by      string
+		yes     *metav1.Time
+		stopped *metav1.Time
+		runs    bool
+	}{
+		{"nobody stopped it", cellv1.PolicyAutonomy, at(-time.Minute), nil, true},
+		{"stopped while it waited", cellv1.PolicyAutonomy, at(-time.Minute), at(0), false},
+		{"stopped before the person said yes", "ada", at(0), at(-30 * time.Second), true},
+		{"stopped after the person said yes", "ada", at(-30 * time.Second), at(0), false},
+	} {
+		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes", Generation: 3}, Status: cellv1.AppStatus{ObservedGeneration: 3}}
+		pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "notes-0", Namespace: "app-notes"},
+			Status: corev1.PodStatus{Phase: corev1.PodRunning, ContainerStatuses: []corev1.ContainerStatus{{Name: "app", State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{}}}}}}
+		job := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "job"}}
+		if c.stopped != nil {
+			job.Status.Stopped = &cellv1.TaskStop{By: "ada", At: *c.stopped}
+		}
+		cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "open", CreationTimestamp: *at(-time.Minute)}, Spec: cellv1.ChangeRequestSpec{App: "notes", Action: actionCommand, Task: "job", AskedFor: "Let Anna edit",
+			Command:   &cellv1.ChangeCommand{Argv: []string{"occ", "group:adduser", "editors", "anna"}, Effect: cellv1.EffectChange},
+			Requester: cellv1.Requester{Kind: "Agent", Name: "ops"},
+			Approval:  cellv1.Approval{Required: true, Decision: "Approved", By: c.by, At: c.yes}}}
+		k := fakeClient(k8s.Scheme(), app, pod, job, cr)
+		ran := 0
+		r := &ChangeReconciler{Client: k, Command: func(context.Context, string, string, string, []string, int64) ([]byte, error) {
+			ran++
+			return nil, nil
+		}}
+		for range 6 {
+			if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(cr)}); err != nil {
+				t.Fatal(err)
+			}
+			if err := k.Get(ctx, client.ObjectKeyFromObject(cr), cr); err != nil {
+				t.Fatal(err)
+			}
+			if cr.Status.Phase.Ended() || ran > 0 {
+				break
+			}
+		}
+		if (ran == 1) != c.runs || !c.runs && (cr.Status.Phase != cellv1.RunFailed || cr.Status.Code != cellv1.CodeStepBefore || !strings.Contains(cr.Status.Message, "was stopped")) {
+			t.Errorf("%s: %s %q, %d runs", c.name, cr.Status.Phase, cr.Status.Message, ran)
+		}
+	}
+}
+
 // A command a rule lets run by itself may wait for its turn longer than the
 // call that made it: then its task hears how it went, as nothing after it
 // starts (E-1289).
