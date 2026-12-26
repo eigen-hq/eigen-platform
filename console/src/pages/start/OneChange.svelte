@@ -6,6 +6,7 @@
   import type { Snippet } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
+  import { itemPath } from "../../lib/route";
   import { checkLine, checkState, ended, exactly, headline, onFail, open, people, pinOf, reading, rollbackLine, rollingBack, roomOnly, safety, tally, type Change } from "../../lib/change";
   import { logoKeys, mark } from "../../lib/logos";
   import { ago } from "../../lib/time";
