@@ -330,7 +330,7 @@ paths:
           Every app of the company with its state, for those who run the IT.
           listMyApps has the ones the person can open.
       x-brief:
-        keep: [name, title, usedFor, version, runningVersion, phase, trouble, paused, cutOff, url, owner, copyOf, expiresAt, groups, reach, open, sealed, lastBackup.at, purpose.capabilities.title, purpose.gaps, catalog.version, catalog.newer, without]
+        keep: [name, title, usedFor, version, runningVersion, phase, trouble, paused, cutOff, url, owner, copyOf, expiresAt, groups, reach, open, guests, sealed, lastBackup.at, purpose.capabilities.title, purpose.gaps, catalog.version, catalog.newer, without]
         whole: getApp
       x-agent: true
       description: "The cell's apps with phase and conditions. Files in an app's `spec` come without their `content`: getApp has it."
@@ -12233,6 +12233,7 @@ components:
               call: {type: boolean, description: "A rule for calls inside the app, of its API or its tools (E-608), not for commands."}
         title: {type: string}
         usedFor: {type: string, description: "The short word people use for what the app is for, such as Passwords or Files (E-562); absent when nobody named one. The catalog's word comes in the language the call asks for (Accept-Language), else the caller's (E-1135). An admin chooses the company's own with PATCH /v0/apps/{name} and patch {usedFor}: it is the same in every language, unless the patch has it in others too, such as {usedFor: Vault, words: {de: {usedFor: Tresor}}}."}
+        guests: {type: string, description: "What someone from outside sees in it and may do there once they were let in (createUser with guest, setGuestApps), as the app says it, in the language usedFor is in: \"Sees every project and changes nothing.\" Tell it to whoever lets them in (E-1163). Absent when the app says nothing: then they see what a new colleague would see."}
         sealed: {type: boolean, description: "What a person keeps only for themselves in it is locked with a key only they have, as in a password vault: once they are gone, nobody opens it any more, admins included. Say so before somebody leaves, so that they share in time what the company needs (E-627)."}
         version: {type: string, description: Version the manifest asks for.}
         digest: {type: string, description: "The image digest the asked version runs as (E-417), fixed when the version was set; absent when it runs by tag."}

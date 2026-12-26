@@ -23,7 +23,8 @@ metadata:
 spec:
   title: Vaultwarden
   usedFor: Passwords
-  words: {de: {usedFor: Passwörter, description: Passwörter aufheben.}}
+  words: {de: {usedFor: Passwörter, description: Passwörter aufheben., guests: Sieht nichts.}}
+  guests: Sees nothing.
   sealed: true
   version: "2"
   source: {image: {repository: example/vault}}
@@ -43,7 +44,11 @@ func TestAppsSpeakTheirLanguage(t *testing.T) {
 		}
 		return a
 	}
-	h := newHarness(t, app("vault", "example/vault", "Passwords", false, nil), app("safe", "example/vault", "Passwords", true, nil), app("keys", "example/vault", "Our keys", false, nil),
+	// Only a version that keeps what the sentence says brings it along: keys
+	// runs one from before.
+	vault, safe := app("vault", "example/vault", "Passwords", false, nil), app("safe", "example/vault", "Passwords", true, nil)
+	vault.Spec.Guests, safe.Spec.Guests = "Sees nothing.", "Sees nothing."
+	h := newHarness(t, vault, safe, app("keys", "example/vault", "Our keys", false, nil),
 		app("times", "example/times", "Time sheets", false, map[string]cellv1.Words{"de": {UsedFor: "Stundenzettel"}}))
 	h.server.Catalog = fstest.MapFS{"vault/manifest.yaml": {Data: []byte(vaultEntry)}}
 	h.server.Identity.(*fakeIdentity).access = map[[2]string]bool{{"none-user", "vault"}: true, {"none-user", "safe"}: true, {"none-user", "keys"}: true, {"none-user", "times"}: true}
@@ -101,6 +106,15 @@ func TestAppsSpeakTheirLanguage(t *testing.T) {
 		name := field(a, "name").(string)
 		if sealed := field(a, "sealed") == true; sealed != (name != "times") || sealed != (field(get("admin", "/v0/apps/"+name, "de"), "sealed") == true) {
 			t.Errorf("%s: sealed %v", name, sealed)
+		}
+		// What someone from outside sees in it (E-1163), also under a name of
+		// the company's own.
+		want := any("Sieht nichts.")
+		if name != "vault" && name != "safe" {
+			want = nil
+		}
+		if one := field(get("admin", "/v0/apps/"+name, "de"), "guests"); field(a, "guests") != want || one != want {
+			t.Errorf("%s says of people from outside: %v, alone %v", name, field(a, "guests"), one)
 		}
 	}
 	for _, path := range []string{"/v0/catalog", "/v0/catalog/vault"} {

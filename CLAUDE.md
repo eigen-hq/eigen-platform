@@ -124,7 +124,7 @@ Read a doc when the task needs it, and only the part you need. Never read all of
 | `docs/status.md` | What runs today, one line per capability |
 | `docs/stories.md` | What the product promises its people, line by line; `make stories` proves it (E-1030) |
 | `docs/testing.md` | Which test belongs where, how to run it, the rules. Read it before you write a test |
-| `docs/ui-rules.md` | How to lay out a page: thirteen rules with their evidence. Read it before you build or change a screen (E-1340) |
+| `docs/ui-rules.md` | How to lay out a page and a form: eighteen rules with their evidence. Read it before you build or change a screen (E-1340) |
 | `docs/architecture.md` | Components and how they fit |
 | `docs/app-manifest.md` | The app manifest format |
 | `docs/backlog.md` | Features to build, platform vs. office UI |
