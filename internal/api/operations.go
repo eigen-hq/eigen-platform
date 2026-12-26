@@ -297,13 +297,14 @@ func (op *callable) place(p *planOperation) {
 		}
 		return true
 	}
-	// What the operation knows under another name: app for its name.
+	// What the operation knows under another name: app for its name, in the
+	// right part too.
 	known := func(in, name string, v json.RawMessage) bool {
 		for _, part := range []string{"path", "query"} {
 			schema, _ := op.takes[part].(map[string]any)
 			props, _ := schema["properties"].(map[string]any)
 			has := func(name string) bool { return p.Path[name] != "" || p.Query[name] != "" }
-			if as := modeltext.OwnName(props, has, name); as != "" && !op.takesIn("body", name) && moves(in, as, v) {
+			if as := modeltext.OwnName(props, has, name); as != "" && !op.takesIn("body", name) && moves("", as, v) {
 				return true
 			}
 		}

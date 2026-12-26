@@ -503,3 +503,17 @@ func TestA2ADecisions(t *testing.T) {
 		t.Errorf("the change: %v %+v", err, cr.Spec.Approval)
 	}
 }
+
+// Models call an app by "app": that is its name, in the path as elsewhere
+// (E-1219).
+func TestAnotherNameInThePath(t *testing.T) {
+	op, err := callableOf("restartApp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := planOperation{Operation: "restartApp", Path: strs{"app": "nextcloud"}}
+	op.place(&p)
+	if err := op.check(p, nil); err != nil || p.Path["name"] != "nextcloud" || len(p.Path) != 1 {
+		t.Errorf("%v: %v", p.Path, err)
+	}
+}
