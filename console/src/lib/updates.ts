@@ -25,7 +25,7 @@ export function leftBehind(changes: Change[], runs: string): string {
 export const whenOf = (c: Change) => c.finishedAt ?? c.startedAt ?? c.createdAt;
 
 /** Whether version a came after b. */
-export const later = (a: string, b: string) => a.replace(/^v/, "").localeCompare(b.replace(/^v/, ""), "en", { numeric: true }) > 0;
+export const cameAfter = (a: string, b: string) => a.replace(/^v/, "").localeCompare(b.replace(/^v/, ""), "en", { numeric: true }) > 0;
 
 /** How an app that runs a version gets new ones from the catalog, in a person's words; null for one from elsewhere. What it runs already is no news, also when someone took it early. */
 export function releases(e: S["App"]["catalog"], auto: boolean, runs = "", now = Date.now()) {
@@ -41,8 +41,8 @@ export function releases(e: S["App"]["catalog"], auto: boolean, runs = "", now =
   return {
     title: "From its project",
     note: `${which}${out}. ${looked}`,
-    waiting: f.waiting && later(f.waiting, runs) ? { title: `${f.waiting} is out`, note: auto ? `I give it time to prove itself and take it from ${day}. You can take it now below.` : "It holds its version, so nothing happens until you take it below." } : undefined,
-    beyond: f.newest && f.newest !== known && later(f.newest, runs) ? { title: `${f.newest} is out as well`, note: "A bigger step. It comes with the catalog, once its way over is checked." } : undefined,
+    waiting: f.waiting && cameAfter(f.waiting, runs) ? { title: `${f.waiting} is out`, note: auto ? `I give it time to prove itself and take it from ${day}. You can take it now below.` : "It holds its version, so nothing happens until you take it below." } : undefined,
+    beyond: f.newest && f.newest !== known && cameAfter(f.newest, runs) ? { title: `${f.newest} is out as well`, note: "A bigger step. It comes with the catalog, once its way over is checked." } : undefined,
     unread: f.unread ? { note: "Whether a newer one is out, I do not know right now. I ask again within the hour.", raw: f.unread } : undefined,
   };
 }

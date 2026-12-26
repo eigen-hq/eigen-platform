@@ -21,7 +21,7 @@ import { cutFor, type Alert } from "../../../lib/sensor";
 import { ask } from "../../../shell/ask.svelte";
 import { task } from "../../../lib/task";
 import { ago, localTimes } from "../../../lib/time";
-import { goesBack, isVersion, later, versionOf } from "../../../lib/updates";
+import { goesBack, isVersion, cameAfter, versionOf } from "../../../lib/updates";
 import type { PageProps } from "../../page";
 import { appBadge } from "../../start";
 import { sentenceEnd } from "../../../lib/text";
@@ -466,7 +466,7 @@ export class AppPage {
   /** A release that is out and not taken yet: not long enough out, for what gives it time (E-640). */
   soon = $derived.by(() => {
     const out = this.app?.catalog?.follows?.waiting ?? "";
-    return out && later(out, this.runs) ? out : "";
+    return out && cameAfter(out, this.runs) ? out : "";
   });
   newer = $derived(this.app?.catalog?.newer ? this.app.catalog.version : "");
   source = $derived(this.app ? madeBy(this.deploys, this.app.uid) : undefined);
