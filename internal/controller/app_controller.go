@@ -98,6 +98,10 @@ type AppReconciler struct {
 	// (bucket -> bucketSync), so Garage's admin API is not asked on every
 	// reconcile but still heals drift and operator restarts.
 	bucketSynced sync.Map
+	// fronts is since when an app's routes wait for something new in front
+	// of it (frontWaits), unnamed since when they no longer name what they
+	// did (letGo).
+	fronts, unnamed sync.Map
 	// mysqlSynced remembers what each MariaDB or MySQL's outside logins
 	// were last made with (app name -> mysqlSync).
 	mysqlSynced sync.Map
@@ -506,7 +510,7 @@ func (r *AppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.R
 // answers now: the operator asks a second later, and the longer the program
 // takes, the more time it leaves, up to illEvery (E-1236).
 func (r *AppReconciler) lookAgain(app *cellv1.App, msg string) time.Duration {
-	if msg == signInAway {
+	if msg == signInAway || strings.HasPrefix(msg, frontPrefix) {
 		return signInEvery
 	}
 	c := apimeta.FindStatusCondition(app.Status.Conditions, condWorkload)
@@ -559,7 +563,7 @@ func (r *AppReconciler) setPhase(app *cellv1.App, healthy bool, msg string, act 
 	}
 	reason := "Unhealthy"
 	switch {
-	case strings.HasPrefix(msg, loginProxyPrefix):
+	case strings.HasPrefix(msg, loginProxyPrefix), strings.HasPrefix(msg, frontPrefix):
 		reason = reasonLoginProxy
 	case strings.Contains(msg, limitUsedUp), strings.Contains(msg, problemOfTheirs):
 		reason = reasonCertWaits
@@ -597,6 +601,10 @@ const (
 	// health check but is not served by the login proxy yet.
 	loginProxyPrefix = "login proxy: "
 	reasonLoginProxy = "LoginProxyPending"
+	// frontPrefix starts the message of an app whose routes wait for what
+	// comes in front of it: the login proxy, a check of visitors, a rule for
+	// who gets in (E-1249).
+	frontPrefix = "in front: "
 	// resting is what an assistant says that is stopped (E-506, E-953).
 	resting = "it rests: nothing of it runs, its memory stays"
 	// loginProxyGrace is the extra time such an app gets: its login proxy
@@ -619,7 +627,20 @@ const (
 	// action and its wait run before that.
 	fluxPrefix        = "Flux: "
 	reasonFluxPending = "FluxPending"
+
+	// reasonUnfilled is the workload's of an app whose settings name something
+	// the cell has no value for: the same settings never run, so nothing waits
+	// for them (E-1249).
+	reasonUnfilled = "Unfilled"
+	unfilled       = "one of its settings needs something that this app does not have"
 )
+
+// neverRuns tells whether the app cannot run as the given spec generation or
+// a newer one has it, however long anyone waits.
+func neverRuns(app *cellv1.App, generation int64) bool {
+	c := apimeta.FindStatusCondition(app.Status.Conditions, condWorkload)
+	return c != nil && c.Status == metav1.ConditionFalse && c.Reason == reasonUnfilled && c.ObservedGeneration >= generation
+}
 
 // healthDeadline is how long the app may fail its health check for the
 // given spec generation: the manifest's timeout, plus loginProxyGrace while

@@ -551,16 +551,49 @@ func (m *Machines) First() (size, free int64) {
 	return 0, 0
 }
 
+// StepAsks is the most a step of an install asks the scheduler for (E-1249).
+// It takes more while it runs, of what nobody uses; where that is short, it
+// is the first to go.
+const StepAsks = 320 << 20
+
+// forStep is what a step that asks for asks finds. Apps ask for more than they
+// use, so on a small machine everything can be promised while much lies idle:
+// what really does is enough for something that runs for minutes (E-1249).
+func (m *machine) forStep(asks int64) int64 {
+	if m.Used == 0 || m.free() < asks {
+		return m.free()
+	}
+	return max(m.free(), m.node.Status.Capacity.Memory().Value()-m.Used)
+}
+
+// ForStep is what a step of an install finds on the first machine, beside
+// other steps that began and take others together; not ok when it takes
+// nothing new right now.
+func (m *Machines) ForStep(others int64) (free int64, ok bool) {
+	i := m.first()
+	if i < 0 || !m.list[i].Open {
+		return 0, false
+	}
+	x := m.list[i]
+	if x.Used > 0 {
+		x.Used += others
+	}
+	return x.forStep(StepAsks), true
+}
+
 func (m *Machines) step(w Wish) Fit {
 	f := Fit{Name: w.Name, Title: w.Title, Kind: "step", Memory: w.Step, Fits: Yes}
 	i := m.first()
 	switch {
 	case i < 0 || !m.list[i].Open:
 		f.Fits, f.Why = Unknown, "The first machine takes nothing new right now."
-	case m.list[i].free() < w.Step:
-		f.Fits, f.Code, f.Why = No, FirstMachine, fmt.Sprintf("Its next step needs %s of memory for a while on the first machine, which has %s free.", health.Size(float64(w.Step)), health.Left(float64(m.list[i].free())))
+	case m.list[i].forStep(min(w.Step, StepAsks)) < w.Step:
+		f.Fits, f.Code, f.Why = No, FirstMachine, fmt.Sprintf("Its next step needs %s of memory for a while on the first machine, which has %s free.", health.Size(float64(w.Step)), health.Left(float64(m.list[i].forStep(min(w.Step, StepAsks)))))
 	default:
-		m.list[i].Requested += w.Step
+		m.list[i].Requested += min(w.Step, StepAsks)
+		if m.list[i].Used > 0 {
+			m.list[i].Used += w.Step
+		}
 	}
 	return f
 }

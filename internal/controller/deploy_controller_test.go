@@ -1410,6 +1410,45 @@ func TestKeepEdits(t *testing.T) {
 	}
 }
 
+// What the schema fills in is nobody's edit: a manifest that names no protocol
+// takes another port to an app that holds TCP, and what someone did set stays.
+func TestDeployCountsNoDefaultAsAnEdit(t *testing.T) {
+	ctx := context.Background()
+	c, err := client.New(as(operatorAccount), client.Options{Scheme: k8s.Scheme()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &DeployReconciler{Client: c}
+	manifest := func(outbound string) []byte {
+		return []byte(`{"version":"1","source":{"image":{"repository":"example/office"}},"access":{"subdomain":"defaults","port":80,"auth":{"mode":"proxy"}},"needs":{"outbound":[` + outbound + `]}}`)
+	}
+	base, desired := manifest(`{"port":993}`), manifest(`{"port":993},{"port":587}`)
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "defaults"}}
+	if err := json.Unmarshal(base, &app.Spec); err != nil {
+		t.Fatal(err)
+	}
+	app.Spec.Title = "Our office"
+	if err := k8s.Create(ctx, app, client.DryRunAll); err != nil {
+		t.Fatal(err)
+	}
+	from, err := r.filled(ctx, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	to, err := r.filled(ctx, desired)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, why, err := keepEdits(from, rawJSON(t, app.Spec).Raw, to)
+	if err != nil || why != "" || !strings.Contains(string(out), `"outbound":[{"port":993,"protocol":"TCP"},{"port":587,"protocol":"TCP"}]`) || !strings.Contains(string(out), "Our office") {
+		t.Errorf("%q, %v: %s", why, err, out)
+	}
+	// One the cluster does not take stays as written: its own change says why.
+	if out, err := r.filled(ctx, []byte(`{"version":"1"}`)); err != nil || string(out) != `{"version":"1"}` {
+		t.Errorf("%s, %v", out, err)
+	}
+}
+
 // Removing a personal app with its data never deletes a namespace another
 // app left, even one marked as retained data (E-189).
 func TestPersonalRemovalKeepsForeignData(t *testing.T) {

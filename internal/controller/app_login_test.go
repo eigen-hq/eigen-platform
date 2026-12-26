@@ -16,6 +16,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -87,8 +88,11 @@ func TestAppWhileSignInAway(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, id.away = range []bool{true, false} {
-		if err := r.dropSetupGuard(ctx, app); err != nil {
-			t.Fatal(err)
+		for range 2 { // it stays until the ingress knows that no route names it
+			if err := r.dropSetupGuard(ctx, app); err != nil {
+				t.Fatal(err)
+			}
+			now = now.Add(frontSettles)
 		}
 		if got := fmt.Sprint(id.deleted); (got == "[cell-setup-away]") == id.away {
 			t.Errorf("sign-in away %v: clients %s gone", id.away, got)
@@ -113,42 +117,104 @@ func (s watched) Delete(ctx context.Context, o client.Object, opts ...client.Del
 	return s.Client.Delete(ctx, o, opts...)
 }
 
-// Whoever has an app open while its reach changes goes on: no route names a
-// middleware that is not there, at any step, or the ingress answers with its
-// bare "404 page not found".
+// Whoever has an app open while its reach changes goes on. The ingress reads
+// routes and what they name each in its own time, so at any step, and for a
+// while before and after, what a route names is there and runs. Else people get
+// its bare "404 page not found", or an empty page with HTTP 500.
 func TestReachChangesUnderPeople(t *testing.T) {
-	ctx, ns := context.Background(), "app-crm"
+	const notRunning = "the login is in front and does not run"
+	ctx, ns, now := context.Background(), "app-crm", time.Date(2026, 12, 26, 2, 0, 0, 0, time.UTC)
 	base := fakeClient(k8s.Scheme())
-	missing := map[string]bool{}
+	proxy := client.ObjectKey{Namespace: ns, Name: loginProxy}
+	broken, runs := map[string]bool{}, false
+	began := now
+	there, named := map[string]time.Time{}, map[string]time.Time{} // since when, and until when a route named it
 	look := func() {
 		var routes networkingv1.IngressList
-		if err := base.List(ctx, &routes, client.InNamespace(ns)); err != nil {
+		mws := &unstructured.UnstructuredList{}
+		mws.SetGroupVersionKind(gvkMiddleware.GroupVersion().WithKind(gvkMiddleware.Kind + "List"))
+		if err := errors.Join(base.List(ctx, &routes, client.InNamespace(ns)), base.List(ctx, mws, client.InNamespace(ns))); err != nil {
 			t.Fatal(err)
 		}
+		is := map[string]time.Time{}
+		for _, m := range mws.Items {
+			is[m.GetName()] = now
+			if at, ok := there[m.GetName()]; ok {
+				is[m.GetName()] = at
+			}
+		}
+		there = is
 		for _, route := range routes.Items {
 			for m := range strings.SplitSeq(route.Annotations[routerMiddlewares], ",") {
-				name, own := strings.CutPrefix(strings.TrimSuffix(m, "@kubernetescrd"), ns+"-")
-				if own && base.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, obj(gvkMiddleware, ns, name)) != nil {
-					missing[route.Name+" "+name] = true
+				if name, own := strings.CutPrefix(strings.TrimSuffix(m, "@kubernetescrd"), ns+"-"); own {
+					named[name] = now
+					if at, ok := there[name]; !ok || at.After(began) && now.Sub(at) < frontSettles {
+						broken[route.Name+" names "+name+" too early"] = true
+					}
+					if name == authMiddle && !runs {
+						broken[notRunning] = true
+					}
 				}
 			}
 		}
+		for name, at := range named {
+			if _, ok := there[name]; !ok && now.Sub(at) < frontSettles {
+				broken[name+" is gone too early"] = true
+			}
+		}
 	}
-	r := &AppReconciler{Client: watched{base, look}, Identity: &fakeIdentity{}}
+	r := &AppReconciler{Client: watched{base, look}, Identity: &fakeIdentity{}, Now: func() time.Time { return now }}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm"}, Spec: cellv1.AppSpec{Access: cellv1.Access{Subdomain: "crm", Port: 80, Auth: cellv1.Auth{Mode: "proxy"}}}}
-	for _, reach := range []string{cellv1.AppReachAnyone, cellv1.AppReachSignedIn, cellv1.AppReachNetwork, cellv1.AppReachAnyone} {
-		app.Spec.Access.Reach = reach
+	pass := func() string {
 		p := &installPass{AppReconciler: r, app: app, ns: ns, host: "crm.cell.example", svc: "crm", inside: []string{"10.0.0.0/8"}}
-		if wait, err := p.publish(ctx); wait != "" || err != nil {
-			t.Fatalf("%s: %q, %v", reach, wait, err)
+		if wait, err := p.hosts(ctx); err != nil || wait != "" {
+			t.Fatal(wait, err)
 		}
-		if len(missing) > 0 {
-			t.Errorf("%s: a route names what is not there: %v", reach, slices.Collect(maps.Keys(missing)))
+		wait, err := p.publish(ctx)
+		if err != nil {
+			t.Fatal(err)
 		}
-		clear(missing)
+		return wait
 	}
-	if err := base.Get(ctx, client.ObjectKey{Namespace: ns, Name: loginProxy}, &appsv1.Deployment{}); !apierrors.IsNotFound(err) {
-		t.Errorf("the login proxy stays: %v", err)
+	for i, reach := range []string{cellv1.AppReachAnyone, cellv1.AppReachSignedIn, cellv1.AppReachNetwork, cellv1.AppReachAnyone, cellv1.AppReachSignedIn} {
+		app.Spec.Access.Reach = reach
+		waited := time.Duration(0)
+		for ; pass() != ""; now, waited = now.Add(time.Second), waited+time.Second {
+			if waited > 2*frontWithin {
+				t.Fatalf("%s: never there", reach)
+			}
+			// The login proxy takes ten seconds to start; the last one never does.
+			var d appsv1.Deployment
+			if err := base.Get(ctx, proxy, &d); err == nil && waited == 10*time.Second && i < 4 {
+				d.Status = appsv1.DeploymentStatus{ObservedGeneration: d.Generation, Replicas: 1, UpdatedReplicas: 1, ReadyReplicas: 1, AvailableReplicas: 1}
+				if err := base.Status().Update(ctx, &d); err != nil {
+					t.Fatal(err)
+				}
+				runs = true
+			}
+		}
+		switch {
+		case i == 4:
+			// Better an error than an app that stays open to anyone.
+			if waited != frontWithin || !broken[notRunning] {
+				t.Errorf("a login that does not start keeps the app open for %s: %v", waited, broken)
+			}
+			return
+		case len(broken) > 0:
+			t.Errorf("%s: %v", reach, slices.Collect(maps.Keys(broken)))
+		}
+		clear(broken)
+		for range 40 {
+			now = now.Add(time.Second)
+			if wait := pass(); wait != "" || len(broken) > 0 {
+				t.Fatalf("%s, later: %q %v", reach, wait, slices.Collect(maps.Keys(broken)))
+			}
+		}
+		if err := base.Get(ctx, proxy, &appsv1.Deployment{}); apierrors.IsNotFound(err) != (reach == cellv1.AppReachAnyone) {
+			t.Errorf("%s: the login proxy: %v", reach, err)
+		} else if err != nil {
+			runs = false
+		}
 	}
 }
 
