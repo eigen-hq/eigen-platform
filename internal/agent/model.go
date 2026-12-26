@@ -127,16 +127,16 @@ type wireTool struct {
 
 // usage is what model calls used, as the API counts it (E-169), and the
 // model the gateway named in its answer.
-// Cached is the part of Input the provider read from its cache (E-773).
-// ponytail: cache writes count as 1.25 input tokens, Anthropic's 5-minute
-// cache; 1-hour writes cost 2 times.
+// Cached is the part of Input the provider read from its cache (E-773),
+// Written the part it put there; the API knows what each costs (E-1350).
 type usage struct {
 	// Call names the model calls of one post (E-184).
-	Call   string `json:"call,omitempty"`
-	Model  string `json:"model,omitempty"`
-	Input  int64  `json:"inputTokens"`
-	Cached int64  `json:"cachedTokens,omitempty"`
-	Output int64  `json:"outputTokens"`
+	Call    string `json:"call,omitempty"`
+	Model   string `json:"model,omitempty"`
+	Input   int64  `json:"inputTokens"`
+	Cached  int64  `json:"cachedTokens,omitempty"`
+	Written int64  `json:"writtenTokens,omitempty"`
+	Output  int64  `json:"outputTokens"`
 }
 
 // platformSays goes before the platform's news, which comes in English as a
@@ -303,8 +303,9 @@ func (m *Model) complete(ctx context.Context, msgs []message, tools []tool, effo
 	// most MaxTokens.
 	used = usage{Model: res.Model, Input: int64(len(body)), Output: int64(req.MaxTokens)}
 	if u := res.Usage; u != nil && u.Input+u.Output+u.Total > 0 {
-		used.Input, used.Output = u.Input+(max(u.CacheWrite, u.Details.Written)+3)/4, max(u.Output, u.Total-u.Input)
+		used.Input, used.Output = u.Input, max(u.Output, u.Total-u.Input)
 		used.Cached = min(max(u.CacheRead, u.Details.Cached), u.Input)
+		used.Written = min(max(u.CacheWrite, u.Details.Written), u.Input-used.Cached)
 	}
 	return reply, res.Choices[0].FinishReason, used, nil
 }

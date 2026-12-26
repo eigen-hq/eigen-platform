@@ -139,7 +139,7 @@ func (s *Server) getModelsSpend(w http.ResponseWriter, r *http.Request, c *Calle
 			if !known && !slices.Contains(v.Unpriced, u.Model) {
 				v.Unpriced = append(v.Unpriced, u.Model)
 			}
-			cost := p.cost(u.Input, u.Cached, u.Output)
+			cost := p.cost(u.Tokens)
 			d.All += cost
 			if u.Agent != "" {
 				d.Agents += cost

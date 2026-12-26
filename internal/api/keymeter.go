@@ -73,8 +73,7 @@ func (s *Server) meterKeys(ctx context.Context, last map[series]sums) (map[serie
 }
 
 // keysGrown is what the sums of keys from outside grew from last to now. A sum
-// below its last one counts in full: the gateway started again. What went
-// into the provider's cache counts a quarter more, as the agents count it.
+// below its last one counts in full: the gateway started again.
 func keysGrown(last, now map[series]sums) []store.GatewayUsage {
 	var out []store.GatewayUsage
 	for k, t := range now {
@@ -87,7 +86,7 @@ func keysGrown(last, now map[series]sums) []store.GatewayUsage {
 			t = sums{input: t.input - l.input, cached: t.cached - l.cached, written: t.written - l.written, output: t.output - l.output}
 		}
 		if t.input > 0 || t.output > 0 {
-			out = append(out, store.GatewayUsage{Account: k.account, Model: k.model, Input: t.input + (t.written+3)/4, Cached: min(t.cached, t.input), Output: t.output})
+			out = append(out, store.GatewayUsage{Account: k.account, Model: k.model, Tokens: usedTokens(t.input, t.cached, t.written, t.output)})
 		}
 	}
 	slices.SortFunc(out, func(a, b store.GatewayUsage) int {

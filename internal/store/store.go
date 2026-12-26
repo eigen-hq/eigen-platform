@@ -422,6 +422,10 @@ var migrations = []string{
 	// What of the input an app's or a key's calls read from the provider's
 	// cache (E-1250).
 	`alter table gateway_usage add column cached_tokens bigint not null default 0 check (cached_tokens >= 0)`,
+	// And what the provider put into its cache, at a price of its own
+	// (E-1350). Before, a quarter of it was added to the input.
+	`alter table model_usage add column written_tokens bigint not null default 0 check (written_tokens >= 0);
+	alter table gateway_usage add column written_tokens bigint not null default 0 check (written_tokens >= 0)`,
 }
 
 // usableFrom is the version of the schema whose code can still work with

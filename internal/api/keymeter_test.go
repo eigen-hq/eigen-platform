@@ -37,12 +37,12 @@ func TestKeysGrown(t *testing.T) {
 		{"cell-agent-ops", "m"}: {input: 9, output: 9}, // agents report themselves
 	}
 	want := []store.GatewayUsage{
-		{Account: "client-a", Model: "m", Input: 50},
-		{Account: "client-b", Model: "m", Input: 20, Output: 2},
-		{Account: "client-c", Model: "x", Input: 7},
-		// What was read from the cache is told apart, what was written there
-		// counts a quarter more (E-1250).
-		{Account: "client-e", Model: "m", Input: 1020, Cached: 800, Output: 1},
+		{Account: "client-a", Model: "m", Tokens: store.Tokens{Input: 50}},
+		{Account: "client-b", Model: "m", Tokens: store.Tokens{Input: 20, Output: 2}},
+		{Account: "client-c", Model: "x", Tokens: store.Tokens{Input: 7}},
+		// What was read from the cache is told apart, and so is what was
+		// written there (E-1350).
+		{Account: "client-e", Model: "m", Tokens: store.Tokens{Input: 1000, Cached: 800, Written: 80, Output: 1}},
 	}
 	if got := keysGrown(last, now); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v", got)

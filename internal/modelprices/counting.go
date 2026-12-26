@@ -4,7 +4,9 @@ import (
 	"maps"
 	"math"
 	"path"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -90,10 +92,65 @@ var named = sync.OnceValue(func() map[string]Price {
 })
 
 // Named is the price of a model whose provider nobody knows any more: the
-// dearest in the list.
+// dearest in the list. One newer than the list counts as the newest version
+// of its line there: claude-sonnet-5-7 as claude-sonnet-5-6 (E-1350).
 func Named(model string) (Price, bool) {
-	return Of(named(), strings.ToLower(path.Base(model)))
+	name := strings.ToLower(path.Base(model))
+	if p, ok := Of(named(), name); ok {
+		return p, true
+	}
+	if m := dated.FindStringSubmatch(name); m != nil {
+		name = m[1]
+	}
+	line, v := lineOf(name)
+	if len(v) == 0 {
+		return Price{}, false
+	}
+	n, ok := newest()[line]
+	// An older one the list left out may have cost anything.
+	return n.price, ok && slices.Compare(v, n.version) > 0
 }
+
+// number is a part of a model's name that says its version, not its size:
+// 5 and 5.6, and neither 70b nor 4o.
+var number = regexp.MustCompile(`^\d{1,2}(\.\d{1,2})*$`)
+
+// lineOf splits a model's name into its line and its version:
+// claude-sonnet and 5, 6 of claude-sonnet-5-6.
+func lineOf(name string) (line string, version []int) {
+	var rest []string
+	for part := range strings.SplitSeq(name, "-") {
+		if !number.MatchString(part) {
+			rest = append(rest, part)
+			continue
+		}
+		for n := range strings.SplitSeq(part, ".") {
+			i, _ := strconv.Atoi(n)
+			version = append(version, i)
+		}
+	}
+	return strings.Join(rest, "-"), version
+}
+
+type versioned struct {
+	version []int
+	price   Price
+}
+
+// newest is the newest version of each line of the list's models.
+var newest = sync.OnceValue(func() map[string]versioned {
+	out := map[string]versioned{}
+	for name, p := range named() {
+		if dated.MatchString(name) {
+			continue
+		}
+		line, v := lineOf(name)
+		if n, ok := out[line]; len(v) > 0 && (!ok || slices.Compare(v, n.version) > 0) {
+			out[line] = versioned{v, p}
+		}
+	}
+	return out
+})
 
 // guessShare is how many of the list's models cost at most what a model
 // nobody knows the price of counts at.

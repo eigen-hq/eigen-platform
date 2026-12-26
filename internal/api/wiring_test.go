@@ -172,7 +172,7 @@ func TestWiring(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := mem.RecordGatewayUsage(ctx, []store.GatewayUsage{{Account: cell.AppAccountPrefix + "reports", Model: "claude-x", Input: 100, Output: 20}}); err != nil {
+	if err := mem.RecordGatewayUsage(ctx, []store.GatewayUsage{{Account: cell.AppAccountPrefix + "reports", Model: "claude-x", Tokens: store.Tokens{Input: 100, Output: 20}}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := mem.RecordAction(ctx, store.Action{ActorKind: store.ByAgent, Actor: "cell-agent-bookkeeper.bookkeeper-1", Action: "callAppTool", Targets: []string{"app/shop"}, StartedAt: h.server.now()}); err != nil {

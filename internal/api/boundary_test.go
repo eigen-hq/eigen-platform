@@ -146,7 +146,7 @@ func TestBoundary(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := mem.RecordGatewayUsage(ctx, []store.GatewayUsage{{Account: cell.AppAccountPrefix + "wiki", Model: "claude-x", Input: 1000, Output: 200}}); err != nil {
+	if err := mem.RecordGatewayUsage(ctx, []store.GatewayUsage{{Account: cell.AppAccountPrefix + "wiki", Model: "claude-x", Tokens: store.Tokens{Input: 1000, Output: 200}}}); err != nil {
 		t.Fatal(err)
 	}
 

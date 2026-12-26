@@ -29,7 +29,7 @@ func testTraces(t *testing.T, db traces) {
 	if err != nil || len(got) != 2 || got[0].Run != 1 || got[1].Run != 2 || got[1].At.IsZero() {
 		t.Errorf("sent to a: %v, %v", got, err)
 	}
-	for _, u := range []Usage{{Task: "t", Seq: 4, Agent: "ops", Model: "m", Input: 9, Cached: 6, Output: 1}, {Task: "t", Seq: 1, Agent: "ops", Model: "m", Input: 5}, {Task: "x", Seq: 1, Agent: "ops", Model: "m", Input: 5}} {
+	for _, u := range []Usage{{Task: "t", Seq: 4, Agent: "ops", Model: "m", Tokens: Tokens{Input: 9, Cached: 6, Output: 1}}, {Task: "t", Seq: 1, Agent: "ops", Model: "m", Tokens: Tokens{Input: 5}}, {Task: "x", Seq: 1, Agent: "ops", Model: "m", Tokens: Tokens{Input: 5}}} {
 		if err := db.RecordUsage(ctx, u); err != nil {
 			t.Fatal(err)
 		}
