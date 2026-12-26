@@ -43,7 +43,7 @@ Once a year it lays out the people nobody has been in contact with for three yea
 
 Everyone who can open it sees the mail with customers, not the rest of anybody's mailbox. Choose who that is (Guide: Choose who can open an app).
 
-With Eigen ERP or Eigen Service in the cell, it knows your quotes and invoices and what customers asked, as the person who uses it. A deal moves along with its quote: once it is sent, and once the customer accepts it. To stop it, take the link away (Guide: Let one app use another app's data).
+With Eigen ERP or Eigen Service in the cell, it knows your quotes and invoices and what customers asked, as the person who uses it. If one of them does not answer at the moment, the customer's page says so. A deal moves along with its quote: once it is sent, and once the customer accepts it. To stop it, take the link away (Guide: Let one app use another app's data).
 
 It needs a model in the cell (Guide: Choose the AI models).
 
