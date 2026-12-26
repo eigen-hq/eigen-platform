@@ -320,7 +320,7 @@ func (s *Server) personApps(ctx context.Context, u *keycloak.User) (titles map[s
 		}
 		if u.Active {
 			ok, err := s.mayUse(ctx, u.Username, a)
-			if err != nil {
+			if err != nil && !aboutOne(err) {
 				return nil, nil, err
 			}
 			if !ok {

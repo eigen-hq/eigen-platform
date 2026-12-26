@@ -131,6 +131,9 @@ func (s *Server) findSoftware(w http.ResponseWriter, r *http.Request, c *Caller)
 		}
 		it := software{State: softwareOpen, Name: a.Name, Title: titleOf(a), UsedFor: now.usedFor(a), Capabilities: jobs, URL: a.Status.URL}
 		ok, err := s.opens(ctx, c.Username, a)
+		if aboutOne(err) {
+			continue
+		}
 		if err != nil {
 			return err
 		}

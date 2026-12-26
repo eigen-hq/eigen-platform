@@ -245,7 +245,7 @@ func (s *Server) getUser(w http.ResponseWriter, r *http.Request, _ *Caller) erro
 		// The sign-in decides who gets in, so it is asked and not worked out.
 		// An app that has none asks nobody.
 		if ok, err := s.mayUse(ctx, u.Username, a); err != nil || !ok {
-			if e := (*Error)(nil); err != nil && !errors.As(err, &e) {
+			if err != nil && !aboutOne(err) {
 				return identityError(err)
 			}
 			continue

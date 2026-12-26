@@ -1304,9 +1304,6 @@ warn
 {title} has no web address
   {title} hat keine Webadresse
 
-{title} is still being set up
-  {title} wird noch eingerichtet
-
 {username} could not be signed in to {name}
   Die Anmeldung von {username} bei {name} hat nicht geklappt
 

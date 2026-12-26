@@ -82,20 +82,11 @@ func (s *Server) caller(ctx context.Context, token string) (*Caller, error) {
 	return c, nil
 }
 
-// stillComing says of an app that is still being installed that nobody opens
-// it so far, nil of any other: whoever is refused then needs no access, only a
-// moment.
-func stillComing(app *cellv1.App) error {
-	if app.Status.Phase != cellv1.PhaseInstalling {
-		return nil
-	}
-	return errorf(http.StatusConflict, "%s is still being set up | Nobody opens it yet; that has nothing to do with anyone's access. | Try again in a few minutes.", titleOf(app))
-}
-
 // mayUse tells whether a person may use an app (E-144): the check of the
 // app's login, so an agent working for them reaches what they reach. An
 // app without a login has nothing to check; it is open only if it names no
-// access groups.
+// access groups. An error that is about this app alone (aboutOne) is one that
+// a list of apps goes on without.
 func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (bool, error) {
 	// While it waits for its setup, its proxy's client says (E-420).
 	slug := app.Name
@@ -116,9 +107,9 @@ func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (
 	}
 	pass, err := s.Identity.CheckAccess(ctx, slug, username)
 	if errors.Is(err, keycloak.ErrNotFound) {
-		// The sign-in does not know the app: it is being installed, so nobody
-		// gets in yet (stillComing). Not kept: it may know it in a second.
-		return false, nil
+		// It is the app that the sign-in does not know, not the person: it is
+		// being installed or removed, or gets its sign-in right now.
+		return false, errorf(http.StatusConflict, "%s does not open right now | The sign-in has no way in to it yet, as it is just being set up or removed. | Try again in a few minutes. | raw: %v", calledTo(username, app), err)
 	}
 	if err != nil {
 		return false, err
@@ -130,4 +121,11 @@ func (s *Server) mayUse(ctx context.Context, username string, app *cellv1.App) (
 	s.rights.m[key] = rightsEntry{ok: pass, until: now.Add(rightsTTL), of: app.Status.ObservedGeneration}
 	s.rights.mu.Unlock()
 	return pass, nil
+}
+
+// aboutOne tells what mayUse says of one app from a sign-in that does not
+// answer at all.
+func aboutOne(err error) bool {
+	var e *Error
+	return errors.As(err, &e)
 }

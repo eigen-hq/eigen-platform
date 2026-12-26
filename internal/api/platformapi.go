@@ -244,6 +244,9 @@ func (s *Server) listMyApps(w http.ResponseWriter, r *http.Request, c *Caller) e
 			continue
 		}
 		ok, err := s.mayUse(r.Context(), username, a)
+		if aboutOne(err) {
+			continue
+		}
 		if err != nil {
 			return err
 		}
