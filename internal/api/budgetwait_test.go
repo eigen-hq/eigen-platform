@@ -119,7 +119,7 @@ func TestBudgetInbox(t *testing.T) {
 			"Raise it to 70 USD a month", 70, 0, 0},
 		"of an agent, whose share no longer fits": {`{"currency":"USD","monthly":45,"agents":{"ops":40}}`,
 			"budget:2026-12:agent/ops:40", "The agent ops has used up its budget for this month",
-			"Anna Berger and Ben Koch wait for answers, and one job of the agents waits. With more money this goes on at once, otherwise at the start of next month. Your apps, backups and updates keep running. All agents together may then spend up to 70 USD a month; until now it was 45 USD.",
+			"Anna Berger and Ben Koch wait for answers, and one job of the agents waits. With more money this goes on at once, otherwise at the start of next month. Your apps, backups and updates keep running. All AI together may then spend up to 70 USD a month; until now it was 45 USD.",
 			"Raise it to 70 USD a month", 70, 70, 0},
 		"of a department": {`{"currency":"USD","departments":{"sales":30}}`,
 			"budget:2026-12:department/sales:30", "Sales has used up its AI budget for this month",
@@ -151,7 +151,7 @@ func TestBudgetInbox(t *testing.T) {
 			// Nobody waits yet. That of all agents is said all the same: from now
 			// on nobody gets an answer (E-1322).
 			if got := items(); tc.dep == 0 && tc.wantOwn == 0 {
-				if len(got) != 1 || field(got[0], "id") != tc.id || !strings.HasPrefix(field(got[0], "means").(string), "The agents answer nobody and repair nothing. ") {
+				if len(got) != 1 || field(got[0], "id") != tc.id || !strings.HasPrefix(field(got[0], "means").(string), "The agents answer nobody and repair nothing, and your apps get no answers from AI. ") {
 					t.Fatalf("used up, and nobody waits: %v", got)
 				}
 			} else if len(got) != 0 {
@@ -299,7 +299,7 @@ func TestBudgetUsedUpMail(t *testing.T) {
 	if len(got) != 1 || !strings.HasPrefix(got[0], "An AI budget is used up\n") {
 		t.Fatalf("used up: %q", got)
 	}
-	for _, want := range []string{"All agents together: 40.00 of 40.00 USD spent this month.", "waits and is not lost", "your apps, your backups and your updates", "raise the budget: what waits goes on at once", "https://console.example.org/ai"} {
+	for _, want := range []string{"All AI together: 40.00 of 40.00 USD spent this month.", "waits and is not lost", "your apps, your backups and your updates", "raise the budget: what waits goes on at once", "https://console.example.org/ai"} {
 		if !strings.Contains(strings.Join(strings.Fields(got[0]), " "), want) {
 			t.Errorf("the mail does not say %q:\n%s", want, got[0])
 		}

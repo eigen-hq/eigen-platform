@@ -115,11 +115,11 @@ Suggested for quick work: <button>{pretty(suggested)}</button>
 At most a month
   Höchstens im Monat
 
-${asks ? "I pause" : "The agents pause"} there, and tell you before.
-  Dann ${asks ? "pausiere ich und sage" : "pausieren die Agenten und sagen"} dir vorher Bescheid.
+${asks ? "I pause" : "All AI pauses"} there, and you hear before.
+  Dann pausiert ${asks ? "meine Arbeit" : "die gesamte KI"}, und du erfährst es vorher.
 
-Nothing stops ${asks ? "me" : "the agents"} but your account there.
-  Nur dein Konto dort bremst ${asks ? "mich" : "die Agenten"}.
+Nothing stops ${asks ? "me" : "it"} but your account there.
+  Nur dein Konto dort bremst ${asks ? "mich" : "sie"}.
 
 Connecting …
   Wird verbunden …

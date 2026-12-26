@@ -98,7 +98,7 @@ func TestModelsSpend(t *testing.T) {
 	}
 	sum := 0.0
 	for _, d := range v.ThisMonth {
-		sum += d.Agents
+		sum += d.All
 	}
 	if _, body := h.do("GET", "/v0/models/budget", "admin", nil); field(body, "spent", "all") != sum {
 		t.Errorf("the days add up to %v, the budget counts %v", sum, field(body, "spent", "all"))

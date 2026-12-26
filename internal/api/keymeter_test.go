@@ -131,7 +131,7 @@ func TestKeyBudget(t *testing.T) {
 	}
 	// ci used a model nobody knows the price of: it is named, and stops no
 	// one (E-935).
-	if fmt.Sprint(field(body, "spent", "unpriced")) != "[free]" || field(body, "spent", "all") != 0.0 {
+	if fmt.Sprint(field(body, "spent", "unpriced")) != "[free]" || field(body, "spent", "all").(float64) < 0.6 {
 		t.Errorf("unpriced: %v", body)
 	}
 	if reason, err := h.server.budgetReached(ctx, "ops", "m1"); err != nil || reason != "" {
@@ -342,4 +342,79 @@ func TestAssistantLimit(t *testing.T) {
 	if _, body := h.do("GET", "/v0/models/budget", "admin", nil); field(body, "spent", "people", "none-user") != nil {
 		t.Errorf("counted on the person's own apps: %v", field(body, "spent", "people"))
 	}
+}
+
+// One budget holds for everything that uses AI (E-1351): the agents' spend and
+// an app's add up, and once it is used up the gateway answers no app, no
+// person's own app, no assistant and no key, whatever limits of their own they
+// have left. A higher budget lets all of them go on.
+func TestTotalBudget(t *testing.T) {
+	var metrics string
+	gw := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(metrics)) }))
+	defer gw.Close()
+	serve := func(in int) {
+		metrics = fmt.Sprintf(`agentgateway_gen_ai_client_token_usage_sum{gen_ai_token_type="input",gen_ai_request_model="m1",gen_ai_response_model="m1",route="r",account="app-wiki"} %d`+"\n", in)
+	}
+	app := func(name, owner string, as *cellv1.AssistantSettings) *cellv1.App {
+		return &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.AppSpec{Owner: owner, Assistant: as, Needs: cellv1.Needs{Models: []cellv1.AppModel{{Name: "default"}}}}}
+	}
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelKeys}, Data: map[string]string{"laptop": "hash 1764000000 ann"}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}},
+		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus}, Data: map[string]string{cell.ModelsStatusKey: `{"configured":true,"model":"m1","providers":[]}`}},
+		app("wiki", "", nil), app("crm", "", nil), app("mine", "viewer-user", nil), app("assistant-none-user", "none-user", &cellv1.AssistantSettings{}),
+		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "plain"}})
+	mem := &store.Memory{}
+	h.server.ModelsMetrics, h.server.Usage = gw.URL, mem
+	ctx := context.Background()
+	var last map[series]sums
+	tick := func(when, apps, keys, own string) {
+		t.Helper()
+		next, err := h.server.meterKeys(ctx, last)
+		if err != nil {
+			t.Fatal(err)
+		}
+		last = next
+		if err := h.server.stopKeysNow(ctx); err != nil {
+			t.Fatal(err)
+		}
+		h.server.warning.Wait()
+		var cm corev1.ConfigMap
+		if err := h.kube.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.ModelKeys}, &cm); err != nil {
+			t.Fatal(err)
+		}
+		if a := cm.Annotations; a[cell.ModelAppsStopped] != apps || a[cell.ModelKeysStopped] != keys || a[cell.ModelOwnAppsAllowed] != own {
+			t.Fatalf("%s: apps stopped %q, keys stopped %q, own let in %q", when, a[cell.ModelAppsStopped], a[cell.ModelKeysStopped], a[cell.ModelOwnAppsAllowed])
+		}
+		if spent := h.server.searchSpent.Load(); spent != (apps != "") {
+			t.Errorf("%s: the search asks no provider: %v", when, spent)
+		}
+	}
+	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"currency": "USD", "monthly": 3, "ownApps": 1, "prices": map[string]any{"m1": map[string]any{"input": 1, "output": 1}}}); code != 200 {
+		t.Fatalf("set: %d %v", code, body)
+	}
+	serve(0)
+	tick("nothing spent", "", "", "assistant-none-user mine")
+	if err := mem.RecordUsage(ctx, store.Usage{Task: "t", Agent: "ops", Model: "m1", Tokens: store.Tokens{Input: 2_000_000}}); err != nil {
+		t.Fatal(err)
+	}
+	serve(500_000)
+	tick("2.5 of 3", "", "", "assistant-none-user mine")
+	if reason, err := h.server.budgetReached(ctx, "ops", "", "m1"); err != nil || reason != "" {
+		t.Errorf("an agent stops early: %q %v", reason, err)
+	}
+	serve(1_000_000)
+	tick("3 of 3", "crm wiki", "laptop", "")
+	if reason, err := h.server.budgetReached(ctx, "ops", "", "m1"); err != nil || !strings.Contains(reason, "3.00 of its 3.00 USD") {
+		t.Errorf("an agent goes on: %q %v", reason, err)
+	}
+	if _, body := h.do("GET", "/v0/me/models", "viewer", nil); field(body, "reached") != true {
+		t.Errorf("a person's own apps: %v", body)
+	}
+	if _, body := h.do("GET", "/v0/me/assistant", "none", nil); field(body, "reached") != true {
+		t.Errorf("a person's assistant: %v", body)
+	}
+	if code, body := h.do("PUT", "/v0/models/budget", "admin", map[string]any{"monthly": 10}); code != 200 {
+		t.Fatalf("raise: %d %v", code, body)
+	}
+	tick("raised", "", "", "assistant-none-user mine")
 }

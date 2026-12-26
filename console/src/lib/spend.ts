@@ -41,12 +41,12 @@ export type Month = {
   end?: number;
 };
 
-/** This month and the last of one part of the spend: the agents' or all of it. */
-export function month(s: Spend, of: "agents" | "all"): Month {
-  const sofar = running(s.thisMonth.map((d) => d[of]));
+/** This month and the last of what AI costs. */
+export function month(s: Spend): Month {
+  const sofar = running(s.thisMonth.map((d) => d.all));
   const first = s.thisMonth[0]?.day;
   const length = first ? monthDays(first, s.timeZone) : 30;
-  return { sofar, last: running(s.lastMonth.map((d) => d[of])), length, now: sofar.at(-1) ?? 0, end: projection(s.thisMonth.map((d) => d[of]), length) };
+  return { sofar, last: running(s.lastMonth.map((d) => d.all)), length, now: sofar.at(-1) ?? 0, end: projection(s.thisMonth.map((d) => d.all), length) };
 }
 
 // A budget moves in tens up to 200, in fifties up to 1000, in hundreds beyond.

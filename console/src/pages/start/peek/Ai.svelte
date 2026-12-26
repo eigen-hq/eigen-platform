@@ -10,9 +10,8 @@
 
   const s = $derived(d.spend!);
   const money = (v: number) => new Intl.NumberFormat([], { style: "currency", currency: s.currency || "EUR", maximumFractionDigits: v < 10 ? 2 : 0 }).format(v);
-  // The budget bounds the agents alone, so beside it stands what they spent.
   const budget = $derived(d.budget?.monthly || s.monthly || undefined);
-  const m = $derived(month(s, budget ? "agents" : "all"));
+  const m = $derived(month(s));
   const first = $derived(s.thisMonth[0] ? new Date(s.thisMonth[0].day) : new Date());
   const name = $derived(first.toLocaleDateString("en", { month: "long" }));
   const short = $derived(first.toLocaleDateString("en", { month: "short" }));
@@ -36,7 +35,7 @@
 
 <div class="kiw">
   <div class="kl">
-    <div class="hero"><b>{money(m.now)}</b><span>{budget ? `of ${money(budget)} for the agents in ${name}` : `in ${name}, no budget set`}</span></div>
+    <div class="hero"><b>{money(m.now)}</b><span>{budget ? `of ${money(budget)} in ${name}` : `in ${name}, no budget set`}</span></div>
     {#if by.length}
       <div class="leg">{#each by as [n, v], i}<span><i><u style:--s={Math.sqrt(v / most)} style:--c={theme.ramp(i * 0.1)}></u></i>{n}<em>{money(v)}</em></span>{/each}</div>
     {/if}

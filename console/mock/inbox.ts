@@ -108,7 +108,7 @@ function waiting(c: Cell, role: string, held: S["HeldSender"][], alerts: S["Aler
       id: `budget:2026-12:all/:${money.monthly}`, kind: "budget", title: "The AI budget for this month is used up",
       means: broke.length
         ? `Lea Vogt waits for an answer, and ${broke.length} jobs of the agents wait. With more money this goes on at once, otherwise at the start of next month. Your apps, backups and updates keep running.`
-        : "The agents answer nobody and repair nothing. With more money they go on at once, otherwise at the start of next month. Your apps, backups and updates keep running.",
+        : "The agents answer nobody and repair nothing, and your apps get no answers from AI. With more money this goes on at once, otherwise at the start of next month. Your apps, backups and updates keep running.",
       by: { kind: "operator", name: "Operator" }, at: broke[0]?.waits?.since ?? new Date(Date.now() - 3 * 3600_000).toISOString(), open: { operation: "getModelsBudget" }, actions: [act("yes", `Raise it to ${more} a month`, "setModelsBudget", {}, { monthly: money.spent.enough })],
     });
   }

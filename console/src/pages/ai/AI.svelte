@@ -100,12 +100,9 @@
   const cur = $derived(d?.budget.currency || d?.spend.currency || "USD");
   const money = (v: number) => new Intl.NumberFormat("en", { style: "currency", currency: cur, maximumFractionDigits: v !== 0 && Math.abs(v) < 10 ? 2 : 0 }).format(v);
 
-  // The month: the budget bounds the agents' part, so with a budget the
-  // picture is theirs; without one it is everything.
   const monthly = $derived(d?.budget.monthly ?? 0);
   const bounded = $derived(monthly > 0);
-  const m = $derived(d ? month(d.spend, bounded ? "agents" : "all") : null);
-  const total = $derived(d ? month(d.spend, "all") : null);
+  const m = $derived(d ? month(d.spend) : null);
   const zone = $derived(d?.spend.timeZone || "UTC");
   const dayOf = (iso: string | undefined, o: Intl.DateTimeFormatOptions) => (iso ? new Date(iso).toLocaleDateString("en", { ...o, timeZone: zone }) : "");
   const first = $derived(d?.spend.thisMonth[0]?.day);
@@ -129,9 +126,9 @@
     if (none && duty?.by) return { title: `${dutySays(duty).statement}.`, sub: duty.late ? "Until it is back, nobody looks into what goes wrong." : "It looks after your cell, on a subscription you already have." };
     if (none) return { title: "Nobody thinks for you yet.", sub: "Your agents start as soon as they have an AI model." };
     if (d.models.pending) return { title: "A new model is starting.", sub: `${pretty(d.models.model ?? "It")} is ready in about a minute.`, acting: true };
-    if (reached) return { title: "The agents' budget is used up.", sub: `They pause until ${nextName}. Your apps keep running.` };
+    if (reached) return { title: "The AI budget is used up.", sub: `Everything that uses AI pauses until ${nextName}. Your apps keep running.` };
     const pace = m.end !== undefined ? `About ${money(m.end)} by the end of ${name}.` : `Too early in ${name} to say where it ends.`;
-    return bounded ? { title: `The agents used ${money(m.now)} of ${money(monthly)}.`, sub: pace } : { title: `${money(m.now)} for AI in ${name}.`, sub: pace };
+    return bounded ? { title: `AI used ${money(m.now)} of ${money(monthly)}.`, sub: pace } : { title: `${money(m.now)} for AI in ${name}.`, sub: pace };
   });
 
   // The budget, a step at a time; nothing changes before Apply.
@@ -141,7 +138,7 @@
   let saved = $state(false);
   const shown = $derived(draft ?? monthly);
   // From none, the first step holds what this month heads for.
-  const up = () => (draft = shown ? step(shown, true) : cover(Math.max(m?.end ?? 0, m?.now ?? 0, (d?.spend.lastMonth ?? []).reduce((s, x) => s + x.agents, 0))));
+  const up = () => (draft = shown ? step(shown, true) : cover(Math.max(m?.end ?? 0, m?.now ?? 0, (d?.spend.lastMonth ?? []).reduce((s, x) => s + x.all, 0))));
   async function setBudget(set: number | { keys: Record<string, number> }) {
     // The API replaces the budget: everything else goes back as it is now.
     const b = must(await api.GET("/v0/models/budget"));
@@ -165,7 +162,7 @@
     }
   }
   const statement = $derived(
-    reached ? "The budget is used up" : !bounded ? "Nothing holds the agents" : over ? "The budget will not quite last" : nearly ? "The budget is nearly used" : m?.end !== undefined ? "The budget is enough" : "Within the budget so far",
+    reached ? "The budget is used up" : !bounded ? "Nothing limits what AI costs" : over ? "The budget will not quite last" : nearly ? "The budget is nearly used" : m?.end !== undefined ? "The budget is enough" : "Within the budget so far",
   );
   const outside = $derived((d?.models.providers ?? []).filter((p) => p.provider !== "cell"));
   // Anthropic's default address is https; another provider's says itself.
@@ -264,7 +261,7 @@
 
 {#if failed && !d}
   <Unread what="what AI costs" error={failed} onretry={reload.run} />
-{:else if !d || !head || !m || !total}
+{:else if !d || !head || !m}
   <Waiting title="Looking at your AI" />
 {:else}
   <Head title={head.title} sub={head.sub} acting={head.acting} dot={dot} about="AI">
@@ -291,7 +288,7 @@
   <div class="dh"><span class="ct"><Icon name="ai" /><h2>Where {name}'s money goes</h2></span></div>
   <div class="dwrap">
     <section class="dsec"><Fence>
-      <Money {d} all={everyone} {total} month={name} {money} onasker={openUse} onmodel={() => (deeper = "brains")} />
+      <Money {d} all={everyone} total={m} month={name} {money} onasker={openUse} onmodel={() => (deeper = "brains")} />
     </Fence></section>
   </div>
 
@@ -303,7 +300,7 @@
           <div class="ds-b"><b>{statement}</b></div>
           <div class="bud">
             <span class="bst">
-              <Stepper value={shown ? money(shown) : "No limit"} label="Budget of all agents per month" down={() => (draft = step(shown, false))} {up} min={shown <= 0} />
+              <Stepper value={shown ? money(shown) : "No limit"} label="Budget for all AI per month" down={() => (draft = step(shown, false))} {up} min={shown <= 0} />
               {#if shown}<span class="small">a month</span>{/if}
               {#if saved}<Ok text="Saved" />{/if}
             </span>
@@ -329,13 +326,13 @@
             budget={shown || undefined}
             height={190}
             says={{
-              budget: `The agents pause at ${money(shown)}`,
+              budget: `We pause at ${money(shown)}`,
               end: m.end !== undefined ? `≈ ${money(m.end)}` : "",
               last: `${lastName} ${money(m.last.at(-1) ?? 0)}`,
               first: dateOf(0),
               final: dateOf(m.length - 1),
             }}
-            label={`${bounded ? "The agents' spend" : "Spend"} in ${name}: ${money(m.now)} so far${m.end !== undefined ? `, about ${money(m.end)} at this pace` : ""}${shown ? `, budget ${money(shown)}` : ""}${m.last.length ? `, ${lastName} ${money(m.last.at(-1) ?? 0)}` : ""}.`}
+            label={`Spend in ${name}: ${money(m.now)} so far${m.end !== undefined ? `, about ${money(m.end)} at this pace` : ""}${shown ? `, budget ${money(shown)}` : ""}${m.last.length ? `, ${lastName} ${money(m.last.at(-1) ?? 0)}` : ""}.`}
           />
         </div>
       </div>

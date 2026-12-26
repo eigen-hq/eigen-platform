@@ -95,8 +95,8 @@ func TestFinalDeeds(t *testing.T) {
 		op, path, query, body, want string
 	}
 	calls := []call{
-		{op: "setModelsBudget", body: `{"monthly":5000}`, want: "Let the agents spend up to 5,000 USD a month. Until now it was 50 USD."},
-		{op: "setModelsBudget", body: `{"monthly":0}`, want: "Let the agents spend without a limit. Until now it was 50 USD."},
+		{op: "setModelsBudget", body: `{"monthly":5000}`, want: "Let all AI together spend up to 5,000 USD a month. Until now it was 50 USD."},
+		{op: "setModelsBudget", body: `{"monthly":0}`, want: "Let all AI together spend without a limit. Until now it was 50 USD."},
 		{op: "setModelsBudget", body: `{"agents":{"ops":20.5},"ownApps":5}`, want: "Let the Ops agent spend up to 20.50 USD a month. Until now there was no limit. Let the apps each person makes for themselves use AI for up to 5 USD a month. Until now they could not."},
 		{op: "setModelsBudget", body: `{"departments":{"sales":30},"apps":{"notes":3}}`, want: "Let the agents working for Sales spend up to 30 USD a month. Until now there was no limit. Let Notes spend up to 3 USD a month. Until now there was no limit."},
 		{op: "setModelsBudget", body: `{"monthly":50}`, want: "Leave the budget for AI as it is. Nothing changes."},

@@ -2292,12 +2292,12 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return c.modelPrices;
     case "GET models/spend": {
       // Made-up spend per day, scaled so this month adds up to what the
-      // budget says the agents spent, and all of it to everyone's spend.
+      // budget says everyone spent, and the agents' part to theirs.
       const now = new Date();
       const sp = c.modelsBudget.spent, sum = (o: Record<string, number>) => Object.values(o).reduce((s, v) => s + v, 0);
       const shape = (i: number) => 1 + ((i * 7) % 5) * 0.3;
       const raw = Array.from({ length: now.getUTCDate() }, (_, i) => shape(i)).reduce((s, v) => s + v, 0);
-      const agents = sp.all / raw, all = (sp.all + sum(sp.keys) + sum(sp.apps) + sum(sp.people) + sp.knowledge + others.reduce((s, o) => s + o.spent, 0)) / raw;
+      const agents = sum(sp.agents) / raw, all = sp.all / raw;
       const days = (month: number, n: number) =>
         Array.from({ length: n }, (_, i) => ({ day: new Date(Date.UTC(now.getUTCFullYear(), month, i + 1)).toISOString().slice(0, 10), agents: +(shape(i) * agents).toFixed(2), all: +(shape(i) * all).toFixed(2) }));
       const thisMonth = days(now.getUTCMonth(), now.getUTCDate());
