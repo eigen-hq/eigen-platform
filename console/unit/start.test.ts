@@ -71,6 +71,9 @@ test("an AI provider that refuses is an admin's to solve, and says what waits (E
   const d = { apps: [], changes: [], spend: { thisMonth: [], currency: "EUR" }, findings: { problems: [], warnings: [], all: [f] } } as unknown as Data;
   assert.deepEqual(waits(d, true).map((w) => [w.question, w.sub, w.href]), [["The AI provider anthropic refuses the cell", "It has no credit left. The agents wait.", "/ai"]]);
   assert.deepEqual(waits(d, false), []);
+  // The API says it in the person's language.
+  const de = { ...d, findings: { problems: [], warnings: [], all: [{ ...f, detail: "Das Guthaben ist leer. Die Agenten warten. Das hilft: Lade dort Guthaben auf." }] } } as unknown as Data;
+  assert.equal(waits(de, true)[0]!.sub, "Das Guthaben ist leer. Die Agenten warten.");
   const tile = tiles(d, noMark).find((t) => t.key === "ai")!;
   assert.deepEqual([tile.state, tile.caption], ["bad", "The AI provider anthropic refuses the cell"]);
 });

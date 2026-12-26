@@ -294,7 +294,7 @@ export function waits(d: Data, admin: boolean): Wait[] {
   })) : [];
   // An AI provider that refuses (E-1055): the agents' work waits for it, and none of them can end that.
   const refuses = admin ? (d.findings?.all ?? []).filter((f) => f.id.startsWith("models/")).map((f): Wait => ({
-    key: f.id, lead: { icon: "ai" }, head: "The brain of your agents", question: what(f), sub: (f.detail ?? "").split(" What to do:")[0]!, href: "/ai", go: "See what to do", soon: true,
+    key: f.id, lead: { icon: "ai" }, head: "The brain of your agents", question: what(f), sub: (f.detail ?? "").split(/ (?:What to do|Das hilft):/)[0]!, href: "/ai", go: "See what to do", soon: true,
   })) : [];
   // Own changes that do not fit a new version (E-497).
   const misfit = d.apps.filter((a) => a.adapted && misfits(a.adapted.state)).map((a): Wait => ({
