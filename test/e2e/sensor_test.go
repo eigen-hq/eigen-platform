@@ -54,15 +54,17 @@ while True:
 
 // A program that is no shell and starts on a connection, without a dup: what
 // is left of a break-in through a server's own port (E-1500).
-const sensorSpawn = `import os, socket, time
+const sensorSpawn = `import ctypes, os, socket, time
 s = socket.socket(); s.bind(("127.0.0.1", 4444)); s.listen(8)
 time.sleep(20)
 while True:
     pid = os.fork()
     if pid == 0:
         os.close(0)
-        c = socket.create_connection(("127.0.0.1", 4444))
-        os.set_inheritable(c.fileno(), True)
+        # As C opens it: Python's own closes when a program starts, and Falco
+        # does not see that taken back.
+        c = socket.socket(fileno=ctypes.CDLL(None).socket(2, 1, 0))
+        c.connect(("127.0.0.1", 4444))
         os.execv("/bin/busybox", ["busybox", "sleep", "1"])
     os.waitpid(pid, 0)
     s.accept()[0].close()
