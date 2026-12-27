@@ -380,15 +380,23 @@ func issued(t *testing.T, app, host string) {
 	t.Helper()
 	var cert *unstructured.Unstructured
 	eventually(t, func() (err error) {
-		if cert, err = get(context.Background(), gvkCertificate, "app-"+app, app+"-tls"); err != nil {
-			return err
-		}
-		if names, _, _ := unstructured.NestedStringSlice(cert.Object, "spec", "dnsNames"); len(names) != 1 || names[0] != host {
-			return fmt.Errorf("certificate for %v, want %s", names, host)
-		}
-		return nil
+		cert, err = certificateOf(app, host)
+		return err
 	})
 	setReady(t, cert)
+}
+
+// certificateOf is the certificate the operator asked for, once it is for this
+// host alone.
+func certificateOf(app, host string) (*unstructured.Unstructured, error) {
+	cert, err := get(context.Background(), gvkCertificate, "app-"+app, app+"-tls")
+	if err != nil {
+		return nil, err
+	}
+	if names, _, _ := unstructured.NestedStringSlice(cert.Object, "spec", "dnsNames"); len(names) != 1 || names[0] != host {
+		return nil, fmt.Errorf("certificate for %v, want %s", names, host)
+	}
+	return cert, nil
 }
 
 // source returns the chart source the app's HelmRelease points to.
@@ -695,8 +703,12 @@ func TestImageAppLifecycle(t *testing.T) {
 		}
 		return nil
 	})
+	rollsOut(t, "notes", func() error { // rendered env changed: new rollout, and the certificate after it
+		_, err := certificateOf("notes", "notes2.cell.localhost")
+		return err
+	})
 	issued(t, "notes", "notes2.cell.localhost")
-	rollsOut(t, "notes", func() error { // rendered env changed: new rollout
+	rollsOut(t, "notes", func() error {
 		_ = k8s.Get(ctx, client.ObjectKey{Name: "notes"}, ready)
 		if !apimeta.IsStatusConditionTrue(ready.Status.Conditions, "Ready") || ready.Status.URL != "https://notes2.cell.localhost" {
 			return fmt.Errorf("not ready after reissue: %+v", ready.Status)
