@@ -681,6 +681,23 @@ func TestMoveWithoutAnAppForFiles(t *testing.T) {
 	reads("copy", "Everything but the files is here", still+". They follow by themselves once Notes runs.", "")
 	gone()
 
+	// It runs, and not one file is in it yet: also between two looks of the
+	// platform nobody reads that everything is here. The next look takes it.
+	comes(cellv1.PhaseReady)
+	v = reads("copy", "Everything but the files is here", still, "")
+	if p := personIn(v, "anna.berger@nordlicht.example"); p["state"] != "waiting" || p["says"] != "The mail is here. The files wait for Notes." {
+		t.Error(p["state"], p["says"])
+	}
+	m.later(5 * time.Second)
+	if v := m.stage("copy"); v["here"] != nil || v["filesThere"] != nil || !strings.HasSuffix(v["says"].(string), "% is here") {
+		t.Error("it waits a minute before it takes the app:", v["here"], v["filesThere"], v["says"])
+	}
+	if e := errandOf(m.ask(""), "anna.berger@nordlicht.example"); e["files"] != "/dav/anna.berger" {
+		t.Error("her files do not come:", e)
+	}
+	gone()
+	m.later(time.Minute)
+
 	// They switch without the files. The entries for the mail come first, then the app.
 	m.dns["mail._domainkey.nordlicht.example"] = []string{"v=DKIM1; k=rsa; p=KEY"}
 	m.later(2 * time.Minute)

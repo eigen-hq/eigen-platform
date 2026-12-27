@@ -640,13 +640,15 @@ func (s *Server) lookDomain(ctx context.Context, v *switchRun, o *ownMail) error
 }
 
 // readyFiles finds the app that keeps files, gives it the room for them, and
-// each team's files somebody who keeps them.
+// each team's files somebody who keeps them. Files without one go into the
+// first that runs as soon as it does.
 func (s *Server) readyFiles(ctx context.Context, v *switchRun) error {
-	if !s.soon("files", switchAgain) {
+	due := s.soon("files", switchAgain)
+	if !due && !v.filesThere() {
 		return nil
 	}
 	app, dav, err := s.filesApp(ctx, v.App)
-	if err != nil {
+	if err != nil || app == nil && !due {
 		return err
 	}
 	name := ""
