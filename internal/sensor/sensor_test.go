@@ -78,29 +78,36 @@ func TestFromFalco(t *testing.T) {
 	// Who may be a server at its work: a program of the image that runs
 	// nothing it is told, by any of its names (E-1500).
 	for _, c := range []struct {
-		name, exe, cmd string
-		added, want    bool
+		name, exe, called, args string
+		added, want             bool
 	}{
-		{"httpd", "/bin/httpd", "httpd -f -p 8080 -h /www", false, true},
-		{"httpd", "/bin/busybox", "httpd -f", false, true},
-		{"busybox", "/bin/busybox", "busybox httpd -f", false, true},
-		{"httpd", "/tmp/httpd", "httpd -f", true, false},
-		{"busybox", "/bin/busybox", "busybox nc -lp 8080 -e x", false, false},
-		{"nc", "/bin/busybox", "nc -lp 8080", false, false},
-		{"httpd", "/usr/bin/python3.13", "httpd", false, false},
-		{"bash", "/bin/bash", "-bash", false, false},
-		{"sh", "/bin/busybox", "sh", false, false},
+		{"httpd", "/bin/httpd", "httpd", "-f -p 8080 -h /www", false, true},
+		{"httpd", "/bin/busybox", "httpd", "-f", false, true},
+		{"busybox", "/bin/busybox", "busybox", "httpd -f", false, true},
+		{"nginx", "/usr/sbin/nginx", "nginx: worker process", "", false, true},
+		{"httpd", "/tmp/httpd", "httpd", "-f", true, false},
+		{"busybox", "/bin/busybox", "busybox", "nc -lp 8080 -e x", false, false},
+		{"nc", "/bin/busybox", "nc", "-lp 8080", false, false},
+		{"httpd", "/usr/bin/python3.13", "httpd", "", false, false},
+		{"bash", "/bin/bash", "-bash", "", false, false},
+		{"busybox x", "/bin/busybox", "/tmp/busybox x", "sh", false, false},
+		{"x", "/bin/busybox", "sh", "", false, false},
+		{"x", "/lib64/ld-linux-x86-64.so.2", "x", "--argv0 x /bin/bash", false, false},
 	} {
-		e.Fields = map[string]any{"container.id": "abc", "proc.name": c.name, "proc.exepath": c.exe, "proc.cmdline": c.cmd,
-			"proc.is_exe_upper_layer": c.added, "proc.is_exe_from_memfd": false, "fd.name": "10.42.0.1:40000->10.42.0.5:8080"}
+		e.Fields = map[string]any{"container.id": "abc", "proc.name": c.name, "proc.exepath": c.exe, "proc.exe": c.called, "proc.args": c.args,
+			"proc.cmdline": c.name + " " + c.args, "proc.is_exe_upper_layer": c.added, "proc.is_exe_from_memfd": false, "fd.name": "10.42.0.1:40000->10.42.0.5:8080"}
 		if h, _ := FromFalco(e); h.Answers != c.want || h.Connection != "10.42.0.5:8080" {
-			t.Errorf("%s: %+v", c.cmd, h)
+			t.Errorf("%s %s: %+v", c.name, c.args, h)
 		}
 	}
-	delete(e.Fields, "proc.is_exe_upper_layer")
-	e.Fields["proc.name"], e.Fields["proc.exepath"], e.Fields["proc.cmdline"] = "httpd", "/bin/httpd", "httpd"
-	if h, _ := FromFalco(e); h.Answers {
-		t.Error("answers, though nobody knows whether the program came with the image")
+	e.Fields["proc.name"], e.Fields["proc.exepath"], e.Fields["proc.exe"], e.Fields["proc.args"] = "httpd", "/bin/httpd", "httpd", "-f"
+	for _, k := range []string{"proc.is_exe_upper_layer", "proc.exe"} {
+		was := e.Fields[k]
+		delete(e.Fields, k)
+		if h, _ := FromFalco(e); h.Answers {
+			t.Errorf("answers, though %s is not known", k)
+		}
+		e.Fields[k] = was
 	}
 	if _, ok := FromFalco(falcoEvent{Tags: []string{"other"}, Fields: e.Fields}); ok {
 		t.Error("an alert without a rule of ours")

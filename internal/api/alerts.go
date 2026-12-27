@@ -122,17 +122,38 @@ func (s *Server) recordHit(ctx context.Context, h sensor.Hit, allowed cell.Allow
 	if err := s.Kube.List(ctx, &alerts, client.MatchingLabels{cellv1.LabelApp: app.Name}); err != nil {
 		return err
 	}
-	var open *cellv1.Alert
+	var open, same, judged *cellv1.Alert
 	kept := 0 // of this install of the app
+	newer := func(have, a *cellv1.Alert) bool {
+		return have == nil || have.CreationTimestamp.Before(&a.CreationTimestamp)
+	}
 	for i := range alerts.Items {
 		a := &alerts.Items[i]
 		if a.Spec.AppUID == string(app.UID) {
 			kept++
 		}
-		if a.Labels[labelAlertKey] == key && a.Spec.AppUID == string(app.UID) && !s.closed(ctx, a, app) &&
-			(open == nil || open.CreationTimestamp.Before(&a.CreationTimestamp)) {
-			open = a
+		if a.Labels[labelAlertKey] == key && a.Spec.AppUID == string(app.UID) && !s.closed(ctx, a, app) {
+			switch {
+			case a.Spec.Program == cut(h.Program, 1024) && a.Spec.Connection == cut(h.Connection, 256):
+				if newer(same, a) {
+					same = a
+				}
+			case a.Status.Verdict == cellv1.VerdictHarmless && a.Status.Decided == nil:
+				if newer(judged, a) {
+					judged = a
+				}
+			case newer(open, a):
+				open = a
+			}
 		}
+	}
+	// What the agent found harmless covers what it looked at: another program
+	// or another end of the connection is looked at anew (E-1500).
+	if same != nil {
+		open = same
+	}
+	if open == nil && kept >= maxAlerts {
+		open = judged
 	}
 	at := metav1.NewTime(cmp.Or(h.At, s.now()).UTC())
 	if open != nil {
@@ -179,7 +200,8 @@ func visits(pod *corev1.Pod, addr string) bool {
 	if err != nil {
 		return false
 	}
-	own := slices.ContainsFunc(pod.Status.PodIPs, func(p corev1.PodIP) bool { return p.IP == ip.Unmap().String() })
+	// A check from inside the container asks the loopback.
+	own := ip.Unmap().IsLoopback() || slices.ContainsFunc(pod.Status.PodIPs, func(p corev1.PodIP) bool { return p.IP == ip.Unmap().String() })
 	return own && slices.ContainsFunc(pod.Spec.Containers, func(c corev1.Container) bool {
 		return slices.ContainsFunc(c.Ports, func(p corev1.ContainerPort) bool { return fmt.Sprint(p.ContainerPort) == addr[i+1:] })
 	})

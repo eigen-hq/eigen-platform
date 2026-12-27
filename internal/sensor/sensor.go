@@ -75,7 +75,7 @@ var (
 )
 
 // Lists are the lists by their name in the Falco rules.
-var Lists = map[string][]string{"cell_shells": shells, "cell_interpreters": interpreters, "cell_miners": miners, "cell_secret_files": secretFiles, "cell_login_tools": loginTools}
+var Lists = map[string][]string{"cell_shells": shells, "cell_miners": miners, "cell_secret_files": secretFiles, "cell_login_tools": loginTools}
 
 // Socket is where the sandboxes report: node.sh points runsc there.
 const Socket = "/run/cell-sensor/gvisor.sock"
@@ -104,6 +104,9 @@ func takesCommands(names ...string) bool {
 	return slices.ContainsFunc(names, func(n string) bool {
 		n = strings.TrimPrefix(path.Base(n), "-") // a login shell
 		plain := strings.TrimRight(n, "0123456789.")
+		if strings.HasPrefix(n, "ld-") || strings.HasPrefix(n, "ld.") {
+			return true // the loader runs any program
+		}
 		for _, l := range [][]string{shells, interpreters, handlers} {
 			if slices.Contains(l, n) || slices.Contains(l, plain) {
 				return true

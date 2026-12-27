@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -185,11 +186,31 @@ func (r *AlertReconciler) tell(ctx context.Context, app *cellv1.App, a *cellv1.A
 			cr = nil
 		}
 	}
-	at, err := tell(ctx, r.Client, r.Send, r.Recipients, alertMail(app, a, cr, cfg), r.now())
+	mistaken, err := r.allHarmless(ctx, a)
+	if err != nil {
+		return false, err
+	}
+	at, err := tell(ctx, r.Client, r.Send, r.Recipients, alertMail(app, a, cr, cfg, mistaken), r.now())
 	return at != "", err
 }
 
-func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg cell.Config) cell.Letter {
+// allHarmless says whether the agent found all harmless that a's cut stands for.
+func (r *AlertReconciler) allHarmless(ctx context.Context, a *cellv1.Alert) (bool, error) {
+	if a.Status.Cut == "" || a.Status.Verdict != cellv1.VerdictHarmless {
+		return false, nil
+	}
+	var l cellv1.AlertList
+	if err := r.Reader.List(ctx, &l); err != nil {
+		return false, err
+	}
+	return !slices.ContainsFunc(l.Items, func(o cellv1.Alert) bool {
+		return o.Name != a.Name && o.Status.Cut == a.Status.Cut && o.Status.Verdict != cellv1.VerdictHarmless
+	}), nil
+}
+
+// alertMail is the message; mistaken says that nothing the app was cut off
+// for is an attack.
+func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg cell.Config, mistaken bool) cell.Letter {
 	title := cmp.Or(app.Spec.Title, app.Name)
 	rule := cell.RuleText(a.Spec.Rule)
 	l := cell.Letter{See: "Look at it and decide", Link: fmt.Sprintf("https://%s/malware/%s", cfg.Host("console"), a.Name), Raw: cell.AlertSeen(a), Domain: cfg.Domain}
@@ -199,7 +220,7 @@ func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg c
 		l.Subject = title + " " + rule.Short + " and still runs: please act now"
 		did = "The cell tried to cut the app off and could not, so it still runs. Please remove it now, or let someone who knows it look at it right away."
 		l.Raw += "Why it could not be cut off: " + cr.Status.Message
-	case a.Status.Cut != "" && a.Status.Verdict == cellv1.VerdictHarmless:
+	case mistaken:
 		return falseAlarm(l, title, a)
 	case a.Status.Cut != "":
 		l.Subject = title + " is cut off: it " + rule.Short

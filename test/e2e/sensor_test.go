@@ -52,6 +52,22 @@ while True:
     time.sleep(30)
 `
 
+// A program that is no shell and starts on a connection, without a dup: what
+// is left of a break-in through a server's own port (E-1500).
+const sensorSpawn = `import os, socket, time
+s = socket.socket(); s.bind(("127.0.0.1", 4444)); s.listen(8)
+while True:
+    pid = os.fork()
+    if pid == 0:
+        os.close(0)
+        c = socket.create_connection(("127.0.0.1", 4444))
+        os.set_inheritable(c.fileno(), True)
+        os.execv("/bin/busybox", ["busybox", "sleep", "1"])
+    os.waitpid(pid, 0)
+    s.accept()[0].close()
+    time.sleep(30)
+`
+
 // What many apps do for their work: a command line for a job.
 const sensorGood = `import subprocess, time
 while True:
@@ -76,7 +92,7 @@ spec:
 // TestSensor: the sensor cuts off an app that mines, hands a command line
 // to a connection and reads the password file, Ops gets each alert, and an
 // app that starts a command line for its work keeps running (E-515 to
-// E-518). A small web server is none of it (E-1500). It installs three own apps of its own and removes them after.
+// E-518). A small web server is none of it (E-1500). It installs four own apps of its own and removes them after.
 func TestSensor(t *testing.T) {
 	notInWorld(t, "the sensor watches a machine's kernel")
 	r := newDeployRun(t)
@@ -85,9 +101,10 @@ func TestSensor(t *testing.T) {
 	if w, m := field(s, "watched"), field(s, "machines"); w != m || w == float64(0) {
 		t.Fatalf("the sensor runs on %v of %v machines", w, m)
 	}
+	spawn := deployPrefix() + "probe-spawn"
 	bad, good, server := deployPrefix()+"probe-bad", deployPrefix()+"probe-good", deployPrefix()+"probe-web"
 	// The server first: its health checks go on while the others are tried.
-	for _, x := range [][2]string{{server, sensorServer}, {bad, sensorApp(sensorBad)}, {good, sensorApp(sensorGood)}} {
+	for _, x := range [][2]string{{server, sensorServer}, {bad, sensorApp(sensorBad)}, {spawn, sensorApp(sensorSpawn)}, {good, sensorApp(sensorGood)}} {
 		app := x[0]
 		name := a.deploy(t, map[string]any{"kind": "manifest", "text": x[1]})
 		a.waitDeploy(t, name, "Understood", 3*time.Minute)
@@ -126,6 +143,13 @@ func TestSensor(t *testing.T) {
 	if field(cr, "approval", "by") != "policy:sensor" {
 		t.Errorf("the cut: %v", cr)
 	}
+
+	waitFor(t, 3*time.Minute, func() error {
+		if got := alerts(spawn)["reverse-shell"]; got == nil || field(got, "program") != "/bin/busybox" {
+			return fmt.Errorf("no alert of the program that %s starts on a connection: %v", spawn, got)
+		}
+		return nil
+	})
 
 	// The good app's command line is an alert for Ops, not a cut.
 	waitFor(t, 3*time.Minute, func() error {

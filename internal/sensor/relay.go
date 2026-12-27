@@ -212,10 +212,12 @@ func FromFalco(e falcoEvent) (Hit, bool) {
 		_, peer, _ := strings.Cut(str("fd.name"), "->")
 		h.Connection = peer
 		// By every name it has: a link or a new name in the process list
-		// hides none. BusyBox names what it is in its first or second word.
-		names := append(strings.Fields(h.Command), "", "")[:2]
-		h.Answers = peer != "" && h.Program != "" && !yes("proc.is_exe_upper_layer") && !yes("proc.is_exe_from_memfd") &&
-			!takesCommands(append(names, str("proc.name"), h.Program)...)
+		// hides none. BusyBox says what it is by how it was called or in its
+		// first argument.
+		first, _, _ := strings.Cut(strings.TrimSpace(str("proc.args")), " ")
+		called := str("proc.exe")
+		h.Answers = peer != "" && called != "" && str("proc.exepath") != "" && !yes("proc.is_exe_upper_layer") && !yes("proc.is_exe_from_memfd") &&
+			!takesCommands(str("proc.name"), str("proc.exepath"), called, first)
 	case RuleFanOut:
 		h.Connection = str("fd.sip")
 	}

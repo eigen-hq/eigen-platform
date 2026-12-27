@@ -209,6 +209,7 @@ func TestSensorVisitor(t *testing.T) {
 		"a mapped address":          {hit("/bin/httpd", "::ffff:10.42.1.167:8080", true), 0},
 		"another port of the app":   {hit("/bin/httpd", "10.42.1.167:4444", true), 1},
 		"someone outside":           {hit("/bin/httpd", "203.0.113.7:8080", true), 1},
+		"a check from inside":       {hit("/bin/httpd", "127.0.0.1:8080", true), 0},
 		"a connection to itself":    {hit("/bin/httpd", "127.0.0.1:4444", true), 1},
 		"runs what it is told":      {hit("/usr/bin/python3", "10.42.1.167:8080", false), 1},
 		"a shell, no address known": {hit("/bin/sh", "", false), 1},
@@ -226,6 +227,23 @@ func TestSensorVisitor(t *testing.T) {
 		var l cellv1.AlertList
 		if err := h.kube.List(context.Background(), &l); err != nil || len(l.Items) != c.want {
 			t.Errorf("%s: %v, %d alerts, want %d", name, err, len(l.Items), c.want)
+		}
+		if name != "another port of the app" {
+			continue
+		}
+		// The agent found it harmless: the same again counts up, a shell to
+		// someone outside is an alert of its own.
+		l.Items[0].Status.Verdict = cellv1.VerdictHarmless
+		if err := h.kube.Status().Update(context.Background(), &l.Items[0]); err != nil {
+			t.Fatal(err)
+		}
+		shell := hit("/bin/sh", "203.0.113.7:4444", false)
+		shell.At = time.Now().Add(time.Minute)
+		for _, again := range []sensor.Hit{c.hit, shell, shell, c.hit} {
+			h.do("POST", "/v0/sensor/hits", "sensor-key", []sensor.Hit{again})
+		}
+		if err := h.kube.List(context.Background(), &l); err != nil || len(l.Items) != 2 || l.Items[0].Status.Count+l.Items[1].Status.Count != 5 {
+			t.Errorf("after the all-clear: %v %+v", err, l.Items)
 		}
 	}
 }

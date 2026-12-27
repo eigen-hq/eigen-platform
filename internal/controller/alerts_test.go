@@ -92,11 +92,25 @@ func TestAlertReconciler(t *testing.T) {
 		t.Fatalf("mails %q", mails)
 	}
 
-	// A false alarm says so first, with the one step that is left (E-1500).
+	// A false alarm says so first, with the one step that is left, unless
+	// something else behind the same cut is none (E-1500).
 	rs.Status.Verdict, rs.Status.Reason = cellv1.VerdictHarmless, "It is a small web server."
-	if l := alertMail(app("shop"), &rs, nil, cell.Config{Domain: "cell.example.com"}); l.Subject != "Shop is stopped, most likely for no reason" ||
-		!strings.Contains(l.Say[0], "It is a small web server.") || strings.Contains(strings.Join(l.Say, " "), "run any command") {
-		t.Errorf("a false alarm: %+v", l)
+	for _, want := range []bool{true, false} {
+		if !want {
+			other := alert("shop-secrets", "shop", "secrets", now)
+			other.Status.Cut, other.Status.Verdict = rs.Status.Cut, cellv1.VerdictMalicious
+			if err := c.Create(ctx, other); err != nil {
+				t.Fatal(err)
+			}
+			if err := c.Status().Update(ctx, other); err != nil {
+				t.Fatal(err)
+			}
+		}
+		mistaken, err := r.allHarmless(ctx, &rs)
+		l := alertMail(app("shop"), &rs, nil, cell.Config{Domain: "cell.example.com"}, mistaken)
+		if err != nil || (l.Subject == "Shop is stopped, most likely for no reason") != want || strings.Contains(strings.Join(l.Say, " "), "run any command") == want {
+			t.Errorf("a false alarm %v: %v %+v", want, err, l)
+		}
 	}
 
 	// A shell: no cut, no mail, until Ops is unsure.

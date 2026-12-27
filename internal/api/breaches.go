@@ -557,7 +557,7 @@ func (s *Server) attackBreaches(ctx context.Context, byKey map[string]*store.Bre
 	}
 	// One attack sets off several rules, and all of them stand behind one cut:
 	// that is the case, and it was none only once each of them was harmless.
-	views, attack, sure := make([]alertView, len(alerts.Items)), map[string]bool{}, map[string]bool{}
+	views, attack, sure := make([]alertView, len(alerts.Items)), map[string]bool{}, make([]bool, len(alerts.Items))
 	for i := range alerts.Items {
 		al := &alerts.Items[i]
 		v := viewAlert(al, byName[al.Spec.App], allowed, applied, left)
@@ -569,19 +569,27 @@ func (s *Server) attackBreaches(ctx context.Context, byKey map[string]*store.Bre
 			if al.Status.FirstAt != nil {
 				first = al.Status.FirstAt.Time
 			}
-			if al.Status.Verdict != cellv1.VerdictHarmless && (al.Status.Verdict != "" || now.Sub(first) >= cell.AlertWait) {
-				sure[al.Status.Cut] = true
+			judged, age := al.Status.Verdict != "", now.Sub(first)
+			switch v.State {
+			case "cut":
+				sure[i] = judged || age >= cell.AlertWait
+			case "left", "removed":
+				// Removing the app takes nothing back that got out before.
+				sure[i] = age < breachTime && (judged || age >= cell.AlertWait)
+			case "back":
+				sure[i] = age < breachTime && judged
 			}
+			sure[i] = sure[i] && al.Status.Verdict != cellv1.VerdictHarmless
 		}
 	}
-	for _, v := range views {
+	for i, v := range views {
 		if v.Cut == "" {
 			continue
 		}
 		key := "cut/" + v.Cut
 		was := byKey[key]
 		switch {
-		case was == nil && v.State == "cut" && sure[v.Cut]:
+		case was == nil && sure[i]:
 			if slices.ContainsFunc(slices.Collect(maps.Values(byKey)), func(b *store.Breach) bool {
 				return b.Kind == breachAttack && b.App == v.App && b.State == store.BreachOpen
 			}) {
