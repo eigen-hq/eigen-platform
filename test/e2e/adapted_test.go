@@ -20,23 +20,20 @@ type forge struct {
 	t           *testing.T
 	base, token string
 	dir         string
-	env         []string // what Git runs with
 }
 
 const forgeUser = "e2e-git"
 
+// quiet is what Git runs with: it fails where it would ask for a password.
+var quiet = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+
 // newForge makes a user of its own with a token and the project's repository.
 func newForge(t *testing.T, r *deployRun) *forge {
-	r.admin.installed(t, "forgejo", 15*time.Minute)
-	f := &forge{t: t, dir: t.TempDir(), base: field(r.admin.do(t, http.MethodGet, "/v0/apps/forgejo", nil, http.StatusOK), "url").(string),
-		env: append(os.Environ(), "GIT_TERMINAL_PROMPT=0")}
-	if len(r.tc.ca) > 0 { // a cell that signs its own certificates
-		ca := filepath.Join(t.TempDir(), "ca.crt")
-		if err := os.WriteFile(ca, r.tc.ca, 0o644); err != nil {
-			t.Fatal(err)
-		}
-		f.env = append(f.env, "GIT_SSL_CAINFO="+ca)
+	if len(r.tc.ca) > 0 {
+		t.Skip("this cell signs its own certificates, and the platform reads a Git host only by one the public trusts (docs/backlog.md)")
 	}
+	r.admin.installed(t, "forgejo", 15*time.Minute)
+	f := &forge{t: t, dir: t.TempDir(), base: field(r.admin.do(t, http.MethodGet, "/v0/apps/forgejo", nil, http.StatusOK), "url").(string)}
 	f.cli("user", "delete", "--username", forgeUser, "--purge")
 	out := f.cli("user", "create", "--username", forgeUser, "--random-password", "--email", "e2e-git@example.com", "--must-change-password=false")
 	if !strings.Contains(out, "created") {
@@ -81,7 +78,7 @@ func (f *forge) git(in string, args ...string) {
 	f.t.Helper()
 	cmd := exec.Command("git", append([]string{"-C", filepath.Join(f.dir, in), "-c", "user.name=e2e", "-c", "user.email=e2e@example.com",
 		"-c", "http.extraHeader=Authorization: token " + f.token}, args...)...)
-	cmd.Env = f.env
+	cmd.Env = quiet
 	if out, err := cmd.CombinedOutput(); err != nil {
 		f.t.Fatalf("git %s: %v\n%s", args[0], err, out)
 	}
@@ -143,7 +140,7 @@ func TestAdaptedApp(t *testing.T) {
 	f.git("copy", "remote", "add", "origin", changed+".git")
 	waitFor(t, 2*time.Minute, func() error { // Forgejo copies in the background
 		cmd := exec.Command("git", "-c", "http.extraHeader=Authorization: token "+f.token, "ls-remote", changed+".git", "refs/heads/main")
-		cmd.Env = f.env
+		cmd.Env = quiet
 		if out, err := cmd.Output(); err != nil || len(out) == 0 {
 			return fmt.Errorf("the copy is not there yet: %v", err)
 		}

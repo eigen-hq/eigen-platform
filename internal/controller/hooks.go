@@ -14,7 +14,6 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/util/httpstream"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
@@ -53,16 +52,16 @@ type Exec func(ctx context.Context, ns, pod, container string, command []string)
 // answer, or the container is on its way out.
 type unreached struct{ error }
 
-// upgrader notes whether the connection to the container came about.
-type upgrader struct {
-	spdy.Upgrader
-	reached bool
+// podWay is the way to a container; it notes whether the connection came about.
+type podWay struct {
+	http.RoundTripper
+	open bool
 }
 
-func (u *upgrader) NewConnection(resp *http.Response) (httpstream.Connection, error) {
-	conn, err := u.Upgrader.NewConnection(resp)
-	u.reached = err == nil
-	return conn, err
+func (w *podWay) RoundTrip(req *http.Request) (*http.Response, error) {
+	res, err := w.RoundTripper.RoundTrip(req)
+	w.open = err == nil && res.StatusCode == http.StatusSwitchingProtocols
+	return res, err
 }
 
 // PodExec is Exec through the Kubernetes API (pods/exec, as kubectl exec):
@@ -119,12 +118,12 @@ func podRun(cfg *rest.Config, stderr bool) (RunInput, error) {
 	return func(ctx context.Context, ns, pod, container string, command []string, input string, limit int64) ([]byte, error) {
 		req := cs.CoreV1().RESTClient().Post().Resource("pods").Namespace(ns).Name(pod).SubResource("exec").
 			VersionedParams(&corev1.PodExecOptions{Container: container, Command: command, Stdin: input != "", Stdout: true, Stderr: true}, scheme.ParameterCodec)
-		transport, spdyUpgrader, err := spdy.RoundTripperFor(cfg)
+		transport, upgrader, err := spdy.RoundTripperFor(cfg)
 		if err != nil {
 			return nil, err
 		}
-		up := &upgrader{Upgrader: spdyUpgrader}
-		ex, err := remotecommand.NewSPDYExecutorForTransports(transport, up, http.MethodPost, req.URL())
+		there := &podWay{RoundTripper: transport}
+		ex, err := remotecommand.NewSPDYExecutorForTransports(there, upgrader, http.MethodPost, req.URL())
 		if err != nil {
 			return nil, err
 		}
@@ -137,7 +136,7 @@ func podRun(cfg *rest.Config, stderr bool) (RunInput, error) {
 		if input != "" {
 			o.Stdin = strings.NewReader(input)
 		}
-		if err = ex.StreamWithContext(ctx, o); err != nil && !up.reached {
+		if err = ex.StreamWithContext(ctx, o); err != nil && !there.open {
 			err = unreached{err}
 		}
 		return out.buf, err
