@@ -52,6 +52,25 @@ while True:
     time.sleep(30)
 `
 
+// A program that is no shell and starts on a connection, without a dup: what
+// is left of a break-in through a server's own port (E-1500).
+const sensorSpawn = `import ctypes, os, socket, time
+s = socket.socket(); s.bind(("127.0.0.1", 4444)); s.listen(8)
+time.sleep(20)
+while True:
+    pid = os.fork()
+    if pid == 0:
+        os.close(0)
+        # As C opens it: Python's own closes when a program starts, and Falco
+        # does not see that taken back.
+        c = socket.socket(fileno=ctypes.CDLL(None).socket(2, 1, 0))
+        c.connect(("127.0.0.1", 4444))
+        os.execv("/bin/busybox", ["busybox", "sleep", "1"])
+    os.waitpid(pid, 0)
+    s.accept()[0].close()
+    time.sleep(30)
+`
+
 // What many apps do for their work: a command line for a job.
 const sensorGood = `import subprocess, time
 while True:
@@ -59,10 +78,24 @@ while True:
     time.sleep(30)
 `
 
+// A small web server that puts each visitor's connection in place of its
+// input and output, as inetd did: its work, and no reverse shell (E-1500).
+const sensorServer = `apiVersion: cell.internal/v1alpha1
+kind: App
+metadata: {name: probe}
+spec:
+  version: "1.37.0"
+  source:
+    image:
+      repository: docker.io/library/busybox
+      command: [sh, -c, "mkdir -p /tmp/www && echo hello > /tmp/www/index.html && exec httpd -f -p 8080 -h /tmp/www"]
+  access: {port: 8080, auth: {mode: proxy}}
+`
+
 // TestSensor: the sensor cuts off an app that mines, hands a command line
 // to a connection and reads the password file, Ops gets each alert, and an
 // app that starts a command line for its work keeps running (E-515 to
-// E-518). It installs two own apps of its own and removes them after.
+// E-518). A small web server is none of it (E-1500). It installs five own apps of its own and removes them after.
 func TestSensor(t *testing.T) {
 	notInWorld(t, "the sensor watches a machine's kernel")
 	r := newDeployRun(t)
@@ -72,11 +105,28 @@ func TestSensor(t *testing.T) {
 		t.Fatalf("the sensor runs on %v of %v machines", w, m)
 	}
 	bad, good := deployPrefix()+"probe-bad", deployPrefix()+"probe-good"
-	for app, script := range map[string]string{bad: sensorBad, good: sensorGood} {
-		name := a.deploy(t, map[string]any{"kind": "manifest", "text": sensorApp(script)})
-		a.waitDeploy(t, name, "Understood", 3*time.Minute)
-		r.start(t, a, name, app, "personal")
-		a.waitDeploy(t, name, "Ready", 10*time.Minute)
+	server, spawn, spawnIn := deployPrefix()+"probe-web", deployPrefix()+"probe-spawn", deployPrefix()+"probe-spawn-in"
+	// A company app runs on the machine, where Falco sees it, a personal one
+	// in the sandbox, which reports by itself. The server first: its health
+	// checks go on while the others are tried.
+	for _, x := range []struct{ app, manifest, mode string }{
+		{server, sensorServer, "company"}, {spawn, sensorApp(sensorSpawn), "company"}, {spawnIn, sensorApp(sensorSpawn), "personal"},
+		{bad, sensorApp(sensorBad), "personal"}, {good, sensorApp(sensorGood), "personal"},
+	} {
+		who := a
+		if x.mode == "company" {
+			who = r.admin
+		}
+		name := who.deploy(t, map[string]any{"kind": "manifest", "text": x.manifest})
+		who.waitDeploy(t, name, "Understood", 3*time.Minute)
+		r.start(t, who, name, x.app, x.mode)
+		if x.mode == "company" {
+			r.admin.approve(t, who.waitDeploy(t, name, "WaitingForApproval", 10*time.Minute)["change"].(string))
+		}
+		// One that attacks from its start may be cut off before it is ready.
+		if x.app != spawn && x.app != spawnIn {
+			who.waitDeploy(t, name, "Ready", 10*time.Minute)
+		}
 	}
 
 	alerts := func(app string) map[string]any {
@@ -111,6 +161,16 @@ func TestSensor(t *testing.T) {
 		t.Errorf("the cut: %v", cr)
 	}
 
+	for app, inside := range map[string]bool{spawn: false, spawnIn: true} {
+		waitFor(t, 5*time.Minute, func() error {
+			got := alerts(app)["reverse-shell"]
+			if got == nil || field(got, "program") != "/bin/busybox" || field(got, "sandboxed") != inside {
+				return fmt.Errorf("no alert of the program that %s starts on a connection: %v", app, got)
+			}
+			return nil
+		})
+	}
+
 	// The good app's command line is an alert for Ops, not a cut.
 	waitFor(t, 3*time.Minute, func() error {
 		if alerts(good)["shell"] == nil {
@@ -120,6 +180,14 @@ func TestSensor(t *testing.T) {
 	})
 	if cut := field(r.admin.do(t, http.MethodGet, "/v0/apps/"+good, nil, http.StatusOK), "cutOff"); cut != false {
 		t.Errorf("%s was cut off for a command line", good)
+	}
+
+	// Minutes of visitors, and the web server is neither cut off nor accused.
+	if got := alerts(server)["reverse-shell"]; got != nil {
+		t.Errorf("%s answers its visitors, and is taken for an attack: %v", server, got)
+	}
+	if cut := field(r.admin.do(t, http.MethodGet, "/v0/apps/"+server, nil, http.StatusOK), "cutOff"); cut != false {
+		t.Errorf("%s was cut off for answering its visitors", server)
 	}
 
 	// Ops gets every alert; its verdict comes when the cell has a model.

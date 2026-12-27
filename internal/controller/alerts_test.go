@@ -77,7 +77,7 @@ func TestAlertReconciler(t *testing.T) {
 	if err := c.Get(ctx, client.ObjectKey{Name: rs.Status.Task}, &task); err != nil || task.Spec.Kind != cellv1.TaskAlert || task.Spec.App != "shop" || !strings.Contains(task.Spec.Input, "sh -i") {
 		t.Fatalf("task %v %+v", err, task.Spec)
 	}
-	if len(mails) != 0 || res.RequeueAfter <= 0 || res.RequeueAfter > alertWait {
+	if len(mails) != 0 || res.RequeueAfter <= 0 || res.RequeueAfter > cell.AlertWait {
 		t.Fatalf("told before Ops: %d mails, again in %s", len(mails), res.RequeueAfter)
 	}
 	// Ops' verdict: one mail, with it.
@@ -90,6 +90,27 @@ func TestAlertReconciler(t *testing.T) {
 	if len(mails) != 1 || !strings.Contains(mails[0], "Shop is cut off: it handed a command line to a connection") || !strings.Contains(mails[0], "Nothing in Shop starts a shell.") ||
 		!strings.Contains(mails[0], "https://console.cell.example.com/malware/shop-reverse-shell") {
 		t.Fatalf("mails %q", mails)
+	}
+
+	// A false alarm says so first, with the one step that is left, unless
+	// something else behind the same cut is none (E-1500).
+	rs.Status.Verdict, rs.Status.Reason = cellv1.VerdictHarmless, "It is a small web server."
+	for _, want := range []bool{true, false} {
+		if !want {
+			other := alert("shop-secrets", "shop", "secrets", now)
+			other.Status.Cut, other.Status.Verdict = rs.Status.Cut, cellv1.VerdictMalicious
+			if err := c.Create(ctx, other); err != nil {
+				t.Fatal(err)
+			}
+			if err := c.Status().Update(ctx, other); err != nil {
+				t.Fatal(err)
+			}
+		}
+		mistaken, err := r.allHarmless(ctx, &rs)
+		l := alertMail(app("shop"), &rs, nil, cell.Config{Domain: "cell.example.com"}, mistaken)
+		if err != nil || (l.Subject == "Shop is stopped, most likely for no reason") != want || strings.Contains(strings.Join(l.Say, " "), "run any command") == want {
+			t.Errorf("a false alarm %v: %v %+v", want, err, l)
+		}
 	}
 
 	// A shell: no cut, no mail, until Ops is unsure.

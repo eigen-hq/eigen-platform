@@ -50,7 +50,7 @@ data:
     priority: warning
     # What the platform reads of every alert (sensor.FromFalco).
     append_output:
-      - extra_fields: [container.id, k8s.ns.name, k8s.pod.name, proc.name, proc.exepath, proc.cmdline, proc.pname, fd.name, fd.sip]
+      - extra_fields: [container.id, k8s.ns.name, k8s.pod.name, proc.name, proc.exe, proc.args, proc.exepath, proc.cmdline, proc.pname, proc.is_exe_upper_layer, proc.is_exe_from_memfd, fd.name, fd.sip]
     json_output: true
     json_include_output_property: false
     json_include_tags_property: true
@@ -84,9 +84,9 @@ data:
       priority: CRITICAL
       tags: [cell.miner]
     - rule: cell reverse shell
-      desc: A shell whose input or output is a network connection, or a connection put in place of a program's input or output.
+      desc: A program that starts with a network connection as its input or output, whatever its name, or a connection put in place of a program's input or output. The platform leaves out the second where it is a server that answers a visitor on the app's own port (E-1500).
       condition: >
-        (cell_spawn and proc.name in (cell_shells) and (proc.stdin.type in (ipv4, ipv6) or proc.stdout.type in (ipv4, ipv6)))
+        (cell_spawn and (proc.stdin.type in (ipv4, ipv6) or proc.stdout.type in (ipv4, ipv6)))
         or (evt.type in (dup, dup2, dup3) and cell_app and evt.rawres in (0, 1) and fd.type in (ipv4, ipv6))
       output: reverse shell %proc.cmdline %fd.name
       priority: CRITICAL

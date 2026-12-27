@@ -42,8 +42,12 @@ type Hit struct {
 	Parent    string `json:"parent,omitempty"`
 	File      string `json:"file,omitempty"`
 	// Connection is where its input or output goes, for a reverse shell.
-	Connection string    `json:"connection,omitempty"`
-	At         time.Time `json:"at"`
+	Connection string `json:"connection,omitempty"`
+	// Answers: the program came with the app's image and runs nothing that a
+	// connection tells it. If the connection is a visitor on the app's own
+	// port, that is a server at its work and no reverse shell (E-1500).
+	Answers bool      `json:"answers,omitempty"`
+	At      time.Time `json:"at"`
 	// Count is how often the sensor saw it since its last post.
 	Count int `json:"count,omitempty"`
 }
@@ -52,7 +56,12 @@ type Hit struct {
 // keeps both the same.
 var (
 	shells = []string{"ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh", "dash", "mksh", "fish"}
-	miners = []string{"xmrig", "xmr-stak", "minerd", "cpuminer", "cpuminer-multi", "ccminer", "cgminer", "bfgminer",
+	// interpreters run what comes in as a shell does.
+	interpreters = []string{"python", "python2", "python3", "perl", "ruby", "irb", "node", "nodejs", "deno", "bun", "php", "lua", "luajit",
+		"tclsh", "expect", "gawk", "awk", "mawk", "java", "jshell", "pwsh", "gdb"}
+	// handlers pass a connection on to any program.
+	handlers = []string{"nc", "ncat", "netcat", "socat", "telnet", "telnetd", "openssl", "inetd", "xinetd", "tcpsvd", "udpsvd", "tcpserver", "script"}
+	miners   = []string{"xmrig", "xmr-stak", "minerd", "cpuminer", "cpuminer-multi", "ccminer", "cgminer", "bfgminer",
 		"ethminer", "nbminer", "t-rex", "lolminer", "gminer", "nanominer", "srbminer", "srbminer-multi", "teamredminer",
 		"phoenixminer", "kdevtmpfsi", "kinsing"}
 	// stratum is how miners name their pool.
@@ -88,6 +97,24 @@ func Mines(program string, argv []string) bool {
 
 // Shell says whether program is a shell.
 func Shell(program string) bool { return slices.Contains(shells, path.Base(program)) }
+
+// takesCommands says whether a program under one of names runs what a
+// connection tells it, or hands it to one that does: python3.13 is python.
+func takesCommands(names ...string) bool {
+	return slices.ContainsFunc(names, func(n string) bool {
+		n = strings.TrimPrefix(path.Base(n), "-") // a login shell
+		plain := strings.TrimRight(n, "0123456789.")
+		if strings.HasPrefix(n, "ld-") || strings.HasPrefix(n, "ld.") {
+			return true // the loader runs any program
+		}
+		for _, l := range [][]string{shells, interpreters, handlers} {
+			if slices.Contains(l, n) || slices.Contains(l, plain) {
+				return true
+			}
+		}
+		return false
+	})
+}
 
 // Secret says whether reading file by program is a read of the system's
 // passwords.

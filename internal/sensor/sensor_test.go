@@ -41,6 +41,7 @@ func TestReport(t *testing.T) {
 		"miner by name":        {msgExec, msg(1, ctx("bash", 0), 2, "/tmp/xmrig", 3, "xmrig"), RuleMiner, ""},
 		"miner by pool":        {msgExec, msg(1, ctx("bash", 0), 2, "/usr/bin/x", 3, "x", 3, "-o", 3, "stratum+tcp://pool:3333"), RuleMiner, ""},
 		"reverse shell":        {msgExec, msg(1, ctx("python3", 0), 17, "/bin/sh", 2, "/bin/busybox", 3, "sh", 12, sock), RuleReverseShell, "10.0.0.9:4444"},
+		"no shell by its name": {msgExec, msg(1, ctx("httpd", 0), 17, "/tmp/web", 2, "/bin/busybox", 3, "web", 12, sock), RuleReverseShell, "10.0.0.9:4444"},
 		"program it wrote":     {msgExec, msg(1, ctx("sh", 0), 2, "/tmp/.x/kworkerd", 9, uint64(1)), RuleNewProgram, ""},
 		"program from memory":  {msgExec, msg(1, ctx("node", 0), 2, "/memfd:x", 20, uint64(1)), RuleNewProgram, ""},
 		"shell by the app":     {msgExec, msg(1, ctx("node", 0), 17, "/bin/sh", 2, "/bin/busybox", 3, "sh", 3, "-c", 3, "ls"), RuleShell, ""},
@@ -75,6 +76,40 @@ func TestFromFalco(t *testing.T) {
 	if !ok || h.Rule != RuleReverseShell || h.Namespace != "app-shop" || h.Pod != "shop-1" || h.Program != "/usr/bin/python3" || h.Parent != "" || h.Connection != "203.0.113.7:4444" {
 		t.Errorf("%v %+v", ok, h)
 	}
+	// Who may be a server at its work: a program of the image that runs
+	// nothing it is told, by any of its names (E-1500).
+	for _, c := range []struct {
+		name, exe, called, args string
+		added, want             bool
+	}{
+		{"httpd", "/bin/httpd", "httpd", "-f -p 8080 -h /www", false, true},
+		{"httpd", "/bin/busybox", "httpd", "-f", false, true},
+		{"busybox", "/bin/busybox", "busybox", "httpd -f", false, true},
+		{"nginx", "/usr/sbin/nginx", "nginx: worker process", "", false, true},
+		{"httpd", "/tmp/httpd", "httpd", "-f", true, false},
+		{"busybox", "/bin/busybox", "busybox", "nc -lp 8080 -e x", false, false},
+		{"nc", "/bin/busybox", "nc", "-lp 8080", false, false},
+		{"httpd", "/usr/bin/python3.13", "httpd", "", false, false},
+		{"bash", "/bin/bash", "-bash", "", false, false},
+		{"busybox x", "/bin/busybox", "/tmp/busybox x", "sh", false, false},
+		{"x", "/bin/busybox", "sh", "", false, false},
+		{"x", "/lib64/ld-linux-x86-64.so.2", "x", "--argv0 x /bin/bash", false, false},
+	} {
+		e.Fields = map[string]any{"container.id": "abc", "proc.name": c.name, "proc.exepath": c.exe, "proc.exe": c.called, "proc.args": c.args,
+			"proc.cmdline": c.name + " " + c.args, "proc.is_exe_upper_layer": c.added, "proc.is_exe_from_memfd": false, "fd.name": "10.42.0.1:40000->10.42.0.5:8080"}
+		if h, _ := FromFalco(e); h.Answers != c.want || h.Connection != "10.42.0.5:8080" {
+			t.Errorf("%s %s: %+v", c.name, c.args, h)
+		}
+	}
+	e.Fields["proc.name"], e.Fields["proc.exepath"], e.Fields["proc.exe"], e.Fields["proc.args"] = "httpd", "/bin/httpd", "httpd", "-f"
+	for _, k := range []string{"proc.is_exe_upper_layer", "proc.exe"} {
+		was := e.Fields[k]
+		delete(e.Fields, k)
+		if h, _ := FromFalco(e); h.Answers {
+			t.Errorf("answers, though %s is not known", k)
+		}
+		e.Fields[k] = was
+	}
 	if _, ok := FromFalco(falcoEvent{Tags: []string{"other"}, Fields: e.Fields}); ok {
 		t.Error("an alert without a rule of ours")
 	}
@@ -88,6 +123,15 @@ func TestRelayFound(t *testing.T) {
 	r.Found(h)
 	h.Program = "/bin/bash"
 	r.Found(h)
+	// A server's visitor does not swallow where else it hands itself to.
+	var web Relay
+	visit := Hit{Rule: RuleReverseShell, Container: "c", Program: "/bin/httpd", Connection: "10.42.0.5:8080", Answers: true}
+	web.Found(visit)
+	visit.Connection = "203.0.113.7:4444"
+	web.Found(visit)
+	if len(web.pending) != 2 {
+		t.Errorf("one connection hides the other: %v", web.pending)
+	}
 	if len(r.pending) != 2 || r.pending[RuleShell+"\x00c\x00/bin/sh\x00"].Count != 2 {
 		t.Errorf("%+v", r.pending)
 	}

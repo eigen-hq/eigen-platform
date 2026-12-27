@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -29,9 +30,6 @@ type AlertReconciler struct {
 }
 
 const (
-	// alertWait is how long the admins' message waits for the agent's
-	// verdict on an app the platform cut off: then it goes without.
-	alertWait = 10 * time.Minute
 	// alertKeep is how long an alert stays after it was last seen.
 	alertKeep = 90 * 24 * time.Hour
 )
@@ -95,8 +93,8 @@ func (r *AlertReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl
 		if a.Status.FirstAt != nil {
 			first = a.Status.FirstAt.Time
 		}
-		if a.Status.Verdict == "" && now.Sub(first) < alertWait {
-			wait = alertWait - now.Sub(first)
+		if a.Status.Verdict == "" && now.Sub(first) < cell.AlertWait {
+			wait = cell.AlertWait - now.Sub(first)
 		} else {
 			at, err := r.tell(ctx, &app, &a)
 			if err != nil {
@@ -188,11 +186,31 @@ func (r *AlertReconciler) tell(ctx context.Context, app *cellv1.App, a *cellv1.A
 			cr = nil
 		}
 	}
-	at, err := tell(ctx, r.Client, r.Send, r.Recipients, alertMail(app, a, cr, cfg), r.now())
+	mistaken, err := r.allHarmless(ctx, a)
+	if err != nil {
+		return false, err
+	}
+	at, err := tell(ctx, r.Client, r.Send, r.Recipients, alertMail(app, a, cr, cfg, mistaken), r.now())
 	return at != "", err
 }
 
-func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg cell.Config) cell.Letter {
+// allHarmless says whether the agent found all harmless that a's cut stands for.
+func (r *AlertReconciler) allHarmless(ctx context.Context, a *cellv1.Alert) (bool, error) {
+	if a.Status.Cut == "" || a.Status.Verdict != cellv1.VerdictHarmless {
+		return false, nil
+	}
+	var l cellv1.AlertList
+	if err := r.Reader.List(ctx, &l); err != nil {
+		return false, err
+	}
+	return !slices.ContainsFunc(l.Items, func(o cellv1.Alert) bool {
+		return o.Name != a.Name && o.Status.Cut == a.Status.Cut && o.Status.Verdict != cellv1.VerdictHarmless
+	}), nil
+}
+
+// alertMail is the message; mistaken says that nothing the app was cut off
+// for is an attack.
+func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg cell.Config, mistaken bool) cell.Letter {
 	title := cmp.Or(app.Spec.Title, app.Name)
 	rule := cell.RuleText(a.Spec.Rule)
 	l := cell.Letter{See: "Look at it and decide", Link: fmt.Sprintf("https://%s/malware/%s", cfg.Host("console"), a.Name), Raw: cell.AlertSeen(a), Domain: cfg.Domain}
@@ -202,6 +220,8 @@ func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg c
 		l.Subject = title + " " + rule.Short + " and still runs: please act now"
 		did = "The cell tried to cut the app off and could not, so it still runs. Please remove it now, or let someone who knows it look at it right away."
 		l.Raw += "Why it could not be cut off: " + cr.Status.Message
+	case mistaken:
+		return falseAlarm(l, title, a)
 	case a.Status.Cut != "":
 		l.Subject = title + " is cut off: it " + rule.Short
 		did = "The cell cut the app off at once: it sends nothing out, and nobody can open it. "
@@ -251,5 +271,19 @@ func alertMail(app *cellv1.App, a *cellv1.Alert, cr *cellv1.ChangeRequest, cfg c
 			"- It does not, or you are not sure? Press Cut it off there. Nothing is lost by that, and you can put it back any time."
 	}
 	l.Say = []string{title + " did something apps rarely do. " + rule.Did + often, rule.Why, did, agent, todo}
+	return l
+}
+
+// falseAlarm is the message about an app the platform cut off and the agent
+// found harmless: it leads with that, and with the one step that is left.
+func falseAlarm(l cell.Letter, title string, a *cellv1.Alert) cell.Letter {
+	l.Subject = title + " is stopped, most likely for no reason"
+	l.See = "Let it run again"
+	l.Say = []string{
+		title + " did something that attackers do too, so the cell cut it off at once. The agent then looked at it and thinks it is the app's normal work: " + a.Status.Reason,
+		"Until you decide, nobody can open the app, and it sends nothing out. Its data stays as it is.",
+		"I recommend that you open the alert and press Let it run again. If it stops for this again, press Allow it for good.",
+		"You do not trust it? Leave it cut off. Nothing gets worse by waiting, and you can ask the agent there.",
+	}
 	return l
 }

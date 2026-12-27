@@ -527,7 +527,9 @@ func breachLetter(b store.Breach, step int, cfg cell.Config) cell.Letter {
 
 // attackBreaches opens a case for an app that was attacked, once an agent or
 // the rules were sure enough to cut it off: from there the company knows. One
-// that turns out harmless closes itself.
+// that turns out harmless closes itself. While the agent looks nobody is sure
+// yet, and what it finds harmless opens none unless a person says otherwise
+// (E-1500); the app stays cut off all the same.
 func (s *Server) attackBreaches(ctx context.Context, byKey map[string]*store.Breach, now time.Time) error {
 	var alerts cellv1.AlertList
 	if err := s.Kube.List(ctx, &alerts); err != nil || len(alerts.Items) == 0 {
@@ -555,7 +557,7 @@ func (s *Server) attackBreaches(ctx context.Context, byKey map[string]*store.Bre
 	}
 	// One attack sets off several rules, and all of them stand behind one cut:
 	// that is the case, and it was none only once each of them was harmless.
-	views, attack := make([]alertView, len(alerts.Items)), map[string]bool{}
+	views, attack, sure := make([]alertView, len(alerts.Items)), map[string]bool{}, make([]bool, len(alerts.Items))
 	for i := range alerts.Items {
 		al := &alerts.Items[i]
 		v := viewAlert(al, byName[al.Spec.App], allowed, applied, left)
@@ -563,16 +565,31 @@ func (s *Server) attackBreaches(ctx context.Context, byKey map[string]*store.Bre
 		// The state stays that of the cut, so a person's verdict is read here.
 		if al.Status.Cut != "" && v.State != "allowed" && (al.Status.Decided == nil || al.Status.Verdict != cellv1.VerdictHarmless) {
 			attack[al.Status.Cut] = true
+			first := al.CreationTimestamp.Time
+			if al.Status.FirstAt != nil {
+				first = al.Status.FirstAt.Time
+			}
+			judged, age := al.Status.Verdict != "", now.Sub(first)
+			switch v.State {
+			case "cut":
+				sure[i] = judged || age >= cell.AlertWait
+			case "left", "removed":
+				// Removing the app takes nothing back that got out before.
+				sure[i] = age < breachTime && (judged || age >= cell.AlertWait)
+			case "back":
+				sure[i] = age < breachTime && judged
+			}
+			sure[i] = sure[i] && al.Status.Verdict != cellv1.VerdictHarmless
 		}
 	}
-	for _, v := range views {
+	for i, v := range views {
 		if v.Cut == "" {
 			continue
 		}
 		key := "cut/" + v.Cut
 		was := byKey[key]
 		switch {
-		case was == nil && v.State == "cut" && attack[v.Cut]:
+		case was == nil && sure[i]:
 			if slices.ContainsFunc(slices.Collect(maps.Values(byKey)), func(b *store.Breach) bool {
 				return b.Kind == breachAttack && b.App == v.App && b.State == store.BreachOpen
 			}) {

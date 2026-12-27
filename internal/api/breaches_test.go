@@ -204,6 +204,28 @@ func TestBreachSeen(t *testing.T) {
 		return breachView{}
 	}
 	attacked := func(a *cellv1.Alert) { a.Status.Cut = "notes-cut-off-1" }
+	none := func(when string) {
+		t.Helper()
+		for _, v := range d.cases("admin") {
+			if v.App == "notes" {
+				t.Errorf("a case %s: %+v", when, v)
+			}
+		}
+	}
+	// Nobody is sure while the agent looks, nor once it finds it harmless.
+	set(alert, func(a *cellv1.Alert) {
+		attacked(a)
+		at := metav1.NewTime(d.now)
+		a.Status.FirstAt = &at
+	})
+	none("while the agent looks")
+	set(alert, func(a *cellv1.Alert) { a.Status.Verdict = cellv1.VerdictHarmless })
+	d.now = d.now.Add(time.Hour)
+	d.look()
+	none("the agent finds harmless")
+	// No verdict in time: the case opens without.
+	set(alert, func(a *cellv1.Alert) { a.Status.Verdict = "" })
+	of()
 	harmless := func(a *cellv1.Alert) {
 		a.Status.Verdict, a.Status.Decided = cellv1.VerdictHarmless, &cellv1.AlertDecision{By: "admin-user", At: metav1.Now()}
 	}
@@ -227,5 +249,52 @@ func TestBreachSeen(t *testing.T) {
 	set(second, harmless)
 	if v := of(); v.State != store.BreachNotNeeded || v.DecidedBy != "" {
 		t.Errorf("harmless: %+v", v)
+	}
+}
+
+// An app that is removed or put back while the agent still looks has its case
+// all the same, an old one gets none, and the case names what is no false
+// alarm (E-1500).
+func TestBreachAfterwards(t *testing.T) {
+	for name, c := range map[string]struct {
+		verdict string
+		age     time.Duration
+		change  func(d *deviceTest, app *cellv1.App) error
+		want    int
+	}{
+		"removed":                    {"", 11 * time.Minute, func(d *deviceTest, app *cellv1.App) error { return d.kube.Delete(d.t.Context(), app) }, 1},
+		"removed, found harmless":    {cellv1.VerdictHarmless, 11 * time.Minute, func(d *deviceTest, app *cellv1.App) error { return d.kube.Delete(d.t.Context(), app) }, 0},
+		"removed long ago":           {"", 80 * time.Hour, func(d *deviceTest, app *cellv1.App) error { return d.kube.Delete(d.t.Context(), app) }, 0},
+		"back, then found malicious": {cellv1.VerdictMalicious, 5 * time.Minute, func(*deviceTest, *cellv1.App) error { return nil }, 1},
+	} {
+		d := newBreachTest(t)
+		var notes cellv1.App
+		if err := d.kube.Get(t.Context(), client.ObjectKey{Name: "notes"}, &notes); err != nil {
+			t.Fatal(err)
+		}
+		at := metav1.NewTime(d.now.Add(-c.age))
+		cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "notes-cut"}, Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "isolate"},
+			Status: cellv1.ChangeRequestStatus{AppliedAt: &at}}
+		quiet := &cellv1.Alert{ObjectMeta: metav1.ObjectMeta{Name: "a-quiet"}, Spec: cellv1.AlertSpec{App: "notes", AppUID: string(notes.UID), Rule: "reverse-shell", Program: "/bin/httpd"}}
+		real := &cellv1.Alert{ObjectMeta: metav1.ObjectMeta{Name: "b-real"}, Spec: cellv1.AlertSpec{App: "notes", AppUID: string(notes.UID), Rule: "secrets", Program: "/bin/cat"}}
+		for _, o := range []client.Object{cr, quiet, real} {
+			if err := d.kube.Create(t.Context(), o); err != nil {
+				t.Fatal(err)
+			}
+		}
+		quiet.Status = cellv1.AlertStatus{Cut: "notes-cut", FirstAt: &at, Verdict: cellv1.VerdictHarmless}
+		real.Status = cellv1.AlertStatus{Cut: "notes-cut", FirstAt: &at, Verdict: c.verdict}
+		for _, o := range []client.Object{quiet, real} {
+			if err := d.kube.Status().Update(t.Context(), o); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := c.change(d, &notes); err != nil {
+			t.Fatal(err)
+		}
+		d.look()
+		if cs := d.cases("admin"); len(cs) != c.want || c.want == 1 && !strings.Contains(cs[0].What, "password file") {
+			t.Errorf("%s: %+v, want %d", name, cs, c.want)
+		}
 	}
 }

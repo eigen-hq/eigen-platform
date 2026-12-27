@@ -119,7 +119,7 @@ func report(typ uint16, m []byte) (Hit, bool) {
 		switch {
 		case Mines(asked, argv) || Mines(field(m, 2).s(), nil):
 			h.Rule = RuleMiner
-		case shell && (in != "" || out != ""):
+		case in != "" || out != "": // whatever its name (E-1500)
 			h.Rule, h.Connection = RuleReverseShell, cmp.Or(in, out)
 		case field(m, 9).n == 1 || field(m, 20).n == 1:
 			h.Rule = RuleNewProgram

@@ -51,6 +51,10 @@ func (r *Relay) Found(h Hit) {
 		*f = cut(*f)
 	}
 	key := h.Rule + "\x00" + h.Container + "\x00" + h.Program + "\x00" + h.File
+	if h.Rule == RuleReverseShell {
+		// A server's visitors must not hide where else it hands itself to.
+		key += fmt.Sprint("\x00", h.Connection, "\x00", h.Answers)
+	}
 	if p, ok := r.pending[key]; ok {
 		p.Count += max(h.Count, 1)
 		return
@@ -192,6 +196,7 @@ func FromFalco(e falcoEvent) (Hit, bool) {
 		}
 		return s
 	}
+	yes := func(k string) bool { b, ok := e.Fields[k].(bool); return b || !ok }
 	h := Hit{Container: str("container.id"), Namespace: str("k8s.ns.name"), Pod: str("k8s.pod.name"),
 		Program: cmp.Or(str("proc.exepath"), str("proc.name")), Command: str("proc.cmdline"), Parent: str("proc.pname"), At: e.Time}
 	for _, t := range e.Tags {
@@ -206,6 +211,13 @@ func FromFalco(e falcoEvent) (Hit, bool) {
 		// Its own end, an arrow, the other end.
 		_, peer, _ := strings.Cut(str("fd.name"), "->")
 		h.Connection = peer
+		// By every name it has: a link or a new name in the process list
+		// hides none. BusyBox says what it is by how it was called or in its
+		// first argument.
+		first, _, _ := strings.Cut(strings.TrimSpace(str("proc.args")), " ")
+		called := str("proc.exe")
+		h.Answers = peer != "" && called != "" && str("proc.exepath") != "" && !yes("proc.is_exe_upper_layer") && !yes("proc.is_exe_from_memfd") &&
+			!takesCommands(str("proc.name"), str("proc.exepath"), called, first)
 	case RuleFanOut:
 		h.Connection = str("fd.sip")
 	}
