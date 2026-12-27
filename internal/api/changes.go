@@ -71,7 +71,7 @@ func calledInChange(c *Caller, a *cellv1.App, decides bool, apps []cellv1.App) s
 	if a == nil || !decides && calledTo(c.Username, a) != titleOf(a) {
 		return ""
 	}
-	if name := toldApart(a, apps); name != titleOf(a) {
+	if name := toldApart(c, a, apps); name != titleOf(a) {
 		return name
 	}
 	return ""
@@ -433,7 +433,7 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 		}
 		v := viewChangeFor(c, cr, a, mine(cr, a), list.Items)
 		v.Called = calledInChange(c, a, v.MayDecide, al.Items)
-		if v.Removal, err = s.removal(r.Context(), cr, a); err != nil {
+		if v.Removal, err = s.removal(r.Context(), c, cr, a); err != nil {
 			return err
 		}
 		out = append(out, v)
@@ -528,7 +528,7 @@ func (s *Server) getChange(w http.ResponseWriter, r *http.Request, c *Caller) er
 		}
 		v.Called = calledInChange(c, a, v.MayDecide, apps.Items)
 	}
-	if v.Removal, err = s.removal(r.Context(), cr, a); err != nil {
+	if v.Removal, err = s.removal(r.Context(), c, cr, a); err != nil {
 		return err
 	}
 	if c.Role == RoleAgent && cr.Spec.Approval.Decision == "" && !cr.Status.Phase.Ended() {

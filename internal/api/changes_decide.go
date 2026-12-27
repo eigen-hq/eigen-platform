@@ -142,7 +142,7 @@ func (s *Server) decide(w http.ResponseWriter, r *http.Request, c *Caller, decis
 			if err != nil {
 				return err
 			}
-			goes, err := s.removal(r.Context(), cr, now)
+			goes, err := s.removal(r.Context(), c, cr, now)
 			if err != nil {
 				return err
 			}

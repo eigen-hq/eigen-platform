@@ -131,6 +131,31 @@ func TestRemovalTellsAppsApart(t *testing.T) {
 	}
 }
 
+// What stands beside a title tells nobody that somebody else made something of
+// the same name for themselves.
+func TestToldApartGivesNothingAway(t *testing.T) {
+	app := func(name, owner string) cellv1.App {
+		return cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.AppSpec{Title: "Plans", Owner: owner}}
+	}
+	mine, theirs, company := app("mine", "ben"), app("theirs", "lea"), app("plans", "")
+	for _, c := range []struct {
+		who  *Caller
+		with []cellv1.App
+		want string
+	}{
+		{&Caller{Username: "ben", Role: RoleNone}, []cellv1.App{theirs, company}, "Plans"},
+		{&Caller{Username: "ben", Role: RoleNone}, []cellv1.App{app("other", "ben")}, "Plans (mine)"},
+		{&Caller{Username: "ben", Role: RoleViewer}, []cellv1.App{theirs}, "Plans"},
+		{&Caller{Username: "ben", Role: RoleViewer}, []cellv1.App{company}, "Plans (mine)"},
+		{&Caller{Username: "ops", Role: RoleAgent, For: RoleNone}, []cellv1.App{theirs}, "Plans"},
+		{&Caller{Username: "anna", Role: RoleAdmin}, []cellv1.App{theirs}, "Plans (mine)"},
+	} {
+		if got := toldApart(c.who, &mine, append(c.with, mine)); got != c.want {
+			t.Errorf("%s (%s) reads %q, want %q", c.who.Username, c.who.Role, got, c.want)
+		}
+	}
+}
+
 // The agent hears who may say yes to what it proposed, and where (E-798).
 func TestWhoDecides(t *testing.T) {
 	open := installed("notes", "oidc")

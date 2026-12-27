@@ -349,10 +349,10 @@ func (s *Server) waitingChanges(ctx context.Context, who *Caller, add func(inbox
 		}
 		name, title := ref("", "name", cr.Name), ""
 		if a != nil {
-			title = toldApart(a, apps.Items)
+			title = toldApart(who, a, apps.Items)
 		}
 		means := ""
-		if goes, err := s.removal(ctx, cr, a); err != nil {
+		if goes, err := s.removal(ctx, who, cr, a); err != nil {
 			return err
 		} else if goes != nil {
 			means = goes.line()

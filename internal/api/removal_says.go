@@ -78,8 +78,8 @@ func removalOf(cr *cellv1.ChangeRequest, app *cellv1.App, title string, newest *
 	return v
 }
 
-// removal is removalOf with what it needs from the cell.
-func (s *Server) removal(ctx context.Context, cr *cellv1.ChangeRequest, app *cellv1.App) (*removalView, error) {
+// removal is removalOf for c, with what it needs from the cell.
+func (s *Server) removal(ctx context.Context, c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App) (*removalView, error) {
 	if cr.Spec.Action != "remove" || cr.Status.Phase.Ended() {
 		return nil, nil
 	}
@@ -89,7 +89,7 @@ func (s *Server) removal(ctx context.Context, cr *cellv1.ChangeRequest, app *cel
 	}
 	title := ""
 	if app != nil {
-		if title, err = s.toldApart(ctx, app); err != nil {
+		if title, err = s.toldApart(ctx, c, app); err != nil {
 			return nil, err
 		}
 	}

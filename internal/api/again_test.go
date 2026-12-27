@@ -390,9 +390,9 @@ func TestSignInWithoutATime(t *testing.T) {
 			maps.Copy(info, c.claims)
 			looked = 0
 			tokens := &Tokens{Introspect: identity.URL, ClientIDs: []string{"cell-api", "cell-console"}, HTTP: identity.Client(), TTL: 30 * time.Second, Now: s.Now,
-				Since: func(_ context.Context, id, sid string) (time.Time, error) {
-					if looked++; id != "u1" {
-						t.Errorf("asks for %q", id)
+				Since: func(_ context.Context, id, client, sid string) (time.Time, error) {
+					if looked++; id != "u1" || client != info["azp"] {
+						t.Errorf("asks for %q of %q", id, client)
 					}
 					return began[sid], c.since
 				}}

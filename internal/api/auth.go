@@ -45,9 +45,9 @@ type Tokens struct {
 	Key       func(context.Context) (id string, key *ecdsa.PrivateKey, err error)
 	ClientIDs []string
 	HTTP      *http.Client
-	// Since is when session sid of the account with that id began
-	// (keycloak.Client.SignedInSince), zero for one that is not open.
-	Since func(ctx context.Context, id, sid string) (time.Time, error)
+	// Since is when session sid of the account with that id began, for a token
+	// of client (keycloak.Client.SignedInSince), zero for one that is not open.
+	Since func(ctx context.Context, id, client, sid string) (time.Time, error)
 	// TTL of a checked token in the cache; what changes in the identity
 	// itself takes this long, what the platform changes counts at once
 	// (Server.caller).
@@ -289,7 +289,7 @@ func (t *Tokens) introspect(ctx context.Context, token string) (Caller, time.Tim
 	case via == ViaAssistant || caller.Role == RoleAgent:
 		// How long ago says nothing here (Caller.signedInFor).
 	default:
-		if caller.SignedIn, err = t.since(ctx, info.Sub, info.Session, info.Issued); err != nil {
+		if caller.SignedIn, err = t.since(ctx, info.Sub, info.Client, info.Session, info.Issued); err != nil {
 			return refuse("%w: when they signed in: %w", keycloak.ErrAway, err)
 		}
 	}
@@ -301,11 +301,11 @@ func (t *Tokens) introspect(ctx context.Context, token string) (Caller, time.Tim
 // it is renewed to (E-1495). Its session tells. A token without one cannot be
 // renewed, so it is as old as the sign-in. It is never zero, which would mean
 // that the time does not count.
-func (t *Tokens) since(ctx context.Context, id, sid string, issued int64) (time.Time, error) {
+func (t *Tokens) since(ctx context.Context, id, client, sid string, issued int64) (time.Time, error) {
 	if sid == "" {
 		return time.Unix(issued, 0), nil
 	}
-	at, err := t.Since(ctx, id, sid)
+	at, err := t.Since(ctx, id, client, sid)
 	if err != nil {
 		return time.Time{}, err
 	}

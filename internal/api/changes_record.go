@@ -67,7 +67,7 @@ func (s *Server) record(ctx context.Context, c *Caller, w http.ResponseWriter, s
 		if asks {
 			v.Revision = revisionOf(app)
 		}
-		if v.Removal, err = s.removal(ctx, cr, app); err != nil {
+		if v.Removal, err = s.removal(ctx, c, cr, app); err != nil {
 			return err
 		}
 	}

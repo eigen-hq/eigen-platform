@@ -1340,7 +1340,7 @@ func TestLiveSignedInSince(t *testing.T) {
 			t.Errorf("the token says it itself now, so nobody has to look: %v", is)
 		}
 		sid, _ := is["sid"].(string)
-		at, err := c.SignedInSince(ctx, u.ID, sid)
+		at, err := c.SignedInSince(ctx, u.ID, slug, sid)
 		must(err)
 		return at
 	}
@@ -1359,7 +1359,16 @@ func TestLiveSignedInSince(t *testing.T) {
 	if !since(anew).After(at) {
 		t.Errorf("with the password once more it is %v still", since(anew))
 	}
-	if gone, err := c.SignedInSince(ctx, u.ID, "no-such-session"); err != nil || !gone.IsZero() {
+	// A script that stays signed in for good has its session beside the others.
+	first, refresh = ask(url.Values{"grant_type": {"password"}, "username": {name}, "password": {password}, "scope": {"openid offline_access"}})
+	if at = since(first); at.Before(before.Add(-5 * time.Second)) {
+		t.Fatalf("with offline access they signed in at %v", at)
+	}
+	time.Sleep(2 * time.Second)
+	if renewed, _ = ask(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refresh}}); !since(renewed).Equal(at) {
+		t.Errorf("renewed with offline access, they signed in at %v, not at %v", since(renewed), at)
+	}
+	if gone, err := c.SignedInSince(ctx, u.ID, slug, "no-such-session"); err != nil || !gone.IsZero() {
 		t.Errorf("a session nobody has began at %v, %v", gone, err)
 	}
 }

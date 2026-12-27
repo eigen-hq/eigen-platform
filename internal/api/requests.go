@@ -216,24 +216,28 @@ func ofCompany(g string) bool { return !strings.HasPrefix(g, "cell-") }
 
 func titleOf(a *cellv1.App) string { return cmp.Or(a.Spec.Title, a.Name) }
 
-// toldApart is what a is called where somebody decides about it: its title, and its
+// toldApart is what a is called where c decides about it: its title, and its
 // name beside it when another app of apps has the same one, as a copy to try
-// things on has (E-1496).
-func toldApart(a *cellv1.App, apps []cellv1.App) string {
-	title := titleOf(a)
-	if slices.ContainsFunc(apps, func(o cellv1.App) bool { return o.Name != a.Name && strings.EqualFold(titleOf(&o), title) }) {
-		return title + " (" + a.Name + ")"
+// things on has (E-1496). That is an app c can know of: nobody learns from it
+// what somebody else calls what they made for themselves.
+func toldApart(c *Caller, a *cellv1.App, apps []cellv1.App) string {
+	title, role := titleOf(a), roleAs(c)
+	if slices.ContainsFunc(apps, func(o cellv1.App) bool {
+		knows := role == RoleAdmin || role == RoleAgent || o.Spec.Owner == "" && rank[role] >= rank[RoleViewer] || o.Spec.Owner != "" && o.Spec.Owner == c.Username
+		return knows && o.Name != a.Name && strings.EqualFold(titleOf(&o), title)
+	}) {
+		return strings.Join([]string{title, "(" + a.Name + ")"}, " ") // a name, no sentence with a German one
 	}
 	return title
 }
 
 // toldApart is toldApart among all apps of the cell.
-func (s *Server) toldApart(ctx context.Context, a *cellv1.App) (string, error) {
+func (s *Server) toldApart(ctx context.Context, c *Caller, a *cellv1.App) (string, error) {
 	var apps cellv1.AppList
 	if err := s.Kube.List(ctx, &apps); err != nil {
 		return "", err
 	}
-	return toldApart(a, apps.Items), nil
+	return toldApart(c, a, apps.Items), nil
 }
 
 // calledTo is how the platform calls a when it turns username away: what
@@ -252,7 +256,7 @@ func (s *Server) calledApart(ctx context.Context, c *Caller, a *cellv1.App) stri
 	if title := calledTo(c.Username, a); title == a.Name {
 		return title
 	}
-	title, err := s.toldApart(ctx, a)
+	title, err := s.toldApart(ctx, c, a)
 	if err != nil {
 		return a.Name // which nothing else has
 	}
