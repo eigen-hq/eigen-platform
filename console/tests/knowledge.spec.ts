@@ -35,4 +35,11 @@ test("what one shares keeps its link when only the title changes", async ({ page
   await sheet.getByRole("button", { name: "Save the change" }).click();
   await expect(sheet).toHaveCount(0);
   await shows(`${title} changed`);
+
+  // It goes for good, and only after a second press.
+  const gone = page.waitForRequest((r) => r.method() === "DELETE");
+  await entry.getByRole("button", { name: "Delete", exact: true }).click();
+  await entry.getByRole("button", { name: "Yes, delete for good" }).click();
+  expect(new URL((await gone).url()).pathname).toMatch(/^\/v0\/context\/[^/]+$/);
+  await expect(page.getByText(`${title} changed`)).toHaveCount(0);
 });

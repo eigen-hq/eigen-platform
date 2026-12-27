@@ -1,36 +1,49 @@
 #!/usr/bin/env bash
-# The clients of Keycloak, the mail server and the backup gateway against the real ones, at the
-# versions and with the settings a cell runs them with, in throwaway containers (Docker, 2 min):
+# The clients of Keycloak, the mail server, its malware scanner and the backup gateway against the
+# real ones, at the versions and with the settings a cell runs them with, in throwaway containers
+# (Docker, 2 min):
 #   test/live.sh [go test flags, such as -run TestLiveShared or -cover]
 # Unit tests against stand-ins only show what we think these services answer.
 # KEEP=1 leaves the containers running. *_IMAGE takes another image, such as a mirror's.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 WORK=$(mktemp -d)
-NAMES="cell-live-identity cell-live-mail cell-live-s3"
-cleanup() { [ -n "${KEEP:-}" ] || docker rm -f $NAMES >/dev/null 2>&1 || true; rm -rf "$WORK"; }
+NAMES="cell-live-identity cell-live-mail cell-live-clamd cell-live-s3"
+cleanup() { [ -n "${KEEP:-}" ] || docker rm -f -v $NAMES >/dev/null 2>&1 || true; rm -rf "$WORK"; }
 trap cleanup EXIT
-docker rm -f $NAMES >/dev/null 2>&1 || true
+docker rm -f -v $NAMES >/dev/null 2>&1 || true
 . test/identity.sh
 
 # The mail server's settings, its DKIM key and its certificate.
-mkdir -p "$WORK/mail" "$WORK/dkim" "$WORK/tls"
+mkdir -p "$WORK/mail" "$WORK/dkim" "$WORK/tls" "$WORK/clamd" "$WORK/signatures"
 sed -nE "s/^  config\.json: '(.*)'$/\1/p" deploy/base/mail.yaml >"$WORK/mail/config.json"
 openssl genrsa -out "$WORK/dkim/key" 2048 2>/dev/null
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=mail.cell.test -addext subjectAltName=DNS:mail.cell.test \
   -keyout "$WORK/tls/tls.key" -out "$WORK/tls/tls.crt" 2>/dev/null
+# ClamAV knows the test file alone (EICAR, by its hash): a cell loads 3.6 million signatures.
+awk '/^  clamd\.conf: \|/ { on = 1; next } on && !/^    / { exit } on { sub(/^    /, ""); print }' deploy/base/scan.yaml >"$WORK/clamd/clamd.conf"
+echo 44d88612fea8a8f36de82e1278abb02f:68:Eicar-Test-Signature >"$WORK/signatures/test.hdb"
 chmod -R a+rX "$WORK"
 
 identity_start cell-live-identity 25433
+# Its data stays when it starts again, which a new listener takes.
 docker run -d --name cell-live-mail -p 127.0.0.1:25434:8080 -p 127.0.0.1:25435:465 -p 127.0.0.1:25436:25 -p 127.0.0.1:25437:993 \
-  --tmpfs /var/lib/stalwart:mode=1777 -v "$WORK/mail:/etc/stalwart:ro" -v "$WORK/dkim:/etc/stalwart-dkim:ro" -v "$WORK/tls:/etc/stalwart-tls:ro" \
+  -p 127.0.0.1:25439:2525 -p 127.0.0.1:25440:587 -v /var/lib/stalwart -v "$WORK/mail:/etc/stalwart:ro" -v "$WORK/dkim:/etc/stalwart-dkim:ro" -v "$WORK/tls:/etc/stalwart-tls:ro" \
   -e STALWART_RECOVERY_ADMIN=admin:throwaway "${MAIL_IMAGE:-$(pinned ghcr.io/eigen-hq/cell-mail)}" >/dev/null
+docker run -d --name cell-live-clamd -p 127.0.0.1:25441:3310 --tmpfs /tmp:mode=1777 -v "$WORK/clamd:/settings:ro" -v "$WORK/signatures:/signatures:ro" \
+  --entrypoint clamd "${CLAMAV_IMAGE:-$(pinned clamav/clamav-debian)}" --config-file=/settings/clamd.conf >/dev/null
 docker run -d --name cell-live-s3 -p 127.0.0.1:25438:8080 "${RCLONE_IMAGE:-$(pinned rclone/rclone)}" \
   serve s3 /tmp --addr :8080 --auth-key cell-exports,s3cret >/dev/null
 up cell-live-s3 http://127.0.0.1:25438/
 up cell-live-mail http://127.0.0.1:25434/
 up cell-live-identity http://127.0.0.1:25433/realms/cell -f
 
+# Where the mail server reaches this computer: the tests play the company's mail provider and its
+# sign-in, and run the scanner's front.
+here=host.docker.internal
+[ "$(uname)" != Linux ] || here=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.Gateway}}{{end}}' cell-live-mail)
+export STALWART_TEST_APPS=127.0.0.1:25439 STALWART_TEST_OWN=127.0.0.1:25440 STALWART_TEST_CLAMD=127.0.0.1:25441 \
+  STALWART_TEST_RELAY=$here:25442 STALWART_TEST_SCANNER=$here:25443 STALWART_TEST_ISSUER_HOST=$here STALWART_TEST_RESTART='docker restart cell-live-mail'
 export KEYCLOAK_TEST_URL=http://127.0.0.1:25433 KEYCLOAK_TEST_SECRET=throwaway S3_TEST_URL=http://127.0.0.1:25438 \
   STALWART_TEST_URL=http://127.0.0.1:25434 STALWART_TEST_PASSWORD=throwaway STALWART_TEST_SMTP=127.0.0.1:25435 \
   STALWART_TEST_MX=127.0.0.1:25436 STALWART_TEST_SMTP25=127.0.0.1:25436 STALWART_TEST_IMAP=127.0.0.1:25437 NO_PROXY="127.0.0.1,${NO_PROXY:-}"

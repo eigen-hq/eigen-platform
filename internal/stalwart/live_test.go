@@ -12,19 +12,24 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"math/big"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/smtp"
 	"net/textproto"
-	neturl "net/url"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/filescan"
 )
 
 // TestLiveAdminMail runs against a Stalwart started by hand from the image
@@ -158,30 +163,102 @@ func login(addr, user, password, from string) error {
 	return c.Mail(from)
 }
 
+// provider is a company's mail provider at port: it takes mail from who
+// signs in as the relay does, and hands on what it took.
+func provider(t *testing.T, port string) <-chan string {
+	t.Helper()
+	l, err := net.Listen("tcp", ":"+port)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	took := make(chan string, 8)
+	meet := func(conn net.Conn) {
+		defer func() { _ = conn.Close() }()
+		c, in := textproto.NewConn(conn), false
+		for answer := "220 provider.test ESMTP"; c.PrintfLine("%s", answer) == nil; {
+			line, err := c.ReadLine()
+			if err != nil {
+				return
+			}
+			words := strings.Fields(line + " .")
+			switch strings.ToUpper(words[0]) {
+			case "EHLO":
+				answer = "250-provider.test\r\n250 AUTH PLAIN"
+			case "AUTH":
+				login, _ := base64.StdEncoding.DecodeString(words[len(words)-2])
+				if answer, in = "535 5.7.8 who?", string(login) == "\x00cell\x00relaypw"; in {
+					answer = "235 2.7.0 welcome"
+				}
+			case "MAIL":
+				if answer = "250 2.1.0 go on"; !in {
+					answer = "530 5.7.0 sign in first"
+				}
+			case "DATA":
+				_ = c.PrintfLine("354 go on")
+				mail, err := c.ReadDotBytes()
+				if err != nil {
+					return
+				}
+				took <- string(mail)
+				answer = "250 2.0.0 taken"
+			default:
+				answer = "250 2.0.0 fine"
+			}
+		}
+	}
+	go func() {
+		for {
+			conn, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go meet(conn)
+		}
+	}()
+	return took
+}
+
+// greets waits until the server takes mail at addr. It binds a listener that
+// Setup made only when it starts, as the operator has it do in a cell
+// (E-1124): STALWART_TEST_RESTART is the command that starts it again.
+func greets(t *testing.T, addr string) {
+	t.Helper()
+	for i := range 60 {
+		s, err := smtp.Dial(addr)
+		if err == nil {
+			_ = s.Close()
+			return
+		}
+		if i == 0 {
+			if out, err := exec.Command("sh", "-c", os.Getenv("STALWART_TEST_RESTART")).CombinedOutput(); err != nil {
+				t.Fatalf("the server does not start again: %v %s", err, out)
+			}
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	t.Fatalf("nobody greets at %s", addr)
+}
+
 // TestLiveAppMail gives an app a login of its own (E-341) on the server of
-// TestLiveMailDomain, and relays its mail to STALWART_TEST_RELAY (host:port as the server
-// reaches it, e.g. a Mailpit with MP_SMTP_AUTH_ACCEPT_ANY=1), whose API is
-// at STALWART_TEST_PIT. STALWART_TEST_APPS is the apps' port, which the
-// server binds after a restart that follows the first run; STALWART_TEST_MX
-// is its port 25, if set.
+// TestLiveMailDomain, and relays its mail to a provider this test plays at
+// STALWART_TEST_RELAY (host:port as the server reaches it).
+// STALWART_TEST_APPS is the apps' port; STALWART_TEST_MX is port 25, if set.
 func TestLiveAppMail(t *testing.T) {
-	url, apps, relay, pit := os.Getenv("STALWART_TEST_URL"), os.Getenv("STALWART_TEST_APPS"), os.Getenv("STALWART_TEST_RELAY"), os.Getenv("STALWART_TEST_PIT")
-	if url == "" || apps == "" || relay == "" || pit == "" {
-		t.Skip("STALWART_TEST_URL, STALWART_TEST_APPS, STALWART_TEST_RELAY or STALWART_TEST_PIT is not set")
+	url, apps, relay := os.Getenv("STALWART_TEST_URL"), os.Getenv("STALWART_TEST_APPS"), os.Getenv("STALWART_TEST_RELAY")
+	if url == "" || apps == "" || relay == "" {
+		t.Skip("STALWART_TEST_URL, STALWART_TEST_APPS or STALWART_TEST_RELAY is not set")
 	}
 	ctx := context.Background()
 	c := &Client{URL: url, Password: os.Getenv("STALWART_TEST_PASSWORD"), Domain: "corp.test", Host: "mail.cell.test", HTTP: http.DefaultClient}
 	host, port, _ := net.SplitHostPort(relay)
 	p, _ := strconv.Atoi(port)
+	took := provider(t, port)
 	c.SetRelay(&Relay{Host: host, Port: p, Username: "cell", Password: "relaypw"})
 	if err := c.Setup(ctx); err != nil {
 		t.Fatal(err)
 	}
-	conn, err := net.Dial("tcp", apps)
-	if err != nil {
-		t.Skipf("the apps' port does not answer yet: restart the server and run again (%v)", err)
-	}
-	_ = conn.Close()
+	greets(t, apps)
 	_ = c.RemoveApp(ctx, "wiki")
 	login, err := c.AppLogin(ctx, "wiki", "")
 	if err != nil || login.Address != "wiki@corp.test" || login.Secret == "" {
@@ -253,22 +330,13 @@ func TestLiveAppMail(t *testing.T) {
 	if err := wc.Close(); err != nil {
 		t.Fatal(err)
 	}
-	for i := 0; ; i++ {
-		resp, err := http.Get(pit + "/api/v1/search?query=" + neturl.QueryEscape(subject))
-		if err == nil {
-			var r struct {
-				MessagesCount int `json:"messages_count"`
-			}
-			_ = json.NewDecoder(resp.Body).Decode(&r)
-			_ = resp.Body.Close()
-			if r.MessagesCount == 1 {
-				break
-			}
+	select {
+	case mail := <-took:
+		if !strings.Contains(mail, "Subject: "+subject) || !strings.Contains(mail, "From: wiki@corp.test") {
+			t.Errorf("the relay got %s", mail)
 		}
-		if i == 30 {
-			t.Fatal("the app's mail did not reach the relay")
-		}
-		time.Sleep(time.Second)
+	case <-time.After(30 * time.Second):
+		t.Fatal("the app's mail did not reach the relay")
 	}
 	// The From: header people see is bound to the address too.
 	if err := s.Mail("wiki@corp.test"); err != nil {
@@ -368,17 +436,56 @@ func login2(addr, user, password string) error {
 	return s.Auth(loginAuth{user, password})
 }
 
+// front starts the front of the cell's scanner on the ClamAV at clamd, for
+// mail at port, and hands on what it tells the platform API.
+func front(t *testing.T, clamd, port string) <-chan cell.ScanFind {
+	t.Helper()
+	finds := make(chan cell.ScanFind, 8)
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var find cell.ScanFind
+		if err := json.Unmarshal([]byte(r.FormValue("find")), &find); err != nil || r.URL.Path != "/v0/quarantine" {
+			t.Errorf("a find at %s: %v", r.URL.Path, err)
+		}
+		finds <- find
+		_, _ = w.Write([]byte(`{"kept": true}`))
+	}))
+	t.Cleanup(api.Close)
+	state := filepath.Join(t.TempDir(), "state")
+	if err := os.WriteFile(state, []byte(`{"phase": "on", "armed": true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := filescan.New(&filescan.Server{Clamd: clamd, Spool: t.TempDir(), State: state, API: api.URL, HTTP: api.Client(), Log: slog.New(slog.DiscardHandler)})
+	for i := 0; ; i++ {
+		if _, err := s.Version(t.Context()); err == nil {
+			break
+		} else if i == 60 {
+			t.Fatalf("ClamAV does not answer: %v", err)
+		}
+		time.Sleep(time.Second)
+	}
+	go func() {
+		if err := s.Listen(t.Context(), ":"+port, s.Milter); err != nil {
+			t.Error(err)
+		}
+	}()
+	return finds
+}
+
 // TestLiveScanner has the server of TestLiveMailDomain check its mail with
-// the malware scanner at STALWART_TEST_SCANNER (host:port as the server
-// reaches its milter): mail from outside with the EICAR test file arrives
+// the front of the cell's scanner, which this test runs at
+// STALWART_TEST_SCANNER (host:port as the server reaches it) on the ClamAV at
+// STALWART_TEST_CLAMD: mail from outside with the EICAR test file arrives
 // without it, and whoever sends it from a mailbox is refused. Needs
-// STALWART_TEST_MX (port 25), STALWART_TEST_SMTP (465) and
-// STALWART_TEST_IMAP (993).
+// STALWART_TEST_MX (port 25), STALWART_TEST_SMTP (465), STALWART_TEST_IMAP
+// (993) and STALWART_TEST_OWN (587, the cell's own services).
 func TestLiveScanner(t *testing.T) {
 	url, scanner, mx, smtps, imaps := os.Getenv("STALWART_TEST_URL"), os.Getenv("STALWART_TEST_SCANNER"), os.Getenv("STALWART_TEST_MX"), os.Getenv("STALWART_TEST_SMTP"), os.Getenv("STALWART_TEST_IMAP")
-	if url == "" || scanner == "" || mx == "" || smtps == "" || imaps == "" {
-		t.Skip("STALWART_TEST_URL, STALWART_TEST_SCANNER, STALWART_TEST_MX, STALWART_TEST_SMTP or STALWART_TEST_IMAP is not set")
+	clamd, own := os.Getenv("STALWART_TEST_CLAMD"), os.Getenv("STALWART_TEST_OWN")
+	if url == "" || scanner == "" || mx == "" || smtps == "" || imaps == "" || clamd == "" || own == "" {
+		t.Skip("STALWART_TEST_URL, _SCANNER, _CLAMD, _MX, _SMTP, _IMAP or _OWN is not set")
 	}
+	_, port, _ := net.SplitHostPort(scanner)
+	finds := front(t, clamd, port)
 	ctx := context.Background()
 	c := &Client{URL: url, Password: os.Getenv("STALWART_TEST_PASSWORD"), Domain: "corp.test", Host: "mail.cell.test", HTTP: http.DefaultClient}
 	c.SetScanner(scanner)
@@ -387,6 +494,20 @@ func TestLiveScanner(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// The front goes with this test: no later mail waits for it.
+	t.Cleanup(func() {
+		var milters []map[string]any
+		if err := c.list(ctx, "MtaMilter", nil, &milters); err != nil || len(milters) != 1 {
+			t.Fatalf("one scanner: %v %v", milters, err)
+		}
+		_, err := c.set(ctx, "MtaMilter", map[string]any{"destroy": []any{milters[0]["id"]}})
+		c.SetScanner("")
+		c.settled = false
+		if err := errors.Join(err, c.Setup(ctx)); err != nil {
+			t.Error(err)
+		}
+	})
+	greets(t, own)
 	if _, err := c.Create(ctx, "jane", "Jane"); err != nil && !errors.Is(err, ErrExists) {
 		t.Fatal(err)
 	}
@@ -458,16 +579,23 @@ func TestLiveScanner(t *testing.T) {
 	if !strings.Contains(box, "clean "+run) || !strings.Contains(box, base64.StdEncoding.EncodeToString([]byte("a clean offer"))) {
 		t.Error("the clean mail did not arrive whole")
 	}
-	if !strings.Contains(box, "bad "+run) || !strings.Contains(box, "The attachment offer.com contains malware") || strings.Contains(box, enc) || strings.Contains(box, "sent "+run) {
+	if !strings.Contains(box, "bad "+run) || !strings.Contains(box, "a virus in the attachment offer.com") || strings.Contains(box, enc) || strings.Contains(box, "sent "+run) {
 		t.Errorf("the mail with the test file: %s", box)
 	}
 
-	// A released mail goes on as the platform API hands it over, unchecked.
-	own := os.Getenv("STALWART_TEST_OWN")
-	if own == "" {
-		t.Log("STALWART_TEST_OWN (port 587) is not set: no released mail")
-		return
+	// The platform API heard of both, with who sent it and what was in it.
+	for _, want := range []cell.ScanFind{{From: "eve@outside.test", Subject: "bad " + run}, {From: "jane@corp.test", Subject: "sent " + run, Sent: true}} {
+		select {
+		case got := <-finds:
+			if got.Kind != cell.ScanMail || got.From != want.From || got.Subject != want.Subject || got.Sent != want.Sent || !slices.Equal(got.To, []string{"jane@corp.test"}) || len(got.Files) != 1 || got.Files[0].Name != "offer.com" {
+				t.Errorf("a find: %+v, want %+v", got, want)
+			}
+		default:
+			t.Errorf("no find of %q", want.Subject)
+		}
 	}
+
+	// A released mail goes on as the platform API hands it over, unchecked.
 	if err := smtp.SendMail(own, nil, "eve@outside.test", []string{"jane@corp.test"}, []byte(message("eve@outside.test", "released "+run, eicar))); err != nil {
 		t.Fatal(err)
 	}
@@ -737,7 +865,7 @@ func TestLiveShared(t *testing.T) {
 	if host := os.Getenv("STALWART_TEST_ISSUER_HOST"); host != "" {
 		token := tokenLogins(t, c, host)
 		for name, reads := range map[string]bool{"ann": true, "cid": false} {
-			got := imapToken(t, imaps, name, token(name), "c LIST \"\" \"*\"\r\nd EXAMINE \""+SharedFolders+"/desk@corp.test/Junk Mail\"\r\ne SEARCH SUBJECT \""+run+"\"\r\n")
+			got := imapToken(t, imaps, name, token(name), look)
 			t.Logf("%s over IMAP with a token:\n%s", name, got)
 			if !strings.Contains(got, "a OK") || reads != strings.Contains(got, "* SEARCH 1") {
 				t.Errorf("%s with a token reads the shared mailbox: %v", name, !reads)

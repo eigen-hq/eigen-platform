@@ -27,15 +27,19 @@ test("the changes narrow to who made them and go out as a table", async ({ page 
   expect((await file).suggestedFilename()).toMatch(/^changes-\d{4}-\d{2}-\d{2}\.csv$/);
 });
 
-// What became another change meanwhile asks again (E-247).
+// What became another change meanwhile asks again (E-247), on its own page and in the list.
 test("a yes is for the change as it was seen", async ({ page }) => {
   const change = { ...made.changes.find((c) => c.phase === "WaitingForApproval")!, name: "made-up", revision: "r7", mayDecide: true };
   let sent: unknown;
   await answers(page, {
+    "GET /v0/changes": [change],
     "GET /v0/changes/made-up": change,
     "POST /v0/changes/made-up/approve": (body: unknown) => ((sent = body), { ...change, phase: "Pending" }),
   });
-  await page.goto("/changes/made-up");
-  await page.getByRole("button", { name: "Yes", exact: true }).click();
-  await expect.poll(() => sent).toEqual({ revision: "r7" });
+  for (const at of ["/changes/made-up", "/changes"]) {
+    sent = undefined;
+    await page.goto(at);
+    await page.getByRole("button", { name: "Yes", exact: true }).click();
+    await expect.poll(() => sent, at).toEqual({ revision: "r7" });
+  }
 });
