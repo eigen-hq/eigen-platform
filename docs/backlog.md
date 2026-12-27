@@ -170,6 +170,20 @@ The platform's own development and releases run on a cell, as the first real use
 | Image registry in the cell (Forgejo's container registry; Zot or Harbor if it falls short) | open | |
 | Releases, install address and platform images served from the cell | open | Image registry in the cell |
 
+### The code itself (E-1464)
+
+Each of these is worth it when somebody works at that place anyway, not on its own.
+
+| Feature | Status | Depends on |
+|---|---|---|
+| One class for "an action and what became of it" in the console: `Doing` takes over from `Act` and from about 100 places that write busy, failed and again by hand. First take the reload out of its `try`: should a reload ever throw, "Try again" would send the action twice (`console/src/lib/doing.svelte.ts`) | open | |
+| `Start.svelte` in two: the page, and one card that waits for an answer with its states and texts | open | |
+| The mock server's answers in one file per area with the API's types; today one function of 2,400 lines that returns `unknown` | open | |
+| `BackupTargetReconciler.check` in two: testing a place, and switching the cell to it under the lock | open | |
+| Eigen Start takes the console's core (reading, freshness, errors) from `@cell/ui` instead of its own copies | open; the two have different licenses, so whoever owns both decides first | |
+| The platform's shared mailboxes in the kit of our own apps; ERP, HR and Service call them by hand | open | |
+| Rights and settings read once per request in CRM, ERP and Service; 150 to 280 ms per page with some thousand entries, nothing to feel in a small company | open | |
+
 ### Device management (E-575)
 
 The cell manages the company's laptops and phones the way it manages its apps, for a company without IT staff: a device joins once with the person's company sign-in, and from then on the platform sets it up, keeps it updated and encrypted, installs what the person's role needs, holds it to the company's rules, and locks or wipes it when it is lost or the person leaves. Agents do the work; a person decides only what an undo cannot bring back (a wipe). Mechanism through open standards and open building blocks (guardrails 9 and 12): Apple's MDM protocol, Windows MDM (OMA-DM), osquery for what a device reports; Android has no open standard, so it is one adapter (guardrail 9) or deferred. Every building block's license is checked before it is picked.
