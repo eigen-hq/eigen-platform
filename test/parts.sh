@@ -10,8 +10,8 @@
 set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 
-one='^(TestAdaptedApp|TestAgent.*|TestAPI.*|TestChangeApproval|TestAccessGroups|TestReferenceApps|TestOwnAssistant|TestBackup.*|TestKeepBackup|Test.*Block|TestDatabaseOutside|TestBoundary|TestCell.*|TestBootstrapIdempotent|TestWikiInKnowledge|TestRestoreAsCopy)$'
-two='^(TestDeploy.*|TestTokenExchange|TestExportEverything|TestGuideAnswers|TestSingleSignOn|TestRemoveAndRestore|TestSupportAccess|TestKnowledge.*|TestCapabilityMap|TestLeaveOnDate|TestMachines|TestMailboxes|TestMalware.*|TestMCPGateway|TestModel.*)$'
+one='^(TestAdaptedApp|TestAgent.*|TestAPI.*|TestChangeApproval|TestAccessGroups|TestReferenceApps|TestOwnAssistant|TestBackup.*|TestKeepBackup|Test.*Block|TestDatabaseOutside|TestBoundary|TestCell.*|TestWikiInKnowledge|TestRestoreAsCopy|TestTryOnCopy|TestGrowVolume)$'
+two='^(TestDeploy.*|TestTokenExchange|TestExportEverything|TestGuideAnswers|TestSingleSignOn|TestRemoveAndRestore|TestSupportAccess|TestKnowledge.*|TestCapabilityMap|TestLeaveOnDate|TestMachines|TestMailboxes|TestMalware.*|TestMCPGateway|TestModel.*|TestNightlyUpdate)$'
 case ${2:-} in
   '') which=() ;;
   1) which=(-run "$one") ;;

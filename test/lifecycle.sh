@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The life of a cell from one end to the other (E-1430): this machine becomes
-# a cell with a backup target, a person works in it, and then it is
+# a cell with a backup target, a person works in it, the installer runs once
+# more and starts nothing of it again, and then it is
 #   1. stopped from the console with its data kept, and brought back by the
 #      installation alone, its data as an older release left it;
 #   2. stopped again, with the removal killed in the middle, and brought back;
@@ -58,6 +59,22 @@ old=$(backup_now)
 # where it is, whatever comes.
 app_sql "create database odd" >/dev/null
 app_sql "alter database odd allow_connections false" >/dev/null
+
+log "the same release once more, as an update in which nothing is new: no part of the cell starts again"
+# parts: what each part runs, a line for each setting. Another setting is a restart.
+parts() {
+  kc get deployments,statefulsets,daemonsets,clusters.postgresql.cnpg.io -A -o json | python3 -c 'import json, sys
+def lines(x, at):
+    if isinstance(x, (dict, list)) and x:
+        for k, v in x.items() if isinstance(x, dict) else enumerate(x): yield from lines(v, f"{at}.{k}")
+    else: yield f"{at} {x}"
+for i in json.load(sys.stdin)["items"]:
+    m = i["metadata"]
+    print(*lines(i["spec"].get("template", i["spec"]), "{}/{}/{}".format(m["namespace"], i["kind"], m["name"])), sep="\n")' | sort
+}
+was=$(parts)
+(unset "${!CELL_@}"; OPERATOR_IMAGE=$image "$release/deploy/install.sh" </dev/null) || fail "the installer does not run a second time"
+news=$(diff <(echo "$was") <(parts)) || fail "the same release starts parts of the cell again: $news"
 
 log "1. they stop the cell in the console and keep the data"
 now=$(kc -n cell-system get configmap cell-format -o jsonpath='{.data.format}')

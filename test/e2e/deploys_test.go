@@ -348,13 +348,10 @@ func TestDeployGit(t *testing.T) {
 	}
 }
 
-// TestDeployGitReleases (E2E_FOLLOW=1): a pasted release page deploys its
-// tag; switched to each new release, the cell moves the app to the newest
-// one by itself within 5 minutes (E-363).
+// TestDeployGitReleases: a pasted release page deploys its tag; switched to
+// each new release, the cell moves the app to the newest one by itself
+// within 5 minutes (E-363).
 func TestDeployGitReleases(t *testing.T) {
-	if os.Getenv("E2E_FOLLOW") == "" {
-		t.Skip("E2E_FOLLOW is not set")
-	}
 	r := newDeployRun(t)
 	app := deployPrefix() + "release"
 	name := r.owner.deploy(t, map[string]any{"kind": "git", "url": "https://github.com/traefik/whoami/releases/tag/v1.11.0"})
