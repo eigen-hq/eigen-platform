@@ -163,8 +163,11 @@ var carriesOut = map[string]bool{
 	"POST /v0/notes": true, "PUT /v0/notes/{id}": true, "DELETE /v0/notes/{id}": true,
 	"POST /v0/mcp-servers/{name}/tools/{tool}": true, "POST /v0/remote-agents/{name}/messages": true,
 	"GET /v0/web/search": true, "GET /v0/web/page": true,
-	// A handover mails what the task found to others (E-556).
-	"POST /v0/tasks/{name}/handover": true,
+	// A handover mails what the task found to others (E-556); a problem report
+	// puts the agent's words before admins and the agent set on it the same
+	// way, so from a private conversation both wait for the person's own words
+	// (E-236). reportProblem is handover's sibling (E-892).
+	"POST /v0/tasks/{name}/handover": true, "POST /v0/problems": true,
 }
 
 // outWithYes are those that wait for the person's yes instead, who sees
@@ -338,7 +341,7 @@ func (q request) letsOut(op string, r *http.Request) bool {
 		return asksNote.MatchString(words)
 	case "deleteNote":
 		return dropsNote.MatchString(words)
-	case "handOver":
+	case "handOver", "reportProblem":
 		return asksPeople.MatchString(words)
 	}
 	// An outside agent or tool, by its name.
