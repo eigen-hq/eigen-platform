@@ -26,6 +26,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/format"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/s3"
@@ -103,7 +104,7 @@ type exportView struct {
 
 func viewExport(ex *cellv1.Export) exportView {
 	v := exportView{Name: ex.Name, Folder: ex.Spec.Folder, Phase: string(ex.Status.Phase), Message: ex.Status.Message, Reason: ex.Spec.Reason,
-		By: ex.Spec.By, Scheduled: ex.Spec.Reason == "scheduled", Apps: ex.Status.Apps, Parts: ex.Status.Parts, Left: ex.Status.Left}
+		By: ex.Spec.By, Scheduled: ex.Spec.Reason == health.ScheduledExport, Apps: ex.Status.Apps, Parts: ex.Status.Parts, Left: ex.Status.Left}
 	if v.Phase == "" {
 		v.Phase = string(cellv1.RunPending)
 	}
@@ -609,25 +610,19 @@ func (s *Server) keepExports(ctx context.Context) error {
 }
 
 // scheduleExports starts an export when the schedule says so and removes
-// the scheduled ones beyond the newest scheduledKept.
+// the scheduled ones exportsDue names.
 func (s *Server) scheduleExports(ctx context.Context, all []cellv1.Export) error {
 	every, err := s.exportEvery(ctx)
 	if err != nil || every == "" {
 		return err
 	}
-	var scheduled []cellv1.Export
-	for _, ex := range all {
-		if ex.Spec.Reason == "scheduled" {
-			scheduled = append(scheduled, ex)
-		}
-	}
-	slices.SortFunc(scheduled, func(a, b cellv1.Export) int { return b.CreationTimestamp.Compare(a.CreationTimestamp.Time) })
 	months := 1
 	if every == "quarter" {
 		months = 3
 	}
-	if len(scheduled) == 0 || !s.now().Before(scheduled[0].CreationTimestamp.AddDate(0, months, 0)) {
-		if _, err := s.startExport(ctx, "", "scheduled", false); err != nil {
+	start, gone := exportsDue(all, months, s.now())
+	if start {
+		if _, err := s.startExport(ctx, "", health.ScheduledExport, false); err != nil {
 			var e *Error
 			if errors.As(err, &e) {
 				return nil // no target now: the screen says so
@@ -636,14 +631,14 @@ func (s *Server) scheduleExports(ctx context.Context, all []cellv1.Export) error
 		}
 		return nil
 	}
-	if len(scheduled) <= scheduledKept {
+	if len(gone) == 0 {
 		return nil
 	}
 	st, err := s.exportsStore(ctx)
 	if err != nil {
 		return nil
 	}
-	for _, ex := range scheduled[scheduledKept:] {
+	for _, ex := range gone {
 		if err := removeFolder(ctx, st, ex.Spec.Folder); err != nil {
 			return err
 		}
@@ -652,6 +647,32 @@ func (s *Server) scheduleExports(ctx context.Context, all []cellv1.Export) error
 		}
 	}
 	return nil
+}
+
+// exportsDue tells whether a scheduled export of all starts now, and which go:
+// the complete ones beyond the newest scheduledKept, and the failed ones that a
+// newer complete one replaces. One that failed is tried again the next day,
+// health.ExportTries times, then with the next period: it holds nearly
+// everything, so more of them would only fill the backup target.
+func exportsDue(all []cellv1.Export, months int, now time.Time) (start bool, gone []cellv1.Export) {
+	failed, complete := health.ScheduledExports(all)
+	next := time.Time{}
+	switch {
+	case len(failed) >= health.ExportTries:
+		next = failed[0].CreationTimestamp.AddDate(0, months, 0)
+	case len(failed) > 0:
+		next = failed[0].CreationTimestamp.AddDate(0, 0, 1)
+	case len(complete) > 0:
+		next = complete[0].CreationTimestamp.AddDate(0, months, 0)
+	}
+	gone = append(gone, failed[min(len(failed), health.ExportTries):]...)
+	gone = append(gone, complete[min(len(complete), scheduledKept):]...)
+	for _, ex := range all {
+		if ex.Spec.Reason == health.ScheduledExport && ex.Status.Phase == cellv1.RunFailed && len(complete) > 0 && !ex.CreationTimestamp.After(complete[0].CreationTimestamp.Time) {
+			gone = append(gone, ex)
+		}
+	}
+	return !now.Before(next), gone
 }
 
 // patchStatus writes the API's fields of an export's status.

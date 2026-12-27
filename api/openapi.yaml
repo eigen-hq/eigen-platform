@@ -8876,7 +8876,7 @@ paths:
       x-asked: export everything each month
       description: |
         How often an export of everything starts by itself: `month`,
-        `quarter`, or `""` for never. The newest 4 such exports stay; older
+        `quarter`, or `""` for never. The newest 4 complete ones stay; older
         ones go. 409: the cell has no backup target.
       requestBody:
         required: true

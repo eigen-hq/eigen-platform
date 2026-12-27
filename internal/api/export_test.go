@@ -25,6 +25,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -706,6 +707,44 @@ func waitMoved(t *testing.T, s *Server) *moveRun {
 		}
 		if time.Now().After(deadline) {
 			t.Fatalf("the move did not end: %+v", run)
+		}
+	}
+}
+
+// One app that fails every time does not push the last complete export out of
+// the backup target, nor fill it with a copy a day.
+func TestExportsDue(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	made := func(name string, days int, phase cellv1.RunPhase) cellv1.Export {
+		return cellv1.Export{ObjectMeta: metav1.ObjectMeta{Name: name, CreationTimestamp: metav1.NewTime(now.AddDate(0, 0, -days))},
+			Spec: cellv1.ExportSpec{Reason: health.ScheduledExport}, Status: cellv1.ExportStatus{Phase: phase}}
+	}
+	const ok, no = cellv1.RunCompleted, cellv1.RunFailed
+	byHand := made("by-hand", 400, ok)
+	byHand.Spec.Reason = ""
+	for name, c := range map[string]struct {
+		all   []cellv1.Export
+		start bool
+		gone  string
+	}{
+		"the first":                    {nil, true, ""},
+		"not due":                      {[]cellv1.Export{made("a", 10, ok), byHand}, false, ""},
+		"due":                          {[]cellv1.Export{made("a", 32, ok)}, true, ""},
+		"more than four":               {[]cellv1.Export{made("a", 1, ok), made("b", 32, ok), made("c", 63, ok), made("d", 94, ok), made("e", 125, ok)}, false, "e"},
+		"four failed after a complete": {[]cellv1.Export{made("a", 2, no), made("b", 3, no), made("c", 4, no), made("d", 5, no), made("e", 40, ok)}, false, "d"},
+		"failed today":                 {[]cellv1.Export{made("a", 0, no), made("b", 32, ok)}, false, ""},
+		"failed yesterday":             {[]cellv1.Export{made("a", 1, no), made("b", 32, ok)}, true, ""},
+		"tried enough":                 {[]cellv1.Export{made("a", 5, no), made("b", 6, no), made("c", 7, no)}, false, ""},
+		"tried enough, the next month": {[]cellv1.Export{made("a", 32, no), made("b", 33, no), made("c", 34, no)}, true, ""},
+		"failed, then a complete one":  {[]cellv1.Export{made("a", 1, ok), made("b", 2, no), made("c", 32, ok)}, false, "b"},
+	} {
+		start, gone := exportsDue(c.all, 1, now)
+		var names []string
+		for _, e := range gone {
+			names = append(names, e.Name)
+		}
+		if start != c.start || strings.Join(names, " ") != c.gone {
+			t.Errorf("%s: start %v, gone %v, want %v %q", name, start, names, c.start, c.gone)
 		}
 	}
 }

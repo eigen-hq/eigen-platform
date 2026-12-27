@@ -33,7 +33,7 @@ The export is **not encrypted**: whoever can read your backup target or the zip 
 
 ## Export by itself
 
-Under **Take it along**, next to **Export now**, pick **Monthly** or **Quarterly**. The newest 4 exports made this way stay; older ones are deleted. **By hand** stops it.
+Under **Take it along**, next to **Export now**, pick **Monthly** or **Quarterly**. The newest 4 complete exports made this way stay; older ones are deleted. One that comes out incomplete is tried again on the next two days; if it still does not work, the platform tells you what is missing and tries again with the next month or quarter. **By hand** stops it.
 
 ## Move to another cell
 

@@ -282,6 +282,19 @@ restore {name} of {app}
 still running: {~long}. The platform's updates and the tests of the backups wait for it
   es läuft noch: {long}. Die Updates der Plattform und die Tests der Backups warten darauf
 
+reading the exports: {error}
+  beim Lesen der Exporte: {error}
+
+There is no complete one yet
+  Einen vollständigen gibt es noch nicht
+
+The last complete one is of {@utc} and stays
+  Der letzte vollständige ist vom {utc} und bleibt
+
+// {lack}:  and the bucket | , app healthy | , the database | A copy's database archives nowhere. | A limit rule says its limit | A name is a destination of its own | A name is reached over TCP | A note does not rename their assistant | A path has one limit | A personal app takes no rules | A port is allowed or denied by address | A port sees addresses, not people | …
+the last exports by the schedule came out incomplete. The newest one lacks: {~lack}.
+  die letzten regelmäßigen Exporte sind unvollständig. Dem neuesten fehlt: {lack}.
+
 reading whether mail is paused: {error}
   ob Mails angehalten sind, ließ sich nicht lesen: {error}
 

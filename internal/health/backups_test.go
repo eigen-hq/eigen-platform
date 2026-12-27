@@ -491,3 +491,31 @@ func TestRunsWithoutAnEnd(t *testing.T) {
 		t.Errorf("a restore without an end: %+v", r)
 	}
 }
+
+// The admins hear of it once the exports by the schedule fail one after the
+// other, with what is missing.
+func TestExportsThatFail(t *testing.T) {
+	s := runtime.NewScheme()
+	if err := cellv1.AddToScheme(s); err != nil {
+		t.Fatal(err)
+	}
+	b := fake.NewClientBuilder().WithScheme(s).Build()
+	add := func(name string, day int, phase cellv1.RunPhase) {
+		if err := b.Create(t.Context(), &cellv1.Export{ObjectMeta: metav1.ObjectMeta{Name: name, CreationTimestamp: metav1.NewTime(time.Date(2026, 12, day, 12, 0, 0, 0, time.UTC))},
+			Spec: cellv1.ExportSpec{Reason: ScheduledExport}, Status: cellv1.ExportStatus{Phase: phase, Apps: []cellv1.ExportedApp{{Name: "wiki", Title: "Wiki", Phase: phase, Message: "the disk is full"}}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add("a", 1, cellv1.RunCompleted)
+	add("b", 2, cellv1.RunFailed)
+	add("c", 3, cellv1.RunFailed)
+	if r := checkExports(t.Context(), b); len(r) != 0 {
+		t.Errorf("two tries: %+v", r)
+	}
+	add("d", 4, cellv1.RunFailed)
+	r := checkExports(t.Context(), b)
+	if len(r) != 1 || !r[0].Notify || !strings.Contains(r[0].Detail, "Wiki (the disk is full). The last complete one is of 2026-12-01 12:00 UTC and stays") ||
+		Headline(r[0]) != "The regular exports stay incomplete" || Matters(r[0].ID) == "" {
+		t.Errorf("three tries: %+v", r)
+	}
+}
