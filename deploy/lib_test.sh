@@ -223,11 +223,12 @@ ui_shown() { true; }
 check "a missing password returns 2 and is not marked" "2 no" "$(FAKE=notfound show_once "$tmp/m2" L ns s k; echo "$? $([ -f "$tmp/m2" ] && echo yes || echo no)")"
 check "an unreadable password fails and is not marked" "1 no" "$(FAKE=down show_once "$tmp/m1" L ns s k 2>/dev/null; echo "$? $([ -f "$tmp/m1" ] && echo yes || echo no)")"
 # The link of the first person (E-681), with a kubectl that keeps the Secret.
-linked() { # <what the cell holds: fresh | made | none | down> <marker>, in a subshell
+linked() { # <what the cell holds: fresh | made | sent | none | down> <marker> [when a sent link was made] [its domain], in a subshell
   local -A has=()
-  case $1 in fresh) has[token]=old ;; made) has[token]=old has[username]=anna ;; esac
+  case $1 in fresh) has[token]=old ;; made) has[token]=old has[username]=anna ;; sent) has[token]=old has[link]="https://console.${4:-example.com}/welcome#old" ;; esac
+  local sent_at=${3:-}
   secret_value() { [ "$held" != down ] || return 1; printf '%s' "${has[$3]:-}"; }
-  kubectl() { [[ "$*" != *"delete secret cell-first-link"* ]] || has=(); }
+  kubectl() { case $* in *"delete secret cell-first-link"*) has=() ;; *creationTimestamp*) printf '%s' "$sent_at" ;; esac; }
   ensure_secret() { local kv; [ "${#has[@]}" = 0 ] || return 1; shift 3; for kv in "$@"; do has[${kv%%=*}]=${kv#*=}; done; }
   rand() { echo new; }
   local held=$1 code=0
@@ -241,7 +242,16 @@ check "a cell without a link says nothing and stays unmarked" "2    unmarked" "$
 check "an unreadable link fails" "1    unmarked" "$(linked down "$tmp/l4")"
 ui_shown() { false; }
 check "a link never goes into kept output" "0:1:0 new" "$(out=$(linked fresh "$tmp/l5"); echo "$(sed '$d' <<<"$out" | grep -c '#new'):$(grep -c 'get secret cell-first-link' <<<"$out"):$(tail -1 <<<"$out" | cut -d' ' -f1,2)")"
+# A run nobody sees, such as an update at night, leaves the link somebody may
+# have in hand, as long as it opens the way in (E-1484).
+days_ago() { perl -MPOSIX -e 'print strftime("%Y-%m-%dT%H:%M:%SZ", gmtime(time - $ARGV[0] * 86400))' "$1"; }
+token_after() { linked "$@" | tail -1 | cut -d' ' -f2; }
+check "a run nobody sees keeps the link somebody has" old "$(token_after sent "$tmp/l6" "$(days_ago 6)")"
+check "but not one that is over" new "$(token_after sent "$tmp/l7" "$(days_ago 8)")"
+check "nor one to an address the cell no longer has" new "$(token_after sent "$tmp/l8" "$(days_ago 1)" old.example.com)"
 ui_shown() { true; }
+check "a run somebody sees shows a new one" new "$(token_after sent "$tmp/l9" "$(days_ago 1)")"
+unset -f days_ago token_after
 ss() { return 42; }
 check "a failing ss fails the check" 1 "$( (set -o pipefail; taken_ports 192.0.2.10 >/dev/null) && echo 0 || echo 1)"
 unset -f ss
