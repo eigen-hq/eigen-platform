@@ -65,6 +65,13 @@ if has '\.go$|^go\.(mod|sum)$|^(api|catalog|cmd|deploy|docs/guide|internal|test/
   if has '^test/e2e/|^go\.(mod|sum)$'; then step go vet e2e; go vet -tags 'e2e dr' ./test/e2e/...; fi
 fi
 
+# The guide names the console's pages and labels, the API's operations and the cell's agents: a change there
+# without a line of Go left it behind until main ran everything.
+if has '^console/src/|^api/openapi\.yaml$|^deploy/base/agent\.yaml$' && ! has '^docs/guide/'; then
+  step the guide names what is there
+  go test ./docs/guide
+fi
+
 if has '^console/|^api/openapi\.yaml$|^(Dockerfile|\.dockerignore)$'; then
   step console
   ( cd console
