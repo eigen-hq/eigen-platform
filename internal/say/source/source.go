@@ -30,8 +30,6 @@ import (
 	"strings"
 	"unicode"
 
-	"sigs.k8s.io/yaml"
-
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 )
 
@@ -143,8 +141,8 @@ func (t *Tree) readContract() error {
 	var doc struct {
 		Paths map[string]map[string]json.RawMessage `json:"paths"`
 	}
-	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
-		return fmt.Errorf("openapi.yaml: %w", err)
+	if err := apidoc.Contract(&doc); err != nil {
+		return err
 	}
 	src := string(apidoc.OpenAPI)
 	file := t.set.AddFile(filepath.Join(t.root, "api", "openapi.yaml"), -1, len(src))

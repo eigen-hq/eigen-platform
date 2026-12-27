@@ -11,8 +11,6 @@ import (
 	"strconv"
 	"strings"
 
-	"sigs.k8s.io/yaml"
-
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	"github.com/eigen-hq/eigen-platform/docs/guide"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -126,8 +124,8 @@ func (s *Server) reference() ([]store.ContextEntry, error) {
 	var doc struct {
 		Paths map[string]map[string]json.RawMessage `json:"paths"`
 	}
-	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
-		return nil, fmt.Errorf("openapi.yaml: %w", err)
+	if err := apidoc.Contract(&doc); err != nil {
+		return nil, err
 	}
 	roles := map[string]string{}
 	for _, rt := range s.routes() {

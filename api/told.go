@@ -11,8 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"sigs.k8s.io/yaml"
-
 	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/modeltext"
 )
@@ -52,7 +50,7 @@ var answers = sync.OnceValue(func() map[string]*answer {
 		} `json:"components"`
 	}
 	out := map[string]*answer{}
-	if yaml.Unmarshal(OpenAPI, &doc) != nil {
+	if Contract(&doc) != nil {
 		return out // the contract's tests say what is wrong
 	}
 	m := meanings{doc.Components.Schemas, map[string]*modeltext.Meaning{}}
