@@ -387,7 +387,7 @@ func specInList(raw json.RawMessage) json.RawMessage {
 
 func (s *Server) listApps(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	only := ""
-	if err := agentApp(r.Context(), c, &only); err != nil {
+	if err := agentApp(r.Context(), &only); err != nil {
 		return err
 	}
 	asks := wanted(r)

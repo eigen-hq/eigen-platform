@@ -175,7 +175,7 @@ func (s *Server) volumes(ctx context.Context) ([]volume, bool, error) {
 func (s *Server) storage(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
 	only := ""
-	if err := agentApp(ctx, c, &only); err != nil {
+	if err := agentApp(ctx, &only); err != nil {
 		return err
 	}
 	v := storageView{Apps: []diskUse{}, Leftovers: []leftover{}}

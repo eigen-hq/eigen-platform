@@ -73,7 +73,7 @@ func (s *Server) trends(w http.ResponseWriter, r *http.Request, c *Caller) error
 		return errorf(http.StatusBadRequest, "range is 24h or 7d, not %q", name)
 	}
 	only := ""
-	if err := agentApp(r.Context(), c, &only); err != nil {
+	if err := agentApp(r.Context(), &only); err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)

@@ -95,7 +95,7 @@ func (s *Server) getQuarantine(w http.ResponseWriter, r *http.Request, c *Caller
 		return err
 	}
 	only := ""
-	if err := agentApp(ctx, c, &only); err != nil {
+	if err := agentApp(ctx, &only); err != nil {
 		return err
 	}
 	var (

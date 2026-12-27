@@ -52,7 +52,7 @@ func (s *Server) getVulnerabilities(w http.ResponseWriter, r *http.Request, c *C
 		return &Error{Status: http.StatusBadRequest, Msg: fmt.Sprintf("min %q is no severity", min), Detail: "It takes " + strings.Join(vulns.Severities, ", ") + "."}
 	}
 	asked := only
-	if err := agentApp(r.Context(), c, &only); err != nil {
+	if err := agentApp(r.Context(), &only); err != nil {
 		return err
 	}
 	st, err := cell.ReadVulnState(r.Context(), s.Kube)
