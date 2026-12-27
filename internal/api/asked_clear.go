@@ -110,6 +110,10 @@ var (
 		"resetSecondFactor": anyOf(`phones? codes? factors? 2fa mfa authenticat\p{L}* passkeys? handys? telefon\p{L}* smartphones? \p{L}*faktor\p{L}*`),
 		// They are out, and what their apps and mail signed in with is gone.
 		"lockUser": shutsOut, "endSessions": shutsOut, "loseDevice": shutsOut, "loseMyDevice": shutsOut,
+		// So is the mail they wrote and nobody sent yet.
+		"lockMailSender": shutsOut,
+		// Whoever is signed in with the old one is out.
+		"replacePassword": regexp.MustCompile(shutsOut.String() + "|" + anyOf(`passwords? passwor(?:t|te|ts|d|ds) passwör\p{L}* kennw(?:o|ö|oe)rt\p{L}*`).String()),
 		// Beside it stands whom and what it is about, unless it happened in this
 		// very task (undoAsked).
 		"undoAction": asBefore,
@@ -198,6 +202,9 @@ var (
 	outOf = regexp.MustCompile(takesOff.String() + "|" + leaves.String() + "|" +
 		` (?:mov(?:e|es|ed|ing)|transfer\p{L}*|switch\p{L}*|swap\p{L}*|left|out of|wechs\p{L}*|gewechselt|verlass\p{L}*|versetz\p{L}*|verschieb\p{L}*|tausch\p{L}*|` +
 		`(?:nimm|nehmt|nehmen|hol\p{L}*|streich\p{L}*) (?:\S+ ){1,6}aus) `)
+	// opensLess says that somebody from outside opens fewer apps than now.
+	opensLess = regexp.MustCompile(outOf.String() + "|" + shutsOut.String() + "|" + onlyFor.String() + "|" +
+		` (?:instead|statt|stattdessen|no longer|no more|any ?more|nicht (?:mehr|länger)|kein\p{L}* (?:\S+ ){0,3}mehr) `)
 	// account is what is closed with them.
 	account = anyOf(`account accounts login konto benutzerkonto`)
 	// soon says that something comes within the day.
