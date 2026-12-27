@@ -10,6 +10,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
@@ -291,6 +292,29 @@ until psql -q -c 'select 1' >/dev/null 2>"$STAGE/err"; do
 done
 psql -v ON_ERROR_STOP=1 --single-transaction -q -f "$STAGE/dump.sql" 2>"$STAGE/err" || fail`
 )
+
+// dumpWithItsOwn has the dump made by the version the database runs when that
+// is ahead of the release (E-1431): pg_dump refuses a server newer than itself.
+func dumpWithItsOwn(ctx context.Context, rd client.Reader, job *batchv1.Job, app *cellv1.App) error {
+	cluster := &unstructured.Unstructured{}
+	cluster.SetGroupVersionKind(gvkCluster)
+	if err := rd.Get(ctx, client.ObjectKey{Namespace: Namespace(app.Name), Name: dbCluster}, cluster); err != nil {
+		return client.IgnoreNotFound(err)
+	}
+	image, _, _ := unstructured.NestedString(cluster.Object, "spec", "imageName")
+	if majorOf(PostgresImage) == 0 || majorOf(image) <= majorOf(PostgresImage) {
+		return nil
+	}
+	pod := &job.Spec.Template.Spec
+	for _, cs := range [][]corev1.Container{pod.InitContainers, pod.Containers} {
+		for i := range cs {
+			if cs[i].Image == PostgresImage {
+				cs[i].Image = image
+			}
+		}
+	}
+	return nil
+}
 
 // withPostgresDump stages the app's Postgres database as plain SQL in an
 // export's Job, or loads it in a move's.

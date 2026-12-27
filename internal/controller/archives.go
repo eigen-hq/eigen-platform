@@ -19,7 +19,7 @@ import (
 // archiveName is the name newServerName gives an archive; nothing else is
 // ever purged, an empty name least of all: under the bucket it would be
 // every archive of the app.
-var archiveName = regexp.MustCompile(`^` + cryptArchive + `[0-9]{8}t[0-9]{6}$`)
+var archiveName = regexp.MustCompile(`^` + cryptArchive + `[0-9]{8}t[0-9]{6}(-pg[0-9]{2})?$`)
 
 // pruneArchives records the WAL archive the app's database writes to, also
 // that it paused, and deletes an earlier one once nothing needs it (E-269): barman prunes only

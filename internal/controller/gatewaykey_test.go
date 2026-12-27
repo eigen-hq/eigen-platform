@@ -325,11 +325,11 @@ func TestShortNameRecovers(t *testing.T) {
 func TestArchiveStores(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"},
 		Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}
-	sn := newServerName(time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC))
+	sn := newServerName(time.Date(2026, 11, 26, 3, 0, 0, 0, time.UTC), "")
 	if sn != "crypt-20261126t030000" || archiverPlugin(sn)["parameters"].(map[string]any)["barmanObjectName"] != cryptStore {
 		t.Errorf("new archive %s: %v", sn, archiverPlugin(sn))
 	}
-	u := recoveryDatabase(app, cellv1.DatabaseBackup{ServerName: sn, BackupID: "b"}, newServerName(time.Now()), "uid", nil)
+	u := recoveryDatabase(app, cellv1.DatabaseBackup{ServerName: sn, BackupID: "b"}, newServerName(time.Now(), ""), "uid", nil)
 	ext, _, _ := unstructured.NestedSlice(u.Object, "spec", "externalClusters")
 	if got, _, _ := unstructured.NestedString(ext[0].(map[string]any), "plugin", "parameters", "barmanObjectName"); got != cryptStore {
 		t.Errorf("restore reads %s, want %s", got, cryptStore)

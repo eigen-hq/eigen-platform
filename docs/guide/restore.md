@@ -98,8 +98,11 @@ When an admin declares a machine gone for good (Guide: Remove a machine), the ce
 - The restore waits: a backup, a change or another restore of the same app is running. They run one at a time.
 - The app is broken and cannot be backed up any more: you can bring it back all the same. The cell tries the safety backup for a few minutes and goes on without it if it does not work. The change then shows that none was made, so this one restore cannot be undone. Every other backup stays.
 
+- "This backup's database cannot be opened here": the backup comes from a cell with a newer database version. The app is untouched. Update the cell, then bring the backup back.
+
 ## Details
 
+- An old backup may come from an earlier database version. The cell opens it with that version and then moves the data to today's by itself, which takes the app away for a minute or two. If the data cannot be moved, the app runs on the earlier version and nothing is lost.
 - An admin starts a restore, asks an agent for it or approves one it suggests; a manager approves one for an app open only to their departments. It is always a high-risk change.
 - In order, a restore looks up the backup in the target, takes the safety backup, stops the app, puts back the app's keys where they differ, and then the files, the files of the app's own bucket if the backup held them, and the database from that time (the cell gives up after 6 hours). It starts the app, runs its after-backup hooks, and writes its sign-in client again, since the data may come from another time. The change shows the steps Back up the current state, Bring the backup back, Health check and Done.
 - The keys in a backup are the secrets and passwords the cell made for the app and the values people entered for it. On the cell that made the backup, a value someone entered since then stays; on a new cell and in a copy, the ones in the backup count. A backup made without them says "without its keys" on Backups: it cannot be opened as a copy and restores only on the cell that made it, and elsewhere the restore says so and leaves the app untouched.

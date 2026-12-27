@@ -16,6 +16,7 @@ set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 fail_more() {
   person ask GET /v0/end || true
+  systemctl list-units --all --plain 'cell-*' 'k3s*' || true
   kc -n cell-system get configmap cell-end cell-move-in cell-format -o yaml || true
   kc -n cell-system get pods -l app.kubernetes.io/name=cell-end -o wide || true
   journalctl -u cell-end --no-pager -n 60 || true
@@ -37,7 +38,7 @@ off() {
 # back: the installation alone, as the console says it, brings all of it back.
 back() {
   local since=$SECONDS
-  (unset "${!CELL_@}"; OPERATOR_IMAGE=$image "$root/deploy/install.sh" </dev/null) || fail "the cell did not come back over its data"
+  (unset "${!CELL_@}"; OPERATOR_IMAGE=$image "$release/deploy/install.sh" </dev/null) || fail "the cell did not come back over its data"
   [ ! -e /etc/cell/kept ] || fail "the cell is back and its data still counts as left"
   authority
   within 5 "the person cannot sign in on the cell that came back" person sign-in
@@ -55,17 +56,44 @@ log "someone works here"
 person_new
 app_new
 
+log "a backup from now, for later"
+old=$(backup_now)
+# pg_upgrade refuses a database that nobody may connect to: the app's stays
+# where it is, whatever comes.
+app_sql "create database odd" >/dev/null
+app_sql "alter database odd allow_connections false" >/dev/null
+
 log "1. they stop the cell in the console and keep the data"
 now=$(kc -n cell-system get configmap cell-format -o jsonpath='{.data.format}')
-# An older release left its data one form behind.
-kc -n cell-system patch configmap cell-format --type merge -p "{\"data\":{\"format\":\"$((now - 1))\"}}" >/dev/null
+# The first release left its data, every step of internal/format/steps.go
+# behind: they all run at once.
+first=$(sed -n 's/^const First = //p' "$root/internal/format/format.go")
+[ "$first" -lt "$now" ] || fail "no older form of the data to start from: $first, $now"
+kc -n cell-system patch configmap cell-format --type merge -p "{\"data\":{\"format\":\"$first\"}}" >/dev/null
 [ "$(person ask POST /v0/end '{"stays":"data","domain":"'"$domain"'"}' | field ordered.stays)" = data ] || fail "the order was not taken"
 within 15 "the cell does not stop" stopped
 ! journalctl -u cell-end --no-pager | grep 'Not everything went' -A 5 || fail "the removal from the console did not end well"
 off
-log "1. the installation brings it back"
+log "1. months later, the installation of a release with the next major version of the database brings it back"
+later_release
 back
+within 20 "the platform's databases do not get to the next major version" on_major 19 cell-system/identity-db cell-system/cell-db
+log "1. the app's database does not get over, and goes on as before"
+held() { [[ $(umami get cluster db -o jsonpath='{.metadata.annotations.cell\.internal/version-held}') == *" failed" ]]; }
+within 20 "nothing says that the app's database stayed" held
+within 10 "the app's database is not back on its own version, with a full copy" on_major 18 app-umami/db
+within 10 "the app does not run on its own version" ready
+holds_note || fail "the app lost its file or its record where the move failed"
+person sign-in || fail "the person cannot sign in after the accounts moved"
 [ "$(kc -n cell-system get configmap cell-format -o jsonpath='{.data.format}')" = "$now" ] || fail "the data did not move on to form $now"
+
+log "1. they bring back the backup from before all that"
+app_sql "update cell_note set note = 'later'" >/dev/null
+person ask POST /v0/apps/umami/restore "$(printf '{"backup":"%s","reason":"as it was"}' "$old")" >/dev/null || fail "the old backup could not be asked for"
+within 20 "the old backup does not come back" holds_note
+within 20 "the app does not run on what came back" ready
+within 20 "what came back does not get to the next major version" on_major 19
+holds_note || fail "the old backup lost something on its way to the next major version"
 
 log "2. the removal is killed in the middle"
 timeout -s KILL 25 cell-remove --keep-data --yes || true

@@ -392,6 +392,11 @@ func (p *restorePass) checkBackup(ctx context.Context) (ctrl.Result, error) {
 	if database && (p.found.Database == nil || p.found.Database.BackupID == "") {
 		return p.fail(ctx, "backup "+p.found.Backup+" has no database backup")
 	}
+	if database {
+		if _, err := imageForArchive(PostgresImage, p.found.Database.ServerName); err != nil {
+			return p.fail(ctx, err.Error())
+		}
+	}
 	if p.rs.Spec.At != nil {
 		// To a moment (E-534): the database alone, from the base backup
 		// and the WAL after it. Volumes, bucket and keys stay as they are.

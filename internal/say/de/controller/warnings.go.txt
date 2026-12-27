@@ -102,7 +102,7 @@ The last change to {app} did not turn out well.
 {app} has a problem.
   {app} hat ein Problem.
 
-// {called}: agents | assistant | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | …
+// {called}: agents | assistant | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | …
 {~called} has a problem
   {called} hat ein Problem
 

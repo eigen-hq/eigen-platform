@@ -20,7 +20,7 @@ import (
 
 func platformDBFixture(t *testing.T, nodes []string, gone []string, target bool, objs ...client.Object) client.Client {
 	t.Helper()
-	PlatformPostgresImage, VectorImage = "registry.example/pg:18@sha256:abc", "registry.example/vector:1@sha256:def"
+	PlatformPostgresImage, VectorImage = "registry.example/pg:18@sha256:abc", "registry.example/vector:1.0.0-18-trixie@sha256:def"
 	t.Cleanup(func() { PlatformPostgresImage, VectorImage = "", "" })
 	for _, n := range nodes {
 		objs = append(objs, &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: n}})

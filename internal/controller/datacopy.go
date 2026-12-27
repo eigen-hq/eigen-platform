@@ -71,6 +71,9 @@ func (r *AppReconciler) ensureDataCopy(ctx context.Context, app *cellv1.App, tar
 	} else if err != nil || b.Spec.App != from.App || b.Status.Phase != cellv1.RunCompleted || b.Status.Database == nil {
 		return false, "backup " + from.Backup + " of " + from.App + " is gone: ask for the copy again on the app's page", nil
 	}
+	if _, err := imageForArchive(PostgresImage, b.Status.Database.ServerName); err != nil {
+		return false, err.Error(), nil
+	}
 	if _, err := r.ensureSecret(ctx, ns, dbCredentials, corev1.SecretTypeBasicAuth, map[string]string{"username": dbName(app), "password": token()}); err != nil {
 		return false, "", err
 	}

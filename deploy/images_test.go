@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -194,5 +196,46 @@ func TestChartsAreNotReinstalled(t *testing.T) {
 	}
 	if seen == 0 {
 		t.Error("no HelmChart found")
+	}
+}
+
+// A backup and kept data are read by the major version of PostgreSQL that
+// wrote them only (E-1431): the release keeps the last image of each since 18,
+// for the apps' databases, the platform's and pgvector.
+func TestEveryMajorStaysReadable(t *testing.T) {
+	env, locked := versionEnv(t), lock(t)
+	major := func(v string) int {
+		n, err := strconv.Atoi(strings.Split(v, ".")[0])
+		if err != nil {
+			t.Fatal(v, err)
+		}
+		return n
+	}
+	now := major(env["POSTGRES_VERSION"])
+	if !strings.Contains(env["PGVECTOR_VERSION"], "-"+strconv.Itoa(now)+"-") {
+		t.Errorf("pgvector %s is not built for PostgreSQL %d", env["PGVECTOR_VERSION"], now)
+	}
+	m := regexp.MustCompile(`name: POSTGRES_BEFORE\n\s+value: "?([^"\n]*)"?\n`).FindStringSubmatch(read(t, "base/operator.yaml"))
+	if m == nil {
+		t.Fatal("base/operator.yaml has no POSTGRES_BEFORE")
+	}
+	before := strings.Fields(m[1])
+	for _, image := range before {
+		if locked[image] == "" {
+			t.Errorf("%s is not in images.lock", image)
+		}
+	}
+	for n := 18; n < now; n++ {
+		for _, like := range []string{`/postgresql:%d\.\d+-standard-trixie$`, `/postgresql:%d\.\d+-minimal-trixie$`, `/pgvector:[\d.]+-%d-trixie$`} {
+			re := regexp.MustCompile(strings.ReplaceAll(like, "%d", strconv.Itoa(n)))
+			if !slices.ContainsFunc(before, re.MatchString) {
+				t.Errorf("databases and backups of PostgreSQL %d can no longer be read: put the last image %s into POSTGRES_BEFORE", n, re)
+			}
+		}
+	}
+	// MariaDB takes data of any earlier version, MySQL only that of the long
+	// term release before. Backups of both are dumps, which every version reads.
+	if v := env["MYSQL_VERSION"]; major(v) > 10 || major(v) < 9 {
+		t.Errorf("MySQL %s: data kept since 9.7 cannot skip a long term release; lead it over the one between, or say so before it starts (E-1431)", v)
 	}
 }

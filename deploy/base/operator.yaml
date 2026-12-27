@@ -707,6 +707,11 @@ spec:
               value: ghcr.io/cloudnative-pg/postgresql:${POSTGRES_VERSION}-minimal-trixie
             - name: PGVECTOR_IMAGE
               value: ghcr.io/cloudnative-pg/pgvector:${PGVECTOR_VERSION}
+            # The three above of every major version since 18, for backups and
+            # kept data from then (E-1431): with a new one, its last images go
+            # here, separated by spaces. TestEveryMajorStaysReadable asks for them.
+            - name: POSTGRES_BEFORE
+              value: ""
             # The cache of every app that declares needs.cache.
             - name: VALKEY_IMAGE
               value: valkey/valkey:${VALKEY_VERSION}

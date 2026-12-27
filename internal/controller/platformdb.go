@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -197,8 +198,13 @@ func (p *PlatformDB) create(ctx context.Context, db platformDatabase, t *backupT
 		}
 		if len(names) > 0 {
 			from = names[0]
+			// Held off too: its data stays where it is.
+			if _, err := imageForArchive(PlatformPostgresImage, from); err != nil {
+				return err
+			}
 		}
-		archive = newServerName(p.now())
+		image, _ := imageForArchive(PlatformPostgresImage, cmp.Or(from, newServerName(p.now(), PlatformPostgresImage)))
+		archive = newServerName(p.now(), image)
 	}
 	if from != "" {
 		ctrl.Log.Info("starting a database of the platform from a backup", "database", db.name, "archive", from)
@@ -224,13 +230,22 @@ func accountsFrom(ctx context.Context, rd client.Reader) (from string, there boo
 // allow, placement, settings, memory and image. The rest stays as created.
 func (p *PlatformDB) keep(ctx context.Context, db platformDatabase, cluster *unstructured.Unstructured, t *backupTarget, machines int) error {
 	want := db.spec(machines)
-	spec, meta := map[string]any{}, map[string]any{}
+	spec, notes := map[string]any{}, map[string]any{}
+	move, err := moveMajor(ctx, apiReader(p.Reader, p), cluster, PlatformPostgresImage, p.now())
+	if err != nil {
+		return err
+	}
+	want["imageName"] = move.image
+	maps.Copy(notes, move.notes)
+	if move.fresh && serverName(cluster) != "" {
+		spec["plugins"] = []any{storePlugin(db.store(), newServerName(p.now(), move.image))}
+	}
 	if t != nil && serverName(cluster) == "" {
 		if ok, err := mayArchive(ctx, apiReader(p.Reader, p), cluster); err != nil {
 			return err
 		} else if ok {
-			spec["plugins"] = []any{storePlugin(db.store(), newServerName(p.now()))}
-			meta["annotations"] = map[string]any{cell.ArchivePaused: nil}
+			spec["plugins"] = []any{storePlugin(db.store(), newServerName(p.now(), move.image))}
+			notes[cell.ArchivePaused] = nil
 		}
 	}
 	cur := cluster.Object["spec"].(map[string]any)
@@ -248,6 +263,9 @@ func (p *PlatformDB) keep(ctx context.Context, db platformDatabase, cluster *uns
 		spec["affinity"] = a
 	}
 	if wantPG, ok := want["postgresql"].(map[string]any); ok {
+		if wantPG["extensions"] != nil {
+			wantPG["extensions"] = vectorsFor(cluster, move.image)
+		}
 		pg, _ := cur["postgresql"].(map[string]any)
 		syncOK := pg["synchronous"] == nil
 		if wantPG["synchronous"] != nil {
@@ -258,10 +276,10 @@ func (p *PlatformDB) keep(ctx context.Context, db platformDatabase, cluster *uns
 			spec["postgresql"] = wantPG
 		}
 	}
-	if len(spec) == 0 {
+	if len(spec) == 0 && len(notes) == 0 {
 		return nil
 	}
-	raw, err := json.Marshal(map[string]any{"metadata": meta, "spec": spec})
+	raw, err := json.Marshal(map[string]any{"metadata": map[string]any{"annotations": notes}, "spec": spec})
 	if err != nil {
 		return err
 	}
@@ -377,7 +395,8 @@ func (p *PlatformDB) ensureStore(ctx context.Context, db platformDatabase, t *ba
 func (p *PlatformDB) ensureBase(ctx context.Context, rd client.Reader, db platformDatabase, cluster *unstructured.Unstructured) error {
 	// Only once WAL reaches the target, else it waits for that.
 	sn := serverName(cluster)
-	if sn == "" || !archiving(cluster) {
+	// While it moves to a new version (E-1431) the archive is the next one's.
+	if sn == "" || !archiving(cluster) || cluster.GetAnnotations()[cell.VersionMoving] != "" {
 		return nil
 	}
 	store := &unstructured.Unstructured{}
@@ -503,6 +522,13 @@ func platformCluster(db platformDatabase, machines int, archive, from string) *u
 			}},
 		}}
 		meta["annotations"] = map[string]any{platformDBRestored: from}
+		// Only the version that wrote it reads it; keep moves it on (E-1431).
+		if image, err := imageForArchive(PlatformPostgresImage, from); err == nil {
+			spec["imageName"] = image
+			if pg, _ := spec["postgresql"].(map[string]any); pg["extensions"] != nil {
+				pg["extensions"] = vectorsFor(&unstructured.Unstructured{Object: map[string]any{}}, image)
+			}
+		}
 	}
 	return &unstructured.Unstructured{Object: map[string]any{
 		"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster", "metadata": meta, "spec": spec,
@@ -553,7 +579,7 @@ func platformSpec(machines int) map[string]any {
 				"wal_keep_size": logKept(instances),
 			},
 			"synchronous": sync,
-			"extensions":  []any{map[string]any{"name": "pgvector", "image": map[string]any{"reference": VectorImage}}},
+			"extensions":  vectors(VectorImage),
 		},
 	}
 }
@@ -658,7 +684,7 @@ func cellMachines(ctx context.Context, rd client.Reader) (int, error) {
 }
 
 // baseBackupInfo is where barman keeps a base backup's description.
-var baseBackupInfo = regexp.MustCompile(`^(` + cryptArchive + `[0-9]{8}t[0-9]{6})/base/[^/]+/backup\.info$`)
+var baseBackupInfo = regexp.MustCompile(`^(` + cryptArchive + `[0-9]{8}t[0-9]{6}(?:-pg[0-9]{2})?)/base/[^/]+/backup\.info$`)
 
 // gatewayArchives lists a platform database's archives in the target
 // that hold a finished base backup, newest first, with the gateway's key

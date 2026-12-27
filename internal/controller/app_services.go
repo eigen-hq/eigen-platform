@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -43,7 +44,7 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 	if apierrors.IsNotFound(err) {
 		archive := ""
 		if target != nil && app.Backed() {
-			archive = newServerName(r.now())
+			archive = newServerName(r.now(), PostgresImage)
 		}
 		if err := r.Create(ctx, database(app, archive)); err != nil && !apierrors.IsAlreadyExists(err) {
 			return false, "", err
@@ -53,20 +54,32 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 	if err != nil {
 		return false, "", err
 	}
-	patch, gone := map[string]any{}, map[string]any{}
+	move, err := moveMajor(ctx, apiReader(r.Reader, r), cluster, PostgresImage, r.now())
+	if err != nil {
+		return false, "", err
+	}
+	patch, notes := map[string]any{}, map[string]any{}
 	drop := func(annotation string) {
 		if _, ok := cluster.GetAnnotations()[annotation]; ok {
-			gone[annotation] = nil
-			patch["metadata"] = map[string]any{"annotations": gone}
+			notes[annotation] = nil
 		}
 	}
+	maps.Copy(notes, move.notes)
 	drop(hibernateKey)
 	spec := map[string]any{}
+	if move.fresh && serverName(cluster) != "" {
+		spec["plugins"] = []any{archiverPlugin(newServerName(r.now(), move.image))}
+	}
+	if move.arrived && target != nil && app.Backed() && serverName(cluster) != "" {
+		if err := r.afterMove(ctx, app.Name, serverName(cluster)); err != nil {
+			return false, "", err
+		}
+	}
 	if target != nil && app.Backed() && serverName(cluster) == "" {
 		if ok, err := mayArchive(ctx, r, cluster); err != nil {
 			return false, "", err
 		} else if ok {
-			spec["plugins"] = []any{archiverPlugin(newServerName(r.now()))}
+			spec["plugins"] = []any{archiverPlugin(newServerName(r.now(), cmp.Or(move.image, PostgresImage)))}
 			drop(cell.ArchivePaused)
 		}
 	}
@@ -77,12 +90,15 @@ func (r *AppReconciler) ensureDatabase(ctx context.Context, app *cellv1.App, tar
 	if q, _, _ := unstructured.NestedSlice(cluster.Object, "spec", "monitoring", "customQueriesConfigMap"); !equality.Semantic.DeepEqual(q, dbQueriesMonitoring()["customQueriesConfigMap"]) {
 		spec["monitoring"] = dbQueriesMonitoring()
 	}
-	if cur, _, _ := unstructured.NestedString(cluster.Object, "spec", "imageName"); PostgresImage != "" && cur != PostgresImage {
-		spec["imageName"] = PostgresImage
+	if cur, _, _ := unstructured.NestedString(cluster.Object, "spec", "imageName"); cur != move.image {
+		spec["imageName"] = move.image
 	}
 	databaseChanges(cluster, app, spec)
 	if len(spec) > 0 {
 		patch["spec"] = spec
+	}
+	if len(notes) > 0 {
+		patch["metadata"] = map[string]any{"annotations": notes}
 	}
 	if len(patch) > 0 {
 		raw, err := json.Marshal(patch)

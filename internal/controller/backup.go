@@ -260,9 +260,14 @@ func objectStore(name, ns, secret string, keepDays int, l map[string]string) *un
 
 // newServerName names a fresh WAL archive, always an encrypted one. Every
 // database cluster gets its own: the archive of a restored cluster must not
-// mix with its origin's.
-func newServerName(now time.Time) string {
-	return cryptArchive + now.UTC().Format("20060102t150405")
+// mix with its origin's. It tells the major version of the database, as only
+// that one reads it (E-1431); image is what the database runs.
+func newServerName(now time.Time, image string) string {
+	name := cryptArchive + now.UTC().Format("20060102t150405")
+	if major := majorOf(image); major > firstMajor {
+		name += "-pg" + strconv.Itoa(major)
+	}
+	return name
 }
 
 func archiverPlugin(serverName string) map[string]any { return storePlugin(cryptStore, serverName) }

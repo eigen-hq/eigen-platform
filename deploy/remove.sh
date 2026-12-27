@@ -114,14 +114,18 @@ remove_leftovers() {
   while read -r f re; do grep -Eq "$re" "$root$f" 2>/dev/null && echo "line in $f"; done < <(remove_lines)
   for f in rpcbind.service rpcbind.socket; do [ "$(readlink "$root/etc/systemd/system/$f" 2>/dev/null)" = /dev/null ] && echo "masked $f"; done
   [ -z "$root" ] || return 0
-  # Not the units that run node.sh or this: they end by themselves.
-  systemctl list-units --all --plain --no-legend 'cell-*' 'k3s*' 2>/dev/null | awk '$1 !~ /^cell-(leave|node-update|end)\./ {print "unit " $1}'
+  # Not the units that run node.sh or this: they end by themselves. Nor one
+  # that is stopped and whose file is gone: systemd lists its name until it
+  # tidies up, a moment later.
+  systemctl list-units --all --plain --no-legend 'cell-*' 'k3s*' 2>/dev/null | awk '$1 !~ /^cell-(leave|node-update|end)\./ && !($2 == "not-found" && $3 == "inactive") {print "unit " $1}'
   nft list tables 2>/dev/null | awk '$3 ~ /^cell_(relay|conns|services)$/ {print "firewall table " $2 " " $3}'
-  { iptables-save; ip6tables-save; } 2>/dev/null | grep -Eq -- '-j (KUBE-|CNI-|FLANNEL)|^:(KUBE-|CNI-|FLANNEL)' && echo "firewall rules of Kubernetes"
+  # Read to the end: with grep -q the writer dies of a closed pipe, and pipefail
+  # then says there is nothing.
+  { iptables-save; ip6tables-save || true; } 2>/dev/null | grep -E -- '-j (KUBE-|CNI-|FLANNEL)|^:(KUBE-|CNI-|FLANNEL)' >/dev/null && echo "firewall rules of Kubernetes"
   ip -o link show 2>/dev/null | awk -F': ' '$2 ~ /^(cni0|flannel|kube-)/ {sub(/@.*/, "", $2); print "network link " $2}'
   remove_mounts | sed 's/^/mount /'
   remove_orphan_mount && echo "mount /run/rpc_pipefs"
-  for f in /proc/[0-9]*/exe; do readlink "$f"; done 2>/dev/null | grep -Eq '^/(var/lib/rancher|usr/local/bin/k3s|usr/local/lib/cell-sandbox)' && echo "processes of k3s"
+  [ -z "$(remove_processes)" ] || echo "processes of k3s"
   iscsiadm -m session 2>/dev/null | grep -q 'iqn.2019-10.io.longhorn' && echo "storage sessions of Longhorn"
   [ -z "${REMOVE_IP6:-}" ] || ! ip -6 addr show dev lo 2>/dev/null | grep -qF " ${REMOVE_IP6%/*}/" || echo "address $REMOVE_IP6 on lo"
   [ ! -s "${REMOVE_USERS_FILE:-/nonexistent}" ] || while read -r p; do
@@ -138,6 +142,28 @@ remove_role() {
   if [ -e /etc/systemd/system/k3s.service ] || [ -e /usr/local/bin/k3s-uninstall.sh ]; then echo server
   elif [ -e /etc/systemd/system/k3s-agent.service ] || [ -e /usr/local/bin/k3s-agent-uninstall.sh ]; then echo joined
   else echo none; fi
+}
+
+# remove_processes prints the processes that run a program of k3s or of the
+# sandbox, by the program itself, also one whose file is gone already.
+remove_processes() {
+  local f
+  for f in /proc/[0-9]*; do
+    [[ $(readlink "$f/exe" 2>/dev/null) =~ ${1:-^/(var/lib/rancher|usr/local/bin/k3s|usr/local/lib/cell-sandbox)} ]] && echo "${f#/proc/}"
+  done
+  return 0
+}
+
+# remove_stop ends what of those still runs. k3s's own script knows only its
+# own containerd's processes, not the sandbox's: one that stayed kept k3s's
+# unit alive as well (found by lifecycle-test).
+remove_stop() {
+  local end=$((SECONDS + 20)) pids
+  while pids=$(remove_processes "$@") && [ -n "$pids" ] && [ "$SECONDS" -lt "$end" ]; do
+    # shellcheck disable=SC2086 # one process a word
+    kill -9 $pids 2>/dev/null
+    sleep 0.5
+  done
 }
 
 # remove_purgeable prints the packages the cell added whose purge takes
@@ -197,6 +223,7 @@ remove_run() {
     systemctl disable k3s >/dev/null 2>&1
   elif [ -x /usr/local/bin/k3s-uninstall.sh ]; then /usr/local/bin/k3s-uninstall.sh >/dev/null 2>&1
   elif [ -x /usr/local/bin/k3s-agent-uninstall.sh ]; then /usr/local/bin/k3s-agent-uninstall.sh >/dev/null 2>&1; fi
+  remove_stop
   systemctl stop kubepods.slice >/dev/null 2>&1
   # Longhorn's targets died with its pods: their sessions go, so no device
   # waits for them.
@@ -677,7 +704,7 @@ remove_main() {
 # remove_script prints cell-remove.
 remove_script() {
   printf '#!/usr/bin/env bash\n# Takes the cell off this machine (E-615, E-1430), written by node.sh.\nset -uo pipefail\n'
-  declare -f remove_paths remove_kept remove_found remove_lines remove_purgeable remove_mounts remove_orphan_mount remove_leftovers remove_role remove_files \
+  declare -f remove_processes remove_stop remove_paths remove_kept remove_found remove_lines remove_purgeable remove_mounts remove_orphan_mount remove_leftovers remove_role remove_files \
     remove_settle remove_run remove_domain remove_kube remove_secret remove_note remove_where remove_noted remove_told remove_wipe remove_answers remove_elsewhere remove_exports remove_backups remove_quiet remove_loud remove_resume remove_joined remove_ask remove_main
   printf 'remove_main "$@"\n'
 }
