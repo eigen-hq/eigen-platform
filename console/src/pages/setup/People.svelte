@@ -4,7 +4,7 @@
   // with their invite; what no mail brings is ready to hand over.
   import { tick } from "svelte";
   import { signOut } from "../../lib/api/auth";
-  import { guests, listed, note, unasked, type Guest } from "../../lib/onboard";
+  import { atDoor, guests, listed, note, unasked, type Guest } from "../../lib/onboard";
   import { initials, staffOf, uninvited } from "../../lib/team";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -32,7 +32,7 @@
   const all = $derived(guests(text, on.users));
   const coming = $derived(all.filter((g) => !g.here));
   $effect(() => {
-    door = [...sent, ...coming];
+    door = atDoor(sent, coming);
   });
   // An account and no invite: the one-time password was never read, or a script made it.
   const without = $derived(busy ? [] : staffOf(on.users).filter((u) => uninvited(u) && u.username !== me && !sent.some((s) => s.username === u.username)).map((u): Guest => ({ name: u.name, email: u.email ?? "", username: u.username, here: true })));
@@ -62,6 +62,7 @@
       } catch (e) {
         const got: Sent = { ...g, mailed: false, link: "", password: "", failed: e };
         sent = was ? sent.map((s) => (s === was ? got : s)) : [...sent, got];
+        await on.readPeople().catch(() => {}); // only the answer may be lost: the next try then finds the account and sends the invite
       }
     }
     text = rest;
