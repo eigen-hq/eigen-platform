@@ -1,3 +1,13 @@
+// {what}: …
+{~what} has an address inside the cell
+  {what} hat eine Adresse in der Zelle
+
+An outside agent or tool needs a public address; the cell's own network and the cloud metadata service stay blocked, so a registered server cannot be turned against the cell.
+  Ein Agent oder Werkzeug von außen braucht eine öffentliche Adresse; das eigene Netz der Zelle und der Metadatendienst der Cloud bleiben gesperrt, damit ein eingetragener Server nicht gegen die Zelle gewendet werden kann.
+
+Register it again with a public address — an app the cell runs offers its tools through the gateway already.
+  Trage ihn mit einer öffentlichen Adresse neu ein — eine App, die die Zelle betreibt, bietet ihre Werkzeuge schon übers Gateway an.
+
 It starts with https:// and has no name, password or # in it.
   Sie muss mit https:// beginnen und darf keinen Namen, kein Passwort und kein # enthalten.
 
@@ -21,6 +31,9 @@ Its key was meant for the old one, so the cell does not send it to the new one.
 
 An admin enters the key again under AI.
   Ein Admin trägt den Schlüssel unter „KI“ neu ein.
+
+The outside agent {name}
+  {name}, ein Agent von außen,
 
 The outside agent {name} did not answer
   {name}, ein Agent von außen, hat nicht geantwortet
