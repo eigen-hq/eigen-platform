@@ -280,6 +280,24 @@ func TestMoveFromMicrosoft(t *testing.T) {
 	if !strings.HasPrefix(last, "Bearer files-token-for:"+m.ident.users["anna.berger"].UID+" ") || !strings.HasSuffix(last, "PUT /dav/anna.berger/OneDrive/a.txt text") {
 		t.Error(last)
 	}
+	// A token for somebody who is not here holds for half a minute, and the app refuses it after that.
+	m.server.Exchange = fakeExchange{ends: func() time.Time { return m.server.now().Add(30 * time.Second) }}
+	m.server.switching.unsign("anna.berger")
+	var with []string
+	for range 3 {
+		if code := put("anna.berger@nordlicht.example", "PUT", "/dav/anna.berger/OneDrive/a.txt"); code != 200 {
+			t.Error(code)
+		}
+		m.mu.Lock()
+		with = append(with, strings.Fields(m.calls[len(m.calls)-1])[1])
+		m.clock = m.clock.Add(15 * time.Second)
+		m.mu.Unlock()
+	}
+	if with[0] != with[1] || with[1] == with[2] {
+		t.Error("signed in with a token that has ended:", with)
+	}
+	m.server.Exchange = fakeExchange{}
+	m.server.switching.unsign("anna.berger")
 	if code := put("dirk.alt@nordlicht.example", "PUT", "/x"); code != 404 {
 		t.Error("someone who does not move:", code)
 	}

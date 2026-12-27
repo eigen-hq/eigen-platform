@@ -43,8 +43,9 @@ type signedFrom struct {
 	until  time.Time
 }
 
-// signedFor is how long a sign-in to an app serves: shorter than a token.
-const signedFor = 3 * time.Minute
+// signedFor is how long a sign-in to an app serves at most, and signedSpare
+// how long before its token ends it is made anew.
+const signedFor, signedSpare = 3 * time.Minute, 10 * time.Second
 
 func (w *switching) forget() {
 	w.mu.Lock()
@@ -452,13 +453,28 @@ func (s *Server) signInto(ctx context.Context, app *cellv1.App, p whom) (http.He
 		if s.switching.signed == nil {
 			s.switching.signed = map[string]signedFrom{}
 		}
-		s.switching.signed[p.Username] = signedFrom{req.Header, s.now().Add(signedFor)}
+		s.switching.signed[p.Username] = signedFrom{req.Header, serves(req.Header, s.now())}
 		return req.Header, nil
 	})
 	if err != nil {
 		return nil, err
 	}
 	return h.(http.Header), nil
+}
+
+// serves is until when the sign-in h, made now, is used. The token of
+// somebody who is not here ends within the minute (E-1211): the app refuses
+// what comes with it later, and the tool that copies takes that for a file
+// that does not come.
+func serves(h http.Header, now time.Time) time.Time {
+	until := now.Add(signedFor)
+	var token struct{ Exp int64 }
+	if claimsOf(strings.TrimPrefix(h.Get("Authorization"), "Bearer "), &token); token.Exp > 0 {
+		if ends := time.Unix(token.Exp, 0).Add(-signedSpare); ends.Before(until) {
+			return ends
+		}
+	}
+	return until
 }
 
 func (w *switching) unsign(username string) {
