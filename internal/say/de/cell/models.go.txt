@@ -61,14 +61,14 @@ Each needs a name of its own.
 Give one of them another name.
   Gib einem von beiden einen anderen Namen.
 
-The open model runs already
-  Das offene Modell läuft schon
+Your cell already thinks with a model of its own
+  Es antwortet schon ein eigenes Modell
 
-One is enough for the whole cell.
-  Eins reicht für die ganze Plattform.
+One of them answers for the whole cell.
+  Eins davon antwortet für die ganze Plattform.
 
-Leave {name} out.
-  Lass {name} weg.
+Change that one instead of adding {name}.
+  Ändere dieses, statt {name} hinzuzufügen.
 
 It is a whole number above 0.
   Möglich ist jede ganze Zahl über 0.

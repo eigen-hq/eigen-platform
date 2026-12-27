@@ -469,16 +469,17 @@ func told(t *testing.T, c client.Client) string {
 	return `"id":"` + regexp.MustCompile(routeMark+"[0-9a-f]{16}").FindString(string(s.Data["config.yaml"])) + `"`
 }
 
-// A provider of type cell runs the open model (E-211): the operator starts
-// it, agents get it once it runs, and it stops when no provider names it.
+// A provider of type cell is one of the cell's Models (E-211, E-1560): agents
+// get it once it answers, under its own name and as the cell's model.
 func TestOpenModel(t *testing.T) {
 	ctx := context.Background()
-	set := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-agent-llm"}, Data: map[string][]byte{"order": []byte("own"), "own.provider": []byte("cell")}}
+	set := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-agent-llm"}, Data: map[string][]byte{"order": []byte("own"), "own.provider": []byte("cell"), "own.model": []byte("cell-qwen")}}
+	qwen := &cellv1.Model{ObjectMeta: metav1.ObjectMeta{Name: "qwen"}, Spec: cellv1.ModelSpec{File: "https://x/qwen.gguf"}}
 	gw := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-models"}}
-	c := fakeClient(set, gw)
+	c := fakeClient(set, gw, qwen)
 	// What the gateway runs: a route it was told of, once it took it.
 	runs := ""
-	r := &ModelsReconciler{Client: c, OpenModelImage: "llama:1", Lists: func(context.Context) (string, error) { return runs, nil }}
+	r := &ModelsReconciler{Client: c, Lists: func(context.Context) (string, error) { return runs, nil }}
 	open := true
 	reconcile := func() (string, int) {
 		t.Helper()
@@ -504,27 +505,19 @@ func TestOpenModel(t *testing.T) {
 		if err := yaml.Unmarshal(s.Data["config.yaml"], &conf); err != nil {
 			t.Fatal(err)
 		}
-		if m := conf.LLM.Models; open && len(m) > 5 && (!completions(m[0].Provider) || m[0].Params["baseUrl"] != cell.OpenModelURL || m[0].Params["model"] != cell.OpenModel ||
-			m[2].Params["baseUrl"] != cell.OpenModelURL) {
+		if m := conf.LLM.Models; open && len(m) > 5 && (!completions(m[0].Provider) || m[0].Params["baseUrl"] != cell.ModelURL("qwen") || m[0].Params["model"] != "cell-qwen" ||
+			m[2].Params["baseUrl"] != cell.ModelURL("qwen") || m[2].Params["model"] != "cell-qwen") {
 			t.Errorf("models %+v", m)
 		}
 		return cm.Data["models.json"], len(conf.LLM.Models)
 	}
-	// Starting: agents wait; the gateway sends the cell's model there
-	// already, the open model's name once it answers.
-	const own = `"model":"cell-qwen3-4b-instruct-2507","providers":[{"name":"own","provider":"cell","model":"cell-qwen3-4b-instruct-2507"}]`
-	if got, n := reconcile(); got != `{"configured":false,"pending":true,`+own+`}` || n != 5 {
+	// Starting: agents wait; the gateway sends both names there already.
+	const own = `"model":"cell-qwen","providers":[{"name":"own","provider":"cell","model":"cell-qwen"}]`
+	if got, n := reconcile(); got != `{"configured":false,"pending":true,`+own+`}` || n != 6 {
 		t.Errorf("starting: %s, %d models", got, n)
 	}
-	var d appsv1.Deployment
-	if err := c.Get(ctx, client.ObjectKey{Namespace: "cell-system", Name: "cell-llm"}, &d); err != nil {
-		t.Fatal(err)
-	}
-	if img := d.Spec.Template.Spec.Containers[0].Image; img != "llama:1" {
-		t.Errorf("image %s", img)
-	}
-	d.Status.AvailableReplicas = 1
-	if err := c.Status().Update(ctx, &d); err != nil {
+	qwen.Status.Ready = 1
+	if err := c.Status().Update(ctx, qwen); err != nil {
 		t.Fatal(err)
 	}
 	// Answering, but the gateway still runs the route before.
@@ -543,7 +536,7 @@ func TestOpenModel(t *testing.T) {
 	if got, n := reconcile(); got != `{"configured":true,`+own+`}` || n != 6 {
 		t.Errorf("running: %s, %d models", got, n)
 	}
-	// Another provider alone stops it.
+	// Another provider alone is another route.
 	open = false
 	set.Data = map[string][]byte{"order": []byte("anthropic"), "anthropic.apiKey": []byte("k")}
 	if err := c.Update(ctx, set); err != nil {
@@ -551,9 +544,6 @@ func TestOpenModel(t *testing.T) {
 	}
 	if got, _ := reconcile(); !strings.HasPrefix(got, `{"configured":false,"pending":true,`) || told(t, c) == runs {
 		t.Errorf("a gateway that still sends to the provider before counts: %s", got)
-	}
-	if err := c.Get(ctx, client.ObjectKeyFromObject(&d), &d); !apierrors.IsNotFound(err) {
-		t.Errorf("still there: %v", err)
 	}
 	// It takes the new route by itself, so nobody's answer is cut off; it
 	// starts again only when it does not.
@@ -619,7 +609,7 @@ func TestModelsConfigPinsApps(t *testing.T) {
 		{account: "app-dictate", key: []byte("d"), app: "dictate", speech: true},
 		{account: "client-laptop", hash: "sha256:abc"},
 	}
-	raw, err := modelsConfig(p, keys, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: "qwen"}}}, false, "")
+	raw, err := modelsConfig(p, keys, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: "qwen"}}}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -742,10 +732,10 @@ func TestModelsConfigPinsApps(t *testing.T) {
 	for i := range looked {
 		looked[i].traced = looked[i].app == "office" || looked[i].app == "nokey"
 	}
-	if raw, err = modelsConfig(p, looked, nil, false, ""); err != nil || !strings.Contains(string(raw), `filter: apiKey.account in ["app-office"]`) || !strings.Contains(string(raw), "host: "+cell.ModelTracesHost) {
+	if raw, err = modelsConfig(p, looked, nil, ""); err != nil || !strings.Contains(string(raw), `filter: apiKey.account in ["app-office"]`) || !strings.Contains(string(raw), "host: "+cell.ModelTracesHost) {
 		t.Errorf("the calls of the app looked into: %v\n%s", err, raw)
 	}
-	raw, err = modelsConfig(cell.Models{}, keys, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: "qwen"}}}, false, "")
+	raw, err = modelsConfig(cell.Models{}, keys, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: "qwen"}}}, "")
 	if err != nil {
 		t.Fatal(err)
 	}

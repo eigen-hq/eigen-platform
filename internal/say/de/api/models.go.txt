@@ -7,15 +7,6 @@ default stands for the cell's own choice.
 Leave the field empty to use it.
   Lass das Feld leer, dann nimmt sie es.
 
-There is no model of this name
-  Ein Modell mit diesem Namen gibt es nicht
-
-A model the cell runs itself starts with cell-, then small letters, digits and dashes.
-  Bei den eigenen Modellen der Plattform beginnt der Name mit cell-, danach kommen Kleinbuchstaben, Ziffern und Bindestriche.
-
-Pick one from the list.
-  Wähle eins aus der Liste.
-
 None of your providers has it, and the cell does not run it itself.
   Keiner deiner Anbieter hat es, und auf der Plattform selbst läuft es auch nicht.
 

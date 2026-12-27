@@ -118,7 +118,7 @@ func TestBudget(t *testing.T) {
 	}
 	// A model that costs nothing passes the cap: the agents go on with the
 	// cell's open model once their money ran out (E-211).
-	status.Data[cell.ModelsStatusKey] = `{"configured":true,"model":"` + cell.OpenModel + `","providers":[{"name":"open","provider":"cell","model":"` + cell.OpenModel + `"}]}`
+	status.Data[cell.ModelsStatusKey] = `{"configured":true,"model":"` + cell.LocalModelPrefix + cell.DefaultOpenModel + `","providers":[{"name":"open","provider":"cell","model":"` + cell.LocalModelPrefix + cell.DefaultOpenModel + `"}]}`
 	if err := h.kube.Update(t.Context(), status); err != nil {
 		t.Fatal(err)
 	}
@@ -127,12 +127,12 @@ func TestBudget(t *testing.T) {
 	}
 	// Not while a paid provider may take over from it, or the model for
 	// long conversations is paid (E-280).
-	long := `{"configured":true,"model":"` + cell.OpenModel + `","providers":[{"name":"open","provider":"cell","model":"` + cell.OpenModel + `"},{"name":"anthropic","provider":"anthropic","model":"m1"}],"longContext":{"model":"anthropic/m1","tokens":1000000}}`
+	long := `{"configured":true,"model":"` + cell.LocalModelPrefix + cell.DefaultOpenModel + `","providers":[{"name":"open","provider":"cell","model":"` + cell.LocalModelPrefix + cell.DefaultOpenModel + `"},{"name":"anthropic","provider":"anthropic","model":"m1"}],"longContext":{"model":"anthropic/m1","tokens":1000000}}`
 	for _, tc := range []struct{ status, path, want string }{
-		{`{"configured":true,"model":"` + cell.OpenModel + `","providers":[{"name":"open","provider":"cell","model":"` + cell.OpenModel + `"},{"name":"anthropic","provider":"anthropic","model":"m1"}]}`, "/v0/models", "all AI together spent"},
+		{`{"configured":true,"model":"` + cell.LocalModelPrefix + cell.DefaultOpenModel + `","providers":[{"name":"open","provider":"cell","model":"` + cell.LocalModelPrefix + cell.DefaultOpenModel + `"},{"name":"anthropic","provider":"anthropic","model":"m1"}]}`, "/v0/models", "all AI together spent"},
 		{long, "/v0/models?long=1", "all AI together spent"},
 		// A long call goes to the free model for long ones alone.
-		{`{"configured":true,"model":"anthropic/m1","providers":[{"name":"anthropic","provider":"anthropic","model":"m1"}],"longContext":{"model":"` + cell.OpenModel + `","tokens":32000}}`, "/v0/models?long=1", ""},
+		{`{"configured":true,"model":"anthropic/m1","providers":[{"name":"anthropic","provider":"anthropic","model":"m1"}],"longContext":{"model":"` + cell.LocalModelPrefix + cell.DefaultOpenModel + `","tokens":32000}}`, "/v0/models?long=1", ""},
 	} {
 		status.Data[cell.ModelsStatusKey] = tc.status
 		if err := h.kube.Update(t.Context(), status); err != nil {

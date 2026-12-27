@@ -67,6 +67,9 @@ type ModelStatus struct {
 	// Waiting tells why a copy does not run, such as no machine having the
 	// memory it asks for.
 	Waiting string `json:"waiting,omitempty"`
+	// Problem is why a copy that had a machine stopped and does not answer:
+	// the end of what its server said, or OOMKilled (E-1560).
+	Problem string `json:"problem,omitempty"`
 }
 
 // +kubebuilder:object:root=true

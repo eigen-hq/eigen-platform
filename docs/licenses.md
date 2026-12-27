@@ -42,7 +42,11 @@ How to read the columns:
 | wyoming-piper (voice) | 2.5.4 | MIT (LICENSE.md); its Piper engine is GPL-3.0 (piper1-gpl, version in the image not read) | yes | as Knot | function: fetches a voice from Hugging Face on first use, unpinned |
 | Piper voices thorsten (de), ljspeech (en) | Hugging Face main | MIT repo; datasets CC0 and public domain (model cards) | yes | none | as above |
 | llama.cpp server | b12921 | MIT (LICENSE) | yes | none | function: the model files below, pinned by commit |
-| Qwen3-4B-Instruct-2507 GGUF (unsloth) | commit a06e946 | Apache-2.0 (model card) | yes | keep license if redistributed | none |
+| Gemma 4 26B A4B QAT GGUF (Google) | commit d1c082b | Apache-2.0 (model card) | yes | keep license if redistributed | the download from Hugging Face, once an admin picks it |
+| Gemma 4 E4B QAT GGUF (Google) | commit 4b4a2c1 | Apache-2.0 (model card) | yes | keep license if redistributed | the download from Hugging Face, once an admin picks it |
+| Gemma 4 E2B QAT GGUF (Google) | commit 675cff4 | Apache-2.0 (model card) | yes | keep license if redistributed | the download from Hugging Face, once an admin picks it |
+| Qwen3.5-4B GGUF (unsloth) | commit e87f176 | Apache-2.0 (model card) | yes | keep license if redistributed | the download from Hugging Face, once an admin picks it |
+| Qwen3.5-2B GGUF (unsloth) | commit f6d5376 | Apache-2.0 (model card) | yes | keep license if redistributed | the download from Hugging Face, once an admin picks it |
 | bekko-embedding-v1-a25m GGUF | commit e66a79c | MIT (model card) | yes | none | none |
 | Headscale | 0.29.7 | BSD-3-Clause (LICENSE) | yes | none | none: update check off, own relay only, client logs off (config) |
 | Tailscale (the cell's mesh router) | v1.104.7 | BSD-3-Clause (LICENSE) | yes | none | log uploads to Tailscale were on until Headscale answers: **off** (E-548). People's own devices run Tailscale's apps, whose macOS, iOS and Windows apps are not open source: their choice, not the cell's |

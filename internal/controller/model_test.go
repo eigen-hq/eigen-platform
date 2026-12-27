@@ -188,8 +188,7 @@ func TestModelsRouteModels(t *testing.T) {
 	}
 	models()
 	before := route()
-	// A model under the open model's name takes its route.
-	for _, name := range []string{"qwen", "gemma", "qwen3-4b-instruct-2507"} {
+	for _, name := range []string{"qwen", "gemma"} {
 		if err := c.Create(ctx, &cellv1.Model{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.ModelSpec{File: "https://x/" + name + ".gguf"}}); err != nil {
 			t.Fatal(err)
 		}
@@ -199,19 +198,16 @@ func TestModelsRouteModels(t *testing.T) {
 	for _, e := range m {
 		names = append(names, e.Name)
 	}
-	if !slices.Equal(names, []string{"cell-gemma", "cell-qwen", cell.OpenModel, "cell-*", "default:anthropic", "anthropic/*", "*", cell.TranscriptionModel, cell.SpeechModel, names[len(names)-1]}) || !strings.HasPrefix(names[len(names)-1], routeMark) {
+	if !slices.Equal(names, []string{"cell-gemma", "cell-qwen", "cell-*", "default:anthropic", "anthropic/*", "*", cell.TranscriptionModel, cell.SpeechModel, names[len(names)-1]}) || !strings.HasPrefix(names[len(names)-1], routeMark) {
 		t.Fatalf("models %v: a model's name comes before the provider's catch-all", names)
 	}
 	if !completions(m[1].Provider) || m[1].Params["baseUrl"] != "http://cell-model-qwen.cell-system.svc.cluster.local/v1" || m[1].Params["model"] != "cell-qwen" || m[1].Params["apiKey"] != "" {
 		t.Errorf("qwen %+v", m[1])
 	}
-	if m[2].Params["baseUrl"] != cell.ModelURL("qwen3-4b-instruct-2507") {
-		t.Errorf("the open model keeps its name: %+v", m[2])
-	}
-	// A name no model runs fails in the gateway: it reaches neither the
-	// provider nor the open model, which answers any name.
-	if m[3].Params["baseUrl"] != nowhere || m[3].Params["model"] != "" || m[3].Params["apiKey"] != "" {
-		t.Errorf("a name of the cell's own may leave it: %+v", m[3])
+	// A name no model runs fails in the gateway: it reaches not the
+	// provider.
+	if m[2].Params["baseUrl"] != nowhere || m[2].Params["model"] != "" || m[2].Params["apiKey"] != "" {
+		t.Errorf("a name of the cell's own may leave it: %+v", m[2])
 	}
 	if route() != before {
 		t.Error("a new model restarted the gateway")
@@ -221,7 +217,7 @@ func TestModelsRouteModels(t *testing.T) {
 	if err := c.Update(ctx, set); err != nil {
 		t.Fatal(err)
 	}
-	if m := models(); len(m) != 7 || m[0].Name != "cell-gemma" || m[1].Name != "cell-qwen" || m[3].Name != "cell-*" {
+	if m := models(); len(m) != 6 || m[0].Name != "cell-gemma" || m[1].Name != "cell-qwen" || m[2].Name != "cell-*" {
 		t.Errorf("without a provider: %+v", m)
 	}
 }
@@ -257,44 +253,24 @@ func TestModelAdmission(t *testing.T) {
 	}
 }
 
-// The open model has one route, only while a provider names it: a Model
-// of its name takes it over (E-230).
-func TestModelsConfigOpenModel(t *testing.T) {
-	route := func(p cell.ModelProvider, own []cellv1.Model) []map[string]any {
-		t.Helper()
-		out, err := modelsConfig(cell.Models{Providers: []cell.ModelProvider{p}}, nil, own, true, "")
-		if err != nil {
-			t.Fatal(err)
-		}
-		var conf struct {
-			LLM struct {
-				Models []struct {
-					Name   string
-					Params map[string]any
-				}
-			}
-		}
-		if err := yaml.Unmarshal(out, &conf); err != nil {
-			t.Fatal(err)
-		}
-		var found []map[string]any
-		for _, m := range conf.LLM.Models {
-			if m.Name == cell.OpenModel {
-				found = append(found, m.Params)
-			}
-		}
-		return found
+// Why a copy stopped is told while it does not answer, the kubelet's reason
+// before the log, which says nothing of memory that ran out (E-1560).
+func TestModelStopped(t *testing.T) {
+	ended := func(reason, said string) corev1.ContainerState {
+		return corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 1, Reason: reason, Message: said}}
 	}
-	open := cell.ModelProvider{Name: "own", Provider: cell.ProviderCell, Model: cell.OpenModel}
-	if got := route(open, nil); len(got) != 1 || got[0]["baseUrl"] != cell.OpenModelURL {
-		t.Errorf("provider cell: %+v", got)
+	for want, c := range map[string]corev1.ContainerStatus{
+		"":              {State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{}}},
+		"OOMKilled":     {LastTerminationState: ended("OOMKilled", "loading")},
+		"no such model": {State: ended("Error", " no such model\n")},
+		"exit code 1":   {LastTerminationState: ended("Error", "")},
+	} {
+		if got := stopped([]corev1.ContainerStatus{c}); got != want {
+			t.Errorf("%q, want %q", got, want)
+		}
 	}
-	name := strings.TrimPrefix(cell.OpenModel, cell.LocalModelPrefix)
-	if got := route(open, []cellv1.Model{{ObjectMeta: metav1.ObjectMeta{Name: name}}}); len(got) != 1 || got[0]["baseUrl"] != cell.ModelURL(name) {
-		t.Errorf("provider cell and a Model of its name: %+v", got)
-	}
-	if got := route(cell.ModelProvider{Name: "a", Provider: cell.ProviderAnthropic, Model: "claude", APIKey: "k"}, nil); len(got) != 0 {
-		t.Errorf("hosted provider: %+v", got)
+	if got := stopped([]corev1.ContainerStatus{{Ready: true, LastTerminationState: ended("Error", "once")}}); got != "" {
+		t.Errorf("one that answers again: %q", got)
 	}
 }
 

@@ -1,0 +1,102 @@
+I do not know a model called {name}
+  Ein Modell namens {name} kenne ich nicht
+
+I run it once I know where its file is.
+  Ich kann es starten, sobald ich weiß, wo seine Datei liegt.
+
+Pick one from the list, or send the link to its page.
+  Wähle eins aus der Liste, oder schick mir den Link zu seiner Seite.
+
+This model finds documents and answers nothing
+  Dieses Modell findet Dokumente und kann nicht antworten
+
+The agents need one that can talk.
+  Die Agenten brauchen eins, das schreiben kann.
+
+Pick another one from the list.
+  Wähle ein anderes aus der Liste.
+
+Your cell does not run a model called {name}
+  Ein Modell namens {name} läuft hier nicht
+
+The agents would wait for it forever.
+  Die Agenten würden vergeblich darauf warten.
+
+Pick one from the list, or add this one first.
+  Wähle eins aus der Liste, oder füge dieses zuerst hinzu.
+
+This is no link to a model
+  Dieser Link führt zu keinem Modell
+
+It has to lead to the model's page or its file.
+  Er muss zur Seite des Modells oder zu seiner Datei führen.
+
+Copy it from the address bar. It looks like https://huggingface.co/google/gemma-4-E4B-it.
+  Kopiere ihn aus der Adresszeile. Er sieht so aus: https://huggingface.co/google/gemma-4-E4B-it.
+
+This page shows no single model
+  Diese Seite zeigt kein einzelnes Modell
+
+I need the page of the one you want.
+  Ich brauche die Seite des Modells, das du möchtest.
+
+Open the model there and copy the address of its page.
+  Öffne dort das Modell und kopiere die Adresse seiner Seite.
+
+I cannot open this model's page
+  Ich kann die Seite dieses Modells nicht öffnen
+
+It does not exist, or only people with an account may read it.
+  Es gibt sie nicht, oder man braucht dafür ein Konto.
+
+Check the link, or pick a model from the list.
+  Prüfe den Link, oder wähle ein Modell aus der Liste.
+
+There is no file here that your machines can run
+  Hier gibt es keine Datei, die auf deinen Servern läuft
+
+The model comes only in a form for large graphics cards.
+  Das Modell gibt es dort nur in einer Form für große Grafikkarten.
+
+Look for the same model with GGUF in its name and send me that link.
+  Suche dasselbe Modell mit GGUF im Namen und schick mir diesen Link.
+
+The model's page does not answer
+  Die Seite des Modells antwortet nicht
+
+The other side is busy or cannot be reached from here. Nothing has changed.
+  Die Gegenseite ist überlastet oder von hier nicht erreichbar. Es hat sich nichts geändert.
+
+This link leads to no model I can run
+  Dieser Link führt zu keinem Modell, das hier läuft
+
+The file's name has to end with .gguf.
+  Der Dateiname muss auf .gguf enden.
+
+Copy the link to the file itself, or to the model's page on Hugging Face.
+  Kopiere den Link zur Datei selbst oder zur Seite des Modells auf Hugging Face.
+
+There is no file behind this link
+  Hinter diesem Link liegt keine Datei
+
+It moved, or not everyone may read it.
+  Sie ist umgezogen, oder nicht jeder darf sie lesen.
+
+Open the link in your browser: a download has to start.
+  Öffne den Link im Browser: Es muss ein Download starten.
+
+// {memory}: …
+It ran out of memory at {~memory}. Give each copy more, or pick a smaller model.
+  Der Arbeitsspeicher von {memory} hat nicht gereicht. Gib jeder Kopie mehr, oder wähle ein kleineres Modell.
+
+This model is newer than what your cell can run. Pick another one; an update of the platform may bring it.
+  Dieses Modell ist zu neu für deine Plattform. Wähle ein anderes; vielleicht läuft es nach einem Update.
+
+The disk is too small for its file. Remove the model and add it again with more storage.
+  Der Speicherplatz reicht nicht für die Datei. Entferne das Modell und füge es mit mehr Speicherplatz neu hinzu.
+
+Its file does not come. The link may be wrong, or the other side does not answer. I keep trying; if it stays like this, check the link.
+  Die Datei lässt sich nicht herunterladen. Vielleicht stimmt der Link nicht, oder die Gegenseite antwortet nicht. Ich versuche es weiter; bleibt es so, prüfe den Link.
+
+It stops right after it starts. The file may be broken or no model that talks. Pick another one.
+  Es bricht gleich nach dem Start ab. Vielleicht ist die Datei beschädigt oder kein Modell, das schreiben kann. Wähle ein anderes.

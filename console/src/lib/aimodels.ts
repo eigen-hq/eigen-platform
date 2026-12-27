@@ -41,7 +41,8 @@ export function modelLogo(model: string): string[] {
   if (m.includes("claude")) return ["claude", "anthropic"];
   if (/(^|\/)(gpt|o\d|chatgpt|whisper|tts)/.test(m)) return ["openai"];
   if (m.includes("mistral") || m.includes("voxtral")) return ["mistralai"];
-  if (m.includes("gemini")) return ["googlegemini"];
+  if (m.includes("qwen")) return ["qwen"];
+  if (m.includes("gemini") || m.includes("gemma")) return ["googlegemini"];
   if (m.includes("grok")) return ["grok"];
   return [];
 }

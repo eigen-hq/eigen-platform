@@ -1,0 +1,50 @@
+Runs here
+  Läuft hier
+
+[room] Fits
+  Passt
+
+No room now
+  Gerade kein Platz
+
+loading the open models
+  beim Laden der offenen Modelle
+
+Which model
+  Welches Modell
+
+Recommended
+  Empfohlen
+
+From {m.maker || "its own server"}{m.license ? `, license ${m.license}` : ""}. I have not tried this one.
+  Von {m.maker || "einem eigenen Server"}{m.license ? `, Lizenz ${m.license}` : ""}. Dieses habe ich nicht ausprobiert.
+
+{quantity(m.memory)} of memory, {bytes(m.size)} to download{#if room(m)}<i>{room(m)}</i>{/if}
+  {quantity(m.memory)} Arbeitsspeicher, {bytes(m.size)} Download{#if room(m)}<i>{room(m)}</i>{/if}
+
+Link to the model's page
+  Link zur Seite des Modells
+
+Looking …
+  Ich sehe nach …
+
+Find it
+  Suchen
+
+finding an open model by its link
+  bei der Suche nach einem offenen Modell über seinen Link
+
+Another model, by its link
+  Anderes Modell per Link
+
+No machine has {quantity(picked.memory)} free for {picked.title}.
+  Kein Server hat {quantity(picked.memory)} für {picked.title} frei.
+
+{smaller ? `${smaller.title} fits now. ` : ""}If you take this one anyway, it waits and starts by itself once there is room.
+  {smaller ? `${smaller.title} passt sofort. ` : ""}Nimmst du dieses trotzdem, wartet es und startet von selbst, sobald Platz ist.
+
+Take {smaller.title}
+  {smaller.title} nehmen
+
+Looking what fits on your machines …
+  Ich sehe nach, was auf deine Server passt …

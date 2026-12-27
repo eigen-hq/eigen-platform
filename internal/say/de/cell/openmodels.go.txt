@@ -1,0 +1,14 @@
+The most capable one. It writes well in many languages, and answers about as fast as you read.
+  Das fähigste. Es schreibt gut in vielen Sprachen und antwortet etwa so schnell, wie du liest.
+
+A good balance. It answers questions and helps with short texts, faster than you read.
+  Ein guter Mittelweg. Es beantwortet Fragen und hilft bei kurzen Texten, schneller als du liest.
+
+Good at using tools and at short tasks. It writes slower than Gemma.
+  Gut im Umgang mit Werkzeugen und bei kurzen Aufgaben. Es schreibt langsamer als Gemma.
+
+Small and quick. For simple questions, short summaries and sorting.
+  Klein und schnell. Für einfache Fragen, kurze Zusammenfassungen und zum Sortieren.
+
+The smallest one, for a server with little memory to spare. Read what it writes before you use it.
+  Das kleinste, für Server mit wenig freiem Arbeitsspeicher. Lies seine Texte, bevor du sie verwendest.

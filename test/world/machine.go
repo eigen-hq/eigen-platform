@@ -90,10 +90,12 @@ func realImage(name string) bool {
 }
 
 // runsReal is whether a pod runs as real containers: also every one of an app
-// a test asked for (Real), but for what only looks into the archive of a
+// a test asked for (Real), and the models the cell runs itself once it asked
+// for those (cell.ModelPrefix), but for what only looks into the archive of a
 // database, which is the world's (copies), and what only fetches an image.
 func (w *World) runsReal(p *corev1.Pod) bool {
 	return slices.Contains(runsForReal[p.Namespace], workload(p)) ||
+		w.isReal(cell.ModelPrefix) && strings.HasPrefix(workload(p), cell.ModelPrefix) ||
 		w.isReal(p.Namespace) && !slices.ContainsFunc(p.Spec.Containers, func(c corev1.Container) bool { return c.Name == "barman" || c.Name == "pull" }) ||
 		!slices.ContainsFunc(slices.Concat(before(p), p.Spec.Containers), func(c corev1.Container) bool { return c.Name != gate && !realImage(c.Image) })
 }
@@ -291,6 +293,17 @@ func ready(p *corev1.Pod) bool {
 	})
 }
 
+// lastWords is what a container that ended left behind, as the kubelet reads
+// it: its message, else the end of its log where the pod asks for that.
+func (r *running) lastWords(ctx context.Context, code int) string {
+	said, _ := os.ReadFile(r.last)
+	if len(said) == 0 && code != 0 && r.c.TerminationMessagePolicy == corev1.TerminationMessageFallbackToLogsOnError {
+		tail := logs(ctx, r.name, 80)
+		return tail[max(0, len(tail)-2048):]
+	}
+	return string(said)
+}
+
 // setStatus fills a pod's status as a kubelet would, all its containers in
 // the same state.
 func setStatus(p *corev1.Pod, phase corev1.PodPhase, state corev1.ContainerState, restarts int32, isReady bool) {
@@ -437,6 +450,7 @@ type running struct {
 	c    *corev1.Container
 	name string // in Docker
 	last string // the file with its last words
+	said string // those of its last end
 	// restarts counts how often it had to be started again.
 	restarts int32
 	// A program that starts is asked often, one that is up as seldom as a
@@ -514,6 +528,9 @@ func (m *machine) watch(ctx context.Context, p *corev1.Pod, holder string, all [
 		for i, r := range all {
 			one := corev1.Pod{Spec: corev1.PodSpec{Containers: []corev1.Container{*r.c}}}
 			setStatus(&one, phase, r.state, r.restarts, r.well)
+			if last := one.Status.ContainerStatuses[0].LastTerminationState.Terminated; last != nil {
+				last.Message = r.said
+			}
 			cur.Status.ContainerStatuses[i] = one.Status.ContainerStatuses[0]
 		}
 		if err := m.kube.Status().Patch(ctx, &cur, client.MergeFrom(old)); err != nil {
@@ -574,18 +591,15 @@ func (m *machine) check(ctx context.Context, p *corev1.Pod, r *running, ip strin
 			}
 		}
 	case p.Spec.RestartPolicy != corev1.RestartPolicyAlways && (code == 0 || p.Spec.RestartPolicy == corev1.RestartPolicyNever):
-		said, _ := os.ReadFile(r.last)
-		if len(said) == 0 && code != 0 && r.c.TerminationMessagePolicy == corev1.TerminationMessageFallbackToLogsOnError {
-			tail := logs(ctx, r.name, 80)
-			said = []byte(tail[max(0, len(tail)-2048):])
-		}
+		said := r.lastWords(ctx, code)
 		r.well, r.ended = false, true
-		r.state = corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: int32(code), Message: string(said), //nolint:gosec // an exit code
+		r.state = corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: int32(code), Message: said, //nolint:gosec // an exit code
 			Reason: map[bool]string{true: "Completed", false: "Error"}[code == 0], FinishedAt: metav1.Now()}}
 	default:
 		warn(ctx, "a container ended and starts again", "pod", p.Name, "container", r.c.Name, "code", code, "log", logs(ctx, r.name, 3))
 		m.w.keepLog(ctx, r.name, strings.TrimPrefix(r.name, label+"-"))
 		r.restarts++
+		r.said = r.lastWords(ctx, code)
 		r.again()
 		r.state = corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}
 		sleep(ctx, min(time.Duration(r.restarts-1)*200*time.Millisecond, 5*time.Second))
@@ -648,6 +662,9 @@ func (m *machine) podArgs(ctx context.Context, p *corev1.Pod, dir string) (at, a
 	case "kube-dns":
 		at = append(at, "--ip", dnsIP)
 	case "cell-api", "cell-operator": // they look images up
+		at = append(at, "--network", internet)
+	}
+	if strings.HasPrefix(workload(p), cell.ModelPrefix) { // its file comes from there
 		at = append(at, "--network", internet)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "resolv.conf"), []byte(names), 0o644); err != nil {

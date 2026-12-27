@@ -17,6 +17,8 @@
   import { fetches, fetching } from "../../lib/fetching";
   import { AI_SERVICES, ANTHROPIC, serviceOf } from "../../lib/keyhelp";
   import Amount from "./Amount.svelte";
+  import OpenModels from "./OpenModels.svelte";
+  import { runModel } from "./openmodels";
   import { pretty } from "./words";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
@@ -75,6 +77,8 @@
   const ahead = $derived(!!guide && !went);
 
   const own = $derived(f.provider === "cell");
+  /** The model the cell runs itself (E-1560). */
+  let open = $state<components["schemas"]["OpenModel"]>();
   // A saved provider at another type or address is asked like a new one.
   const fresh = $derived(!provider || f.provider !== provider.provider || f.baseUrl.trim() !== (provider.baseUrl ?? ""));
   // Its models show once its list is there; a saved one has them anyway.
@@ -162,10 +166,13 @@
         if (!asks || !f.model) return;
         busy = "saving";
       }
+      // One found by its link runs first; the ones offered start by name.
+      if (own && open && !open.says && !open.running) await runModel(open);
       await save({
         name: f.name.trim() || undefined,
         provider: f.provider,
         ...(limits && { monthly: monthly || 0 }),
+        ...(own && open && { model: `cell-${open.name}` }),
         ...(!own && { baseUrl: f.baseUrl.trim() || undefined, model: f.model.trim() || undefined, fast: f.fast.trim() || undefined, apiKey: f.apiKey || undefined }),
       });
     } catch (e) {
@@ -212,10 +219,11 @@
   {:else}
     {#if !asks || f.provider === "openai"}<div class:two={f.provider === "openai"}>
       {#if f.provider === "openai"}<label>Address<input type="url" bind:value={f.baseUrl} oninput={reset} onchange={nameIt} disabled={!!busy} required placeholder="https://api.openai.com/v1" autocomplete="off" /></label>{/if}
-      <label>Name<input bind:value={f.name} disabled={known || !!busy} required={!own} pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={own ? "open" : f.provider} autocomplete="off" /></label>
+      {#if !own}<label>Name<input bind:value={f.name} disabled={known || !!busy} required pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={f.provider} autocomplete="off" /></label>{/if}
     </div>{/if}
     {#if own}
-      <p class="sh-said">Slower than a provider, one task at a time. Downloads 2.5 GB once.</p>
+      <p class="sh-said">Free per question, and nothing leaves. It knows less than a provider's, and without a graphics card I need minutes for an answer.</p>
+      <OpenModels bind:picked={open} start={kind === "cell" ? provider?.model.replace(/^cell-/, "") : ""} disabled={!!busy} />
     {:else}
       <label>Key<input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required={fresh && f.provider === "anthropic"} autocomplete="new-password" placeholder={fresh ? "" : "empty keeps the key"} /><small>Stays in the cell. No agent or app sees it.</small></label>
       {#if f.provider === "anthropic"}
@@ -271,7 +279,7 @@
     </div>
   {/if}
   {#if !ahead}<div class="acts">
-    <button class="b p" disabled={!!busy || following}>{busy === "asking" ? (asks ? "Connecting …" : "Asking the provider …") : busy ? "Saving …" : own ? "Save" : !choosing ? (asks ? "Connect" : "See its models") : fresh ? "Use these models" : "Save"}</button>
+    <button class="b p" disabled={!!busy || following || (own && !open)}>{busy === "asking" ? (asks ? "Connecting …" : "Asking the provider …") : busy ? "Saving …" : own ? "Save" : !choosing ? (asks ? "Connect" : "See its models") : fresh ? "Use these models" : "Save"}</button>
     {#if onclose}<button type="button" class="b" onclick={onclose}>Cancel</button>{/if}
   </div>{/if}
   {/if}

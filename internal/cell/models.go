@@ -85,12 +85,9 @@ const (
 
 	ProviderAnthropic = "anthropic"
 	ProviderOpenAI    = "openai"
-	// ProviderCell is the open model the cell runs itself (E-211): model
-	// OpenModel, served by Deployment OpenModelName at OpenModelURL.
-	ProviderCell  = "cell"
-	OpenModel     = "cell-qwen3-4b-instruct-2507"
-	OpenModelName = "cell-llm"
-	OpenModelURL  = "http://cell-llm.cell-system.svc.cluster.local/v1"
+	// ProviderCell is a model the cell runs itself (E-211): one of its
+	// Models, by its gateway name (E-1560).
+	ProviderCell = "cell"
 	// DefaultModel is the Anthropic model without one set (E-33).
 	DefaultModel = "claude-opus-5-5"
 )
@@ -130,7 +127,7 @@ const (
 const ModelPrefix = "cell-model-"
 
 // LocalModelPrefix starts the gateway's name of every model the cell runs:
-// cell- and a Model's name, and OpenModel. No such name reaches a hosted
+// cell- and a Model's name. No such name reaches a hosted
 // provider, even when no model of that name runs (E-230).
 const LocalModelPrefix = "cell-"
 
@@ -255,7 +252,7 @@ func (p ModelProvider) WithDefaults() ModelProvider {
 		p.Model = DefaultModel
 	}
 	if p.Model == "" && p.Provider == ProviderCell {
-		p.Model = OpenModel
+		p.Model = LocalModelPrefix + DefaultOpenModel
 	}
 	return p
 }
@@ -271,8 +268,11 @@ func (p ModelProvider) Check() error {
 			return Unfit("This model's name does not work | Names that start with %s belong to the models the cell runs itself. | Copy the name from the provider's list.", LocalModelPrefix)
 		}
 	case ProviderCell:
-		if p.Model != OpenModel || p.Fast != "" || p.BaseURL != "" || p.APIKey != "" {
-			return Unfit("This model needs no address and no key | It runs in the cell itself. | Leave those fields empty. | raw: provider %s runs %s", ProviderCell, OpenModel)
+		if p.Fast != "" || p.BaseURL != "" || p.APIKey != "" {
+			return Unfit("This model needs no address and no key | It runs in the cell itself. | Leave those fields empty. | raw: provider %s takes a model alone", ProviderCell)
+		}
+		if name, ok := strings.CutPrefix(p.Model, LocalModelPrefix); !ok || !LocalModelName.MatchString(name) {
+			return Unfit("There is no model of this name | A model the cell runs itself starts with %s, then small letters, digits and dashes. | Pick one from the list.", LocalModelPrefix)
 		}
 	default:
 		return Unfit("This kind of provider is not known | The cell cannot talk to it. | Choose one from the list. | raw: %s, %s or %s", ProviderAnthropic, ProviderOpenAI, ProviderCell)
@@ -304,7 +304,7 @@ func (m Models) Check() error {
 			return Unfit("There are two providers named %s | Each needs a name of its own. | Give one of them another name.", p.Name)
 		}
 		if p.Provider == ProviderCell && open {
-			return Unfit("The open model runs already | One is enough for the whole cell. | Leave %s out.", p.Name)
+			return Unfit("Your cell already thinks with a model of its own | One of them answers for the whole cell. | Change that one instead of adding %s.", p.Name)
 		}
 		seen[p.Name], open = true, open || p.Provider == ProviderCell
 	}
@@ -377,7 +377,7 @@ func (m Models) Chain() []string {
 }
 
 // View is the settings without keys. A hosted provider is configured once
-// set, the open model in the cell once it runs, which the operator tells.
+// set, a model of the cell once it runs, which the operator tells.
 func (m Models) View() ModelsView {
 	v := ModelsView{Providers: []ProviderView{}, TokensPerHour: max(m.TokensPerHour, 0)}
 	for i, p := range m.Providers {

@@ -312,7 +312,7 @@ older_updates() {
   local engine
   cp "$work/versions.env" "$root/deploy/versions.env"
   # A volume no pod ever opened lies on no machine yet, and follows only then:
-  # those of the services that sleep (cell-llm, cell-scan-engine).
+  # those of the services that sleep (cell-scan-engine).
   engines() {
     local on
     on=$(kc -n longhorn-system get replicas.longhorn.io --no-headers -o custom-columns='V:.spec.volumeName,N:.spec.nodeID' | awk '$2 != "" && $2 != "<none>" {print $1}')

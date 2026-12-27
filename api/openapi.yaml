@@ -5245,6 +5245,36 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/models/open:
+    get:
+      operationId: listOpenModels
+      x-asked: >-
+        which open source AI model can we run ourselves; run qwen or gemma on our server; self-hosted AI model;
+        AI model without a provider; hugging face model
+      x-agent: true
+      description: |
+        The open models the cell can run on its own machines (E-1560), the
+        best first, each tried with tools and in German: what it is good
+        for, its license, the memory a copy needs and how many copies fit
+        now. `recommended` marks the best one a machine has room for now. With
+        link, only the model behind it: the page of any model on Hugging
+        Face, or the https address of a .gguf file; the cell finds the file
+        its machines can run, pins it and works out the memory. Nothing
+        starts here: setCellModel with its name (and its file, for one by
+        link) runs it, setModels with provider cell and its name makes it
+        the one all agents and apps think with, and runs it if need be.
+      parameters:
+        - {name: link, in: query, schema: {type: string, maxLength: 2048}, description: "The link to a model's page or its .gguf file, such as https://huggingface.co/google/gemma-4-E4B-it."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200":
+          description: The models.
+          content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/OpenModel"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
   /v0/models/cell:
     get:
       operationId: listCellModels
@@ -5272,14 +5302,15 @@ paths:
       description: |
         Adds a model the cell runs or changes it (E-230): the operator
         downloads its GGUF file and serves it with llama.cpp in as many
-        copies as asked. Nothing is refused for lack of hardware: a copy no
+        copies as asked. The name of one of listOpenModels is enough; for any
+        other, file takes the link to its page or file, and the cell works
+        out the rest (E-1560). Nothing is refused for lack of hardware: a copy no
         machine can take waits and says why (getModelRoom tells where a copy
         of a size fits). The storage stays as the model was made. An agent's
         call proposes it in its task instead (E-282): the API checks it as
         it would save it and keeps the proposal (202), and an admin approves
-        it in the task. Pin the file to a commit, give the memory a copy
-        needs for the file and its context, and end the turn with ask,
-        saying which app or task needs it and why.
+        it in the task. End the turn with ask, saying which app or task needs
+        it and why.
       requestBody:
         required: true
         content:
@@ -5287,12 +5318,11 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [file, memory]
               properties:
-                file: {type: string, maxLength: 2048, description: "The https address of the GGUF file, pinned to a commit, such as https://huggingface.co/<repo>/resolve/<commit>/<file>.gguf."}
+                file: {type: string, maxLength: 2048, description: "The link to the model's page on Hugging Face, or the https address of its GGUF file. Absent: the file listOpenModels has for this name, or the one a model there runs."}
                 replicas: {type: integer, format: int32, minimum: 0, description: "How many copies run; each answers one request at a time. Absent: 1."}
-                memory: {type: string, description: "The memory a copy needs for its file and context, such as 8 GB (a GB is a GiB) or 8Gi."}
-                storage: {type: string, description: "Room for the file, such as 8 GB or 8Gi; absent: 8 GB for a new model, as it was for one there."}
+                memory: {type: string, description: "The memory a copy needs for its file and context, such as 8 GB (a GB is a GiB) or 8Gi. Absent: worked out from the file; without a file, as it was."}
+                storage: {type: string, description: "Room for the file, such as 8 GB or 8Gi; absent: worked out for a new model, as it was for one there."}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -5305,7 +5335,7 @@ paths:
     delete:
       operationId: removeCellModel
       x-asked: no own AI model any more
-      description: Removes a model the cell runs, even one apps or agents ask for; their calls fail until they name another.
+      description: Removes a model the cell runs, even one apps or agents ask for by name; their calls fail until they name another. Refused while it is the one of the provider of type cell (setModels).
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -17890,9 +17920,30 @@ components:
         waiting: {type: string, description: "Why a copy does not run, such as no machine having the memory it asks for."}
         apps: {type: array, items: {type: string}, description: The apps that call it under one of their names in needs.models.}
         agents: {type: array, items: {type: string}, description: The agents that run on it.}
+        problem: {type: string, description: "Why a copy that had a machine stopped and does not answer, and what helps (E-1560)."}
+        raw: {type: string, description: "What the stopped copy said last, for IT."}
+        main: {type: boolean, description: "The agents and apps think with it unless they name another: it is the model of the provider of type cell."}
         room: {type: string, description: "While a copy waits for memory: what a copy needs and the most a machine has free (E-281)."}
         embeddings: {type: boolean, description: "It turns texts into vectors and answers no questions (E-482): no model for an app, an agent or a person."}
         search: {type: boolean, description: "The search of the knowledge runs it (E-483); it changes and goes with setKnowledgeSearch."}
+    OpenModel:
+      type: object
+      additionalProperties: false
+      required: [name, title, file, size, memory, storage, running, recommended]
+      properties:
+        name: {type: string, description: "What setCellModel takes as its name; clients ask for it as cell- and the name."}
+        title: {type: string}
+        maker: {type: string}
+        says: {type: string, description: "What it is good for and how fast it answers. Absent for a model by link: nobody tried it here."}
+        license: {type: string, description: "The license, as its page names it. Absent where the page names none."}
+        page: {type: string, description: Where it is published.}
+        file: {type: string, description: "Its GGUF file, pinned."}
+        size: {type: integer, x-unit: bytes, format: int64, description: "What is downloaded once, in bytes."}
+        memory: {type: string, description: "What a copy needs: measured for the listed ones, worked out from the file for one by link."}
+        storage: {type: string}
+        copies: {type: integer, format: int64, description: "How many copies fit on the machines now. Absent until the cell read its machines."}
+        running: {type: boolean, description: The cell runs a model of this name.}
+        recommended: {type: boolean, description: "The best of the list a machine has room for now, or the smallest where none has."}
     ModelRoom:
       type: object
       additionalProperties: false
@@ -18311,9 +18362,9 @@ components:
       additionalProperties: false
       properties:
         name: {type: string, description: "Names the provider: its models are <name>/<model> in the model gateway. Lowercase letters, digits and dashes, up to 24, not default or fast and not starting with cell. A new name comes last in the order. Default: the provider's type, open for cell."}
-        provider: {type: string, enum: [anthropic, openai, cell], description: "Default: anthropic. openai means any OpenAI-compatible API (baseUrl required). cell runs the open model cell-qwen3-4b-instruct-2507 in the cell, without baseUrl or apiKey (E-211); agents get it once it runs."}
+        provider: {type: string, enum: [anthropic, openai, cell], description: "Default: anthropic. openai means any OpenAI-compatible API (baseUrl required). cell is a model the cell runs itself (E-211), without baseUrl or apiKey: model names one it has (listCellModels) or one of listOpenModels, which starts then; agents get it once it answers."}
         baseUrl: {type: string, description: "Default for anthropic: https://api.anthropic.com. For anthropic the address without /v1 (a trailing /v1 is dropped); for openai the address the API answers under, such as https://api.openai.com/v1."}
-        model: {type: string, description: "Its usual model, by the provider's name for it; default for anthropic: claude-opus-5-5."}
+        model: {type: string, description: "Its usual model, by the provider's name for it; default for anthropic: claude-opus-5-5, for cell: gemma-4-e2b, which runs on a small server."}
         fast: {type: string, description: "Its model for short, simple work, smaller and cheaper (E-485): what agents, apps and keys get for fast. Empty or absent: none, and the usual model does that too; a change of a provider that has one sends it again to keep it."}
         apiKey: {type: string, x-credential: true, description: "Stays in the model gateway; no answer holds it. Empty keeps the key set before for the same name, provider and address."}
         monthly: {type: number, minimum: 0, description: "What everything that uses AI may spend per month together, in the budget's currency (US dollars by default); 0 for no limit. Absent keeps the budget; a cell that never paid for a model gets a limit of 50 with its first one, unless that is a server of its own (E-897)."}

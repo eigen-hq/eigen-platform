@@ -66,7 +66,7 @@ A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 | `POST $WORLD_CONTROL/hold?namespace=…` | what starts in it goes on starting, so a test sees the time in between |
 | `POST $WORLD_CONTROL/heal?namespace=…` | ends either, without a workload for all of the namespace |
 | `POST $WORLD_CONTROL/machine?memory=8Gi&disk=40Gi` | makes the machine that large; without a size it is the usual one again (32 GiB, 480 GiB) |
-| `POST $WORLD_CONTROL/real?namespace=app-paperless` | what is installed there from now on runs as the real app (in a story `runsForReal`); the registries its image comes from answer the cell too |
+| `POST $WORLD_CONTROL/real?namespace=app-paperless` | what is installed there from now on runs as the real app (in a story `runsForReal`); the registries its image comes from answer the cell too. `namespace=cell-model-` does it for the models the cell runs itself, which download and answer then |
 | `POST $WORLD_CONTROL/update` | the operator's nightly round of updates, now (in a story `tonightsUpdates`) |
 | `POST $WORLD_CONTROL/looked?app=office&newest=0.1.19` | the cell asked a moment ago for new versions of the app, and this is the newest (in a story `looked`) |
 | `POST $WORLD_CONTROL/monday` | the agents' weekly round through the cell, now (in a story `mondayMorning`) |

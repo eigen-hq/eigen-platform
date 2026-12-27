@@ -454,8 +454,8 @@ Takes a model provider out; the next one serves the cell's model
 Adds a model the cell runs or changes it: the operator downloads its GGUF file and serves it with llama.cpp in as many copies as asked
   Fügt ein Modell hinzu, das hier läuft, oder ändert es: Die Plattform lädt seine GGUF-Datei herunter und betreibt es mit llama.cpp in so vielen Kopien wie gewünscht
 
-Removes a model the cell runs, even one apps or agents ask for; their calls fail until they name another
-  Entfernt ein Modell, das hier läuft, auch eines, das Apps oder Agenten nutzen; deren Aufrufe scheitern, bis sie ein anderes nennen
+Removes a model the cell runs, even one apps or agents ask for by name; their calls fail until they name another
+  Entfernt ein Modell, das hier läuft, auch eines, das Apps oder Agenten beim Namen nennen; deren Aufrufe scheitern, bis sie ein anderes nennen
 
 Makes a key for a client outside the cell, such as an editor on a laptop
   Erstellt einen Schlüssel für ein Programm außerhalb der Plattform, etwa einen Editor auf einem Laptop
