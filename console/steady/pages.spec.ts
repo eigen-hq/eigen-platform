@@ -142,3 +142,26 @@ test("The page of an app reads on while it is open", async ({ page }) => {
   await page.clock.fastForward(16_000);
   await expect.poll(times("/v0/apps/nextcloud")).toBeGreaterThan(before);
 });
+
+test("The last click decides which page is there", async ({ page }) => {
+  await page.goto("/apps");
+  const title = page.getByRole("heading", { level: 1 });
+  const apps = await title.first().textContent();
+  // The code of the other page is still on its way when the person changes their mind.
+  await page.route("**/Backups*", async (r) => {
+    await new Promise((go) => setTimeout(go, 200));
+    await r.continue();
+  });
+  // Pressed on the page itself: on a phone the menu lies over it.
+  await page.evaluate(() => {
+    for (const href of ["/backups", "/apps"]) {
+      const a = Object.assign(document.createElement("a"), { href });
+      document.body.append(a);
+      a.click();
+      a.remove();
+    }
+  });
+  await page.waitForTimeout(1000);
+  await expect(page).toHaveURL(/\/apps$/);
+  await expect(title.first()).toHaveText(apps!);
+});
