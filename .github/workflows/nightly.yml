@@ -13,19 +13,40 @@ concurrency:
 env:
   GOFLAGS: -buildvcs=false
 jobs:
+  # What the platform's own parts do together, on real machines side by side.
   parts:
+    name: parts ${{ matrix.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 240
+    permissions: { contents: read, packages: write }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: 1, tests: -run, which: '^(TestAdaptedApp|TestAgent.*|TestAPI.*|TestChangeApproval|TestAccessGroups|TestReferenceApps|TestOwnAssistant|TestBackup.*|TestKeepBackup|Test.*Block|TestDatabaseOutside|TestBoundary|TestCell.*|TestBootstrapIdempotent|TestWikiInKnowledge|TestConsoleLogin|TestRestoreAsCopy)$' }
+          - { name: 2, tests: -run, which: '^(TestDeploy.*|TestTokenExchange|TestExportEverything|TestGuideAnswers|TestSingleSignOn|TestRemoveAndRestore|TestSupportAccess|TestKnowledge.*|TestCapabilityMap|TestLeaveOnDate|TestMachines|TestMailboxes|TestMalware.*|TestMCPGateway|TestModel.*)$' }
+          - { name: 3, tests: -skip, which: '^(TestAdaptedApp|TestAgent.*|TestAPI.*|TestChangeApproval|TestAccessGroups|TestReferenceApps|TestOwnAssistant|TestBackup.*|TestKeepBackup|Test.*Block|TestDatabaseOutside|TestBoundary|TestCell.*|TestBootstrapIdempotent|TestWikiInKnowledge|TestConsoleLogin|TestRestoreAsCopy|TestDeploy.*|TestTokenExchange|TestExportEverything|TestGuideAnswers|TestSingleSignOn|TestRemoveAndRestore|TestSupportAccess|TestKnowledge.*|TestCapabilityMap|TestLeaveOnDate|TestMachines|TestMailboxes|TestMalware.*|TestMCPGateway|TestModel.*)$' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      # Every container that starts brings the computer a new IPv6 address, and at each one Chromium drops
-      # all its connections (ERR_NETWORK_CHANGED).
-      - run: sudo sysctl -qw net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
-      - run: make e2e-world
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod }
+      # The machine loses what the runner brought, the tests need their Go.
+      - run: sudo cp -a "$(go env GOROOT)" /usr/local/go
+      - name: The platform image of this commit, on a bare machine
+        id: machine
+        uses: ./.github/actions/cell-machine
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: The tests
+        env:
+          IMAGE: ${{ steps.machine.outputs.image }}
+          TESTS: ${{ matrix.tests }}
+          WHICH: ${{ matrix.which }}
+        run: sudo CELL_TEST_MACHINE=throwaway PATH="/usr/local/go/bin:$PATH" GOFLAGS="$GOFLAGS" GOMODCACHE="$HOME/go/pkg/mod" GOCACHE="$HOME/.cache/go-build" test/parts.sh "$IMAGE" "$TESTS" "$WHICH"
+      - name: The installer's log
         if: failure()
-        with: { name: parts, path: bin/world/logs, retention-days: 7 }
+        run: sudo tail -n 200 /var/log/cell-install.log || true
   pages:
     runs-on: ubuntu-24.04
     timeout-minutes: 45

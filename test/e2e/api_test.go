@@ -171,7 +171,8 @@ func (a *apiClient) call(t *testing.T, method, path string, in any) (int, any) {
 	var data string
 	// A deploy of main takes the API away for a minute or two: the ingress
 	// answers "no available server" without passing the request on, so
-	// asking again is safe, also for a proposal.
+	// asking again is safe, also for a proposal. So it is while the mail
+	// server starts, which it does once somebody needs it (E-797).
 	for start := time.Now(); ; time.Sleep(5 * time.Second) {
 		var body io.Reader
 		if b != nil {
@@ -189,7 +190,8 @@ func (a *apiClient) call(t *testing.T, method, path string, in any) (int, any) {
 			t.Fatal(err)
 		}
 		data = readBody(t, resp)
-		if resp.StatusCode != http.StatusServiceUnavailable || strings.TrimSpace(data) != "no available server" || time.Since(start) > 10*time.Minute {
+		again := strings.TrimSpace(data) == "no available server" || strings.Contains(data, `"mail-starts"`)
+		if resp.StatusCode != http.StatusServiceUnavailable || !again || time.Since(start) > 10*time.Minute {
 			break
 		}
 	}
