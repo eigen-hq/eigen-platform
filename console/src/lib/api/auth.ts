@@ -10,13 +10,15 @@ import { signInAnswers } from "./starts.ts";
 
 type Login = components["schemas"]["Login"];
 type Tokens = { access: string; idToken: string; expires: number; obtained: number };
-type Pending = { verifier: string; state: string; back: string; change?: Change; /** They signed in once more for a step that wants it (E-1142). */ again?: true; /** Whose invitation or new account it is. */ who?: string };
+type Pending = { verifier: string; state: string; back: string; change?: Change; /** They signed in once more for a step that wants it (E-1142). */ again?: true; /** Whose invitation or new account it is. */ who?: string; /** The link they came with, a path of this page. */ link?: string };
 /** What a person changes about their own sign-in at the identity (E-933). */
 export type Change = "password" | "phone";
 const ACTION: Record<Change, string> = { password: "UPDATE_PASSWORD", phone: "CONFIGURE_TOTP" };
 
 const TOKENS = "cell.tokens";
 const PENDING = "cell.login";
+/** The link somebody came with while another person was signed in here: it opens again once that one is out. */
+const LINK = "cell.link";
 
 function random(bytes: number): string {
   return b64url(crypto.getRandomValues(new Uint8Array(bytes)));
@@ -207,7 +209,7 @@ export function justChanged(): Change | undefined {
 async function toIdentity({ newcomer, back, change, within }: { back?: string; newcomer?: { username: string; password: string }; change?: Change; within?: number }): Promise<never> {
   return depart(async () => {
     const l = await login();
-    const pending: Pending = { verifier: random(32), state: random(16), back: newcomer ? back! : change ? "/me" : location.pathname + location.search + location.hash, change, ...(within ? { again: true } : {}), who: newcomer?.username };
+    const pending: Pending = { verifier: random(32), state: random(16), back: newcomer ? back! : change ? "/me" : location.pathname + location.search + location.hash, change, ...(within ? { again: true } : {}), ...(newcomer ? { who: newcomer.username, link: location.pathname + location.hash } : {}) };
     const url = await authorization(l, pending, {
       ...(newcomer ? { login_hint: newcomer.username } : {}),
       ...(change ? { kc_action: ACTION[change] } : {}),
@@ -328,11 +330,21 @@ export async function finishSignIn(): Promise<boolean> {
   await redeem(await login(), code!, pending.verifier);
   // The identity goes on with whoever is signed in in this browser.
   const is = claims().preferred_username;
-  if (pending.who && is && is.toLowerCase() !== pending.who.toLowerCase()) throw new SomebodyElse(`This browser is signed in as ${is}, so your link led to that account. Sign out, then open your link once more. It still works.`);
+  if (pending.who && is && is.toLowerCase() !== pending.who.toLowerCase()) {
+    if (pending.link) sessionStorage.setItem(LINK, pending.link);
+    throw new SomebodyElse(`This browser is signed in as ${is}, so your link led to that account. Sign out and go on from there: your link opens again by itself.`);
+  }
   again = !!pending.again;
   // The identity says whether they went through with it or turned back.
   if (pending.change && params.get("kc_action_status") === "success") changed = pending.change;
   return true;
+}
+
+/** The link that waited until somebody else was signed out here, once. */
+export function linkAgain(): string | null {
+  const link = sessionStorage.getItem(LINK);
+  sessionStorage.removeItem(LINK);
+  return lasts() ? null : link;
 }
 
 /** Turns the identity's code into this page's tokens. */

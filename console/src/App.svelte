@@ -2,7 +2,7 @@
   // The console: login, then the shell (cell, tabs, account) with the view
   // the path picks.
   import { onMount, tick } from "svelte";
-  import { asked, change, confirmed, finishSignIn, handsOver, lasts, signIn, signOut, SomebodyElse } from "./lib/api/auth";
+  import { asked, change, confirmed, finishSignIn, handsOver, lasts, linkAgain, signIn, signOut, SomebodyElse } from "./lib/api/auth";
   import { api, ApiError, isEnded, must, noAnswer, onEnded, onWho, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
   import { say, turned } from "@cell/ui/keyboard";
@@ -269,6 +269,8 @@
       try {
         await finishSignIn();
         path = location.pathname; // the login came back to the page it left
+        const link = linkAgain();
+        if (link) return location.replace(link);
         // A link of the agent's: straight to the new password or phone (E-933).
         const own = asked();
         if (own) await change(own);
