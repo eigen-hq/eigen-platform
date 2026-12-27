@@ -229,31 +229,25 @@ func poolerUp(t *testing.T, ns string) {
 }
 
 // setDatabaseClients writes the clients outside the cell and their
-// passwords as the API does.
+// passwords as the API does: in one step each, since a moment without clients
+// takes their logins away.
 func setDatabaseClients(t *testing.T, passwords map[string]string, list map[string]cell.DatabaseClient) {
 	t.Helper()
-	ctx := context.Background()
-	data := map[string]any{}
+	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.CredentialsNamespace, Name: cell.DatabaseClients}, Data: map[string][]byte{}}
 	for k, v := range passwords {
-		data[k] = []byte(v)
+		secret.Data[k] = []byte(v)
 	}
-	for _, o := range []client.Object{
-		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.CredentialsNamespace, Name: cell.DatabaseClients}},
-		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.DatabaseClients}},
-	} {
-		if _, ok := o.(*corev1.ConfigMap); ok {
-			data = map[string]any{}
-			for k, c := range list {
-				b, _ := json.Marshal(c)
-				data[k] = string(b)
-			}
+	clients := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.DatabaseClients}, Data: map[string]string{}}
+	for k, c := range list {
+		b, _ := json.Marshal(c)
+		clients.Data[k] = string(b)
+	}
+	for _, o := range []client.Object{secret, clients} {
+		err := k8s.Create(context.Background(), o)
+		if apierrors.IsAlreadyExists(err) {
+			err = k8s.Update(context.Background(), o)
 		}
-		_ = k8s.Delete(ctx, o)
-		raw, _ := json.Marshal(map[string]any{"data": data})
-		if err := k8s.Create(ctx, o); err != nil {
-			t.Fatal(err)
-		}
-		if err := k8s.Patch(ctx, o, client.RawPatch(types.MergePatchType, raw)); err != nil {
+		if err != nil {
 			t.Fatal(err)
 		}
 	}
