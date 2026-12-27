@@ -336,7 +336,8 @@ func runKeysPods(ctx context.Context) {
 
 func eventually(t *testing.T, f func() error) {
 	t.Helper()
-	deadline := time.Now().Add(20 * time.Second)
+	// Long enough for two cores and the race detector: only a failure waits for it.
+	deadline := time.Now().Add(time.Minute)
 	for {
 		err := f()
 		if err == nil {
@@ -457,8 +458,9 @@ func helmRecord(t *testing.T, ns, release string, version int, manifest string) 
 	}
 }
 
-// kubelet plays the Deployment controller: one available, updated pod. The
-// operator may change the Deployment in between, then it looks again.
+// kubelet plays the Deployment controller once: one available, updated pod.
+// When the operator changes the Deployment again after it, nothing runs that:
+// a test that cannot tell whether it has done so takes rollsOut.
 func kubelet(t *testing.T, ns, name string) *appsv1.Deployment {
 	t.Helper()
 	var d appsv1.Deployment
@@ -470,6 +472,24 @@ func kubelet(t *testing.T, ns, name string) *appsv1.Deployment {
 		return k8s.Status().Update(context.Background(), &d)
 	})
 	return &d
+}
+
+// rollsOut plays the Deployment controller of an app until done: what the
+// operator changes in the Deployment meanwhile runs too, however late it is.
+func rollsOut(t *testing.T, app string, done func() error) {
+	t.Helper()
+	eventually(t, func() error {
+		err := done()
+		if err == nil {
+			return nil
+		}
+		var d appsv1.Deployment
+		if k8s.Get(context.Background(), client.ObjectKey{Namespace: Namespace(app), Name: app}, &d) == nil && d.Status.ObservedGeneration != d.Generation {
+			d.Status = appsv1.DeploymentStatus{ObservedGeneration: d.Generation, Replicas: 1, UpdatedReplicas: 1, ReadyReplicas: 1, AvailableReplicas: 1}
+			_ = k8s.Status().Update(context.Background(), &d) // changed meanwhile: again in a moment
+		}
+		return err
+	})
 }
 
 // keepsRunning plays the Deployment controller for a service of the cell
@@ -675,10 +695,8 @@ func TestImageAppLifecycle(t *testing.T) {
 		}
 		return nil
 	})
-	time.Sleep(passes)
-	kubelet(t, ns, "notes") // rendered env changed: new rollout
 	issued(t, "notes", "notes2.cell.localhost")
-	eventually(t, func() error {
+	rollsOut(t, "notes", func() error { // rendered env changed: new rollout
 		_ = k8s.Get(ctx, client.ObjectKey{Name: "notes"}, ready)
 		if !apimeta.IsStatusConditionTrue(ready.Status.Conditions, "Ready") || ready.Status.URL != "https://notes2.cell.localhost" {
 			return fmt.Errorf("not ready after reissue: %+v", ready.Status)
@@ -1264,6 +1282,7 @@ func TestLoginProxyWait(t *testing.T) {
 	defer skew.Store(0)
 	readyFor := func(prefix string) func() error {
 		var touched time.Time
+		every := passes
 		return func() error {
 			var a cellv1.App
 			if err := k8s.Get(ctx, client.ObjectKey{Name: "slow"}, &a); err != nil {
@@ -1271,9 +1290,10 @@ func TestLoginProxyWait(t *testing.T) {
 			}
 			// Touch the app to reconcile now instead of after the requeue
 			// delay, but not on every look: an app changed while its pass
-			// runs fails that pass's status write, and on a slow machine a
-			// touch every 100 ms would fail every pass.
-			if time.Since(touched) > passes {
+			// runs fails that pass's status write. Each time it gets twice
+			// as long, so that a pass on a slow machine ends too.
+			if time.Since(touched) > every {
+				every *= 2
 				metav1.SetMetaDataAnnotation(&a.ObjectMeta, "touch", time.Now().String())
 				if err := k8s.Update(ctx, &a); err != nil {
 					return err
