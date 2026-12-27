@@ -314,8 +314,8 @@ identity_strategy() {
 identity_stays() {
   local runs next
   runs=$(kubectl -n cell-system get deployment keycloak -o jsonpath='{.spec.template}') &&
-    next=$({ IDENTITY_STRATEGY=RollingUpdate render identity.yaml |
-      kubectl apply --dry-run=server -f - -o jsonpath='{range .items[?(@.kind=="Deployment")]}{.spec.template}{end}'; } 2>/dev/null) &&
+    next=$(IDENTITY_STRATEGY=RollingUpdate render identity.yaml |
+      kubectl apply --dry-run=server -f - -o jsonpath='{range .items[?(@.kind=="Deployment")]}{.spec.template}{end}' 2>/dev/null) &&
     [ -n "$next" ] && [ "$runs" = "$next" ]
 }
 # identity_asks <memory> has the sign-in that runs ask for so much, without a

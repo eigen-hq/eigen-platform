@@ -3,6 +3,7 @@ package deploy
 import (
 	"encoding/json"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -136,6 +137,22 @@ func TestKeycloakIsBuiltAhead(t *testing.T) {
 			if !slices.ContainsFunc(server.Env, func(o corev1.EnvVar) bool { return o.Name == e.Name && o.Value == e.Value }) {
 				t.Errorf("Keycloak is built with %s=%s and starts with another value", e.Name, e.Value)
 			}
+		}
+	}
+}
+
+// The installer asks first whether a release changes the sign-in at all
+// (E-1454), and for that its file has to be whole: what is exported only later
+// passes for a change, and the one that runs lends its room at every update.
+func TestTheSignInIsComparedWhole(t *testing.T) {
+	before, _, asks := strings.Cut(read(t, "bootstrap.sh"), "=$(identity_strategy)\n")
+	if !asks {
+		t.Fatal("bootstrap.sh does not ask how the sign-in changes")
+	}
+	exported := exports(before)
+	for _, m := range regexp.MustCompile(`\$\{([A-Z][A-Z0-9_]*)`).FindAllStringSubmatch(read(t, "base/identity.yaml"), -1) {
+		if m[1] != "IDENTITY_STRATEGY" && !exported[m[1]] {
+			t.Errorf("the installer exports %s only after it has compared the sign-in", m[1])
 		}
 	}
 }

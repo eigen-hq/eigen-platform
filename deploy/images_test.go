@@ -148,12 +148,10 @@ func TestCatalogImagesArePinned(t *testing.T) {
 	}
 }
 
-// A version a manifest names must be exported by the script that applies
-// it (bootstrap.sh, install.sh): render (lib.sh) sees only the environment,
-// and an unset variable stops the install.
-func TestManifestVersionsAreExported(t *testing.T) {
+// exports is what the lines of a script export.
+func exports(script string) map[string]bool {
 	exported := map[string]bool{}
-	for _, l := range strings.Split(read(t, "bootstrap.sh")+read(t, "install.sh"), "\n") {
+	for _, l := range strings.Split(script, "\n") {
 		if f := strings.Fields(l); len(f) > 1 && f[0] == "export" {
 			for _, v := range f[1:] {
 				k, _, _ := strings.Cut(v, "=")
@@ -161,6 +159,14 @@ func TestManifestVersionsAreExported(t *testing.T) {
 			}
 		}
 	}
+	return exported
+}
+
+// A version a manifest names must be exported by the script that applies
+// it (bootstrap.sh, install.sh): render (lib.sh) sees only the environment,
+// and an unset variable stops the install.
+func TestManifestVersionsAreExported(t *testing.T) {
+	exported := exports(read(t, "bootstrap.sh") + read(t, "install.sh"))
 	env := versionEnv(t)
 	files, err := filepath.Glob("base/*.yaml")
 	if err != nil || len(files) == 0 {
