@@ -96,6 +96,11 @@ type BackupStatus struct {
 	// secrets and passwords and what people entered for it, without which a
 	// new cell may not open its data (E-501).
 	Keys bool `json:"keys,omitempty"`
+	// AsItIs is true when the app did not run as the backup began, which is
+	// for a change that sets it right (E-1243): its hooks have nothing to run
+	// in and its files lie still, so one that fails says nothing against the
+	// copy. What is there is worth more than no copy.
+	AsItIs bool `json:"asItIs,omitempty"`
 	// Hooks are how the app's backup hooks went, in the order they ran
 	// (E-402).
 	Hooks []HookResult `json:"hooks,omitempty"`

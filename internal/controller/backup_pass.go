@@ -60,7 +60,7 @@ func (p *backupPass) end(ctx context.Context, phase cellv1.RunPhase, msg string)
 		if err != nil {
 			return ctrl.Result{}, err
 		}
-		if failed != "" && !p.wasBroken() {
+		if failed != "" && !p.b.Status.AsItIs {
 			phase, msg = cellv1.RunFailed, msg+"; after hook "+failed
 		}
 	}
@@ -243,6 +243,8 @@ func (p *backupPass) begin(ctx context.Context) (ctrl.Result, error) {
 		step = "database"
 	}
 	p.b.Status.Phase, p.b.Status.StartedAt, p.b.Status.Message = cellv1.RunRunning, ptr(metav1.NewTime(p.now())), step
+	// Now, not at the end: its own maintenance mode may look as if it did not run.
+	p.b.Status.AsItIs = p.b.Spec.Reason == preChange && !isReady(p.app)
 	return ctrl.Result{RequeueAfter: time.Second}, p.Status().Update(ctx, p.b)
 }
 
@@ -250,25 +252,10 @@ func (p *backupPass) begin(ctx context.Context) (ctrl.Result, error) {
 func (p *backupPass) before(ctx context.Context) (ctrl.Result, error) {
 	if failed, err := p.hooks(ctx, p.b, p.app, hookBefore); err != nil {
 		return ctrl.Result{}, err
-	} else if failed != "" && !p.asItIs() {
+	} else if failed != "" && !p.b.Status.AsItIs {
 		return p.fail(ctx, "before hook "+failed)
 	}
 	return ctrl.Result{}, errNext
-}
-
-// asItIs tells whether the backup copies an app that does not run, for a change
-// that is to set it right (E-1243): its hooks have nothing to run in, and its
-// files lie still. What is there is worth more than no copy.
-func (p *backupPass) asItIs() bool {
-	return p.b.Spec.Reason == preChange && !isReady(p.app)
-}
-
-// wasBroken tells whether it copied such an app: a before hook found nothing to
-// run in, or failed. An after hook that fails there too is no news.
-func (p *backupPass) wasBroken() bool {
-	return p.b.Spec.Reason == preChange && slices.ContainsFunc(p.b.Status.Hooks, func(r cellv1.HookResult) bool {
-		return r.When == hookBefore && r.Phase != hookSucceeded
-	})
 }
 
 // soon is how long to wait before looking again at something that has run for
@@ -284,7 +271,7 @@ func soon(ran time.Duration) time.Duration {
 // patience is how long the database may take to begin. One of an app that does
 // not run is often down itself, and somebody waits to set it right.
 func (p *backupPass) patience() time.Duration {
-	if p.asItIs() {
+	if p.b.Status.AsItIs {
 		return brokenWithin
 	}
 	return startWithin

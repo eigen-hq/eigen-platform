@@ -1,6 +1,9 @@
 waits until this part of the app runs again
   wartet, bis dieser Teil der App wieder läuft
 
+{name} before it failed
+  {name} davor hat nicht geklappt
+
 this part of the app does not run
   dieser Teil der App läuft nicht
 

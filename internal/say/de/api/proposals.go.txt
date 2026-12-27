@@ -57,6 +57,10 @@ The person this is for, with the button in their inbox. Pass that on.
 The person you answer, right here: under your answer they enter what only they know ({~credentials}) and press the button. Say that, and never ask for it in the conversation.
   =
 
+// {err}: …
+it went out of the cell and failed, so it may have run: {~err}
+  es ging raus und hat nicht geklappt, vielleicht ist es trotzdem passiert: {err}
+
 There is nothing to approve here any more
   Hier gibt es nichts mehr freizugeben
 
@@ -78,10 +82,6 @@ a link for the person to enter {~credentials}
 
 There is nothing to say yes to yet.
   Es gibt noch nichts, wozu du Ja sagen könntest.
-
-// {err}: …
-it went out of the cell and failed, so it may have run: {~err}
-  es ging raus und hat nicht geklappt, vielleicht ist es trotzdem passiert: {err}
 
 applied {operation} of step {#step} with credentials {names}
   {operation} aus Schritt {step} mit den Zugangsdaten {names} ausgeführt

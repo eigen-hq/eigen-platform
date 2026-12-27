@@ -131,6 +131,14 @@ func TestBackupHooks(t *testing.T) {
 	if b, _ = run("export"); !strings.HasPrefix(b.Status.Message, "before hook export") {
 		t.Errorf("of an app that runs: %q", b.Status.Message)
 	}
+	// One that ran and stays closed after its copy is no app to change, also
+	// when a hook before it failed that may, or had nothing to run in.
+	app.Spec.Backup.Hooks = append(app.Spec.Backup.Hooks, cellv1.BackupHook{Name: "off", When: "before", Container: "worker", Command: []string{"x"}})
+	for _, fails := range [][]string{{"quiet", "wake"}, {"wake"}} {
+		if b, _ = run(fails...); b.Status.Phase != cellv1.RunFailed || !strings.HasSuffix(b.Status.Message, "after hook wake: command terminated with exit code 3") {
+			t.Errorf("of an app that runs, %v fail: %s %q", fails, b.Status.Phase, b.Status.Message)
+		}
+	}
 }
 
 // An app that does not run as its copy ends does not stay in the maintenance
@@ -144,7 +152,7 @@ func TestAfterHooksRunOnceTheAppDoes(t *testing.T) {
 		pod  *corev1.Pod
 		b    *cellv1.Backup
 		now  time.Time
-		fail error // of the command in the app
+		fail map[string]error // of the commands in the app
 		ran  []string
 		next time.Duration
 	)
@@ -152,10 +160,10 @@ func TestAfterHooksRunOnceTheAppDoes(t *testing.T) {
 		t.Helper()
 		r := &BackupReconciler{Client: c, Reader: c, ResticImage: "restic:test", Now: func() time.Time { return now },
 			Exec: func(_ context.Context, _, _, _ string, command []string) error {
-				if fail == nil {
+				if fail[command[0]] == nil {
 					ran = append(ran, command[0])
 				}
-				return fail
+				return fail[command[0]]
 			}}
 		for range times {
 			res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(b)})
@@ -192,12 +200,12 @@ func TestAfterHooksRunOnceTheAppDoes(t *testing.T) {
 	}
 	// copied is a backup of the app up to the moment its copy is there; just
 	// before, the app stops, or something else happens.
-	copied := func(t *testing.T, before func()) {
+	copied := func(t *testing.T, before func(), more ...cellv1.BackupHook) {
 		t.Helper()
 		var app *cellv1.App
-		app, pod = hooked("quill",
-			cellv1.BackupHook{Name: "quiet", When: "before", Container: "app", Command: []string{"quiet"}},
-			cellv1.BackupHook{Name: "wake", When: "after", Container: "app", Command: []string{"wake"}})
+		app, pod = hooked("quill", append([]cellv1.BackupHook{
+			{Name: "quiet", When: "before", Container: "app", Command: []string{"quiet"}},
+			{Name: "wake", When: "after", Container: "app", Command: []string{"wake"}}}, more...)...)
 		pvc := &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill-data"}}
 		b = &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-1", UID: "b1", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "quill"}}
 		now, fail, ran = start, nil, nil
@@ -237,7 +245,9 @@ func TestAfterHooksRunOnceTheAppDoes(t *testing.T) {
 		}
 	})
 	t.Run("nobody reaches its machine", func(t *testing.T) {
-		copied(t, func() { fail = unreached{errors.New("error dialing backend: connect: no route to host")} })
+		copied(t, func() {
+			fail = map[string]error{"wake": unreached{errors.New("error dialing backend: connect: no route to host")}}
+		})
 		look(t, 1)
 		is(t, cellv1.RunCompleted, "Waiting", hookAgain)
 		fail = nil
@@ -248,7 +258,7 @@ func TestAfterHooksRunOnceTheAppDoes(t *testing.T) {
 		copied(t, func() {
 			stops()
 			starts(t)
-			fail = errors.New("command terminated with exit code 7")
+			fail = map[string]error{"wake": errors.New("command terminated with exit code 7")}
 		})
 		look(t, 1)
 		is(t, cellv1.RunCompleted, "Waiting", hookAgain)
@@ -260,14 +270,36 @@ func TestAfterHooksRunOnceTheAppDoes(t *testing.T) {
 		copied(t, func() {
 			stops()
 			starts(t)
-			fail = errors.New("command terminated with exit code 7")
+			fail = map[string]error{"wake": errors.New("command terminated with exit code 7")}
 		})
 		now = now.Add(hookWait)
 		look(t, 1)
 		is(t, cellv1.RunCompleted, "Failed", 0)
-		copied(t, func() { fail = errors.New("command terminated with exit code 7") })
+		copied(t, func() { fail = map[string]error{"wake": errors.New("command terminated with exit code 7")} })
 		look(t, 1)
 		is(t, cellv1.RunFailed, "Failed", 0)
+	})
+	t.Run("the second waits behind the first, and ends with it", func(t *testing.T) {
+		open := cellv1.BackupHook{Name: "open", When: "after", Container: "app", Command: []string{"open"}}
+		restarted := func() {
+			stops()
+			starts(t)
+			fail = map[string]error{"wake": errors.New("command terminated with exit code 7")}
+		}
+		copied(t, restarted, open)
+		look(t, 1)
+		is(t, cellv1.RunCompleted, "Waiting, open Waiting", hookAgain)
+		fail = nil
+		look(t, 1)
+		is(t, cellv1.RunCompleted, "Succeeded, open Succeeded", 0)
+		if want := []string{"quiet", "wake", "open"}; !slices.Equal(ran, want) {
+			t.Errorf("ran %v, want %v", ran, want)
+		}
+		copied(t, restarted, open)
+		look(t, 1)
+		now = now.Add(hookWait)
+		look(t, 1)
+		is(t, cellv1.RunCompleted, "Failed, open Skipped", 0)
 	})
 	t.Run("a change is at it", func(t *testing.T) {
 		copied(t, stops)
@@ -396,5 +428,35 @@ func TestRestoreRunsAfterHooks(t *testing.T) {
 	rs = late
 	if got := step(); got.Status.Phase != cellv1.RunCompleted || len(got.Status.Hooks) != 1 || got.Status.Hooks[0].Phase != "Skipped" {
 		t.Errorf("late: %s %q %+v", got.Status.Phase, got.Status.Message, got.Status.Hooks)
+	}
+
+	// The first of two fails for good: the restore ends with it and lets the
+	// app go, though the second still waited.
+	var two cellv1.App
+	if err := c.Get(ctx, client.ObjectKey{Name: "quill"}, &two); err != nil {
+		t.Fatal(err)
+	}
+	two.Spec.Backup.Hooks = append(two.Spec.Backup.Hooks, cellv1.BackupHook{Name: "open", When: "after", Container: "app", Command: []string{"open"}})
+	if err := c.Update(ctx, &two); err != nil {
+		t.Fatal(err)
+	}
+	first := rs.DeepCopy()
+	first.Name, first.ResourceVersion = "restore-quill-3", ""
+	first.Status.AppStartedAt = ptr(metav1.NewTime(now))
+	if err := c.Create(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	pod.ResourceVersion = ""
+	if err := c.Create(ctx, pod); err != nil {
+		t.Fatal(err)
+	}
+	rs, ran.fail = first, map[string]bool{"wake": true}
+	if got := step(); got.Status.Phase != cellv1.RunRunning || len(got.Status.Hooks) != 2 {
+		t.Fatalf("both wait: %s %+v", got.Status.Phase, got.Status.Hooks)
+	}
+	now = now.Add(hookWait)
+	if got := step(); got.Status.Phase != cellv1.RunCompleted || !strings.HasSuffix(got.Status.Message, "; after hook wake: command terminated with exit code 3") ||
+		got.Status.Hooks[1].Phase != "Skipped" {
+		t.Errorf("the first fails for good: %s %q %+v", got.Status.Phase, got.Status.Message, got.Status.Hooks)
 	}
 }

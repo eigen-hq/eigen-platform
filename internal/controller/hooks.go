@@ -253,33 +253,45 @@ func lookAgain(res ctrl.Result) ctrl.Result {
 
 // runHooks runs the app's hooks of when that have no result in done yet, or
 // wait, one after the other, and saves each result. One that cannot run now
-// and is owed waits, any other is skipped. failed names a hook that fails the
-// backup (onError fail) and failed, and stops there.
+// and is owed waits, and those after it in its container with it; any other is
+// skipped. failed names a hook that fails the backup (onError fail) and failed,
+// and stops there: none after it runs, now or later.
 // ponytail: the command runs inside the reconcile, at most 300 s each;
 // other backups of the cell wait meanwhile. A goroutine per hook if that
 // hurts.
 func runHooks(ctx context.Context, c client.Reader, exec Exec, app *cellv1.App, when string, done *[]cellv1.HookResult,
 	now time.Time, later owed, save func() error) (failed string, err error) {
-	for _, h := range app.Spec.Backup.Hooks {
+	result := func(h cellv1.BackupHook) int {
+		return slices.IndexFunc(*done, func(r cellv1.HookResult) bool { return r.Name == h.Name && r.When == when })
+	}
+	held := map[string]bool{} // containers where one waits that the rest may not overtake
+	for n, h := range app.Spec.Backup.Hooks {
 		if h.When != when {
 			continue
 		}
 		stops := h.OnError != "continue"
-		i := slices.IndexFunc(*done, func(r cellv1.HookResult) bool { return r.Name == h.Name && r.When == when })
+		i := result(h)
 		if i >= 0 && (*done)[i].Phase != hookWaiting {
 			if r := (*done)[i]; r.Phase == hookFailed && stops {
 				return h.Name + ": " + r.Message, nil
 			}
 			continue
 		}
-		res, up, err := runHook(ctx, c, exec, app, h)
-		if err != nil {
-			return "", err
-		}
-		if res.Phase != hookSucceeded && later != nil {
-			if since, yes := later(h); yes && (up.IsZero() || up.After(since) && now.Sub(up) < hookWait) {
-				res.Phase, res.Message = hookWaiting, "waits until this part of the app runs again"
+		res := cellv1.HookResult{Name: h.Name, When: h.When, Phase: hookWaiting}
+		if !held[h.Container] {
+			var up time.Time
+			if res, up, err = runHook(ctx, c, exec, app, h); err != nil {
+				return "", err
 			}
+			if res.Phase != hookSucceeded && later != nil {
+				if since, yes := later(h); yes && (up.IsZero() || up.After(since) && now.Sub(up) < hookWait) {
+					res.Phase = hookWaiting
+				}
+			}
+		}
+		if res.Phase == hookWaiting {
+			res.Message = "waits until this part of the app runs again"
+			held[h.Container] = held[h.Container] || stops
 		}
 		res.At = metav1.NewTime(now)
 		if i < 0 {
@@ -289,11 +301,16 @@ func runHooks(ctx context.Context, c client.Reader, exec Exec, app *cellv1.App, 
 		} else {
 			(*done)[i] = res
 		}
-		if err := save(); err != nil {
-			return "", err
-		}
 		if res.Phase == hookFailed && stops {
-			return h.Name + ": " + res.Message, nil
+			failed = h.Name + ": " + res.Message
+			for _, after := range app.Spec.Backup.Hooks[n+1:] {
+				if j := result(after); j >= 0 && (*done)[j].Phase == hookWaiting {
+					(*done)[j].Phase, (*done)[j].Message = hookSkipped, "skipped: "+h.Name+" before it failed"
+				}
+			}
+		}
+		if err := save(); err != nil || failed != "" {
+			return failed, err
 		}
 	}
 	return "", nil
