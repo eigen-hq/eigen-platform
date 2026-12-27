@@ -29,7 +29,7 @@ test("what runs in an app reads as what it does, and to the letter one click dee
 
 test("headline says what the change does", () => {
   assert.equal(headline({ ...base, action: "update", patch: { version: "11.0.1" } }, "Code"), "Update Code to 11.0.1");
-  assert.equal(headline({ ...base, action: "remove", deleteData: true, called: "Code (code-try)" }, "Code"), "Remove Code (code-try) and delete its data");
+  assert.equal(headline({ ...base, action: "remove", patch: null, deleteData: true, called: "Code (code-try)" }, "Code"), "Remove Code (code-try) and delete its data");
   assert.equal(headline({ ...base, action: "update", patch: { access: { groups: ["x"] } } }, "Code"), "Change who can open Code");
   assert.equal(headline({ ...base, action: "update", patch: { access: { ports: [] } } }, "Code"), "Change the ports of Code");
   assert.equal(headline({ ...base, action: "update", patch: { version: "1", replicas: 2 } }, "Code"), "Change the settings of Code");
