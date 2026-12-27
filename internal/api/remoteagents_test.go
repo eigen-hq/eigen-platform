@@ -281,15 +281,16 @@ func (noTargets) AddTargets(context.Context, int64, []string) error {
 // pod/service networks, the cloud metadata service, loopback, link-local or
 // the unspecified/multicast ranges (P-01, E-1480). The dialer checks the
 // resolved IP, so a name that resolves inside gets nowhere either, and the
-// stored bearer is never sent there (E-146); check() refuses a literal inside
-// address at registration already.
+// stored bearer is never sent there (E-146). A zoned IPv6 literal is refused
+// outright, so a zone cannot slip past the network checks.
 func TestReachable(t *testing.T) {
 	for ip, want := range map[string]bool{
 		"1.1.1.1": true, "2606:4700:4700::1111": true, // public
 		"192.168.1.10": true, "172.16.5.4": true, "10.0.0.5": true, // the company's own network, outside the cluster
 		"100.64.0.5": true, "fd7a:115c:a1e0::1": true, // mesh (CGNAT, Tailscale ULA)
-		"169.254.169.254": false, "fd00:ec2::254": false, // cloud metadata, IPv4 (link-local) and IPv6
+		"169.254.169.254": false, "fd00:ec2::254": false, "100.100.100.200": false, "192.0.0.192": false, // cloud metadata: shared link-local, AWS IPv6, Alibaba (in CGNAT), Oracle
 		"10.42.0.5": false, "10.43.0.1": false, "fd42::1": false, "fd43::1": false, // the cell's own pods and services
+		"fd42::1%eth0": false, "fd43::1%eth0": false, "fd00:ec2::254%eth0": false, // a zone must not slip past Contains or ==
 		"127.0.0.1": false, "::1": false, "0.0.0.0": false, "224.0.0.1": false, "fe80::1": false, // loopback, unspecified, multicast, link-local
 	} {
 		if got := reachable(netip.MustParseAddr(ip)); got != want {

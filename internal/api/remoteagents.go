@@ -56,19 +56,29 @@ var cellNets = []netip.Prefix{
 	netip.MustParsePrefix("fd42::/56"), netip.MustParsePrefix("fd43::/112"),
 }
 
-// metadataV6 is the cloud metadata service's IPv6 address; the IPv4 one,
-// 169.254.169.254, is link-local and caught by reachable below.
-var metadataV6 = netip.MustParseAddr("fd00:ec2::254")
+// metadataIPs are cloud metadata services that sit outside link-local and the
+// cell networks, so an allowed private or mesh address could otherwise reach
+// one: the AWS IPv6 address, Alibaba's (inside the CGNAT range the mesh uses)
+// and Oracle's. 169.254.169.254, which AWS, GCP and Azure share, is link-local
+// and caught by reachable below.
+var metadataIPs = []netip.Addr{
+	netip.MustParseAddr("fd00:ec2::254"), netip.MustParseAddr("100.100.100.200"), netip.MustParseAddr("192.0.0.192"),
+}
 
 // reachable says whether the cell may dial ip for an admin-registered outside
 // agent or MCP server (E-1480). An admin may point one at the company's own
-// network or mesh — that worked before and keeps working — but never at the
+// network or mesh — that worked before and keeps working — but never at a
 // cloud metadata service, the cell's own network, loopback, link-local or the
-// unspecified and multicast ranges.
+// unspecified and multicast ranges. A zoned IPv6 literal is refused outright:
+// nothing legitimate needs a zone (link-local, which does, is blocked anyway),
+// and a zone would otherwise slip past Contains and == below.
 func reachable(ip netip.Addr) bool {
 	ip = ip.Unmap()
-	if !ip.IsValid() || ip == metadataV6 || ip.IsLoopback() || ip.IsUnspecified() || ip.IsMulticast() ||
+	if !ip.IsValid() || ip.Zone() != "" || ip.IsLoopback() || ip.IsUnspecified() || ip.IsMulticast() ||
 		ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsInterfaceLocalMulticast() {
+		return false
+	}
+	if slices.Contains(metadataIPs, ip) {
 		return false
 	}
 	return !slices.ContainsFunc(cellNets, func(n netip.Prefix) bool { return n.Contains(ip) })
