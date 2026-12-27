@@ -932,6 +932,9 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		// it write, they see first: an app's program, say.
 		return false, nil
 	}
+	if asks, err := s.wordedAsked(ctx, q, op, p); err != nil || !asks {
+		return false, err
+	}
 	if op.ID == "approveChange" || op.ID == "rejectChange" {
 		cr, err := s.change(ctx, p.Path["name"])
 		if err != nil {
@@ -973,11 +976,6 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 	}
 	if op.ID == "setAccess" {
 		return s.accessAsked(ctx, q, p)
-	}
-	if op.ID == "setGuestApps" {
-		if less, err := s.guestLoses(ctx, p); err != nil || less && !opensLess.MatchString(spoken(q.Words)) && !opensLess.MatchString(spoken(q.Seen)) {
-			return false, err
-		}
 	}
 	if tellsOthers[op.ID] && op.ID != "createMyRequest" {
 		// What a private task read goes to others only after its person saw
@@ -1059,6 +1057,31 @@ func (s *Server) operationAsked(ctx context.Context, q request, p *planOperation
 		}
 	}
 	return all && q.means(op.ID) && (named > 0 || !op.Opens), nil
+}
+
+// wordedAsked tells whether request q has the words p takes besides the names
+// in its call.
+func (s *Server) wordedAsked(ctx context.Context, q request, op *callable, p *planOperation) (bool, error) {
+	// A setting an agent proposes waits as a step of a plan, too (E-690).
+	if route := op.Method + " " + op.Path; op.ID != "runPlan" && proposable[route].op != "" {
+		inner, err := op.request(ctx, *p)
+		if err != nil {
+			return false, err
+		}
+		raw, err := json.Marshal(p.Body)
+		if err != nil {
+			return false, err
+		}
+		if asks, err := s.settingAsked(inner, route, q, raw); err != nil || !asks {
+			return false, err
+		}
+	}
+	if op.ID == "setGuestApps" {
+		if less, err := s.guestLoses(ctx, p); err != nil || less && !opensLess.MatchString(spoken(q.Words)) && !opensLess.MatchString(spoken(q.Seen)) {
+			return false, err
+		}
+	}
+	return true, nil
 }
 
 // accessAsked tells whether request q names the app and everyone who gets it
