@@ -53,6 +53,13 @@ func gains(app string, s *cellv1.AppSpec, called func([]string) []string) []gain
 	if s.Open() && s.Reach() != cellv1.AppReachNetwork {
 		wide("nologin", "Is open to anyone on the internet, without the cell's sign-in")
 	}
+	// Its rules may open a part of it past the sign-in, or lead out to more
+	// than it needs (E-545). Another rule is another yes: the id holds it.
+	for _, l := range s.ExplainRules(&cellv1.RuleEnv{}) {
+		if len(l.Rules) > 0 {
+			wide("rules/"+l.Text, "Brings its own rule for who gets in and out: %s", l.Text)
+		}
+	}
 	for _, p := range a.Ports {
 		proto := cmp.Or(p.Protocol, corev1.ProtocolTCP)
 		wide(fmt.Sprintf("port/%d/%s", p.Port, proto), "Opens port %d (%s) to the internet%s", p.Port, proto, purpose(p.Description))
@@ -80,6 +87,9 @@ func gains(app string, s *cellv1.AppSpec, called func([]string) []string) []gain
 	}
 	if !reflect.DeepEqual(s.SafeConfig, cellv1.SafeConfig{}) {
 		wide("safeconfig", "Lets agents change some of its settings without asking")
+	}
+	for _, r := range s.CommandRules {
+		wide("command/"+r.Like(), "Lets agents run a command in it without asking: %s", r.Like())
 	}
 	if n.SFU != nil {
 		wide("sfu", "Gets a call server, which opens ports for video and voice")

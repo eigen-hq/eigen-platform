@@ -220,6 +220,103 @@ func TestSwitchSource(t *testing.T) {
 	}
 }
 
+// What an update from source leaves as it is (E-641): no volume and no
+// database gets smaller, and an app whose source changed finds each of its
+// data where it was. What stays larger than the source asks is said.
+func TestKeepData(t *testing.T) {
+	vol := func(name, size, path string) cellv1.Volume {
+		return cellv1.Volume{Name: name, Size: resource.MustParse(size), MountPath: path}
+	}
+	db := func(engine, size string) *cellv1.Database {
+		return &cellv1.Database{Engine: engine, Size: resource.MustParse(size)}
+	}
+	live := cellv1.Needs{Volumes: []cellv1.Volume{vol("data", "20Gi", "/data")}, Database: db("postgres", "5Gi")}
+	mounts := cellv1.Source{Image: &cellv1.ImageSource{Repository: "a/desk", Containers: []cellv1.Container{{Name: "worker", Mounts: []cellv1.Mount{{Volume: "files", Path: "/in"}, {Volume: "cache", Path: "/tmp"}}}}}}
+	for name, c := range map[string]struct {
+		live, asks, want cellv1.Needs
+		switched         string
+		kept             []string
+		why              string
+	}{
+		"more room": {live: live, asks: cellv1.Needs{Volumes: []cellv1.Volume{vol("data", "30Gi", "/data")}, Database: db("postgres", "8Gi")},
+			want: cellv1.Needs{Volumes: []cellv1.Volume{vol("data", "30Gi", "/data")}, Database: db("postgres", "8Gi")}},
+		"the same": {live: live, asks: live, want: live},
+		"less": {live: live, asks: cellv1.Needs{Volumes: []cellv1.Volume{vol("data", "5Gi", "/data"), vol("cache", "1Gi", "/tmp")}, Database: db("postgres", "2Gi")},
+			want: cellv1.Needs{Volumes: []cellv1.Volume{vol("data", "20Gi", "/data"), vol("cache", "1Gi", "/tmp")}, Database: db("postgres", "5Gi")},
+			kept: []string{"volume data at 20Gi (the source asks for 5Gi)", "the database at 5Gi (the source asks for 2Gi)"}},
+		"from the same source another volume at the place": {live: live, asks: cellv1.Needs{Volumes: []cellv1.Volume{vol("files", "5Gi", "/data")}},
+			want: cellv1.Needs{Volumes: []cellv1.Volume{vol("files", "5Gi", "/data")}}},
+		"a new source names it otherwise": {live: live, switched: cellv1.SwitchNow, asks: cellv1.Needs{Volumes: []cellv1.Volume{vol("files", "5Gi", "/data"), vol("cache", "1Gi", "/tmp")}, Database: db("postgres", "5Gi")},
+			want: cellv1.Needs{Volumes: []cellv1.Volume{vol("cache", "1Gi", "/tmp"), vol("data", "20Gi", "/data")}, Database: db("postgres", "5Gi")}},
+		"a new source asks for nothing": {live: cellv1.Needs{Volumes: live.Volumes, Database: live.Database, Bucket: true}, switched: cellv1.SwitchNow,
+			want: cellv1.Needs{Volumes: live.Volumes, Database: live.Database, Bucket: true}},
+		"a new source of an app with a shared database": {live: cellv1.Needs{SharedDatabase: "main"}, switched: cellv1.SwitchNow, asks: cellv1.Needs{Database: db("postgres", "1Gi")},
+			want: cellv1.Needs{SharedDatabase: "main"}},
+		"a new source with another database": {live: live, switched: cellv1.SwitchNow, asks: cellv1.Needs{Database: db("mariadb", "5Gi")},
+			why: "its data is in postgres, and the new source works with mariadb"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			next := cellv1.AppSpec{Version: "2", Source: mounts, Needs: c.asks, UsedFor: "{{ .volumes.files.claim }}"}
+			out, kept, why, err := keepData(rawJSON(t, next).Raw, &cellv1.AppSpec{Needs: c.live}, c.switched)
+			if err != nil || why != c.why || !slices.Equal(kept, c.kept) {
+				t.Fatalf("keeps %q, why %q, %v", kept, why, err)
+			}
+			if why != "" {
+				return
+			}
+			var got cellv1.AppSpec
+			if err := json.Unmarshal(out, &got); err != nil {
+				t.Fatal(err)
+			}
+			if have, want := string(rawJSON(t, got.Needs).Raw), string(rawJSON(t, c.want).Raw); have != want {
+				t.Errorf("needs %s, want %s", have, want)
+			}
+			// Whatever names the volume finds it under the name its data has.
+			volume := map[bool]string{true: "data", false: "files"}[c.switched != "" && len(c.asks.Volumes) > 0]
+			if m := got.Source.Image.Containers[0].Mounts; m[0].Volume != volume || m[1].Volume != "cache" || got.UsedFor != "{{ .volumes."+volume+".claim }}" {
+				t.Errorf("mounts %+v, reads %s", m, got.UsedFor)
+			}
+		})
+	}
+}
+
+// An app that gets another source keeps what people chose, down to its
+// other addresses and ports; each of its images is the new source's.
+func TestSwitchEdits(t *testing.T) {
+	image := func(tag string, more ...cellv1.Container) cellv1.Source {
+		return cellv1.Source{Image: &cellv1.ImageSource{Repository: "a/desk", Tag: tag, Containers: append([]cellv1.Container{{Name: "worker", Repository: "a/worker", Tag: tag}}, more...)}}
+	}
+	base := cellv1.AppSpec{Version: "1", Source: image("1"), Access: cellv1.Access{Subdomain: "desk", Port: 80, Ports: []cellv1.Port{{Name: "ssh", Port: 22}}}}
+	live := *base.DeepCopy()
+	live.Access.Subdomain, live.Access.Aliases = "office", []string{"desk.example.com"}
+	live.Access.Ports = append(live.Access.Ports, cellv1.Port{Name: "sync", Port: 9000})
+	live.Access.Hosts = []cellv1.Host{{Name: "files", Subdomain: "office-files"}}
+	live.Access.Reach, live.Owner, live.Backup.KeepDays = cellv1.AppReachNetwork, "ada", 90
+	next := cellv1.AppSpec{Version: "2", Digests: map[string]cellv1.Digest{"2": testDigest}, Architectures: []cellv1.Architecture{"arm64"}, Source: image("2", cellv1.Container{Name: "cron", Repository: "a/cron", Tag: "2"}),
+		Access: cellv1.Access{Subdomain: "x", Port: 8080, Ports: []cellv1.Port{{Name: "ssh", Port: 2222}}}}
+	next.Source.Image.Repository = "b/desk"
+	want := *next.DeepCopy()
+	want.Access.Subdomain, want.Access.Aliases, want.Access.Hosts, want.Access.Reach, want.Owner, want.Backup.KeepDays = "office", live.Access.Aliases, live.Access.Hosts, live.Access.Reach, "ada", 90
+	want.Access.Ports = []cellv1.Port{{Name: "ssh", Port: 2222}, {Name: "sync", Port: 9000}}
+	out, why, err := switchEdits(rawJSON(t, base).Raw, rawJSON(t, live).Raw, rawJSON(t, next).Raw)
+	if err != nil || why != "" {
+		t.Fatal(why, err)
+	}
+	if want := string(rawJSON(t, want).Raw); string(out) != want {
+		t.Errorf("got  %s\nwant %s", out, want)
+	}
+	chart := rawJSON(t, cellv1.AppSpec{Version: "1", Source: cellv1.Source{Helm: &cellv1.HelmSource{Repo: "https://charts.example", Chart: "desk", Version: "1"}}}).Raw
+	for _, pair := range [][2][]byte{{chart, rawJSON(t, next).Raw}, {rawJSON(t, live).Raw, chart}} {
+		if _, why, _ := switchEdits(rawJSON(t, base).Raw, pair[0], pair[1]); !strings.Contains(why, "Helm chart") {
+			t.Errorf("a chart and an image change places: %q", why)
+		}
+	}
+	// Without what the old source gave, everything the app has is people's.
+	if out, _, err := switchEdits([]byte(`{}`), rawJSON(t, live).Raw, rawJSON(t, next).Raw); err != nil || !strings.Contains(string(out), `"repository":"b/desk"`) || !strings.Contains(string(out), `"office"`) {
+		t.Errorf("without a base: %s %v", out, err)
+	}
+}
+
 // settled is s as a company deploy of desk settles it.
 func settled(s cellv1.AppSpec) cellv1.AppSpec {
 	out := *s.DeepCopy()

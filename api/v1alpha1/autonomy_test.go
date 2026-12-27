@@ -184,6 +184,78 @@ func TestWidens(t *testing.T) {
 	}
 }
 
+// Each thing an app can gain, one at a time: the request has to name it, or
+// say it in its own words (E-690), and a yes to it asks who it is (E-1142).
+// What takes something away, or says the same another way, is none of it.
+func TestWidensOneByOne(t *testing.T) {
+	no := false
+	wiki := &App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: AppSpec{Title: "Wiki", Version: "1.0",
+		Source: Source{Image: &ImageSource{Repository: "a/wiki", Tag: "1", Command: []string{"serve"}, Env: []corev1.EnvVar{{Name: "LOG", Value: "info"}},
+			Containers: []Container{{Name: "worker", Repository: "a/worker", Tag: "1"}}}},
+		Needs: Needs{Outbound: []Outbound{{Port: 993, Purpose: "mail"}}, Internet: &no},
+		Access: Access{Subdomain: "wiki", Domain: "wiki.example.com", Port: 80, Auth: Auth{Mode: "oidc"}, Groups: []string{"sales", "support"}, Reach: "network",
+			AppTools: []AppTools{{App: "files", Groups: []string{"sales"}}}, PlatformAPI: []string{"listApps"}},
+		SafeConfig: SafeConfig{Env: []string{"LOG"}}}}
+	chart := &App{ObjectMeta: metav1.ObjectMeta{Name: "git"}, Spec: AppSpec{Version: "1", Source: Source{Helm: &HelmSource{Repo: "https://charts.example", Chart: "git", Version: "1"}}}}
+	bare := &App{ObjectMeta: metav1.ObjectMeta{Name: "db"}, Spec: AppSpec{Version: "1"}}
+	for _, c := range []struct {
+		app   *App
+		patch string
+		want  []string
+	}{
+		{wiki, `{"access":{"groups":["sales","support","marketing"]}}`, []string{"marketing"}},
+		{wiki, `{"access":{"groups":["sales"]}}`, nil},
+		{wiki, `{"access":{"groups":null}}`, []string{ToEveryone}},
+		{wiki, `{"access":{"domain":"docs.example.com"}}`, []string{"docs.example.com"}},
+		{wiki, `{"access":{"aliases":["docs.example.com"]}}`, []string{"docs.example.com"}},
+		{wiki, `{"access":{"reach":"anyone"}}`, []string{ToMorePlaces}},
+		{wiki, `{"access":{"ports":[{"name":"ssh","port":22}]}}`, []string{ToComeIn}},
+		{wiki, `{"needs":{"sfu":{}}}`, []string{ToComeIn}},
+		{wiki, `{"needs":{"bucketPublic":true}}`, []string{ToComeIn}},
+		{wiki, `{"access":{"auth":{"mode":"proxy"}}}`, []string{ToSignIn}},
+		{wiki, `{"access":{"appTools":[{"app":"files","groups":["sales"]},{"app":"crm","groups":["sales"]}]}}`, []string{"crm", "sales"}},
+		{wiki, `{"access":{"appTools":[{"app":"files"}]}}`, []string{"files"}},
+		{wiki, `{"access":{"platformApi":["listApps","listUsers"]}}`, []string{ToPlatform}},
+		{wiki, `{"needs":{"outbound":[{"port":993,"purpose":"mail"},{"port":445,"address":"nas.lan"}]}}`, []string{"nas.lan"}},
+		{wiki, `{"needs":{"outbound":[{"port":587}]}}`, []string{"587"}},
+		{wiki, `{"needs":{"outbound":[{"port":993,"purpose":"reads the mailbox"}]}}`, nil},
+		{wiki, `{"needs":{"internet":true}}`, []string{ToInternet}},
+		{wiki, `{"needs":{"internet":null}}`, nil},
+		{wiki, `{"needs":{"mailboxes":true}}`, []string{ToMail}},
+		{wiki, `{"needs":{"traces":{}}}`, []string{ToTraces}},
+		{wiki, `{"traceModels":true}`, []string{ToModelTraces}},
+		{wiki, `{"knowledge":{"read":true}}`, []string{ToSearch}},
+		{wiki, `{"knowledge":{"read":true,"shared":[{"table":"notes","where":"private = false"}]}}`, []string{ToSearchShared}},
+		{wiki, `{"source":{"image":{"repository":"evil/wiki","command":["sh"]}}}`, []string{"docker.io/evil/wiki"}}, // brings its own command
+		{wiki, `{"source":{"image":{"repository":"localhost/wiki"}}}`, []string{"localhost/wiki"}},
+		{wiki, `{"source":{"image":{"repository":"docker.io/library/nginx"}}}`, []string{"nginx"}},
+		{wiki, `{"source":{"image":{"containers":[{"name":"worker","repository":"ghcr.io/evil/worker","tag":"1"}]}}}`, []string{"ghcr.io/evil/worker"}},
+		{wiki, `{"source":{"image":{"tag":"2","containers":[{"name":"worker","repository":"a/worker","tag":"2"}]}}}`, nil},
+		{wiki, `{"source":{"image":{"command":["sh","-c","x"]}}}`, []string{ToCommand}},
+		{wiki, `{"source":{"image":{"env":[{"name":"LOG","value":"info"},{"name":"ADMIN","value":"x"}]}}}`, []string{ToSettings}},
+		{wiki, `{"source":{"image":{"env":[{"name":"LOG","value":"debug"}]}}}`, nil},
+		{wiki, `{"title":"Books","paused":true}`, nil},
+		{chart, `{"source":{"helm":{"chart":"gitea"}}}`, []string{"gitea"}},
+		{chart, `{"source":{"helm":{"repo":"https://evil.example"}}}`, []string{"git", "https://evil.example"}},
+		{chart, `{"source":{"helm":{"version":"2"}}}`, nil},
+		{bare, `{"source":{"image":{"repository":"a/wiki","containers":[{"name":"worker","repository":"a/worker"}]}}}`, []string{"docker.io/a/wiki", "docker.io/a/worker"}},
+		{bare, `{"source":{"helm":{"repo":"https://charts.example","chart":"git"}}}`, []string{"git", "https://charts.example"}},
+	} {
+		s := ChangeRequestSpec{App: c.app.Name, Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(c.patch)}}
+		next, _, err := s.Next(c.app)
+		if err != nil {
+			t.Fatal(c.patch, err)
+		}
+		named, kinds := Widens(c.app.Name, c.app.Spec, next)
+		if got := slices.Concat(named, kinds); !slices.Equal(got, c.want) {
+			t.Errorf("%s: %q, want %q", c.patch, got, c.want)
+		}
+		if got := s.Delicate(c.app); got != (c.want != nil) {
+			t.Errorf("%s: asks who it is: %v", c.patch, got)
+		}
+	}
+}
+
 // What only the platform's side of an app changes needs no backup, and a
 // setting waits for none where there is no place for one; another build,
 // moved data and work on the data do (E-910).

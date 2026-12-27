@@ -223,7 +223,14 @@ func (s *AppSpec) explainTarget(env *RuleEnv, path, port string) RuleLine {
 		if len(parts) > 0 {
 			lead = "of the rest, only"
 		}
-		parts = append(parts, fmt.Sprintf("%s %s (rule %s)", lead, strings.Join(who, "; or "), quoted(list)))
+		switch {
+		case !slices.Contains(who, "anyone"):
+			parts = append(parts, fmt.Sprintf("%s %s (rule %s)", lead, strings.Join(who, "; or "), quoted(list)))
+		case len(parts) > 0:
+			parts = append(parts, "of the rest, anyone (rule "+quoted(list)+")")
+		default:
+			parts = append(parts, "anyone (rule "+quoted(list)+")")
+		}
 	} else {
 		lead := ""
 		if len(parts) > 0 {
