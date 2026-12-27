@@ -599,12 +599,12 @@ func (r *AppReconciler) unhealthyTooLong(app *cellv1.App) (time.Time, bool) {
 const (
 	// loginProxyPrefix starts the message of an app that passes its own
 	// health check but is not served by the login proxy yet.
-	loginProxyPrefix = "login proxy: "
+	loginProxyPrefix = string(cell.PartLoginProxy) + ": "
 	reasonLoginProxy = "LoginProxyPending"
 	// frontPrefix starts the message of an app whose routes wait for what
 	// comes in front of it: the login proxy, a check of visitors, a rule for
 	// who gets in (E-1249).
-	frontPrefix = "in front: "
+	frontPrefix = string(cell.PartFront) + ": "
 	// resting is what an assistant says that is stopped (E-506, E-953).
 	resting = "it rests: nothing of it runs, its memory stays"
 	// loginProxyGrace is the extra time such an app gets: its login proxy
@@ -614,13 +614,13 @@ const (
 	// certPrefix starts the message of an app that runs and has no
 	// certificate for its address yet; with reasonCertWaits only time helps
 	// (E-477, E-948).
-	certPrefix        = "certificate: "
+	certPrefix        = string(cell.PartCertificate) + ": "
 	reasonCertPending = "CertificatePending"
 	reasonCertWaits   = "CertificateWaits"
 
 	// probeAnswered starts the message of an app that answered its health
 	// check, with an error.
-	probeAnswered = "health check: HTTP "
+	probeAnswered = string(cell.PartHealth) + ": HTTP "
 
 	// fluxPrefix starts the message of a Helm app whose chart source or
 	// release Flux is not done with for the current spec yet: a Helm

@@ -501,7 +501,7 @@ func stayed(app *cellv1.App) string {
 // broken says why the app never runs as the change made it (neverRuns).
 func broken(cr *cellv1.ChangeRequest, app *cellv1.App) cell.Failure {
 	c := apimeta.FindStatusCondition(app.Status.Conditions, condWorkload)
-	why, raw := cell.PlainCause("workload: " + c.Message)
+	why, raw := cell.PlainCause(string(cell.PartWorkload) + ": " + c.Message)
 	return cell.Failure{What: subject(cr, app) + " stopped", Why: why, Raw: raw}
 }
 

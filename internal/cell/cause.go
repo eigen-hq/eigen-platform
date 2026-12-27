@@ -27,6 +27,37 @@ const CauseDetails = " Details: "
 
 var SandboxStops = regexp.MustCompile(strings.Replace(regexp.QuoteMeta(CannotRun), "%s", ".*", 1))
 
+// Part is what of an app is not ready. It starts the app's health message, and
+// PlainCause goes by it: one written out by hand there is one people read
+// nothing about.
+type Part string
+
+const (
+	PartCertificate     Part = "certificate"
+	PartWorkload        Part = "workload"
+	PartHealth          Part = "health check"
+	PartDatabase        Part = "database"
+	PartCache           Part = "cache"
+	PartBucket          Part = "bucket"
+	PartMail            Part = "mail"
+	PartMailboxes       Part = "mailboxes"
+	PartLogin           Part = "login"
+	PartLoginProxy      Part = "login proxy"
+	PartFront           Part = "in front"
+	PartCredentials     Part = "credentials"
+	PartAddress         Part = "further address"
+	PartCalls           Part = "call server"
+	PartCallCertificate Part = "call server certificate"
+
+	// How the clients of the file storage and of the mail server start their errors.
+	partStorage    Part = "object storage"
+	partMailServer Part = "mail server"
+)
+
+// Waits is the health message of an app whose part p is not ready for the
+// reason why.
+func (p Part) Waits(why string) string { return string(p) + ": " + why }
+
 // PlainCause says the cause in an app's health message in plain words
 // (E-519): the part of the app that is not ready, and the part's own text
 // as raw where it is a tool's, not ours.
@@ -39,13 +70,13 @@ func PlainCause(msg string) (why, raw string) {
 		// Already said for people (issueProblem).
 		return CertNotYet + ": " + rest, ""
 	}
-	switch part {
-	case "certificate":
+	switch Part(part) {
+	case PartCertificate:
 		if rest == "being issued" {
 			return CertNotYet, ""
 		}
 		return CertNotIssued, rest
-	case "workload":
+	case PartWorkload:
 		if strings.Contains(rest, chartFence) {
 			return "its chart wants something of the cell that no app gets, and its settings have to do without", rest
 		}
@@ -53,30 +84,36 @@ func PlainCause(msg string) (why, raw string) {
 			return why, raw
 		}
 		return "its program did not start", rest
-	case "health check":
+	case PartHealth:
 		if strings.HasPrefix(rest, "HTTP ") {
 			return "its program runs, but answers with an error", rest
 		}
 		return "its program does not answer", rest
-	case "database":
+	case PartDatabase:
 		if strings.HasPrefix(rest, DatabaseFull) {
 			return "its database is full: " + rest, ""
 		}
 		return "its database did not start", rest
-	case "cache":
+	case PartCache:
 		return "its cache did not start", rest
-	case "bucket", "object storage":
+	case PartBucket, partStorage:
 		return "the cell's file storage does not answer", rest
-	case "mail", "mailboxes", "mail server":
+	case PartMail, PartMailboxes, partMailServer:
 		return "the cell's mail server did not set up its mail", rest
-	case "access groups":
+	case PartLogin:
 		return "its sign-in could not be set up", rest
-	case "credentials":
+	case PartCredentials:
 		return "keys it needs are missing: " + rest, ""
-	case "login proxy":
+	case PartLoginProxy:
 		return "the sign-in in front of it did not start", rest
-	case "in front":
+	case PartFront:
 		return "what checks people in front of it did not start", rest
+	case PartAddress:
+		return "one of its further addresses does not lead to it yet", rest
+	case PartCalls:
+		return "its server for calls did not start", rest
+	case PartCallCertificate:
+		return "its server for calls has no certificate yet", rest
 	case "":
 		return "it did not get ready", ""
 	}
