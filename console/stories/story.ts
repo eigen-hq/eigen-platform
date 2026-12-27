@@ -31,10 +31,20 @@ export function read(): Map<string, Told> {
 /** A test after which every browser is closed again: a page left open goes on asking the cell. With KEYS=1 nobody in it has a mouse. */
 export const test = base.extend<{ closing: void; undo: Hands["undo"] }>({
   closing: [
-    async ({ browser }, use) => {
+    async ({ browser }, use, now) => {
       if (process.env.KEYS) await byKeys(browser);
+      const make = browser.newContext, wrong: string[] = [];
+      browser.newContext = async (of) => {
+        const context = await make.call(browser, of);
+        context.on("console", (m) => m.type() === "error" && wrong.push(`${m.page()?.url() ?? ""} ${m.text()}`));
+        context.on("weberror", (e) => wrong.push(`${e.page()?.url() ?? ""} ${e.error().stack ?? e.error().message}`));
+        return context;
+      };
       await use();
+      browser.newContext = make;
       await Promise.all(browser.contexts().map((c) => c.close()));
+      // Where a story failed on GitHub, its log is all there is to see.
+      if (now.status !== now.expectedStatus && wrong.length) console.log(`What the pages of ${now.title} wrote down as wrong:\n${wrong.slice(-20).join("\n")}`);
     },
     { auto: true },
   ],
