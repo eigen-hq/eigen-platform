@@ -1,6 +1,7 @@
 package world
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -16,8 +18,16 @@ import (
 // it all, also what a run that was cut off left behind.
 const label = "cell-world"
 
+// turns counts what may have changed a container: the world's own commands, and
+// what Docker tells of by itself.
+var turns atomic.Int64
+
 // docker runs a docker command and returns what it prints.
 func docker(ctx context.Context, args ...string) (string, error) {
+	switch args[0] {
+	case "run", "start", "kill", "rm", "network":
+		defer turns.Add(1)
+	}
 	cmd := exec.CommandContext(ctx, "docker", args...)
 	var out, errs bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errs
@@ -35,22 +45,48 @@ type state struct {
 	ip   string
 }
 
-// states answers for all containers of the world at once: each start of the
-// docker command costs more than what it asks, and every pod looks four times
-// a second.
+// states answers for all containers of the world at once. Every pod looks four
+// times a second, and each question to Docker costs more than its answer: a
+// world at rest would keep a whole core busy with them. So Docker is asked
+// again only once something changed.
 type states struct {
+	// told is whether Docker tells of changes at the moment (follow).
+	told  atomic.Bool
 	mu    sync.Mutex
 	asked time.Time
+	known int64 // the turns the answer holds
 	all   map[string]state
 }
 
-// of is how a container is now, never how it was before the call: a caller
-// takes the answer of another only when that one asked later.
+// follow counts the changes Docker tells of, until ctx ends. Whenever it
+// does not tell, each look asks.
+func (s *states) follow(ctx context.Context) {
+	for since := time.Now(); ctx.Err() == nil; sleep(ctx, time.Second) {
+		// What changed since the last word comes along, a little more for a
+		// Docker whose clock runs behind.
+		cmd := exec.CommandContext(ctx, "docker", "events", "--since", strconv.FormatInt(since.Add(-10*time.Second).Unix(), 10),
+			"--filter", "label="+label, "--filter", "event=start", "--filter", "event=die", "--filter", "event=destroy", "--format", "{{.Action}}")
+		out, err := cmd.StdoutPipe()
+		if err != nil || cmd.Start() != nil {
+			continue
+		}
+		s.told.Store(true)
+		for lines := bufio.NewScanner(out); lines.Scan(); {
+			turns.Add(1)
+		}
+		s.told.Store(false)
+		since = time.Now()
+		_ = cmd.Wait()
+	}
+}
+
+// of is how a container is now, never how it was before the call: an answer
+// from before holds as long as nothing changed since.
 func (s *states) of(ctx context.Context, name string) (state, error) {
 	called := time.Now()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.asked.After(called) {
+	if now := turns.Load(); s.all == nil || now != s.known || !s.told.Load() && !s.asked.After(called) {
 		asked := time.Now()
 		ids, err := docker(ctx, "ps", "-aq", "--no-trunc", "--filter", "label="+label)
 		if err != nil {
@@ -60,7 +96,7 @@ func (s *states) of(ctx context.Context, name string) (state, error) {
 		if err != nil && len(out) == 0 { // one that went in between is no failure of the others
 			return state{}, err
 		}
-		s.asked, s.all = asked, map[string]state{}
+		s.asked, s.known, s.all = asked, now, map[string]state{}
 		for line := range strings.Lines(string(out)) {
 			f := append(strings.Fields(line), "", "", "")
 			one := state{up: f[1] == "true"}
