@@ -16,6 +16,9 @@ import (
 	"time"
 	"unicode"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
@@ -278,9 +281,14 @@ func (s *Server) getUpdateNotes(w http.ResponseWriter, r *http.Request, c *Calle
 		return errorf(http.StatusBadRequest, "This is no version | It has 40 characters at most, like 1.4.0. | Check it for a typo.")
 	}
 	n := updateNotes{App: name, Version: version, Lines: []string{}}
-	entry, err := s.catalogEntry(name)
+	entry, err := s.notesEntry(r.Context(), name)
 	if err != nil {
 		return err
+	}
+	if entry == nil {
+		n.Why = "This app does not come from the catalog, so I do not know where its project publishes its releases."
+		writeJSON(w, http.StatusOK, n)
+		return nil
 	}
 	src := strings.TrimSuffix(entry.Annotations[cellv1.AnnotationSource], "/")
 	if !strings.HasPrefix(src, "https://") {
@@ -293,6 +301,27 @@ func (s *Server) getUpdateNotes(w http.ResponseWriter, r *http.Request, c *Calle
 	}
 	writeJSON(w, http.StatusOK, n)
 	return nil
+}
+
+// notesEntry is the catalog entry whose project makes app name: the one the
+// app takes its versions from, whatever it is called here (E-636), nil when
+// it takes them from elsewhere, and for a name no app has the entry of it.
+func (s *Server) notesEntry(ctx context.Context, name string) (*cellv1.App, error) {
+	var app cellv1.App
+	if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &app); apierrors.IsNotFound(err) {
+		return s.catalogEntry(name)
+	} else if err != nil {
+		return nil, err
+	}
+	var deploys cellv1.DeployList
+	if err := s.Kube.List(ctx, &deploys); err != nil {
+		return nil, err
+	}
+	entries, err := s.catalog()
+	if err != nil {
+		return nil, err
+	}
+	return cell.CatalogOf(&app, deploys.Items, entries), nil
 }
 
 // readNotes fills n with the notes of its version from the feed of the
