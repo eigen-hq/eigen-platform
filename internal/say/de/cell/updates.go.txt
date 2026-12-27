@@ -19,5 +19,5 @@ Choose one like Europe/Berlin or America/New_York.
 How new versions come in is not chosen
   Wie neue Versionen kommen, ist noch nicht gewählt
 
-They come in by themselves or wait for a yes.
+They come in by themselves or wait for approval.
   Sie kommen von selbst oder warten auf Genehmigung.

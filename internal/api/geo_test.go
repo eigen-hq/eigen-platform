@@ -19,7 +19,7 @@ import (
 )
 
 // The ingress asks per visitor whether their country passes a route's
-// filter (E-547); the page of who is kept out carries the data's credit.
+// filter (E-547); the page of who is blocked carries the data's credit.
 func TestGeoPass(t *testing.T) {
 	s := &Server{Country: func(_ context.Context, a netip.Addr) (string, error) {
 		return map[string]string{"198.51.100.1": "DE", "198.51.100.2": "CN"}[a.String()], nil

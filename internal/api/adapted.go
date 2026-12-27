@@ -457,9 +457,9 @@ func adaptState(app *cellv1.App, d, ran *cellv1.Deploy) (state, line string) {
 	case a.Off:
 		return adaptBack, "Goes back to the original once its change runs. The data stays."
 	case st == cellv1.DeployWaitingForApproval && a.Take != "":
-		return adaptWaits, what + " is out and your changes fit. The update waits for your yes." + holes
+		return adaptWaits, what + " is out and your changes fit. The update waits for your approval." + holes
 	case st == cellv1.DeployWaitingForApproval:
-		return adaptWaits, "Your changed copy is built and waits for your yes."
+		return adaptWaits, "Your changed copy is built and waits for your approval."
 	case st == cellv1.DeployWaitingForYou:
 		return adaptAsks, cmp.Or(d.Status.Question, d.Status.Summary)
 	case st == cellv1.DeployCancelled || d.Spec.Cancelled:
@@ -962,7 +962,7 @@ func (s *Server) removeAdaptation(w http.ResponseWriter, r *http.Request, c *Cal
 	}
 	d := adaptedOf(app, deploys)
 	if d == nil {
-		return errorf(http.StatusConflict, "%s runs unchanged | There are no changes of yours to take back. | Nothing to do here.", app.Name)
+		return errorf(http.StatusConflict, "%s runs unchanged | There are no changes of yours to undo. | Nothing to do here.", app.Name)
 	}
 	if st := d.Status.Stage; st != cellv1.DeployReady && st != cellv1.DeployFailed && st != cellv1.DeployCancelled {
 		return errorf(http.StatusConflict, "It is still being installed | Two at once would get in each other's way. | Wait until it is done, or stop it first. | raw: deploy %s", d.Name)

@@ -2,7 +2,7 @@
 The version of {title} that runs now could do more if you allow it: {&~moreRights}.
   Die Version von {title}, die jetzt läuft, könnte mehr, wenn du es erlaubst: {moreRights}.
 
-only a person lets an app do more than before. Until you say yes, {title} works on without it
+only a person lets an app do more than before. Until you approve it, {title} works on without it
   nur eine Person darf einer App mehr erlauben als bisher. Bis du es genehmigst, läuft {title} ohne diese Rechte weiter
 
 it uses {&tools} in the name of the person who works with it

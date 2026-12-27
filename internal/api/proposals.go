@@ -550,10 +550,10 @@ func proposalToDecide(ctx context.Context, c *Caller, t *cellv1.Task, step int32
 	inRun(ctx, t)
 	p := t.Status.Proposal
 	if p == nil {
-		return nil, errorf(http.StatusConflict, "There is nothing to approve here any more | It was decided or taken back meanwhile. | Load the page again. | raw: %s", t.Name)
+		return nil, errorf(http.StatusConflict, "There is nothing to approve here any more | It was decided or withdrawn meanwhile. | Load the page again. | raw: %s", t.Name)
 	}
 	if p.Ended != "" {
-		return nil, errorf(http.StatusConflict, "The agent took this proposal back | %[2]s. | Nothing to do here. | raw: task %[1]s", t.Name, p.Ended)
+		return nil, errorf(http.StatusConflict, "The agent withdrew this proposal | %[2]s. | Nothing to do here. | raw: task %[1]s", t.Name, p.Ended)
 	}
 	if p.Step != step {
 		return nil, errorf(http.StatusConflict, "The agent proposes something else by now | Your answer was for the earlier plan. | Look at it again, then decide. | raw: task %s, step %d", t.Name, p.Step)
@@ -618,7 +618,7 @@ func (s *Server) yesCounts(ctx context.Context, c *Caller, t *cellv1.Task, p *ce
 	}
 	// The agent must be able to go on, or it would not hear of it.
 	if !t.Status.Rests() {
-		return nil, errorf(http.StatusConflict, "The agent is still at work | There is nothing to say yes to yet. | Wait until it has answered or asks you. | raw: task %s is %s", t.Name, viewTask(t).Phase)
+		return nil, errorf(http.StatusConflict, "The agent is still at work | There is nothing to approve yet. | Wait until it has answered or asks you. | raw: task %s is %s", t.Name, viewTask(t).Phase)
 	}
 	why, err := cell.CannotGoOn(ctx, s.Kube, t)
 	if err != nil {

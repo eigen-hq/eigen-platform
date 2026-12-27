@@ -101,7 +101,7 @@ export function layers(p: Parts): Layer[] {
       key: "edge",
       icon: "net",
       label: "Attacks",
-      note: off.length ? `${plural(off.length, "protection")} ${off.length === 1 ? "is" : "are"} off` : "wrong passwords and scans are kept out for 4 hours",
+      note: off.length ? `${plural(off.length, "protection")} ${off.length === 1 ? "is" : "are"} off` : "wrong passwords and scans are blocked for 4 hours",
       value: blind ? "not known" : t.caught ? `${t.caught} caught today` : "quiet today",
       done: !off.length && !blind,
       mine: blind && !off.length,

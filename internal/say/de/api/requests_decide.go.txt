@@ -163,7 +163,7 @@ It was built by {~name} or their coding tool, and nobody else has reviewed it.
 It starts without the data of the personal app.
   Sie startet ohne die Daten der persönlichen App.
 
-It is not from the catalog: nobody tested it here. Check who makes it before you say yes.
+It is not from the catalog: nobody tested it here. Check who makes it before you approve.
   Sie ist nicht aus dem Katalog, hier hat sie niemand getestet. Prüfe, wer sie macht, bevor du es genehmigst.
 
 Is built from {url}
@@ -234,7 +234,7 @@ Choose one from the catalog, one that runs already, or say where it comes from.
 Nobody has looked at this request yet
   =
 
-A yes counts for what it says now: which app it is, what the app gets and who may open it.
+Your approval counts for what it says now: which app it is, what the app gets and who may open it.
   =
 
 Look at it first, with the app you choose where that is another one, and give the revision it answers.

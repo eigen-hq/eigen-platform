@@ -120,7 +120,7 @@ func roundLetter(t *cellv1.Task, cfg cell.Config) cell.Letter {
 	say, more := []string{agentWords(a.Summary)}, []string(nil)
 	switch {
 	case len(advice) > 0:
-		subject, see, feels = "I looked after your IT and recommend something", "Say yes, or ask me about it", cell.Asks
+		subject, see, feels = "I looked after your IT and recommend something", "Approve it, or ask me about it", cell.Asks
 		say, more = append(say, list("What I recommend:", advice)), []string{list("What I found:", found)}
 		if len(advice) > 1 {
 			subject = fmt.Sprintf("I looked after your IT and recommend %d things", len(advice))

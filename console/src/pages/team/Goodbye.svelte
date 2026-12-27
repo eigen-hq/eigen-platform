@@ -172,7 +172,7 @@
         <span class="wr"></span>
         <span class="it">
           <b><Icon name="files" size={16} />What {first} created in the apps</b>
-          <small>Stays there, with everyone it is shared with. {done ? `What only ${first} could open is closed now. Is something missing? Bring ${first} back to share it.` : `What only ${first} can open is closed for everyone then, so ${first} shares it ${at ? "by that day" : "first"}.`}</small>
+          <small>Stays there, with everyone it is shared with. {done ? `What only ${first} could open is closed now. Is something missing? Restore ${first} to share it.` : `What only ${first} can open is closed for everyone then, so ${first} shares it ${at ? "by that day" : "first"}.`}</small>
           {#if ask.can && ask.brain}<span class="pk"><button type="button" onclick={() => ask.open(`${nameOf(u)} is leaving. Who should take over their files and open work, and what do we have to do for it?`, "Team")}>Plan the handover with me</button></span>{/if}
         </span>
       </li>
@@ -182,7 +182,7 @@
         <span class="wr cut"></span>
         <span class="it">
           <b><AppIcon title={a.title || a.name} mark={mark(logoKeys(a))} size={26} />{first}'s own part of {a.usedFor || a.title || a.name}</b>
-          <small>Only {first} can unlock it. {done ? `Is something in it missing? Bring ${first} back to share it.` : `Nobody opens it once ${first} is gone, not even an admin. What the company needs from it, ${first} shares there ${at ? "by that day" : "first"}.`}</small>
+          <small>Only {first} can unlock it. {done ? `Is something in it missing? Restore ${first} to share it.` : `Nobody opens it once ${first} is gone, not even an admin. What the company needs from it, ${first} shares there ${at ? "by that day" : "first"}.`}</small>
           {#if !done && !at && !other}<span class="pk"><button type="button" disabled={!!busy} onclick={() => ((at = soon), (other = !picks.includes(soon)))}>Give {first} until {whenAt(soon, opened)}</button></span>{/if}
         </span>
       </li>

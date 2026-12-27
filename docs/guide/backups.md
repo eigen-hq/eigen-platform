@@ -1,6 +1,6 @@
 ---
 title: "Set where backups go"
-summary: "Choose a place outside the cell for the copies of your apps, so you can bring their data back."
+summary: "Choose a place outside the cell for the copies of your apps, so you can restore their data."
 area: Data and backups
 order: 1
 icon: backups
@@ -35,7 +35,7 @@ Result: the target shows **in use**, and the picture under **Copies** shows it a
 
 Tip: you can also ask the agents in the ask box, for example "back up to my Hetzner bucket". The agent proposes the target, and you approve it and type the keys yourself: agents never see a key.
 
-Next: download your emergency sheet, the one page that brings everything back if the cell is ever gone (Guide: How backups keep your data safe).
+Next: download your emergency sheet, the one page that restores everything if the cell is ever gone (Guide: How backups keep your data safe).
 
 ## Move the backups somewhere else
 
@@ -53,7 +53,7 @@ Before you start: cloud storage (S3) in another place than the target, with keys
 
 Result: the picture under **Copies** shows the place next to the target. Once the backups of a night are done, the cell copies them to every place, and each place shows a check with the time of its last complete copy. Press a place to see what it holds, or **Remove this place** to stop the copies; what it holds stays there.
 
-If the cell is lost, your emergency sheet brings it back from the target. If the target is gone as well, install the new cell with your backup key and one of the places as its backup target: the place holds the same backups, so the new cell brings the apps back from them (Guide: Bring a lost cell back). If only the target is lost, the apps keep running: set a new target, and the places keep the copies made so far.
+If the cell is lost, your emergency sheet restores it from the target. If the target is gone as well, install the new cell with your backup key and one of the places as its backup target: the place holds the same backups, so the new cell restores the apps from them (Guide: Restore a lost cell). If only the target is lost, the apps keep running: set a new target, and the places keep the copies made so far.
 
 
 - **The new target did not pass**: the cell could not use the target, so nothing changed, and the line under it says why. Usually a wrong key or secret, a folder that does not exist, a key that may not make a folder or may only read, a wrong port (a Storage Box answers on 23 with SSH support on, else on 22), or a firewall. Fix it and press **Check and use** again.

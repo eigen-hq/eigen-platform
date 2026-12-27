@@ -989,9 +989,9 @@ const evidenceRows = 40
 // kind of incident it was.
 var evidencePlain = map[string]string{
 	string(cellv1.RunSucceeded): "went through", string(cellv1.RunFailed): "did not work", string(cellv1.RunRolledBack): "rolled back",
-	string(cellv1.RunRejected): "turned down", string(cellv1.RunPending): "still waiting", string(cellv1.RunWaitingForApproval): "waiting for a yes",
+	string(cellv1.RunRejected): "turned down", string(cellv1.RunPending): "still waiting", string(cellv1.RunWaitingForApproval): "waiting for approval",
 	string(cellv1.RunRunning): "under way",
-	store.Succeeded:           "went through", store.Accepted: "waiting for a yes", store.RolledBack: "rolled back",
+	store.Succeeded:           "went through", store.Accepted: "waiting for approval", store.RolledBack: "rolled back",
 	cellv1.BackupOK: "in good order", cellv1.BackupNone: "no copy yet", cellv1.BackupLate: "older than planned", cellv1.BackupIncomplete: "without its keys", cellv1.BackupRetry: "tried again",
 	cellv1.AppReachAnyone: "from anywhere", cellv1.AppReachSignedIn: "from anywhere, signed in", cellv1.AppReachNetwork: "from the company network",
 	"outage": "was down", "attack": "sign of an attack", "warning": "was at risk",

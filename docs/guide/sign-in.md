@@ -78,7 +78,7 @@ On a device that only you use, tick "Stay signed in on this device" on the sign-
 
 - Whoever has a role in the cell, such as an admin or an auditor, signs in once a week all the same. So nobody who finds a laptop holds the cell's rights for months.
 - **Sign out** ends it on this device. On every other one it ends at once when you choose a new password or connect a new phone, unless you take the tick off "Sign me out on my other devices", and when an admin locks you or presses **Sign out everywhere** on your sheet.
-- Lost the device? A computer of the company you lock yourself (Guide: Look after everyone's computers); for any other one ask an admin for **Sign out everywhere** (Guide: Remove a person, or bring them back).
+- Lost the device? A computer of the company you lock yourself (Guide: Look after everyone's computers); for any other one ask an admin for **Sign out everywhere** (Guide: Remove a person, or restore them).
 - What the agents do for you in apps goes on for a week after you last wrote to them, however long you stay signed in.
 
 ### Why it asks for your password again
@@ -113,5 +113,5 @@ It counts sign-ins, not use: a person who stays signed in, or an app that keeps 
 
 - Opening `https://console.{{domain}}` sends people to the sign-in page when they are not signed in, and back to the page they came from after.
 - Session times are as the cell ships: 12 hours without use and 7 days, or 30 and 90 days for who ticked to stay. Access tokens last 5 minutes and are renewed behind the scenes. A lock, a role change or a group change made in the platform counts at once; one made in the identity's own console, up to 30 seconds later, or up to 5 minutes later when the sign-in goes away right after it.
-- An app may keep its own session after a sign-out. **Sign out everywhere**, by an admin, ends the cell's sessions (Guide: Remove a person, or bring them back).
+- An app may keep its own session after a sign-out. **Sign out everywhere**, by an admin, ends the cell's sessions (Guide: Remove a person, or restore them).
 - The sign-in rules are for people. A script's machine account signs in with an app password and no code; agents and apps sign in with tokens of their own.

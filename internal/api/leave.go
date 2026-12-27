@@ -163,7 +163,7 @@ func (s *Server) leaveFits(r *http.Request, name string, q leaveRequest) (u, rea
 	}
 	if u.Removed != nil {
 		return u, reader, &Error{Status: http.StatusConflict, Code: "leave-removed", Msg: cmp.Or(u.Name, name) + " is removed already",
-			Detail: "Their access is closed.", Next: []Step{{Text: "Bring them back first if they go later.", Operation: "unlockUser"}}}
+			Detail: "Their access is closed.", Next: []Step{{Text: "Restore them first if they go later.", Operation: "unlockUser"}}}
 	}
 	switch q.Mailbox {
 	case keycloak.MailboxStays, keycloak.MailboxGoes, keycloak.MailboxShared:

@@ -10,10 +10,10 @@ Ask everyone for it
 The protections
   Zu den Schutzfunktionen
 
-${plural(t.banned, "address", "addresses")} kept out now
+${plural(t.banned, "address", "addresses")} blocked now
   ${plural(t.banned, "Adresse|Adressen")} ausgesperrt
 
-Who is kept out
+Who is blocked
   Wer ausgesperrt ist
 
 Who gets in and what leaves ›

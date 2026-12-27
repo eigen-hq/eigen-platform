@@ -101,7 +101,7 @@ func (s *Server) approveOwn(ctx context.Context, c *Caller, cr *cellv1.ChangeReq
 	}
 	if err := s.approveAs(ctx, c, cr.Name); err != nil {
 		// The change stands and waits, so its answer says that.
-		slog.WarnContext(ctx, "a person's own change waits for a yes", "change", cr.Name, "error", err)
+		slog.WarnContext(ctx, "a person's own change waits for approval", "change", cr.Name, "error", err)
 	}
 	return s.change(ctx, cr.Name)
 }
@@ -179,7 +179,7 @@ func whilePaused(spec cellv1.ChangeRequestSpec) bool {
 func pausedError(a *cellv1.App) *Error {
 	title := cmp.Or(a.Spec.Title, a.Name)
 	return &Error{Status: http.StatusConflict, Code: "app-paused", Msg: title + " is paused",
-		Detail: "Nothing of it runs while it is paused, so it cannot be changed, restarted, backed up or brought back. Its data is as it was when it was paused.",
+		Detail: "Nothing of it runs while it is paused, so it cannot be changed, restarted, backed up or restored. Its data is as it was when it was paused.",
 		Next:   []Step{{Text: "Start " + title + " again, then try once more.", Operation: "updateApp"}}}
 }
 
@@ -188,7 +188,7 @@ func pausedError(a *cellv1.App) *Error {
 func noPlaceError(a *cellv1.App) *Error {
 	title := cmp.Or(a.Spec.Title, a.Name)
 	return &Error{Status: http.StatusConflict, Code: "no-backup-place", Msg: title + " cannot take this yet",
-		Detail: "Before a step like this I copy the app's data, so that I can bring it back if something goes wrong. There is no place for such copies yet. " + title + " keeps running as it is.",
+		Detail: "Before a step like this I copy the app's data, so that I can restore it if something goes wrong. There is no place for such copies yet. " + title + " keeps running as it is.",
 		Next:   []Step{{Text: "Choose where the copies go, then try once more.", Operation: "setBackupTarget"}}}
 }
 
@@ -455,7 +455,7 @@ type earlier struct {
 	open     bool // of the task or the app: one has not ended
 	waits    bool // of the task, for this app: one waits for a person
 	others   bool // of the app: another task's that applied itself has not ended
-	// Of the task, for this app, with a yes and not ended: they run one after
+	// Of the task, for this app, once approved and not ended: they run one after
 	// the other, and runs is the last of them. approving keeps it one line.
 	line []*cellv1.ChangeRequest
 	runs string

@@ -49,7 +49,7 @@
     <Step n={3} state={here ? "done" : "later"} title={here ? "It looks after your cell" : "It comes by"} note={here ? `Last here ${ago(duty.last!)}.` : 'Its first visit shows here by itself. To see one at once, tell it: “Look after our IT.”'} />
   </ol>
   <ul class="so">
-    <li><Icon name="check" size={16} />It works by the rules of your agents. What needs your yes still waits for you.</li>
+    <li><Icon name="check" size={16} />It works by the rules of your agents. What needs your approval still waits for you.</li>
     <li><Icon name="cloud" size={16} />What it reads here while it works goes to its provider, as in your chats with it.</li>
     <li><Icon name="team" size={16} />Your colleagues' questions never go to it. For those, the cell needs an AI of its own.</li>
   </ul>

@@ -167,7 +167,7 @@ export class AppPage {
       const cutP = each([
         ["what it looked for on the internet", !this.app && looksOut(a, this.admin, this.me), async () => (this.wish = must(await from.GET("/v0/apps/{name}/wishes", at))[0] ?? null)],
         ["its changes", !this.app && !!a.adapted, async () => (this.adaptation = must(await from.GET("/v0/apps/{name}/adaptation", at)))],
-        ["what cut it off", this.admin && a.cutOff, async () => (this.sensed = cutFor(must(await from.GET("/v0/alerts", { params: { query: { app: this.name } } })).alerts).get(this.name))],
+        ["what disconnected it", this.admin && a.cutOff, async () => (this.sensed = cutFor(must(await from.GET("/v0/alerts", { params: { query: { app: this.name } } })).alerts).get(this.name))],
       ]);
       const [b, c, missed, cut, others] = await Promise.all([backupsP, changesP, readP, cutP, othersP?.catch(() => undefined)]);
       missed.push(...cut);

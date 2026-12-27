@@ -408,7 +408,7 @@ func TestSettingsKept(t *testing.T) {
 	patch, create := writes(append(operator, rules("build.yaml")...), "patch"), writes(operator, "create")
 	for what := range kept {
 		if strings.HasPrefix(what, "secrets/") && !patch[what] {
-			t.Errorf("the operator may not bring back %s", what)
+			t.Errorf("the operator may not restore %s", what)
 		}
 		if strings.HasPrefix(what, "cell.internal/") && !create[what] {
 			t.Errorf("the operator may not make %s", what)

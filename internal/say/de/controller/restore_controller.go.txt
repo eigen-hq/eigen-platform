@@ -31,5 +31,5 @@ The recovery to {@utc} failed {#failed} times
 the database's archive has nothing from after that minute, or a part of it is damaged
   das Archiv der Datenbank reicht nicht über diese Minute hinaus, oder ein Teil davon ist beschädigt
 
-Choose an earlier minute, or bring back a whole backup
+Choose an earlier minute, or restore a whole backup
   Wähle eine frühere Minute oder stelle ein ganzes Backup wieder her

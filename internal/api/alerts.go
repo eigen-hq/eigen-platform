@@ -684,7 +684,7 @@ func (s *Server) decideAlert(w http.ResponseWriter, r *http.Request, c *Caller) 
 		reason = "An admin judged it malicious"
 		if app.CutOff() {
 			if a.Status.Cut == "" || app.Annotations[cellv1.AnnotationCutOff] != a.Status.Cut {
-				return errorf(http.StatusConflict, "%s is cut off already | Nobody opens it, and it reaches nothing. | Look at it on its page, then put it back or remove it.", app.Name)
+				return errorf(http.StatusConflict, "%s is disconnected already | Nobody opens it, and it reaches nothing. | Look at it on its page, then put it back or remove it.", app.Name)
 			}
 		} else if cutName, err = s.isolate(ctx, c, app, reason+": "+cmp.Or(why, cell.RuleText(a.Spec.Rule).Short)); err != nil {
 			return err

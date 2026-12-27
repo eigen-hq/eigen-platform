@@ -95,7 +95,7 @@ func (r *AppReconciler) ensurePorts(ctx context.Context, app *cellv1.App, cfg ce
 		switch {
 		case held:
 		case app.CutOff():
-			st = cellv1.PortStatus{Name: p.Name, State: cellv1.PortWaiting, Message: "opens once the app is no longer cut off"}
+			st = cellv1.PortStatus{Name: p.Name, State: cellv1.PortWaiting, Message: "opens once the app is no longer disconnected"}
 			keep = append(keep, portReservation(p))
 		case app.Spec.Guarded():
 			// A port skips the login: it opens once the setup is done, and

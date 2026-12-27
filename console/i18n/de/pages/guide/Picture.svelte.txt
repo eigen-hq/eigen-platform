@@ -22,7 +22,7 @@ Read the team, access and the audit log
 Change the cell: apps, people, settings
   Alles hier ändern: Apps, Personen, Einstellungen
 
-Your apps' data is copied on a schedule, locked with the cell's key and kept at a backup target outside the cell; you bring an earlier copy back when you need it.
+Your apps' data is copied on a schedule, locked with the cell's key and kept at a backup target outside the cell; you restore an earlier copy when you need it.
   Die Daten deiner Apps werden nach Zeitplan kopiert, mit dem Schlüssel der Plattform verschlüsselt und an einem Ort außerhalb der Plattform aufbewahrt. Brauchst du einen früheren Stand, stellst du ihn wieder her.
 
 Locked

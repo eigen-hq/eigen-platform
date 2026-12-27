@@ -35,7 +35,7 @@ The words you meet in the console and in this guide, from A to Z. Each one names
 - Memory: the room a program needs while it runs, not the room for your files (Guide: See how full the storage is).
 - Model: the AI that answers and that the agents think with; bigger ones can do more and cost more, smaller ones are faster and cheaper (Guide: Choose the AI models).
 - Personal app: an app a person runs just for themselves, with no approval (Guide: Run an app just for yourself).
-- Restore: bringing an app's data back from a backup (Guide: Restore data from a backup).
+- Restore: restoring an app's data from a backup (Guide: Restore data from a backup).
 - Role: what a person may see and do in the console: admin, manager, auditor, viewer, or none.
 - Rollback: the cell putting an app back as it was when a change breaks it.
 - Second factor: the code from the phone, a second proof when you sign in: six digits from an authenticator app, so a stolen password alone is not enough (Guide: Set the sign-in rules).

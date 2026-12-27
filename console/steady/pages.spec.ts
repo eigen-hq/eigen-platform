@@ -111,7 +111,7 @@ test("The invite asks who it is only once an address is there, and nothing moves
 });
 
 // The whole line of a deleted folder brings it back, not only its button (E-1361).
-test("Pressing a deleted folder brings it back", async ({ page }) => {
+test("Pressing a deleted folder restores it", async ({ page }) => {
   await page.goto("/backups");
   const back = page.locator("#back");
   await back.getByRole("button", { name: /^A file/ }).click();

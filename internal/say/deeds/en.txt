@@ -29,10 +29,10 @@ answerTodo
 appendTaskItems
   Write down the steps of a task
 approveChange
-  Say yes to a change in {on}
-  Say yes to a change
+  Approve a change in {on}
+  Approve a change
 approveProposal
-  Say yes to what an agent proposed
+  Approve what an agent proposed
 askAgent
   Ask {agent}
   Ask an agent

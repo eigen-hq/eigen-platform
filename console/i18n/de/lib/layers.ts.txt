@@ -64,7 +64,7 @@ Attacks
 ${plural(off.length, "protection")} ${off.length === 1 ? "is" : "are"} off
   ${plural(off.length, "Schutzfunktion|Schutzfunktionen")} ${off.length === 1 ? "ist" : "sind"} aus
 
-wrong passwords and scans are kept out for 4 hours
+wrong passwords and scans are blocked for 4 hours
   wer Passwörter durchprobiert oder nach Lücken sucht, wird 4 Stunden blockiert
 
 not known

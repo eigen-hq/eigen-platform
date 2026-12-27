@@ -20,7 +20,7 @@ An employee, the works council or a customer asks what you keep about people, an
 - How much AI each person used: a year, as numbers, never what they wrote.
 - What the cell knows of a computer, such as whose it is and whether its disk is locked: as long as it belongs to the cell (Guide: Look after everyone's computers).
 - What the agents noted about a person: until they forget it or leave (Guide: Tell the agents how you like it).
-- The account of somebody who left: 20 days, then it goes with everything only they could open, their conversations with the agents too (Guide: Remove a person, or bring them back).
+- The account of somebody who left: 20 days, then it goes with everything only they could open, their conversations with the agents too (Guide: Remove a person, or restore them).
 
 What people keep inside an app, such as the customers in a CRM, belongs to that app: it stays until somebody deletes it there.
 
@@ -87,7 +87,7 @@ They cannot sign in any more, so an admin takes it for them, within the 20 days 
 2. At the end of their sheet, press the link that starts with **Download what is kept about**.
 3. Hand the file to them, and to nobody else.
 
-What only they may read stays out: private conversations, what the agents noted about them and their own pages in Knowledge. The page tells them how many there are. If they want those too, let them back in for a moment (Guide: Remove a person, or bring them back): then they take everything themselves. Their conversations in the file count as opened by you.
+What only they may read stays out: private conversations, what the agents noted about them and their own pages in Knowledge. The page tells them how many there are. If they want those too, let them back in for a moment (Guide: Remove a person, or restore them): then they take everything themselves. Their conversations in the file count as opened by you.
 
 While somebody can sign in, no admin gets this file: they take it themselves.
 
@@ -101,7 +101,7 @@ Everyone can delete their own conversations with the agents, whatever their role
 2. Press the sliders in its box, then **Delete this conversation**. When a conversation is closed, the same words stand under it.
 3. Press **Delete it for good**.
 
-Result: every word, step and file in it is gone, and nothing brings it back. What came of it stays: a change, a note, a new app. The audit log says who deleted which conversation, by its number, and nothing of what was in it.
+Result: every word, step and file in it is gone, and nothing restores it. What came of it stays: a change, a note, a new app. The audit log says who deleted which conversation, by its number, and nothing of what was in it.
 
 You can also ask for it in a new conversation or through your own assistant: "Delete our conversation about my pay slip". It says which one it found and does it once you say yes.
 
@@ -130,7 +130,7 @@ When you are an admin and open the conversation of someone else, they see that y
 - Where a company is based is known for AI providers only; for others the page shows the address data goes to.
 - The file is made by `createMyData` and `createUserData` and kept nowhere on the cell. The audit log says who took it and when, not what was in it. An app acting for a person and support from outside never get it, and an AI only gets the link for its person.
 - It names operations the agents called for you but not what came back: that can be about others. A date set for the end of somebody's access is not in their file; the page says to ask an admin. Passwords and keys are never in it.
-- The API behind it is `deleteTask`. Conversations an agent had with other agents for yours go along. An agent or an assistant needs a person's yes to exactly this, never deletes the conversation it is in, and an app cannot do it at all.
+- The API behind it is `deleteTask`. Conversations an agent had with other agents for yours go along. An agent or an assistant needs a person's approval to exactly this, never deletes the conversation it is in, and an app cannot do it at all.
 - Who looked comes with the conversation itself (`getTask`), for its person and for admins, newest first, once per reader and day. It is not the audit log and names no reason; it goes with the conversation when that is deleted.
 - The cell looks once an hour for what is over. A year is counted as 366 days, years of the record as calendar years in UTC: on 1 January 2027 everything before 1 January 2024 goes.
 - Three years because a claim lapses three years after the end of the year it arose in (in Germany §§ 195 and 199 of the BGB). An auditor's proof reaches back as far (Guide: Hand proof to an auditor); its zip stays wherever you keep it.

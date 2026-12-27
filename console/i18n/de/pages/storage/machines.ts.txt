@@ -82,7 +82,7 @@ All ${nodes.length} machines run calmly.
 [sub] Ready
   Bereit
 
-It is the whole cell: if it is lost, a new one brings every app back from the backups.
+It is the whole cell: if it is lost, a new one restores every app from the backups.
   Auf ihm läuft alles. Geht er verloren, stellt ein neuer jede App aus den Backups wieder her.
 
 It runs the cell itself: while it is away, apps keep running but nothing new starts.

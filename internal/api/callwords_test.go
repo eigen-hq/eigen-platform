@@ -40,7 +40,7 @@ func TestCallWords(t *testing.T) {
 		{"createUser", nil, `{"username":"jo","name":"Jo Klein","email":"jo@example.com","invite":true}`, "Create an account for Jo Klein (jo, jo@example.com) and mail an invite", "Ein Konto für Jo Klein erstellen (jo, jo@example.com)"},
 		{"setWebAccess", nil, `{"enabled":false}`, "Keep the agents off the web", "Die Agenten nicht ins Web lassen"},
 		{"setExpectedHosts", strs{"name": "crm"}, `{"hosts":["evil.example","b.example"]}`, "Confirm where CRM connects to (Addresses it connects to: evil.example, b.example)", "Die Verbindungen von CRM nach außen bestätigen"},
-		{"approveChange", strs{"name": "crm-update-x7k2p"}, ``, "Say yes to a change (Name: crm-update-x7k2p)", "Eine Änderung genehmigen"},
+		{"approveChange", strs{"name": "crm-update-x7k2p"}, ``, "Approve a change (Name: crm-update-x7k2p)", "Eine Änderung genehmigen"},
 	} {
 		op, err := callableOf(c.op)
 		if err != nil {

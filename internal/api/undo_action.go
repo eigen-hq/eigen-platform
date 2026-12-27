@@ -225,17 +225,17 @@ func (s *Server) undoAction(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	switch whole.undo() {
 	case undoDone:
-		return &Error{Status: http.StatusConflict, Code: "undone", Msg: "This is taken back already", Detail: "Nothing of it is left to undo.",
+		return &Error{Status: http.StatusConflict, Code: "undone", Msg: "This is undone already", Detail: "Nothing of it is left to undo.",
 			Next: []Step{{Text: "Look in the audit log who did it.", Operation: "listActions"}}}
 	case undoOpen:
 	default:
 		return &Error{Status: http.StatusConflict, Code: "no-undo", Msg: "This has no undo in one step",
-			Detail: "The platform takes back by itself what it did with people, groups and who opens an app. A change of an app has its own undo.",
+			Detail: "The platform undoes by itself what it did with people, groups and who opens an app. A change of an app has its own undo.",
 			Next:   []Step{{Text: "Undo the change of the app.", Operation: "undoChange"}, {Text: "Tell an agent what should be as before.", Operation: "createTask"}}}
 	}
 	note, ok := r.Context().Value(actionKey{}).(*actionNote)
 	if !ok {
-		return errorf(http.StatusServiceUnavailable, "Nothing was taken back | An undo has to stand in the record of what happens, and that cannot be written right now. | Try again in a minute.")
+		return errorf(http.StatusServiceUnavailable, "Nothing was undone | An undo has to stand in the record of what happens, and that cannot be written right now. | Try again in a minute.")
 	}
 	now, err := s.peopleNow(r.Context())
 	if err != nil {
@@ -248,15 +248,15 @@ func (s *Server) undoAction(w http.ResponseWriter, r *http.Request, c *Caller) e
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), undoTakes)
 	defer cancel()
 	if first, err := s.Actions.TakeBack(ctx, whole.ids(), note.id); err != nil {
-		return upstream(http.StatusServiceUnavailable, err, "Nothing was taken back, because the record of what happens cannot be written right now")
+		return upstream(http.StatusServiceUnavailable, err, "Nothing was undone, because the record of what happens cannot be written right now")
 	} else if !first {
-		return errorf(http.StatusConflict, "Somebody is taking this back right now | It takes a moment. | Look again shortly (listActions)")
+		return errorf(http.StatusConflict, "Somebody is undoing this right now | It takes a moment. | Look again shortly (listActions)")
 	}
 	for _, a := range whole {
 		affects(ctx, a.Targets...)
 	}
 	parts := whole.parts()
-	actionDetail(ctx, "took back "+now.says(parts))
+	actionDetail(ctx, "undid "+now.says(parts))
 	v := undoView{TookBack: []store.Part{}, Stays: []store.Part{}}
 	// The apps before the rest: the undo of an app's change may still be
 	// refused, and a group goes only once no app names it.
@@ -302,7 +302,7 @@ func (s *Server) undoSays(ctx context.Context, number string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return "Take back what was done on " + whole[0].StartedAt.UTC().Format(cell.Stamp) + ": " + now.says(whole.parts()), nil
+	return "Undo what was done on " + whole[0].StartedAt.UTC().Format(cell.Stamp) + ": " + now.says(whole.parts()), nil
 }
 
 // undoAsked tells whether request q asks for the undo of an action. "Undo
@@ -538,7 +538,7 @@ func (s *Server) setAgain(ctx context.Context, now peopleNow, whole oneGo, a *st
 	name := now.called(p.Targets[0])
 	return &Error{Status: http.StatusConflict, Code: "changed-since", Msg: name + " was changed again since",
 		Detail:   "An undo now would lose what was set after it.",
-		Next:     []Step{{Text: "Take back the newer change first, or change it under Team.", Operation: "undoAction"}},
+		Next:     []Step{{Text: "Undo the newer change first, or change it under Team.", Operation: "undoAction"}},
 		Evidence: fmt.Sprintf("/v0/actions?before=%d&limit=1", later[i].ID+1)}
 }
 

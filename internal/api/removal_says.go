@@ -25,7 +25,7 @@ func removalOf(cr *cellv1.ChangeRequest, app *cellv1.App, title string, newest *
 		return nil
 	}
 	v := &removalView{LastBackup: newest}
-	const lost = "No backup holds it, so nothing brings it back."
+	const lost = "No backup holds it, so nothing restores it."
 	if app == nil {
 		v.Says = "The data " + cr.Spec.App + " left in the cell is deleted for good. "
 		if newest == nil {

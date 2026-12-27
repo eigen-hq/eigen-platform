@@ -92,7 +92,7 @@
     {#each t.unknown as w}<p>{w}</p>{/each}
     <div class="acts">
       <button type="button" class="b" class:p={admin && open.length} onclick={onguards}>{admin && open.length ? "Turn on the protection" : "The protections"}</button>
-      <button type="button" class="b" onclick={onkept}>{t.banned ? `${plural(t.banned, "address", "addresses")} kept out now` : "Who is kept out"}</button>
+      <button type="button" class="b" onclick={onkept}>{t.banned ? `${plural(t.banned, "address", "addresses")} blocked now` : "Who is blocked"}</button>
     </div>
     <a class="lk" href="/in-and-out">Who gets in and what leaves ›</a>
   {:else if key === "sensor" && sensor}

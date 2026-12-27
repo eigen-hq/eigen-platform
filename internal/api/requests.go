@@ -374,7 +374,7 @@ func (n *requestsNow) mine(q *cellv1.Request) myRequest {
 	case cellv1.RequestDeclined:
 		v.Says = "Declined: " + q.Status.Why
 	case cellv1.RequestWithdrawn:
-		v.Says = cmp.Or(q.Status.Why, "You took it back.")
+		v.Says = cmp.Or(q.Status.Why, "You withdrew it.")
 	}
 	return v
 }
@@ -389,7 +389,7 @@ func whoDecides(names []string, admin bool) string {
 	case len(names) > 0:
 		who = oneOf(names) + " decides about it."
 	}
-	return who + " With a yes the rest happens by itself, and you hear of it."
+	return who + " Once it is approved, the rest happens by itself, and you hear of it."
 }
 
 func messagesOf(q *cellv1.Request, who team) []requestMessage {
@@ -543,7 +543,7 @@ func (s *Server) createMyRequest(w http.ResponseWriter, r *http.Request, c *Call
 		}
 	}
 	if open >= maxOpenRequests {
-		return errorf(http.StatusConflict, "You have %d requests open already | That is the most one person can have at a time. | Add this to one of them, or take one back first.", open)
+		return errorf(http.StatusConflict, "You have %d requests open already | That is the most one person can have at a time. | Add this to one of them, or withdraw one first.", open)
 	}
 	if err := s.Kube.Create(ctx, q); err != nil {
 		if apierrors.IsInvalid(err) {
@@ -638,7 +638,7 @@ func (n *requestsNow) myOwn(c *Caller, id string) (*cellv1.Request, error) {
 			return q, nil
 		}
 	}
-	return nil, errorf(http.StatusNotFound, "You have no such request | It was taken back, or belongs to someone else. | Look at your open requests. | raw: %q", id)
+	return nil, errorf(http.StatusNotFound, "You have no such request | It was withdrawn, or belongs to someone else. | Look at your open requests. | raw: %q", id)
 }
 
 func (s *Server) getMyRequest(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -702,7 +702,7 @@ func (s *Server) onMine(w http.ResponseWriter, r *http.Request, c *Caller, chang
 	}
 	if _, err := s.changeRequest(ctx, r.PathValue("id"), func(q *cellv1.Request) error {
 		if !q.Open() {
-			return errorf(http.StatusConflict, "This request is closed | Nothing can be added or taken back. | Make a new one if something is still open. | raw: request %s is %s", q.Name, q.Status.State)
+			return errorf(http.StatusConflict, "This request is closed | Nothing can be added or withdrawn. | Make a new one if something is still open. | raw: request %s is %s", q.Name, q.Status.State)
 		}
 		return change(q)
 	}); err != nil {
@@ -754,7 +754,7 @@ func (s *Server) onRequest(ctx context.Context, id string, change func(*cellv1.R
 	err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: id}, &q); err != nil {
 			if apierrors.IsNotFound(err) {
-				return errorf(http.StatusNotFound, "This request is not there any more | It was taken back, or the link is old. | Look at your open requests. | raw: %q", id)
+				return errorf(http.StatusNotFound, "This request is not there any more | It was withdrawn, or the link is old. | Look at your open requests. | raw: %q", id)
 			}
 			return err
 		}

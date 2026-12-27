@@ -169,7 +169,7 @@ func TestLeaveRuns(t *testing.T) {
 	}
 	h.set("admin", time.Hour, nil, 409)
 	if v := h.want("POST", "/v0/users/lea/unlock", "admin", nil, 200); field(v, "active") != true || field(v, "leave") != nil {
-		t.Fatalf("brought back: %v", v)
+		t.Fatalf("restored: %v", v)
 	}
 }
 

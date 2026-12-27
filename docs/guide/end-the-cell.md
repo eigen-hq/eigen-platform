@@ -12,7 +12,7 @@ Use this when the company does not need the cell for a while, sets its server up
 | What stays | What goes | How it comes back |
 |---|---|---|
 | **All data** (recommended) | Only the running cell: apps, sign-in, mail and console stop | One command on the same server, months later too |
-| **Only the backups** | The cell and all data on its servers | On any server, with the emergency sheet (Guide: Bring a lost cell back) |
+| **Only the backups** | The cell and all data on its servers | On any server, with the emergency sheet (Guide: Restore a lost cell) |
 | **Nothing** | The backups, the exports and the copies in other places too | Not at all |
 
 Before you start: you need an admin role. Tell people first, since it ends for everyone.
@@ -21,14 +21,14 @@ Before you start: you need an admin role. Tell people first, since it ends for e
 
 1. Open Backups, `https://console.{{domain}}/backups`, find **Take it along** and press **Stop or delete it**.
 2. Choose under **What should stay?** and press **Continue**. Nothing has happened yet.
-3. Read what you are about to do: what is **Gone for good** or only stops, what **Stays**, and what brings the cell back. With **All data**, copy the command that brings it back and keep it: this page goes away with the cell. With **Only the backups**, press **Download the sheet** if nobody has the current emergency sheet: without it nobody can open the backups. **Back** changes your choice.
+3. Read what you are about to do: what is **Gone for good** or only stops, what **Stays**, and what restores the cell. With **All data**, copy the command that restores it and keep it: this page goes away with the cell. With **Only the backups**, press **Download the sheet** if nobody has the current emergency sheet: without it nobody can open the backups. **Back** changes your choice.
 4. Type the cell's address, then press **Stop the cell**, **Delete it, keep the backups** or **Delete everything for good**.
 
 Result: within a few minutes sign-in, every app and the console are away. If something keeps the platform from it, the cell goes on and the page says why.
 
-You can also ask in the ask box or your own assistant, for example "shut the platform down, but keep the data". It says what is lost for good, what stays and how it comes back, and waits for your yes (`endPlan`, `endCell`).
+You can also ask in the ask box or your own assistant, for example "shut the platform down, but keep the data". It says what is lost for good, what stays and how it comes back, and waits for your approval (`endPlan`, `endCell`).
 
-## Bring a stopped cell back
+## Restore a stopped cell
 
 1. Sign in to the cell's server as root.
 2. Run the command from the page, the same that installed the cell:
@@ -41,7 +41,7 @@ Result: the cell starts with everyone's accounts and passwords, every app, all d
 
 ## What it costs while it is stopped
 
-The data lies on your server, so you pay the server, and the storage of the backups. No new backups are made meanwhile. If the server ends, its data ends with it: then the backups bring the cell back, up to the day you stopped it.
+The data lies on your server, so you pay the server, and the storage of the backups. No new backups are made meanwhile. If the server ends, its data ends with it: then the backups restore the cell, up to the day you stopped it.
 
 ## On the server itself
 

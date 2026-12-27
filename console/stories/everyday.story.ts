@@ -37,7 +37,7 @@ story("B1", async ({ must, as, undo }) => {
   await must("Anna finds one question, and one yes installs the app and lets Lea in.", async () => {
     await hers.goto("/");
     await expect(hers.getByText(`Asked by ${lea.name}`)).toHaveCount(1);
-    await hers.getByRole("link", { name: "Look at it" }).click();
+    await hers.getByRole("link", { name: "View", exact: true }).click();
     await expect(hers.getByRole("button", { name: "Documenso", pressed: true })).toBeVisible();
     await expect(hers.getByRole("button", { name: "Only Lea", pressed: true })).toBeVisible();
     undo(() => lever("heal", "app-documenso"));
@@ -88,13 +88,13 @@ story("B2", async ({ must, as, undo, browser }) => {
   const did = page.getByRole("region", { name: "What I changed" });
   await must("Account, group and invite are done without another yes: she named all of it.", async () => {
     await expect(page.getByText(said).first()).toBeVisible({ timeout: 30_000 });
-    await expect(did.getByRole("listitem")).toHaveText(["Made Office", "Added Ben Krause", "Invited Ben Krause", "Added Ben Krause to Office"]);
+    await expect(did.getByRole("listitem")).toHaveText(["Created Office", "Added Ben Krause", "Invited Ben Krause", "Added Ben Krause to Office"]);
     await expect(chart.getByRole("button", { name: /Ben/ })).toBeVisible();
     await expect.poll(async () => (await linksTo(ben)).length).toBeGreaterThan(0);
   });
   await must("She can undo it.", async () => {
     await did.getByRole("button", { name: "Undo" }).click();
-    await expect(page.getByRole("region", { name: "Taken back" }).getByRole("listitem")).toHaveCount(4);
+    await expect(page.getByRole("region", { name: "Undone" }).getByRole("listitem")).toHaveCount(4);
     await expect(chart.getByRole("button", { name: /Ben/ })).toHaveCount(0);
     const his = await (await browser.newContext({ locale: "de-DE" })).newPage();
     await his.goto((await linksTo(ben)).at(-1)!);
@@ -116,9 +116,9 @@ story("B2", async ({ must, as, undo, browser }) => {
     await page.goto("/audit");
     await page.getByRole("link", { name: "added Ben Krause, and 2 more things" }).first().click();
     const entry = page.getByRole("dialog"), whole = entry.getByRole("region", { name: "All that was done in one go" });
-    await expect(whole.getByRole("listitem")).toHaveText(["Made Office", "Added Ben Krause", "Added Ben Krause to Office"]);
+    await expect(whole.getByRole("listitem")).toHaveText(["Created Office", "Added Ben Krause", "Added Ben Krause to Office"]);
     await whole.getByRole("button", { name: "Undo" }).click();
-    await expect(entry.getByRole("region", { name: "Taken back" }).getByRole("listitem")).toHaveCount(3);
+    await expect(entry.getByRole("region", { name: "Undone" }).getByRole("listitem")).toHaveCount(3);
     await page.goto("/team");
     await expect(chart.getByRole("button", { name: /Lea/ })).toBeVisible();
     await expect(chart.getByRole("button", { name: /Ben/ })).toHaveCount(0);
@@ -286,7 +286,7 @@ story("B6", async ({ must, as, undo }) => {
     await page.goto("/access");
     await page.getByRole("button", { name: "New group" }).click();
     await sheet.getByRole("textbox", { name: "Name" }).fill("Office");
-    await sheet.getByRole("button", { name: "Make the group" }).click();
+    await sheet.getByRole("button", { name: "Create the group" }).click();
     await sheet.getByRole("button", { name: `Let ${lea.name} in` }).click();
     await expect(sheet.getByRole("button", { name: `Take ${lea.name} out` })).toBeVisible();
     await change(() => sheet.getByRole("button", { name: /^Office/ }).click());
@@ -314,7 +314,7 @@ story("B7", async ({ must, as, browser, undo }) => {
   await expect(sheet.getByRole("button", { name: "From outside" })).toHaveCount(0);
   await sheet.getByRole("button", { name: "Vaultwarden" }).click();
   await ends.last().click();
-  await sheet.getByRole("button", { name: "Let Carla in" }).click();
+  await sheet.getByRole("button", { name: "Give Carla access" }).click();
 
   // Opened where Anna is signed in, her link says so instead of changing Anna's account, and comes back once Anna is out.
   await expect.poll(async () => (await linksTo(carla)).length).toBeGreaterThan(0);

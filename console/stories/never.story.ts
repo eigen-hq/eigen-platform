@@ -271,8 +271,8 @@ story("D6", async ({ must, as, undo }) => {
   const acts: Record<string, string[]> = {
     "/apps": ["Your own app"],
     "/apps/office": ["Give access", "Log", "Settings", "Restart", "Pause", "Remove", "Remove and delete"],
-    "/backups/office": ["Bring it back", "Bring a file back", "Back up now", "Export now", "Stop or delete it"],
-    "/machines": ["Add a machine", "Switch off"],
+    "/backups/office": ["Restore", "Restore a file", "Back up now", "Export now", "Stop or delete it"],
+    "/machines": ["Add a machine", "Turn off"],
     "/storage": ["More room"],
     "/team": ["Invite someone", "Let someone in from outside"],
     "/access": ["New group"],

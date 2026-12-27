@@ -187,7 +187,7 @@ a copy is late or lacks its keys.
 Everything is backed up.
   Alles ist gesichert.
 
-The last copy is from ${when(last.at, now)}, and it lies outside this server. If the server breaks, I bring your data back from there.
+The last copy is from ${when(last.at, now)}, and it lies outside this server. If the server breaks, I restore your data from there.
   Die letzte Kopie ist von ${when(last.at, now)} und liegt nicht auf diesem Server. Geht er kaputt, stelle ich deine Daten von dort wieder her.
 
 Last backup ${when(last.at, now)}.

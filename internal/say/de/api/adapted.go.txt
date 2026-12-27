@@ -52,10 +52,10 @@ Goes back to the original once its change runs. The data stays.
 
 // {holes}: …
 // {what}: your changed copy
-{~what} is out and your changes fit. The update waits for your yes.{~holes}
+{~what} is out and your changes fit. The update waits for your approval.{~holes}
   {what} ist da, und deine Änderungen passen. Das Update wartet auf deine Genehmigung.{holes}
 
-Your changed copy is built and waits for your yes.
+Your changed copy is built and waits for your approval.
   Deine geänderte Kopie ist gebaut und wartet auf deine Genehmigung.
 
 The last run was stopped.
@@ -343,7 +343,7 @@ Copy it on its page first, change that, and enter its link here.
 {name} runs unchanged
   {name} läuft unverändert
 
-There are no changes of yours to take back.
+There are no changes of yours to undo.
   Es gibt keine Änderungen von dir, die du rückgängig machen könntest.
 
 Wait until it is done, or stop it first.

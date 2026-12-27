@@ -1,4 +1,4 @@
-Bring back a whole backup of the app.
+Restore a whole backup of the app.
   Stelle ein ganzes Backup der App wieder her.
 
 {title} is personal: the platform keeps no backups of it
@@ -19,11 +19,11 @@ Remove the copy and copy another backup of {app}.
 {title} keeps its data in the shared database {shared}
   Die Daten von {title} liegen in der gemeinsamen Datenbank {shared}
 
-Bringing it back to a minute changes it for every app that uses it, so it is the shared database that goes back.
+Restoring it to a minute changes it for every app that uses it, so it is the shared database that goes back.
   Geht sie auf den Stand einer bestimmten Minute zurück, gilt das für jede App, die sie nutzt. Wiederhergestellt wird deshalb die gemeinsame Datenbank selbst.
 
-Bring the shared database {shared} back to the minute.
-  Hol die gemeinsame Datenbank {shared} auf die Minute genau zurück.
+Restore the shared database {shared} to the minute.
+  Stelle die gemeinsame Datenbank {shared} auf die Minute genau wieder her.
 
 Only a database goes back to a minute.
   Auf die Minute genau lässt sich nur eine Datenbank wiederherstellen.
@@ -69,5 +69,5 @@ Back the app up now; from then on its database goes back to any minute.
 The database of {title} cannot go back to {@at}
   Die Datenbank von {title} kann nicht auf den Stand von {at} zurück
 
-Bring the database of {title} back to {@at}, from base backup {name}. What was written to it after that minute is gone; its files stay as they are.
+Restore the database of {title} to {@at}, from base backup {name}. What was written to it after that minute is gone; its files stay as they are.
   Die Datenbank von {title} auf den Stand von {at} zurücksetzen, aus dem Backup {name}. Was danach hineingeschrieben wurde, ist weg. Die Dateien bleiben, wie sie sind.

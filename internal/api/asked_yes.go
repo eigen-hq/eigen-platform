@@ -117,7 +117,7 @@ var asAdvised = regexp.MustCompile(` (?:as you (?:recommend\p{L}*|suggest\p{L}*|
 // aboutMe asks the agent to tell or show something, not to do what waits.
 var aboutMe = anyOf(`me mir uns us`)
 
-// doesIt tells whether p, which begins with a yes, goes on to ask for the
+// doesIt tells whether p, which begins once approved, goes on to ask for the
 // deed: its verb comes first after the yes, or last, as in "das Wiki öffnen".
 func doesIt(p string) bool {
 	if asAdvised.MatchString(p) {
@@ -394,7 +394,7 @@ func (s *Server) weakYes(ctx context.Context, c *Caller, t *cellv1.Task, it inbo
 		call.Values = string(values)
 	} else {
 		// A reply ends a proposal.
-		call, note = t.Status.Proposal, fmt.Sprintf(ask, "Make the same call again now, so it waits for their yes.")
+		call, note = t.Status.Proposal, fmt.Sprintf(ask, "Make the same call again now, so it waits for their approval.")
 	}
 	if err := s.toldItem(ctx, t, "weak-"+s.now().UTC().Format("20060102150405"), call, note); err != nil {
 		return nil, err

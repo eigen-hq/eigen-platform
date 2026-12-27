@@ -303,7 +303,7 @@ func looksInto(ctx context.Context, c client.Reader, who string, now time.Time) 
 	case err != nil:
 		return "", err
 	case thinks:
-		return who + " is already looking into it and repairs what it can undo. If it needs your yes, it asks you there.", nil
+		return who + " is already looking into it and repairs what it can undo. If it needs your approval, it asks you there.", nil
 	case duty != nil && !duty.Missing(now):
 		return fmt.Sprintf("The AI assistant of %s looks into it on its next visit and repairs what it can undo. If this cannot wait, tell it now: \"Look after our IT.\"", duty.Name), nil
 	}
@@ -332,11 +332,11 @@ func needsPerson(t *cellv1.Task, changes []cellv1.ChangeRequest) string {
 	case t.Status.Phase == cellv1.RunWaitingForInput:
 		return "An agent is working on it and has a question for you: " + oneLine(t.Status.Result, 400)
 	case t.Status.Proposed() != nil && t.Status.Phase != cellv1.RunRunning:
-		return "An agent knows what helps: a setting it may not change without you. It waits for your yes."
+		return "An agent knows what helps: a setting it may not change without you. It waits for your approval."
 	}
 	for _, x := range t.Status.Rights {
 		if x.State == cellv1.RightOpen {
-			return "An agent could go on if you allow it this: " + strings.TrimSuffix(oneLine(x.What, 120), ".") + ". Say yes or no there."
+			return "An agent could go on if you allow it this: " + strings.TrimSuffix(oneLine(x.What, 120), ".") + ". Approve or decline it there."
 		}
 	}
 	for _, d := range t.Status.Todos {
@@ -346,7 +346,7 @@ func needsPerson(t *cellv1.Task, changes []cellv1.ChangeRequest) string {
 	}
 	for _, cr := range changes {
 		if cr.Status.Phase == cellv1.RunWaitingForApproval {
-			return "An agent knows what helps: a change to " + cr.Spec.App + " that waits for your yes."
+			return "An agent knows what helps: a change to " + cr.Spec.App + " that waits for your approval."
 		}
 	}
 	return ""
@@ -512,7 +512,7 @@ func trouble(app, cause string) incident {
 	case strings.HasPrefix(cause, healthFails):
 		out.say = app + " has not been answering properly" + from + ". People may not be able to use it."
 	case strings.HasPrefix(cause, "restore "):
-		out.say = "Bringing back an earlier state of " + app + " did not work, so the app is stopped to protect its data. The backup is still there."
+		out.say = "Restoring an earlier state of " + app + " did not work, so the app is stopped to protect its data. The backup is still there."
 	case strings.HasPrefix(cause, "change ") && strings.Contains(cause, string(cellv1.RunRolledBack)):
 		out.say = "A change to " + app + " did not work out, so the cell put the app back as it was before."
 	case strings.HasPrefix(cause, "change "):

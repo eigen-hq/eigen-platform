@@ -225,7 +225,7 @@ export const TOLD: Record<string, string> = {
   handOver: "bring a person into a task",
   finishTask: "finish a task",
   replyTask: "reply to an agent",
-  approveProposal: "say yes to what an agent proposed",
+  approveProposal: "approve what an agent proposed",
   stopTask: "stop a task",
   deleteTask: "delete a conversation with the agents",
   answerTodo: "answer what an agent asked them to do",
@@ -294,7 +294,7 @@ export const TOLD: Record<string, string> = {
   setKnowledgeSearch: "change how the knowledge is searched",
 
   // Changes, machines and backups.
-  approveChange: "say yes to a change[ in {on}]",
+  approveChange: "approve a change[ in {on}]",
   undoChange: "undo a change[ in {on}]",
   rejectChange: "say no to a change[ in {on}]",
   describeMachine: "describe {on}",

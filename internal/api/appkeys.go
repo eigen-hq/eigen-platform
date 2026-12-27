@@ -186,7 +186,7 @@ func appKeyApproval(_ *Server, r *http.Request, values []byte) (*http.Request, e
 		return nil, err
 	}
 	if q.Key == "" {
-		return nil, errorf(http.StatusBadRequest, "The key is missing | The app gives it to you. | Enter it, then say yes.")
+		return nil, errorf(http.StatusBadRequest, "The key is missing | The app gives it to you. | Enter it, then approve.")
 	}
 	return askedWith(r, "name", q.App, map[string]string{"key": q.Key, "scheme": q.Scheme})
 }

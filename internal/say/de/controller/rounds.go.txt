@@ -13,7 +13,7 @@ Read it in the console
 I looked after your IT and recommend something
   Ich habe nach deiner IT gesehen und empfehle dir etwas
 
-Say yes, or ask me about it
+Approve it, or ask me about it
   Ja sagen oder nachfragen
 
 I looked after your IT and recommend {#advice} things

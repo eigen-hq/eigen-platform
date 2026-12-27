@@ -32,8 +32,8 @@ function exposed(p: Settings): string[] {
     p.bans && !p.appSec && "The web firewall is off: requests that attack known weaknesses of web apps reach the apps.",
     !p.mailHour && !p.mailDay && "Mail limits are off: a mailbox someone took over sends spam without bound, and the cell's address lands on blocklists.",
     !p.mailHold && "Holding a sender is off: a sender who spams goes on until a person notices.",
-    !p.bandwidth && "The bandwidth cap is off: an app someone took over can flood others at the machine's full speed, and the host may cut the cell off.",
-    !p.fanOut && "The fan-out rule is off: an app someone took over can scan the internet without being cut off.",
+    !p.bandwidth && "The bandwidth cap is off: an app someone took over can flood others at the machine's full speed, and the host may disconnect the cell.",
+    !p.fanOut && "The fan-out rule is off: an app someone took over can scan the internet without being disconnected.",
     !p.aiDay && "The daily cap on apps' model use is off: an app's AI feature abused by a script spends without bound until the month's budget.",
   ].filter((x): x is string => !!x);
 }

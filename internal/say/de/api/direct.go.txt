@@ -16,7 +16,7 @@ Give reason: what you tried through the app, and why it does not work (the app d
 {p} is on none of {name}'s volumes
   =
 
-Only those hold its data; the rest of a container is its image, which a restart brings back.
+Only those hold its data; the rest of a container is its image, which a restart restores.
   =
 
 Name a path on one of its volumes (getApp: needs.volumes).
@@ -37,7 +37,7 @@ Replace only text around the secret; the platform leaves it as it is.
 {name} uses the database {sharedDatabase}
   =
 
-Its data lives in the database {sharedDatabase} shares with other apps, and a rollback would take all of them back.
+Its data lives in the database {sharedDatabase} shares with other apps, and a rollback would undo changes in all of them.
   =
 
 Run it on {sharedDatabase} itself, whose rollback is its own.

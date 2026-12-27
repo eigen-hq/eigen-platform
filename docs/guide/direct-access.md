@@ -35,7 +35,7 @@ Ask Ops, for example "Why is the wiki empty?". If the app's own tools cannot tel
 
 ## If it does not work
 
-- "is on none of the app's volumes": the path is part of the app's image, not its data. A restart brings the image back as it was.
+- "is on none of the app's volumes": the path is part of the app's image, not its data. A restart restores the image as it was.
 - "The text of edit 1 occurs 2 times": the file changed since Ops read it, or the text is not unique. Ask Ops to read it again.
 - "Its pod did not start": the app's volume is held on a machine that is down. See Guide: Add a machine.
 - The backup before a repair failed: nothing changed. Read why under Backups on the app's page.

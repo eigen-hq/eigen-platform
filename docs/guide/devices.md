@@ -24,21 +24,21 @@ Result: its person is signed out everywhere at once, on the phone too, because n
 
 - If it turned up, click the computer and press **It turned up**. It unlocks within a minute of being on.
 - Someone without a role does both on the start page, `https://start.{{domain}}/computer`: a slide on their computer's back locks it, sliding back unlocks it. The mail leads them there. A new password for a mail program comes from an admin.
-- If it will not come back, an admin clicks it, presses **Erase it**, types its name and presses **Erase it for good**. Everything on it goes for good as soon as it is on and online, its person's own files too. Nothing brings them back. If the disk is encrypted, there is no hurry: nobody can read it without the password. If it is not, erase it at once and change the passwords that were saved on it, the office Wi-Fi's too.
+- If it will not come back, an admin clicks it, presses **Erase it**, types its name and presses **Erase it for good**. Everything on it goes for good as soon as it is on and online, its person's own files too. Nothing restores them. If the disk is encrypted, there is no hurry: nobody can read it without the password. If it is not, erase it at once and change the passwords that were saved on it, the office Wi-Fi's too.
 
 A computer that never goes online again cannot lock or erase itself. The sign-ins on it are worthless all the same.
 
 ## Someone left: get their computer back
 
-When you say goodbye to someone, their computer locks itself with their access: at that moment if it is on and online, else the next time it is (Guide: Remove a person, or bring them back). Nobody gets into it, and its screen asks to bring it back. It stays on Devices until it is here, so nothing is forgotten.
+When you say goodbye to someone, their computer locks itself with their access: at that moment if it is on and online, else the next time it is (Guide: Remove a person, or restore them). Nobody gets into it, and its screen asks to bring it back. It stays on Devices until it is here, so nothing is forgotten.
 
 1. Once you have it, open Devices, `https://console.{{domain}}/devices`, and press **We have it back**, on top of the page or in the computer's sheet.
 2. Switch the computer on. Within a minute it unlocks and leaves the list by itself.
 3. To get at files on it you need its person's password for the computer. For its next person, install the system anew; they then add it as their own.
 
-- If it will not come back, click it, press **Erase it**, type its name and press **Erase it for good**. Everything on it goes as soon as it is on and online. Nothing brings it back.
+- If it will not come back, click it, press **Erase it**, type its name and press **Erase it for good**. Everything on it goes as soon as it is on and online. Nothing restores it.
 - If you installed it anew before it was on again, click it and press **Remove this computer**: it cannot tell any more that it is back.
-- If the person comes back, bring back their account: their computer unlocks with it.
+- If the person comes back, restore their account: their computer unlocks with it.
 - A computer that is the person's own stays open if you say so in the goodbye, with the button that says it is theirs. It leaves the company's list instead.
 
 ## Switch devices on
@@ -118,7 +118,7 @@ You can remove your own computers. An admin can remove everyone's. One that is r
 1. Click the computer and press **Remove this computer**, then **Remove it**.
 2. If you still have the computer, remove the program cell-device on it too, like any other program.
 
-Result: it leaves the list, and what it told is deleted. The company's settings go from it, its apps stay. To bring it back, add it again.
+Result: it leaves the list, and what it told is deleted. The company's settings go from it, its apps stay. To restore it, add it again.
 
 ## Switch devices off
 

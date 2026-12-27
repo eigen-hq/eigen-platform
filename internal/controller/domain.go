@@ -291,7 +291,7 @@ func selfCheckProblem(name string) string {
 // cutOffProblem says why no check of name comes through while its app is cut
 // off (E-463, E-516): a closed port or a proxy would be the wrong trail.
 func cutOffProblem(name string) string {
-	return "the cell cut the app off from the network, so Let's Encrypt cannot check " + name + " and gives out no certificate; nothing is wrong with the name, a proxy or a firewall; see on the app's page why it was cut off and decide how it comes back; the certificate then follows by itself"
+	return "the cell disconnected the app from the network, so Let's Encrypt cannot check " + name + " and gives out no certificate; nothing is wrong with the name, a proxy or a firewall; see on the app's page why it was disconnected and decide how it comes back; the certificate then follows by itself"
 }
 
 // aliasRoute forwards people from the app's aliases to its address, path

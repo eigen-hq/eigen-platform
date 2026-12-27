@@ -1,4 +1,4 @@
-opens once the app is no longer cut off
+opens once the app is no longer disconnected
   öffnet sich, sobald die App nicht mehr vom Netz getrennt ist
 
 opens once an admin says the app's setup is done

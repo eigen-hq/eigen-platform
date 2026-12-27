@@ -81,7 +81,7 @@
       onchange((keys ?? []).filter((x) => x.app !== pick));
       onclose();
     } catch (error) {
-      failed = { error, doing: `taking back your key for ${title}`, again: take };
+      failed = { error, doing: `revoking your key for ${title}`, again: take };
     } finally {
       busy = false;
     }

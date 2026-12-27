@@ -51,7 +51,7 @@ Press **Export as a table**. It downloads the period, with the filters you picke
 An action marked **Security** matters for who can get in, such as a new admin or a reset second factor. The cell also mails it to the other admins and to the person it was done to. When you see one you did not expect:
 
 1. Read who did it and the detail.
-2. Lock the account, or sign it out everywhere (Guide: Remove a person, or bring them back).
+2. Lock the account, or sign it out everywhere (Guide: Remove a person, or restore them).
 3. If they are an admin, take the role away from them (Guide: Who may do what).
 4. Check the rest of that person's actions.
 

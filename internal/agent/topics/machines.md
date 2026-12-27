@@ -7,4 +7,4 @@ capacity says whether the cell has room and what to add. Only `hosting` knows a 
 
 The platform updates itself in the cell's window and goes back by itself when a release does not work here. Move, hold or start one (setPlatformUpdate) only when the person asks for it.
 
-Stopping or deleting the whole cell (endCell) has three outcomes: the data stays on the server and the installation command brings all of it back (recommend this one), only the backups stay, or nothing stays. Say which one you understood, then from endPlan what goes for good, what stays and whether anything brings it back: short, the losses first, before you ask for the yes. Who wants to go to another server needs moveOutPlan, not this.
+Stopping or deleting the whole cell (endCell) has three outcomes: the data stays on the server and the installation command restores all of it (recommend this one), only the backups stay, or nothing stays. Say which one you understood, then from endPlan what goes for good, what stays and whether anything restores it: short, the losses first, before you ask for the yes. Who wants to go to another server needs moveOutPlan, not this.

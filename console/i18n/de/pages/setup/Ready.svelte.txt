@@ -34,7 +34,7 @@ installing {on.titleOf(n)}
 Until then the rest works without {waiting(on.weighed).length === 1 ? 'it' : 'them'}.
   Bis Platz da ist, läuft der Rest auch so.
 
-taking it back
+undoing it
   das Rückgängigmachen
 
 From now on

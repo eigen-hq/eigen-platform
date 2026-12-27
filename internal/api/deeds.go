@@ -130,7 +130,7 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 		}
 		return d
 	case "eraseDevice":
-		return deed{"Erase the computer " + text("name"), "Everything on it goes for good as soon as it is online, its person's own files too. Nothing brings them back."}
+		return deed{"Erase the computer " + text("name"), "Everything on it goes for good as soon as it is online, its person's own files too. Nothing restores them."}
 	case "removeMyAssistant":
 		d := deed{"Delete your assistant", "What it learned, its schedules and every mail in it go for good."}
 		if a, err := s.assistantOf(ctx, c.Username); err == nil && a != nil {
@@ -139,15 +139,15 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 		return d
 
 	case "removeMailbox":
-		return deed{"Delete the mailbox of " + person() + " with all its mail", "Nothing brings it back, and mail to it bounces from then on."}
+		return deed{"Delete the mailbox of " + person() + " with all its mail", "Nothing restores it, and mail to it bounces from then on."}
 	case "shareMailbox":
 		return deed{"Turn the mailbox of " + person() + " into a shared one", "Its mail stays and new mail keeps arriving. " + person() + " can no longer open it, and nobody reads it until you add people."}
 	case "removeSharedMailbox":
-		return deed{"Delete the shared mailbox " + name + " with all its mail", "Everyone who reads it loses it at once. Nothing brings it back, and mail to it bounces from then on."}
+		return deed{"Delete the shared mailbox " + name + " with all its mail", "Everyone who reads it loses it at once. Nothing restores it, and mail to it bounces from then on."}
 	case "restoreMail":
-		d := deed{"Bring everyone's mailbox back to an earlier night", "Mail that came or was sent since then is lost."}
+		d := deed{"Restore everyone's mailbox to an earlier night", "Mail that came or was sent since then is lost."}
 		if at, ok := cell.MailCopyTime(text("copy")); ok {
-			d.Says = "Bring everyone's mailbox back to how it was on " + at.UTC().Format(cell.Stamp)
+			d.Says = "Restore everyone's mailbox to how it was on " + at.UTC().Format(cell.Stamp)
 		}
 		return d
 	case "switchOver":
@@ -158,10 +158,10 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 		return d
 
 	case "reconnectApp":
-		d := deed{"Let " + app(name) + " back onto the network", "The malware check had cut it off."}
+		d := deed{"Let " + app(name) + " back onto the network", "The malware check had disconnected it."}
 		var accepts []json.RawMessage
 		if _ = json.Unmarshal(p.Body["accepts"], &accepts); len(accepts) > 0 {
-			d.Means = "The malware check cut it off, and what it found is still in it."
+			d.Means = "The malware check disconnected it, and what it found is still in it."
 		}
 		if why := text("reason"); why != "" {
 			quote := begin(strings.TrimSuffix(why, "."), 300)
@@ -194,7 +194,7 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 		return d
 	case "purgeNote":
 		// Its text stays out of the card: a note goes for good when a password got into it.
-		d := deed{"Delete a forgotten note for good", "Nothing brings it back."}
+		d := deed{"Delete a forgotten note for good", "Nothing restores it."}
 		if s.Notes == nil || c.Role != RoleAdmin {
 			return d
 		}
@@ -217,7 +217,7 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 		return d
 
 	case "deleteTask":
-		d := deed{"Delete a conversation with the agents for good", "Every word, file and step in it goes, and nothing brings them back. What came of it stays as it is."}
+		d := deed{"Delete a conversation with the agents for good", "Every word, file and step in it goes, and nothing restores them. What came of it stays as it is."}
 		t, _, err := s.taskToRead(ctx, name)
 		if err != nil || !readsTask(c, t) {
 			return d
@@ -267,7 +267,7 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 		switch newest, err := s.newestBackups(ctx); {
 		case err != nil:
 		case newest[name] == nil:
-			d.Means = "No backup holds it, so nothing brings it back."
+			d.Means = "No backup holds it, so nothing restores it."
 		default:
 			d.Means += " Its backup of " + newest[name].Format(cell.Stamp) + " stays."
 		}
@@ -313,7 +313,7 @@ func (s *Server) goodbyeDeed(ctx context.Context, p planOperation) deed {
 	now, _ := s.peopleNow(ctx)
 	called := now.called("user/" + name)
 	if u, _ := userNamed(now.users, name); u.Machine {
-		return deed{"Delete the account of the script " + called, "Whatever signs in with it stops working at once. Nothing brings it back."}
+		return deed{"Delete the account of the script " + called, "Whatever signs in with it stops working at once. Nothing restores it."}
 	}
 	var apps cellv1.AppList
 	_ = s.Kube.List(ctx, &apps)
@@ -327,7 +327,7 @@ func (s *Server) goodbyeDeed(ctx context.Context, p planOperation) deed {
 	}
 	var d deed
 	if box := p.Query["mailbox"] == "true"; p.Query["now"] == "true" {
-		d = deed{"Delete the account of " + called + " at once", "Nothing brings it back."}
+		d = deed{"Delete the account of " + called + " at once", "Nothing restores it."}
 		if box {
 			d.Means += " Their mailbox goes with it, with all its mail."
 		}
@@ -336,7 +336,7 @@ func (s *Server) goodbyeDeed(ctx context.Context, p planOperation) deed {
 		if box {
 			then = "their account and their mailbox are deleted for good"
 		}
-		d = deed{"Remove " + called, fmt.Sprintf("They get in nowhere from now on. After %d days %s; until then you can bring them back.", int(removeAfter.Hours()/24), then)}
+		d = deed{"Remove " + called, fmt.Sprintf("They get in nowhere from now on. After %d days %s; until then you can restore them.", int(removeAfter.Hours()/24), then)}
 	}
 	switch {
 	case assistant && made == 0:

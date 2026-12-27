@@ -163,7 +163,7 @@ ${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flop
 Restoring works
   Das Wiederherstellen klappt
 
-Once a week I bring a copy of each app back in secret and see whether it starts.
+Once a week I restore a copy of each app in secret and see whether it starts.
   Einmal in der Woche stelle ich im Hintergrund von jeder App eine Kopie wieder her und prüfe, ob sie startet.
 
 The copy did not come up.

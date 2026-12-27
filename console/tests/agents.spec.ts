@@ -39,7 +39,7 @@ test("access given in a conversation keeps what was set since, and never opens a
   await expect.poll(() => sent).toEqual(["engineering", "sales", "finance"]);
 
   // Meanwhile the others were taken away: an app without a group is open to everyone.
-  const back = page.getByRole("button", { name: "Take back" });
+  const back = page.getByRole("button", { name: "Revoke" });
   await expect(back).toBeVisible();
   app.groups = ["finance"];
   await back.click();

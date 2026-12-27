@@ -291,7 +291,7 @@
       <Section icon="undo" title="Restore something" statement="An admin does it for you" wide />
     {/if}
 
-    <Section icon="sec" title="Restore test" statement={!tested.length ? next ? `The first try is ${onDay(next)}` : "Every backup gets a trial run" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Restoring works"} caption={tested.length ? "" : "Once a week I bring a copy of each app back in secret and see whether it starts."} need={flops.length > 0}>
+    <Section icon="sec" title="Restore test" statement={!tested.length ? next ? `The first try is ${onDay(next)}` : "Every backup gets a trial run" : flops.length ? `${flops.length === 1 ? (flops[0]!.app.title || flops[0]!.app.name) : plural(flops.length, "app")} did not come back` : "Restoring works"} caption={tested.length ? "" : "Once a week I restore a copy of each app in secret and see whether it starts."} need={flops.length > 0}>
       {#if tested.length}<RestoreTests tests={tested.map((t) => ({ title: t.app.title || t.app.name, at: t.at, passed: t.passed, mark: logo(t.app) }))} {next} />{/if}
       {#each flops.slice(0, 3) as t (t.app.name)}
         <Row title={t.app.title || t.app.name} note={plainOf(t.message) || "The copy did not come up."}>

@@ -34,7 +34,7 @@ Take the phone “{name}” out of your sign-in
 Erase the computer {x}
   Den Computer {x} löschen
 
-Everything on it goes for good as soon as it is online, its person's own files too. Nothing brings them back.
+Everything on it goes for good as soon as it is online, its person's own files too. Nothing restores them.
   Sobald er online ist, wird alles darauf endgültig gelöscht, auch die eigenen Dateien der Person. Nichts davon lässt sich wiederherstellen.
 
 Delete your assistant
@@ -49,7 +49,7 @@ Delete your assistant {titleOf}
 Delete the mailbox of {person} with all its mail
   Das Postfach von {person} mit allen Mails löschen
 
-Nothing brings it back, and mail to it bounces from then on.
+Nothing restores it, and mail to it bounces from then on.
   Es lässt sich nicht wiederherstellen, und Mails dorthin gehen ab dann an den Absender zurück.
 
 Turn the mailbox of {person} into a shared one
@@ -61,16 +61,16 @@ Its mail stays and new mail keeps arriving. {person} can no longer open it, and 
 Delete the shared mailbox {name} with all its mail
   Das geteilte Postfach {name} mit allen Mails löschen
 
-Everyone who reads it loses it at once. Nothing brings it back, and mail to it bounces from then on.
+Everyone who reads it loses it at once. Nothing restores it, and mail to it bounces from then on.
   Alle, die es lesen, verlieren es sofort. Es lässt sich nicht wiederherstellen, und Mails dorthin gehen ab dann an den Absender zurück.
 
-Bring everyone's mailbox back to an earlier night
+Restore everyone's mailbox to an earlier night
   Alle Postfächer auf den Stand einer früheren Nacht zurücksetzen
 
 Mail that came or was sent since then is lost.
   Mails, die seitdem angekommen sind oder verschickt wurden, gehen verloren.
 
-Bring everyone's mailbox back to how it was on {@utc}
+Restore everyone's mailbox to how it was on {@utc}
   Alle Postfächer auf den Stand vom {utc} zurücksetzen
 
 Switch everyone over to this cell
@@ -85,10 +85,10 @@ From then on they work here, and mail to {domain} arrives here. Each gets an inv
 Let {name} back onto the network
   {name} wieder ins Netz lassen
 
-The malware check had cut it off.
+The malware check had disconnected it.
   Die Prüfung auf Schadsoftware hatte die App vom Netz getrennt.
 
-The malware check cut it off, and what it found is still in it.
+The malware check disconnected it, and what it found is still in it.
   Die Prüfung auf Schadsoftware hat die App vom Netz getrennt, und was sie gefunden hat, ist noch darin.
 
 The reason that goes on record: “{quote}”.
@@ -112,7 +112,7 @@ Delete the file “{file}” that the malware check locked away
 Delete a forgotten note for good
   Eine vergessene Notiz endgültig löschen
 
-Nothing brings it back.
+Nothing restores it.
   Das lässt sich nicht wiederherstellen.
 
 Delete the forgotten note of {@utc} for good
@@ -130,7 +130,7 @@ Delete “{title}” from the company's knowledge
 Delete a conversation with the agents for good
   Ein Gespräch mit den Agenten endgültig löschen
 
-Every word, file and step in it goes, and nothing brings them back. What came of it stays as it is.
+Every word, file and step in it goes, and nothing restores them. What came of it stays as it is.
   Jedes Wort, jede Datei und jeder Schritt darin geht verloren, und nichts bringt es zurück. Was daraus geworden ist, bleibt, wie es ist.
 
 // {said}: \nWhat people wrote back:\n\n | Look at the attached file. | This is the first round in this cell. | …
@@ -221,7 +221,7 @@ Delete the export of {@t}
 Delete the account of the script {~called}
   Das Konto des Skripts {called} löschen
 
-Whatever signs in with it stops working at once. Nothing brings it back.
+Whatever signs in with it stops working at once. Nothing restores it.
   Was sich damit anmeldet, funktioniert sofort nicht mehr. Das Konto lässt sich nicht wiederherstellen.
 
 // {called}: …
@@ -242,7 +242,7 @@ Remove {~called}
   {called} entfernen
 
 // {then}: their account is deleted for good | …
-They get in nowhere from now on. After {#x} days {~then}; until then you can bring them back.
+They get in nowhere from now on. After {#x} days {~then}; until then you can restore them.
   Die Person kommt ab jetzt nirgends mehr hinein. Nach {x} Tagen {then}. Bis dahin kannst du sie wiederherstellen.
 
 Their assistant goes at once, for good.

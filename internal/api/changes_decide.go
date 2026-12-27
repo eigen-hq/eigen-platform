@@ -440,7 +440,7 @@ func sawRevision(cr *cellv1.ChangeRequest, app *cellv1.App, revision *string) er
 	case revision == nil && app == nil:
 		// There is no app yet that could have changed since.
 	case revision == nil:
-		return errorf(http.StatusBadRequest, "Look at this change once more first | A yes counts only for exactly what you saw. | Load the page and decide again. | raw: revision of %s missing", cr.Spec.App)
+		return errorf(http.StatusBadRequest, "Look at this change once more first | Your approval counts only for exactly what you saw. | Load the page and decide again. | raw: revision of %s missing", cr.Spec.App)
 	case *revision != revisionOf(app):
 		name := cr.Spec.App
 		if app != nil {
@@ -612,7 +612,7 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 	if cr.Spec.App == cell.MailBackupKey {
 		return &Error{Status: http.StatusConflict, Code: "no-undo", Msg: "A restore of the mailboxes has no undo",
 			Detail:   "The mailboxes come back from their nightly copy, not from a backup of an app.",
-			Next:     []Step{{Text: "Bring back the copy from the night before on the Mail page, under Mail backup."}},
+			Next:     []Step{{Text: "Restore the copy from the night before on the Mail page, under Mail backup."}},
 			Evidence: "/v0/changes/" + cr.Name}
 	}
 	app, err := s.app(r.Context(), cr.Spec.App)
@@ -772,7 +772,7 @@ func (s *Server) undoRestore(ctx context.Context, cr *cellv1.ChangeRequest, app 
 	switch {
 	case cr.Status.Phase != cellv1.RunSucceeded || cr.Status.FinishedAt == nil:
 		return refuse(fmt.Sprintf("Restore %s did not go through", cr.Name),
-			"Only a restore that brought its backup back is undone; a failed one rolled back by itself.")
+			"Only a restore that went through is undone; a failed one rolled back by itself.")
 	case cr.Status.AppUID != "" && cr.Status.AppUID != string(app.UID):
 		return refuse(fmt.Sprintf("%s was installed again after restore %s", title, cr.Name),
 			"The app the restore changed is gone, and with it what the restore replaced.")
@@ -784,7 +784,7 @@ func (s *Server) undoRestore(ctx context.Context, cr *cellv1.ChangeRequest, app 
 	if err := s.Kube.Get(ctx, client.ObjectKey{Name: pre}, &b); apierrors.IsNotFound(err) || err == nil && b.Status.Phase != cellv1.RunCompleted {
 		return refuse(fmt.Sprintf("The backup from before restore %s is gone", cr.Name),
 			fmt.Sprintf("Backup %s held %s as it was before the restore. It is no longer kept, so the state before cannot come back.", pre, title),
-			Step{Text: "Bring back another backup of the app.", Operation: "restoreApp"})
+			Step{Text: "Restore another backup of the app.", Operation: "restoreApp"})
 	} else if err != nil {
 		return cellv1.ChangeRequestSpec{}, err
 	}

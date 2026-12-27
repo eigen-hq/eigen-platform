@@ -33,7 +33,7 @@
       {#if duty.late}
         Backups, updates and checks go on by themselves. But nobody looks into what goes wrong. {duty.yours ? "Look whether its task still runs in your assistant, and whether it is still connected here." : "Ask its owner whether its task still runs, or let yours do it."}
       {:else}
-        It takes what waits for the agents and does it by their rules, on the subscription {duty.yours ? "you" : "its owner"} already {duty.yours ? "pay" : "pays"} for. What needs a person's yes waits here as always.
+        It takes what waits for the agents and does it by their rules, on the subscription {duty.yours ? "you" : "its owner"} already {duty.yours ? "pay" : "pays"} for. What needs a person's approval waits here as always.
       {/if}
     </p>
   </div>

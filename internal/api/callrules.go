@@ -101,7 +101,7 @@ func learnable(app *cellv1.App, c cellv1.AppCall, m toolMark, op *apiOp) string 
 // The description is read only when this says nothing.
 func plainly(app *cellv1.App, c cellv1.AppCall, m toolMark) string {
 	if !app.Backed() {
-		return fmt.Sprintf("%s keeps no backups, so nothing would bring back what such a call changes", titleOf(app))
+		return fmt.Sprintf("%s keeps no backups, so nothing would restore what such a call changes", titleOf(app))
 	}
 	if why := c.Never(); why != "" {
 		return why
@@ -109,7 +109,7 @@ func plainly(app *cellv1.App, c cellv1.AppCall, m toolMark) string {
 	if c.Tool != "" {
 		switch {
 		case m.Asks:
-			return "the app itself wants a person's yes each time"
+			return "the app itself wants a person's approval each time"
 		case m.Destructive != nil && *m.Destructive:
 			return "the app marks the tool as one that may destroy data"
 		case m.OpenWorld == nil:
@@ -831,7 +831,7 @@ func (s *Server) addRules(ctx context.Context, c *Caller, name string, rules []c
 		return "", nil
 	}
 	if n := len(app.Spec.CommandRules) + len(add); n > 32 {
-		return "", errorf(http.StatusConflict, "That is one rule too many | %s would have %d, and 32 is the most. | Take back one it no longer needs, on its page.", titleOf(app), n)
+		return "", errorf(http.StatusConflict, "That is one rule too many | %s would have %d, and 32 is the most. | Revoke one it no longer needs, on its page.", titleOf(app), n)
 	}
 	patch, err := json.Marshal(map[string]any{"commandRules": append(slices.Clone(app.Spec.CommandRules), add...)})
 	if err != nil {

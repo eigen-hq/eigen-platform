@@ -79,7 +79,7 @@ Thank you. From now on we look things up.
 changed an agent
   hat einen Agenten geändert
 
-took a right back from an agent
+revoked a right of an agent
   hat einem Agenten ein Recht entzogen
 
 answered an agent's request for a right

@@ -66,7 +66,7 @@ printf %s "$at" > "$STAGE/at"`
 	// objects. Before it touches the bucket it checks that the target has
 	// every one of them, and after it that the bucket does.
 	bucketRestoreScript = `set -eu
-[ -s "$STAGE/at" ] || { echo "this backup holds no list of the bucket's objects: it cannot bring the bucket back"; exit 1; }
+[ -s "$STAGE/at" ] || { echo "this backup holds no list of the bucket's objects: it cannot restore the bucket"; exit 1; }
 list() {
   rc=0
   rclone lsf -R --files-only --format sp --separator ' ' "$1" > "$2" || rc=$?

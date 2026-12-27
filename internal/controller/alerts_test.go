@@ -87,7 +87,7 @@ func TestAlertReconciler(t *testing.T) {
 	}
 	run("shop-reverse-shell")
 	run("shop-reverse-shell")
-	if len(mails) != 1 || !strings.Contains(mails[0], "Shop is cut off: it handed a command line to a connection") || !strings.Contains(mails[0], "Nothing in Shop starts a shell.") ||
+	if len(mails) != 1 || !strings.Contains(mails[0], "Shop is disconnected: it handed a command line to a connection") || !strings.Contains(mails[0], "Nothing in Shop starts a shell.") ||
 		!strings.Contains(mails[0], "https://console.cell.example.com/malware/shop-reverse-shell") {
 		t.Fatalf("mails %q", mails)
 	}

@@ -26,7 +26,7 @@ For an app you do not run yet, use **Your own app** with the copy's link (Guide:
 
 The app's page shows it under **Your changes**: the project's new version and your copy run together into one, then past three stops, **Put together**, **Built** and **Tried**. The line above says how it went:
 
-- **They fit**: the cell put them together, built the result and tried it. It waits for your yes, or updates by itself, as you set it for new builds (Guide: Keep apps up to date).
+- **They fit**: the cell put them together, built the result and tried it. It waits for your approval, or updates by itself, as you set it for new builds (Guide: Keep apps up to date).
 - **They do not fit**, or they do not build or run with the new version: nothing changed, the app keeps running as it is. Whoever looks after the changes gets a mail.
 
 ## Solve what does not fit

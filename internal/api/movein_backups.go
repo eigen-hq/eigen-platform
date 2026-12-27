@@ -135,7 +135,7 @@ func (s *Server) readBackupSource(ctx context.Context) (*moveSource, error) {
 		return nil, err
 	}
 	if len(f.Apps) == 0 {
-		return nil, errorf(http.StatusNotFound, "There is nothing to bring back | Every app with a backup in this place runs here already. | Nothing to do here.")
+		return nil, errorf(http.StatusNotFound, "There is nothing to restore | Every app with a backup in this place runs here already. | Nothing to do here.")
 	}
 	settings := false
 	if cm, err := s.systemConfig(ctx, cell.SettingsBackup); err != nil {
@@ -166,7 +166,7 @@ func (s *Server) readBackupSource(ctx context.Context) (*moveSource, error) {
 		case app.Spec.Owner != "":
 			e.Phase, e.Message = cellv1.RunFailed, "it is "+app.Spec.Owner+"'s own app: they install it again themselves"
 		case app.Spec.CopyOf != nil:
-			e.Phase, e.Message = cellv1.RunFailed, "it is a copy of "+app.Spec.CopyOf.App+": bring the original back instead"
+			e.Phase, e.Message = cellv1.RunFailed, "it is a copy of "+app.Spec.CopyOf.App+": restore the original instead"
 		}
 		if b != nil {
 			e.Bytes = b.Bytes
@@ -197,7 +197,7 @@ func (s *Server) foundManifest(a cell.FoundApp) (*cellv1.App, string) {
 			return nil, err.Error()
 		}
 	}
-	return nil, "its backups do not say how it was installed: install it again under the same name, then bring back its backup on its page"
+	return nil, "its backups do not say how it was installed: install it again under the same name, then restore its backup on its page"
 }
 
 // backupsLeft is what app backups do not hold, with what to do. A cell that

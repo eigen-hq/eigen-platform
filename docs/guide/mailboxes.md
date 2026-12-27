@@ -35,7 +35,7 @@ An app of the cell with a mail app inside, such as an office suite, can open eac
 - When you install such an app, the install lists **Reads and sends mail for the people who use it, in their own mailboxes on the cell**. It waits for an admin's approval, also when an agent installs it.
 - The app opens only the mailbox of the person signed in, and the shared mailboxes they read, and only while they have a mailbox here and their account is active. People without a mailbox see none in the app. Some of these apps also run on a cell without a mail server of its own; there people connect a mail account they have elsewhere, in the app.
 - Open a mailbox to see under **Apps that open it** which apps reach it. The app's own page shows the same: press **Mail** under **How it is set up** and look under **People's mail**.
-- Lock a person, remove them or remove their mailbox, and the app loses the mailbox within about 6 minutes, when the person's sign-in token runs out. An app that asks in those minutes can bring a removed mailbox back, empty; the platform takes it away again within a quarter of an hour.
+- Lock a person, remove them or remove their mailbox, and the app loses the mailbox within about 6 minutes, when the person's sign-in token runs out. An app that asks in those minutes can restore a removed mailbox, empty; the platform takes it away again within a quarter of an hour.
 
 ## Share an address among several people
 
@@ -80,7 +80,7 @@ Warning: removing a mailbox deletes every mail in it for good, and mail to it bo
 ## Good to know
 
 - Mail to `postmaster@{{domain}}` and `abuse@{{domain}}` reaches the admins' mailboxes. The row **postmaster@ and abuse@** under **Mailboxes** says how many admins it reaches. When no admin has a mailbox, it says the mail reaches nobody and is refused: give an admin one.
-- All mailboxes are backed up every night to the backup target; without one, mail is not backed up. A restore brings back all of them, not one: under **Mail backup** pick the night and press **Restore**. It waits for an approval, since mail that came after that night is lost.
+- All mailboxes are backed up every night to the backup target; without one, mail is not backed up. A restore restores all of them, not one: under **Mail backup** pick the night and press **Restore**. It waits for an approval, since mail that came after that night is lost.
 
 ## If it does not work
 

@@ -202,7 +202,7 @@ func (s *Server) incidents(ctx context.Context, now time.Time) (map[string]incid
 		v := viewAlert(al, byName[al.Spec.App], allowed, applied, left)
 		became := alertBecame[v.State]
 		if v.State == "cut" && !applied[v.Cut] {
-			became = " The cell is cutting the app off."
+			became = " The cell is disconnecting the app."
 		}
 		a := store.Action{Action: noticeAttack, Targets: []string{"app/" + v.App}, Task: v.Task, Detail: fmt.Sprintf("%s %s, as attackers do.", v.Title, v.Text.Short) + became}
 		if !slices.Contains([]string{"sorting", "unsure", "cut", "left"}, v.State) {
@@ -232,10 +232,10 @@ func silent(a *cellv1.App, ready *metav1.Condition, now time.Time) bool {
 // alertBecame says what was done about an alert, by its state.
 var alertBecame = map[string]string{
 	"unsure":   " An agent could not tell whether this is an attack, so an admin decides.",
-	"cut":      " The cell cut the app off: it reaches nothing, and nobody reaches it.",
+	"cut":      " The cell disconnected the app: it reaches nothing, and nobody reaches it.",
 	"left":     " The app was removed; its data is still in the cell.",
 	"harmless": " It belongs to the app's work.",
-	"back":     " The cell cut the app off, and an admin let it run again.",
+	"back":     " The cell disconnected the app, and an admin let it run again.",
 	"allowed":  " An admin allowed the app to do this.",
 	"removed":  " The app was removed.",
 }

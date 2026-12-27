@@ -240,6 +240,6 @@ func TestLetsOut(t *testing.T) {
 	// A call that waits for their yes is kept: they see what would go out.
 	h.asked = ""
 	if code, body := h.do("POST", "/v0/mcp-servers/crm/tools/add", "agent", map[string]any{"arguments": map[string]any{}}); code != 202 {
-		t.Errorf("an outside tool that waits for a yes: %d %v", code, body)
+		t.Errorf("an outside tool that waits for approval: %d %v", code, body)
 	}
 }

@@ -29,7 +29,7 @@ func (s *Server) setAppCredentials(w http.ResponseWriter, r *http.Request, c *Ca
 	switch {
 	case app.DeletionTimestamp != nil:
 		// Its store goes with it, not to a later app of the name.
-		return errorf(http.StatusConflict, "%s is just being removed | It cannot be changed any more. | If that was a mistake, bring it back from its backup afterwards (listBackups)", app.Name)
+		return errorf(http.StatusConflict, "%s is just being removed | It cannot be changed any more. | If that was a mistake, restore it from its backup afterwards (listBackups)", app.Name)
 	case app.Spec.CopyOf != nil:
 		return errorf(http.StatusConflict, "This is only a copy | %s has the keys of %s from the day of its backup. | Enter new ones at the original.", app.Name, app.Spec.CopyOf.App)
 	case app.Spec.Owner != "" && c.Username != app.Spec.Owner:

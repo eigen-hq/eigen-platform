@@ -48,13 +48,13 @@ Tip: ask in the ask box on the app's page, such as "Why does <app> fail?" or "Is
 
 When you are not sure a fix is safe, try it on a copy of the app first.
 
-1. On Backups, choose **A file** under **Bring something back**, press **Open a copy** on the app's row, then **Open the copy** (admins).
+1. On Backups, choose **A file** under **Restore something**, press **Open a copy** on the app's row, then **Open the copy** (admins).
 2. The copy `<name>-copy` starts at once and runs at an address of its own.
 3. Let Ops try the fix there. When you are done, remove the copy with **Remove and delete**.
 
 ## If it does not work
 
-- The console does not open at all: open another website. If that fails too, it is your internet. If not, the machine the cell runs on may be off or stuck: restart it on its provider's page. The console keeps trying and opens once the cell answers. If the cell is gone for good, open your emergency sheet (Guide: Bring a lost cell back).
+- The console does not open at all: open another website. If that fails too, it is your internet. If not, the machine the cell runs on may be off or stuck: restart it on its provider's page. The console keeps trying and opens once the cell answers. If the cell is gone for good, open your emergency sheet (Guide: Restore a lost cell).
 - The app does not answer, and its page shows nothing wrong: wait a minute after an install or update, then restart it.
 - The app "is not ready" after an update: it rolls back by itself within its health window. Read the change on its page.
 - A restart fails: the new containers did not become healthy in time. Read its **Log** and **Events**, or let Ops diagnose it.

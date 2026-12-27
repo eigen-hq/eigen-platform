@@ -360,7 +360,7 @@ func Matters(id string) string {
 	case "names-address", "names/held", "dns-records":
 		return "People may not reach the cell or some of its apps."
 	case "backup-target/rule":
-		return "Nothing is lost now. But a rule at the provider takes the older parts of each backup away, and then none can be brought back."
+		return "Nothing is lost now. But a rule at the provider takes the older parts of each backup away, and then none can be restored."
 	case "metrics":
 		return "Everything keeps running. But until it works again the cell does not notice in time when an app or a machine runs short of memory or room, and the charts have a gap."
 	case "admin-mail":
@@ -370,7 +370,7 @@ func Matters(id string) string {
 	case "mail/paused":
 		return "Nothing is lost: the senders' servers try again for a few days."
 	case "runs":
-		return "Your apps keep running. But until it ends, the platform gets no updates and nobody tests whether the backups can be brought back."
+		return "Your apps keep running. But until it ends, the platform gets no updates and nobody tests whether the backups can be restored."
 	case "exports":
 		return "Your apps and backups are fine. But without a complete export you cannot take everything along to another place. Ask an agent to put right what is missing, then press Export now."
 	case "platform-update":
@@ -412,7 +412,7 @@ func Matters(id string) string {
 	case "disk", "files":
 		return "Once it is full, apps cannot save anything new."
 	case "backup", "backup-target", "platform-db-backup", "identity-db-backup":
-		return "Nothing is lost now. But if something broke today, the newest data could not be brought back."
+		return "Nothing is lost now. But if something broke today, the newest data could not be restored."
 	case "restore-test":
 		return "The cell tries out backups to be sure of them. This one is there, but do not rely on it yet."
 	case "vulns":

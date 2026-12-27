@@ -46,7 +46,7 @@ You can open {title} now.
 Declined: {~why}
   Abgelehnt: {why}
 
-You took it back.
+You withdrew it.
   Du hast sie zurückgezogen.
 
 An admin of your company decides about it.
@@ -58,7 +58,7 @@ You are an admin and can decide about it yourself.
 {oneOf} decides about it.
   {oneOf} entscheidet darüber.
 
-With a yes the rest happens by itself, and you hear of it.
+Once it is approved, the rest happens by itself, and you hear of it.
   Nach der Genehmigung passiert der Rest von selbst, und du erfährst davon.
 
 An app needs at least one group that opens it.
@@ -151,19 +151,19 @@ You have {#open} requests open already
 That is the most one person can have at a time.
   Mehr gehen nicht gleichzeitig.
 
-Add this to one of them, or take one back first.
+Add this to one of them, or withdraw one first.
   Schreibe es zu einer davon dazu, oder zieh erst eine zurück.
 
 You have no such request
   So eine Anfrage hast du nicht
 
-It was taken back, or belongs to someone else.
+It was withdrawn, or belongs to someone else.
   Sie wurde zurückgezogen oder gehört jemand anderem.
 
 This request is closed
   Diese Anfrage ist abgeschlossen
 
-Nothing can be added or taken back.
+Nothing can be added or withdrawn.
   Dazuschreiben oder zurückziehen geht nicht mehr.
 
 Make a new one if something is still open.

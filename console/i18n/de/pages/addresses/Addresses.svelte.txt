@@ -193,7 +193,7 @@ Own name
 I could not read the DNS
   Ich konnte das DNS nicht abfragen
 
-${decide.length === 1 ? "One record waits" : `${Word(decide.length)} records wait`} for your yes
+${decide.length === 1 ? "One record waits" : `${Word(decide.length)} records wait`} for your approval
   ${decide.length === 1 ? "Ein Eintrag wartet" : `${Word(decide.length)} Einträge warten`} auf deine Genehmigung
 
 I keep ${domains.join(" and ")} in order

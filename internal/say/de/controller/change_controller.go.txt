@@ -29,13 +29,13 @@ The platform does not take these settings, so nothing was installed.
 the data did not come back from the backup
   die Daten kamen nicht aus dem Backup zurück
 
-bringing the data back from the backup
+restoring the data from the backup
   die Daten werden aus dem Backup wiederhergestellt
 
 setting the app up for its data
   die App wird für ihre Daten vorbereitet
 
-bringing back its data did not begin
+restoring its data did not begin
   das Wiederherstellen der Daten hat nicht begonnen
 
 app installed and healthy; its checks stopped early, because the next change starts
@@ -173,7 +173,7 @@ decided by {by}, but no agent made the change: a person decides
 decided by {by}, but {~why}: a person decides
   darüber entscheidet eine Person und nicht die automatische Genehmigung ({by}), denn {why}
 
-{by} only cuts an app off and puts it back after a false alarm
+{by} only disconnects an app and puts it back after a false alarm
   die automatische Regel {by} trennt eine App nur vom Netz und verbindet sie nach einem Fehlalarm wieder
 
 app {app} was installed again after {by} decided
@@ -182,7 +182,7 @@ app {app} was installed again after {by} decided
 {by} puts an app back only after a false alarm: an admin decides
   von selbst ({by}) kommt eine App nur nach einem Fehlalarm zurück ans Netz. Hier entscheidet ein Admin
 
-{by} only cuts an app off: an admin puts it back
+{by} only disconnects an app: an admin puts it back
   von selbst ({by}) wird eine App nur vom Netz getrennt. Wieder verbinden kann sie ein Admin
 
 app {app} exists already

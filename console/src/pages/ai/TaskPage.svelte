@@ -104,7 +104,7 @@
     const asks = t.phase === "WaitingForInput" && !asksAgent(t, tasks) && !proposed(t);
     const right = t.rights.find((r) => r.state === "open"), todo = t.todos.find((d) => d.state === "open");
     if (live) out.push({ key: "p", title: "Plan", ...open("What helps, the best way first") });
-    else if (t.proposal && proposed(t) && !t.proposal.sent) out.push({ key: "p", title: "Plan", text: `${plain(proposalSays(t.proposal))}. Your yes or no`, at: "now", need: true });
+    else if (t.proposal && proposed(t) && !t.proposal.sent) out.push({ key: "p", title: "Plan", text: `${plain(proposalSays(t.proposal))}. Waiting for your decision`, at: "now", need: true });
     else if (right) out.push({ key: "p", title: "Plan", text: `It needs a right: ${plain(right.what)}`, at: "now", need: true });
     else if (todo) out.push({ key: "p", title: "Plan", text: `Only you can do this: ${plain(todo.title)}`, at: "now", need: true });
     else if (asks) out.push({ key: "p", title: "Plan", text: "It asks you something", at: "now", need: true });

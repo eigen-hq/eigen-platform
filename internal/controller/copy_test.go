@@ -130,7 +130,7 @@ func TestInstallWithData(t *testing.T) {
 		remove bool         // someone removes the app meanwhile
 	}{
 		"empty and healthy":            {ready: ok, after: time.Minute, phase: cellv1.RunRunning, says: "setting the app up"},
-		"the data takes hours":         {rs: restore(cellv1.RunRunning, "restoring volumes", nil), ready: dead, after: 5 * time.Hour, phase: cellv1.RunRunning, says: "bringing the data back"},
+		"the data takes hours":         {rs: restore(cellv1.RunRunning, "restoring volumes", nil), ready: dead, after: 5 * time.Hour, phase: cellv1.RunRunning, says: "restoring the data"},
 		"back and healthy":             {rs: restore(cellv1.RunCompleted, "", at(5*time.Hour)), ready: ok, after: 5*time.Hour + time.Minute, phase: cellv1.RunSucceeded, says: "healthy"},
 		"back, its certificate coming": {rs: restore(cellv1.RunCompleted, "", at(time.Hour)), ready: coming, from: at(time.Hour), after: time.Hour + 9*time.Minute, phase: cellv1.RunRunning},
 		"back, the certificate just came": {rs: restore(cellv1.RunCompleted, "", at(time.Hour)), ready: dead, after: time.Hour + 9*time.Minute, phase: cellv1.RunRunning,
@@ -144,7 +144,7 @@ func TestInstallWithData(t *testing.T) {
 			says: "The install of Shop (copy) stopped: " + unfilled + ". Shop itself was not touched. The copy stays, so an agent can find out why; remove it to try again. Details: placeholder"},
 		"removed before its data comes":             {ready: "database: starting", remove: true, after: time.Minute, phase: cellv1.RunFailed, says: "The install stopped, because someone removes Shop (copy) again."},
 		"removed while its data comes":              {rs: restore(cellv1.RunRunning, "restoring volumes", nil), ready: dead, remove: true, after: time.Minute, phase: cellv1.RunFailed, says: "someone removes Shop (copy) again"},
-		"moved in, removed while its data comes":    {moved: true, rs: restore(cellv1.RunRunning, "restoring volumes", nil), ready: dead, remove: true, after: time.Minute, phase: cellv1.RunRunning, says: "bringing the data back"},
+		"moved in, removed while its data comes":    {moved: true, rs: restore(cellv1.RunRunning, "restoring volumes", nil), ready: dead, remove: true, after: time.Minute, phase: cellv1.RunRunning, says: "restoring the data"},
 		"removed before it runs":                    {plain: true, ready: dead, remove: true, from: at(5 * time.Second), after: time.Minute, phase: cellv1.RunFailed, says: "someone removes", window: at(5 * time.Second)},
 		"an empty app, certificate":                 {plain: true, ready: coming, from: at(5 * time.Second), after: 5*time.Minute + 10*time.Second, phase: cellv1.RunRunning},
 		"an empty app, Let's Encrypt has a problem": {plain: true, ready: certPrefix + problemOfTheirs + " on 2026-12-24 08:06 UTC", from: at(5 * time.Second), after: 5*time.Minute + 10*time.Second, phase: cellv1.RunRunning},

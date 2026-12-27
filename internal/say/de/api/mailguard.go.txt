@@ -64,7 +64,7 @@ Give it a limit of its own.
 An app or a program logs in with it, so there is nobody to lock. Its mail stays held.
   Damit meldet sich eine App oder ein Programm an, also gibt es niemanden zu sperren. Die Mails bleiben angehalten.
 
-Find the app that sends as it, and cut it off.
+Find the app that sends as it, and disconnect it.
   Finde die App, die darüber sendet, und trenne sie vom Netz.
 
 Release it if the mail is wanted.

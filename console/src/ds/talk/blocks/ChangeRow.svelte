@@ -18,7 +18,7 @@
   const undo = () =>
     act.run(`undo/${c.name}`, async () => {
       must(await api.POST("/v0/changes/{name}/undo", { params: { path: { name: c.name } } }));
-      return `Taking it back: ${title} goes back to how it was before, with a backup first.`;
+      return `Undoing it: ${title} goes back to how it was before, with a backup first.`;
     });
 </script>
 

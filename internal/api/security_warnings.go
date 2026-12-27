@@ -124,7 +124,7 @@ func securityWords(a store.Action, who string, called func(string) string) strin
 	case a.Action == "grantIdentityRights":
 		return say("%s may now manage how everyone signs in, allowed by %s", "You may now manage how everyone signs in, allowed by %s")
 	case a.Action == "revokeIdentityRights":
-		return say("%s may no longer manage how everyone signs in, taken back by %s", "You may no longer manage how everyone signs in, taken back by %s")
+		return say("%s may no longer manage how everyone signs in, revoked by %s", "You may no longer manage how everyone signs in, revoked by %s")
 	case a.Action == "removeCredential":
 		return say("A way to sign in was removed for %s by %s", "One of your ways to sign in was removed by %s")
 	case a.Action == "setPassword":

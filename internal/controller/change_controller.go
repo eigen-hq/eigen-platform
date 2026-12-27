@@ -396,7 +396,7 @@ func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeReque
 					return res, err
 				}
 			}
-			return set(ctx, cellv1.RunRunning, "bringing the data back from the backup", 5*time.Second)
+			return set(ctx, cellv1.RunRunning, "restoring the data from the backup", 5*time.Second)
 		default:
 			if res, ended, err := r.makesWay(ctx, cr, app, end); ended || err != nil {
 				return res, err
@@ -408,7 +408,7 @@ func (r *ChangeReconciler) installed(ctx context.Context, cr *cellv1.ChangeReque
 			}
 			f := unhealthy(cr, app, cr.Status.AppliedGeneration, timeout)
 			if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c == nil || c.Status == metav1.ConditionTrue {
-				f.Why, f.Raw = "bringing back its data did not begin", rs.Status.Message
+				f.Why, f.Raw = "restoring its data did not begin", rs.Status.Message
 			}
 			f.State = stayed(app)
 			return end(ctx, cellv1.RunFailed, f.String())
@@ -820,7 +820,7 @@ func byPolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Tim
 	if by == cellv1.PolicyMalware {
 		switch {
 		case cr.Spec.Action != actionIsolate && cr.Spec.Action != actionReconnect || cr.Spec.Requester.Kind != "Operator":
-			return by + " only cuts an app off and puts it back after a false alarm"
+			return by + " only disconnects an app and puts it back after a false alarm"
 		case !gone && cr.Spec.Approval.AppUID != string(app.UID):
 			return "app " + cr.Spec.App + " was installed again after " + by + " decided"
 		case cr.Spec.Action == actionReconnect && (app.Status.Malware == nil || !app.Status.Malware.FalseAlarm || len(cr.Spec.Accepts) > 0):
@@ -831,7 +831,7 @@ func byPolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Tim
 	if by == cellv1.PolicySensor {
 		switch {
 		case cr.Spec.Action != actionIsolate || cr.Spec.Requester.Kind != "Operator":
-			return by + " only cuts an app off: an admin puts it back"
+			return by + " only disconnects an app: an admin puts it back"
 		case !gone && cr.Spec.Approval.AppUID != string(app.UID):
 			return "app " + cr.Spec.App + " was installed again after " + by + " decided"
 		}

@@ -359,7 +359,7 @@ func (s *Server) checkReach(w http.ResponseWriter, r *http.Request, _ *Caller) e
 		}
 		a.Decision = spec.EvalOut(env, d)
 		if app.CutOff() {
-			a.Ahead = append(a.Ahead, "the app is cut off for a malicious package: it reaches nothing outside the cell until an admin puts it back")
+			a.Ahead = append(a.Ahead, "the app is disconnected for a malicious package: it reaches nothing outside the cell until an admin puts it back")
 		}
 	default:
 		return ask
@@ -398,7 +398,7 @@ func (s *Server) personGroups(ctx context.Context, name string) ([]string, error
 func (s *Server) ahead(ctx context.Context, app *cellv1.App, path, port string) ([]string, error) {
 	out := []string{}
 	if app.CutOff() {
-		out = append(out, "the app is cut off for a malicious package: nobody reaches it until an admin puts it back")
+		out = append(out, "the app is disconnected for a malicious package: nobody reaches it until an admin puts it back")
 	}
 	if app.Spec.Guarded() && port == "" {
 		out = append(out, "until an admin marks its setup done, only the cell's admins open it")

@@ -154,7 +154,7 @@ func (m breachMore) view(b store.Breach, now time.Time) breachView {
 	locked := false
 	switch b.Kind {
 	case breachAttack:
-		fact("The cell cut the app off when it saw the attack: it reaches nothing, and nobody reaches it.")
+		fact("The cell disconnected the app when it saw the attack: it reaches nothing, and nobody reaches it.")
 	case breachLost:
 		fact("Its person was signed out everywhere, and the computer locks itself as soon as it is on.")
 		d, ok := m.devices[b.Device]

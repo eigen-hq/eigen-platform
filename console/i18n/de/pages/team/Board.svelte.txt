@@ -70,7 +70,7 @@ changing who may open it
 I set the doors of {title(held)}. It takes a moment.
   Ich ändere den Zugriff auf {title(held)}. Das dauert einen Moment.
 
-Asked for. Someone must say yes.
+Asked for. Someone must approve it.
   Angefragt. Jemand muss das noch genehmigen.
 
 {plural(openNow.length, "person", "people")} may open {title(held)} now.

@@ -47,7 +47,7 @@ An admin judged it harmless
 An admin judged it malicious
   Ein Admin hat es als schädlich eingeordnet
 
-{name} is cut off already
+{name} is disconnected already
   {name} ist schon vom Netz getrennt
 
 Nobody opens it, and it reaches nothing.

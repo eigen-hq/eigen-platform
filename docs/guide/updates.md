@@ -72,7 +72,7 @@ For an app that must not change at a bad time, such as accounting before the yea
 
 Result: the lock stays on **Hold this one**, and the app keeps its version. To let it update again, press **By themselves**.
 
-The line above shows the versions the app had and the one that is out. An app from your own repository has a third choice, **Ask me first**: each new version then waits for your yes.
+The line above shows the versions the app had and the one that is out. An app from your own repository has a third choice, **Ask me first**: each new version then waits for your approval.
 
 ## Update by hand
 

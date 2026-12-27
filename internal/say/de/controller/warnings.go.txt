@@ -23,10 +23,10 @@ See it and answer the agent
   Ansehen und dem Agenten antworten
 
 // {who}: The Ops agent | The agent that proposed the change
-{~who} is already looking into it and repairs what it can undo. If it needs your yes, it asks you there.
+{~who} is already looking into it and repairs what it can undo. If it needs your approval, it asks you there.
   {who|The Ops agent=Agent Ops|The agent that proposed the change=Der Agent, der die Änderung vorgeschlagen hat,|{who}} sieht schon nach und repariert, was sich rückgängig machen lässt. Braucht er deine Genehmigung, fragt er dich auf der Seite unten.
 
-An agent is already looking into it and repairs what it can undo. If it needs your yes, it asks you there.
+An agent is already looking into it and repairs what it can undo. If it needs your approval, it asks you there.
   Ein Agent sieht schon nach und repariert, was sich rückgängig machen lässt. Braucht er deine Genehmigung, fragt er dich auf der Seite unten.
 
 The AI assistant of {name} looks into it on its next visit and repairs what it can undo. If this cannot wait, tell it now: "Look after our IT."
@@ -39,16 +39,16 @@ Nobody looks into it by themselves, because the cell has no AI. The page shows w
 An agent is working on it and has a question for you: {~oneLine}
   Ein Agent arbeitet daran und hat eine Frage an dich: {oneLine}
 
-An agent knows what helps: a setting it may not change without you. It waits for your yes.
+An agent knows what helps: a setting it may not change without you. It waits for your approval.
   Ein Agent weiß, was hilft: eine Einstellung, die er nicht ohne dich ändern darf. Er wartet auf deine Genehmigung.
 
-An agent could go on if you allow it this: {oneLine}. Say yes or no there.
+An agent could go on if you allow it this: {oneLine}. Approve or decline it there.
   Ein Agent könnte weitermachen, wenn du ihm das erlaubst: {oneLine}. Sag auf der Seite unten Ja oder Nein.
 
 There is one thing only a person can do: {oneLine} ({oneLine2}). The agent wrote down how.
   Eine Sache kann nur eine Person tun: {oneLine} ({oneLine2}). Der Agent hat aufgeschrieben, wie es geht.
 
-An agent knows what helps: a change to {app} that waits for your yes.
+An agent knows what helps: a change to {app} that waits for your approval.
   Ein Agent weiß, was hilft: eine Änderung an {app}, die auf deine Genehmigung wartet.
 
 The Ops agent
@@ -90,7 +90,7 @@ Something in your cell has not been working{~from}. Apps may be slow or may not 
 {app} has not been answering properly{~from}. People may not be able to use it.
   {app} antwortet{from} nicht richtig. Vielleicht kann gerade niemand damit arbeiten.
 
-Bringing back an earlier state of {app} did not work, so the app is stopped to protect its data. The backup is still there.
+Restoring an earlier state of {app} did not work, so the app is stopped to protect its data. The backup is still there.
   Es hat nicht geklappt, {app} auf einen früheren Stand zurückzusetzen. Die Plattform hat die App gestoppt, damit den Daten nichts passiert. Das Backup ist noch da.
 
 The last change to {app} did not turn out well.

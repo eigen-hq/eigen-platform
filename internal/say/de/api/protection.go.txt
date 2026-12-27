@@ -10,10 +10,10 @@ Mail limits are off: a mailbox someone took over sends spam without bound, and t
 Holding a sender is off: a sender who spams goes on until a person notices.
   Spam-Absender werden nicht angehalten: Spam geht weiter raus, bis es jemandem auffällt.
 
-The bandwidth cap is off: an app someone took over can flood others at the machine's full speed, and the host may cut the cell off.
+The bandwidth cap is off: an app someone took over can flood others at the machine's full speed, and the host may disconnect the cell.
   Der Datenverkehr der Apps ist nicht begrenzt: Eine gekaperte App kann andere mit voller Kraft überfluten, und dein Hosting nimmt die Plattform dann vielleicht vom Netz.
 
-The fan-out rule is off: an app someone took over can scan the internet without being cut off.
+The fan-out rule is off: an app someone took over can scan the internet without being disconnected.
   Apps, die das Internet absuchen, werden nicht vom Netz getrennt: Eine gekaperte App kann sich dort ungestört Opfer suchen.
 
 The daily cap on apps' model use is off: an app's AI feature abused by a script spends without bound until the month's budget.

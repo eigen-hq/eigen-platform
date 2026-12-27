@@ -198,7 +198,7 @@ func TestAppAsksAnew(t *testing.T) {
 		does                 bool
 	}{
 		{"the same", "send", a.title, "", true},
-		{"something else", "send", "Send invoice 41 to Weber", "since they said yes to: Send invoice 41 to Weber", false},
+		{"something else", "send", "Send invoice 41 to Weber", "since they approved: Send invoice 41 to Weber", false},
 		{"nobody saw it", "send", "", "Nobody has seen its question yet", false},
 		{"it did not say that it asks", "quiet", "", "", true},
 		{"a yes is not enough", "form", "", "wants to know more", false},

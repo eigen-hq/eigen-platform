@@ -10,7 +10,7 @@ Look for it in the audit log.
 The record knows nothing under number {#id}.
   Unter der Nummer {id} ist nichts aufgezeichnet.
 
-This is taken back already
+This is undone already
   Das ist schon rückgängig gemacht
 
 Nothing of it is left to undo.
@@ -22,7 +22,7 @@ Look in the audit log who did it.
 This has no undo in one step
   Das lässt sich nicht in einem Schritt rückgängig machen
 
-The platform takes back by itself what it did with people, groups and who opens an app. A change of an app has its own undo.
+The platform undoes by itself what it did with people, groups and who opens an app. A change of an app has its own undo.
   Die Plattform macht selbst rückgängig, was sie mit Personen, Gruppen und den Rechten auf Apps gemacht hat. Eine Änderung an einer App machst du dort rückgängig, wo sie steht.
 
 Undo the change of the app.
@@ -31,16 +31,16 @@ Undo the change of the app.
 Tell an agent what should be as before.
   Sag einem Agenten, was wieder wie vorher sein soll.
 
-Nothing was taken back
+Nothing was undone
   Rückgängig gemacht wurde nichts
 
 An undo has to stand in the record of what happens, and that cannot be written right now.
   Auch das Rückgängigmachen muss im Aktivitätsprotokoll stehen, und das lässt sich gerade nicht schreiben.
 
-Nothing was taken back, because the record of what happens cannot be written right now
+Nothing was undone, because the record of what happens cannot be written right now
   Rückgängig gemacht wurde nichts, weil sich das Aktivitätsprotokoll gerade nicht schreiben lässt
 
-Somebody is taking this back right now
+Somebody is undoing this right now
   Das macht gerade schon jemand rückgängig
 
 It takes a moment.
@@ -50,11 +50,11 @@ Look again shortly.
   Sieh gleich noch einmal nach.
 
 // {says}: …
-took back {~says}
+undid {~says}
   rückgängig gemacht: {says}
 
 // {says}: …
-Take back what was done on {@utc}: {~says}
+Undo what was done on {@utc}: {~says}
   Rückgängig machen, was am {utc} gemacht wurde: {says}
 
 the new account of {name}
@@ -106,5 +106,5 @@ Remove {title} under Team: it says who would no longer open what.
 An undo now would lose what was set after it.
   Jetzt ginge verloren, was danach eingestellt wurde.
 
-Take back the newer change first, or change it under Team.
+Undo the newer change first, or change it under Team.
   Mach zuerst die neuere Änderung rückgängig, oder ändere es unter Team.

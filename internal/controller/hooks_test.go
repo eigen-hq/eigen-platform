@@ -410,7 +410,7 @@ func TestRestoreRunsAfterHooks(t *testing.T) {
 	}
 	ran.fail, ran.ran = nil, nil
 	got := step()
-	if got.Status.Phase != cellv1.RunCompleted || got.Status.Message != "brought back from its backup" || len(ran.ran) != 1 ||
+	if got.Status.Phase != cellv1.RunCompleted || got.Status.Message != "restored from its backup" || len(ran.ran) != 1 ||
 		len(got.Status.Hooks) != 1 || got.Status.Hooks[0].Phase != "Succeeded" {
 		t.Errorf("after the app runs: %s %q %v %+v", got.Status.Phase, got.Status.Message, ran.ran, got.Status.Hooks)
 	}

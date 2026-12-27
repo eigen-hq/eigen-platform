@@ -416,7 +416,7 @@ func (s *Server) carryDeploy(ctx context.Context, now *requestsNow, q *cellv1.Re
 			return err
 		}
 		if c == nil {
-			return s.backToAdmin(ctx, q, d.By+", who said yes, is no admin any more.")
+			return s.backToAdmin(ctx, q, d.By+", who approved it, is no admin any more.")
 		}
 		if err := s.startRequested(ctx, c, now, q, dep); err != nil {
 			var e *Error

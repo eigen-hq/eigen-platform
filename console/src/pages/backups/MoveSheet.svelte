@@ -386,7 +386,7 @@
     {@const p = preview}
     {@const lost = p.folder === BACKUPS}
     <section class="blk pv">
-      <h3 class="cap2">{lost ? "Bring the lost cell's apps back" : `Bring ${p.from} here`}</h3>
+      <h3 class="cap2">{lost ? "Restore the lost cell's apps" : `Bring ${p.from} here`}</h3>
       <p class="hint">{lost ? `Each from its newest backup with its keys, the newest from ${ago(p.completed)}.` : `Exported ${ago(p.completed)}.`} Nothing changes until you bring it in.</p>
       {#each p.apps as a, i (i)}
         <Row title={a.title} note={a.why ? upper(a.why) : `${bytes(a.bytes)}${a.keys ? `, ${plural(a.keys, "key")}` : a.backup ? ", with its keys" : ""}`} off={a.what === "skip"}>

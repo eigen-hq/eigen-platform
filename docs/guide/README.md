@@ -26,7 +26,7 @@ A page that grows past one task splits into two. A visible part (before `## If i
 ```
 ---
 title: "Set where backups go"
-summary: "Choose a place outside the cell for the copies of your apps, so you can bring data back."
+summary: "Choose a place outside the cell for the copies of your apps, so you can restore data."
 area: Data and backups
 order: 1
 icon: backups

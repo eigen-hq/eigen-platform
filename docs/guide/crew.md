@@ -23,12 +23,12 @@ Result: its card says **Paused**. It takes no new task, and its running tasks wa
 
 ## Give a right, or take it
 
-Under **What they may do**, each line is something an agent can do, such as "Restart an app", with a mark for each agent: a tick means by itself, a question mark that it asks you first, a dash not at all. On the left is what an undo brings back, on the right what never happens without your yes. **What I may do** in an agent's room says the same with a switch for each.
+Under **What they may do**, each line is something an agent can do, such as "Restart an app", with a mark for each agent: a tick means by itself, a question mark that it asks you first, a dash not at all. On the left is what an undo restores, on the right what never happens without your yes. **What I may do** in an agent's room says the same with a switch for each.
 
 1. Tap the mark.
 2. Pick **By itself**, **Asks you** or **Not at all**.
 
-Result: it counts from the agent's next call, also in running tasks. **Undo** puts it back. **Work inside an app** set to **Asks you** makes the calls you let run by themselves in apps wait for you again, while the rules stay. What an undo cannot bring back always waits for you, whatever you pick, and the platform refuses what you took away, so an agent cannot get around it (Guide: How changes happen).
+Result: it counts from the agent's next call, also in running tasks. **Undo** puts it back. **Work inside an app** set to **Asks you** makes the calls you let run by themselves in apps wait for you again, while the rules stay. What an undo cannot restore always waits for you, whatever you pick, and the platform refuses what you took away, so an agent cannot get around it (Guide: How changes happen).
 
 ## Change its model, instructions or tools
 

@@ -41,7 +41,7 @@ Check the year.
 Their access is closed.
   Der Zugriff ist beendet.
 
-Bring them back first if they go later.
+Restore them first if they go later.
   Geht die Person erst später, stelle sie zuerst wieder her.
 
 What happens to the mailbox is not chosen

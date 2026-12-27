@@ -64,10 +64,10 @@ it went out of the cell and failed, so it may have run: {~err}
 There is nothing to approve here any more
   Hier gibt es nichts mehr freizugeben
 
-It was decided or taken back meanwhile.
+It was decided or withdrawn meanwhile.
   Inzwischen wurde darüber entschieden, oder es wurde rückgängig gemacht.
 
-The agent took this proposal back
+The agent withdrew this proposal
   Der Agent hat diesen Vorschlag zurückgezogen
 
 The agent proposes something else by now
@@ -80,7 +80,7 @@ Your answer was for the earlier plan.
 a link for the person to enter {~credentials}
   ein Link, über den die Person die Zugangsdaten selbst einträgt: {credentials}
 
-There is nothing to say yes to yet.
+There is nothing to approve yet.
   Es gibt noch nichts, wozu du Ja sagen könntest.
 
 applied {operation} of step {#step} with credentials {names}

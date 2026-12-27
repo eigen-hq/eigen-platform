@@ -590,7 +590,7 @@ export function cell(now: number, domain: string): Cell {
       requester: { kind: "Operator", name: "cell-operator" },
       catalog: "rights",
       reason: "The version of Paperless-ngx that runs now could do more if you allow it: it uses Nextcloud in the name of the person who works with it.",
-      whyYou: "only a person lets an app do more than before. Until you say yes, Paperless-ngx works on without it",
+      whyYou: "only a person lets an app do more than before. Until you approve it, Paperless-ngx works on without it",
       approval: { required: true, at: null },
       risk: "medium",
       patch: { access: { appTools: [{ app: "memos", groups: ["finance"] }, { app: "crm" }, { app: "nextcloud" }] } },
@@ -1181,7 +1181,7 @@ export function cell(now: number, domain: string): Cell {
       proposal: {
         operation: "runPlan",
         values: {
-          steps: [{ operation: { operation: "removeMailbox", path: { name: "tom" } }, says: "Delete the mailbox of Tom Brandt with all its mail", means: "Nothing brings it back, and mail to it bounces from then on." }],
+          steps: [{ operation: { operation: "removeMailbox", path: { name: "tom" } }, says: "Delete the mailbox of Tom Brandt with all its mail", means: "Nothing restores it, and mail to it bounces from then on." }],
         },
         credentials: [],
         step: 2,
@@ -1266,7 +1266,7 @@ export function cell(now: number, domain: string): Cell {
               call: { app: "nextcloud", method: "DELETE", path: "/ocs/v2.php/apps/notifications/api/v2/notifications/41", headers: { "OCS-APIRequest": "true" } },
               says: "In Nextcloud, call DELETE /ocs/v2.php/apps/notifications/api/v2/notifications/41",
               why: "The warning about their disabled accounts",
-              offer: { never: "it deletes (DELETE), and a backup brings that back only with the whole app" },
+              offer: { never: "it deletes (DELETE), and a backup restores that only with the whole app" },
             },
           ],
         },
@@ -2663,7 +2663,7 @@ export function cell(now: number, domain: string): Cell {
     actions: [
       // What broke, as the cell noticed it (E-1038): without an end while it lasts.
       { id: "52", actorKind: "operator", actor: "cell-operator", action: "noticeOutage", targets: ["node/m3"], task: "diagnose-cell-1764756000", detail: "Machine m3 has trouble running its apps.", startedAt: at(14 * MIN) },
-      { id: "51", actorKind: "operator", actor: "cell-operator", action: "noticeAttack", targets: ["app/habits"], task: "habits-reverse-shell-6b0d2f1a-1797041520", detail: "Habits handed a command line to a connection. The cell cut the app off: it reaches nothing, and nobody reaches it.", startedAt: at(47 * MIN) },
+      { id: "51", actorKind: "operator", actor: "cell-operator", action: "noticeAttack", targets: ["app/habits"], task: "habits-reverse-shell-6b0d2f1a-1797041520", detail: "Habits handed a command line to a connection. The cell disconnected the app: it reaches nothing, and nobody reaches it.", startedAt: at(47 * MIN) },
       { id: "50", actorKind: "operator", actor: "cell-operator", action: "noticeProblem", targets: ["app/bookstack"], task: "bookstack-diagnose-9b33d1e0", detail: "BookStack restarts again and again.", outcome: "succeeded", startedAt: at(7 * HOUR), endedAt: at(5 * HOUR) },
       // A change made in the identity's own console, imported and mailed (E-264).
       { id: "19", actorKind: "person", actor: "admin", action: "grantIdentityRights", targets: ["user/jonas"], detail: "realm-admin, in the identity's own admin console", outcome: "succeeded", startedAt: at(12 * MIN), endedAt: at(12 * MIN), security: "Rights to administer the identity granted to jonas by a person" },

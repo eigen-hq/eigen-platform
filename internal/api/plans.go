@@ -415,7 +415,7 @@ func (s *Server) checkPersonStep(ctx context.Context, p *planPerson, k *planKnow
 	}
 	i := slices.IndexFunc(k.users, func(u keycloak.User) bool { return strings.EqualFold(u.Username, p.Username) })
 	if i >= 0 && k.users[i].Removed != nil {
-		return "", errorf(http.StatusConflict, "%s was removed | They need their account back first. | An admin brings them back under Team (listUsers)", p.Username)
+		return "", errorf(http.StatusConflict, "%s was removed | They need their account back first. | An admin restores them under Team (listUsers)", p.Username)
 	}
 	if i >= 0 && k.users[i].Machine {
 		return "", errorf(http.StatusForbidden, "This account belongs to a program | %s is not a person. | An admin looks after it under Team.", p.Username)
@@ -1046,7 +1046,7 @@ func planText(res planResult) string {
 		lines = append(lines, line)
 	}
 	if res.Undo != "" {
-		lines = append(lines, "undoAction with id "+res.Undo+" takes all of it back in one go, if they want that")
+		lines = append(lines, "undoAction with id "+res.Undo+" undoes all of it in one go, if they want that")
 	}
 	if slices.ContainsFunc(res.Steps, func(r stepResult) bool { return r.Outcome == stepFailed }) {
 		lines = append(lines, "The steps before the failed one stay done and the rest did not run: propose a plan for what is left once you know why it failed")

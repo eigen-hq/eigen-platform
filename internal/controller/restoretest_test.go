@@ -264,7 +264,7 @@ func TestRestoreTestHeld(t *testing.T) {
 		failed, held string
 		began        time.Duration // how long ago, 3 hours if not set
 	}{
-		"backup unreadable":   {restore: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Message: "volumes: no snapshot"}, failed: "the data could not be brought back Details: volumes: no snapshot"},
+		"backup unreadable":   {restore: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Message: "volumes: no snapshot"}, failed: "the data could not be restored Details: volumes: no snapshot"},
 		"app crashes on it":   {restore: done, pod: crashing("app-crm-rtest"), failed: "does not start with it Details: app stopped 16 times, last with exit code 1"},
 		"app answers 500":     {restore: done, state: "health check: HTTP 500", failed: "does not work with it Details: Installing, health check: HTTP 500"},
 		"volume not attached": {restore: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Blocked: true, Message: "volumes: insufficient storage"}, held: "insufficient storage"},

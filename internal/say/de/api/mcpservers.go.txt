@@ -22,7 +22,7 @@ The outside tool {name} did not say what it can do
 {name} was changed after the agent asked
   {name} wurde geändert, nachdem der Agent gefragt hat
 
-This yes would go to another place than the one you saw.
+Your approval would go to another place than the one you saw.
   Deine Genehmigung würde jetzt für etwas anderes gelten, als du gesehen hast.
 
 Say no. The agent can ask again.

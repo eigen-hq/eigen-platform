@@ -2,14 +2,14 @@
 the conversation of {~name}
   das Gespräch von {name}
 
-Something in this conversation still waits for a yes
+Something in this conversation still waits for approval
   In diesem Gespräch wartet noch etwas auf Genehmigung
 
 // {title}: …
 “{~title}” rests on what is said in it.
   „{title}“ beruht auf dem, was darin steht.
 
-Say yes or no to it first, then delete the conversation.
+Approve or decline it first, then delete the conversation.
   Sag erst Ja oder Nein dazu, dann lösche das Gespräch.
 
 What came of this conversation is not done yet

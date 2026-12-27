@@ -401,11 +401,11 @@ func changeTitle(cr *cellv1.ChangeRequest, title string) string {
 		return "Remove " + title + ", keep its data"
 	case "restore":
 		if strings.HasSuffix(cr.Spec.Path, "/") {
-			return "Bring back a folder of " + title + " from a backup"
+			return "Restore a folder of " + title + " from a backup"
 		} else if cr.Spec.Path != "" {
-			return "Bring back a file of " + title + " from a backup"
+			return "Restore a file of " + title + " from a backup"
 		}
-		return "Bring back " + title + " from a backup"
+		return "Restore " + title + " from a backup"
 	case "restart":
 		return "Restart " + title
 	case "password":
@@ -805,7 +805,7 @@ func (s *Server) waitingAlerts(ctx context.Context, add func(inboxItem)) error {
 			continue
 		}
 		name := ref("decideAlert", "name", a.Name)
-		why, does := v.Text.Why, act("malicious", "Cut it off", name, map[string]any{"verdict": cellv1.VerdictMalicious})
+		why, does := v.Text.Why, act("malicious", "Disconnect it", name, map[string]any{"verdict": cellv1.VerdictMalicious})
 		if v.State == "left" {
 			why = "The app was removed, and its data is still in the cell. " + why
 			does = act("delete", "Delete its data", ref("removeLeftover", "name", a.Spec.App), nil)
@@ -843,7 +843,7 @@ func (s *Server) snoozeInbox(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	now := s.now()
 	if req.Until != nil && (!req.Until.After(now) || req.Until.After(now.Add(maxLater))) {
-		return errorf(http.StatusBadRequest, "until is a time in the next 30 days; leave it out to bring the item back now")
+		return errorf(http.StatusBadRequest, "until is a time in the next 30 days; leave it out to restore the item now")
 	}
 	v, err := s.inbox(ctx, c)
 	if err != nil {

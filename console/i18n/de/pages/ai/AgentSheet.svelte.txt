@@ -4,7 +4,7 @@ ${cap(agent.name)} agent
 ${agent.paused ? "resuming" : "pausing"} the ${title}
   das ${agent.paused ? "Fortsetzen" : "Pausieren"} von ${title}
 
-taking a right back from the ${title}
+revoking a right of the ${title}
   das Entziehen eines Rechts bei ${title}
 
 Undone: ${rightDoes(r, appTitle)}. Its next call is refused, also in a running task.

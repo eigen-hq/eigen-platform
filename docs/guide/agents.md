@@ -7,7 +7,7 @@ icon: agents
 page: /agents
 ---
 
-The cell's agents do the IT work no rule covers: they find out why an app fails, answer questions about the cell, set up mail, models and backups with you, and install apps. Ask them in your own words, as you would ask a colleague. You do not have to judge the technical side: they look into problems by themselves, do what can be undone, and where they need your yes they tell you what they recommend and why. Once a week they look after everything unasked and write you a letter (Guide: Read the agent's letter).
+The cell's agents do the IT work no rule covers: they find out why an app fails, answer questions about the cell, set up mail, models and backups with you, and install apps. Ask them in your own words, as you would ask a colleague. You do not have to judge the technical side: they look into problems by themselves, do what can be undone, and where they need your approval they tell you what they recommend and why. Once a week they look after everything unasked and write you a letter (Guide: Read the agent's letter).
 
 Before you start: this page is for admins, whose agents work on the whole cell. Everyone else asks in the same corner about what is theirs (Guide: Get help from the agent). The agents need a model (Guide: Choose the AI models).
 

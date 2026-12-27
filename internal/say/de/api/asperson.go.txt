@@ -4,7 +4,7 @@
 So nothing works in it for them either.
   Also geht darin auch für diese Person nichts.
 
-Do they need it? Ask for access in their name, and those who run the IT say yes or no.
+Do they need it? Ask for access in their name, and those who run the IT approve or decline.
   Braucht sie die App? Bitte in ihrem Namen um Zugriff, und wer sich hier um die IT kümmert, sagt ja oder nein.
 
 App {titleOf} opens only from certain places and has no sign-in, so nobody works in it through the platform

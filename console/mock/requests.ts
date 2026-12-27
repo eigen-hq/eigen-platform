@@ -75,7 +75,7 @@ export function requests(c: Cell, now: number): S["Request"][] {
         way: "source", app: "documenso", title: "Documenso", source: { kind: "image", url: "docker.io/documenso/documenso:2.4.1" },
         gets: [gain("image/docker.io/documenso/documenso", "Runs docker.io/documenso/documenso", true), gain("mail", "Sends mail as documenso", true), gain("login", "Signs people in with their cell account"), gain("database", "A database of its own")],
         room: { fits: true, says: "It fits: 1 GB of memory of 9.2 GB free." },
-        concerns: ["It is not from the catalog: nobody tested it here. Check who makes it before you say yes."],
+        concerns: ["It is not from the catalog: nobody tested it here. Check who makes it before you approve."],
         access: [only("Lea Hoffmann"), { id: "group:finance", says: "Everyone in Finance (2 people)", recommended: false }, everyone],
       },
     }),
@@ -106,7 +106,7 @@ export function withInstead(c: Cell, r: S["Request"], { catalog, app, source }: 
   if (catalog) return { ...r, revision: `${r.id}-${catalog}`, plan: install(c, catalog, [only(who), everyone]) };
   if (source) {
     const gets = [source.kind === "image" ? gain(`image/${source.url}`, `Runs ${source.url}`, true) : gain(`source/${source.url}@`, `Is built from ${source.url.replace("https://", "")}`, true)];
-    const concerns = ["It is not from the catalog: nobody tested it here. Check who makes it before you say yes.", "What it needs shows as it is prepared. If that reaches past the app itself, you are asked about it then."];
+    const concerns = ["It is not from the catalog: nobody tested it here. Check who makes it before you approve.", "What it needs shows as it is prepared. If that reaches past the app itself, you are asked about it then."];
     return { ...r, revision: `${r.id}-${source.url}`, plan: { way: "source", title: source.url, source, gets, concerns, access: [only(who), everyone] } };
   }
   const a = c.apps.find((x) => x.name === app);

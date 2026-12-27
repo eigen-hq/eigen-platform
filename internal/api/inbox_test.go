@@ -286,7 +286,7 @@ func TestRemovedAppsLeaveTheInbox(t *testing.T) {
 		t.Errorf("approved what was withdrawn: %d %v", code, body)
 	}
 	if code, body := h.do("POST", "/v0/alerts/kept-shell/decide", "admin", map[string]any{"verdict": "malicious"}); code != 409 {
-		t.Errorf("cut off an app that is gone: %d %v", code, body)
+		t.Errorf("disconnected an app that is gone: %d %v", code, body)
 	}
 	if code, body := h.do("POST", "/v0/alerts/kept-shell/decide", "admin", map[string]any{"verdict": "harmless"}); code != 200 || field(body, "state") != "harmless" {
 		t.Errorf("harmless: %d %v", code, body)

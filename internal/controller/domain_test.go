@@ -658,10 +658,10 @@ func TestChallengeReason(t *testing.T) {
 	if got, err := c.reason(ctx, "stuck.example.com"); err != nil || !strings.Contains(got, "404") {
 		t.Errorf("a stuck challenge: %q, %v", got, err)
 	}
-	for cutOff, want := range map[bool]string{false: "open port 80", true: "cut the app off"} {
+	for cutOff, want := range map[bool]string{false: "open port 80", true: "disconnected the app"} {
 		c.cutOff = cutOff
 		if msg, _, err := notIssued(ctx, certificate(&cellv1.App{}, "stuck", []string{"stuck.example.com"}), c); err != nil || !strings.Contains(msg, want) {
-			t.Errorf("stuck, cut off %t: %q, %v", cutOff, msg, err)
+			t.Errorf("stuck, disconnected %t: %q, %v", cutOff, msg, err)
 		}
 	}
 	if got, _ := c.reason(ctx, "other.example.com"); got != "" {

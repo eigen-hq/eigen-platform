@@ -26,7 +26,7 @@ test("the last seven days are read again after they could not be", async ({ page
   await expect(missed).toHaveCount(0, { timeout: 5000 });
 });
 
-test("an app that was cut off leads to its backups", async ({ page }) => {
+test("an app that was disconnected leads to its backups", async ({ page }) => {
   const alert = made.sensor.alerts.find((x) => x.state === "cut")!;
   const app = { ...made.apps.find((a) => a.name === alert.app)!, lastBackup: { name: "nightly", at: new Date().toISOString() } };
   await answers(page, {

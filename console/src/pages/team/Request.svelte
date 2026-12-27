@@ -174,7 +174,7 @@
   const until = $derived(r?.people.map((p) => p.until).filter(Boolean).sort()[0]);
   const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en", { day: "numeric", month: "long" });
   const full = (iso: string) => new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  // What a yes does, in words at the button.
+  // What approval does, in words at the button.
   const does = $derived(
     !plan ? ""
     : plan.way === "access" ? `${inside.length > 1 ? "They open" : `${who} opens`} it from the next sign-in.`

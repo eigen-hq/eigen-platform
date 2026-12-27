@@ -98,7 +98,7 @@ func fileBackupOK(b *cellv1.Backup) error {
 	case b.Labels[cellv1.LabelFormerTarget] == "true":
 		return errorf(http.StatusConflict, "This backup lies in the place you used before | The cell no longer reads anything there. | Set that place again to use it (setBackupTarget) | raw: backup %s", b.Name)
 	case b.Status.VolumesSnapshot == "" || len(b.Status.Claims) == 0:
-		return errorf(http.StatusConflict, "There are no single files in this backup | %[2]s keeps its data in a database. | Bring back the whole app, or a copy of it next to the running one. | raw: backup %[1]s", b.Name, b.Spec.App)
+		return errorf(http.StatusConflict, "There are no single files in this backup | %[2]s keeps its data in a database. | Restore the whole app, or a copy of it next to the running one. | raw: backup %[1]s", b.Name, b.Spec.App)
 	}
 	return nil
 }

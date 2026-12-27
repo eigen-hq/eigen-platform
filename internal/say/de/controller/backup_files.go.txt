@@ -14,7 +14,7 @@ A {~one} of backup {~backup}
 
 // {backup}: none
 // {where}: next to the original | where it was
-brought back from backup {~backup}, {~where}
+restored from backup {~backup}, {~where}
   aus Backup {backup} wiederhergestellt, {where}
 
 // {what}: …
@@ -43,7 +43,7 @@ the backup holds no files of the app
 
 // {backup}: none
 // {one}: file | folder
-bringing back a {~one} from backup {~backup}
+restoring a {~one} from backup {~backup}
   {one|file=eine Datei|folder=ein Ordner|{one}} aus Backup {backup} wird wiederhergestellt
 
 Nothing was overwritten

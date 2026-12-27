@@ -2,10 +2,10 @@
 {titleOf} is down: {~why}.
   {titleOf} ist ausgefallen: {why}.
 
-The cell is cutting the app off.
+The cell is disconnecting the app.
   Die App wird gerade vom Netz getrennt.
 
-// {became}:  An admin allowed the app to do this. |  It belongs to the app's work. |  The app was removed. |  The cell is cutting the app off. | …
+// {became}:  An admin allowed the app to do this. |  It belongs to the app's work. |  The app was removed. |  The cell is disconnecting the app. | …
 // {short}: handed a command line to a connection | mined a cryptocurrency | ran a program it did not bring | read the system's password file | started a command line | …
 {title} {~short}, as attackers do.{~became}
   {title} {short}, wie es auch Angreifer tun.{became}
@@ -13,7 +13,7 @@ The cell is cutting the app off.
 An agent could not tell whether this is an attack, so an admin decides.
   Ein Agent konnte nicht sagen, ob das ein Angriff ist. Deshalb entscheidet ein Admin.
 
-The cell cut the app off: it reaches nothing, and nobody reaches it.
+The cell disconnected the app: it reaches nothing, and nobody reaches it.
   Die App ist vom Netz getrennt: Sie erreicht nichts, und niemand erreicht sie.
 
 The app was removed; its data is still in the cell.
@@ -22,7 +22,7 @@ The app was removed; its data is still in the cell.
 It belongs to the app's work.
   Das gehört zur Arbeit der App.
 
-The cell cut the app off, and an admin let it run again.
+The cell disconnected the app, and an admin let it run again.
   Die App war vom Netz getrennt, und ein Admin hat sie wieder laufen lassen.
 
 An admin allowed the app to do this.

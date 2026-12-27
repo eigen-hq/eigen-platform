@@ -106,7 +106,7 @@ ${Word(open.length)} ${open.length === 1 ? "protection" : "protections"} should 
 Every protection is on
   Alle Schutzfunktionen sind an
 
-Kept out
+[title] Blocked
   Abgewehrt
 
 ${plural(edge.caught, "attacker")} today
@@ -121,7 +121,7 @@ ${n} caught
 Caught in the last {edge.days.length} days: {edge.days.reduce((n, v) => n + v, 0)}, {edge.days.at(-1)} today
   In den letzten {edge.days.length} Tagen abgewehrt: {edge.days.reduce((n, v) => n + v, 0)}, heute {edge.days.at(-1)}
 
-${plural(bans.bans.length, "address", "addresses")} kept out now ›
+${plural(bans.bans.length, "address", "addresses")} blocked now ›
   ${plural(bans.bans.length, "Adresse|Adressen")} gerade ausgesperrt ›
 
 Apps that check their visitors ›
@@ -178,7 +178,7 @@ Unsure about something?
 Someone clicked a bad link
   Jemand hat auf einen gefährlichen Link geklickt
 
-What was kept out today?
+What was blocked today?
   Was wurde heute abgewehrt?
 
 Last here: {latest.security ?? `${deedLine(latest, inWords)}, by ${latest.actorKind === "person" ? fullName(latest.actor) : who(latest)}`}, {ago(latest.startedAt)}
@@ -187,7 +187,7 @@ Last here: {latest.security ?? `${deedLine(latest, inWords)}, by ${latest.actorK
 security
   die Sicherheit
 
-Who is kept out
+Who is blocked
   Wer ausgesperrt ist
 
 An address
@@ -196,13 +196,13 @@ An address
 caught by the detection
   von der Erkennung abgewehrt
 
-kept out until ${clock24(b.until)}
+blocked until ${clock24(b.until)}
   ausgesperrt bis ${clock24(b.until)} Uhr
 
-kept out for now
+blocked for now
   vorerst ausgesperrt
 
-Nobody is kept out right now. An address that attacks is refused for 4 hours and then forgotten.
+Nobody is blocked right now. An address that attacks is refused for 4 hours and then forgotten.
   Gerade ist niemand ausgesperrt. Eine Adresse, die angreift, wird 4 Stunden lang abgewiesen und dann vergessen.
 
 {u.title} checks its visitors
@@ -214,7 +214,7 @@ Nobody is kept out right now. An address that attacks is refused for 4 hours and
 Stop checking
   Nicht mehr prüfen
 
-loading who is kept out
+loading who is blocked
   das Laden der ausgesperrten Adressen
 
 Somebody of yours is on the list? <button>Never refuse your office ›</button>

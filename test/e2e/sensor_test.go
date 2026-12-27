@@ -145,7 +145,7 @@ func TestSensor(t *testing.T) {
 			}
 		}
 		if cut := field(r.admin.do(t, http.MethodGet, "/v0/apps/"+bad, nil, http.StatusOK), "cutOff"); cut != true {
-			return fmt.Errorf("%s is not cut off yet", bad)
+			return fmt.Errorf("%s is not disconnected yet", bad)
 		}
 		return nil
 	})
@@ -154,7 +154,7 @@ func TestSensor(t *testing.T) {
 		t.Logf("%s: %s %v, state %v, cut by %v", rule, field(x, "program"), field(x, "connection"), field(x, "state"), field(x, "cut"))
 	}
 	if cut := field(got["miner"], "cut"); cut == nil || !strings.HasPrefix(cut.(string), bad+"-sensor-") {
-		t.Errorf("not cut off by the sensor: %v", got["miner"])
+		t.Errorf("not disconnected by the sensor: %v", got["miner"])
 	}
 	cr := r.admin.do(t, http.MethodGet, "/v0/changes/"+field(got["miner"], "cut").(string), nil, http.StatusOK)
 	if field(cr, "approval", "by") != "policy:sensor" {
@@ -179,7 +179,7 @@ func TestSensor(t *testing.T) {
 		return nil
 	})
 	if cut := field(r.admin.do(t, http.MethodGet, "/v0/apps/"+good, nil, http.StatusOK), "cutOff"); cut != false {
-		t.Errorf("%s was cut off for a command line", good)
+		t.Errorf("%s was disconnected for a command line", good)
 	}
 
 	// Minutes of visitors, and the web server is neither cut off nor accused.
@@ -187,7 +187,7 @@ func TestSensor(t *testing.T) {
 		t.Errorf("%s answers its visitors, and is taken for an attack: %v", server, got)
 	}
 	if cut := field(r.admin.do(t, http.MethodGet, "/v0/apps/"+server, nil, http.StatusOK), "cutOff"); cut != false {
-		t.Errorf("%s was cut off for answering its visitors", server)
+		t.Errorf("%s was disconnected for answering its visitors", server)
 	}
 
 	// Ops gets every alert; its verdict comes when the cell has a model.

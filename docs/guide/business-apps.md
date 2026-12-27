@@ -37,7 +37,7 @@ After a visit, say into the line how it went, for up to an hour, or drop in the 
 
 It is made for a phone too: put it on the home screen, and it opens without a network as well. What you tell it there arrives later.
 
-Your own assistant works in it as well: it finds customers, lays a mail ready, and brings a file, such as a price list. What leaves the company still waits for your yes.
+Your own assistant works in it as well: it finds customers, lays a mail ready, and brings a file, such as a price list. What leaves the company still waits for your approval.
 
 Once a year it lays out the people nobody has been in contact with for three years, ten for those who bought something, and deletes them for good when you say so.
 

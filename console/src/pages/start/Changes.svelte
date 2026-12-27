@@ -7,7 +7,7 @@
 
 <script lang="ts">
   // Changes (E-552): what changed this week, who did it, what went wrong
-  // (an agent's own mistakes in its voice), and taking it back. What waits
+  // (an agent's own mistakes in its voice), and undoing it. What waits
   // for an OK comes first; one change opens under /changes/<name>, what
   // staff asked for under /changes/requests/<id>.
   import { Whom, personName } from "../../lib/who";
@@ -148,7 +148,7 @@
     const did = n ? `${[`${plural(n, "change")} this week`, wrong && `${word(wrong)} did not work out`, back && `${back} can be undone`].filter(Boolean).join(", ")}.` : "";
     const more = [theirs && `${theirs === 1 ? "One waits" : `${theirs} wait`} for an admin.`];
     return {
-      title: asks ? `${Word(asks)} ${asks === 1 ? "thing waits" : "things wait"} for your yes.` : !n ? "Nothing changed this week." : wrong ? (wrong * 3 <= n ? "Most of it went well." : wrong === n ? (n === 1 ? "The change did not work out." : "No change worked out.") : wrong === 1 ? "One change did not work out." : `${Word(wrong)} changes did not work out.`) : "Every change went well.",
+      title: asks ? `${Word(asks)} ${asks === 1 ? "thing waits" : "things wait"} for your approval.` : !n ? "Nothing changed this week." : wrong ? (wrong * 3 <= n ? "Most of it went well." : wrong === n ? (n === 1 ? "The change did not work out." : "No change worked out.") : wrong === 1 ? "One change did not work out." : `${Word(wrong)} changes did not work out.`) : "Every change went well.",
       sub: [did, ...more].filter(Boolean).join(" "),
     };
   });
@@ -158,9 +158,9 @@
     return [
       bulk.length > 1 && {
         key: `bulk/${bulk.map((c) => c.name).join()}`,
-        say: `${Word(bulk.length)} updates wait for the same yes.`,
+        say: `${Word(bulk.length)} updates wait for the same approval.`,
         why: `${new Intl.ListFormat("en").format(bulk.map((c) => title(c.app)))}. Each backs up first and goes back by itself if the app does not come up.`,
-        yes: bulk.length === 2 ? "Yes to both" : `Yes to all ${word(bulk.length)}`,
+        yes: bulk.length === 2 ? "Approve both" : `Approve all ${word(bulk.length)}`,
         run: async () => {
           const list = [...bulk];
           try {
@@ -248,7 +248,7 @@
     act(c.name, async () => {
       const u = must(await api.POST("/v0/changes/{name}/undo", { params: { path: { name: c.name } } }));
       if (go) onnavigate(`/changes/${encodeURIComponent(u.name)}`);
-      return { text: "Taking it back", tone: "ok" };
+      return { text: "Undoing it", tone: "ok" };
     });
   function exportCsv() {
     const rows = [...weekly.filter(hit), ...old.flatMap((g) => g.items)];
