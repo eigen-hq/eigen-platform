@@ -534,6 +534,9 @@ func (c *Client) UpdateUser(ctx context.Context, username string, name, email *s
 	}); err != nil {
 		return User{}, err
 	}
+	if err := c.readdressed(ctx, u); err != nil {
+		return User{}, err
+	}
 	return c.one(ctx, u.ID)
 }
 

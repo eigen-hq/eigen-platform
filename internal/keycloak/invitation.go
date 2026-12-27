@@ -148,6 +148,47 @@ func (c *Client) OpenInvitation(ctx context.Context, shown string) (username, pa
 	if err != nil {
 		return "", "", err
 	}
-	password = rand.Text()
-	return inv.Username, password, c.setPassword(ctx, inv.id, password, true)
+	password, err = c.oneTime(ctx, inv.id)
+	return inv.Username, password, err
+}
+
+// oneTime gives an account a password that its first sign-in replaces, as
+// long as the cell asks for.
+func (c *Client) oneTime(ctx context.Context, id string) (string, error) {
+	_, n, err := c.passwordPolicy(ctx)
+	if err != nil {
+		return "", err
+	}
+	password := rand.Text()
+	for len(password) < n {
+		password += rand.Text()
+	}
+	return password, c.setPassword(ctx, id, password, true)
+}
+
+// forgetOneTime ends a one-time password that still waits for its first
+// sign-in: whoever opened a link before it ended holds it. A password of
+// their own stays.
+func (c *Client) forgetOneTime(ctx context.Context, u *kuser) error {
+	if !slices.Contains(u.Required, "UPDATE_PASSWORD") {
+		return nil
+	}
+	_, err := c.oneTime(ctx, u.ID)
+	return err
+}
+
+// readdressed ends what an invite to u's address before gave out, once the
+// address is another one.
+func (c *Client) readdressed(ctx context.Context, u *kuser) error {
+	if len(u.Attributes[inviteOpensAttr]) == 0 {
+		return nil
+	}
+	var now kuser
+	if err := c.do(ctx, http.MethodGet, "users/"+u.ID, nil, &now); err != nil {
+		return err
+	}
+	if strings.EqualFold(now.mailedAt(), u.mailedAt()) {
+		return nil
+	}
+	return c.forgetOneTime(ctx, &now)
 }

@@ -126,6 +126,22 @@ func TestInvitationLink(t *testing.T) {
 	if code, out := call("POST", "new"); code != 201 || field(out, "username") != "lea" || field(out, "password") != "ONCE" {
 		t.Errorf("opened: %d %v", code, out)
 	}
+	// Who has no link that works does not stand in line for the lock.
+	unlock, err := h.server.lock(t.Context(), lockMail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan int, 1)
+	go func() { code, _ := call("POST", "garbage"); done <- code }()
+	select {
+	case code := <-done:
+		if code != 404 {
+			t.Errorf("garbage: %d", code)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("garbage waits for the lock")
+	}
+	unlock()
 	for shown, err := range map[string]error{"old": nil, "new": keycloak.ErrInviteExpired} {
 		id.linkErr = err
 		for _, m := range []string{"GET", "POST"} {

@@ -47,6 +47,10 @@ func (s *Server) getInvitation(w http.ResponseWriter, r *http.Request, _ *Caller
 
 func (s *Server) openInvitation(w http.ResponseWriter, r *http.Request, _ *Caller) error {
 	ctx := r.Context()
+	// Who holds no link does not even wait for the lock, nor make others wait.
+	if _, err := s.Identity.Invitation(ctx, shownLink(r)); err != nil {
+		return invitationOver(err)
+	}
 	// A lock or a corrected address waits, or is seen here.
 	unlock, err := s.lock(ctx, lockMail)
 	if err != nil {

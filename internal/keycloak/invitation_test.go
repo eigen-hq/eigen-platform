@@ -16,7 +16,7 @@ import (
 func TestInvitationLinks(t *testing.T) {
 	const id = "0b9c5d1e-0000-4000-8000-000000000001"
 	user := map[string]any{"id": id, "username": "lea", "firstName": "Lea", "enabled": true, "email": "lea@example.com", "emailVerified": false}
-	password, mailed, mailFails := int64(0), "", false
+	password, mailed, mailFails, set := int64(0), "", false, ""
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path[strings.Index(r.URL.Path, "/realms/")+1:]
 		path = path[strings.Index(path[7:], "/")+8:]
@@ -33,6 +33,9 @@ func TestInvitationLinks(t *testing.T) {
 			return
 		case strings.HasSuffix(r.URL.Path, "/reset-password"):
 			password++
+			var in struct{ Value string }
+			_ = json.NewDecoder(r.Body).Decode(&in)
+			set = in.Value
 			user["requiredActions"] = []string{"UPDATE_PASSWORD"}
 			return
 		case strings.HasSuffix(r.URL.Path, "/credentials"):
@@ -50,7 +53,7 @@ func TestInvitationLinks(t *testing.T) {
 		case strings.HasSuffix(r.URL.Path, "/clients"):
 			out = []any{map[string]any{"id": "rm", "clientId": r.URL.Query().Get("clientId")}}
 		case path == "":
-			out = map[string]any{"smtpServer": map[string]string{"host": "smtp.example.com", "from": "cell@example.com", "port": "465"}}
+			out = map[string]any{"passwordPolicy": "length(30)", "smtpServer": map[string]string{"host": "smtp.example.com", "from": "cell@example.com", "port": "465"}}
 		}
 		_ = json.NewEncoder(w).Encode(out)
 	}))
@@ -99,14 +102,30 @@ func TestInvitationLinks(t *testing.T) {
 
 	// It works until they chose a password of their own.
 	for range 2 {
-		if name, once, err := c.OpenInvitation(t.Context(), second); err != nil || name != "lea" || once == "" {
+		if name, once, err := c.OpenInvitation(t.Context(), second); err != nil || name != "lea" || len(once) < 30 {
 			t.Fatalf("%s %v", name, err)
 		}
 		opens(second, nil)
 	}
+	// What it gave out ends with it: at the next invite, and with a corrected address.
+	_, once, _ := c.OpenInvitation(t.Context(), second)
+	second = invite()
+	if set == once {
+		t.Error("the one-time password of the older link still signs in")
+	}
+	_, once, _ = c.OpenInvitation(t.Context(), second)
+	right := "lea@example.org"
+	if _, err := c.UpdateUser(t.Context(), "lea", nil, &right); err != nil || set == once {
+		t.Errorf("the one-time password mailed to the wrong address still signs in: %v", err)
+	}
+	second = invite()
 	password, user["requiredActions"] = password+1, []string{}
+	own := password
 	opens(second, ErrInviteUsed)
 	third := invite()
+	if password != own {
+		t.Error("an invite ended the password they chose")
+	}
 	opens(third, nil)
 	// A one-time password handed over ends the link as well.
 	if inv, err := c.InviteUser(t.Context(), "lea", time.Hour, false); err != nil || inv.Mailed {

@@ -161,9 +161,11 @@ type Session struct {
 	Clients []string
 }
 
-// Sessions are a person's open sign-ins with the identity, newest use first.
+// Sessions are an account's open sign-ins with the identity, newest use
+// first. It also takes a superuser's, who sees their own; a caller who looks
+// at somebody else's asks CheckPerson first.
 func (c *Client) Sessions(ctx context.Context, username string) ([]Session, error) {
-	u, err := c.person(ctx, username)
+	u, err := c.user(ctx, username)
 	if err != nil {
 		return nil, err
 	}
@@ -458,11 +460,14 @@ func (c *Client) InviteUser(ctx context.Context, username string, valid time.Dur
 		if err := c.do(ctx, http.MethodPut, "users/"+u.ID+"/execute-actions-email?"+q.Encode(), []string{"UPDATE_PASSWORD"}, nil); err != nil {
 			return Invite{}, errors.Join(err, takeBack())
 		}
+		if err := c.forgetOneTime(ctx, u); err != nil {
+			return Invite{}, err
+		}
 		inv := Invite{Mailed: true, Expires: expires}
 		return inv, c.noteInvite(ctx, u.ID, inv)
 	}
-	password := rand.Text()
-	if err := c.setPassword(ctx, u.ID, password, true); err != nil {
+	password, err := c.oneTime(ctx, u.ID)
+	if err != nil {
 		return Invite{}, err
 	}
 	inv := Invite{Link: at, Password: password}

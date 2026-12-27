@@ -116,6 +116,9 @@ func (s *Server) sessionsOf(ctx context.Context, username string) ([]mySession, 
 }
 
 func (s *Server) listSessions(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+	if err := s.Identity.CheckPerson(r.Context(), r.PathValue("name")); err != nil {
+		return identityError(err)
+	}
 	ss, err := s.sessionsOf(r.Context(), r.PathValue("name"))
 	if err != nil {
 		return err
