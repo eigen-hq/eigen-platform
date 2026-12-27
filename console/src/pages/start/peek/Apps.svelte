@@ -10,7 +10,8 @@
   import AppIcon, { STATE_LABEL } from "../../../ds/AppIcon.svelte";
   import Seg from "../../../ds/page/Seg.svelte";
   import Swarm from "../../../ds/viz/Swarm.svelte";
-  import { appBadge, type Data } from "../../start";
+  import { appBadge } from "../../../lib/home";
+  import type { Data } from "../../start";
 
   type App = components["schemas"]["App"];
   let { d, admin, markOf }: { d: Data; admin: boolean; markOf: (a: App) => Mark | undefined } = $props();

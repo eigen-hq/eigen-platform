@@ -28,7 +28,7 @@
   import Starting from "./shell/Starting.svelte";
   import Again from "./shell/Again.svelte";
   import { again } from "./shell/again.svelte";
-  import { asks, type Role } from "./shell/nav";
+  import { asks, opens, whose, type Role } from "./shell/nav";
   import { ask } from "./shell/ask.svelte";
   import type { Component } from "svelte";
   import type { PageProps } from "./pages/page";
@@ -151,7 +151,7 @@
     const idle = setTimeout(async () => {
       warm();
       await TALK.bring();
-      for (const [at, p] of Object.entries(PAGES)) if (!p.for || p.for.includes(role)) await Promise.all([p.page.bring(), p.one?.bring()]);
+      for (const [at, p] of Object.entries(PAGES)) if (opens(at, role as Role)) await Promise.all([p.page.bring(), p.one?.bring()]);
       for (const at in OTHERS) if (at !== "/welcome") await bring(at);
       await draw();
     }, 5000);
@@ -292,35 +292,34 @@
   // assistant, their own apps, their own computers and what they finish for an AI.
   const own = $derived(section === "/guide" || section === "/assistant" || section === "/own" || section === "/devices" || section === "/finish");
 
-  // The area pages (E-552), by their section, and who may open each. A
-  // page the role may not see leads nowhere, as the sidebar shows.
-  const oversees = ["admin", "auditor"];
+  // The area pages (E-552), by their section; who may open each stands in
+  // nav.ts. A page the role may not see leads nowhere, as the sidebar shows.
   // One item's page in it may have code of its own.
-  const PAGES: Record<string, { page: Code<Component<PageProps>>; one?: Code; for?: string[] }> = {
+  const PAGES: Record<string, { page: Code<Component<PageProps>>; one?: Code }> = {
     "/apps": { page: new Code(() => import("./pages/apps/Apps.svelte")), one: ONE_APP },
-    "/catalog": { page: new Code(() => import("./pages/apps/Catalog.svelte")), for: ["admin"] },
-    "/jobs": { page: new Code(() => import("./pages/apps/Jobs.svelte")), for: ["admin"] },
-    "/team": { page: new Code(() => import("./pages/team/Team.svelte")), for: oversees },
-    "/access": { page: new Code(() => import("./pages/team/Access.svelte")), for: oversees },
+    "/catalog": { page: new Code(() => import("./pages/apps/Catalog.svelte")) },
+    "/jobs": { page: new Code(() => import("./pages/apps/Jobs.svelte")) },
+    "/team": { page: new Code(() => import("./pages/team/Team.svelte")) },
+    "/access": { page: new Code(() => import("./pages/team/Access.svelte")) },
     "/backups": { page: new Code(() => import("./pages/backups/Backups.svelte")) },
-    "/security": { page: new Code(() => import("./pages/security/Security.svelte")), for: oversees },
-    "/updates": { page: new Code(() => import("./pages/security/Updates.svelte")), for: oversees },
-    "/in-and-out": { page: new Code(() => import("./pages/security/InAndOut.svelte")), for: oversees },
-    "/audit": { page: new Code(() => import("./pages/security/Audit.svelte")), for: oversees },
-    "/evidence": { page: new Code(() => import("./pages/security/Evidence.svelte")), for: ["admin"] },
-    "/privacy": { page: new Code(() => import("./pages/security/Privacy.svelte")), for: oversees },
+    "/security": { page: new Code(() => import("./pages/security/Security.svelte")) },
+    "/updates": { page: new Code(() => import("./pages/security/Updates.svelte")) },
+    "/in-and-out": { page: new Code(() => import("./pages/security/InAndOut.svelte")) },
+    "/audit": { page: new Code(() => import("./pages/security/Audit.svelte")) },
+    "/evidence": { page: new Code(() => import("./pages/security/Evidence.svelte")) },
+    "/privacy": { page: new Code(() => import("./pages/security/Privacy.svelte")) },
     "/storage": { page: new Code(() => import("./pages/storage/Storage.svelte")) },
-    "/databases": { page: new Code(() => import("./pages/storage/Databases.svelte")), for: ["admin"] },
+    "/databases": { page: new Code(() => import("./pages/storage/Databases.svelte")) },
     "/machines": { page: new Code(() => import("./pages/storage/Machines.svelte")) },
-    "/addresses": { page: new Code(() => import("./pages/addresses/Addresses.svelte")), for: ["admin"] },
-    "/mail": { page: new Code(() => import("./pages/addresses/Mail.svelte")), for: ["admin"] },
-    "/move": { page: new Code(() => import("./pages/move/Move.svelte")), for: ["admin"] },
-    "/ai": { page: new Code(() => import("./pages/ai/AI.svelte")), for: ["admin"] },
-    "/agents": { page: new Code(() => import("./pages/ai/Agents.svelte")), for: ["admin"] },
+    "/addresses": { page: new Code(() => import("./pages/addresses/Addresses.svelte")) },
+    "/mail": { page: new Code(() => import("./pages/addresses/Mail.svelte")) },
+    "/move": { page: new Code(() => import("./pages/move/Move.svelte")) },
+    "/ai": { page: new Code(() => import("./pages/ai/AI.svelte")) },
+    "/agents": { page: new Code(() => import("./pages/ai/Agents.svelte")) },
     "/changes": { page: new Code(() => import("./pages/start/Changes.svelte")) },
-    "/map": { page: new Code(() => import("./pages/start/Map.svelte")), for: ["admin"] },
-    "/deploys": { page: new Code(() => import("./pages/deploy/Deploy.svelte")), for: ["admin"] },
-    "/malware": { page: new Code(() => import("./pages/malware/Malware.svelte")), for: ["admin"] },
+    "/map": { page: new Code(() => import("./pages/start/Map.svelte")) },
+    "/deploys": { page: new Code(() => import("./pages/deploy/Deploy.svelte")) },
+    "/malware": { page: new Code(() => import("./pages/malware/Malware.svelte")) },
   };
   // The pages that take something else, or are for everyone.
   const START = new Code(() => import("./pages/Start.svelte"));
@@ -356,7 +355,7 @@
     return () => clearInterval(t);
   });
 
-  const page = $derived(PAGES[section] && (!PAGES[section]!.for || PAGES[section]!.for!.includes(role)) ? PAGES[section]!.page : undefined);
+  const page = $derived(opens(section, role as Role) ? PAGES[section]?.page : undefined);
 </script>
 
 {#if screen.kind === "loading"}
@@ -422,8 +421,8 @@
     {:else if !own && (!runs || section === "/knowledge")}
       <Page of={KNOWLEDGE}>{#snippet children(P)}<P {role} {admin} {cell} {me} open={section === "/knowledge" ? rest : undefined} onnavigate={navigate} />{/snippet}</Page>
     {:else}
-      {#if PAGES[section]?.for}
-          {@const theirs = PAGES[section]!.for!}
+      {@const theirs = PAGES[section] && whose(section)}
+      {#if theirs}
         <div class="notice"><Mascot mood="neutral" size={48} /><h1>This page is for {theirs.length === 1 ? "the cell's admins" : "admins and auditors"}.</h1><p>{roles[role]?.not ?? ""} <a class="lk" href="/">Back to the start</a></p></div>
       {:else}
         <div class="notice"><Mascot mood="worry" size={48} /><h1>Nothing lives here.</h1><p>This address leads nowhere I know. <a class="lk" href="/">Back to the start</a></p></div>

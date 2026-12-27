@@ -229,7 +229,7 @@ class Finder {
     for (const a of e.attributes as (Node & { name: string })[]) {
       if (a.type !== "Attribute") {
         // bind:, use:, class: and what is spread.
-        if ("expression" in a && a.expression) this.script(a.expression as Span, a.type === "ClassDirective" ? "class" : RUNS);
+        if ("expression" in a && a.expression) this.script(a.expression as unknown as Span, a.type === "ClassDirective" ? "class" : RUNS);
         continue;
       }
       if (a.value === true) continue;

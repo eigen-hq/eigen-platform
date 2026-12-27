@@ -1,3 +1,9 @@
+<script module lang="ts">
+  import { Code } from "../../shell/code.svelte";
+  /** What the sheet asks: its code comes once the page stands. */
+  export const FORM = new Code(() => import("../deploy/Form.svelte"));
+</script>
+
 <script lang="ts">
   // Bring your own app (E-186): anything an app comes as, read by the
   // platform, then set up on the deploy's page. Below it, the deploys that
@@ -8,7 +14,7 @@
   import Failure from "../../lib/ui/Failure.svelte";
   import Sheet from "../../ds/Sheet.svelte";
   import Row from "../../ds/page/Row.svelte";
-  import Form from "../deploy/Form.svelte";
+  import Part from "../../shell/Part.svelte";
 
   let { what = "link", onnavigate, onclose }: { /** What the person has, picked before. */ what?: "link" | "archive" | "file"; onnavigate: (href: string) => void; onclose: () => void } = $props();
 
@@ -30,7 +36,7 @@
 </script>
 
 <Sheet title="Bring your own app" icon="tools" wide {onclose}>
-  <Form start={what} onnavigate={(href) => (onclose(), onnavigate(href))} />
+  <Part of={FORM} height={220}>{#snippet children(P)}<P start={what} onnavigate={(href) => (onclose(), onnavigate(href))} />{/snippet}</Part>
   {#if failed}<Failure error={failed} doing="reading the earlier deploys" onretry={load} />{/if}
   {#if earlier.length}
     <h3>Earlier tries</h3>

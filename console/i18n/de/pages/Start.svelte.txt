@@ -100,6 +100,9 @@ The mailbox is locked. Mail to it still arrives.
 The check is off. Visitors get in as before.
   Die Prüfung ist aus. Besucher kommen herein wie vorher.
 
+The case is closed. What was found out stays on file.
+  Der Fall ist abgeschlossen. Was herauskam, bleibt notiert.
+
 It stays on for a day. I watch it.
   Sie bleibt noch einen Tag an. Ich behalte es im Blick.
 

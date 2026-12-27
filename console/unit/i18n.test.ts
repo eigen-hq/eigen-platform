@@ -80,13 +80,13 @@ test("a German module has everything the one it stands in for has", async () => 
 });
 
 test("every action and every step of an agent is told in both languages", async () => {
-  const [en, de] = [await import("../src/lib/told.ts"), (await import("../i18n/de/lib/told.ts")) as typeof import("../src/lib/told.ts") & { knows: (verb: string) => boolean }];
+  const [en, de] = [await import("../src/lib/told.ts"), await import("../i18n/de/lib/told.ts")];
   const ops = operations();
   for (const [lang, told] of [["src", en.TOLD], ["i18n/de", de.TOLD]] as const)
     assert.deepEqual(ops.change.filter((o) => !(o in told)), [], `${lang}/lib/told.ts has no words for these operations: say what they do`);
   assert.deepEqual(Object.keys(en.TOLD).sort(), Object.keys(de.TOLD).sort());
   for (const phrase of Object.values(de.TOLD)) assert.ok(de.knows(phrase.split(" ").at(-1)!), `told.ts knows no participle of the last word: ${phrase}`);
-  const [see, sieht] = [await import("../src/lib/steps.ts"), (await import("../i18n/de/lib/steps.ts")) as typeof import("../src/lib/steps.ts")];
+  const [see, sieht] = [await import("../src/lib/steps.ts"), await import("../i18n/de/lib/steps.ts")];
   for (const k of ["SEES", "DOES"] as const) assert.deepEqual(Object.keys(see[k]).sort(), Object.keys(sieht[k]).sort(), k);
 });
 

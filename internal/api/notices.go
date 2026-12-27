@@ -417,7 +417,7 @@ func (s *Server) tellWaiting(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	loc, err := cell.Zone(ctx, s.Kube)
+	loc, err := s.zone(ctx)
 	if err != nil {
 		return err
 	}

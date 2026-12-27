@@ -2,7 +2,7 @@
   // The last nights as buttons (E-552, E-587): a moon per night, and under
   // them what each shape that is not a full moon means. The picked night is
   // what the restore below brings back.
-  import type { NightState } from "../../pages/start";
+  import type { NightState } from "../../lib/nights";
   import Moon from "./Moon.svelte";
   let { nights, pick = $bindable() }: { nights: { at: number; state: NightState; label: string }[]; pick: number } = $props();
   const wd = (t: number) => new Date(t).toLocaleDateString("en", { weekday: "narrow" });

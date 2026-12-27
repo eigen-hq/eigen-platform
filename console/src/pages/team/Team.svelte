@@ -1,3 +1,12 @@
+<script module lang="ts">
+  import { Code } from "../../shell/code.svelte";
+  // One click deeper: its code comes once the page stands.
+  const AGENT = new Code(() => import("./AgentCard.svelte"));
+  const INVITE = new Code(() => import("./Invite.svelte"));
+  const PERSON = new Code(() => import("./Person.svelte"));
+  const REQUEST = new Code(() => import("./Request.svelte"));
+</script>
+
 <script lang="ts">
   // Team (E-552, E-577): who is in the company and whether each one gets
   // in. The org chart answers "who is here", what colleagues ask for waits
@@ -13,8 +22,10 @@
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { soon } from "../../shell/code.svelte";
   import { dots } from "../../shell/dots.svelte";
   import { moment } from "../../shell/moment.svelte";
+  import Part from "../../shell/Part.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
@@ -36,13 +47,9 @@
   import { groupNames } from "../../lib/groupname";
   import { moveOffer } from "../../lib/switchover";
   import type { PageProps } from "../page";
-  import AgentCard from "./AgentCard.svelte";
   import Asks from "./Asks.svelte";
   import Company from "./Company.svelte";
   import { didOf, lastSaid, lostWords, readTeam, type TeamData } from "./data";
-  import Invite from "./Invite.svelte";
-  import Person from "./Person.svelte";
-  import RequestView from "./Request.svelte";
   import Secret from "./Secret.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
@@ -67,6 +74,10 @@
     }
   }
   const reload = visit(load);
+  soon(() => d, AGENT, INVITE, PERSON, REQUEST);
+  $effect.pre(() => {
+    if (open) void (open.startsWith("agents/") ? AGENT : PERSON).bring();
+  });
   $effect(() => {
     reload.run();
     const t = setInterval(reload.run, 30000);
@@ -341,29 +352,30 @@
 
 {#if d && sheet}
   {@const s = sheet}
+  {@const team = d}
   {#if "person" in s}
     {@const u = d.users.find((x) => x.username === s.person)}
     {#if u}
       <Sheet title={nameOf(u)} icon="user" mid onclose={shut}>
         {#snippet lead()}<span class="fa" data-i={initials(nameOf(u))}></span>{/snippet}
-        <Person {u} {d} {admin} me={me.username} onchanged={() => load()} {onnavigate} />
+        <Part of={PERSON} height={220}>{#snippet children(P)}<P {u} d={team} {admin} me={me.username} onchanged={() => load()} {onnavigate} />{/snippet}</Part>
       </Sheet>
     {/if}
   {:else if "agent" in s}
     {@const a = agentOf(s.agent)}
     <Sheet title="Agent {s.agent}" icon="robot" mid onclose={shut}>
       {#snippet lead()}<Mascot mood="neutral" size={32} ring />{/snippet}
-      <AgentCard {a} apps={d.apps} />
+      <Part of={AGENT} height={220}>{#snippet children(P)}<P {a} apps={team.apps} />{/snippet}</Part>
     </Sheet>
   {:else if "invite" in s}
     <Sheet title={s.invite === "outside" ? "Let someone in from outside" : "Invite someone"} icon={s.invite === "outside" ? "login" : "plus"} still onclose={shut}>
-      <Invite {d} outside={s.invite === "outside"} onlook={() => (over = null)} onchanged={() => load()} />
+      <Part of={INVITE} height={220}>{#snippet children(P)}<P d={team} outside={s.invite === "outside"} onlook={() => (over = null)} onchanged={() => load()} />{/snippet}</Part>
     </Sheet>
   {:else}
     {@const r = s.request}
     <Sheet title={r.title} icon="chat" wide onclose={shut}>
       {#snippet lead()}<span class="fa" data-i={initials(nameFor(r.people[0]?.username ?? "?"))}></span>{/snippet}
-      {#key r.id}<RequestView id={r.id} apps={appsMap} seen={loads} {admin} users={d.users} onchange={() => load()} />{/key}
+      {#key r.id}<Part of={REQUEST} height={220}>{#snippet children(P)}<P id={r.id} apps={appsMap} seen={loads} {admin} users={team.users} onchange={() => load()} />{/snippet}</Part>{/key}
     </Sheet>
   {/if}
 {/if}

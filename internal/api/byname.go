@@ -15,7 +15,6 @@ import (
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
-	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // An AI passes on what its person said: "take Lea Hoffmann into Vertrieb, for
@@ -309,7 +308,7 @@ func (s *Server) days(ctx context.Context, op *callable, p *planOperation) error
 		if _, err := time.Parse(time.RFC3339, given); err == nil || given == "" {
 			return given, nil
 		}
-		zone, err := cell.Zone(ctx, s.Kube)
+		zone, err := s.zone(ctx)
 		if err != nil {
 			return "", err
 		}

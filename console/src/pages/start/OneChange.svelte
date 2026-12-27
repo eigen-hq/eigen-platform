@@ -2,12 +2,13 @@
   // One change (E-552, E-577): what it turns into what, the steps as a
   // path, why and who, the proof that it held, and taking it back. What
   // waits is decided right here; the exact change is one click deeper.
+  import { quoted } from "../../lib/text";
   import { byWhom, personName } from "../../lib/who";
   import type { Snippet } from "svelte";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { itemPath } from "../../lib/route";
-  import { checkLine, checkState, ended, exactly, headline, onFail, open, people, pinOf, reading, rollbackLine, rollingBack, roomOnly, safety, tally, type Change } from "../../lib/change";
+  import { checkLine, checkState, ended, exactly, headline, named, onFail, open, people, pinOf, reading, rollbackLine, rollingBack, roomOnly, safety, tally, type Change } from "../../lib/change";
   import { logoKeys, mark } from "../../lib/logos";
   import { ago } from "../../lib/time";
   import { oops, sentence, stop, undoable } from "../../lib/weeklog";
@@ -22,8 +23,6 @@
   import Tech from "../../ds/page/Tech.svelte";
   import Bar from "../../ds/viz/Bar.svelte";
   import Thread from "../../ds/viz/Thread.svelte";
-  import { quoted } from "../backups/backups";
-  import { named } from "../start";
   import Decide from "./Decide.svelte";
   import { turn } from "./turn";
   import Turn from "./Turn.svelte";

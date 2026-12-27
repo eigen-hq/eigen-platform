@@ -15,6 +15,7 @@
   import { visit } from "../../lib/visit";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
+  import { soon } from "../../shell/code.svelte";
   import { dots } from "../../shell/dots.svelte";
   import { moment } from "../../shell/moment.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -26,7 +27,7 @@
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
   import type { PageProps } from "../page";
-  import AddOwn from "./AddOwn.svelte";
+  import AddOwn, { FORM } from "./AddOwn.svelte";
   import Bring from "./catalog/Bring.svelte";
   import EntrySheet from "./catalog/Entry.svelte";
   import Find from "./catalog/Find.svelte";
@@ -54,6 +55,7 @@
       failed = e;
     }
   }
+  soon(() => catalog, FORM);
   $effect(() => {
     const reload = visit(load);
     reload.run();

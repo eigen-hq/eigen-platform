@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { checkLine, deciders, checkState, ended, exactly, grants, groupsOf, headline, onFail, open, people, pinOf, reading, safety, shortDigest, steps, tally, trail, withChange, type Change } from "../src/lib/change.ts";
 import { stepExactly } from "../src/ds/talk/proposal.ts";
 
-const base = { name: "c", app: "forgejo", requester: { kind: "Human", name: "a" }, reason: "", risk: "medium", approval: { required: true, at: null }, phase: "WaitingForApproval", createdAt: "", startedAt: null, finishedAt: null } as const;
+const base: Omit<Change, "action" | "patch"> = { name: "c", app: "forgejo", requester: { kind: "Human", name: "a" }, reason: "", risk: "medium", approval: { required: true, at: null }, phase: "WaitingForApproval", createdAt: "", startedAt: null, finishedAt: null, mayDecide: true, checks: [], checkedFrom: null, platformApi: [] };
 
 // Nobody without IT knowledge can say yes to "as www-data occ user:list" (E-1289).
 test("what runs in an app reads as what it does, and to the letter one click deeper", () => {

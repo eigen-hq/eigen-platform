@@ -1,3 +1,14 @@
+<script module lang="ts">
+  import { Code } from "../../shell/code.svelte";
+  // One click deeper: its code comes once the page stands.
+  const ALL = new Code(() => import("./AllSheet.svelte"));
+  const OUT = new Code(() => import("./OutSheet.svelte"));
+  const END = new Code(() => import("./EndSheet.svelte"));
+  const MOVE = new Code(() => import("./MoveSheet.svelte"));
+  const TARGET = new Code(() => import("./TargetSheet.svelte"));
+  const PLACE = new Code(() => import("./PlaceSheet.svelte"));
+</script>
+
 <script lang="ts">
   // Backups (E-552, E-577): the answer to "is everything safe?", a picture
   // of where everything lies and the last nights, bringing something back
@@ -15,12 +26,14 @@
   import { visit } from "../../lib/visit";
   import { planned } from "../../lib/planned";
   import { SAVING, saveExport } from "../../lib/save";
-  import { plural } from "../../lib/text";
+  import { plainOf, plural, quoted, sentenceOf } from "../../lib/text";
   import { ago, dayIn, onDay } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import { areas } from "../../lib/weeklog";
   import { ask } from "../../shell/ask.svelte";
+  import { soon } from "../../shell/code.svelte";
   import { dots } from "../../shell/dots.svelte";
+  import Part from "../../shell/Part.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../ds/Sheet.svelte";
@@ -41,15 +54,9 @@
   import { itemPath } from "../../lib/route";
   import type { PageProps } from "../page";
   import Along from "./Along.svelte";
-  import EndSheet from "./EndSheet.svelte";
-  import OutSheet from "./OutSheet.svelte";
-  import AllSheet from "./AllSheet.svelte";
-  import { backedUp, causeOf, checkFailed, copiesLine, gapLine, head, lateOf, nightSays, nightsOf, oneFewer, placeTag, placeTitle, plainOf, quoted, restorable, running, sentenceOf, stamp, stripLines, tests, when } from "./backups";
+  import { backedUp, causeOf, checkFailed, copiesLine, gapLine, head, lateOf, nightSays, nightsOf, oneFewer, placeTag, placeTitle, restorable, running, stamp, stripLines, tests, when } from "./backups";
   import BringBack from "./BringBack.svelte";
   import CopiesPicture, { type Spot } from "./CopiesPicture.svelte";
-  import MoveSheet from "./MoveSheet.svelte";
-  import PlaceSheet from "./PlaceSheet.svelte";
-  import TargetSheet from "./TargetSheet.svelte";
   import { parts } from "./shared";
   import Notice from "../../lib/ui/Notice.svelte";
   import Fence from "../../ds/page/Fence.svelte";
@@ -98,6 +105,7 @@
   // One loader for events and the timer, so an older answer never lands
   // after a newer one.
   const reload = visit(load);
+  soon(() => d, ALL, OUT, END, MOVE, TARGET, PLACE);
   $effect(() => {
     reload.run();
     let soon: ReturnType<typeof setTimeout> | undefined;
@@ -381,23 +389,24 @@
 {/if}
 
 {#if sheet === "all" && d}
+  {@const all = d}
   <Sheet title="Every backup and setting" icon="backup" page="/guide/backups" wide onclose={() => (sheet = "")}>
-    <AllSheet apps={d.apps} backups={d.backups} gaps={d.gaps} settings={d.settings} configured={!!target?.configured} {admin} onchanged={() => load()} />
+    <Part of={ALL} height={220}>{#snippet children(P)}<P apps={all.apps} backups={all.backups} gaps={all.gaps} settings={all.settings} configured={!!target?.configured} {admin} onchanged={() => load()} />{/snippet}</Part>
   </Sheet>
 {:else if sheet === "out"}
-  <Sheet title="Move the cell, or leave" icon="out" page="/guide/move-or-leave" about="moving the whole cell to a new server, or leaving for good" wide onclose={() => ((sheet = ""), load())}><OutSheet apps={d?.apps} bind:what={outFor} ontarget={() => (sheet = "target")} onend={() => ((endStays = "backups"), (sheet = "end"))} /></Sheet>
+  <Sheet title="Move the cell, or leave" icon="out" page="/guide/move-or-leave" about="moving the whole cell to a new server, or leaving for good" wide onclose={() => ((sheet = ""), load())}><Part of={OUT} height={220}>{#snippet children(P)}<P apps={d?.apps} bind:what={outFor} ontarget={() => (sheet = "target")} onend={() => ((endStays = "backups"), (sheet = "end"))} />{/snippet}</Part></Sheet>
 {:else if sheet === "end"}
-  <Sheet title="Stop or delete the cell" icon="out" page="/guide/end-the-cell" about="stopping the whole cell or deleting it, and what stays" wide onclose={() => ((sheet = ""), load())}><EndSheet apps={d?.apps} stays={endStays} sheet={target?.sheet} onmove={() => ((outFor = "move"), (sheet = "out"))} /></Sheet>
+  <Sheet title="Stop or delete the cell" icon="out" page="/guide/end-the-cell" about="stopping the whole cell or deleting it, and what stays" wide onclose={() => ((sheet = ""), load())}><Part of={END} height={220}>{#snippet children(P)}<P apps={d?.apps} stays={endStays} sheet={target?.sheet} onmove={() => ((outFor = "move"), (sheet = "out"))} />{/snippet}</Part></Sheet>
 {:else if sheet === "move"}
-  <Sheet title="Take it along, or bring a cell here" icon="out" page="/guide/move-out" wide onclose={() => ((sheet = ""), load())}><MoveSheet apps={d?.apps} /></Sheet>
+  <Sheet title="Take it along, or bring a cell here" icon="out" page="/guide/move-out" wide onclose={() => ((sheet = ""), load())}><Part of={MOVE} height={220}>{#snippet children(P)}<P apps={d?.apps} />{/snippet}</Part></Sheet>
 {:else if sheet === "target" && target}
   <Sheet title={target.configured ? kindTitle(target) : "Where the backups go"} icon="cloud" page="/guide/backups" onclose={() => (sheet = "")}>
-    <TargetSheet {target} {admin} onchanged={() => load()} />
+    <Part of={TARGET} height={220}>{#snippet children(P)}<P {target} {admin} onchanged={() => load()} />{/snippet}</Part>
   </Sheet>
 {:else if sheet === "place" && target}
   {@const p = (target.places ?? []).find((x) => x.name === placeOpen)}
   <Sheet title={p ? placeTitle(p) : "Add a place for a copy"} icon={p?.local ? "lan" : "cloud"} page="/guide/backups" onclose={() => (sheet = "")}>
-    <PlaceSheet place={p} {target} {admin} onchanged={() => load()} onclose={() => (sheet = "")} />
+    <Part of={PLACE} height={220}>{#snippet children(P)}<P place={p} {target} {admin} onchanged={() => load()} onclose={() => (sheet = "")} />{/snippet}</Part>
   </Sheet>
 {/if}
 

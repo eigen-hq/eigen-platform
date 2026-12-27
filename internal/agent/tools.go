@@ -17,8 +17,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"sigs.k8s.io/yaml"
-
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/modeltext"
@@ -49,8 +47,8 @@ type operation struct {
 // answerSchema is the answer tool's arguments: TaskAnswer of the contract.
 var answerSchema = sync.OnceValues(func() (map[string]any, error) {
 	var doc map[string]any
-	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
-		return nil, fmt.Errorf("openapi.yaml: %w", err)
+	if err := apidoc.Contract(&doc); err != nil {
+		return nil, err
 	}
 	s, err := apidoc.Inline(doc, map[string]any{"$ref": "#/components/schemas/TaskAnswer"}, 0)
 	if err != nil {
@@ -65,12 +63,10 @@ var answerSchema = sync.OnceValues(func() (map[string]any, error) {
 
 // operations are the agents' tools in the contract, sorted by name so the
 // start of every prompt stays the same for the gateway's cache.
-var operations = sync.OnceValues(func() ([]operation, error) { return parseOperations(apidoc.OpenAPI) })
-
-func parseOperations(spec []byte) ([]operation, error) {
+var operations = sync.OnceValues(func() ([]operation, error) {
 	var doc map[string]any
-	if err := yaml.Unmarshal(spec, &doc); err != nil {
-		return nil, fmt.Errorf("openapi.yaml: %w", err)
+	if err := apidoc.Contract(&doc); err != nil {
+		return nil, err
 	}
 	paths, _ := doc["paths"].(map[string]any)
 	var ops []operation
@@ -90,7 +86,7 @@ func parseOperations(spec []byte) ([]operation, error) {
 	}
 	slices.SortFunc(ops, func(a, b operation) int { return strings.Compare(a.Name, b.Name) })
 	return ops, nil
-}
+})
 
 // offer is an operation of the API any AI may call (E-710), in one sentence.
 type offer struct {
@@ -105,8 +101,8 @@ var everything = sync.OnceValues(func() ([]offer, error) {
 	var doc struct {
 		Paths map[string]map[string]any `json:"paths"`
 	}
-	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
-		return nil, fmt.Errorf("openapi.yaml: %w", err)
+	if err := apidoc.Contract(&doc); err != nil {
+		return nil, err
 	}
 	var out []offer
 	for path, item := range doc.Paths {

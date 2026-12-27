@@ -460,7 +460,7 @@ func (s *Server) createProcessingRecord(w http.ResponseWriter, r *http.Request, 
 	if err != nil {
 		return err
 	}
-	zone, err := cell.Zone(ctx, s.Kube)
+	zone, err := s.zone(ctx)
 	if err != nil {
 		return err
 	}

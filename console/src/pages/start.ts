@@ -7,10 +7,11 @@ import type { components } from "../lib/api/schema";
 import type { AppState } from "../ds/AppIcon.svelte";
 import type { IconName } from "@cell/ui/icons";
 import { calls } from "../lib/apps.ts";
-import { ended, headline, type Change } from "../lib/change.ts";
+import { ended, named, type Change } from "../lib/change.ts";
 import { initials } from "../lib/team.ts";
 import { what, type Finding } from "../lib/finding.ts";
-import { isDown, isUp, lastBackup } from "../lib/home.ts";
+import { appBadge, isDown, isUp, lastBackup } from "../lib/home.ts";
+import { nights, type NightState } from "../lib/nights.ts";
 import { misfits } from "../lib/adapted.ts";
 import { gaps, mendingSaid, names, type Layer } from "../lib/layers.ts";
 import { heldFrom, heldLately, heldName, MALWARE, scans, turning, are } from "../lib/malware.ts";
@@ -97,14 +98,6 @@ const known = (f: Finding) => !f.since.startsWith("0001-");
 const localDay = (t: number) => new Date(t).toDateString();
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
 
-/** How an app shows: a badge for what goes on, none when all is well. */
-export function appBadge(a: S["App"], tasks: S["Task"][] = []): AppState {
-  if (a.phase === "Installing") return "new";
-  if (a.phase === "Paused") return "sleep";
-  if (a.cutOff || isDown(a)) return tasks.some((t) => t.app === a.name && (t.phase === "Running" || t.phase === "Pending")) ? "work" : "need";
-  if (a.phase === "Updating" || a.phase === "RollingBack" || a.phase === "Restoring") return "upd";
-  return "";
-}
 /** An app's logo; passed in, since the logos load through the bundler. */
 export type MarkOf = (a: S["App"]) => Mark | undefined;
 
@@ -135,54 +128,6 @@ function apps(d: Data, markOf: MarkOf): TileModel {
       ].slice(0, 2),
     },
   };
-}
-
-/** A night: ok, late (all of it, some only after a second try), part (an app is not in it), miss (none). */
-export type NightState = "ok" | "late" | "part" | "miss";
-
-const endOf = (b: S["Backup"]) => b.completedAt ?? b.createdAt;
-
-/** How a day's backup of one app went, from all of its backups: out when the
- * app is not in it. Undefined when none was due, as far as its past tells. */
-export function went(own: S["Backup"][], day: number, now = Date.now()): "ok" | "late" | "out" | undefined {
-  const today = localDay(day) === localDay(now);
-  const that = own.filter((b) => localDay(Date.parse(endOf(b))) === localDay(day)).sort((x, y) => endOf(x).localeCompare(endOf(y)));
-  const ok = that.findLastIndex((b) => b.phase === "Completed"), failed = that.findIndex((b) => b.phase === "Failed");
-  // One that failed after the day's good one leaves the app without a current copy today; a past night keeps its good one.
-  if (ok >= 0) return today && that.slice(ok).some((b) => b.phase === "Failed") ? "out" : failed >= 0 && failed < ok ? "late" : "ok";
-  if (failed >= 0) return "out";
-  if (today || that.length) return undefined;
-  // Nothing ran: missing only where the two before came a night apart, not for one backed up weekly or by hand.
-  const [a, b] = own.filter((x) => x.phase === "Completed" && Date.parse(endOf(x)) < day).map((x) => Date.parse(endOf(x))).sort((x, y) => y - x);
-  return a && b && a - b < 1.5 * DAY ? "out" : undefined;
-}
-
-/** The last nights, oldest first, from the first night anything was backed up.
- * With the apps, one that is gone counts no more, and a paused one is not missing. */
-export function nights(backups: S["Backup"][], now = Date.now(), n = 14, apps?: S["App"][]): { state: NightState; label: string; day: string }[] {
-  // Tonight's backup has not run yet while the last one is under a day old:
-  // the strip ends with last night instead of a night that is not over.
-  const real = now;
-  const early = backups.some((b) => b.phase === "Completed" && now - Date.parse(endOf(b)) < DAY) && !backups.some((b) => localDay(Date.parse(endOf(b))) === localDay(now));
-  if (early) now -= DAY;
-  const first = Math.min(...backups.map((b) => Date.parse(b.createdAt)));
-  const by = new Map<string, S["Backup"][]>();
-  for (const b of backups) by.set(b.app, [...(by.get(b.app) ?? []), b]);
-  const known = apps && new Map(apps.map((a) => [a.name, a])), called = calls(apps ?? []).short;
-  const out: { state: NightState; label: string; day: string }[] = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const day = now - i * DAY;
-    if (!Number.isFinite(first) || (day < first && localDay(day) !== localDay(first))) continue;
-    const that = backups.filter((b) => localDay(Date.parse(endOf(b))) === localDay(day));
-    const how = [...by].filter(([a]) => !known || known.has(a)).map(([a, own]) => ({ a, is: known?.get(a)?.phase === "Paused" && !that.some((b) => b.app === a) ? undefined : went(own, day, real) }));
-    const missing = how.filter((x) => x.is === "out").map((x) => called(x.a));
-    const state: NightState = !that.some((b) => b.phase === "Completed") ? "miss" : missing.length ? "part" : how.some((x) => x.is === "late") ? "late" : "ok";
-    const k = early ? i + 1 : i;
-    const when = k === 0 ? "Today" : k === 1 ? "Yesterday" : `${k} days ago`;
-    const say = { ok: "backed up", late: "backed up, after a second try", part: `backed up, except ${missing.length > 2 ? `${missing.length} apps` : missing.join(" and ")}`, miss: "no backup" }[state];
-    out.push({ state, label: `${when}: ${say}`, day: localDay(day) });
-  }
-  return out;
 }
 
 function backup(d: Data): TileModel | null {
@@ -264,11 +209,6 @@ function ai(d: Data): TileModel | null {
 
 const byAgent = (c: Change) => c.requester.kind !== "Human";
 
-/** What a change does, in words for the first level. */
-export function named(c: Change, title: string): string {
-  if (c.action === "restore" && c.path) return `Bring back one file of ${title}`;
-  return headline(c, title);
-}
 /** The overview before it is read: each tile's name, and the reads it waits for. */
 export const OUTLINE: { key: string; title: string; icon: IconName; kind?: "apps"; admin?: boolean; needs: string[] }[] = [
   { key: "apps", title: "Apps", icon: "apps", kind: "apps", needs: [] },

@@ -36,8 +36,14 @@ func TestUpdateSettings(t *testing.T) {
 	if code, _ := h.do("PUT", "/v0/update-settings", "admin", map[string]any{"sourceUpdates": "maybe"}); code != 400 {
 		t.Errorf("a third value: %d", code)
 	}
+	if z, err := h.server.zone(context.Background()); err != nil || z.String() != "UTC" {
+		t.Errorf("the zone while nobody set one: %v %v", z, err)
+	}
 	if code, body := h.do("PUT", "/v0/update-settings", "admin", map[string]any{"timeZone": "America/New_York"}); code != 200 || field(body, "start") != float64(2) || field(body, "timeZone") != "America/New_York" {
 		t.Fatalf("zone: %d %v", code, body)
+	}
+	if z, err := h.server.zone(context.Background()); err != nil || z.String() != "America/New_York" {
+		t.Errorf("what is remembered of the zone right after it was set: %v %v", z, err)
 	}
 	if code, body := h.do("GET", "/v0/update-settings", "viewer", nil); code != 200 || field(body, "timeZone") != "America/New_York" {
 		t.Fatalf("zone kept: %d %v", code, body)

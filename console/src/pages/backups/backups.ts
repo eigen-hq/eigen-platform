@@ -5,9 +5,9 @@ import type { components } from "../../lib/api/schema";
 import type { Change } from "../../lib/change.ts";
 import { incomplete, kindTitle } from "../../lib/backup.ts";
 import { lastBackup } from "../../lib/home.ts";
-import { list, plural } from "../../lib/text.ts";
+import { list, plainOf, plural, quoted, sentenceOf } from "../../lib/text.ts";
 import { day, dayIn, onDay } from "../../lib/time.ts";
-import { nights as strip, went, type NightState } from "../start.ts";
+import { nights as strip, went, type NightState } from "../../lib/nights.ts";
 
 type S = components["schemas"];
 type App = S["App"];
@@ -17,21 +17,6 @@ type Target = S["BackupTarget"];
 
 const DAY = 864e5;
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
-/** What a person reads of a failure: the platform's sentences, without the evidence after "Details:". */
-export const plainOf = (message?: string) => (message ?? "").split(" Details:")[0]!.trim();
-/** A reason as a sentence: a capital first, a full stop last, the evidence after "Details:" kept as it is. */
-export function sentenceOf(message?: string): string {
-  const [said = "", raw] = (message ?? "").split(/ Details: (.*)$/s);
-  const t = said.trim();
-  return (t ? `${t[0]!.toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : "It gave no reason.") + (raw ? ` Details: ${raw}` : "");
-}
-/** A failure in our own words, with the cause right after what happened: that is what one reads and hears next.
- * What an outside server or an app answered stays apart after "Details:". Failure hands all of it to the agent as quoted data. */
-export function quoted(said: string, message?: string) {
-  if (!message?.trim()) return said;
-  const [, what = said, then = ""] = /^(.*?[.?!])(?: (?=\p{Lu})(.*))?$/su.exec(said) ?? [], [cause = "", raw] = sentenceOf(message).split(/ Details: (.*)$/s);
-  return [what, cause, then].filter(Boolean).join(" ") + (raw ? ` Details: ${raw}` : "");
-}
 /** Why the place outside takes nothing: the cell's plain words where it has them (E-907). */
 export const causeOf = (t: Target | undefined, message?: string) => (message?.trim() ? sentenceOf(plainOf(message)) : `${t ? kindTitle(t) : "The target"} did not answer the last check.`);
 /** A place that did not pass its check, as Failure reads it. */

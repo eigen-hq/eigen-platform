@@ -533,7 +533,7 @@ func (s *Server) makeCall(r *http.Request, c *Caller, t assistantTool, p planOpe
 // asTold is an answer of the API as an assistant reads it. A refusal says that
 // it is one: it holds what to do next, and the assistant goes on from there.
 func (s *Server) asTold(ctx context.Context, code int, method, path string, body []byte) map[string]any {
-	loc, err := cell.Zone(ctx, s.Kube)
+	loc, err := s.zone(ctx)
 	if err != nil {
 		loc = time.UTC // times then say that they are
 	}

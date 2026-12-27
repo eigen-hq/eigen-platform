@@ -39,7 +39,7 @@ func (s *Server) self(r *http.Request, c *Caller) (*keycloak.User, error) {
 }
 
 func (s *Server) viewPreferences(r *http.Request, u *keycloak.User) (preferencesView, error) {
-	loc, err := cell.Zone(r.Context(), s.Kube)
+	loc, err := s.zone(r.Context())
 	if err != nil {
 		return preferencesView{}, err
 	}
@@ -106,7 +106,7 @@ func (s *Server) setMyPreferences(w http.ResponseWriter, r *http.Request, c *Cal
 // quietNow tells who is in their quiet hours now (E-554): what can wait
 // reaches them later, or in the console.
 func (s *Server) quietNow(ctx context.Context) (func(keycloak.User) bool, error) {
-	loc, err := cell.Zone(ctx, s.Kube)
+	loc, err := s.zone(ctx)
 	if err != nil {
 		return nil, err
 	}

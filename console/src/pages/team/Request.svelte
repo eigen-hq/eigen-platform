@@ -5,6 +5,7 @@
   // question back with what each does. Once decided: its way from asked to
   // ready, and where to look on.
   import { untrack } from "svelte";
+  import { quoted } from "../../lib/text";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
@@ -14,7 +15,6 @@
   import { initials, nameOf, peopleOf, type User } from "../../lib/team";
   import { ago, dayIn } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
-  import { quoted } from "../backups/backups";
   import Prose from "../../lib/ui/Prose.svelte";
   import { groupName } from "../../lib/groupname";
   import { moment } from "../../shell/moment.svelte";

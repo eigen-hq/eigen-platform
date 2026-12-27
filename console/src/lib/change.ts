@@ -519,3 +519,9 @@ export function grants(c: Change): { icon: "lock" | "users" | "globe" | "disk" |
   else if (online && !rows.some((r) => !r.office)) out.push({ icon: "globe", text: "Reaches the internet on ports 80 and 443 only" });
   return out;
 }
+
+/** What a change does, in words for the first level. */
+export function named(c: Change, title: string): string {
+  if (c.action === "restore" && c.path) return `Bring back one file of ${title}`;
+  return headline(c, title);
+}

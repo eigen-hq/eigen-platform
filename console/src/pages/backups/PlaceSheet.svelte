@@ -2,6 +2,7 @@
   // One more place for the backups (E-565): an S3 bucket the cell checks
   // and then keeps a copy of every backup in; or a place there is, with
   // how its copies went and the way to remove it.
+  import { quoted } from "../../lib/text";
   import { byWhom } from "../../lib/who";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
@@ -13,7 +14,7 @@
   import Tech from "../../ds/page/Tech.svelte";
   import CopyTo from "./CopyTo.svelte";
   import Online from "./Online.svelte";
-  import { checkFailed, placeName, placeTag, placeTitle, quoted, when } from "./backups";
+  import { checkFailed, placeName, placeTag, placeTitle, when } from "./backups";
   import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];

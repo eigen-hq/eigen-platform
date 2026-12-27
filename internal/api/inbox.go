@@ -735,6 +735,11 @@ func (s *Server) waitingAlerts(ctx context.Context, add func(inboxItem)) error {
 	if err := s.Kube.List(ctx, &alerts); err != nil {
 		return err
 	}
+	// What a person decided waits for nobody, nor what an agent found harmless
+	// before anything was cut off: nearly all of them, and nothing more is read.
+	alerts.Items = slices.DeleteFunc(alerts.Items, func(a cellv1.Alert) bool {
+		return a.Status.Decided != nil || a.Status.Verdict == cellv1.VerdictHarmless && a.Status.Cut == ""
+	})
 	if len(alerts.Items) == 0 {
 		return nil
 	}
@@ -761,7 +766,7 @@ func (s *Server) waitingAlerts(ctx context.Context, add func(inboxItem)) error {
 	for i := range alerts.Items {
 		a := &alerts.Items[i]
 		v := viewAlert(a, byName[a.Spec.App], allowed, applied, left)
-		if a.Status.Decided != nil || v.State != "unsure" && v.State != "cut" && v.State != "left" {
+		if v.State != "unsure" && v.State != "cut" && v.State != "left" {
 			continue
 		}
 		name := ref("decideAlert", "name", a.Name)

@@ -13,7 +13,7 @@ import { headline, obj, open as isOpen, withChange, type Change } from "../../..
 import type { Container, Pod } from "../../../lib/container";
 import { speaks } from "../../../lib/speaks";
 import { andList, madeBy, type Deploy } from "../../../lib/deploy";
-import { appState, downSaid, isDown, isUp, startsAgain, faults, waitsForCert } from "../../../lib/home";
+import { appBadge, appState, downSaid, isDown, isUp, startsAgain, faults, waitsForCert } from "../../../lib/home";
 import { follow } from "../../../lib/live";
 import { logoKeys, mark } from "../../../lib/logos";
 import { visit } from "../../../lib/visit";
@@ -24,7 +24,6 @@ import { task } from "../../../lib/task";
 import { ago, localTimes } from "../../../lib/time";
 import { goesBack, isVersion, cameAfter, versionOf } from "../../../lib/updates";
 import type { PageProps } from "../../page";
-import { appBadge } from "../../start";
 import { sentenceEnd } from "../../../lib/text";
 import { groupNames } from "../../../lib/groupname";
 import { settle } from "../../../lib/settle";

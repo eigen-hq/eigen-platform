@@ -3,12 +3,11 @@
   import type { components } from "../../../lib/api/schema";
   import { purposeName } from "../../../lib/apps";
   import { mb } from "../../../lib/container";
-  import { appState } from "../../../lib/home";
+  import { appBadge, appState } from "../../../lib/home";
   import { logoKeys, mark } from "../../../lib/logos";
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Pulse from "../../../ds/viz/Pulse.svelte";
-  import { appBadge } from "../../start";
 
   type S = components["schemas"];
   type App = S["App"];

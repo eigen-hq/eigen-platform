@@ -98,7 +98,30 @@ func (s *Server) patchConfig(ctx context.Context, name string, data any) error {
 		return err
 	}
 	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name}}
+	if name == cell.Updates {
+		defer s.zoned.Store(nil)
+	}
 	return s.Kube.Patch(ctx, cm, client.RawPatch(types.MergePatchType, patch))
+}
+
+// zoneRead is the cell's time zone and when it was read.
+type zoneRead struct {
+	loc *time.Location
+	at  time.Time
+}
+
+// zone is the cell's time zone. Many answers name an hour or begin at a
+// midnight, and it changes once in a cell's life: it is read once a minute,
+// and anew after this API set it.
+func (s *Server) zone(ctx context.Context) (*time.Location, error) {
+	if z := s.zoned.Load(); z != nil && time.Since(z.at) < time.Minute {
+		return z.loc, nil
+	}
+	loc, err := cell.Zone(ctx, s.Kube)
+	if err == nil {
+		s.zoned.Store(&zoneRead{loc, time.Now()})
+	}
+	return loc, err
 }
 
 // upsertSecret merges data into Secret ns/name and makes the Secret when it

@@ -92,7 +92,7 @@ export function boundary(c: Cell, now: number, expected: Record<string, string[]
       usedBy: a.usedBy,
     };
   });
-  const use = (kind: S["BoundaryUse"]["kind"], name: string, data: string, models: string[], input: number, output: number, cost?: number): S["BoundaryUse"] => ({ kind, name, data, models, input, output, cost });
+  const use = (kind: S["BoundaryUse"]["kind"], name: string, data: string, models: string[], input: number, output: number, cost = 0): S["BoundaryUse"] => ({ kind, name, data, models, input, output, cost });
   const providers: S["BoundaryProvider"][] = [
     {
       name: "anthropic",

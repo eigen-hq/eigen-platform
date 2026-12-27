@@ -307,7 +307,7 @@ story("B7", async ({ must, as, browser, undo }) => {
     }).toPass();
   });
   await must("It closes by itself on the day.", async () => {
-    const day = await api(hers, "PUT", "/v0/users/carla/leave", { at: new Date(Date.now() + 2000) });
+    const day = await api(hers, "PUT", "/v0/users/carla/leave", { at: new Date(Date.now() + 5000) });
     expect(day.ok(), await day.text()).toBe(true);
     await shutOut(page, carla, "passwords");
   });

@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"],
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["mock/**/*.ts", "unit/**/*.ts", "i18n/*.ts", "vite.config.ts", "src/**/*.d.ts"]
+}
