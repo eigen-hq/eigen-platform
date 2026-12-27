@@ -38,6 +38,7 @@ type apps struct {
 	web    *http.Client
 	mu     sync.Mutex
 	things map[string]thing // what people keep in a played app, by the app
+	drives drives
 }
 
 // thing is something people keep in a played app, such as a price list: its
@@ -113,7 +114,7 @@ func (a *apps) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	if name, ok := strings.CutPrefix(ns, "app-"); ok && r.Method == http.MethodPost && a.tools(w, r, name) {
+	if name, ok := strings.CutPrefix(ns, "app-"); ok && (a.files(w, r, name) || r.Method == http.MethodPost && a.tools(w, r, name)) {
 		return
 	}
 	var says any = map[string]any{"status": "ok", "installed": true, "maintenance": false}
@@ -155,7 +156,10 @@ func (a *apps) visit(r *http.Request, name string) (title, who, to string, err e
 	case r.URL.Path == path && q.Get("error") != "":
 		return title, "", "", errors.New(cmp.Or(q.Get("error_description"), q.Get("error")))
 	case r.URL.Path == path && q.Get("code") != "":
-		who, err = a.who(r.Context(), token, url.Values{"grant_type": {"authorization_code"}, "code": {q.Get("code")}, "redirect_uri": {back}, "client_id": {id}, "client_secret": {secret}})
+		who, username, err := a.who(r.Context(), token, url.Values{"grant_type": {"authorization_code"}, "code": {q.Get("code")}, "redirect_uri": {back}, "client_id": {id}, "client_secret": {secret}})
+		if d := a.drives.at(&app, false); d != nil {
+			who += d.shows(username)
+		}
 		return title, who, "", err
 	}
 	state := "world"
@@ -175,16 +179,17 @@ func (a *apps) login(ctx context.Context, app *cellv1.App) (id, secret string, e
 	return string(keys.Data[cmp.Or(of.ClientID, "clientId")]), string(keys.Data[cmp.Or(of.ClientSecret, "clientSecret")]), nil
 }
 
-// who trades the code a browser brought for the person's name.
-func (a *apps) who(ctx context.Context, token string, form url.Values) (string, error) {
+// who trades the code a browser brought for the person's name, and the one
+// they sign in with.
+func (a *apps) who(ctx context.Context, token string, form url.Values) (name, username string, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, token, strings.NewReader(form.Encode()))
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := a.web.Do(req)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	var got struct {
@@ -192,20 +197,21 @@ func (a *apps) who(ctx context.Context, token string, form url.Values) (string, 
 		Error string `json:"error_description"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&got); err != nil {
-		return "", err
+		return "", "", err
 	}
 	parts := strings.Split(got.ID, ".")
 	if len(parts) != 3 {
-		return "", fmt.Errorf("%s %s", resp.Status, got.Error)
+		return "", "", fmt.Errorf("%s %s", resp.Status, got.Error)
 	}
 	// It comes straight from the identity: nothing to check.
 	data, err := base64.RawURLEncoding.DecodeString(parts[1])
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	var person struct {
-		Name string `json:"name"`
+		Name     string `json:"name"`
+		Username string `json:"preferred_username"`
 	}
 	err = json.Unmarshal(data, &person)
-	return person.Name, err
+	return person.Name, person.Username, err
 }

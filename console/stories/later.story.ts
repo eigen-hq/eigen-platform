@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "no
 import { connectAssistant } from "./assistant.ts";
 import { entry, kubectl } from "./keeps/entry.ts";
 import { slide } from "./keys.ts";
-import { addApp, anna, api, app, ask, comeIn, consoleURL, expect, fallsOver, fill, forget, fresh, host, jonas, lea, lever, machine, mailsTo, modelSays, mondayMorning, newcomer, phaseOf, remember, removeApp, shutOut, signIn, start, through, tom, tonightsUpdates } from "./people.ts";
+import { addApp, anna, api, app, asBefore, ask, comeIn, consoleURL, enters, expect, fallsOver, fill, forget, fresh, host, jonas, lea, letIn, lever, machine, mailsTo, modelSays, mondayMorning, newcomer, oldSide, phaseOf, remember, removeApp, shutOut, signIn, start, through, tom, tonightsUpdates } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A3", async ({ must, as, undo }) => {
@@ -243,6 +243,77 @@ story("C5", async ({ must, as, undo }) => {
     expect(letter.subject).toBe("I looked after your IT: all is well");
     expect(letter.text).toContain(well);
     expect(letter.text).not.toMatch(/What I (found|recommend)/);
+  });
+});
+
+story("C6", async ({ must, as, browser, undo, long }) => {
+  long(); // Microsoft takes half a minute to know the cell, and everything comes over twice.
+  const page = await as(anna), main = page.locator("main"), files = "nextcloud", domain = "nordlicht.example";
+  const button = (name: string | RegExp) => main.getByRole("button", { name });
+  // Ben works at Microsoft 365 until Anna switches, and knows nothing of it.
+  const ben = { id: "ben.koch", name: "Ben Koch", mail: `ben.koch@${domain}`, home: start(""), language: "de-DE" };
+  type Move = { stage: string; records: { type: string; name: string; value: string; when: string }[] };
+  const move = async () => (await ask<{ move?: Move }>(page, "GET", "/v0/switchover")).move;
+  const entersWhatCounts = async (when: "now" | "day") => {
+    for (const e of (await move())!.records) if (e.when === when) await enters(e);
+  };
+  newcomer(ben);
+  undo(() => removeApp(page, files));
+  undo(asBefore);
+  undo(async () => {
+    const { ownServer } = await ask<{ ownServer: { cellDomain: string } }>(page, "GET", "/v0/mail");
+    await ask(page, "PUT", "/v0/mail/domain", { domain: ownServer.cellDomain });
+    const { shared } = await ask<{ shared: { name: string; address: string }[] }>(page, "GET", "/v0/mailboxes");
+    for (const { name, address } of shared) if (address.endsWith(`@${domain}`)) await api(page, "DELETE", `/v0/shared-mailboxes/${name}`);
+    const people = await ask<{ username: string; email?: string }[]>(page, "GET", "/v0/users");
+    for (const { username, email } of people) if (email?.endsWith(`@${domain}`)) await api(page, "DELETE", `/v0/users/${username}?now=true&mailbox=true`);
+  });
+  undo(async () => {
+    const at = (await move())?.stage;
+    if (at === "trail") await ask(page, "POST", "/v0/switchover/finish");
+    else if (at && at !== "done") await ask(page, "DELETE", "/v0/switchover");
+    // One that is over stays on its page until somebody puts it away.
+    await ask(page, "DELETE", "/v0/switchover");
+  });
+
+  await page.goto("/move");
+  await main.locator("button", { hasText: "Microsoft 365" }).click();
+  await expect(main).toContainText("Enter this code at Microsoft");
+  await letIn();
+  await button("Set up Nextcloud").click({ timeout: 60_000 });
+  await button("Start copying").click();
+  // The one entry it needs before the switch says that the domain is theirs.
+  await button("Get it ready now").click({ timeout: 60_000 });
+  await entersWhatCounts("now");
+
+  await must("The switch is one press, and it can wait.", async () => {
+    await expect(button("Switch now")).toBeVisible({ timeout: 120_000 });
+    await expect(main).toContainText("You can also wait: everything stays up to date.");
+    await expect(main).not.toContainText("Nextcloud is on its way");
+    expect((await mailsTo(ben)).length).toBe(0);
+    await button("Switch now").click();
+    await button("Yes, switch now").click();
+    await expect(main).toContainText("Now send your mail here", { timeout: 90_000 });
+  });
+  await must("Mail, calendars, contacts and files come over, and the old side is only read.", async () => {
+    const his = await fresh(browser, ben);
+    await comeIn(his, ben);
+    await his.goto(app("cloud"));
+    await expect(his.getByText(`Signed in as ${ben.name}`)).toContainText(
+      "Files: /Vertrieb/Preise/Preisliste.txt, /Vertrieb/Vorlage.txt, /ben.koch/OneDrive/Liste.csv. Appointments: Termin mit Müller & Söhne. Contacts: Eva Lund, Jürgen Müller",
+    );
+    await expect(main).toContainText(/Ben Koch.{0,60}12 mails, 1 file/);
+    const { mailboxes } = await ask<{ mailboxes: { address: string; used: number }[] }>(page, "GET", "/v0/mailboxes");
+    expect(mailboxes.find((m) => m.address === ben.mail)?.used).toBeGreaterThan(1000);
+
+    // From now on new mail comes here, and the move is over: nothing of it stays at the old place.
+    await entersWhatCounts("day");
+    await button("Finish the move").click({ timeout: 90_000 });
+    await button("Yes, finish it").click();
+    await expect(main).toContainText("You can end the contract with Microsoft 365");
+    const { writes, apps } = await oldSide();
+    expect(writes.filter((w) => !/ graph\.microsoft\.com\/v1\.0\/(applications|servicePrincipals)\b/.test(w))).toEqual([]);
+    expect(apps ?? []).toEqual([]);
   });
 });
 

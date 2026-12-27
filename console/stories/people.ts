@@ -357,6 +357,14 @@ export async function mondayMorning(page: Page) {
 export const machine = (size: { memory?: number; disk?: number } = {}) => pull("machine", Object.fromEntries(Object.entries(size).map(([of, n]) => [of, String(Math.round(n))])));
 /** Fills what an app keeps to so many percent of its room; 0 takes it out again. */
 export const fill = (namespace: string, percent: number) => pull("fill", { namespace, percent: String(percent) });
+/** The company's admin at Microsoft 365 lets the move in. */
+export const letIn = () => pull("microsoft", {});
+/** What happened at Microsoft 365: what was written there, and which programs may come in. */
+export const oldSide = async (): Promise<{ writes: string[]; apps: string[] | null }> => (await fetch(`${process.env.WORLD_CONTROL}/microsoft`)).json();
+/** Somebody adds an entry where they manage their domain. */
+export const enters = (e: { type: string; name: string; value: string }) => pull("entry", { type: e.type, name: e.name, value: e.value });
+/** Microsoft 365 and the domains are as before. */
+export const asBefore = () => Promise.all(["microsoft", "entry"].map((of) => fetch(`${process.env.WORLD_CONTROL}/${of}`, { method: "DELETE" })));
 /** What the cell's host offers (cell.Hosting); without it the company runs the cell on its own. */
 export const host = (offers: Record<string, string> = {}) => pull("host", offers);
 
