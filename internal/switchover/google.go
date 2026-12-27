@@ -375,11 +375,12 @@ func (c *Client) Look(ctx context.Context, a *Access) (*Directory, error) {
 	return d, nil
 }
 
-// Leave takes the cell's own access at the old provider away.
-func (c *Client) Leave(ctx context.Context, a *Access) error {
+// Leave takes the cell's own access at the old provider away; worked tells
+// that the access was good before.
+func (c *Client) Leave(ctx context.Context, a *Access, worked bool) error {
 	defer c.Forget()
 	if a.Provider == Microsoft {
-		return c.microsoftLeave(ctx, a)
+		return c.microsoftLeave(ctx, a, worked)
 	}
 	return c.googleLeave(ctx, a)
 }

@@ -18,6 +18,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	appcatalog "github.com/eigen-hq/eigen-platform/catalog"
@@ -546,6 +547,38 @@ func TestMoveFromGoogle(t *testing.T) {
 	}
 	if w := m.old.Writes(); len(w) != 1 || !strings.HasPrefix(w[0], "DELETE iam.googleapis.com") {
 		t.Error("the move changed something there:", w)
+	}
+}
+
+// mute is an old provider that does not answer.
+type mute struct{}
+
+func (mute) RoundTrip(r *http.Request) (*http.Response, error) {
+	<-r.Context().Done()
+	return nil, r.Context().Err()
+}
+
+// A move ends also when nobody answers at the old provider: the page says
+// that somebody removes the access there by hand.
+func TestMoveEndsWithoutTheOldProvider(t *testing.T) {
+	m := movingOver(t)
+	m.starts()
+	leaveFor = 50 * time.Millisecond
+	t.Cleanup(func() { leaveFor = time.Minute })
+	m.server.switching.provider = &switchover.Client{HTTP: &http.Client{Transport: mute{}}}
+	// Kubernetes does nothing after the end of a request.
+	m.server.Kube = interceptor.NewClient(m.server.Kube, interceptor.Funcs{Patch: func(ctx context.Context, c client.WithWatch, obj client.Object, patch client.Patch, opts ...client.PatchOption) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		return c.Patch(ctx, obj, patch, opts...)
+	}})
+	m.ok("DELETE", "/v0/switchover", nil)
+	if v := m.stage("done"); v["stopped"] != true || v["left"] == true {
+		t.Error(v["stopped"], v["left"])
+	}
+	if d := m.secret(); len(d["key"])+len(d["access"]) != 0 {
+		t.Error("keys are left:", d)
 	}
 }
 

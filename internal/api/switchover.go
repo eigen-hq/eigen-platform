@@ -753,19 +753,26 @@ func (s *Server) stopSwitchover(w http.ResponseWriter, r *http.Request, c *Calle
 	return s.getSwitchover(w, r, c)
 }
 
+// leaveFor is how long the old provider has to take the cell's access away.
+var leaveFor = time.Minute
+
 // endSwitch stops the mover, takes the cell's access at the old provider
 // away and forgets every key of the move.
 func (s *Server) endSwitch(ctx context.Context, v *switchRun, stopped bool) error {
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	defer cancel()
 	left, raw := true, ""
 	if a, err := s.access(ctx); err == nil {
-		if err := s.provider().Leave(ctx, a); err != nil {
+		// The move ends here also when nobody answers there.
+		there, cancel := context.WithTimeout(ctx, leaveFor)
+		err := s.provider().Leave(there, a, v.Stage != switchConnect && v.Stage != switchLook)
+		cancel()
+		if err != nil {
 			// The admin removes it by hand: the page says where. Nothing
 			// here knows the key any more either way.
 			left, raw = false, err.Error()
 		}
 	}
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
 	if err := s.patchConfig(ctx, cell.Switchover, map[string]any{cell.SwitchoverRuns: nil, cell.SwitchoverRoom: nil}); err != nil {
 		return err
 	}

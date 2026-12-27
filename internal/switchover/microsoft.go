@@ -513,12 +513,17 @@ func aliases(primary string, proxies []string) []string {
 	return slices.Sorted(maps.Keys(set))
 }
 
-// microsoftLeave removes the registration the cell made.
-func (c *Client) microsoftLeave(ctx context.Context, a *Access) error {
+// microsoftLeave removes the registration the cell made. A fresh one it waits
+// for; one that has worked and is not known any more, somebody removed there.
+func (c *Client) microsoftLeave(ctx context.Context, a *Access, worked bool) error {
 	if a.ObjectID == "" {
 		return nil
 	}
-	t, err := c.graphToken(ctx, a)
+	as := *a
+	if worked {
+		as.ObjectID = ""
+	}
+	t, err := c.graphToken(ctx, &as)
 	if err == nil {
 		err = c.call(ctx, http.MethodDelete, graph+"/applications/"+a.ObjectID, t, nil, nil)
 	}
