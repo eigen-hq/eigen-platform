@@ -209,8 +209,12 @@ func TestSupportAccess(t *testing.T) {
 	if field(g, "open") != true || field(g, "level") != "look" {
 		t.Fatalf("let in: %v", g)
 	}
-	if inv, _ := field(g, "invite").(string); !strings.HasPrefix(inv, "an invite went to e2e-support@example.org") {
-		t.Errorf("the grant's invite: %q", inv)
+	invited := "an invite went to e2e-support@example.org"
+	if field(admin.do(t, http.MethodGet, "/v0/mail", nil, http.StatusOK), "configured") != true {
+		invited = "no invite went out: the cell sends no mail"
+	}
+	if inv, _ := field(g, "invite").(string); !strings.HasPrefix(inv, invited) {
+		t.Errorf("the grant's invite: %q, want %q", inv, invited)
 	}
 	support.do(t, http.MethodGet, "/v0/apps", nil, http.StatusOK)
 	support.do(t, http.MethodGet, "/v0/users", nil, http.StatusForbidden)

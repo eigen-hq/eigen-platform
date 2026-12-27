@@ -22,15 +22,6 @@ func TestGuideAnswers(t *testing.T) {
 	admin := tc.adminAPI(t)
 	mcp := "https://mcp." + tc.cfg.Domain + "/mcp"
 
-	var section any
-	for _, e := range admin.do(t, http.MethodGet, "/v0/context?q=guide+assistant", nil, http.StatusOK).([]any) {
-		if field(e, "kind") == "guide" && field(e, "externalId") == "assistant" {
-			section = admin.do(t, http.MethodGet, "/v0/context/"+field(e, "id").(string), nil, http.StatusOK)
-		}
-	}
-	if body, _ := field(section, "body").(string); field(section, "owner") != "platform" || field(section, "mine") != false || !strings.Contains(body, "claude mcp add --transport http cell "+mcp) {
-		t.Fatalf("the guide's section on assistants: %v", section)
-	}
 	// The entry of each page, by its file name, found by its title's words.
 	titles := map[string]string{"assistant": "connect+assistant", "people": "add+person", "restore": "restore+data", "machines": "add+machine"}
 	entry := func(slug string) string {
@@ -42,9 +33,11 @@ func TestGuideAnswers(t *testing.T) {
 		t.Fatalf("no guide section %s in the index", slug)
 		return ""
 	}
-	if field(admin.do(t, http.MethodGet, "/v0/models", nil, http.StatusOK), "configured") != true {
-		t.Skip("the cell has no model provider: its agents take no task")
+	section := admin.do(t, http.MethodGet, "/v0/context/"+entry("assistant"), nil, http.StatusOK)
+	if body, _ := field(section, "body").(string); field(section, "owner") != "platform" || field(section, "mine") != false || !strings.Contains(body, "claude mcp add --transport http cell "+mcp) {
+		t.Fatalf("the guide's section on assistants: %v", section)
 	}
+	needsModel(t, admin)
 	notInWorld(t, "a model answers there what it was told to")
 
 	asks := []struct {

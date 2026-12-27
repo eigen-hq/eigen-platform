@@ -6,26 +6,26 @@ on:
   schedule:
     - cron: '37 1 * * *'
   workflow_dispatch:
+    inputs:
+      which:
+        description: 'Only these tests of test/e2e, on one machine, such as ^TestTokenExchange$; empty: everything'
 permissions:
   contents: read
 concurrency:
-  group: nightly-${{ github.ref }}
+  group: nightly-${{ github.ref }}-${{ inputs.which }}
 env:
   GOFLAGS: -buildvcs=false
 jobs:
-  # What the platform's own parts do together, on real machines side by side.
+  # What the platform's own parts do together, on real machines side by side: a third of the tests each.
   parts:
-    name: parts ${{ matrix.name }}
+    name: parts ${{ matrix.which }}
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     permissions: { contents: read, packages: write }
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: 1, tests: -run, which: '^(TestAdaptedApp|TestAgent.*|TestAPI.*|TestChangeApproval|TestAccessGroups|TestReferenceApps|TestOwnAssistant|TestBackup.*|TestKeepBackup|Test.*Block|TestDatabaseOutside|TestBoundary|TestCell.*|TestBootstrapIdempotent|TestWikiInKnowledge|TestConsoleLogin|TestRestoreAsCopy)$' }
-          - { name: 2, tests: -run, which: '^(TestDeploy.*|TestTokenExchange|TestExportEverything|TestGuideAnswers|TestSingleSignOn|TestRemoveAndRestore|TestSupportAccess|TestKnowledge.*|TestCapabilityMap|TestLeaveOnDate|TestMachines|TestMailboxes|TestMalware.*|TestMCPGateway|TestModel.*)$' }
-          - { name: 3, tests: -skip, which: '^(TestAdaptedApp|TestAgent.*|TestAPI.*|TestChangeApproval|TestAccessGroups|TestReferenceApps|TestOwnAssistant|TestBackup.*|TestKeepBackup|Test.*Block|TestDatabaseOutside|TestBoundary|TestCell.*|TestBootstrapIdempotent|TestWikiInKnowledge|TestConsoleLogin|TestRestoreAsCopy|TestDeploy.*|TestTokenExchange|TestExportEverything|TestGuideAnswers|TestSingleSignOn|TestRemoveAndRestore|TestSupportAccess|TestKnowledge.*|TestCapabilityMap|TestLeaveOnDate|TestMachines|TestMailboxes|TestMalware.*|TestMCPGateway|TestModel.*)$' }
+        which: ${{ inputs.which && fromJSON(format('[{0}]', toJSON(inputs.which))) || fromJSON('["1", "2", "3"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -41,13 +41,13 @@ jobs:
       - name: The tests
         env:
           IMAGE: ${{ steps.machine.outputs.image }}
-          TESTS: ${{ matrix.tests }}
           WHICH: ${{ matrix.which }}
-        run: sudo CELL_TEST_MACHINE=throwaway PATH="/usr/local/go/bin:$PATH" GOFLAGS="$GOFLAGS" GOMODCACHE="$HOME/go/pkg/mod" GOCACHE="$HOME/.cache/go-build" test/parts.sh "$IMAGE" "$TESTS" "$WHICH"
+        run: sudo CELL_TEST_MACHINE=throwaway PATH="/usr/local/go/bin:$PATH" GOFLAGS="$GOFLAGS" GOMODCACHE="$HOME/go/pkg/mod" GOCACHE="$HOME/.cache/go-build" test/parts.sh "$IMAGE" "$WHICH"
       - name: The installer's log
         if: failure()
         run: sudo tail -n 200 /var/log/cell-install.log || true
   pages:
+    if: ${{ !inputs.which }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -59,6 +59,7 @@ jobs:
       - run: make steady
         if: always()
   speed:
+    if: ${{ !inputs.which }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

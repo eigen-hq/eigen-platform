@@ -47,6 +47,13 @@ type apiClient struct {
 		client, token string
 		at            time.Time
 	}
+
+	// phone is the second factor the account set up on its way in, and the
+	// half minute whose code it used last: each counts once.
+	phone struct {
+		secret string
+		used   int64
+	}
 }
 
 // adminAPI signs in as an admin of the cell: a machine account of its own

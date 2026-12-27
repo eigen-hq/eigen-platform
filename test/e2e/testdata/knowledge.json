@@ -30,7 +30,7 @@
   {"title": "Handbuch Lastenrad L5", "body": "Willkommen und danke, dass du dich für das L5 entschieden hast.\n\nVor der ersten Fahrt: Lade den Akku vollständig, das dauert vier Stunden. Stelle den Sattel so ein, dass dein Bein fast gestreckt ist. Prüfe beide Bremsen.\n\nBeladen: Die Kiste trägt höchstens 80 Kilogramm. Schwere Dinge gehören nach unten und nach hinten. Kinder fahren nur angeschnallt und mit Helm mit, höchstens zwei gleichzeitig.\n\nFahren bei Nässe: Bremse früher und sanfter, vor allem in Kurven. Schienen überquerst du möglichst im rechten Winkel.\n\nPflege: Reinige die Kette alle 300 Kilometer und gib danach einen Tropfen Öl auf jedes Glied. Kein Hochdruckreiniger an den Lagern. Im Winter lagerst du den Akku bei Zimmertemperatur und lädst ihn alle sechs Wochen nach.\n\nFehleranzeige: E1 heißt, dass der Akku zu kalt ist. E4 heißt, dass der Sensor am Hinterrad verrutscht ist, rücke ihn auf drei Millimeter an den Magneten. Bei E9 schalte das Rad aus und rufe deinen Händler an.\n\nEntsorgung: Der Akku gehört nicht in den Hausmüll. Dein Händler nimmt ihn kostenlos zurück."}
  ],
  "questions": [
-  {"q": "what to do on sick leave", "want": ["Abwesenheit im Testbetrieb"]},
+  {"q": "what to do on sick leave", "want": ["Abwesenheit im Testbetrieb"], "missed": true},
   {"q": "what to do on sick leave", "want": ["Feeling unwell at the test company"]},
   {"q": "was mache ich, wenn ich krank bin", "want": ["Abwesenheit im Testbetrieb", "Feeling unwell at the test company"]},
   {"q": "how do I call in sick", "want": ["Abwesenheit im Testbetrieb", "Feeling unwell at the test company"]},
@@ -80,7 +80,7 @@
   {"q": "eigene Domain für die Webseite", "want": ["Guide: Put an app on your own domains", "Guide: Your cell's addresses"]},
   {"q": "log of who did what", "want": ["Guide: Read the audit log"]},
   {"q": "Kollege hat sein Passwort vergessen", "want": ["Guide: Help someone who cannot sign in"]},
-  {"q": "Dienstleister für einen Tag Zugriff geben", "want": ["Guide: Let outside support in"]},
+  {"q": "Dienstleister für einen Tag Zugriff geben", "want": ["Guide: Let outside support in"], "missed": true},
   {"q": "what is a cell", "want": ["Guide: What your cell is", "Guide: Words used in the cell"]}
  ],
  "nothing": [

@@ -20,6 +20,7 @@ type forge struct {
 	t           *testing.T
 	base, token string
 	dir         string
+	env         []string // what Git runs with
 }
 
 const forgeUser = "e2e-git"
@@ -27,7 +28,15 @@ const forgeUser = "e2e-git"
 // newForge makes a user of its own with a token and the project's repository.
 func newForge(t *testing.T, r *deployRun) *forge {
 	r.admin.installed(t, "forgejo", 15*time.Minute)
-	f := &forge{t: t, dir: t.TempDir(), base: field(r.admin.do(t, http.MethodGet, "/v0/apps/forgejo", nil, http.StatusOK), "url").(string)}
+	f := &forge{t: t, dir: t.TempDir(), base: field(r.admin.do(t, http.MethodGet, "/v0/apps/forgejo", nil, http.StatusOK), "url").(string),
+		env: append(os.Environ(), "GIT_TERMINAL_PROMPT=0")}
+	if len(r.tc.ca) > 0 { // a cell that signs its own certificates
+		ca := filepath.Join(t.TempDir(), "ca.crt")
+		if err := os.WriteFile(ca, r.tc.ca, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		f.env = append(f.env, "GIT_SSL_CAINFO="+ca)
+	}
 	f.cli("user", "delete", "--username", forgeUser, "--purge")
 	out := f.cli("user", "create", "--username", forgeUser, "--random-password", "--email", "e2e-git@example.com", "--must-change-password=false")
 	if !strings.Contains(out, "created") {
@@ -72,7 +81,7 @@ func (f *forge) git(in string, args ...string) {
 	f.t.Helper()
 	cmd := exec.Command("git", append([]string{"-C", filepath.Join(f.dir, in), "-c", "user.name=e2e", "-c", "user.email=e2e@example.com",
 		"-c", "http.extraHeader=Authorization: token " + f.token}, args...)...)
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	cmd.Env = f.env
 	if out, err := cmd.CombinedOutput(); err != nil {
 		f.t.Fatalf("git %s: %v\n%s", args[0], err, out)
 	}
@@ -133,8 +142,9 @@ func TestAdaptedApp(t *testing.T) {
 	f.git("copy", "init", "-q", "-b", "main")
 	f.git("copy", "remote", "add", "origin", changed+".git")
 	waitFor(t, 2*time.Minute, func() error { // Forgejo copies in the background
-		out, err := exec.Command("git", "-c", "http.extraHeader=Authorization: token "+f.token, "ls-remote", changed+".git", "refs/heads/main").Output()
-		if err != nil || len(out) == 0 {
+		cmd := exec.Command("git", "-c", "http.extraHeader=Authorization: token "+f.token, "ls-remote", changed+".git", "refs/heads/main")
+		cmd.Env = f.env
+		if out, err := cmd.Output(); err != nil || len(out) == 0 {
 			return fmt.Errorf("the copy is not there yet: %v", err)
 		}
 		return nil

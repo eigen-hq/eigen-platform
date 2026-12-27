@@ -140,8 +140,9 @@ http.server.ThreadingHTTPServer(("", 8080), H).serve_forever()
 
 // Failover between providers (E-280): a provider that fails twice in a row
 // pauses for a minute while the next one answers, then serves again. A fake
-// provider goes first; the cell's own provider is the next. A call for fast
-// gets its fast model, and its usual one once it has none (E-485).
+// provider goes first; the cell's own provider is the next, or a second fake
+// where it has none. A call for fast gets its fast model, and its usual one once
+// it has none (E-485).
 func TestModelFailover(t *testing.T) {
 	tc := newTestCell(t)
 	ctx := context.Background()
@@ -193,20 +194,24 @@ func TestModelFailover(t *testing.T) {
 	for _, p := range field(before, "providers").([]any) {
 		order = append(order, field(p, "name").(string))
 	}
-	if len(order) == 0 {
-		t.Fatal("the cell has no provider to fail over to")
-	}
 	fake := map[string]any{"name": "fake", "provider": "openai",
 		"baseUrl": "http://fake." + ns + ".svc.cluster.local/v1", "model": "fake-1", "fast": "fake-2", "apiKey": "e2e-not-a-key"}
+	remove := func(name string) {
+		if code, body := admin.call(t, http.MethodDelete, "/v0/models/providers/"+name, nil); code/100 != 2 {
+			t.Errorf("remove the provider %s: %d %v", name, code, body)
+		}
+	}
+	if len(order) == 0 {
+		next := map[string]any{"name": "next", "provider": "openai", "baseUrl": fake["baseUrl"], "model": "fake-2", "apiKey": fake["apiKey"]}
+		admin.do(t, http.MethodPut, "/v0/models", next, http.StatusOK)
+		t.Cleanup(func() { remove("next") })
+		order = []string{"next"}
+	}
 	if offer := admin.do(t, http.MethodPost, "/v0/models/offered", fake, http.StatusOK); len(field(offer, "models").([]any)) != 2 {
 		t.Errorf("the provider's list: %v", offer)
 	}
 	admin.do(t, http.MethodPut, "/v0/models", fake, http.StatusOK)
-	t.Cleanup(func() {
-		if code, body := admin.call(t, http.MethodDelete, "/v0/models/providers/fake", nil); code/100 != 2 {
-			t.Errorf("remove the fake provider: %d %v", code, body)
-		}
-	})
+	t.Cleanup(func() { remove("fake") })
 	admin.do(t, http.MethodPut, "/v0/models/routing", map[string]any{"order": append([]string{"fake"}, order...),
 		"tokensPerHour": field(before, "tokensPerHour"), "longContext": field(before, "longContext")}, http.StatusOK)
 
