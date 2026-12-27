@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { env, signIn, watchErrors } from "./helpers";
+import { answers, env, made, signIn, watchErrors } from "./helpers";
 
 // The apps of the cell and one app on its own page. Which apps the local
 // cell runs differs, so the test opens whichever comes first.
@@ -59,4 +59,18 @@ test("the deploy box needs a link, files or a Compose file", async ({ page, base
   await sheet.getByLabel("Its text").fill("services:\n  wiki:\n    image: ghcr.io/requarks/wiki:2.5\n");
   await expect(submit).toBeEnabled();
   expect(errors).toEqual([]);
+});
+
+test("the last seven days are read again after they could not be", async ({ page }) => {
+  let away = true;
+  await answers(page, {
+    "GET /v0/apps": [made.apps.find((a) => a.name === "bookstack")!],
+    "GET /v0/apps/bookstack/usage": () => (away ? undefined : { step: 3600, points: [] }),
+  });
+  await signIn(page, env("CONSOLE_ADMIN_USER"), env("CONSOLE_ADMIN_PASSWORD"), "/apps");
+  const missed = page.locator("p.missed").filter({ hasText: "the last seven days" });
+  await expect(missed).toBeVisible();
+  away = false;
+  await missed.getByRole("button", { name: "Try again" }).click();
+  await expect(missed).toHaveCount(0, { timeout: 5000 });
 });
