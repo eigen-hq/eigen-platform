@@ -1,6 +1,7 @@
 package v1alpha1
 
 import (
+	"cmp"
 	"net/netip"
 	"reflect"
 	"slices"
@@ -15,8 +16,9 @@ import (
 // places and the company network hold, since both stay as they are: every
 // visitor and destination stands for one case of being in each place or
 // not, at each edge of an address the rules name, as each person the rules
-// name and in each set of the groups they name. Where the cases grow past
-// counting, a person decides.
+// name and in each set of the groups they name. Cases that every condition
+// answers the same get the same decision, so one of them stands for all
+// (alike). Where the cases grow past counting, a person decides.
 func (s *AppSpec) RulesNarrow(next *AppSpec) bool {
 	if reflect.DeepEqual(s.Rules, next.Rules) {
 		return true
@@ -27,6 +29,7 @@ func (s *AppSpec) RulesNarrow(next *AppSpec) bool {
 		}
 	}
 	both := slices.Concat(s.Rules, next.Rules)
+	all := conditions(both)
 	var places, groups, people, countries []string
 	var addrs []netip.Addr
 	paths, ports := []string{"/"}, map[string]bool{}
@@ -41,15 +44,15 @@ func (s *AppSpec) RulesNarrow(next *AppSpec) bool {
 		if r.Port != "" {
 			ports[r.Port] = true
 		}
-		for _, m := range slices.Concat(r.When, r.Except) {
-			places, groups, people = union(places, m.Places), union(groups, m.Groups), union(people, m.People)
-			countries = union(countries, m.Countries)
-			outPorts = append(outPorts, m.Ports...)
-			for _, p := range prefixesOf(m.Addresses) {
-				addrs = append(addrs, p.Addr())
-				if last := netipLast(p); last.Next().IsValid() {
-					addrs = append(addrs, last.Next())
-				}
+	}
+	for _, m := range all {
+		places, groups, people = union(places, m.Places), union(groups, m.Groups), union(people, m.People)
+		countries = union(countries, m.Countries)
+		outPorts = append(outPorts, m.Ports...)
+		for _, p := range prefixesOf(m.Addresses) {
+			addrs = append(addrs, p.Addr())
+			if last := netipLast(p); last.Next().IsValid() {
+				addrs = append(addrs, last.Next())
 			}
 		}
 	}
@@ -62,15 +65,43 @@ func (s *AppSpec) RulesNarrow(next *AppSpec) bool {
 	if len(vars)+len(groups) > 10 || len(addrs) > 64 || len(countries) > 6 {
 		return false
 	}
-	ins := make([]map[string]bool, 0, 1<<len(vars))
+	env := &RuleEnv{}
+	addrs = alike(addrs, func(a netip.Addr) string {
+		return answers(all, func(m Match) bool { return within(a, prefixesOf(m.Addresses)) })
+	})
+	slices.SortFunc(outPorts, func(a, b RulePort) int {
+		return cmp.Or(cmp.Compare(a.Port, b.Port), cmp.Compare(a.Protocol, b.Protocol))
+	})
+	outPorts = slices.Compact(outPorts)
+	where := func(ms []Match) func(Visitor) string {
+		return func(v Visitor) string {
+			return answers(ms, func(m Match) bool { return m.whereHolds(env, v) }, v.inNetwork(env))
+		}
+	}
+	who := func(ms []Match) func(Visitor) string {
+		return func(v Visitor) string {
+			return answers(ms, func(m Match) bool { return m.whoHolds(v) }, v.Person != "", s.inAccess(v), next.inAccess(v))
+		}
+	}
+	var wheres []Visitor
 	for mask := 0; mask < 1<<len(vars); mask++ {
 		in := map[string]bool{}
 		for i, v := range vars {
 			in[v] = mask&(1<<i) != 0
 		}
-		ins = append(ins, in)
+		for _, a := range addrs {
+			for _, c := range countries {
+				wheres = append(wheres, Visitor{Addr: a, Country: c, in: in})
+			}
+			for _, port := range outPorts {
+				d := Destination{Addr: a, Port: port.Port, Protocol: port.Protocol, in: in}
+				if next.EvalOut(env, d).Allow && !s.EvalOut(env, d).Allow {
+					return false
+				}
+			}
+		}
 	}
-	who := []Visitor{{}}
+	whos := []Visitor{{}}
 	for mask := 0; mask < 1<<len(groups); mask++ {
 		var gs []string
 		for i, g := range groups {
@@ -79,34 +110,42 @@ func (s *AppSpec) RulesNarrow(next *AppSpec) bool {
 			}
 		}
 		for _, p := range append(slices.Clone(people), "someone-else") {
-			who = append(who, Visitor{Person: p, Groups: gs})
+			whos = append(whos, Visitor{Person: p, Groups: gs})
 		}
 	}
-	env := &RuleEnv{}
-	for _, in := range ins {
-		for _, a := range addrs {
-			for _, w := range who {
-				for _, c := range countries {
-					v := w
-					v.Addr, v.in, v.Country = a, in, c
-					for _, p := range paths {
-						if !atMost(next.EvalIn(env, v, p, ""), s.EvalIn(env, v, p, "")) {
-							return false
-						}
-					}
-					for p := range ports {
-						if !atMost(next.EvalIn(env, v, "", p), s.EvalIn(env, v, "", p)) {
-							return false
-						}
-					}
-				}
-			}
-			for _, port := range outPorts {
-				d := Destination{Addr: a, Port: port.Port, Protocol: port.Protocol, in: in}
-				if next.EvalOut(env, d).Allow && !s.EvalOut(env, d).Allow {
+	wheres, whos = alike(wheres, where(all)), alike(whos, who(all))
+	// narrower compares what stands in front of a path or a port.
+	narrower := func(path, port string) bool {
+		ms := conditions(slices.Concat(s.inRules(path, port), next.inRules(path, port)))
+		for _, w := range alike(whos, who(ms)) {
+			for _, v := range alike(wheres, where(ms)) {
+				v.Person, v.Groups = w.Person, w.Groups
+				if !atMost(next.EvalIn(env, v, path, port), s.EvalIn(env, v, path, port)) {
 					return false
 				}
 			}
+			// The mesh's devices and the cell's own skip where the rules ask
+			// on the web, so they are compared apart.
+			if port != "" {
+				continue
+			}
+			for _, v := range []Visitor{{Mesh: true}, {Cell: true}} {
+				v.Person, v.Groups = w.Person, w.Groups
+				if !atMost(next.EvalIn(env, v, path, ""), s.EvalIn(env, v, path, "")) {
+					return false
+				}
+			}
+		}
+		return true
+	}
+	for _, p := range union(paths, nil) {
+		if !narrower(p, "") {
+			return false
+		}
+	}
+	for p := range ports {
+		if !narrower("", p) || next.EvalIn(env, Visitor{Mesh: true}, "", p).Allow && !s.EvalIn(env, Visitor{Mesh: true}, "", p).Allow {
+			return false
 		}
 	}
 	// Each name a rule says, on each port: what the relay lets through.
@@ -119,26 +158,49 @@ func (s *AppSpec) RulesNarrow(next *AppSpec) bool {
 			}
 		}
 	}
-	// The mesh's devices and the cell's own skip where the rules ask on the
-	// web, so they are compared apart, as each person and set of groups.
-	for _, w := range who {
-		for _, own := range []Visitor{{Mesh: true}, {Cell: true}} {
-			v := w
-			v.Mesh, v.Cell = own.Mesh, own.Cell
-			for _, p := range paths {
-				if !atMost(next.EvalIn(env, v, p, ""), s.EvalIn(env, v, p, "")) {
-					return false
-				}
-			}
-		}
-	}
-	for p := range ports {
-		if next.EvalIn(env, Visitor{Mesh: true}, "", p).Allow && !s.EvalIn(env, Visitor{Mesh: true}, "", p).Allow {
-			return false
-		}
-	}
 	app := Destination{App: true, Port: 443}
 	return !next.EvalOut(env, app).Allow || s.EvalOut(env, app).Allow
+}
+
+// conditions are the matches of rules, exceptions included.
+func conditions(rules []Rule) []Match {
+	var out []Match
+	for _, r := range rules {
+		out = append(slices.Concat(out, r.When), r.Except...)
+	}
+	return out
+}
+
+// answers says which of the matches hold, and more, as a key.
+func answers(ms []Match, holds func(Match) bool, more ...bool) string {
+	key := make([]byte, 0, len(ms)+len(more))
+	add := func(yes bool) {
+		if yes {
+			key = append(key, '1')
+		} else {
+			key = append(key, '0')
+		}
+	}
+	for _, m := range ms {
+		add(holds(m))
+	}
+	for _, yes := range more {
+		add(yes)
+	}
+	return string(key)
+}
+
+// alike keeps the first of the cases with the same key.
+func alike[T any](cases []T, key func(T) string) []T {
+	var out []T
+	seen := map[string]bool{}
+	for _, c := range cases {
+		if k := key(c); !seen[k] {
+			seen[k] = true
+			out = append(out, c)
+		}
+	}
+	return out
 }
 
 // atMost tells whether decision a lets in no more than b.

@@ -60,6 +60,8 @@ import (
 type fakeIdentity struct {
 	away     error    // what an identity that is away answers
 	replaced []string // passwords ended by replacePassword
+	// listed and asked count the reads of everyone and of one account.
+	listed, asked int
 	// ended are those whose sessions ended, signedOut whose assistants did.
 	ended, signedOut []string
 	// stays are when each person's sign-ins began that last (E-1141).
@@ -130,11 +132,25 @@ func (f *fakeIdentity) KnowPerson(_ context.Context, id string) error {
 func (f *fakeIdentity) ListUsers(context.Context) ([]keycloak.User, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.listed++
 	var out []keycloak.User
 	for _, u := range f.users {
 		out = append(out, u)
 	}
 	return out, nil
+}
+
+func (f *fakeIdentity) Account(_ context.Context, id string) (*keycloak.User, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.asked++
+	for _, u := range f.users {
+		if u.UID == id && id != "" {
+			u.Superuser, u.LastLogin = false, nil // which the real one leaves out
+			return &u, nil
+		}
+	}
+	return nil, nil
 }
 
 func (f *fakeIdentity) CreateUser(_ context.Context, u keycloak.User, _ string) (keycloak.User, error) {

@@ -249,6 +249,7 @@
     color: var(--mute);
     line-height: 1.35;
     text-wrap: balance;
+    overflow-wrap: anywhere;
   }
   .num {
     font-weight: 600;

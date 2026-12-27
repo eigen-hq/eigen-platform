@@ -2,7 +2,7 @@
 // the people they paste, and the scene that comes next.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { because, goesOn, guests, listed, missing, sceneOf, spoken, unasked, understood, type PlanApp } from "../src/lib/onboard.ts";
+import { atDoor, because, goesOn, guests, listed, missing, sceneOf, spoken, unasked, understood, type PlanApp } from "../src/lib/onboard.ts";
 import { WORDS, type Step } from "../src/lib/setup.ts";
 import { cell } from "../mock/data.ts";
 import { needs, planOf } from "../mock/plan.ts";
@@ -47,6 +47,8 @@ test("people come as they are pasted, each once and with a name of their own", (
   const got = guests('"Jonas Keller" <jonas@mueller-bau.de>, Anna Weber <anna@mueller-bau.de>\nJonas Braun\njonas@mueller-bau.de\n\nlea@mueller-bau.de tom@mueller-bau.de', users);
   assert.deepEqual(got.map((g) => [g.username, g.here]), [["jonas", false], ["anna", true], ["jonas.braun", false], ["lea", false], ["tom", false]]);
   assert.equal(got[0]!.name, "Jonas Keller");
+  // Named twice, with the address and without, somebody who is here is still one person.
+  assert.deepEqual(guests("Anna Weber <anna@mueller-bau.de>\nAnna Weber", users).map((g) => [g.username, g.here]), [["anna", true]]);
 });
 
 test("the mock reads a sentence by the API's rule and plans the fewest apps", () => {
@@ -70,4 +72,10 @@ test("asking some people in keeps whom else somebody named", () => {
   const text = "Jana Mueller <jana@example.com>, Lea Brandt";
   assert.equal(unasked(text, users, [{ name: "Tom Berg", email: "tom@example.com", username: "tom", here: true }]), "Jana Mueller <jana@example.com>\nLea Brandt");
   assert.equal(unasked(text, users, guests(text, users)), "");
+});
+
+test("someone whose invite failed stands at the door once", () => {
+  const [jonas, lea] = guests("Jonas Keller <jonas@example.com>\nLea Brandt", []);
+  // No account came of it, so the text still names Jonas.
+  assert.deepEqual(atDoor([{ ...jonas!, name: "Jonas Keller" }], [jonas!, lea!]).map((g) => g.username), ["jonas", "lea"]);
 });

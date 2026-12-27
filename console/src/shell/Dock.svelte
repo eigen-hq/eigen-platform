@@ -123,6 +123,7 @@
   });
   const noticed = $derived(learning.waiting.length > 0 && !said);
 
+  let face = $state<HTMLElement>();
   async function toggle() {
     moment.clear();
     list = false;
@@ -137,6 +138,11 @@
     if (open && !matchMedia("(pointer: coarse)").matches) {
       await tick();
       talk?.focus();
+    }
+    // Beside the page the face is gone while they talk: only now can it take the keyboard back.
+    if (!open) {
+      await tick();
+      if (document.activeElement === document.body) face?.focus({ preventScroll: true });
     }
   }
   function fresh() {
@@ -178,7 +184,7 @@
   const SUGGEST = $derived(admin ? ["Is everything running?", "Something is wrong with the mail", "We need a tool for invoices", "Someone new starts on Monday"] : ["Something does not work", "I need a tool for invoices", "I clicked on a strange link", "My computer is gone"]);
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && open && (open = false)} />
+<svelte:window onkeydown={(e) => e.key === "Escape" && open && toggle()} />
 
 {#snippet first()}
   {#if idea}
@@ -249,7 +255,7 @@
       {/if}
     </span>
     {#if !open && !moment.now?.say}<span class="tip" aria-hidden="true">{noticed ? "I noticed something" : "Ask me"}</span>{/if}
-    <button class="me" aria-label={open ? "Close the conversation" : noticed ? "The agent noticed something" : "Ask the agent"} aria-expanded={open} onclick={toggle}>
+    <button class="me" bind:this={face} aria-label={open ? "Close the conversation" : noticed ? "The agent noticed something" : "Ask the agent"} aria-expanded={open} onclick={toggle}>
       <Mascot {mood} hover={open ? undefined : "hello"} size={32} />
     </button>
   </div>

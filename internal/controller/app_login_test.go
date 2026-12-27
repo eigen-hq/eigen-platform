@@ -176,10 +176,19 @@ func TestReachChangesUnderPeople(t *testing.T) {
 		}
 		return wait
 	}
+	// Closely while the login starts and things settle, then in steps of ten seconds.
+	later := func(waited time.Duration) time.Duration {
+		step := time.Second
+		if waited >= 20*time.Second {
+			step = 10 * time.Second
+		}
+		now = now.Add(step)
+		return waited + step
+	}
 	for i, reach := range []string{cellv1.AppReachAnyone, cellv1.AppReachSignedIn, cellv1.AppReachNetwork, cellv1.AppReachAnyone, cellv1.AppReachSignedIn} {
 		app.Spec.Access.Reach = reach
 		waited := time.Duration(0)
-		for ; pass() != ""; now, waited = now.Add(time.Second), waited+time.Second {
+		for ; pass() != ""; waited = later(waited) {
 			if waited > 2*frontWithin {
 				t.Fatalf("%s: never there", reach)
 			}
@@ -204,8 +213,8 @@ func TestReachChangesUnderPeople(t *testing.T) {
 			t.Errorf("%s: %v", reach, slices.Collect(maps.Keys(broken)))
 		}
 		clear(broken)
-		for range 40 {
-			now = now.Add(time.Second)
+		for since := time.Duration(0); since < 40*time.Second; {
+			since = later(since)
 			if wait := pass(); wait != "" || len(broken) > 0 {
 				t.Fatalf("%s, later: %q %v", reach, wait, slices.Collect(maps.Keys(broken)))
 			}

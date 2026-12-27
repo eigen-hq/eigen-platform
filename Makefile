@@ -12,8 +12,9 @@ export KUBECONFIG := $(CURDIR)/.cell/kubeconfig
 K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
+LINT := $(BIN)/golangci-lint-$(GOLANGCI_LINT_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin steady world smoke stories catalog-test detection edge release mail-image platform-image catalog-malware evals problems
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin steady world smoke stories catalog-test detection edge faults release mail-image platform-image catalog-malware evals problems
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -32,6 +33,12 @@ $(FLUX):
 	@mkdir -p $(BIN)
 	curl -fsSL https://github.com/fluxcd/flux2/releases/download/v$(FLUX_VERSION)/flux_$(FLUX_VERSION)_$(OS)_$(ARCH).tar.gz | tar xz -C $(BIN) flux
 	mv $(BIN)/flux $@
+
+$(LINT):
+	@mkdir -p $(BIN)
+	curl -fsSL https://github.com/golangci/golangci-lint/releases/download/v$(GOLANGCI_LINT_VERSION)/golangci-lint-$(GOLANGCI_LINT_VERSION)-$(OS)-$(ARCH).tar.gz | tar xzO golangci-lint-$(GOLANGCI_LINT_VERSION)-$(OS)-$(ARCH)/golangci-lint > $@.part
+	chmod +x $@.part && mv $@.part $@
+	@ln -sf $(notdir $@) $(BIN)/golangci-lint
 
 tools: $(K3D) $(KUBECTL) $(FLUX) ## Download pinned CLI tools into bin/
 	@ln -sf $(notdir $(K3D)) $(BIN)/k3d
@@ -68,17 +75,20 @@ console-mock: ## Show the console without a cell, on made-up data (http://localh
 console-browser: console
 	cd console && npx playwright install chromium
 
-lint: ## Static analysis (golangci-lint, default linters)
+lint: $(LINT) ## Static analysis (golangci-lint, default linters)
 	golangci-lint run ./...
 
 ENVTEST_ASSETS = KUBEBUILDER_ASSETS="$$(go tool setup-envtest use $(ENVTEST_K8S_VERSION) --bin-dir $(BIN)/envtest -p path)"
 
-check: ## Fast check of what changed: format, vet, lint, unit tests, build (seconds, no cell)
+check: $(LINT) ## Fast check of what changed: format, vet, lint, unit tests, build (seconds, no cell)
 	test/check.sh
 
-test: console lint ## Full suite for a finished feature: lint, unit and envtest suites, console check (10-20 min)
+test: console lint test-go ## Full suite for a finished feature: console check, lint, all Go tests (10 min)
+
+test-go: ## All Go tests, those against a test API server too (5 min with 4 cores)
 	deploy/lib_test.sh
 	go vet ./...
+	go vet -tags 'e2e dr' ./test/e2e/...
 	$(ENVTEST_ASSETS) go test -timeout 20m $$(go list ./... | grep -vE '/internal/(controller|api)$$')
 # These two share one cell per process and mostly wait: split over processes (4 cores: 5 min instead of 14).
 	$(ENVTEST_ASSETS) test/shards.sh ./internal/api 3
@@ -87,6 +97,12 @@ test: console lint ## Full suite for a finished feature: lint, unit and envtest 
 test-pkg: ## One package with envtest: make test-pkg PKG=./internal/controller [RUN=TestName]
 	@[ -n "$(PKG)" ] || { echo "usage: make test-pkg PKG=./internal/controller [RUN=TestName]" >&2; exit 1; }
 	$(ENVTEST_ASSETS) $(if $(RUN),go test -count=1 -timeout 20m -run '$(RUN)' $(PKG),test/shards.sh $(PKG) 6)
+
+# What it changes runs in a sandbox of its own, which takes root.
+faults: ## What the tests of a package are worth: plants small mistakes into its code and looks which tests notice (PKG=./internal/names; ARGS="-sample 500"; Linux, a minute to hours)
+	@[ -n "$(PKG)" ] || { echo 'usage: make faults PKG=./internal/names [ARGS="-sample 500"]' >&2; exit 1; }
+	go build -o $(BIN)/faults ./test/faults
+	$(ENVTEST_ASSETS) $(if $(filter 0,$(shell id -u)),,sudo -E env "PATH=$$PATH") $(BIN)/faults -o $(BIN)/faults.json $(ARGS) $(PKG)
 
 CATALOG_ARCH ?= amd64
 catalog-malware: ## Check every image of the catalog for malicious packages, before a new app or version is merged (Docker, GBs of downloads; CATALOG_ARCH=arm64)
@@ -131,8 +147,8 @@ world: tools ## A whole cell on this computer, up in 2 min and kept until Ctrl-C
 smoke: tools console/node_modules ## Does it work at all: a new cell, its first day, every page of the console (2 min; 40 s in make world)
 	$(call STORIES,--project smoke)
 
-stories: tools console/node_modules ## The stories of docs/stories.md in a real browser, in a whole cell (RUN=B1 tells one, with a trace; KEYS=1 without a mouse)
-	KEYS=$(KEYS) $(call STORIES,--project stories $(if $(RUN),--grep "$(RUN)"))
+stories: tools console/node_modules ## The smoke test and the stories of docs/stories.md in a real browser, in a whole cell (10 min; RUN=B1 tells one, with a trace; KEYS=1 without a mouse)
+	KEYS=$(KEYS) $(call STORIES,--project stories $(if $(RUN),--grep "$(RUN)",--project smoke))
 
 problems: tools console/node_modules ## How well a problem of docs/problems.md is solved: makes its situation and waits for a test person, a "READY" line says what to give them (RUN=P5; docs/testing.md)
 	@test -n "$(RUN)" || { echo "Which one? make problems RUN=P5"; exit 1; }
@@ -145,8 +161,8 @@ catalog-test: tools console/node_modules ## Do the catalog's apps keep what peop
 e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName runs one
 	go test -tags e2e -count=1 -timeout 90m -run '$(RUN)' ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status
 
-e2e-world: tools ## Those of the end-to-end tests that need no server, in a whole cell on this computer (RUN=TestMCPGateway; docs/testing.md)
-	go run ./test/world/run go test -tags e2e -count=1 -timeout 30m -v -run '^($(or $(RUN),$(error RUN=TestName is missing)))$$' ./test/e2e
+e2e-world: tools ## The end-to-end tests that need no server, in a whole cell on this computer (RUN=TestMCPGateway takes one; docs/testing.md)
+	go run ./test/world/run go test -tags e2e -count=1 -timeout 150m -v $(if $(RUN),-run '^($(RUN))$$') ./test/e2e
 
 demo: cell-up ## Target demo on the local cell, step by step (docs/status.md)
 	test/demo.sh

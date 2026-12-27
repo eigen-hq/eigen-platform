@@ -33,7 +33,7 @@ export const code = (line: string) =>
   CODES.map((c) => c.exec(line)?.[0]).find(Boolean) ?? line.match(/(?<![\w./@-])[a-z]+(?:[A-Z][a-z]+)+(?![\w./@-])/g)?.find((w) => !NAMES.test(w)) ?? "";
 
 const root = new URL("../../", import.meta.url).pathname;
-const escape = (s: string) => s.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
+const escape = (s: string) => s.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
 /** Every English sentence of ours that has its German: the console's (i18n/de) and the platform's (internal/say/de). */
 const ours = globSync(["console/i18n/de/**/*.txt", "internal/say/de/**/*.txt"], { cwd: root }).flatMap((file) => {
   const said = readFileSync(root + file, "utf8").split("\n");
@@ -42,7 +42,8 @@ const ours = globSync(["console/i18n/de/**/*.txt", "internal/say/de/**/*.txt"], 
     if (!english || /^( |\/\/)/.test(english) || !german?.startsWith("  ") || /^\s*[?=]?\s*$/.test(german) || german.trim() === english) return [];
     // What fills its gaps can be anything; what is left has to be enough to know it by.
     const fixed = english.split(/\{[^}]*\}/);
-    return Math.max(...fixed.map((f) => f.trim().length)) < 12 ? [] : [new RegExp(fixed.map(escape).join(".*?"))];
+    // It stands by itself: "Name and address" is no beginning of a sentence an app says.
+    return Math.max(...fixed.map((f) => f.trim().length)) < 12 ? [] : [new RegExp(`(?<!\\p{L} ?)${fixed.map(escape).join(".*?")}(?! ?\\p{Ll})`, "u")];
   });
 });
 

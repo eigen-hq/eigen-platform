@@ -253,9 +253,43 @@ func anubisObjects(app *cellv1.App, svc string) []client.Object {
 	}
 }
 
-// edgeKinds are the kinds of an app's edge objects, which go once the
-// app no longer has them.
-var edgeKinds = []client.ObjectList{&networkingv1.IngressList{}, &appsv1.DeploymentList{}, &corev1.ServiceList{}, &corev1.ConfigMapList{}, &networkingv1.NetworkPolicyList{}}
+// edgeObject is one of an app's edge objects with its kind, which a typed
+// object read from a list does not name itself.
+type edgeObject struct {
+	kind string
+	client.Object
+}
+
+// edgeObjects reads what stands in front of the app in ns.
+func (r *AppReconciler) edgeObjects(ctx context.Context, ns string) ([]edgeObject, error) {
+	mw := &unstructured.UnstructuredList{}
+	mw.SetGroupVersionKind(gvkMiddleware.GroupVersion().WithKind(gvkMiddleware.Kind + "List"))
+	routes := &unstructured.UnstructuredList{}
+	routes.SetGroupVersionKind(gvkRoute.GroupVersion().WithKind(gvkRoute.Kind + "List"))
+	var found []edgeObject
+	for _, list := range []client.ObjectList{&networkingv1.IngressList{}, &appsv1.DeploymentList{}, &corev1.ServiceList{}, &corev1.ConfigMapList{}, &networkingv1.NetworkPolicyList{}, mw, routes} {
+		if err := r.List(ctx, list, client.InNamespace(ns), client.MatchingLabels{edgeLabel: "true"}); err != nil {
+			return nil, err
+		}
+		items, err := apimeta.ExtractList(list)
+		if err != nil {
+			return nil, err
+		}
+		for _, it := range items {
+			o := it.(client.Object)
+			kind := o.GetObjectKind().GroupVersionKind().Kind
+			if kind == "" {
+				gvks, _, err := r.Scheme().ObjectKinds(o)
+				if err != nil {
+					return nil, err
+				}
+				kind = gvks[0].Kind
+			}
+			found = append(found, edgeObject{kind, o})
+		}
+	}
+	return found, nil
+}
 
 // dropEdge removes the app's edge objects that published no longer holds:
 // a path without its limit, the check after the attack, and its key.
@@ -264,39 +298,46 @@ func (r *AppReconciler) dropEdge(ctx context.Context, app *cellv1.App, published
 	kept := func(kind, name string) bool {
 		return slices.ContainsFunc(published, func(o *unstructured.Unstructured) bool { return o.GetKind() == kind && o.GetName() == name })
 	}
-	mw := &unstructured.UnstructuredList{}
-	mw.SetGroupVersionKind(gvkMiddleware.GroupVersion().WithKind(gvkMiddleware.Kind + "List"))
-	routes := &unstructured.UnstructuredList{}
-	routes.SetGroupVersionKind(gvkRoute.GroupVersion().WithKind(gvkRoute.Kind + "List"))
-	for _, list := range append(slices.Clone(edgeKinds), mw, routes) {
-		if err := r.List(ctx, list, client.InNamespace(ns), client.MatchingLabels{edgeLabel: "true"}); err != nil {
-			return err
-		}
-		items, err := apimeta.ExtractList(list)
-		if err != nil {
-			return err
-		}
-		for _, it := range items {
-			o := it.(client.Object)
-			kind := o.GetObjectKind().GroupVersionKind().Kind
-			if kind == "" {
-				gvks, _, err := r.Scheme().ObjectKinds(o)
-				if err != nil {
-					return err
-				}
-				kind = gvks[0].Kind
-			}
-			if !kept(kind, o.GetName()) && (kind == "Ingress" || kind == gvkRoute.Kind || r.letGo(app, kind, o.GetName())) {
-				if err := r.deleteOwn(ctx, o); err != nil {
-					return err
-				}
+	found, err := r.edgeObjects(ctx, ns)
+	if err != nil {
+		return err
+	}
+	for _, o := range found {
+		if !kept(o.kind, o.GetName()) && (o.kind == "Ingress" || o.kind == gvkRoute.Kind || r.letGo(app, o.kind, o.GetName())) {
+			if err := r.deleteOwn(ctx, o.Object); err != nil {
+				return err
 			}
 		}
 	}
 	if !attacked {
-		return r.deleteOwn(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: anubis}})
+		return r.dropCheckKey(ctx, ns)
 	}
 	return nil
+}
+
+// dropCheckKey removes the key of the check, which only the operator makes
+// (ensureSecret, which leaves no mark of whose it is).
+func (r *AppReconciler) dropCheckKey(ctx context.Context, ns string) error {
+	key := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: anubis}}
+	if err := r.Get(ctx, client.ObjectKeyFromObject(key), key); err != nil || key.Labels[cellv1.LabelApp] == "" {
+		return client.IgnoreNotFound(err)
+	}
+	return client.IgnoreNotFound(r.Delete(ctx, key))
+}
+
+// removeEdge removes all that stands in front of an app being removed: its
+// routes would hold the host against the next app that gets it.
+func (r *AppReconciler) removeEdge(ctx context.Context, ns string) error {
+	found, err := r.edgeObjects(ctx, ns)
+	if err != nil {
+		return err
+	}
+	for _, o := range found {
+		if err := r.deleteOwn(ctx, o.Object); err != nil {
+			return err
+		}
+	}
+	return r.dropCheckKey(ctx, ns)
 }
 
 // egressBandwidth is the pod annotation the CNI's bandwidth plugin reads.

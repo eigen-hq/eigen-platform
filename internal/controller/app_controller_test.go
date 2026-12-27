@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"maps"
 	"net"
@@ -116,19 +117,31 @@ func (f *fakeIdentity) Delete(_ context.Context, slug string) error {
 }
 
 func TestMain(m *testing.M) {
+	scheme := runtime.NewScheme()
+	_ = clientgoscheme.AddToScheme(scheme)
+	_ = cellv1.AddToScheme(scheme)
+	LoginProxyImage = "oauth2-proxy:test"
+	RelayImage, RelayDNSImage = "nginx:test", "coredns:test"
+	BucketImage = "garage:test"
+	MariaDBImage, MySQLImage = "mariadb:test", "mysql:test"
 	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
-		// Fast runs (make check) skip the envtest suite; make test and make test-pkg set the assets.
-		fmt.Fprintln(os.Stderr, "skipping the controller tests: KUBEBUILDER_ASSETS is not set (make test-pkg PKG=./internal/controller runs them)")
-		os.Exit(0)
+		// make check: what needs a test API server waits for make test and make test-pkg, which set the assets.
+		k8s = fakeClient(scheme)
+		skip, err := needServer()
+		if err != nil {
+			panic(err)
+		}
+		flag.Parse()
+		if err := flag.Set("test.skip", "^("+strings.Join(skip, "|")+")$"); err != nil {
+			panic(err)
+		}
+		os.Exit(m.Run())
 	}
 	env := &envtest.Environment{CRDDirectoryPaths: []string{"../../deploy/crd", "testdata"}, ErrorIfCRDPathMissing: true}
 	cfg, err := env.Start()
 	if err != nil {
 		panic(err)
 	}
-	scheme := runtime.NewScheme()
-	_ = clientgoscheme.AddToScheme(scheme)
-	_ = cellv1.AddToScheme(scheme)
 	restCfg = cfg
 	if k8s, err = client.New(cfg, client.Options{Scheme: scheme}); err != nil {
 		panic(err)
@@ -137,10 +150,6 @@ func TestMain(m *testing.M) {
 	if err := setUpRights(env); err != nil {
 		panic(err)
 	}
-	LoginProxyImage = "oauth2-proxy:test"
-	RelayImage, RelayDNSImage = "nginx:test", "coredns:test"
-	BucketImage = "garage:test"
-	MariaDBImage, MySQLImage = "mariadb:test", "mysql:test"
 	mgr, err := ctrl.NewManager(as(operatorAccount), ManagerOptions(scheme))
 	if err != nil {
 		panic(err)

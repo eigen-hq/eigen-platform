@@ -152,11 +152,12 @@ Y
     sed 's/${CELL_SERVICE_ISSUER}/x: "y"/; s/${CELL_SERVICE_TLS:-\([a-z-]*\)}/\1/; s/${CELL_DOMAIN}/cell.example/g' | kube apply -f - >/dev/null
 }
 
-ingress() { # Traefik with the chart's arguments; only its ports differ
+ingress() { # Traefik with the chart's arguments; its ports differ, and that a request has 15 seconds and not 6 hours (E-1242), so that ask sees the limit
   local args image
   chart
   image=$(sed -n 's/^ *image: \(.*traefik.*\)/\1/p' "$W/rendered.yaml" | tr -d '"' | head -1)
-  mapfile -t args < <(grep -oP '^\s+- \K--.*' "$W/rendered.yaml" | grep -v localPlugins | sed 's/:9100/:19100/; s/:8080\/tcp/:18080\/tcp/; s/:8000/:18000/; s/:8443/:18443/')
+  mapfile -t args < <(grep -oP '^\s+- \K--.*' "$W/rendered.yaml" | grep -v localPlugins | sed 's/:9100/:19100/; s/:8080\/tcp/:18080\/tcp/; s/:8000/:18000/; s/:8443/:18443/; s/\(readTimeout=\)6h/\115s/i')
+  [[ "${args[*]}" == *eadTimeout=15s* ]] || { echo "error: the limit of a request is not where this test looks for it" >&2; exit 1; }
   docker rm -f cell-edge-ingress >/dev/null 2>&1 || true
   docker run -d --name cell-edge-ingress --network host --add-host "login-proxy.app-crm.svc.cluster.local:$(address nobody)" --add-host "login-proxy.app-board.svc.cluster.local:$(address anna)" \
     -e KUBECONFIG=/edge/kubeconfig -v "$W:/edge:ro" "$image" "${args[@]}" >/dev/null
@@ -205,7 +206,7 @@ without() { # pattern, then as want: the app never hears it
 ask() {
   local stall away='x%2f..%2f x/..%2F x/..%2f ..%2f .%2f %2f / %5c \ x/..\ x/..;/ x/;/../ %2e%2e%2f x/%2e%2e/ ;/'
   local slip
-  # On the way for calls: starts TLS, then says nothing (a minute, so beside the rest).
+  # On the way for calls: starts TLS, then says nothing. The limit of a request holds for it too.
   python3 - "$from" >"$W/stall" 2>&1 <<'P' &
 import socket, ssl, sys, time
 # The first message of a handshake for the name, and nothing after it.
@@ -214,10 +215,10 @@ c = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT); c.check_hostname = False; c.verify_
 o = c.wrap_bio(inn, out, server_hostname="turn.cell.example")
 try: o.do_handshake()
 except ssl.SSLWantReadError: pass
-s = socket.create_connection((sys.argv[1], 18443), 10); s.sendall(out.read()); s.settimeout(100); t = time.time()
+s = socket.create_connection((sys.argv[1], 18443), 10); s.sendall(out.read()); s.settimeout(45); t = time.time()
 try:
     while s.recv(65536): pass
-except (TimeoutError, socket.timeout): sys.exit("open after 100 s")
+except (TimeoutError, socket.timeout): sys.exit("open after 45 s")
 except OSError: pass
 print("closed after %d s" % (time.time() - t))
 P
