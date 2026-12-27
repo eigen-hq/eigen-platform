@@ -59,6 +59,12 @@ of the rest, only
 {~lead} {~who} (rule {quoted})
   {lead|only=nur|of the rest, only=sonst nur|{lead}} {who|anyone=alle|anyone, after the cell's sign-in=alle, nach der Anmeldung der Plattform|{who}} (Regel {quoted})
 
+of the rest, anyone (rule {quoted})
+  sonst alle (Regel {quoted})
+
+anyone (rule {quoted})
+  alle (Regel {quoted})
+
 of the rest,
   sonst
 

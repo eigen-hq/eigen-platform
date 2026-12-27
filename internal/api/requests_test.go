@@ -15,6 +15,7 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
@@ -833,36 +834,130 @@ func TestRequestDeploys(t *testing.T) {
 	}
 }
 
-// A field of the manifest is either in what an admin reads before a yes, or
-// here with why not: a new one fails until somebody decided.
-func TestGainsKnowEveryField(t *testing.T) {
-	reaches := []string{
-		"AppSpec.CopyOf", "AppSpec.Source", "AppSpec.Needs", "AppSpec.Access", "AppSpec.MCP", "AppSpec.ContextCheck", "AppSpec.Connector", "AppSpec.SafeConfig", "AppSpec.Downloads", "AppSpec.Provisioning", "AppSpec.TraceModels", "AppSpec.Knowledge",
-		"Access.Auth", "Access.Ports", "Access.Hosts", "Access.Domain", "Access.Aliases", "Access.Clients", "Access.PlatformAPI", "Access.PlatformEvents", "Access.Reach", "Access.AppTools",
-		"Needs.Database", "Needs.SharedDatabase", "Needs.Volumes", "Needs.Credentials", "Needs.Models", "Needs.Speech", "Needs.Cache", "Needs.Context", "Needs.Turn", "Needs.SFU", "Needs.Bucket", "Needs.BucketPublic", "Needs.MalwareScan", "Needs.Mail", "Needs.Mailboxes", "Needs.SharedMailboxes", "Needs.Traces", "Needs.Outbound", "Needs.Internet", "Needs.Bandwidth",
-		"Host.Subdomain", "Host.Kind", "Host.Domain",
-	}
+// Whatever a manifest can give an app stands in what an admin reads before a
+// yes, and a yes is held to it: each field set on its own says something, or
+// stands here with why not. A new one fails until somebody decided.
+func TestGainsSayEveryField(t *testing.T) {
 	stays := []string{
 		"AppSpec.Owner", "Access.Subdomain", "Access.Groups", // the deploy and the decision set them
-		"AppSpec.Assistant",    // only a person's switch sets it, a deploy drops it (E-503)
-		"AppSpec.CommandRules", // only an admin's yes on a command sets them, never a manifest (E-531)
-		"AppSpec.Rules",        // only setReachRules sets them, never a manifest, at its own risk (E-545)
-		"AppSpec.Paused",       // it only stops the app, an admin's change sets it (E-569)
+		"AppSpec.Assistant", // only a person's switch sets it, a deploy drops it (E-503)
+		"AppSpec.Paused",    // it only stops the app, an admin's change sets it (E-569)
 		"AppSpec.Title", "AppSpec.UsedFor", "AppSpec.Words", "AppSpec.Guests", "AppSpec.Sealed", "AppSpec.Version", "AppSpec.Digests", "AppSpec.Health", "AppSpec.Backup", "AppSpec.Architectures", "AppSpec.SecondCopy", "AppSpec.AutoUpdate", "AppSpec.Placement", "AppSpec.FirstSignIn",
 		"Access.Port", "Access.Service", "Access.APIDocs", "Needs.Secrets", "Needs.Certificate", "Needs.Optional", "Host.Name", "Host.Port", "Host.Service", // inside the app
 		"Access.Limits", // it only holds the app back (E-541)
 	}
-	for _, v := range []any{cellv1.AppSpec{}, cellv1.Access{}, cellv1.Needs{}, cellv1.Host{}} {
-		x := reflect.TypeOf(v)
-		for i := range x.NumField() {
-			if name := x.Name() + "." + x.Field(i).Name; !slices.Contains(reaches, name) && !slices.Contains(stays, name) {
-				t.Errorf("%s: does it reach past the app? Put it into gains or into this test", name)
+	// What says something only with a value of its own.
+	values := map[string]any{
+		"AppSpec.Rules": []cellv1.Rule{{Name: "public", Effect: cellv1.RuleAllow, Path: "/public"}},
+		"Access.Reach":  cellv1.AppReachNetwork, "Access.Auth": cellv1.Auth{Mode: "oidc"},
+		"Needs.Credentials": []cellv1.Credential{{Name: "key"}},
+	}
+	for part, of := range map[string]func(*cellv1.AppSpec) any{
+		"AppSpec": func(s *cellv1.AppSpec) any { return s },
+		"Access":  func(s *cellv1.AppSpec) any { return &s.Access },
+		"Needs":   func(s *cellv1.AppSpec) any { return &s.Needs },
+		"Host":    func(s *cellv1.AppSpec) any { return &s.Access.Hosts[0] },
+	} {
+		for i := range reflect.TypeOf(of(&cellv1.AppSpec{Access: cellv1.Access{Hosts: []cellv1.Host{{}}}})).Elem().NumField() {
+			s := &cellv1.AppSpec{Access: cellv1.Access{Subdomain: "shop"}}
+			if part == "Host" {
+				s.Access.Hosts = []cellv1.Host{{Name: "files", Subdomain: "files"}}
+			}
+			at := reflect.ValueOf(of(s)).Elem()
+			name := part + "." + at.Type().Field(i).Name
+			before := gains("shop", s, asNamed)
+			if v, ok := values[name]; ok {
+				at.Field(i).Set(reflect.ValueOf(v))
+			} else {
+				filled(at.Field(i))
+			}
+			if says := !reflect.DeepEqual(gains("shop", s, asNamed), before); says == slices.Contains(stays, name) {
+				t.Errorf("%s: an admin reads of it before a yes: %v. Does it reach past the app? Put it into gains or into this test", name, says)
 			}
 		}
 	}
-	got := beyond("shop", &cellv1.AppSpec{CopyOf: &cellv1.CopyOf{}, Connector: &cellv1.Connector{}, Provisioning: &cellv1.Provisioning{}, Downloads: []cellv1.Download{{}}, SafeConfig: cellv1.SafeConfig{Env: []string{"A"}},
-		Access: cellv1.Access{Domain: "acme.com", Aliases: []string{"www.acme.com"}, Clients: []cellv1.Client{{Name: "phone"}}, Hosts: []cellv1.Host{{Name: "x", Subdomain: "pay", Domain: "pay.acme.com"}}}}, nil)
-	if len(got) != 10 {
-		t.Errorf("gets %d: %v", len(got), got)
+
+	// Each on its own, in the words an admin reads; what reaches past the app is what a yes is held to.
+	yes := true
+	s := &cellv1.AppSpec{Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "a/shop", Containers: []cellv1.Container{{Name: "worker", Repository: "a/worker"}, {Name: "again", Repository: "a/shop"}, {Name: "same"}}}},
+		Rules:        []cellv1.Rule{{Name: "public", Effect: cellv1.RuleAllow, Path: "/public"}},
+		CommandRules: []cellv1.CommandRule{{Argv: []string{"report", "x"}, Open: []int32{1}}},
+		Access: cellv1.Access{Subdomain: "shop", Auth: cellv1.Auth{Mode: "none"}, Ports: []cellv1.Port{{Name: "ssh", Port: 22, Description: "Git"}, {Name: "sync", Port: 9000, Protocol: corev1.ProtocolUDP}},
+			AppTools: []cellv1.AppTools{{App: "files", Groups: []string{"support", "sales"}}, {App: "crm"}}},
+		Needs: cellv1.Needs{Internet: &yes, Bandwidth: cell.DefaultBandwidth + 1, Outbound: []cellv1.Outbound{{}, {Port: 993, Purpose: "mail"}, {Port: 445, Address: "10.0.0.7"}, {Port: 5000, Address: "10.0.0.8", Purpose: "the scale", Protocol: corev1.ProtocolUDP}},
+			Credentials: []cellv1.Credential{{Name: "key", Description: "API key"}, {Name: "extra", Optional: true}}, Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("2Gi")}}, Database: &cellv1.Database{Size: resource.MustParse("1Gi")}}}
+	want := []string{
+		"Is open to anyone on the internet, without the cell's sign-in",
+		`Brings its own rule for who gets in and out: paths starting with /public: anyone (rule "public").`,
+		"Opens port 22 (TCP) to the internet: Git",
+		"Opens port 9000 (UDP) to the internet",
+		"Lets agents run a command in it without asking: report <any>",
+		"Reaches websites and services on the internet",
+		"Reaches every port on the internet",
+		"Reaches port 993 on the internet: mail",
+		"Reaches 10.0.0.7 in your own network, port 445",
+		"Reaches the scale in your own network, port 5000",
+		fmt.Sprintf("Sends out up to %d Mbit/s, more than the cell lets an app (%d)", cell.DefaultBandwidth+1, cell.DefaultBandwidth),
+		"Reads and writes in files as the person who uses it, for sales, support",
+		"Reads and writes in crm as the person who uses it, for everyone who may open both",
+		"Asks you for a key: API key",
+		"Runs a/shop",
+		"Runs a/worker",
+	}
+	if got := beyond("shop", s, nil); !slices.Equal(got, want) {
+		t.Errorf("past the app:\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	var seen, own []string
+	for _, g := range gains("shop", s, asNamed) {
+		if seen = append(seen, g.ID); !g.Wide {
+			own = append(own, g.Says)
+		}
+	}
+	if fmt.Sprint(own) != "[A database of its own 3 GB of storage, backed up]" {
+		t.Errorf("of its own: %q", own)
+	}
+	// What an admin saw is a yes to that alone.
+	if got := beyond("shop", s, seen); len(got) != 0 {
+		t.Errorf("more than they saw: %q", got)
+	}
+	s.Rules[0].Path, s.Access.AppTools[0].Groups, s.Needs.Bandwidth = "/", nil, cell.DefaultBandwidth
+	if got := beyond("shop", s, seen); len(got) != 2 {
+		t.Errorf("another rule, and tools for everyone: %q", got)
+	}
+}
+
+// filled gives v a value that is not its zero, whatever it is made of.
+func filled(v reflect.Value) {
+	switch x := v.Addr().Interface().(type) {
+	case *resource.Quantity:
+		*x = resource.MustParse("1Gi")
+		return
+	case *apiextensionsv1.JSON:
+		x.Raw = []byte(`{"a":1}`)
+		return
+	}
+	switch v.Kind() {
+	case reflect.Bool:
+		v.SetBool(true)
+	case reflect.String:
+		v.SetString("x")
+	case reflect.Int, reflect.Int32, reflect.Int64:
+		v.SetInt(1 << 20)
+	case reflect.Pointer:
+		v.Set(reflect.New(v.Type().Elem()))
+		filled(v.Elem())
+	case reflect.Slice:
+		v.Set(reflect.MakeSlice(v.Type(), 1, 1))
+		filled(v.Index(0))
+	case reflect.Map:
+		k, e := reflect.New(v.Type().Key()).Elem(), reflect.New(v.Type().Elem()).Elem()
+		filled(k)
+		filled(e)
+		v.Set(reflect.MakeMap(v.Type()))
+		v.SetMapIndex(k, e)
+	case reflect.Struct:
+		for i := range v.NumField() {
+			filled(v.Field(i))
+		}
 	}
 }

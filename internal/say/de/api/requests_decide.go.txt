@@ -1,6 +1,10 @@
 Is open to anyone on the internet, without the cell's sign-in
   Ist für alle im Internet offen, ohne die Anmeldung der Plattform
 
+// {text}: …
+Brings its own rule for who gets in and out: {~text}
+  Bringt eine eigene Regel mit, wer hineinkommt und wohin sie sich verbindet: {text}
+
 Opens port {#port} ({proto}) to the internet{purpose}
   Öffnet Port {port} ({proto}) zum Internet{purpose}
 
@@ -27,6 +31,10 @@ Offers people programs to install on their devices
 
 Lets agents change some of its settings without asking
   Lässt Agenten einige ihrer Einstellungen ohne Nachfrage ändern
+
+// {like}: …
+Lets agents run a command in it without asking: {~like}
+  Lässt Agenten darin ohne Nachfrage einen Befehl ausführen: {like}
 
 Gets a call server, which opens ports for video and voice
   Bekommt einen Server für Anrufe, der Ports für Ton und Bild öffnet
