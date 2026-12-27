@@ -608,7 +608,7 @@ spec:
   policyName: cell-api-detection-restart
   validationActions: [Deny]
 ---
-# What the agents may spend on models (E-169). It ships without data: the
+# What AI may cost a month (E-169, E-1351). It ships without data: the
 # API writes it, and applying the base again keeps what it wrote.
 apiVersion: v1
 kind: ConfigMap
