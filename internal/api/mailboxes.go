@@ -497,10 +497,17 @@ func (s *Server) removeMailbox(w http.ResponseWriter, r *http.Request, _ *Caller
 		return err
 	}
 	name := r.PathValue("name")
+	unlock, err := s.lock(r.Context(), lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	if err := s.noteRemoved(r.Context(), name); err != nil {
 		return err
 	}
-	if err := mb.Remove(r.Context(), name); err != nil {
+	if err := mb.Remove(r.Context(), name); errors.Is(err, stalwart.ErrSharing) {
+		return halfShared(name, err)
+	} else if err != nil {
 		return mailboxError(err)
 	}
 	s.syncMailboxes(r.Context())

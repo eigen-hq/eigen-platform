@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -202,6 +203,46 @@ func TestLeaveRetries(t *testing.T) {
 	}
 	if got := h.told(); h.user("lea").Leave != nil || len(got) != 2 || !strings.HasPrefix(got[1], "succeeded: ") {
 		t.Fatalf("after the retry: %q", got)
+	}
+}
+
+// A mailbox that is on its way to a shared one is told as that, and the
+// platform finishes it without being asked again: an error before the
+// address moved, one after, and an API that ended before it noted the shared
+// mailbox.
+func TestSharingGoesOn(t *testing.T) {
+	ctx := context.Background()
+	h := newLeaveHarness(t)
+	h.mail.shareErr = errors.New("no room")
+	v := h.want("POST", "/v0/users/mia/mailbox/share", "admin", map[string]any{"description": "Orders"}, 502)
+	if s, _ := field(v, "detail").(string); !strings.Contains(s, "works as before") || h.mail.boxes["mia"] == nil {
+		t.Fatalf("before the address moved: %v", v)
+	}
+	if err := h.server.finishShares(ctx); err != nil || h.mail.boxes["mia"] == nil {
+		t.Fatalf("shared without being asked: %v", err)
+	}
+	h.mail.shareErr = fmt.Errorf("%w: gone away", stalwart.ErrSharing)
+	if v := h.want("POST", "/v0/users/mia/mailbox/share", "admin", map[string]any{"description": "Orders"}, 502); field(v, "code") != "mailbox-half-shared" {
+		t.Fatalf("after the address moved: %v", v)
+	}
+	if err := h.server.finishShares(ctx); err != nil {
+		t.Fatal(err)
+	}
+	records, err := h.server.sharedRecords(ctx)
+	if _, ok := records["mia"]; err != nil || !ok || h.mail.boxes["mia"] != nil || h.mail.shared["mia"].Description != "Orders" {
+		t.Fatalf("not finished: %v %v %+v", err, records, h.mail.shared["mia"])
+	}
+
+	h.set("admin", time.Hour, map[string]any{"mailbox": "shared", "reader": "jonas"}, 200)
+	if _, err := h.mail.ShareMailbox(ctx, "lea", "Lea Vogt"); err != nil {
+		t.Fatal(err)
+	}
+	h.now = h.now.Add(2 * time.Hour)
+	if err := h.server.runLeaves(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.told(); len(got) != 1 || !strings.Contains(got[0], "Jonas Keller reads their mailbox") || !slices.Equal(h.mail.access["lea"].Readers, []string{"jonas"}) {
+		t.Fatalf("told %q, read by %v", got, h.mail.access["lea"].Readers)
 	}
 }
 

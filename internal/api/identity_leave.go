@@ -250,7 +250,9 @@ func (s *Server) dropMailbox(ctx context.Context, name string) error {
 	if err := s.noteRemoved(ctx, name); err != nil {
 		return err
 	}
-	if err := s.Mailboxes.Remove(ctx, name); err != nil && !errors.Is(err, stalwart.ErrNotFound) {
+	// One on its way to a shared mailbox goes by itself, once its mail is over
+	// there (finishShares).
+	if err := s.Mailboxes.Remove(ctx, name); err != nil && !errors.Is(err, stalwart.ErrNotFound) && !errors.Is(err, stalwart.ErrSharing) {
 		return mailboxError(err)
 	}
 	return nil
