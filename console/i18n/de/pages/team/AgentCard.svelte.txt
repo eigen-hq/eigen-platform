@@ -16,6 +16,9 @@ Checks alarms
 Packs apps
   Bereitet Apps vor
 
+routine check
+  Routinecheck
+
 What it does
   Was er tut
 
@@ -36,6 +39,3 @@ Its work
 
 It signs in with a password the platform keeps.
   Er meldet sich mit einem Passwort an, das die Plattform verwahrt.
-
-[round] round
-  Macht Rundgänge

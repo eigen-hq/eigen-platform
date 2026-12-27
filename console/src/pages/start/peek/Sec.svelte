@@ -45,7 +45,7 @@
     <div class:warn={!l.done && !l.coming} title={l.note}><span class="li"><Icon name={l.icon} size={13} /></span><span>{l.label}</span><b>{l.value}</b></div>
   {/each}
 </div>
-{#if failed}<Failure error={failed} doing="reading the next updates" onretry={load} />{/if}
+{#if failed}<Failure error={failed} doing="loading the next updates" onretry={load} />{/if}
 <div class="wf">
   {#if next}
     <div class="st"><span>Next update</span><b>{next.title} {next.to}</b></div>

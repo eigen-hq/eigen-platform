@@ -104,13 +104,13 @@
     {@render outcome("office")}
     <div class="ln">
       <span class="h"><Icon name="mail" size={16} />Asked about spam</span>
-      {#each s.reputation as r (r.zone)}<span class="tag">{r.name}{#if admin}<button type="button" aria-label="Switch off {r.name}" disabled={busy === "lists"} onclick={() => put("lists", { reputation: zones.filter((z) => z.zone !== r.zone) }, `${r.name} is not asked any more.`, r.keyed ? undefined : { reputation: zones })}><Icon name="x" size={11} /></button>{/if}</span>{/each}
+      {#each s.reputation as r (r.zone)}<span class="tag">{r.name}{#if admin}<button type="button" aria-label="Turn off {r.name}" disabled={busy === "lists"} onclick={() => put("lists", { reputation: zones.filter((z) => z.zone !== r.zone) }, `${r.name} is not asked any more.`, r.keyed ? undefined : { reputation: zones })}><Icon name="x" size={11} /></button>{/if}</span>{/each}
       {#if admin}<button type="button" class="b add1" aria-expanded={form === "lists"} onclick={() => (form = form === "lists" ? "" : "lists")}><Icon name="plus" size={13} />A list</button>{:else if !s.reputation.length}<small>nobody</small>{/if}
     </div>
     {#if form === "lists" && admin}
       <div class="lists">
         {#each rest as l (l.zone)}<button type="button" class="chip" class:on={picked?.zone === l.zone} aria-pressed={picked?.zone === l.zone} onclick={() => ((picked = picked?.zone === l.zone ? undefined : l), (key = ""))}>{l.name}</button>{/each}
-        <button type="button" class="chip" class:on={picked?.zone === ""} aria-pressed={picked?.zone === ""} onclick={() => ((picked = picked?.zone === "" ? undefined : { zone: "", name: "Another list", terms: "I do not know its terms. Read them at the list's site before you switch it on." }), (key = ""))}>Another list</button>
+        <button type="button" class="chip" class:on={picked?.zone === ""} aria-pressed={picked?.zone === ""} onclick={() => ((picked = picked?.zone === "" ? undefined : { zone: "", name: "Another list", terms: "I do not know its terms. Read them at the list's site before you turn it on." }), (key = ""))}>Another list</button>
       </div>
       {#if picked}
         {@const p = picked}
@@ -118,7 +118,7 @@
           <p class="sh-p">{p.terms} Each question leaves your cell.{#if p.termsUrl} <a class="lk" href={p.termsUrl} target="_blank" rel="noreferrer">Its terms ›</a>{/if}</p>
           {#if !p.zone}<label>The list's address<input type="text" bind:value={other} placeholder="bl.example.org" autocomplete="off" spellcheck="false" /></label>{/if}
           {#if p.keyed}<label>Your account's key<input type="password" bind:value={key} autocomplete="off" /><small>No agent sees it.</small></label>{/if}
-          <div class="acts"><button class="b p" disabled={busy === "lists" || (!p.zone && !other.trim()) || (p.keyed && !key)}>Switch it on</button></div>
+          <div class="acts"><button class="b p" disabled={busy === "lists" || (!p.zone && !other.trim()) || (p.keyed && !key)}>Turn it on</button></div>
         </form>
       {/if}
     {/if}

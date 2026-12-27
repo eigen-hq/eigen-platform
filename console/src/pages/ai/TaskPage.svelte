@@ -113,7 +113,7 @@
     const waits = did.find((c) => c.phase === "WaitingForApproval");
     const on = did.find((c) => c.phase === "Running" || c.phase === "Pending");
     const last = did.at(-1);
-    if (waits) out.push({ key: "d", title: "Do", text: `${headline(waits, title(waits.app))}. Waits for your yes`, at: "now", need: true, href: `/changes/${encodeURIComponent(waits.name)}` });
+    if (waits) out.push({ key: "d", title: "Do", text: `${headline(waits, title(waits.app))}. Waits for your approval`, at: "now", need: true, href: `/changes/${encodeURIComponent(waits.name)}` });
     else if (on) out.push({ key: "d", title: "Do", text: headline(on, title(on.app)), at: "now", href: `/changes/${encodeURIComponent(on.name)}` });
     else if (last) out.push({ key: "d", title: "Did", text: `${headline(last, title(last.app))}${did.length > 1 ? ` and ${did.length - 1} more` : ""}${ended(last) ? `: ${lower(ended(last)!.label)}` : ""}`, at: "done", href: `/changes/${encodeURIComponent(last.name)}` });
     else if (looseChanges(t).length) out.push({ key: "d", title: "Did", text: plural(t.changes!.length, "change"), at: "done" });
@@ -134,7 +134,7 @@
   <p class="back pad"><a class="lk" href="/agents">‹ The agents</a></p>
 {:else if lost && !t}
   <Head title="I could not open this task." />
-  <div class="dwrap top"><div class="dsec"><Failure error={lost} doing="reading the task" onretry={load} /><p class="small back"><a class="lk" href="/agents">‹ The agents</a></p></div></div>
+  <div class="dwrap top"><div class="dsec"><Failure error={lost} doing="loading the task" onretry={load} /><p class="small back"><a class="lk" href="/agents">‹ The agents</a></p></div></div>
 {:else if !t}
   <Head title="Opening the conversation …" />
 {:else}

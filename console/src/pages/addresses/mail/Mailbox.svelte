@@ -83,7 +83,7 @@
   <h3 class="sh-h">Mail passwords</h3>
   <div class="pcard">
     {#each box.passwords as p (p.id)}
-      <Row icon="key" title={p.description} note="made {onDay(p.created)}">
+      <Row icon="key" title={p.description} note="created {onDay(p.created)}">
         {#snippet trail()}<button class="b" disabled={doing.busy === "pw"} onclick={() => removePassword(p.id)}>End it</button>{/snippet}
       </Row>
     {:else}
@@ -98,7 +98,7 @@
   {#if box.person === "active"}
     <form class="frm line" onsubmit={(e) => (e.preventDefault(), passwordFor.trim() && addPassword())}>
       <input bind:value={passwordFor} placeholder="Where it is used, such as Phone" aria-label="Where the mail password is used" maxlength="100" />
-      <button class="b p" disabled={!passwordFor.trim() || doing.busy === "pw"}>Make one</button>
+      <button class="b p" disabled={!passwordFor.trim() || doing.busy === "pw"}>Create one</button>
     </form>
   {/if}
   {@render failure("pw")}{@render failure("copy")}

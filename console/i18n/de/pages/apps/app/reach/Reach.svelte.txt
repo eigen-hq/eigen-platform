@@ -1,5 +1,5 @@
-Asking the door …
-  Ich frage die Tür …
+Loading the access rules …
+  Zugriffsregeln werden geladen …
 
 Open from anywhere${outs.length ? ` but ${andList(outs)}` : ""}${world.answer!.signIn ? ", with an account" : ""}
   Von überall offen${world.answer!.signIn ? ", mit Konto" : ""}${outs.length ? `, außer hier: ${andList(outs)}` : ""}
@@ -11,7 +11,7 @@ Only from the cell's own network
   Nur aus dem Netz der Plattform
 
 Nobody gets in
-  Niemand kommt herein
+  Niemand hat Zugriff
 
 Also
   Auch
@@ -23,7 +23,7 @@ ${only} from some countries
   ${only} aus bestimmten Ländern
 
 ${only} for some people
-  ${only} für bestimmte Menschen
+  ${only} für bestimmte Personen
 
 [who] groups
   =
@@ -31,8 +31,8 @@ ${only} for some people
 ${only} from an office
   ${only} aus einem Büro
 
-Keep someone out
-  Jemanden draußen halten
+Block someone
+  Jemanden blockieren
 
 Another rule for a part of it
   Andere Regel für einen Bereich
@@ -41,13 +41,13 @@ Slow visitors down
   Besucher bremsen
 
 who gets in and where it connects, from the console
-  wer hereinkommt und wohin sie sich verbindet, in der Console festgelegt
+  wer Zugriff hat und wohin sie sich verbindet, in der Console festgelegt
 
 no rules of its own any more, from the console
   keine eigenen Regeln mehr, in der Console festgelegt
 
 Set who gets in to the app ${s.name}, with its reach rules: ${words.trim()}
-  Leg mit Zugangsregeln fest, wer in die App ${s.name} hineinkommt: ${words.trim()}
+  Lege mit Zugangsregeln fest, wer in die App ${s.name} hineinkommt: ${words.trim()}
 
 who gets in to the app ${s.name}
   wer in die App ${s.name} hineinkommt
@@ -61,8 +61,8 @@ Change in words ›
 Take away
   Entfernen
 
-The door
-  Die Tür
+Access rules
+  Zugriffsregeln
 
 How much
   Wie viel
@@ -70,20 +70,20 @@ How much
 Places
   Orte
 
-Part of the door
-  Teil der Tür
+Part of the access rules
+  Teil der Zugriffsregeln
 
-reading who gets in to {s.title}
+loading who gets in to {s.title}
   das Laden der Regeln für {s.title}
 
-Cut off: nobody gets in now.
-  Abgeschnitten: Gerade kommt niemand herein.
+Disconnected: nobody gets in now.
+  Vom Netz getrennt: Gerade hat niemand Zugriff.
 
 Only admins get in until its setup is done.
-  Nur Admins kommen herein, bis die Einrichtung fertig ist.
+  Nur Admins haben Zugriff, bis die Einrichtung fertig ist.
 
-New rules {waits(asked) ? "wait for a yes" : "are on their way"}.
-  Neue Regeln {waits(asked) ? "warten auf ein Ja" : "sind unterwegs"}.
+New rules {waits(asked) ? "wait for approval" : "are on their way"}.
+  Neue Regeln {waits(asked) ? "warten auf Genehmigung" : "sind unterwegs"}.
 
 How it would be
   So wäre es
@@ -97,11 +97,11 @@ trying rules for who gets in to {s.title}
 <b>A draft.</b> Nothing changed yet.
   <b>Ein Entwurf.</b> Noch ist nichts geändert.
 
-Never mind
+Cancel
   Verwerfen
 
-Ask the door
-  Frag die Tür
+Test access
+  Zugriff testen
 
 What it lets through
   Was sie durchlässt
@@ -110,7 +110,7 @@ Say it: only from Germany and our office, the API only for our partner
   Sag es einfach: nur aus Deutschland und unserem Büro, die API nur für unseren Partner
 
 Say who may get in
-  Sag, wer hereindarf
+  Lege fest, wer Zugriff hat
 
 Work it out
   Regeln daraus machen

@@ -2,10 +2,10 @@ When I get stuck
   Wenn ich nicht weiterkomme
 
 Then I bring in a person
-  Dann hole ich einen Menschen dazu
+  Dann hole ich eine Person dazu
 
-Let someone in ›
-  Jemanden hereinlassen ›
+Give someone access ›
+  Zugriff für den Support erlauben ›
 
 Support ›
   Hilfe ›

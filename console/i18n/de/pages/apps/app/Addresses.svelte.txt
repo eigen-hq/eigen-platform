@@ -113,7 +113,7 @@ How far {n.name} is
   Wie weit {n.name} ist
 
 Set {records.length > 1 ? "these records" : "this record"} at your domain provider. I go on by myself.
-  Trag das bei deinem Domain-Anbieter ein. Danach mache ich von selbst weiter.
+  Trage das bei deinem Domain-Anbieter ein. Danach mache ich von selbst weiter.
 
 DNS answers {st?.answers?.length ? st.answers.join(", ") : "nothing yet"}.{st?.message ? ` ${st.message}.` : ""}
   {st?.answers?.length ? `Im DNS steht gerade: ${st.answers.join(", ")}.` : "Im DNS steht noch nichts."}{st?.message ? ` ${st.message}.` : ""}

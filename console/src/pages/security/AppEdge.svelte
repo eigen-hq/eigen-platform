@@ -71,7 +71,7 @@
       busy = false;
     }
   }
-  const ASKED = "Asked for. Someone says yes under Changes.";
+  const ASKED = "Asked for. Someone approves it under Changes.";
   const outcome = async (c: Change) => (waits(c) ? ASKED : "Done.");
   const path = $derived({ params: { path: { name: a.name } } });
 
@@ -88,7 +88,7 @@
   const opens = (q: AccessCall, before?: string[]) =>
     act(
       async () => {
-        const c = await setAccess(a.name, q, `who can open ${a.title} changed on In and out`);
+        const c = await setAccess(a.name, q, `who can open ${a.title} changed on Network`);
         to = null;
         return c ? outcome(c) : cameWords(a.title, { add: q.people?.add ?? [], remove: q.people?.remove ?? [] }, users);
       },
@@ -97,7 +97,7 @@
   const setReach = (to: Reach, was?: Reach) =>
     act(
       async () => {
-        const c = must(await api.PUT("/v0/apps/{name}/reach", { ...path, body: { reach: to, reason: `${a.title}: ${reachLabel(to).toLowerCase()}, on In and out` } }));
+        const c = must(await api.PUT("/v0/apps/{name}/reach", { ...path, body: { reach: to, reason: `${a.title}: ${reachLabel(to).toLowerCase()}, on Network` } }));
         reachPick = null;
         return outcome(c);
       },
@@ -105,14 +105,14 @@
     );
   const internet = (on: boolean, again = true) =>
     act(async () => {
-      const c = must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch: { needs: { internet: on } }, reason: on ? `${a.title} may reach the internet again` : `${a.title} cut off from the internet on In and out` } }));
+      const c = must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch: { needs: { internet: on } }, reason: on ? `${a.title} may reach the internet again` : `${a.title} disconnected from the internet on Network` } }));
       cutting = false;
       return outcome(c);
     }, again ? () => internet(!on, false) : undefined);
   const move = () =>
     act(async () => {
       const models = a.models.map((m) => ({ name: m.name, model: target }));
-      const c = must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch: { needs: { models } }, reason: `${a.title}'s models move to ${target} on In and out` } }));
+      const c = must(await api.PATCH("/v0/apps/{name}", { ...path, body: { patch: { needs: { models } }, reason: `${a.title}'s models move to ${target} on Network` } }));
       target = "";
       return outcome(c);
     });
@@ -126,7 +126,7 @@
   const ask = (h: BHost) =>
     handOver.open(
       failureAsk([`The app ${a.name} looked up a place on the internet ${plural(h.lookups + h.refused, "time")} in the last 7 days${h.new ? `, first on ${h.first.slice(0, 10)}, which is new for it` : ""}${h.refused ? ", and the cell refused it because the app reaches nothing outside" : ""}. Its name:`], h.host, "Why does it reach that place, is it expected for this app, and what should we do?"),
-      `the app ${a.name}, In and out`,
+      `the app ${a.name}, Network`,
       true,
     );
 </script>
@@ -197,7 +197,7 @@
   {#if cutting}
     <div class="pline">
       <span class="hint warn">{a.title} loses {a.hosts.length ? `${a.hosts.slice(0, 3).map((h) => h.host).join(", ")}${a.hosts.length > 3 ? ` and ${a.hosts.length - 3} more` : ""}` : "every place on the internet"}.</span>
-      <span class="acts"><button class="b sm" onclick={() => (cutting = false)}>Keep it</button><button class="b p sm" disabled={busy} onclick={() => internet(false)}>Cut it off</button></span>
+      <span class="acts"><button class="b sm" onclick={() => (cutting = false)}>Keep it</button><button class="b p sm" disabled={busy} onclick={() => internet(false)}>Disconnect it</button></span>
     </div>
   {/if}
   {#each a.devices ?? [] as dv}<Row icon="desktop" title={dv.purpose} note="in your network, {dv.address}{dv.port ? `, port ${dv.port}` : ', every port'}" />{/each}

@@ -216,7 +216,7 @@
       {#if may.length}
         <div class="lb"><b>Opens only</b><AppPick apps={may} picked={opens} who={first || "someone from outside"} onpick={(a, on) => (opens = on ? [...opens, a] : opens.filter((x) => x !== a))} /><Inside apps={may.filter((a) => opens.includes(a.name))} who={first} /></div>
         <div class="lb"><b>Until</b><Until at={until} onpick={(t) => (until = t)} /></div>
-      {:else}<p class="none">There is no app yet to let someone in to. <a class="lk" href="/catalog">Find the first one</a></p>{/if}
+      {:else}<p class="none">There is no app yet to give someone access to. <a class="lk" href="/catalog">Find the first one</a></p>{/if}
     {:else if groups.length && setup !== "you"}
       <div class="chips" role="group" aria-label="Groups">
         {#each groups as g (g.name)}
@@ -237,7 +237,7 @@
     {:else if !crew.length}
       <div class="soon"></div>
     {/if}
-    <div class="acts"><button class="b p" disabled={busy || (!crew.length && (!name || login.length < 2)) || (taken && own.login !== undefined) || (guest && (!email || !opens.length))}>{busy ? "Inviting …" : crew.length ? `Invite ${crew.length} people` : guest ? `Let ${first || "them"} in` : script ? "Make the account" : setup === "you" ? "Make my account" : first ? `Invite ${first}` : "Invite"}</button></div>
+    <div class="acts"><button class="b p" disabled={busy || (!crew.length && (!name || login.length < 2)) || (taken && own.login !== undefined) || (guest && (!email || !opens.length))}>{busy ? "Inviting …" : crew.length ? `Invite ${crew.length} people` : guest ? `Give ${first || "them"} access` : script ? "Create the account" : setup === "you" ? "Create my account" : first ? `Invite ${first}` : "Invite"}</button></div>
     {#if lacks}<p class="lacks" role="status">{lacks}</p>{/if}
   </form>
 {/if}

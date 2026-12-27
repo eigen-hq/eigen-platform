@@ -28,7 +28,7 @@ About the whole cell
 Back to {back.title}
   Zurück zu {back.title}
 
-reading entry {id} of the knowledge
+loading entry {id} of the knowledge
   das Laden des Eintrags {id}
 
 review due since

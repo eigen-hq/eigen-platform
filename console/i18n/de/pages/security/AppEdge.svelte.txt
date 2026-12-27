@@ -1,11 +1,11 @@
-who can open ${a.title} changed on In and out
-  Wer ${a.title} öffnen darf, wurde unter Rein und raus geändert
+who can open ${a.title} changed on Network
+  Wer ${a.title} öffnen darf, wurde unter „Netzwerk“ geändert
 
-${a.title}: ${reachLabel(to).toLowerCase()}, on In and out
-  ${a.title} unter Rein und raus: ${reachLabel(to)}
+${a.title}: ${reachLabel(to).toLowerCase()}, on Network
+  ${a.title} unter „Netzwerk“: ${reachLabel(to)}
 
-${a.title}'s models move to ${target} on In and out
-  ${a.title} nutzt ab jetzt ${target}, unter Rein und raus umgestellt
+${a.title}'s models move to ${target} on Network
+  ${a.title} nutzt ab jetzt ${target}, unter „Netzwerk“ umgestellt
 
 ${h.host} is expected for ${a.title} from now on.
   ${h.host} gilt für ${a.title} ab jetzt als gewollt.
@@ -14,13 +14,13 @@ ${h.host} is no longer marked expected.
   ${h.host} gilt nicht mehr als gewollt.
 
 The app ${a.name} looked up a place on the internet ${plural(h.lookups + h.refused, "time")} in the last 7 days${h.new ? `, first on ${h.first.slice(0, 10)}, which is new for it` : ""}${h.refused ? ", and the cell refused it because the app reaches nothing outside" : ""}. Its name:
-  Die App ${a.name} hat in den letzten 7 Tagen ${h.lookups + h.refused === 1 ? "einmal" : `${h.lookups + h.refused}-mal`} eine Adresse im Internet aufgerufen.${h.new ? ` Zum ersten Mal war das am ${new Date(h.first).toLocaleDateString("de-DE")}, die Adresse ist also neu für sie.` : ""}${h.refused ? " Die Plattform hat das abgewiesen, weil die App draußen nichts erreichen darf." : ""} Der Name der Adresse:
+  Die App ${a.name} hat in den letzten 7 Tagen ${h.lookups + h.refused === 1 ? "einmal" : `${h.lookups + h.refused}-mal`} eine Adresse im Internet aufgerufen.${h.new ? ` Zum ersten Mal war das am ${new Date(h.first).toLocaleDateString("de-DE")}, die Adresse ist also neu für sie.` : ""}${h.refused ? " Die Plattform hat das abgewiesen, weil die App nichts außerhalb erreichen darf." : ""} Der Name der Adresse:
 
 Why does it reach that place, is it expected for this app, and what should we do?
   Warum ruft die App diese Adresse auf, ist das bei ihr so gewollt, und was sollen wir tun?
 
-the app ${a.name}, In and out
-  die App ${a.name}, Rein und raus
+the app ${a.name}, Network
+  die App ${a.name}, Netzwerk
 
 {plural(a.waiting, "change")} of {a.title} {a.waiting === 1 ? "waits" : "wait"} for a decision. <a>Changes ›</a>
   {a.waiting === 1 ? "Eine Änderung" : `${a.waiting} Änderungen`} an {a.title} {a.waiting === 1 ? "wartet" : "warten"} auf eine Entscheidung. <a>Änderungen ›</a>
@@ -74,7 +74,7 @@ Reaches the internet
   Kommt ins Internet
 
 Reaches nothing outside
-  Erreicht draußen nichts
+  Kein Zugriff nach außen
 
 ports ${a.outbound.map((o) => (o.port ? `${o.port}/${o.protocol ?? "TCP"}` : "of every kind")).join(", ")}
   ${a.outbound.some((o) => !o.port) ? "alle Ports" : `${a.outbound.length === 1 ? "Port" : "Ports"} ${a.outbound.map((o) => `${o.port}/${o.protocol ?? "TCP"}`).join(", ")}`}
@@ -94,7 +94,7 @@ Allow it
 Keep it
   Verbunden lassen
 
-Cut it off
+Disconnect it
   Vom Internet trennen
 
 in your network, {dv.address}{dv.port ? `, port ${dv.port}` : ', every port'}

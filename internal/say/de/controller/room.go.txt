@@ -27,4 +27,4 @@ by itself an app gets more room and nothing else changes
   von selbst kommt nur mehr Platz dazu, sonst darf sich nichts ändern
 
 this was decided too long ago; the platform looks again
-  die automatische Freigabe ist zu lange her. Die Plattform sieht noch einmal nach
+  die automatische Genehmigung ist zu lange her. Die Plattform sieht noch einmal nach

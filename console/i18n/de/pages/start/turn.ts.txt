@@ -91,8 +91,8 @@ It shows on the app's page, under Sign-in
 On the network
   Am Netz
 
-Cut off
-  Vom Netz abgeschnitten
+Disconnected
+  Vom Netz getrennt
 
 Its data stays as it is
   Die Daten bleiben, wie sie sind
@@ -117,6 +117,15 @@ An earlier version
 
 Changes ${list(keys.filter((k) => k !== "version").map((k) => KEYS[k] ?? "its settings").filter((x, i, a) => a.indexOf(x) === i))} too
   Ändert sich auch: ${list(keys.filter((k) => k !== "version").map((k) => KEYS[k] ?? "Einstellungen").filter((x, i, a) => a.indexOf(x) === i))}
+
+${c.memory.before} of memory
+  ${c.memory.before} Arbeitsspeicher
+
+As it was set
+  Wie bisher eingestellt
+
+${c.memory.after} of memory
+  ${c.memory.after} Arbeitsspeicher
 
 [to] Paused
   Pausiert
@@ -153,9 +162,6 @@ Less room
 
 More room
   Mehr Platz
-
-As it was set
-  Wie bisher eingestellt
 
 Changed
   Geändert:

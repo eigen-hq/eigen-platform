@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkLine, deciders, checkState, ended, exactly, grants, groupsOf, headline, onFail, open, people, pinOf, reading, safety, shortDigest, steps, tally, trail, withChange, type Change } from "../src/lib/change.ts";
+import { turn } from "../src/pages/start/turn.ts";
 import { stepExactly } from "../src/ds/talk/proposal.ts";
 
 const base: Omit<Change, "action" | "patch"> = { name: "c", app: "forgejo", requester: { kind: "Human", name: "a" }, reason: "", risk: "medium", approval: { required: true, at: null }, phase: "WaitingForApproval", createdAt: "", startedAt: null, finishedAt: null, mayDecide: true, checks: [], checkedFrom: null, platformApi: [] };
@@ -104,6 +105,13 @@ test("an accepted change counts before the next reload", () => {
   assert.equal(withChange(list, { ...base, name: "r", action: "restart", phase: "Running" } as never).filter((c) => c.name === "r").length, 1);
 });
 
+test("more memory says from how much to how much", () => {
+  const more = (memory?: object) => turn({ ...base, action: "update", patch: { source: { image: { resources: { limits: { memory: "1Gi" } } } } }, memory } as Change, [], undefined, String);
+  const said = (t: ReturnType<typeof more>) => [t.before.big, t.after.big];
+  assert.deepEqual(said(more({ before: "512 MB", after: "1 GB" })), ["512 MB of memory", "1 GB of memory"]);
+  assert.deepEqual(said(more({ after: "1 GB" })), ["As it was set", "1 GB of memory"]);
+});
+
 test("deciders says who decides what waits, as the API tells", () => {
   const mine = { ...base, action: "restart", patch: null, mayDecide: true } as never;
   const theirs = { ...base, action: "restart", patch: null, mayDecide: false } as never;
@@ -122,6 +130,7 @@ test("checks read in plain units and say what a failure does", () => {
   assert.equal(reading(mem), "Peak 2 GB, 768 MB before");
   assert.equal(reading(rst), "1 restart");
   assert.equal(reading(cpu), "");
+  assert.equal(reading({ ...cpu, observed: 0, before: 1000 }), "Peak almost nothing, 1 core before");
   const update = { ...base, action: "update", patch: { version: "2" }, checks: [mem], checkedFrom: null } as unknown as Change;
   assert.deepEqual(steps(update), ["Backup", "Apply the change", "Health check", "Checks", "Done"]);
   assert.equal(onFail(update), "A check that fails within 15 minutes rolls the change back");

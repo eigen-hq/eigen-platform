@@ -46,7 +46,7 @@ func TestGuideAnswers(t *testing.T) {
 	}{
 		{"How do I connect Claude Code to this cell?", "assistant", []string{mcp, "claude mcp add --transport http cell " + mcp}},
 		{"How do I invite someone to the cell?", "people", []string{"Add a person|/organization"}},
-		{"Where do I restore a backup of an app?", "restore", []string{"Bring back|restoreApp"}},
+		{"Where do I restore a backup of an app?", "restore", []string{"Restore|restoreApp"}},
 		{"How do I add another machine to the cell?", "machines", []string{"Add a machine|/v0/nodes/join.sh"}},
 	}
 	tasks := make([]string, len(asks))

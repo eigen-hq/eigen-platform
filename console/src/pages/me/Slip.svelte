@@ -81,7 +81,7 @@
       <span class="w" role="img" aria-label="From {who}" title="From {who}">{#if n.writerKind === "agent"}<Mascot mood="neutral" size={20} />{:else}<i data-i={initials}></i>{/if}</span>
       {#if n.retiredAt}<span class="vh">Forgotten</span>{/if}<time>{open ? `From ${who}, ` : ""}{ago(n.retiredAt ?? n.createdAt)}</time>
       {#if sign}<span class="sg" role="img" aria-label={sign === "you" ? "Only your conversations read it" : "For everyone"} title={sign === "you" ? "Only your conversations read it" : "For everyone"}><Icon name={sign === "you" ? "lock" : "team"} size={13} /></span>{/if}
-      {#if n.retiredAt && onrestore}<button type="button" class="b" disabled={busy} onclick={() => act("bringing the note back", () => onrestore().then(() => say("It is back.")))}><Icon name="undo" size={12} />Bring back</button>{/if}
+      {#if n.retiredAt && onrestore}<button type="button" class="b" disabled={busy} onclick={() => act("restoring the note", () => onrestore().then(() => say("It is back.")))}><Icon name="undo" size={12} />Restore</button>{/if}
     </div>
     {#if open}
       <div class="acts">

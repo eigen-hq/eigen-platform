@@ -12,7 +12,7 @@ A part of the app is not where it should be downloaded from.
   Ein Teil der App ist dort nicht zu finden, wo er heruntergeladen werden soll.
 
 The place the app is downloaded from did not answer, so the platform asks again.
-  Der Server, von dem die App heruntergeladen wird, hat nicht geantwortet. Die Plattform versucht es noch einmal.
+  Der Server, von dem die App heruntergeladen wird, hat nicht geantwortet. Die Plattform versucht es erneut.
 
 // {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
 Change {name} waits to run: {~message}.
@@ -22,7 +22,7 @@ it starts soon
   gleich geht es los
 
 App {app} is ready to install: look at what it gets, then install it.
-  {app} ist bereit zum Installieren. Sieh dir an, was die App bekommt, und installier sie dann.
+  {app} ist bereit zum Installieren. Sieh dir an, was die App bekommt, und installiere sie dann.
 
 // {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | certificate:  | creating the database | de | en | health check passed | mysql | …
 The app runs; its address waits for its certificate: {~why}.
@@ -43,7 +43,7 @@ Change {name}: {~message}
   Änderung {name}: {message}
 
 Run the deploy again.
-  Starte die Installation noch einmal.
+  Starte die Installation erneut.
 
 // {why}: Deployment | Job | None | a database on its own runs no workload | admin | any | certificate:  | creating the database | de | en | health check passed | mysql | …
 The app runs; its address waits for its certificate: {~why}. The deploy is done by itself once it is there.

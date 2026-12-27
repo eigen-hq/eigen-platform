@@ -7,6 +7,9 @@ All right, nothing changes.
 All right, it waits. I bring it up again tomorrow at eight.
   Alles klar, es wartet. Morgen um acht komme ich darauf zurück.
 
+Approve
+  Genehmigen
+
 Asked by {names(r)}
   {names(r)} {new Set(r.people.map((p) => p.username)).size === 1 ? "fragt" : "fragen"} danach
 

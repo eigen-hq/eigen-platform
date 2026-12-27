@@ -34,7 +34,7 @@ Tell them in person that you need help.
   Sag ihnen persönlich, dass du Hilfe brauchst.
 
 They find our conversation under Agents, so you do not have to explain it again.
-  Sie finden unser Gespräch unter „Agenten“, du musst also nichts noch einmal erklären.
+  Sie finden unser Gespräch unter „Agenten“, du musst also nichts erneut erklären.
 
 I cannot reach anyone from here yet
   Von hier aus erreiche ich noch niemanden
@@ -70,7 +70,7 @@ Nobody hosts this cell for you, so there is no support address to write to.
   Niemand hostet sie für dich, deshalb gibt es auch keine Support-Adresse.
 
 Let the person who supports you in for a while.
-  Lass die Person, die dir hilft, für eine Weile herein.
+  Gib der Person, die dir hilft, vorübergehend Zugriff.
 
 Hand it to another admin instead.
   Gib es stattdessen an einen anderen Admin.
@@ -114,7 +114,7 @@ Not sure
   {name|the installation=Die Installation|{name}} ergänzt: {oneLine}
 
 To open it, ask an admin of the cell to let you in (Settings, Let someone in).
-  Um das Gespräch zu öffnen, bitte einen Admin der Plattform, dich hereinzulassen („Einstellungen“, „Jemanden hereinlassen“).
+  Um das Gespräch zu öffnen, bitte einen Admin der Plattform, dir Zugriff zu geben („Einstellungen“, „Zugriff für den Support erlauben“).
 
 Read the whole conversation and answer there
   Das ganze Gespräch lesen und dort antworten

@@ -43,7 +43,7 @@
   const because = $derived.by(() => {
     const why = answer?.why ?? "";
     if (answer?.rule && !SPOKEN.notInGroups.test(why)) return `Your rule "${answer.rule}" ${answer.allow ? "lets them in" : "keeps them out"}.`;
-    if (!answer?.allow && SPOKEN.noRuleFits.test(why)) return "None of the rules that let people in fits.";
+    if (!answer?.allow && SPOKEN.noRuleFits.test(why)) return "None of the rules that give people access fits.";
     return reason(why.replace(/^its reach: /, "no rule of its own decides; it opens for "));
   });
   // What stands in front of every rule holds for everyone, so it is one step deeper.

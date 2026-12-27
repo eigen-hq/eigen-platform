@@ -225,7 +225,7 @@
     <div class="ax-pills">
       {#if fit?.collisionCount}<button class="ax-pill bad" aria-expanded={open === "collisions"} onclick={() => flip("collisions")}><Icon name="warn" size={14} />{plural(fit.collisionCount, "file collides", "files collide")}</button>{/if}
       {#if fit?.evidence}<button class="ax-pill" aria-expanded={open === "log"} onclick={() => flip("log")}><Icon name="log" size={14} />What it says</button>{/if}
-      {#if fit?.security?.length}<button class="ax-pill" aria-expanded={open === "security"} onclick={() => flip("security")}><Icon name="shield" size={14} />{a.state === "current" ? "Closed" : "Closes"} {plural(fit.security.length, "security hole")}</button>{/if}
+      {#if fit?.security?.length}<button class="ax-pill" aria-expanded={open === "security"} onclick={() => flip("security")}><Icon name="shield" size={14} />{a.state === "current" ? "Closed" : "Closes"} {plural(fit.security.length, "security vulnerability")}</button>{/if}
       {#if fit?.commitCount || fit?.fileCount}<button class="ax-pill" aria-expanded={open === "changes"} onclick={() => flip("changes")}><Icon name="files" size={14} />What you changed</button>{/if}
       {#if admin}<button class="ax-pill" aria-expanded={!!people} title="Hears by mail when the changes do not fit" onclick={() => (people ? (people = null) : pickKeeper())}><Icon name="user" size={14} />{a.keeper ? `Looked after by ${a.keeper}` : "Nobody looks after them yet"}</button>
       {:else if a.keeper}<span class="ax-pill"><Icon name="user" size={14} />Looked after by {a.keeper}</span>{/if}
@@ -299,7 +299,7 @@
 {:else if loadFailed}
   <section class="dsec wide" id="changes"><Fence>
     <div class="ch"><span class="ct"><Icon name="wrench" /><h2>Your changes</h2></span></div>
-    <Failure error={loadFailed} doing="reading how the changes to {title} stand" onretry={load} />
+    <Failure error={loadFailed} doing="loading how the changes to {title} stand" onretry={load} />
   </Fence></section>
 {/if}
 

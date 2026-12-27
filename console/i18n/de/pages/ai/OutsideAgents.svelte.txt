@@ -7,7 +7,7 @@ ${r.agents.map(cap).join(", ")} ${r.agents.length === 1 ? "asks" : "ask"} it
 no agent asks it
   kein Agent fragt ihn
 
-reading or changing outside agents
+loading or changing outside agents
   das Laden oder Ändern der Agenten von außen
 
 Change ${editing}
@@ -28,8 +28,8 @@ Stock, delivery dates and order status
 its A2A address (JSON-RPC)
   seine A2A-Adresse (JSON-RPC)
 
-They may ask it without your yes
-  Sie dürfen ihn ohne dein Ja fragen
+They may ask it without your approval
+  Sie dürfen ihn ohne deine Genehmigung fragen
 
 , with a token
   , mit Token
@@ -52,7 +52,7 @@ Copy the card address of {c.name}
 None answers yet
   Noch antwortet keiner
 
-Reading the agents
+Loading the agents
   Agenten werden geladen
 
 ${cap(c.name)} agent

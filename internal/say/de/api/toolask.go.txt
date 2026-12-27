@@ -26,16 +26,16 @@ Let an agent adjust the plan.
   {titleOf} fragt vorher: {says}
 
 The app wants a person's yes before it does this. Nothing was done.
-  Dafür will die App erst das Ja eines Menschen. Getan wurde nichts.
+  Dafür will die App erst die Genehmigung einer Person. Getan wurde nichts.
 
 Propose it as a step of a plan, with the other changes of the job. They see the app's words, and their yes does it: {step}
-  Schlag es als Schritt eines Plans vor, zusammen mit den anderen Änderungen dieser Aufgabe. Dort steht, was die App fragt, und ein Ja führt es aus: {step}
+  Schlag es als Schritt eines Plans vor, zusammen mit den anderen Änderungen dieser Aufgabe. Dort steht, was die App fragt, und die Genehmigung führt es aus: {step}
 
 Nobody has seen its question yet
   Ihre Frage hat noch niemand gesehen
 
 Something changed since they said yes to: {before}
-  Seit dem Ja hat sich etwas geändert. Das Ja galt für: {before}
+  Seit der Genehmigung hat sich etwas geändert. Sie galt für: {before}
 
 Propose the step once more: they see it as it is now, and their yes does it.
-  Schlag den Schritt noch einmal vor: Dann steht dort, wie es jetzt ist, und ein Ja führt ihn aus.
+  Schlag den Schritt erneut vor: Dann steht dort, wie es jetzt ist, und die Genehmigung führt ihn aus.

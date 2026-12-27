@@ -5,7 +5,7 @@ Person gone
   Person nicht mehr da
 
 {box.used ? `${bytes(box.used)} of mail` : "no mail yet"}, since {dayIn(box.created)}
-  {box.used ? `${bytes(box.used)} Mails` : "noch keine Mails"}, angelegt {dayIn(box.created).replace(/^(?=\w+\.)/, "am ")}
+  {box.used ? `${bytes(box.used)} Mails` : "noch keine Mails"}, erstellt {dayIn(box.created).replace(/^(?=\w+\.)/, "am ")}
 
 No mail password until an admin unlocks them.
   Ein neues Mail-Passwort geht erst, wenn ein Admin die Person entsperrt.
@@ -19,8 +19,8 @@ Apps that open it
 Mail passwords
   Mail-Passwörter
 
-made {onDay(p.created)}
-  angelegt {onDay(p.created)}
+created {onDay(p.created)}
+  erstellt {onDay(p.created)}
 
 End it
   Löschen
@@ -37,8 +37,8 @@ Where it is used, such as Phone
 Where the mail password is used
   Wo das Mail-Passwort genutzt wird
 
-Make one
-  Anlegen
+Create one
+  Erstellen
 
 The mailbox
   Das Postfach
@@ -50,7 +50,7 @@ Turn it into a shared mailbox
   Ja, Postfach teilen
 
 For several people
-  Für mehrere Menschen
+  Für mehrere Personen
 
 like info@ or invoices@; nobody signs in as {box.name} any more
   wie info@ oder rechnung@, als {box.name} meldet sich dann niemand mehr an

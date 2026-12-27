@@ -38,7 +38,7 @@
   const gone = $derived(d.state === "lost" || d.state === "left" || d.state === "erased");
   const says = $derived(
     d.state === "waiting" ? "It joined; its first report comes within a minute." :
-    d.state === "quiet" ? `It has not reported since ${ago(d.seen)}. It may be switched off, or no longer in use.` :
+    d.state === "quiet" ? `It has not reported since ${ago(d.seen)}. It may be turned off, or no longer in use.` :
     d.state === "unknown" ? "Nothing to do. It could not tell everything about itself." :
     d.state === "closed" ? "Company apps are closed on this computer. They open again by themselves within a minute once this is done:" :
     d.closes ? `Company apps stay open on it until ${day(d.closes)}. To keep them open after that:` :
@@ -95,7 +95,7 @@
 {#snippet wipe()}
   {#if asking === "erase"}
     <form class="frm" onsubmit={(e) => (e.preventDefault(), erase())}>
-      <p class="says">Everything on it goes for good, its person's own files too. Nothing brings them back.</p>
+      <p class="says">Everything on it goes for good, its person's own files too. They cannot be restored.</p>
       <label>To be sure it is this one, type its name: {titleOf(d)}<input bind:value={typed} autocomplete="off" spellcheck="false" /></label>
       <div class="acts"><button class="b warn" disabled={busy || typed.trim() !== titleOf(d)}>Erase it for good</button><button type="button" class="b" onclick={() => ((asking = ""), (typed = ""))}>Not now</button></div>
     </form>
@@ -110,7 +110,7 @@
       <Step n={1} title="{first} left" note="Signed out everywhere {ago(d.left ?? d.seen)}." state="done" />
       <Step n={2} title={d.locked ? "It locked itself" : d.back ? "It was not on since" : "It locks itself"} note={d.locked ? "Nobody gets into it, and its screen asks to bring it back." : d.back ? "So it never had to lock." : `As soon as it is on and online. It was last heard ${ago(d.seen)}.`} state={d.locked || d.back ? "done" : "now"} />
       {#if d.back}
-        <Step n={3} title="The company has it back" note="Switch it on: within a minute it {d.locked ? "unlocks and leaves" : "leaves"} this list. To get at the files on it you need {first}'s password for it. For its next person, install it anew; they then add it as theirs." state="now" />
+        <Step n={3} title="The company has it back" note="Turn it on: within a minute it {d.locked ? "unlocks and leaves" : "leaves"} this list. To get at the files on it you need {first}'s password for it. For its next person, install it anew; they then add it as theirs." state="now" />
       {:else if d.erasing}
         <Step n={3} title="It erases itself" note="As soon as it is on and online. If it comes back before, say so, and nothing is erased." state="now">{#if admin}<button class="b p" disabled={busy} onclick={found}>We have it back</button>{/if}</Step>
       {:else}

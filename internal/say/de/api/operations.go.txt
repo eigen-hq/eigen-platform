@@ -3,7 +3,7 @@ There is no operation "{id}"
 
 // {near}: …
 Look for it with a few English words of the job.{~near}
-  Such mit ein paar englischen Worten danach, worum es geht.{near}
+  Suche mit ein paar englischen Worten danach, worum es geht.{near}
 
 These come close: {names}.
   Ähnlich sind: {names}.
@@ -91,7 +91,7 @@ Where … stands, something is left out: ask for that operation by its name for 
 
 // {x}: do | does
 {&quiet} {~x} not say now what can be done there: try again in a minute, and hand it over if that does not help.
-  {quiet} {x|do=sagen|sagt} gerade nicht, was dort geht: Versuch es in einer Minute noch einmal, und gib es weiter, wenn das nicht hilft.
+  {quiet} {x|do=sagen|sagt} gerade nicht, was dort geht: Versuche es in einer Minute erneut, und gib es weiter, wenn das nicht hilft.
 
 does
   =

@@ -62,7 +62,7 @@ Each machine
   · etwa {hours(s.minutes)}
 
 Choose a place of your own
-  Eigenen Ort wählen
+  Eigenen Speicherort wählen
 
 Download names.env
   names.env herunterladen
@@ -74,7 +74,7 @@ Exporting …
   Export läuft …
 
 Export again
-  Noch einmal exportieren
+  Erneut exportieren
 
 Export now
   Jetzt exportieren

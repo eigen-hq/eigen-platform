@@ -18,7 +18,7 @@
   const statement = $derived(
     s.paused ? "It sleeps until you need it" : app.copyOf ? "It is only a copy" : s.mine ? "Yours to keep or let go" : n === undefined ? "Somebody may still need it" : n === 0 ? unused(s.use) : s.use && hardlyUsed(s.use) && !s.bound?.signedIn ? `Only ${Word(n).toLowerCase()} of ${s.use.mayOpen} used it in 30 days` : `${Word(n)} ${n === 1 ? "person still uses" : "people still use"} it`,
   );
-  const yes = $derived(s.admin || s.mine ? "" : " It runs once someone says yes.");
+  const yes = $derived(s.admin || s.mine ? "" : " It runs once someone approves it.");
   // It counts as paused before a pause is done, and no longer while it still starts.
   const starts = $derived(s.pauseAsked ? s.startAsked : s.paused);
   // Its address tells it from another app with the same title (E-1496).

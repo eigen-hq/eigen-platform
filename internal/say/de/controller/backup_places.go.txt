@@ -5,7 +5,7 @@ This kind of storage cannot hold a second copy
   Auf dieser Art von Speicher geht keine zweite Kopie
 
 Only online storage of the kind called S3 can.
-  Das geht nur in einem Online-Speicher der Art „S3“.
+  Das geht nur in einem Cloud-Speicher der Art „S3“.
 
 Choose one of those.
   Nimm so einen.
@@ -14,7 +14,7 @@ Your backups are already there
   Dort liegen deine Backups schon
 
 A copy in the same place would go with them.
-  Eine Kopie am selben Ort ginge mit ihnen verloren.
+  Eine Kopie am selben Speicherort ginge mit ihnen verloren.
 
 Choose another bucket or another folder.
   Wähle einen anderen Bucket oder einen anderen Ordner.

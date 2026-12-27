@@ -1,5 +1,5 @@
 opens once the app is no longer cut off
-  öffnet sich, sobald die App nicht mehr abgeschnitten ist
+  öffnet sich, sobald die App nicht mehr vom Netz getrennt ist
 
 opens once an admin says the app's setup is done
   öffnet sich, sobald ein Admin sagt, dass die App fertig eingerichtet ist
@@ -33,7 +33,7 @@ waiting for the app to start
   wartet, bis die App gestartet ist
 
 the cell cannot tell which part of the app service {web} leads to, so an open port could let people in without signing in
-  die Plattform erkennt nicht, zu welchem Teil der App der Dienst {web} führt. Ein offener Port könnte deshalb jemanden ohne Anmeldung hereinlassen
+  die Plattform erkennt nicht, zu welchem Teil der App der Dienst {web} führt. Ein offener Port könnte deshalb jemandem ohne Anmeldung Zugriff geben
 
 waiting for the cell's machine to report the ports it listens on itself at {addresses}
   wartet, bis der Server meldet, welche Ports er unter {addresses} selbst nutzt

@@ -115,7 +115,7 @@
     if (names.length) return { title: names.length === 1 ? `${names[0]!.d.name} is not reachable yet.` : `${Word(names.length)} names are not reachable yet.`, sub: names.length === 1 ? "Its record is missing." : "Their records are missing.", dot: "warn" as const };
     if (!n) return { title: "No app has an address yet.", sub: "", dot: "" as const };
     if (byHand.some((r) => !/^mail/.test(r.for))) return { title: "Your domain does not lead here yet.", sub: "Until it does, people may not find your apps.", dot: "warn" as const };
-    if (byHand.length || closed.length) return { title: "Your apps can be reached.", sub: byHand.length ? `For mail, your domain still misses ${plural(byHand.length, "entry", "entries")}.` : `The internet does not reach ${closed.length === 1 ? "one door" : `${closed.length} doors`}.`, dot: "warn" as const };
+    if (byHand.length || closed.length) return { title: "Your apps can be reached.", sub: byHand.length ? `For mail, your domain still misses ${plural(byHand.length, "entry", "entries")}.` : `The internet does not reach ${closed.length === 1 ? "one access point" : `${closed.length} access points`}.`, dot: "warn" as const };
     return { title: "Everything is reachable.", sub: n === 1 ? `${count}, encrypted.` : `${count}, all encrypted.`, dot: "" as const };
   });
 

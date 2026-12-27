@@ -17,7 +17,7 @@ An admin takes it under Team.
   Ein Admin holt es unter Team.
 
 This is no person's account
-  Dieses Konto gehört keinem Menschen
+  Dieses Konto gehört keiner Person
 
 {who} takes this themselves
   {who} holt sich das selbst
@@ -77,7 +77,7 @@ Address on the platform
   Adresse auf der Plattform
 
 Account made
-  Konto angelegt
+  Konto erstellt
 
 Last sign-in
   Letzte Anmeldung
@@ -85,8 +85,8 @@ Last sign-in
 Password set
   Passwort gesetzt
 
-Code from the phone
-  Code vom Handy
+Two-factor sign-in
+  Zwei-Faktor-Anmeldung
 
 Assistant with access
   Assistent mit Zugriff
@@ -236,10 +236,10 @@ If you have a mailbox here, your mails are in it. A mail program takes all of th
   Hast du hier ein Postfach, dann liegen deine Mails darin. Ein Mailprogramm nimmt sie alle mit.
 
 What cannot be sorted by person
-  Was sich keinem Menschen zuordnen lässt
+  Was sich keiner Person zuordnen lässt
 
 The log of single calls and what apps write into their logs are not sorted by person. They go after 7 days. Backups hold everything as it was on their day, and go by themselves.
-  Das Protokoll der einzelnen Aufrufe und was Apps in ihre Logs schreiben, ist nicht nach Menschen geordnet. Es geht nach 7 Tagen. Backups enthalten alles, wie es an ihrem Tag war, und gehen von selbst.
+  Das Protokoll der einzelnen Aufrufe und was Apps in ihre Logs schreiben, ist nicht nach Personen geordnet. Es geht nach 7 Tagen. Backups enthalten alles, wie es an ihrem Tag war, und gehen von selbst.
 
 Who gets it
   Wer es bekommt

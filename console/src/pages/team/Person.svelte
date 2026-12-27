@@ -293,7 +293,7 @@
       {#if u.active}<button class="b" disabled={!!busy} onclick={() => (confirm = "lock")}><Icon name="lock" size={14} />Lock</button>{/if}
     </div>
     {#if confirm === "lock"}{@render sure(`${first} gets in nowhere until you unlock. Files and mail stay.`, "Lock", lock)}
-    {:else if confirm === "end"}{@render sure(`${first} gets in nowhere from now on. What ${first} made in the apps stays there. You have 20 days to change your mind.`, "End it now", endNow)}{/if}
+    {:else if confirm === "end"}{@render sure(`${first} gets in nowhere from now on. What ${first} created in the apps stays there. You have 20 days to change your mind.`, "End it now", endNow)}{/if}
   {/if}
 
   {#if u.deleteAt}
@@ -328,7 +328,7 @@
           {@render door("lock", "Password", u.lastLogin ? "set" : "not yet", u.lastLogin ? "" : "off", pw)}
         {/if}
         {#snippet fa()}{#if admin && !self && !noFactor && u.lastLogin}<button class="b sm" disabled={!!busy} onclick={() => (confirm = "factor")}>Lost it</button>{/if}{/snippet}
-        {@render door("phone", "Code from the phone", noFactor ? (d.policy?.secondFactorRequired ? "at the next sign-in" : "missing") : u.lastLogin ? "set" : "not yet", noFactor ? "warn" : u.lastLogin ? "" : "off", fa)}
+        {@render door("phone", "Two-factor sign-in", noFactor ? (d.policy?.secondFactorRequired ? "at the next sign-in" : "missing") : u.lastLogin ? "set" : "not yet", noFactor ? "warn" : u.lastLogin ? "" : "off", fa)}
         {#snippet se()}{#if admin && !self && u.lastLogin}<button class="b sm" disabled={!!busy} onclick={signOut}>Sign out everywhere</button>{/if}{/snippet}
         {@render door("login", "Signed in", u.lastLogin ? ago(u.lastLogin) : "never yet", u.lastLogin ? (stands.some((m) => m.kind === "away") ? "warn" : "") : "off", se)}
         {#snippet ma()}{#if admin}<button class="b sm" disabled={!!busy} onclick={() => (edit = { name: u.name, email: u.email ?? "" })}>{u.email ? "Change" : "Add"}</button>{/if}{/snippet}
@@ -359,7 +359,7 @@
           </span>
         {/each}
       </div>
-    {:else if sessionsFailed}<Failure error={sessionsFailed} doing="reading where {first} is signed in" onretry={() => reread++} />{/if}
+    {:else if sessionsFailed}<Failure error={sessionsFailed} doing="loading where {first} is signed in" onretry={() => reread++} />{/if}
     {#if confirm === "factor"}{@render sure(`The lost phone lets nobody in any more. To be safe, ${first}'s password ends too, and ${first} is signed out everywhere. I send ${first} a link to set up both anew.`, "Block it and send the link", resetFactor)}
     {:else if confirm === "password"}{@render sure(`${first}'s password stops working at once, and everyone signed in with it is out. App and mail passwords end too. ${first} then chooses a new one.`, "End it now", endPassword)}
     {:else if confirm === "withdraw"}{@render sure(`The account goes with it. You can invite ${first} again any time.`, "Withdraw", withdraw)}{/if}
@@ -370,7 +370,7 @@
     {#if admin && may.length}<AppPick apps={may} picked={named} who={first} busy={busy.startsWith("a/") ? busy.slice(2) : busy} onpick={letIn} />
       {#if named.length}<Inside apps={may.filter((a) => named.includes(a.name))} who={first} />{/if}
     {:else if named.length}{@render wall(opens.filter((a) => named.includes(a.name)))}
-    {:else}<p class="quiet">{admin ? "There is no app yet to let someone in to." : "No app yet."}</p>{/if}
+    {:else}<p class="quiet">{admin ? "There is no app yet to give someone access to." : "No app yet."}</p>{/if}
     <span class="cap2">Until</span>
     {#if admin}<Until at={u.leave ? Date.parse(u.leave.at) : 0} busy={!!busy} onpick={setUntil} />{:else}<p class="quiet">{untilWords(u)}</p>{/if}
   {/if}
@@ -405,7 +405,7 @@
   <!-- A script has nothing to come back for: its account goes at once (E-880). -->
   {#if admin && u.machine && !u.groups.includes(AGENTS)}
     <div class="bye"><button class="b" disabled={!!busy} onclick={() => (confirm = "script")}><Icon name="out" size={14} />Remove this account</button></div>
-    {#if confirm === "script"}{@render sure(`${nameOf(u)} gets in nowhere from now on, and whatever signs in with it stops working. This cannot be undone, but you can make a new account any time.`, "Remove it", removeScript, true)}{/if}
+    {#if confirm === "script"}{@render sure(`${nameOf(u)} gets in nowhere from now on, and whatever signs in with it stops working. This cannot be undone, but you can create a new account any time.`, "Remove it", removeScript, true)}{/if}
   {/if}
   {#if admin && !self && !u.deleteAt && !u.machine}
     {#if confirm === "here"}{@render sure(`${first} then opens what everyone here opens, and you can add groups.${u.leave ? " The day it was to end no longer counts." : ""}`, `${first} works here`, () => worksHere(true))}

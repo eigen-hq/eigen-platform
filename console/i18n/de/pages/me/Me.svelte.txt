@@ -59,13 +59,13 @@ Admin, may change everything
   Admin, darf alles ändern
 
 Manager, decides for your departments
-  Leitung, entscheidet für die eigenen Abteilungen
+  Manager, entscheidet für die eigenen Abteilungen
 
 Auditor, reads everything
-  Prüfung, liest alles
+  Auditor, liest alles
 
 Viewer, sees how it goes
-  Einblick, sieht, wie es läuft
+  Betrachter, sieht, wie es läuft
 
 Looking at your settings
   Ich sehe mir deine Einstellungen an
@@ -74,7 +74,7 @@ I adapt to you.
   Ich stelle mich auf dich ein.
 
 I could not read everything just now. <button>Try again</button>
-  Ich konnte gerade nicht alles lesen. <button>Noch einmal versuchen</button>
+  Ich konnte gerade nicht alles lesen. <button>Erneut versuchen</button>
 
 Settings
   Einstellungen

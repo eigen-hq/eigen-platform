@@ -21,8 +21,9 @@ Like a colleague who knows IT, takes care of it and tells you about it. Read it 
 - No exclamation marks, no dashes as punctuation (make two sentences). Quotes are „so“. No blame, no "leider", no "ups".
 - "·" stays where the English has it: between two short facts of a line („1,5 GB · 3 Kerne“). A comma there reads like a decimal one. Never in a sentence.
 - Short, where it stands in little room: a button up to about 22 letters, a tab up to 14. One English word is one German word if there is one. German runs longer: cut a filler before you break a layout.
-- Buttons and links are what one does: „Zurückholen“, „Jetzt sichern“, „Alle ansehen“. A yes says to what: „Ja, abmelden“.
-- Ask for something as one says it: „Klick auf“, „Tipp“, „Prüf“, „Füg“, „Trag“, „Such“, „Leg“, „Lösch“. The e stays where it is spoken: „Öffne“, „Wähle“, „Melde dich“, „Lade“, „Starte“.
+- Buttons and links are what one does: „Wiederherstellen“, „Jetzt sichern“, „Alle anzeigen“. A yes says to what: „Ja, abmelden“.
+- **Name a thing as the products people know name it** (E-1145): Google Workspace, Microsoft 365, Slack, Apple, Synology, Bitwarden, Nextcloud. Look it up in their German interface or help before you make up a word. No pictures for functions: no „Tor“, „Tür“, „Haus“, „Wächter“, „Rundgang“.
+- Ask with the e, as those products do: „Klicke auf“, „Tippe auf“, „Prüfe“, „Füge“, „Trage“, „Suche“, „Lege“, „Lösche“, „Versuche es erneut“. „Sag“, „Mach“, „Geh“, „Zeig“, „Schau“, „Frag“ and „Lass“ stay as spoken.
 - People without a gender: „Admin“, „alle im Team“, „wer angemeldet ist“, „die Person“. No „Nutzer“, no star, no colon, no „er/sie“.
 - A title without a full stop stays without one, a sentence keeps it.
 - Numbers, dates and times come from the code in the German form. With a time of day comes „Uhr“: `um ${clock(t)} Uhr`.
@@ -43,41 +44,45 @@ Like a colleague who knows IT, takes care of it and tells you about it. Read it 
 | storage, room, memory of a machine | Speicher, Platz, Arbeitsspeicher |
 | memory, note (of the agents) | Gedächtnis, Notiz |
 | backup, back up, backed up | Backup, sichern, gesichert |
-| bring back, restore | zurückholen |
-| restore test, trial run | Probelauf |
-| copy of the backups, place, target | Kopie, Ort, Ziel |
+| restore (never "bring back") | wiederherstellen |
+| restore test | Wiederherstellungstest |
+| copy of the backups, place, target | Kopie, Speicherort, Ziel |
 | emergency sheet | Notfallblatt |
-| update, version, take back, undo | Update, Version, zurücknehmen, rückgängig machen |
-| change, approve, approval, decline | Änderung, freigeben (or „Ja sagen“), Freigabe, ablehnen |
+| update, version, undo (never "take back") | Update, Version, rückgängig machen |
+| revoke (a right, a key), withdraw (a request) | widerrufen, zurückziehen |
+| change, approve, approval, decline (never "a yes") | Änderung, genehmigen, Genehmigung, ablehnen; „Wartet auf Genehmigung“ |
+| release (mail or a file held back), trusted machine | freigeben, freigegebener Server |
+| create (never "make" for an account, a key, a group) | erstellen, never „anlegen“ |
+| action required, failed (as a state) | Aktion erforderlich, Fehlgeschlagen; a sentence stays „Das hat nicht geklappt“ |
 | request | Anfrage |
 | sign in, sign-in, sign out, account | anmelden, Anmeldung, abmelden, Konto |
 | password, one-time password, passkey | Passwort, Einmalpasswort, Passkey |
-| code from the phone, to connect a phone (never „second factor“; only the evidence for auditors names it in brackets) | Code vom Handy, das Handy verbinden (nie „zweiter Faktor“) |
-| online storage (bucket, access key and secret key only beside the provider's own buttons, each with what it is) | Online-Speicher |
+| two-factor sign-in (the feature, as a label), code from the phone (what one types, in a sentence) | Zwei-Faktor-Anmeldung; „Code vom Handy“, „das Handy verbinden“ |
+| cloud storage (bucket, access key and secret key only beside the provider's own buttons, each with what it is) | Cloud-Speicher |
 | my list is old | „Ich hole eine neuere Liste“, nie „veraltet“, wo die Plattform es selbst erledigt |
 | invite, link | Einladung, Link |
 | team, department, group, role, right, access | Team, Abteilung, Gruppe, Rolle, Recht, Zugriff |
-| admin, manager, auditor, viewer | Admin, Leitung, Prüfung, Einblick |
+| admin, manager, auditor, viewer | Admin, Manager, Auditor, Betrachter |
 | guest, someone from outside | Gast, jemand von außen |
 | agent, assistant, task, conversation | Agent, Assistent, Aufgabe, Gespräch |
 | AI, model, provider, budget, spend | KI, Modell, Anbieter, Budget, Ausgaben |
 | security, attack, protection | Sicherheit, Angriff, Schutz |
 | vulnerability, finding, malware, quarantine | Sicherheitslücke, Fund, Schadsoftware, Quarantäne |
-| in and out | Rein und raus |
-| audit log, evidence | Protokoll, Nachweise |
+| network (the page) | Netzwerk |
+| audit log, evidence | Aktivitätsprotokoll (its tab, for room: „Aktivitäten“), Nachweise |
 | address, domain, record, certificate | Adresse, Domain, Eintrag, Zertifikat |
 | mail, mailbox, sender | Mail, Postfach, Absender |
-| settings, guide, knowledge, overview, map | Einstellungen, Anleitung, Wissen, Überblick, Karte |
+| settings, guide, knowledge, overview, map | Einstellungen, Anleitung, Wissen, Übersicht, Karte |
 | the company's IT (what runs); who looks after it | deine IT; „wer sich bei euch um die IT kümmert“, never „deine IT“: our customers have no IT department |
 | provider of the cell, plan | Hosting, Tarif |
-| cut off (what the platform did, a state), cut it off (what a person does) | abgeschnitten, vom Netz trennen |
+| disconnected (what the platform did, a state), disconnect it (what a person does) | vom Netz getrennt, vom Netz trennen |
 | shared mailbox, mailing list | geteiltes Postfach, Verteiler |
 | share (of the network drive) | Freigabe |
 | personal app | persönliche App |
 | the cell's network | Firmennetz; „Netz der Plattform“ only where both stand side by side |
 | update window, quiet hours | Zeitfenster für Updates, Ruhezeiten |
 | layers of protection, gap | Schutzschichten, Lücke |
-| blocklist, sensor, gate | Sperrliste, Wächter, Tor |
+| blocklist, sensor, protection | Sperrliste, Überwachung, Schutzfunktion |
 | requests (web), calls (phone) | Aufrufe, Anrufe |
 | check, manifest, snapshot | Prüfung, Manifest, Schnappschuss |
 | safety backup | eigenes Backup |
@@ -87,34 +92,35 @@ Like a colleague who knows IT, takes care of it and tells you about it. Read it 
 | disk (the part), room on it | Platte, Speicherplatz |
 | ticket, case (of the support) | Vorgang |
 | put off | verschoben |
-| let in (an app's request, the support) | Zugriff geben, hereinlassen |
+| give access (an app's request, the support), block (a visitor) | Zugriff geben, blockieren |
 | look after the cell | nach dem Rechten sehen |
 | look (of the console) | Stil |
 | run the cell (what a person does) | betreuen |
 | bring here (a company, a cell, an export) | hierher holen |
 | alert, warning | Alarm, Warnung |
-| press, tap | Klick auf, Tipp auf |
+| press, tap | Klicke auf, Tippe auf |
 | token (what AI is counted in), token (that opens something) | Tokens, das Token |
 | hold a version | bleibt auf dieser Version |
 | user name of an account here, user name in another program's field | Anmeldename, Benutzername |
 | lost (a device or a machine), lock | verloren, als verloren melden; sperren |
 | expected (a place an app reaches) | gewollt |
-| visitor, rule, limit, draft | Besucher, Regel, Grenze, Entwurf |
+| visitor, rule, limit, draft | Besucher, Regel, Limit, Entwurf |
 | refused, caught, kept out, stopped (malware) | abgewiesen, abgewehrt, ausgesperrt, abgefangen |
 | looked up (a place on the internet) | aufgerufen |
-| hole, its fix, release notes | Sicherheitslücke, Lösung, Versionshinweise |
+| vulnerability, its fix, release notes | Sicherheitslücke, Lösung, Versionshinweise |
 | site, live (an app at its address) | Standort, erreichbar |
 | let a machine go, empty it, clean up, what is left | herausnehmen, leeren, aufräumen, Reste |
 | junk, mail password, delivery | Spam, Mail-Passwort, Zustellung |
 | deploy, install; Git host | installieren, Installation; Git-Anbieter |
 | job of an app, its purpose, a part of it | Aufgabe, Zweck, Bereich |
 | my pick | Meine Empfehlung |
-| brain, which brain works for what | Modell, „Welches Modell wofür denkt“ |
-| round (of an agent) | Rundgang |
+| model, models by task | Modell, „Modelle nach Aufgabe“ |
+| routine check (of an agent) | Routinecheck |
+| person (someone, not an agent) | Person, never „Mensch“ |
 | company app, company computer | Firmen-App, Firmencomputer |
 | join, leave | dazukommen, die Firma verlassen |
 | give access, take it away | Zugriff geben, entziehen |
 
 ### Small words
 
-Save Speichern · Cancel Abbrechen · Close Schließen · Copy Kopieren · Copied Kopiert · Add Hinzufügen · Remove Entfernen · Delete Löschen · Edit Bearbeiten · Change Ändern · Open Öffnen · Back Zurück · Download Herunterladen · Try again Noch einmal versuchen · Not now Jetzt nicht · Later Später · Done Fertig · See all Alle ansehen · Look Ansehen · Look into it Nachsehen · Fix it with me Bring es mit mir in Ordnung · One moment … Einen Moment … · Details Details · Yes Ja · No Nein · Keep it Behalten · just now gerade eben · never nie · nobody niemand
+Save Speichern · Cancel Abbrechen · Close Schließen · Copy Kopieren · Copied Kopiert · Add Hinzufügen · Remove Entfernen · Delete Löschen · Edit Bearbeiten · Change Ändern · Open Öffnen · Back Zurück · Download Herunterladen · Try again Erneut versuchen · Not now Jetzt nicht · Later Später · Done Fertig · See all Alle anzeigen · View Ansehen · Look into it Nachsehen · Fix with agent Mit dem Agenten beheben · One moment … Einen Moment … · Details Details · Yes Ja · No Nein · Keep it Behalten · just now gerade eben · never nie · nobody niemand

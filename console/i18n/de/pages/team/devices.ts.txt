@@ -82,7 +82,7 @@ A laptop is stolen. You know at once whether anyone can read it.
 Last update, waiting restart
   Letztes Update, fälliger Neustart
 
-A security hole is in the news. You see whose computer is still open.
+A security vulnerability is in the news. You see whose computer is still open.
   Eine Sicherheitslücke ist in den Nachrichten. Du siehst, auf wessen Computer sie noch offen ist.
 
 Room left
@@ -128,7 +128,7 @@ Hi,
   Hallo,
 
 please add your work computer. It takes about a minute, and then the company knows that it is safe:
-  bitte füg deinen Arbeitscomputer hinzu. Das dauert etwa eine Minute, und danach weiß die Firma, dass er sicher ist:
+  bitte füge deinen Arbeitscomputer hinzu. Das dauert etwa eine Minute, und danach weiß die Firma, dass er sicher ist:
 
 You download one file and open it. The computer then gets what the company set up for it, such as apps and updates, and says whether it is safe. It never tells about files, websites or messages, and the page shows everything it does.
   Du lädst eine Datei herunter und öffnest sie. Danach bekommt der Computer, was die Firma für ihn eingerichtet hat, zum Beispiel Apps und Updates, und meldet, ob er sicher ist. Über Dateien, Websites oder Nachrichten verrät er nie etwas. Was er meldet und tut, steht alles auf der Seite.
@@ -140,7 +140,7 @@ bcc=${encodeURIComponent(emails.join(",")).replaceAll("%40", "@")}&
   =
 
 Add your work computer
-  Füg deinen Arbeitscomputer hinzu
+  Füge deinen Arbeitscomputer hinzu
 
 First report on its way
   Erste Meldung ist unterwegs

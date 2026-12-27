@@ -40,5 +40,5 @@ It reaches {spans.map((s) => `${when(s.from)} to ${s.to === now ? "now" : when(s
 Asking …
   Wird angefragt …
 
-bringing the database back
-  das Zurückholen der Datenbank
+restoring the database
+  das Wiederherstellen der Datenbank

@@ -23,4 +23,4 @@ Then I tried to ${lower(headline(follow, title))} instead, and that worked.
   Danach habe ich es so versucht: „${headline(follow, title)}“. Das hat geklappt.
 
 Now I propose to ${lower(headline(follow, title))} instead${follow.phase === "WaitingForApproval" ? "; it waits for your OK" : ""}.
-  Jetzt schlage ich stattdessen vor: „${headline(follow, title)}“${follow.phase === "WaitingForApproval" ? ". Das wartet auf dein Ja" : ""}.
+  Jetzt schlage ich stattdessen vor: „${headline(follow, title)}“${follow.phase === "WaitingForApproval" ? ". Das wartet auf deine Genehmigung" : ""}.

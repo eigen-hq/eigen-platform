@@ -4,7 +4,7 @@
 Bring your own app
   Eigene App mitbringen
 
-reading the earlier deploys
+loading the earlier deploys
   das Laden der früheren Versuche
 
 Earlier tries

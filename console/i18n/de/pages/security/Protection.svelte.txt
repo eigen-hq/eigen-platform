@@ -2,13 +2,13 @@ Saved. For this every app starts anew, so I do it in tonight's quiet hours.
   Gespeichert. Dafür startet jede App neu. Das mache ich heute Nacht, wenn niemand darin arbeitet.
 
 It is open.
-  Das Tor ist offen.
+  Dieser Schutz ist aus.
 
 Closed, for every app within a minute.
-  Das Tor ist zu, in spätestens einer Minute für alle Apps.
+  Der Schutz ist an, in spätestens einer Minute für alle Apps.
 
 ${a} is never refused.
-  ${a} kommt jetzt immer herein.
+  ${a} wird jetzt nie mehr blockiert.
 
 It is on. The mail server asks it within 10 minutes.
   Die Liste ist eingeschaltet. In spätestens 10 Minuten fragt der Mailserver sie ab.
@@ -17,13 +17,13 @@ Put back as it was.
   Alles ist wieder wie vorher.
 
 Open it
-  Tor öffnen
+  Schutz ausschalten
 
 Keep it closed
-  Geschlossen lassen
+  Eingeschaltet lassen
 
 Always gets in
-  Kommt immer herein
+  Wird nie blockiert
 
 Remove {o}
   {o} entfernen
@@ -43,7 +43,7 @@ Your office's address on the internet
 Asked about spam
   Auskunft über Spam
 
-Switch off {r.name}
+Turn off {r.name}
   {r.name} ausschalten
 
 ${r.name} is not asked any more.
@@ -55,7 +55,7 @@ A list
 Another list
   Andere Liste
 
-I do not know its terms. Read them at the list's site before you switch it on.
+I do not know its terms. Read them at the list's site before you turn it on.
   Ihre Bedingungen kenne ich nicht. Lies sie auf der Seite der Liste, bevor du sie einschaltest.
 
 {p.terms} Each question leaves your cell.{#if p.termsUrl} <a>Its terms ›</a>{/if}

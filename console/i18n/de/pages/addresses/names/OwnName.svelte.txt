@@ -1,5 +1,5 @@
 Type a name such as shop.example.com.
-  Schreib einen Namen wie shop.example.com.
+  Schreibe einen Namen wie shop.example.com.
 
 That is a name of the cell's own domain. Take one of yours.
   Dieser Name gehört zur Domain der Plattform. Nimm einen von deiner eigenen.
@@ -49,8 +49,8 @@ Nearly there
 Its record
   Der Eintrag dazu
 
-Someone has to say yes first. <a>See the change ›</a>
-  Erst muss jemand Ja sagen. <a>Änderung ansehen ›</a>
+Someone has to approve this first. <a>See the change ›</a>
+  Jemand muss das zuerst genehmigen. <a>Änderung ansehen ›</a>
 
 Setting it up …
   Wird eingerichtet …
@@ -65,13 +65,13 @@ I have the key for {zone}. One moment …
   Den Schlüssel für {zone} habe ich. Einen Moment …
 
 Add this in the DNS settings where you bought the domain.
-  Trag das dort in die DNS-Einstellungen ein, wo du die Domain gekauft hast.
+  Trage das dort in die DNS-Einstellungen ein, wo du die Domain gekauft hast.
 
 Type
   Typ
 
 Or send it to whoever looks after your domain. I go on once it is there.
-  Oder schick es der Person, die sich um deine Domain kümmert. Ich mache weiter, sobald der Eintrag da ist.
+  Oder schicke es der Person, die sich um deine Domain kümmert. Ich mache weiter, sobald der Eintrag da ist.
 
 Open it ›
   Öffnen ›

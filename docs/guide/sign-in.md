@@ -83,7 +83,7 @@ On a device that only you use, tick "Stay signed in on this device" on the sign-
 
 ### Why it asks for your password again
 
-Before something that cannot be taken back, the console and your start page ask whether it is still you, in case somebody else sits at your device. A small window opens at the cell's sign-in. You type your password there, the window closes, and what you started goes on by itself. If you press **Not now** instead, nothing changes.
+Before something that cannot be undone, the console and your start page ask whether it is still you, in case somebody else sits at your device. A small window opens at the cell's sign-in. You type your password there, the window closes, and what you started goes on by itself. If you press **Not now** instead, nothing changes.
 
 - Once in twelve hours: giving somebody rights or opening something, a new password or key, and everything about you in one file.
 - Once in an hour: what is gone for good, what costs money, and making somebody an admin.

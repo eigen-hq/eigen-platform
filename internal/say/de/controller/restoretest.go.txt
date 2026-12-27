@@ -5,16 +5,16 @@ there is no room for a copy of it right now.
   für eine Kopie ist gerade kein Platz.
 
 the platform could not make a copy of it to try. That is a mistake of the platform and says nothing about the backup
-  die Plattform konnte keine Kopie davon anlegen, um das Backup zu proben. Das ist ein Fehler der Plattform und sagt nichts über das Backup
+  die Plattform konnte keine Kopie davon erstellen, um das Backup zu proben. Das ist ein Fehler der Plattform und sagt nichts über das Backup
 
 the copy came up healthy
   die Kopie ist gestartet und läuft
 
 the data could not be brought back
-  die Daten ließen sich nicht zurückholen
+  die Daten ließen sich nicht wiederherstellen
 
 bringing the data back took longer than a day
-  das Zurückholen der Daten hat länger als einen Tag gedauert
+  das Wiederherstellen der Daten hat länger als einen Tag gedauert
 
 the copy was not ready within an hour
   die Kopie war nach einer Stunde noch nicht bereit
@@ -23,7 +23,7 @@ no machine had room for a copy of the app
   kein Server hatte Platz für eine Kopie der App
 
 the app could not be downloaded again to try it
-  die App ließ sich für den Probelauf nicht noch einmal herunterladen
+  die App ließ sich für den Wiederherstellungstest nicht erneut herunterladen
 
 the copy ran out of memory
   der Kopie ist der Arbeitsspeicher ausgegangen
@@ -35,4 +35,4 @@ the data came back, but the app does not work with it
   die Daten sind zurückgekommen, aber die App funktioniert damit nicht
 
 the copy was still starting an hour after its data came back
-  eine Stunde nach dem Zurückholen der Daten startete die Kopie immer noch
+  eine Stunde nach dem Wiederherstellen der Daten startete die Kopie immer noch

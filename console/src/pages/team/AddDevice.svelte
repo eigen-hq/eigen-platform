@@ -86,7 +86,7 @@
         <Kinds label="What runs on the computer" options={KINDS} bind:value={kind} />
         <label class="arm"><input type="checkbox" checked={arch === "arm64"} onchange={(e) => (arch = e.currentTarget.checked ? "arm64" : "amd64")} />It has an ARM processor (rare)</label>
         <button class="b p" disabled={busy} onclick={() => begin("file")}><AppIcon title={kind === "deb" ? "Ubuntu" : "Fedora"} mark={mark([kind === "deb" ? "ubuntu" : "fedora"])} size={20} />{busy ? "One moment …" : "Download"}</button>
-        {#if failed}<div class="tf"><Failure error={failed} doing="making the file" onretry={() => begin("file")} /></div>{/if}
+        {#if failed}<div class="tf"><Failure error={failed} doing="creating the file" onretry={() => begin("file")} /></div>{/if}
       {/if}
     </Step>
     <Step n={2} title={line ? "Run this line in its terminal" : "Open it and press Install"} note={under && !joined ? (line ? "It asks for the computer's own password, then sets itself up." : "It is in Downloads, named cell-device. The computer asks for its own password.") : ""} state={joined ? "done" : under ? "now" : "later"}>

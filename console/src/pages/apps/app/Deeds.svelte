@@ -17,7 +17,7 @@
     {#if s.paused && s.admin && !s.pauseAsked}<button class="b p" onclick={() => s.setPaused(false)}>Start</button>
     {:else if app.url && !app.cutOff && !s.paused}<a class="b p" href={app.url} target="_blank" rel="noopener noreferrer">Open<Icon name="go" size={12} /></a>{/if}
     {#if s.admin && !app.owner && !s.block && !app.copyOf}<button class="b" onclick={() => s.show("access")}><Icon name="team" size={15} />Give access</button>{/if}
-    {#if kept}<a class="b" href="{itemPath('/backups', s.name)}"><Icon name="reset" size={15} />Bring something back</a>{/if}
+    {#if kept}<a class="b" href="{itemPath('/backups', s.name)}"><Icon name="reset" size={15} />Restore something</a>{/if}
     {#if s.admin && s.pods?.length}<button class="b" onclick={s.openLog}><Icon name="log" size={15} />Log</button>{/if}
     {#if s.admin && app.setup}<button class="b" onclick={() => s.show("setup")}><Icon name="sliders" size={15} />Settings</button>{/if}
     {#if runs && !s.block}

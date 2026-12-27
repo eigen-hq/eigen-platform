@@ -16,11 +16,11 @@ ${pretty(models.model ?? "")} answers first, within a minute.
 ${pretty(models.model ?? "")} is ready in about a minute.
   ${pretty(models.model ?? "")} ist in etwa einer Minute bereit.
 
-No brain yet. The agents wait for one.
+No model yet. The agents wait for one.
   Noch kein Modell. Die Agenten warten auf eins.
 
-Which brain works for what
-  Welches Modell wofür denkt
+Models by task
+  Modelle nach Aufgabe
 
 How calls go
   Wie die Modelle gefragt werden
@@ -46,7 +46,7 @@ Tokens it takes
 its context window
   sein Kontextfenster
 
-reading the model providers
+loading the model providers
   das Laden der Anbieter
 
 if it fails
@@ -89,7 +89,7 @@ ${tokens(models.tokensPerHour)} tokens an hour each
   Je ${tokens(models.tokensPerHour)} Tokens pro Stunde
 
 No hourly limit
-  Keine Grenze pro Stunde
+  Kein Limit pro Stunde
 
 long talks: ${pretty(models.longContext.model)}
   lange Gespräche: ${pretty(models.longContext.model)}

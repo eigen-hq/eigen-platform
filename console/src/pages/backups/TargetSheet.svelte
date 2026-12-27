@@ -87,7 +87,7 @@
 </script>
 
 {#if !t.configured && !editing && !asks}
-  <CopyTo title="No place yet" state="none" note="online storage, a server or a share in the office" />
+  <CopyTo title="No place yet" state="none" note="cloud storage, a server or a share in the office" />
 {:else if t.configured}
   <CopyTo title={kindTitle(t)} state={failing ? "failed" : "ok"} note={failing ? `check failed ${recheck ? ago(recheck.at) : ""}` : recheck ? `checked ${ago(recheck.at)}` : "in use"} />
   {#if failing}<p class="lead">New backups wait until this is fixed.</p>{/if}
@@ -124,7 +124,7 @@
       {#if recommended}
         <div class="rec">
           <AppIcon title="Hetzner" mark={mark(["hetzner"])} size={40} />
-          <p><b>I recommend online storage at Hetzner</b><small>A German company, away from this server. You pay {STORAGE_PRICE} a month there, which is enough for most.</small></p>
+          <p><b>I recommend cloud storage at Hetzner</b><small>A German company, away from this server. You pay {STORAGE_PRICE} a month there, which is enough for most.</small></p>
         </div>
       {:else}
         <span class="cap2">Where do you have room?</span>

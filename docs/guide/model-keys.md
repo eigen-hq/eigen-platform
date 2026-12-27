@@ -13,9 +13,9 @@ Before you start: you need an admin role. A key opens access from outside the ce
 
 ## Make a key
 
-1. Open AI, `https://console.{{domain}}/ai`, under **Who uses it** press **Give a program a key ›**, then **Make a key**.
+1. Open AI, `https://console.{{domain}}/ai`, under **Who uses it** press **Give a program a key ›**, then **Create a key**.
 2. Under **What it is for**, enter a short lowercase name, such as `laptop`.
-3. Press **Make the key**.
+3. Press **Create the key**.
 4. Copy the key and the address your tool asks for at once, then press **I have it**. The console shows the key only this once.
 
 Result: the key is listed under **Keys from outside**.

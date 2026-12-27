@@ -34,11 +34,11 @@ The scanner needs 1.2 GB of memory for its signatures. When no machine has that 
 
 - **Add a machine**, and the scanner starts by itself.
 - **Start it anyway**. The apps have less room on a busy day.
-- **Go without it**. The page still says that nothing is checked; **Switch it on** brings it back.
+- **Go without it**. The page still says that nothing is checked; **Turn it on** brings it back.
 
 ## If it does not work
 
-- "The scanner does not answer": until it does, apps refuse new files and mail waits at its sender, who tries again by itself, so nothing gets in unchecked. The cell restarts the scanner by itself; the page says why it stopped. Press **Ask Ops why** if it stays so. If work cannot wait, press **Let files and mail through for now**, and switch it on again afterwards.
+- "The scanner does not answer": until it does, apps refuse new files and mail waits at its sender, who tries again by itself, so nothing gets in unchecked. The cell restarts the scanner by itself; the page says why it stopped. Press **Ask Ops why** if it stays so. If work cannot wait, press **Let files and mail through for now**, and turn it on again afterwards.
 - "checked against old signatures": the cell could not fetch new ones for four days, so newer malware goes unnoticed. The page shows the error. Most often the cell cannot reach `database.clamav.net` on the internet.
 - "The scanner is starting": the first start downloads the signatures, which takes a few minutes. Until then everything passes.
 - Nextcloud says "Virus ... is detected in the file. Upload cannot be completed.": the check works. The file is in quarantine.
@@ -54,7 +54,7 @@ No find is no proof. It takes nothing away from a computer's own virus protectio
 
 ## Your own app
 
-An app your company built has its uploads checked with one line in its manifest, `needs.malwareScan: true`, and reads the scanner's address from `CLAMAV_HOST` and `CLAMAV_PORT`. Before an install you switch it on at the deploy: **Malware check**. An app whose Compose file brings a ClamAV of its own uses the cell's instead, without your doing. The app has to ask the scanner about each file and refuse it on a find; the cell cannot do that for it.
+An app your company built has its uploads checked with one line in its manifest, `needs.malwareScan: true`, and reads the scanner's address from `CLAMAV_HOST` and `CLAMAV_PORT`. Before an install you turn it on at the deploy: **Malware check**. An app whose Compose file brings a ClamAV of its own uses the cell's instead, without your doing. The app has to ask the scanner about each file and refuse it on a find; the cell cannot do that for it.
 
 ## Details
 

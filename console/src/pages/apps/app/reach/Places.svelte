@@ -75,7 +75,7 @@
   {#if admin}
     {#if edit && !edit.old}<div class="ax-card new">{@render form()}</div>{:else}<div class="ax-acts add"><button class="b" onclick={() => open()}>Add a place</button><small>{places.length ? plural(places.length, "place") : ""}</small></div>{/if}
   {/if}
-{:else if !failed}<p class="ax-note">Reading the places …</p>{/if}
+{:else if !failed}<p class="ax-note">Loading the places …</p>{/if}
 
 <style>
   .new {

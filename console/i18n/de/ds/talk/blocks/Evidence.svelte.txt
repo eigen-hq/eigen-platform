@@ -103,7 +103,7 @@ About ${inText} (step ${b.step}):
 reading {inText} again
   das Aktualisieren von „{inText}“
 
-reading {inText}
+loading {inText}
   das Laden von „{inText}“
 
 What the agent read here is gone.
@@ -224,7 +224,7 @@ DNS answers with its DKIM key, so receivers trust mail from it
   Im DNS steht der DKIM-Schlüssel, deshalb vertrauen Empfänger den Mails von dort
 
 Add its DKIM record first: it proves the domain is yours
-  Trag zuerst den DKIM-Eintrag ein. Er beweist, dass die Domain dir gehört
+  Trage zuerst den DKIM-Eintrag ein. Er beweist, dass die Domain dir gehört
 
 ${open} of ${s.records.length} records missing
   ${open} von ${s.records.length} Einträgen ${open === 1 ? "fehlt" : "fehlen"}
@@ -233,7 +233,7 @@ Every record answers
   Alle Einträge sind da
 
 If it has an SPF record already, add the address to it instead of a second one. Set MX last.
-  Gibt es schon einen SPF-Eintrag, ergänze die Adresse dort, statt einen zweiten anzulegen. Setz MX zuletzt.
+  Gibt es schon einen SPF-Eintrag, ergänze die Adresse dort, statt einen zweiten zu erstellen. Setze MX zuletzt.
 
 Mail from and to the domain runs through the cell
   Mails von und an die Domain laufen über die Plattform
@@ -248,7 +248,7 @@ No mailbox here yet for some
   Manche haben hier noch kein Postfach
 
 Once the cell takes {s.domain}, mail it sends {s.missing.join(', ')} bounces. Add their mailboxes first.
-  Sobald die Plattform {s.domain} übernimmt, kommen ihre Mails an {s.missing.join(', ')} zurück. Leg die Postfächer zuerst an.
+  Sobald die Plattform {s.domain} übernimmt, kommen ihre Mails an {s.missing.join(', ')} zurück. Erstelle die Postfächer zuerst.
 
 Blocklist
   Sperrliste

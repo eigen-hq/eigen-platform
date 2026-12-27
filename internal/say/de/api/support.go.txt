@@ -1,12 +1,12 @@
 support, not let in
-  Support, nicht hereingelassen
+  Support, ohne Zugriff
 
 // {level}: look
 support ({~level} until {@utc}, let in by {by})
-  Support ({level|look=ansehen|fix=ansehen und reparieren|{level}} bis {utc}, hereingelassen von {by})
+  Support ({level|look=ansehen|fix=ansehen und reparieren|{level}} bis {utc}, erlaubt von {by})
 
 Whom to let in is not chosen
-  Noch ist nicht gewählt, wer hereindarf
+  Noch ist nicht gewählt, wer Zugriff hat
 
 There are {#all} support accounts.
   Es gibt {all} Konten für den Support.
@@ -15,7 +15,7 @@ There are {#all} support accounts.
   {name} gehört nicht zum Support
 
 Only support accounts get in this way.
-  So kommen nur Konten des Supports herein.
+  So bekommen nur Konten des Supports Zugriff.
 
 An admin adds them to the group cell-support first.
   Ein Admin nimmt die Person zuerst in die Gruppe cell-support auf.
@@ -45,7 +45,7 @@ Support would get further than it should right now.
   Der Support käme gerade weiter, als er sollte.
 
 You cannot let yourself in
-  Du kannst dich nicht selbst hereinlassen
+  Du kannst dir nicht selbst Zugriff geben
 
 // {username}: the installation
 Someone else has to agree, so {~username} cannot do it alone.
@@ -55,7 +55,7 @@ Their account waits to be deleted.
   Das Konto wartet darauf, gelöscht zu werden.
 
 Delete it now and add them again.
-  Lösch es jetzt, und füg die Person neu hinzu.
+  Lösche es jetzt, und füge die Person neu hinzu.
 
 // {invite}: …
 // {level}: look
@@ -79,7 +79,7 @@ an invite went to {email}, valid until the access ends
   eine Einladung ging an {email}, sie gilt, bis der Zugang endet
 
 Support comes in with an account of its own.
-  Der Support kommt mit einem eigenen Konto herein.
+  Der Support bekommt Zugriff mit einem eigenen Konto.
 
 Pick one.
   Wähle eins.
@@ -87,4 +87,4 @@ Pick one.
 // {invite}: …
 // {level}: look
 {username} from support is let in to {~level} until {@utc}; {~invite}
-  {username} vom Support darf bis {utc} {level|look=sich alles ansehen|fix=alles in Ordnung bringen|herein ({level})}. {invite}
+  {username} vom Support hat bis {utc} Zugriff, um {level|look=sich alles anzusehen|fix=alles in Ordnung zu bringen|zu helfen ({level})}. {invite}

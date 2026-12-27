@@ -24,13 +24,13 @@ sorted {name}: {verdict}
 
 // {allowed}: nothing
 sensor allows: {~allowed}
-  der Wächter erlaubt: {allowed|nothing=nichts|{allowed}}
+  die Laufzeitüberwachung erlaubt: {allowed|nothing=nichts|{allowed}}
 
 Nothing of it runs any more, only its data is still here.
   Davon läuft nichts mehr, nur die Daten sind noch da.
 
 Delete that data under Machines and storage if nobody needs it.
-  Lösch diese Daten unter Server und Speicher, wenn niemand sie braucht.
+  Lösche diese Daten unter Server und Speicher, wenn niemand sie braucht.
 
 This warning is about an earlier installation
   Diese Warnung stammt von einer früheren Installation
@@ -48,7 +48,7 @@ An admin judged it malicious
   Ein Admin hat es als schädlich eingeordnet
 
 {name} is cut off already
-  {name} ist schon vom Netz abgeschnitten
+  {name} ist schon vom Netz getrennt
 
 Nobody opens it, and it reaches nothing.
   Niemand kann sie öffnen, und sie erreicht nichts.

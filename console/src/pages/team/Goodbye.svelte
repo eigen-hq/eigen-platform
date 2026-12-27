@@ -171,7 +171,7 @@
       <li>
         <span class="wr"></span>
         <span class="it">
-          <b><Icon name="files" size={16} />What {first} made in the apps</b>
+          <b><Icon name="files" size={16} />What {first} created in the apps</b>
           <small>Stays there, with everyone it is shared with. {done ? `What only ${first} could open is closed now. Is something missing? Bring ${first} back to share it.` : `What only ${first} can open is closed for everyone then, so ${first} shares it ${at ? "by that day" : "first"}.`}</small>
           {#if ask.can && ask.brain}<span class="pk"><button type="button" onclick={() => ask.open(`${nameOf(u)} is leaving. Who should take over their files and open work, and what do we have to do for it?`, "Team")}>Plan the handover with me</button></span>{/if}
         </span>
@@ -222,7 +222,7 @@
   </ul>
 </div>
 {#if done}
-  <div class="acts"><button class="b" disabled={!!busy} onclick={back}><Icon name="undo" size={14} />Bring {first} back</button><small>20 days to change your mind.</small></div>
+  <div class="acts"><button class="b" disabled={!!busy} onclick={back}><Icon name="undo" size={14} />Restore {first}</button><small>20 days to change your mind.</small></div>
 {:else if at || other}
   <div class="acts"><button class="b p" disabled={!!busy || late} onclick={plan}>{busy === "leave" ? "Setting the date …" : "Set the date"}</button><button class="b" disabled={!!busy} onclick={onback}>Not yet</button><small role="status">{late ? (Number.isNaN(at) ? "Choose a day and a time." : "That time is over.") : `Closes by itself ${whenAt(at)}, gone 20 days later.${reader ? ` ${firstName(reader)} reads the mail on.` : ""}${own.length ? ` ${own.length === 1 ? "The own app goes" : "Own apps go"} then, for good.` : ""}`}</small></div>
 {:else}

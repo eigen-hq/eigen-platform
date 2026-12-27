@@ -2,7 +2,7 @@ This promise is not there any more
   Dieses Versprechen gibt es nicht mehr
 
 It was kept or taken back meanwhile.
-  Es wurde inzwischen gehalten oder zurückgenommen.
+  Es wurde inzwischen gehalten oder rückgängig gemacht.
 
 This promise is settled already
   Dieses Versprechen ist schon erledigt

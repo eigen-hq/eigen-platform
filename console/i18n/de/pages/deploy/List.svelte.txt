@@ -5,7 +5,7 @@ Waits for memory
   Wartet auf Arbeitsspeicher
 
 Asks to reach out
-  Will nach draußen
+  Will nach außen
 
 Install?
   Installieren?
@@ -49,7 +49,7 @@ Nothing is on its way.
 Installs
   Installationen
 
-reading the installs
+loading the installs
   das Laden der Installationen
 
 Looking at the installs
@@ -95,7 +95,7 @@ Shall I set something up?
   Soll ich etwas einrichten?
 
 Did not work
-  Nicht geklappt
+  Fehlgeschlagen
 
 [plural] install
   Installation|Installationen

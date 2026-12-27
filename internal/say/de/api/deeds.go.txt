@@ -11,10 +11,10 @@ You see what it costs and buy it on your host's page. Until then it costs nothin
   Auf der Seite deines Hosting-Anbieters siehst du, was er kostet, und dort kaufst du ihn. Bis dahin kostet es nichts.
 
 Let the platform book machines by itself, up to a limit you set
-  Die Plattform selbst Server dazubuchen lassen, bis zu einer Grenze, die du festlegst
+  Die Plattform selbst Server dazubuchen lassen, bis zu einem Limit, das du festlegst
 
 You set the limit on your host's page. Nothing changes before that.
-  Die Grenze legst du auf der Seite deines Hosting-Anbieters fest. Vorher ändert sich nichts.
+  Das Limit legst du auf der Seite deines Hosting-Anbieters fest. Vorher ändert sich nichts.
 
 Remove the group {name}
   Die Gruppe {name} entfernen
@@ -35,7 +35,7 @@ Erase the computer {x}
   Den Computer {x} löschen
 
 Everything on it goes for good as soon as it is online, its person's own files too. Nothing brings them back.
-  Sobald er online ist, wird alles darauf endgültig gelöscht, auch die eigenen Dateien der Person. Nichts davon lässt sich zurückholen.
+  Sobald er online ist, wird alles darauf endgültig gelöscht, auch die eigenen Dateien der Person. Nichts davon lässt sich wiederherstellen.
 
 Delete your assistant
   Deinen Assistenten löschen
@@ -50,7 +50,7 @@ Delete the mailbox of {person} with all its mail
   Das Postfach von {person} mit allen Mails löschen
 
 Nothing brings it back, and mail to it bounces from then on.
-  Es lässt sich nicht zurückholen, und Mails dorthin gehen ab dann an den Absender zurück.
+  Es lässt sich nicht wiederherstellen, und Mails dorthin gehen ab dann an den Absender zurück.
 
 Turn the mailbox of {person} into a shared one
   Aus dem Postfach von {person} ein geteiltes Postfach machen
@@ -62,7 +62,7 @@ Delete the shared mailbox {name} with all its mail
   Das geteilte Postfach {name} mit allen Mails löschen
 
 Everyone who reads it loses it at once. Nothing brings it back, and mail to it bounces from then on.
-  Alle, die es lesen, verlieren es sofort. Es lässt sich nicht zurückholen, und Mails dorthin gehen ab dann an den Absender zurück.
+  Alle, die es lesen, verlieren es sofort. Es lässt sich nicht wiederherstellen, und Mails dorthin gehen ab dann an den Absender zurück.
 
 Bring everyone's mailbox back to an earlier night
   Alle Postfächer auf den Stand einer früheren Nacht zurücksetzen
@@ -113,7 +113,7 @@ Delete a forgotten note for good
   Eine vergessene Notiz endgültig löschen
 
 Nothing brings it back.
-  Das lässt sich nicht zurückholen.
+  Das lässt sich nicht wiederherstellen.
 
 Delete the forgotten note of {@utc} for good
   Die vergessene Notiz vom {utc} endgültig löschen
@@ -222,7 +222,7 @@ Delete the account of the script {~called}
   Das Konto des Skripts {called} löschen
 
 Whatever signs in with it stops working at once. Nothing brings it back.
-  Was sich damit anmeldet, funktioniert sofort nicht mehr. Das Konto lässt sich nicht zurückholen.
+  Was sich damit anmeldet, funktioniert sofort nicht mehr. Das Konto lässt sich nicht wiederherstellen.
 
 // {called}: …
 Delete the account of {~called} at once
@@ -243,7 +243,7 @@ Remove {~called}
 
 // {then}: their account is deleted for good | …
 They get in nowhere from now on. After {#x} days {~then}; until then you can bring them back.
-  Die Person kommt ab jetzt nirgends mehr hinein. Nach {x} Tagen {then}. Bis dahin kannst du sie zurückholen.
+  Die Person kommt ab jetzt nirgends mehr hinein. Nach {x} Tagen {then}. Bis dahin kannst du sie wiederherstellen.
 
 Their assistant goes at once, for good.
   Der Assistent der Person wird sofort und endgültig gelöscht.
@@ -280,10 +280,10 @@ Until now it was {amount}.
 
 // {who}: all AI together | the search of the company's knowledge | …
 Let {~who} spend without a limit
-  Budget für {who}: ohne Grenze
+  Budget für {who}: ohne Limit
 
 Until now there was no limit.
-  Bisher gab es keine Grenze.
+  Bisher gab es kein Limit.
 
 all AI together
   die gesamte KI
@@ -326,4 +326,4 @@ Count what AI costs in {currency} instead of {currency2}
   KI-Kosten in {currency} statt in {currency2} rechnen
 
 The limit of {amount} a month becomes {amount2}.
-  Die Grenze ist dann {amount2} im Monat statt {amount}.
+  Das Limit ist dann {amount2} im Monat statt {amount}.

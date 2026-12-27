@@ -20,31 +20,31 @@ Connect it
   Verbinden
 
 Create an account
-  Ein Konto anlegen
+  Ein Konto erstellen
 
 Create the account
-  Konto anlegen
+  Konto erstellen
 
-Make a new password for a script
-  Ein neues Passwort für ein Skript anlegen
+Create a new password for a script
+  Ein neues Passwort für ein Skript erstellen
 
-Make the password
-  Passwort anlegen
+Create the password
+  Passwort erstellen
 
 Invite someone to the cell
   Jemanden einladen
 
-Make the invite
+Create the invite
   Einladung erstellen
 
 Make a password someone else may know useless
   Ein bekannt gewordenes Passwort ersetzen
 
 Give them a new one
-  Neues Passwort anlegen
+  Neues Passwort erstellen
 
-Make a password for a mail program
-  Ein Passwort für ein Mailprogramm anlegen
+Create a password for a mail program
+  Ein Passwort für ein Mailprogramm erstellen
 
 Add your computer
   Deinen Computer hinzufügen
@@ -64,10 +64,10 @@ Put the audit evidence together
 Write the report for the authority
   Die Meldung für die Behörde schreiben
 
-Make the list of all cases of lost data
+Create the list of all cases of lost data
   Die Liste aller Datenpannen erstellen
 
-Make the record of processing
+Create the record of processing
   Das Verzeichnis der Verarbeitungen erstellen
 
 Connect the mail server the cell sends with
@@ -82,17 +82,17 @@ Send warnings to a chat
 Connect an AI provider
   Einen KI-Anbieter verbinden
 
-Make a key for the cell's AI
-  Einen Schlüssel für die KI der Plattform anlegen
+Create a key for the cell's AI
+  Einen Schlüssel für die KI der Plattform erstellen
 
-Make the key
-  Schlüssel anlegen
+Create the key
+  Schlüssel erstellen
 
-Make a login to an app's database
-  Einen Zugang zur Datenbank einer App anlegen
+Create a login to an app's database
+  Einen Zugang zur Datenbank einer App erstellen
 
-Make the login
-  Zugang anlegen
+Create the login
+  Zugang erstellen
 
 Let people sign in to a service with their cell account
   Einen Dienst mit der Anmeldung der Plattform verbinden
@@ -107,16 +107,16 @@ Finish the setting the agent prepared
   Die vom Agenten vorbereitete Einstellung abschließen
 
 Approve it
-  Freigeben
+  Genehmigen
 
 Add a machine
   Einen Server hinzufügen
 
 Connect the place your backups go to
-  Den Ort für deine Backups verbinden
+  Den Speicherort für deine Backups verbinden
 
 Connect a second place for your backups
-  Einen zweiten Ort für deine Backups verbinden
+  Einen zweiten Speicherort für deine Backups verbinden
 
 Take the cell's address along to a new server
   Die Adresse der Plattform auf einen neuen Server mitnehmen
@@ -124,7 +124,7 @@ Take the cell's address along to a new server
 Download names.env
   names.env herunterladen
 
-Keep the page that brings a lost cell back
+Keep the page that restores a lost cell
   Das Notfallblatt herunterladen und gut aufheben
 
 Download everything the cell holds
@@ -191,7 +191,7 @@ Context
   Zusammenhang
 
 Created
-  Angelegt
+  Erstellt
 
 [PLAIN] Database
   Datenbank

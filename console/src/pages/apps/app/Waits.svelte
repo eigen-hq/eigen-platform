@@ -45,8 +45,8 @@
         {#snippet trail()}
           {#if said?.word}<span class="okm"><Icon name="check" size={14} />{said.word}</span>
           {:else}
-            <button class="b p" disabled={s.deciding === c.name} onclick={() => s.decide(c, true)}>Yes</button>
-            <button class="b" disabled={s.deciding === c.name} onclick={() => s.decide(c, false)}>No</button>
+            <button class="b p" disabled={s.deciding === c.name} onclick={() => s.decide(c, true)}>Approve</button>
+            <button class="b" disabled={s.deciding === c.name} onclick={() => s.decide(c, false)}>Decline</button>
             <a class="lk" href="/changes/{encodeURIComponent(c.name)}">Details</a>
           {/if}
         {/snippet}
@@ -55,7 +55,7 @@
     {/each}
     {#if trouble}
       {#if because}
-        <Row icon="undo" title="It ran until the last change" note="{headline(because, s.title)}, {ago(because.finishedAt!)}. Take that back first: it often helps, and no data is lost.">
+        <Row icon="undo" title="It ran until the last change" note="{headline(because, s.title)}, {ago(because.finishedAt!)}. Undo that first: it often helps, and no data is lost.">
           {#snippet trail()}<button class="b p" disabled={open} onclick={() => s.undo(because)}>Undo it</button><a class="lk" href="/changes/{encodeURIComponent(because.name)}">Details</a>{/snippet}
         </Row>
       {:else if down && !again}
@@ -68,7 +68,7 @@
           {#snippet trail()}<a class="b" class:p={!!again && !because} href="/backups/{encodeURIComponent(s.name)}">Pick a moment</a>{/snippet}
         </Row>
       {/if}
-      <Row icon="chat" title={ask.brain ? "I find out why and repair it" : "With an AI, I find out why and repair it"} note={ask.brain ? "I look at its logs and what changed before. What cannot be taken back, I ask you first." : down ? "It takes a few minutes to connect one, and helps the next time too." : "It takes a few minutes to connect one. Until then I only keep trying."}>
+      <Row icon="chat" title={ask.brain ? "I find out why and repair it" : "With an AI, I find out why and repair it"} note={ask.brain ? "I look at its logs and what changed before. What cannot be undone, I ask you first." : down ? "It takes a few minutes to connect one, and helps the next time too." : "It takes a few minutes to connect one. Until then I only keep trying."}>
         {#snippet trail()}
           {#if ask.brain}
             <button class="b" class:p={!because} onclick={s.diagnose}>Repair it</button>

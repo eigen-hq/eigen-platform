@@ -1,5 +1,5 @@
 creating the database
-  die Datenbank wird angelegt
+  die Datenbank wird erstellt
 
 // {why}: it is a copy | it is one person's own app
 it ran out of room and stopped, and gets no more by itself because {~why}; give its database more room and it starts again

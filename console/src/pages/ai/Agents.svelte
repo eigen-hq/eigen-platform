@@ -117,7 +117,7 @@
     if (waiting.length) return { title: waiting.length === 1 ? "An agent waits for you." : `${Word(waiting.length)} things wait for you.`, sub: `${brief(line(waiting[0]!, title(waiting[0]!.app)))}${rest(waiting.length)}.`, dot: "bad" as const };
     if (working[0]?.waits) return { title: teamWaits(working[0]), sub: `It goes on by itself where it was: ${brief(line(working[0], title(working[0].app)))}${rest(working.length)}.` };
     if (working.length) return { title: working.length === 1 ? `${cap(agentName(working[0]!) ?? "An agent")} is at work.` : "Your team is at work.", sub: `${brief(line(working[0]!, title(working[0]!.app)))}${rest(working.length)}.`, acting: true };
-    if (!ask.brain && !ask.duty) return { title: "Your team waits for a brain.", sub: "It starts as soon as you give it an AI model.", dot: "warn" as const };
+    if (!ask.brain && !ask.duty) return { title: "Your team waits for a model.", sub: "It starts as soon as you give it an AI model.", dot: "warn" as const };
     return { title: "Your team is free.", sub: `Nothing waits for you.${resting}` };
   });
   $effect(() => dots.set("/agents", waiting.length ? "bad" : working.length && !working[0]!.waits ? "warn" : undefined));
@@ -227,7 +227,7 @@
       {#each waiting.slice(0, 5) as x (x.name)}
         <Row title={line(x, title(x.app))} note={plain(x.todos.find((t) => t.state === 'open')?.title ?? x.rights.find((r) => r.state === 'open')?.what ?? x.result).split('\n')[0]} href="/agents/{encodeURIComponent(x.name)}">
           {#snippet lead()}{#if x.app}<AppIcon title={title(x.app)} mark={appMark(x.app)} size={32} />{:else}<Mascot mood="ask" size={28} />{/if}{/snippet}
-          {#snippet trail()}<time class="bad">{x.phase === "WaitingForInput" ? "Asks you" : "Needs you"}</time>{/snippet}
+          {#snippet trail()}<time class="bad">{x.phase === "WaitingForInput" ? "Asks you" : "Action required"}</time>{/snippet}
         </Row>
       {/each}
       </div>

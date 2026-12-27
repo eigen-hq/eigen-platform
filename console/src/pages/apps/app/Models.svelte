@@ -176,7 +176,7 @@
       <Bar pct={aiLimit.limit ? (aiLimit.spent / aiLimit.limit) * 100 : 100} bad={full} label="{money(aiLimit.spent, aiLimit.currency)} of {money(aiLimit.limit, aiLimit.currency)} used this month" />
       <p class="ax-note" class:bad={full}>{aiLimit.closed ?? (aiLimit.reached ? "Used up: it gets no answer until next month, or until an admin raises it." : "All your own apps count toward it together.")}</p>
     </div>
-  {:else if limitFailed}<Failure error={limitFailed} doing="reading your AI limit" onretry={() => tries++} />{/if}
+  {:else if limitFailed}<Failure error={limitFailed} doing="loading your AI limit" onretry={() => tries++} />{/if}
 
   <div class="ax-card">
     {#each aiModels as m (m.name)}
@@ -224,7 +224,7 @@
     </form>
   {/if}
 
-  {#if aiView?.failed}<div class="gap"><Failure error={aiView.failed} doing="reading what {title} used of the models" onretry={() => tries++} /></div>{/if}
+  {#if aiView?.failed}<div class="gap"><Failure error={aiView.failed} doing="loading what {title} used of the models" onretry={() => tries++} /></div>{/if}
   <Tech cells={distinct(techCells)} />
 {/if}
 

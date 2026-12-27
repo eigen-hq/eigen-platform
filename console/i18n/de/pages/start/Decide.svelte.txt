@@ -2,13 +2,13 @@ Runs by itself with any value in place of ${list(open.toSorted((a, b) => a - b).
   Läuft von selbst, egal was an der Stelle von ${list(open.toSorted((a, b) => a - b).map((i) => argv[i] ?? ""))} steht. Jedes andere Wort bleibt genau so.
 
 Only exactly this command runs by itself again. Press a word to let it differ.
-  Nur genau dieser Befehl läuft wieder von selbst. Tipp auf ein Wort, das anders sein darf.
+  Nur genau dieser Befehl läuft wieder von selbst. Tippe auf ein Wort, das anders sein darf.
 
 You agree it only ${c.command.effect}s: it runs at once, without a backup.
   Du bestätigst, dass der Befehl nur ${c.command.effect === "read" ? "liest" : "etwas hinzufügt"}. Dann läuft er sofort und ohne Backup.
 
 Each run backs ${title} up first and is undone when ${title} is not healthy after it.
-  Vorher wird ${title} jedes Mal gesichert. Läuft ${title} danach nicht gut, wird alles zurückgenommen.
+  Vorher wird ${title} jedes Mal gesichert. Läuft ${title} danach nicht gut, wird alles rückgängig gemacht.
 
 only to read
   nur liest
@@ -71,7 +71,7 @@ Keep the proposed checks
   Vorgeschlagene Prüfungen behalten
 
 The change as you approve it: another version or setting (its image is fixed again)
-  Die Änderung, wie du sie freigibst: mit anderer Version oder Einstellung (das Image wird neu festgelegt)
+  Die Änderung, wie du sie genehmigst: mit anderer Version oder Einstellung (das Image wird neu festgelegt)
 
 Not a valid change: it must be one JSON object.
   Das ist noch keine gültige Änderung. Es muss genau ein JSON-Objekt sein.
@@ -83,7 +83,7 @@ Why, optional{c.task && admin ? ": the agent that proposed it hears it" : ""}
   Dein Grund, wenn du magst{c.task && admin ? ". Der Agent, der es vorgeschlagen hat, erfährt ihn" : ""}
 
 e.g. Not during office hours; try after 18:00.
-  z. B. Nicht während der Bürozeit, versuch es nach 18 Uhr.
+  z. B. Nicht während der Bürozeit, versuche es nach 18 Uhr.
 
 Yes, decline
   Ja, ablehnen
@@ -91,11 +91,14 @@ Yes, decline
 Keep it
   Doch nicht
 
-Yes, as edited
-  Ja, so geändert
+Approve as edited
+  So geändert genehmigen
 
-Yes, with these checks
-  Ja, mit diesen Prüfungen
+Approve with these checks
+  Mit diesen Prüfungen genehmigen
+
+Approve
+  Genehmigen
 
 Change the checks
   Prüfungen ändern
@@ -106,8 +109,8 @@ Add checks
 Edit the change
   Änderung bearbeiten
 
-All right, it waits. I bring it up again {put.later ? when(put.later) : "soon"}. <button>Bring back</button>
-  Alles klar, es wartet. Ich komme {put.later ? `am ${when(put.later).replace(",", " um")} Uhr` : "bald"} darauf zurück. <button>Zurückholen</button>
+All right, it waits. I bring it up again {put.later ? when(put.later) : "soon"}. <button>Show it now</button>
+  Alles klar, es wartet. Ich komme {put.later ? `am ${when(put.later).replace(",", " um")} Uhr` : "bald"} darauf zurück. <button>Jetzt anzeigen</button>
 
 the decision on {title}, change {c.name}
   die Entscheidung über {title}, Änderung {c.name}

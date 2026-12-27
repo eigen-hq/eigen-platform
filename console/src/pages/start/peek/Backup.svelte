@@ -47,7 +47,7 @@
     {/each}
   </div>
 {/if}
-{#if failed}<Failure error={failed} doing="reading where the copies are" onretry={load} />{/if}
+{#if failed}<Failure error={failed} doing="loading where the copies are" onretry={load} />{/if}
 <div class="wf">
   {#if target}<div class="st" class:warn={!places}><span>Copies</span><b>{places ? `${places} ${places === 1 ? "place" : "places"}` : "nowhere yet"}</b></div>{/if}
   <div class="st" class:bad={tested && !tested.passed}><span>Restore test</span><b>{tested ? (tested.passed ? ago(tested.at) : `failed ${ago(tested.at)}`) : "not yet"}</b></div>

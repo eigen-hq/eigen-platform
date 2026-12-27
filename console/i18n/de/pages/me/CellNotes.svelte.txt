@@ -1,4 +1,4 @@
-reading the notes
+loading the notes
   das Laden der Notizen
 
 Every task

@@ -1,5 +1,5 @@
 So nothing can come back from it.
-  Daraus lässt sich also nichts zurückholen.
+  Daraus lässt sich also nichts wiederherstellen.
 
 The cell no longer reads anything there.
   Dort liest die Plattform nichts mehr.
@@ -11,7 +11,7 @@ There are no single files in this backup
   Die Daten von {app} liegen in einer Datenbank.
 
 Bring back the whole app, or a copy of it next to the running one.
-  Hol die ganze App zurück oder öffne eine Kopie davon neben der laufenden.
+  Stelle die ganze App wieder her oder öffne eine Kopie davon neben der laufenden.
 
 The backups could not be compared: {lines}
   Die Backups ließen sich nicht vergleichen: {lines}

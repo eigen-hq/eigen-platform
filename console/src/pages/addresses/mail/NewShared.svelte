@@ -26,7 +26,7 @@
       <label>Address<input bind:value={name} required placeholder="contact" autocomplete="off" maxlength="64" /><small>@{domain}</small></label>
       <label>Called<input bind:value={description} required placeholder="Contact" autocomplete="off" maxlength="100" /></label>
     </div>
-    <div class="acts"><button class="b p" disabled={!name.trim() || !description.trim() || doing.busy === "new"}>Make it</button></div>
+    <div class="acts"><button class="b p" disabled={!name.trim() || !description.trim() || doing.busy === "new"}>Create</button></div>
   </form>
   {#if doing.tried.new}<Failure error={doing.tried.new.error} onretry={make} />{/if}
 </Sheet>

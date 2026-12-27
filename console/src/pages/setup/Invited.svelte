@@ -65,7 +65,7 @@
 
 <svelte:head><title>{over ? "A link that is over · " : who ? `Hello, ${first} · ` : ""}{cell}</title></svelte:head>
 <Frame>
-  {#snippet picture()}<LivingCell bind:this={pic} apps={[]} people={who && !over ? [{ id: "you", name: who.name || who.username, in: inside }] : []} mood={over ? "worry" : inside ? "happy" : "hello"} label={who && !over ? `${first} at the door of ${place}.` : `The door of ${place}.`} />{/snippet}
+  {#snippet picture()}<LivingCell bind:this={pic} apps={[]} people={who && !over ? [{ id: "you", name: who.name || who.username, in: inside }] : []} mood={over ? "worry" : inside ? "happy" : "hello"} label={who && !over ? `${first} on the way to ${place}.` : `Invitation from ${place}.`} />{/snippet}
   {#if over}
     <section class="scene">
       <p class="over">Nothing is broken.</p>

@@ -32,7 +32,7 @@
   const setUp = (e: S["CatalogEntry"], whenRoom = false) =>
     act.run("install", async () => {
       const c = must(await api.POST("/v0/apps", { body: { catalog: e.name, reason: "set up from an agent's answer in the console", ...(whenRoom ? { whenRoom } : {}) } }));
-      return whenRoom && !waits(c) ? `${e.title || e.name} installs by itself once there is room.` : waits(c) ? "Asked for. It waits for a yes under Changes." : `${e.title || e.name} is being set up. It is ready in a few minutes, with sign-in and backups.`;
+      return whenRoom && !waits(c) ? `${e.title || e.name} installs by itself once there is room.` : waits(c) ? "Asked for. It waits for approval under Changes." : `${e.title || e.name} is being set up. It is ready in a few minutes, with sign-in and backups.`;
     });
   const noRoom = $derived(act.failed?.error instanceof ApiError && act.failed.error.problem.code === "no-room");
   // The badge on its tile, as Start draws it.
@@ -40,7 +40,7 @@
     a.phase === "Installing" ? "new" : a.phase === "Updating" || a.phase === "RollingBack" || a.phase === "Restoring" ? "upd" : appState(a).tone === "bad" ? "need" : "";
 </script>
 
-<Frame {r} {act} reading="reading the app {b.subject}" doing="the app {b.subject}" gone="{b.subject} is no longer in the cell or its catalog.">
+<Frame {r} {act} reading="loading the app {b.subject}" doing="the app {b.subject}" gone="{b.subject} is no longer in the cell or its catalog.">
   {#snippet children(g)}
     {#if g.app}
       {@const a = g.app}

@@ -1,5 +1,5 @@
 Restore tests over the last ${days} days: ${tests.filter((t) => t.passed).length} came up, ${tests.filter((t) => !t.passed).length} did not
-  Probeläufe der letzten ${days} Tage: ${tests.filter((t) => t.passed).length} geklappt, ${tests.filter((t) => !t.passed).length} nicht
+  Wiederherstellungstests der letzten ${days} Tage: ${tests.filter((t) => t.passed).length} geklappt, ${tests.filter((t) => !t.passed).length} nicht
 
 came up
   gestartet
@@ -8,7 +8,7 @@ did not come up
   nicht gestartet
 
 The next test
-  Der nächste Probelauf
+  Der nächste Wiederherstellungstest
 
 next
   bald

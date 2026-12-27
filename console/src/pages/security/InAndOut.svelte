@@ -158,7 +158,7 @@
   const latest = $derived([...did].sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0]);
 
   const setReach = async (a: BApp, reach: "anyone" | "signedIn" | "network") => {
-    const c = must(await api.PUT("/v0/apps/{name}/reach", { params: { path: { name: a.name } }, body: { reach, reason: `${a.title}: ${reach === "signedIn" ? "the cell's sign-in first" : "as it was before"}, on In and out` } }));
+    const c = must(await api.PUT("/v0/apps/{name}/reach", { params: { path: { name: a.name } }, body: { reach, reason: `${a.title}: ${reach === "signedIn" ? "the cell's sign-in first" : "as it was before"}, on Network` } }));
     await load();
     return waits(c);
   };
@@ -179,14 +179,14 @@
         say: `${wide.title} opens without a sign-in.`,
         why: "Anyone with the link gets in.",
         yes: "Ask for the sign-in",
-        run: async () => ((await setReach(wide, "signedIn")) ? { said: "Asked for. Someone says yes under Changes.", href: "/changes", label: "Changes" } : { said: `${wide.title} asks for the sign-in now.`, undo: async () => void (await setReach(wide, "anyone")) }),
+        run: async () => ((await setReach(wide, "signedIn")) ? { said: "Asked for. Someone approves it under Changes.", href: "/changes", label: "Changes" } : { said: `${wide.title} asks for the sign-in now.`, undo: async () => void (await setReach(wide, "anyone")) }),
       },
       idle.length > 0 && {
         key: `idle:${idle.map((a) => a.name).join(",")}`,
         say: one ? `${idle[0]!.title} never uses its way to the internet.` : `${idle.length} apps never use their way to the internet.`,
         why: "Closed, nobody can misuse it.",
         yes: one ? "Close it" : "Close them",
-        run: async () => ((await setNet(idle, false)) ? { said: "Asked for. Someone says yes under Changes.", href: "/changes", label: "Changes" } : { said: one ? "Its way out is closed." : "Their ways out are closed.", undo: async () => void (await setNet(idle, true)) }),
+        run: async () => ((await setNet(idle, false)) ? { said: "Asked for. Someone approves it under Changes.", href: "/changes", label: "Changes" } : { said: one ? "Its way out is closed." : "Their ways out are closed.", undo: async () => void (await setNet(idle, true)) }),
       },
     ];
   });
@@ -210,19 +210,19 @@
 {:else if !b || !head}
   <Waiting title="Looking at who comes and goes" />
 {:else}
-  <Head title={head.title} sub={said[0]} dot={head.dot} about="In and out" />
+  <Head title={head.title} sub={said[0]} dot={head.dot} about="Network" />
   {#if b.problems.length}<p class="miss">Part of this is missing, because a part of the cell did not answer: {b.problems.join("; ")}. <button class="lk" onclick={() => load()}>Try again</button></p>{/if}
 
   {#if admin}<NewPlaces {b} {appMark} onchanged={() => load()} onlook={(id) => (shown = id)} />{/if}
 
   <div class="dwrap top">
     <section class="dsec"><Fence>
-      <div class="ch"><span class="ct"><Icon name="home" /><h2>Your cell's edge</h2></span><span class="cap2">{reachWords[b.reach]}</span></div>
+      <div class="ch"><span class="ct"><Icon name="home" /><h2>Traffic of your cell</h2></span><span class="cap2">{reachWords[b.reach]}</span></div>
       <Crossing {inn} apps={inside} {out} {picked} label="Your cell" sub={plural(b.apps.length, "app")} onapp={(id) => (picked = id)} onopen={(id) => (shown = id)} />
       {#if lit}
         <div class="strip">
           {@render logo(lit.name, lit.title)}
-          <p><b>{lit.title}</b><small>{openToAll(lit) ? "anyone with the link" : opened(lit)} · {lit.internet ? plural(lit.hosts.length, "place") : "cut off from the internet"}</small></p>
+          <p><b>{lit.title}</b><small>{openToAll(lit) ? "anyone with the link" : opened(lit)} · {lit.internet ? plural(lit.hosts.length, "place") : "disconnected from the internet"}</small></p>
           <button class="b" onclick={() => (shown = picked)}>Details</button>
         </div>
       {/if}
@@ -230,7 +230,7 @@
   </div>
 
   <div class="dgrid">
-    <Offers {offers} about="In and out" />
+    <Offers {offers} about="Network" />
 
     {#if sortedApps.length}<Section icon="team" title="Who opens your apps" statement={unused ? `${unused === 1 ? "One app" : `${Word(unused)} apps`} nobody opened` : "Every app is in use"}>
       {#snippet link()}<span class="cap2">in 30 days</span>{/snippet}
@@ -273,7 +273,7 @@
       </Section>
     {/if}
 
-    <AskBand title="Worried about what leaves?" sub="" placeholder="What do you want to know?" about="In and out" suggest={["Who can open our apps from outside?", "What do we send to AI providers?", "Which apps reach the internet?"]} />
+    <AskBand title="Worried about what leaves?" sub="" placeholder="What do you want to know?" about="Network" suggest={["Who can open our apps from outside?", "What do we send to AI providers?", "Which apps reach the internet?"]} />
 
     {#if latest}<Last text="Latest here: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}" label="who gets in and what leaves" {did} />{/if}
   </div>
@@ -290,7 +290,7 @@
   {:else if shown === "out:internet" && net}
     <Sheet title="The internet" icon="net" wide onclose={close}>
       {#each net.apps as a (a.name)}
-        <h3 class="lg-d"><button class="lk" onclick={() => (shown = `app:${a.name}`)}>{a.title}</button>{a.internet ? "" : " · cut off"}</h3>
+        <h3 class="lg-d"><button class="lk" onclick={() => (shown = `app:${a.name}`)}>{a.title}</button>{a.internet ? "" : " · disconnected"}</h3>
         <Hosts hosts={a.hosts} from={b.lookups.from} />
       {/each}
       {#each b.platform.filter((p) => p.hosts.length) as part (part.part)}

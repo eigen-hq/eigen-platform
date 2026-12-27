@@ -31,8 +31,8 @@ Copy ${a} to try a change on
 Back up ${a}
   ${a} sichern
 
-Propose bringing back a backup of ${a}
-  Vorschlagen, ein Backup von ${a} zurückzuholen
+Propose restoring a backup of ${a}
+  Vorschlagen, ein Backup von ${a} wiederherzustellen
 
 Propose removing ${a}
   Vorschlagen, ${a} zu entfernen
@@ -47,7 +47,7 @@ Propose deploying an app
   Vorschlagen, eine App einzurichten
 
 Propose a backup target
-  Einen Ort für die Backups vorschlagen
+  Einen Speicherort für die Backups vorschlagen
 
 Propose the mail server
   Den Mailserver vorschlagen
@@ -62,7 +62,7 @@ Propose a model the cell runs
   Ein eigenes KI-Modell vorschlagen
 
 Propose letting support in
-  Vorschlagen, den Support hereinzulassen
+  Vorschlagen, dem Support Zugriff zu geben
 
 Use tools outside the cell
   Werkzeuge von außen nutzen

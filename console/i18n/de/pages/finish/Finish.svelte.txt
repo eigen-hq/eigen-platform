@@ -41,7 +41,7 @@ You finished this {ago(h.done)}.{h.reads ? " What came back was shown once and i
   Das hast du schon erledigt ({ago(h.done)}).{h.reads ? " Das Ergebnis war nur einmal zu sehen und ist hier nicht gespeichert." : ""}
 
 Keep what you need now: it is shown this once.
-  Kopier dir jetzt, was du brauchst. Du siehst es nur dieses eine Mal.
+  Kopiere dir jetzt, was du brauchst. Du siehst es nur dieses eine Mal.
 
 Show {f.label}
   Anzeigen: {f.label}
@@ -62,7 +62,7 @@ Take a moment: {h.needsYes}.
   Überleg kurz: {h.needsYes}.
 
 Fill in what you have; leave the rest empty.
-  Trag ein, was du hast. Den Rest kannst du leer lassen.
+  Trage ein, was du hast. Den Rest kannst du leer lassen.
 
 Check where it goes before you type. If something looks wrong, close the page: nothing has happened yet.
   Sieh dir vor dem Eintippen an, wohin es geht. Kommt dir etwas seltsam vor, schließ einfach die Seite. Es ist noch nichts passiert.

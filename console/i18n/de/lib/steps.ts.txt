@@ -2,10 +2,10 @@ the app
   die App
 
 the audit log
-  das Protokoll
+  das Aktivitätsprotokoll
 
 what is kept about people
-  was über Menschen gespeichert ist
+  was über Personen gespeichert ist
 
 your computers
   deine Computer
@@ -26,7 +26,7 @@ everyone's assistants
   die Assistenten im Team
 
 Taking it back
-  Wird zurückgenommen
+  Wird rückgängig gemacht
 
 Reading what you wrote
   Ich lese, was du geschrieben hast

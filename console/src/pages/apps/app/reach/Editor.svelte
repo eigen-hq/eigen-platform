@@ -44,7 +44,7 @@
     if (name && !f.servers.includes(name)) f.servers = [...f.servers, name];
     server = "";
   }
-  const effects = $derived<[Form["effect"], string][]>([["allow", "Let in"], ["deny", "Keep out"], ...(port ? [] : ([["limit", "Slow down"], ["check", "Check first"]] as [Form["effect"], string][]))]);
+  const effects = $derived<[Form["effect"], string][]>([["allow", "Give access"], ["deny", "Exclude"], ...(port ? [] : ([["limit", "Slow down"], ["check", "Check first"]] as [Form["effect"], string][]))]);
   const whos: [Form["who"], string][] = [["anyone", "Anyone"], ["signedIn", "Anyone signed in"], ["groups", "Groups"], ["people", "Single people"]];
   const more = $derived(countries.filter((c) => !f.countries.includes(c.code)));
 </script>
@@ -110,7 +110,7 @@
     </div>
   {/if}
 
-  <div class="ax-acts"><button class="b p" disabled={!!missing || (f.dir === "out" && f.effect === "deny" && f.servers.length > 0)}>Put it at the door</button><button type="button" class="b" onclick={oncancel}>Cancel</button></div>
+  <div class="ax-acts"><button class="b p" disabled={!!missing || (f.dir === "out" && f.effect === "deny" && f.servers.length > 0)}>Save the rule</button><button type="button" class="b" onclick={oncancel}>Cancel</button></div>
 </form>
 
 <style>

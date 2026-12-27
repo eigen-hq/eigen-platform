@@ -20,13 +20,13 @@ AI of ${t}
   KI in ${t}
 
 ${t} in people's name
-  ${t} im Namen von Menschen
+  ${t} im Namen von Personen
 
 What ${t} works with
   Womit ${t} arbeitet
 
 What ${t} reaches outside
-  Was ${t} draußen erreicht
+  Was ${t} außerhalb erreicht
 
 A place ${t} goes to
   Eine Adresse, die ${t} aufruft
@@ -91,7 +91,7 @@ What I know about ${t}
 What belongs to ${t}
   Was zu ${t} gehört
 
-Known holes in ${t}
+Known vulnerabilities in ${t}
   Bekannte Lücken in ${t}
 
 Inside ${t}

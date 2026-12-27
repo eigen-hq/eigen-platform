@@ -83,7 +83,7 @@ ${first} works here now and opens what everyone here opens.
   ${first} arbeitet jetzt hier und darf öffnen, was hier alle öffnen dürfen.
 
 ${first} counts as from outside now. Tap what ${first} may open.
-  ${first} gilt jetzt als jemand von außen. Tipp an, was ${first} öffnen darf.
+  ${first} gilt jetzt als jemand von außen. Tippe an, was ${first} öffnen darf.
 
 ${first} ${r.says}, from the next sign-in.
   ${first} ${r.says}. Das gilt ab der nächsten Anmeldung.
@@ -148,8 +148,8 @@ End it now
 ${first} gets in nowhere until you unlock. Files and mail stay.
   ${first} kommt nirgends hinein, bis du entsperrst. Dateien und Mails bleiben.
 
-${first} gets in nowhere from now on. What ${first} made in the apps stays there. You have 20 days to change your mind.
-  ${first} kommt ab jetzt nirgends mehr hinein. Was ${first} in den Apps angelegt hat, bleibt dort. Du hast 20 Tage, um es dir anders zu überlegen.
+${first} gets in nowhere from now on. What ${first} created in the apps stays there. You have 20 days to change your mind.
+  ${first} kommt ab jetzt nirgends mehr hinein. Was ${first} in den Apps erstellt hat, bleibt dort. Du hast 20 Tage, um es dir anders zu überlegen.
 
 Removed. Deleted on {day(u.deleteAt)}, in {plural(left, 'day')}
   Entfernt. Gelöscht wird am {day(u.deleteAt)}, in {plural(left, 'Tag|Tagen')}
@@ -158,10 +158,10 @@ Removed
   Entfernt
 
 {plural(left, "day")} to change your mind
-  Noch {left === 1 ? "ein Tag" : `${left} Tage`} zum Zurückholen
+  Noch {left === 1 ? "ein Tag" : `${left} Tage`} zum Wiederherstellen
 
 Restore
-  Zurückholen
+  Wiederherstellen
 
 Delete now
   Jetzt löschen
@@ -265,7 +265,7 @@ Still signed in
 , stays signed in
   , bleibt angemeldet
 
-reading where {first} is signed in
+loading where {first} is signed in
   das Laden der Anmeldungen von {first}
 
 The lost phone lets nobody in any more. To be safe, ${first}'s password ends too, and ${first} is signed out everywhere. I send ${first} a link to set up both anew.
@@ -283,7 +283,7 @@ The account goes with it. You can invite ${first} again any time.
 {first} is from outside and opens only
   {first} kommt von außen und hat nur Zugriff auf
 
-There is no app yet to let someone in to.
+There is no app yet to give someone access to.
   Noch gibt es keine App, auf die du Zugriff geben kannst.
 
 No app yet.
@@ -316,8 +316,8 @@ opens their apps, and nothing here
 Remove this account
   Konto entfernen
 
-${nameOf(u)} gets in nowhere from now on, and whatever signs in with it stops working. This cannot be undone, but you can make a new account any time.
-  Mit ${nameOf(u)} kommt ab jetzt niemand mehr hinein, und was sich damit anmeldet, funktioniert nicht mehr. Das lässt sich nicht rückgängig machen, aber ein neues Konto kannst du jederzeit anlegen.
+${nameOf(u)} gets in nowhere from now on, and whatever signs in with it stops working. This cannot be undone, but you can create a new account any time.
+  Mit ${nameOf(u)} kommt ab jetzt niemand mehr hinein, und was sich damit anmeldet, funktioniert nicht mehr. Das lässt sich nicht rückgängig machen, aber ein neues Konto kannst du jederzeit erstellen.
 
 ${first} then opens what everyone here opens, and you can add groups.${u.leave ? " The day it was to end no longer counts." : ""}
   ${first} darf dann öffnen, was hier alle öffnen dürfen, und du kannst Gruppen hinzufügen.${u.leave ? " Das festgelegte Ende entfällt." : ""}

@@ -1,5 +1,5 @@
 Bring back a whole backup of the app.
-  Hol ein ganzes Backup der App zurück.
+  Stelle ein ganzes Backup der App wieder her.
 
 {title} is personal: the platform keeps no backups of it
   {title} ist eine persönliche App, davon gibt es keine Backups
@@ -14,25 +14,25 @@ A copy's database archives nowhere.
   Von der Datenbank einer Kopie wird nichts aufgehoben.
 
 Remove the copy and copy another backup of {app}.
-  Entferne die Kopie und kopier ein anderes Backup von {app}.
+  Entferne die Kopie und kopiere ein anderes Backup von {app}.
 
 {title} keeps its data in the shared database {shared}
   Die Daten von {title} liegen in der gemeinsamen Datenbank {shared}
 
 Bringing it back to a minute changes it for every app that uses it, so it is the shared database that goes back.
-  Geht sie auf den Stand einer bestimmten Minute zurück, gilt das für jede App, die sie nutzt. Zurückgeholt wird deshalb die gemeinsame Datenbank selbst.
+  Geht sie auf den Stand einer bestimmten Minute zurück, gilt das für jede App, die sie nutzt. Wiederhergestellt wird deshalb die gemeinsame Datenbank selbst.
 
 Bring the shared database {shared} back to the minute.
   Hol die gemeinsame Datenbank {shared} auf die Minute genau zurück.
 
 Only a database goes back to a minute.
-  Auf die Minute genau lässt sich nur eine Datenbank zurückholen.
+  Auf die Minute genau lässt sich nur eine Datenbank wiederherstellen.
 
 The {engineName} database of {title} comes back only as a whole backup
   Die Datenbank von {title} ({engineName}) kommt nur mit einem ganzen Backup zurück
 
 Only PostgreSQL keeps an archive of every change that a restore replays to a minute; MariaDB and MySQL are backed up as a dump.
-  Nur PostgreSQL hält jede Änderung fest und lässt sich so auf die Minute genau zurückholen. MariaDB und MySQL werden immer als Ganzes gesichert.
+  Nur PostgreSQL hält jede Änderung fest und lässt sich so auf die Minute genau wiederherstellen. MariaDB und MySQL werden immer als Ganzes gesichert.
 
 The time is missing
   Der Zeitpunkt fehlt
@@ -55,19 +55,19 @@ now
 
 // {reach}: …
 It reaches {~reach}: a restore starts from a base backup in its archive and replays the changes after it.
-  Zurückholen lässt sich jeder Stand in dieser Zeit: {reach}. Es beginnt mit einem vollen Backup der Datenbank, danach kommen die Änderungen bis zur gewählten Minute dazu.
+  Wiederherstellen lässt sich jeder Stand in dieser Zeit: {reach}. Es beginnt mit einem vollen Backup der Datenbank, danach kommen die Änderungen bis zur gewählten Minute dazu.
 
 Choose a minute inside that.
   Wähle eine Minute in dieser Zeit.
 
 It has no base backup in its archive yet: the first comes with the app's next backup, also after each restore.
-  Dafür fehlt noch das erste volle Backup der Datenbank. Es kommt mit dem nächsten Backup der App, auch nach jedem Zurückholen.
+  Dafür fehlt noch das erste volle Backup der Datenbank. Es kommt mit dem nächsten Backup der App, auch nach jedem Wiederherstellen.
 
 Back the app up now; from then on its database goes back to any minute.
-  Sichere die App jetzt. Danach lässt sich ihre Datenbank auf die Minute genau zurückholen.
+  Sichere die App jetzt. Danach lässt sich ihre Datenbank auf die Minute genau wiederherstellen.
 
 The database of {title} cannot go back to {@at}
   Die Datenbank von {title} kann nicht auf den Stand von {at} zurück
 
 Bring the database of {title} back to {@at}, from base backup {name}. What was written to it after that minute is gone; its files stay as they are.
-  Die Datenbank von {title} auf den Stand von {at} zurückholen, aus dem Backup {name}. Was danach hineingeschrieben wurde, ist weg. Die Dateien bleiben, wie sie sind.
+  Die Datenbank von {title} auf den Stand von {at} zurücksetzen, aus dem Backup {name}. Was danach hineingeschrieben wurde, ist weg. Die Dateien bleiben, wie sie sind.

@@ -66,9 +66,9 @@
   {#if none}
     <!-- Nothing was scanned: the failures above say why. -->
   {:else if failed}
-    <Failure error={failed} doing="reading the known holes of {title}" onretry={() => tries++} />
+    <Failure error={failed} doing="loading the known vulnerabilities of {title}" onretry={() => tries++} />
   {:else if !list}
-    <p class="quiet">Reading the holes...</p>
+    <p class="quiet">Loading the vulnerabilities...</p>
   {:else}
     {#if list.length}
       <ul>
@@ -85,7 +85,7 @@
       </ul>
       {#if list.length > shown.length}<button type="button" class="lk" onclick={() => (more = true)}>Show all {list.length.toLocaleString("en")} ›</button>{/if}
     {:else if !all}
-      <p class="quiet"><Icon name="check" size={14} />No critical or high hole is known.</p>
+      <p class="quiet"><Icon name="check" size={14} />No critical or high vulnerability is known.</p>
     {/if}
     {#if minor > 0 && !all}<button type="button" class="lk" onclick={() => ((all = true), (more = false))}>Also the {plural(minor, "minor one")} ›</button>{/if}
   {/if}

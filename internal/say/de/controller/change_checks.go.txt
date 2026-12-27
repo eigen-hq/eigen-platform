@@ -56,7 +56,7 @@ a probe of the public address failed
 // {checkValue}: 1 core | …
 // {checkValue2}: 1 core | …
 reached {~checkValue}, limit {~checkValue2}
-  {checkValue} erreicht, die Grenze ist {checkValue2}
+  {checkValue} erreicht, das Limit ist {checkValue2}
 
 no container restarted
   kein Container ist neu gestartet
@@ -64,7 +64,7 @@ no container restarted
 // {checkValue}: 1 core | …
 // {checkValue2}: 1 core | …
 at most {~checkValue}, limit {~checkValue2}
-  höchstens {checkValue}, die Grenze ist {checkValue2}
+  höchstens {checkValue}, das Limit ist {checkValue2}
 
 the metrics store does not answer: {error}
   der Speicher für Messwerte antwortet nicht: {error}

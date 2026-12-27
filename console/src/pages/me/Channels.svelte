@@ -124,7 +124,7 @@
 </script>
 
 {#if said}<Notice>{said}</Notice>{/if}
-{#if failed}<Failure error={failed} doing="reading the channels" onretry={load} />{/if}
+{#if failed}<Failure error={failed} doing="loading the channels" onretry={load} />{/if}
 
 {#if channels}
   <div class="rows">

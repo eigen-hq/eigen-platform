@@ -1,5 +1,5 @@
 ---
-title: "Switch on your assistant in the cell"
+title: "Turn on your assistant in the cell"
 summary: "An AI assistant of your own that lives in the cell: you write it a mail, it works in your apps with your rights, remembers, and does your recurring work."
 area: Get started
 order: 5
@@ -7,14 +7,14 @@ icon: spark
 page: /assistant
 ---
 
-Everyone who works here can switch on an assistant of their own. It lives in the cell, works in your name with exactly your rights, and you talk to it by mail: ask it something, give it a task, or tell it to do something every month. It remembers what you told it and learns what you do often. It writes only to you, and it asks you first before anything that cannot be undone.
+Everyone who works here can turn on an assistant of their own. It lives in the cell, works in your name with exactly your rights, and you talk to it by mail: ask it something, give it a task, or tell it to do something every month. It remembers what you told it and learns what you do often. It writes only to you, and it asks you first before anything that cannot be undone.
 
 The assistant is Hermes Agent by Nous Research, from the cell's catalog. Nothing runs until you switch yours on, and each person's is their own.
 
-## Switch it on
+## Turn it on
 
 1. Open **Your assistant**, `https://console.{{domain}}/assistant`, in Settings under **What is yours** (your initials at the top right lead there).
-2. Press **Switch on my assistant**. The cell's sign-in page asks for your password, then whether your assistant in the cell may act for you. Agree.
+2. Press **Turn on my assistant**. The cell's sign-in page asks for your password, then whether your assistant in the cell may act for you. Agree.
 3. You are back on the page, which says it starts. A few minutes later it sends you a first mail from its own address in the cell, `assistant-` followed by your user name at the cell's mail domain. The page shows that address with **Write to it**, and three mails to start from, such as **A weekly summary**.
 
 While it is on, it takes about 400 MB of the cell's memory. If the button cannot be pressed, the page says why: an admin switched assistants off, the cell has no mail server of its own yet, or no AI model is set up.
@@ -47,7 +47,7 @@ On **Your assistant**:
 - **Pause** stops it: it does nothing and answers no mail, and keeps its memory. **Start it again** brings it back.
 - **At most a month** sets what it may spend on the AI models, up to what an admin allows: press + or −, then **Save**. The row of lights shows what it spent this month. At the limit it gets no answers until next month.
 - The day under it shows your quiet hours: pull the two handles. Letting go saves.
-- **Remove** asks once more and names what goes: what it learned about you, its schedules, its mailbox and every mail in it. **Yes, remove it and its memory** cannot be undone; you can switch on a new one later, which starts from nothing.
+- **Remove** asks once more and names what goes: what it learned about you, its schedules, its mailbox and every mail in it. **Yes, remove it and its memory** cannot be undone; you can turn on a new one later, which starts from nothing.
 
 It also shows under **Signed in with your account** as "Your assistant in the cell". Signing it out there stops it from working in your apps until you press **Sign it in again** on its card.
 
@@ -57,7 +57,7 @@ Admins see **Everyone's assistants** on the same page: who switched theirs on, i
 
 **Change ›** sets for the whole cell:
 
-- On or off. Off stops every assistant within a minute and keeps their memory; nobody can switch one on until an admin switches them on again.
+- On or off. Off stops every assistant within a minute and keeps their memory; nobody can switch one on until an admin turns them on again.
 - What each may spend a month, 5 in the budget's currency unless changed. A person may set theirs lower.
 - The quiet hours for everyone who did not set their own.
 

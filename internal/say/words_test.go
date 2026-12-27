@@ -2,8 +2,10 @@ package say
 
 import (
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -130,6 +132,34 @@ func TestNothingRaw(t *testing.T) {
 		}
 	}
 	tell(t, "sentences show people what is for machines: say it in their words and put the rest behind \"raw: \" (E-730), or give it the German \"=\" if no person reads it", raw)
+}
+
+// The words of the German console and of what the API says are those of the
+// products people know (E-1145). These are the ones we made up before.
+var ownWords = regexp.MustCompile(`(?i)\b(zurück(ge|zu)?hol(en|t)|abgeschnitten|hereinlassen|rundg[aä]ng\p{L}*|probel[aä]uf\p{L}*|online-speicher|überblick|anlegen|angelegt|wartet auf ein ja)\b`)
+
+func TestTheWordsPeopleKnow(t *testing.T) {
+	var own []string
+	for _, root := range []string{"de", "../../console/i18n/de"} {
+		if err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !strings.HasSuffix(path, ".txt") {
+				return err
+			}
+			content, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			for i, line := range strings.Split(string(content), "\n") {
+				if m := ownWords.FindString(line); strings.HasPrefix(line, "  ") && m != "" && !strings.HasSuffix(path, "shell/nav.ts.txt") {
+					own = append(own, fmt.Sprintf("%s:%d: %q: %s", path, i+1, m, strings.TrimSpace(line)))
+				}
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tell(t, "say it as the products people know do: the words are in console/i18n/README.md", own)
 }
 
 var argument = regexp.MustCompile(`(^|[^\\])\{([#@&/~]*)([\p{L}\p{N}]+)\}`)

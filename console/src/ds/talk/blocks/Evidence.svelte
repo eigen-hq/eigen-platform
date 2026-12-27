@@ -237,7 +237,7 @@
   </div>
   {#if r.data && r.error}<Failure error={r.error} doing="reading {inText} again" onretry={r.run} />{/if}
 
-  <Frame {r} {act} reading="reading {inText}" doing={inText} gone="What the agent read here is gone.">
+  <Frame {r} {act} reading="loading {inText}" doing={inText} gone="What the agent read here is gone.">
     {#snippet children(d)}
       {@const g = d.got}
       {#if g.kind === "usage"}

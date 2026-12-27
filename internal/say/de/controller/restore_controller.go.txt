@@ -17,19 +17,19 @@ waiting for the old database volumes to go
   wartet, bis die alten Volumes der Datenbank weg sind
 
 recovering the database
-  die Datenbank wird zurückgeholt
+  die Datenbank wird wiederhergestellt
 
 CloudNativePG cannot recover the database: {reason}
-  CloudNativePG kann die Datenbank nicht zurückholen: {reason}
+  CloudNativePG kann die Datenbank nicht wiederherstellen: {reason}
 
 the database was not recovered within {@recoveryDeadline}
   die Datenbank war nach {recoveryDeadline} noch nicht zurück
 
 The recovery to {@utc} failed {#failed} times
-  Das Zurückholen auf den Stand vom {utc} hat {failed}-mal nicht geklappt
+  Das Wiederherstellen auf den Stand vom {utc} hat {failed}-mal nicht geklappt
 
 the database's archive has nothing from after that minute, or a part of it is damaged
   das Archiv der Datenbank reicht nicht über diese Minute hinaus, oder ein Teil davon ist beschädigt
 
 Choose an earlier minute, or bring back a whole backup
-  Wähle eine frühere Minute oder hol ein ganzes Backup zurück
+  Wähle eine frühere Minute oder stelle ein ganzes Backup wieder her

@@ -100,7 +100,7 @@
     <NoRoom {room} {grow} without={st === "waits" ? "It is noted and starts by itself once there is room." : "Everything that runs stays as it is."} onfreed={weigh} onwait={st === "free" ? () => oninstall(true) : undefined} ondrop={st === "waits" ? ondrop : undefined} />
   {/if}
   <Kit {e} {logo} {people} {groups} {cell} />
-  {#if failed}<Failure error={failed} doing="reading what it needs" onretry={load} />{/if}
+  {#if failed}<Failure error={failed} doing="loading what it needs" onretry={load} />{/if}
 
   {#if room && fit && !short && st === "free"}
     {#if fit.fits === "unknown"}

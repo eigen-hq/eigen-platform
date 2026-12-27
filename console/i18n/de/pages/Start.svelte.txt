@@ -85,8 +85,8 @@ All right. I will look for another way.
 Good to know. I leave it alone.
   Gut zu wissen. Ich lasse es in Ruhe.
 
-I cut it off: nothing gets in or out. Nothing is lost.
-  Ich habe es abgeschnitten: Nichts kommt rein oder raus. Verloren ist nichts.
+I disconnected it: nothing gets in or out. Nothing is lost.
+  Ich habe es vom Netz getrennt: Nichts kommt rein oder raus. Verloren ist nichts.
 
 Its data goes now. Its backups stay.
   Die Daten werden jetzt gelöscht. Die Backups bleiben.
@@ -98,7 +98,7 @@ The mailbox is locked. Mail to it still arrives.
   Das Postfach ist gesperrt. Mails kommen dort weiter an.
 
 The check is off. Visitors get in as before.
-  Die Prüfung ist aus. Besucher kommen herein wie vorher.
+  Die Prüfung ist aus. Besucher haben Zugriff wie vorher.
 
 The case is closed. What was found out stays on file.
   Der Fall ist abgeschlossen. Was herauskam, bleibt notiert.
@@ -115,8 +115,8 @@ I told ${card.i.appTitle}: ${a.label}.
 Thanks, I passed it on. You hear when it goes on.
   Danke, ich habe es weitergegeben. Du hörst von mir, wenn es weitergeht.
 
-Taken back. I am putting it the way it was.
-  Zurückgenommen. Ich stelle alles wieder her, wie es war.
+Undone. I am putting it the way it was.
+  Rückgängig gemacht. Ich stelle alles wieder her, wie es war.
 
 [word] later
   =
@@ -148,8 +148,8 @@ May I?
 To-Do
   To-do
 
-I would cut it off
-  Ich würde es abschneiden
+I would disconnect it
+  Ich würde es vom Netz trennen
 
 Held mail
   Angehaltene Mails
@@ -259,7 +259,7 @@ Answer
 Open {i.appTitle}
   {i.appTitle} öffnen
 
-Look at it
+View
   Ansehen
 
 Look and decide
@@ -287,7 +287,7 @@ What would you like to do?
   {inbox.quiet.join(", ")} {inbox.quiet.length === 1 ? "antwortet" : "antworten"} gerade nicht. Was dort wartet, fehlt deshalb hier.
 
 I could not read everything just now. What is missing comes back by itself. <button>Try again</button>
-  Ich konnte gerade nicht alles lesen. Was fehlt, kommt von selbst wieder. <button>Noch einmal versuchen</button>
+  Ich konnte gerade nicht alles lesen. Was fehlt, kommt von selbst wieder. <button>Erneut versuchen</button>
 
 Add an app
   App hinzufügen
@@ -307,5 +307,5 @@ Nothing waits for you now.
 Comes back {i.later ? when(i.later) : "soon"}
   Kommt {i.later ? `${when(i.later)} Uhr` : "bald"} wieder
 
-Bring back
-  Zurückholen
+Restore
+  Wiederherstellen

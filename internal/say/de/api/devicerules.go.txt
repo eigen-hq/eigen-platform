@@ -2,7 +2,7 @@ The disk is not encrypted
   Die Festplatte ist nicht verschlüsselt
 
 Linux encrypts the disk only while it is installed: save the files, then install it again with encryption switched on.
-  Linux verschlüsselt die Festplatte nur bei der Installation: Sichere die Dateien, dann installier es neu und schalte dabei die Verschlüsselung ein.
+  Linux verschlüsselt die Festplatte nur bei der Installation: Sichere die Dateien, dann installiere es neu und schalte dabei die Verschlüsselung ein.
 
 No system update since {@updated}
   Kein Update des Systems seit dem {updated}
@@ -20,7 +20,7 @@ The disk is almost full
   Die Festplatte ist fast voll
 
 Delete or move large files until a tenth of the disk is free.
-  Lösch oder verschieb große Dateien, bis ein Zehntel der Festplatte frei ist.
+  Lösche oder verschieb große Dateien, bis ein Zehntel der Festplatte frei ist.
 
 What to do: {page}
   Was zu tun ist: {page}

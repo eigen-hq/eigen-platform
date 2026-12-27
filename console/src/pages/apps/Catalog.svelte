@@ -89,7 +89,7 @@
 
   // Installs not done yet, by app name, and the apps already here.
   const WAITS = "Waits for room";
-  const YES = "Waits for a yes";
+  const YES = "Waits for approval";
   const underway = $derived(
     new Map(changes.filter((c) => c.action === "install" && ["", "Pending", "WaitingForApproval", "Running"].includes(c.phase)).map((c) => [c.app, waitsForRoom(c) ? WAITS : c.phase === "WaitingForApproval" ? YES : "Being set up"])),
   );
@@ -107,10 +107,10 @@
   const head = $derived.by(() => {
     if (!catalog) return null;
     if (coming.length) return { title: coming.length === 1 ? `${coming[0]!.title} is on the way.` : `${coming.length} apps are on the way.`, sub: "I am setting up. You can go on.", acting: true };
-    if (unsaid.length) return { title: `${unsaid.length === 1 ? `${unsaid[0]!.title} waits` : `${unsaid.length} apps wait`} for a yes.`, sub: `${unsaid.length === 1 ? "It starts" : "They start"} right after it.`, acting: false };
+    if (unsaid.length) return { title: `${unsaid.length === 1 ? `${unsaid[0]!.title} waits` : `${unsaid.length} apps wait`} for approval.`, sub: `${unsaid.length === 1 ? "It starts" : "They start"} right after it.`, acting: false };
     if (held.length) return { title: `${held.length === 1 ? `${held[0]!.title} waits` : `${held.length} apps wait`} for room.`, sub: `${held.length === 1 ? "It starts by itself" : "They start by themselves"} once there is some.`, acting: false };
-    if (!catalog.length) return { title: "The shelf is empty.", sub: "Bring your own app instead.", acting: false };
-    return { title: free.length ? `${plural(free.length, "app is", "apps are")} ready for you.` : "You have the whole shelf.", sub: "", acting: false };
+    if (!catalog.length) return { title: "The catalog is empty.", sub: "Bring your own app instead.", acting: false };
+    return { title: free.length ? `${plural(free.length, "app is", "apps are")} ready for you.` : "You have every app in the catalog.", sub: "", acting: false };
   });
   $effect(() => dots.set("/catalog", coming.length ? "warn" : undefined));
   // Says it in the corner when one came up that was asked for here.
@@ -144,7 +144,7 @@
 {#if failed && !catalog}
   <Unread what="the catalog" error={failed} onretry={() => load()} />
 {:else if !catalog || !head}
-  <Waiting title="Looking at the shelf" />
+  <Waiting title="Looking at the catalog" />
 {:else}
   <Head title={head.title} sub={head.sub} acting={head.acting} about="Catalog" />
 
@@ -164,7 +164,7 @@
               <b>{e.usedFor || e.capabilities[0]?.title || e.title}</b>{" "}<small>{(e.usedFor || e.capabilities[0]?.title || e.title) === e.title ? "" : e.title}</small>
             </button>
             {#if st === "free"}<button type="button" class="b p" onclick={() => install(e)} aria-label={asked[e.name]?.error ? `Try again: ${e.title}` : `Install ${e.title}`}>{asked[e.name]?.error ? "Try again" : "Install"}</button>
-            {:else if st === "own"}<a class="b" href="/assistant" aria-label="Switch on {e.title}">Switch on</a>
+            {:else if st === "own"}<a class="b" href="/assistant" aria-label="Turn on {e.title}">Turn on</a>
             {:else if st === "here"}<a class="b" href="/apps/{encodeURIComponent(e.name)}" aria-label="Open {e.title}">Open</a>
             {:else}<span class="mv">{underway.get(e.name) ?? asked[e.name]?.text ?? "Being set up"}</span>{/if}
           </li>

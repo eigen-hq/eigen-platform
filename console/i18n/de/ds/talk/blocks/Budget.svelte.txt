@@ -2,9 +2,9 @@ AI may cost ${money(g, to)} a month from now on.
   KI darf ab jetzt ${money(g, to)} im Monat kosten.
 
 Nothing limits what AI costs now.
-  Die Kosten für KI haben jetzt keine Grenze.
+  Die Kosten für KI haben jetzt kein Limit.
 
-reading the AI budget
+loading the AI budget
   das Laden des KI-Budgets
 
 the AI budget

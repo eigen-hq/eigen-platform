@@ -46,5 +46,5 @@ ${c.user} at ${c.outside?.port ? `${c.outside.mesh || "cell.mesh.internal"}:${c.
 Your laptop needs the Tailscale app, signed in at mesh.{domain}.
   Dein Laptop braucht die App Tailscale, angemeldet bei mesh.{domain}.
 
-reading who reaches the database of {title}
+loading who reaches the database of {title}
   das Laden der Zugriffe auf die Datenbank von {title}

@@ -32,7 +32,7 @@ It is from {@utc} and
   Er ist vom {utc} und
 
 On the server it came from, open Backups and press Export everything. The new export shows up here by itself.
-  Öffne auf dem Server, von dem er kommt, „Backups“ und klick auf „Alles exportieren“. Der neue Export erscheint hier von selbst.
+  Öffne auf dem Server, von dem er kommt, „Backups“ und klicke auf „Alles exportieren“. Der neue Export erscheint hier von selbst.
 
 Only need the files? Download it: it holds everything except those keys.
   Brauchst du nur die Dateien? Lade ihn herunter: Er enthält alles außer diesen Schlüsseln.
@@ -134,7 +134,7 @@ nothing that signs in leaves a cell
   nichts, womit man sich anmeldet, verlässt die Plattform
 
 On the new cell, press Send the invites: each person sets a new password and connects their phone again
-  Klick auf der neuen Plattform auf „Einladungen senden“. Dann legt jede Person ein neues Passwort fest und verbindet ihr Handy neu
+  Klicke auf der neuen Plattform auf „Einladungen senden“. Dann legt jede Person ein neues Passwort fest und verbindet ihr Handy neu
 
 The backup target and the backup key
   Das Ziel der Backups und der Schlüssel dazu
@@ -143,7 +143,7 @@ they belong to where this cell keeps its backups
   sie gehören zu dem Ort, an dem diese Plattform ihre Backups hat
 
 Install the new cell with the same backup target to bring this export in; its backups then start anew
-  Installier die neue Plattform mit demselben Ziel für Backups, dann kannst du diesen Export dort hereinholen. Ihre eigenen Backups fangen danach neu an
+  Installiere die neue Plattform mit demselben Ziel für Backups, dann kannst du diesen Export dort importieren. Ihre eigenen Backups fangen danach neu an
 
 The programs of {built}
   Die Programme von {built}
@@ -152,7 +152,7 @@ they were built in this cell; their data and settings are in the export
   sie wurden hier gebaut. Ihre Daten und Einstellungen sind im Export
 
 On the new cell, deploy each again from its source under the same name before you bring the export in
-  Installier jede auf der neuen Plattform unter demselben Namen noch einmal aus ihrer Quelle, bevor du den Export dort hereinholst
+  Installiere jede auf der neuen Plattform unter demselben Namen erneut aus ihrer Quelle, bevor du den Export dort importierst
 
 Personal apps: {personal}
   Persönliche Apps: {personal}
@@ -161,7 +161,7 @@ each belongs to its person, who tries it alone
   jede gehört einer Person, die sie allein ausprobiert
 
 Each person installs theirs again on the new cell
-  Jede Person installiert ihre auf der neuen Plattform noch einmal
+  Jede Person installiert ihre auf der neuen Plattform erneut
 
 App passwords of mail programs
   App-Passwörter für Mailprogramme
@@ -179,7 +179,7 @@ it is a name from the naming service, which this cell's server holds
   sie kommt vom Namensdienst, und der Zugang dazu liegt auf dem Server dieser Plattform
 
 To keep it, download names.env under Move to a new server and copy it to /etc/cell/names.env on the new one before you install there; otherwise the new cell gets a name of its own
-  Willst du sie behalten, lade unter „Server wechseln“ die Datei names.env herunter und kopier sie auf dem neuen Server nach /etc/cell/names.env, bevor du dort installierst. Sonst bekommt die neue Plattform einen eigenen Namen
+  Willst du sie behalten, lade unter „Server wechseln“ die Datei names.env herunter und kopiere sie auf dem neuen Server nach /etc/cell/names.env, bevor du dort installierst. Sonst bekommt die neue Plattform einen eigenen Namen
 
 DNS records of {domains}
   DNS-Einträge von {domains}
@@ -197,7 +197,7 @@ they belong to your accounts there, and the cell never reads them back
   sie gehören zu deinen Konten dort, und die Plattform gibt sie nie wieder heraus
 
 Enter them again under AI on the new cell
-  Trag sie auf der neuen Plattform unter „KI“ neu ein
+  Trage sie auf der neuen Plattform unter „KI“ neu ein
 
 The login of the mail server that sends the cell's mail ({host})
   Die Zugangsdaten des Mailservers, der die Mails der Plattform verschickt ({host})
@@ -206,4 +206,4 @@ it is a password
   auch das ist ein Passwort
 
 Enter it again under Mail on the new cell
-  Trag sie auf der neuen Plattform unter „Mail“ neu ein
+  Trage sie auf der neuen Plattform unter „Mail“ neu ein

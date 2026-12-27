@@ -30,7 +30,7 @@ const personal = ["/guide", "/assistant", "/own", "/devices", "/me"];
 const fewer: Record<string, Role[]> = { "/jobs": admin };
 
 const areas: (Area | string)[] = [
-  "You manage",
+  "Manage",
   {
     href: "/apps",
     label: "Apps",
@@ -53,8 +53,8 @@ const areas: (Area | string)[] = [
       { href: "/devices", label: "Devices", icon: "desktop", words: "computers laptops encrypted up to date" },
     ],
   },
-  "Runs by itself",
-  { href: "/backups", label: "Backups", icon: "backup", words: "restore copies", tabs: [] },
+  "Automated",
+  { href: "/backups", label: "Backups", icon: "backup", words: "restore bring back copies", tabs: [] },
   {
     href: "/security",
     label: "Security and updates",
@@ -64,7 +64,7 @@ const areas: (Area | string)[] = [
     tabs: [
       { href: "/security", label: "Security", icon: "sec", words: "attacks protection code phone second factor" },
       { href: "/updates", label: "Updates", icon: "up", words: "versions patches" },
-      { href: "/in-and-out", label: "In and out", icon: "globe", words: "firewall boundary outside traffic" },
+      { href: "/in-and-out", label: "Network", icon: "globe", words: "in and out firewall boundary outside traffic" },
       { href: "/malware", label: "Malware", icon: "shield", for: admin, words: "virus quarantine scanner sensor" },
       { href: "/audit", label: "Audit log", icon: "log", words: "who did what record" },
       { href: "/evidence", label: "Evidence", icon: "shield", for: admin, words: "audit auditor proof compliance soc iso certification download" },

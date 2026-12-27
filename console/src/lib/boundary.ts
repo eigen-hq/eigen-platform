@@ -93,7 +93,7 @@ function reachWords(reach: Boundary["reach"]): string {
 
 /** How people get into an app, in words. */
 export function wayIn(a: BApp, reach: Boundary["reach"]): string {
-  if (a.kind === "block") return "A database: the apps that share it and the connections made for it reach it";
+  if (a.kind === "block") return "A database: the apps that share it and the connections created for it reach it";
   if (a.kind === "noWeb")
     return a.ports.length
       ? "No web page: only through its ports"

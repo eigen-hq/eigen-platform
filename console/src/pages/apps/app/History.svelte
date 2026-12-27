@@ -48,8 +48,8 @@
   </div>
   <Actions actions={u.actions ?? []} target="app/{app}" />
 {:else if got?.failed}
-  <Failure error={got.failed} doing="reading the use of {title}" onretry={() => tries++} />
-{:else}<p class="ax-note">Reading …</p>{/if}
+  <Failure error={got.failed} doing="loading the use of {title}" onretry={() => tries++} />
+{:else}<p class="ax-note">Loading …</p>{/if}
 
 <style>
   .charts {

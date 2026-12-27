@@ -7,9 +7,6 @@ given for this task
 given for good
   dauerhaft erlaubt
 
-taken back
-  zurückgenommen
-
 ended with the task
   mit der Aufgabe beendet
 
@@ -109,6 +106,9 @@ Always
 by ${r.by}
   von ${r.by}
 
+Revoke
+  Widerrufen
+
 Change
   Ändern
 
@@ -194,7 +194,7 @@ nothing
   nichts
 
 The record is not readable now: {f.entriesFailed}
-  Das Protokoll lässt sich gerade nicht laden: {f.entriesFailed}
+  Das Aktivitätsprotokoll lässt sich gerade nicht laden: {f.entriesFailed}
 
 The record, with the model
   Der ganze Verlauf mit dem Modell

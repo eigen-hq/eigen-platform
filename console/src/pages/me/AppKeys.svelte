@@ -46,10 +46,10 @@
   {wide}
   hold="assistant/keys"
   ready={!!keys || !!lost}
-  statement={keys === null ? (lost ? "Your keys did not load" : "Reading …") : keys.length ? `Your agents work as you in ${names(keys.map(title))}` : "Your agents use your cell account"}
+  statement={keys === null ? (lost ? "Your keys did not load" : "Loading …") : keys.length ? `Your agents work as you in ${names(keys.map(title))}` : "Your agents use your cell account"}
   caption={keys?.length ? "" : "Some apps want a key of yours."}
 >
-  {#if lost && keys === null}<Failure error={lost} doing="reading your app keys" onretry={load} />{/if}
+  {#if lost && keys === null}<Failure error={lost} doing="loading your app keys" onretry={load} />{/if}
   {#if keys}
     {#each keys as k (k.app)}
       <button type="button" class="kr" onclick={() => (open = k.app ?? "")}>

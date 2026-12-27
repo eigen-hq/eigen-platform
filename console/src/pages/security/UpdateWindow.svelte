@@ -72,7 +72,7 @@
 
 <div class="pcard">
   <Row icon="globe" title="Where your company is" note={win.timeZone ? `${zoneTime(win.timeZone)}, ${clockIn(win.timeZone)} there now` : "Not set yet, so UTC counts"}>
-    {#snippet trail()}<button type="button" class="b" onclick={() => (zoning = !zoning)}>{zoning ? "Never mind" : "Change"}</button>{/snippet}
+    {#snippet trail()}<button type="button" class="b" onclick={() => (zoning = !zoning)}>{zoning ? "Cancel" : "Change"}</button>{/snippet}
   </Row>
   {#if zoning}
     <input class="zq" type="search" bind:value={query} placeholder="A city, such as New York" aria-label="Search a city or time zone" autocomplete="off" spellcheck="false" />

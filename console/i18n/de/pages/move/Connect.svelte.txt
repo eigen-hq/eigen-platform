@@ -5,7 +5,7 @@ The key is here
   Der Schlüssel ist da
 
 Press Authorize
-  Klick auf „Autorisieren“
+  Klicke auf „Autorisieren“
 
 Everything on the page is filled in already. It takes Google up to a few minutes to apply it.
   Auf der Seite ist schon alles ausgefüllt. Bis es gilt, kann es bei Google ein paar Minuten dauern.
@@ -35,7 +35,7 @@ Open Google's window
   Fenster bei Google öffnen
 
 It opens in a new tab, and the command is copied. Sign in with the account you manage Google with, and press Continue.
-  Es geht in einem neuen Tab auf, und der Befehl ist schon kopiert. Melde dich mit dem Konto an, mit dem du Google verwaltest, und klick auf „Weiter“.
+  Es geht in einem neuen Tab auf, und der Befehl ist schon kopiert. Melde dich mit dem Konto an, mit dem du Google verwaltest, und klicke auf „Weiter“.
 
 Copy the command and open Google
   Befehl kopieren und Google öffnen
@@ -44,7 +44,7 @@ Paste it and press Enter
   Einfügen und Enter drücken
 
 Google asks once whether its window may do this: press Authorize. It then makes me a key that can only read, and hands it over.
-  Google fragt einmal, ob das Fenster das darf. Klick auf „Autorisieren“. Dann entsteht ein Schlüssel, mit dem ich nur lesen kann, und er kommt von selbst zu mir.
+  Google fragt einmal, ob das Fenster das darf. Klicke auf „Autorisieren“. Dann entsteht ein Schlüssel, mit dem ich nur lesen kann, und er kommt von selbst zu mir.
 
 Your browser did not let me copy it. Select it here:
   Dein Browser hat mich nicht kopieren lassen. Markiere den Befehl hier:
@@ -62,7 +62,7 @@ What does the command do?
   Was macht der Befehl?
 
 It sets up a project for the move in your Google account and a key in it, and sends the key here. The key can do nothing until you allow it, and I delete it at the end.
-  Er legt in deinem Google-Konto ein Projekt für den Umzug an, darin einen Schlüssel, und schickt ihn hierher. Der Schlüssel kann nichts, bis du ihn erlaubst, und am Ende lösche ich ihn.
+  Er erstellt in deinem Google-Konto ein Projekt für den Umzug, darin einen Schlüssel, und schickt ihn hierher. Der Schlüssel kann nichts, bis du ihn erlaubst, und am Ende lösche ich ihn.
 
 I have a key file already
   Ich habe schon eine Schlüsseldatei
@@ -70,8 +70,8 @@ I have a key file already
 Give me the key file
   Gib mir die Schlüsseldatei
 
-The key of a service account that may read for everyone in your company. The guide says how to make one.
-  Der Schlüssel eines Dienstkontos, das für alle in deiner Firma lesen darf. Wie du es anlegst, steht in der Anleitung.
+The key of a service account that may read for everyone in your company. The guide says how to create one.
+  Der Schlüssel eines Dienstkontos, das für alle in deiner Firma lesen darf. Wie du es erstellst, steht in der Anleitung.
 
 Choose the key file
   Schlüsseldatei auswählen
@@ -79,8 +79,8 @@ Choose the key file
 ends in .json
   endet auf .json
 
-How to make one
-  So legst du sie an
+How to create one
+  So erstellst du sie
 
 Back to the easy way
   Zurück zum einfachen Weg
@@ -98,7 +98,7 @@ Copy it and open Microsoft
   Kopieren und Microsoft öffnen
 
 Paste the code there, sign in and agree to what I may read. {#if c.expires}The code works until {clock24(c.expires)}.{/if}
-  Füg den Code dort ein, melde dich an und erlaube mir das Lesen. {#if c.expires}Der Code gilt bis {clock24(c.expires)} Uhr.{/if}
+  Füge den Code dort ein, melde dich an und erlaube mir das Lesen. {#if c.expires}Der Code gilt bis {clock24(c.expires)} Uhr.{/if}
 
 {refused ? "Your browser did not let me copy it: type it over. " : ""}I notice when you are signed in, and go on by myself.
   {refused ? "Dein Browser hat mich nicht kopieren lassen. Tipp den Code ab. " : ""}Ich merke, wenn du angemeldet bist, und mache von selbst weiter.
@@ -149,13 +149,13 @@ That does not work either?
   Das geht auch nicht?
 
 Then someone who looks after your Microsoft 365 makes the registration by hand, and you enter it here.
-  Dann legt jemand, der sich bei euch um Microsoft 365 kümmert, die Registrierung von Hand an, und du trägst sie hier ein.
+  Dann erstellt jemand, der sich bei euch um Microsoft 365 kümmert, die Registrierung von Hand, und du trägst sie hier ein.
 
 Enter a registration
   Registrierung eintragen
 
-Enter a registration made by hand
-  Trag eine von Hand angelegte Registrierung ein
+Enter a registration created by hand
+  Trage eine von Hand erstellte Registrierung ein
 
 For companies whose rules allow nothing else. The guide lists the rights it needs.
   Für Firmen, deren Regeln nichts anderes erlauben. Welche Rechte die Registrierung braucht, steht in der Anleitung.

@@ -44,10 +44,10 @@ Enter one like Contact.
   {name} hat hier kein Postfach
 
 It was removed, or never made.
-  Es wurde entfernt oder nie angelegt.
+  Es wurde entfernt oder nie erstellt.
 
 An admin makes one under Mail.
-  Ein Admin legt unter „Mail“ eins an.
+  Ein Admin erstellt unter „Mail“ eins.
 
 The mailbox of {name} did not become a shared one
   Das Postfach von {name} ließ sich nicht in ein geteiltes umwandeln
@@ -101,7 +101,7 @@ Look at who reads it again.
   Sieh noch einmal nach, wer es liest.
 
 The change is saved, but the mail server does not have it yet; the platform tries again within a minute
-  Die Änderung ist gespeichert, aber noch nicht beim Mailserver. Die Plattform versucht es innerhalb einer Minute noch einmal
+  Die Änderung ist gespeichert, aber noch nicht beim Mailserver. Die Plattform versucht es innerhalb einer Minute erneut
 
 This account gets no mail
   Dieses Konto bekommt keine Mails
@@ -110,7 +110,7 @@ People read a shared mailbox with the login of their own mailbox.
   Ein geteiltes Postfach liest man mit der Anmeldung des eigenen Postfachs.
 
 Give them a mailbox, then add them again.
-  Leg zuerst ein Postfach für die Person an, und füg sie dann noch einmal hinzu.
+  Erstelle zuerst ein Postfach für die Person, und füge sie dann erneut hinzu.
 
 {username}@ holds the mail of an earlier person of that name
   In {username}@ liegen die Mails einer früheren Person mit diesem Namen
@@ -123,7 +123,7 @@ Remove that mailbox, or turn it into a shared one to keep its mail.
 
 // {name}: Support | person
 Then give {~name} their own and add them again.
-  Gib {name} dann ein eigenes, und füg die Person noch einmal hinzu.
+  Gib {name} dann ein eigenes, und füge die Person erneut hinzu.
 
 {addr} is a shared mailbox
   {addr} ist ein geteiltes Postfach

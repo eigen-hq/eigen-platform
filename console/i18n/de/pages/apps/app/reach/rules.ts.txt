@@ -59,7 +59,7 @@ It connects only to
   , außer ${either(r.except.map((m) => whereWords(m) || "allen"))}
 
 Keeps out ${who}
-  Hält ${who} draußen
+  Blockiert ${who}
 
 ${r.limit?.perMinute || r.limit?.perDay ? `At most ${limitWords(r.limit)}` : upper(limitWords(r.limit))} for ${who === "everyone" ? "each visitor" : `each visitor ${who.replace(/^anyone /, "")}`}
   ${r.limit?.perMinute || r.limit?.perDay ? "Höchstens" : "Erlaubt nur"} ${limitWords(r.limit)} für jeden Besucher${who === "alle" ? "" : ` ${who.replace(/^alle /, "")}`}
@@ -68,7 +68,7 @@ Checks the browser of ${who} first
   Prüft bei ${who.replace(/^alle(?= |$)/, "allen")} erst den Browser
 
 Lets in ${who}${r.effect === "signIn" ? ", after signing in" : ""}
-  Lässt ${who}${r.effect === "signIn" ? " nach der Anmeldung" : ""} herein
+  Erlaubt ${who}${r.effect === "signIn" ? " nach der Anmeldung" : ""}
 
 In ${at}: ${say[0]!.toLowerCase()}${say.slice(1)}
   ${r.port ? "An" : "In"} ${at}: ${say[0]!.toLowerCase()}${say.slice(1)}
@@ -89,7 +89,7 @@ Say how much one visitor may do.
   Sag, wie viel ein Besucher darf.
 
 Say from where nobody gets in.
-  Sag, von wo niemand hereinkommt.
+  Lege fest, von wo niemand Zugriff hat.
 
 Say who, or from where.
   Sag, wer oder von wo.

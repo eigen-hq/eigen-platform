@@ -99,7 +99,7 @@
   {#if told}<p class="why" role="status"><b>{told.name}.</b> {told.says}</p>{/if}
   {#each given as { agent, r } (`${agent}/${r.tool}/${r.app}`)}
     <Row icon="key" title={rightDoes({ tool: r.tool, app: r.app }, title)} note="Agent {agent}, for good">
-      {#snippet trail()}{#if admin}<button class="b sm" disabled={!!moving} onclick={() => takeBack(agent, r.tool, r.app)}>Take back</button>{/if}{/snippet}
+      {#snippet trail()}{#if admin}<button class="b sm" disabled={!!moving} onclick={() => takeBack(agent, r.tool, r.app)}>Revoke</button>{/if}{/snippet}
     </Row>
   {/each}
 </Section>

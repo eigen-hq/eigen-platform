@@ -59,19 +59,19 @@ The test message reached ${c.name}. Warnings go there too now.
   Die Testnachricht ist bei ${c.name} angekommen. Warnungen gehen jetzt auch dorthin.
 
 add a check and copy its ping URL
-  leg einen Check an und kopier seine Ping-Adresse
+  erstelle einen Check und kopiere seine Ping-Adresse
 
 Better Stack
   =
 
 create a heartbeat and copy its URL
-  leg einen Heartbeat an und kopier seine Adresse
+  erstelle einen Heartbeat und kopiere seine Adresse
 
 Uptime Kuma
   =
 
 on a machine outside this cell: add a monitor of the type Push and copy its push URL
-  auf einem Server außerhalb dieser Plattform: leg einen Monitor vom Typ Push an und kopier seine Push-Adresse
+  auf einem Server außerhalb dieser Plattform: erstelle einen Monitor vom Typ Push und kopiere seine Push-Adresse
 
 Any other
   Jeder andere
@@ -97,7 +97,7 @@ The test message reached ${name}.
 ${name} gets no warnings any more.
   ${name} bekommt keine Warnungen mehr.
 
-reading the channels
+loading the channels
   das Laden der Kanäle
 
 Your mail

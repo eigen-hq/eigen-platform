@@ -116,7 +116,7 @@ What belongs to {connecting.title}?
   Was gehört zu {connecting.title}?
 
 Tap its point, or find it by name.
-  Tipp auf den Punkt oder such nach dem Titel.
+  Tippe auf den Punkt oder suche nach dem Titel.
 
 from ${title(i.app)}
   aus ${title(i.app)}
@@ -173,7 +173,7 @@ Means something similar
   Von {andList(silent)} kam gerade keine Antwort. Was dort steht, fehlt hier.
 
 Try other words, or write it down yourself.
-  Versuch es mit anderen Wörtern oder schreib es selbst auf.
+  Versuche es mit anderen Wörtern oder schreibe es selbst auf.
 
 Where it comes from
   Woher es kommt

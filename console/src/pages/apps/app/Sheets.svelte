@@ -56,7 +56,7 @@
     change: [`Change what ${t} can do`, "wrench", "wide"],
     notes: [`What I know about ${t}`, "book", "mid"],
     picture: [`What belongs to ${t}`, "map", "wide"],
-    holes: [`Known holes in ${t}`, "bug", "mid"],
+    holes: [`Known vulnerabilities in ${t}`, "bug", "mid"],
     container: [inside ? (inside.c.name === s.name ? `Inside ${t}` : `${inside.c.name} of ${t}`) : t, "server", "wide"],
   });
   const head = $derived(s.peek && heads[s.peek]);

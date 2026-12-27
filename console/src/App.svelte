@@ -382,7 +382,7 @@
     <h1>{screen.title ?? "I could not open the console."}</h1>
     <p>{screen.message}</p>
     {#if screen.away}
-      <p>I keep trying and open it as soon as it answers. If the whole cell is lost, your emergency sheet brings it back.</p>
+      <p>I keep trying and open it as soon as it answers. If the whole cell is lost, your emergency sheet restores it.</p>
       <button class="b p" onclick={() => location.reload()}>Try again</button>
     {:else if screen.out}<button class="b p" onclick={() => leave(signOut)}>Sign out</button>
     {:else}<button class="b p" onclick={() => leave(() => signIn())}>Sign in again</button>{/if}

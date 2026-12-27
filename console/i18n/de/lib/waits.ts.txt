@@ -8,10 +8,10 @@ A warning: ${i.title}
   Eine Warnung: ${i.title}
 
 People's data may have got out. ${i.title}
-  Daten von Menschen sind vielleicht nach außen gelangt. ${i.title}
+  Daten von Personen sind vielleicht nach außen gelangt. ${i.title}
 
-Something waits for your yes: ${i.title}
-  Wartet auf dein Ja: ${i.title}
+Something waits for your approval: ${i.title}
+  Wartet auf deine Genehmigung: ${i.title}
 
 ${items.length} things wait for you. ${one}
   ${items.length} Dinge warten auf dich. ${one}

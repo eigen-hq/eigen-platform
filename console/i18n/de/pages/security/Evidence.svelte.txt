@@ -40,7 +40,7 @@ One file with a summary to print and the data for the auditor's tools, {words}.
 Saved as <b>{made}</b>. Give the auditor this one file, nothing else is needed.
   Gespeichert als <b>{made}</b>. Gib dem Prüfer diese eine Datei, mehr braucht er nicht.
 
-making the package
+creating the package
   das Erstellen des Pakets
 
 What the auditor may ask about
@@ -71,10 +71,10 @@ What does your auditor want to know?
   Was will die Prüfung wissen?
 
 Who approved the changes last month?
-  Wer hat letzten Monat Änderungen freigegeben?
+  Wer hat letzten Monat Änderungen genehmigt?
 
 When was each backup last restored?
-  Wann wurde jedes Backup zuletzt zurückgeholt?
+  Wann wurde jedes Backup zuletzt wiederhergestellt?
 
 Who are our admins?
   Wer hat bei uns Admin-Rechte?

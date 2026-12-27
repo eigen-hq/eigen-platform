@@ -5,7 +5,7 @@ ${address} is locked, and the waiting mail is gone.
   ${address} ist gesperrt, und die wartenden Mails sind gelöscht.
 
 Give it a limit of its own
-  Eigene Grenze geben
+  Eigenes Limit geben
 
 Lock the mailbox
   Postfach sperren

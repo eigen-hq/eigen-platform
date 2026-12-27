@@ -50,7 +50,7 @@ Keep it as a note of that app: give its name as app.
   Speicher sie als Notiz dieser App: Gib deren Namen als app an.
 
 Is it what the person of this task told you? Then write it in their own words.
-  Hat dir das die Person dieser Aufgabe gesagt? Dann schreib es in ihren eigenen Worten auf.
+  Hat dir das die Person dieser Aufgabe gesagt? Dann schreibe es in ihren eigenen Worten auf.
 
 A note does not rename their assistant
   =

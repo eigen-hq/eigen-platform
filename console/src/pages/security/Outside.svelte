@@ -102,7 +102,7 @@
 
 {#if note}<Notice>{note}</Notice>{/if}
 {#if slip}<Failure error={slip.error} onretry={slip.again} />{/if}
-{#if failed}<Failure error={failed} doing="reading what connects from outside" onretry={load} />{/if}
+{#if failed}<Failure error={failed} doing="loading what connects from outside" onretry={load} />{/if}
 
 <span class="cap2 apc">The cell's own databases</span>
 <div class="blk">

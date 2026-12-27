@@ -39,10 +39,10 @@
     });
   const internet = (a: BApp, on: boolean) =>
     doing.act(a.name, async () => {
-      const c = must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: a.name } }, body: { patch: { needs: { internet: on } }, reason: on ? `${a.title} may reach the internet again` : `${a.title} cut off from the internet on In and out` } }));
+      const c = must(await api.PATCH("/v0/apps/{name}", { params: { path: { name: a.name } }, body: { patch: { needs: { internet: on } }, reason: on ? `${a.title} may reach the internet again` : `${a.title} disconnected from the internet on Network` } }));
       closing = "";
       closed[a.name] = !on && !waits(c);
-      return waits(c) ? "Asked for. Someone says yes under Changes." : on ? `${a.title} reaches the internet again.` : `Closed. ${a.title} reaches nothing outside.`;
+      return waits(c) ? "Asked for. Someone approves it under Changes." : on ? `${a.title} reaches the internet again.` : `Closed. ${a.title} reaches nothing outside.`;
     });
   const words = (a: BApp, close: string) => failureAsk([`This is about a place on the internet that the app ${a.name} looked up. Its name:`], p.host, close);
 </script>
@@ -68,7 +68,7 @@
         <div class="cfm">
           <span>{a.title} loses the whole internet{other.length ? `, also ${other.slice(0, 3).map((x) => x.host).join(", ")}${other.length > 3 ? ` and ${other.length - 3} more` : ""}` : ""}.</span>
           <button class="b p" disabled={doing.busy === a.name} onclick={() => internet(a, false)}>Close it for {a.title}</button>
-          {#if ask.can}<button class="b" onclick={() => ask.after(onclose, words(a, "Can we close only this place for the app, for example in its own settings, and keep the rest working?"), `the app ${a.name}, In and out`, true)}>Ask for another way</button>{/if}
+          {#if ask.can}<button class="b" onclick={() => ask.after(onclose, words(a, "Can we close only this place for the app, for example in its own settings, and keep the rest working?"), `the app ${a.name}, Network`, true)}>Ask for another way</button>{/if}
           <button class="b" onclick={() => (closing = "")}>Keep it</button>
         </div>
       {:else if said}
@@ -77,7 +77,7 @@
         <div class="do">
           <button class="b" class:p={h.new} disabled={doing.busy === a.name} onclick={() => expect(a, !h.expected)}>{h.expected ? "Not expected" : "It's expected"}</button>
           {#if a.internet && !a.owner && !a.copyOf}<button class="b" onclick={() => (closing = a.name)}>Close it</button>{/if}
-          {#if ask.can}<button class="b" onclick={() => ask.after(onclose, words(a, "Why does the app reach this place, is that expected for it, and what should we do?"), `the app ${a.name}, In and out`, true)}>Ask why</button>{/if}
+          {#if ask.can}<button class="b" onclick={() => ask.after(onclose, words(a, "Why does the app reach this place, is that expected for it, and what should we do?"), `the app ${a.name}, Network`, true)}>Ask why</button>{/if}
           <button class="lk" onclick={() => onapp(a.name)}>All of {a.title} ›</button>
         </div>
       {/if}

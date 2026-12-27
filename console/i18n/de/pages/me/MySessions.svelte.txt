@@ -1,4 +1,4 @@
-reading where you are signed in
+loading where you are signed in
   das Laden deiner Anmeldungen
 
 signing you out there

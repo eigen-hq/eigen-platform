@@ -595,11 +595,11 @@
       {#each queued as x, i (i)}{@render q(x.text, x.by, x.attachments ?? [], true)}{/each}
       {/if}
     {:else if f?.failed}
-      <div class="tk-a"><Failure error={f.failed} doing="reading the conversation" onretry={() => f?.load()} /></div>
+      <div class="tk-a"><Failure error={f.failed} doing="loading the conversation" onretry={() => f?.load()} /></div>
     {:else if undrawn}
       <div class="tk-a"><Failure error={new ApiError({ error: "I could not open our conversation.", code: "", detail: "Your cell did not send all of it. Nothing that was said is lost.", raw: TALK.why })} doing="opening the conversation" onretry={bring} /></div>
     {:else if task}
-      <div class="tk-a">{@render dots("Reading the conversation")}</div>
+      <div class="tk-a">{@render dots("Loading the conversation")}</div>
     {/if}
 
     {#if task && sendFailed}
@@ -617,7 +617,7 @@
           {@render dots("Getting it ready")}
         {:else}
           {@const a = hand.t.answer}
-          <span class="tx">{hand.done ? (hand.done.to === "admins" ? `${and(hand.done.names)} ${hand.done.names.length === 1 ? "has" : "have"} it now: a mail with your question, what I understood and checked, and a link to our conversation. Nobody has to tell it twice.` : `${and(hand.done.names)} got the same mail. They read our conversation once you let them in under Settings.`) : admin ? "Gladly. Whom shall I bring in? I pass on what it is about." : "Gladly. I pass on what it is about, so you do not have to tell it again."}</span>
+          <span class="tx">{hand.done ? (hand.done.to === "admins" ? `${and(hand.done.names)} ${hand.done.names.length === 1 ? "has" : "have"} it now: a mail with your question, what I understood and checked, and a link to our conversation. Nobody has to tell it twice.` : `${and(hand.done.names)} got the same mail. They read our conversation once you give them access under Settings.`) : admin ? "Gladly. Whom shall I bring in? I pass on what it is about." : "Gladly. I pass on what it is about, so you do not have to tell it again."}</span>
           <div class="tk-card tk-hand" use:sight>
             <span class="cap2">What I pass on</span>
             <q>{spoken(hand.t.input).text}</q>
@@ -639,7 +639,7 @@
                 {#if hand.done?.to === "support"}<Ok text="Has it" />{:else}<button type="button" class="b sm" disabled={!!hand.busy} onclick={() => handOver("support")}>Bring in</button>{/if}
               </div>
             {/if}
-            {#if hand.done?.to === "support"}<a class="lk" href="/me">Let them in ›</a>{/if}
+            {#if hand.done?.to === "support"}<a class="lk" href="/me">Give access ›</a>{/if}
             {#if admin && !hand.admins?.length && !hand.host}<p class="cap">Nobody else can be reached from here yet. Give a second person admin rights under <a class="lk" href="/team">Team</a>, or let the person who supports you in under <a class="lk" href="/me">Settings</a>.</p>{/if}
           </div>
           {#if hand.sendFailed}<Failure error={hand.sendFailed} doing="bringing in a person" />{/if}
@@ -650,7 +650,7 @@
     {#if parting && t}
       {@render q("Delete this conversation")}
       <div class="tk-a tk-end" tabindex="-1" role="group" aria-label="Delete this conversation?" use:here>
-        <span class="tx">{whose ? `This deletes the conversation of ${whose} for good: every word, every file and every step in it. Nothing brings it back. What I changed for ${whose} stays as it is.` : "This deletes our conversation for good: every word, every file and every step in it. Nothing brings it back. What I changed for you stays as it is."}</span>
+        <span class="tx">{whose ? `This deletes the conversation of ${whose} for good: every word, every file and every step in it. It cannot be restored. What I changed for ${whose} stays as it is.` : "This deletes our conversation for good: every word, every file and every step in it. It cannot be restored. What I changed for you stays as it is."}</span>
         {#if parting.failed}<Failure error={parting.failed} doing="deleting the conversation" />{/if}
         <div class="btns">
           <button type="button" class="b sm" class:p={!parting.failed} disabled={!!parting.busy} onclick={part}>{parting.busy ? "Deleting it …" : parting.failed ? "Try again" : "Delete it for good"}</button>
@@ -714,7 +714,7 @@
         <button type="submit" class="tk-b send" aria-label="Send" disabled={!draft.trim() || sending || long || uploading}><Icon name="up" /></button>
       </form>
       {#if long}<Notice kind="note">That is more than {MAX_ASK} characters. Say it shorter, or add it as a file.</Notice>{/if}
-      {#if micFailed instanceof ApiError}<Failure error={micFailed} doing="using voice input" />{:else if micFailed}<Notice kind="note">{micFailed}</Notice>{:else if micAway}<p class="tk-n" role="status">{micAway} {#if micOff}<button type="button" class="b" disabled={turning} onclick={voiceOn}>{turning ? "One moment …" : "Switch it on"}</button>{:else if admin}<a class="lk" href="/machines">See Machines ›</a>{/if}</p>{/if}
+      {#if micFailed instanceof ApiError}<Failure error={micFailed} doing="using voice input" />{:else if micFailed}<Notice kind="note">{micFailed}</Notice>{:else if micAway}<p class="tk-n" role="status">{micAway} {#if micOff}<button type="button" class="b" disabled={turning} onclick={voiceOn}>{turning ? "One moment …" : "Turn it on"}</button>{:else if admin}<a class="lk" href="/machines">See Machines ›</a>{/if}</p>{/if}
     </div>
   {/if}
   {/if}

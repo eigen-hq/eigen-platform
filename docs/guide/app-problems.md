@@ -27,7 +27,7 @@ The rows under **Waits for you** stand in the order that helps most often. None 
 
 ## What your people see meanwhile
 
-Whoever opens the app while nothing in it answers gets a page of the cell in their language: that it is starting, being updated, coming back from a backup, down or switched off, since when, and how long it took last time. It calls the app as its tile does, such as "The app Passwords is starting again". The page opens the app by itself as soon as it is back, so nobody has to try again or ask around. A public page without a sign-in only says that it is back in a moment, without the app's name. What the app itself answers, such as the maintenance page of its own update, stays as it is.
+Whoever opens the app while nothing in it answers gets a page of the cell in their language: that it is starting, being updated, coming back from a backup, down or turned off, since when, and how long it took last time. It calls the app as its tile does, such as "The app Passwords is starting again". The page opens the app by itself as soon as it is back, so nobody has to try again or ask around. A public page without a sign-in only says that it is back in a moment, without the app's name. What the app itself answers, such as the maintenance page of its own update, stays as it is.
 
 ## Restart it
 
@@ -71,11 +71,11 @@ When you are not sure a fix is safe, try it on a copy of the app first.
 
 ## Details
 
-- **Show for technicians** on the app's page shows its readiness check as the cell last read it. States on Apps: Running, Installing, Updating, Rolling back, Restoring, Cut off, Needs attention, Removing, and Down or Not answering when the cell started the app but its address does not answer.
+- **Show for technicians** on the app's page shows its readiness check as the cell last read it. States on Apps: Running, Installing, Updating, Rolling back, Restoring, Disconnected, Needs attention, Removing, and Down or Not answering when the cell started the app but its address does not answer.
 - On a cell with more than one machine, **Backup and data** shows the machine the data lies on, filled as far as it is full; press it, then **Where it runs**, to move the app. Its second copy shows whether a company app's volumes also live on another machine, so it moves off a dead machine without losing data; **Keep a second copy** adds one, at the cost of the disk again and slightly slower writes.
 - **Use over time** charts processor and memory, how well the app was reached, and requests with errors, over 1 hour, 24 hours or 7 days, with marks for the cell's actions. Each container opens its **Log**. Only admins see containers, logs and events; viewers, managers and auditors read the state, changes and backups.
 - A restart takes no backup and keeps the app's cache running. A manager can approve one for an app open only to their departments.
 - The cell checks every minute for restart loops, memory trouble, certificates and full disks: each is one task for the ops agent, and the admins get one mail only when it needs a person (Guide: Get warnings by mail or chat). It opens one diagnosis task per cause (a failed restore, a failed change, health checks failing longer than the app allows), never for a copy. A failed install stays installed so an agent can find out why. A degraded cell gets a task of its own, and a machine that hangs is restarted by its watchdog (Guide: Add a machine).
 - More room works on cells whose storage can grow. For a personal app it applies at once.
-- A copy has the original's data and sign-in, writes no backups, reaches nothing outside its own space and has none of the original's extra names, ports or tools. One copy per app. An agent's changes to a copy apply themselves. **Bring back** restores over the app itself (Guide: Restore data from a backup).
+- A copy has the original's data and sign-in, writes no backups, reaches nothing outside its own space and has none of the original's extra names, ports or tools. One copy per app. An agent's changes to a copy apply themselves. **Restore** restores over the app itself (Guide: Restore data from a backup).
 - Agents read the same through `listPods`, `appLogs`, `appEvents` and `appUsage`. A log call returns at most 512 KiB of a container's log end; ask for a time window and a text to find.

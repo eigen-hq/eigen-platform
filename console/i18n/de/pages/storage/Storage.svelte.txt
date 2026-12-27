@@ -113,7 +113,7 @@ Looking at your storage
   Speicher
 
 I could not read everything just now ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Try again</button>
-  Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Noch einmal versuchen</button>
+  Gerade konnte ich nicht alles laden ({missed.map((k) => PART[k] ?? k).join(", ")}). <button>Erneut versuchen</button>
 
 {big(freed.bytes)} are free again. The backup of {said(freed.apps)} stays.
   {big(freed.bytes)} sind wieder frei. Das Backup von {said(freed.apps)} bleibt.

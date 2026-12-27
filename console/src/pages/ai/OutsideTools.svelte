@@ -156,8 +156,8 @@
 
 <Sheet title="Outside tools" icon="tools" wide onclose={onclose}>
   <div {@attach keepEscape}>
-    {#if note}<Failure error={note} doing="reading or changing outside tools" />{/if}
-    {#if servers === null && !note}<p class="sh-p">Reading them …</p>{/if}
+    {#if note}<Failure error={note} doing="loading or changing outside tools" />{/if}
+    {#if servers === null && !note}<p class="sh-p">Loading them …</p>{/if}
     {#if editing !== null}
       <form class="frm" onsubmit={save}>
         <h3 class="sh-h">{editing ? `Change ${editing}` : "Add a system"}</h3>

@@ -128,7 +128,7 @@
       busy = false;
     }
   }
-  const show = () => run(async () => (say("Reading …"), await on.read(), go("plan")));
+  const show = () => run(async () => (say("Loading …"), await on.read(), go("plan")));
   const yes = () => run(async () => {
     say("Starting …");
     // What no machine here can run was said to stay out.
@@ -242,7 +242,7 @@
   {/snippet}
   {#snippet picture()}<LivingCell bind:this={pic} {apps} {people} {mood} awake={thinks} copy={has("backups")} {line} {label} />{/snippet}
     {#if !scene}
-      {#if failed}<Failure error={failed} doing="reading the setup" onretry={load} />{:else}<h1 class="agentv" aria-busy="true">Waking up your cell</h1>{/if}
+      {#if failed}<Failure error={failed} doing="loading the setup" onretry={load} />{:else}<h1 class="agentv" aria-busy="true">Waking up your cell</h1>{/if}
     {:else}
       <Waits bind:wrong first={calls} onall={look} />
       {#key scene}
@@ -265,7 +265,7 @@
               {#if target?.configured || move?.run}<MoveSheet bring />{:else if target}<TargetSheet {target} admin asks existing onchanged={async () => {}} />{/if}
             </div>
             <div class="act">
-              {#if move?.run}<button class="b p big" onclick={() => go(goesOn(on.steps, true))}>Go on</button>{:else}<button class="b big" onclick={() => go("hello")}><Icon name="back" size={14} />Start fresh instead</button>{/if}
+              {#if move?.run}<button class="b p big" onclick={() => go(goesOn(on.steps, true))}>Continue</button>{:else}<button class="b big" onclick={() => go("hello")}><Icon name="back" size={14} />Start fresh instead</button>{/if}
             </div>
             {#if move?.run}<p class="note">Started {ago(move.run.started)} by {on.users.find((u) => u.username === move!.run!.by)?.name || byWhom(move.run.by)}.</p>{/if}
           {/if}

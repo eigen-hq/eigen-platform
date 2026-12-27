@@ -12,10 +12,10 @@ Often a part is missing at the start or the end, or the key was deleted there. N
   Oft fehlt am Anfang oder am Ende ein Stück, oder der Schlüssel wurde dort gelöscht. Gespeichert ist nichts.
 
 Make a new key at {keys}
-  Leg {keys|the provider=beim Anbieter|bei {keys}} einen neuen Schlüssel an
+  Erstelle {keys|the provider=beim Anbieter|bei {keys}} einen neuen Schlüssel
 
 Or copy the one you have once more, all of it.
-  Oder kopier deinen Schlüssel noch einmal, und zwar ganz.
+  Oder kopiere deinen Schlüssel erneut, und zwar ganz.
 
 // {there}: the provider
 Your account at {~there} has no credit
@@ -28,7 +28,7 @@ Add credit at {credit}
   Lade {credit|the provider=beim Anbieter|bei {credit}} Guthaben auf
 
 It can take a few minutes until the credit counts. Then try again.
-  Es kann ein paar Minuten dauern, bis das Guthaben zählt. Versuch es dann noch einmal.
+  Es kann ein paar Minuten dauern, bis das Guthaben zählt. Versuche es dann erneut.
 
 This key has too few rights
   Dieser Schlüssel darf zu wenig
@@ -38,7 +38,7 @@ This key has too few rights
   {name} kennt ihn, aber er darf die Modelle nicht auflisten oder nichts fragen. Gespeichert ist nichts.
 
 Make a key with all rights at {keys}
-  Leg {keys|the provider=beim Anbieter|bei {keys}} einen Schlüssel mit allen Rechten an
+  Erstelle {keys|the provider=beim Anbieter|bei {keys}} einen Schlüssel mit allen Rechten
 
 // {name}: The AI provider
 {~name} does not answer with {model}
@@ -89,4 +89,4 @@ I asked at {host} and nothing came back. Your key is not the reason, and nothing
   Ich habe bei {host} gefragt, und es kam nichts zurück. An deinem Schlüssel liegt es nicht, und gespeichert ist nichts.
 
 Check the address for a typo, or try again in a few minutes.
-  Sieh nach, ob sich in der Adresse ein Tippfehler versteckt, oder versuch es in ein paar Minuten noch einmal.
+  Sieh nach, ob sich in der Adresse ein Tippfehler versteckt, oder versuche es in ein paar Minuten erneut.

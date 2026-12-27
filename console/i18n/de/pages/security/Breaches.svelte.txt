@@ -37,7 +37,7 @@ Open
 {saved} is in your downloads.
   {saved} liegt in deinen Downloads.
 
-making the page
+creating the page
   das Erstellen der Seite
 
 Something happened

@@ -28,8 +28,8 @@ ${plan?.name ?? "Your host"} has the order
 ${machineName(away.name)} stopped answering ${ago(away.since)}.
   ${machineName(away.name)} antwortet nicht mehr, zuletzt ${ago(away.since)}.
 
-Often it is only switched off or stuck, and a restart brings it back. If it is gone for good, I go on without it.
-  Oft ist er nur ausgeschaltet oder hängt, und ein Neustart holt ihn zurück. Ist er endgültig weg, mache ich ohne ihn weiter.
+Often it is only turned off or stuck, and a restart restores it. If it is gone for good, I go on without it.
+  Oft ist er nur ausgeschaltet oder hängt, und ein Neustart stellt ihn wieder her. Ist er endgültig weg, mache ich ohne ihn weiter.
 
 The disk of ${machineName(disks.machine.name)} is running short.
   Auf ${machineName(disks.machine.name)} wird der Speicherplatz knapp.

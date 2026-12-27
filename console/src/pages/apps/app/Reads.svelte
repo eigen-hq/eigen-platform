@@ -77,7 +77,7 @@
   <div class="ax-card">
     {#each shown as p}
       <Row icon={p.kind === "files" ? "files" : "db"} title={p.title} note={says(p)}>
-        {#snippet trail()}{#if !asked}<button class="b" disabled={busy} aria-label="Keep {p.title} out" onclick={() => leave(p.name, p.title)}>Keep out</button>{/if}{/snippet}
+        {#snippet trail()}{#if !asked}<button class="b" disabled={busy} aria-label="Keep {p.title} out" onclick={() => leave(p.name, p.title)}>Exclude</button>{/if}{/snippet}
       </Row>
     {/each}
     {#each left as o}

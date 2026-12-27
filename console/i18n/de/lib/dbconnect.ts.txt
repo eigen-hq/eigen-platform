@@ -38,7 +38,7 @@ user=${encodeURIComponent(l.user)}&password=${encodeURIComponent(l.password)}
   =
 
 Paste it as the connection URL; the login is in it. It encrypts without checking the certificate.
-  Füg das als Verbindungs-URL ein, die Anmeldung steckt schon darin. Es wird verschlüsselt, ohne das Zertifikat zu prüfen.
+  Füge das als Verbindungs-URL ein, die Anmeldung steckt schon darin. Es wird verschlüsselt, ohne das Zertifikat zu prüfen.
 
 postgresql://${who}@${at}/${l.database}?sslmode=require
   =

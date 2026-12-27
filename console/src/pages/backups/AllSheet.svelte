@@ -240,7 +240,7 @@
 {#if mail || mailFailed}
   <section class="blk">
     <h3 class="cap2">Mailboxes</h3>
-    {#if mailFailed}<Failure error={mailFailed} doing="reading the mail backup" onretry={loadMail} />{/if}
+    {#if mailFailed}<Failure error={mailFailed} doing="loading the mail backup" onretry={loadMail} />{/if}
     {#if mail}
       <Row icon="mail" title={mail.at ? `Backed up ${ago(mail.at)}` : "Not backed up yet"} note={mail.error && mail.at === mail.tried ? plainOf(mail.error) : mail.error && mail.tried ? `The last upload failed ${ago(mail.tried)}: ${plainOf(mail.error)}` : mail.copies.length ? `${plural(mail.copies.length, "copy", "copies")}, the oldest from ${taken(mail.copies.at(-1)!.taken)}` : "The first copy goes up the night after the mail server started."}>
         {#snippet trail()}{#if mail?.copies.length && !restoring}<button class="b" onclick={() => ((copyPick = mail!.copies[0]!.name), (why = ""), (restoring = true))}>Restore a copy</button>{:else if mailOk}<Ok text="nightly" />{/if}{/snippet}

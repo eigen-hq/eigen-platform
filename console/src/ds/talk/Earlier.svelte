@@ -48,7 +48,7 @@
 {/snippet}
 
 {#if brief}
-  {#if open.length}<div class="list"><span class="cap2">Go on with</span>{#each open as t (t.name)}{@render row(t)}{/each}</div>{/if}
+  {#if open.length}<div class="list"><span class="cap2">Continue with</span>{#each open as t (t.name)}{@render row(t)}{/each}</div>{/if}
 {:else}
   {#if tasks.length > 6}
     <label class="find"><Icon name="search" size={15} /><input type="search" bind:value={q} data-first placeholder="A word or a number" aria-label="Find a conversation" /></label>
@@ -59,7 +59,7 @@
     <p class="none">{q.trim() ? `Nothing about "${q.trim()}".` : "We have not talked yet. What you ask me stays here, so you can go on with it later."}</p>
   {/each}
   {#if hits.length > shown}<button type="button" class="lk more" onclick={() => (shown += PAGE)}>{hits.length - shown} more</button>
-  {:else if older && !older.end}<button type="button" class="lk more" disabled={older.busy} onclick={() => older.more().then(() => (shown += PAGE))}>{older.busy ? "Reading …" : "Look further back"}</button>{/if}
+  {:else if older && !older.end}<button type="button" class="lk more" disabled={older.busy} onclick={() => older.more().then(() => (shown += PAGE))}>{older.busy ? "Loading …" : "Look further back"}</button>{/if}
 {/if}
 
 <style>

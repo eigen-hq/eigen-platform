@@ -23,6 +23,7 @@ import (
 func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bool, changes []cellv1.ChangeRequest) changeView {
 	v := changeForAgent(c, viewChange(cr))
 	v.Rollback = rollbackOf(cr, app)
+	v.Memory = memoryOf(cr, app)
 	v.Tried = triedOn(cr, changes)
 	v.MayDecide = mine && cr.Status.Phase == cellv1.RunWaitingForApproval && cr.Spec.Approval.Decision == ""
 	if v.MayDecide {
@@ -153,6 +154,9 @@ type changeView struct {
 	// Rollback is what a rollback of the change brings back and what it
 	// loses, shown before approval (E-314).
 	Rollback *rollbackView `json:"rollback,omitempty"`
+	// Memory is what an update that only gives the app more or less memory
+	// changes it from and to.
+	Memory *memoryView `json:"memory,omitempty"`
 	// Removal is what a removal takes and leaves, until it ended (E-796).
 	Removal *removalView `json:"removal,omitempty"`
 	// Tried is how the same task's change of the app's copy went (E-319):
@@ -187,6 +191,51 @@ func triedOn(cr *cellv1.ChangeRequest, changes []cellv1.ChangeRequest) *triedVie
 	}
 	v := viewChange(last)
 	return &triedView{Change: v.Name, Phase: v.Phase, Message: v.Message, Checks: v.Checks}
+}
+
+type memoryView struct {
+	// Before is absent where the app set none, or several that differ.
+	Before string `json:"before,omitempty"`
+	After  string `json:"after"`
+}
+
+// memoryOf is the memory cr gives the app and what it had: from the spec the
+// change started on, or the app as it is now while the change has not ended.
+func memoryOf(cr *cellv1.ChangeRequest, app *cellv1.App) *memoryView {
+	var patch map[string]any
+	if cr.Spec.Action != "" && cr.Spec.Action != "update" || cr.Spec.Patch == nil || json.Unmarshal(cr.Spec.Patch.Raw, &patch) != nil || len(patch) != 1 {
+		return nil
+	}
+	limits := memoryLimits(patch["source"])
+	if len(limits) == 0 || memorySays(limits[0].value) == "" {
+		return nil
+	}
+	v := &memoryView{After: memorySays(limits[0].value)}
+	var raw []byte
+	switch {
+	case cr.Status.PreviousSpec != nil:
+		raw = cr.Status.PreviousSpec.Raw
+	case app != nil && cr.Status.FinishedAt == nil:
+		raw, _ = json.Marshal(app.Spec)
+	}
+	var spec map[string]any
+	if json.Unmarshal(raw, &spec) != nil {
+		return v
+	}
+	for i, l := range limits {
+		var at any = spec["source"]
+		for _, k := range l.path {
+			m, _ := at.(map[string]any)
+			at = m[k]
+		}
+		was, _ := at.(string)
+		if was = memorySays(was); i > 0 && was != v.Before {
+			v.Before = ""
+			return v
+		}
+		v.Before = was
+	}
+	return v
 }
 
 type rollbackView struct {

@@ -22,8 +22,8 @@ ${g.name} is here already
 Before the others come:
   Bevor die anderen kommen:
 
-You are signed in with the account the installation made. Make one in your own name: it runs the cell too, and the record then says who did what.
-  Du bist mit dem Konto aus der Installation angemeldet. Leg dir eins auf deinen eigenen Namen an. Es darf genauso viel, und im Protokoll steht dann, wer was gemacht hat.
+You are signed in with the account the installation created. Create one in your own name: it runs the cell too, and the record then says who did what.
+  Du bist mit dem Konto aus der Installation angemeldet. Erstelle dir eins auf deinen eigenen Namen. Es darf genauso viel, und im Aktivitätsprotokoll steht dann, wer was gemacht hat.
 
 Sign out here and come back with your own account. The setup goes on where you left it.
   Melde dich hier ab und mit deinem eigenen Konto wieder an. Die Einrichtung geht dort weiter, wo du aufgehört hast.
@@ -59,10 +59,10 @@ Who works at ${company || "your company"}?
   Wer arbeitet bei ${company || "euch"}?
 
 Name the next ones, or go on. You add people at any time.
-  Trag gleich die Nächsten ein oder mach weiter. Einladen kannst du jederzeit.
+  Trage gleich die Nächsten ein oder mach weiter. Einladen kannst du jederzeit.
 
 Paste everyone at once, as they stand in a mail or a list. Each signs in once for every app.
-  Füg einfach alle auf einmal ein, so wie sie in einer Mail oder Liste stehen. Eine Anmeldung gilt für alle Apps.
+  Füge einfach alle auf einmal ein, so wie sie in einer Mail oder Liste stehen. Eine Anmeldung gilt für alle Apps.
 
 Names or mail addresses
   Namen oder Mailadressen
@@ -86,7 +86,7 @@ I recommend that one of them runs the cell with you. Then it never depends on yo
   Ich empfehle, dass jemand aus dem Team alles mit dir betreut. Dann hängt es nie an dir allein.
 
 <b>{without.length > 3 ? `${without.length} people have` : `${listed(without.map(called))} ${without.length === 1 ? "has" : "have"}`} an account and no invitation.</b> Until it comes, they do not know of it.
-  <b>{without.length > 3 ? `${without.length} Menschen haben` : `${listed(without.map(called))} ${without.length === 1 ? "hat" : "haben"}`} ein Konto und keine Einladung.</b> Bis sie kommt, wissen sie nichts davon.
+  <b>{without.length > 3 ? `${without.length} Personen haben` : `${listed(without.map(called))} ${without.length === 1 ? "hat" : "haben"}`} ein Konto und keine Einladung.</b> Bis sie kommt, wissen sie nichts davon.
 
 Invite {without.length === 1 ? called(without[0]!) : without.length === 2 ? "both" : `all ${without.length}`}
   {without.length === 1 ? called(without[0]!) : without.length === 2 ? "Beide" : `Alle ${without.length}`} einladen

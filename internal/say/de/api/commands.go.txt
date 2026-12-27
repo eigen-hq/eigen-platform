@@ -90,4 +90,4 @@ command
 
 // {like}: …
 Commands like `{~like}` wait for a person again in {name}
-  Befehle wie `{like}` brauchen in {name} wieder ein Ja
+  Befehle wie `{like}` brauchen in {name} wieder eine Genehmigung

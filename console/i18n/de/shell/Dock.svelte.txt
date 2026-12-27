@@ -55,10 +55,10 @@ New conversation
 Close the conversation
   Gespräch schließen
 
-reading your conversations
+loading your conversations
   das Laden deiner Gespräche
 
-reading what is older
+loading what is older
   das Laden älterer Gespräche
 
 Everything the agents did ›

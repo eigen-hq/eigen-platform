@@ -11,7 +11,7 @@ The way of {title}
   jetzt
 
 [failed] failed
-  nicht geklappt
+  fehlgeschlagen
 
 [stopped] cancelled
   abgebrochen

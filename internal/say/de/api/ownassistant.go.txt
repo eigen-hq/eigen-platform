@@ -15,7 +15,7 @@ It starts, which takes a few minutes the first time. It writes you as soon as it
 
 // {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
 It could not be installed: {~message}. Try again, or ask an agent.
-  Er ließ sich nicht installieren: {message}. Versuch es noch einmal, oder frag einen Agenten.
+  Er ließ sich nicht installieren: {message}. Versuche es erneut, oder frag einen Agenten.
 
 the change failed
   die Änderung hat nicht geklappt
@@ -42,7 +42,7 @@ The company's AI budget for this month is used up. It gets answers again next mo
   Das KI-Budget der Firma für diesen Monat ist aufgebraucht. Er bekommt nächsten Monat wieder Antworten oder sobald ein Admin das Budget erhöht.
 
 It used this month's limit and gets no answers from the AI models until next month.
-  Er hat seine Grenze für diesen Monat erreicht und bekommt bis zum nächsten Monat keine Antworten von den KI-Modellen.
+  Er hat sein Limit für diesen Monat erreicht und bekommt bis zum nächsten Monat keine Antworten von den KI-Modellen.
 
 It does not start. Try switching it off and on, or ask an agent.
   Er startet nicht. Schalte ihn aus und wieder ein, oder frag einen Agenten.
@@ -75,7 +75,7 @@ It waits a few minutes only.
   Sie wartet nur ein paar Minuten.
 
 Press Switch on my assistant once more.
-  Klick noch einmal auf „Meinen Assistenten einschalten“.
+  Klick erneut auf „Meinen Assistenten einschalten“.
 
 The sign-in did not come through
   Die Anmeldung kam nicht an
@@ -133,7 +133,7 @@ Pick less, or ask an admin for more.
   Wähle weniger, oder bitte einen Admin um mehr.
 
 set the monthly limit
-  die Grenze pro Monat einstellen
+  das Limit pro Monat einstellen
 
 set quiet hours
   Ruhezeiten einstellen

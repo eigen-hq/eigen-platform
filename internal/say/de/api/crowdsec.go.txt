@@ -32,7 +32,7 @@ came as a known attack tool
   als bekanntes Angriffswerkzeug aufgetreten
 
 crawled pages much faster than any person reads
-  Seiten viel schneller abgerufen, als ein Mensch liest
+  Seiten viel schneller abgerufen, als eine Person liest
 
 asked for many pages that do not exist, as a scan does
   viele Seiten aufgerufen, die es nicht gibt, wie es ein Scan tut
@@ -53,7 +53,7 @@ Pick the address from the list of bans.
   {string} ist nicht ausgesperrt
 
 The ingress lets it in already; a ban ends by itself after 4 hours.
-  Die Adresse kommt schon wieder herein. Eine Sperre endet nach 4 Stunden von selbst.
+  Die Adresse ist schon nicht mehr blockiert. Eine Sperre endet nach 4 Stunden von selbst.
 
 See who is banned now.
   Sieh dir an, wer gerade ausgesperrt ist.
@@ -74,4 +74,4 @@ The cell's detection at its edge (CrowdSec) did not answer. Bans that hold go on
   Die Angriffserkennung (CrowdSec) hat nicht geantwortet. Wer schon ausgesperrt ist, bleibt es.
 
 Try again in a minute; it may be starting.
-  Versuch es in einer Minute noch einmal, vielleicht startet sie gerade.
+  Versuche es in einer Minute erneut, vielleicht startet sie gerade.

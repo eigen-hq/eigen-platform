@@ -25,7 +25,7 @@ Moved. ${u.title} takes ${x.to} ${x.runsAt ? runsIn(x.runsAt) : "later"}.
 Back on plan. ${u.title} takes ${u.to} in the next window.
   Wieder im Plan. ${u.title} bekommt ${u.to} im nächsten Zeitfenster.
 
-reading the update of {b.subject}
+loading the update of {b.subject}
   das Laden des Updates von {b.subject}
 
 the update of {b.subject}

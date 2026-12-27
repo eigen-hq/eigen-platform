@@ -1,5 +1,5 @@
 Who is an admin, manager, auditor or viewer of the cell is set under Team; the role groups stay.
-  Wer hier welche Rolle hat (Admin, Leitung, Prüfung oder Einblick), legst du unter „Team“ fest. Die Gruppen dafür bleiben.
+  Wer hier welche Rolle hat (Admin, Manager, Auditor oder Betrachter), legst du unter „Team“ fest. Die Gruppen dafür bleiben.
 
 Take the person out of the role under Team instead.
   Nimm die Person stattdessen unter „Team“ aus der Rolle.
@@ -27,7 +27,7 @@ removed; {#changes} app changes
 
 // {phase}: Failed | Pending | Rejected | Running | Succeeded | still waiting
 its change did not go through ({~phase})
-  die Änderung der App ist nicht durch ({phase|Failed=hat nicht geklappt|Pending=wartet noch|Rejected=abgelehnt|RolledBack=zurückgenommen|Running=läuft noch|Succeeded=erledigt|still waiting=wartet noch|{phase}})
+  die Änderung der App ist nicht durch ({phase|Failed=hat nicht geklappt|Pending=wartet noch|Rejected=abgelehnt|RolledBack=rückgängig gemacht|Running=läuft noch|Succeeded=erledigt|still waiting=wartet noch|{phase}})
 
 Look at the change.
   Sieh dir die Änderung an.
@@ -37,7 +37,7 @@ Removing {group} stopped at {app}: {~msg}
   Das Entfernen von {group} blieb bei {app} stehen: {msg}
 
 The group is still there; the apps before this one are cleaned up. Fix this and remove it again.
-  Die Gruppe gibt es noch, aus den Apps davor ist sie schon heraus. Bring das in Ordnung und entferne sie dann noch einmal.
+  Die Gruppe gibt es noch, aus den Apps davor ist sie schon heraus. Bring das in Ordnung und entferne sie dann erneut.
 
 // {called}: …
 // {kind}: group

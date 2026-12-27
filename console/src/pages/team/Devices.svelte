@@ -175,7 +175,7 @@
             <button class="b p big" onclick={add}>Add your computer</button>
             {#if !mine && invited.length}<a class="b big" href={inviteMail(invited.map((u) => u.email!), link)}><Icon name="mail" size={16} />Invite everyone</a>{/if}
           {:else if admin}
-            <button class="b p big" disabled={turning} onclick={() => turn(true)}>{turning ? "One moment …" : d.devices.length ? "Switch devices on again" : "Switch it on"}</button>
+            <button class="b p big" disabled={turning} onclick={() => turn(true)}>{turning ? "One moment …" : d.devices.length ? "Switch devices on again" : "Turn it on"}</button>
           {/if}
         </div>
         {#if d.enabled && admin && !d.devices.length}<p class="back">No computer is here yet. <button type="button" class="lk" disabled={turning} onclick={() => turn(false)}>Switch devices off</button></p>{/if}
@@ -274,8 +274,8 @@
     {#if admin && d.enabled}
       <h3 class="sh">Stop it</h3>
       {#if sure}
-        <p class="small">Nothing comes in any more, and the company's settings go from every computer. Apps stay, and a locked computer stays locked. You can switch it on again at any time.</p>
-        <div class="acts"><button class="b warn" disabled={turning} onclick={() => turn(false)}>Switch off</button><button class="b" onclick={() => (sure = false)}>Keep it on</button></div>
+        <p class="small">Nothing comes in any more, and the company's settings go from every computer. Apps stay, and a locked computer stays locked. You can turn it on again at any time.</p>
+        <div class="acts"><button class="b warn" disabled={turning} onclick={() => turn(false)}>Turn off</button><button class="b" onclick={() => (sure = false)}>Keep it on</button></div>
         {@render missed()}
       {:else}<button type="button" class="b" onclick={() => (sure = true)}>Switch devices off</button>{/if}
     {/if}

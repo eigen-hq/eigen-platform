@@ -29,10 +29,10 @@ Backed up ${ago(doneAt(s.lastOk))}
   Letztes Backup: ${ago(doneAt(s.lastOk))}
 
 Tried for real
-  Probelauf bestanden
+  Wiederherstellungstest bestanden
 
 The last try to restore it failed
-  Der letzte Probelauf hat nicht geklappt
+  Der letzte Wiederherstellungstest hat nicht geklappt
 
 Without its keys
   Ohne die Schlüssel
@@ -42,6 +42,9 @@ It failed that night
 
 No backup ran that night
   In dieser Nacht lief kein Backup
+
+[label] Restore
+  Wiederherstellen
 
 {s.title} as it was that night. What came after is backed up first.
   {s.title} wie in dieser Nacht. Was danach kam, wird vorher gesichert.

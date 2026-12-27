@@ -12,7 +12,7 @@ It starts with https:// and has no name, password or # in it.
   Sie muss mit https:// beginnen und darf keinen Namen, kein Passwort und kein # enthalten.
 
 Copy it again from the service.
-  Kopier sie noch einmal von der Seite des Dienstes.
+  Kopiere sie erneut von der Seite des Dienstes.
 
 1024 characters are the most.
   Höchstens 1024 Zeichen sind möglich.
@@ -54,7 +54,7 @@ The server of {name} is there, but it does not speak A2A, the language agents ta
   Der Server von {name} ist da, spricht aber nicht A2A, die Sprache, in der Agenten miteinander reden.
 
 Check its address under AI, Outside agents.
-  Prüf die Adresse unter „KI“, „Agenten von außen“.
+  Prüfe die Adresse unter „KI“, „Agenten von außen“.
 
 {name} does not know this conversation any more
   {name} kennt dieses Gespräch nicht mehr
@@ -75,7 +75,7 @@ It did not say what became of the request.
   Der Agent hat nicht gesagt, was aus der Anfrage geworden ist.
 
 Try again later, or ask whoever runs it.
-  Versuch es später noch einmal, oder frag bei denen nach, die den Agenten betreiben.
+  Versuche es später erneut, oder frag bei denen nach, die den Agenten betreiben.
 
 The outside agent {name} sent an answer nobody can read
   Die Antwort von {name}, einem Agenten von außen, lässt sich nicht lesen
@@ -84,7 +84,7 @@ It does not follow A2A, the language agents talk to each other in.
   Sie ist nicht in A2A, der Sprache, in der Agenten miteinander reden.
 
 Check its address, or ask its maker.
-  Prüf die Adresse, oder frag bei denen nach, die den Agenten gebaut haben.
+  Prüfe die Adresse, oder frag bei denen nach, die den Agenten gebaut haben.
 
 remote task {id}
   Aufgabe {id} von außen

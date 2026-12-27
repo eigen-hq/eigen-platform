@@ -32,7 +32,7 @@
     if (models.longContext?.model) put(models.longContext.model, { icon: "book", title: "Long talks", waits: true }, models.longContext.model.startsWith("cell-"));
     // One of the cell's own: the one that answers.
     const own = cell.find((c) => c.ready > 0) ?? cell[0];
-    if (own) put(own.model, own.ready ? { icon: "lock", title: "Stays in the house" } : { icon: "lock", title: own.replicas === 0 ? "Stopped" : own.room || own.waiting ? "Waits for room" : "Starting", waits: true }, true, oncell);
+    if (own) put(own.model, own.ready ? { icon: "lock", title: "Stays on your servers" } : { icon: "lock", title: own.replicas === 0 ? "Stopped" : own.room || own.waiting ? "Waits for room" : "Starting", waits: true }, true, oncell);
     return all;
   });
 </script>

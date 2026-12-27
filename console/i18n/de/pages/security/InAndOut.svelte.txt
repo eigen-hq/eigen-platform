@@ -47,7 +47,7 @@ of ${e.who.map((w) => (b ? nameOf(b, w) : w)).join(", ")}
   von ${e.who.map((w) => (b ? nameOf(b, w) : w)).join(", ")}
 
 let in by ${e.who.join(", ")}
-  hereingelassen von ${e.who.join(", ")}
+  erlaubt von ${e.who.join(", ")}
 
 used by ${e.who.join(", ")}
   genutzt von ${e.who.join(", ")}
@@ -67,8 +67,8 @@ ${a.signedIn.length} of ${a.mayOpen.length}
 ${nameOf(b, a.owner).split(" ")[0]}'s own
   nur für ${nameOf(b, a.owner).split(" ")[0]}
 
-${a.title}: ${reach === "signedIn" ? "the cell's sign-in first" : "as it was before"}, on In and out
-  ${a.title} unter Rein und raus: ${reach === "signedIn" ? "zuerst die Anmeldung der Plattform" : "wieder wie vorher"}
+${a.title}: ${reach === "signedIn" ? "the cell's sign-in first" : "as it was before"}, on Network
+  ${a.title} unter „Netzwerk“: ${reach === "signedIn" ? "zuerst die Anmeldung der Plattform" : "wieder wie vorher"}
 
 ${a.title} looked up nothing on the internet for a week
   ${a.title} hat eine Woche lang nichts im Internet aufgerufen
@@ -77,7 +77,7 @@ ${wide.title} opens without a sign-in.
   ${wide.title} öffnet sich ohne Anmeldung.
 
 Anyone with the link gets in.
-  Wer den Link hat, kommt herein.
+  Alle mit dem Link haben Zugriff.
 
 Ask for the sign-in
   Anmeldung verlangen
@@ -101,25 +101,28 @@ Close them
   Alle schließen
 
 Its way out is closed.
-  Der Weg nach draußen ist zu.
+  Der Weg nach außen ist zu.
 
 Their ways out are closed.
-  Die Wege nach draußen sind zu.
+  Die Wege nach außen sind zu.
 
 encrypted
   verschlüsselt
 
 who gets in and what leaves
-  die Wege rein und raus
+  das Laden des Netzwerkverkehrs
 
 Looking at who comes and goes
   Ich sehe nach, wer kommt und geht
 
-Part of this is missing, because a part of the cell did not answer: {b.problems.join("; ")}. <button>Try again</button>
-  Hier fehlt etwas, weil ein Teil der Plattform nicht geantwortet hat: {b.problems.join("; ")}. <button>Noch einmal versuchen</button>
+[about] Network
+  Netzwerk
 
-Your cell's edge
-  Die Grenze deiner Plattform
+Part of this is missing, because a part of the cell did not answer: {b.problems.join("; ")}. <button>Try again</button>
+  Hier fehlt etwas, weil ein Teil der Plattform nicht geantwortet hat: {b.problems.join("; ")}. <button>Erneut versuchen</button>
+
+Traffic of your cell
+  Netzwerkverkehr deiner Plattform
 
 anyone with the link
   alle mit dem Link
@@ -127,7 +130,7 @@ anyone with the link
 place
   Adresse|Adressen
 
-cut off from the internet
+disconnected from the internet
   vom Internet getrennt
 
 Who opens your apps
@@ -149,7 +152,7 @@ ${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.cur
   ${money(providers.reduce((n, p) => n + (p.inside ? 0 : p.cost), 0), b.models.currency)} diesen Monat
 
 Nothing went outside
-  Nichts ging nach draußen
+  Nichts ging nach außen
 
 in your cell
   auf deiner Plattform
@@ -164,7 +167,7 @@ free
   kostenlos
 
 No app, agent or person used a model this month.
-  Diesen Monat hat niemand ein Modell genutzt: keine App, kein Agent, kein Mensch.
+  Diesen Monat hat niemand ein Modell genutzt: keine App, kein Agent, keine Person.
 
 , ${net.fresh.length} new
   , ${net.fresh.length} neu
@@ -185,13 +188,13 @@ Every place, by app ›
   Alle Adressen nach App ›
 
 Doors for devices and tools
-  Türen für Geräte und Programme
+  Zugänge für Geräte und Programme
 
 ${ported.length === 1 ? "One app lets" : `${Word(ported.length)} apps let`} devices in without a sign-in
-  ${ported.length === 1 ? "Eine App lässt" : `${Word(ported.length)} Apps lassen`} Geräte ohne Anmeldung herein
+  ${ported.length === 1 ? "Eine App lässt" : `${Word(ported.length)} Apps lassen`} Geräte ohne Anmeldung zu
 
 Nobody gets in without a sign-in
-  Ohne Anmeldung kommt niemand herein
+  Ohne Anmeldung hat niemand Zugriff
 
 Databases and logins ›
   Datenbanken und Zugänge ›
@@ -211,8 +214,8 @@ Which apps reach the internet?
 Latest here: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}
   Zuletzt hier: {headline(latest, apps.find((a) => a.name === latest.app)?.title ?? latest.app)}, {ago(latest.createdAt)}
 
-· cut off
-  · abgeschnitten
+· disconnected
+  · vom Netz getrennt
 
 {PART[part.part] ?? part.part} · the platform itself
   {PART[part.part] ?? part.part} · die Plattform selbst
@@ -227,7 +230,7 @@ Support
   =
 
 No sign-in: anyone with the link gets in.
-  Keine Anmeldung: Wer den Link hat, kommt herein.
+  Keine Anmeldung: Alle mit dem Link haben Zugriff.
 
 Databases and logins
   Datenbanken und Zugänge

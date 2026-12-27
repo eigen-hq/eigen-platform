@@ -19,7 +19,7 @@ const JOB: Record<string, [says: string, icon: IconName, short: string]> = {
   ask: ["answer what you ask", "chat", "Answers"],
   request: ["prepare what your staff ask for", "team", "Staff requests"],
   alert: ["look into what an app should not have done", "shield", "Alarms"],
-  round: ["take round tasks", "robot", "round"],
+  round: ["take round tasks", "robot", "routine check"],
 };
 /** What it does as signs, each with a word or two. */
 export const signs = (a: Agent): { icon: IconName; word: string }[] => kinds(a).map((k) => ({ icon: signOf(k), word: JOB[k]?.[2] ?? k }));
@@ -72,7 +72,7 @@ export const POWERS: Power[] = [
   { key: "install", icon: "plus", title: "Install an app", note: "From the catalog. Other software waits for you.", tools: ["installApp"] },
   // Calls an admin's rule lets run by themselves inside an app (E-608, E-614).
   { key: "call", icon: "tools", title: "Work inside an app", note: "Calls you let run by themselves, backed up first. Others wait for you.", tools: ["callAppApi", "callAppTool"], kind: "call" },
-  { key: "restore", icon: "backup", title: "Bring back a backup", note: "Only when you ask it to. Its own idea waits for you.", tools: ["restoreApp"], always: true },
+  { key: "restore", icon: "backup", title: "Restore a backup", note: "Only when you ask it to. Its own idea waits for you.", tools: ["restoreApp"], always: true },
   { key: "remove", icon: "x", title: "Remove an app", note: "Only when you ask it to, and the data stays. Its own idea waits for you.", tools: ["removeApp"], always: true },
   { key: "settings", icon: "set", title: "Change the cell's settings", note: "At once when you ask for one without a password or key. The rest waits for you.", tools: ["setModels", "setMail", "setBackupTarget", "setMailDomain", "setDNSZone", "setDNSRecords", "setProtection"], always: true },
   { key: "outside", icon: "globe", title: "Act outside the cell", note: "It reads in systems you lent it, and does there what you ask for.", tools: ["callMCPTool"], always: true },
@@ -122,7 +122,7 @@ export function days(tasks: Task[], now = Date.now()): Day[] {
 }
 
 export type Shelf = { key: string; title: string; app?: string; icon: IconName; tasks: Task[]; latest: string };
-const ABOUT: Partial<Record<Task["kind"], [string, IconName]>> = { package: ["New apps", "plus"], ask: ["Questions", "chat"], request: ["What staff ask for", "team"], round: ["My rounds", "sun"] };
+const ABOUT: Partial<Record<Task["kind"], [string, IconName]>> = { package: ["New apps", "plus"], ask: ["Questions", "chat"], request: ["What staff ask for", "team"], round: ["My routine checks", "sun"] };
 /** The tasks by what they were for: the app, else the kind of work; the newest first. */
 export function shelves(tasks: Task[], title: (app: string) => string): Shelf[] {
   const out = new Map<string, Shelf>();

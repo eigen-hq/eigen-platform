@@ -228,7 +228,7 @@
         key: `stuck:${stuck[0]}`,
         say: stuckSays,
         why: "Trying once more will not help.",
-        yes: "Fix it with me",
+        yes: "Fix with agent",
         open: () => ask.open(`${stuckSays} What stands in its way?`, "Audit log", true),
       },
     ];
@@ -307,8 +307,8 @@
     {:else}
       <section class="dsec"><Fence><p class="small">Nothing {narrowed ? "that fits " : ""}in the last {told} days{next ? " among the newest read so far" : ""}. {#if narrowed}<button class="lk" onclick={clear}>Show everything</button>{/if}</p></Fence></section>
     {/if}
-    {#if next}<div class="pline0 end"><button class="b" onclick={loadMore} disabled={more}>{more ? "Reading …" : "Show older"}</button></div>{/if}
-    {#if failed}<Failure error={failed} doing="reading older actions" onretry={loadMore} />{/if}
+    {#if next}<div class="pline0 end"><button class="b" onclick={loadMore} disabled={more}>{more ? "Loading …" : "Show older"}</button></div>{/if}
+    {#if failed}<Failure error={failed} doing="loading older actions" onretry={loadMore} />{/if}
   </div>
 {/if}
 
@@ -316,7 +316,7 @@
 {/if}
 
 <div class="dgrid">
-  <AskBand title="Something looks wrong?" sub="" placeholder="What looks wrong?" about="Audit log" suggest={["An app changed and I do not know why", "Someone has rights they should not have", "Take back the last change of an app"]} />
+  <AskBand title="Something looks wrong?" sub="" placeholder="What looks wrong?" about="Audit log" suggest={["An app changed and I do not know why", "Someone has rights they should not have", "Undo the last change of an app"]} />
 </div>
 {/if}
 

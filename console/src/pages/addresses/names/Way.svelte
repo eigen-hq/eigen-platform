@@ -10,7 +10,7 @@
 
   let { a, cert, small = false }: { a: Address; cert?: Cert; small?: boolean } = $props();
   const way = $derived(wayOf(a, cert));
-  const TITLE: Record<Step["key"], string> = { browser: "Browser", name: "Name", cert: "Certificate", door: "Door", app: "App" };
+  const TITLE: Record<Step["key"], string> = { browser: "Browser", name: "Name", cert: "Certificate", door: "Access", app: "App" };
   const icon = (k: Step["key"]): IconName | undefined => (k === "browser" ? "desktop" : k === "name" ? "globe" : k === "cert" ? "lock" : k === "door" ? (["globe", "login", "lan"] as const)[a.zone] : undefined);
 </script>
 

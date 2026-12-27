@@ -7,5 +7,5 @@ Processor, all containers
 Memory, all containers
   Arbeitsspeicher, alle Container
 
-reading the use of {title}
+loading the use of {title}
   das Laden der Auslastung von {title}

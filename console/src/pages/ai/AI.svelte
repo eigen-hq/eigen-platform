@@ -186,7 +186,7 @@
       ...d.models.providers.flatMap((x): Offer[] => {
         if (!x.refused) return [];
         const credit = x.refused.reason === "credit" ? serviceOf(x)?.credit : undefined;
-        return [{ key: `refused/${x.name}/${x.refused.since}`, say: `${host(x)} refuses us.`, why: x.refused.detail, ...(credit ? { yes: "Add credit there", href: credit } : { yes: x.refused.reason === "refused" ? "Enter a new key" : x.refused.reason === "unknown" ? "Choose another model" : "Look at it", open: () => ((fix = x.name), (deeper = "brains")) }) }];
+        return [{ key: `refused/${x.name}/${x.refused.since}`, say: `${host(x)} refuses us.`, why: x.refused.detail, ...(credit ? { yes: "Add credit there", href: credit } : { yes: x.refused.reason === "refused" ? "Enter a new key" : x.refused.reason === "unknown" ? "Choose another model" : "View", open: () => ((fix = x.name), (deeper = "brains")) }) }];
       }),
       (over || reached) && { key: `raise/${enough}`, say: reached ? "Shall we go on working?" : `The budget ends around ${until || "the last days"}.`, why: `${name} needs about ${money(m.end ?? m.now)}.`, yes: `Raise it to ${money(enough)}`, run: toBudget(enough, `Done. We may spend up to ${money(enough)} a month.`) },
 // An app's unusual use opens an agent's task by itself (E-589); into a key from outside the cell cannot see, so a limit holds it.
@@ -229,7 +229,7 @@
       removeModelProvider: "took out a model provider",
       setCellModel: "set a model in the cell",
       removeCellModel: "removed a model from the cell",
-      addModelKey: "made a key from outside",
+      addModelKey: "created a key from outside",
       removeModelKey: "removed a key from outside",
       setAssistantSettings: "changed everyone's assistants",
       setRemoteAgent: "set an outside agent",
@@ -260,7 +260,7 @@
         { key: "done", title: "The agents do it", note: "set up, look into, repair", agent: true },
       ]}
       label="You say what you need, a model thinks about it, and the agents do it."
-      title="I need a brain to work with"
+      title="I need a model to work with"
       why="With a provider's key I answer everyone at once, and you set what it may cost a month. A model in your own cell does that too, and no question leaves it. Or the assistant you already pay for comes by and does the work."
     ><div class="start"><button type="button" class="b p" onclick={() => (deeper = "add")}>Connect a provider</button><button type="button" class="b" onclick={() => (deeper = "cell")}>Run one at home</button>{#if duty}<button type="button" class="b" onclick={() => (deeper = "duty")}>Use my own assistant</button>{/if}</div></First>
     {/if}
@@ -319,7 +319,7 @@
       </div>
     </Fence></section>
 
-    <Section icon="spark" title="Which brain works for what" statement={d.models.providers[0] ? `${pretty(d.models.providers[0].model)} does the thinking` : "No brain yet"}>
+    <Section icon="spark" title="Models by task" statement={d.models.providers[0] ? `${pretty(d.models.providers[0].model)} does the thinking` : "No model yet"}>
       {#snippet link()}<button class="lk" onclick={() => (deeper = "brains")}>Change ›</button>{/snippet}
       <Jobs models={d.models} cell={cellModels} onbrains={() => (deeper = "brains")} oncell={() => (deeper = "cell")} />
       {#if !cellModels.length}<button class="more" onclick={() => (deeper = "cell")}><Icon name="home" size={16} />Run one at home ›</button>{/if}
@@ -335,7 +335,7 @@
 
     <Section
       icon="sec"
-      title="What never leaves the house"
+      title="What never goes outside"
       wide
       statement={outside.length ? "Only what a question needs goes out" : "Nothing leaves your cell"}
     >

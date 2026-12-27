@@ -16,7 +16,7 @@
   </div>
   <input class="zq" type="text" bind:value={why} maxlength="200" placeholder="Why? Month-end close, for example" aria-label="Why the update waits" autocomplete="off" />
   {@render failure()}
-  <div class="pact"><button type="button" class="b p" disabled={busy} onclick={() => onmove(windows, why.trim())}>Move it</button><button type="button" class="b" onclick={onclose}>Never mind</button></div>
+  <div class="pact"><button type="button" class="b p" disabled={busy} onclick={() => onmove(windows, why.trim())}>Move it</button><button type="button" class="b" onclick={onclose}>Cancel</button></div>
 </Sheet>
 
 <style>

@@ -2,7 +2,7 @@ Only an admin decides on this change as you edited it
   Über deine Fassung dieser Änderung entscheidet nur ein Admin
 
 Your edit makes this update of {app} reach further than you decide on: more people, a port, the platform, other apps or people's mail.
-  Damit reicht das Update von {app} weiter, als du entscheiden darfst: mehr Menschen, ein Port, die Plattform, andere Apps oder fremde Mails.
+  Damit reicht das Update von {app} weiter, als du entscheiden darfst: mehr Personen, ein Port, die Plattform, andere Apps oder fremde Mails.
 
 Approve it as proposed, or edit less.
   Gib die Änderung frei, wie sie vorgeschlagen war, oder ändere weniger daran.
@@ -15,7 +15,7 @@ Only an admin decides on this change
 
 // {action}: call | command | direct | install | isolate | password | reconnect | remove | restart | restore | update
 You decide on updates, restarts and restores of apps open only to your departments. This {~action} of {app} needs an admin.
-  Du entscheidest über Updates, Neustarts und das Zurückholen von Apps, die nur für deine Abteilungen offen sind. {action|update=Dieses Update von|restart=Dieser Neustart von|restore=Dieses Zurückholen von|install=Die Installation von|remove=Das Entfernen von|isolate=Das Abschneiden von|reconnect=Das Wiederverbinden von|password=Das neue Passwort für|command=Der Befehl in|call=Der Aufruf in|direct=Der Zugriff auf die Daten von|Diese Änderung an} {app} braucht einen Admin.
+  Du entscheidest über Updates, Neustarts und das Wiederherstellen von Apps, die nur für deine Abteilungen offen sind. {action|update=Dieses Update von|restart=Dieser Neustart von|restore=Dieses Wiederherstellen von|install=Die Installation von|remove=Das Entfernen von|isolate=Das Trennen vom Netz von|reconnect=Das Wiederverbinden von|password=Das neue Passwort für|command=Der Befehl in|call=Der Aufruf in|direct=Der Zugriff auf die Daten von|Diese Änderung an} {app} braucht einen Admin.
 
 This change was replaced
   Diese Änderung wurde ersetzt
@@ -42,7 +42,7 @@ This change was already decided
 
 // {decision}: Approved | Rejected
 {by} {~decision} it, so your decision changes nothing.
-  {by|policy:personal=Die Plattform|policy:expiry=Die Plattform|policy:autonomy=Die Plattform|policy:updates=Die Plattform|policy:room=Die Plattform|policy:source=Die Plattform|policy:malware=Die Plattform|policy:sensor=Die Plattform|policy:exclusive=Die Plattform|{by}} hat sie schon {decision|approved=freigegeben|rejected=abgelehnt|Approved=freigegeben|Rejected=abgelehnt|{decision}}. Deine Entscheidung ändert daran nichts.
+  {by|policy:personal=Die Plattform|policy:expiry=Die Plattform|policy:autonomy=Die Plattform|policy:updates=Die Plattform|policy:room=Die Plattform|policy:source=Die Plattform|policy:malware=Die Plattform|policy:sensor=Die Plattform|policy:exclusive=Die Plattform|{by}} hat sie schon {decision|approved=genehmigt|rejected=abgelehnt|Approved=genehmigt|Rejected=abgelehnt|{decision}}. Deine Entscheidung ändert daran nichts.
 
 This change already ended
   Diese Änderung ist schon abgeschlossen
@@ -54,7 +54,7 @@ The platform updated this change at the same moment, again and again.
   Die Plattform hat die Änderung immer wieder im selben Moment bearbeitet.
 
 Try again in a few seconds.
-  Versuch es in ein paar Sekunden noch einmal.
+  Versuche es in ein paar Sekunden erneut.
 
 These checks do not fit
   Diese Prüfungen passen nicht
@@ -81,7 +81,7 @@ Open only the words offered, or approve it without the rule.
   Gib nur die angebotenen Wörter frei, oder stimm ohne die Regel zu.
 
 approved with change {change}
-  freigegeben mit der Änderung {change}
+  genehmigt mit der Änderung {change}
 
 An install cannot be edited
   Eine Installation lässt sich nicht bearbeiten
@@ -97,7 +97,7 @@ This change has no settings to edit
 
 // {action}: call | command | direct | install | isolate | password | reconnect | remove | restart | restore | update
 A {~action} of {app} changes no version or setting.
-  {action|update=Das Update von|restart=Der Neustart von|restore=Das Zurückholen von|install=Die Installation von|remove=Das Entfernen von|isolate=Das Abschneiden von|reconnect=Das Wiederverbinden von|password=Das neue Passwort für|command=Der Befehl in|call=Der Aufruf in|direct=Der Zugriff auf die Daten von|Die Änderung an} {app} ändert weder Version noch Einstellungen.
+  {action|update=Das Update von|restart=Der Neustart von|restore=Das Wiederherstellen von|install=Die Installation von|remove=Das Entfernen von|isolate=Das Trennen vom Netz von|reconnect=Das Wiederverbinden von|password=Das neue Passwort für|command=Der Befehl in|call=Der Aufruf in|direct=Der Zugriff auf die Daten von|Die Änderung an} {app} ändert weder Version noch Einstellungen.
 
 Approve it as it is, or decline it and say what you want instead.
   Gib sie so frei, oder lehne sie ab und sag, was du stattdessen willst.
@@ -109,13 +109,13 @@ It sets all of {app} up anew, from a deploy or an undo, and an edit would no lon
   Sie richtet {app} ganz neu ein, nach einer Installation oder einer Rücknahme, und das würde nach einer Bearbeitung nicht mehr passen.
 
 Decline it and run the deploy again with the setting you want.
-  Lehne sie ab und starte die Installation noch einmal mit der Einstellung, die du willst.
+  Lehne sie ab und starte die Installation erneut mit der Einstellung, die du willst.
 
 Look at this change once more first
   Sieh dir diese Änderung erst noch einmal an
 
 A yes counts only for exactly what you saw.
-  Ein Ja gilt nur für genau das, was du gesehen hast.
+  Eine Genehmigung gilt nur für genau das, was du gesehen hast.
 
 Load the page and decide again.
   Lade die Seite neu und entscheide dann.
@@ -124,7 +124,7 @@ Load the page and decide again.
   An {name} hat sich etwas geändert, seit du dir diese Änderung angesehen hast
 
 Another change reached the app after you opened this one, so an approval now could cover something you did not see.
-  Nachdem du sie geöffnet hast, kam bei der App eine andere Änderung an. Dein Ja könnte jetzt etwas einschließen, das du nicht gesehen hast.
+  Nachdem du sie geöffnet hast, kam bei der App eine andere Änderung an. Deine Genehmigung könnte jetzt etwas einschließen, das du nicht gesehen hast.
 
 Look at the change again, then decide.
   Sieh dir die Änderung noch einmal an und entscheide dann.
@@ -142,7 +142,7 @@ Look at what was chosen.
   Sieh dir an, was gewählt wurde.
 
 A restore of the mailboxes has no undo
-  Das Zurückholen der Postfächer lässt sich nicht rückgängig machen
+  Das Wiederherstellen der Postfächer lässt sich nicht rückgängig machen
 
 The mailboxes come back from their nightly copy, not from a backup of an app.
   Die Postfächer kommen aus ihrer nächtlichen Kopie, nicht aus dem Backup einer App.
@@ -154,13 +154,13 @@ What came back from a backup beside the rest has no undo
   Was aus einem Backup neben dem Rest zurückkam, lässt sich nicht rückgängig machen
 
 It overwrote nothing. If it is not needed, delete it in the app.
-  Überschrieben wurde dabei nichts. Wird es nicht gebraucht, lösch es in der App.
+  Überschrieben wurde dabei nichts. Wird es nicht gebraucht, lösche es in der App.
 
 Change {name} has nothing to undo
   An der Änderung {name} gibt es nichts rückgängig zu machen
 
 Only an update or a restore that went through is undone. A restart changed nothing; an install is undone by removing the app.
-  Rückgängig machen lässt sich nur ein Update oder ein Zurückholen, das geklappt hat. Ein Neustart hat nichts geändert, und eine Installation machst du rückgängig, indem du die App entfernst.
+  Rückgängig machen lässt sich nur ein Update oder ein Wiederherstellen, das geklappt hat. Ein Neustart hat nichts geändert, und eine Installation machst du rückgängig, indem du die App entfernst.
 
 Remove the app to undo an install.
   Entferne die App, um die Installation rückgängig zu machen.
@@ -169,7 +169,7 @@ Something newer builds on this change
   Auf dieser Änderung baut schon etwas Neueres auf
 
 {name} was changed again after it.
-  {name} wurde danach noch einmal geändert.
+  {name} wurde danach erneut geändert.
 
 Undo the newer changes first, starting with the last.
   Mach erst die neueren Änderungen rückgängig, angefangen bei der letzten.
@@ -187,39 +187,39 @@ Undo of {name}
   Rücknahme der Änderung {name}
 
 Restore {name} did not go through
-  Das Zurückholen ({name}) hat nicht geklappt
+  Das Wiederherstellen ({name}) hat nicht geklappt
 
 Only a restore that brought its backup back is undone; a failed one rolled back by itself.
-  Rückgängig machen lässt sich nur ein Zurückholen, bei dem das Backup wirklich zurückkam. Ein gescheitertes hat die Plattform schon von selbst zurückgenommen.
+  Rückgängig machen lässt sich nur ein Wiederherstellen, bei dem das Backup wirklich zurückkam. Ein gescheitertes hat die Plattform schon von selbst rückgängig gemacht.
 
 {title} was installed again after restore {name}
-  {title} wurde nach dem Zurückholen ({name}) neu installiert
+  {title} wurde nach dem Wiederherstellen ({name}) neu installiert
 
 The app the restore changed is gone, and with it what the restore replaced.
-  Die App von damals gibt es nicht mehr, und mit ihr ist weg, was beim Zurückholen ersetzt wurde.
+  Die App von damals gibt es nicht mehr, und mit ihr ist weg, was beim Wiederherstellen ersetzt wurde.
 
 Nothing was kept from before restore {name}
-  Vom Stand vor dem Zurückholen ({name}) ist nichts aufgehoben
+  Vom Stand vor dem Wiederherstellen ({name}) ist nichts aufgehoben
 
 The restore took no backup first, so there is no state to go back to.
   Davor wurde kein Backup gemacht, deshalb gibt es keinen Stand, zu dem es zurückgehen könnte.
 
 The backup from before restore {name} is gone
-  Das Backup von vor dem Zurückholen ({name}) ist weg
+  Das Backup von vor dem Wiederherstellen ({name}) ist weg
 
 // {pre}: none
 Backup {~pre} held {title} as it was before the restore. It is no longer kept, so the state before cannot come back.
-  Im Backup {pre} lag {title} auf dem Stand von vor dem Zurückholen. Es wird nicht mehr aufbewahrt, deshalb kommt dieser Stand nicht mehr zurück.
+  Im Backup {pre} lag {title} auf dem Stand von vor dem Wiederherstellen. Es wird nicht mehr aufbewahrt, deshalb kommt dieser Stand nicht mehr zurück.
 
 Bring back another backup of the app.
-  Hol ein anderes Backup der App zurück.
+  Stelle ein anderes Backup der App wieder her.
 
 {title} changed after restore {name}
-  {title} wurde nach dem Zurückholen ({name}) geändert
+  {title} wurde nach dem Wiederherstellen ({name}) geändert
 
 // {action}: call | command | direct | install | isolate | password | reconnect | remove | restart | restore | update
 Change {name} ({~action}) ran after the restore. Going back to the state before the restore would lose it.
-  Die Änderung {name} ({action|update=Update|restart=Neustart|restore=Zurückholen|install=Installation|remove=Entfernen|isolate=Abschneiden|reconnect=Wiederverbinden|password=neues Passwort|command=Befehl|call=Aufruf|direct=Zugriff auf die Daten|{action}}) kam nach dem Zurückholen. Geht es auf den Stand davor zurück, ist sie verloren.
+  Die Änderung {name} ({action|update=Update|restart=Neustart|restore=Wiederherstellen|install=Installation|remove=Entfernen|isolate=Trennen vom Netz|reconnect=Wiederverbinden|password=neues Passwort|command=Befehl|call=Aufruf|direct=Zugriff auf die Daten|{action}}) kam nach dem Wiederherstellen. Geht es auf den Stand davor zurück, ist sie verloren.
 
 Undo the later changes first, newest first.
   Mach erst die späteren Änderungen rückgängig, angefangen bei der neuesten.

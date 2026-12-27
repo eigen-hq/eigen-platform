@@ -82,9 +82,9 @@
   const statement = $derived(!all ? "" : all.settings.off ? "Assistants are off" : all.people.length ? `${Word(all.people.length)} ${all.people.length === 1 ? "assistant" : "assistants"}, ${fmt(spent)} this month` : "Nobody has one yet");
 </script>
 
-<Section icon="team" title="Everyone's assistants" wide hold="assistant/everyone" ready={!!all || !!lost} statement={all ? statement : lost ? "Everyone's assistants did not load" : "Reading …"}>
+<Section icon="team" title="Everyone's assistants" wide hold="assistant/everyone" ready={!!all || !!lost} statement={all ? statement : lost ? "Everyone's assistants did not load" : "Loading …"}>
   {#snippet link()}{#if all && !form}<button class="lk" onclick={() => ((form = { ...all!.settings }), (said = ""), (failed = null))}>Change ›</button>{/if}{/snippet}
-  {#if lost && !all}<Failure error={lost} doing="reading everyone's assistants" onretry={load} />{/if}
+  {#if lost && !all}<Failure error={lost} doing="loading everyone's assistants" onretry={load} />{/if}
   {#if all}
     {#if form}
       <form class="ed" onsubmit={submit}>
@@ -95,9 +95,9 @@
         {#if confirmOff}
           <div class="full warn" role="alertdialog" aria-labelledby="h-off">
             <b id="h-off">Stop {running === 1 ? "one assistant" : `${Word(running).toLowerCase()} assistants`}?</b>
-            <p class="small">They answer no mail until you switch them on again. Their memory stays.</p>
+            <p class="small">They answer no mail until you turn them on again. Their memory stays.</p>
             <div class="pact">
-              <button type="button" class="b bad" disabled={busy} onclick={() => save(form!)}>Yes, switch them off</button>
+              <button type="button" class="b bad" disabled={busy} onclick={() => save(form!)}>Yes, turn them off</button>
               <button type="button" class="b" onclick={() => (confirmOff = false)}>Cancel</button>
             </div>
           </div>

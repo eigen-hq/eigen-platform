@@ -17,13 +17,13 @@ Which address sends?
   {sent === 1 ? "Mail" : "Mails"} heute, sonst {usual.toLocaleString("de-DE")}{today?.bounced ? `, ${today.bounced} ${today.bounced === 1 ? "kam" : "kamen"} zurück` : ""}
 
 {sent} today, {usual} on a usual day, {day ? `at most ${day}` : 'no limit'} a day
-  {sent} heute, {usual} an einem üblichen Tag, {day ? `höchstens ${day} pro Tag` : 'keine Grenze'}
+  {sent} heute, {usual} an einem üblichen Tag, {day ? `höchstens ${day} pro Tag` : 'kein Limit'}
 
 a usual day
   ein üblicher Tag
 
 at most ${day.toLocaleString("en")} a day${own ? ", its own limit" : ""}
-  höchstens ${day.toLocaleString("de-DE")} pro Tag${own ? ", eigene Grenze" : ""}
+  höchstens ${day.toLocaleString("de-DE")} pro Tag${own ? ", eigenes Limit" : ""}
 
 <b>It is stopped.</b> Its mail waits.
   <b>Der Absender ist gestoppt.</b> Die Mails warten.
@@ -41,7 +41,7 @@ Stop this sender
   Absender stoppen
 
 A limit of its own
-  Eine eigene Grenze
+  Ein eigenes Limit
 
 ${hour.toLocaleString("en")} an hour
   ${hour.toLocaleString("de-DE")} pro Stunde
@@ -56,16 +56,16 @@ Like everyone: ${[senders.hour && `${senders.hour.toLocaleString("en")} an hour`
   Wie alle: ${[senders.hour && `${senders.hour.toLocaleString("de-DE")} pro Stunde`, senders.day && `${senders.day.toLocaleString("de-DE")} pro Tag`].filter(Boolean).join(", ")}
 
 Like everyone: no limit
-  Wie alle: keine Grenze
+  Wie alle: kein Limit
 
 How many people get its mail?
-  Wie viele Menschen bekommen die Mail?
+  Wie viele Personen bekommen die Mail?
 
 {n.toLocaleString("en")} a day, spread over about four hours
   {n.toLocaleString("de-DE")} pro Tag, verteilt auf etwa vier Stunden
 
 Set its limit
-  Grenze setzen
+  Limit setzen
 
 Same as everyone
   Wie alle

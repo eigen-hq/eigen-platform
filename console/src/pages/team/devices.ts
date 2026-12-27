@@ -60,7 +60,7 @@ export const PROMISE: Part[] = [
   { key: "whose", icon: "user", label: "Whose it is", say: "Name, model, serial number", tone: "ok", story: "Someone leaves. You know which computer has to come back." },
   { key: "system", icon: "desktop", label: "What runs on it", say: "The system and its version", tone: "ok", story: "Someone asks for help. You see what they have in front of them." },
   { key: "encryption", icon: "lock", label: "Locked disk", say: "Whether the disk is encrypted", tone: "ok", story: "A laptop is stolen. You know at once whether anyone can read it." },
-  { key: "updates", icon: "up", label: "Up to date", say: "Last update, waiting restart", tone: "ok", story: "A security hole is in the news. You see whose computer is still open." },
+  { key: "updates", icon: "up", label: "Up to date", say: "Last update, waiting restart", tone: "ok", story: "A security vulnerability is in the news. You see whose computer is still open." },
   { key: "room", icon: "db", label: "Room left", say: "How full the disk is", tone: "ok", story: "A disk fills up. You hear of it before updates stop fitting." },
 ];
 

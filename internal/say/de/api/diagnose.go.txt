@@ -23,7 +23,7 @@ This part of the app does not run any more
   {x} ist inzwischen neu gestartet.
 
 Open it again to see what runs now.
-  Öffne das Log noch einmal, dann siehst du, was jetzt läuft.
+  Öffne das Log erneut, dann siehst du, was jetzt läuft.
 
 {x} does not run right now
   {x} läuft gerade nicht

@@ -36,7 +36,7 @@
 </script>
 
 {#if failed && !duty}
-  <Failure error={failed} doing="reading who looks after the cell" onretry={() => load()} />
+  <Failure error={failed} doing="loading who looks after the cell" onretry={() => load()} />
 {:else if duty}
   <ol class="steps">
     <Step n={1} state={linked ? "done" : "now"} title="Connect your assistant" note={linked ? `${who || "It"} ${tools.length > 1 ? "are" : "is"} connected.` : "The one you already pay for. It signs in with your account here."}>

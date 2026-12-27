@@ -91,7 +91,7 @@
     {#each open as g (g.key)}<p class="gap"><b>{g.what}</b> {g.risk}</p>{/each}
     {#each t.unknown as w}<p>{w}</p>{/each}
     <div class="acts">
-      <button type="button" class="b" class:p={admin && open.length} onclick={onguards}>{admin && open.length ? "Close the gate" : "The gates"}</button>
+      <button type="button" class="b" class:p={admin && open.length} onclick={onguards}>{admin && open.length ? "Turn on the protection" : "The protections"}</button>
       <button type="button" class="b" onclick={onkept}>{t.banned ? `${plural(t.banned, "address", "addresses")} kept out now` : "Who is kept out"}</button>
     </div>
     <a class="lk" href="/in-and-out">Who gets in and what leaves ›</a>
@@ -116,7 +116,7 @@
     {/each}
     {#if admin}<a class="lk" href={MALWARE}>Malware protection ›</a>{/if}
   {:else if key === "holes" && vulns}
-    {#if vulns.database.error && vulns.database.stale}<p class="gap">I could not fetch the list of known holes: {vulns.database.error}</p>{/if}
+    {#if vulns.database.error && vulns.database.stale}<p class="gap">I could not fetch the list of known vulnerabilities: {vulns.database.error}</p>{/if}
     {#each every ? holed : holed.slice(0, 5) as a (a.app)}
       {@const said = holesSaid(a.check, a.takesUpdates, a.title)}
       <button type="button" class="hrow" onclick={() => onholes(a)}>
@@ -125,7 +125,7 @@
         {#if !blind(a.check)}<HoleLights critical={count(a.check!.counts, "critical")} high={count(a.check!.counts, "high")} fixCritical={count(a.check!.fixable, "critical")} fixHigh={count(a.check!.fixable, "high")} act={said.act === "update"} max={24} label="{a.title}: {countsSaid(a.check!.counts)} known, {countsSaid(a.check!.fixable)} with a fix" />{/if}
       </button>
     {/each}
-    {#if scanned.length > holed.length}<p>{holed.length ? (scanned.length - holed.length === 1 ? "The other app has no serious hole known" : `The other ${scanned.length - holed.length} apps have no serious hole known`) : scanned.length === 1 ? "The one app has no serious hole known" : `None of the ${scanned.length} apps has a serious hole known`}.</p>{/if}
+    {#if scanned.length > holed.length}<p>{holed.length ? (scanned.length - holed.length === 1 ? "The other app has no serious vulnerability known" : `The other ${scanned.length - holed.length} apps have no serious vulnerability known`) : scanned.length === 1 ? "The one app has no serious vulnerability known" : `None of the ${scanned.length} apps has a serious vulnerability known`}.</p>{/if}
     {#if holed.length > 5 && !every}<button type="button" class="lk" onclick={() => (every = true)}>{plural(holed.length - 5, "more app")} ›</button>{/if}
   {:else if key === "updates" && lagging}
     {#if lagging.length}<Folk who={lagging.map((b) => ({ key: b.app, name: b.title, note: b.tried ? "went back once" : b.auto ? "next window" : "holds its version", kind: "app" as const, mark: logo(b.app), href: `/apps/${encodeURIComponent(b.app)}` }))} />{/if}

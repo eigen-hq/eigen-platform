@@ -63,7 +63,7 @@
 
   async function startGrant() {
     failed = null;
-    doing = "reading the apps and groups of the cell";
+    doing = "loading the apps and groups of the cell";
     try {
       const [apps, groups] = await Promise.all([api.GET("/v0/apps"), api.GET("/v0/groups")]);
       picking = { apps: must(apps), groups: ordered(must(groups)) };

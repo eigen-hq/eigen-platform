@@ -46,7 +46,7 @@ Complaints, cancellations, legal matters, anything where someone could get hurt 
 
 When a customer wants to know what you keep about them, or wants it deleted, the answer lies ready with a copy or with the deletion beside it. You read it and say yes. Deleting is for good.
 
-Everyone's own assistant can do for them what they can do on the pages. What leaves the company or is gone for good waits for a yes (Guide: Connect your own assistant).
+Everyone's own assistant can do for them what they can do on the pages. What leaves the company or is gone for good waits for approval (Guide: Connect your own assistant).
 
 ## If it does not work
 

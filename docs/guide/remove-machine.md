@@ -27,7 +27,7 @@ Tip: changed your mind? **Keep it** stops the removal until its last step has be
 
 Use this when a machine burned, your hoster deleted it, or it will not come back.
 
-Before that, look at it: is it switched on and online? If you rent it, restart it on your provider's page. That often brings it back within minutes, and nothing has to move.
+Before that, look at it: is it turned on and online? If you rent it, restart it on your provider's page. That often brings it back within minutes, and nothing has to move.
 
 1. Wait until it has said **does not answer** for 30 minutes. The agent then says so on top of Machines.
 2. Tap the machine, and under **Gone for good?** press **It is gone**.

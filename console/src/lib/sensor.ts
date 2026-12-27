@@ -27,7 +27,7 @@ export const MAY: Record<Rule, string> = {
 
 export const STATE: Record<Alert["state"], { label: string; tone: "neutral" | "agent" | "warn" | "ok" }> = {
   sorting: { label: "Ops is looking", tone: "agent" },
-  cut: { label: "Cut off", tone: "warn" },
+  cut: { label: "Disconnected", tone: "warn" },
   unsure: { label: "Ops is unsure", tone: "warn" },
   harmless: { label: "Sorted out", tone: "neutral" },
   back: { label: "Put back", tone: "neutral" },
@@ -52,7 +52,7 @@ export function verdictLine(a: Alert): string {
 
 /** What the look at it gave, whatever became of the app since. */
 export function found(a: Alert): string {
-  if (!a.verdict) return a.state === "cut" ? "Ops looks at it now" : "Ops looks at it now; nothing is cut off yet";
+  if (!a.verdict) return a.state === "cut" ? "Ops looks at it now" : "Ops looks at it now; nothing is disconnected yet";
   const who = a.decidedBy ? a.decidedBy : "Ops";
   return { harmless: `${who} found it harmless`, malicious: `${who} found it malicious`, unsure: "Ops could not judge it" }[a.verdict];
 }

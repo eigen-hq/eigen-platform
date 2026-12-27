@@ -199,7 +199,7 @@
   const appsMap = $derived(new Map((d?.apps ?? []).map((a) => [a.name, a])));
   const agentOf = (name: string) => d?.agents?.find((a) => a.name === name);
   // What an agent does, in words.
-  const DOES: Record<string, string> = { diagnose: "repairs", ask: "answers", request: "finds apps", alert: "looks into alerts", round: "makes rounds", package: "prepares apps" };
+  const DOES: Record<string, string> = { diagnose: "repairs", ask: "answers", request: "finds apps", alert: "looks into alerts", round: "makes routine checks", package: "prepares apps" };
 
   // What a rule sees from here: who was left standing at the door, and who has not come back.
   const path = (u: User) => ({ params: { path: { name: u.username } } });
@@ -226,7 +226,7 @@
       !!away && {
         key: `away-${away.username}`,
         say: `${firstName(away)} has been away since ${new Date(away.lastLogin!).toLocaleDateString("en", { month: "long", day: "numeric" })}.`,
-        why: "An account nobody uses is an open door.",
+        why: "An account nobody uses is a risk.",
         yes: "Lock it",
         run: async () => {
           must(await api.POST("/v0/users/{name}/lock", path(away)));

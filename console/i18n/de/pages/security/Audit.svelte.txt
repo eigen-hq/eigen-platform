@@ -8,7 +8,7 @@ the week from ${at(a)}
   die Woche ab ${at(a)}
 
 [KINDS] People
-  Menschen
+  Personen
 
 Incidents
   Vorfälle
@@ -23,16 +23,16 @@ ${stuckSays} What stands in its way?
   ${stuckSays} Was steht im Weg?
 
 the audit log
-  das Protokoll
+  das Aktivitätsprotokoll
 
 Reading the record
-  Ich lese das Protokoll
+  Ich lese das Aktivitätsprotokoll
 
 Someone changes something
   Jemand ändert etwas
 
 a person, an agent or the platform
-  ein Mensch, ein Agent oder die Plattform
+  eine Person, ein Agent oder die Plattform
 
 I write it down
   Ich schreibe es auf
@@ -53,7 +53,7 @@ Nothing gets lost here
   Hier geht nichts verloren
 
 Every change in your cell is kept, and nobody can alter the record. You never have to fill it in.
-  Jede Änderung bleibt hier stehen, und niemand kann das Protokoll nachträglich ändern. Du musst nichts eintragen.
+  Jede Änderung bleibt hier stehen, und niemand kann das Aktivitätsprotokoll nachträglich ändern. Du musst nichts eintragen.
 
 Look at the last 90 days
   Die letzten 90 Tage ansehen
@@ -62,7 +62,7 @@ What did Jonas change last week?
   Was hat Jonas geändert?
 
 Ask the log who did what
-  Das Protokoll fragen, wer was getan hat
+  Das Aktivitätsprotokoll fragen, wer was getan hat
 
 Find it
   Suchen
@@ -125,7 +125,7 @@ Export as a table
   Als Tabelle exportieren
 
 exporting the audit log
-  der Export des Protokolls
+  der Export des Aktivitätsprotokolls
 
 Nothing {narrowed ? "that fits " : ""}in the last {told} days{next ? " among the newest read so far" : ""}. {#if narrowed}<button>Show everything</button>{/if}
   In den letzten {told} Tagen gibt es nichts{narrowed ? ", das dazu passt" : ""}{next ? ", soweit schon geladen" : ""}. {#if narrowed}<button>Alles zeigen</button>{/if}
@@ -133,7 +133,7 @@ Nothing {narrowed ? "that fits " : ""}in the last {told} days{next ? " among the
 Show older
   Ältere zeigen
 
-reading older actions
+loading older actions
   das Laden älterer Aktionen
 
 Something looks wrong?
@@ -148,5 +148,5 @@ An app changed and I do not know why
 Someone has rights they should not have
   Jemand hat zu viele Rechte
 
-Take back the last change of an app
-  Nimm die letzte Änderung an einer App zurück
+Undo the last change of an app
+  Mach die letzte Änderung an einer App rückgängig

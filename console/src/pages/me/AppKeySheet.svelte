@@ -97,7 +97,7 @@
 
 <Sheet title={pick ? `Your own key for ${title}` : "In which app?"} icon="key" lead={pick ? lead : undefined} mid asks={false} {onclose}>
   {#if !pick}
-    {#if lost}<Failure error={lost} doing="reading your apps" onretry={load} />
+    {#if lost}<Failure error={lost} doing="loading your apps" onretry={load} />
     {:else if !apps}<p class="sh-p">Looking for your apps …</p>
     {:else}
       
@@ -116,13 +116,13 @@
       <div class="have">
         <span><b>I work there as you since {ago(has.at)}.</b></span>
         {#if taking}
-          <span class="cf"><span>Delete it in {title} too: there it stays valid.</span><button type="button" class="b" disabled={busy} onclick={take}>{busy ? "Taking it back …" : "Yes, take it back"}</button><button type="button" class="b" disabled={busy} onclick={() => (taking = false)}>Keep it</button></span>
-        {:else}<button type="button" class="b" onclick={() => (taking = true)}>Take it back</button>{/if}
+          <span class="cf"><span>Delete it in {title} too: there it stays valid.</span><button type="button" class="b" disabled={busy} onclick={take}>{busy ? "Revoking …" : "Yes, revoke it"}</button><button type="button" class="b" disabled={busy} onclick={() => (taking = false)}>Keep it</button></span>
+        {:else}<button type="button" class="b" onclick={() => (taking = true)}>Revoke</button>{/if}
       </div>
       <h3 class="sh-h">Replace it with a new one</h3>
     {/if}
     <ol class="steps">
-      <Step n={1} title="Make a key in {title}" done={kept || !!key}>
+      <Step n={1} title="Create a key in {title}" done={kept || !!key}>
         <p>In your settings there: API tokens, access tokens or app passwords.</p>
         <span class="acts">
           {#if it?.url}<a class="b" href={it.url} target="_blank" rel="noopener"><Icon name="go" size={14} />Open {title}</a>{/if}

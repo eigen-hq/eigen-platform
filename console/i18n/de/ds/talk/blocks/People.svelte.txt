@@ -1,4 +1,4 @@
-reading who is in {groupName(b.subject ?? "")}
+loading who is in {groupName(b.subject ?? "")}
   das Laden der Mitglieder von {groupName(b.subject ?? "")}
 
 The group {groupName(b.subject ?? "")} is gone.

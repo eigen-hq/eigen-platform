@@ -2,7 +2,7 @@ The platform restarted in the middle of this: it goes on by itself within two mi
   Die Plattform ist mittendrin neu gestartet. In spätestens zwei Minuten geht es von selbst weiter.
 
 The platform restarted {#x} times in the middle of this move, so it stopped here. Start it again: it takes only what is not here yet.
-  Die Plattform ist während dieses Umzugs {x}-mal neu gestartet, deshalb ist er hier stehen geblieben. Starte ihn noch einmal, dann kommt nur, was noch fehlt.
+  Die Plattform ist während dieses Umzugs {x}-mal neu gestartet, deshalb ist er hier stehen geblieben. Starte ihn erneut, dann kommt nur, was noch fehlt.
 
 The platform restarted in the middle of this move, and it cannot go on.
   Die Plattform ist während dieses Umzugs neu gestartet, und jetzt geht es nicht weiter.
@@ -18,13 +18,13 @@ The description of {name} is damaged.
   Die Beschreibung von {name} ist beschädigt.
 
 Make a new export on the server it came from.
-  Exportiere alles noch einmal auf dem Server, von dem dieser Export stammt.
+  Exportiere alles erneut auf dem Server, von dem dieser Export stammt.
 
 this cell runs no mail server of its own: install it with its own mail server to bring the mail in
-  diese Plattform hat keinen eigenen Mailserver. Installier sie mit einem, dann kommen die Mails mit
+  diese Plattform hat keinen eigenen Mailserver. Installiere sie mit einem, dann kommen die Mails mit
 
 the mail was for {mailDomain} and this cell's mail server is for {domain}: install it for {mailDomain2} to bring the mail in
-  die Mails gehören zu {mailDomain}, der Mailserver hier ist für {domain}. Installier die Plattform für {mailDomain2}, dann kommen die Mails mit
+  die Mails gehören zu {mailDomain}, der Mailserver hier ist für {domain}. Installiere die Plattform für {mailDomain2}, dann kommen die Mails mit
 
 an app of this name runs here already: it stays as it is
   eine App mit diesem Namen läuft hier schon und bleibt, wie sie ist
@@ -34,10 +34,10 @@ its part of the export failed: {~message}
   der Export dieser App hat nicht geklappt: {message}
 
 its program was built in the old cell: deploy it here again from its source; its data stays in the export
-  ihr Programm wurde auf der alten Plattform gebaut. Installier sie hier noch einmal aus ihrem Quelltext. Ihre Daten bleiben im Export
+  ihr Programm wurde auf der alten Plattform gebaut. Installiere sie hier erneut aus ihrem Quelltext. Ihre Daten bleiben im Export
 
 its program was built in the old cell: deploy it here again from its source under the same name, then bring back its backup on its page
-  ihr Programm wurde auf der alten Plattform gebaut. Installier sie hier unter demselben Namen noch einmal aus ihrem Quelltext und hol dann auf ihrer Seite das Backup zurück
+  ihr Programm wurde auf der alten Plattform gebaut. Installiere sie hier unter demselben Namen erneut aus ihrem Quelltext und stelle dann auf ihrer Seite das Backup wieder her
 
 An export
   Ein Export
@@ -70,7 +70,7 @@ bring {name} in from export {folder} of {cell}
   {name} aus dem Export {folder} von {cell} hierher holen
 
 bring {name} back from its backup {b} of a lost cell
-  {name} aus dem Backup {b} einer verlorenen Plattform zurückholen
+  {name} aus dem Backup {b} einer verlorenen Plattform wiederherstellen
 
 // {cell}: a lost cell's backups
 brought in with the move from {~cell}

@@ -11,7 +11,7 @@ To put the cell's sign-in in front or take it away, or to open it only in the co
   Ändere den Zugriff auf die App, wenn die Anmeldung der Plattform dazukommen oder wegfallen soll oder wenn die App nur noch im Firmennetz erreichbar sein soll.
 
 To change the app's own sign-in, remove the app and install it again with the new sign-in.
-  Entferne die App und installier sie mit der neuen Anmeldung, wenn sich ihre eigene Anmeldung ändern soll.
+  Entferne die App und installiere sie mit der neuen Anmeldung, wenn sich ihre eigene Anmeldung ändern soll.
 
 Nothing to change
   Nichts zu ändern
@@ -29,7 +29,7 @@ An agent enters no secrets
   Ein Agent trägt keine Geheimnisse ein
 
 Only a person types a password or a key.
-  Passwörter und Schlüssel gibt nur ein Mensch ein.
+  Passwörter und Schlüssel gibt nur eine Person ein.
 
 Leave the value out: a setting that becomes a secret keeps its own.
   Lass den Wert weg. Eine Einstellung, die geheim wird, behält ihren.
@@ -53,7 +53,7 @@ The value for {name} is too long
   {name} würde stehen bleiben und darauf warten.
 
 Enter it with the name.
-  Trag ihn zusammen mit dem Namen ein.
+  Trage ihn zusammen mit dem Namen ein.
 
 {name} is no new secret
   {name} ist kein neues Geheimnis
@@ -84,7 +84,7 @@ The place its images come from does not have them, or they are not public. Nothi
   An der Quelle gibt es ihre Images nicht, oder sie sind nicht öffentlich. Nichts wurde installiert.
 
 Check their names and tags.
-  Prüf ihre Namen und Tags.
+  Prüfe ihre Namen und Tags.
 
 The place this app comes from did not answer
   Die Quelle dieser App hat nicht geantwortet
@@ -99,7 +99,7 @@ The place it comes from does not have it, or it is not public. Nothing changed: 
   An der Quelle gibt es sie nicht, oder sie ist nicht öffentlich. Nichts wurde geändert, die App läuft wie vorher.
 
 Check the version's name.
-  Prüf den Namen der Version.
+  Prüfe den Namen der Version.
 
 The place version {version} comes from did not answer
   Die Quelle von Version {version} hat nicht geantwortet
@@ -142,7 +142,7 @@ There is nothing to copy
   {name} speichert keine Dateien.
 
 Install it a second time instead.
-  Installier sie stattdessen ein zweites Mal.
+  Installiere sie stattdessen ein zweites Mal.
 
 A second copy needs a second machine
   Eine zweite Kopie braucht einen zweiten Server
@@ -153,7 +153,7 @@ It protects {name} when a machine fails, so it must lie on another one. Machines
 // {reason}: …
 // {size}: …
 {~reason} (second copy: another {~size} of disk on a second machine, every write goes to both)
-  {reason} (zweite Kopie: noch einmal {size} Speicherplatz auf einem zweiten Server, geschrieben wird immer auf beide)
+  {reason} (zweite Kopie: erneut {size} Speicherplatz auf einem zweiten Server, geschrieben wird immer auf beide)
 
 No machine fits this choice
   Zu dieser Auswahl passt kein Server
@@ -163,7 +163,7 @@ No machine fits this choice
   {where|a machine=Für {name} ist gerade kein Server bereit|a trusted machine=Für {name} muss es ein freigegebener Server sein|Für {name} muss es {where} sein}.
 
 Say under Machines where a machine stands or that you trust it.
-  Leg unter „Server“ fest, wo ein Server steht, oder gib ihn für sensible Daten frei.
+  Lege unter „Server“ fest, wo ein Server steht, oder gib ihn für sensible Daten frei.
 
 Two machines are needed for this
   Dafür braucht es zwei Server
@@ -173,7 +173,7 @@ Two machines are needed for this
   {name} hat eine zweite Kopie der Daten auf einem anderen Server, {where|a machine=und gerade ist nur einer bereit|a trusted machine=und hier passt nur einer. Es muss jeweils ein freigegebener Server sein|und hier passt nur einer. Es muss jeweils {where} sein}.
 
 Add a machine, or give up the second copy first.
-  Füg einen Server hinzu oder entferne zuerst die zweite Kopie.
+  Füge einen Server hinzu oder entferne zuerst die zweite Kopie.
 
 // {size}: …
 its data, up to {~size}, is copied there
@@ -186,4 +186,4 @@ Without a sign-in nobody can tell who comes.
   Ohne Anmeldung weiß niemand, wer kommt.
 
 Put the cell's sign-in in front first.
-  Setz zuerst die Anmeldung der Plattform davor.
+  Setze zuerst die Anmeldung der Plattform davor.

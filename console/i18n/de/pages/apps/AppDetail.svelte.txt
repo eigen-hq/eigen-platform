@@ -1,4 +1,4 @@
-What could ${t} have read before it was cut off?
+What could ${t} have read before it was disconnected?
   Was konnte ${t} alles lesen, bevor die App vom Netz getrennt wurde?
 
 Why does ${t} get no certificate?
@@ -34,7 +34,7 @@ All your apps ›
 I could not read {s.name}.
   Ich konnte {s.name} nicht laden.
 
-reading the app {s.name}
+loading the app {s.name}
   das Laden der App {s.name}
 
 Looking at {s.name}

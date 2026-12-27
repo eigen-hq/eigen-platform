@@ -17,15 +17,15 @@ Before you start: you need an admin role. You add the person under Team; letting
 
 Within half a minute the account is locked and shows under **Support from outside** with "Locked: signs in nowhere".
 
-Note: when a company hosts your cell for you, its support account may be there from the first day, locked the same way. It gets in only when you press **Let in**. If you do not want it, remove that person under Team: it does not come back.
+Note: when a company hosts your cell for you, its support account may be there from the first day, locked the same way. It gets in only when you press **Give access**. If you do not want it, remove that person under Team: it does not come back.
 
 ## Let them in
 
-1. In Settings, press **Let someone in**, then under **Support from outside** press **Let in** on their row.
+1. In Settings, press **Let someone in**, then under **Support from outside** press **Give access** on their row.
 2. Under **What should they look at?**, write the reason. It is required and stays in the record.
 3. Under **What they may do**, pick **Look only** or **Look and fix**.
 4. Under **For how long**, pick 1 hour, 4 hours, 8 hours, 1 day or 3 days.
-5. Press **Let in**.
+5. Press **Give access**.
 
 Result: the page says "<name> is in until <time>, then locked again by itself." With mail and an email on file, the cell mails them an invite that works until the access ends, so they can set a password and sign in.
 
@@ -44,7 +44,7 @@ On their row, **Change** replaces the grant with a new reason, level or time. **
 ## Good to know
 
 - Every call they make, reads too, is in the audit log (Guide: Read the audit log).
-- An agent that cannot solve a problem may propose letting support in. The proposal waits in its task for your approval, and approving does what **Let in** does. Agents never open the access themselves.
+- An agent that cannot solve a problem may propose letting support in. The proposal waits in its task for your approval, and approving does what **Give access** does. Agents never open the access themselves.
 - Nobody can let themselves in. **Unlock** in People does not open a support account: only a grant does.
 
 ## If it does not work

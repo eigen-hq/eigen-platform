@@ -128,7 +128,7 @@
   const restore = (a: App, x: Backup) =>
     act(`app:${x.name}`, async () => {
       const w = when(x.completedAt ?? x.createdAt);
-      const c = must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: a.name } }, body: { backup: x.name, reason: `brought back to the backup of ${w}, asked on the Backups page` } }));
+      const c = must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: a.name } }, body: { backup: x.name, reason: `restored to the backup of ${w}, asked on the Backups page` } }));
       asked({ key: `app:${x.name}`, what: "app", app: a, text: w }, c);
     });
   const copy = (a: App, x: Backup, whenRoom = false) =>
@@ -140,7 +140,7 @@
   const bringFile = (a: App, x: Backup, f: Changed) =>
     act(`file:${x.name}:${f.path}`, async () => {
       const w = when(x.completedAt ?? x.createdAt);
-      const c = must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: a.name } }, body: { backup: x.name, path: f.path, reason: `bring back one ${f.path.endsWith("/") ? "folder" : "file"} as it was ${w}, asked on the Backups page` } }));
+      const c = must(await api.POST("/v0/apps/{name}/restore", { params: { path: { name: a.name } }, body: { backup: x.name, path: f.path, reason: `restore one ${f.path.endsWith("/") ? "folder" : "file"} as it was ${w}, asked on the Backups page` } }));
       asked({ key: `file:${x.name}:${f.path}`, what: "file", app: a, text: w, file: f }, c);
     });
   const undo = (r: Run) =>
@@ -239,12 +239,12 @@
   {@const got = r.file && broughtAs(r.file.path, c?.output)}
   {#if c && FAILED.includes(c.phase)}
     <div class="tf">
-      <Failure error={c.phase === "Rejected" ? `${missed(r)} An admin said no to it.` : quoted(`${missed(r)}${r.what === "copy" ? ` ${called(r.app)} itself is as it was.` : ""}`, c.message)} doing={r.what === "copy" ? `opening a copy of ${called(r.app)}` : `bringing ${called(r.app)} back`} />
+      <Failure error={c.phase === "Rejected" ? `${missed(r)} An admin said no to it.` : quoted(`${missed(r)}${r.what === "copy" ? ` ${called(r.app)} itself is as it was.` : ""}`, c.message)} doing={r.what === "copy" ? `opening a copy of ${called(r.app)}` : `restoring ${called(r.app)}`} />
       <p class="ways">{#if r.what === "copy" && c.phase !== "Rejected"}<a class="lk" href={`/apps/${encodeURIComponent(`${r.app.name}-copy`)}`}>See or remove the copy ›</a>{/if}<a class="lk" {href}>Open the change ›</a></p>
     </div>
   {:else}<div class="res" role="status">
     {#if c && waits(c)}
-      <Mascot mood="ask" size={32} /><span><b>Asked for. It waits for a yes.</b>{" "}<small>{called(r.app)} is not yours to decide alone: it stands under Changes.</small></span><a class="b" {href}>Open the change</a>
+      <Mascot mood="ask" size={32} /><span><b>Asked for. It waits for approval.</b>{" "}<small>{called(r.app)} is not yours to decide alone: it stands under Changes.</small></span><a class="b" {href}>Open the change</a>
     {:else if c && waitsForRoom(c)}
       <Mascot mood="listen" size={32} /><span><b>The copy of {called(r.app)} waits for room.</b>{" "}<small>It opens by itself as soon as there is some. {called(r.app)} itself runs on as it is.</small></span><a class="b" href="/storage">See what uses the room</a><button class="b" disabled={doing === `undo:${r.change}`} onclick={() => drop(r)}>Go without it</button>
     {:else if c?.phase === "Succeeded"}
@@ -264,7 +264,7 @@
 {/snippet}
 
 <section class="dsec wide" id="back"><Fence>
-  <div class="ch"><span class="ct"><Icon name="undo" /><h2>Bring something back</h2></span>{#if kind}<button class="lk" onclick={() => ((kind = ""), (chosen = ""))}>Start over</button>{/if}</div>
+  <div class="ch"><span class="ct"><Icon name="undo" /><h2>Restore something</h2></span>{#if kind}<button class="lk" onclick={() => ((kind = ""), (chosen = ""))}>Start over</button>{/if}</div>
   <ol>
     <Step n={1} state={kind && (kind === "all" || app) ? "done" : "now"} title={kind === "all" ? "Everything" : app ? `${kind === "file" ? "Files from" : "The app"} ${called(app)}` : "What is missing?"}>
       {#if !kind || (kind !== "all" && !app)}
@@ -291,9 +291,9 @@
           {#if saved}<p class="q" role="status">{KEEP}</p>{/if}
           {@render failure("sheet")}
         </Step>
-        <Step n={3} state="later" title="If the cell is ever gone, open the sheet" note={`It says what to do, step by step, and brings back everyone, every app and all data. You lose at most what changed since ${last?.ok ? when(last.at) : "the last backup"}`} />
+        <Step n={3} state="later" title="If the cell is ever gone, open the sheet" note={`It says what to do, step by step, and restores everyone, every app and all data. You lose at most what changed since ${last?.ok ? when(last.at) : "the last backup"}`} />
       {:else}
-        <Step n={2} state="now" title="Your host brings it back" note="They keep the backups and what it takes. If the cell is ever gone, write to them" />
+        <Step n={2} state="now" title="Your host restores it" note="They keep the backups and what it takes. If the cell is ever gone, write to them" />
       {/if}
     {:else}
       <Step n={2} state={app && b ? "done" : "later"} title={app && b ? `As it was ${then}` : "From which moment?"} note={app && b ? "Drag to before it went wrong" : ""}>
@@ -306,7 +306,7 @@
         {#if app && b && kind === "file"}
           {@const v = fc[b.name]}
           {#if fcFailed[b.name]}
-            <Failure error={fcFailed[b.name]} doing="reading what changed" onretry={() => readChanges(b.name)} />
+            <Failure error={fcFailed[b.name]} doing="loading what changed" onretry={() => readChanges(b.name)} />
           {:else if !v || v.state === "looking" || v.state === "none"}
             <div class="res" role="status"><Mascot mood="think" size={32} ring /><span><b class="agentv">I compare the files of {called(app)} …</b></span></div>
           {:else if v.state === "newest"}
@@ -330,9 +330,9 @@
                 {@const key = `file:${b.name}:${f.path}`}
                 {@const c = changeOf(bringing(b, f))}
                 {#if c?.phase === "Succeeded"}<Ok text="back" />
-                {:else if c && waits(c)}<span class="cap2">waits for a yes</span>
+                {:else if c && waits(c)}<span class="cap2">waits for approval</span>
                 {:else if c && !FAILED.includes(c.phase)}<span class="cap2">coming back …</span>
-                {:else}<button class="b" disabled={doing === key} aria-label="Bring back {base(f.shown)}" onclick={() => bringFile(app, b, f)}>Bring back</button>{/if}
+                {:else}<button class="b" disabled={doing === key} aria-label="Restore {base(f.shown)}" onclick={() => bringFile(app, b, f)}>Restore</button>{/if}
               {/snippet}
             </ChangedFiles>
             {#if v.cut}<p class="q">More changed than shown. Not there? Ask me, or open a copy of the whole app.</p>{/if}
@@ -349,11 +349,11 @@
           {#if r}{@render result(r)}
           {:else}
             {#if incomplete(b)}<Row icon="warn" title="This backup lacks the app's keys" note="On this cell that does not matter; on a new one the app may not open its data." />{/if}
-            {#if safetyOf(b)}<Row icon="undo" title="From right before you went back" note={`${called(app)} as it was before an earlier backup came back. Pick it to take that back.`} />{/if}
+            {#if safetyOf(b)}<Row icon="undo" title="From right before you went back" note={`${called(app)} as it was before an earlier backup came back. Pick it to undo that.`} />{/if}
             {#if b.formerTarget}<Row icon="warn" title="It lies in the former place" note="It can only come back once that place is in use again." />{/if}
             <div class="pact">
-              {#if asking === key}<span class="sure">Away for a few minutes. What changed since {then} stays in a safety backup, so you can undo it.</span><button class="b p" disabled={doing === key} onclick={() => restore(app, b)}>Yes, bring it back</button><button class="b" onclick={() => (asking = "")}>Cancel</button>
-              {:else}<button class="b p" onclick={() => (asking = key)}>Bring {called(app)} back</button>{/if}
+              {#if asking === key}<span class="sure">Away for a few minutes. What changed since {then} stays in a safety backup, so you can undo it.</span><button class="b p" disabled={doing === key} onclick={() => restore(app, b)}>Yes, restore it</button><button class="b" onclick={() => (asking = "")}>Cancel</button>
+              {:else}<button class="b p" onclick={() => (asking = key)}>Restore {called(app)}</button>{/if}
               {#if hasDb && asking !== key}<a class="b" href="/databases">To the exact minute</a>{/if}
             </div>
           {/if}

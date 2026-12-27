@@ -9,7 +9,7 @@ It waits for memory: this step needs {~size} for a while on the first machine, w
   Wartet auf Arbeitsspeicher: Dieser Schritt braucht für eine Weile {size} auf dem ersten Server, und so viel ist dort gerade nicht frei. Sobald Platz ist, geht es von selbst weiter. Platz wird zum Beispiel frei, wenn du eine App pausierst, die gerade niemand braucht.
 
 This cell has no builder: deploy an image instead.
-  Diese Plattform hat keine App-Werkstatt. Installier stattdessen ein fertiges Image.
+  Diese Plattform hat keine App-Werkstatt. Installiere stattdessen ein fertiges Image.
 
 The upload {source} is not this deploy's.
   Die hochgeladenen Dateien {source} gehören nicht zu dieser Installation.
@@ -26,20 +26,20 @@ The fetch reported {~firstLine}
   Beim Abrufen kam eine Antwort, mit der die Plattform nichts anfangen kann: {firstLine}
 
 Reading again how the changes fit: {error}
-  Die Plattform prüft noch einmal, ob die Änderungen passen: {error}
+  Die Plattform prüft erneut, ob die Änderungen passen: {error}
 
 The source does not read: {error}
   Der Quelltext lässt sich nicht lesen: {error}
 
 Reading the source again: {error}
-  Die Plattform liest den Quelltext noch einmal: {error}
+  Die Plattform liest den Quelltext erneut: {error}
 
 the top folder
   der oberste Ordner
 
 // {error}: …
 cell.yaml does not read as an app manifest: {~error}. Fix it in the repository, then deploy again.
-  cell.yaml lässt sich nicht als App-Manifest lesen: {error}. Korrigier die Datei im Repository und installier dann noch einmal.
+  cell.yaml lässt sich nicht als App-Manifest lesen: {error}. Korrigiere die Datei im Repository und installiere dann erneut.
 
 An App manifest ({path}) for {title}, version {version}.
   Ein App-Manifest ({path}) für {title}, Version {version}.
@@ -48,7 +48,7 @@ An App manifest ({path}) for {title}, version {version}.
   {path} lässt sich nicht lesen: {error}
 
 {path} is larger than {#x} KB, more than the packer reads: deploy its app with a cell.yaml instead.
-  {path} ist größer als {x} KB, mehr liest Agent Packer nicht. Installier die App stattdessen mit einer cell.yaml.
+  {path} ist größer als {x} KB, mehr liest Agent Packer nicht. Installiere die App stattdessen mit einer cell.yaml.
 
 // {servicesText}: …
 A Compose file ({path}) with {~servicesText}: the packer turns it into an app once you start it.
@@ -90,7 +90,7 @@ The platform builds the image of {name}.
   Die Plattform baut das Image von {name}.
 
 The part of the platform that builds apps did not start, three times in a row. Your app is not the cause, and nothing is lost. Deploy it again in a while.
-  Die App-Werkstatt der Plattform ist dreimal hintereinander nicht angesprungen. An deiner App liegt es nicht, und es ist nichts verloren. Starte sie in einer Weile noch einmal.
+  Die App-Werkstatt der Plattform ist dreimal hintereinander nicht angesprungen. An deiner App liegt es nicht, und es ist nichts verloren. Starte sie in einer Weile erneut.
 
 // {size}: …
 The build ran out of memory: it may take {~size}.

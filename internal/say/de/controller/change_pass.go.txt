@@ -13,7 +13,7 @@ Nothing changed. {name} was removed while this ran.
   Geändert hat sich nichts. {name} wurde währenddessen entfernt.
 
 This was meant for the {name} from before. It was removed and installed again meanwhile. If you still want this, start it again.
-  Das galt noch der alten Installation von {name}. Inzwischen wurde die App entfernt und neu installiert. Wenn du es noch willst, starte es noch einmal.
+  Das galt noch der alten Installation von {name}. Inzwischen wurde die App entfernt und neu installiert. Wenn du es noch willst, starte es erneut.
 
 There is nothing to copy any more. The original, {from}, was removed.
   Zum Kopieren ist nichts mehr da. Das Original {from} wurde entfernt.
@@ -32,7 +32,7 @@ deleting the data the app left
   die übrigen Daten der App werden gelöscht
 
 This update did not go in. {name} no longer takes updates by itself. Start it again if you want it.
-  Dieses Update wurde nicht eingespielt. {name} nimmt Updates nicht mehr von selbst an. Starte es noch einmal, wenn du es willst.
+  Dieses Update wurde nicht eingespielt. {name} nimmt Updates nicht mehr von selbst an. Starte es erneut, wenn du es willst.
 
 starts right after the step before it
   fängt gleich nach dem Schritt davor an
@@ -45,7 +45,7 @@ restarting the app
 
 // {backup}: none
 bringing back a file from backup {~backup}
-  eine Datei aus Backup {backup} wird zurückgeholt
+  eine Datei aus Backup {backup} wird wiederhergestellt
 
 backing up
   die App wird gesichert
@@ -70,7 +70,7 @@ waiting for the app to be removed
   wartet, bis die App entfernt ist
 
 Nothing changed. {name} is just moving away from {machine}, which is gone. Try again once it has arrived.
-  Geändert hat sich nichts. {name} zieht gerade auf einen anderen Server um, denn {machine} gibt es nicht mehr. Versuch es noch einmal, sobald der Umzug fertig ist.
+  Geändert hat sich nichts. {name} zieht gerade auf einen anderen Server um, denn {machine} gibt es nicht mehr. Versuche es erneut, sobald der Umzug fertig ist.
 
 no copy of the app as it is could be made; going on without
   vom jetzigen Stand der App ließ sich keine Kopie machen, es geht ohne sie weiter
@@ -79,7 +79,7 @@ the backup before it failed
   das Backup davor hat nicht geklappt
 
 Remove it and keep its data. If you are sure that nobody needs the data, delete it afterwards under Storage
-  Entferne die App und behalte ihre Daten. Bist du sicher, dass niemand sie braucht, lösch sie danach unter Speicher
+  Entferne die App und behalte ihre Daten. Bist du sicher, dass niemand sie braucht, lösche sie danach unter Speicher
 
 There is nothing to change in this. Ask for the change again.
   In dieser Änderung steht nicht, was sich ändern soll. Frag die Änderung noch einmal an.
@@ -97,7 +97,7 @@ app healthy with the change
   die App läuft mit der Änderung
 
 The platform puts the previous version back.
-  Die Plattform nimmt die Änderung zurück.
+  Die Plattform macht die Änderung rückgängig.
 
 // {backup}: none
 The data stays as it is; backup {~backup} holds it from before.

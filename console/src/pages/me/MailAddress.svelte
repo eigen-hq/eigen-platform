@@ -95,7 +95,7 @@
       <li class="none" data-at="box">
         <span class="ic"><Icon name="mx" size={20} /></span>
         <span class="nm"><b>A mailbox of your own here</b><small>Then private mail stays private</small></span>
-        <a class="b" href="/mail">Make one ›</a>
+        <a class="b" href="/mail">Create one ›</a>
       </li>
     {/if}
     {#if outside}

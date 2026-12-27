@@ -493,7 +493,23 @@ func onlyAddress(outbound any) string {
 // memoryTo is the one memory limit a patch of an app's source sets, as
 // people say it ("1 GB"); "" when it sets several, none or anything else.
 func memoryTo(source any) string {
-	var found []string
+	limits := memoryLimits(source)
+	if len(limits) == 0 {
+		return ""
+	}
+	return memorySays(limits[0].value)
+}
+
+// memoryLimit is a memory limit in an app's source and where it stands.
+type memoryLimit struct {
+	path  []string
+	value string
+}
+
+// memoryLimits are the memory limits a patch of an app's source sets, all to
+// the same; none when they differ or it sets anything else.
+func memoryLimits(source any) []memoryLimit {
+	var found []memoryLimit
 	other := false
 	var walk func(v any, path []string)
 	walk = func(v any, path []string) {
@@ -507,18 +523,24 @@ func memoryTo(source any) string {
 		switch n := len(path); {
 		case n < 3 || path[n-1] != "memory" || path[n-3] != "resources" || path[n-2] != "limits" && path[n-2] != "requests":
 			other = true
-		case path[n-2] == "limits" && !slices.Contains(found, s):
-			found = append(found, s)
+		case path[n-2] == "limits":
+			other = other || len(found) > 0 && found[0].value != s
+			found = append(found, memoryLimit{path, s})
 		}
 	}
 	walk(source, nil)
-	if other || len(found) != 1 {
-		return ""
+	if other {
+		return nil
 	}
-	if n, ok := strings.CutSuffix(strings.TrimSuffix(found[0], "i"), "G"); ok {
+	return found
+}
+
+// memorySays is an amount of memory as people say it: "1Gi" is "1 GB".
+func memorySays(v string) string {
+	if n, ok := strings.CutSuffix(strings.TrimSuffix(v, "i"), "G"); ok {
 		return n + " GB"
 	}
-	if n, ok := strings.CutSuffix(strings.TrimSuffix(found[0], "i"), "M"); ok {
+	if n, ok := strings.CutSuffix(strings.TrimSuffix(v, "i"), "M"); ok {
 		return n + " MB"
 	}
 	return ""

@@ -66,7 +66,7 @@
     act.run(on ? "give" : "take", async () => {
       const c = await setAccess(a.name, { people: on ? { add: [u.username], remove: [] } : { add: [], remove: [u.username] } }, `${on ? "opened to" : "closed for"} ${nameOf(u)}, from an agent's answer in the console`);
       gave = w ?? null;
-      if (c && waits(c)) return "Asked for. It waits for a yes under Changes.";
+      if (c && waits(c)) return "Asked for. It waits for approval under Changes.";
       return on ? `${firstName(u)} opens ${title(a)} now.` : `${title(a)} is closed for ${firstName(u)}.`;
     });
   function give(u: User, a: App, w: Way) {
@@ -86,7 +86,7 @@
     return act.run("take", async () => {
       must(await api.PATCH("/v0/groups/{name}/members", { params: { path: { name: w.group } }, body: { remove: [u.username] } }));
       gave = null;
-      return `Taken back: ${firstName(u)} left ${groupName(w.group)} again.`;
+      return `Undone: ${firstName(u)} left ${groupName(w.group)} again.`;
     });
   }
   function openFor(a: App, group: string, on: boolean, w?: Way) {
@@ -103,13 +103,13 @@
       }
       const c = await setAccess(a.name, { groups }, `${on ? "opened to" : "closed for"} ${groupName(group)}, from an agent's answer in the console`);
       gave = on ? (w ?? null) : null;
-      if (c && waits(c)) return "Asked for. It waits for a yes under Changes.";
+      if (c && waits(c)) return "Asked for. It waits for approval under Changes.";
       return on ? `${groupName(group)} opens ${title(a)} now, from their next sign-in.` : `${title(a)} is closed for ${groupName(group)} from their next sign-in.`;
     });
   }
 </script>
 
-<Frame {r} {act} reading="reading who opens {b.subject}" doing="who opens {b.subject}" gone="{b.subject} is no longer in the cell.">
+<Frame {r} {act} reading="loading who opens {b.subject}" doing="who opens {b.subject}" gone="{b.subject} is no longer in the cell.">
   {#snippet children(g)}
     {@const a = g.app}
     {#if b.person}
@@ -126,7 +126,7 @@
           {#snippet trail()}
             {#if may && opens && gave}
               {@const w = gave}
-              <button type="button" class="b sm" disabled={!!act.busy} onclick={() => takeBack(u, a, w)}>Take back</button>
+              <button type="button" class="b sm" disabled={!!act.busy} onclick={() => takeBack(u, a, w)}>Undo</button>
             {/if}
           {/snippet}
         </Row>
@@ -163,7 +163,7 @@
           {#snippet lead()}<AppIcon title={title(a)} mark={mark(logoKeys(a))} size={32} />{/snippet}
           {#snippet trail()}
             {#if admin && how === "direct" && a.groups.length > 1}
-              <button type="button" class="b sm" disabled={!!act.busy} onclick={() => openFor(a, grp.name, false)}>Take back</button>
+              <button type="button" class="b sm" disabled={!!act.busy} onclick={() => openFor(a, grp.name, false)}>Undo</button>
             {:else if admin && !how}
               <button type="button" class="b sm p" disabled={!!act.busy} onclick={() => openFor(a, grp.name, true)}>Give access</button>
             {/if}

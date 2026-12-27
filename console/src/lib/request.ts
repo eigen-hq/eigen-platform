@@ -40,7 +40,7 @@ export function question(r: Request, plan: Plan | undefined = r.plan): string {
 }
 
 /** The yes, as a button says it. */
-export const yes = (plan?: Plan) => ({ access: "Let them in", share: "Share it", catalog: "Install it", source: "Set it up" })[plan?.way ?? "source"];
+export const yes = (plan?: Plan) => ({ access: "Give access", share: "Share it", catalog: "Install it", source: "Set it up" })[plan?.way ?? "source"];
 
 /** Where something from outside the catalog comes from: its name is only what a colleague typed. */
 export const from = (plan?: Plan) => (plan?.way === "source" ? plan.gets.find((g) => /^(source|image|chart)\//.test(g.id))?.says : undefined);
@@ -63,7 +63,7 @@ export function standing(r: Request): { label: string; tone: "neutral" | "agent"
     case "declined":
       return { label: "Declined", tone: "neutral" };
     case "withdrawn":
-      return { label: "Taken back", tone: "neutral" };
+      return { label: "Withdrawn", tone: "neutral" };
   }
   return { label: "Waits for you", tone: "warn" };
 }

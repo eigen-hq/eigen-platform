@@ -13,7 +13,7 @@ Your agents use your cell account
 Some apps want a key of yours.
   Manche Apps wollen einen Schlüssel von dir.
 
-reading your app keys
+loading your app keys
   das Laden deiner App-Schlüssel
 
 since {ago(k.at)}

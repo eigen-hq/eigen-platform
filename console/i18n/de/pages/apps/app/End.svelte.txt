@@ -16,8 +16,8 @@ Only ${Word(n).toLowerCase()} of ${s.use.mayOpen} used it in 30 days
 ${Word(n)} ${n === 1 ? "person still uses" : "people still use"} it
   ${Word(n)} ${n === 1 ? "Person nutzt sie" : "Personen nutzen sie"} noch
 
-It runs once someone says yes.
-  Es geht los, sobald jemand Ja sagt.
+It runs once someone approves it.
+  Es geht los, sobald jemand es genehmigt.
 
 When you no longer need it
   Wenn du sie nicht mehr brauchst

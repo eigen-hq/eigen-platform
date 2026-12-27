@@ -84,7 +84,7 @@ Most of what a company knows sits in its apps: files, tasks, notes, contacts, ti
 
 Result: the first entries are there after a few minutes, a big app takes longer. After that the cell looks every five minutes. It only reads: nothing in the app changes, and passwords and keys stay where they are.
 
-To keep a part out, open the app's page again and press **In Knowledge**. Under **What is read** you see what the app is made of, such as Files, Calendar or Comments. **Keep out** beside one takes it out for everyone, **Bring in** brings it back. For a single folder, ask Ops: "Keep the folder HR of Nextcloud out of Knowledge".
+To keep a part out, open the app's page again and press **In Knowledge**. Under **What is read** you see what the app is made of, such as Files, Calendar or Comments. **Exclude** beside one takes it out for everyone, **Bring in** brings it back. For a single folder, ask Ops: "Keep the folder HR of Nextcloud out of Knowledge".
 
 To take the whole app out again, press **Keep it out of Knowledge**, then **Yes, keep it out**. Everything of it leaves Knowledge within a minute.
 

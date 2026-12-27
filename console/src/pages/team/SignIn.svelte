@@ -65,8 +65,8 @@
     </li>
     <li class="lock two">
       <span class="ph"><Icon name="phone" size={22} /></span>
-      <b>Code from the phone</b>{@render way(!p.secondFactorRequired)}
-      <span class="set">{#if admin}<Switch on={p.secondFactorRequired} label="Ask everyone for the code" disabled={busy} onflip={() => save({ secondFactorRequired: !p.secondFactorRequired })} />{/if}<small>{p.secondFactorRequired ? "Required" : "Recommended"}</small></span>
+      <b>Two-factor sign-in</b>{@render way(!p.secondFactorRequired)}
+      <span class="set">{#if admin}<Switch on={p.secondFactorRequired} label="Require two-factor sign-in" disabled={busy} onflip={() => save({ secondFactorRequired: !p.secondFactorRequired })} />{/if}<small>{p.secondFactorRequired ? "Required" : "Recommended"}</small></span>
       {#if without.length}<a class="miss" href="/team" title="{without.map(nameOf).join(', ')} have none yet">{#each without.slice(0, 4) as u (u.username)}<i class="fa" data-i={initials(nameOf(u))}></i>{/each}<small>without</small></a>{/if}
     </li>
     <li class="in">

@@ -136,12 +136,12 @@
 
 {#if failed && !map}
   <Head title="What your apps do" />
-  <div class="dwrap dtop"><Failure error={failed} doing="reading what your apps do" onretry={() => load()} /></div>
+  <div class="dwrap dtop"><Failure error={failed} doing="loading what your apps do" onretry={() => load()} /></div>
 {:else if !map || !head}
   <Waiting title="Reading what your apps do" />
 {:else}
   <Head title={head} />
-  {#if failed}<div class="dwrap dtop"><Failure error={failed} doing="reading what your apps do" onretry={() => load()} /></div>{/if}
+  {#if failed}<div class="dwrap dtop"><Failure error={failed} doing="loading what your apps do" onretry={() => load()} /></div>{/if}
 
   <div class="dgrid top">
     {#if map.overlaps.length}
@@ -230,7 +230,7 @@
     {/each}
     {#if job.cell}<Row icon="cloud" title={job.cell} />{/if}
     {#each more as e (e.name)}
-      <Row title={e.title} note={e.description} href="/catalog#{e.name}">{#snippet lead()}<AppIcon title={e.title} mark={mark(logoKeys(e))} size={44} />{/snippet}{#snippet trail()}<span class="lk">On the shelf ›</span>{/snippet}</Row>
+      <Row title={e.title} note={e.description} href="/catalog#{e.name}">{#snippet lead()}<AppIcon title={e.title} mark={mark(logoKeys(e))} size={44} />{/snippet}{#snippet trail()}<span class="lk">In the catalog ›</span>{/snippet}</Row>
     {/each}
     {#if ask.can && on.length !== 1}
       <p class="go"><button type="button" class="b p" onclick={() => askJob(job, on)}>{on.length ? "Which app should we use?" : "Find us a good app"}</button></p>

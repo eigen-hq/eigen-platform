@@ -1,5 +1,5 @@
 Nothing changed: the record of what happens cannot be written right now
-  Nichts wurde geändert: Das Protokoll lässt sich gerade nicht schreiben
+  Nichts wurde geändert: Das Aktivitätsprotokoll lässt sich gerade nicht schreiben
 
 // {via}: app | assistant
 via {~via}
@@ -27,4 +27,4 @@ I cannot tell right now what became of what was asked for
   Ich kann gerade nicht sagen, was aus dem Erbetenen geworden ist
 
 nobody said yes to it
-  dazu hat niemand Ja gesagt
+  niemand hat es genehmigt

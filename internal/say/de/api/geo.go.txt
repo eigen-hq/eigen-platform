@@ -11,10 +11,10 @@ The cell cannot tell where visitors come from
   Die Plattform kann gerade nicht erkennen, woher Besucher kommen
 
 Its country data did not load, so the rules by country keep everyone out for now.
-  Die Länderdaten wurden nicht geladen, deshalb lassen die Regeln nach Ländern vorerst niemanden herein.
+  Die Länderdaten wurden nicht geladen, deshalb geben die Regeln nach Ländern vorerst niemandem Zugriff.
 
 Try again in a minute; the cell fetches the data again then.
-  Versuch es in einer Minute noch einmal. Dann lädt die Plattform die Daten neu.
+  Versuche es in einer Minute erneut. Dann lädt die Plattform die Daten neu.
 
 Not from where you are
   Von deinem Ort aus geht das nicht

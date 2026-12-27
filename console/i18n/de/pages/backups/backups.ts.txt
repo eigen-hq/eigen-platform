@@ -2,7 +2,7 @@ ${t ? kindTitle(t) : "The target"} did not answer the last check.
   Das Ziel${t?.kind ? ` (${kindTitle(t)})` : ""} hat bei der letzten Prüfung nicht geantwortet.
 
 ${target} did not pass its check. Nothing was added: fix it and try again.
-  ${target} hat die Prüfung nicht bestanden. Hinzugefügt habe ich nichts. Bring es in Ordnung und versuch es noch einmal.
+  ${target} hat die Prüfung nicht bestanden. Hinzugefügt habe ich nichts. Bring es in Ordnung und versuche es erneut.
 
 ${dayIn(iso, now)} at ${clock(iso)}
   ${dayIn(iso, now)} um ${clock(iso)} Uhr
@@ -62,10 +62,10 @@ ${named(busy.map((k) => k.app))} ${busy.length === 1 ? "is" : "are"} being backe
   ${named(busy.map((k) => k.app))} ${busy.length === 1 ? "wird" : "werden"} gerade gesichert.
 
 , I try again in a moment
-  . Ich versuche es gleich noch einmal
+  . Ich versuche es gleich erneut
 
 , I try again at about ${clock(new Date(next).toISOString())}
-  . Ich versuche es gegen ${clock(new Date(next).toISOString())} Uhr noch einmal
+  . Ich versuche es gegen ${clock(new Date(next).toISOString())} Uhr erneut
 
 ${who} ${out.length === 1 ? is : are} not${safe ? "" : " backed up"}${again}.
   ${who} ${out.length === 1 ? is : are} nicht gesichert${again}.
@@ -79,8 +79,8 @@ The first one comes as soon as an app runs; then a night appears here each day.
 ${w.slice(0, -1).join(", ")} and ${w.at(-1)}
   ${w.slice(0, -1).join(", ")} und ${w.at(-1)}
 
-Tap a night to see what it can bring back.
-  Tipp eine Nacht an, dann siehst du, was sich daraus zurückholen lässt.
+Tap a night to see what it can restore.
+  Tippe eine Nacht an, dann siehst du, was sich daraus wiederherstellen lässt.
 
 Backed up last night
   Letzte Nacht gesichert
@@ -131,7 +131,7 @@ Nothing is backed up yet.
   Noch ist nichts gesichert.
 
 Choose a place outside the cell, and I back up everything every night.
-  Wähle einen Ort außerhalb der Plattform, dann sichere ich jede Nacht alles.
+  Wähle einen Speicherort außerhalb der Plattform, dann sichere ich jede Nacht alles.
 
 The backups cannot reach their target.
   Die Backups kommen nicht an ihrem Ziel an.
@@ -142,8 +142,8 @@ ${causeOf(d.target, re.message)} New backups wait until then.
 ${names(restoring)} ${restoring.length === 1 ? "comes" : "come"} back from a backup.
   ${names(restoring)} ${restoring.length === 1 ? "kommt" : "kommen"} aus einem Backup zurück.
 
-I am bringing ${restoring.length === 1 ? "it" : "them"} back now and check that ${restoring.length === 1 ? "it starts" : "they start"}.
-  Ich hole sie gerade zurück und prüfe, ob ${restoring.length === 1 ? "sie startet" : "sie starten"}.
+I am restoring ${restoring.length === 1 ? "it" : "them"} now and check that ${restoring.length === 1 ? "it starts" : "they start"}.
+  Ich stelle sie gerade wieder her und prüfe, ob ${restoring.length === 1 ? "sie startet" : "sie starten"}.
 
 ${t(busy[0]!.app)} is being backed up.
   ${t(busy[0]!.app)} wird gerade gesichert.
@@ -188,7 +188,7 @@ Everything is backed up.
   Alles ist gesichert.
 
 The last copy is from ${when(last.at, now)}, and it lies outside this server. If the server breaks, I bring your data back from there.
-  Die letzte Kopie ist von ${when(last.at, now)} und liegt nicht auf diesem Server. Geht er kaputt, hole ich deine Daten von dort zurück.
+  Die letzte Kopie ist von ${when(last.at, now)} und liegt nicht auf diesem Server. Geht er kaputt, stelle ich deine Daten von dort wieder her.
 
 Last backup ${when(last.at, now)}.
   Letztes Backup ${onDay(last.at, now)} um ${clock(last.at)} Uhr.
@@ -197,7 +197,7 @@ first copy soon
   erste Kopie folgt
 
 copy failed
-  nicht geklappt
+  fehlgeschlagen
 
 copying the newest
   kopiert das Neueste
@@ -215,7 +215,7 @@ The backups are safe, there is just one copy fewer than you set.
   Die Backups sind sicher, es gibt nur eine Kopie weniger, als du festgelegt hast.
 
 Nothing has reached it since it was added ${onDay(p.added, now)}. ${oneFewer}
-  Seit der Ort ${onDay(p.added, now)} dazukam, ist dort nichts angekommen. ${oneFewer}
+  Seit der Speicherort ${onDay(p.added, now)} dazukam, ist dort nichts angekommen. ${oneFewer}
 
 It lacks the backups since ${p.late ? when(p.late, now) : "a while"}. ${oneFewer}
   Dort fehlen die Backups seit ${p.late ? when(p.late, now) : "einer Weile"}. ${oneFewer}
@@ -245,7 +245,7 @@ ${failed.length} copies failed
   ${failed.length} Kopien haben nicht geklappt
 
 In ${n} places outside the cell
-  An ${n} Orten außerhalb der Plattform
+  An ${n} Speicherorten außerhalb der Plattform
 
 [rest] follows
   folgt

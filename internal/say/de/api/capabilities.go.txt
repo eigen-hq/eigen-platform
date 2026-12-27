@@ -52,7 +52,7 @@ Nobody signed in to it yet, but it is here for less than 30 days.
   1 Backup
 
 1 restore test
-  1 Probelauf
+  1 Wiederherstellungstest
 
 1 admin
   1 Admin
@@ -112,7 +112,7 @@ Nobody signed in to it yet, but it is here for less than 30 days.
   {n} Backups
 
 {#n} restore tests
-  {n} Probeläufe
+  {n} Wiederherstellungstests
 
 {#n} admins
   {n} Admins

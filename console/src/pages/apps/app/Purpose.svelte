@@ -117,7 +117,7 @@
   </div>
   <label class="ax-fl">Find a job<input type="search" bind:value={q} placeholder="tasks, invoices" autocomplete="off" /></label>
   {#if listFailed}
-    <Failure error={listFailed} doing="reading the list of jobs" onretry={() => tries++} />
+    <Failure error={listFailed} doing="loading the list of jobs" onretry={() => tries++} />
   {:else if list}
     {#each shown as g (g.id)}
       <h3 class="ax-h">{g.title}</h3>
@@ -134,7 +134,7 @@
       <p class="ax-note">No job matches.</p>
     {/each}
   {:else}
-    <p class="ax-note">Reading the list …</p>
+    <p class="ax-note">Loading the list …</p>
   {/if}
   <div class="foot">
     {#if failed}<Failure error={failed} doing="saving what {title} is for" />{/if}

@@ -37,7 +37,7 @@
 
 <Sheet title="Bring your own app" icon="tools" wide {onclose}>
   <Part of={FORM} height={220}>{#snippet children(P)}<P start={what} onnavigate={(href) => (onclose(), onnavigate(href))} />{/snippet}</Part>
-  {#if failed}<Failure error={failed} doing="reading the earlier deploys" onretry={load} />{/if}
+  {#if failed}<Failure error={failed} doing="loading the earlier deploys" onretry={load} />{/if}
   {#if earlier.length}
     <h3>Earlier tries</h3>
     {#each earlier.slice(0, 5) as d (d.name)}

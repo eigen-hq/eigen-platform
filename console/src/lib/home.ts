@@ -51,7 +51,7 @@ export const downSaid = (a: App, name: string) => (neverRan(a) ? `${name} did no
 /** An app's state for people: down and silent come from its health check. */
 export function appState(a: App): { label: string; tone: "ok" | "wait" | "bad" | "none" } {
   // Cut off for a malicious package (E-463): what else it does follows from that.
-  if (a.cutOff) return { label: "Cut off", tone: "bad" };
+  if (a.cutOff) return { label: "Disconnected", tone: "bad" };
   if (isDown(a)) return { label: neverRan(a) ? "Did not start" : "Down", tone: "bad" };
   if (waitsForCert(a) && a.phase !== "Removing") return { label: "Waits for certificate", tone: "wait" };
   if (startsAgain(a)) return { label: "Starting again", tone: "wait" };
@@ -82,7 +82,7 @@ export function hero(apps: App[], changes: Change[], title: (app: string) => str
   const cut = apps.filter((a) => a.cutOff);
   if (cut.length)
     return {
-      lines: [cut.length === 1 ? `${name(cut)} is cut off from the network.` : `${cut.length} apps are cut off from the network.`, `${cut.length === 1 ? "It brought" : "They brought"} a malicious package: see what to change.`],
+      lines: [cut.length === 1 ? `${name(cut)} is disconnected from the network.` : `${cut.length} apps are disconnected from the network.`, `${cut.length === 1 ? "It brought" : "They brought"} a malicious package: see what to change.`],
       mood: "you",
     };
   const down = apps.filter(isDown);

@@ -22,7 +22,7 @@ Before you start: you need an admin role. Groups are on Access, `https://console
 1. Press **New group**.
 2. Enter the **Name** as you say it in the company, such as Sales or Büro Süd. It shows like this everywhere.
 3. Pick the kind: **Department**, **Team** or **Group**. For a team, also tap its department.
-4. Press **Make the group**.
+4. Press **Create the group**.
 
 Result: the group is a new room. A team stands inside the room of its department.
 
@@ -56,7 +56,7 @@ For a department that was dissolved, a team that is no more, or a group you made
 2. Read what changes. The group stands on the left; the lines on its right say what hangs on it. **Stay in the company** is the people in it: their accounts, files and mail are not touched. Under it stands each app the group opened, and for a team each app of its department, with the people who can no longer open it (what someone gets through another group counts, so they are not named). A line with a gap in it is something that ends.
 3. Press **Remove** with the group's name to go ahead, or **Not yet**.
 
-Result: the group is gone and the page says what happened. Its place in each app is taken back first, as a change that is approved with the removal, so no app is left naming a group that does not exist. An app the group was the last of opens to the admins only until you give it to people again; it never opens to everyone by accident. Apps that use another app's tools for the group stop doing so for it, and a rule that held only for the group goes, in people's own apps too.
+Result: the group is gone and the page says what happened. Its place in each app is undone first, as a change that is approved with the removal, so no app is left naming a group that does not exist. An app the group was the last of opens to the admins only until you give it to people again; it never opens to everyone by accident. Apps that use another app's tools for the group stop doing so for it, and a rule that held only for the group goes, in people's own apps too.
 
 A department with teams waits for them: the sheet lists the teams, and a tap opens each one. Remove the teams first, then the department; their people stay in the company. The groups of the platform itself, such as the admins, stay.
 
@@ -65,7 +65,7 @@ You cannot undo it: a new group of the same name starts empty and opens nothing.
 ## Good to know
 
 - Ops does this for you too: ask it for the whole job, such as "set up Sales, Support and Finance as departments", and it does all of it, with one **Undo** (Guide: Hand over a whole job).
-- Which groups may open an app is set on the app's page (Guide: Choose who can open an app). Or do it on Access: press the app, then each room that may open it, or the hall for everyone. The bar below says who gets in and who no longer does; press **Let them in**, **Take it away** or **Save**. Press a face there to see what that person opens. Under **Single people** stand those who were given an app without a group, and that app; **Choose people** leads to the app in your hand. Apart stand the apps that are still **Closed**, until their setup is done, and those with **No sign-in**. **Export as a list** downloads all of it as a table.
+- Which groups may open an app is set on the app's page (Guide: Choose who can open an app). Or do it on Access: press the app, then each room that may open it, or the hall for everyone. The bar below says who gets in and who no longer does; press **Give access**, **Take it away** or **Save**. Press a face there to see what that person opens. Under **Single people** stand those who were given an app without a group, and that app; **Choose people** leads to the app in your hand. Apart stand the apps that are still **Closed**, until their setup is done, and those with **No sign-in**. **Export as a list** downloads all of it as a table.
 - For a department head who should decide on updates, restarts and restores of the department's apps: put them in the department group, not only a team of it, and give them the role Manager (Guide: Who may do what).
 - You can also tap groups when you invite a person (Guide: Add a person).
 

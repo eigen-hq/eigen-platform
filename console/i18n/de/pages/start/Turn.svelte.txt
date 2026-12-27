@@ -14,7 +14,7 @@ once there is room
   sobald Platz ist
 
 with a yes
-  mit einem Ja
+  nach Genehmigung
 
 Before: {turn.before.big}. With this change: {turn.after.big}, {note}.
   Vorher: {turn.before.big}. Mit dieser Änderung: {turn.after.big}, {note}.

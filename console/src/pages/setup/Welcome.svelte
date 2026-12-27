@@ -94,10 +94,10 @@
           <label>Your name<!-- svelte-ignore a11y_autofocus --><input bind:value={name} required maxlength="100" autocomplete="name" autofocus={!back} disabled={inside} /></label>
           <label>Your mail address<input type="email" bind:value={email} required maxlength="200" autocomplete="email" spellcheck="false" disabled={inside} /></label>
         </div>
-        <div class="act"><button class="b p big" disabled={busy}>{#if inside}Come in, {first}{:else if busy}Making your account …{:else}{back ? "Go on" : "Make my account"}<Icon name="arrow" size={14} />{/if}</button></div>
+        <div class="act"><button class="b p big" disabled={busy}>{#if inside}Come in, {first}{:else if busy}Making your account …{:else}{back ? "Continue" : "Create my account"}<Icon name="arrow" size={14} />{/if}</button></div>
       </form>
       <p class="note">Next you link an authenticator app on your phone and choose a password. That takes a minute.</p>
-      {#if failed}<Failure error={failed} doing="making the first account" />{/if}
+      {#if failed}<Failure error={failed} doing="creating the first account" />{/if}
     </section>
   {/if}
 </Frame>

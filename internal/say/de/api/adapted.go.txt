@@ -50,10 +50,10 @@ Goes back to the original once its change runs. The data stays.
 // {holes}: …
 // {what}: your changed copy
 {~what} is out and your changes fit. The update waits for your yes.{~holes}
-  {what} ist da, und deine Änderungen passen. Das Update wartet auf dein Ja.{holes}
+  {what} ist da, und deine Änderungen passen. Das Update wartet auf deine Genehmigung.{holes}
 
 Your changed copy is built and waits for your yes.
-  Deine geänderte Kopie ist gebaut und wartet auf dein Ja.
+  Deine geänderte Kopie ist gebaut und wartet auf deine Genehmigung.
 
 The last run was stopped.
   Der letzte Durchlauf wurde gestoppt.
@@ -277,7 +277,7 @@ It leads to the repository with your changed copy.
   Er führt zum Repository mit deiner geänderten Kopie.
 
 Copy it from its page.
-  Kopier ihn von der Seite des Repositorys.
+  Kopiere ihn von der Seite des Repositorys.
 
 looked after by {keeper}
   {keeper} kümmert sich jetzt darum
@@ -305,7 +305,7 @@ Nothing says which project this is a copy of.
   Nirgends steht, von welchem Projekt das eine Kopie ist.
 
 Enter the link of the original.
-  Trag den Link zum Original ein.
+  Trage den Link zum Original ein.
 
 The project has no version {base}
   Im Projekt gibt es keine Version {base}
@@ -323,7 +323,7 @@ It is private, or the link is wrong.
   Es ist privat, oder der Link stimmt nicht.
 
 Check the link, or give the cell read access to it first.
-  Prüf den Link, oder gib der Plattform zuerst Lesezugriff darauf.
+  Prüfe den Link, oder gib der Plattform zuerst Lesezugriff darauf.
 
 The repository does not answer
   Das Repository antwortet nicht
@@ -335,13 +335,13 @@ You cannot change it, only a copy of it.
   Ändern kannst du nur eine Kopie davon.
 
 Copy it on its page first, change that, and enter its link here.
-  Kopier es zuerst auf seiner Seite, ändere die Kopie und trag ihren Link hier ein.
+  Kopiere es zuerst auf seiner Seite, ändere die Kopie und trage ihren Link hier ein.
 
 {name} runs unchanged
   {name} läuft unverändert
 
 There are no changes of yours to take back.
-  Es gibt keine Änderungen von dir, die du zurücknehmen könntest.
+  Es gibt keine Änderungen von dir, die du rückgängig machen könntest.
 
 Wait until it is done, or stop it first.
   Warte, bis das fertig ist, oder stoppe es zuerst.

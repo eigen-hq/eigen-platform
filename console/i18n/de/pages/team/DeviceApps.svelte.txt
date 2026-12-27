@@ -20,7 +20,7 @@ looking for apps
   die Suche nach Apps
 
 Nothing goes by “{q.trim()}”. Try another word for what it should do.
-  Zu „{q.trim()}“ finde ich nichts. Versuch es mit einem anderen Wort für das, was die App können soll.
+  Zu „{q.trim()}“ finde ich nichts. Versuche es mit einem anderen Wort für das, was die App können soll.
 
 There
   Schon da

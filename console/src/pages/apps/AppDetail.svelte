@@ -53,7 +53,7 @@
 
   const asks = $derived.by(() => {
     if (!app) return "";
-    if (app.cutOff) return `What could ${t} have read before it was cut off?`;
+    if (app.cutOff) return `What could ${t} have read before it was disconnected?`;
     if (s.certWait && !s.certCalm) return `Why does ${t} get no certificate?`;
     if (startsAgain(app)) return `Why is ${t} starting again?`;
     if (!s.certCalm && !s.paused && (s.wrong.length || !isUp(app))) return `Why does ${t} fail?`;
@@ -82,7 +82,7 @@
   <div class="dwrap dtop"><a class="lk" href="/apps">All your apps ›</a></div>
 {:else if s.failed && !app}
   <Head title="I could not read {s.name}." />
-  <div class="dwrap dtop"><Failure error={s.failed} doing="reading the app {s.name}" onretry={() => s.load()} /></div>
+  <div class="dwrap dtop"><Failure error={s.failed} doing="loading the app {s.name}" onretry={() => s.load()} /></div>
 {:else if !app}
   <Waiting title="Looking at {s.name}" />
 {:else}

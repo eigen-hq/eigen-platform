@@ -5,7 +5,7 @@ Something in it does not fit its rules.
   Etwas davon passt nicht zu seinen Regeln.
 
 Check what you entered.
-  Prüf, was du eingegeben hast.
+  Prüfe, was du eingegeben hast.
 
 Nobody and no group of this name is here
   Unter diesem Namen gibt es hier niemanden und keine Gruppe
@@ -29,16 +29,16 @@ Type it again instead of pasting it.
   Tipp ihn noch einmal ein, statt ihn einzufügen.
 
 Only people can do this.
-  Das können nur Menschen.
+  Das können nur Personen.
 
 People have no app password for this
-  Menschen haben dafür kein App-Passwort
+  Personen haben dafür kein App-Passwort
 
 They sign in with their own password and a code from their phone.
   Sie melden sich mit ihrem eigenen Passwort und einem Code vom Handy an.
 
 Make an account for the program instead.
-  Leg stattdessen ein Konto für das Programm an.
+  Erstelle stattdessen ein Konto für das Programm.
 
 This password is too short
   Dieses Passwort ist zu kurz
@@ -122,13 +122,13 @@ Small letters, digits, dots, dashes and underscores, 3 to 63 of them.
   {username} wurde entfernt und wird am {removeAfter} gelöscht
 
 Until then the name stays theirs, so they can be restored.
-  Bis dahin bleibt der Name belegt, damit du die Person zurückholen kannst.
+  Bis dahin bleibt der Name belegt, damit du die Person wiederherstellen kannst.
 
 Restore them
-  Hol die Person zurück
+  Stelle die Person wieder her
 
 Delete them now to use the name again
-  Lösch die Person jetzt, dann ist der Name wieder frei
+  Lösche die Person jetzt, dann ist der Name wieder frei
 
 // {uninvited}: the cell sends no mail yet | …
 No invitation went out: {~uninvited}.
@@ -144,7 +144,7 @@ A new person of the name would get the app it starts.
   Eine neue Person mit diesem Namen bekäme die App, die dabei entsteht.
 
 Cancel the deploy, or add the person again once it has ended
-  Brich die Installation ab, oder füg die Person danach noch einmal hinzu
+  Brich die Installation ab, oder füge die Person danach erneut hinzu
 
 Pick another username
   Wähle einen anderen Anmeldenamen
@@ -169,7 +169,7 @@ waits for change {~before} to end first
   wartet noch auf das Ende der Änderung {before}
 
 Add the person again once that removal has ended
-  Füg die Person noch einmal hinzu, sobald die App entfernt ist
+  Füge die Person erneut hinzu, sobald die App entfernt ist
 
 Nothing changed yet
   Es hat sich noch nichts geändert

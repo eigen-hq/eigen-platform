@@ -25,7 +25,7 @@ Set up ${plan.title}?
 What could do this: ${r.title}?
   Was passt dafür: ${r.title}?
 
-Let them in
+Give access
   Zugriff geben
 
 Share it
@@ -52,7 +52,7 @@ Waits for ${asks ? personName(asks.username) : "an answer"}
 [label] Ready
   Bereit
 
-Taken back
+Withdrawn
   Zurückgezogen
 
 ${r.same.map((s) => s.title).join(", ")} ${r.same.length === 1 ? "does" : "do"} this already

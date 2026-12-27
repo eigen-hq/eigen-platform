@@ -17,7 +17,7 @@ Busy most of the day
   Den größten Teil des Tages gut ausgelastet
 
 Close to its limit most of the day
-  Den größten Teil des Tages nah an der Grenze
+  Den größten Teil des Tages nah am Limit
 
 No machine reports yet.
   Noch meldet sich kein Server.
@@ -83,7 +83,7 @@ All ${nodes.length} machines run calmly.
   Bereit
 
 It is the whole cell: if it is lost, a new one brings every app back from the backups.
-  Auf ihm läuft alles. Geht er verloren, holt ein neuer jede App aus den Backups zurück.
+  Auf ihm läuft alles. Geht er verloren, stellt ein neuer jede App aus den Backups wieder her.
 
 It runs the cell itself: while it is away, apps keep running but nothing new starts.
   Auf ihm läuft die Plattform selbst. Ist er weg, laufen die Apps weiter, aber es startet nichts Neues.

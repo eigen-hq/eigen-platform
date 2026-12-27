@@ -2,7 +2,7 @@ All right, not now.
   Alles klar, jetzt nicht.
 
 undo
-  das Zurücknehmen
+  das Rückgängigmachen
 
 I am on it …
   Ich bin dran …

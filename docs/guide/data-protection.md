@@ -51,7 +51,7 @@ A mail to the wrong address, a lost stick, a folder everyone could open: if peop
 
 If you noticed something, open your settings, `https://console.{{domain}}/me`, and say it under **When something went wrong** in one sentence. Or tell your assistant: "I sent the wage list to the wrong address." Say it even if you are not sure. Your admins hear of it at once. A lost computer you report under Devices (Guide: Look after everyone's computers); that opens the case too.
 
-For admins: the cell opens a case by itself when it cut off an app after an attack and when a computer is reported lost. You get a mail, and once more when less than a day is left.
+For admins: the cell opens a case by itself when it disconnected an app after an attack and when a computer is reported lost. You get a mail, and once more when less than a day is left.
 
 1. Open Data protection, `https://console.{{domain}}/privacy`, and there the case. It shows how much time is left and the one thing to do now.
 2. Answer the questions, or press **Find it out for me**.
@@ -119,7 +119,7 @@ When you are an admin and open the conversation of someone else, they see that y
 
 - "Your data is not together yet": a part of the platform did not answer, so nothing was made rather than a file with a hole. Try again in a minute; if it stays, ask the agent.
 - "takes this themselves": the person can still sign in. Tell them where it is.
-- "Something in this conversation still waits for a yes": say yes or no to that first, then delete the conversation.
+- "Something in this conversation still waits for approval": say yes or no to that first, then delete the conversation.
 - "What came of this conversation is not done yet" or "The platform still works with this conversation": try again once that is done, mostly in a few minutes.
 - "This conversation is not there any more": somebody deleted it, or its year was over.
 
@@ -136,5 +136,5 @@ When you are an admin and open the conversation of someone else, they see that y
 - Three years because a claim lapses three years after the end of the year it arose in (in Germany §§ 195 and 199 of the BGB). An auditor's proof reaches back as far (Guide: Hand proof to an auditor); its zip stays wherever you keep it.
 - Also kept, with little or nothing about people: promises of the agents 7 days after they are settled, forgotten notes 30 days, what somebody changed in the identity's own admin console 120 days, addresses kept out for an attack 30 days, what the malware sensor saw an app do 90 days, the names of outside addresses the apps looked up 35 days, and measurements of apps and machines 30 days. Which machines joined and left stays.
 - A cell on which somebody set another time for the sign-in service's own records keeps to that.
-- After the cell was brought back from a backup, people and conversations deleted since that backup are there again: delete them once more.
+- After the cell was restored from a backup, people and conversations deleted since that backup are there again: delete them once more.
 - Answers sent on to an app that collects the agents' traces, such as Langfuse, stay there until you delete them in that app (Guide: Look into and score the AI's answers).

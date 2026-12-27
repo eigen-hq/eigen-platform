@@ -5,7 +5,7 @@ This file is too large
   Höchstens {x} MB sind möglich, bei einem Archiv {x2} MB.
 
 Send a smaller one, or a part of it.
-  Schick eine kleinere oder nur einen Teil davon.
+  Schicke eine kleinere oder nur einen Teil davon.
 
 The connection may have broken off.
   Vielleicht ist die Verbindung abgebrochen.
@@ -23,7 +23,7 @@ I read pictures (PNG, JPEG, GIF, WebP), PDFs and plain text, and I take an app a
   Ich lese Bilder (PNG, JPEG, GIF, WebP), PDFs und reinen Text. Eine App nehme ich als .zip oder .tar.gz.
 
 Save it as one of these and send it again.
-  Speichere sie in einem dieser Formate und schick sie noch einmal.
+  Speichere sie in einem dieser Formate und schicke sie erneut.
 
 This text is too long
   Dieser Text ist zu lang
@@ -32,7 +32,7 @@ The agent reads all of it, and {#x} KB is the most.
   Der Agent liest ihn ganz, und mehr als {x} KB gehen nicht.
 
 Send only the part that matters.
-  Schick nur den Teil, auf den es ankommt.
+  Schicke nur den Teil, auf den es ankommt.
 
 There is no room for more files
   Für weitere Dateien ist kein Platz
@@ -41,7 +41,7 @@ There is no room for more files
   {err|the files sent to agents take all the room they have=Die Dateien für die Agenten belegen schon den ganzen Platz dafür|{err}} ({x} MB). Dateien verschwinden von selbst: nach 30 Tagen, oder nach einem Tag, wenn niemand sie benutzt.
 
 Try a smaller file, or try again tomorrow.
-  Nimm eine kleinere Datei oder versuch es morgen noch einmal.
+  Nimm eine kleinere Datei oder versuche es morgen erneut.
 
 That is one file too many
   Das ist eine Datei zu viel
@@ -50,7 +50,7 @@ A message takes {#maxFiles} at most.
   In eine Nachricht passen höchstens {maxFiles}.
 
 Send the rest in a second message.
-  Schick den Rest in einer zweiten Nachricht.
+  Schicke den Rest in einer zweiten Nachricht.
 
 It holds {#maxTaskFiles} files and {#x} MB at most.
   Es fasst höchstens {maxTaskFiles} Dateien und {x} MB.

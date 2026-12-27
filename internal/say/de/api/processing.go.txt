@@ -26,7 +26,7 @@ Staff, customers and partners who appear in the files
   Mitarbeiter, Kunden und Partner, die in den Dateien vorkommen
 
 Files, and whatever stands in them about people
-  Dateien und was darin über Menschen steht
+  Dateien und was darin über Personen steht
 
 Staff and the partners who work along
   Mitarbeiter und Partner, die mitarbeiten
@@ -68,7 +68,7 @@ Everything on the cell lies on their disks
   Alles auf der Plattform liegt auf ihren Festplatten
 
 What people and apps write to the AI, and what it reads to answer
-  Was Menschen und Apps der KI schreiben und was sie für die Antwort liest
+  Was Personen und Apps der KI schreiben und was sie für die Antwort liest
 
 Until somebody deletes it in the app
   Bis es jemand in der App löscht
@@ -92,7 +92,7 @@ Conversations with the agents
   Gespräche mit den Agenten
 
 So people get help with their IT
-  Damit Menschen Hilfe bei ihrer IT bekommen
+  Damit Personen Hilfe bei ihrer IT bekommen
 
 What was asked and answered, files, and what an agent noted about a person
   Was gefragt und geantwortet wurde, Dateien und was sich ein Agent über jemanden gemerkt hat
@@ -119,7 +119,7 @@ Staff and everyone they write with
   Mitarbeiter und alle, mit denen sie schreiben
 
 So people and apps can write to others
-  Damit Menschen und Apps anderen schreiben können
+  Damit Personen und Apps anderen schreiben können
 
 Mail addresses and mails
   Mailadressen und Mails
@@ -223,7 +223,7 @@ Record of processing
   Verzeichnis der Verarbeitungen
 
 What the company does with people's data on its platform, who gets it, how long it stays and how it is protected (GDPR, Art. 30). The platform wrote it from what runs there.
-  Was die Firma auf ihrer Plattform mit den Daten von Menschen macht, wer sie bekommt, wie lange sie bleiben und wie sie geschützt sind (DSGVO, Art. 30). Die Plattform hat es aus dem geschrieben, was dort läuft.
+  Was die Firma auf ihrer Plattform mit den Daten von Personen macht, wer sie bekommt, wie lange sie bleiben und wie sie geschützt sind (DSGVO, Art. 30). Die Plattform hat es aus dem geschrieben, was dort läuft.
 
 Not complete yet. These questions are open:
   Noch nicht vollständig. Diese Fragen sind offen:

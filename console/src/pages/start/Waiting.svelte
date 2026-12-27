@@ -85,8 +85,8 @@
         <span class="tr">
           {#if s?.later}<button class="b" disabled={busy === c.name} onclick={() => back(c)}>Undo</button>
           {:else if !s}
-            <button class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Yes</button>
-            <button class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>No</button>
+            <button class="b p" disabled={busy === c.name} onclick={() => decide(c, true)}>Approve</button>
+            <button class="b" disabled={busy === c.name} onclick={() => decide(c, false)}>Decline</button>
             <button class="b q" disabled={busy === c.name} onclick={() => later(c)}>Later</button>
           {/if}
         </span>

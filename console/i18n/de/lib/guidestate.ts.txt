@@ -14,10 +14,10 @@ It shows here as soon as one signs in.
   Sobald sich einer anmeldet, erscheint er hier.
 
 Backups go to the storage you set up
-  Backups gehen an den Ort, den du eingerichtet hast
+  Backups gehen an den Speicherort, den du eingerichtet hast
 
 No backup target yet: no app is backed up
-  Noch kein Ort für Backups, also ist keine App gesichert
+  Noch kein Speicherort für Backups, also ist keine App gesichert
 
 Set one up first.
   Richte zuerst einen ein.

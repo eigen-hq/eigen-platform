@@ -1,5 +1,5 @@
 approved, starts in a moment
-  freigegeben, startet gleich
+  genehmigt, startet gleich
 
 This change is not there
   Diese Änderung gibt es nicht

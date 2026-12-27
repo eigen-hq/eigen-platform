@@ -7,11 +7,11 @@ deploying ${title} again
 asking Ops
   die Frage an Ops
 
-${title} is cut off from the network because it brings ${list}, known as malicious. Which version of it comes without, and how do I get there?
-  ${title} ist vom Netz abgeschnitten, wegen ${list}. Welche Version kommt ohne ${open.length === 1 ? "dieses schädliche Paket" : "diese schädlichen Pakete"} aus, und wie komme ich dahin?
+${title} is disconnected from the network because it brings ${list}, known as malicious. Which version of it comes without, and how do I get there?
+  ${title} ist vom Netz getrennt, wegen ${list}. Welche Version kommt ohne ${open.length === 1 ? "dieses schädliche Paket" : "diese schädlichen Pakete"} aus, und wie komme ich dahin?
 
-Cut off from the network
-  Vom Netz abgeschnitten
+Disconnected from the network
+  Vom Netz getrennt
 
 It {sensed.text.short}
   Die App {sensed.text.short}
@@ -20,7 +20,7 @@ It is on its way back to the network.
   Sie ist auf dem Weg zurück ins Netz.
 
 The sensor saw it ${ago(sensed.lastAt)}, and the platform cut ${title} off at once${backed ? ", then took a backup" : ""}.
-  Der Wächter hat das ${ago(sensed.lastAt)} gesehen, und die Plattform hat ${title} sofort vom Netz getrennt${backed ? " und dann ein Backup gemacht" : ""}.
+  Die Überwachung hat das ${ago(sensed.lastAt)} gesehen, und die Plattform hat ${title} sofort vom Netz getrennt${backed ? " und dann ein Backup gemacht" : ""}.
 
 What Ops makes of it
   Wie Ops das einschätzt
@@ -28,11 +28,11 @@ What Ops makes of it
 See what it did and decide
   Ansehen und entscheiden
 
-The guide: an app the sensor cut off
-  Anleitung: eine App, die der Wächter vom Netz getrennt hat
+The guide: an app the sensor disconnected
+  Anleitung: eine App, die die Überwachung vom Netz getrennt hat
 
 The sensor saw it do something no app does for its work
-  Der Wächter hat etwas gesehen, das keine App für ihre Arbeit tut
+  Die Überwachung hat etwas gesehen, das keine App für ihre Arbeit tut
 
 Reading what it was …
   Ich sehe nach, was es war …
@@ -43,11 +43,11 @@ It brings ${badPackages(open.length)}
 The malicious package is gone
   Das schädliche Paket ist weg
 
-The nightly check found it{said(check?.at)}{backed ? ", and a backup was taken right after the cut" : ""}. {check?.exposed?.length ? "Three" : "Two"} steps bring {title} back.
+The nightly check found it{said(check?.at)}{backed ? ", and a backup was taken right after the cut" : ""}. {check?.exposed?.length ? "Three" : "Two"} steps restore {title}.
   Die nächtliche Prüfung hat es gefunden{check?.at ? ` (${ago(check.at)})` : ""}{backed ? ", gleich danach gab es ein Backup" : ""}. {check?.exposed?.length ? "Drei" : "Zwei"} Schritte bringen {title} zurück.
 
 Checked again{said(check?.at)}: no known malicious package. The platform puts it back by itself within minutes, and no password needs to change.
-  Noch einmal geprüft{said(check?.at)}: kein bekanntes schädliches Paket. In ein paar Minuten ist die App von selbst wieder am Netz, und kein Passwort muss sich ändern.
+  Erneut geprüft{said(check?.at)}: kein bekanntes schädliches Paket. In ein paar Minuten ist die App von selbst wieder am Netz, und kein Passwort muss sich ändern.
 
 What {title} runs now was checked{said(check?.at)} and brings no known malicious package. It stays off the network until an admin puts it back.
   Der jetzige Stand von {title} ist geprüft{check?.at ? ` (${ago(check.at)})` : ""} und enthält kein bekanntes schädliches Paket. Ans Netz kommt die App erst, wenn ein Admin sie wieder verbindet.
@@ -77,7 +77,7 @@ Change what it could read
   Ändern, was sie lesen konnte
 
 It may have sent these away before the cut. Start with the first.
-  Vielleicht hat sie das vorher noch nach draußen geschickt. Fang oben an.
+  Vielleicht hat sie das vorher noch nach außen geschickt. Fang oben an.
 
 Enter the new one ›
   Neuen eintragen ›
@@ -110,7 +110,7 @@ Why is {one ? findName(open[0]!) : `each of ${andList(open.map(findName))}`} saf
   Warum {one ? `ist ${findName(open[0]!)}` : `sind ${andList(open.map(findName))}`} unbedenklich?
 
 If you are wrong, it runs in the cell with all the app can read. Your name and this reason stay in the record. Agents and assistants cannot decide this.
-  Liegst du falsch, läuft das Paket hier weiter und kommt an alles, was die App lesen kann. Dein Name und dieser Grund stehen dann im Protokoll. Agenten und Assistenten können das nicht entscheiden.
+  Liegst du falsch, läuft das Paket hier weiter und kommt an alles, was die App lesen kann. Dein Name und dieser Grund stehen dann im Aktivitätsprotokoll. Agenten und Assistenten können das nicht entscheiden.
 
 Put it back with it
   Trotzdem verbinden

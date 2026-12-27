@@ -20,10 +20,10 @@ Mail from outside waits meanwhile, so none is lost.
   Mails von außen warten so lange, keine geht verloren.
 
 Your export from {@utc} is complete. Export again right before you go on: what people changed since is not in it.
-  Dein Export vom {utc} ist vollständig. Exportiere noch einmal, direkt bevor du weitermachst: Was seitdem geändert wurde, ist nicht drin.
+  Dein Export vom {utc} ist vollständig. Exportiere erneut, direkt bevor du weitermachst: Was seitdem geändert wurde, ist nicht drin.
 
 Mail from outside waits at its senders since {@utc}; they try again for a few days. If you stay after all, take mail again.
-  Mails von außen warten seit dem {utc} beim Absender. Er versucht es noch ein paar Tage lang. Bleibst du doch hier, klick auf „Mails wieder annehmen“.
+  Mails von außen warten seit dem {utc} beim Absender. Er versucht es noch ein paar Tage lang. Bleibst du doch hier, klicke auf „Mails wieder annehmen“.
 
 It deletes the cell with all its data here, on the machines that joined too, and proves it. Your backups and exports stay.
   Der Befehl löscht hier die Plattform mit allen Daten, auch auf den später hinzugefügten Servern, und weist es nach. Deine Backups und Exporte bleiben.
@@ -50,7 +50,7 @@ Point your mail elsewhere
   Mails zum neuen Anbieter leiten
 
 Set the MX record of {mail} to your new mail provider within a day or two, so that waiting mail arrives there. Then bring the mailboxes there from the export's mail folder.
-  Stell den MX-Eintrag von {mail} innerhalb von ein, zwei Tagen auf deinen neuen Mailanbieter um, damit wartende Mails dort ankommen. Bring danach die Postfächer dorthin, sie liegen im Export im Ordner mail.
+  Stelle den MX-Eintrag von {mail} innerhalb von ein, zwei Tagen auf deinen neuen Mailanbieter um, damit wartende Mails dort ankommen. Bring danach die Postfächer dorthin, sie liegen im Export im Ordner mail.
 
 Remove the cell from your servers
   Die Plattform von deinen Servern entfernen
@@ -78,19 +78,19 @@ Point {domain} at the new server
   {domain} auf den neuen Server umstellen
 
 At your DNS provider, set *.{domain} to the new server's address (A, and AAAA if it has one). From then on this console is away.
-  Setz bei deinem DNS-Anbieter *.{domain} auf die Adresse des neuen Servers (A, dazu AAAA, wenn er eine IPv6-Adresse hat). Ab dann ist diese Console nicht mehr erreichbar.
+  Setze bei deinem DNS-Anbieter *.{domain} auf die Adresse des neuen Servers (A, dazu AAAA, wenn er eine IPv6-Adresse hat). Ab dann ist diese Console nicht mehr erreichbar.
 
 Install the cell on the new server
   Die Plattform auf dem neuen Server installieren
 
 As root on the new server. Then set the same backup target in its console, under Backups. Your host can do both for you.
-  Führe den Befehl als root auf dem neuen Server aus. Stell danach in der neuen Console unter „Backups“ dasselbe Ziel ein. Dein Hosting kann beides für dich machen.
+  Führe den Befehl als root auf dem neuen Server aus. Stelle danach in der neuen Console unter „Backups“ dasselbe Ziel ein. Dein Hosting kann beides für dich machen.
 
 Give the new server this cell's name
   Dem neuen Server den Namen dieser Plattform geben
 
 Download names.env here and put it on the new server before you install there, or give it to your host. The install takes the name over: from then on it leads to the new server, this one leaves it alone, and this console is away.
-  Lade hier names.env herunter und leg die Datei auf den neuen Server, bevor du dort installierst, oder gib sie deinem Hosting. Die Installation übernimmt den Namen: Er führt dann zum neuen Server, dieser hier lässt ihn in Ruhe, und diese Console ist nicht mehr erreichbar.
+  Lade hier names.env herunter und lege die Datei auf den neuen Server, bevor du dort installierst, oder gib sie deinem Hosting. Die Installation übernimmt den Namen: Er führt dann zum neuen Server, dieser hier lässt ihn in Ruhe, und diese Console ist nicht mehr erreichbar.
 
 Get the new server ready
   Den neuen Server vorbereiten
@@ -102,7 +102,7 @@ Bring everything in
   Alles in die neue Plattform holen
 
 In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites.
-  Öffne in der neuen Console „Backups“ und dort „Plattform hierher holen“, wähle deinen Export und klick auf „Alles hierher holen“. Klick danach auf „Einladungen senden“.
+  Öffne in der neuen Console „Backups“ und dort „Plattform hierher holen“, wähle deinen Export und klicke auf „Alles hierher holen“. Klick danach auf „Einladungen senden“.
 
 Apps, sign-in and this console are away for about {@x}.
   Die Apps, die Anmeldung und diese Console sind etwa {x} lang nicht erreichbar.
@@ -130,7 +130,7 @@ Some senders wait only a day for an answer: point {domain} at the new server wit
   Manche Absender warten nur einen Tag: Stelle {domain} spätestens einen Tag nach dem letzten Export auf den neuen Server um.
 
 The newest export holds no complete copy of {failed}: export again once they work.
-  Im neuesten Export fehlt eine vollständige Kopie von {failed}: Exportiere noch einmal, sobald dort alles wieder läuft.
+  Im neuesten Export fehlt eine vollständige Kopie von {failed}: Exportiere erneut, sobald dort alles wieder läuft.
 
 There is no name to take along
   Hier gibt es keinen Namen zum Mitnehmen
@@ -139,4 +139,4 @@ There is no name to take along
   {domain} ist die eigene Domain deiner Firma.
 
 Point its DNS record at the new server.
-  Stell ihren DNS-Eintrag auf den neuen Server um.
+  Stelle ihren DNS-Eintrag auf den neuen Server um.

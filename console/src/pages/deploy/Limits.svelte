@@ -25,7 +25,7 @@
     </p>
     <h3>What it cannot see</h3>
     <Row icon="warn" title="New malicious code" note="Nobody has reported it yet." />
-    <Row icon="sec" title="Ordinary security holes" note="They never stop an app." />
+    <Row icon="sec" title="Ordinary security vulnerabilities" note="They never stop an app." />
     <Row icon="apps" title="PHP and system packages in an image" note="The list covers npm, PyPI, RubyGems, crates.io, NuGet, Go and Maven." />
     {#each check?.unread ?? [] as u, i (i)}<Row icon="files" title="{u.what}: not read" note={u.why} />{/each}
   </Sheet>

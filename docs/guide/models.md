@@ -26,7 +26,7 @@ The first setup of a cell shows the same steps, with a button to each page. Past
 
 ## Add a provider
 
-1. Open AI, `https://console.{{domain}}/ai`, under **Which brain works for what** press **Change ›**, then **Add a provider**. In a new cell without any model, press **Connect a provider** there instead.
+1. Open AI, `https://console.{{domain}}/ai`, under **Models by task** press **Change ›**, then **Add a provider**. In a new cell without any model, press **Connect a provider** there instead.
 2. Under **Where do the answers come from?**, tap one: Anthropic, another service that speaks the OpenAI API (also on your own hardware), or an open model in your cell (see Guide: Run open models in the cell).
 3. For another service, enter its **Address**, for example `https://api.openai.com/v1`. For Anthropic it can stay empty.
 4. Check the **Name**: it fills itself from the address, short and lowercase, such as `anthropic`. It is the start of its models' names: `anthropic/claude-opus-5-5`.
@@ -40,7 +40,7 @@ Result: the provider shows in the list, with its logo and its place in the order
 
 Every provider can have two models. The usual one does the work of the agents: finding a cause, changing something, answering you. The fast one is for work that needs little thought, such as a title or sorting mail, at a fraction of the price.
 
-- A provider without a fast model shows the one the cell suggests, such as `claude-haiku-5-5`: on AI, press **Change ›** under **Which brain works for what**, then **Use it**. When it would save money, AI offers it to you by itself. Without one, the usual model does the fast work too, so nothing breaks.
+- A provider without a fast model shows the one the cell suggests, such as `claude-haiku-5-5`: on AI, press **Change ›** under **Models by task**, then **Use it**. When it would save money, AI offers it to you by itself. Without one, the usual model does the fast work too, so nothing breaks.
 - The agents stay on the usual model, because they diagnose and change things. You can give a single question the fast one in the ask box, an agent in its room on Agents (Guide: Control what the agents may do), and an app under **AI** on its page.
 - Whoever asks for the fast model asks for `fast`, not for a model's name. Change the provider, and every app and agent gets the new provider's fast model without a change.
 
@@ -52,7 +52,7 @@ When an agent works with a provider outside the cell, the provider receives:
 - what the agent reads while it works, for example an app's state, a log excerpt or a note;
 - what an app that uses AI sends it.
 
-The cell adds nothing else. Passwords and keys never reach a provider: agents cannot read them. To keep everything inside the cell, choose an open model in your cell. AI shows the two sides under **What never leaves the house**. Speech input and reading aloud never reach a provider.
+The cell adds nothing else. Passwords and keys never reach a provider: agents cannot read them. To keep everything inside the cell, choose an open model in your cell. AI shows the two sides under **What never goes outside**. Speech input and reading aloud never reach a provider.
 
 ## Good to know
 
