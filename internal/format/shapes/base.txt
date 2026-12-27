@@ -129,7 +129,6 @@ NetworkPolicy/cell-build/cell-fetch-jobs name
 NetworkPolicy/cell-system/cell-api name
 NetworkPolicy/cell-system/cell-crowdsec name
 NetworkPolicy/cell-system/cell-db name
-NetworkPolicy/cell-system/cell-llm name
 NetworkPolicy/cell-system/cell-logs name
 NetworkPolicy/cell-system/cell-mcp name
 NetworkPolicy/cell-system/cell-metrics name
@@ -148,7 +147,6 @@ NetworkPolicy/cell-system/identity-db name
 NetworkPolicy/cell-system/mail name
 PersistentVolumeClaim/cell-build/cell-registry name
 PersistentVolumeClaim/cell-system/${NAMES_DNS} name
-PersistentVolumeClaim/cell-system/cell-llm name
 PersistentVolumeClaim/cell-system/cell-logs name
 PersistentVolumeClaim/cell-system/cell-mesh name
 PersistentVolumeClaim/cell-system/cell-metrics name
@@ -213,7 +211,6 @@ Service/cell-system/${NAMES_DNS} name
 Service/cell-system/backup-gateway name
 Service/cell-system/cell-api name
 Service/cell-system/cell-crowdsec name
-Service/cell-system/cell-llm name
 Service/cell-system/cell-logs name
 Service/cell-system/cell-mcp name
 Service/cell-system/cell-mesh name

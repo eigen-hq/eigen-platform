@@ -46,9 +46,11 @@ func TestOpenModel(t *testing.T) {
 		return nil
 	}
 
-	found := admin.do(t, http.MethodGet, "/v0/models/open?link="+url.QueryEscape("https://huggingface.co/Qwen/Qwen3.5-2B"), nil, http.StatusOK).([]any)
-	if file, _ := field(found[0], "file").(string); len(found) != 1 || !strings.HasSuffix(file, ".gguf") || strings.Contains(file, "/main/") {
-		t.Errorf("by the link to its page: %v", found)
+	if !inWorld { // nothing there has a public address, the only kind the API reads
+		found := admin.do(t, http.MethodGet, "/v0/models/open?link="+url.QueryEscape("https://huggingface.co/Qwen/Qwen3.5-2B"), nil, http.StatusOK).([]any)
+		if file, _ := field(found[0], "file").(string); len(found) != 1 || !strings.HasSuffix(file, ".gguf") || strings.Contains(file, "/main/") {
+			t.Errorf("by the link to its page: %v", found)
+		}
 	}
 
 	admin.do(t, http.MethodPut, "/v0/models/cell/e2e-gone", map[string]any{"file": "https://huggingface.co/acme/none/resolve/main/none.gguf", "memory": "1Gi", "storage": "1Gi"}, http.StatusOK)

@@ -90,6 +90,7 @@ listMCPTools name
 listMailSenders name
 listMyApps name
 listNodes name
+listOpenModels name
 listPlaces name
 listPods name
 listRemoteAgents name
