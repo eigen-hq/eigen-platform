@@ -3,7 +3,7 @@
 // so moving a page is one line here.
 import type { IconName } from "@cell/ui/icons";
 import type { Caller } from "../lib/api/client";
-import { route } from "../lib/route";
+import { route } from "../lib/route.ts";
 
 export type Role = Caller["role"];
 export type Place = {
@@ -17,15 +17,19 @@ export type Place = {
   /** A word people may search for. */
   words?: string;
 };
-/** An area of the sidebar: its tabs are its views. */
+/** An area of the sidebar: its tabs are its views, for whom the area is unless one says so itself. */
 export type Area = Place & { tabs: Place[] };
 
 const runs: Role[] = ["admin", "manager", "auditor", "viewer"];
 const oversees: Role[] = ["admin", "auditor"];
 const admin: Role[] = ["admin"];
 
-/** The areas, in the sidebar's order, under their group labels. */
-export const AREAS: (Area | string)[] = [
+// Pages everyone has, a person without a role too.
+const personal = ["/guide", "/assistant", "/own", "/devices", "/me"];
+// A section that belongs to a tab and is for fewer people than it.
+const fewer: Record<string, Role[]> = { "/jobs": admin };
+
+const areas: (Area | string)[] = [
   "You manage",
   {
     href: "/apps",
@@ -102,6 +106,9 @@ export const AREAS: (Area | string)[] = [
   },
 ];
 
+/** The areas, in the sidebar's order, under their group labels. */
+export const AREAS: (Area | string)[] = areas.map((a) => (typeof a === "string" ? a : { ...a, tabs: a.tabs.map((t) => ({ ...t, for: t.for ?? (personal.includes(t.href) ? undefined : a.for) })) }));
+
 /** The tabs over Start. */
 export const START_TABS: Place[] = [
   { href: "/", label: "Overview", icon: "home" },
@@ -116,17 +123,18 @@ export const SETTINGS: Place = { href: "/me", label: "Settings", icon: "set", wo
 /** The way here from Microsoft 365 or Google Workspace (E-960): done once, so it takes no place in the side bar. */
 export const MOVE: Place = { href: "/move", label: "Bring your company here", icon: "login", for: admin, words: "move microsoft 365 google workspace outlook exchange gmail onedrive sharepoint drive teams migrate migration import switch from" };
 
-const personal = ["/guide", "/assistant", "/own", "/devices", "/me"];
 export const visible = (p: Place, role: Role) => (p.for ?? (personal.includes(p.href) ? [...runs, "none"] : runs)).includes(role);
 
 /** Who has a conversation of their own with the agents (E-892): everyone but the support an admin let in. */
 export const asks = (role: Role) => role === "none" || runs.includes(role);
 
-/** Whether the console has the page at href for someone of role: a way that ends at a closed door is none. */
+/** Whether the console has the page at href for someone of role: the router asks it, and a way that ends at a closed door is none. */
 export const opens = (href: string, role: Role) => {
   const p = placeOf(href);
-  return !!p && visible(p, role);
+  return !!p && (whose(href)?.includes(role) ?? visible(p, role));
 };
+/** Whose page it is, where it is not everybody's who runs something here. */
+export const whose = (href: string) => fewer[route(href).section] ?? placeOf(href)?.for;
 
 /** The area a path lies in, with the tabs the role sees. */
 export function areaOf(path: string, role: Role): Area | undefined {

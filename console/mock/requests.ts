@@ -13,7 +13,7 @@ const room = { fits: true, says: "It fits: 512 MB of memory of 9.2 GB free, 2 GB
 const everyone: Choice = { id: "everyone", says: "Everyone in the company", recommended: false };
 
 // What people call an app, with the product beside it.
-const called = (a: { title: string; name?: string; usedFor?: string }) => (a.usedFor && a.usedFor !== a.title ? `${a.usedFor} (${a.title || a.name})` : a.title || a.name || "");
+const called = (a: { title?: string; name?: string; usedFor?: string }) => (a.usedFor && a.usedFor !== a.title ? `${a.usedFor} (${a.title || a.name})` : a.title || a.name || "");
 
 // What a yes with an app of the catalog does.
 function install(c: Cell, name: string, access: Choice[]): Plan {

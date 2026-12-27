@@ -16045,7 +16045,7 @@ components:
       required: [answer, label, operation]
       description: "An answer to an item: one call of this API."
       properties:
-        answer: {type: string, enum: ["yes", "no", reply, task, always, done, declined, harmless, malicious, delete, release, lock, "off", day, do], description: "What the answer says. do is one of an app's own answers: its label says what it does, and the first is what the app recommends."}
+        answer: {type: string, enum: ["yes", "no", reply, task, always, done, declined, harmless, malicious, delete, release, lock, "off", close, day, do], description: "What the answer says. do is one of an app's own answers: its label says what it does, and the first is what the app recommends."}
         label: {type: string, description: "The answer in a word or two, for a button."}
         operation: {type: string}
         params: {type: object, additionalProperties: {type: string}}

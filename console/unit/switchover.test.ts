@@ -11,14 +11,14 @@ const person = (over: Partial<Person> = {}) => ({ address: "jana@example.com", n
 
 test("a page proposes the move only where one can begin", () => {
   assert.equal(moveOffer(undefined), undefined);
-  assert.equal(moveOffer({ mail: true, move: null }), undefined);
-  assert.equal(moveOffer({ mail: true, move: move(), found: "google" }), undefined);
-  assert.equal(moveOffer({ mail: true, move: null, found: "google" })?.say, "I can bring your company here from Google Workspace.");
+  assert.equal(moveOffer({ mail: true, page: "", move: null }), undefined);
+  assert.equal(moveOffer({ mail: true, page: "", move: move(), found: "google" }), undefined);
+  assert.equal(moveOffer({ mail: true, page: "", move: null, found: "google" })?.say, "I can bring your company here from Google Workspace.");
   assert.deepEqual([movable("Microsoft 365"), movable("Google"), movable("IONOS"), movable()], [true, true, false, false]);
 });
 
 test("Start names the move only while it waits for a person", () => {
-  const on = (m: Move, admin = true) => waits({ apps: [], changes: [], switchover: { mail: true, move: m } }, admin).map((w) => w.question);
+  const on = (m: Move, admin = true) => waits({ apps: [], changes: [], switchover: { mail: true, page: "", move: m } }, admin).map((w) => w.question);
   assert.deepEqual(on(move()), []);
   const ready = move({ here: "2026-12-23T08:00:00Z", says: "Everything is here", next: { text: "Switch.", operation: "switchOver" } });
   assert.deepEqual(on(ready), ["Everything is here"]);

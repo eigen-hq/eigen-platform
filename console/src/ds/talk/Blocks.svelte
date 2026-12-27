@@ -10,7 +10,7 @@
   import { cards, isEvidence, type Block } from "../../lib/answerblocks";
   import { signedIn } from "../../lib/api/client";
   import { route } from "../../lib/route";
-  import { AREAS, START_TABS, visible, type Place } from "../../shell/nav";
+  import { AREAS, opens, START_TABS, visible, type Place } from "../../shell/nav";
   import Icon from "@cell/ui/Icon.svelte";
   import Access from "./blocks/Access.svelte";
   import Address from "./blocks/Address.svelte";
@@ -61,7 +61,7 @@
   const shown = $derived(
     cards(blocks, at).filter((c) => {
       const p = placeOf(c.page);
-      return !c.page || !p || visible(p, role);
+      return !c.page || !p || opens(c.page, role);
     }),
   );
   let hidden = $state<Record<string, true>>({});

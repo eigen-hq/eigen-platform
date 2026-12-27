@@ -16,7 +16,7 @@ function software(c: Cell, text: string): S["Software"][] {
   const runs = c.apps.filter((a) => !a.owner && !a.copyOf && hit(a.name, a.title || a.name, c.purposes?.[a.name]?.capabilities ?? []));
   return [
     ...runs.map((a) => ({ state: "open" as const, name: a.name, title: a.title || a.name, url: a.url, capabilities: c.purposes?.[a.name]?.capabilities ?? [] })),
-    ...c.catalog.filter((e) => !e.perPerson && !c.apps.some((a) => a.name === e.name) && hit(e.name, e.title, e.capabilities)).map((e) => ({ state: "available" as const, name: e.name, title: e.title, description: e.description, capabilities: e.capabilities, ask: { kind: "app" as const, catalog: e.name } })),
+    ...c.catalog.filter((e) => !e.perPerson && !c.apps.some((a) => a.name === e.name) && hit(e.name, e.title, e.capabilities)).map((e) => ({ state: "available" as const, name: e.name, title: e.title, description: e.description, capabilities: e.capabilities, ask: { kind: "app" as const, for: "me" as const, catalog: e.name } })),
   ];
 }
 
