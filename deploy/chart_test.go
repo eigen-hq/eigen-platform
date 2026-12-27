@@ -27,7 +27,8 @@ func TestChartStaysInItsNamespace(t *testing.T) {
 	if err := admin.Create(ctx, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}}); err != nil {
 		t.Fatal(err)
 	}
-	for group, kinds := range map[string][]string{"cert-manager.io": {"Certificate", "Issuer"}, "helm.toolkit.fluxcd.io": {"HelmRelease"}} {
+	for group, kinds := range map[string][]string{"cert-manager.io": {"Certificate", "Issuer"}, "helm.toolkit.fluxcd.io": {"HelmRelease"},
+		"postgresql.cnpg.io": {"DatabaseRole", "Backup"}} {
 		for _, kind := range kinds {
 			anyKind(t, admin, group, "v1", kind)
 		}
@@ -167,6 +168,78 @@ func TestChartStaysInItsNamespace(t *testing.T) {
 	mine.Spec.Template.Labels["cnpg.io/cluster"] = "x"
 	if err := chart.Update(ctx, mine); !fenced(err) {
 		t.Errorf("a chart's pods leave the fence later: %v", err)
+	}
+
+	// The app's own database has its account in the namespace too. It notes on
+	// the login of a client outside that it looks after it, before it makes or
+	// drops it, and takes away what stands for a copy past its time (E-1445);
+	// nothing else, and no other account does either.
+	const cnpg = "postgresql.cnpg.io/v1"
+	database := as(ns + ":db")
+	login := other(cnpg, "DatabaseRole", map[string]any{"name": "outside_bi", "inRoles": []any{"pg_read_all_data"}})
+	past, running := other(cnpg, "Backup", nil), other(cnpg, "Backup", nil)
+	past.Object["status"], running.Object["status"] = map[string]any{"phase": "completed"}, map[string]any{"phase": "started"}
+	running.SetName("running")
+	for _, o := range []*unstructured.Unstructured{login, past, running} {
+		o.SetLabels(map[string]string{"app.kubernetes.io/managed-by": "cell-operator"})
+		if err := operator.Create(ctx, o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	changed := func(change func(*unstructured.Unstructured)) *unstructured.Unstructured {
+		o := login.DeepCopy()
+		change(o)
+		return o
+	}
+	looksAfter := changed(func(o *unstructured.Unstructured) { o.SetFinalizers([]string{"cnpg.io/deleteRole"}) })
+	if err := database.Update(ctx, looksAfter); err != nil {
+		t.Errorf("a database cannot take on a client's login: %v", err)
+	}
+	login = looksAfter.DeepCopy()
+	for what, o := range map[string]*unstructured.Unstructured{
+		"writes too": changed(func(o *unstructured.Unstructured) {
+			_ = unstructured.SetNestedSlice(o.Object, []any{"pg_write_all_data"}, "spec", "inRoles")
+		}),
+		"is nobody's any more": changed(func(o *unstructured.Unstructured) { o.SetLabels(nil) }),
+		"says something else":  changed(func(o *unstructured.Unstructured) { o.SetAnnotations(map[string]string{"x": "y"}) }),
+		"goes with something else": changed(func(o *unstructured.Unstructured) {
+			o.SetOwnerReferences([]metav1.OwnerReference{{APIVersion: "v1", Kind: "ConfigMap", Name: "x", UID: "x"}})
+		}),
+	} {
+		if err := database.Update(ctx, o, client.DryRunAll); !fenced(err) {
+			t.Errorf("a database changes a client's login, which %s: %v", what, err)
+		}
+	}
+	letsGo := changed(func(o *unstructured.Unstructured) { o.SetFinalizers(nil) })
+	for _, account := range []string{ns + ":helm-deployer", ns + ":default", "app-other:db"} {
+		if err := as(account).Update(ctx, letsGo.DeepCopy(), client.DryRunAll); !fenced(err) {
+			t.Errorf("%s lets go of a client's login: %v", account, err)
+		}
+		if err := as(account).Delete(ctx, past.DeepCopy(), client.DryRunAll); !fenced(err) {
+			t.Errorf("%s takes a copy of the database away: %v", account, err)
+		}
+	}
+	for what, o := range map[string]*unstructured.Unstructured{"a client's login": login, "a copy that is being made": running} {
+		if err := database.Delete(ctx, o.DeepCopy(), client.DryRunAll); !fenced(err) {
+			t.Errorf("a database takes %s away: %v", what, err)
+		}
+	}
+	// Everything else the platform made is as closed to it as to the chart.
+	for what, o := range made {
+		if err := database.Delete(ctx, o.DeepCopyObject().(client.Object), client.DryRunAll); !fenced(err) {
+			t.Errorf("a database takes %s away: %v", what, err)
+		}
+	}
+	renamed := past.DeepCopy()
+	renamed.SetLabels(nil)
+	if err := database.Update(ctx, renamed, client.DryRunAll); !fenced(err) {
+		t.Errorf("a database changes what stands for a finished copy: %v", err)
+	}
+	if err := database.Update(ctx, letsGo); err != nil {
+		t.Errorf("a database cannot let go of a client's login: %v", err)
+	}
+	if err := database.Delete(ctx, past); err != nil {
+		t.Errorf("a database cannot take a copy past its time away: %v", err)
 	}
 }
 

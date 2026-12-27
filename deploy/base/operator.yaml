@@ -833,6 +833,8 @@ spec:
 # - No label the platform's own network rules go by, or are left out by.
 # - No certificate of the cell's authorities, which sign every name.
 # - No release of its own: it would run without all the operator sets for one.
+# The app's database has its account there too, and two things to write on what
+# the platform made (E-1445): see database below.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -861,6 +863,19 @@ spec:
         request.operation != 'CREATE' && has(oldObject.metadata.labels) &&
         'app.kubernetes.io/managed-by' in oldObject.metadata.labels &&
         oldObject.metadata.labels['app.kubernetes.io/managed-by'] == 'cell-operator'
+    # CloudNativePG's program in the database's pod notes on a login for a client
+    # outside that it looks after it (a finalizer), before it makes or drops it, and
+    # takes away what stands for a copy that is past its time.
+    - name: database
+      expression: >-
+        request.userInfo.username == 'system:serviceaccount:' + request.namespace + ':db' &&
+        (variables.kind == 'postgresql.cnpg.io/databaseroles' ?
+        request.operation == 'UPDATE' && object.spec == oldObject.spec &&
+        object.metadata.?labels == oldObject.metadata.?labels &&
+        object.metadata.?annotations == oldObject.metadata.?annotations &&
+        object.metadata.?ownerReferences == oldObject.metadata.?ownerReferences :
+        variables.kind == 'postgresql.cnpg.io/backups' && request.operation == 'DELETE' &&
+        oldObject.?status.?phase.orValue('') == 'completed')
     # The labels of the pods it makes.
     - name: labels
       expression: >-
@@ -870,7 +885,7 @@ spec:
         variables.kind in ['/replicationcontrollers', 'apps/deployments', 'apps/statefulsets', 'apps/daemonsets', 'apps/replicasets', 'batch/jobs'] ?
         (has(object.spec.template) && has(object.spec.template.metadata) && has(object.spec.template.metadata.labels) ? object.spec.template.metadata.labels : {}) : {}
   validations:
-    - expression: "!variables.made"
+    - expression: "!variables.made || variables.database"
       message: "what the platform made in an app's namespace stays as it is"
     - expression: "!variables.writes || !(variables.kind in ['networking.k8s.io/networkpolicies', 'networking.k8s.io/ingresses'])"
       message: "a chart brings no network rule and no Ingress: the app's manifest says where it is reached and what it reaches (access, needs.outbound)"
