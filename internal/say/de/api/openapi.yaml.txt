@@ -1,6 +1,9 @@
 Makes the account of the person who holds that link: it runs the cell (cell-admins) and gets a one-time password, which the first sign-in replaces with one of their own
   Legt das Konto für die Person an, die diesen Link hat: Es verwaltet die Plattform (cell-admins) und bekommt ein Einmalpasswort, das bei der ersten Anmeldung einem eigenen weicht
 
+Gives the person who holds that link a one-time password, which the sign-in replaces with one of their own
+  Gibt der Person mit diesem Link ein Einmalpasswort, das sie bei der Anmeldung durch ein eigenes ersetzt
+
 Installs an app from the catalog, or from a manifest (an agent packaged it), which is high risk
   Installiert eine App aus dem Katalog oder nach einem Manifest, das ein Agent geschrieben hat; Letzteres gilt als hohes Risiko
 
@@ -600,6 +603,12 @@ Takes one of the caller's own phones out of their sign-in: its codes open nothin
 
 its codes sign them in no more
   mit seinen Codes klappt die Anmeldung nicht mehr
+
+Signs the caller out everywhere but where they sit
+  Meldet dich überall ab, nur nicht dort, wo du gerade sitzt
+
+Ends one of the caller's own sign-ins, such as the one on a computer they forgot to sign out of, and answers with what is left
+  Beendet eine deiner eigenen Anmeldungen, etwa an einem Computer, an dem du das Abmelden vergessen hast, und zeigt, welche noch offen sind
 
 Changes or takes away the caller's own mail address: "write to my company mailbox instead", "take my private mail out"
   Ändert oder entfernt die eigene Mailadresse: „Schreib lieber an mein Postfach in der Firma“, „Nimm meine private Adresse heraus“

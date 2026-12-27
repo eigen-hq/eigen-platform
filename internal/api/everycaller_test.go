@@ -62,7 +62,7 @@ const (
 	// open answers anybody, and says only that a code or key is not one.
 	open = "joinDevice registerAssistant reportDevice"
 	// own is what everybody who works here changes: things of their own.
-	own   = open + " callAgent createBreach createContextEntry createMyRequest setMyPreferences signOutAssistants"
+	own   = open + " callAgent createBreach createContextEntry createMyRequest endMySessions setMyPreferences signOutAssistants"
 	staff = own + " createMyData removeMyAssistant"
 	// bensOwn is what ben alone changes of the marked things.
 	bensOwn = " answerMyRequest connectContextEntries deleteContextEntry disconnectContextEntries findMyDevice forgetMyNote loseMyDevice rateAnswer rejectChange " +
@@ -76,7 +76,7 @@ var everyCaller = []struct{ name, who, reads, changes string }{
 	{"nobody", "", "", open},
 	{"a made-up token", "nonsense", "", open},
 	{"a computer's key", "devkey", "", open},
-	{"a guest", "guest:lena", "", open + " createMyData setMyPreferences"},
+	{"a guest", "guest:lena", "", open + " createMyData endMySessions setMyPreferences"},
 	{"staff without a role", "none", "hrtitle", staff},
 	{"their own assistant", "staffs-assistant", "hrtitle", own},
 	{"staff of the group HR", "colleague", "benname ctxbodyhrgroup ctxhrgroup hrtitle", staff},

@@ -413,10 +413,22 @@ func (w *World) console(ctx context.Context) error {
 		return err
 	}
 	from, to := filepath.Join(w.root, "console", "dist"), filepath.Join(w.dir, "image", "console")
-	// Its first page names every other by what is in it.
-	made, err := os.ReadFile(filepath.Join(from, "index.html"))
-	if have, old := os.ReadFile(filepath.Join(to, "index.html")); err != nil || old == nil && bytes.Equal(have, made) {
+	// The first page of each language names every other by what is in it.
+	pages, err := filepath.Glob(filepath.Join(from, "index*.html"))
+	if err != nil {
 		return err
+	}
+	same := len(pages) > 0
+	for _, p := range pages {
+		made, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		have, err := os.ReadFile(filepath.Join(to, filepath.Base(p)))
+		same = same && err == nil && bytes.Equal(have, made)
+	}
+	if same {
+		return nil
 	}
 	// The directory itself stays: it is mounted.
 	old, _ := os.ReadDir(to)

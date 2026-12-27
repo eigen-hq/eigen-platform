@@ -150,7 +150,9 @@ type session struct {
 
 // Session is one sign-in of a person that is still open: where from, since
 // when, when last used, and the login clients (apps, the console) it opened.
+// The tokens of the sign-in name its ID as sid.
 type Session struct {
+	ID       string
 	Address  string
 	Started  time.Time
 	LastSeen time.Time
@@ -159,9 +161,11 @@ type Session struct {
 	Clients []string
 }
 
-// Sessions are a person's open sign-ins with the identity, newest use first.
+// Sessions are an account's open sign-ins with the identity, newest use
+// first. It also takes a superuser's, who sees their own; a caller who looks
+// at somebody else's asks CheckPerson first.
 func (c *Client) Sessions(ctx context.Context, username string) ([]Session, error) {
-	u, err := c.person(ctx, username)
+	u, err := c.user(ctx, username)
 	if err != nil {
 		return nil, err
 	}
@@ -172,7 +176,7 @@ func (c *Client) Sessions(ctx context.Context, username string) ([]Session, erro
 	out := make([]Session, 0, len(ss))
 	for _, s := range ss {
 		cs := slices.Sorted(maps.Values(s.Clients))
-		out = append(out, Session{Address: s.IPAddress, Started: time.UnixMilli(s.Start).UTC(), LastSeen: time.UnixMilli(s.LastAccess).UTC(), Stays: s.RememberMe, Clients: cs})
+		out = append(out, Session{ID: s.ID, Address: s.IPAddress, Started: time.UnixMilli(s.Start).UTC(), LastSeen: time.UnixMilli(s.LastAccess).UTC(), Stays: s.RememberMe, Clients: cs})
 	}
 	slices.SortFunc(out, func(a, b Session) int { return b.LastSeen.Compare(a.LastSeen) })
 	return out, nil
@@ -213,6 +217,24 @@ func (c *Client) EndSessions(ctx context.Context, username string) (int, error) 
 		return 0, err
 	}
 	return len(ss), c.signOut(ctx, u.ID, false)
+}
+
+// EndSession ends one sign-in of a person, wherever it opened something
+// (E-1143): ErrNotFound for one that is over or somebody else's. Their
+// assistants stay.
+func (c *Client) EndSession(ctx context.Context, username, id string) error {
+	u, err := c.user(ctx, username)
+	if err != nil {
+		return err
+	}
+	var ss []session
+	if err := c.do(ctx, http.MethodGet, "users/"+u.ID+"/sessions", nil, &ss); err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(ss, func(s session) bool { return s.ID == id }) {
+		return fmt.Errorf("sign-in %q of %q: %w", id, username, ErrNotFound)
+	}
+	return c.deleteGone(ctx, "sessions/"+esc(id))
 }
 
 type credential struct {
@@ -388,7 +410,8 @@ type Invite struct {
 
 // InviteUser lets a person set their password, and a second factor where
 // one is required. With mail set and an address on file Keycloak mails a
-// link valid for the given time; otherwise the person gets a one-time
+// link of the platform's (invitation.go), valid for the given time and until
+// the next invite; otherwise the person gets a one-time
 // password to hand over, which the first sign-in replaces. A new invite
 // replaces the person's last password. Superusers and machine accounts get
 // none: the invite signs in as that account.
@@ -425,18 +448,26 @@ func (c *Client) InviteUser(ctx context.Context, username string, valid time.Dur
 				}
 			}
 		}
-		if err := c.signInvite(ctx, u.ID, at); err != nil {
+		expires := time.Now().Add(valid)
+		link, takeBack, err := c.newLink(ctx, u, expires)
+		if err != nil {
 			return Invite{}, err
+		}
+		if err := c.signInvite(ctx, u.ID, at, link); err != nil {
+			return Invite{}, errors.Join(err, takeBack())
 		}
 		q := url.Values{"lifespan": {fmt.Sprint(int(valid.Seconds()))}, "client_id": {home}, "redirect_uri": {at}}
 		if err := c.do(ctx, http.MethodPut, "users/"+u.ID+"/execute-actions-email?"+q.Encode(), []string{"UPDATE_PASSWORD"}, nil); err != nil {
+			return Invite{}, errors.Join(err, takeBack())
+		}
+		if err := c.forgetOneTime(ctx, u); err != nil {
 			return Invite{}, err
 		}
-		inv := Invite{Mailed: true, Expires: time.Now().Add(valid)}
+		inv := Invite{Mailed: true, Expires: expires}
 		return inv, c.noteInvite(ctx, u.ID, inv)
 	}
-	password := rand.Text()
-	if err := c.setPassword(ctx, u.ID, password, true); err != nil {
+	password, err := c.oneTime(ctx, u.ID)
+	if err != nil {
 		return Invite{}, err
 	}
 	inv := Invite{Link: at, Password: password}
@@ -480,8 +511,8 @@ func WithLetIn(ctx context.Context, apps, until string) context.Context {
 }
 
 // signInvite tells the mail of an invite whom it comes from: nobody opens
-// the link of a mail that only a domain signs.
-func (c *Client) signInvite(ctx context.Context, id, home string) error {
+// the link of a mail that only a domain signs. link is what it leads to.
+func (c *Client) signInvite(ctx context.Context, id, home, link string) error {
 	by, _ := ctx.Value(inviterKey{}).(inviter)
 	in, _ := ctx.Value(letInKey{}).(letIn)
 	name := ""
@@ -496,7 +527,7 @@ func (c *Client) signInvite(ctx context.Context, id, home string) error {
 			rep["attributes"] = attrs
 		}
 		for k, v := range map[string]string{inviterAttr: name, inviterCompanyAttr: by.company, inviterOpensAttr: in.opens, inviterUntilAttr: in.until,
-			homeAttr: strings.TrimSuffix(home, "/")} {
+			homeAttr: strings.TrimSuffix(home, "/"), inviteLinkAttr: link} {
 			delete(attrs, k)
 			if v != "" {
 				attrs[k] = []string{v}
@@ -506,7 +537,8 @@ func (c *Client) signInvite(ctx context.Context, id, home string) error {
 }
 
 // noteInvite keeps when the invite went out, until when it works and who
-// sent it, for the people list (E-563).
+// sent it, for the people list (E-563). A one-time password ends the link
+// mailed before.
 func (c *Client) noteInvite(ctx context.Context, id string, inv Invite) error {
 	by, _ := ctx.Value(inviterKey{}).(inviter)
 	return c.update(ctx, id, func(rep map[string]any) {
@@ -518,6 +550,10 @@ func (c *Client) noteInvite(ctx context.Context, id string, inv Invite) error {
 		attrs[invitedAttr] = []string{time.Now().UTC().Format(time.RFC3339)}
 		delete(attrs, inviteExpiresAttr)
 		delete(attrs, invitedByAttr)
+		delete(attrs, inviteLinkAttr)
+		if !inv.Mailed {
+			delete(attrs, inviteOpensAttr)
+		}
 		if !inv.Expires.IsZero() {
 			attrs[inviteExpiresAttr] = []string{inv.Expires.UTC().Format(time.RFC3339)}
 		}

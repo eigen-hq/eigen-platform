@@ -1,0 +1,65 @@
+reading where you are signed in
+  das Laden deiner Anmeldungen
+
+signing you out there
+  das Abmelden dort
+
+You are signed out on ${on(s)}.
+  Abgemeldet: ${on(s)}.
+
+signing you out everywhere else
+  das Abmelden überall sonst
+
+You are signed out everywhere else.
+  Du bist überall sonst abgemeldet.
+
+Windows computer
+  Windows-Computer
+
+Linux computer
+  Linux-Computer
+
+Android phone
+  Android-Handy
+
+A device I do not know
+  Ein Gerät, das ich nicht kenne
+
+the ${name(s)}
+  ${name(s)}
+
+that device
+  das unbekannte Gerät
+
+you are here now
+  hier bist du gerade
+
+last used ${ago(s.lastSeen)}
+  zuletzt ${ago(s.lastSeen)}
+
+stays signed in
+  bleibt angemeldet
+
+Where you are signed in
+  Wo du angemeldet bist
+
+Your sign-ins did not load
+  Deine Anmeldungen ließen sich nicht laden
+
+Here and in ${plural(others.length, "other place")}
+  Hier und an ${others.length === 1 ? "einem weiteren Ort" : `${others.length} weiteren Orten`}
+
+Only here
+  Nur hier
+
+One you do not know? Sign out there, then choose a new password.
+  Eine davon kennst du nicht? Melde sie ab und wähle dann ein neues Passwort.
+
+{out} An app that is open there may take a while to notice.
+  {out} Eine App, die dort offen ist, merkt es vielleicht erst später.
+
+Sign out: {name(s)}, {note(s)}
+  Abmelden: {name(s)}, {note(s)}
+
+Sign out everywhere else
+  Überall sonst abmelden

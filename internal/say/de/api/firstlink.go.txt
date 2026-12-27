@@ -19,9 +19,6 @@ Someone here has the address {email} already
 Take another address of yours.
   Nimm eine andere Adresse von dir.
 
-This link does not work any more
-  Dieser Link gilt nicht mehr
-
 Sign in, if you have an account.
   Melde dich an, wenn du schon ein Konto hast.
 
@@ -33,9 +30,6 @@ Someone made their account with it.
 
 A newer one took its place, or a part of it is missing.
   Ein neuerer hat ihn ersetzt, oder ein Teil davon fehlt.
-
-It worked for seven days.
-  Er galt sieben Tage lang.
 
 Someone runs this cell already.
   Um diese Plattform kümmert sich schon jemand.

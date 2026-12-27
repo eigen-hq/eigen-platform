@@ -203,6 +203,10 @@ endDuty
   Einen Assistenten von den Rundgängen entbinden
 endMachineBudget
   Das Budget für Server beenden
+endMySession
+  Sich auf einem eigenen Gerät abmelden
+endMySessions
+  Sich überall sonst abmelden
 endPlanned
   Die geplanten Arbeiten an {on} beenden
   Die geplanten Arbeiten an der Plattform beenden
@@ -289,6 +293,9 @@ moveOutName
 newAdminPassword
   Ein neues Admin-Passwort für {on} anlegen
   Ein neues Admin-Passwort für die Plattform anlegen
+openInvitation
+  Die Einladung von {on} öffnen
+  Die Einladung von der Plattform öffnen
 planMachine
   Arbeiten an {on} planen
   Arbeiten an der Plattform planen

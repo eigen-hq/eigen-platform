@@ -155,6 +155,10 @@ const (
 	inviterUntilAttr = "cell-inviter-until"
 	// Where they sign in and begin (homeOf).
 	homeAttr = "cell-home"
+	// What opens the link of the last invite, and the link itself while its
+	// mail is made (E-1132, invitation.go).
+	inviteOpensAttr = "cell-invite-opens"
+	inviteLinkAttr  = "cell-invite-link"
 )
 
 func (u kuser) invite() *InviteNote {
@@ -222,6 +226,9 @@ type kuser struct {
 	// NotBefore is when they were last signed out everywhere, in seconds.
 	NotBefore  int64               `json:"notBefore"`
 	Attributes map[string][]string `json:"attributes"`
+	// Required is what the next sign-in asks for first; one account's own
+	// read has it.
+	Required []string `json:"requiredActions"`
 }
 
 func (u kuser) machine() bool {
@@ -525,6 +532,9 @@ func (c *Client) UpdateUser(ctx context.Context, username string, name, email *s
 			attributes(rep, map[string]string{addressAttr: "", newAddressAttr: ""})
 		}
 	}); err != nil {
+		return User{}, err
+	}
+	if err := c.readdressed(ctx, u); err != nil {
 		return User{}, err
 	}
 	return c.one(ctx, u.ID)

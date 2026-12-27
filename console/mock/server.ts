@@ -228,6 +228,16 @@ let state: Cell | undefined;
 // When an admin first asked what changed since a backup (E-570).
 // Whose sign-ins were ended here.
 const signedOut = new Set<string>();
+const mineOver = new Set<string>();
+function mySessions(): S["MySession"][] {
+  const at = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
+  const all: S["MySession"][] = [
+    { id: "here", here: true, browser: "Firefox", system: "Linux", address: "203.0.113.24", started: at(3), lastSeen: at(0), stays: false, console: true, start: false, apps: ["nextcloud"] },
+    { id: "phone", here: false, browser: "Safari", system: "iPhone", address: "198.51.100.7", started: at(200), lastSeen: at(2), stays: true, console: false, start: true, apps: [] },
+    { id: "other", here: false, address: "192.0.2.80", started: at(30), lastSeen: at(28), stays: false, console: false, start: false, apps: ["nextcloud"] },
+  ];
+  return all.filter((s) => !mineOver.has(s.id));
+}
 const lookedAt = new Map<string, number>();
 /** Made-up files that changed in an app since a night: a few documents in a shared folder, one deleted. */
 function changedFiles(app: string): S["BackupChanges"]["files"] {
@@ -951,6 +961,12 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     if (!assistants.some((x) => x.id === d)) throw new Refused(404, `assistant "${d}": not found`);
     assistants = assistants.filter((x) => x.id !== d);
     return undefined;
+  }
+  // Where one is signed in oneself (E-1143): here, on a phone and on something nothing is known of.
+  if (a === "me" && b === "sessions") {
+    const others = mySessions().filter((x) => !x.here);
+    if (method === "DELETE") for (const x of others) if (!d || x.id === d) mineOver.add(x.id);
+    return method === "DELETE" && !d ? { ended: others.length } : mySessions();
   }
   if (a === "me" && b === "assistant") return ownAnswer(method, d, body);
   if (a === "me" && b === "handoffs" && d) return handoff(method, d, body);
@@ -1855,7 +1871,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (!u.active || u.machine || !u.lastLogin || signedOut.has(u.username)) return [];
       const t = Date.parse(u.lastLogin), apps = c.apps.filter((a) => a.phase === "Ready").map((a) => a.name);
       const at = (ms: number) => new Date(ms).toISOString();
-      const laptop = { address: "203.0.113.24", started: at(t - 3 * 36e5), lastSeen: at(t), stays: false, console: true, start: false, apps: apps.slice(0, 2) };
+      const laptop = { browser: "Chrome", system: "Windows", address: "203.0.113.24", started: at(t - 3 * 36e5), lastSeen: at(t), stays: false, console: true, start: false, apps: apps.slice(0, 2) };
       return u.username.length % 2 ? [laptop, { address: "198.51.100.7", started: at(t - 5 * 36e5), lastSeen: at(t - 2 * 36e5), stays: true, console: false, start: true, apps: apps.slice(2, 3) }] : [laptop];
     }
     case "DELETE users/:name/sessions":
@@ -3451,6 +3467,12 @@ export function mock(): Plugin {
         if (path === "/v0/identity") return void res.writeHead(302, { Location: identity(new URL(req.url!, "http://x").searchParams) }).end();
         if (path === "/v0/identity/token") return send(200, { access_token: "mock", id_token: "mock", expires_in: 1e9 });
         if (path === "/v0/login") return send(200, { issuer: "", authorizationEndpoint: `http://${req.headers.host}/v0/identity`, tokenEndpoint: "/v0/identity/token", endSessionEndpoint: "", clientId: "cell-console", redirectUri: "", scope: "openid" });
+        // An invitation (E-1132): /invite#<anything>, "again" for a new password, "over" for one a newer took the place of.
+        if (path === "/v0/invitation") {
+          const shown = req.headers.authorization?.replace(/^Bearer ?/, "");
+          if (!shown || shown === "over") return send(404, { error: "This link does not work any more", code: "link-over", detail: "A newer invitation took its place, or a part of the link is missing.", next: [{ text: "Open the link in the newest mail. If there is none, ask whoever invited you for a new one." }] });
+          return send(req.method === "POST" ? 201 : 200, req.method === "POST" ? { username: "lea", password: "MOCK" } : { name: "Lea Hoffmann", username: "lea", by: "Anna Weber", company: "Mueller Bau", expires: new Date(Date.now() + 7 * 86_400_000).toISOString(), again: shown === "again" });
+        }
         if (path === "/v0/first-account") {
           if (/^Bearer (over)?$/.test(req.headers.authorization ?? "Bearer ")) return send(404, { error: "This link does not work any more", code: "link-over", detail: "Someone made their account with it.", next: [] });
           return send(req.method === "POST" ? 201 : 200, req.method === "POST" ? { username: "anna", password: "MOCK" } : { ...(req.headers.authorization === "Bearer back" ? { name: "Anna Mueller", email: "anna@mueller-bau.de" } : {}), expires: new Date(Date.now() + 7 * 86_400_000).toISOString() });

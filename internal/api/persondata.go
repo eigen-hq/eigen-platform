@@ -94,6 +94,7 @@ type personAccount struct {
 }
 
 type personSession struct {
+	browserOn
 	Address  string    `json:"address"`
 	Started  time.Time `json:"started"`
 	LastSeen time.Time `json:"lastSeen"`
@@ -364,12 +365,12 @@ func (s *Server) personSignsIn(ctx context.Context, u *keycloak.User, a *personA
 	for _, f := range in.Factors {
 		a.Phones = append(a.Phones, myPhone(f))
 	}
-	open, err := s.Identity.Sessions(ctx, u.Username)
+	open, err := s.sessionsOf(ctx, u.Username)
 	if err != nil {
-		return identityError(err)
+		return err
 	}
 	for _, x := range open {
-		a.Sessions = append(a.Sessions, personSession{Address: x.Address, Started: x.Started, LastSeen: x.LastSeen})
+		a.Sessions = append(a.Sessions, personSession{browserOn: x.browserOn, Address: x.Address, Started: x.Started, LastSeen: x.LastSeen})
 	}
 	them, err := s.Identity.Assistants(ctx, u.Username)
 	if err != nil {

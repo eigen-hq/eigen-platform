@@ -28,6 +28,9 @@ I have a question for you.
 That did not work. See what I tried.
   Das hat nicht geklappt. Sieh dir an, was ich versucht habe.
 
+Somebody else is signed in here.
+  Hier ist gerade jemand anderes angemeldet.
+
 Thanks, it is you. Now do it once more.
   Danke, du bist es. Jetzt mach es bitte noch einmal.
 

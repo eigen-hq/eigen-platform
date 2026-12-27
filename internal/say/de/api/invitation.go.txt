@@ -1,0 +1,20 @@
+A newer invitation took its place, or a part of the link is missing.
+  Eine neuere Einladung hat ihn abgelöst, oder ein Teil des Links fehlt.
+
+Open the link in the newest mail. If there is none, ask whoever invited you for a new one.
+  Öffne den Link in der neuesten Mail. Gibt es keine, frag nach einem neuen Link, wo deine Einladung herkam.
+
+Ask whoever invited you for a new one.
+  Frag nach einem neuen Link, wo deine Einladung herkam.
+
+You chose your password already.
+  Du hast dein Passwort schon gewählt.
+
+Sign in with it. If you forgot it, the sign-in page helps you to a new one.
+  Melde dich damit an. Hast du es vergessen, hilft dir die Anmeldeseite zu einem neuen.
+
+Your account is locked for now.
+  Dein Konto ist im Moment gesperrt.
+
+Ask whoever invited you to unlock it.
+  Bitte die Person, die dich eingeladen hat, es zu entsperren.

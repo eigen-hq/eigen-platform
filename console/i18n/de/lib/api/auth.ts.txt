@@ -10,5 +10,8 @@ The sign-in did not work. The sign-in service said no. Try again. Details: ${err
 This sign-in is too old. It was started in another window, or a while ago. Sign in again.
   Diese Anmeldung ist zu alt. Sie hat in einem anderen Fenster begonnen oder ist eine Weile her. Melde dich neu an.
 
+This browser is signed in as ${is}, so your link led to that account. Sign out, then open your link once more. It still works.
+  In diesem Browser ist ${is} angemeldet, deshalb führte dein Link in dieses Konto. Melde es ab und öffne deinen Link dann noch einmal. Er gilt weiter.
+
 The sign-in did not work. The last step of it failed. Try again. Details: HTTP ${res.status} without a token
   Die Anmeldung hat nicht geklappt. Der letzte Schritt ging schief. Versuch es noch einmal. Details: HTTP ${res.status} ohne Token

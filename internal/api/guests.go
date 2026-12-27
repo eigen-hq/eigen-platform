@@ -47,6 +47,9 @@ var guestCalls = map[string]bool{
 	"PUT /v0/me/mail-address":           true,
 	"GET /v0/me/sign-in":                true,
 	"DELETE /v0/me/sign-in/phones/{id}": true,
+	"GET /v0/me/sessions":               true,
+	"DELETE /v0/me/sessions":            true,
+	"DELETE /v0/me/sessions/{id}":       true,
 	"POST /v0/me/data":                  true,
 }
 

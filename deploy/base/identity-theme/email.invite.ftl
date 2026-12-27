@@ -2,6 +2,8 @@
      it, for which company, and what it opens. The API leaves these on the
      account (internal/keycloak, signInvite). The day it ends is written in
      the language of the mail. -->
+<#-- The link is the platform's own, which ends with the next invite (E-1132). -->
+<#global link = (user.attributes["cell-invite-link"])!link>
 <#setting locale=locale.language>
 <#assign first = ((user.attributes["cell-first"])!"") == "true">
 <#assign inviter = (user.attributes["cell-inviter"])!"">

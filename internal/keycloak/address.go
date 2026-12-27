@@ -109,5 +109,8 @@ func (c *Client) address(ctx context.Context, username string, next *NewAddress,
 	}); err != nil {
 		return User{}, err
 	}
+	if err := c.readdressed(ctx, u); err != nil {
+		return User{}, err
+	}
 	return c.one(ctx, u.ID)
 }

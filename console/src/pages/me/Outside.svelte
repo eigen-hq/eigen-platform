@@ -16,6 +16,7 @@
   import Looks from "./Looks.svelte";
   import MailAddress from "./MailAddress.svelte";
   import MyData from "./MyData.svelte";
+  import MySessions from "./MySessions.svelte";
   import MySignIn from "./MySignIn.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
@@ -38,6 +39,7 @@
 <Head title="Your account here." sub={me.outside?.company ? `It opens only what ${me.outside.company} let you in to.` : ""} />
 <div class="dgrid">
   <MySignIn />
+  <MySessions />
   <Section icon="mail" title="Where mail reaches you" statement={mail ? mail.address || "No mail address yet" : failed ? "Your mail address did not load" : "One moment"}>
     {#if failed}<Failure error={failed} doing="reading your mail address" onretry={load} />
     {:else if mail}<Row icon="key" title="A new password comes there too" note="Keep it one that only you read.">{#snippet trail()}<button type="button" class="b" onclick={() => (open = true)}>Change it</button>{/snippet}</Row>{/if}

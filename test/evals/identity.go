@@ -229,6 +229,16 @@ func (p *people) InviteUser(_ context.Context, username string, valid time.Durat
 	return keycloak.Invite{Mailed: true, Expires: time.Now().Add(valid)}, err
 }
 
+func (p *people) Invitation(context.Context, string) (keycloak.Invitation, error) {
+	return keycloak.Invitation{}, keycloak.ErrNoInvite
+}
+
+func (p *people) OpenInvitation(context.Context, string) (string, string, error) {
+	return "", "", keycloak.ErrNoInvite
+}
+
+func (p *people) EndSession(context.Context, string, string) error { return keycloak.ErrNotFound }
+
 func (p *people) CheckAccess(_ context.Context, app, username string) (bool, error) {
 	u, err := p.person(username, nil)
 	if err != nil || p.opens == nil {

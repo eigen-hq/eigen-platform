@@ -35,6 +35,17 @@ Result: you are back in Settings, and it says what changed. After a new phone, p
 
 Or ask an agent or your own assistant: "I want to change my password." It gives you the link. The password itself never goes through it.
 
+## See where you are signed in
+
+1. Open Settings, `https://console.{{domain}}/me`, and find **Where you are signed in**. It lists the device you hold and every other one, with its browser and when you last used it.
+2. Press **Sign out** beside one, or **Sign out everywhere else** to keep only the one you hold.
+
+Result: that device has to sign in again. An app that is open there may stay open for a while, until its own sign-in ends.
+
+One you do not know? Sign out there, then change your password as above: whoever sat there may know it. "A device I do not know" is one that signed in to an app and never opened the console or the start page; the time tells you whether it was you.
+
+Or ask an agent or your own assistant: "Where am I signed in?" or "Sign me out everywhere." From there the second one ends all of them, the one you sit at too. On the start page the same list stands under your initials.
+
 ## Too many tries
 
 After ten wrong passwords in a row, the sign-in blocks the account for a while, so nobody can guess a password by trying. It lifts by itself.

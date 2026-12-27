@@ -13,7 +13,6 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -111,47 +110,6 @@ func (s *Server) endSessions(w http.ResponseWriter, r *http.Request, c *Caller) 
 	}
 	s.accessChanged(r.Context(), name)
 	writeJSON(w, http.StatusOK, map[string]int{"ended": n})
-	return nil
-}
-
-// sessionView is one open sign-in of a person: the apps it opened by name,
-// the console and the start page apart; other login clients of the platform are left out.
-type sessionView struct {
-	Address  string    `json:"address"`
-	Started  time.Time `json:"started"`
-	LastSeen time.Time `json:"lastSeen"`
-	// Stays: they ticked to stay signed in on this device (E-1141).
-	Stays   bool     `json:"stays"`
-	Console bool     `json:"console"`
-	Start   bool     `json:"start"`
-	Apps    []string `json:"apps"`
-}
-
-func (s *Server) listSessions(w http.ResponseWriter, r *http.Request, _ *Caller) error {
-	ss, err := s.Identity.Sessions(r.Context(), r.PathValue("name"))
-	if err != nil {
-		return identityError(err)
-	}
-	var apps cellv1.AppList
-	if err := s.Kube.List(r.Context(), &apps); err != nil {
-		return err
-	}
-	out := make([]sessionView, 0, len(ss))
-	for _, x := range ss {
-		v := sessionView{Address: x.Address, Started: x.Started, LastSeen: x.LastSeen, Stays: x.Stays, Apps: []string{}}
-		for _, c := range x.Clients {
-			switch {
-			case c == keycloak.ConsoleClient:
-				v.Console = true
-			case c == keycloak.StartClient:
-				v.Start = true
-			case slices.ContainsFunc(apps.Items, func(a cellv1.App) bool { return a.Name == c }):
-				v.Apps = append(v.Apps, c)
-			}
-		}
-		out = append(out, v)
-	}
-	writeJSON(w, http.StatusOK, out)
 	return nil
 }
 

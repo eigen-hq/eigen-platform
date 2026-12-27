@@ -136,6 +136,7 @@ export const SEES: Record<string, string | ((a: Name) => string)> = {
   whoami: "wer du bist",
   getMyPreferences: "wie du es gern hast",
   getMySignIn: "wie du dich anmeldest",
+  listMySessions: "wo du angemeldet bist",
   getMyMailAddress: "deine Mailadresse",
   getMyWorkplace: "wer dir hier hilft",
   listMyAppKeys: "deine Schlüssel für Apps",
