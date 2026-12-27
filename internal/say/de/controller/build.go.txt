@@ -89,6 +89,9 @@ This cell has no builder.
 The platform builds the image of {name}.
   Die Plattform baut das Image von {name}.
 
+The part of the platform that builds apps did not start, three times in a row. Your app is not the cause, and nothing is lost. Deploy it again in a while.
+  Die App-Werkstatt der Plattform ist dreimal hintereinander nicht angesprungen. An deiner App liegt es nicht, und es ist nichts verloren. Starte sie in einer Weile noch einmal.
+
 // {size}: …
 The build ran out of memory: it may take {~size}.
   Dem Bauen ist der Arbeitsspeicher ausgegangen: Es darf höchstens {size} belegen.

@@ -12,6 +12,10 @@ if [ "${CELL_TEST_MACHINE:-}" != throwaway ]; then
   echo "This sets the computer's clock, so it runs only on a machine that is thrown away: CELL_TEST_MACHINE=throwaway $0" >&2
   exit 2
 fi
+if [ $(($# % 2)) -ne 0 ]; then
+  echo "each day needs its hour, such as 2027-03-28 03:20" >&2
+  exit 2
+fi
 berlin() { TZ=Europe/Berlin date "$@"; }
 # Another day is no reason for Go to run a test again.
 export GOFLAGS="${GOFLAGS:-} -count=1"

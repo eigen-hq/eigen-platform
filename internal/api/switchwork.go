@@ -17,6 +17,7 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/passon"
 	"github.com/eigen-hq/eigen-platform/internal/switchover"
 )
 
@@ -388,7 +389,7 @@ func (s *Server) switchApp(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		s.log().Warn("the app for files does not answer the move", "app", app.Name, "error", err)
 		w.WriteHeader(http.StatusBadGateway)
 	}}
-	proxy.ServeHTTP(w, r)
+	passon.Whole(proxy, w, r)
 	return nil
 }
 

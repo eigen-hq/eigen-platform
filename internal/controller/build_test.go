@@ -741,6 +741,35 @@ func TestBuildMakesRoom(t *testing.T) {
 	if got := pass(); got.Status.Stage != cellv1.DeployFailed || got.Status.CutOff != 0 || !strings.Contains(got.Status.Summary, "The build ran out of memory: it may take 4 GB.") {
 		t.Errorf("a build out of memory: %+v", got.Status)
 	}
+	for _, o := range []client.Object{&corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: buildNamespace, Name: "deploy-m-build-pod"}},
+		&batchv1.Job{ObjectMeta: metav1.ObjectMeta{Namespace: job.Namespace, Name: job.Name}}} {
+		if err := c.Delete(ctx, o); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Its BuildKit never answered: that is no fault of the source either, and
+	// a new one gets the next try (E-1450).
+	if err := c.Get(ctx, client.ObjectKeyFromObject(d), d); err != nil {
+		t.Fatal(err)
+	}
+	d.Status.Stage = cellv1.DeployBuild
+	if err := c.Status().Update(ctx, d); err != nil {
+		t.Fatal(err)
+	}
+	for n := range int32(maxCutOff) {
+		begins()
+		failBuild(t, c, "deploy-m-build", noAnswer)
+		anew(n + 1)
+		if err := c.Get(ctx, daemon, &corev1.Pod{}); !apierrors.IsNotFound(err) {
+			t.Errorf("the BuildKit that does not answer stays: %v", err)
+		}
+	}
+	begins()
+	failBuild(t, c, "deploy-m-build", noAnswer)
+	if got := pass(); got.Status.Stage != cellv1.DeployFailed || !strings.HasPrefix(got.Status.Summary, "The part of the platform that builds apps did not start") {
+		t.Errorf("no BuildKit ever answers: %+v", got.Status)
+	}
 }
 
 // failBuild ends a Job as failed, its build container with message.

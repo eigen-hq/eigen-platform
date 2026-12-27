@@ -20,6 +20,12 @@ case ${2:-} in
   *) which=(-run "$2") ;;
 esac
 
+# A misspelled name would end well, having tested nothing.
+(cd "$root" && go test -tags e2e -list "${which[1]:-.}" ./test/e2e) | grep '^Test' >/dev/null || {
+  echo "no test is called ${2:-}" >&2
+  exit 1
+}
+
 log "a backup target beside the cell"
 target_new
 
@@ -42,4 +48,4 @@ mkdir -p "$root/bin"
 ln -sf "$(command -v kubectl)" "$root/bin/kubectl"
 cd "$root"
 unshare --mount sh -c 'mount --bind "$0" /etc/resolv.conf && exec "$@"' "$work/resolv.conf" \
-  go test -tags e2e -count=1 -timeout 170m -v "${which[@]}" ./test/e2e
+  go test -tags e2e -count=1 -timeout 170m -v "${which[@]}" ./test/e2e || fail "not every test passed"

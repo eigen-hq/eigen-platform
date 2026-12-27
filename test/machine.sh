@@ -26,6 +26,8 @@ fail() {
   # Why an image does not come, a volume is not there or a pod finds no room.
   kc get events -A --field-selector type=Warning --sort-by=.lastTimestamp --no-headers \
     -o custom-columns=NS:.metadata.namespace,OF:.involvedObject.name,WHY:.reason,SAYS:.message 2>/dev/null | tail -n 40 >&2 || true
+  # Whether the network's fence keeps up with new pods (E-307).
+  journalctl -u k3s --since -4h --no-pager 2>/dev/null | grep -i 'network polic\|netpol\|ipset' | tail -n 20 >&2 || true
   kc -n cell-system logs deploy/cell-operator --tail=60 >&2 || true
   kc -n cell-system logs deploy/cell-api --tail=40 >&2 || true
   kc get apps.cell.internal,backups.cell.internal,restores.cell.internal,changerequests.cell.internal -A >&2 || true

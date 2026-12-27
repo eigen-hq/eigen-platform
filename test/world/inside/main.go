@@ -37,6 +37,7 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 
 	"github.com/eigen-hq/eigen-platform/internal/movefake"
+	"github.com/eigen-hq/eigen-platform/internal/passon"
 )
 
 func main() {
@@ -189,10 +190,11 @@ func leadsTo(at string) http.Handler {
 	if err != nil {
 		log.Fatal(err)
 	}
-	return &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
+	there := &httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
 		r.SetURL(to)
 		r.Out.Host = r.In.Host
 	}}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { passon.Whole(there, w, r) })
 }
 
 // open says whether an address in the network takes connections.
@@ -208,7 +210,7 @@ func open(w http.ResponseWriter, r *http.Request) {
 // proxy is an HTTP proxy that reaches what dial reaches. Requests to itself
 // go to next.
 func proxy(dial func(context.Context, string, string) (net.Conn, error), next http.Handler) http.Handler {
-	plain := &http.Transport{DialContext: dial}
+	plain := &httputil.ReverseProxy{Rewrite: func(*httputil.ProxyRequest) {}, Transport: &http.Transport{DialContext: dial}}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodConnect:
@@ -228,7 +230,7 @@ func proxy(dial func(context.Context, string, string) (net.Conn, error), next ht
 			}
 			join(c, up)
 		case r.URL.IsAbs():
-			(&httputil.ReverseProxy{Rewrite: func(*httputil.ProxyRequest) {}, Transport: plain}).ServeHTTP(w, r)
+			passon.Whole(plain, w, r)
 		default:
 			next.ServeHTTP(w, r)
 		}
