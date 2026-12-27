@@ -64,11 +64,20 @@ func (s *Server) deedOf(ctx context.Context, c *Caller, op *callable, p planOper
 // noYesHelps is why op would be refused after the person's yes too: they are
 // not asked for what cannot be done.
 func (s *Server) noYesHelps(ctx context.Context, c *Caller, op *callable, p planOperation) error {
-	if op.ID != "deleteTask" {
-		return nil
+	switch op.ID {
+	case "deleteTask":
+		_, err := s.talkToDelete(ctx, c, p.Path["name"])
+		return err
+	case "endCell":
+		t, err := s.backupTarget(ctx)
+		if err != nil {
+			return err
+		}
+		var stays string
+		_ = json.Unmarshal(p.Body["stays"], &stays)
+		return backupsStay(stays, t.Configured)
 	}
-	_, err := s.talkToDelete(ctx, c, p.Path["name"])
-	return err
+	return nil
 }
 
 // finalDeed says what a call does that needs a yes; TestFinalDeeds wants
