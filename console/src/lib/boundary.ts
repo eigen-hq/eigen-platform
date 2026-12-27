@@ -172,6 +172,7 @@ export const useKind: Record<BUse["kind"], string> = {
   agent: "Agents",
   person: "For people, through agents",
   own: "People's own apps",
+  assistant: "People's assistants",
   key: "Programs with a key",
   knowledge: "The knowledge search",
 };

@@ -14034,7 +14034,7 @@ components:
       additionalProperties: false
       required: [kind, name, data, models, input, output, cost]
       properties:
-        kind: {type: string, enum: [app, agent, person, key, own, knowledge], description: "person: tasks agents did for that person, part of the agents' rows."}
+        kind: {type: string, enum: [app, agent, person, key, own, assistant, knowledge], description: "person: tasks agents did for that person, part of the agents' rows. assistant: that person's own assistant."}
         name: {type: string}
         data: {type: string, description: "What kind of data it sends, by who sent it."}
         models: {type: array, items: {type: string}}

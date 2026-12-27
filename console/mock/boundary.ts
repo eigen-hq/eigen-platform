@@ -124,11 +124,12 @@ export function boundary(c: Cell, now: number, expected: Record<string, string[]
       users: [
         use("app", "nextcloud", "what people put into it: Files and sharing, Office editing", ["openai/gpt-6-sol"], 410_000, 98_000, 3.1),
         use("own", "lea/standup", "what lea's own app sends", ["openai/gpt-6-sol"], 22_000, 6_000, 0.2),
+        use("assistant", "anna", "what anna's assistant reads and writes", ["openai/gpt-6-sol"], 300_000, 24_000, 1.2),
         use("agent", "ops", "what it reads for its tasks: the settings, logs and records of the apps it works on", ["google/gemini-3-pro"], 2_400_000, 20_000),
       ],
-      input: 2_832_000,
-      output: 124_000,
-      cost: 3.3,
+      input: 3_132_000,
+      output: 148_000,
+      cost: 4.5,
       unpriced: ["google/gemini-3-pro"],
     },
     {
