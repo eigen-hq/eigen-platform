@@ -8,7 +8,7 @@ page: /backups
 picture: backup
 ---
 
-A backup is a copy of an app's data at one moment, kept outside the cell. If an app breaks, data is deleted by mistake or a machine is lost, you bring the data back from a copy (Guide: Restore data from a backup).
+A backup is a copy of an app's data at one moment, kept outside the cell. If an app breaks, data is deleted by mistake or a machine is lost, you restore the data from a copy (Guide: Restore data from a backup).
 
 ## What the cell copies
 
@@ -42,9 +42,9 @@ Every copy stays 30 days, and the newest 3 of each app stay however old they are
 
 ## The emergency sheet
 
-If the whole cell is ever gone, this one page brings it back: it says what to do in plain steps and holds the code that opens your backups.
+If the whole cell is ever gone, this one page restores it: it says what to do in plain steps and holds the code that opens your backups.
 
-1. Open Backups, `https://console.{{domain}}/backups`, and under **Bring something back** choose **Everything**.
+1. Open Backups, `https://console.{{domain}}/backups`, and under **Restore something** choose **Everything**.
 2. Press **Download it** under **Your emergency sheet**.
 3. Save the file in two places that work without the cell, such as your password manager and a USB stick in the safe.
 
@@ -52,13 +52,13 @@ Result: the page says who downloaded the sheet and when. The sheet is written in
 
 Warning: whoever has the sheet can read all your backups. Keep it like the key to your office, and do not paste its code into a chat, not even with an AI.
 
-Note: when your host keeps the backups, there is no sheet: they bring the cell back.
+Note: when your host keeps the backups, there is no sheet: they restore the cell.
 
 ## The backup key
 
 The cell locks every copy with a key it made when it was installed. The target never holds the key, and without it nobody can read a copy, including you.
 
-The emergency sheet holds it, with the login of the target. If you keep the key by hand instead, keep it outside the cell, next to that login: without both, nothing comes back on a new cell (Guide: Bring a lost cell back).
+The emergency sheet holds it, with the login of the target. If you keep the key by hand instead, keep it outside the cell, next to that login: without both, nothing comes back on a new cell (Guide: Restore a lost cell).
 
 To print the key, run this on the cell's first machine: `sudo k3s kubectl -n cell-system get secret backup-target -o jsonpath='{.data.password}' | base64 -d`
 
@@ -71,7 +71,7 @@ To print the key, run this on the cell's first machine: `sudo k3s kubectl -n cel
 - When a test finds that the target lost or changed files of a backup, the cell repairs it by itself: it makes a new backup at once, writes again what is damaged and what the app still has, and tests it a day later. Files that only older copies held stay lost, and the backup's line in the history says what was repaired.
 - The copies of the mailboxes are read back a part at a time: once a week a twentieth of what the target holds, compared with what the cell wrote. Damage raises a warning, and the copy of the next night repairs it.
 - Nobody sees the keys in a backup: no page, log or agent shows them, only which parts a backup has (`holds` in `listBackups`: `files`, `database`, `bucket`, `keys`). Keys that belong to the cell, such as its certificates and the key to the backups, are not in an app's backup.
-- The accounts and the platform's own records are two databases of the platform. Their changes reach the target within 5 minutes, and a full copy of each is taken at once when the target is set and then daily, at 03:20 and 03:00 UTC; they stay as long as the app backups. They are not on the Backups page: the cell's health says when a copy fails (Guide: Read the health of the cell). A new cell installed with the same target and backup key starts with them (Guide: Bring a lost cell back).
+- The accounts and the platform's own records are two databases of the platform. Their changes reach the target within 5 minutes, and a full copy of each is taken at once when the target is set and then daily, at 03:20 and 03:00 UTC; they stay as long as the app backups. They are not on the Backups page: the cell's health says when a copy fails (Guide: Read the health of the cell). A new cell installed with the same target and backup key starts with them (Guide: Restore a lost cell).
 - `createEmergencySheet` makes the sheet, for an admin only: an agent never reads it, and says where to press instead. `getBackupTarget` tells in `sheet` when one was downloaded and whether it still fits. Each download is in the audit log.
 - What the target gets of the accounts and the settings is locked with the backup key before it leaves the cell, names included. Only the platform reads it: no app, no agent and no page has access.
 - The copy of the settings leaves out what belongs to one installation: its machines, its addresses, the passwords of programs outside the cell that read an app's database, and the setup of the cell's own mail server.

@@ -284,7 +284,7 @@
     <Section
       icon="net"
       title="Domain"
-      statement={dns.err ? "I could not read the DNS" : decide.length ? `${decide.length === 1 ? "One record waits" : `${Word(decide.length)} records wait`} for your yes` : domains.length ? `I keep ${domains.join(" and ")} in order` : dns.v ? (hands.length ? "Your domain needs a hand" : "Your domain leads to your cell") : "Domain"}
+      statement={dns.err ? "I could not read the DNS" : decide.length ? `${decide.length === 1 ? "One record waits" : `${Word(decide.length)} records wait`} for your approval` : domains.length ? `I keep ${domains.join(" and ")} in order` : dns.v ? (hands.length ? "Your domain needs a hand" : "Your domain leads to your cell") : "Domain"}
       wide
       need={decide.length > 0}
     >

@@ -241,7 +241,7 @@ func (p *restorePass) begin(ctx context.Context) (ctrl.Result, error) {
 			return ctrl.Result{}, err
 		}
 		if len(brokenRestores(restores.Items, p.app)) == 0 {
-			return p.complete(ctx, "nothing was brought back: "+cmp.Or(p.app.Spec.Title, p.app.Name)+" has its data again already")
+			return p.complete(ctx, "nothing was restored: "+cmp.Or(p.app.Spec.Title, p.app.Name)+" has its data again already")
 		}
 	}
 	p.rs.Status.Phase, p.rs.Status.StartedAt, p.rs.Status.AppUID = cellv1.RunRunning, ptr(metav1.NewTime(p.now())), string(p.app.UID)
@@ -413,7 +413,7 @@ func (p *restorePass) checkBackup(ctx context.Context) (ctrl.Result, error) {
 		// To a moment (E-534): the database alone, from the base backup
 		// and the WAL after it. Volumes, bucket and keys stay as they are.
 		if !database {
-			return p.fail(ctx, "app "+p.app.Name+" has no PostgreSQL database to bring back to a moment")
+			return p.fail(ctx, "app "+p.app.Name+" has no PostgreSQL database to restore to a moment")
 		}
 		p.rs.Status.Resolved = &cellv1.ResolvedBackup{Backup: p.found.Backup, Database: p.found.Database, ClaimsRecorded: true}
 		return p.next(ctx, stepCheck, "finding the base backup in its archive")
@@ -739,12 +739,12 @@ func (p *restorePass) startApp(ctx context.Context) (ctrl.Result, error) {
 	// Helm release included, before anything runs again: nothing starts
 	// with the configuration being rolled back on the restored data.
 	// An app being removed is not started again; it keeps the data.
-	p.rs.Status.Message = "brought back from its backup"
+	p.rs.Status.Message = "restored from its backup"
 	if at := p.rs.Spec.At; at != nil {
 		p.rs.Status.Message = "data as it was on " + at.UTC().Format(cell.Stamp) + " from base backup " + p.rs.Status.Resolved.Backup
 	}
 	if p.rs.Spec.Export != "" {
-		p.rs.Status.Message = "brought back from the export"
+		p.rs.Status.Message = "restored from the export"
 		if err := client.IgnoreNotFound(p.Delete(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: p.ns, Name: exportSecret}})); err != nil {
 			return ctrl.Result{}, err
 		}

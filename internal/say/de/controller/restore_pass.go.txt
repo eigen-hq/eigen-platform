@@ -20,7 +20,7 @@ getting the key to the app's backups
 not a rollback of change {change}: that change is not running on {name} or names another restore
   dieses Wiederherstellen gehört nicht zur Änderung {change}. Sie läuft nicht an {name} oder nennt ein anderes
 
-nothing was brought back: {title} has its data again already
+nothing was restored: {title} has its data again already
   wiederhergestellt wurde nichts: {title} hat die Daten schon wieder
 
 finding the backup
@@ -60,7 +60,7 @@ Set that place again under Backups, then declare {machine} gone again
 backup {~backup} has no database backup
   im Backup {backup} fehlt die Datenbank
 
-app {name} has no PostgreSQL database to bring back to a moment
+app {name} has no PostgreSQL database to restore to a moment
   die App {name} hat keine PostgreSQL-Datenbank, und nur eine solche lässt sich auf die Minute genau wiederherstellen
 
 finding the base backup in its archive
@@ -154,14 +154,14 @@ the app stays stopped until the move is retried: declare {machine} gone again
 waiting for the app to be configured for its spec
   wartet, bis die App wieder eingerichtet ist
 
-brought back from its backup
+restored from its backup
   aus dem Backup wiederhergestellt
 
 // {backup}: …
 data as it was on {@utc} from base backup {~backup}
   Daten wie am {utc}, aus dem Basis-Backup {backup}
 
-brought back from the export
+restored from the export
   aus dem Export wiederhergestellt
 
 // {message}: Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …

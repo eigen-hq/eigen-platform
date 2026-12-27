@@ -92,7 +92,7 @@
   // What it was given for good when it asked (E-462): taken back at once.
   const rights = $derived(agent.rights ?? []);
   const takeBack = (r: { tool: string; app: string }) =>
-    run(`taking a right back from the ${title}`, () => takeBack(r), async () => {
+    run(`revoking a right of the ${title}`, () => takeBack(r), async () => {
       const a = must(await api.DELETE("/v0/agents/{name}/rights/{tool}", { params: { path: { name: agent.name, tool: r.tool }, query: r.app ? { app: r.app } : {} } }));
       saved = `Undone: ${rightDoes(r, appTitle)}. Its next call is refused, also in a running task.`;
       onsaved(a);

@@ -10,7 +10,7 @@ There are no single files in this backup
 {app} keeps its data in a database.
   Die Daten von {app} liegen in einer Datenbank.
 
-Bring back the whole app, or a copy of it next to the running one.
+Restore the whole app, or a copy of it next to the running one.
   Stelle die ganze App wieder her oder öffne eine Kopie davon neben der laufenden.
 
 The backups could not be compared: {lines}

@@ -118,7 +118,7 @@ A database is where an app keeps its records. I create it, look after it and sav
 Something broken?
   Ist etwas kaputt?
 
-Bring ${named(chosen)} back to yesterday 17:00
+Restore ${named(chosen)} to yesterday 17:00
   Hol ${named(chosen)} zurück auf gestern 17 Uhr
 
 What grows fastest?

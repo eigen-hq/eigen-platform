@@ -235,7 +235,7 @@ func TestProposalsForMissingApps(t *testing.T) {
 		"it is paused":                       {"cloud", "runPlan", restart, app("cloud", cellv1.PhasePaused), nil, false},
 		"it is restored":                     {"cloud", "runPlan", restart, app("cloud", cellv1.PhaseRestoring), nil, false},
 		"it is being installed":              {"cloud", "runPlan", restart, change(actionInstall, cellv1.RunRunning), nil, false},
-		"its install waits for a yes":        {"cloud", "runPlan", restart, change(actionInstall, cellv1.RunWaitingForApproval), nil, false},
+		"its install waits for approval":     {"cloud", "runPlan", restart, change(actionInstall, cellv1.RunWaitingForApproval), nil, false},
 		"it comes back":                      {"cloud", "runPlan", restart, change(actionRestore, cellv1.RunRunning), nil, false},
 		"a deploy of it is under way":        {"cloud", "runPlan", restart, deploy(cellv1.DeployWaitingForYou), nil, false},
 		"it would install it":                {"", "createDeploy", `{"app":"cloud"}`, nil, nil, false},

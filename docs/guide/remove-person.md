@@ -1,13 +1,13 @@
 ---
-title: "Remove a person, or bring them back"
-summary: "Lock someone out the day they leave, now or on a date you set, delete their account later, or bring it back."
+title: "Remove a person, or restore them"
+summary: "Lock someone out the day they leave, now or on a date you set, delete their account later, or restore it."
 area: People and sign-in
 order: 3
 icon: user
 page: /team
 ---
 
-When someone leaves, remove them. They are locked out at once, and their account is deleted 20 days later. Until then you can bring them back. Their computer locks itself, and their own apps and their assistant go with them at once. When you know the day already, set it once and the platform does it for you then.
+When someone leaves, remove them. They are locked out at once, and their account is deleted 20 days later. Until then you can restore them. Their computer locks itself, and their own apps and their assistant go with them at once. When you know the day already, set it once and the platform does it for you then.
 
 Before you start: you need an admin role. You cannot remove or lock yourself: another admin does it.
 
@@ -39,7 +39,7 @@ Until then nothing changes for them, and they can share what only they can open.
 - To move it, press **Move** on their sheet, choose another time and press **Set the date** again. **Now** removes them at once.
 - If they stay after all, press the button that says so on their sheet, such as "Anna stays". The same button is under their face on Team.
 
-Result: at that moment the platform does what **Remove** does. Their access closes everywhere at once, their computer locks, the mailbox goes to the colleague you chose, and the account is deleted 20 days later. **Restore** brings them back until then. You need no open browser for it, and the admins are told that it is done, by mail and in your warning channels (Guide: Get warnings by mail or chat).
+Result: at that moment the platform does what **Remove** does. Their access closes everywhere at once, their computer locks, the mailbox goes to the colleague you chose, and the account is deleted 20 days later. **Restore** restores them until then. You need no open browser for it, and the admins are told that it is done, by mail and in your warning channels (Guide: Get warnings by mail or chat).
 
 If a step does not work, the admins are told too, once. Their sheet says what failed and what happens next, and the platform tries again every minute. The access closes first, so a mailbox that cannot be handed over yet never keeps a door open.
 
@@ -53,9 +53,9 @@ An app someone made for themselves can only be opened by them. Once they are rem
 
 The company app starts empty: the data of their own app is not carried over. Their assistant cannot be kept: it works with their rights.
 
-## Bring them back
+## Restore them
 
-1. Before the date, press **Restore** on their sheet, or under their face on Team. Right after the goodbye, the sheet offers to bring them back too.
+1. Before the date, press **Restore** on their sheet, or under their face on Team. Right after the goodbye, the sheet offers to restore them too.
 2. Send them a link with **Send a link** (Guide: Add a person).
 
 They are back in their groups. Their old app passwords and mail passwords stay ended. Their computer unlocks within a minute of being on. A mailbox a colleague reads on stays shared. Their own apps and their assistant do not come back: they went with the removal.
@@ -79,7 +79,7 @@ They cannot sign in any more. Their sessions, tokens, assistants' sign-ins, open
 ## Good to know
 
 - They ask what you keep about them? **Download what is kept about** them, at the end of their sheet, makes the file to hand over, until the account is deleted (Guide: Know what is kept about people, and for how long).
-- Is something missing after they left, which only they could open? Bring them back within the 20 days, let them share it, and remove them again.
+- Is something missing after they left, which only they could open? Restore them within the 20 days, let them share it, and remove them again.
 - **Still signed in**, on their sheet, shows each place they are signed in at: what it opened and when it was last used. The address it came from is in the sheet's details for technicians. **Sign out everywhere** ends all of them without locking the person.
 - A removed or locked person also loses access to outside services that use the cell's sign-in.
 - Apps that take their people from the cell follow within a minute: a locked person is signed out of them everywhere, desktop and phone apps included; a deleted one is let go of there, and what they made stays with the company.

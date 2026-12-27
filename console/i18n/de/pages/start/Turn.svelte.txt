@@ -13,7 +13,7 @@ not wanted
 once there is room
   sobald Platz ist
 
-with a yes
+once approved
   nach Genehmigung
 
 Before: {turn.before.big}. With this change: {turn.after.big}, {note}.

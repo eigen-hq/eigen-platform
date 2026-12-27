@@ -36,7 +36,7 @@ its part of the export failed: {~message}
 its program was built in the old cell: deploy it here again from its source; its data stays in the export
   ihr Programm wurde auf der alten Plattform gebaut. Installiere sie hier erneut aus ihrem Quelltext. Ihre Daten bleiben im Export
 
-its program was built in the old cell: deploy it here again from its source under the same name, then bring back its backup on its page
+its program was built in the old cell: deploy it here again from its source under the same name, then restore its backup on its page
   ihr Programm wurde auf der alten Plattform gebaut. Installiere sie hier unter demselben Namen erneut aus ihrem Quelltext und stelle dann auf ihrer Seite das Backup wieder her
 
 An export
@@ -69,7 +69,7 @@ from {cell}: {~count}, {~count2}
 bring {name} in from export {folder} of {cell}
   {name} aus dem Export {folder} von {cell} hierher holen
 
-bring {name} back from its backup {b} of a lost cell
+restore {name} from its backup {b} of a lost cell
   {name} aus dem Backup {b} einer verlorenen Plattform wiederherstellen
 
 // {cell}: a lost cell's backups

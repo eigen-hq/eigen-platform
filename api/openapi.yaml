@@ -437,7 +437,7 @@ paths:
         Changes an app's settings: a JSON merge patch on its manifest, such as
         `{"version": "1.2.3"}` (`listUpdates` names the newest). A version, tag
         or digest is looked up at the registry first, so a yes is for exactly
-        that image, and a rollback brings back the one before (E-417). Also for:
+        that image, and a rollback restores the one before (E-417). Also for:
         - who may open it: `{"access": {"groups": ["Sales"]}}`, every group that
           may, the ones that stay too
         - a pause and its end: `{"paused": true}` stops a company app nobody
@@ -606,7 +606,7 @@ paths:
         (each new version tag; the default), commits (each new commit of the
         branch) or hold; apply, whether a company app's later updates apply
         themselves or wait for an admin. Answers the deploy that reads the
-        repository; its change waits for an admin's yes (a personal app's
+        repository; its change waits for an admin's approval (a personal app's
         owner decides their own). 409 when the repository's newest release
         is older than the version that runs, when the app follows it
         already, when the repository is a changed copy of a project
@@ -684,7 +684,7 @@ paths:
         title: Backups of an app
         says: >-
           An app's backups, the newest first, with when they ran and whether
-          they worked. restoreApp (callOperation) brings one back.
+          they worked. restoreApp (callOperation) restores one.
       x-agent: true
       description: "The app's backups, newest first: when they ran and whether they succeeded."
       responses:
@@ -713,12 +713,12 @@ paths:
     post:
       operationId: restoreApp
       x-asked: >-
-        restore an app from a backup; bring back deleted data; files lost in an app; yesterday's state; go
+        restore an app from a backup; restore deleted data; files lost in an app; yesterday's state; go
         back to last week; deleted something by accident; file gone; spreadsheet deleted
       x-asked-for: true
       x-agent: true
       description: >-
-        Proposes to bring back the data of a backup; the current state is
+        Proposes to restore the data of a backup; the current state is
         backed up first. With path, only that one file comes back (E-570), or
         with a / at its end what is missing in that one folder, in place
         (E-1032). A file comes back under its own name where it was when that
@@ -829,7 +829,7 @@ paths:
         Changes the app with the switches of a deploy's start: building blocks
         with the variables they fill, ports and names, storage, settings and
         secrets. Send only what differs from the app's setup (getApp); an entry
-        marked remove takes it away. An agent's change waits for a yes unless it
+        marked remove takes it away. An agent's change waits for approval unless it
         can be undone. How the app signs people in stays as installed; the
         cell's sign-in in front of it and the limit to the company network are
         its reach (setReach). A personal app keeps the cell's login and takes no
@@ -876,9 +876,9 @@ paths:
     post:
       operationId: reconnectApp
       x-asked: app was cut off by the malware check; back on the network
-      x-needs-yes: "an app that was cut off for malware reaches the network again"
+      x-needs-yes: "an app that was disconnected for malware reaches the network again"
       description: |
-        An admin puts an app the malware check cut off (E-463) back on the
+        An admin puts an app the malware check disconnected (E-463) back on the
         network. With finds still open it takes a reason and, in `accepts`,
         the keys of the finds they saw; the next nights do not cut the app
         off for those again. An app is refused (403).
@@ -902,7 +902,7 @@ paths:
       description: |
         What an admin lets the app do for good (E-518): the rules of the
         sensor it may break, the whole list. The sensor then keeps no alert of
-        those for this app, and cuts it off for none; other apps are watched
+        those for this app, and disconnects it for none; other apps are watched
         as before. An empty list takes every such decision back. An admin
         decides this, an agent only on their words about the alert, and no
         app (403).
@@ -1114,7 +1114,7 @@ paths:
         app's own way in; an app without a sign-in keeps the cell's). A personal
         app keeps the cell's sign-in. An agent's change that lets in nobody new
         applies itself, a wider one when a person asked for it (askedFor); else
-        it waits for a yes. A refusal says what stands in the way.
+        it waits for approval. A refusal says what stands in the way.
       requestBody:
         required: true
         content:
@@ -1291,7 +1291,7 @@ paths:
         takes them away. One who pauses longer than the gap between two allowed
         requests starts afresh. An agent's change that only tightens applies
         itself and the admins are told, a looser one when a person asked for it
-        (askedFor); else it waits for a yes.
+        (askedFor); else it waits for approval.
       requestBody:
         required: true
         content:
@@ -1326,7 +1326,7 @@ paths:
         app's pods start again with it. On a hosted cell it is at most the
         host's ceiling. A change like PATCH /v0/apps/{name}: an agent's that
         lowers it applies itself, a higher one when a person asked for it
-        (`askedFor`); else it waits for a yes.
+        (`askedFor`); else it waits for approval.
       requestBody:
         required: true
         content:
@@ -1450,7 +1450,7 @@ paths:
         both apps). Use case: "the invoice app may read the CRM's
         customers, for Sales only" is `[{"app": "crm", "groups":
         ["sales"]}]` on the invoice app. An admin's call decides it; an
-        agent's waits for a yes. 400 with what to do when the
+        agent's waits for approval. 400 with what to do when the
         app has no sign-in of its own, names itself, an app that is not
         there or offers no tools (MCP), or a group the cell lacks.
       requestBody:
@@ -1522,7 +1522,7 @@ paths:
     delete:
       operationId: takeBackCommandRule
       description: |
-        Takes back a rule that lets commands run by themselves in the app
+        Revokes a rule that lets commands run by themselves in the app
         (E-531): commands like it wait for a person again. A change.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -1994,7 +1994,7 @@ paths:
       operationId: allowDeploy
       x-asked: let my own app reach an outside service
       x-opens: true
-      description: "Says yes or no to what a person's own app wants to reach outside its walls (asks, E-491), each once; only its owner decides. The deploy goes on: what they refuse is taken out of the manifest, and the app installs without it. An assistant answers for the owner when they told it to; no agent answers on its own. 409 when it asks for nothing."
+      description: "Approves or declines what a person's own app wants to reach outside its walls (asks, E-491), each once; only its owner decides. The deploy goes on: what they refuse is taken out of the manifest, and the app installs without it. An assistant answers for the owner when they told it to; no agent answers on its own. 409 when it asks for nothing."
       requestBody:
         content:
           application/json:
@@ -2378,7 +2378,7 @@ paths:
         platform knows about it, since when the company knows and when its 72
         hours to tell the authority end, whose data it is, what is still
         open and, in `advice`, the one thing to do now. The platform opens a
-        case for an app it cut off after an attack and for a computer
+        case for an app it disconnected after an attack and for a computer
         reported lost; anybody opens one with `createBreach`. `guessed`
         marks whose data it is as taken from the record of processing. Look
         into an open case yourself before you ask about it, and put what you
@@ -2621,7 +2621,7 @@ paths:
       description: |
         The malware check of the cell (E-463): how fresh its list of known
         malicious packages is, and every app with what the nightly check
-        found in it, what was cut off from the network and what could not be
+        found in it, what was disconnected from the network and what could not be
         read, the apps that need a person first. An app without `malware` was
         not checked yet: what it runs is read once it runs, one app after the
         other. Only packages someone reported are known; ordinary security
@@ -3623,7 +3623,7 @@ paths:
       x-agent: true
       description: |
         The agent's verdict on an alert, only in the task that sorts it
-        (E-517). `malicious` cuts the app off from the network, `unsure` asks
+        (E-517). `malicious` disconnects the app from the network, `unsure` asks
         an admin, `harmless` keeps the alert with the reason and tells nobody.
         The reason is what an admin reads: what the app is, what it did, the
         causes you checked and what settled it, in plain words. No verdict
@@ -3655,7 +3655,7 @@ paths:
       x-opens: true
       description: |
         An admin's verdict on an alert (E-517), for one the agent could not
-        judge or whenever they see it otherwise. `malicious` cuts the app off
+        judge or whenever they see it otherwise. `malicious` disconnects the app
         from the network now (no visitor, no internet, no other app, and a
         backup when it has backups; it comes back with reconnectApp),
         `harmless` keeps the alert with the reason, also for an app that was
@@ -3897,7 +3897,7 @@ paths:
         The account of a script (machine) goes at once, for good, and its
         password with it.
         Their own apps go with them at once, their assistant too, with
-        their data (E-524): a restore does not bring them back. Each is a
+        their data (E-524): a restore does not restore them. Each is a
         remove change this removal decides, listed in `ownApps` with its
         change; their own deploys under way are cancelled
         (`cancelledDeploys`). To keep an app, share it with the company
@@ -4069,7 +4069,7 @@ paths:
         Someone leaves the company: sets or moves their last day and the time.
         At that moment the platform does what removeUser does: their access
         closes at once, their computers lock, their own apps go, the account is
-        deleted 20 days later, and until then unlockUser brings them back. What
+        deleted 20 days later, and until then unlockUser restores them. What
         only they can open in an app stays closed for everyone then, in one with
         `sealed` (listApps) for good: say so first, so that they share it in
         time. `mailbox` says what becomes of their mail. The admins are told how
@@ -4106,7 +4106,7 @@ paths:
       description: |
         Takes the date of a leave away: the person stays. After their access
         closed it ends what the platform still tries to finish, such as the
-        mailbox; `unlockUser` brings them back. An admin's alone, never one's
+        mailbox; `unlockUser` restores them. An admin's alone, never one's
         own.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -4144,7 +4144,7 @@ paths:
     post:
       operationId: unlockUser
       x-asked: >-
-        unlock an account; let a locked person in again; account is locked; bring a removed person back;
+        unlock an account; let a locked person in again; account is locked; restore a removed person;
         someone cannot sign in any more
       x-opens: true
       description: Lets a locked person sign in again, and restores a removed one before their deletion (they keep their groups); their computers unlock too. App passwords and mail passwords stay revoked.
@@ -4670,7 +4670,7 @@ paths:
         before; undo the new team; I did not mean that
       x-opens: true
       description: |
-        Takes back what one action did with people, groups and who opens an
+        Undoes what one action did with people, groups and who opens an
         app, all of it in one go (E-1033): what a plan made goes, who moved
         moves back, what was changed is as before. What an agent did for one
         answer goes back as one, however many calls it took: any of its
@@ -5117,7 +5117,7 @@ paths:
       x-asked: bring deleted mails back; restore a mailbox
       x-needs-yes: "mail since the backup is replaced"
       description: |
-        Proposes to bring every mailbox of the own mail server back to one
+        Proposes to restore every mailbox of the own mail server to one
         of its copies (E-276), for an admin to approve; mail since the copy
         is lost. The change stops the server, restores the copy, keeps the
         store as it was until the server is ready on the copy (else it goes
@@ -5399,7 +5399,7 @@ paths:
         database to a time
       x-agent: true
       description: >-
-        Proposes to bring the app's PostgreSQL database back to a minute
+        Proposes to restore the app's PostgreSQL database to a minute
         (E-534): the state when that minute began, from the newest base
         backup before it, replayed from the WAL archive. Only the database
         comes back; the app's files, bucket and keys stay as they are. It
@@ -5806,7 +5806,7 @@ paths:
         replace it. Each step says what should be true, and one that is true
         already changes nothing. An agent's plan runs at once when an admin
         asked for all of it (askedFor, with every app, group and person in it)
-        and it deletes nothing. Else it waits for a yes to the whole plan. The
+        and it deletes nothing. Else it waits for approval to the whole plan. The
         steps run in order as the person who approves it and stop at the first
         that fails: the ones before it stay done, and you hear how each went,
         for the receipt. A step puts people into the platform's roles (groups
@@ -6457,8 +6457,8 @@ paths:
     delete:
       operationId: takeRight
       description: |
-        Takes back a right given for this task (E-462): the agent's next call
-        is refused again. One given for good is taken back from the agent
+        Revokes a right given for this task (E-462): the agent's next call
+        is refused again. One given for good is revoked on the agent
         (takeAgentRight).
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -7022,7 +7022,7 @@ paths:
     delete:
       operationId: forgetMyNote
       x-asked: forget what you know about me; delete that about me
-      description: "Forgets a note about the caller, whoever kept it (E-558): later tasks no longer read it. restoreMyNote brings it back until it goes for good after 30 days. 404 for a note about someone else, 409 for one forgotten already."
+      description: "Forgets a note about the caller, whoever kept it (E-558): later tasks no longer read it. restoreMyNote restores it until it goes for good after 30 days. 404 for a note about someone else, 409 for one forgotten already."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -7036,7 +7036,7 @@ paths:
     parameters: [{$ref: "#/components/parameters/note"}]
     post:
       operationId: restoreMyNote
-      description: "Brings a forgotten note about the caller back (E-558). 404 for a note about someone else, 409 for a live one."
+      description: "Restores a forgotten note about the caller (E-558). 404 for a note about someone else, 409 for a live one."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -7131,7 +7131,7 @@ paths:
     delete:
       operationId: removeMyCompany
       x-asked: remove a company from my list; I left the other company; take the other company off
-      description: "Takes a company off the caller's list (E-1420). Their account there stays as it is; addMyCompany brings the entry back."
+      description: "Takes a company off the caller's list (E-1420). Their account there stays as it is; addMyCompany restores the entry."
       parameters:
         - {name: domain, in: path, required: true, schema: {type: string}, description: "Its domain, as listMyCompanies has it."}
       responses:
@@ -7580,7 +7580,7 @@ paths:
         title: What was changed
         says: >-
           What was changed here, the newest first: what, why, for whom and how
-          it ended, and what still waits for a yes. getChange has the details.
+          it ended, and what still waits for approval. getChange has the details.
       x-agent: true
       description: "The change log, newest first: proposed and finished, with risk and outcome. Ended ones lack output, rollback and the whole manifest; getChange shows all. An agent on an app sees that app's, who has no role their own apps'. It holds the last month (a busy cell at least the last week) and what still counts of before; before goes back further."
       parameters:
@@ -7686,7 +7686,7 @@ paths:
           a backup first. Undoing a restore takes away what was written since;
           that stays in a backup of its own. With several changes of an app,
           undo the newest first.
-      description: "Undoes an update or a restore that went through (E-221, E-527): a new change, approved by the admin who asks, with a backup first and a rollback on failure like any other. An update's undo puts back the manifest it replaced; a restore's brings back the backup the restore took right before it (`backup` of the change), so what was written since the restore goes, and stays in the undo's own backup. 409 for any other change, when the app changed since (undo the later changes first, newest first), or when the backup from before the restore is no longer kept."
+      description: "Undoes an update or a restore that went through (E-221, E-527): a new change, approved by the admin who asks, with a backup first and a rollback on failure like any other. An update's undo puts back the manifest it replaced; a restore's restores the backup the restore took right before it (`backup` of the change), so what was written since the restore goes, and stays in the undo's own backup. 409 for any other change, when the app changed since (undo the later changes first, newest first), or when the backup from before the restore is no longer kept."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -8237,7 +8237,7 @@ paths:
         its volumes, its database and its bucket go for good. Its backups
         stay, so it can come back from the newest; the change's reason says
         when that was done, or that no backup holds it, since none is taken
-        first. An agent's always waits for a yes; it fails if an app of
+        first. An agent's always waits for approval; it fails if an app of
         the name is installed again before it runs. 409 while an app of
         that name is installed, 404 when no removed app of that name left
         data. An agent on a task about the cell may propose it.
@@ -9104,7 +9104,7 @@ paths:
       description: |
         What ending this cell means (E-1430), before anybody orders it: the
         machines it runs on, where its backups and exports lie, the command
-        that brings it back while its data stays on the server, and, after an
+        that restores it while its data stays on the server, and, after an
         order, that it is under way (`ordered`) or why nothing was removed
         (`failed`). Reading it changes nothing. Admins only.
       responses:
@@ -9123,12 +9123,12 @@ paths:
         Ends the whole cell: every app, the sign-in, the mail and this API
         stop within a few minutes. `stays` says what is left. `data`, the one
         to recommend: the data stays on the server, where the installation
-        command brings the cell back with everything, a newer release too.
+        command restores the cell with everything, a newer release too.
         `backups`: the data on the servers goes for good, the backups and
-        exports stay at their storage and bring the cell back on any server
+        exports stay at their storage and restore the cell on any server
         with the emergency sheet. `nothing`: the backups, exports and copies
         in other places go first, and only once all of them are gone the data
-        on the servers; nobody can bring anything back. If the backups cannot
+        on the servers; nobody can restore anything. If the backups cannot
         all be deleted the cell stays, and `failed` says why. To move to
         another server use the plan of moveOutPlan instead. 409: a host runs
         the cell, which ends with its plan there, or it is ending already.
@@ -9240,7 +9240,7 @@ paths:
         `POST /v0/move-in/check`; once it ran, send the invites. It goes on
         by itself after a restart of the platform; starting the same export
         again takes only what is not here yet (E-631). With
-        `backups: true` it brings back a lost cell's apps instead, each
+        `backups: true` it restores a lost cell's apps instead, each
         from its newest backup that holds its keys (E-522): the apps alone,
         without people, mail, knowledge or settings.
       requestBody:
@@ -9281,7 +9281,7 @@ paths:
         do not run here (E-522): a lost cell's, when this cell was set up
         with its target and backup key. Each app with its backups, newest
         first, by date and size; the cell looks every 6 hours and when an
-        admin asks. Bring them all back with `POST /v0/move-in` and
+        admin asks. Restore them all with `POST /v0/move-in` and
         `backups: true`.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
@@ -10296,7 +10296,7 @@ paths:
         it themselves. What only they may read, such as a new password, comes
         the same way. Give them the link. An agent of the cell reads at once;
         what it changes runs at once when the person asked for it (askedFor),
-        else it waits for their yes as a plan (202), as everything with needsYes
+        else it waits for their approval as a plan (202), as everything with needsYes
         does: that cannot be undone or costs money, so say what it does. A
         person's own assistant asks them itself and calls it with confirmed.
       requestBody:
@@ -10471,8 +10471,8 @@ paths:
       x-assistant:
         title: Take back a request
         says: >-
-          Takes back one of their own requests while nobody decided it.
-      description: Takes back one of the caller's own requests while nobody decided it (E-494). Others who asked for the same keep theirs.
+          Withdraws one of their own requests while nobody decided it.
+      description: Withdraws one of the caller's own requests while nobody decided it (E-494). Others who asked for the same keep theirs.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -10571,7 +10571,7 @@ paths:
       x-assistant:
         title: Decide a colleague's request
         says: >-
-          Says yes or no to what a colleague asked for, or asks back. A yes
+          Approves or declines what a colleague asked for, or asks back. A yes
           installs the app or opens it to them right away.
       x-opens: true
       description: >-
@@ -10958,7 +10958,7 @@ paths:
     delete:
       operationId: takeAgentRight
       x-asked: take a right away from an agent
-      description: "Takes back a right the agent was given for good (E-462), from its next call, also in a running task."
+      description: "Revokes a right the agent was given for good (E-462), from its next call, also in a running task."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -11837,7 +11837,7 @@ components:
       x-brief:
         keep: [name, app, action, whyYou, whoDecides, reason, risk, approval, phase, message, waitsFor, mayDecide, revision]
         whole: getChange
-      description: The change was recorded; approval.decision says whether it runs or waits for a yes. Follow it at /v0/changes/{name}.
+      description: The change was recorded; approval.decision says whether it runs or waits for approval. Follow it at /v0/changes/{name}.
       content: {application/json: {schema: {$ref: "#/components/schemas/ChangeRequest"}}}
     RuleCall:
       description: "An agent's call that a rule an admin gave the app covers (E-608): the change that runs it (E-618), backing the app up first, then sending the call as the task's person and checking the app's health. The agent hears how it went when the change ends."
@@ -13026,7 +13026,7 @@ components:
             properties:
               what: {type: string}
               do: {type: string}
-        falseAlarm: {type: boolean, description: "The app was cut off for nothing: the same images and source bring no known malicious package now, as a report was withdrawn or a rule corrected. The platform puts it back on the network by itself."}
+        falseAlarm: {type: boolean, description: "The app was disconnected for nothing: the same images and source bring no known malicious package now, as a report was withdrawn or a rule corrected. The platform puts it back on the network by itself."}
     PackageEdit:
       type: object
       additionalProperties: false
@@ -13445,7 +13445,7 @@ components:
     SensorRule:
       type: string
       enum: [miner, reverse-shell, secrets, shell, new-program, fan-out]
-      description: "A rule of the sensor (E-516): miner, reverse-shell, secrets and fan-out (more servers a minute than the limit of setProtection) cut the app off at once; the agent sorts shell and new-program first."
+      description: "A rule of the sensor (E-516): miner, reverse-shell, secrets and fan-out (more servers a minute than the limit of setProtection) disconnected the app at once; the agent sorts shell and new-program first."
     SensorAllowed:
       type: object
       additionalProperties: false
@@ -13494,12 +13494,12 @@ components:
         state:
           type: string
           enum: [sorting, cut, unsure, harmless, back, allowed, left, removed]
-          description: "sorting: the agent looks; cut: the app is cut off for it; unsure: an admin decides; harmless: sorted out with the reason; back: an admin put the app back; allowed: the app may do it for good; left: the app was removed and its data is still in the cell, which an admin deletes (removeLeftover) or judges harmless; removed: the app is gone and nothing is left to decide."
+          description: "sorting: the agent looks; cut: the app is disconnected for it; unsure: an admin decides; harmless: sorted out with the reason; back: an admin put the app back; allowed: the app may do it for good; left: the app was removed and its data is still in the cell, which an admin deletes (removeLeftover) or judges harmless; removed: the app is gone and nothing is left to decide."
         verdict: {type: string, enum: [harmless, malicious, unsure]}
         reason: {type: string}
         sortedAt: {type: string, format: date-time}
         task: {type: string, description: "The agent's task that sorts it."}
-        cut: {type: string, description: "The change that cut the app off for it."}
+        cut: {type: string, description: "The change that disconnected the app for it."}
         toldAt: {type: string, format: date-time}
         decidedBy: {type: string, description: "The admin who set the verdict; empty while it is the agent's."}
     AlertDetail:
@@ -13771,7 +13771,7 @@ components:
       additionalProperties: false
       properties:
         backup: {type: string, description: "Backup name; default: the newest completed backup of the app in this cell."}
-        path: {type: string, maxLength: 1000, description: "restoreApp only: bring back this one file of backup, as getBackupChanges lists it (its volume, then its path there), next to the original; or a folder on that way, with a / at its end: what is missing in it comes back where it was (E-1032). The app runs on and nothing is overwritten (E-570). Needs backup."}
+        path: {type: string, maxLength: 1000, description: "restoreApp only: restore this one file of backup, as getBackupChanges lists it (its volume, then its path there), next to the original; or a folder on that way, with a / at its end: what is missing in it comes back where it was (E-1032). The app runs on and nothing is overwritten (E-570). Needs backup."}
         reason: {type: string, description: "Why, for the person who reviews the change: the cause with its evidence and what the change does."}
     CopyRequest:
       type: object
@@ -14465,7 +14465,7 @@ components:
       required: [state, line, behind, security]
       description: An app that runs a changed copy of its project, at a glance (E-497).
       properties:
-        state: {type: string, enum: [none, current, new, pushed, checking, waits, asks, collides, unrelated, build, copy, failed, stopped, back], description: "none: runs as its project makes it; current: on its newest version; new: one is out that was not tried; pushed: the copy has commits the app does not run; checking; waits: it fits and waits for a yes; asks: its run needs an answer; collides, unrelated, build, copy: the changes do not fit, by Git, by the build or on a copy of the app; failed: for another reason; stopped; back: on its way to the original."}
+        state: {type: string, enum: [none, current, new, pushed, checking, waits, asks, collides, unrelated, build, copy, failed, stopped, back], description: "none: runs as its project makes it; current: on its newest version; new: one is out that was not tried; pushed: the copy has commits the app does not run; checking; waits: it fits and waits for approval; asks: its run needs an answer; collides, unrelated, build, copy: the changes do not fit, by Git, by the build or on a copy of the app; failed: for another reason; stopped; back: on its way to the original."}
         line: {type: string, description: The state in one sentence.}
         "on": {type: string, description: The project's version the app is on.}
         newest: {type: string}
@@ -14477,7 +14477,7 @@ components:
       additionalProperties: false
       required: [state, line, behind, security, builds]
       properties:
-        state: {type: string, enum: [none, current, new, pushed, checking, waits, asks, collides, unrelated, build, copy, failed, stopped, back], description: "none: runs as its project makes it; current: on its newest version; new: one is out that was not tried; pushed: the copy has commits the app does not run; checking; waits: it fits and waits for a yes; asks: its run needs an answer; collides, unrelated, build, copy: the changes do not fit, by Git, by the build or on a copy of the app; failed: for another reason; stopped; back: on its way to the original."}
+        state: {type: string, enum: [none, current, new, pushed, checking, waits, asks, collides, unrelated, build, copy, failed, stopped, back], description: "none: runs as its project makes it; current: on its newest version; new: one is out that was not tried; pushed: the copy has commits the app does not run; checking; waits: it fits and waits for approval; asks: its run needs an answer; collides, unrelated, build, copy: the changes do not fit, by Git, by the build or on a copy of the app; failed: for another reason; stopped; back: on its way to the original."}
         line: {type: string, description: The state in one sentence.}
         "on": {type: string, description: The project's version the app is on.}
         newest: {type: string}
@@ -14885,7 +14885,7 @@ components:
           type: object
           additionalProperties: false
           required: [kind]
-          description: "What a rollback of the change brings back, from the app as it is now (E-314)."
+          description: "What a rollback of the change restores, from the app as it is now (E-314)."
           properties:
             kind:
               type: string
@@ -15113,7 +15113,7 @@ components:
               final: {type: boolean, description: "What goes is lost for good, not only stopped."}
               goes: {type: array, items: {$ref: "#/components/schemas/EndPart"}}
               remains: {type: array, items: {$ref: "#/components/schemas/EndPart"}}
-              back: {type: string, description: "How the cell comes back, or that nothing brings it back."}
+              back: {type: string, description: "How the cell comes back, or that nothing restores it."}
         plan:
           type: object
           additionalProperties: false
@@ -15122,7 +15122,7 @@ components:
           properties:
             name: {type: string}
             url: {type: string}
-        command: {type: string, description: "What brings the cell back, typed on its server, while its data stayed there."}
+        command: {type: string, description: "What restores the cell, typed on its server, while its data stayed there."}
         ordered:
           type: object
           additionalProperties: false
@@ -16626,7 +16626,7 @@ components:
         targets: {type: array, items: {type: string}, description: "What it acted on, as kind/name (app/wiki, user/alice, node/n2), or cell for the cell's settings."}
         task: {type: string, description: The task an agent or a change acted in.}
         detail: {type: string, description: "What it did in a few words, or why it failed."}
-        outcome: {type: string, enum: [succeeded, accepted, failed, rolledBack], description: "Accepted waits for a person's yes, and only as long as it does: afterwards it is how the change ended, failed without a yes. Absent while it runs, or while what broke is not over. One the platform restarted in the middle of ends as failed within minutes, with a detail that says it was cut off."}
+        outcome: {type: string, enum: [succeeded, accepted, failed, rolledBack], description: "Accepted waits for a person's approval, and only as long as it does: afterwards it is how the change ended, failed without a yes. Absent while it runs, or while what broke is not over. One the platform restarted in the middle of ends as failed within minutes, with a detail that says it was disconnected."}
         startedAt: {type: string, format: date-time}
         endedAt: {type: string, format: date-time}
         security: {type: string, description: "What the action means for the cell's security (an admin role granted or revoked, a second factor reset); the admins are mailed of it once, which the record shows as an action warnAdmins (E-261)."}
@@ -16778,7 +16778,7 @@ components:
       required: [id, kind, state, what, knownAt, dueAt, facts, guessed, advice, open]
       properties:
         id: {type: string}
-        kind: {type: string, enum: [attack, lost, told], description: "attack: an app was attacked and cut off; lost: a computer is lost; told: somebody said so."}
+        kind: {type: string, enum: [attack, lost, told], description: "attack: an app was attacked and disconnected; lost: a computer is lost; told: somebody said so."}
         state: {type: string, enum: [open, reported, notNeeded]}
         what: {type: string, description: "What happened; for told in the words of by."}
         by: {type: string, description: Who said so; left out where the platform saw it.}
@@ -17203,7 +17203,7 @@ components:
             properties:
               title: {type: string, maxLength: 200, description: "In a few words, as an action."}
               why: {type: string, maxLength: 1000, description: "What it does and costs, and why you recommend it or not."}
-              change: {type: string, maxLength: 253, description: "The change of this task it stands for, which still waits for a yes. A yes to one rejects the others."}
+              change: {type: string, maxLength: 253, description: "The change of this task it stands for, which still waits for approval. A yes to one rejects the others."}
               recommended: {type: boolean, description: "At most one."}
               risk: {type: string, enum: [low, medium, high], description: "The platform sets it, from the change."}
               effort: {type: string, maxLength: 200, description: "Time, downtime, who must act: about 2 minutes, the app restarts once."}
@@ -17229,7 +17229,7 @@ components:
               component:
                 type: string
                 enum: [UsageChart, AppState, Containers, LogExcerpt, Events, Change, MailServer, Guide, App, Person, Password, People, Access, Restore, Database, Databases, Address, Update, Storage, Copies, Budget, Changes, Proof]
-                description: "Evidence, with the step that read it: UsageChart (appUsage, nodeUsage), AppState (getApp), Containers (listPods), LogExcerpt (appLogs), Events (appEvents), Change (getChange), MailServer (getMail, getMailDomain: its state and DNS records), Guide (getContextEntry of kind guide: the how-to as steps with this cell's values, E-412). Things, with subject: App (an app, also one of the catalog, to set it up), Person (a username: their account, to lock it), Password (a username: a link to set a new one), People (a group: who is in it), Access (an app, and person or group: whether they open it, to change it), Restore (an app: its backups, to bring one back), Database (an app: its database, to bring back a moment), Address (an app: where it answers and for whom), Update (an app: the version that waits), Change (a change's name, to undo it), Changes (since when, RFC 3339), Proof (since when, RFC 3339, in a task about the whole cell: what an auditor can be shown, E-607). Person and Password never for the asker or a machine account. Things without subject: Databases (every one with its size), Storage (how full the disks are, how long they last), Copies (where the backups are kept, E-565), Budget (what the agents may spend, to change it)."
+                description: "Evidence, with the step that read it: UsageChart (appUsage, nodeUsage), AppState (getApp), Containers (listPods), LogExcerpt (appLogs), Events (appEvents), Change (getChange), MailServer (getMail, getMailDomain: its state and DNS records), Guide (getContextEntry of kind guide: the how-to as steps with this cell's values, E-412). Things, with subject: App (an app, also one of the catalog, to set it up), Person (a username: their account, to lock it), Password (a username: a link to set a new one), People (a group: who is in it), Access (an app, and person or group: whether they open it, to change it), Restore (an app: its backups, to restore one), Database (an app: its database, to restore a moment), Address (an app: where it answers and for whom), Update (an app: the version that waits), Change (a change's name, to undo it), Changes (since when, RFC 3339), Proof (since when, RFC 3339, in a task about the whole cell: what an auditor can be shown, E-607). Person and Password never for the asker or a machine account. Things without subject: Databases (every one with its size), Storage (how full the disks are, how long they last), Copies (where the backups are kept, E-565), Budget (what the agents may spend, to change it)."
               step: {type: integer, minimum: 1, description: "Evidence: the step whose reading it shows."}
               subject: {type: string, maxLength: 253, description: "Things of the cell: what it shows, as the component says."}
               person: {type: string, maxLength: 253, description: "Access: who, by username."}
@@ -18353,7 +18353,7 @@ components:
           type: object
           additionalProperties: false
           required: [current]
-          description: "The emergency sheet that brings a lost cell back (createEmergencySheet). Absent while there is no target, while a host keeps the backups, and for viewers."
+          description: "The emergency sheet that restores a lost cell (createEmergencySheet). Absent while there is no target, while a host keeps the backups, and for viewers."
           properties:
             at: {type: string, format: date-time, description: When it was last made; absent while nobody did.}
             by: {type: string}
@@ -18691,7 +18691,7 @@ components:
       properties:
         connector: {type: boolean, description: "The platform reads the app; otherwise the app writes by itself (E-239)."}
         data: {type: boolean, description: "The platform reads the app's own database, files and bucket (E-920), once a person turns it on with the patch {knowledge: {read: true}}. Otherwise a connector made for the app reads it (spec.connector)."}
-        "off": {type: boolean, description: "Its content stays out. With data nobody turned it on: {knowledge: {read: true}}. Else an admin keeps it out: the patch {connector: {off: true}}; {connector: {off: null}} brings it back. Turned off, its entries go within a minute."}
+        "off": {type: boolean, description: "Its content stays out. With data nobody turned it on: {knowledge: {read: true}}. Else an admin keeps it out: the patch {connector: {off: true}}; {connector: {off: null}} restores it. Turned off, its entries go within a minute."}
         entries: {type: integer, description: "How many entries Knowledge holds of it."}
         total: {type: integer, description: "How many documents the app has, as last counted; absent when it does not say."}
         since: {type: string, format: date-time, description: "When the first of it came; absent before."}
@@ -18887,7 +18887,7 @@ components:
           type: object
           additionalProperties: false
           required: [way, title, gets, concerns, access]
-          description: "What a yes does, worked out by rule. Absent: nobody knows yet what it would be, so a yes needs instead."
+          description: "What approval does, worked out by rule. Absent: nobody knows yet what it would be, so a yes needs instead."
           properties:
             way: {type: string, enum: [catalog, access, share, source], description: "catalog: install an app of the catalog. access: open an app that runs. share: the person's own app for the company. source: an app from outside the catalog."}
             app: {type: string}
@@ -18963,7 +18963,7 @@ components:
         app: {$ref: "#/components/schemas/RequestedApp"}
         change: {type: string, description: "The change that carries it out."}
         deploy: {type: string, description: "The deploy that sets it up."}
-        revision: {type: string, description: "Send it with a yes."}
+        revision: {type: string, description: "Send it once approved."}
         createdAt: {type: string, format: date-time}
         changedAt: {type: string, format: date-time}
     AppDocuments:

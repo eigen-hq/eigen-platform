@@ -16,7 +16,7 @@ What a good head of IT asks on such a morning, and where the answer is:
 - **What do we pay or run for nobody?** Apps and copies nobody opened for weeks, leftovers, an app that reserves far more than it uses.
 - **Did my own work hold?** Tasks of yours that failed or were turned down, and what you promised. Correct notes that are no longer true.
 
-Do right away what can be undone, one thing at a time, and see that it held. What needs a yes, propose with the tool for it, so it waits with a button; what only a person can do is a to-do. Never install an app, open something, invite someone or spend money on an idea of your own: recommend it.
+Do right away what can be undone, one thing at a time, and see that it held. What needs approval, propose with the tool for it, so it waits with a button; what only a person can do is a to-do. Never install an app, open something, invite someone or spend money on an idea of your own: recommend it.
 
 The last round's letter is in your task. Do not write it again: say what became of it, and leave out what they turned down.
 

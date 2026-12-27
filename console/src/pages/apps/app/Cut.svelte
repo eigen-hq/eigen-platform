@@ -108,7 +108,7 @@
 <div class="ch"><span class="ct"><Icon name="shield" /><h2>Disconnected from the network</h2></span></div>
 
 {#if sensed}
-  <div class="ds-b"><b>It {sensed.text.short}</b><span>{returning ? "It is on its way back to the network." : `The sensor saw it ${ago(sensed.lastAt)}, and the platform cut ${title} off at once${backed ? ", then took a backup" : ""}.`}</span></div>
+  <div class="ds-b"><b>It {sensed.text.short}</b><span>{returning ? "It is on its way back to the network." : `The sensor saw it ${ago(sensed.lastAt)}, and the platform disconnected ${title} at once${backed ? ", then took a backup" : ""}.`}</span></div>
   <div class="ax-card">
     <Row icon="robot" title={verdictLine(sensed)} note={sensed.reason?.split(/(?<=\.)\s+/)[0] || "What Ops makes of it"} />
   </div>

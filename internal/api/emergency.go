@@ -50,12 +50,12 @@ func (s *Server) createEmergencySheet(w http.ResponseWriter, r *http.Request, c 
 		return err
 	}
 	if !target.Configured {
-		return errorf(http.StatusConflict, "There are no backups to come back from yet | The emergency sheet brings a lost cell back from its backups, and yours have no place outside the cell. | Set one first (setBackupTarget)")
+		return errorf(http.StatusConflict, "There are no backups to come back from yet | The emergency sheet restores a lost cell from its backups, and yours have no place outside the cell. | Set one first (setBackupTarget)")
 	}
 	if host, err := s.hostOf(ctx, target); err != nil {
 		return err
 	} else if host != "" {
-		return errorf(http.StatusConflict, "You need no emergency sheet | %s runs this cell for you and keeps what it takes to bring it back. | If the cell is ever gone, write to them.", host)
+		return errorf(http.StatusConflict, "You need no emergency sheet | %s runs this cell for you and keeps what it takes to restore it. | If the cell is ever gone, write to them.", host)
 	}
 	cfg, err := cell.LoadConfig(ctx, s.Kube)
 	if err != nil {

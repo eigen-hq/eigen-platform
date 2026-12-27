@@ -7,7 +7,7 @@ the tool {tool}
 with {text}
   mit {text}
 
-it deletes (DELETE), and a backup brings that back only with the whole app
+it deletes (DELETE), and a backup restores that only with the whole app
   der Aufruf löscht etwas (DELETE), und ein Backup stellt das nur mit der ganzen App wieder her
 
 it does not read as JSON with each key once ({error})

@@ -44,7 +44,7 @@ restarting the app
   die App startet neu
 
 // {backup}: none
-bringing back a file from backup {~backup}
+restoring a file from backup {~backup}
   eine Datei aus Backup {backup} wird wiederhergestellt
 
 backing up

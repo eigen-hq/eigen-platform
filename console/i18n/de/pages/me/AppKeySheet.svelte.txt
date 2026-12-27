@@ -34,7 +34,7 @@ Its docs show "Authorization: Token …", with a capital T.
 keeping your key for ${title}
   das Speichern deines Schlüssels für ${title}
 
-taking back your key for ${title}
+revoking your key for ${title}
   das Widerrufen deines Schlüssels für ${title}
 
 How do I make an API key or app password for myself in the app ${pick}?

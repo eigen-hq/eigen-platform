@@ -101,7 +101,7 @@ func TestBackupWarnings(t *testing.T) {
 	want := map[string]string{"failed": "the last backup failed: restic: no answer", "late": "the schedule is hourly",
 		"none": "no backup yet", "running": "the schedule is daily", "stuck": "no backup yet",
 		"justfailed": "the last backup failed: restic", "retried": "also when tried again: restic: no answer"}
-	if r := got["restore-test/app-broken"]; !strings.HasSuffix(r.Detail, "failed: the data could not be brought back. The app and its data are fine. The cell makes a new backup now, repairs with it what is damaged at the backup target, and tries it out again within a day Details: volumes: Fatal: There were 2 errors") {
+	if r := got["restore-test/app-broken"]; !strings.HasSuffix(r.Detail, "failed: the data could not be restored. The app and its data are fine. The cell makes a new backup now, repairs with it what is damaged at the backup target, and tries it out again within a day Details: volumes: Fatal: There were 2 errors") {
 		t.Errorf("damaged at the target: %+v", r)
 	}
 	if r := got["restore-test/app-tested"]; r.Severity != Warn || !r.Notify || !strings.Contains(r.Detail, "restore test of backup tested-1 failed: the restore failed") {
@@ -429,7 +429,7 @@ func TestCheckArchive(t *testing.T) {
 		"works":              {check(held, archives, is("LastBackupSucceeded", "True", "")), OK, "are archived"},
 		"no base backup":     {check(nil, archives), Warn, "holds no full copy of the accounts and passwords yet"},
 		"another archive's":  {check(map[string]any{"crypt-1": held[archive]}, archives), Warn, "holds no full copy"},
-		"the first failed":   {check(nil, archives, is("LastBackupSucceeded", "False", "no plugin")), Warn, "could not be brought back: no plugin"},
+		"the first failed":   {check(nil, archives, is("LastBackupSucceeded", "False", "no plugin")), Warn, "could not be restored: no plugin"},
 		"a later one failed": {check(held, archives, is("LastBackupSucceeded", "False", "full")), Warn, "the last base backup of the accounts and passwords failed: full"},
 		"no archive":         {check(held, is("ContinuousArchiving", "False", "denied")), Warn, "do not reach the backup target: denied"},
 	} {

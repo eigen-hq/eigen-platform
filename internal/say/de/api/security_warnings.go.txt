@@ -45,11 +45,11 @@ You may now manage how everyone signs in, allowed by {~who}
   {who|a person=Jemand hat {names} erlaubt, die Anmeldung von allen zu verwalten|an agent=Ein Agent hat {names} erlaubt, die Anmeldung von allen zu verwalten|{names} darf jetzt die Anmeldung von allen verwalten, erlaubt hat das {who}}
 
 // {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
-You may no longer manage how everyone signs in, taken back by {~who}
+You may no longer manage how everyone signs in, revoked by {~who}
   {who|a person=Jemand hat dir das Recht genommen, die Anmeldung von allen zu verwalten|an agent=Ein Agent hat dir das Recht genommen, die Anmeldung von allen zu verwalten|Du darfst die Anmeldung von allen nicht mehr verwalten, rückgängig gemacht hat das {who}}
 
 // {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …
-{names} may no longer manage how everyone signs in, taken back by {~who}
+{names} may no longer manage how everyone signs in, revoked by {~who}
   {who|a person=Jemand hat {names} das Recht genommen, die Anmeldung von allen zu verwalten|an agent=Ein Agent hat {names} das Recht genommen, die Anmeldung von allen zu verwalten|{names} darf die Anmeldung von allen nicht mehr verwalten, rückgängig gemacht hat das {who}}
 
 // {who}: a person | an admin of the identity | an agent | someone | the cell itself | the cell's flood rule | the cell's mail guard | the platform | your assistant | …

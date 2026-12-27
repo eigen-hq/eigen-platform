@@ -201,7 +201,7 @@ func (s *Server) restoreDatabase(w http.ResponseWriter, r *http.Request, c *Call
 		return err
 	}
 	title := titleOf(app)
-	wholeBackup := Step{Text: "Bring back a whole backup of the app.", Operation: "restoreApp"}
+	wholeBackup := Step{Text: "Restore a whole backup of the app.", Operation: "restoreApp"}
 	refuse := func(code, msg, detail string, next ...Step) error {
 		return &Error{Status: http.StatusConflict, Code: code, Msg: msg, Detail: detail, Next: next}
 	}
@@ -215,8 +215,8 @@ func (s *Server) restoreDatabase(w http.ResponseWriter, r *http.Request, c *Call
 			"A copy's database archives nowhere.", Step{Text: "Remove the copy and copy another backup of " + app.Spec.CopyOf.App + ".", Operation: "copyApp"})
 	case shared != "":
 		return refuse("shared-database", fmt.Sprintf("%s keeps its data in the shared database %s", title, shared),
-			"Bringing it back to a minute changes it for every app that uses it, so it is the shared database that goes back.",
-			Step{Text: "Bring the shared database " + shared + " back to the minute.", Operation: "restoreDatabase"})
+			"Restoring it to a minute changes it for every app that uses it, so it is the shared database that goes back.",
+			Step{Text: "Restore the shared database " + shared + " to the minute.", Operation: "restoreDatabase"})
 	case db == nil:
 		return refuse("no-database", title+" has no database", "Only a database goes back to a minute.", wholeBackup)
 	case !app.Postgres():
@@ -258,7 +258,7 @@ func (s *Server) restoreDatabase(w http.ResponseWriter, r *http.Request, c *Call
 		}
 		return refuse("outside-window", fmt.Sprintf("The database of %s cannot go back to %s", title, at.Format(cell.Stamp)), detail, next...)
 	}
-	reason := cmp.Or(req.Reason, fmt.Sprintf("Bring the database of %s back to %s, from base backup %s. What was written to it after that minute is gone; its files stay as they are.",
+	reason := cmp.Or(req.Reason, fmt.Sprintf("Restore the database of %s to %s, from base backup %s. What was written to it after that minute is gone; its files stay as they are.",
 		title, at.Format(cell.Stamp), base.Name))
 	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "restore", Reason: reason, Risk: "high",
 		Backup: base.Name, At: &metav1.Time{Time: at}})

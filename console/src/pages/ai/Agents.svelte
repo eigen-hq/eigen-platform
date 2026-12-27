@@ -199,9 +199,9 @@
   const last = $derived(
     lastLine(d?.actions?.actions, {
       updateAgent: "changed an agent",
-      takeAgentRight: "took a right back from an agent",
+      takeAgentRight: "revoked a right of an agent",
       answerRight: "answered an agent's request for a right",
-      takeRight: "took a right back from an agent",
+      takeRight: "revoked a right of an agent",
       setWebAccess: "switched the agents' web access",
       stopTask: "stopped a task",
       deleteTask: "deleted a conversation",

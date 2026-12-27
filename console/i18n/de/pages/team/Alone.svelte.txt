@@ -22,7 +22,7 @@ Calls inside an app you let run by themselves. Backed up first.
 Goes in as the catalog has it and widens nothing. Undo removes it.
   Kommt genau so, wie sie im Katalog steht, und bekommt keine zusätzlichen Rechte. Rückgängig machen entfernt sie wieder.
 
-Data or an app, or an older backup over today's. No undo brings that back.
+Data or an app, or an older backup over today's. No undo restores that.
   Daten oder eine App, oder ein älteres Backup über den Stand von heute. Das lässt sich nicht wiederherstellen.
 
 Money

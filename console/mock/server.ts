@@ -1048,7 +1048,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     const r = task.rights.find((x) => String(x.id) === e);
     if (!r) throw new Refused(404, `task ${b} has no request ${e} for a right`);
     if (method === "DELETE") {
-      if (r.state !== "task") throw new Refused(409, `This right does not count any more | It was taken back or ran out. | Ask again if it is still needed. | raw: request ${e}, ${r.state}`);
+      if (r.state !== "task") throw new Refused(409, `This right does not count any more | It was revoked or ran out. | Ask again if it is still needed. | raw: request ${e}, ${r.state}`);
       return Object.assign(r, { state: "taken", by: me.username, at: now });
     }
     if (r.state !== "open") throw new Refused(409, `This was decided already | Nothing waits here. | Look at it again. | raw: request ${e}, ${r.state}`);
@@ -1317,7 +1317,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return deploy;
     }
     case "DELETE apps/:name/adaptation":
-      if (adaptation(c, b!).state === "none") throw new Refused(409, `${b} runs unchanged | There are no changes of yours to take back. | Nothing to do here.`);
+      if (adaptation(c, b!).state === "none") throw new Refused(409, `${b} runs unchanged | There are no changes of yours to undo. | Nothing to do here.`);
       original(c, b!);
       tell({ type: "MODIFIED", kind: "App", name: b! });
       return undefined;
@@ -1419,7 +1419,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       Object.assign(x, { verdict, reason: `An admin judged it ${verdict}`, sortedAt: now, decidedBy: me.username });
       if (verdict === "malicious") {
         const a = find(c.apps, x.app, "app");
-        if (a.cutOff) throw new Refused(409, `${a.name} is cut off already | Nobody opens it, and it reaches nothing. | Look at it on its page, then put it back or remove it.`);
+        if (a.cutOff) throw new Refused(409, `${a.name} is disconnected already | Nobody opens it, and it reaches nothing. | Look at it on its page, then put it back or remove it.`);
         a.cutOff = true;
         const cr = { ...c.changes.find((y) => y.action === "isolate")!, name: `${a.name}-isolate-1`, app: a.name, reason: "An admin judged it malicious", requester: { kind: "Human" as const, name: me.username }, approval: { required: true, decision: "Approved" as const, by: me.username, at: now }, createdAt: now, startedAt: now, finishedAt: now, backup: "none" };
         c.changes.unshift(cr);
@@ -1438,7 +1438,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const a = find(c.apps, b!, "app");
       for (const x of c.sensor.alerts) if (x.app === a.name && x.state === "cut") x.state = "back";
       const m = c.malware[a.name];
-      if (!a.cutOff) throw new Refused(409, `${a.name} is not cut off | There is nothing to put back. | Look at it on its page; someone may have decided already.`);
+      if (!a.cutOff) throw new Refused(409, `${a.name} is not disconnected | There is nothing to put back. | Look at it on its page; someone may have decided already.`);
       if (m?.open && !String(body.reason ?? "").trim()) throw new Refused(400, "One sentence is missing | Others should see later why this was safe. | Say in a few words why it is a false alarm.");
       if (m) c.malware[a.name] = { ...m, open: 0, found: m.found.map((f) => ({ ...f, accepted: true })) };
       a.cutOff = false;
@@ -1513,7 +1513,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const fit = copy ? weigh(c, { apps: [{ copyOf: a.name }] }).wishes[0]! : undefined;
       if (fit?.fits === "no" && !body.whenRoom) throw new Refused(409, `There is no room for ${a.title} (copy) yet`, { code: "no-room", detail: `${fit.why} Nothing was installed.`, ways: ways(c) });
       const ch = asks(copy ? `${a.name}-copy` : a.name, copy ? "install" : "restore", `${a.name}-${copy ? "copy" : "restore"}-${Math.random().toString(36).slice(2, 7)}`, {
-        reason: String(body.reason || (copy ? "look into a backup" : "bring the data back")),
+        reason: String(body.reason || (copy ? "look into a backup" : "restore the data")),
         risk: file ? "low" : "high",
         ...(pick ? { restores: pick } : {}),
         ...(file ? { path: file, output: file.includes("Invoice") ? file : file.replace(/(\.[^./]+)?$/, (ext) => ` (${day})${ext}`) } : {}),
@@ -2007,7 +2007,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "POST mail/restore": {
       const copy = String(body.copy ?? "");
       if (!c.mailBackup.copies.some((k) => k.name === copy)) throw new Refused(404, `This copy of the mail is not there any more | It was older than you keep them. | Pick another night (getMail) | raw: ${copy}; GET /v0/mail/backup lists those it holds`);
-      return add(c, asks("cell-mail", "restore", `cell-mail-restore-${Math.random().toString(36).slice(2, 7)}`, { backup: copy, risk: "high", reason: String(body.reason || "bring the mailboxes back") }));
+      return add(c, asks("cell-mail", "restore", `cell-mail-restore-${Math.random().toString(36).slice(2, 7)}`, { backup: copy, risk: "high", reason: String(body.reason || "restore the mailboxes") }));
     }
     // The mail domain (E-340): a domain whose name starts with "new" lacks
     // its DKIM record, so the switch waits for it.
@@ -2408,7 +2408,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "POST actions/:name/undo": {
       const a = c.actions.find((x) => x.id === b);
       if (!a) throw new Refused(404, "There is no such entry | The record knows nothing under this number. | Look for it in the audit log (listActions)");
-      if (a.undo === "done") throw new Refused(409, "This is taken back already | Nothing of it is left to undo. | Look in the audit log who did it (listActions)", { code: "undone" });
+      if (a.undo === "done") throw new Refused(409, "This is undone already | Nothing of it is left to undo. | Look in the audit log who did it (listActions)", { code: "undone" });
       const go = c.actions.filter((x) => x === a || (a.run && x.task === a.task && x.run === a.run && !x.undoneBy)), parts = go.flatMap((x) => x.parts ?? []);
       const used = parts.filter((p) => p.action === "createUser").map((p) => c.users.find((u) => p.targets[0] === `user/${u.username}`)).find((u) => u?.lastLogin);
       if (used) throw new Refused(409, `${used.name} has signed in since`, { code: "in-use", detail: "The account may hold something by now, so an undo leaves it alone.", next: [{ text: `Remove ${used.name} under Team: it says what goes along, and they can come back for 20 days.`, operation: "removeUser" }] });
@@ -2915,7 +2915,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       if (!c.requests.length && !c.sample) c.requests = requests(c, Date.now());
       if (!b) return c.requests.filter((x) => query.get("waits") !== "true" || x.waits).sort((x, y) => y.changedAt.localeCompare(x.changedAt));
       const asked = c.requests.find((x) => x.people.some((p) => p.request === b));
-      if (!asked) throw new Refused(404, `This request is not there any more | It was taken back, or the link is old. | Look at your open requests. | raw: "${b}"`);
+      if (!asked) throw new Refused(404, `This request is not there any more | It was withdrawn, or the link is old. | Look at your open requests. | raw: "${b}"`);
       if (method === "GET") {
         const git = query.get("git");
         const url = git ?? query.get("image");
@@ -3210,7 +3210,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       const mine = task.requester.kind === "Human" && task.requester.name === me.username;
       if (role !== "admin" && !mine) throw new Refused(403, "This conversation is not yours | You see and answer your own.", { next: [{ text: "Start one of your own, and tell me what you need.", operation: "createTask" }] });
       const waits = c.changes.find((x) => x.phase === "WaitingForApproval" && (task.changes ?? []).includes(x.name));
-      if (waits) throw new Refused(409, "Something in this conversation still waits for a yes", { detail: `“${headline(waits, c.apps.find((x) => x.name === waits.app)?.title || waits.app)}” rests on what is said in it.`, next: [{ text: "Say yes or no to it first, then delete the conversation.", operation: "rejectChange" }] });
+      if (waits) throw new Refused(409, "Something in this conversation still waits for approval", { detail: `“${headline(waits, c.apps.find((x) => x.name === waits.app)?.title || waits.app)}” rests on what is said in it.`, next: [{ text: "Approve or decline it first, then delete the conversation.", operation: "rejectChange" }] });
       // As the API: what its agent asked other agents for goes along.
       const drop = (name: string) => {
         c.tasks.filter((x) => x.parent === name).forEach((x) => drop(x.name));
@@ -3497,7 +3497,7 @@ export function mock(): Plugin {
           if (role !== "admin") return send(403, { error: "Only admins take the emergency sheet" });
           state.backupTarget.sheet = { at: new Date().toISOString(), by: "anna", current: true };
           res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Disposition": 'attachment; filename="emergency-sheet-acme.example.html"' });
-          return void setTimeout(() => res.end("<!doctype html><title>Emergency sheet</title><p>The mock keeps no keys: in a cell this page brings everything back."), 600);
+          return void setTimeout(() => res.end("<!doctype html><title>Emergency sheet</title><p>The mock keeps no keys: in a cell this page restores everything."), 600);
         }
         // The evidence package (E-607): a zip with the summary, and the fingerprint as the API sends it.
         if (path === "/v0/evidence" && req.method === "POST") {

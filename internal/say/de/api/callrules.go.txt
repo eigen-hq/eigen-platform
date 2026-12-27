@@ -11,10 +11,10 @@ a POST asks the app to act, and the app describes no API that says this one only
 a POST asks the app to act, and the app's description says this one makes nothing (no 201 Created), so only the app knows what it does
   Ein POST lässt die App etwas tun, und laut ihrer Beschreibung entsteht dabei nichts Neues (kein 201 Created), also weiß nur sie, was genau passiert
 
-{titleOf} keeps no backups, so nothing would bring back what such a call changes
+{titleOf} keeps no backups, so nothing would restore what such a call changes
   {titleOf} wird nicht gesichert, also ließe sich nicht wiederherstellen, was so ein Aufruf ändert
 
-the app itself wants a person's yes each time
+the app itself wants a person's approval each time
   die App selbst will jedes Mal die Genehmigung einer Person
 
 the app marks the tool as one that may destroy data
@@ -135,7 +135,7 @@ That is one rule too many
 {titleOf} would have {#n}, and 32 is the most.
   {titleOf} hätte dann {n} Regeln, und mehr als 32 gehen nicht.
 
-Take back one it no longer needs, on its page.
+Revoke one it no longer needs, on its page.
   Nimm auf der Seite der App eine weg, die sie nicht mehr braucht.
 
 commands

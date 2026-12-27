@@ -159,7 +159,7 @@ func TestIncidents(t *testing.T) {
 	if len(last) != 2 {
 		t.Fatalf("the alert judged anew: %+v", last)
 	}
-	is("the alert judged anew", last[0], noticeAttack, "app/shop", "Shop started a command line, as attackers do. The cell is cutting the app off.", now, nil)
+	is("the alert judged anew", last[0], noticeAttack, "app/shop", "Shop started a command line, as attackers do. The cell is disconnecting the app.", now, nil)
 
 	// An app that is away for minutes is an outage, though the operator still
 	// waits for it (E-1329); a restart, a sign-in that starts anew and planned
@@ -194,7 +194,7 @@ func TestIncidents(t *testing.T) {
 		facts[f.Label] = f.N
 	}
 	if facts["incidents in all"] != 4 || facts["outages among them"] != 2 || facts["signs of an attack"] != 2 || facts["minutes an app was down"] != 10 || facts["not over yet"] != 1 ||
-		len(s.Gaps) != 1 || s.Gaps[0].Text != "Not over yet: Shop started a command line, as attackers do. The cell is cutting the app off." || s.Gaps[0].Page != "/malware" {
+		len(s.Gaps) != 1 || s.Gaps[0].Text != "Not over yet: Shop started a command line, as attackers do. The cell is disconnecting the app." || s.Gaps[0].Page != "/malware" {
 		t.Errorf("section: %+v", s)
 	}
 	table, err := csvOf(e.incidentsCSV())

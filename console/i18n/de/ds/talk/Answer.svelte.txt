@@ -73,7 +73,7 @@ The call went out and does not go again. I hear what came back with your next re
 outcome
   Ergebnis
 
-I took this back: {p.ended}. Nothing is left to decide.
+I withdrew this: {p.ended}. Nothing is left to decide.
   Ich habe das zurückgezogen: {p.ended}. Zu entscheiden gibt es nichts mehr.
 
 The call goes once, with the cell's token for that server. It may change things outside the cell, which the cell cannot undo.

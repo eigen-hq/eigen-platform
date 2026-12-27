@@ -10,10 +10,10 @@ the platform could not make a copy of it to try. That is a mistake of the platfo
 the copy came up healthy
   die Kopie ist gestartet und läuft
 
-the data could not be brought back
+the data could not be restored
   die Daten ließen sich nicht wiederherstellen
 
-bringing the data back took longer than a day
+restoring the data took longer than a day
   das Wiederherstellen der Daten hat länger als einen Tag gedauert
 
 the copy was not ready within an hour

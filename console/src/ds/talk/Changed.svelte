@@ -63,12 +63,12 @@
 <section class="tk-card did" class:back aria-label={back ? "Undone" : says}>
   <div class="tk-ch">
     <Icon name={back ? "undo" : "check"} size={15} /><b bind:this={head} tabindex="-1">{back ? "Undone" : says}</b>
-    {#if may && a.undo === "open"}<button type="button" class="b sm" disabled={busy} onclick={undo}>{#if busy}Taking it back{:else}<Icon name="undo" size={14} />Undo{/if}</button>{/if}
+    {#if may && a.undo === "open"}<button type="button" class="b sm" disabled={busy} onclick={undo}>{#if busy}Undoing it{:else}<Icon name="undo" size={14} />Undo{/if}</button>{/if}
   </div>
   {#if did.length}<ul>{#each did as x, i (i)}<li>{deedLine(x, word)}</li>{/each}</ul>{/if}
   {#if back}<p class="cap">Everything is as it was before.{#if parts.some((p) => p.action === "inviteUser" && !p.stays)}{" "}The link in the invitation opens nothing any more.{/if}</p>{/if}
   {#if stays.length}<p class="cap">{back ? "This stays" : "Undo cannot reach this"}: {list(stays.map((x) => deed(x, word, true)))}.</p>{/if}
-  {#if failed}<Failure error={failed} doing="taking it back" onretry={undo} />{/if}
+  {#if failed}<Failure error={failed} doing="undoing it" onretry={undo} />{/if}
 </section>
 
 <style>

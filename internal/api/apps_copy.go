@@ -74,9 +74,9 @@ func (s *Server) restoreFile(w http.ResponseWriter, r *http.Request, c *Caller, 
 		return err
 	}
 	if req.Reason == "" {
-		req.Reason = "bring back one file of backup " + b.Name + " next to the original"
+		req.Reason = "restore one file of backup " + b.Name + " next to the original"
 		if strings.HasSuffix(req.Path, "/") {
-			req.Reason = "bring back what is missing in one folder, from backup " + b.Name
+			req.Reason = "restore what is missing in one folder, from backup " + b.Name
 		}
 	}
 	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "restore", Reason: req.Reason, Risk: "low", Backup: b.Name, Path: req.Path})
@@ -119,7 +119,7 @@ func (s *Server) copyApp(w http.ResponseWriter, r *http.Request, c *Caller) erro
 	case app.Spec.Needs.SharedDatabase != "":
 		return errorf(http.StatusConflict, "This app cannot be copied safely | %s works on the shared database %s, and a copy would change the real data. | Try it at a quiet time in the app itself.", app.Name, app.Spec.Needs.SharedDatabase)
 	case !app.HasData():
-		return errorf(http.StatusConflict, "There is nothing to bring back | %s keeps no data. | Install it again instead.", app.Name)
+		return errorf(http.StatusConflict, "There is nothing to restore | %s keeps no data. | Install it again instead.", app.Name)
 	}
 	var req copyRequest
 	if err := readJSON(r, &req); err != nil {

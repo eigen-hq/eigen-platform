@@ -474,7 +474,7 @@ func (n *requestsNow) groupOf(id string) ([]*cellv1.Request, error) {
 			return n.group(&n.reqs[i]), nil
 		}
 	}
-	return nil, errorf(http.StatusNotFound, "This request is not there any more | It was taken back, or the link is old. | Look at your open requests. | raw: %q", id)
+	return nil, errorf(http.StatusNotFound, "This request is not there any more | It was withdrawn, or the link is old. | Look at your open requests. | raw: %q", id)
 }
 
 // stateOf is where a group stands: a question to one of them holds it, then
@@ -655,7 +655,7 @@ func (s *Server) plan(ctx context.Context, d *requestDesk, g []*cellv1.Request, 
 	case waySource:
 		p.Source, p.Title = t.Source, cmp.Or(g[0].Spec.Product, t.Source.URL)
 		p.Access = d.access(g, nil, nil)
-		p.Concerns = append(p.Concerns, "It is not from the catalog: nobody tested it here. Check who makes it before you say yes.")
+		p.Concerns = append(p.Concerns, "It is not from the catalog: nobody tested it here. Check who makes it before you approve.")
 		var dep *cellv1.Deploy
 		if slices.ContainsFunc(g, func(q *cellv1.Request) bool { return q.Status.Found != nil && q.Status.Found.Source == t.Source }) {
 			var err error // what the agent named is read; what an admin names is after their yes
@@ -958,7 +958,7 @@ func (s *Server) approveRequest(ctx context.Context, c *Caller, d *requestDesk, 
 		}
 		return errorf(http.StatusConflict, "It is not clear yet what this would be | Nobody has said which app it is. | Choose one from the catalog, one that runs already, or say where it comes from. | raw: %s; in the catalog for it: %s", g[0].Name, cmp.Or(strings.Join(fits, ", "), "none"))
 	case req.Revision == "":
-		return errorf(http.StatusConflict, "Nobody has looked at this request yet | A yes counts for what it says now: which app it is, what the app gets and who may open it. | Look at it first, with the app you choose where that is another one, and give the revision it answers (getRequest) | raw: request %s", g[0].Name)
+		return errorf(http.StatusConflict, "Nobody has looked at this request yet | Your approval counts for what it says now: which app it is, what the app gets and who may open it. | Look at it first, with the app you choose where that is another one, and give the revision it answers (getRequest) | raw: request %s", g[0].Name)
 	case req.Revision != revisionOfRequest(g, p):
 		return errorf(http.StatusConflict, "This request changed since you looked at it | Your decision might mean something else now. | Look at it again, then decide. | raw: request %s", g[0].Name)
 	case p.Reading:

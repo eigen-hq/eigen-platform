@@ -55,7 +55,7 @@ export function head(nodes: Node[], cap: S["Capacity"] | undefined, found: (n: N
 
 /** What happens if a machine fails, in one sentence from the platform's facts. */
 export function ifFails(n: Node, nodes: Node[], apps: App[], cap?: S["Capacity"]): string {
-  if (n.role === "server") return nodes.length === 1 ? "It is the whole cell: if it is lost, a new one brings every app back from the backups." : "It runs the cell itself: while it is away, apps keep running but nothing new starts.";
+  if (n.role === "server") return nodes.length === 1 ? "It is the whole cell: if it is lost, a new one restores every app from the backups." : "It runs the cell itself: while it is away, apps keep running but nothing new starts.";
   if (!n.ready) return n.gone ? "Declared gone: its apps run on the other machines." : "While it is away, its apps start on the other machines, unless their data is only there.";
   const title = (a: string) => apps.find((x) => x.name === a)?.title || a;
   if (cap?.spare?.machine === n.name) return `If it fails, ${cap.spare.apps.length ? cap.spare.apps.map(title).join(", ") : "its apps"} would not fit on the others: ${big(cap.spare.short)} of memory short.`;

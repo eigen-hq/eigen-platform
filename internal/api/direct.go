@@ -47,7 +47,7 @@ func directPath(app *cellv1.App, p string) error {
 			detail = app.Name + " keeps its files on " + strings.Join(mounts, ", ") + "."
 		}
 		return &Error{Status: http.StatusConflict, Code: "not-on-a-volume", Msg: p + " is on none of " + app.Name + "'s volumes",
-			Detail: detail + " Only those hold its data; the rest of a container is its image, which a restart brings back.",
+			Detail: detail + " Only those hold its data; the rest of a container is its image, which a restart restores.",
 			Next:   []Step{{Text: "Name a path on one of its volumes (getApp: needs.volumes)."}}}
 	}
 	return nil
@@ -156,7 +156,7 @@ func directSQL(app *cellv1.App, d *cellv1.ChangeDirect) error {
 	switch {
 	case app.Spec.Needs.SharedDatabase != "":
 		return &Error{Status: http.StatusConflict, Code: "shared-database", Msg: app.Name + " uses the database " + app.Spec.Needs.SharedDatabase,
-			Detail: "Its data lives in the database " + app.Spec.Needs.SharedDatabase + " shares with other apps, and a rollback would take all of them back.",
+			Detail: "Its data lives in the database " + app.Spec.Needs.SharedDatabase + " shares with other apps, and a rollback would undo changes in all of them.",
 			Next:   []Step{{Text: "Run it on " + app.Spec.Needs.SharedDatabase + " itself, whose rollback is its own.", Operation: "runAppSql"}}}
 	case db == nil:
 		return &Error{Status: http.StatusConflict, Code: "no-database", Msg: app.Name + " has no database of the cell",

@@ -30,7 +30,7 @@ Result: the page says how often your assistant comes by, when it was last here a
 
 ## What to expect
 
-- It works by the rules of your agents: the same tools, the same rights, everything recorded. What needs a person's yes waits for you, as always.
+- It works by the rules of your agents: the same tools, the same rights, everything recorded. What needs a person's approval waits for you, as always.
 - It gets what the platform noticed, what you asked yourself and requests for software. What colleagues ask an agent never goes to it.
 - For answers in the console, for you and for everyone, the cell needs an AI of its own (Guide: Choose the AI models). Once it has one, the agents work with that, and your assistant only takes what they leave.
 - What it reads while it works goes to its provider, as in your other chats with it.

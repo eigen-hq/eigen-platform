@@ -343,7 +343,7 @@ asking the cell to look for a lost cell's backups
 reading what a move would bring
   die Vorschau auf den Umzug
 
-Bring the lost cell's apps back
+Restore the lost cell's apps
   Die Apps der verlorenen Plattform wiederherstellen
 
 Bring ${p.from} here

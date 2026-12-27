@@ -32,13 +32,13 @@ This right belongs to the agent itself
 It counts everywhere, not only here.
   Es gilt überall, nicht nur hier.
 
-Take it back on the agent's page under AI.
+Revoke it on the agent's page under AI.
   Entziehe es auf der Seite des Agenten unter KI.
 
 This right does not count any more
   Dieses Recht gilt nicht mehr
 
-It was taken back or ran out.
+It was revoked or ran out.
   Es wurde entzogen oder ist abgelaufen.
 
 Ask again if it is still needed.

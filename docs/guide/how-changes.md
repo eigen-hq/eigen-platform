@@ -24,7 +24,7 @@ A rollback either puts the previous settings back and leaves the data as it is, 
 
 ## What applies by itself
 
-What the platform can decide, it decides and does. A change by an agent applies by itself when an undo brings back what was, marked "approved automatically (undoable)". The platform decides this from the change itself, never the AI model:
+What the platform can decide, it decides and does. A change by an agent applies by itself when an undo restores what was, marked "approved automatically (undoable)". The platform decides this from the change itself, never the AI model:
 
 - a restart;
 - a new version, also of an app with data: the backup comes first, and comes back when the new version fails;
@@ -45,7 +45,7 @@ Say it the way you talk. "The wiki" is enough when the company has one, "Paul" w
 
 When the agent asks you first, your answer is the request: "Shall I open the wiki to marketing?" and "Yes", or "For whom shall I open it?" and "Marketing". "Set the limit for AI to 50 dollars a month" is done right away, too.
 
-Mail works the same way. "Send sales@partner.example a short summary" goes out at once, from any app, with or without backups. An address the agent found somewhere waits for your yes.
+Mail works the same way. "Send sales@partner.example a short summary" goes out at once, from any app, with or without backups. An address the agent found somewhere waits for your approval.
 
 It has to be a clear yes. "Do not open the wiki to marketing", "open it once Robert agrees" and "should we open it?" open nothing, and neither does a request you took back or limited in a later sentence or message. The agent then asks you once, or the change waits for you. Say it again in one clear sentence, such as "open the wiki to marketing", and it happens. You can ask for a word on it in the same breath: "restart the wiki and tell me whether it runs". What you only pass on, such as a mail you paste or a sentence in quotation marks, asks for nothing in your name. The platform knows these words in German and English; in another language it may miss a "no". For a new account, what it goes without is no "no": "no invitation yet, no department" makes the account that way.
 
@@ -78,7 +78,7 @@ What applied by itself is in the change log, and the admins get one mail a day, 
 - The install that applies by itself is the catalog's app as it is, except its own subdomain, on a fresh name (no earlier installation's data in the way).
 - A failed install is not rolled back: the app stays so an agent can diagnose it. A restart whose check fails opens a diagnosis task.
 - A rollback by the update rule or of a new build puts the backup back. When an agent changed only settings by itself, a rollback restores the earlier settings and keeps the data.
-- A yes runs exactly the image the version was fixed to when it was asked for; a rollback brings back exactly the image that ran before.
+- A yes runs exactly the image the version was fixed to when it was asked for; a rollback restores exactly the image that ran before.
 - When a change of an agent fails, it looks for the cause and tries another way, at most three times in a task. After you declined one, or when another task's change of the app failed, the next one waits. A failed update opens a task for the ops agent and mails the admins.
 - A plan of several steps runs at once when you asked for all of it and named every app, group and person in it; one that deletes something or holds more waits as a whole.
 - The daily mail lists each change with when, what, which agent and task, how it ended and why. Without a mail server or an admin with an address, the change log is the only record.

@@ -27,7 +27,7 @@ Tip: changed your mind? **Keep it** stops the removal until its last step has be
 
 Use this when a machine burned, your hoster deleted it, or it will not come back.
 
-Before that, look at it: is it turned on and online? If you rent it, restart it on your provider's page. That often brings it back within minutes, and nothing has to move.
+Before that, look at it: is it turned on and online? If you rent it, restart it on your provider's page. That often restores it within minutes, and nothing has to move.
 
 1. Wait until it has said **does not answer** for 30 minutes. The agent then says so on top of Machines.
 2. Tap the machine, and under **Gone for good?** press **It is gone**.
@@ -47,6 +47,6 @@ Warning: data that lived only on the dead machine and has no backup is lost: it 
 
 - The plan's time is a guess: 2 minutes plus the data at about 30 MiB a second. Its risks also name an app that loses its second copy or keeps only one machine it may run on.
 - During a removal the cell stops putting work on the machine, moves its apps and the copies of their data, and then stops the cell's software on it.
-- A restore after a machine is gone is a change named `moved-<app>-<time>`. Data on another machine stays as it is. To bring back data by hand, see Guide: Restore data from a backup.
+- A restore after a machine is gone is a change named `moved-<app>-<time>`. Data on another machine stays as it is. To restore data by hand, see Guide: Restore data from a backup.
 - A machine declared gone that comes back takes work again and leaves the gone list.
 - Removing a machine is an admin's decision. Agents read the plan (`removalPlan`) but do not remove.

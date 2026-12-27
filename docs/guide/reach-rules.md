@@ -27,7 +27,7 @@ Result: every app's rules can name it. Each place shows which apps do; one a rul
 3. Pick what to change, such as "Only from some countries", "Only for some people", "Only from an office" or **Block someone**, and press **Save the rule**. For where the app itself connects, pick **Only to some servers** or **Never to somewhere**.
 4. The picture now shows how it would be, as a draft. Ask it again, then press **Save**, or **Cancel**.
 
-Result: the new rules hold in a moment. An undo of the change, under Changes, `https://console.{{domain}}/changes`, brings the door back as it was.
+Result: the new rules hold in a moment. An undo of the change, under Changes, `https://console.{{domain}}/changes`, restores the door as it was.
 
 Auditors see the door and may ask it; only admins change it. A personal app has none: only its owner opens it.
 

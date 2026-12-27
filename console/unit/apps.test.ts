@@ -39,7 +39,7 @@ test("hardly used: nobody, or under a fifth of who may open it; unknown is not h
   assert.equal(hardlyUsed({ open: false, storage: 0, installedAt: "" }), false);
 });
 
-test("the head says the worst first: cut off, down, repairing, coming, then all is well", () => {
+test("the head says the worst first: disconnected, down, repairing, coming, then all is well", () => {
   const t = (a: { name: string }) => a.name;
   assert.equal(appsHead([], [], t).title, "No apps yet.");
   assert.equal(appsHead([app("wiki"), app("files", "Ready", true, { cutOff: true })], [], t).dot, "bad");

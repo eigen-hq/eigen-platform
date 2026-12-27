@@ -30,9 +30,9 @@ test("a problem is its symptom and what to do, and a long text before the colon 
 const guide: Guide = {
   areas: ["Get started", "Data and backups"],
   sections: [
-    page("start", "Set up your cell", "Do these.\n\n1. Guide: Set where backups go. First, so data is safe.\n2. Guide: Bring data back from a backup.\n\n## Next\n\n- more", "Get started"),
+    page("start", "Set up your cell", "Do these.\n\n1. Guide: Set where backups go. First, so data is safe.\n2. Guide: Restore data from a backup.\n\n## Next\n\n- more", "Get started"),
     page("backups", "Set where backups go", "Lead.\n\n## Set the target\n\n1. One.\n2. Two.\n3. Three.\n\n## If it does not work\n\n1. Not a step.\n\n## Details\n\nMore words."),
-    page("restore", "Bring data back from a backup", "Lead about copies.\n\n## Look into a backup as a copy\n\nOpen the copy and restore files one by one."),
+    page("restore", "Restore data from a backup", "Lead about copies.\n\n## Look into a backup as a copy\n\nOpen the copy and restore files one by one."),
   ],
 };
 

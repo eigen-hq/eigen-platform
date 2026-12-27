@@ -83,7 +83,7 @@ func (s *Server) talkToDelete(ctx context.Context, c *Caller, name string) ([]ce
 		}
 		title := changeTitle(cr, called)
 		if cr.Spec.Approval.Decision == "" && cr.Status.Phase == cellv1.RunWaitingForApproval {
-			return nil, errorf(http.StatusConflict, "Something in this conversation still waits for a yes | “%s” rests on what is said in it. | Say yes or no to it first, then delete the conversation (rejectChange) | raw: change %s", title, cr.Name)
+			return nil, errorf(http.StatusConflict, "Something in this conversation still waits for approval | “%s” rests on what is said in it. | Approve or decline it first, then delete the conversation (rejectChange) | raw: change %s", title, cr.Name)
 		}
 		return nil, errorf(http.StatusConflict, "What came of this conversation is not done yet | “%s” is under way and comes back here when it ends. | Delete the conversation in a few minutes. | raw: change %s", title, cr.Name)
 	}

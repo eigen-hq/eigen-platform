@@ -57,7 +57,7 @@ func (w UpdateWindow) Valid() string {
 		return fmt.Sprintf("This time zone is not known | %q is none. | Choose one like Europe/Berlin or America/New_York.", w.TimeZone)
 	}
 	if w.SourceUpdates != SourceApply && w.SourceUpdates != SourceWait {
-		return "How new versions come in is not chosen | They come in by themselves or wait for a yes. | Choose one. | raw: sourceUpdates is apply or wait"
+		return "How new versions come in is not chosen | They come in by themselves or wait for approval. | Choose one. | raw: sourceUpdates is apply or wait"
 	}
 	return ""
 }

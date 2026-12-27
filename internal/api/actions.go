@@ -481,7 +481,7 @@ func (s *Server) became(ctx context.Context, list []store.Action) error {
 }
 
 // noYes is why something asked for never happened.
-const noYes = "nobody said yes to it"
+const noYes = "nobody approved it"
 
 // saidYes tells whether a person approved what a proposed.
 func (s *Server) saidYes(ctx context.Context, a *store.Action) (bool, error) {

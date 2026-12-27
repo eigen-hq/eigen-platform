@@ -360,7 +360,7 @@ func (r *BackupTargetReconciler) check(ctx context.Context, target, req *corev1.
 	}
 	// Backups there would go by themselves, unseen until one is needed.
 	if does := r.rule(ctx, conf, root); does != "" {
-		return ended(cell.CheckFailed, "This bucket "+does+", by a rule of its own. A backup needs files older than that, so one day none could be brought back. "+
+		return ended(cell.CheckFailed, "This bucket "+does+", by a rule of its own. A backup needs files older than that, so one day none could be restored. "+
 			"Remove the rule at the provider, who may call it lifecycle or expiration, or choose another bucket. The cell removes old backups by itself.")
 	}
 	// A place passed: it is kept, and the target stays as it is (E-565).

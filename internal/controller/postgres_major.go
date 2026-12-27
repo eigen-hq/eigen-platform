@@ -111,10 +111,10 @@ func imageForArchive(image, archive string) (string, error) {
 	}
 	f := cell.Failure{What: "This backup's database cannot be opened here", State: "Nothing was changed, and the backup is as it was",
 		Why:  fmt.Sprintf("it was written by PostgreSQL %d, and this cell knows no version older than %d", major, oldestMajor(image)),
-		Next: "Bring it back on a cell with an earlier release, and update that one"}
+		Next: "Restore it on a cell with an earlier release, and update that one"}
 	if major > ours {
 		f.Why = fmt.Sprintf("it was written by PostgreSQL %d, and this cell is on the older %d", major, ours)
-		f.Next = "Update the cell to the newest release, then bring the backup back"
+		f.Next = "Update the cell to the newest release, then restore the backup"
 	}
 	return "", fmt.Errorf("%s", f.String())
 }

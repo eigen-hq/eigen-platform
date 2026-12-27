@@ -25,7 +25,7 @@ Let an agent adjust the plan.
 {titleOf} asks first: {says}
   {titleOf} fragt vorher: {says}
 
-The app wants a person's yes before it does this. Nothing was done.
+The app wants a person's approval before it does this. Nothing was done.
   Dafür will die App erst die Genehmigung einer Person. Getan wurde nichts.
 
 Propose it as a step of a plan, with the other changes of the job. They see the app's words, and their yes does it: {step}
@@ -34,7 +34,7 @@ Propose it as a step of a plan, with the other changes of the job. They see the 
 Nobody has seen its question yet
   Ihre Frage hat noch niemand gesehen
 
-Something changed since they said yes to: {before}
+Something changed since they approved: {before}
   Seit der Genehmigung hat sich etwas geändert. Sie galt für: {before}
 
 Propose the step once more: they see it as it is now, and their yes does it.

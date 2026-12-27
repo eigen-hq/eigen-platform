@@ -621,7 +621,7 @@ func (s *Server) lockMailSender(w http.ResponseWriter, r *http.Request, c *Calle
 	if o == nil || domain != o.domain || s.Identity.CheckPerson(ctx, name) != nil {
 		return &Error{Status: http.StatusConflict, Code: "sender-no-person", Msg: a + " is no person's mailbox",
 			Detail: "An app or a program logs in with it, so there is nobody to lock. Its mail stays held.",
-			Next:   []Step{{Text: "Find the app that sends as it, and cut it off.", Operation: "listApps"}, {Text: "Release it if the mail is wanted.", Operation: "releaseMailSender"}}}
+			Next:   []Step{{Text: "Find the app that sends as it, and disconnect it.", Operation: "listApps"}, {Text: "Release it if the mail is wanted.", Operation: "releaseMailSender"}}}
 	}
 	if err := notYourself(name, c, "lock"); err != nil {
 		return err

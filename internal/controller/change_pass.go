@@ -392,7 +392,7 @@ func (p *changePass) begun(ctx context.Context) (ctrl.Result, error) {
 		return p.set(ctx, cellv1.RunRunning, "starting the direct access", time.Second)
 	}
 	if fileRestore(p.cr) {
-		return p.set(ctx, cellv1.RunRunning, "bringing back a file from backup "+p.cr.Spec.Backup, time.Second)
+		return p.set(ctx, cellv1.RunRunning, "restoring a file from backup "+p.cr.Spec.Backup, time.Second)
 	}
 	return p.set(ctx, cellv1.RunRunning, "backing up", time.Second)
 }
@@ -428,7 +428,7 @@ func (p *changePass) outOfScope(ctx context.Context) (string, error) {
 	if string(now.UID) != p.cr.Spec.Approval.AppUID {
 		return "This was meant for the " + name + " from before. It was installed again after " + by + " said yes. Ask for the change again.", nil
 	}
-	const wider = "This needs an admin's yes. "
+	const wider = "This needs an admin's approval. "
 	outside := wider + "More people use " + name + " by now than the departments of " + by + ". Ask for the change again, for an admin."
 	if !cellv1.Within(scope, now.Spec.Access.Groups) {
 		return outside, nil

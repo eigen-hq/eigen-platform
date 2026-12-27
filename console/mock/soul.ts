@@ -27,7 +27,7 @@ function promisesOf(me: Me, now: number): S["Promise"][] {
 function offersOf(c: Cell, now: number): S["LearningOffer"][] {
   const restarts = c.changes.filter((x) => x.action === "restart").map((x) => x.name);
   offers ??= [
-    { agent: "backups", kind: "restart", offer: "alone", count: 5, changes: restarts, from: iso(now - 9 * 24 * HOUR), to: iso(now - 24 * HOUR), text: "backups asked 5 times whether to restart an app, and an admin said yes each time. It could do it alone where the platform can undo it." },
+    { agent: "backups", kind: "restart", offer: "alone", count: 5, changes: restarts, from: iso(now - 9 * 24 * HOUR), to: iso(now - 24 * HOUR), text: "backups asked 5 times whether to restart an app, and an admin approved it each time. It could do it alone where the platform can undo it." },
   ];
   return offers;
 }

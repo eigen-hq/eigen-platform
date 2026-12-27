@@ -38,7 +38,7 @@ func TestEveryPassEnds(t *testing.T) {
 			start := time.Now()
 			_, err := silent.Reconcile(t.Context(), ctrl.Request{})
 			if took := time.Since(start); err == nil || took < c.least || took > time.Hour {
-				t.Errorf("%s: %v after %s, want it cut off between %s and an hour", name, err, took, c.least)
+				t.Errorf("%s: %v after %s, want it disconnected between %s and an hour", name, err, took, c.least)
 			}
 		})
 	}

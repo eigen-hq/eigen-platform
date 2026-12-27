@@ -251,7 +251,7 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 	case !resume && t.Status.Phase != "" && t.Status.Phase != cellv1.RunPending:
 		return errorf(http.StatusConflict, "task %s is %s", t.Name, t.Status.Phase)
 	case !resume && t.Status.Approving(s.now()):
-		return errorf(http.StatusConflict, "Somebody is saying yes to what you proposed | The conversation goes on with what came of it. | Take it up again in a minute. | raw: proposal of task %s", t.Name)
+		return errorf(http.StatusConflict, "Somebody is approving what you proposed | The conversation goes on with what came of it. | Take it up again in a minute. | raw: proposal of task %s", t.Name)
 	}
 	// A reply goes to the agent that holds the conversation (E-99), a task
 	// a caller addressed to its agent (E-145).

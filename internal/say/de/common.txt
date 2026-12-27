@@ -316,7 +316,7 @@ It was renamed, or there is a typo.
 It was set up that way, so no second one can join.
   So wurde sie eingerichtet, deshalb kann kein zweiter dazukommen.
 
-It was taken back, or the link is old.
+It was withdrawn, or the link is old.
   Sie wurde zurückgezogen, oder der Link ist alt.
 
 It worked for seven days.
@@ -367,7 +367,7 @@ Name
 No
   Nein
 
-No backup holds it, so nothing brings it back.
+No backup holds it, so nothing restores it.
   Davon gibt es kein Backup. Danach lässt sich also nichts mehr wiederherstellen.
 
 Nobody here has this name
@@ -628,7 +628,7 @@ The cell has no AI model yet: an admin adds one on the AI page.
 The cell runs no mail server of its own
   Hier läuft kein eigener Mailserver
 
-The cell tried to cut the app off and could not, so it still runs. Please remove it now, or let someone who knows it look at it right away.
+The cell tried to disconnect the app and could not, so it still runs. Please remove it now, or let someone who knows it look at it right away.
   Die Plattform wollte die App vom Netz trennen, aber das hat nicht geklappt, sie läuft noch. Entferne sie bitte jetzt, oder lass sofort jemanden nachsehen, der sich mit ihr auskennt.
 
 The cell's own database does not answer
@@ -719,7 +719,7 @@ There is no such export
 There is nothing at this address
   Unter dieser Adresse ist nichts
 
-There is nothing to bring back
+There is nothing to restore
   Es gibt nichts wiederherzustellen
 
 These quiet hours do not work
@@ -992,14 +992,14 @@ checking that everything works
 copying
   wird kopiert
 
-cut off from the network
-  vom Netz getrennt
-
 database
   =
 
 devices
   Geräte
+
+disconnected from the network
+  vom Netz getrennt
 
 // {name}: backups
 export {~name}

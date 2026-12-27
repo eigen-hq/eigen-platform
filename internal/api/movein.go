@@ -484,7 +484,7 @@ func (s *Server) movePlan(ctx context.Context, src *moveSource) (*movePreview, e
 		case m.Spec.Source.Image != nil && strings.HasPrefix(m.Spec.Source.Image.Repository, cell.AppRegistry+"/"):
 			a.What, a.Why = "skip", "its program was built in the old cell: deploy it here again from its source; its data stays in the export"
 			if src.fromBackups() {
-				a.Why = "its program was built in the old cell: deploy it here again from its source under the same name, then bring back its backup on its page"
+				a.Why = "its program was built in the old cell: deploy it here again from its source under the same name, then restore its backup on its page"
 			}
 		}
 		p.Apps = append(p.Apps, a)
@@ -1197,7 +1197,7 @@ func (s *Server) bringApp(ctx context.Context, src *moveSource, name string, c *
 	reason := "bring " + name + " in from export " + src.folder + " of " + src.index.Cell
 	meta := metav1.ObjectMeta{GenerateName: name + "-install-", Labels: map[string]string{cellv1.LabelMovedIn: src.folder}}
 	if b := src.backups[name]; b != "" {
-		reason = "bring " + name + " back from its backup " + b + " of a lost cell"
+		reason = "restore " + name + " from its backup " + b + " of a lost cell"
 		meta.Annotations = map[string]string{cellv1.AnnotationMovedInBackup: b}
 	}
 	requester := cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}

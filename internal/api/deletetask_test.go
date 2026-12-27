@@ -163,7 +163,7 @@ func TestConversationStillNeeded(t *testing.T) {
 			t.Error("a refused deletion touched the conversation")
 		}
 	}
-	refused("waits for a yes")
+	refused("waits for approval")
 	cr.Status.Phase = cellv1.RunRunning
 	if err := h.kube.Update(ctx, cr); err != nil {
 		t.Fatal(err)
@@ -202,19 +202,19 @@ func TestAgentsDeleteConversations(t *testing.T) {
 		t.Errorf("the agent deletes the conversation it is in: %d %s", code, body)
 	}
 	if code, body := call("agent", "other", false); code != 202 || !strings.Contains(body, "Delete the conversation “Is Notes well?”") {
-		t.Errorf("the agent deletes another one: %d %s, want it to wait for a yes", code, body)
+		t.Errorf("the agent deletes another one: %d %s, want it to wait for approval", code, body)
 	}
 	if err := h.kube.Get(t.Context(), client.ObjectKey{Name: "other"}, &cellv1.Task{}); err != nil {
 		t.Fatalf("it is gone without a yes: %v", err)
 	}
-	if code, body := call("assistant", "other", false); code != 409 || !strings.Contains(body, "Delete the conversation “Is Notes well?”") || !strings.Contains(body, "nothing brings them back") {
+	if code, body := call("assistant", "other", false); code != 409 || !strings.Contains(body, "Delete the conversation “Is Notes well?”") || !strings.Contains(body, "nothing restores them") {
 		t.Errorf("their assistant, without a yes: %d %s", code, body)
 	}
 	if code, body := call("assistant", "never", false); code != 404 {
 		t.Errorf("a yes is asked for one that is not there: %d %s", code, body)
 	}
 	if code, body := call("assistant", "other", true); code != 200 && code != 204 {
-		t.Errorf("their assistant, with a yes: %d %s", code, body)
+		t.Errorf("their assistant, once approved: %d %s", code, body)
 	}
 	if err := h.kube.Get(t.Context(), client.ObjectKey{Name: "other"}, &cellv1.Task{}); client.IgnoreNotFound(err) != nil || err == nil {
 		t.Errorf("it is still there: %v", err)

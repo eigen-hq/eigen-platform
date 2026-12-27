@@ -88,7 +88,7 @@
 {/if}
 {#each refused as n (n)}<Failure error={on.refused[n]} doing="installing {on.titleOf(n)}" onretry={() => on.install([n])} />{/each}
 {#if on.weighed && (short || grow.arriving && held.length)}<div class="nr"><NoRoom room={on.weighed} {grow} without="Until then the rest works without {waiting(on.weighed).length === 1 ? 'it' : 'them'}." onfreed={on.grown} ondrop={held.length ? drop : undefined} busy={dropping} /></div>{/if}
-{#if undropped}<Failure error={undropped} doing="taking it back" onretry={drop} />{/if}
+{#if undropped}<Failure error={undropped} doing="undoing it" onretry={drop} />{/if}
 
 <h2>From now on</h2>
 <ul class="does">{#each does as [icon, t] (t)}<li><Icon name={icon} size={16} />{t}</li>{/each}</ul>

@@ -1,4 +1,4 @@
-Taking it back: ${title} goes back to how it was before, with a backup first.
+Undoing it: ${title} goes back to how it was before, with a backup first.
   Wird rückgängig gemacht. ${title} geht auf den Stand davor zurück, vorher wird gesichert.
 
 Open

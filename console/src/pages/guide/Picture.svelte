@@ -41,7 +41,7 @@
 
 <figure class="pic {name}">
   {#if name === "backup"}
-    <div class="chain" role="img" aria-label="Your apps' data is copied on a schedule, locked with the cell's key and kept at a backup target outside the cell; you bring an earlier copy back when you need it.">
+    <div class="chain" role="img" aria-label="Your apps' data is copied on a schedule, locked with the cell's key and kept at a backup target outside the cell; you restore an earlier copy when you need it.">
       <Wires wires={chain("Your apps", "Locked", "Backup target")} />
       {@render node("apps", "Your apps", "files, databases, buckets")}
       <em>on a schedule</em>

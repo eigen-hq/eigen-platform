@@ -121,7 +121,7 @@ func (s *Summary) Summarize(ctx context.Context, now time.Time) error {
 
 // didTo is what cr did to its app, in a word or two.
 func didTo(cr *cellv1.ChangeRequest) string {
-	did := map[string]string{actionUpdate: "changed", actionInstall: "installed", actionRemove: "removed", actionRestore: "brought back to an earlier state",
-		actionRestart: "restarted", actionIsolate: "cut off from the network", actionReconnect: "put back on the network"}
+	did := map[string]string{actionUpdate: "changed", actionInstall: "installed", actionRemove: "removed", actionRestore: "restored to an earlier state",
+		actionRestart: "restarted", actionIsolate: "disconnected from the network", actionReconnect: "put back on the network"}
 	return cmp.Or(did[cmp.Or(cr.Spec.Action, actionUpdate)], "worked on")
 }

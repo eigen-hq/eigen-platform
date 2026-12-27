@@ -1,5 +1,5 @@
 ---
-title: "Bring a lost cell back"
+title: "Restore a lost cell"
 summary: "The server is dead or gone: bring everyone, every app and all data back on a new one, with the emergency sheet or without it."
 area: Data and backups
 order: 9
@@ -7,11 +7,11 @@ icon: restart
 page: /backups
 ---
 
-When the whole cell is lost, your emergency sheet brings it back on a new machine (Guide: How backups keep your data safe). It takes about an hour and no IT knowledge.
+When the whole cell is lost, your emergency sheet restores it on a new machine (Guide: How backups keep your data safe). It takes about an hour and no IT knowledge.
 
 ## With the emergency sheet
 
-1. Open the sheet you saved and check first, as it says, whether the cell is really gone. Often a restart at the provider brings it back.
+1. Open the sheet you saved and check first, as it says, whether the cell is really gone. Often a restart at the provider restores it.
 2. Get a new, empty server and point your address to it. The sheet names the size and the one entry to change.
 3. Run the one line from the sheet on the new server and paste the code when it asks. The new cell opens the backups, starts with everyone's accounts and what you had set, and then brings in every app by itself, with its data and keys.
 4. Sign in as before. Backups shows how far the apps are, and the admins get a mail when all are back, or which one needs a look.
@@ -19,7 +19,7 @@ When the whole cell is lost, your emergency sheet brings it back on a new machin
 
 Result: everyone has their apps, data, passwords and second factors as of the last backup.
 
-No sheet, or a cell whose host keeps the backups? A host brings it back for you: write to them. Otherwise go on below.
+No sheet, or a cell whose host keeps the backups? A host restores it for you: write to them. Otherwise go on below.
 
 ## Without the emergency sheet
 
@@ -28,7 +28,7 @@ You need the target, its login and the backup key (Guide: How backups keep your 
 While the old cell still runs, or when it made an export before it was lost, move instead (Guide: Take everything out, or move to another cell): it brings people, settings and every app with its keys at once.
 
 1. Install the new cell with the backup key of the lost one (`CELL_BACKUP_PASSWORD`) and its target. The folder in the target is the lost cell's domain, unless it had another.
-2. Open Backups, `https://console.{{domain}}/backups`, choose **Everything** under **Bring something back**, press **Move or bring a cell here**, and find **Bring a cell here**. Within a few minutes of its start the cell lists **Backups of** the apps **that do not run here**, with the newest backup and the size. **Every backup, by app** opens each app's backups by date and size. **Look again** looks at once.
+2. Open Backups, `https://console.{{domain}}/backups`, choose **Everything** under **Restore something**, press **Move or bring a cell here**, and find **Bring a cell here**. Within a few minutes of its start the cell lists **Backups of** the apps **that do not run here**, with the newest backup and the size. **Every backup, by app** opens each app's backups by date and size. **Look again** looks at once.
 3. Press **Look inside**. You see which apps come back, each from its newest backup that holds its keys, which cannot and why, and what backups do not hold, with what to do for each. Nothing changes yet.
 4. Press **Bring it all in**. Each app is installed as it ran on the lost cell, then its keys, files and database come back and it starts. Each shows its steps as one line; once it runs, its row says how much data came and **Open** opens it.
 
@@ -58,4 +58,4 @@ Note: a person's own app does not come; they install it again themselves. A back
 
 - A new cell whose target holds the accounts and the platform database of a lost cell starts its own from the newest copies, to their last change in the target; that takes a few minutes of the install. A target it cannot read holds the install there, as an empty start would hide what the lost cell left. It takes the settings back in the same minutes, before anyone signs in, each where the install set nothing for it. **Look inside** names people or settings that did not come back. Cells before this kept no copy of the accounts and settings: then people are added and settings made again. Tasks that came back are marked read-only in `listTasks` and `getTask`, and a reply or claim to one is refused as read-only.
 - A cell installed with an emergency sheet brings its apps in by itself, and tries for a day to find them all. The code of the sheet goes into `CELL_RECOVERY_CODE` where no person answers the installer.
-- On a new cell the operator looks into the backup target every 6 hours, and at once on **Look again** (`lookForBackups`), for folders of apps that do not run here, and reads their backups with a key that reads only. `listFoundBackups` gives the list; `checkMoveIn` and `startMoveIn` with `backups` bring them in, as a move does. A backup holds the app as it was installed; one made before it did names no app, so you install that app again under its name and bring back its backup on its page.
+- On a new cell the operator looks into the backup target every 6 hours, and at once on **Look again** (`lookForBackups`), for folders of apps that do not run here, and reads their backups with a key that reads only. `listFoundBackups` gives the list; `checkMoveIn` and `startMoveIn` with `backups` bring them in, as a move does. A backup holds the app as it was installed; one made before it did names no app, so you install that app again under its name and restore its backup on its page.

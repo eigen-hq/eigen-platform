@@ -97,7 +97,7 @@ func rightsChange(app *cellv1.App, patch json.RawMessage, titles map[string]stri
 		Name:   fmt.Sprintf("rights-%s-%x", app.Name, sha256.Sum256(append([]byte(app.UID), patch...)))[:len("rights-"+app.Name)+11],
 		Labels: map[string]string{cell.LabelNewRights: "true"},
 		Annotations: map[string]string{cellv1.AnnotationAppUID: string(app.UID),
-			cellv1.AnnotationWhyPerson: "only a person lets an app do more than before. Until you say yes, " + title + " works on without it"},
+			cellv1.AnnotationWhyPerson: "only a person lets an app do more than before. Until you approve it, " + title + " works on without it"},
 	}}, nil
 }
 

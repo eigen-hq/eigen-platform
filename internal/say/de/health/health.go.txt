@@ -97,7 +97,7 @@ the backup of {~what} cannot be read: {error}
   das Backup für {what} ließ sich nicht lesen: {error}
 
 // {what}: the accounts and passwords | the platform's records
-the backup target holds no full copy of {~what} yet, so they could not be brought back
+the backup target holds no full copy of {~what} yet, so they could not be restored
   {what} liegen noch nicht vollständig am Ziel der Backups und ließen sich deshalb nicht wiederherstellen
 
 // {what}: the accounts and passwords | the platform's records
@@ -135,7 +135,7 @@ the hourly check failed: {~why}.
   die stündliche Prüfung ist gescheitert: {why}.
 
 // {deletes}: …
-The bucket {~deletes}, by a rule of its own. Every backup needs files older than that, so soon none can be brought back. Remove the rule at the provider, who may call it lifecycle or expiration, then make a new backup of every app. The cell removes old backups by itself
+The bucket {~deletes}, by a rule of its own. Every backup needs files older than that, so soon none can be restored. Remove the rule at the provider, who may call it lifecycle or expiration, then make a new backup of every app. The cell removes old backups by itself
   Der Bucket {deletes}. Das ist eine eigene Regel von ihm. Jedes Backup braucht aber auch ältere Dateien, bald lässt sich also keines mehr wiederherstellen. Entferne die Regel beim Anbieter, dort heißt sie oft Lifecycle oder Ablauf, und mach dann von jeder App ein neues Backup. Alte Backups entfernt die Plattform selbst
 
 No new backup is made until it works again

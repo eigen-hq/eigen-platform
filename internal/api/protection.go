@@ -110,10 +110,10 @@ func exposed(p cell.Protection) []string {
 		out = append(out, "Holding a sender is off: a sender who spams goes on until a person notices.")
 	}
 	if p.Bandwidth == 0 {
-		out = append(out, "The bandwidth cap is off: an app someone took over can flood others at the machine's full speed, and the host may cut the cell off.")
+		out = append(out, "The bandwidth cap is off: an app someone took over can flood others at the machine's full speed, and the host may disconnect the cell.")
 	}
 	if p.FanOut == 0 {
-		out = append(out, "The fan-out rule is off: an app someone took over can scan the internet without being cut off.")
+		out = append(out, "The fan-out rule is off: an app someone took over can scan the internet without being disconnected.")
 	}
 	if p.AIDay == 0 {
 		out = append(out, "The daily cap on apps' model use is off: an app's AI feature abused by a script spends without bound until the month's budget.")

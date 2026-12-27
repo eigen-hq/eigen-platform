@@ -187,7 +187,7 @@
       ><a class="b p" href="/catalog">Find an app</a></First>
     {/if}
 
-    {#if dbs.length}<AskBand title="Something broken?" placeholder="What happened?" about="Databases" suggest={[...(chosen ? [`Bring ${named(chosen)} back to yesterday 17:00`] : []), "What grows fastest?", "Which tools read our data?"]} />
+    {#if dbs.length}<AskBand title="Something broken?" placeholder="What happened?" about="Databases" suggest={[...(chosen ? [`Restore ${named(chosen)} to yesterday 17:00`] : []), "What grows fastest?", "Which tools read our data?"]} />
     {:else}<AskBand title="Moving from another system?" sub="" placeholder="Where are your records today?" about="Databases" suggest={["Our records are in Excel lists", "Can you take over our old database?"]} />{/if}
 
     {#if timed.length && chosen}

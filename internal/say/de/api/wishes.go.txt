@@ -10,7 +10,7 @@ Look at the install again.
 {name} belongs to {owner}, and only they say what it may reach.
   {name} gehört {owner}, und nur diese Person sagt, was die App erreichen darf.
 
-Your yes or no is missing
+Your decision is missing
   Dein Ja oder Nein fehlt noch
 
 The question is: {key}

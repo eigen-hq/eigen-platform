@@ -301,7 +301,7 @@ I did ${word(mine)} ${mine === 1 ? "thing" : "things"}, and people made ${word(p
 ${names} and ${done.length - 2} more
   ${names} und ${done.length - 2} weitere
 
-${Word(needed)} needed a person's yes.
+${Word(needed)} needed a person's approval.
   ${needed === 1 ? "Eine davon brauchte" : `${Word(needed)} davon brauchten`} die Genehmigung einer Person.
 
 None of it needed you.

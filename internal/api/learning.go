@@ -92,7 +92,7 @@ func offers(agents []cellv1.Agent, changes []cellv1.ChangeRequest) []learningOff
 					continue
 				}
 				o.Offer, o.Count = "alone", learnYes
-				o.Text = fmt.Sprintf("%s asked %d times whether to %s an app, and an admin said yes each time. It could do it alone where the platform can undo it.", a.Name, learnYes, kind)
+				o.Text = fmt.Sprintf("%s asked %d times whether to %s an app, and an admin approved it each time. It could do it alone where the platform can undo it.", a.Name, learnYes, kind)
 			} else {
 				// Its own changes that applied themselves, undone by a person.
 				for i := range changes {

@@ -54,7 +54,7 @@ The card **People** on the app's page says the rule, and who of these people cam
 ## Good to know
 
 - Members of a department's teams get the department's apps too. A team gets its own apps.
-- People already signed in to an app keep its session until it runs out. To cut someone off at once, lock their account and end their sessions (Guide: Remove a person, or bring them back).
+- People already signed in to an app keep its session until it runs out. To cut someone off at once, lock their account and end their sessions (Guide: Remove a person, or restore them).
 - Each app has one of three ways in, shown on its page and catalog tile: "Behind your cell's sign-in", "Sign-in with your cell account" or "Open to anyone with the link". Anything that must stay private needs the cell's sign-in or the app's own login.
 
 ## If it does not work

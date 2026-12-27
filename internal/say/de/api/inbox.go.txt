@@ -26,13 +26,13 @@ Remove {title} and delete its data
 Remove {title}, keep its data
   {title} entfernen und die Daten behalten
 
-Bring back a folder of {title} from a backup
+Restore a folder of {title} from a backup
   Einen Ordner von {title} aus einem Backup wiederherstellen
 
-Bring back a file of {title} from a backup
+Restore a file of {title} from a backup
   Eine Datei von {title} aus einem Backup wiederherstellen
 
-Bring back {title} from a backup
+Restore {title} from a backup
   {title} aus einem Backup wiederherstellen
 
 Restart {title}
@@ -163,7 +163,7 @@ Done
 Will not do it
   Das mache ich nicht
 
-Cut it off
+Disconnect it
   Vom Netz trennen
 
 The app was removed, and its data is still in the cell.

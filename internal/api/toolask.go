@@ -241,7 +241,7 @@ func proposeAsked(app *cellv1.App, t *appTool, args map[string]json.RawMessage, 
 	}
 	step, _ := json.Marshal(planStep{Tool: &planTool{App: app.Name, Tool: t.name, Arguments: args}})
 	return &Error{Status: http.StatusForbidden, Code: "propose-step", Msg: fmt.Sprintf("%s asks first: %s", titleOf(app), q.says()),
-		Detail: "The app wants a person's yes before it does this. Nothing was done.",
+		Detail: "The app wants a person's approval before it does this. Nothing was done.",
 		Next:   []Step{{Text: "Propose it as a step of a plan, with the other changes of the job. They see the app's words, and their yes does it: " + string(step), Operation: "runPlan"}}}
 }
 
@@ -284,7 +284,7 @@ func (s *Server) useAsked(ctx context.Context, app *cellv1.App, p whom, st *plan
 func asksAnew(app *cellv1.App, before string, q *toolQuestion) error {
 	why := "Nobody has seen its question yet"
 	if before != "" {
-		why = "Something changed since they said yes to: " + before
+		why = "Something changed since they approved: " + before
 	}
 	return &Error{Status: http.StatusConflict, Code: "asks-anew", Msg: fmt.Sprintf("%s asks first: %s", titleOf(app), q.says()),
 		Detail: inSentences(why, "Nothing was done"),

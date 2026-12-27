@@ -1,6 +1,6 @@
 <script lang="ts">
   // One change (E-552, E-577): what it turns into what, the steps as a
-  // path, why and who, the proof that it held, and taking it back. What
+  // path, why and who, the proof that it held, and undoing it. What
   // waits is decided right here; the exact change is one click deeper.
   import { quoted } from "../../lib/text";
   import { byWhom, personName } from "../../lib/who";
@@ -71,7 +71,7 @@
   });
   const when = $derived(c.finishedAt ? `${bad ? "ended" : "done"} ${ago(c.finishedAt)}` : c.startedAt ? `started ${ago(c.startedAt)}` : `asked ${ago(c.createdAt)}`);
   const stands = $derived(
-    c.phase === "Succeeded" ? "It held" : c.phase === "RolledBack" ? "It did not hold, so it went back" : c.phase === "Failed" ? "It did not get there" : c.phase === "Rejected" ? (c.approval.by === "policy:settled" ? "It is not needed any more" : "It was not wanted") : rollingBack(c) ? "It is going back" : c.phase === "Running" ? "It is on its way" : c.phase === "WaitingForApproval" ? "What a yes does" : c.waitsFor === "no-room" ? "It starts once there is room" : c.after ? "It starts after the step before it" : "It starts in a moment",
+    c.phase === "Succeeded" ? "It held" : c.phase === "RolledBack" ? "It did not hold, so it went back" : c.phase === "Failed" ? "It did not get there" : c.phase === "Rejected" ? (c.approval.by === "policy:settled" ? "It is not needed any more" : "It was not wanted") : rollingBack(c) ? "It is going back" : c.phase === "Running" ? "It is on its way" : c.phase === "WaitingForApproval" ? "What approval does" : c.waitsFor === "no-room" ? "It starts once there is room" : c.after ? "It starts after the step before it" : "It starts in a moment",
   );
 
   // The proof: what was watched, each figure against its limit.

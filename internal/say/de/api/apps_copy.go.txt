@@ -25,10 +25,10 @@ It holds {app}, not {name}.
 Pick one from the list of {name}.
   Wähle eins aus der Liste von {name}.
 
-bring back one file of backup {name} next to the original
+restore one file of backup {name} next to the original
   eine Datei aus Backup {name} wiederherstellen, neben das Original
 
-bring back what is missing in one folder, from backup {name}
+restore what is missing in one folder, from backup {name}
   wiederherstellen, was in einem Ordner fehlt, aus Backup {name}
 
 {name} is {owner}'s own assistant, and nobody gets a copy of it.

@@ -43,7 +43,7 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 		case cr.Spec.Approval.Required && cr.Spec.Approval.Decision != "Approved":
 			return set(ctx, cellv1.RunWaitingForApproval, "waiting for approval", 0)
 		case cr.Spec.Action != actionRestore:
-			return end(ctx, cellv1.RunFailed, "This does not work with the mail server. Only bringing it back from a backup does.")
+			return end(ctx, cellv1.RunFailed, "This does not work with the mail server. Only restoring it from a backup does.")
 		}
 		if _, ok := cell.MailCopyTime(copyName); !ok {
 			return end(ctx, cellv1.RunFailed, copyName+" is no copy of the mail server")
@@ -70,7 +70,7 @@ func (r *ChangeReconciler) restoreMail(ctx context.Context, cr *cellv1.ChangeReq
 	var server appsv1.Deployment
 	if err := r.Get(ctx, client.ObjectKey{Namespace: cell.SystemNamespace, Name: cell.OwnMailApp}, &server); err != nil {
 		if apierrors.IsNotFound(err) {
-			return end(ctx, cellv1.RunFailed, "This cell sends its mail through another server. So there is none to bring back.")
+			return end(ctx, cellv1.RunFailed, "This cell sends its mail through another server. So there is none to restore.")
 		}
 		return ctrl.Result{}, err
 	}

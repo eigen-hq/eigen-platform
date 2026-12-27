@@ -307,9 +307,6 @@ Each app's known vulnerabilities by severity, as the last scan found them.
 went through
   hat geklappt
 
-waiting for a yes
-  wartet auf Genehmigung
-
 under way
   läuft gerade
 

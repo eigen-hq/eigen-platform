@@ -342,12 +342,12 @@
     {/if}
 
     {#if edge}
-      <Section icon="net" title="Kept out" statement={edge.caught ? `${plural(edge.caught, "attacker")} today` : "Nobody tried today"} >
+      <Section icon="net" title="Blocked" statement={edge.caught ? `${plural(edge.caught, "attacker")} today` : "Nobody tried today"} >
         {#if edge.days.length}<Piles foes days={edge.days.map((n, i) => ({ when: i === edge.days.length - 1 ? "Today" : day(new Date(Date.now() - (edge.days.length - 1 - i) * 864e5).toISOString()), note: `${n} caught`, up: n }))} label="Caught in the last {edge.days.length} days: {edge.days.reduce((n, v) => n + v, 0)}, {edge.days.at(-1)} today" />{/if}
         <div class="why">
           {#each edge.reasons as r}<div><b>{r.count}</b><span>{r.reason}</span></div>{/each}
         </div>
-        {#if bans?.bans?.length || attacked.length}<div class="pline0 end"><button type="button" class="lk" onclick={() => (sheet = "kept")}>{bans?.bans?.length ? `${plural(bans.bans.length, "address", "addresses")} kept out now ›` : "Apps that check their visitors ›"}</button></div>{/if}
+        {#if bans?.bans?.length || attacked.length}<div class="pline0 end"><button type="button" class="lk" onclick={() => (sheet = "kept")}>{bans?.bans?.length ? `${plural(bans.bans.length, "address", "addresses")} blocked now ›` : "Apps that check their visitors ›"}</button></div>{/if}
       </Section>
     {/if}
 
@@ -392,23 +392,23 @@
       <Section icon="team" title="Accounts" statement="I could not read the accounts"><Failure error={lost.security} onretry={() => load()} /></Section>
     {/if}
 
-    <AskBand title="Unsure about something?" sub="" placeholder="What happened?" about="Security" suggest={["Someone clicked a bad link", "What was kept out today?", "Are we safe from ransomware?"]} />
+    <AskBand title="Unsure about something?" sub="" placeholder="What happened?" about="Security" suggest={["Someone clicked a bad link", "What was blocked today?", "Are we safe from ransomware?"]} />
 
     {#if latest}<Last text="Last here: {latest.security ?? `${deedLine(latest, inWords)}, by ${latest.actorKind === "person" ? fullName(latest.actor) : who(latest)}`}, {ago(latest.startedAt)}" href="/audit" label="security" {did} />{/if}
   </div>
 {/if}
 
 {#if sheet === "kept"}
-  <Sheet title="Who is kept out" icon="lock" mid onclose={() => (sheet = "")}>
+  <Sheet title="Who is blocked" icon="lock" mid onclose={() => (sheet = "")}>
     {#each bans?.bans ?? [] as b (b.address)}
-      <Row icon="lock" title={b.address ?? "An address"} note="{b.reason ?? 'caught by the detection'} · {b.until ? `kept out until ${clock24(b.until)}` : 'kept out for now'}">
+      <Row icon="lock" title={b.address ?? "An address"} note="{b.reason ?? 'caught by the detection'} · {b.until ? `blocked until ${clock24(b.until)}` : 'blocked for now'}">
         {#snippet trail()}
           {#if admin}<button type="button" class="b" disabled={busy === `ban/${b.address}`} onclick={() => liftBan(b.address ?? "")}>Give access</button>{/if}
         {/snippet}
       </Row>
       {@render failure(`ban/${b.address}`)}
     {:else}
-      {#if !lost.bans}<p class="says">Nobody is kept out right now. An address that attacks is refused for 4 hours and then forgotten.</p>{/if}
+      {#if !lost.bans}<p class="says">Nobody is blocked right now. An address that attacks is refused for 4 hours and then forgotten.</p>{/if}
     {/each}
     {#each Object.entries(done).filter(([k]) => k.startsWith("ban/") || k.startsWith("check/")) as [k, text] (k)}<Notice>{text}</Notice>{/each}
     {#each attacked as u (u.app)}
@@ -418,7 +418,7 @@
       </Row>
       {@render failure(`check/${u.app}`)}
     {/each}
-    {#if lost.bans}<Failure error={lost.bans} doing="loading who is kept out" onretry={() => load()} />{/if}
+    {#if lost.bans}<Failure error={lost.bans} doing="loading who is blocked" onretry={() => load()} />{/if}
     {#if admin}<p class="says foot">Somebody of yours is on the list? <button type="button" class="lk" onclick={() => ((sheet = ""), toGates())}>Never refuse your office ›</button></p>{/if}
   </Sheet>
 {/if}

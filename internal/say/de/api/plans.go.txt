@@ -41,7 +41,7 @@ Enter it as they are called.
 They need their account back first.
   Zuerst muss das Konto zurückkommen.
 
-An admin brings them back under Team.
+An admin restores them under Team.
   Ein Admin stellt es unter „Team“ wieder her.
 
 {username} is not a person.
@@ -248,7 +248,7 @@ the plan ran as follows:
 as change {change}, which runs on: you hear how it ends
   als Änderung {change}. Sie läuft noch, du hörst, wie sie ausgeht
 
-undoAction with id {undo} takes all of it back in one go, if they want that
+undoAction with id {undo} undoes all of it in one go, if they want that
   =
 
 The steps before the failed one stay done and the rest did not run: propose a plan for what is left once you know why it failed

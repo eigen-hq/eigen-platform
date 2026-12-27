@@ -19,7 +19,7 @@ It {sensed.text.short}
 It is on its way back to the network.
   Sie ist auf dem Weg zurück ins Netz.
 
-The sensor saw it ${ago(sensed.lastAt)}, and the platform cut ${title} off at once${backed ? ", then took a backup" : ""}.
+The sensor saw it ${ago(sensed.lastAt)}, and the platform disconnected ${title} at once${backed ? ", then took a backup" : ""}.
   Die Überwachung hat das ${ago(sensed.lastAt)} gesehen, und die Plattform hat ${title} sofort vom Netz getrennt${backed ? " und dann ein Backup gemacht" : ""}.
 
 What Ops makes of it

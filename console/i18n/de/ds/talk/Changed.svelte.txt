@@ -7,7 +7,7 @@ Undone. Everything is as it was before.
 Undone
   Rückgängig gemacht
 
-Taking it back
+Undoing it
   Wird rückgängig gemacht
 
 Everything is as it was before.{#if parts.some((p) => p.action === "inviteUser" && !p.stays)}{" "}The link in the invitation opens nothing any more.{/if}
@@ -19,5 +19,5 @@ This stays
 Undo cannot reach this
   Das lässt sich nicht rückgängig machen
 
-taking it back
+undoing it
   das Rückgängigmachen

@@ -37,7 +37,7 @@ Last here ${ago(duty.last!)}.
 Its first visit shows here by itself. To see one at once, tell it: “Look after our IT.”
   Sein erster Besuch erscheint hier von selbst. Willst du gleich einen sehen, sag ihm: „Kümmere dich um unsere IT.“
 
-It works by the rules of your agents. What needs your yes still waits for you.
+It works by the rules of your agents. What needs your approval still waits for you.
   Er arbeitet nach den Regeln deiner Agenten. Was deine Genehmigung braucht, wartet weiter auf dich.
 
 What it reads here while it works goes to its provider, as in your chats with it.

@@ -667,7 +667,7 @@ func checkArchive(ctx context.Context, rd client.Reader, u *unstructured.Unstruc
 	case client.IgnoreNotFound(err) != nil:
 		r.Severity, r.Detail = Warn, "the backup of "+what+" cannot be read: "+err.Error()
 	case !cell.ArchiveHoldsBase(store, archive):
-		r.Severity, r.Detail = Warn, "the backup target holds no full copy of "+what+" yet, so they could not be brought back"
+		r.Severity, r.Detail = Warn, "the backup target holds no full copy of "+what+" yet, so they could not be restored"
 		if last == "False" {
 			r.Detail += ": " + failed
 		}
@@ -794,7 +794,7 @@ func CheckBackupTarget(ctx context.Context, rd client.Reader) Result {
 		}
 	} else if c != nil && c.Deletes != "" && c.Target == t.Where {
 		r.ID, r.Severity, r.Notify = "backup-target/rule", Warn, true
-		r.Detail = "The bucket " + c.Deletes + ", by a rule of its own. Every backup needs files older than that, so soon none can be brought back. " +
+		r.Detail = "The bucket " + c.Deletes + ", by a rule of its own. Every backup needs files older than that, so soon none can be restored. " +
 			"Remove the rule at the provider, who may call it lifecycle or expiration, then make a new backup of every app. The cell removes old backups by itself"
 	}
 	return r

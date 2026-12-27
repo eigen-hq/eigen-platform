@@ -37,7 +37,7 @@ var actionNouns = map[string]string{"remove": "removal", "isolate": "cut-off", "
 func notHealthyEither(msg string, restored bool) string {
 	end := "The previous version is back, but it is not healthy either. Restore the backup from before the change, or ask an agent."
 	if restored {
-		end = "The previous version is back with its data from before, but it is not healthy either. Another restore would bring back the same: ask an agent to find out why."
+		end = "The previous version is back with its data from before, but it is not healthy either. Another restore would restore the same: ask an agent to find out why."
 	}
 	switch {
 	case strings.Contains(msg, cell.CertNotYet):

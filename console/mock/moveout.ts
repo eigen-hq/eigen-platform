@@ -84,7 +84,7 @@ function lostPreview(f: Found): S["MoveInPreview"] {
 // Each app of a move walks its steps, one app at a time; failAt stops one
 // at a step with its cause.
 const appSteps = ["install", "keys", "files", "database", "start", "open"] as const;
-const stepWords: Record<string, string> = { install: "installing the app", keys: "putting its keys back", files: "bringing back its files", database: "loading its database", start: "starting it with its data" };
+const stepWords: Record<string, string> = { install: "installing the app", keys: "putting its keys back", files: "restoring its files", database: "loading its database", start: "starting it with its data" };
 function walk(list: S["MoveApp"][], domain: string, failAt: Record<string, [string, string]> = {}) {
   const tick = setInterval(() => {
     const a = list.find((x) => x.phase === "Running" || x.phase === "Pending");
@@ -264,19 +264,19 @@ function endWays(c: Cell, backups: string, places: string[]): S["EndPlan"]["ways
   const rent: S["EndPart"] = { about: "rent", says: "Rented servers, storage and domains, until you cancel them" };
   return [
     {
-      stays: "data", says: "You are about to stop the cell", final: false, back: "One command on the server brings everything back, months later too. Keep the server: the data goes with it.",
+      stays: "data", says: "You are about to stop the cell", final: false, back: "One command on the server restores everything, months later too. Keep the server: the data goes with it.",
       goes: [{ about: "apps", says: `${apps}, and the agents` }, { about: "people", says: "Sign-in for 24 people" }, ...(mail ? [{ about: "mail" as const, says: `Mail for ${mail}` }] : [])],
       remains: [{ about: "data", says: "All data, on the server" }, ...kept],
     },
     ...(backups
       ? [{
-          stays: "backups" as const, says: "You are about to delete the cell from its servers", final: true, back: "The emergency sheet brings the cell back from the backups, on any server. Without the sheet nobody can open them.",
+          stays: "backups" as const, says: "You are about to delete the cell from its servers", final: true, back: "The emergency sheet restores the cell from the backups, on any server. Without the sheet nobody can open them.",
           goes: [{ about: "data" as const, says: "All data on the servers" }, { about: "since" as const, says: "What people did since the last backup" }],
           remains: [...kept, rent],
         }]
       : []),
     {
-      stays: "nothing", says: "You are about to delete everything, for good", final: true, back: "Nobody can bring any of this back, and neither can we.",
+      stays: "nothing", says: "You are about to delete everything, for good", final: true, back: "Nobody can restore any of this, and neither can we.",
       goes: [{ about: "apps", says: `${apps}, with every file and entry in them` }, { about: "people", says: "The accounts of 24 people" }, ...(mail ? [{ about: "mail" as const, says: `The mailboxes of ${mail}` }] : []), ...kept],
       remains: [rent],
     },

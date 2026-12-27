@@ -25,7 +25,7 @@ What was read of it is gone.
 It could not be set up.
   Das Einrichten hat nicht geklappt.
 
-{by}, who said yes, is no admin any more.
+{by}, who approved it, is no admin any more.
   {by} hat es genehmigt, ist aber kein Admin mehr.
 
 // {title}: An app | …

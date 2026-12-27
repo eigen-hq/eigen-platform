@@ -90,7 +90,7 @@ That is inside the cell
 The cell's services an app needs are no destination: no rule touches them.
   Für die Dienste der Plattform, die eine App braucht, gelten keine Regeln.
 
-the app is cut off for a malicious package: it reaches nothing outside the cell until an admin puts it back
+the app is disconnected for a malicious package: it reaches nothing outside the cell until an admin puts it back
   die App ist wegen eines schädlichen Pakets vom Netz getrennt: Außerhalb der Plattform erreicht sie nichts, bis ein Admin sie wieder verbindet
 
 Name them by their username.
@@ -99,7 +99,7 @@ Name them by their username.
 See the cell's people.
   Sieh nach, wer hier ist.
 
-the app is cut off for a malicious package: nobody reaches it until an admin puts it back
+the app is disconnected for a malicious package: nobody reaches it until an admin puts it back
   die App ist wegen eines schädlichen Pakets vom Netz getrennt: Niemand erreicht sie, bis ein Admin sie wieder verbindet
 
 until an admin marks its setup done, only the cell's admins open it

@@ -241,7 +241,7 @@ func (s *Server) askForWeb(r *http.Request, c *Caller) error {
 	case errors.As(err, &refused) && refused.Status == http.StatusForbidden:
 		return errorf(http.StatusConflict, "The agents may not go online here | Only an admin switches that on, and you answer someone who is none. | Answer from what you have, and say in half a sentence that you could not look it up on the web.")
 	case errors.As(err, &refused) && refused.Status == http.StatusConflict:
-		return errorf(http.StatusConflict, "The agents may not go online here | Another question of yours waits for their yes, and one at a time is asked. | Answer, say what you would look up on the web, and search again once they decided.")
+		return errorf(http.StatusConflict, "The agents may not go online here | Another question of yours waits for their approval, and one at a time is asked. | Answer, say what you would look up on the web, and search again once they decided.")
 	case err != nil:
 		return err
 	}

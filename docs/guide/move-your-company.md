@@ -49,6 +49,6 @@ Passwords, messages in Teams or Google Chat, forms and sites, bookable rooms, an
 - Files land in a new folder in each person's files, named OneDrive or Google Drive; a team's files are shared with its people in one folder. Google's own documents come as Word, Excel and PowerPoint files.
 - Whoever already has an account here keeps it, with their mailbox and password. Whoever shares a name with somebody else gets another one; their old address still reaches them.
 - Appointments come without a mail to the guests. What people change or delete here during the copy stays that way.
-- An assistant can do all of it with you: it reads the state with `getSwitchover`, begins with `startSwitchover`, picks who comes with `chooseSwitchover` and copies with `copySwitchover`. The switch itself (`switchOver`) always waits for your yes.
+- An assistant can do all of it with you: it reads the state with `getSwitchover`, begins with `startSwitchover`, picks who comes with `chooseSwitchover` and copies with `copySwitchover`. The switch itself (`switchOver`) always waits for your approval.
 - At Microsoft the cell makes a registration of its own that may only read, and deletes it at the end. At Google it is a key that may only read; the cell deletes the key at the end, the empty project stays and costs nothing.
 - The mail domain of the cell changes with the switch (Guide: Use your own mail domain).

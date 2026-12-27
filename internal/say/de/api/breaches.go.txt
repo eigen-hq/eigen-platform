@@ -1,7 +1,7 @@
 Your cases cannot be read right now: the platform's database does not answer
   Deine Fälle lassen sich gerade nicht lesen: Die Datenbank der Plattform antwortet nicht
 
-The cell cut the app off when it saw the attack: it reaches nothing, and nobody reaches it.
+The cell disconnected the app when it saw the attack: it reaches nothing, and nobody reaches it.
   Die Zelle hat die App vom Netz getrennt, als sie den Angriff sah: Sie erreicht nichts, und niemand erreicht sie.
 
 Its person was signed out everywhere, and the computer locks itself as soon as it is on.

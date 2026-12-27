@@ -56,7 +56,7 @@ func (s *Server) promises() (Promises, error) {
 func promiseError(err error) error {
 	switch {
 	case errors.Is(err, store.ErrNoPromise):
-		return errorf(http.StatusNotFound, "This promise is not there any more | It was kept or taken back meanwhile. | Load the page again.")
+		return errorf(http.StatusNotFound, "This promise is not there any more | It was kept or withdrawn meanwhile. | Load the page again.")
 	case errors.Is(err, store.ErrPromiseState):
 		return errorf(http.StatusConflict, "This promise is settled already | Nothing is left to change. | Load the page again. | raw: %v", err)
 	case errors.Is(err, store.ErrPromises):

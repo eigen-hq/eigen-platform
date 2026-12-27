@@ -271,7 +271,7 @@ func (t *RestoreTester) verdict(ctx context.Context, cp *cellv1.App) (v verdict,
 		return v, nil
 	case rs.Phase == cellv1.RunRunning:
 		// One stuck restore must not keep every other app from its test.
-		v.held = "bringing the data back took longer than a day Details: " + rs.Message
+		v.held = "restoring the data took longer than a day Details: " + rs.Message
 	case !restored:
 		v.held = "the copy was not ready within an hour Details: " + cpState(cp)
 	default:

@@ -59,7 +59,7 @@ func (r *ChangeReconciler) isolate(ctx context.Context, cr *cellv1.ChangeRequest
 			return ctrl.Result{}, err
 		}
 		cr.Status.StartedAt, cr.Status.AppliedAt, cr.Status.AppUID = &now, &now, string(app.UID)
-		return set(ctx, cellv1.RunRunning, "cutting the app off from the network", time.Second)
+		return set(ctx, cellv1.RunRunning, "disconnecting the app from the network", time.Second)
 	}
 	if cr.Status.RolledOutAt == nil {
 		held, err := r.fenced(ctx, app)
@@ -68,9 +68,9 @@ func (r *ChangeReconciler) isolate(ctx context.Context, cr *cellv1.ChangeRequest
 		}
 		if !held {
 			if now.Sub(cr.Status.AppliedAt.Time) > 10*time.Minute {
-				return end(ctx, cellv1.RunFailed, "The app is not cut off yet. The rules for it did not take hold. Try again in a minute.")
+				return end(ctx, cellv1.RunFailed, "The app is not disconnected yet. The rules for it did not take hold. Try again in a minute.")
 			}
-			return set(ctx, cellv1.RunRunning, "cutting the app off from the network", 2*time.Second)
+			return set(ctx, cellv1.RunRunning, "disconnecting the app from the network", 2*time.Second)
 		}
 		// A connection that is open stays open under new rules: the pods
 		// start again, and wait for the rules before the app's code runs.
@@ -88,9 +88,9 @@ func (r *ChangeReconciler) isolate(ctx context.Context, cr *cellv1.ChangeRequest
 			}
 		}
 		cr.Status.RolledOutAt = &now
-		return set(ctx, cellv1.RunRunning, "cut off from the network, backing up", time.Second)
+		return set(ctx, cellv1.RunRunning, "disconnected from the network, backing up", time.Second)
 	}
-	const cut = "cut off from the network"
+	const cut = "disconnected from the network"
 	if !app.Backed() {
 		return end(ctx, cellv1.RunSucceeded, cut+"; it has no backups, its data stays as it is")
 	}
@@ -156,7 +156,7 @@ func (r *ChangeReconciler) reconnect(ctx context.Context, cr *cellv1.ChangeReque
 		}
 		accepted := append(cell.AcceptedFinds(app, nil), cr.Spec.Accepts...)
 		if open := app.Status.Malware.Open(append(cell.AcceptedFinds(app, deploys.Items), cr.Spec.Accepts...)); len(open) > 0 {
-			return end(ctx, cellv1.RunFailed, "The app stays cut off. It brings "+findsText(open)+", and nobody accepted that. Look at what was found, then decide again.")
+			return end(ctx, cellv1.RunFailed, "The app stays disconnected. It brings "+findsText(open)+", and nobody accepted that. Look at what was found, then decide again.")
 		}
 		slices.Sort(accepted)
 		raw, err := json.Marshal(slices.Compact(accepted))
@@ -178,7 +178,7 @@ func (r *ChangeReconciler) reconnect(ctx context.Context, cr *cellv1.ChangeReque
 	}
 	if held {
 		if now.Sub(cr.Status.AppliedAt.Time) > 10*time.Minute {
-			return end(ctx, cellv1.RunFailed, "The app is still cut off. The rules for it did not change. Try again in a minute.")
+			return end(ctx, cellv1.RunFailed, "The app is still disconnected. The rules for it did not change. Try again in a minute.")
 		}
 		return set(ctx, cellv1.RunRunning, "putting the app back on the network", 2*time.Second)
 	}

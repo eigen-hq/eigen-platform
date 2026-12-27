@@ -580,7 +580,7 @@ func (r *RestoreReconciler) momentFailed(ctx context.Context, cluster *unstructu
 			return cell.Failure{
 				What: fmt.Sprintf("The recovery to %s failed %d times", at.UTC().Format(cell.Stamp), j.Status.Failed),
 				Why:  "the database's archive has nothing from after that minute, or a part of it is damaged",
-				Next: "Choose an earlier minute, or bring back a whole backup",
+				Next: "Choose an earlier minute, or restore a whole backup",
 			}.String(), nil
 		}
 	}

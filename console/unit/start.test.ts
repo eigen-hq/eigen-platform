@@ -167,7 +167,7 @@ test("an app has one name on all of Start, the one its people use (E-1334)", () 
   assert.match(calmly(d, true, now).line, /^The app Passwords was down /);
 });
 
-test("a serious hole whose update waits for a yes is a card for an admin (E-1323)", () => {
+test("a serious hole whose update waits for approval is a card for an admin (E-1323)", () => {
   const vulns = { apps: [{ app: "wiki", title: "Wiki", takesUpdates: false, check: { update: "2", fixable: { critical: 1, high: 1 }, counts: { critical: 1, high: 1 } } }] };
   const d = { apps: [app("wiki")], changes: [], vulns } as unknown as Data;
   assert.deepEqual(waits(d, false), []);

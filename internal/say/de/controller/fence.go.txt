@@ -1,40 +1,40 @@
-cutting the app off from the network
+disconnecting the app from the network
   die App wird vom Netz getrennt
 
-The app is not cut off yet. The rules for it did not take hold. Try again in a minute.
+The app is not disconnected yet. The rules for it did not take hold. Try again in a minute.
   Die App ist noch nicht vom Netz getrennt. Die Regeln dafür greifen noch nicht. Versuche es in einer Minute erneut.
 
-cut off from the network, backing up
+disconnected from the network, backing up
   vom Netz getrennt, jetzt wird sie gesichert
 
-cut off from the network; it has no backups, its data stays as it is
+disconnected from the network; it has no backups, its data stays as it is
   vom Netz getrennt. Die App hat keine Backups, ihre Daten bleiben, wie sie sind
 
-cut off from the network; no backup came through within 2 hours
+disconnected from the network; no backup came through within 2 hours
   vom Netz getrennt. In zwei Stunden kam kein Backup zustande
 
 // {why}: …
-cut off from the network; the backup is {~why}
+disconnected from the network; the backup is {~why}
   vom Netz getrennt, das Backup {why}
 
-cut off from the network; backup {name} holds its data as it was then
+disconnected from the network; backup {name} holds its data as it was then
   vom Netz getrennt. In Backup {name} liegen ihre Daten, wie sie da waren
 
 // {message}:  and the bucket | , the database | Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | …
-cut off from the network; the backup failed: {~message}
+disconnected from the network; the backup failed: {~message}
   vom Netz getrennt. Das Backup hat nicht geklappt: {message}
 
-cut off from the network, backing up its data
+disconnected from the network, backing up its data
   vom Netz getrennt, ihre Daten werden gesichert
 
 // {findsText}: …
-The app stays cut off. It brings {~findsText}, and nobody accepted that. Look at what was found, then decide again.
+The app stays disconnected. It brings {~findsText}, and nobody accepted that. Look at what was found, then decide again.
   Die App bleibt vom Netz getrennt. Sie bringt {findsText} mit, und dem hat niemand zugestimmt. Sieh dir den Fund an und entscheide dann noch einmal.
 
 putting the app back on the network
   die App kommt wieder ins Netz
 
-The app is still cut off. The rules for it did not change. Try again in a minute.
+The app is still disconnected. The rules for it did not change. Try again in a minute.
   Die App ist noch vom Netz getrennt. Die Regeln dafür haben sich nicht geändert. Versuche es in einer Minute erneut.
 
 back on the network

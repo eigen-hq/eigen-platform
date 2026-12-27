@@ -30,7 +30,7 @@ Result: the section confirms what changed.
 On Team, `https://console.{{domain}}/team`, **Stands out** shows, from the cell's own data:
 
 - who signs in with a password alone, or has not yet connected the phone that is required.
-- accounts nobody signed in as for 90 days. Lock or remove the ones nobody needs (Guide: Remove a person, or bring them back).
+- accounts nobody signed in as for 90 days. Lock or remove the ones nobody needs (Guide: Remove a person, or restore them).
 - who has not signed in yet, and who is locked.
 
 Each face opens the person, and the help for most of it is right under it. How many accounts can change everything, the admins, is the top step of **Console roles** on Access. Keep it short.

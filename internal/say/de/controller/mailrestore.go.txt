@@ -1,4 +1,4 @@
-This does not work with the mail server. Only bringing it back from a backup does.
+This does not work with the mail server. Only restoring it from a backup does.
   Das geht mit dem Mailserver nicht. Er lässt sich nur aus einem Backup wiederherstellen.
 
 // {copyName}: none
@@ -8,7 +8,7 @@ This does not work with the mail server. Only bringing it back from a backup doe
 stopping the mail server
   der Mailserver wird angehalten
 
-This cell sends its mail through another server. So there is none to bring back.
+This cell sends its mail through another server. So there is none to restore.
   Mails laufen hier über einen anderen Server. Zum Wiederherstellen gibt es deshalb keinen.
 
 stopping the mail server to roll back

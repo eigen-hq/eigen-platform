@@ -79,7 +79,7 @@
       <div class="ax-open ax-form"><label class="ax-fl">Branch<input class="ax-mono" bind:value={branch} autocomplete="off" spellcheck="false" placeholder="the default branch" /></label></div>
     {/if}
     {#if !app.owner}
-      <Row icon="check" title="Later versions" note={apply === "wait" ? "Each one waits for an admin's yes" : "Each one runs once it is built, backed up first"}>
+      <Row icon="check" title="Later versions" note={apply === "wait" ? "Each one waits for an admin's approval" : "Each one runs once it is built, backed up first"}>
         {#snippet trail()}<Seg bind:value={apply} options={[["wait", "Wait for an admin"], ["apply", "Apply by themselves"]]} label="Later versions" />{/snippet}
       </Row>
     {/if}
@@ -88,7 +88,7 @@
   <div class="ax-card">
     <Row icon="lock" title="Stays as it is" note="Its data, its settings, its address and who may use it" />
     <Row icon="reset" title="Comes from the repository" note="The program, and the settings nobody here changed" />
-    <Row icon="backup" title="Backed up first" note="You see what changes and say yes before anything does. If the new one does not start, {s.title} goes back by itself." />
+    <Row icon="backup" title="Backed up first" note="You see what changes and approve it before anything does. If the new one does not start, {s.title} goes back by itself." />
   </div>
   {#if link.failed}<Failure error={link.failed} doing="switching {s.title} to its repository" />{/if}
   <div class="ax-acts gap"><button class="b p" type="submit" disabled={busy || seen?.read !== "yes"}>{busy ? "Starting" : "Prepare the switch"}</button></div>

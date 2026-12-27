@@ -553,7 +553,7 @@ func RanFull(cluster *unstructured.Unstructured) bool {
 // its restore says when that were the files (a volume's, the bucket's or a
 // dump's) or the app's keys, which lie beside them.
 const (
-	DataNotBack = "the data could not be brought back" + CauseDetails
+	DataNotBack = "the data could not be restored" + CauseDetails
 	OfFiles     = "volumes: "
 	OfKeys      = "the app's keys: "
 )

@@ -145,7 +145,7 @@ func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeReq
 	what := "A " + one + " of backup " + cr.Spec.Backup
 	if cr.Status.AppliedAt != nil {
 		if appReadyAt(app, app.Generation) {
-			return end(ctx, cellv1.RunSucceeded, "brought back from backup "+cr.Spec.Backup+", "+where)
+			return end(ctx, cellv1.RunSucceeded, "restored from backup "+cr.Spec.Backup+", "+where)
 		}
 		if timeout := healthDeadline(app, app.Generation); r.now().Sub(cr.Status.AppliedAt.Time) > timeout {
 			return end(ctx, cellv1.RunFailed, cell.Failure{What: what + " is back, but the app is not healthy after " + cell.Took(timeout),
@@ -190,7 +190,7 @@ func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeReq
 		if err := r.Create(ctx, j); err != nil && !apierrors.IsAlreadyExists(err) {
 			return ctrl.Result{}, err
 		}
-		return set(ctx, cellv1.RunRunning, "bringing back a "+one+" from backup "+cr.Spec.Backup, 3*time.Second)
+		return set(ctx, cellv1.RunRunning, "restoring a "+one+" from backup "+cr.Spec.Backup, 3*time.Second)
 	} else if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -201,7 +201,7 @@ func (r *ChangeReconciler) restoreFile(ctx context.Context, cr *cellv1.ChangeReq
 		return end(ctx, cellv1.RunFailed, f.String())
 	}
 	if !done {
-		return set(ctx, cellv1.RunRunning, "bringing back a "+one+" from backup "+cr.Spec.Backup, 3*time.Second)
+		return set(ctx, cellv1.RunRunning, "restoring a "+one+" from backup "+cr.Spec.Backup, 3*time.Second)
 	}
 	cr.Status.Backup, cr.Status.AppliedAt = "none", ptr(metav1.NewTime(r.now()))
 	cr.Status.Output = path.Join(claim, strings.TrimSpace(msg))

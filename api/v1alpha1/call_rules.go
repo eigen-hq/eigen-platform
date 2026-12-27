@@ -387,7 +387,7 @@ var mailAddress = regexp.MustCompile(`[^@\s]+@[^@\s]+\.[\p{L}]{2,}`)
 // the rest (internal/api, learnable).
 func (c AppCall) Never() string {
 	if c.Method == "DELETE" {
-		return "it deletes (DELETE), and a backup brings that back only with the whole app"
+		return "it deletes (DELETE), and a backup restores that only with the whole app"
 	}
 	p, err := partsOf(c)
 	if err != nil {

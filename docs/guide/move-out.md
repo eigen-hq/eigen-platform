@@ -38,7 +38,7 @@ Under **Take it along**, next to **Export now**, pick **Monthly** or **Quarterly
 ## Move to another cell
 
 1. Install the new cell with the public installer and give it the same backup target as the old one.
-2. On the new cell, open Backups, choose **Everything** under **Bring something back**, press **Open** on **Move or bring a cell here**, and find **Bring a cell here**. The old cell's export shows up with its size.
+2. On the new cell, open Backups, choose **Everything** under **Restore something**, press **Open** on **Move or bring a cell here**, and find **Bring a cell here**. The old cell's export shows up with its size.
 3. Press **Look inside**. You see which apps come with their data, which stay as they are because an app of that name runs here already, and which cannot come and why. Nothing changes yet.
 4. Press **Bring it all in**. Groups, people, settings, knowledge, mail and then each app come in. Each app shows its steps as one line: Install, Keys, Files, Database, Start, Opens. Once it runs, its row says how much data came and **Open** opens it. You can close the page: the move goes on, also after a restart of the platform.
 5. Press **Send the invites**. Passwords never leave a cell, so each person sets a new password, and a second factor where your cell asks for one. Apps know everyone as before. Where the cell sends no mail, and for an address on the cell's own mail domain (that mailbox opens only after the first sign-in), the list shows a one-time password to hand over.
@@ -55,4 +55,4 @@ Exports nothing can bring in: under the exports, the page also lists those no ce
 
 On a move, a failed app marks the step it stopped at and says what failed, why and what to do, with its change one click deeper under **Details**; remove the app on its page and bring the export in again, and only what is missing comes. A cell setting in the export that the settings page would refuse, such as a retention out of range, stays as the new cell has it; the Cell settings step says which.
 
-When the old cell is lost and made no export, its apps still come back from their backups (Guide: Bring a lost cell back).
+When the old cell is lost and made no export, its apps still come back from their backups (Guide: Restore a lost cell).

@@ -127,7 +127,7 @@ func (s *Server) reportProblem(w http.ResponseWriter, r *http.Request, c *Caller
 			return err
 		}
 	default:
-		out.Says = "This is known: an agent found out what helps, and an admin has yet to say yes or do something. How it ends comes back here by itself, and by mail if they are away."
+		out.Says = "This is known: an agent found out what helps, and an admin has yet to approve it or do something. How it ends comes back here by itself, and by mail if they are away."
 	}
 	if err := s.annotateTask(ctx, on.Name, func(t *cellv1.Task) {
 		if had := t.Annotations[cellv1.AnnotationReported]; had == "" {
@@ -406,7 +406,7 @@ func (s *Server) becameOf(ctx context.Context, d *cellv1.Task, waits bool) (stri
 	}
 	switch {
 	case waits:
-		text += "\n\nIt is not over: an admin has to say yes or do something first, and it is in front of them. You hear of it again."
+		text += "\n\nIt is not over: an admin has to approve it or do something first, and it is in front of them. You hear of it again."
 	case d.Status.Phase == cellv1.RunFailed:
 		text += "\n\nIt found no way to solve it alone, so the admins were told."
 	}

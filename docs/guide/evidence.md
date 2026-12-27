@@ -7,7 +7,7 @@ icon: shield
 page: /evidence
 ---
 
-A customer, an insurer or an auditor asks how your IT is controlled: who approves changes, who may do what, whether backups really bring data back, what went wrong and what was done about it, whether software is kept up to date and free of known security vulnerabilities. The cell has recorded all of that by itself. You pick the period and download the proof; nobody writes anything by hand.
+A customer, an insurer or an auditor asks how your IT is controlled: who approves changes, who may do what, whether backups really restore data, what went wrong and what was done about it, whether software is kept up to date and free of known security vulnerabilities. The cell has recorded all of that by itself. You pick the period and download the proof; nobody writes anything by hand.
 
 Before you start: you need the admin role.
 

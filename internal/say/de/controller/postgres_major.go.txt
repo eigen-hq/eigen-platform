@@ -7,13 +7,13 @@ Nothing was changed, and the backup is as it was
 it was written by PostgreSQL {#major}, and this cell knows no version older than {#oldestMajor}
   sie stammt von PostgreSQL {major}, und diese Plattform kennt keine ältere Version als {oldestMajor}
 
-Bring it back on a cell with an earlier release, and update that one
+Restore it on a cell with an earlier release, and update that one
   Stelle es auf einer Plattform mit einem früheren Release wieder her und aktualisiere diese danach
 
 it was written by PostgreSQL {#major}, and this cell is on the older {#ours}
   sie stammt von PostgreSQL {major}, und diese Plattform hat noch die ältere Version {ours}
 
-Update the cell to the newest release, then bring the backup back
+Update the cell to the newest release, then restore the backup
   Aktualisiere die Plattform auf das neueste Release und stelle das Backup danach wieder her
 
 after the update of its database

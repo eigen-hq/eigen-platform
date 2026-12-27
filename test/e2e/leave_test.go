@@ -110,9 +110,9 @@ func TestLeaveOnDate(t *testing.T) {
 	}
 
 	if u := admin.do(t, http.MethodPost, "/v0/users/"+name+"/unlock", nil, http.StatusOK); field(u, "active") != true {
-		t.Errorf("brought back, but %v", u)
+		t.Errorf("restored, but %v", u)
 	}
 	if disabled() {
-		t.Error("brought back, but the identity still refuses the person")
+		t.Error("restored, but the identity still refuses the person")
 	}
 }

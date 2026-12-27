@@ -34,7 +34,7 @@ Only an admin switches that on, and you answer someone who is none.
 Answer from what you have, and say in half a sentence that you could not look it up on the web.
   =
 
-Another question of yours waits for their yes, and one at a time is asked.
+Another question of yours waits for their approval, and one at a time is asked.
   =
 
 Answer, say what you would look up on the web, and search again once they decided.

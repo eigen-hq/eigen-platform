@@ -40,7 +40,7 @@ Plan
 What helps, the best way first
   Was hilft, das Beste zuerst
 
-${plain(proposalSays(t.proposal))}. Your yes or no
+${plain(proposalSays(t.proposal))}. Waiting for your decision
   ${plain(proposalSays(t.proposal))}. Ja oder Nein von dir
 
 It needs a right: ${plain(right.what)}

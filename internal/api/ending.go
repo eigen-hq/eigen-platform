@@ -108,20 +108,20 @@ func endingWays(f endFacts) []endWay {
 	ways := []endWay{{
 		Stays: "data", Says: "You are about to stop the cell", Goes: stops,
 		Remains: append([]endPart{part("data", "All data, on the server")}, kept...),
-		Back:    "One command on the server brings everything back, months later too. Keep the server: the data goes with it.",
+		Back:    "One command on the server restores everything, months later too. Keep the server: the data goes with it.",
 	}}
 	if f.backups != "" {
 		ways = append(ways, endWay{
 			Stays: "backups", Says: "You are about to delete the cell from its servers", Final: true,
 			Goes:    []endPart{part("data", "All data on the servers"), part("since", "What people did since the last backup")},
 			Remains: append(slices.Clone(kept), rent),
-			Back:    "The emergency sheet brings the cell back from the backups, on any server. Without the sheet nobody can open them.",
+			Back:    "The emergency sheet restores the cell from the backups, on any server. Without the sheet nobody can open them.",
 		})
 	}
 	return append(ways, endWay{
 		Stays: "nothing", Says: "You are about to delete everything, for good", Final: true,
 		Goes: append(slices.Clone(lost), kept...), Remains: []endPart{rent},
-		Back: "Nobody can bring any of this back, and neither can we.",
+		Back: "Nobody can restore any of this, and neither can we.",
 	})
 }
 

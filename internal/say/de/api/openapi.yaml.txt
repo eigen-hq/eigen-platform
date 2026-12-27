@@ -34,7 +34,7 @@ Forgets the token or key of a repository
 Starts a backup now (admins, and an agent on a task about the app; it changes nothing, so it needs no approval)
   Startet jetzt ein Backup (Admins und ein Agent mit einer Aufgabe zu der App; es ändert nichts und braucht deshalb keine Genehmigung)
 
-Proposes to bring back the data of a backup; the current state is backed up first
+Proposes to restore the data of a backup; the current state is backed up first
   Schlägt vor, die Daten aus einem Backup wiederherzustellen; vorher wird der jetzige Stand gesichert
 
 Makes a copy of the app, <name>-copy, from one of its backups (the newest if none is named) at an address of its own
@@ -49,10 +49,10 @@ Changes the app with the switches of a deploy's start: building blocks with the 
 Proposes to roll out new pods of every workload of the app
   Schlägt vor, die App neu zu starten, mit neuen Pods für jeden ihrer Teile
 
-An admin puts an app the malware check cut off back on the network
+An admin puts an app the malware check disconnected back on the network
   Ein Admin bringt eine App zurück ins Netz, die die Prüfung auf Schadsoftware vom Netz getrennt hat
 
-an app that was cut off for malware reaches the network again
+an app that was disconnected for malware reaches the network again
   eine App, die wegen Schadsoftware vom Netz getrennt war, kommt wieder ins Netz
 
 What an admin lets the app do for good: the rules of the sensor it may break, the whole list
@@ -97,7 +97,7 @@ Proposes which other apps' tools the app uses for the person signed in to it, an
 Runs a command from the app's docs or its CLI's help in the app's container: argv is one program and its arguments, run as given (no shell; an interpreter runs a script of the app, never inline code; user runs it as that user of the container)
   Führt einen Befehl aus der Doku der App oder der Hilfe ihrer Befehlszeile im Container der App aus: argv ist ein Programm mit seinen Argumenten, genau so ausgeführt (ohne Shell; ein Interpreter führt ein Skript der App aus, nie mitgegebenen Code; user führt es als dieser Benutzer des Containers aus)
 
-Takes back a rule that lets commands run by themselves in the app: commands like it wait for a person again
+Revokes a rule that lets commands run by themselves in the app: commands like it wait for a person again
   Nimmt eine Regel zurück, nach der Befehle in der App von selbst laufen: Solche Befehle warten wieder auf eine Person
 
 Reads the help of the app's CLI in its container: the platform runs the program with --help right after it, then the subcommands (occ --help group:adduser), and answers with what it printed (output)
@@ -127,7 +127,7 @@ Records a deploy of an app's files: the body is a .tar.gz or .zip archive of at 
 Starts what a started install prepared again with another name, mode or setup, once the person looked at what it would install: a new deploy of the same input runs with the new start, and this one ends with its waiting change
   Startet eine vorbereitete Installation mit anderem Namen, anderer Art oder anderer Einrichtung neu, nachdem die Person gesehen hat, was installiert würde: Eine neue Installation derselben Vorlage läuft mit dem neuen Start, und diese endet mit der Änderung, die wartet
 
-Says yes or no to what a person's own app wants to reach outside its walls, each once; only its owner decides
+Approves or declines what a person's own app wants to reach outside its walls, each once; only its owner decides
   Sagt Ja oder Nein dazu, was eine persönliche App außerhalb erreichen will, zu jedem einmal; das entscheidet nur, wem sie gehört
 
 Runs an ended deploy again as a new deploy that starts by itself: the same repository, image or app read anew, or for a Compose file or manifest a new version of it (text; none: the same file; for a Git repository optionally another ref), with a note for the packer on what to do differently (400 for a deploy never started)
@@ -187,7 +187,7 @@ Who gets in and what leaves the cell, where the company's data goes, for admins 
 Which app, agent or person's own assistant uses which app, shared database or model: as they declare it, and as the cell measured it over the range
   Welche App, welcher Agent oder persönliche Assistent welche App, gemeinsame Datenbank oder welches Modell nutzt: so wie sie es angeben und wie die Plattform es im gewählten Zeitraum gemessen hat
 
-The malware check of the cell: how fresh its list of known malicious packages is, and every app with what the nightly check found in it, what was cut off from the network and what could not be read, the apps that need a person first
+The malware check of the cell: how fresh its list of known malicious packages is, and every app with what the nightly check found in it, what was disconnected from the network and what could not be read, the apps that need a person first
   Die Prüfung auf Schadsoftware: wie frisch die Liste bekannter bösartiger Pakete ist, und jede App mit dem, was die nächtliche Prüfung in ihr gefunden hat, was vom Netz getrennt wurde und was sich nicht lesen ließ; zuerst die Apps, die eine Person brauchen
 
 The company's computers: whose each one is, what it reports about itself, what is to do on it, and what the company set for all of them
@@ -403,7 +403,7 @@ What the platform can prove to an auditor about a period (at most 366 days, the 
 The audit evidence of a period as one zip, made from what the platform recorded by itself, nothing kept on the cell: summary.html to read and hand over; evidence.json and a CSV per part for an auditor's tool (changes, audit log, backups, restore tests, backup state, incidents, people, app access, rights changes, updates applied and waiting, machines); manifest.json with each file's SHA-256, and SHA256SUMS
   Die Nachweise eines Zeitraums als eine ZIP-Datei, gemacht aus dem, was die Plattform von selbst festgehalten hat, ohne dass hier etwas davon liegen bleibt: summary.html zum Lesen und Weitergeben; evidence.json und eine CSV-Datei je Teil für das Werkzeug der Prüfung (Änderungen, Aktivitätsprotokoll, Backups, Wiederherstellungstests, Stand der Backups, Vorfälle, Personen, Zugriff auf Apps, geänderte Rechte, eingespielte und wartende Updates, Server); manifest.json mit der SHA-256-Summe jeder Datei, und SHA256SUMS
 
-Takes back what one action did with people, groups and who opens an app, all of it in one go: what a plan made goes, who moved moves back, what was changed is as before
+Undoes what one action did with people, groups and who opens an app, all of it in one go: what a plan made goes, who moved moves back, what was changed is as before
   Nimmt zurück, was eine Aktion mit Personen, Gruppen und den Rechten auf Apps gemacht hat, alles auf einmal: Was ein Plan erstellt hat, geht wieder, wer verschoben wurde, ist wieder am alten Platz, und was geändert wurde, ist wie vorher
 
 Changes how everyone signs in: whether a second factor is required and how long a password has to be
@@ -436,7 +436,7 @@ The cell stays after all, or its move is off: its own mail server takes mail fro
 Moves the own mail server to a mail domain of the company's own, or back to the cell domain with an empty domain: the mailboxes, the logins of their mail apps and the cell's sender go to the new addresses; mail to the old ones is no longer taken
   Stellt den eigenen Mailserver auf eine Mail-Domain der Firma um, oder mit leerer Domain zurück auf die der Plattform: Postfächer, Anmeldungen der Mail-Apps und der Absender der Plattform bekommen die neuen Adressen; Mails an die alten werden nicht mehr angenommen
 
-Proposes to bring every mailbox of the own mail server back to one of its copies, for an admin to approve; mail since the copy is lost
+Proposes to restore every mailbox of the own mail server to one of its copies, for an admin to approve; mail since the copy is lost
   Schlägt vor, alle Postfächer des eigenen Mailservers auf eine ihrer Kopien zurückzusetzen, ein Admin genehmigt es; Mails seit der Kopie gehen verloren
 
 mail since the backup is replaced
@@ -463,7 +463,7 @@ Makes a key for a client outside the cell, such as an editor on a laptop
 Removes a key from outside; the gateway refuses it within seconds
   Entfernt einen Schlüssel für außerhalb; in wenigen Sekunden gilt er nicht mehr
 
-Proposes to bring the app's PostgreSQL database back to a minute: the state when that minute began, from the newest base backup before it, replayed from the WAL archive
+Proposes to restore the app's PostgreSQL database to a minute: the state when that minute began, from the newest base backup before it, replayed from the WAL archive
   Schlägt vor, die PostgreSQL-Datenbank der App auf die Minute genau zurückzusetzen: auf den Stand zu Beginn dieser Minute, aus dem neuesten vollen Backup davor und dem, was danach aufgezeichnet wurde
 
 Gives a client outside the cell, such as a BI tool, a laptop or another server, a login of its own to the app's PostgreSQL, MariaDB or MySQL database
@@ -532,7 +532,7 @@ deletes the conversation for good
 Brings a person into this task when you cannot solve it, or they ask for a human: admins are the cell's other admins, support is the company that hosts the cell, only when an admin asks (askedFor), and it reads the task once an admin lets it in
   Holt eine Person in diese Aufgabe, wenn du sie nicht lösen kannst oder jemand eine Person möchte: die anderen Admins hier oder, nur wenn ein Admin darum bittet, die Firma, bei der die Plattform läuft. Sie liest die Aufgabe erst, wenn ein Admin ihr Zugriff gibt
 
-Takes back a right given for this task: the agent's next call is refused again
+Revokes a right given for this task: the agent's next call is refused again
   Nimmt ein Recht zurück, das für diese Aufgabe galt: Der nächste Aufruf des Agenten wird wieder abgelehnt
 
 Puts an item of your inbox off until a time, at most 30 days ahead: it leaves the count and waits in later until then
@@ -580,7 +580,7 @@ Everything the platform keeps about the caller as one zip, made now and kept now
 Forgets a note about the caller, whoever kept it: later tasks no longer read it
   Vergisst eine Notiz über die eigene Person, egal von wem sie stammt: Spätere Aufgaben lesen sie nicht mehr
 
-Brings a forgotten note about the caller back
+Restores a forgotten note about the caller
   Stellt eine vergessene Notiz über die eigene Person wieder her
 
 Sets how the caller wants to be spoken to and when, such as in German instead of English
@@ -904,7 +904,7 @@ OAuth dynamic client registration (RFC 7591) for MCP clients, at the address the
 Changes what admins may change of an agent: pauses it or lets it work again, and sets its model, instructions and task limit and the kinds of change it asks a person for first, and takes kinds of task and tools from it
   Ändert an einem Agenten, was Admins ändern dürfen: hält ihn an oder lässt ihn weiterarbeiten, legt sein Modell, seine Anweisungen und sein Limit je Aufgabe fest und bei welchen Änderungen er erst fragt, und nimmt ihm Arten von Aufgaben und Werkzeuge
 
-Takes back a right the agent was given for good, from its next call, also in a running task
+Revokes a right the agent was given for good, from its next call, also in a running task
   Nimmt ein Recht zurück, das der Agent dauerhaft hatte, ab seinem nächsten Aufruf, auch in einer laufenden Aufgabe
 
 A2A 1.0 over JSON-RPC 2.0

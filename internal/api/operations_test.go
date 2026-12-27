@@ -218,7 +218,7 @@ func TestAssistantDoesEverything(t *testing.T) {
 	}
 	gone["confirmed"] = true
 	if code, body := call("assistant", "removeApp", gone); code != 202 || field(body, "approval", "decision") != "Approved" {
-		t.Errorf("delete with a yes: %d %v", code, body)
+		t.Errorf("delete once approved: %d %v", code, body)
 	}
 
 	all, _ := mem.Actions(context.Background(), store.ActionFilter{Limit: 50})

@@ -24,7 +24,7 @@ Warning: **Remove and delete** deletes the app's data in the cell, and that cann
 ## Good to know
 
 - With **Remove it, keep the data**, the data stays in the cell. An app you install later under the same name takes it over.
-- Ask an agent to remove an app and it does, at once; the data stays, so installing it again brings it back. A removal it suggests itself waits for you, and so does deleting the data for good.
+- Ask an agent to remove an app and it does, at once; the data stays, so installing it again restores it. A removal it suggests itself waits for you, and so does deleting the data for good.
 
 ## If it does not work
 

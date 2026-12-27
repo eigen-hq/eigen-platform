@@ -42,7 +42,7 @@ They keep their account and password.
 
 It ends by itself on the day you set: at the end of that day they get in nowhere any more. What they made in the apps stays there. Their start page then says that their time as a guest is over, and that you, who invited them, can let them in again.
 
-To end it sooner, press **End it now** on their sheet, and once more to confirm. For 20 days **Restore** on their sheet brings them back; then the account is deleted.
+To end it sooner, press **End it now** on their sheet, and once more to confirm. For 20 days **Restore** on their sheet restores them; then the account is deleted.
 
 ## They work here now
 
@@ -69,5 +69,5 @@ The other way round, for someone who left the company and still helps out: press
 
 - `createUser` with `guest`, `apps` and `until` makes such an account, `setGuestApps` sets the apps they open (the whole list), and `changeGroupMembers` on `cell-guests` makes someone a person from outside or one who works here.
 - The identity decides at every sign-in: an account in `cell-guests` gets into an app only when it was let in by name or a group of theirs opens the app. The API answers them only for their own apps and account.
-- The day it ends is the leave of Guide: Remove a person, or bring them back. A mailbox on the cell, if they have one, stays.
+- The day it ends is the leave of Guide: Remove a person, or restore them. A mailbox on the cell, if they have one, stays.
 - Every step is in the audit log (Guide: Read the audit log).

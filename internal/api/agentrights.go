@@ -451,10 +451,10 @@ func (s *Server) setRights(ctx context.Context, a *cellv1.Agent, rights []cellv1
 func (s *Server) takeRight(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	return s.oneRight(w, r, r.PathValue("name"), func(_ *cellv1.Task, x *cellv1.TaskRight) error {
 		if x.State == cellv1.RightAlways {
-			return errorf(http.StatusConflict, "This right belongs to the agent itself | It counts everywhere, not only here. | Take it back on the agent's page under AI.")
+			return errorf(http.StatusConflict, "This right belongs to the agent itself | It counts everywhere, not only here. | Revoke it on the agent's page under AI.")
 		}
 		if x.State != cellv1.RightTask {
-			return errorf(http.StatusConflict, "This right does not count any more | It was taken back or ran out. | Ask again if it is still needed. | raw: request %d, %s", x.ID, x.State)
+			return errorf(http.StatusConflict, "This right does not count any more | It was revoked or ran out. | Ask again if it is still needed. | raw: request %d, %s", x.ID, x.State)
 		}
 		now := metav1.NewTime(s.now())
 		x.State, x.By, x.At = cellv1.RightTaken, c.Username, &now

@@ -13,7 +13,7 @@ The person you answer, right here: ask them in one friendly sentence, by what it
 {title} is paused
   {title} ist pausiert
 
-Nothing of it runs while it is paused, so it cannot be changed, restarted, backed up or brought back. Its data is as it was when it was paused.
+Nothing of it runs while it is paused, so it cannot be changed, restarted, backed up or restored. Its data is as it was when it was paused.
   Eine pausierte App läuft nicht. Deshalb lässt sie sich nicht ändern, neu starten, sichern oder wiederherstellen. Ihre Daten sind noch so wie beim Pausieren.
 
 Start {title} again, then try once more.
@@ -22,7 +22,7 @@ Start {title} again, then try once more.
 {title} cannot take this yet
   Das geht bei {title} noch nicht
 
-Before a step like this I copy the app's data, so that I can bring it back if something goes wrong. There is no place for such copies yet. {title} keeps running as it is.
+Before a step like this I copy the app's data, so that I can restore it if something goes wrong. There is no place for such copies yet. {title} keeps running as it is.
   Vor so einem Schritt kopiere ich die Daten der App, damit ich sie wiederherstellen kann, wenn etwas schiefgeht. Für solche Kopien gibt es noch keinen Ort. {title} läuft weiter wie bisher.
 
 Choose where the copies go, then try once more.

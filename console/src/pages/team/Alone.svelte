@@ -30,7 +30,7 @@
       movable("restart", "reset", "Restart", "When an app hangs, or after a repair."),
       movable("call", "tools", "In apps", "Calls inside an app you let run by themselves. Backed up first."),
       { key: "install", icon: "apps", name: "New app", says: "Goes in as the catalog has it and widens nothing. Undo removes it.", alone: true },
-      { key: "delete", icon: "x", name: "Delete", says: "Data or an app, or an older backup over today's. No undo brings that back.", alone: false },
+      { key: "delete", icon: "x", name: "Delete", says: "Data or an app, or an older backup over today's. No undo restores that.", alone: false },
       { key: "money", icon: "card", name: "Money", says: "A model provider or the budget.", alone: false },
       { key: "outside", icon: "globe", name: "Outside", says: "Mail and domains: what leaves the cell.", alone: false },
       { key: "rights", icon: "key", name: "Rights", says: "Who opens an app, and what an agent may use.", alone: false },

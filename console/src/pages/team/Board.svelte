@@ -219,7 +219,7 @@
         <span class="bt">
           {#if failed}<Failure error={failed} doing="changing who may open it" onretry={() => save()} />
           {:else if done?.at === "runs"}<Notice kind="wait">I set the doors of {title(held)}. It takes a moment.</Notice>
-          {:else if done?.at === "waits"}<b>Asked for. Someone must say yes.</b>
+          {:else if done?.at === "waits"}<b>Asked for. Someone must approve it.</b>
           {:else if done}<Notice>{plural(openNow.length, "person", "people")} may open {title(held)} now.</Notice>
           {:else if held.open}<b>{title(held)} lets in whoever has the address.</b>
           {:else if same}<b>{held.firstSignIn.pending ? "Only admins, until it is set up" : admin ? `Who may open ${title(held)}?` : `${plural(openNow.length, "person", "people")} may open ${title(held)}`}</b>

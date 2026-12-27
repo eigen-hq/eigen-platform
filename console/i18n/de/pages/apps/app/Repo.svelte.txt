@@ -28,7 +28,7 @@ Branch
 Later versions
   Spätere Versionen
 
-Each one waits for an admin's yes
+Each one waits for an admin's approval
   Jede wartet auf die Genehmigung eines Admins
 
 Each one runs once it is built, backed up first
@@ -55,7 +55,7 @@ The program, and the settings nobody here changed
 Backed up first
   Vorher gesichert
 
-You see what changes and say yes before anything does. If the new one does not start, {s.title} goes back by itself.
+You see what changes and approve it before anything does. If the new one does not start, {s.title} goes back by itself.
   Du siehst, was sich ändert, und sagst Ja, bevor etwas passiert. Startet die neue Version nicht, geht {s.title} von selbst zurück.
 
 switching {s.title} to its repository

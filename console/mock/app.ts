@@ -183,7 +183,7 @@ export function doors(c: Cell, me: Me, method: string, a: string, b: string | un
     if (body.rules) fit(app, body.rules as Rule[]);
     const path = String(body.path || "/");
     const ahead = [
-      ...(app.cutOff ? ["the app is cut off for a malicious package: nobody reaches it until an admin puts it back"] : []),
+      ...(app.cutOff ? ["the app is disconnected for a malicious package: nobody reaches it until an admin puts it back"] : []),
       ...(app.firstSignIn.pending ? ["until an admin marks its setup done, only the cell's admins open it"] : []),
       ...(underAttack().some((x) => x.app === b) ? ["it is under attack: every browser passes the visitor check first"] : []),
       ...(spec.access?.limits ?? []).filter((l) => path.startsWith(l.path)).map((l) => `its limit on ${l.path} holds for each visitor (setRouteLimits)`),

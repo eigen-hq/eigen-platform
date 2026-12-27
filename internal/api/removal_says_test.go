@@ -36,12 +36,12 @@ func TestRemovalSays(t *testing.T) {
 		"with its data":      {app(nil), true, &last, []string{"Notes, its database and its files are deleted", "for good", "makes one more backup, and removes nothing if that fails", "backups stay"}, "nothing brings"},
 		"its data stays":     {app(nil), false, nil, []string{"stay in the cell", "one more backup"}, "for good"},
 		"paused":             {app(func(a *cellv1.App) { a.Spec.Paused = true }), true, &last, []string{"No new backup is made", "backups it has stay"}, "one more backup"},
-		"paused, no backup":  {app(func(a *cellv1.App) { a.Spec.Paused = true }), true, nil, []string{"nothing brings it back"}, "stay"},
-		"a personal app":     {app(func(a *cellv1.App) { a.Spec.Owner = "ada" }), false, nil, []string{"for good", "nothing brings it back"}, "stay"},
+		"paused, no backup":  {app(func(a *cellv1.App) { a.Spec.Paused = true }), true, nil, []string{"nothing restores it"}, "stay"},
+		"a personal app":     {app(func(a *cellv1.App) { a.Spec.Owner = "ada" }), false, nil, []string{"for good", "nothing restores it"}, "stay"},
 		"a copy":             {app(func(a *cellv1.App) { a.Spec.CopyOf = &cellv1.CopyOf{App: "wiki"} }), true, &last, []string{"is a copy", "original and its backups stay"}, "for good"},
 		"no data":            {installed("notes", "oidc"), true, nil, []string{"keeps no data"}, "backup"},
 		"left, with backups": {nil, true, &last, []string{"The data notes left", "No new backup", "stay"}, "nothing brings"},
-		"left, without":      {nil, true, nil, []string{"The data notes left", "nothing brings it back"}, "stay"},
+		"left, without":      {nil, true, nil, []string{"The data notes left", "nothing restores it"}, "stay"},
 	} {
 		v := removalOf(&cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "notes", Action: "remove", DeleteData: c.purge}}, c.app, "Notes", c.newest)
 		for _, w := range c.want {

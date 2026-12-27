@@ -13,10 +13,10 @@ none of its backups holds its keys: they were made before backups did, so only t
 it is {owner}'s own app: they install it again themselves
   es ist die persönliche App von {owner}: {owner} installiert sie selbst wieder
 
-it is a copy of {app}: bring the original back instead
+it is a copy of {app}: restore the original instead
   es ist eine Kopie von {app}: Stelle stattdessen das Original wieder her
 
-its backups do not say how it was installed: install it again under the same name, then bring back its backup on its page
+its backups do not say how it was installed: install it again under the same name, then restore its backup on its page
   in ihren Backups steht nicht, wie sie installiert war: Installiere sie unter demselben Namen neu und stelle dann auf ihrer Seite das Backup wieder her
 
 People and groups
