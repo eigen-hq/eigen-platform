@@ -140,3 +140,70 @@ spec:
             runAsNonRoot: true
             runAsUser: 65534
             capabilities: {drop: [ALL]}
+---
+# Ending the cell (E-1430): an admin orders it (POST /v0/end) and the operator
+# labels the server cell-end. This pod then runs cell-remove there the way the
+# order says, in a systemd unit of its own like cell-leave's. An order holds
+# for half an hour, and cell-remove takes it back before anything stops: a cell
+# that comes back to its data later must not end again.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: cell-end
+  namespace: cell-system
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cell-end
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cell-end
+    spec:
+      priorityClassName: cell-platform
+      automountServiceAccountToken: false
+      nodeSelector:
+        node-role.kubernetes.io/control-plane: "true"
+      # The label names the order, so its value is another each time.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions: [{key: node-restriction.kubernetes.io/cell-end, operator: Exists}]
+      tolerations:
+        - operator: Exists
+      hostPID: true
+      initContainers:
+        - name: end
+          image: busybox:${BUSYBOX_VERSION}
+          env:
+            - name: MODE
+              valueFrom: {configMapKeyRef: {name: cell-end, key: mode, optional: true}}
+            - name: DUE
+              valueFrom: {configMapKeyRef: {name: cell-end, key: due, optional: true}}
+          command:
+            - sh
+            - -ec
+            - |
+              case "$MODE" in keep-data | purge | purge-backups) ;; *) exit 0 ;; esac
+              [ "$(date +%s)" -lt "$((DUE + 1800))" ] || exit 0
+              # The cell ended since then, and came back.
+              ended=$(nsenter -t 1 -m -- cat /etc/cell/ended 2>/dev/null || echo 0)
+              [ "$DUE" -gt "$ended" ] || exit 0
+              exec nsenter -t 1 -m -- systemd-run --quiet --collect --unit=cell-end --on-active=15s \
+                /usr/local/sbin/cell-remove "--$MODE" --yes
+          securityContext:
+            privileged: true
+      containers:
+        - name: wait
+          image: busybox:${BUSYBOX_VERSION}
+          command: [sh, -c, 'trap "exit 0" TERM; sleep 2147483647 & wait']
+          resources:
+            requests: {cpu: 1m, memory: 4Mi}
+            limits: {memory: 16Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65534
+            capabilities: {drop: [ALL]}

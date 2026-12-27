@@ -21,7 +21,7 @@
 
   type S = components["schemas"];
   type For = "move" | "leave";
-  let { apps = [], what = $bindable("move"), ontarget }: { apps?: S["App"][]; what?: For; ontarget?: () => void } = $props();
+  let { apps = [], what = $bindable("move"), ontarget, onend }: { apps?: S["App"][]; what?: For; ontarget?: () => void; onend?: () => void } = $props();
 
   let plan = $state<S["MoveOutPlan"] | null>(null);
   let failed = $state<unknown>(null);
@@ -91,20 +91,14 @@
   <Along
     apps={shown}
     says={t.bytes ? big(t.bytes) : plural(t.apps, "app")}
-    note={plural(t.people, "person", "people")}
+    note={[plural(t.people, "person", "people"), t.mailboxes ? plural(t.mailboxes, "mailbox", "mailboxes") : ""].filter(Boolean).join(", ")}
     ready={!!t.export}
     to={plan.for === "move" ? { icons: ["server"], label: "A new server" } : undefined}
   />
 
-  <div class="facts">
-    <div><small>Takes along</small><b>{plural(t.apps, "app")}</b><span>{[plural(t.people, "person", "people"), t.mailboxes ? plural(t.mailboxes, "mailbox", "mailboxes") : ""].filter(Boolean).join(", ")}</span></div>
-    <div><small>{plan.for === "move" ? "People wait" : "The final export"}</small><b>{plan.quiet ? `about ${hours(plan.quiet)}` : "not measured"}</b><span>{plan.quiet ? (plan.for === "move" ? "export, install, bring in" : "then it ends") : "the export measures it"}</span></div>
-    <div><small>Address</small><b class="dom">{plan.domain}</b><span>{plan.for === "leave" ? (plan.named ? "ends" : "yours to keep") : plan.named ? "moves with the name" : "stays; DNS changes"}</span></div>
-  </div>
-
   <div class="two">
     <section><h3 class="cap2">People notice</h3>{#each plan.notice as n, i (i)}<p><Icon name="team" size={14} />{n}</p>{/each}</section>
-    <section><h3 class="cap2">At risk</h3>{#each plan.risks as r, i (i)}<p><Icon name="warn" size={14} />{r}</p>{/each}</section>
+    <section><h3 class="cap2">What can be lost</h3>{#each plan.risks as r, i (i)}<p><Icon name="warn" size={14} />{r}</p>{/each}</section>
   </div>
 
   <ol class="steps" aria-label="Steps">
@@ -131,7 +125,7 @@
         {#if s.machines?.length && s.machines.length > 1}
           <ol class="order" aria-label="In this order">{#each s.machines as m, k (m)}<li><b>{k + 1}</b>{machineName(m)}</li>{/each}</ol>
         {/if}
-        {#if s.id === "end"}<p class="proof"><Icon name="check" size={13} />Each machine ends with its proof: what went, and that nothing is left.</p>{/if}
+        {#if s.id === "end" && plan.for === "leave" && onend}<div class="acts here"><button class="b" onclick={onend}>Or do it from here</button></div>{/if}
         {#if s.id === "plan" && plan.plan}<div class="acts"><a class="b" href={plan.plan.url} target="_blank" rel="noreferrer">Open {plan.plan.name} <Icon name="out" size={13} /></a></div>{/if}
       </Step>
     {/each}
@@ -155,40 +149,20 @@
     justify-content: center;
     margin-bottom: var(--s3);
   }
-  .facts {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin: var(--s4) 0;
-  }
-  .facts > div {
-    display: grid;
-    gap: 2px;
-    padding: var(--s3) var(--s4);
-    border-radius: var(--r-lg);
-    background: var(--bg-page);
-    min-width: 0;
-  }
-  .facts small,
-  .facts span {
-    font-size: var(--t-cap);
-    color: var(--mute);
-  }
-  .facts b {
-    font-size: var(--t-lead);
-    font-weight: 600;
-    letter-spacing: var(--tr-s);
-    font-variant-numeric: tabular-nums;
-  }
-  .facts .dom {
-    font-size: var(--t-sm);
-    overflow-wrap: anywhere;
-  }
   .two {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--s4);
-    margin-bottom: var(--s5);
+    gap: 8px;
+    margin: var(--s4) 0 var(--s5);
+  }
+  .two section {
+    min-width: 0;
+    padding: var(--s4);
+    border-radius: var(--r-lg);
+    background: var(--bg-page);
+  }
+  .two p:last-child {
+    margin-bottom: 0;
   }
   .two h3 {
     margin: 0 0 10px;
@@ -223,6 +197,9 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+  }
+  .here {
+    margin-top: 8px;
   }
   .code {
     display: grid;
@@ -278,13 +255,11 @@
     margin-top: var(--s3);
   }
   @container sec (max-width: 640px) {
-    .facts,
     .two {
       grid-template-columns: minmax(0, 1fr);
     }
   }
   @media (max-width: 640px) {
-    .facts,
     .two {
       grid-template-columns: minmax(0, 1fr);
     }

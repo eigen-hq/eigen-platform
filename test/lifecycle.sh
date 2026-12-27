@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# The life of a cell from one end to the other (E-1430): this machine becomes
+# a cell with a backup target, a person works in it, and then it is
+#   1. stopped from the console with its data kept, and brought back by the
+#      installation alone, its data as an older release left it;
+#   2. stopped again, with the removal killed in the middle, and brought back;
+#   3. moved: its final export, the machine emptied, and a new cell with a
+#      backup key of its own that brings everything in;
+#   4. deleted for good, with its backups and every export.
+# The person signs in after each, under the same id, and finds what they wrote.
+#
+#   sudo CELL_TEST_MACHINE=throwaway test/lifecycle.sh <image>    on a fresh Ubuntu machine it may keep
+#
+# <image> is the platform image of this commit, by digest.
+set -euo pipefail
+source "$(dirname "$0")/machine.sh"
+fail_more() {
+  person ask GET /v0/end || true
+  kc -n cell-system get configmap cell-end cell-move-in cell-format -o yaml || true
+  kc -n cell-system get pods -l app.kubernetes.io/name=cell-end -o wide || true
+  journalctl -u cell-end --no-pager -n 60 || true
+  cell-remove --check || true
+}
+field() { python3 -c 'import json, sys
+v = json.load(sys.stdin)
+for k in sys.argv[1].split("."): v = (v or {}).get(k)
+print("" if v is None else v)' "$1"; }
+stopped() { [ -s /etc/cell/kept ] && [ ! -e /usr/local/bin/k3s ] && ! systemctl is-active --quiet cell-end; }
+# off: nothing of the cell runs, and its data is there.
+off() {
+  local left
+  left=$(cell-remove --check) && fail "the kept data is not named: $left"
+  ! grep -q 'On this machine, of the cell' <<<"$left" || fail "something else than the data stayed: $left"
+  ! pgrep -f '/var/lib/rancher|containerd-shim|longhorn' >/dev/null || fail "something still runs: $(pgrep -af '/var/lib/rancher|containerd-shim|longhorn')"
+  [ -f /var/lib/rancher/k3s/server/db/state.db ] && [ -n "$(ls /var/lib/longhorn/replicas)" ] || fail "the data is gone"
+}
+# back: the installation alone, as the console says it, brings all of it back.
+back() {
+  local since=$SECONDS
+  (unset "${!CELL_@}"; OPERATOR_IMAGE=$image "$root/deploy/install.sh" </dev/null) || fail "the cell did not come back over its data"
+  [ ! -e /etc/cell/kept ] || fail "the cell is back and its data still counts as left"
+  authority
+  within 5 "the person cannot sign in on the cell that came back" person sign-in
+  within 15 "the app does not run again" ready
+  within 10 "the app came back without its file or its record" holds_note
+  [ -z "$(person ask GET /v0/end | field ordered)$(person ask GET /v0/end | field failed)" ] || fail "the order to end is still there"
+  echo "back with everything after $(((SECONDS - since) / 60)) minutes"
+}
+
+log "a backup target beside the cell"
+target_new
+log "the first cell"
+cell_install
+log "someone works here"
+person_new
+app_new
+
+log "1. they stop the cell in the console and keep the data"
+now=$(kc -n cell-system get configmap cell-format -o jsonpath='{.data.format}')
+# An older release left its data one form behind.
+kc -n cell-system patch configmap cell-format --type merge -p "{\"data\":{\"format\":\"$((now - 1))\"}}" >/dev/null
+[ "$(person ask POST /v0/end '{"stays":"data","domain":"'"$domain"'"}' | field ordered.stays)" = data ] || fail "the order was not taken"
+within 15 "the cell does not stop" stopped
+! journalctl -u cell-end --no-pager | grep 'Not everything went' -A 5 || fail "the removal from the console did not end well"
+off
+log "1. the installation brings it back"
+back
+[ "$(kc -n cell-system get configmap cell-format -o jsonpath='{.data.format}')" = "$now" ] || fail "the data did not move on to form $now"
+
+log "2. the removal is killed in the middle"
+timeout -s KILL 25 cell-remove --keep-data --yes || true
+# What it had started ends by itself and holds the lock until then.
+again() { cell-remove --keep-data --yes; }
+within 5 "the removal does not go on where it was killed" again
+off
+log "2. the installation brings it back"
+back
+
+log "3. the final export"
+folder=$(person ask POST /v0/exports '{"final":true}' | field folder)
+[ -n "$folder" ] || fail "no export could be asked for"
+exported() {
+  case $(kc get exports.cell.internal -o jsonpath="{range .items[?(@.spec.folder=='$folder')]}{.status.phase}{end}") in
+  Completed) ;;
+  Failed) fail "the export is not complete: $(kc get exports.cell.internal -o yaml)" ;;
+  *) return 1 ;;
+  esac
+}
+within 20 "the export does not end" exported
+[ -f "$work/target/cell-backups/exports/$folder/export.json" ] || fail "the export is not in the target: $(ls "$work/target/cell-backups" "$work/target/cell-backups/exports")"
+log "3. the old cell goes from its machine, the backups stay"
+cell-remove --purge --yes || fail "the cell did not go"
+[ ! -e /etc/cell ] && [ ! -e /var/lib/rancher ] && [ ! -e /var/lib/longhorn ] && [ ! -e /opt/cell ] || fail "something of the old cell is still here"
+[ -n "$(find "$work/target/cell-backups/$domain/apps" -type f | head -n 1)" ] || fail "the backups went with the machine"
+log "3. a new cell brings it all in"
+CELL_BACKUP_PASSWORD=$(rand)
+CELL_MOVE_IN=newest cell_install
+pt=$(kc -n cell-system get secret identity-platform -o jsonpath='{.data.token}' | base64 -d)
+CELL_PLATFORM_SECRET=$pt person arrive "http://$(kc -n cell-system get svc keycloak -o jsonpath='{.spec.clusterIP}'):8080" || fail "the person's account did not come along"
+person sign-in || fail "the person cannot sign in on the new cell"
+within 30 "the app does not come along" ready
+within 15 "the app came without its file or its record" holds_note
+moved() { [ "$(person ask GET /v0/move-in | field run.phase)" = Completed ]; }
+within 10 "the move does not end" moved
+
+log "4. everything goes, the backups and exports too"
+person ask POST /v0/exports '{}' >/dev/null || fail "no second export could be asked for"
+sleep 20
+[ "$(person ask GET /v0/end | field exports)" = 2 ] || fail "the plan does not count both exports: $(person ask GET /v0/end)"
+cell-remove --purge-backups --yes || fail "the cell did not go with its backups"
+left=$(find "$work/target" -type f | head -n 20)
+[ -z "$left" ] || fail "the target still holds: $left"
+[ ! -e /etc/cell ] && [ ! -e /var/lib/rancher ] && [ ! -e /var/lib/longhorn ] || fail "something of the cell is still here"
+
+log "passed: stopped and brought back twice, moved, and deleted with its backups"

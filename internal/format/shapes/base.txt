@@ -32,6 +32,7 @@ ConfigMap/cell-system/cell-database-clients name
 ConfigMap/cell-system/cell-devices name
 ConfigMap/cell-system/cell-dns-records name
 ConfigMap/cell-system/cell-duty name
+ConfigMap/cell-system/cell-end name
 ConfigMap/cell-system/cell-extras name
 ConfigMap/cell-system/cell-files name
 ConfigMap/cell-system/cell-host-ports name
@@ -67,6 +68,7 @@ ConfigMap/cell-system/cell-web name
 ConfigMap/cell-system/identity-realm name
 ConfigMap/cell-system/mail-config name
 ConfigMap/kube-system/cell-refused-pages name
+DaemonSet/cell-system/cell-end name
 DaemonSet/cell-system/cell-leave name
 DaemonSet/cell-system/cell-logs-collector name
 DaemonSet/cell-system/cell-metrics-collector name

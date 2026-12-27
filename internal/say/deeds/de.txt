@@ -197,6 +197,8 @@ doWork
 editAppFile
   Eine Datei von {on} ändern
   Eine Datei von der Plattform ändern
+endCell
+  Die ganze Plattform beenden
 endDuty
   Einen Assistenten von den Rundgängen entbinden
 endMachineBudget

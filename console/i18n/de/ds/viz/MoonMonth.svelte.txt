@@ -4,7 +4,7 @@ ${plural(back(i), "day")} ago
 [plural] copy
   Backup
 
-copies
+[plural] copies
   Backups
 
 , kept for good

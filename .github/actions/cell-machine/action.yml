@@ -1,4 +1,4 @@
-# What a test of a whole cell needs (update-test, restore-test): the platform
+# What a test of a whole cell needs (update-test, restore-test, lifecycle-test): the platform
 # image of this commit and a machine as bare as a rented one.
 name: cell-machine
 description: The platform image of this commit, and the runner as a bare machine

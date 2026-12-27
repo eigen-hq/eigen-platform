@@ -1049,7 +1049,7 @@ func checkNamesAddress(ctx context.Context, rd client.Reader, now time.Time) []R
 	if held, err := time.Parse(time.RFC3339, cm.Data[cell.NamesHeld]); err == nil {
 		r.ID, r.Notify = "names/held", true
 		r.Detail = "the cell moved: another server holds its name since " + held.UTC().Format(cell.Stamp) +
-			". End this one: sudo cell-remove on each of its machines. To stay here instead, run on its first machine " +
+			". End this one: sudo cell-remove --purge on its first machine. To stay here instead, run on its first machine " +
 			"sudo k3s kubectl -n " + cell.SystemNamespace + " delete configmap " + cell.NamesAddressStatus +
 			" and it takes its name back within ten minutes"
 		return []Result{r}

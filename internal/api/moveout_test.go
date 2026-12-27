@@ -51,7 +51,7 @@ func TestMoveOutPlan(t *testing.T) {
 	if c := step(p, "install").Command; c != "curl -fsSL https://get.example | CELL_DOMAIN=acme.example bash" {
 		t.Errorf("install %q", c)
 	}
-	if e := step(p, "end"); e.Command != "sudo cell-remove" || !slices.Equal(e.Machines, []string{"office-box", "server-1"}) {
+	if e := step(p, "end"); e.Command != "sudo cell-remove --purge" || !slices.Equal(e.Machines, []string{"server-1"}) || !strings.Contains(e.Says, "machines that joined") {
 		t.Errorf("end %+v", e)
 	}
 	if n := strings.Join(p.Notice, " "); !strings.Contains(n, "about 1 hour 20 minutes") || !strings.Contains(n, "12 people") || strings.Contains(n, "waits at the sender") {
@@ -98,7 +98,7 @@ func TestMoveOutPlan(t *testing.T) {
 	if p.Quiet != 0 || p.Takes.Apps != 4 || p.Takes.People != 3 || p.Takes.Export != nil {
 		t.Errorf("before an export: quiet %d, takes %+v", p.Quiet, p.Takes)
 	}
-	if r := strings.Join(p.Risks, " "); !strings.Contains(r, "cannot be undone") || !strings.Contains(r, "Paperless-ngx") {
+	if r := strings.Join(p.Risks, " "); !strings.Contains(r, "Nobody can undo it") || !strings.Contains(r, "Paperless-ngx") {
 		t.Errorf("risks %q", r)
 	}
 }

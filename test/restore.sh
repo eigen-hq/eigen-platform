@@ -129,7 +129,7 @@ within 5 "the last changes do not reach the target" archived
 [ -z "$(find "$stored/apps/cell-identity" -name '*backup.info*' -o -name '*0000000100000000*')" ] || fail "the target shows the names of the files"
 
 log "the machine is lost"
-cell-remove --yes || fail "the cell did not go"
+cell-remove --purge --yes || fail "the cell did not go"
 [ ! -e /etc/cell ] && [ ! -e /var/lib/rancher ] && [ ! -e /var/lib/longhorn ] || fail "something of the first cell is still here"
 
 log "a new cell from the emergency sheet alone, its code pasted into the terminal"

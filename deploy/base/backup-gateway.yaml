@@ -159,6 +159,9 @@ spec:
           # all): each folder the keys reach holds at most 2, closed after
           # 5 idle seconds, and an upload its client left stops holding one
           # after an hour (E-510).
+          # Named, so an installation puts it back after a removal that was cut
+          # off while the gateway stood still (remove_quiet, E-1430).
+          command: [rclone]
           args: [serve, s3, --auth-proxy, /proxy/proxy, --addr, ":8080", --dir-cache-time, "1s",
             --max-buffer-memory, 256M, --multipart-streaming-buffer-total, 32M,
             --sftp-connections, "2", --sftp-idle-timeout, 5s, --multipart-expiry, 1h]

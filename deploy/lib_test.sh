@@ -803,7 +803,7 @@ unset -f curl uname k3s_sums sha install_k3s
 eval "$(functions "$here/node.sh" keep_datastore)"
 data=$tmp/k3s/data
 mkdir -p "$data/server/db"
-systemctl() { echo "$1" >>"$tmp/k3s/systemctl"; }
+systemctl() { [ "$1" = cat ] || echo "$1" >>"$tmp/k3s/systemctl"; }
 state() { rm -f "$tmp/k3s/systemctl" && printf '%s' "$1" >"$data/server/db/state.db" && printf 'log' >"$data/server/db/state.db-wal"; }
 copy() { echo "$(cat "$data/server/db-before/version"):$(cat "$data/server/db-before/state.db")$(cat "$data/server/db-before/state.db-wal"):$(cat "$tmp/k3s/systemctl" 2>/dev/null)"; }
 K3S_VERSION=v1.37.2+k3s1 keep_datastore "$data" ""
@@ -819,6 +819,10 @@ check "nor does going back" "v1.37.2+k3s1:twolog:" "$(copy)"
 out=$(: >"$CELL_STEP_FILE"; state four; cp() { return 1; }; K3S_VERSION=v1.38.0+k3s1 keep_datastore "$data" v1.37.10+k3s1 2>&1) && rc=0 || rc=$?
 check "without room for a copy k3s runs on and nothing changes" "1:v1.37.2+k3s1:twolog:stop
 start" "$rc:$(copy)"
+# A cell that comes back to its kept data (E-1430) has no k3s to stop.
+systemctl() { [ "$1" != cat ] || return 1; echo "$1" >>"$tmp/k3s/systemctl"; }
+state five && K3S_VERSION=v1.38.0+k3s1 keep_datastore "$data" v1.37.10+k3s1
+check "kept data gets its copy too" "v1.37.10+k3s1:fivelog:" "$(copy)"
 unset -f systemctl state copy keep_datastore
 
 # name_k3s_runc widens the apparmor package's runc profile to k3s' runc and
@@ -2092,6 +2096,101 @@ sed -i.bak '/^# cell: longhorn$/,/^}$/d' "$r/etc/multipath.conf"
 rm -f "$r"/etc/*/*.bak "$r"/etc/*.bak
 touch "$r/usr/local/bin/kubectl"
 check "cell-remove leaves the machine's own things alone" "" "$(REMOVE_ROOT=$r remove_leftovers)"
+# Keeping the data (E-1430): what the way back needs is no leftover, and what
+# runs beside it still is.
+k=$tmp/kept
+mkdir -p "$k/etc/cell" "$k/opt/cell" "$k/opt/cell.old" "$k/var/lib/cell" "$k/etc/rancher/k3s" "$k/var/lib/longhorn/replicas" "$k/var/lib/kubelet/pods" \
+  "$k/var/lib/rancher/k3s/server/db" "$k/var/lib/rancher/k3s/storage" "$k/var/lib/rancher/k3s/agent" "$k/var/lib/rancher/k3s/data" "$k/usr/local/sbin" "$k/var/log/pods"
+touch "$k/etc/cell/kept" "$k/usr/local/sbin/cell-remove" "$k/usr/local/sbin/cell-watchdog"
+check "keeping the data takes what runs and leaves the rest" \
+  "/usr/local/sbin/cell-watchdog /var/lib/kubelet /var/lib/rancher/k3s/agent /var/lib/rancher/k3s/data /var/log/pods" \
+  "$(REMOVE_ROOT=$k REMOVE_KEEP=1 remove_leftovers | sed 's/^file //' | sort | xargs)"
+check "without keeping it all goes" \
+  "/etc/cell /etc/rancher /opt/cell /opt/cell.old /usr/local/sbin/cell-remove /usr/local/sbin/cell-watchdog /var/lib/cell /var/lib/kubelet /var/lib/longhorn /var/lib/rancher /var/log/pods" \
+  "$(REMOVE_ROOT=$k remove_leftovers | sed 's/^file //' | sort -u | xargs)"
+# Which way it goes, before anything does: a stand-in says what would run.
+way() { # <role> <since> <arguments>: the way cell-remove takes
+  (
+    was_role=$1 was_since=$2; shift 2
+    id() { echo 0; }
+    exec() { :; }
+    flock() { :; }
+    systemctl() { :; }
+    remove_role() { echo "$was_role"; }
+    remove_noted() { case $1 in SINCE) echo "$was_since" ;; JOINED) [ -z "$was_since" ] || echo "m2 m3" ;; esac; }
+    remove_kube() { :; }
+    remove_note() { [ -z "${NO_ROOM:-}" ]; }
+    remove_where() { :; }
+    remove_joined() { echo joined-too; }
+    remove_leftovers() { :; }
+    remove_backups() { echo backups; }
+    remove_run() { [ -n "$REMOVE_KEEP" ] && echo keep || echo purge; }
+    remove_main "$@" </dev/null 2>/dev/null
+    echo "=$?"
+  ) | sed 's/.*or cancel them: /still:/' | grep -xE 'joined-too|backups|keep|purge|=[0-9]+|still:.*' | xargs
+}
+check "on a server --yes alone keeps the data" "keep =0" "$(way server "" --yes)"
+check "a purge takes the joined machines along" "joined-too purge =0" "$(way server "" --purge --yes)"
+check "the backups go before the server" "backups joined-too purge =0" "$(way server "" --purge-backups --yes)"
+check "a joined machine that goes, goes with its data" "purge =0" "$(way joined "" --yes)"
+check "and does not keep it alone" "=2" "$(way joined "" --keep-data --yes)"
+check "kept data stays until somebody says purge" "keep =0" "$(way none "2027-01-01" --yes)"
+check "and goes then, and the machines out of reach are named" "purge still:m2 m3 =0" "$(way none "2027-01-01" --purge --yes)"
+check "without room to note what stays, nothing goes" "=1" "$(NO_ROOM=1 way server "" --keep-data --yes)"
+check "a stopped cell cannot delete its backups" "=2" "$(way none "2027-01-01" --purge-backups --yes)"
+check "nothing goes without an answer" "=2" "$(way server "" --purge)"
+check "nor with two ways at once, or one nobody knows" "=2|=2" "$(way server "" --purge --keep-data --yes)|$(way server "" --prune --yes)"
+unset -f way
+# The backups (E-1430): only this cell's folders, and a cell that cannot lose
+# them all stays.
+wiped() { # <what the address answers> <folder whose deletion fails> <where the address leads> <who has the name>
+  (
+    answer=$1 fails_at=${2:-} leads=${3:-192.0.2.1} taken=${4:-} REMOVE_PAUSE=0
+    getent() { echo "$leads STREAM"; }
+    ip() { :; }
+    curl() { [ "$answer" = proxy ] && echo ok || echo "$answer"; }
+    remove_quiet() { [ "$answer" != proxy ] || answer=gone; }
+    remove_loud() { echo restored >&3; }
+    remove_domain() { echo example.org; }
+    remove_kube() {
+      case $* in
+        *readyz*) echo ok ;;
+        *cell-names-address*) echo "$taken" ;;
+        *cell-config*) echo '{"publicAddress":"192.0.2.1"}' ;;
+        *exec*) cat >/dev/null; printf 'example.org-2026-12-01-1200/\nexample.org-1/\nexample.org-shop-2026-12-01-1200/\nmy.example.org-2026-12-01-1200/\nother.org-2026-12-01-1200/\n' ;;
+        *exports*) printf 'example.org-1\n\n../others\n' ;;
+        *backup-places*) printf '{"data": {"nas.json": "%s"}}' "$(printf '{"root": "disk/cell"}' | base64 | tr -d '\n')" ;;
+      esac
+    }
+    remove_secret() { case $2 in root) echo cells/example.org ;; "${UNREAD:-}") return 1 ;; *) printf '[target]\ntype = s3\n' ;; esac; }
+    remove_wipe() { cat >/dev/null; echo "$1" >&3; [ "$1" != "$fails_at" ] || { echo "locked" >&2; return 1; }; }
+    remove_backups 3>&1 || echo "$REMOVE_CODE"
+  ) | xargs
+}
+check "a cell's backups, exports and copies go, and nothing beside them" \
+  "target:cells/example.org/apps target:cells/exports/example.org-1 target:cells/exports/example.org-2026-12-01-1200 target:disk/cell/apps target:disk/cell.removed" "$(wiped "")"
+check "a storage that refuses ends it there, and the cell goes on" "target:cells/example.org/apps target:cells/exports/example.org-1 restored storage" "$(wiped "" target:cells/exports/example.org-1)"
+check "a cell that runs elsewhere keeps its backups" "restored elsewhere" "$(wiped ok)"
+check "also while that one does not answer" "elsewhere|elsewhere" "$(wiped "" "" 198.51.100.7)|$(wiped "" "" 192.0.2.1 2026-12-26)"
+check "behind a proxy it is this cell that answers, until it stands still" "target:cells/example.org/apps" "$(wiped proxy "" 198.51.100.7 | cut -d' ' -f1)"
+check "a target that cannot be read is not one without backups" stuck "$(UNREAD=rclone.conf wiped "")"
+unset -f wiped
+# What wipes runs in the gateway's shell, with an rclone that shows a storage.
+wipe_says() { # <type> <what lsf says of every folder>
+  (
+    mkdir -p "$tmp/rc"
+    printf '#!/bin/sh\n[ "$1" != lsf ] || { echo "%s" >&2; exit 3; }\n' "$2" >"$tmp/rc/rclone"
+    chmod +x "$tmp/rc/rclone"
+    remove_kube() { while [ "$1" != -- ]; do shift; done; shift; PATH="$tmp/rc:$PATH" "$@"; }
+    printf '[target]\ntype = %s\n' "$1" | remove_wipe target:a/apps target:a >/dev/null 2>&1 && echo gone || echo stays
+  )
+}
+check "a storage whose disk is away has not lost the backups" stays "$(wipe_says sftp "directory not found")"
+check "an object storage without them has" gone "$(wipe_says s3 "directory not found")"
+unset -f wipe_says
+# An order is taken back only when that is known.
+check "an order nobody can read is not taken back" 1 "$(remove_kube() { return 1; }; remove_told busy && echo 0 || echo 1)"
+check "and its label goes also without one" label "$(remove_kube() { [ "$1" != label ] || echo label >&2; }; remove_told busy 2>&1)"
 # What deletes on a machine never takes more than it means to, also when a
 # name is missing (E-1116). Where that is tried, a stand-in says what rm would
 # have taken.
@@ -2149,6 +2248,10 @@ unset -f apt-get; unset REMOVE_PACKAGES_FILE
 check "cell-remove is a whole program" 0 "$(remove_script | bash -n && echo 0)"
 check "and brings along every function it calls" "" "$(script=$(remove_script)
   for f in $(compgen -A function remove_); do ! grep -qw "$f" <<<"$script" || grep -q "^$f ()" <<<"$script" || echo "$f"; done)"
+# What runs cell-remove from a pod is a unit of the cell itself: named as
+# left behind, a removal that went well would end as one that did not.
+check "cell-remove does not count the units it runs in as left behind" "" "$(grep -rhoE -- '--unit=cell-[a-z-]+' "$(dirname "$0")/base" | sed 's/.*=cell-//' | sort -u | while read -r u; do
+  sed -n 's/.*!~ .^cell-(\(.*\))\\\..*/\1/p' "$(dirname "$0")/remove.sh" | tr '|' '\n' | grep -qx "$u" || echo "$u"; done)"
 # Every file node.sh puts on a machine is one cell-remove takes off: a new
 # one without a line in remove_paths fails here, not first on a machine.
 uncovered=$(grep -oE '^ *put +"?/[^ "$]+' "$(dirname "$0")/node.sh" | sed -E 's/^ *put +"?//' | sort -u | while read -r f; do

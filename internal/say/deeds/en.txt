@@ -197,6 +197,8 @@ doWork
 editAppFile
   Change a file of {on}
   Change a file of the cell
+endCell
+  End the whole cell
 endDuty
   Let an assistant off its rounds
 endMachineBudget

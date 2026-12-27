@@ -23,6 +23,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -37,9 +38,17 @@ const remoteAgentsSecret = "cell-remote-agents"
 // answer: below the minute an agent waits for the API.
 var remoteWait = 45 * time.Second
 
-// remoteClient calls only the URL an admin registered: it follows no
-// redirect.
-var remoteClient = &http.Client{Timeout: time.Minute, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+// remoteClient calls the URL an admin registered, a public address only,
+// checked on the address it dials after the name resolved (oci.SafeClient, as
+// pushClient): a URL that names, or a name that resolves to, the cell's own
+// network or the cloud metadata service gets nowhere, and the stored bearer is
+// not sent there (E-146). It follows no redirect.
+var remoteClient = func() *http.Client {
+	c := oci.SafeClient()
+	c.Timeout = time.Minute
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return c
+}()
 
 var (
 	remoteName  = regexp.MustCompile(`^[a-z]([a-z0-9-]{0,38}[a-z0-9])?$`)

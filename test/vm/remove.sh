@@ -3,7 +3,7 @@
 # (Lima, local), not by cell-remove's own list: the machine is recorded
 # before the installation (files, the contents of /etc, units, firewall,
 # network links and addresses, users, packages, mounts, listeners), a cell
-# is installed and an app volume is attached, cell-remove --yes runs, and
+# is installed and an app volume is attached, cell-remove --purge --yes runs, and
 # the machine must match its record again, once right after and once more
 # after a restart (then also kernel modules, settings and AppArmor).
 # What differs only by the machine's own life (logs, apt's lists, systemd's
@@ -122,9 +122,9 @@ log "cell-remove --check sees the cell"
 if out=$(on sudo cell-remove --check); then fail "--check found nothing on a machine with a cell"; fi
 echo "$out" | head -8
 
-log "cell-remove --yes"
+log "cell-remove --purge --yes"
 started=$(date +%s)
-on sudo cell-remove --yes || fail "cell-remove did not end clean"
+on sudo cell-remove --purge --yes || fail "cell-remove did not end clean"
 echo "removed in $(($(date +%s) - started))s"
 on sh -c '! command -v cell-remove' || fail "cell-remove is still there"
 

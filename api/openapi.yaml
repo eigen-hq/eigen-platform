@@ -8977,8 +8977,8 @@ paths:
         what they notice, what is at risk, what does not move, and the
         steps from the final export to the end of this cell, each with who
         does it (`where`) and, outside the cell, what to type. The cell
-        ends on each machine with `sudo cell-remove`, which proves that
-        nothing of it is left (E-615); a cell somebody hosts ends with its
+        ends with `sudo cell-remove --purge` on its server, which proves that
+        nothing of it is left (E-615, E-1430); a cell somebody hosts ends with its
         plan, at the host, and where its backup target is part of that plan
         a target of the company's own comes first (E-651). mailPaused says since when mail from
         outside waits at its senders, which begins with the final export
@@ -8992,6 +8992,62 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+  /v0/end:
+    get:
+      operationId: endPlan
+      x-asked: >-
+        shut the platform down for a while; pause everything; delete the whole cell; get rid of the platform;
+        what happens to our data when we delete it
+      description: |
+        What ending this cell means (E-1430), before anybody orders it: the
+        machines it runs on, where its backups and exports lie, the command
+        that brings it back while its data stays on the server, and, after an
+        order, that it is under way (`ordered`) or why nothing was removed
+        (`failed`). Reading it changes nothing. Admins only.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What there is., content: {application/json: {schema: {$ref: "#/components/schemas/EndPlan"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: endCell
+      x-asked: >-
+        shut down the platform and keep the data; delete the cell; delete everything for good; wipe the server;
+        uninstall the platform
+      x-needs-yes: "ends the whole cell for everyone"
+      description: |
+        Ends the whole cell: every app, the sign-in, the mail and this API
+        stop within a few minutes. `stays` says what is left. `data`, the one
+        to recommend: the data stays on the server, where the installation
+        command brings the cell back with everything, a newer release too.
+        `backups`: the data on the servers goes for good, the backups and
+        exports stay at their storage and bring the cell back on any server
+        with the emergency sheet. `nothing`: the backups, exports and copies
+        in other places go first, and only once all of them are gone the data
+        on the servers; nobody can bring anything back. If the backups cannot
+        all be deleted the cell stays, and `failed` says why. To move to
+        another server use the plan of moveOutPlan instead. 409: a host runs
+        the cell, which ends with its plan there, or it is ending already.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [stays, domain]
+              properties:
+                stays: {type: string, enum: [data, backups, nothing]}
+                domain: {type: string, description: "The cell's own domain, as the person says or types it, so the right cell ends."}
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "202": {description: The order is given., content: {application/json: {schema: {$ref: "#/components/schemas/EndPlan"}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
   /v0/move-out/name:
     post:
       operationId: moveOutName
@@ -14901,6 +14957,64 @@ components:
           type: array
           description: What does not move, why, and what to do about it.
           items: {$ref: "#/components/schemas/ExportLeft"}
+    EndPlan:
+      type: object
+      additionalProperties: false
+      required: [domain, machines, places, exports, ways, command]
+      properties:
+        domain: {type: string}
+        machines: {type: array, items: {type: string}, description: "The machines the cell runs on, its server last."}
+        backups: {type: string, description: "Where the backups lie; absent while there are none."}
+        places: {type: array, items: {type: string}, description: Other places with a copy of the backups.}
+        exports: {type: integer, description: How many exports lie beside the backups.}
+        ways:
+          type: array
+          description: "What each choice means for this cell. Before a person says yes, tell them says, goes and back of the one they mean, in these words."
+          items:
+            type: object
+            additionalProperties: false
+            required: [stays, says, final, goes, remains, back]
+            properties:
+              stays: {type: string, enum: [data, backups, nothing]}
+              says: {type: string, description: What the person is about to do.}
+              final: {type: boolean, description: "What goes is lost for good, not only stopped."}
+              goes: {type: array, items: {$ref: "#/components/schemas/EndPart"}}
+              remains: {type: array, items: {$ref: "#/components/schemas/EndPart"}}
+              back: {type: string, description: "How the cell comes back, or that nothing brings it back."}
+        plan:
+          type: object
+          additionalProperties: false
+          description: The plan at the host that runs the cell; it ends there, not here.
+          required: [name, url]
+          properties:
+            name: {type: string}
+            url: {type: string}
+        command: {type: string, description: "What brings the cell back, typed on its server, while its data stayed there."}
+        ordered:
+          type: object
+          additionalProperties: false
+          description: Somebody ended the cell a moment ago.
+          required: [stays, by, at]
+          properties:
+            stays: {type: string, enum: [data, backups, nothing]}
+            by: {type: string}
+            at: {type: string, format: date-time}
+        failed:
+          type: object
+          additionalProperties: false
+          description: Why the last order did not end the cell.
+          required: [what, todo]
+          properties:
+            what: {type: string}
+            todo: {type: string}
+            raw: {type: string}
+    EndPart:
+      type: object
+      additionalProperties: false
+      required: [about, says]
+      properties:
+        about: {type: string, enum: [apps, people, mail, data, since, backups, exports, copies, rent]}
+        says: {type: string}
     MoveOutPlan:
       type: object
       additionalProperties: false
@@ -14955,7 +15069,7 @@ components:
               state: {type: string, enum: [done, next, later]}
               minutes: {type: integer}
               command: {type: string, description: "What to type on a machine, as root."}
-              machines: {type: array, items: {type: string}, description: "The machines the command runs on, in this order: the joined ones first, the server last."}
+              machines: {type: array, items: {type: string}, description: "The machine the command runs on: the server, which takes the cell off the machines that joined too."}
     ExportLeft:
       type: object
       required: [what, why, todo]

@@ -13,8 +13,14 @@ It comes as a Helm chart, which several images belong to: the cell builds one im
 It runs several images of one repository, and the cell builds one.
   Die App läuft aus mehreren Images eines Repositorys, und die Plattform baut daraus nur eins.
 
+1 export
+  1 Export
+
 1 security hole
   1 Sicherheitslücke
+
+{#n} exports
+  {n} Exporte
 
 {#n} security holes
   {n} Sicherheitslücken

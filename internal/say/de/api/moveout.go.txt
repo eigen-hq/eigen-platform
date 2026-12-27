@@ -13,23 +13,23 @@ The export is lost with your plan at {name} while it lies in its storage.
 Take the final export
   Den letzten Export machen
 
-Everything goes into your backup target in open formats. Tell people to stop working now: what they change after it stays behind.
-  Alles geht in offenen Formaten an das Ziel deiner Backups. Sag allen, dass sie jetzt nicht weiterarbeiten sollen: Was sie danach noch ändern, kommt nicht mit.
+Tell people to stop working first: what they change after it stays behind.
+  Sag allen vorher, dass sie aufhören sollen zu arbeiten: Was sie danach noch ändern, kommt nicht mit.
 
-From then on mail from outside waits at its senders, so none is lost.
-  Ab dann warten Mails von außen beim Absender, so geht keine verloren.
+Mail from outside waits meanwhile, so none is lost.
+  Mails von außen warten so lange, keine geht verloren.
 
-Your export from {@utc} is complete. What people changed since stays behind: export again right before you go on.
-  Dein Export vom {utc} ist vollständig. Was seitdem geändert wurde, kommt nicht mit: Exportiere noch einmal, direkt bevor du weitermachst.
+Your export from {@utc} is complete. Export again right before you go on: what people changed since is not in it.
+  Dein Export vom {utc} ist vollständig. Exportiere noch einmal, direkt bevor du weitermachst: Was seitdem geändert wurde, ist nicht drin.
 
 Mail from outside waits at its senders since {@utc}; they try again for a few days. If you stay after all, take mail again.
   Mails von außen warten seit dem {utc} beim Absender. Er versucht es noch ein paar Tage lang. Bleibst du doch hier, klick auf „Mails wieder annehmen“.
 
-On each machine in this order, the joined ones first and the server last. Each removes everything of the cell there and proves that nothing is left.
-  Führe den Befehl auf jedem Server aus, in dieser Reihenfolge: zuerst auf den später hinzugefügten, zuletzt auf dem ersten. Er entfernt dort alles von der Plattform und weist nach, dass nichts übrig ist.
+It deletes the cell with all its data here, on the machines that joined too, and proves it. Your backups and exports stay.
+  Der Befehl löscht hier die Plattform mit allen Daten, auch auf den später hinzugefügten Servern, und weist es nach. Deine Backups und Exporte bleiben.
 
-On the server. It removes everything of the cell there and proves that nothing is left.
-  Führe den Befehl auf dem Server aus. Er entfernt dort alles von der Plattform und weist nach, dass nichts übrig ist.
+It deletes the cell with all its data here and proves it. Your backups and exports stay.
+  Der Befehl löscht hier die Plattform mit allen Daten und weist es nach. Deine Backups und Exporte bleiben.
 
 End your plan at {name}
   Deinen Tarif bei {name} kündigen
@@ -43,30 +43,30 @@ Your plan goes on until you end it there. {name} then deletes this cell with its
 Keep the export where you want it
   Den Export an einem Ort deiner Wahl aufheben
 
-It stays in your backup target under exports/. Download gives it as one zip. Its README says what is where, and each app's kubernetes.yaml how it runs without us.
-  Er bleibt am Ziel deiner Backups, im Ordner exports/. Mit „Herunterladen“ bekommst du ihn als eine einzige Zip-Datei. In der README steht, was wo liegt, und in der kubernetes.yaml jeder App, wie sie ohne uns läuft.
+It lies beside your backups, and Download gives it to you as one zip. Its README says what is where.
+  Er liegt neben deinen Backups, und mit „Herunterladen“ bekommst du ihn als eine Zip-Datei. In der README steht, was wo liegt.
 
 Point your mail elsewhere
   Mails zum neuen Anbieter leiten
 
-Set the MX record of {mail} to your new mail provider within a day or two: what waits at its senders arrives there. Then bring the mailboxes there from the export's mail folder.
-  Stell den MX-Eintrag von {mail} innerhalb von ein, zwei Tagen auf deinen neuen Mailanbieter um: Was beim Absender wartet, kommt dann dort an. Bring danach auch die Postfächer dorthin, sie liegen im Export im Ordner mail.
+Set the MX record of {mail} to your new mail provider within a day or two, so that waiting mail arrives there. Then bring the mailboxes there from the export's mail folder.
+  Stell den MX-Eintrag von {mail} innerhalb von ein, zwei Tagen auf deinen neuen Mailanbieter um, damit wartende Mails dort ankommen. Bring danach die Postfächer dorthin, sie liegen im Export im Ordner mail.
 
 Remove the cell from your servers
   Die Plattform von deinen Servern entfernen
 
 // {people}: …
-Sign-in, every app, the agents and this console end for {~people}.
-  Für {people|1 person=eine Person|{people}} endet alles: die Anmeldung, jede App, die Agenten und diese Console.
+Sign-in and every app end for {~people}.
+  Für {people|1 person=eine Person|{people}} enden die Anmeldung und jede App.
 
-Mail to {mail} waits at its senders from the final export on and arrives at your new mail provider once the MX record names it; without one, senders get it back after a few days.
-  Mails an {mail} warten ab dem letzten Export beim Absender und kommen bei deinem neuen Mailanbieter an, sobald der MX-Eintrag auf ihn zeigt. Ohne neuen Anbieter gehen sie nach ein paar Tagen an den Absender zurück.
+Mail to {mail} waits a few days for your new mail provider. Without one, senders get it back.
+  Mails an {mail} warten ein paar Tage auf deinen neuen Mailanbieter. Ohne ihn gehen sie an den Absender zurück.
 
 The address {domain} ends with the cell.
   Mit der Plattform verschwindet auch die Adresse {domain}.
 
-Removing the cell cannot be undone: afterwards only the export is left.
-  Ist die Plattform einmal entfernt, lässt sich das nicht rückgängig machen. Dann bleibt nur der Export.
+The last step deletes the cell with all its data. Nobody can undo it: your backups and exports are what is left.
+  Der letzte Schritt löscht die Plattform mit allen Daten. Niemand kann das rückgängig machen: Übrig bleiben deine Backups und Exporte.
 
 What people change after the final export is lost.
   Was nach dem letzten Export noch geändert wird, geht verloren.
@@ -77,57 +77,57 @@ End the cell here
 Point {domain} at the new server
   {domain} auf den neuen Server umstellen
 
-At your DNS provider, set *.{domain} to the new server's address (A, and AAAA if it has one). From here on this console is away.
+At your DNS provider, set *.{domain} to the new server's address (A, and AAAA if it has one). From then on this console is away.
   Setz bei deinem DNS-Anbieter *.{domain} auf die Adresse des neuen Servers (A, dazu AAAA, wenn er eine IPv6-Adresse hat). Ab dann ist diese Console nicht mehr erreichbar.
 
 Install the cell on the new server
   Die Plattform auf dem neuen Server installieren
 
-As root on the new server, or let your host install a cell for {domain}. Give it the same backup target in its console under Backups.
-  Führe den Befehl als root auf dem neuen Server aus, oder lass dein Hosting eine Plattform für {domain} installieren. Stell danach in der neuen Console unter „Backups“ dasselbe Ziel ein.
+As root on the new server. Then set the same backup target in its console, under Backups. Your host can do both for you.
+  Führe den Befehl als root auf dem neuen Server aus. Stell danach in der neuen Console unter „Backups“ dasselbe Ziel ein. Dein Hosting kann beides für dich machen.
 
 Give the new server this cell's name
   Dem neuen Server den Namen dieser Plattform geben
 
-Download names.env here and copy it to the new server, root's alone, before you install there, or give its lines to the host that installs it for you. The install takes the name over: from then on it leads to the new server, this one leaves it alone, and this console is away.
-  Lade hier names.env herunter und kopier die Datei auf den neuen Server, lesbar nur für root, bevor du dort installierst. Installiert dein Hosting für dich, gib ihm die Zeilen daraus. Die Installation übernimmt den Namen: Er führt dann zum neuen Server, dieser hier lässt ihn in Ruhe, und diese Console ist nicht mehr erreichbar.
+Download names.env here and put it on the new server before you install there, or give it to your host. The install takes the name over: from then on it leads to the new server, this one leaves it alone, and this console is away.
+  Lade hier names.env herunter und leg die Datei auf den neuen Server, bevor du dort installierst, oder gib sie deinem Hosting. Die Installation übernimmt den Namen: Er führt dann zum neuen Server, dieser hier lässt ihn in Ruhe, und diese Console ist nicht mehr erreichbar.
 
 Get the new server ready
   Den neuen Server vorbereiten
 
-Ubuntu 24.04 with root over SSH, at least as much memory and disk as this cell has now, and the ports of the installation guide open.
-  Er braucht Ubuntu 24.04 mit root-Zugang über SSH und mindestens so viel Arbeitsspeicher und Speicherplatz wie diese Plattform jetzt. Die Ports aus der Installationsanleitung müssen offen sein.
+Ubuntu 24.04 with root access, and at least as much memory and disk as this cell has. The installation guide names the ports.
+  Er braucht Ubuntu 24.04 mit root-Zugang und mindestens so viel Arbeitsspeicher und Speicherplatz wie diese Plattform. Welche Ports offen sein müssen, steht in der Installationsanleitung.
 
 Bring everything in
   Alles in die neue Plattform holen
 
-In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites. A host can have the new cell do all this by itself while it installs.
-  Öffne in der neuen Console „Backups“ und dort „Plattform hierher holen“, wähle deinen Export und klick auf „Alles hierher holen“. Klick danach auf „Einladungen senden“. Ein Hosting kann die neue Plattform das alles schon beim Installieren von selbst machen lassen.
+In the new console: Backups, Bring a cell here, your export, Bring it all in. Then Send the invites.
+  Öffne in der neuen Console „Backups“ und dort „Plattform hierher holen“, wähle deinen Export und klick auf „Alles hierher holen“. Klick danach auf „Einladungen senden“.
 
-From the final export until the new cell runs, about {@x}: apps, sign-in and this console are away.
-  Vom letzten Export an, bis die neue Plattform läuft, sind die Apps, die Anmeldung und diese Console nicht erreichbar. Das dauert etwa {x}.
+Apps, sign-in and this console are away for about {@x}.
+  Die Apps, die Anmeldung und diese Console sind etwa {x} lang nicht erreichbar.
 
-Apps, sign-in and this console are away from the final export until the new cell runs; the export measures how long.
-  Vom letzten Export an, bis die neue Plattform läuft, sind die Apps, die Anmeldung und diese Console nicht erreichbar. Wie lange das dauert, misst der Export.
+Apps, sign-in and this console are away until the new cell runs.
+  Die Apps, die Anmeldung und diese Console sind nicht erreichbar, bis die neue Plattform läuft.
 
 // {people}: …
-Each of the {~people} sets a new password from an invite and connects their phone again; accounts, groups and data stay as they are.
-  {people|1 person=Die Person|Jede der {people}} legt über eine Einladung ein neues Passwort fest und verbindet das Handy neu. Konten, Gruppen und Daten bleiben, wie sie sind.
+Each of the {~people} sets a new password from an invite and connects their phone again.
+  {people|1 person=Die Person|Jede der {people}} legt über eine Einladung ein neues Passwort fest und verbindet das Handy neu.
 
-Mail to {mail} sent during the move waits at its senders and arrives at the new cell by itself, within hours of its address pointing there.
-  Mails an {mail}, die während des Umzugs kommen, warten beim Absender. Sobald die Adresse auf die neue Plattform zeigt, kommen sie dort innerhalb einiger Stunden von selbst an.
+Mail to {mail} waits during the move and arrives at the new cell by itself.
+  Mails an {mail} warten während des Umzugs und kommen von selbst in der neuen Plattform an.
 
 The address {domain} stays, when the new server gets this cell's name.
   Die Adresse {domain} bleibt, wenn der neue Server den Namen dieser Plattform bekommt.
 
-The address {domain} stays; only its DNS record changes.
-  Die Adresse {domain} bleibt, nur ihr DNS-Eintrag ändert sich.
+The address {domain} stays.
+  Die Adresse {domain} bleibt.
 
 What people change after the final export stays behind.
   Was nach dem letzten Export noch geändert wird, kommt nicht mit.
 
-Senders keep trying for a few days, some for only one: point {domain} at the new server within a day of the final export.
-  Absender versuchen es ein paar Tage lang, manche nur einen. Stelle {domain} spätestens einen Tag nach dem letzten Export auf den neuen Server um.
+Some senders wait only a day for an answer: point {domain} at the new server within a day of the final export.
+  Manche Absender warten nur einen Tag: Stelle {domain} spätestens einen Tag nach dem letzten Export auf den neuen Server um.
 
 The newest export holds no complete copy of {failed}: export again once they work.
   Im neuesten Export fehlt eine vollständige Kopie von {failed}: Exportiere noch einmal, sobald dort alles wieder läuft.

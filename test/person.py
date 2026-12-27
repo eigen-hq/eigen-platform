@@ -2,6 +2,8 @@
 in a browser, with the password and the code of the authenticator app.
 
   person.py <domain> <ca> <file> make <keycloak>   makes them (admin)
+  person.py <domain> <ca> <file> arrive <keycloak> after a move: sets a new password and
+                                                   a new second factor, as their invite has them do
   person.py <domain> <ca> <file> sign-in           signs in to the console
   person.py <domain> <ca> <file> name              prints their name
   person.py <domain> <ca> <file> ask <method> <path> [json]
@@ -40,11 +42,20 @@ def code(secret, at):
     return "%06d" % ((struct.unpack(">I", mac[at : at + 4])[0] & 0x7FFFFFFF) % 1000000)
 
 
-def make(keycloak):
-    who = {"name": "restore-" + secrets.token_hex(4), "password": secrets.token_urlsafe(24), "secret": secrets.token_hex(10)}
+def admin_of(keycloak):
     token = call(keycloak + "/realms/cell/protocol/openid-connect/token",
                  form(grant_type="client_credentials", client_id="cell-platform", client_secret=os.environ["CELL_PLATFORM_SECRET"]))["access_token"]
-    admin = keycloak + "/admin/realms/cell/"
+    return keycloak + "/admin/realms/cell/", token
+
+
+def keep(who):
+    with open(os.open(file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        json.dump(who, f)
+
+
+def make(keycloak):
+    who = {"name": "restore-" + secrets.token_hex(4), "password": secrets.token_urlsafe(24), "secret": secrets.token_hex(10)}
+    admin, token = admin_of(keycloak)
     call(admin + "users", {"username": who["name"], "firstName": "Someone", "enabled": True, "credentials": [
         {"type": "password", "value": who["password"], "temporary": False},
         {"type": "otp", "userLabel": "phone", "secretData": json.dumps({"value": who["secret"]}),
@@ -55,8 +66,24 @@ def make(keycloak):
         sys.exit("the person has %s" % kinds)
     group = call(admin + "groups?exact=true&search=cell-admins", None, token)[0]["id"]
     call(admin + "users/%s/groups/%s" % (who["id"], group), {}, token, "PUT")
-    with open(os.open(file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-        json.dump(who, f)
+    keep(who)
+
+
+def arrive(keycloak):
+    """The account came with the move, without its password and second factor."""
+    with open(file) as f:
+        who = json.load(f)
+    admin, token = admin_of(keycloak)
+    found = call(admin + "users?exact=true&username=" + who["name"], None, token)
+    if [u["id"] for u in found] != [who["id"]]:
+        sys.exit("the account did not come with its id %s: %s" % (who["id"], found))
+    who["password"] = secrets.token_urlsafe(24)
+    call(admin + "users/" + who["id"] + "/reset-password", {"type": "password", "value": who["password"], "temporary": False}, token, "PUT")
+    who["secret"] = None
+    token, refused = attempt(who, None)
+    if not token:
+        sys.exit("the account that came along was refused at the " + refused)
+    keep(who)
 
 
 class Stay(urllib.request.HTTPRedirectHandler):
@@ -96,9 +123,17 @@ def attempt(who, otp):
     page, to = post(page, username=who["name"], password=who["password"], credentialId="")
     if to:
         sys.exit("the password alone was enough")
-    if 'name="otp"' not in page:
+    new = re.search(r'<input[^>]*\bname="totpSecret"[^>]*>', page)
+    if new and who["secret"] is None:
+        # Nobody has a second factor yet: the page shows a secret for the app.
+        who["secret"] = html.unescape(re.search(r'\bvalue="([^"]*)"', new[0])[1])
+        page, to = post(page, totp=code(who["secret"], time.time()), totpSecret=who["secret"], userLabel="phone")
+        if not to:
+            return None, "new code: %.300s" % page
+    elif 'name="otp"' not in page:
         return None, "password" if 'name="password"' in page else "page: %.300s" % page
-    page, to = post(page, otp=otp)
+    else:
+        page, to = post(page, otp=otp)
     if not to:
         return None, "code" if 'name="otp"' in page else "page: %.300s" % page
     got = urllib.parse.parse_qs(urllib.parse.urlsplit(to).query)["code"][0]
@@ -108,6 +143,8 @@ def attempt(who, otp):
 def sign_in():
     with open(file) as f:
         who = json.load(f)
+    # Keycloak takes each code once, and arrive has just used one.
+    time.sleep(31 - time.time() % 30)
     right = code(who["secret"], time.time())
     for what, person, otp in (("code", who, "%06d" % ((int(right) + 1) % 1000000)), ("password", dict(who, password="not-" + who["password"]), right)):
         token, refused = attempt(person, otp)
@@ -148,6 +185,8 @@ def ask(method, path, body=None):
 
 if do == "make":
     make(sys.argv[5])
+elif do == "arrive":
+    arrive(sys.argv[5])
 elif do == "sign-in":
     sign_in()
 elif do == "ask":

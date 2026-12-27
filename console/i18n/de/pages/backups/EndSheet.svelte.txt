@@ -1,0 +1,95 @@
+ending the cell
+  das Beenden der Plattform
+
+making the emergency sheet
+  das Erstellen des Notfallblatts
+
+All data
+  Alle Daten
+
+Recommended. The cell only stops, and comes back whenever you like.
+  Empfohlen. Die Plattform hält nur an und kommt zurück, wann du willst.
+
+Only the backups
+  Nur die Backups
+
+The servers are emptied. The backups can bring the cell back.
+  Die Server werden geleert. Aus den Backups lässt sich die Plattform zurückholen.
+
+Nothing
+  Nichts
+
+Everything is deleted. Nothing can bring it back.
+  Alles wird gelöscht. Nichts davon kommt zurück.
+
+To bring it back, sign in to {machineName(v!.machines.at(-1) ?? "")} as root and run this. Everyone then signs in as before.
+  Zum Zurückholen melde dich auf {machineName(v!.machines.at(-1) ?? "")} als root an und führe das hier aus. Danach melden sich alle an wie bisher.
+
+the command that brings the cell back
+  Befehl, der die Plattform zurückbringt
+
+reading what ends with the cell
+  das Laden dieser Seite
+
+{v.plan.name} runs this cell for you. It ends with your plan there, and they delete its servers and what is on them.
+  {v.plan.name} betreibt diese Plattform für dich. Sie endet mit deinem Tarif dort, und dann werden ihre Server mit allem darauf gelöscht.
+
+Open {v.plan.name}
+  {v.plan.name} öffnen
+
+{personName(v.ordered.by)} ended the cell. Within a few minutes sign-in, every app and this page go away.{#if v.ordered.stays === "nothing"}{" "}The backups go first; large ones take longer.{/if}
+  {personName(v.ordered.by)} hat die Plattform beendet. In wenigen Minuten sind Anmeldung, alle Apps und diese Seite weg.{#if v.ordered.stays === "nothing"}{" "}Zuerst werden die Backups gelöscht, große brauchen länger.{/if}
+
+Your emergency sheet says how the backups bring the cell back on any server.
+  Im Notfallblatt steht, wie die Plattform aus den Backups auf jedem Server zurückkommt.
+
+Details: ${v.failed.raw}
+  Details: ${v.failed.raw}
+
+What should stay?
+  Was soll bleiben?
+
+What should stay
+  Was bleiben soll
+
+Continue
+  Weiter
+
+Move to a new server instead
+  Lieber auf einen neuen Server umziehen
+
+Gone for good
+  Unwiederbringlich weg
+
+Stops for everyone
+  Hört für alle auf
+
+Stays
+  Bleibt
+
+You have the current sheet. Keep it outside the cell.
+  Das aktuelle Notfallblatt hast du. Bewahre es außerhalb der Plattform auf.
+
+Nobody has the current sheet yet.
+  Das aktuelle Notfallblatt hat noch niemand.
+
+Download it again
+  Noch einmal herunterladen
+
+Download the sheet
+  Notfallblatt herunterladen
+
+To be sure it is this cell, type its address: {v.domain}
+  Damit es die richtige trifft, gib ihre Adresse ein: {v.domain}
+
+Stop the cell
+  Plattform anhalten
+
+Delete it, keep the backups
+  Löschen, Backups behalten
+
+Delete everything for good
+  Alles endgültig löschen
+
+Back
+  Zurück

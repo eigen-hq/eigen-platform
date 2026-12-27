@@ -23,7 +23,7 @@ import { guide } from "./guide.ts";
 import { adapt, adaptation, adaptedOf, again, forgetAccess, gitAccess, keep, original, ran } from "./adapted.ts";
 import { knowledge, ties, type Known } from "./knowledge.ts";
 import { requests, withInstead } from "./requests.ts";
-import { moves, outPlan } from "./moveout.ts";
+import { endPlan, moves, outPlan } from "./moveout.ts";
 import { switchover } from "./switchover.ts";
 import { identity, soul } from "./soul.ts";
 import { ai, awayAI, brokeAI, paidAgain } from "./ai.ts";
@@ -970,6 +970,10 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
   if (a === "exports" || a === "move-in") {
     if (role !== "admin") throw new Refused(403, "admins only");
     return moves(c, domain, method, a, b, d, body, me.username);
+  }
+  if (a === "end" && !b) {
+    if (role !== "admin") throw new Refused(403, "admins only");
+    return endPlan(c, domain, !!process.env.MOCK_HOSTED, me.username, method === "POST" ? (body as Parameters<typeof endPlan>[4]) : undefined);
   }
   if (method === "GET" && a === "move-out") {
     if (role !== "admin") throw new Refused(403, "admins only");
