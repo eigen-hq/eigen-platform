@@ -15,8 +15,8 @@
 # Publishing is the last thing a person does (E-750). It waits for the update
 # test of the commit and refuses without it. The release comes out as a
 # pre-release: only cells set to CELL_UPDATES=early take it, our own
-# production. Once it ran well there, the workflow releases (promote, every
-# hour) makes it the latest, which every other cell and every new
+# production. Once it ran well there, or at once while we have none, the
+# workflow releases (promote, asked here and every hour) makes it the latest, which every other cell and every new
 # installation follows, and takes that back when it goes wrong somewhere.
 # URGENT="<why>" marks one that closes a hole: the cells take it in their next
 # window instead of spreading over days, and it is tried for a shorter time.
@@ -136,7 +136,9 @@ publish() {
   [ -z "${URGENT:-}" ] || files+=("$out/cell-$v.urgent")
   [ ! -f "$out/cell-$v.from" ] || files+=("$out/cell-$v.from")
   gh release create "$v" --verify-tag --prerelease "${notes[@]}" "${files[@]}"
-  echo "$v is out for our own production. The workflow releases gives it to everyone once it ran well there."
+  # GitHub starts the hourly runs hours late, so this one is asked for.
+  gh workflow run releases.yml || echo "the workflow releases did not start: its next hourly run looks at $v"
+  echo "$v is out for our own production. The workflow releases gives it to everyone once it ran well there, or at once while we have none."
 }
 
 # tested <commit> waits until the update test passed on it: a release that
