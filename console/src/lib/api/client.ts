@@ -35,6 +35,8 @@ const again = new WeakMap<Request, { same: Request; from: Element | null }>();
 const within = (r: Response) => Number(/max_age="?(\d+)/.exec(r.headers.get("WWW-Authenticate") ?? "")?.[1]) || 3600;
 /** The person did not sign in once more: nothing went wrong, and nothing happened. */
 export const isLeft = (e: unknown) => e instanceof ApiError && e.problem.code === "not-confirmed";
+/** It is not theirs to read or do: a page leaves it out, as nothing went wrong. */
+export const isForbidden = (e: unknown) => e instanceof ApiError && e.problem.code === "forbidden";
 
 const auth: Middleware = {
   async onRequest({ request }) {

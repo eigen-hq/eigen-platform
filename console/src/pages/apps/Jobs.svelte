@@ -9,10 +9,9 @@
   import type { components } from "../../lib/api/schema";
     import { advice, basis, question, used, type Capability, type Mapped, type Overlap } from "../../lib/capabilities";
   import { andList } from "../../lib/deploy";
-  import { follow } from "../../lib/live";
   import { mb } from "../../lib/container";
   import { logoKeys, mark } from "../../lib/logos";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { itemPath } from "../../lib/route";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
@@ -53,20 +52,7 @@
       failed = e;
     }
   }
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    let soon: ReturnType<typeof setTimeout> | undefined;
-    const stop = follow(
-      (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),
-      () => {
-        clearTimeout(soon);
-        soon = setTimeout(reload.run, 1000);
-      },
-      () => {},
-    );
-    return () => (clearTimeout(soon), reload.stop(), stop());
-  });
+  upToDate(load, { on: true, wait: 1000 });
 
   const byName = $derived(new Map(apps.map((a) => [a.name, a])));
   const markOf = (app: string) => mark(logoKeys(byName.get(app) ?? { name: app }));

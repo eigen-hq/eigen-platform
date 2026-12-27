@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { changed, forget, read, remember } from "../src/lib/api/memory.ts";
+import { changed, forget, needs, opens, pages, read, remember, teach } from "../src/lib/api/memory.ts";
 import { READS } from "../src/lib/api/reads.ts";
 
 let asked = 0;
@@ -72,6 +72,19 @@ test("the live stream, logs and downloads are never kept, an app's events are", 
   assert.equal(asked, 6);
   (await read(get("/v0/apps/wiki/events")), await read(get("/v0/apps/wiki/events")));
   assert.equal(asked, 7);
+});
+
+test("only the pages somebody opened are read ahead, any other once they point at it", async () => {
+  (globalThis as { location?: unknown }).location = { origin: "http://cell.test" };
+  teach({ "/security": ["/v0/protection", "/v0/bans"], "/apps/*": ["/v0/apps/*"] });
+  const opened = () => pages().filter(Boolean); // the tests above asked without a page
+  assert.deepEqual(opened(), []);
+  assert.deepEqual(needs("/security"), ["http://cell.test/v0/protection", "http://cell.test/v0/bans"]);
+  assert.deepEqual(needs("/apps/wiki"), ["http://cell.test/v0/apps/wiki"]);
+  // Once open, a page says itself what it reads, and what is kept is not asked again.
+  opens("/security");
+  await remember(get("/v0/security"), () => {});
+  assert.deepEqual([opened(), needs("/security")], [["/security"], []]);
 });
 
 test("every read a page makes early exists in the API", () => {

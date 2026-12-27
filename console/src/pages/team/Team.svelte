@@ -14,9 +14,8 @@
   // and someone new or someone leaving is one sentence or one tap. For
   // admins and auditors; an auditor reads it all and changes nothing.
   import { api, must } from "../../lib/api/client";
-  import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { project, standing, type Request } from "../../lib/request";
   import { AGENTS, appsOf, chart, firstName, guestsOf, initials, justInvited, loudest, marks, nameOf, peopleOf, reach, staffOf, teamsOf, uninvited, untilWords, type App, type Mark, type User } from "../../lib/team";
   import { plural } from "../../lib/text";
@@ -60,8 +59,6 @@
   let lost = $state<string[]>([]);
   // Counts the reloads: an open request reads itself anew with each.
   let loads = $state(0);
-  // loads changes only after the await: run inside the effect below, a change
-  // before it would run the effect again and stop the reloads for good.
   async function load(from = api) {
     try {
       const r = await readTeam(admin, ["security", "policy", "agents", "requests", "actions", "company", "settings", "boxes", "revoking", "move"], from);
@@ -73,21 +70,11 @@
       failed = e;
     }
   }
-  const reload = visit(load);
+  // A request or an approved access change shows at once.
+  const reload = upToDate(load, { every: 30000, on: (e) => e.kind === "Request" || e.kind === "ChangeRequest", wait: 0 });
   soon(() => d, AGENT, INVITE, PERSON, REQUEST);
   $effect.pre(() => {
     if (open) void (open.startsWith("agents/") ? AGENT : PERSON).bring();
-  });
-  $effect(() => {
-    reload.run();
-    const t = setInterval(reload.run, 30000);
-    // A request or an approved access change shows at once.
-    const stop = follow(
-      (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),
-      (e) => (e.kind === "Request" || e.kind === "ChangeRequest") && reload.run(),
-      () => {},
-    );
-    return () => (clearInterval(t), reload.stop(), stop());
   });
 
   // What is open over the page: a person, an agent, the invite, a request.

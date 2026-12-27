@@ -13,7 +13,7 @@
   import Mascot from "@cell/ui/Mascot.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import TimeLine from "../../ds/viz/TimeLine.svelte";
-  import { waits } from "../backups/shared";
+  import { waits } from "../../lib/decide";
   import { moments, reaches, when, within, type Db } from "./databases";
 
   let { db, title, changes, ondone }: { db: Db; title: string; changes: Change[]; ondone: () => Promise<void> } = $props();

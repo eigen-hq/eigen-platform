@@ -6,7 +6,7 @@
   import type { components } from "../../../lib/api/schema";
   import { money } from "../../../lib/deploy";
   import { logoKeys, mark } from "../../../lib/logos";
-  import { visit } from "../../../lib/visit";
+  import { upToDate } from "../../../lib/visit.svelte";
   import { itemPath } from "../../../lib/route";
   import { plural } from "../../../lib/text";
   import { ago } from "../../../lib/time";
@@ -38,12 +38,7 @@
       failed = e;
     }
   }
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 15000);
-    return () => (clearInterval(t), reload.stop());
-  });
+  upToDate(load, { every: 15000 });
 
   // Each person with their apps, the one with the most first.
   const people = $derived.by(() => {

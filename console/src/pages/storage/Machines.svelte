@@ -15,7 +15,7 @@
   import { sizeOf as big } from "../../lib/room";
   import { decimal, machineName, plural } from "../../lib/text";
   import { ago } from "../../lib/time";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { areas } from "../../lib/weeklog";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -33,7 +33,7 @@
   import Trend from "../../ds/viz/Trend.svelte";
   import { itemPath } from "../../lib/route";
   import type { PageProps } from "../page";
-  import { parts } from "../backups/shared";
+  import { parts } from "../../lib/api/parts";
   import AddMachine from "./AddMachine.svelte";
   import BookMachine from "./BookMachine.svelte";
   import BudgetSheet from "./BudgetSheet.svelte";
@@ -75,16 +75,10 @@
       failed = e;
     }
   }
-  const reload = visit(load);
-  $effect(() => () => reload.stop());
   // Machines are not on the event stream: the poll finds them, quickly while a join key is out or one leaves.
   let join = $state<S["Join"] | null>(null);
   const moving = $derived(!!d?.nodes.some((n) => n.leaving));
-  $effect(() => {
-    reload.run();
-    const t = setInterval(reload.run, join || moving ? 5000 : 30000);
-    return () => clearInterval(t);
-  });
+  const reload = upToDate(load, { every: () => (join || moving ? 5000 : 30000) });
 
   // One more machine: the names before the key was made tell which one came in.
   let adding = $state(false);

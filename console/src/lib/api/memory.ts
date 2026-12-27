@@ -84,8 +84,11 @@ export function remember(r: Request, old: () => void): Promise<Response> {
 
 // Which reads each page makes, so they can be made before it opens. Only
 // the paths are stored, with * for the item (/apps/* reads /v0/apps/*).
-const PATHS = "cell.reads";
+const PATHS = "cell.opened";
+/** Of the pages opened in this browser. */
 let learnt: Record<string, string[]> = {};
+/** Of those that never were. */
+let taught: Record<string, string[]> = {};
 let page = "", item = "";
 try {
   learnt = JSON.parse(localStorage.getItem(PATHS) ?? "{}") as typeof learnt;
@@ -105,7 +108,7 @@ export function opens(path: string) {
 }
 /** What pages read that were never opened in this browser. */
 export function teach(reads: Record<string, string[]>) {
-  learnt = { ...reads, ...learnt };
+  taught = reads;
 }
 function learn(url: string) {
   const path = url.replace(/^https?:\/\/[^/]+/, ""), at = item ? path.replace(item, "*") : path;
@@ -122,7 +125,7 @@ function learn(url: string) {
 /** What a page will read that is not kept yet. */
 export function needs(path: string): string[] {
   const to = split(path);
-  return (learnt[to.page] ?? []).map((p) => location.origin + p.replace("*", to.item)).filter((u) => !shown(u) && !flying.has(u));
+  return (learnt[to.page] ?? taught[to.page] ?? []).map((p) => location.origin + p.replace("*", to.item)).filter((u) => !shown(u) && !flying.has(u));
 }
 /** The pages opened before, without those of a single item. */
 export const pages = () => Object.keys(learnt).filter((p) => !p.endsWith("*"));

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addresses, waiting, zoneOf } from "../src/lib/addressview.ts";
-import { delivery, outToday, senderDays, sharedUse, withoutMailbox } from "../src/lib/mailview.ts";
+import { delivery, senderDays, sharedUse, withoutMailbox } from "../src/lib/mailview.ts";
 import type { components } from "../src/lib/api/schema";
 
 type App = components["schemas"]["App"];
@@ -35,7 +35,6 @@ test("addresses keep company apps people open in a browser, open first, and the 
 test("mail statements and today's sums come from the API's fields", () => {
   const days = senderDays([{ address: "a@x", sent: 3, bounced: 1, usual: 2 }, { sent: 9 }, { address: "b@x", sent: "7" }]);
   assert.deepEqual(days, [{ address: "a@x", sent: 3, bounced: 1, usual: 2 }, { address: "b@x", sent: 0, bounced: 0, usual: 0 }]);
-  assert.deepEqual(outToday(days), { sent: 3, bounced: 1 });
   const server = (spf: boolean) => ({
     from: "cell@x.com", domain: "x.com", cellDomain: "x.com", host: "mail.x.com", proven: true,
     records: [{ type: "TXT" as const, name: "x.com", value: "v=spf1", set: spf }, { type: "MX" as const, name: "x.com", value: "10 mail.x.com", set: true }],

@@ -4,6 +4,7 @@
   // own. A forgotten or replaced note stays 30 days to be brought back, or
   // is deleted for good.
   import { api, must } from "../../lib/api/client";
+  import { upToDate } from "../../lib/visit.svelte";
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
   import { newest, STALE } from "@cell/ui/newest";
@@ -32,11 +33,7 @@
       failed = e;
     }
   }
-  $effect(() => {
-    load();
-    const i = setInterval(load, 15000);
-    return () => clearInterval(i);
-  });
+  upToDate(load, { every: 15000 });
 
   // One group per scope, in the API's order (cell first, then by app).
   // What is kept about the admin themselves shows with their own notes.

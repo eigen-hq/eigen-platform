@@ -3,11 +3,10 @@
   // where they run, and each app standing at the station it is at. What
   // waits for a person carries the red mark. Under it what did not work,
   // each with its way on, and what arrived lately.
-  import { untrack } from "svelte";
   import { api, must } from "../../lib/api/client";
   import { ended, failure, focus, made, outside, PHASES, phases, startable, type Deploy, type PhaseKey } from "../../lib/deploy";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { itemPath } from "../../lib/route";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
@@ -41,15 +40,7 @@
   }
   const moving = $derived((all ?? []).filter((d) => !ended(d)));
   const quick = $derived(!all || moving.length > 0);
-  const reload = visit(load);
-  $effect(() => {
-    untrack(reload.run);
-    return reload.stop;
-  });
-  $effect(() => {
-    const t = setInterval(reload.run, quick ? 4000 : 20_000);
-    return () => clearInterval(t);
-  });
+  upToDate(load, { every: () => (quick ? 4000 : 20_000) });
 
   const nameOf = (d: Deploy) => d.start?.name ?? d.proposedName ?? d.name;
   const logoOf = (d: Deploy) => mark([...logoKeys({ name: nameOf(d) }), d.input.kind === "image" && d.input.url ? imageKey(d.input.url) : "", d.input.catalog ?? ""].filter(Boolean));

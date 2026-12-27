@@ -8,7 +8,7 @@
   import { untrack } from "svelte";
   import { fullName } from "../../lib/api/auth";
   import { api, must, signedIn } from "../../lib/api/client";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import type { components } from "../../lib/api/schema";
   import { atWork, clientById, clientNamed, clients, unsupported } from "../../lib/clients";
   import { money } from "../../lib/deploy";
@@ -69,12 +69,7 @@
       lost = e;
     }
   }
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 4000);
-    return () => (clearInterval(t), reload.stop());
-  });
+  upToDate(load, { every: 4000 });
   // The connected ones: their own in the cell signs in too, but lives and
   // sleeps there, and its card says how it is.
   let own = $state<components["schemas"]["MyAssistant"] | null>(null);

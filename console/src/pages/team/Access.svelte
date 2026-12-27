@@ -9,7 +9,7 @@
   import { csv, download } from "../../lib/csv";
   import { slugOf } from "../../lib/groupname";
   import { prefs } from "../../lib/prefs.svelte";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { appsOf, companyApps, firstName, guestsOf, initials, nameOf, ordered, reach, staffOf, ROLES, type App } from "../../lib/team";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -50,12 +50,7 @@
       failed = e;
     }
   }
-  const reload = visit(load);
-  $effect(() => {
-    reload.run();
-    const t = setInterval(reload.run, 30000);
-    return () => (clearInterval(t), reload.stop());
-  });
+  const reload = upToDate(load, { every: 30000 });
   // Nothing on Access waits for anyone: its tab carries no dot.
   $effect(() => dots.set("/access", undefined));
 

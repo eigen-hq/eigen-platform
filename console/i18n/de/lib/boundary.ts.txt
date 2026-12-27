@@ -70,18 +70,6 @@ Admins only, for now
 Everyone who works here (${a.mayOpen.length})${from}
   Alle, die hier arbeiten (${a.mayOpen.length})${from}
 
-The cell cannot count who opens it: it has no sign-in with cell accounts
-  Ich kann nicht zählen, wer sie öffnet: Sie nutzt die Konten der Plattform nicht
-
-Not known who signed in: ${a.unknown}
-  Unbekannt, wer sich angemeldet hat: ${a.unknown}
-
-Not known who signed in
-  Unbekannt, wer sich angemeldet hat
-
-${a.signedIn.length} of ${a.mayOpen.length} signed in within 30 days
-  ${a.signedIn.length} von ${a.mayOpen.length} in 30 Tagen angemeldet
-
 looked up ${h.lookups.toLocaleString("en")} ${h.lookups === 1 ? "time" : "times"}
   ${h.lookups === 1 ? "einmal" : `${h.lookups.toLocaleString("de-DE")}-mal`} aufgerufen
 

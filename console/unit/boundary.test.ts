@@ -1,7 +1,7 @@
 // Unit checks of the picture of who gets in and what leaves (E-511), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { audience, lookupWords, picture, signedInWords, summary, wayIn, type BApp, type BHost, type Boundary } from "../src/lib/boundary.ts";
+import { audience, lookupWords, picture, summary, wayIn, type BApp, type BHost, type Boundary } from "../src/lib/boundary.ts";
 
 const app = (a: Partial<BApp> & Pick<BApp, "name">): BApp => ({
   title: a.name, wayIn: "proxy", groups: [], mayOpen: [], ports: [], names: [], internet: false, outbound: [],
@@ -48,8 +48,6 @@ test("an app's way in and audience read in plain words", () => {
   assert.equal(audience(cell([]), wiki), "Everyone who works here (2)");
   assert.equal(audience(cell([]), books), "finance (1 person), and 1 from outside");
   assert.equal(audience(cell([]), app({ name: "mine", owner: "ada" })), "Ada only");
-  assert.equal(signedInWords(payroll), "1 of 1 signed in within 30 days");
-  assert.match(signedInWords(forms), /cannot count/);
   assert.equal(lookupWords(host({ host: "x", lookups: 1200, refused: 1, days: [1, 0, 0, 0, 0, 2, 3] })), "looked up 1,200 times, refused 1 time on 3 days of 7");
 });
 

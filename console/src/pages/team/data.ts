@@ -1,7 +1,8 @@
 // What Team and Access read (E-552). Each part only for who may read it
 // (the routes in server.go): one the API forbids is left out, as the
 // person's rights hide it; any other failure is named.
-import { api, ApiError, must, type Api } from "../../lib/api/client";
+import { api, must, type Api } from "../../lib/api/client";
+import { parts } from "../../lib/api/parts";
 import type { components } from "../../lib/api/schema";
 // Some of these stand only in the German line at the end, which starts with who did it.
 import { Who, who } from "../../lib/audit";
@@ -32,38 +33,27 @@ export type TeamData = {
   move?: S["Switchover"];
 };
 
-type Answer = { data?: unknown; error?: unknown; response: Response };
-type Part = [keyof TeamData, boolean, () => Promise<Answer>];
-
 /** Reads what Team and Access show; lost names the parts that failed for another reason than the person's rights. */
 export async function readTeam(admin: boolean, also: (keyof TeamData)[], from: Api = api): Promise<{ d: TeamData; lost: string[] }> {
-  const all: Part[] = [
-    ["security", true, () => from.GET("/v0/security")],
-    ["policy", true, () => from.GET("/v0/login-policy")],
-    ["agents", admin, () => from.GET("/v0/agents")],
-    ["requests", admin, () => from.GET("/v0/requests")],
-    ["actions", true, () => from.GET("/v0/actions", { params: { query: { limit: 200 } } })],
-    ["company", true, () => from.GET("/v0/company")],
-    ["settings", true, () => from.GET("/v0/update-settings")],
-    ["boxes", admin, () => from.GET("/v0/mailboxes")],
-    ["revoking", admin, () => from.GET("/v0/mail/revoking")],
-    ["sso", true, () => from.GET("/v0/sso-clients")],
-    ["move", admin, () => from.GET("/v0/switchover")],
-  ];
-  const parts = all.filter(([k, on]) => on && also.includes(k));
-  // A cell without its own mail server has no mailboxes: that is no failure.
-  const settled = Promise.allSettled(parts.map(([k, , call]) => call().then((r) => (k === "boxes" && r.response.status === 409 ? undefined : must(r)))));
+  const on = (k: keyof TeamData) => also.includes(k);
+  const asked = parts({
+    security: on("security") ? from.GET("/v0/security").then(must) : undefined,
+    policy: on("policy") ? from.GET("/v0/login-policy").then(must) : undefined,
+    agents: admin && on("agents") ? from.GET("/v0/agents").then(must) : undefined,
+    requests: admin && on("requests") ? from.GET("/v0/requests").then(must) : undefined,
+    actions: on("actions") ? from.GET("/v0/actions", { params: { query: { limit: 200 } } }).then((r) => must(r).actions) : undefined,
+    company: on("company") ? from.GET("/v0/company").then(must) : undefined,
+    settings: on("settings") ? from.GET("/v0/update-settings").then(must) : undefined,
+    // A cell without its own mail server has no mailboxes: that is no failure.
+    boxes: admin && on("boxes") ? from.GET("/v0/mailboxes").then((r) => (r.response.status === 409 ? undefined : must(r))) : undefined,
+    revoking: admin && on("revoking") ? from.GET("/v0/mail/revoking").then((r) => must(r).revoking) : undefined,
+    sso: on("sso") ? from.GET("/v0/sso-clients").then(must) : undefined,
+    move: admin && on("move") ? from.GET("/v0/switchover").then(must) : undefined,
+  });
   // The parts are on their way while the people are read.
   const [users, groups, apps] = await Promise.all([from.GET("/v0/users").then(must), from.GET("/v0/groups").then(must), from.GET("/v0/apps").then(must)]);
-  const got = await settled;
-  const d: Record<string, unknown> = { users, groups, apps };
-  const lost: string[] = [];
-  got.forEach((r, i) => {
-    const k = parts[i]![0];
-    if (r.status === "fulfilled") d[k] = k === "actions" ? (r.value as S["ActionPage"]).actions : k === "revoking" ? (r.value as S["MailRevoking"]).revoking : r.value;
-    else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(k);
-  });
-  return { d: d as TeamData, lost };
+  const { got, missed } = await asked;
+  return { d: { users, groups, apps, ...got }, lost: missed };
 }
 
 const WORDS: Partial<Record<keyof TeamData, string>> = { security: "who signs in with a password alone", policy: "the sign-in rules", agents: "the agents", requests: "what colleagues asked for", actions: "the record", company: "the company", settings: "the time zone", boxes: "the mailboxes", revoking: "whose mail is still open", sso: "the other services", move: "where your company is today" };

@@ -31,30 +31,10 @@ export function failureAsk(lead: (string | false | undefined)[], raw: string | u
  * technical text that goes along for the agent. */
 export const failureSays = (input: string) => input.replace(/^Something failed in the console[\s\S]*?\n<<<\n([^\n]*)[\s\S]*\n>>>\n[\s\S]*$/, (_, what: string) => `Fix this with me: ${what}`);
 
-const ops = { name: "Ops", does: "diagnoses apps, answers asks, drafts fixes, sorts what the sensor sees" };
-const packer = { name: "Packer", does: "makes an open-source project installable" };
-
-/** The agent that does a kind of task, and what it does. */
-const agents = { diagnose: ops, package: packer, ask: ops, request: ops, alert: ops, round: ops } as const satisfies Record<Task["kind"], { name: string; does: string }>;
-
 /** The agent a task names, else the one whose account took it, if any. */
 export function agentName(t: Pick<Task, "agent" | "assignee">): string | undefined {
   return t.agent ?? agentOf(t.assignee);
 }
-
-/** The agent of a task: the one it names or that took it, else the one for its kind. */
-export function agentFor(t: Task): { name: string; does: string } {
-  const n = agentName(t);
-  if (!n) return agents[t.kind];
-  const name = n.charAt(0).toUpperCase() + n.slice(1);
-  return crew.find((c) => c.name === name) ?? { name, does: "" };
-}
-
-/** Each agent once, with the kinds of task it does. */
-const crew: { name: string; does: string; kinds: Task["kind"][] }[] = [
-  { ...ops, kinds: ["diagnose", "ask", "request", "alert", "round"] },
-  { ...packer, kinds: ["package"] },
-];
 
 /** Who told of a problem: accounts by the names people know, "Lena Vogt and Paul Winter". */
 export const tellers = (by: string) => {

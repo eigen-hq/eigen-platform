@@ -2,9 +2,10 @@
   // AI (E-552, E-577): what AI costs this month against the budget, where
   // the money goes, which brain works for what, who uses it, and what never
   // leaves the cell. Each question has its settings one click deeper.
-  import { api, ApiError, applied, must, type Api } from "../../lib/api/client";
+  import { api, applied, must } from "../../lib/api/client";
+  import { parts } from "../../lib/api/parts";
   import { mark } from "../../lib/logos";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { cheaper } from "../../lib/prices";
   import { dutySays, type Duty as OnDuty } from "../../lib/duty";
   import { cover, month, step } from "../../lib/spend";
@@ -54,47 +55,31 @@
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
 
-  // What each part is, for the line that says what could not be read.
-  type Part = [keyof AIData, string, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
-  const parts = (from: Api): Part[] => [
-    ["usage", "which model answered whom", () => from.GET("/v0/models/usage")],
-    ["tokens", "how busy everyone is", () => from.GET("/v0/models/tokens")],
-    ["offered", "what your providers have", () => from.GET("/v0/models/offered")],
-    ["cell", "the models in your cell", () => from.GET("/v0/models/cell")],
-    ["people", "everyone's assistants", () => from.GET("/v0/assistants")],
-    ["remote", "the outside agents", () => from.GET("/v0/remote-agents")],
-    ["mcp", "the outside tools", () => from.GET("/v0/mcp-servers")],
-    ["apps", "the apps", () => from.GET("/v0/apps")],
-    ["actions", "the latest change", () => from.GET("/v0/actions", { params: { query: { limit: 200 } } })],
-  ];
   async function load(from = api) {
     try {
-      const list = parts(from);
-      const asked = Promise.allSettled(list.map(([, , p]) => p().then(must)));
+      const asked = parts({
+        usage: from.GET("/v0/models/usage").then(must),
+        tokens: from.GET("/v0/models/tokens").then(must),
+        offered: from.GET("/v0/models/offered").then(must),
+        cell: from.GET("/v0/models/cell").then(must),
+        people: from.GET("/v0/assistants").then(must),
+        remote: from.GET("/v0/remote-agents").then(must),
+        mcp: from.GET("/v0/mcp-servers").then(must),
+        apps: from.GET("/v0/apps").then(must),
+        actions: from.GET("/v0/actions", { params: { query: { limit: 200 } } }).then(must),
+      });
       const [models, spend, budget, onduty] = await Promise.all([from.GET("/v0/models").then(must), from.GET("/v0/models/spend").then(must), from.GET("/v0/models/budget").then(must), from.GET("/v0/duty")]);
       duty = onduty.data;
-      const got = await asked;
-      const next: Record<string, unknown> = { models, spend, budget };
-      const lost: string[] = [];
-      got.forEach((r, i) => {
-        if (r.status === "fulfilled") next[list[i]![0]] = r.value;
-        // A part the person may not read is left out; any other failure is said.
-        else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(list[i]![1]);
-      });
-      d = next as AIData;
+      const p = await asked;
+      d = { models, spend, budget, ...p.got };
       ask.brain = models.configured || !!models.pending;
-      missed = lost;
+      missed = p.missed;
       failed = null;
     } catch (e) {
       failed = e;
     }
   }
-  const reload = visit(load);
-  $effect(() => {
-    reload.run();
-    const t = setInterval(reload.run, 60000);
-    return () => (clearInterval(t), reload.stop());
-  });
+  const reload = upToDate(load, { every: 60000 });
 
   // Amounts in the budget's currency, cents only where they matter.
   const cur = $derived(d?.budget.currency || d?.spend.currency || "USD");

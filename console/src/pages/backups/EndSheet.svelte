@@ -4,8 +4,8 @@
   // to do, in the API's words, which an assistant says too: what goes, what
   // stays, what brings it back, and the address typed so that the right cell
   // ends. This console goes away with the cell, so all of it stands here before.
-  import { onMount } from "svelte";
   import { api, must } from "../../lib/api/client";
+  import { upToDate } from "../../lib/visit.svelte";
   import type { components } from "../../lib/api/schema";
   import { KEEP } from "../../lib/backup";
   import { takeSheet } from "../../lib/emergency";
@@ -40,11 +40,7 @@
       if (!v?.ordered) failed = e;
     }
   }
-  onMount(() => {
-    load();
-    const t = setInterval(load, 5000);
-    return () => clearInterval(t);
-  });
+  upToDate(load, { every: 5000 });
 
   // svelte-ignore state_referenced_locally
   let picked = $state<Stays>(stays);

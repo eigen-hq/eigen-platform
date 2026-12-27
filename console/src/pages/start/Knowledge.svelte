@@ -5,7 +5,7 @@
   // share and read knowledge (E-147). One entry opens beside the space under
   // /knowledge/<id>; what an app wrote has no ask box (E-478).
   import { untrack } from "svelte";
-  import { api, ApiError, must } from "../../lib/api/client";
+  import { api, isForbidden, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { andList } from "../../lib/deploy";
   import { boxOf, recall } from "../../lib/draft";
@@ -14,7 +14,7 @@
   import { logoKeys, mark as logo } from "../../lib/logos";
   import { newest, STALE } from "@cell/ui/newest";
   import { plural } from "../../lib/text";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import Message from "../../lib/ui/Message.svelte";
@@ -52,7 +52,7 @@
         (a) => (apps = a),
         // Without a console role there are none, and the page works on (a 403 is no failure).
         (e: unknown) => {
-          if (!(e instanceof ApiError && e.problem.code === "forbidden")) appsFailed = e instanceof Error ? e.message : String(e);
+          if (!isForbidden(e)) appsFailed = e instanceof Error ? e.message : String(e);
         },
       );
       graph = must(await from.GET("/v0/context/graph"));
@@ -62,11 +62,7 @@
       failed = e;
     }
   }
-  $effect(() => {
-    const opened = visit(load);
-    untrack(opened.run);
-    return opened.stop;
-  });
+  upToDate(load);
 
   // The apps name the groups.
   let apps = $state<App[]>([]);

@@ -131,17 +131,6 @@ export function audience(b: Boundary, a: BApp): string {
   return `${groupNames(a.groups).join(", ")} (${plural(a.mayOpen.length, "person", "people")})${from}`;
 }
 
-/** Who signed in, in words. */
-export function signedInWords(a: BApp): string {
-  if (a.wayIn === "none" || a.kind === "noWeb")
-    return "The cell cannot count who opens it: it has no sign-in with cell accounts";
-  if (!a.signedIn)
-    return a.unknown
-      ? `Not known who signed in: ${a.unknown}`
-      : "Not known who signed in";
-  return `${a.signedIn.length} of ${a.mayOpen.length} signed in within 30 days`;
-}
-
 /** The places of all apps, for the internet's item. */
 export function places(b: Boundary) {
   const apps = b.apps.filter((a) => a.hosts.length);

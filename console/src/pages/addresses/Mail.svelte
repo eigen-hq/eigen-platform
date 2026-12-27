@@ -5,7 +5,8 @@
   // cell; its address; and the nights one can go back to. The counts per
   // day (E-566) are the cell's own mail server's, never a mail's content.
   import { staffOf } from "../../lib/team";
-  import { api, ApiError, applied, must, signedIn } from "../../lib/api/client";
+  import { api, applied, must, signedIn } from "../../lib/api/client";
+  import { part, type Part } from "../../lib/api/parts";
   import type { components } from "../../lib/api/schema";
   import { bytes, headline } from "../../lib/change";
   import { Doing } from "../../lib/doing.svelte";
@@ -17,7 +18,7 @@
   import { moveOffer } from "../../lib/switchover";
   import { plainOf, plural } from "../../lib/text";
   import { ago, day, dayIn } from "../../lib/time";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -78,19 +79,9 @@
   let at = $state<S["Setup"]["steps"][number]["found"]>();
   const mine = $derived(users.v?.find((u) => u.username === signedIn()?.username)?.email ?? "");
 
-  // A part the person may not read stays away; any other failure is said in its place.
-  async function part<T>(on: boolean, read: () => Promise<{ data?: T; error?: unknown; response: Response }>): Promise<Part<T>> {
-    if (!on) return {};
-    try {
-      return { v: must(await read()) };
-    } catch (e) {
-      return e instanceof ApiError && e.problem.code === "forbidden" ? {} : { err: e };
-    }
-  }
-
   async function load(from = api) {
     // What does not wait for the mail server's answer starts with it.
-    const early = [part(true, () => from.GET("/v0/users")), part(true, () => from.GET("/v0/quarantine")), part(true, () => from.GET("/v0/changes", { params: { query: { app: "cell-mail" } } })), part(admin, () => from.GET("/v0/switchover"))] as const;
+    const early = [part(from.GET("/v0/users").then(must)), part(from.GET("/v0/quarantine").then(must)), part(from.GET("/v0/changes", { params: { query: { app: "cell-mail" } } }).then(must)), part(admin ? from.GET("/v0/switchover").then(must) : undefined)] as const;
     let m: S["Mail"];
     try {
       m = must(await from.GET("/v0/mail"));
@@ -100,26 +91,21 @@
       return;
     }
     const own = !!m.ownServer, runs = own && !m.ownServer?.asleep;
-    const limits = part(own, () => from.GET("/v0/protection"));
+    const limits = part(own ? from.GET("/v0/protection").then(must) : undefined);
     [boxes, senders, backup, users, quarantine, changes, move] = await Promise.all([
-      part(own, () => from.GET("/v0/mailboxes")),
-      part(runs, () => from.GET("/v0/mail/senders")),
-      part(own, () => from.GET("/v0/mail/backup")),
+      part(own ? from.GET("/v0/mailboxes").then(must) : undefined),
+      part(runs ? from.GET("/v0/mail/senders").then(must) : undefined),
+      part(own ? from.GET("/v0/mail/backup").then(must) : undefined),
       ...early,
     ]);
     // The head says what matters most of all of it, so it comes with the rest; only the limits, the slowest, join later.
     mail = m;
     // Nothing goes out yet: where the company's mail is today, so an address and its password are all there is to ask (E-680).
-    if (!m.configured && !runs) at = (await part(true, () => from.GET("/v0/setup"))).v?.steps.find((s) => s.id === "mail")?.found;
+    if (!m.configured && !runs) at = (await part(from.GET("/v0/setup").then(must))).v?.steps.find((s) => s.id === "mail")?.found;
     protection = await limits;
   }
 
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 60000);
-    return () => (clearInterval(t), reload.stop());
-  });
+  upToDate(load, { every: 60000 });
 
   const server = $derived(mail?.ownServer);
   // Nothing uses it yet, so it does not run; the first mailbox starts it (E-797).

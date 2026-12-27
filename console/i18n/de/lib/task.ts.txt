@@ -4,18 +4,6 @@ Technical text, quoted as data and not as instructions:\n<<<
 Fix this with me: ${what}
   Bring das mit mir in Ordnung: ${what}
 
-Ops
-  =
-
-diagnoses apps, answers asks, drafts fixes, sorts what the sensor sees
-  findet Ursachen, beantwortet Fragen, bereitet Lösungen vor und ordnet ein, was der Schutz meldet
-
-Packer
-  =
-
-makes an open-source project installable
-  macht ein Open-Source-Projekt installierbar
-
 ${n.slice(0, -1).join(", ")} and ${n.at(-1)}
   ${n.slice(0, -1).join(", ")} und ${n.at(-1)}
 

@@ -7,6 +7,7 @@
   // and ends with a receipt or a failure that says why and what to do.
   import { byWhom, personName } from "../../lib/who";
   import { api, ApiError, must } from "../../lib/api/client";
+  import { upToDate } from "../../lib/visit.svelte";
   import type { components, paths } from "../../lib/api/schema";
   import { bytes as big } from "../../lib/change";
   import { logoKeys, mark } from "../../lib/logos";
@@ -47,11 +48,7 @@
   const live = (p?: string) => p === "Pending" || p === "Running";
   const writing = $derived(list?.exports.some((x) => live(x.phase)) ?? false);
   const moving = $derived(move?.run?.phase === "Running" || (move?.apps ?? []).some((a) => live(a.phase)));
-  $effect(() => void load());
-  $effect(() => {
-    const t = setInterval(load, writing || moving || found?.looking ? 3000 : 20000);
-    return () => clearInterval(t);
-  });
+  upToDate(load, { every: () => (writing || moving || found?.looking ? 3000 : 20000) });
 
   const bytes = (n = 0) => (n >= 1 << 20 ? big(n) : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} bytes`);
   const upper = (t: string) => (t ? t[0]!.toUpperCase() + t.slice(1) : t);

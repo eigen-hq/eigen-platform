@@ -1,27 +1,3 @@
-which model answered whom
-  welches Modell wem geantwortet hat
-
-how busy everyone is
-  wie viel alle fragen
-
-what your providers have
-  was deine Anbieter haben
-
-the models in your cell
-  die Modelle auf deiner Plattform
-
-everyone's assistants
-  die Assistenten im Team
-
-the outside agents
-  die Agenten von außen
-
-the outside tools
-  die Werkzeuge von außen
-
-the latest change
-  die letzte Änderung
-
 next month
   nächsten Monat
 

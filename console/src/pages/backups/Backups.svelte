@@ -21,9 +21,8 @@
   import { bytes as big, type Change } from "../../lib/change";
   import { takeSheet } from "../../lib/emergency";
   import { lastBackup } from "../../lib/home";
-  import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { planned } from "../../lib/planned";
   import { SAVING, saveExport } from "../../lib/save";
   import { plainOf, plural, quoted, sentenceOf } from "../../lib/text";
@@ -57,7 +56,7 @@
   import { backedUp, causeOf, checkFailed, copiesLine, gapLine, head, lateOf, nightSays, nightsOf, oneFewer, placeTag, placeTitle, restorable, running, stamp, stripLines, tests, when } from "./backups";
   import BringBack from "./BringBack.svelte";
   import CopiesPicture, { type Spot } from "./CopiesPicture.svelte";
-  import { parts } from "./shared";
+  import { parts } from "../../lib/api/parts";
   import Notice from "../../lib/ui/Notice.svelte";
   import Fence from "../../ds/page/Fence.svelte";
 
@@ -102,27 +101,8 @@
         !!d.exports?.exports.some((x) => x.phase === "Pending" || x.phase === "Running") ||
         d.target?.placeCheck?.state === "checking"),
   );
-  // One loader for events and the timer, so an older answer never lands
-  // after a newer one.
-  const reload = visit(load);
+  upToDate(load, { every: () => (busy ? 5000 : 20000), on: true });
   soon(() => d, ALL, OUT, END, MOVE, TARGET, PLACE);
-  $effect(() => {
-    reload.run();
-    let soon: ReturnType<typeof setTimeout> | undefined;
-    const stop = follow(
-      (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),
-      () => {
-        clearTimeout(soon);
-        soon = setTimeout(reload.run, 300);
-      },
-      () => {},
-    );
-    return () => (clearTimeout(soon), reload.stop(), stop());
-  });
-  $effect(() => {
-    const t = setInterval(reload.run, busy ? 5000 : 20000);
-    return () => clearInterval(t);
-  });
 
   const title = (app: string) => d?.apps.find((a) => a.name === app)?.title || app;
   const logo = (a: App) => mark(logoKeys(a));

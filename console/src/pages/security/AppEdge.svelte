@@ -24,7 +24,7 @@
   import Tech from "../../ds/page/Tech.svelte";
   import Who from "../../ds/page/Who.svelte";
   import { ask as handOver } from "../../shell/ask.svelte";
-  import { waits } from "../backups/shared";
+  import { waits } from "../../lib/decide";
   import EdgeLine from "./EdgeLine.svelte";
   import Hosts from "./Hosts.svelte";
   import Notice from "../../lib/ui/Notice.svelte";

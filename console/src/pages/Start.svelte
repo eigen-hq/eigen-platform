@@ -5,16 +5,15 @@
   // happened? The news. Is all well? A tile per area with the detail a click
   // deeper.
   import { slide } from "svelte/transition";
-  import { type Caller, api, ApiError, must, signedIn } from "../lib/api/client";
+  import { type Caller, api, isForbidden, must, signedIn } from "../lib/api/client";
   import { initials } from "../lib/team";
   import type { components } from "../lib/api/schema";
   import { calls } from "../lib/apps";
   import { goes, named, safety, type Change } from "../lib/change";
   import { healthOf, heldBy, isDefaultWarning, plannedLine, type Health } from "../lib/health";
   import { hero, isDown } from "../lib/home";
-  import { follow } from "../lib/live";
   import { logoKeys, mark } from "../lib/logos";
-  import { visit } from "../lib/visit";
+  import { upToDate } from "../lib/visit.svelte";
   import { layers, type Parts } from "../lib/layers";
   import { behind } from "../lib/updates";
   import { machineName, plural } from "../lib/text";
@@ -151,7 +150,7 @@
           .then(
             (v) => void (raw[key] = v),
             // A part the person may not read is left out; any other failure is said.
-            (e: unknown) => void (e instanceof ApiError && e.problem.code === "forbidden" ? delete raw[key] : lost.push(key)),
+            (e: unknown) => void (isForbidden(e) ? delete raw[key] : lost.push(key)),
           )
           .then(() => {
             due = due.filter((k) => k !== key);
@@ -175,23 +174,11 @@
   }
   $effect(() => () => clearTimeout(drawn));
 
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 30000);
-    let soon: ReturnType<typeof setTimeout> | undefined;
-    const stop = follow(
-      (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),
-      (e) => {
-        // A task that only reports a step it is already known in changes nothing here.
-        if (e.kind === "Task" && e.type !== "DELETED" && d?.tasks?.some((x) => x.name === e.name && x.phase === e.phase)) return;
-        clearTimeout(soon);
-        soon = setTimeout(reload.run, 300);
-      },
-      () => {},
-      true,
-    );
-    return () => (clearInterval(t), clearTimeout(soon), reload.stop(), stop());
+  upToDate(load, {
+    every: 30000,
+    tasks: true,
+    // A task that only reports a step it is already known in changes nothing here.
+    on: (e) => !(e.kind === "Task" && e.type !== "DELETED" && d?.tasks?.some((x) => x.name === e.name && x.phase === e.phase)),
   });
 
   const called = $derived(calls(d?.apps ?? []));

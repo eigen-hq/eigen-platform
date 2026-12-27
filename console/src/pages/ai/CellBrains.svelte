@@ -3,6 +3,7 @@
   // page: each with its copies and who asks for it, what memory the
   // machines have for more (E-281), and the form to add or change one.
   import { api, applied, must } from "../../lib/api/client";
+  import { upToDate } from "../../lib/visit.svelte";
   import type { components } from "../../lib/api/schema";
   import { bytes } from "../../lib/change";
   import { newest, STALE } from "@cell/ui/newest";
@@ -35,11 +36,7 @@
       failed = e;
     }
   }
-  $effect(() => {
-    load();
-    const t = setInterval(load, 10000);
-    return () => clearInterval(t);
-  });
+  upToDate(load, { every: 10000 });
   const title = (a: string) => apps.find((x) => x.name === a)?.title || a;
   const usedBy = (m: CellModel) => [...m.apps.map(title), ...m.agents.map((a) => `${cap(a)} agent`)];
   const how = (m: CellModel): [string, "" | "warn" | "off"] => (m.replicas === 0 ? ["Stopped", "off"] : m.ready >= m.replicas ? ["Answers", ""] : m.room || m.waiting ? ["Waits for room", "warn"] : ["Starting", "warn"]);

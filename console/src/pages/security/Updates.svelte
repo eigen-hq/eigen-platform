@@ -3,7 +3,8 @@
   // line of time, with what one can do about the one picked; who decides
   // about each app; when updates run. Admins decide and undo; auditors read.
   import { byWhom, personName } from "../../lib/who";
-  import { api, ApiError, must } from "../../lib/api/client";
+  import { api, must } from "../../lib/api/client";
+  import { joining } from "../../lib/api/parts";
   import type { components } from "../../lib/api/schema";
   import { headline, obj, type Change } from "../../lib/change";
   import { Word } from "../../lib/layers";
@@ -12,7 +13,7 @@
   import { ago, day, dayIn } from "../../lib/time";
   import { behind, dayUnder, isVersion, neverRan, runsIn, stuck, timeline, versionOf, whenOf, type Item } from "../../lib/updates";
   import { clockIn, span, zoneTime } from "../../lib/zone";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { theme } from "@cell/ui/theme";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
@@ -32,7 +33,7 @@
   import NightDial from "../../ds/viz/NightDial.svelte";
   import UpdateRoad from "../../ds/viz/UpdateRoad.svelte";
   import UpdateTrack, { type At } from "../../ds/viz/UpdateTrack.svelte";
-  import { waits as stillWaits } from "../backups/shared";
+  import { waits as stillWaits } from "../../lib/decide";
   import type { PageProps } from "../page";
   import NotNow from "./NotNow.svelte";
   import PlatformUpdate from "./PlatformUpdate.svelte";
@@ -53,16 +54,7 @@
   let lost = $state<Record<string, unknown>>({});
   let loaded = $state(false);
 
-  async function part<T>(name: string, p: Promise<T>, set: (v: T | undefined) => void) {
-    try {
-      set(await p);
-      delete lost[name];
-    } catch (e) {
-      set(undefined);
-      if (e instanceof ApiError && e.problem.code === "forbidden") delete lost[name];
-      else lost[name] = e;
-    }
-  }
+  const part = joining(lost);
   async function load(from = api) {
     await Promise.all([
       part("changes", from.GET("/v0/changes").then(must), (v) => (changes = v)),
@@ -73,12 +65,7 @@
     ]);
     loaded = true;
   }
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 30000);
-    return () => (clearInterval(t), reload.stop());
-  });
+  upToDate(load, { every: 30000 });
 
   const title = (app: string) => apps?.find((a) => a.name === app)?.title || app;
   const logo = (app: string) => {

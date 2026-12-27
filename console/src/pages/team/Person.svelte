@@ -6,7 +6,7 @@
   // were let in to, to tap, and the day it ends instead. An auditor reads it
   // all and changes nothing.
   import { savePersonData } from "../../lib/save";
-  import { api, ApiError, must } from "../../lib/api/client";
+  import { api, isForbidden, must } from "../../lib/api/client";
   import { imageKey, logoKeys, mark } from "../../lib/logos";
   import { itemPath } from "../../lib/route";
   import { andList } from "../../lib/deploy";
@@ -82,7 +82,7 @@
       .GET("/v0/users/{name}/sessions", { params: { path: { name: u.username } } })
       .then((r) => !gone && (sessions = must(r)))
       // A superuser's sign-ins are the identity's own business (403): the sheet goes without.
-      .catch((e) => !gone && !(e instanceof ApiError && e.problem.code === "forbidden") && (sessionsFailed = e));
+      .catch((e) => !gone && !isForbidden(e) && (sessionsFailed = e));
     return () => {
       gone = true;
     };

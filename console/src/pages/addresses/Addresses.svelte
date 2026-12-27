@@ -6,7 +6,8 @@
   // record only a person may change, a name without its record and a
   // certificate that did not renew wait at the top. Values, ports and
   // servers sit one click deeper.
-  import { api, ApiError, applied, must, signedIn } from "../../lib/api/client";
+  import { api, applied, must, signedIn } from "../../lib/api/client";
+  import { part, type Part } from "../../lib/api/parts";
   import type { components } from "../../lib/api/schema";
   import { addresses, certFor, certOf, lifeOver, records, shared, recordWord, shortDay, waiting, wayOf } from "../../lib/addressview";
   import { headline, obj } from "../../lib/change";
@@ -14,7 +15,7 @@
   import { logoKeys, mark } from "../../lib/logos";
   import { plural } from "../../lib/text";
   import { ago, day, dayIn } from "../../lib/time";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -47,7 +48,6 @@
   import Fence from "../../ds/page/Fence.svelte";
 
   type S = components["schemas"];
-  type Part<T> = { v?: T; err?: unknown };
 
   let { cell }: PageProps = $props();
   const admin = signedIn()?.role === "admin";
@@ -60,17 +60,8 @@
   let checked = $state<Part<S["OutsidePorts"]>>({});
   let certs = $state<Part<S["Certificates"]>>({});
 
-  // A part the person may not read stays away; any other failure is said in its place.
-  async function part<T>(read: () => Promise<{ data?: T; error?: unknown; response: Response }>): Promise<Part<T>> {
-    try {
-      return { v: must(await read()) };
-    } catch (e) {
-      return e instanceof ApiError && e.problem.code === "forbidden" ? {} : { err: e };
-    }
-  }
-
   async function load(from = api) {
-    const [a, m, d, c, t] = await Promise.all([part(() => from.GET("/v0/apps")), part(() => from.GET("/v0/mail")), part(() => from.GET("/v0/dns")), part(() => from.GET("/v0/changes")), part(() => from.GET("/v0/certificates"))]);
+    const [a, m, d, c, t] = await Promise.all([part(from.GET("/v0/apps").then(must)), part(from.GET("/v0/mail").then(must)), part(from.GET("/v0/dns").then(must)), part(from.GET("/v0/changes").then(must)), part(from.GET("/v0/certificates").then(must))]);
     if (a.err) failed = a.err;
     else {
       apps = a.v ?? [];
@@ -79,12 +70,7 @@
     [mail, dns, changes, certs] = [m, d, c, t];
   }
 
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 60000);
-    return () => (clearInterval(t), reload.stop());
-  });
+  upToDate(load, { every: 60000 });
 
   // One that sleeps answers nobody yet (E-797).
   const server = $derived(mail.v?.ownServer?.asleep ? undefined : mail.v?.ownServer);
