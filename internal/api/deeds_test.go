@@ -30,7 +30,10 @@ func deedsHarness(t *testing.T) *harness {
 		}
 		return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name}, Data: map[string]string{key: string(raw)}}
 	}
-	backup := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "notes-7"}, Spec: cellv1.BackupSpec{App: "notes"}, Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, CompletedAt: &night}}
+	backup := func(name string, at *metav1.Time) *cellv1.Backup {
+		return &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: cellv1.BackupSpec{App: "notes"}, Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, CompletedAt: at}}
+	}
+	before := metav1.NewTime(night.AddDate(0, 0, -1))
 	open := func(name, title string, groups ...string) *cellv1.App {
 		a := installed(name, "oidc")
 		a.Spec.Title, a.Spec.Access.Groups = title, groups
@@ -41,10 +44,10 @@ func deedsHarness(t *testing.T) *harness {
 		x.CreationTimestamp, x.Status.Private = night, private
 		return x
 	}
-	h := yesHarness(t, backup, open("crm", "CRM", "sales"), open("wiki", "Wiki", "sales", "support"), talk("mine", "admin-user", "How do I share a calendar?", false),
+	h := yesHarness(t, backup("notes-6", &before), backup("notes-7", &night), backup("notes-8", nil), open("crm", "CRM", "sales"), open("wiki", "Wiki", "sales", "support"), talk("mine", "admin-user", "How do I share a calendar?", false),
 		talk("bens", "ben", "Why does the printer on the second floor not take my file, and who can help me with it today?", false), talk("private", "ben", "What do I earn?", true),
 		config(cell.Budget, cell.BudgetKey, Budget{Currency: "USD", Monthly: 50}),
-		config(cell.BackupTargetStatus, cell.BackupTargetStatusKey, cell.BackupTarget{Configured: true, Places: []cell.BackupPlace{{Name: "nas", Title: "Office NAS", Where: "10.0.0.4"}}}))
+		config(cell.BackupTargetStatus, cell.BackupTargetStatusKey, cell.BackupTarget{Configured: true, Places: []cell.BackupPlace{{Name: "nas", Title: "Office NAS", Where: "10.0.0.4"}, {Name: "attic", Where: "10.0.0.5"}}}))
 	mem := h.server.Transcripts.(*store.Memory)
 	h.server.Notes, h.server.ContextIndex, h.server.Finds = mem, mem, mem
 	who := h.server.Identity.(*fakeIdentity)
@@ -52,11 +55,13 @@ func deedsHarness(t *testing.T) *harness {
 	who.users["scanner"] = keycloak.User{UID: "uid-scanner", Username: "scanner", Name: "Receipt scanner", Machine: true, Active: true}
 	who.groups["sales"], who.groups["support"] = []string{"ben", "lea"}, []string{"ben"}
 	who.structure = map[string]keycloak.Group{"sales": {Name: "sales", Title: "Sales", Kind: "department"}}
-	who.factors = map[string]int{"admin-user": 1}
+	who.factors = map[string]int{"admin-user": 2}
 
 	ctx := context.Background()
-	if _, err := mem.AddNote(ctx, store.Note{Kind: "fact", Text: "The router's password is hunter2", Writer: "ben", CreatedAt: night.Time, RetiredAt: &night.Time}); err != nil {
-		t.Fatal(err)
+	for _, whose := range []store.Scope{{}, {Kind: store.ScopePerson, Name: "uid-ben"}} {
+		if _, err := mem.AddNote(ctx, store.Note{Scope: whose, Kind: "fact", Text: "The router's password is hunter2", Writer: "ben"}); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if _, err := mem.AddContextEntry(ctx, store.ContextEntry{Title: "How we book trips", Owner: "admin-user", OwnerID: "uid-admin-user", Readers: []string{"group:sales"}}); err != nil {
 		t.Fatal(err)
@@ -75,7 +80,7 @@ func TestFinalDeeds(t *testing.T) {
 	ctx := context.Background()
 	mem := h.server.Transcripts.(*store.Memory)
 	notes, err := mem.Notes(ctx, nil, true)
-	if err != nil || len(notes) != 1 {
+	if err != nil || len(notes) != 2 {
 		t.Fatalf("notes: %v %v", notes, err)
 	}
 	mail, err := mem.Hold(ctx, store.Quarantined{ID: "mail", ScanFind: cell.ScanFind{Kind: cell.ScanMail, Subject: "Your invoice", Files: []cell.ScannedFile{{SHA256: "a"}}}}, strings.NewReader("x"), 1<<20)
@@ -83,6 +88,19 @@ func TestFinalDeeds(t *testing.T) {
 		t.Fatal(err)
 	}
 	file, err := mem.Hold(ctx, store.Quarantined{ID: "file", App: "notes", ScanFind: cell.ScanFind{Kind: cell.ScanFile, Path: "/files/price list.xlsm", Files: []cell.ScannedFile{{SHA256: "b"}}}}, strings.NewReader("y"), 1<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Things of which little is known: a mail without a subject, a file whose place was not noted.
+	bare, err := mem.Hold(ctx, store.Quarantined{ID: "bare", ScanFind: cell.ScanFind{Kind: cell.ScanMail, Files: []cell.ScannedFile{{Name: "invoice.zip", SHA256: "c"}}}}, strings.NewReader("z"), 1<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loose, err := mem.Hold(ctx, store.Quarantined{ID: "loose", App: "notes", ScanFind: cell.ScanFind{Kind: cell.ScanFile, Files: []cell.ScannedFile{{Name: "in/setup.exe", SHA256: "d"}, {Name: "b", SHA256: "e"}}}}, strings.NewReader("w"), 1<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nameless, err := mem.Hold(ctx, store.Quarantined{ID: "nameless", App: "notes", ScanFind: cell.ScanFind{Kind: cell.ScanFile, Files: []cell.ScannedFile{{SHA256: "f"}}}}, strings.NewReader("v"), 1<<20)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,6 +127,7 @@ func TestFinalDeeds(t *testing.T) {
 		{op: "removeUser", path: "name=nobody", want: "Remove nobody. They get in nowhere from now on. After 20 days their account is deleted for good; until then you can bring them back."},
 		{op: "deleteGroup", path: "name=sales", want: "Remove the department Sales. Its 2 people stay in the company. CRM opens only to admins afterwards. Lea Winter loses Wiki. A new one of this name starts empty."},
 		{op: "removeMyPhone", path: "id=phone-0", want: "Take the phone “Phone 0” out of your sign-in. Its codes no longer let you in."},
+		{op: "removeMyPhone", path: "id=phone-9", want: "Take a phone out of your sign-in. Its codes no longer let you in."},
 		{op: "eraseDevice", path: "id=1", body: `{"name":"LAPTOP-7"}`, want: "Erase the computer LAPTOP-7. Everything on it goes for good as soon as it is online, its person's own files too. Nothing brings them back."},
 		{op: "removeMyAssistant", want: "Delete your assistant Hermes Agent. What it learned, its schedules and every mail in it go for good."},
 
@@ -116,14 +135,21 @@ func TestFinalDeeds(t *testing.T) {
 		{op: "shareMailbox", path: "name=lea", want: "Turn the mailbox of Lea Winter into a shared one. Its mail stays and new mail keeps arriving. Lea Winter can no longer open it, and nobody reads it until you add people."},
 		{op: "removeSharedMailbox", path: "name=info", want: "Delete the shared mailbox info with all its mail. Everyone who reads it loses it at once. Nothing brings it back, and mail to it bounces from then on."},
 		{op: "restoreMail", body: `{"copy":"backup-20261118T020000Z"}`, want: "Bring everyone's mailbox back to how it was on 2026-11-18 02:00 UTC. Mail that came or was sent since then is lost."},
+		{op: "restoreMail", body: `{"copy":"yesterday"}`, want: "Bring everyone's mailbox back to an earlier night. Mail that came or was sent since then is lost."},
 		{op: "switchOver", want: "Switch everyone over to this cell. From then on they work here, and mail to mueller.example arrives here. Each gets an invite in the mailbox they know."},
 
 		{op: "reconnectApp", path: "name=notes", body: `{"accepts":["x"],"reason":"A false alarm."}`, want: "Let Notes back onto the network. The malware check cut it off, and what it found is still in it. The reason that goes on record: “A false alarm”."},
+		{op: "reconnectApp", path: "name=notes", body: `{"accepts":[]}`, want: "Let Notes back onto the network. The malware check had cut it off."},
 		{op: "deleteFind", path: "id=" + mail.ID, want: "Delete the mail “Your invoice” that the malware check stopped. Nobody gets it back after that."},
 		{op: "deleteFind", path: "id=" + file.ID, want: "Delete the file “price list.xlsm” that the malware check locked away. Nobody gets it back after that."},
+		{op: "deleteFind", path: "id=" + bare.ID, want: "Delete a mail without a subject that the malware check stopped. Nobody gets it back after that."},
+		{op: "deleteFind", path: "id=" + loose.ID, want: "Delete the file “setup.exe” that the malware check locked away. Nobody gets it back after that."},
+		{op: "deleteFind", path: "id=" + nameless.ID, want: "Delete what the malware check locked away. Nobody gets it back after that."},
 		{op: "purgeNote", path: "id=1", want: "Delete the forgotten note of " + notes[0].CreatedAt.UTC().Format(cell.Stamp) + " for good. Nothing brings it back."},
-		{op: "deleteContextEntry", path: "id=2", want: "Delete “How we book trips” from the company's knowledge. It is gone for good, also for everyone it is shared with."},
-		{op: "deleteContextEntry", path: "id=3", want: "Delete an entry of the company's knowledge. It is gone for good, also for everyone it is shared with."},
+		{op: "purgeNote", path: "id=2", want: "Delete a forgotten note for good. Nothing brings it back."}, // Ben's own
+		{op: "purgeNote", path: "id=9", want: "Delete a forgotten note for good. Nothing brings it back."},
+		{op: "deleteContextEntry", path: "id=3", want: "Delete “How we book trips” from the company's knowledge. It is gone for good, also for everyone it is shared with."},
+		{op: "deleteContextEntry", path: "id=4", want: "Delete an entry of the company's knowledge. It is gone for good, also for everyone it is shared with."},
 
 		{op: "deleteTask", path: "name=mine", want: "Delete the conversation “How do I share a calendar?” from 2026-11-18 02:00 UTC for good. Every word, file and step in it goes, and nothing brings them back. What came of it stays as it is."},
 		{op: "deleteTask", path: "name=bens", want: "Delete the conversation of Ben “Why does the printer on the second floor not take my file, and who can help me…” from 2026-11-18 02:00 UTC for good. Every word, file and step in it goes, and nothing brings them back. What came of it stays as it is."},
@@ -134,13 +160,17 @@ func TestFinalDeeds(t *testing.T) {
 		{op: "removeLeftover", path: "name=notes", want: "Delete the data that notes left behind when it was removed. It is gone from the cell for good. Its backup of 2026-11-18 02:00 UTC stays."},
 		{op: "removeLeftover", path: "name=board", want: "Delete the data that board left behind when it was removed. No backup holds it, so nothing brings it back."},
 		{op: "releaseBackup", path: "name=notes-7", want: "No longer keep the backup of Notes from 2026-11-18 02:00 UTC. It is deleted for good once it is older than 30 days."},
+		{op: "releaseBackup", path: "name=notes-8", want: "No longer keep a backup. It is deleted for good once it is older than 30 days."}, // not done yet
 		{op: "removeBackupPlace", path: "name=nas", want: "Stop copying the backups to Office NAS. The copies that are there stay. No new ones come."},
+		{op: "removeBackupPlace", path: "name=attic", want: "Stop copying the backups to 10.0.0.5. The copies that are there stay. No new ones come."},
 		{op: "setBackupSettings", body: `{"retentionDays":14,"keepCopies":3}`, want: "Keep backups for 14 days, and always the last 3 of each app. Until now it was 30 days, and always the last 3 of each app. What is older than that is deleted for good."},
 		{op: "setBackupSettings", body: `{"retentionDays":60,"keepCopies":3}`, want: "Keep backups for 60 days, and always the last 3 of each app. Until now it was 30 days, and always the last 3 of each app."},
 		{op: "endCell", body: `{"stays":"data"}`, want: "Stop the whole cell, for everyone. Every app, the sign-in and the mail stop. Nothing is lost: the data stays on the server. One command on the server brings everything back, months later too. Keep the server: the data goes with it."},
 		{op: "endCell", body: `{"stays":"nothing"}`, want: "Delete the whole cell and everything in it, for good. Lost for good: every app with its files, all accounts, all mail, and every backup and export. Nobody can bring any of this back, and neither can we."},
 		{op: "endCell", body: `{"stays":"backups"}`, want: "Delete the whole cell from its servers. Lost for good: all data on the servers, and what people did since the last backup. The backups stay. The emergency sheet brings the cell back from the backups, on any server. Without the sheet nobody can open them."},
 		{op: "deleteExport", path: "folder=cell.test-2026-11-18-020000", want: "Delete the export of 2026-11-18 02:00 UTC. It is gone from the backup storage for good."},
+		{op: "deleteExport", path: "folder=old", want: "Delete an export. It is gone from the backup storage for good."},
+		{op: "deleteExport", path: "folder=cell.test-2026-11-18-02-00-00", want: "Delete an export. It is gone from the backup storage for good."},
 	}
 	ops, err := callables()
 	if err != nil {
@@ -179,6 +209,23 @@ func TestFinalDeeds(t *testing.T) {
 	}
 	if len(left) > 0 {
 		t.Errorf("no words for the yes to %v: write them in finalDeed, and a line here", slices.Sorted(maps.Keys(left)))
+	}
+
+	// Nobody brings mail along: none arrives here.
+	switched, _ = json.Marshal(switchRun{ID: "2", Domain: "mueller.example", People: []switchPerson{{Take: true, NoMail: true}}})
+	if err := h.server.shared().PutState(ctx, switchState, switched); err != nil {
+		t.Fatal(err)
+	}
+	if d := h.server.finalDeed(ctx, admin, planOperation{Operation: "switchOver"}); strings.Contains(d.Means, "mueller.example") {
+		t.Errorf("a switch without mail: %q", d.Means)
+	}
+
+	// Whoever may not read what was found or forgotten does not learn it from the question either.
+	for id, op := range map[string]string{file.ID: "deleteFind", "1": "purgeNote"} {
+		d := h.server.finalDeed(ctx, &Caller{Username: "ben", ID: "uid-ben", Role: RoleViewer}, planOperation{Operation: op, Path: map[string]string{"id": id}})
+		if strings.Contains(d.Says, "price list") || strings.Contains(d.Says, "UTC") {
+			t.Errorf("%s tells somebody who may not read it: %q", op, d.Says)
+		}
 	}
 
 	// Their own assistant hears the same words before it may do it.
