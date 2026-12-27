@@ -665,6 +665,10 @@ func (s *Server) undoChange(w http.ResponseWriter, r *http.Request, c *Caller) e
 			spec.Replace = &apiextensionsv1.JSON{Raw: prev}
 		}
 	}
+	// Back can mean open again: held to what it does, like any change (E-1142).
+	if err := s.recentFor(r.Context(), c, spec); err != nil {
+		return err
+	}
 	spec.Reason = "Undo of " + cr.Name
 	spec.Requester = cellv1.Requester{Kind: "Human", Name: c.Username, ID: c.ID}
 	spec.Approval = cellv1.Approval{Required: true}

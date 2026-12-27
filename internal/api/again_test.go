@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -146,6 +147,48 @@ func TestDelicateStepsAskWhoItIs(t *testing.T) {
 	h.signedIn(300 * 24 * time.Hour)
 	if code, body := h.do("POST", "/v0/operations/createUser", "assistant", map[string]any{"body": map[string]any{"username": "kim", "name": "Kim"}}); code != http.StatusCreated {
 		t.Errorf("an assistant: %d %v", code, body)
+	}
+}
+
+// Undoing a change does what the old state did: one that opens the app again
+// asks who sits there, one that closes it goes on (E-1142).
+func TestAnUndoAsksWhoItIs(t *testing.T) {
+	for _, c := range []struct {
+		name        string
+		before, now []string
+		asks        bool
+	}{
+		{"opens the app again", []string{"staff", "marketing"}, []string{"staff"}, true},
+		{"closes it again", []string{"staff"}, []string{"staff", "marketing"}, false},
+	} {
+		app := installed("notes", "oidc")
+		app.Generation, app.UID, app.Spec.Access.Groups = 3, "notes-1", c.now
+		before := installed("notes", "oidc").Spec
+		before.Access.Groups = c.before
+		prev, err := json.Marshal(before)
+		if err != nil {
+			t.Fatal(err)
+		}
+		h := newHarness(t, app, &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "done"},
+			Spec:   cellv1.ChangeRequestSpec{App: "notes", Action: "update"},
+			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, PreviousSpec: &apiextensionsv1.JSON{Raw: prev}, AppliedGeneration: 3, AppUID: "notes-1"}})
+		h.haveGroups("staff", "marketing")
+		h.signedIn(13 * time.Hour)
+		code, body := h.do("POST", "/v0/changes/done/undo", "admin", nil)
+		if wantsSignIn(code, body) != c.asks || !c.asks && code != http.StatusAccepted {
+			t.Errorf("an undo that %s: %d %v", c.name, code, body)
+		}
+		if !c.asks {
+			continue
+		}
+		var all cellv1.ChangeRequestList
+		if err := h.kube.List(t.Context(), &all); err != nil || len(all.Items) != 1 {
+			t.Errorf("something came of it: %d changes, %v", len(all.Items), err)
+		}
+		h.signedIn(time.Hour)
+		if code, body := h.do("POST", "/v0/changes/done/undo", "admin", nil); code != http.StatusAccepted {
+			t.Errorf("after a sign-in: %d %v", code, body)
+		}
 	}
 }
 
