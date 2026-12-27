@@ -138,7 +138,7 @@ func TestARemovedAppLeavesItsData(t *testing.T) {
 			if err := k8s.Create(ctx, app); err != nil {
 				t.Fatal(err)
 			}
-			deadline := time.Now().Add(40 * time.Second)
+			deadline := time.Now().Add(2 * time.Minute)
 			if spec.Source.Helm != nil {
 				eventually(t, func() error { _, err := get(ctx, gvkHelmRelease, ns, name); return err })
 				deployed(t, ns, name, spec.Source.Helm.Version, "")

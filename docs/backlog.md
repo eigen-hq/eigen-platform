@@ -56,6 +56,8 @@ The console is built anew from the user's design (2026-12-13, the artifact "Eige
 | Feature | Status | Depends on |
 |---|---|---|
 | What the console could show once the platform has it (E-583, E-605): what a catalog app would replace, "instead of Slack" (a field per catalog entry, written per app) | open | |
+| The ask box offers what the person asking may do: "Take back the last change" and "No updates tonight, please" stand there for somebody who may only read, too, and the agent then has to say no (seen while telling story D6) | open | |
+| The copy a restore test puts up is no app of the company: while it runs, "Eigen Office (restore test)" stands under In and out and in Storage with "4 people" (seen while telling story D6) | open | |
 
 ### Building blocks (E-230)
 

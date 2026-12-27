@@ -1164,8 +1164,9 @@ func TestLiveStaying(t *testing.T) {
 		t.Error("asked again after two seconds, where an hour is fine")
 	}
 	once, asked := opens(close(), false, url.Values{"max_age": {"1"}})
-	if !asked || signedIn(once.Access) <= signedIn(first.Access) || claimsOf(t, once.Access)["sid"] != claimsOf(t, first.Access)["sid"] || once.Lasts != first.Lasts {
-		t.Errorf("asked once more %v: %v, %v", asked, claimsOf(t, first.Access), claimsOf(t, once.Access))
+	// Keycloak counts the seconds a token lasts as it answers: a slow answer has one less.
+	if less := first.Lasts - once.Lasts; !asked || signedIn(once.Access) <= signedIn(first.Access) || claimsOf(t, once.Access)["sid"] != claimsOf(t, first.Access)["sid"] || max(less, -less) > 5 {
+		t.Errorf("asked once more %v: %v for %d s, %v for %d s", asked, claimsOf(t, first.Access), first.Lasts, claimsOf(t, once.Access), once.Lasts)
 	}
 	// Another program of the same browser hears of it with its next token.
 	if later, asked := opens(close(), false, nil); asked || signedIn(later.Access) != signedIn(once.Access) {

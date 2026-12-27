@@ -85,7 +85,14 @@ func completeJob(t *testing.T, ns, prefix, message string) *batchv1.Job {
 func completeDatabaseBackup(t *testing.T, ns, name, id string) {
 	t.Helper()
 	var pg *unstructured.Unstructured
-	eventually(t, func() (err error) { pg, err = get(context.Background(), gvkCNPGBackup, ns, name); return err })
+	eventually(t, func() (err error) {
+		if pg, err = get(context.Background(), gvkCNPGBackup, ns, name); err != nil {
+			return err
+		}
+		// That of an earlier run under this name is on its way out.
+		was, _, _ := unstructured.NestedString(pg.Object, "status", "phase")
+		return holds(was != "completed", "the database's backup %s is an earlier one", name)
+	})
 	_ = unstructured.SetNestedField(pg.Object, "completed", "status", "phase")
 	_ = unstructured.SetNestedField(pg.Object, id, "status", "backupId")
 	_ = unstructured.SetNestedField(pg.Object, pg.GetAnnotations()[annotationCluster], "status", "pluginMetadata", "clusterUID")
@@ -148,15 +155,25 @@ func healthStarted(t *testing.T, name string) {
 func changePhase(t *testing.T, name string, want cellv1.RunPhase) *cellv1.ChangeRequest {
 	t.Helper()
 	var cr cellv1.ChangeRequest
-	eventually(t, func() error {
-		if err := k8s.Get(context.Background(), client.ObjectKey{Name: name}, &cr); err != nil {
+	eventually(t, changeIs(&cr, name, want))
+	return &cr
+}
+
+func changeIs(cr *cellv1.ChangeRequest, name string, want cellv1.RunPhase) func() error {
+	return func() error {
+		if err := k8s.Get(context.Background(), client.ObjectKey{Name: name}, cr); err != nil {
 			return err
 		}
-		if cr.Status.Phase != want {
-			return fmt.Errorf("change %s is %s (%s), want %s", name, cr.Status.Phase, cr.Status.Message, want)
-		}
-		return nil
-	})
+		return holds(cr.Status.Phase == want, "change %s is %s (%s), want %s", name, cr.Status.Phase, cr.Status.Message, want)
+	}
+}
+
+// changeRollsOut is changePhase of a change to app that ends once what it
+// changed runs.
+func changeRollsOut(t *testing.T, app, name string, want cellv1.RunPhase) *cellv1.ChangeRequest {
+	t.Helper()
+	var cr cellv1.ChangeRequest
+	rollsOut(t, app, changeIs(&cr, name, want))
 	return &cr
 }
 
@@ -314,9 +331,7 @@ func TestChangeRequests(t *testing.T) {
 		}
 		return nil
 	})
-	time.Sleep(passes)
-	kubelet(t, "app-ledger", "ledger")
-	ok := changePhase(t, "update-ok", cellv1.RunSucceeded)
+	ok := changeRollsOut(t, "ledger", "update-ok", cellv1.RunSucceeded)
 	if ok.Status.PreviousSpec == nil || !strings.Contains(string(ok.Status.PreviousSpec.Raw), `"version":"1.0"`) {
 		t.Errorf("previous spec not recorded: %v", ok.Status.PreviousSpec)
 	}
@@ -394,9 +409,7 @@ func TestChangeRequests(t *testing.T) {
 		}
 		return nil
 	})
-	time.Sleep(passes)
-	kubelet(t, "app-ledger", "ledger")
-	bad := changePhase(t, "update-bad", cellv1.RunRolledBack)
+	bad := changeRollsOut(t, "ledger", "update-bad", cellv1.RunRolledBack)
 	if !strings.Contains(bad.Status.Message, "back on 1.1") {
 		t.Errorf("change log message %q", bad.Status.Message)
 	}
@@ -730,9 +743,7 @@ func TestChangeResumesAfterInterruption(t *testing.T) {
 		}
 		return nil
 	})
-	time.Sleep(passes)
-	kubelet(t, "app-journal", "journal")
-	if done := changePhase(t, "journal-resume", cellv1.RunSucceeded); done.Status.Message == "nothing to change" {
+	if done := changeRollsOut(t, "journal", "journal-resume", cellv1.RunSucceeded); done.Status.Message == "nothing to change" {
 		t.Error("resumed change skipped its health check")
 	}
 }
@@ -849,9 +860,7 @@ func TestRollbackNotBlockedByQueuedRestore(t *testing.T) {
 	})
 	setReady(t, recovered)
 	restorePhase(t, rollback, cellv1.RunCompleted)
-	time.Sleep(passes)
-	kubelet(t, "app-atlas", "atlas")
-	changePhase(t, name, cellv1.RunRolledBack)
+	changeRollsOut(t, "atlas", name, cellv1.RunRolledBack)
 	// Now the manual restore gets the app. It was asked for before the
 	// rollback but fails after it, while replacing data: the app stays
 	// stopped although the (later created) rollback succeeded.
@@ -1290,9 +1299,10 @@ func TestDeletingChangeDuringRollbackWaits(t *testing.T) {
 	completeJob(t, "app-spool", jobName("restore", "spool-bad-rollback"), "[]")
 	recovered(t, "app-spool", "spool-bad-rollback")
 	restorePhase(t, "spool-bad-rollback", cellv1.RunCompleted)
-	time.Sleep(passes)
-	kubelet(t, "app-spool", "spool")
-	gone(t, &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "spool-bad"}})
+	rollsOut(t, "spool", func() error {
+		err := k8s.Get(ctx, client.ObjectKey{Name: "spool-bad"}, &cellv1.ChangeRequest{})
+		return holds(apierrors.IsNotFound(err), "the change is still there: %v", err)
+	})
 	eventually(t, func() error {
 		_ = k8s.Get(ctx, client.ObjectKey{Name: "spool"}, &a)
 		if h := a.Annotations[lockKey]; h != "" {
@@ -1325,9 +1335,8 @@ func TestReusedRunNames(t *testing.T) {
 	}
 	gone(t, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "relic-again"}})
 	runRestore() // fails if the second run took the first run's database as its own
-	time.Sleep(passes)
-	kubelet(t, "app-relic", "relic") // restarted by the restores
-	eventually(t, func() error {
+	// The restores started it anew.
+	rollsOut(t, "relic", func() error {
 		var a cellv1.App
 		_ = k8s.Get(ctx, client.ObjectKey{Name: "relic"}, &a)
 		if !apimeta.IsStatusConditionTrue(a.Status.Conditions, "Ready") {

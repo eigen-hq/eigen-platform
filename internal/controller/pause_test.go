@@ -146,9 +146,7 @@ func TestPausedApp(t *testing.T) {
 		}
 		return nil
 	})
-	time.Sleep(passes)
-	kubelet(t, ns, "survey")
-	started := changePhase(t, "survey-start", cellv1.RunSucceeded)
+	started := changeRollsOut(t, "survey", "survey-start", cellv1.RunSucceeded)
 	if started.Status.Backup != "none" {
 		t.Errorf("the start of a paused app backed it up: %s", started.Status.Backup)
 	}

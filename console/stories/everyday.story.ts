@@ -15,11 +15,10 @@ story("A8", async ({ must, as }) => {
   });
 });
 
-story("B1", async ({ must, as, skip, undo }) => {
+story("B1", async ({ must, as, undo }) => {
   const page = await as(lea);
   await page.goto(start("/"));
   await page.locator(`a[href="${app("office")}"]`).waitFor();
-  skip(await page.locator(`a[href="${app("sign")}"]`).isVisible(), "the app is in this cell already: a new world tells it again");
   undo(async () => {
     const { items } = (await (await api(page, "GET", "/v0/me/requests")).json()) as { items: { id: string }[] };
     for (const { id } of items) await api(page, "POST", `/v0/me/requests/${id}/withdraw`);
@@ -37,6 +36,7 @@ story("B1", async ({ must, as, skip, undo }) => {
   await page.getByRole("option", { name: /Fragen$/ }).click();
   await expect(page.getByText(said).first()).toBeVisible();
   const hers = await as(anna);
+  undo(() => removeApp(hers, "documenso"));
   await must("Anna finds one question, and one yes installs the app and lets Lea in.", async () => {
     await hers.goto("/");
     await expect(hers.getByText(`Asked by ${lea.name}`)).toHaveCount(1);
@@ -614,6 +614,8 @@ story("B17", async ({ must, as, undo }) => {
   const works = hers.getByText(`Signed in as ${lea.name}`);
   const install = async () => {
     await page.goto("/catalog");
+    // Not here yet, so nothing says that it runs.
+    await expect(main.getByTitle("Documenso", { exact: true })).toBeVisible();
     await main.getByRole("button", { name: /^Signatures: Documenso/ }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Install", exact: true }).click();
     await sees(works);

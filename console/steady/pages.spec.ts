@@ -145,7 +145,8 @@ test("The page of an app reads on while it is open", async ({ page }) => {
 
 test("The last click decides which page is there", async ({ page }) => {
   await page.goto("/apps");
-  const title = page.getByRole("heading", { level: 1 });
+  // What the page says once it has read, not while it still looks.
+  const title = page.locator("main h1:not([data-waiting] *)");
   const apps = await title.first().textContent();
   // The code of the other page is still on its way when the person changes their mind.
   await page.route("**/Backups*", async (r) => {
