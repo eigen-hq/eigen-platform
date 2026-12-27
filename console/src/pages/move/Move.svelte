@@ -170,7 +170,7 @@
           {@render trouble("app", `installing ${m.suggest.title}`)}
         </Section>
       {/if}
-      {#if doing.said.app}<div class="wide1"><Notice>{doing.said.app}</Notice></div>{/if}
+      {#if doing.said.app && (!m.app || m.waitsFor)}<div class="wide1"><Notice>{doing.said.app}</Notice></div>{/if}
 
       {#if m.stage === "copy" && first.length && m.here && !missing}
         <Section icon="globe" title={m.domain ?? "Your domain"} statement="One entry at your domain, then you can switch" caption="It shows that {m.domain} is yours, so your mail is trusted from the first day, and it changes nothing else. It goes where your company pays for {m.domain}." wide><Entries {m} entries={first} later /></Section>
