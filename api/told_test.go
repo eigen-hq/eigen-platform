@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -52,6 +53,37 @@ func TestToldInShort(t *testing.T) {
 	}
 	if got := Told("GET", "/v0/apps?for=trello", []byte(`[]`), 1<<20, nil); !strings.Contains(got, "nothing found with for=trello") {
 		t.Errorf("nothing found: %s", got)
+	}
+}
+
+// A long inbox names everything that waits, and a short one comes whole
+// (E-1497): with its middle cut out, the agent said that nothing was to be
+// removed while one removal waited (F87).
+func TestToldLongInbox(t *testing.T) {
+	inbox := func(n int) []byte {
+		var items []map[string]any
+		for i := range n {
+			title := "Update app " + strconv.Itoa(i)
+			if i == n/2 {
+				title = "Remove Old wiki and delete its data"
+			}
+			items = append(items, map[string]any{"id": "change:" + strconv.Itoa(i), "kind": "change", "title": title, "why": strings.Repeat("because ", 60),
+				"by": map[string]any{"kind": "agent", "name": "ops"}, "at": "2026-12-27T09:00:00Z", "actions": []any{map[string]any{"answer": "yes", "label": "Approve", "operation": "approveChange"}}})
+		}
+		raw, err := json.Marshal(map[string]any{"count": n, "items": items, "later": []any{}, "unreached": []any{}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
+	for _, path := range []string{"/v0/inbox", "/v0/operations/listInbox"} {
+		got := Told("GET", path, inbox(90), 30000, nil)
+		if strings.Count(got, `"title"`) != 90 || !strings.Contains(got, "Remove Old wiki") || strings.Contains(got, "bytes left out") || !strings.HasPrefix(got, "[too long, so every entry is here in short: listInbox has all of one]\n[90 in items]") {
+			t.Errorf("%s, a long one: %s", path, got)
+		}
+		if got := Told("GET", path, inbox(3), 30000, nil); strings.Count(got, "approveChange") != 3 || strings.Contains(got, "in short") {
+			t.Errorf("%s, a short one: %s", path, got)
+		}
 	}
 }
 

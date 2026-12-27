@@ -138,6 +138,14 @@ func TestInbox(t *testing.T) {
 		t.Errorf("assistant's inbox: %v %v", n, items)
 	}
 
+	// One item in full (E-1497).
+	if code, body := h.do("GET", "/v0/inbox?item=todo:setup:1", "assistant", nil); code != 200 || field(body, "count") != 1.0 || field(field(body, "items").([]any)[0], "id") != "todo:setup:1" {
+		t.Errorf("one item: %d %v", code, body)
+	}
+	if code, _ := h.do("GET", "/v0/inbox?item=change:crm-done", "admin", nil); code != 404 {
+		t.Errorf("an item that does not wait: %d", code)
+	}
+
 	// Later: out of the count until its time, then back.
 	snooze := func(token string, body map[string]any) (int, any) {
 		t.Helper()

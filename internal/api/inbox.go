@@ -122,9 +122,21 @@ func (s *Server) listInbox(w http.ResponseWriter, r *http.Request, c *Caller) er
 	if err != nil {
 		return err
 	}
+	if item := r.URL.Query().Get("item"); item != "" {
+		other := func(it inboxItem) bool { return it.ID != item }
+		v.Items, v.Later = slices.DeleteFunc(v.Items, other), slices.DeleteFunc(v.Later, other)
+		if len(v.Items)+len(v.Later) == 0 {
+			return notWaiting(item)
+		}
+		v.Count = len(v.Items)
+	}
 	s.sees(r.Context(), c, v)
 	writeJSON(w, http.StatusOK, v)
 	return nil
+}
+
+func notWaiting(item string) error {
+	return errorf(http.StatusNotFound, "This does not wait for you any more | Someone took care of it, or it settled itself. | Load the page again. | raw: %q; listInbox names what waits", item)
 }
 
 // inbox is what waits for c: a person's own, an agent's that of the person
@@ -816,7 +828,7 @@ func (s *Server) snoozeInbox(w http.ResponseWriter, r *http.Request, c *Caller) 
 		return err
 	}
 	if !slices.ContainsFunc(append(v.Items, v.Later...), func(it inboxItem) bool { return it.ID == req.Item }) {
-		return errorf(http.StatusNotFound, "This does not wait for you any more | Someone took care of it, or it settled itself. | Load the page again. | raw: %q; listInbox names what waits", req.Item)
+		return notWaiting(req.Item)
 	}
 	cm, err := s.systemConfig(ctx, inboxLater)
 	if err != nil {
