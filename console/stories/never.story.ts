@@ -6,7 +6,7 @@ import { filled, names, reads, told } from "./everything.ts";
 import { code, english, lines, strings } from "./lines.ts";
 import { opens } from "../src/shell/nav.ts";
 import { everyKind, opener, pages } from "./pages.ts";
-import { addApp, anna, api, ask, consoleURL, expect, has, jonas, lea, mailsTo, mira, modelSays, newcomer, nina, olga, paul, phaseOf, removeApp, start, within } from "./people.ts";
+import { addApp, anna, api, app, ask, consoleURL, expect, has, jonas, lea, lever, mailsTo, mira, modelSays, newcomer, nina, olga, paul, phaseOf, removeApp, start, withdraw, within } from "./people.ts";
 import { story } from "./story.ts";
 
 story("D1", async ({ must, as, browser, undo }) => {
@@ -203,6 +203,57 @@ story("D4", async ({ must, as }) => {
     const own = [start("/")];
     await Promise.all([look(await as(anna, "phone"), () => todo.shift()), look(await as(jonas, "phone"), () => todo.shift()), look(await as(lea, "phone"), () => own.shift())]);
     expect(wrong).toEqual([]);
+  });
+});
+
+story("D5", async ({ must, as, undo }) => {
+  const [hers, his, leas] = [await as(anna), await as(jonas), await as(lea)];
+  // No other story has these two, so whatever is said about them is about now:
+  // one comes as fast as it can, the other goes on starting until it is let go.
+  const [quick, slow] = [{ name: "listmonk", at: app("newsletter") }, { name: "kaneo", at: app("projects") }];
+  undo(() => withdraw(leas));
+  for (const { name } of [quick, slow]) undo(() => removeApp(hers, name));
+  undo(() => lever("heal", `app-${slow.name}`));
+  // The moment the cell says it is there, Lea opens it: it lets her in, with a certificate of its own and not the ingress's stand-in.
+  const { issuer } = (await (await leas.goto(start("/")))!.securityDetails())!;
+  const opens = async ({ name, at }: typeof slow) => {
+    await expect.poll(() => phaseOf(hers, name), { timeout: 60_000, intervals: [50] }).toBe("Ready");
+    const came = await leas.goto(at);
+    expect([came!.status(), (await came!.securityDetails())?.issuer]).toEqual([200, issuer]);
+    await expect(leas.getByText(`Signed in as ${lea.name}`)).toBeVisible();
+  };
+
+  const names = /Kaneo|Projects|Projekte/, had = (await mailsTo(lea)).length;
+  const letters = async () => (await mailsTo(lea)).slice(had).map((m) => m.subject).filter((s) => names.test(s));
+
+  await must("Nothing says it is done before it is.", async () => {
+    await lever("hold", `app-${slow.name}`);
+    await ask(hers, "POST", "/v0/apps", { catalog: quick.name });
+    // Lea asked for it, and Anna said yes.
+    const { id } = await ask<{ id: string }>(leas, "POST", "/v0/me/requests", { kind: "app", catalog: slow.name, what: "Wer macht was bis wann" });
+    const { revision } = await ask<{ revision: string }>(hers, "GET", `/v0/requests/${id}`);
+    await ask(hers, "POST", `/v0/requests/${id}/decision`, { outcome: "yes", revision });
+    await opens(quick);
+
+    expect(await phaseOf(hers, slow.name)).toBe("Installing");
+    const early: string[] = [], own = `/apps/${slow.name}`;
+    const done = /· Running\b|\bis running\b|\bruns now\b|\bis (here|there|ready|up to date)\b|\bapplied\b|\bOpen\b|\b(läuft|fertig|bereit|ist da)\b/;
+    const look = async (page: Page, next: () => string | undefined) => {
+      const visit = opener(page);
+      for (let path = next(); path; path = next()) {
+        await visit(path);
+        for (const line of await lines(page)) if ((path === own || names.test(line)) && done.test(line)) early.push(`${path}: ${line}`);
+        if (await page.locator(`a[href^="${slow.at}"]`).count()) early.push(`${path} leads to its address`);
+      }
+    };
+    const all = [own, ...pages], theirs = [start("/"), start("/apps")];
+    await Promise.all([look(hers, () => all.shift()), look(his, () => all.shift()), look(leas, () => theirs.shift())]);
+    for (const subject of await letters()) if (done.test(subject)) early.push(`a mail: ${subject}`);
+    expect(early).toEqual([]);
+
+    await lever("heal", `app-${slow.name}`);
+    await opens(slow);
+    await expect.poll(async () => (await letters()).at(-1), { timeout: 60_000 }).toBe("Projekte (Kaneo) ist für dich bereit");
   });
 });
 

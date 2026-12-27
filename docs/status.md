@@ -644,6 +644,7 @@ Status 2026-12-19: Svelte console served by `cell-api` (E-39), PKCE login (E-40,
 | Roles from groups (E-46), viewers read only (E-63) | `internal/api` `TestRoleOf`, `TestAuthentication`, `TestViewerRoutes`, `TestViewerRedaction`, `TestEventStream`; story D6 | after each merge |
 | Delivery | `make test` `TestConsole`, `TestLogin`; envtest | passed |
 | Console without a cell (E-110) | `make console-mock`; `npm run check`; Playwright screenshots | passed (2026-11-29) |
+| Nothing calls an app ready before a person gets in, and mails call it what its reader calls it (E-1456) | story D5; `make test-pkg PKG=./internal/api RUN=TestRequestMails` | after each merge |
 | Restart on the app page (E-73) | `npm run check`; story B17 | after each merge |
 | Viewers see no actions (E-72) | `npm run check`; story D6 | after each merge |
 | Machines | `make console-test RUN="join"`; `go test ./internal/api` `TestMarkUnmeasured` | passed (2026-11-27); test cell (2026-11-27, v0.3.1-42): both machines measured |

@@ -278,6 +278,20 @@ export const removeApp = async (page: Page, name: string, { stays = false } = {}
   if (here) await through(page, await ask(page, "DELETE", `/v0/apps/${name}?deleteData=${!stays}`));
 };
 
+/** Takes back what a person asked for, so that it waits for nobody. Had it its yes, and the app went before it came, the cell brings it back to the admins first. */
+export const withdraw = (page: Page) =>
+  expect
+    .poll(
+      async () => {
+        const { items } = await ask<{ items: { id: string; state: string }[] }>(page, "GET", "/v0/me/requests");
+        const open = items.filter((i) => !["ready", "declined", "withdrawn"].includes(i.state));
+        for (const { id } of open) await api(page, "POST", `/v0/me/requests/${id}/withdraw`);
+        return open.length;
+      },
+      { timeout: 60_000 },
+    )
+    .toBe(0);
+
 /** Does one thing in a product of ours as this person, the way its page does when they press a button. */
 export async function within<T = Record<string, unknown>>(page: Page, name: string, operation: string, input: unknown = {}): Promise<T> {
   const beside = await page.context().newPage();
