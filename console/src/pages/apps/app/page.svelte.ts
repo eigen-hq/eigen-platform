@@ -493,6 +493,8 @@ export class AppPage {
   /* How it stands. */
   paused = $derived(this.app?.phase === "Paused");
   pauseAsked = $derived(this.#asked((p) => "paused" in p));
+  /** What was asked is that it starts again, not that it pauses. */
+  startAsked = $derived(this.#asked((p) => "paused" in p && !p.paused));
   // Only a company app that runs something pauses (E-569).
   pausable = $derived(!!this.app && !this.app.owner && !this.app.copyOf && !this.block && !this.app.cutOff && this.app.phase !== "Removing");
   working = $derived(workOn(ask.atWork(this.tasks), this.name));

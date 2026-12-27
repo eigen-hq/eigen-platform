@@ -216,6 +216,30 @@ func ofCompany(g string) bool { return !strings.HasPrefix(g, "cell-") }
 
 func titleOf(a *cellv1.App) string { return cmp.Or(a.Spec.Title, a.Name) }
 
+// toldApart is what a is called where c decides about it: its title, and its
+// name beside it when another app of apps has the same one, as a copy to try
+// things on has (E-1496). That is an app c can know of: nobody learns from it
+// what somebody else calls what they made for themselves.
+func toldApart(c *Caller, a *cellv1.App, apps []cellv1.App) string {
+	title, role := titleOf(a), roleAs(c)
+	if slices.ContainsFunc(apps, func(o cellv1.App) bool {
+		knows := role == RoleAdmin || role == RoleAgent || o.Spec.Owner == "" && rank[role] >= rank[RoleViewer] || o.Spec.Owner != "" && o.Spec.Owner == c.Username
+		return knows && o.Name != a.Name && strings.EqualFold(titleOf(&o), title)
+	}) {
+		return strings.Join([]string{title, "(" + a.Name + ")"}, " ") // a name, no sentence with a German one
+	}
+	return title
+}
+
+// toldApart is toldApart among all apps of the cell.
+func (s *Server) toldApart(ctx context.Context, c *Caller, a *cellv1.App) (string, error) {
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return "", err
+	}
+	return toldApart(c, a, apps.Items), nil
+}
+
 // calledTo is how the platform calls a when it turns username away: what
 // somebody else made for themselves only by the name they asked with, as its
 // title is none of their business.
@@ -224,6 +248,19 @@ func calledTo(username string, a *cellv1.App) string {
 		return a.Name
 	}
 	return titleOf(a)
+}
+
+// calledApart is calledTo for what c decides about: no other app here is called
+// the same.
+func (s *Server) calledApart(ctx context.Context, c *Caller, a *cellv1.App) string {
+	if title := calledTo(c.Username, a); title == a.Name {
+		return title
+	}
+	title, err := s.toldApart(ctx, c, a)
+	if err != nil {
+		return a.Name // which nothing else has
+	}
+	return title
 }
 
 // audiencesOf are those c may ask for: themselves, groups they are in, all.

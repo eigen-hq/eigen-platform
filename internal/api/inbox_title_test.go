@@ -23,12 +23,12 @@ func TestChangeTitle(t *testing.T) {
 		`{"version":"2","digests":{"2":"sha256:x"},"access":{"groups":["all"]}}`: "Change the settings of files",
 	} {
 		cr := &cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "files", Action: "update", Patch: &apiextv1.JSON{Raw: []byte(patch)}}}
-		if got := changeTitle(cr, nil); got != want {
+		if got := changeTitle(cr, ""); got != want {
 			t.Errorf("%s: %q, want %q", patch, got, want)
 		}
 	}
 	asks := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Labels: map[string]string{cell.LabelNewRights: "true"}}, Spec: cellv1.ChangeRequestSpec{App: "hr", Action: "update"}}
-	if got := changeTitle(asks, nil); got != "Let hr do more since its update" {
+	if got := changeTitle(asks, ""); got != "Let hr do more since its update" {
 		t.Errorf("a question of its own: %q", got)
 	}
 }

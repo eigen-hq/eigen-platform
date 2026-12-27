@@ -1285,6 +1285,94 @@ func TestLiveStaying(t *testing.T) {
 	}
 }
 
+// Somebody who signs in with name and password past the browser, as cellctl
+// does, has a token that never says when (E-1495): the session tells it, and
+// goes on telling the same after the token was renewed.
+func TestLiveSignedInSince(t *testing.T) {
+	base := os.Getenv("KEYCLOAK_TEST_URL")
+	if base == "" {
+		t.Skip("KEYCLOAK_TEST_URL is not set")
+	}
+	ctx := context.Background()
+	c := &Client{BaseURL: base, ClientSecret: os.Getenv("KEYCLOAK_TEST_SECRET"), HTTP: http.DefaultClient}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := strings.ToLower(rand.Text()[:6])
+	slug, name := "since-"+s, "s-"+s
+	const password = "a long enough password"
+	t.Cleanup(func() { _, _ = c.Delete(ctx, slug), c.RemoveUser(ctx, name) })
+	policy, err := c.LoginPolicy(ctx)
+	must(err)
+	t.Cleanup(func() { _, _ = c.SetLoginPolicy(ctx, policy) })
+	_, err = c.SetLoginPolicy(ctx, LoginPolicy{PasswordMinLength: policy.PasswordMinLength})
+	must(err)
+	must(c.EnsureAPIClient(ctx, slug, slug, 0))
+	_, err = c.CreateUser(ctx, User{Username: name, Name: "Some One", Email: name + "@example.test"}, "")
+	must(err)
+	u, err := c.user(ctx, name)
+	must(err)
+	must(c.setPassword(ctx, u.ID, password, false))
+
+	ask := func(form url.Values) (access, refresh string) {
+		t.Helper()
+		form.Set("client_id", slug)
+		resp, err := http.PostForm(Issuer(base)+"/protocol/openid-connect/token", form)
+		must(err)
+		defer func() { _ = resp.Body.Close() }()
+		var k struct {
+			Access  string `json:"access_token"`
+			Refresh string `json:"refresh_token"`
+		}
+		raw, _ := io.ReadAll(resp.Body)
+		if _ = json.Unmarshal(raw, &k); k.Access == "" {
+			t.Fatalf("no token: %s", raw)
+		}
+		return k.Access, k.Refresh
+	}
+	since := func(token string) time.Time {
+		t.Helper()
+		is := claimsOf(t, token)
+		if is["auth_time"] != nil {
+			t.Errorf("the token says it itself now, so nobody has to look: %v", is)
+		}
+		sid, _ := is["sid"].(string)
+		at, err := c.SignedInSince(ctx, u.ID, slug, sid)
+		must(err)
+		return at
+	}
+	before := time.Now()
+	first, refresh := ask(url.Values{"grant_type": {"password"}, "username": {name}, "password": {password}, "scope": {"openid profile"}})
+	at := since(first)
+	if d := at.Sub(before); d < -5*time.Second || d > 30*time.Second {
+		t.Fatalf("signed in at %v, %v from now", at, d)
+	}
+	time.Sleep(2 * time.Second)
+	renewed, _ := ask(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refresh}})
+	if again := since(renewed); !again.Equal(at) || claimsOf(t, renewed)["iat"] == claimsOf(t, first)["iat"] {
+		t.Errorf("renewed, they signed in at %v, not at %v", again, at)
+	}
+	anew, _ := ask(url.Values{"grant_type": {"password"}, "username": {name}, "password": {password}, "scope": {"openid profile"}})
+	if !since(anew).After(at) {
+		t.Errorf("with the password once more it is %v still", since(anew))
+	}
+	// A script that stays signed in for good has its session beside the others.
+	first, refresh = ask(url.Values{"grant_type": {"password"}, "username": {name}, "password": {password}, "scope": {"openid offline_access"}})
+	if at = since(first); at.Before(before.Add(-5 * time.Second)) {
+		t.Fatalf("with offline access they signed in at %v", at)
+	}
+	time.Sleep(2 * time.Second)
+	if renewed, _ = ask(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refresh}}); !since(renewed).Equal(at) {
+		t.Errorf("renewed with offline access, they signed in at %v, not at %v", since(renewed), at)
+	}
+	if gone, err := c.SignedInSince(ctx, u.ID, slug, "no-such-session"); err != nil || !gone.IsZero() {
+		t.Errorf("a session nobody has began at %v, %v", gone, err)
+	}
+}
+
 // lasting is a browser's cookies: kept outlive its window, all do not.
 type lasting struct{ kept, all map[string]*http.Cookie }
 

@@ -63,3 +63,30 @@ func (c *Client) EndStays(ctx context.Context, username string, before time.Time
 	}
 	return ended, nil
 }
+
+// SignedInSince is when the open session sid of the account with that id began,
+// zero when it has no such one open. client is whose token names it: one that
+// asked for offline access has its session beside the others. A renewed token keeps its session,
+// so this tells of the password typed at its start.
+func (c *Client) SignedInSince(ctx context.Context, id, client, sid string) (time.Time, error) {
+	began := func(path string) (time.Time, error) {
+		var open []session
+		if err := c.do(ctx, http.MethodGet, "users/"+esc(id)+path, nil, &open); err != nil {
+			return time.Time{}, err
+		}
+		for _, s := range open {
+			if s.ID == sid {
+				return time.UnixMilli(s.Start), nil
+			}
+		}
+		return time.Time{}, nil
+	}
+	if at, err := began("/sessions"); err != nil || !at.IsZero() {
+		return at, err
+	}
+	of, err := c.clientID(ctx, client)
+	if err != nil || of == "" {
+		return time.Time{}, err
+	}
+	return began("/offline-sessions/" + esc(of))
+}

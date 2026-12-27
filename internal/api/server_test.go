@@ -2059,7 +2059,7 @@ func TestSignInAway(t *testing.T) {
 		if r.PostFormValue("token") == "slow" {
 			<-hangs
 		}
-		_ = json.NewEncoder(w).Encode(map[string]any{"active": !revoked, "typ": "Bearer", "sub": "u1", "preferred_username": "admin-user", "groups": []string{GroupAdmins}, "azp": "cell-console", "exp": exp.Unix(), "aud": "cell-platform"})
+		_ = json.NewEncoder(w).Encode(map[string]any{"active": !revoked, "typ": "Bearer", "sub": "u1", "preferred_username": "admin-user", "groups": []string{GroupAdmins}, "azp": "cell-console", "exp": exp.Unix(), "auth_time": exp.Add(-time.Hour).Unix(), "aud": "cell-platform"})
 	}))
 	defer identity.Close()
 	defer close(hangs)

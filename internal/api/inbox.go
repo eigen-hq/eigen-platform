@@ -347,14 +347,17 @@ func (s *Server) waitingChanges(ctx context.Context, who *Caller, add func(inbox
 		if cr.Status.Phase != cellv1.RunWaitingForApproval || cr.Spec.Approval.Decision != "" || !mine(cr, a) {
 			continue
 		}
-		name := ref("", "name", cr.Name)
+		name, title := ref("", "name", cr.Name), ""
+		if a != nil {
+			title = toldApart(who, a, apps.Items)
+		}
 		means := ""
-		if goes, err := s.removal(ctx, cr, a); err != nil {
+		if goes, err := s.removal(ctx, who, cr, a); err != nil {
 			return err
 		} else if goes != nil {
 			means = goes.line()
 		}
-		add(inboxItem{ID: "change:" + cr.Name, asked: cr.Annotations[askedAgainAnnotation], deploy: cr.Labels[cellv1.LabelDeploy], Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, a), Ours: true, Means: means, Why: cr.Spec.Reason, App: cr.Spec.App,
+		add(inboxItem{ID: "change:" + cr.Name, asked: cr.Annotations[askedAgainAnnotation], deploy: cr.Labels[cellv1.LabelDeploy], Kind: "change", Task: cr.Spec.Task, Title: changeTitle(cr, title), Ours: true, Means: means, Why: cr.Spec.Reason, App: cr.Spec.App,
 			By: byOf(cr.Spec.Requester), At: cr.CreationTimestamp.UTC(), Open: refp("getChange", "name", cr.Name),
 			Actions: []inboxAction{
 				act("yes", "Approve", with(name, "approveChange"), map[string]any{"revision": revisionOf(a)}),
@@ -369,12 +372,10 @@ func with(r inboxRef, op string) inboxRef {
 	return r
 }
 
-// changeTitle is a change in plain words, as the console says it.
-func changeTitle(cr *cellv1.ChangeRequest, a *cellv1.App) string {
-	title := cr.Spec.App
-	if a != nil {
-		title = titleOf(a)
-	}
+// changeTitle is a change in plain words, as the console says it; title is what
+// its app is called (toldApart), "" for one that is not there.
+func changeTitle(cr *cellv1.ChangeRequest, title string) string {
+	title = cmp.Or(title, cr.Spec.App)
 	if cr.Labels[cell.LabelNewRights] != "" {
 		return "Let " + title + " do more since its update"
 	}

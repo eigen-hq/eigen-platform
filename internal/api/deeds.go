@@ -100,7 +100,7 @@ func (s *Server) finalDeed(ctx context.Context, c *Caller, p planOperation) deed
 		if err != nil {
 			return name
 		}
-		return calledTo(c.Username, a)
+		return s.calledApart(ctx, c, a)
 	}
 	switch p.Operation {
 	case "setModelsBudget":

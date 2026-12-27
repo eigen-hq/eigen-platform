@@ -146,7 +146,7 @@ func (t *wording) app(name string) string {
 	if err != nil {
 		return name
 	}
-	return calledTo(t.c.Username, a)
+	return t.s.calledApart(t.ctx, t.c, a)
 }
 
 // known is a call that a plan has a step of its own for, or that people make

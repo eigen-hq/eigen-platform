@@ -97,11 +97,11 @@ func TestInbox(t *testing.T) {
 	}
 	update := items["change:crm-update"]
 	yes := field(update, "actions").([]any)[0]
-	if field(update, "title") != "Update Notes to 2" || field(update, "why") != "planned" || field(field(update, "by"), "kind") != "agent" ||
+	if field(update, "title") != "Update Notes (crm) to 2" || field(update, "why") != "planned" || field(field(update, "by"), "kind") != "agent" ||
 		field(yes, "operation") != "approveChange" || field(field(yes, "params"), "name") != "crm-update" || field(field(yes, "body"), "revision") != "uid-crm/0" {
 		t.Errorf("a change: %v", update)
 	}
-	if r := items["change:crm-reach"]; field(r, "title") != "Open Notes to anyone who reaches the cell" || field(field(r, "open"), "operation") != "getChange" {
+	if r := items["change:crm-reach"]; field(r, "title") != "Open Notes (crm) to anyone who reaches the cell" || field(field(r, "open"), "operation") != "getChange" {
 		t.Errorf("a change of reach: %v", r)
 	}
 	if q := items[question]; field(q, "title") != "Which domain should mail use?" || field(field(q, "actions").([]any)[0], "input").([]any)[0] != "text" {

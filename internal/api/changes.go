@@ -64,15 +64,31 @@ func viewChangeFor(c *Caller, cr *cellv1.ChangeRequest, app *cellv1.App, mine bo
 	return v
 }
 
+// calledInChange is a change's Called for c, "" where the title of its app a
+// says enough. The title of what somebody made for themselves is for who
+// decides about it.
+func calledInChange(c *Caller, a *cellv1.App, decides bool, apps []cellv1.App) string {
+	if a == nil || !decides && calledTo(c.Username, a) != titleOf(a) {
+		return ""
+	}
+	if name := toldApart(c, a, apps); name != titleOf(a) {
+		return name
+	}
+	return ""
+}
+
 // --- change log ------------------------------------------------------------
 
 type changeView struct {
 	// Undoes is the change this one takes back.
 	Undoes string `json:"undoes,omitempty"`
 	// After is the change of the same task this one starts after (E-1289).
-	After     string        `json:"after,omitempty"`
-	Name      string        `json:"name"`
-	App       string        `json:"app"`
+	After string `json:"after,omitempty"`
+	Name  string `json:"name"`
+	App   string `json:"app"`
+	// Called is the app's title with its name, for one whose title another app
+	// has too (E-1496).
+	Called    string        `json:"called,omitempty"`
 	Action    string        `json:"action"`
 	Requester requesterView `json:"requester"`
 	Reason    string        `json:"reason" said:"mixed"`
@@ -416,7 +432,8 @@ func (s *Server) listChanges(w http.ResponseWriter, r *http.Request, c *Caller) 
 			continue
 		}
 		v := viewChangeFor(c, cr, a, mine(cr, a), list.Items)
-		if v.Removal, err = s.removal(r.Context(), cr, a); err != nil {
+		v.Called = calledInChange(c, a, v.MayDecide, al.Items)
+		if v.Removal, err = s.removal(r.Context(), c, cr, a); err != nil {
 			return err
 		}
 		out = append(out, v)
@@ -504,7 +521,14 @@ func (s *Server) getChange(w http.ResponseWriter, r *http.Request, c *Caller) er
 		return err
 	}
 	v := viewChangeFor(c, cr, a, mine(cr, a), all.Items)
-	if v.Removal, err = s.removal(r.Context(), cr, a); err != nil {
+	if a != nil && !cr.Status.Phase.Ended() {
+		var apps cellv1.AppList
+		if err := s.Kube.List(r.Context(), &apps); err != nil {
+			return err
+		}
+		v.Called = calledInChange(c, a, v.MayDecide, apps.Items)
+	}
+	if v.Removal, err = s.removal(r.Context(), c, cr, a); err != nil {
 		return err
 	}
 	if c.Role == RoleAgent && cr.Spec.Approval.Decision == "" && !cr.Status.Phase.Ended() {

@@ -19,10 +19,10 @@ spec:
     de:
       usedFor: Kunden und Verkauf
       description: Liest, was du mit deiner Kundschaft schreibst, hält Firmen, Geschäfte und Zusagen von selbst fest und legt dir den nächsten Schritt hin. Du sagst nur noch ja.
-  version: '0.7.2'
+  version: '0.7.3'
   # Digest of the multi-arch index of the image for this version (amd64 and arm64).
   digests:
-    '0.7.2': sha256:199651bf88da442f537c91b26bac2747d9e11d30e823ba785fa9975f30801cb9
+    '0.7.3': sha256:0041a56f202e794ea0b7ee5d0ca82c61999c7d757979bddbb4dbd244e75182ff
   autoUpdate: true
   architectures: [amd64, arm64]
   source:

@@ -1,6 +1,3 @@
-It removes {app} and deletes its data for good
-  Damit wird {app} entfernt, und die Daten darin sind endgültig gelöscht
-
 Only an admin decides on this change as you edited it
   Über deine Fassung dieser Änderung entscheidet nur ein Admin
 

@@ -3,7 +3,10 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"maps"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +16,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -345,5 +349,69 @@ func TestAnAppAsksWhoItIs(t *testing.T) {
 	}
 	if code, body := h.do("POST", "/v0/users", "admin", map[string]any{"username": "ida", "name": "Ida"}); !wantsSignIn(code, body) {
 		t.Errorf("another page keeps its own sign-in: %d %v", code, body)
+	}
+}
+
+// A token that does not say when somebody signed in is no fresh sign-in for
+// ever (E-1495): the session behind it tells, or the token's own age where it
+// has none. What signs in anew each time, or stands until its person takes it
+// back, is asked nothing.
+func TestSignInWithoutATime(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
+	admins, looked := []string{GroupAdmins}, 0
+	var info map[string]any
+	identity := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_ = json.NewEncoder(w).Encode(info)
+	}))
+	defer identity.Close()
+	began := map[string]time.Time{"now": now.Add(-time.Minute), "morning": now.Add(-3 * time.Hour), "last-week": now.Add(-8 * 24 * time.Hour)}
+	s := &Server{Now: func() time.Time { return now }}
+	for name, c := range map[string]struct {
+		claims map[string]any
+		since  error
+		// recently and today: whether what takes such a sign-in goes through.
+		recently, today, looks bool
+	}{
+		"with the password just now":          {map[string]any{"azp": "cell-api", "sid": "now"}, nil, true, true, true},
+		"renewed since the morning":           {map[string]any{"azp": "cell-api", "sid": "morning"}, nil, false, true, true},
+		"renewed for over a week":             {map[string]any{"azp": "cell-api", "sid": "last-week"}, nil, false, false, true},
+		"a session nobody knows":              {map[string]any{"azp": "cell-api", "sid": "other"}, nil, false, false, true},
+		"no session, issued now":              {map[string]any{"azp": "cell-api"}, nil, true, true, false},
+		"no session, no time at all":          {map[string]any{"azp": "cell-api", "iat": 0}, nil, false, false, false},
+		"the browser says it":                 {map[string]any{"azp": "cell-console", "sid": "morning", "auth_time": now.Unix()}, nil, true, true, false},
+		"an app for them":                     {map[string]any{"azp": "crm", "scope": keycloak.PlatformScope, "sid": "morning"}, nil, false, true, true},
+		"an agent":                            {map[string]any{"azp": "cell-api", "sid": "last-week", "groups": []string{cell.AgentGroup}}, nil, true, true, false},
+		"their assistant":                     {map[string]any{"azp": keycloak.AssistantPrefix + "x1", "sid": "last-week"}, nil, true, true, false},
+		"while the identity does not tell it": {map[string]any{"azp": "cell-api", "sid": "now"}, errors.New("no answer"), false, false, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			info = map[string]any{"active": true, "typ": "Bearer", "sub": "u1", "preferred_username": "anna", "groups": admins, "exp": now.Add(time.Minute).Unix(), "iat": now.Unix(), "aud": keycloak.PlatformClient}
+			maps.Copy(info, c.claims)
+			looked = 0
+			tokens := &Tokens{Introspect: identity.URL, ClientIDs: []string{"cell-api", "cell-console"}, HTTP: identity.Client(), TTL: 30 * time.Second, Now: s.Now,
+				Since: func(_ context.Context, id, client, sid string) (time.Time, error) {
+					if looked++; id != "u1" || client != info["azp"] {
+						t.Errorf("asks for %q of %q", id, client)
+					}
+					return began[sid], c.since
+				}}
+			who, err := tokens.Check(t.Context(), "token")
+			if (looked > 0) != c.looks {
+				t.Errorf("looked %d times", looked)
+			}
+			if c.since != nil {
+				if !errors.Is(err, keycloak.ErrAway) {
+					t.Errorf("let in as %+v, %v", who, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if a, b := s.recent(t.Context(), who, lately) == nil, s.recent(t.Context(), who, today) == nil; a != c.recently || b != c.today {
+				t.Errorf("signed in at %v: goes on within the hour %v, within the day %v", who.SignedIn, a, b)
+			}
+		})
 	}
 }

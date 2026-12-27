@@ -45,6 +45,9 @@ type Tokens struct {
 	Key       func(context.Context) (id string, key *ecdsa.PrivateKey, err error)
 	ClientIDs []string
 	HTTP      *http.Client
+	// Since is when session sid of the account with that id began, for a token
+	// of client (keycloak.Client.SignedInSince), zero for one that is not open.
+	Since func(ctx context.Context, id, client, sid string) (time.Time, error)
 	// TTL of a checked token in the cache; what changes in the identity
 	// itself takes this long, what the platform changes counts at once
 	// (Server.caller).
@@ -238,6 +241,7 @@ func (t *Tokens) introspect(ctx context.Context, token string) (Caller, time.Tim
 		Scope    string   `json:"scope"`
 		Locale   string   `json:"locale"`
 		SignedIn int64    `json:"auth_time"`
+		Issued   int64    `json:"iat"`
 		Session  string   `json:"sid"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
@@ -279,8 +283,34 @@ func (t *Tokens) introspect(ctx context.Context, token string) (Caller, time.Tim
 	if caller.Groups == nil {
 		caller.Groups = []string{}
 	}
-	if info.SignedIn > 0 {
+	switch {
+	case info.SignedIn > 0:
 		caller.SignedIn = time.Unix(info.SignedIn, 0)
+	case via == ViaAssistant || caller.Role == RoleAgent:
+		// How long ago says nothing here (Caller.signedInFor).
+	default:
+		if caller.SignedIn, err = t.since(ctx, info.Sub, info.Client, info.Session, info.Issued); err != nil {
+			return refuse("%w: when they signed in: %w", keycloak.ErrAway, err)
+		}
 	}
 	return caller, time.Unix(info.Exp, 0), nil
+}
+
+// since is when somebody signed in whose token does not say it: one got with
+// name and password, as cellctl does, has no auth_time, and neither has any
+// it is renewed to (E-1495). Its session tells. A token without one cannot be
+// renewed, so it is as old as the sign-in. It is never zero, which would mean
+// that the time does not count.
+func (t *Tokens) since(ctx context.Context, id, client, sid string, issued int64) (time.Time, error) {
+	if sid == "" {
+		return time.Unix(issued, 0), nil
+	}
+	at, err := t.Since(ctx, id, client, sid)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if at.IsZero() {
+		return time.Unix(0, 0), nil // nobody can tell: they sign in once more
+	}
+	return at, nil
 }

@@ -183,8 +183,8 @@ func TestUpdateBringsTheForm(t *testing.T) {
 	if env := next.Source.Image.Env; next.Version != "1.1" || len(env) == 0 || env[len(env)-1].Name != "TOOLS_URL" || len(next.Access.AppTools) != 0 || next.UsedFor != "Notes and lists" {
 		t.Errorf("the update makes %+v", next)
 	}
-	if cr.Labels[cell.LabelUpdateForm] == "" || cr.Annotations[cellv1.AnnotationAppGeneration] == "" || changeTitle(&cr, nil) != "Update notes to 1.1" {
-		t.Errorf("recorded as %q: %+v", changeTitle(&cr, nil), cr.ObjectMeta)
+	if cr.Labels[cell.LabelUpdateForm] == "" || cr.Annotations[cellv1.AnnotationAppGeneration] == "" || changeTitle(&cr, "") != "Update notes to 1.1" {
+		t.Errorf("recorded as %q: %+v", changeTitle(&cr, ""), cr.ObjectMeta)
 	}
 	for _, cr := range []cellv1.ChangeRequest{update("admin", "1.0.9"), update("admin", "1.1", "sha256:"+strings.Repeat("ab", 32))} {
 		if cr.Labels[cell.LabelUpdateForm] != "" || strings.Contains(string(cr.Spec.Patch.Raw), "TOOLS_URL") {
