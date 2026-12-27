@@ -29,6 +29,11 @@
   async function load() {
     try {
       v = must(await api.GET("/v0/end"));
+      // Without a place for backups there are none to keep.
+      if (!v.ways.some((w) => w.stays === picked)) {
+        picked = "data";
+        sure = false;
+      }
       failed = null;
     } catch (e) {
       // While the cell ends, no answer is what one expects.
