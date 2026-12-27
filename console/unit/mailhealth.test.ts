@@ -50,7 +50,7 @@ test("a record whose lookup failed is not called missing", () => {
   const base = server({});
   const s = mailStates({ ...base, records: base.records.map((r) => (r.name === "_dmarc.example.com" || r.type === "MX" ? { ...r, set: false, unknown: true } : r)) }, now);
   assert.match(s.find((x) => x.key === "unknown")!.text, /Could not check TXT _dmarc.example.com and MX example.com/);
-  assert.equal(s.find((x) => x.key === "trust")!.tone, "ok");
+  assert.ok(!s.some((x) => x.key === "trust"), "nor trusted");
   assert.ok(!s.some((x) => x.key === "mx"));
 });
 

@@ -19,11 +19,13 @@ export function mailStates(s: MailServer, now = Date.now()): MailState[] {
   const lost = s.records.filter((r) => r.unknown);
   if (lost.length) out.push({ key: "unknown", tone: "neutral", icon: "alert", text: `Could not check ${and(lost.map((r) => `${r.type} ${r.name}`))}: DNS did not answer. It is not known to be missing; the next check looks again.` });
   const untrusted = s.records.filter((r) => r.type === "TXT" && !r.set && !r.unknown).map((r) => kind(r.name));
-  out.push(
-    untrusted.length
-      ? { key: "trust", tone: "warn", icon: "shield", text: `Receivers may file mail from ${s.domain} as spam: ${and(untrusted)} ${untrusted.length > 1 ? "do" : "does"} not answer yet.` }
-      : { key: "trust", tone: "ok", icon: "shield", text: `Receivers trust mail from ${s.domain}: SPF, DKIM and DMARC answer.` },
-  );
+  // Not all of them answered: nobody knows whether receivers trust it.
+  if (untrusted.length || !lost.some((r) => r.type === "TXT"))
+    out.push(
+      untrusted.length
+        ? { key: "trust", tone: "warn", icon: "shield", text: `Receivers may file mail from ${s.domain} as spam: ${and(untrusted)} ${untrusted.length > 1 ? "do" : "does"} not answer yet.` }
+        : { key: "trust", tone: "ok", icon: "shield", text: `Receivers trust mail from ${s.domain}: SPF, DKIM and DMARC answer.` },
+    );
   const mx = s.records.find((r) => r.type === "MX");
   if (!mx?.unknown)
     out.push(
