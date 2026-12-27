@@ -274,13 +274,13 @@ func (s *Server) mailLost(ctx context.Context, d store.Device) error {
 		}
 		back, see := "If you have the computer, open Devices, click it and press It turned up. It unlocks within a minute of being on.", "Sign in and see your computers"
 		if role == RoleNone && s.start() != nil {
-			back, see = "If you have the computer, open its page with the link below and slide the lock back. It unlocks within a minute of being on.", "Sign in and see your computer"
+			back, see = "If you have the computer, open its page and slide the lock back. It unlocks within a minute of being on.", "Sign in and see your computer"
 		}
-		return cell.Letter{Subject: "Your computer is reported lost, so you are signed out everywhere", Say: []string{
+		return cell.Letter{Subject: "Your computer is reported lost, so you are signed out everywhere", Feels: cell.Worried, Say: []string{
 			by + " It locks itself as soon as it is on and online.",
-			"You are signed out on your phone and other computers too, because nobody can tell which sign-in was on the lost one. Your account and your files on the cell are safe.",
-			"What to do now:\n- Sign in again on the devices you still have.\n- " + mail, back},
-			See: see, Link: s.devicePage(p.Groups, d.ID), Domain: strings.TrimPrefix(s.APIHost, "api.")}
+			"What to do now:\n- Sign in again on the devices you still have.\n- " + mail},
+			More: []string{"You are signed out on your phone and other computers too, because nobody can tell which sign-in was on the lost one. Your account and your files on the cell are safe.", back},
+			See:  see, Link: s.devicePage(p.Groups, d.ID), Domain: strings.TrimPrefix(s.APIHost, "api.")}
 	})
 }
 

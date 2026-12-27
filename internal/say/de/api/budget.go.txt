@@ -90,5 +90,5 @@ Is that fine for you? Then you do not have to do anything. If they should go on,
 I do not know what {~unpriced} costs, so I count it as expensive and may warn you too early. Your provider's page has the price; enter it under "What a model costs".
   Ich weiß nicht, was {unpriced} kostet. Deshalb rechne ich es als teuer und warne dich vielleicht zu früh. Der Preis steht auf der Seite deines Anbieters. Trag ihn unter „Was ein Modell kostet“ ein.
 
-See what the AI was used for and change the budget
-  Ansehen, wofür die KI genutzt wurde, und das Budget ändern
+See the AI budget
+  KI-Budget ansehen

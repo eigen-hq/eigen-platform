@@ -40,6 +40,9 @@
 About 2000 characters are the most.
   Höchstens etwa 2000 Zeichen sind möglich.
 
+About this mail:
+  Zu dieser Mail:
+
 Add a machine first.
   Füg zuerst einen Server hinzu.
 
@@ -207,6 +210,9 @@ Go back and start from the overview.
 Groups
   Gruppen
 
+Have a look
+  Ansehen
+
 How the app is set up cannot be read.
   Die Einrichtung der App lässt sich nicht lesen.
 
@@ -324,6 +330,9 @@ Look at it again, then decide.
 
 Look at it again.
   Sieh es dir noch einmal an.
+
+Look at it and decide
+  Ansehen und entscheiden
 
 Look at the repository for its name.
   Such im Repository nach dem richtigen Namen.
@@ -493,6 +502,9 @@ Search for it under Knowledge.
 See how your cell is now
   Sehen, wie es deiner Plattform jetzt geht
 
+See what helps
+  Sehen, was hilft
+
 See what is there under AI.
   Sieh unter „KI“ nach, was da ist.
 
@@ -501,6 +513,9 @@ See what is there.
 
 See what runs under Apps.
   Sieh unter „Apps“ nach, was läuft.
+
+See what waits
+  Ansehen, was wartet
 
 See who is there under AI.
   Sieh unter „KI“ nach, wer da ist.
@@ -513,6 +528,9 @@ See yours under Your own apps.
 
 Send it again.
   Schick sie noch einmal.
+
+Sent by your cell
+  Gesendet von deiner Plattform
 
 Set that place again to use it.
   Richte den Ort wieder ein, wenn du es nutzen willst.

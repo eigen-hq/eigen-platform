@@ -240,7 +240,7 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 	detail, _, _ = strings.Cut(detail, "\n")
 	says := ""
 	if a := t.Status.Answer; a != nil && a.Summary != "" && t.Status.Phase != cellv1.RunWaitingForInput {
-		says = "What the agent found: " + oneLine(a.Summary, 400)
+		says = "What the agent found: " + cell.Excerpt(agentWords(a.Summary), 400)
 	}
 	means := health.Matters(id)
 	if why, raw, ok := strings.Cut(detail, cell.CauseDetails); ok {
@@ -255,8 +255,8 @@ func (r *WarningReconciler) finding(ctx context.Context, t *cellv1.Task, now tim
 		// How the agent's work broke off is no finding.
 		says, detail = "", strings.TrimSpace(detail+" "+strings.TrimPrefix(says, "What the agent found: "))
 	}
-	l := cell.Letter{Subject: what, Say: []string{strings.TrimSuffix(what, ".") + ".", means, needs, says},
-		See: "See what the agent did and answer it there", Link: fmt.Sprintf("https://%s/agents/%s", cfg.Host("console"), t.Name),
+	l := cell.Letter{Subject: what, Feels: cell.Worried, Say: []string{strings.TrimSuffix(what, ".") + ".", means, needs}, More: []string{says},
+		See: "See it and answer the agent", Link: fmt.Sprintf("https://%s/agents/%s", cfg.Host("console"), t.Name),
 		Raw: strings.TrimSpace(detail + foundOn(cause)), Domain: cfg.Domain}
 	// Data at risk is an emergency: it reaches every admin at any hour (E-568).
 	to, waits := r.Recipients, true
@@ -549,7 +549,7 @@ func (r *WarningReconciler) mail(ctx context.Context, app string, in incident, w
 			return "", err
 		}
 	}
-	l := cell.Letter{Subject: called(ctx, r, app) + " has a problem", Say: []string{in.say, looks},
+	l := cell.Letter{Subject: called(ctx, r, app) + " has a problem", Feels: cell.Worried, Say: []string{in.say, looks},
 		See: "See how it is going", Link: fmt.Sprintf("https://%s/apps/%s", cfg.Host("console"), app), Raw: in.raw, Domain: cfg.Domain}
 	if app == "" {
 		app = "the cell"

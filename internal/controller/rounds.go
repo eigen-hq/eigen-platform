@@ -106,37 +106,39 @@ func roundLetter(t *cellv1.Task, cfg cell.Config) cell.Letter {
 	var found, advice []string
 	for _, f := range a.Findings {
 		if f.Status != "ruledOut" {
-			found = append(found, plainWords(f.Claim))
+			found = append(found, agentWords(f.Claim))
 		}
 	}
 	for _, o := range a.Options {
-		s := plainWords(o.Title)
+		s := agentWords(o.Title)
 		if o.Why != "" {
-			s = strings.TrimRight(s, ".") + ". " + plainWords(o.Why)
+			s = strings.TrimRight(s, ".") + ". " + agentWords(o.Why)
 		}
 		advice = append(advice, s)
 	}
-	subject, see := "I looked after your IT: all is well", "Read it in the console"
+	subject, see, feels := "I looked after your IT: all is well", "Read it in the console", cell.Glad
+	say, more := []string{agentWords(a.Summary)}, []string(nil)
 	switch {
 	case len(advice) > 0:
-		subject, see = "I looked after your IT and recommend something", "Say yes, or ask me about it"
+		subject, see, feels = "I looked after your IT and recommend something", "Say yes, or ask me about it", cell.Asks
+		say, more = append(say, list("What I recommend:", advice)), []string{list("What I found:", found)}
 		if len(advice) > 1 {
 			subject = fmt.Sprintf("I looked after your IT and recommend %d things", len(advice))
 		}
 	case len(found) > 0:
-		subject = "I looked after your IT: here is what I found"
+		subject, feels = "I looked after your IT: here is what I found", ""
+		say = append(say, list("What I found:", found))
 	}
-	return cell.Letter{Subject: subject, Say: []string{plainWords(a.Summary), list("What I found:", found), list("What I recommend:", advice)},
+	return cell.Letter{Subject: subject, Feels: feels, Say: say, More: more,
 		See: see, Link: "https://" + cfg.Host("console") + "/agents/" + t.Name, Domain: cfg.Domain}
 }
 
 var (
 	stepRefs = regexp.MustCompile(`\s*\[steps? [\d, ]+\]`)
-	markdown = regexp.MustCompile("\\*\\*|`")
 )
 
-// plainWords is an agent's text for a mail: without the marks and the steps
-// the console links.
-func plainWords(s string) string {
-	return strings.TrimSpace(markdown.ReplaceAllString(stepRefs.ReplaceAllString(s, ""), ""))
+// agentWords is an agent's text for a mail: without the steps the console
+// links.
+func agentWords(s string) string {
+	return strings.TrimSpace(stepRefs.ReplaceAllString(s, ""))
 }

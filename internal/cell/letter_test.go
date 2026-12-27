@@ -2,6 +2,7 @@ package cell
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"io"
 	"mime"
@@ -27,26 +28,64 @@ func TestLetter(t *testing.T) {
 	}
 }
 
-// The drawn mail has one button, the page the cell means: a link in words
-// someone else wrote stays text, and so does any markup.
-func TestLetterHTML(t *testing.T) {
-	text := Letter{Say: []string{"Ben asks for a tool.", "In their own words: <img src=x>", "Press here:\nhttps://evil.example", "What to do:\n\n- one\n- two", "And then:\n- three"},
-		See: "Decide", Link: "https://console.example.com/changes", About: "It comes each time.", Raw: "a\n\nPress here:\nhttps://evil.example", Domain: "example.com"}.Text()
-	msg, err := message("", "cell@example.com", []string{"ann@example.com"}, "Ben asks for a tool", text)
+// The drawn mail leads with what matters and has one button, the page the
+// cell means: a link in words someone else wrote stays text, and so does any
+// markup. What only some want to know follows the button.
+func TestLetterPage(t *testing.T) {
+	l := Letter{Subject: "Ben asks for a tool", Feels: Asks,
+		Say: []string{"Ben asks for a tool.", "In their own words: <img src=x>", "Press here:\nhttps://evil.example or [here](https://evil.example/x)", "What to do:\n- one\n- two"},
+		See: "Decide", Link: "https://console.example.com/changes", More: []string{"Why it came."}, About: "It comes each time.", Raw: "a\n\nPress here:\nhttps://evil.example", Domain: "example.com"}
+	c := l.Copies([]Reader{{Address: "ann@example.com"}}, "", nil)[0]
+	msg, err := message(Mail{From: "cell@example.com", Page: c.Page}, c.To, c.Subject, c.Body)
 	if err != nil {
 		t.Fatal(err)
 	}
 	parts := read(t, msg)
-	if len(parts) != 2 || parts[0] != text {
+	if len(parts) != 3 || parts[0] != l.Text() || !strings.HasPrefix(parts[2], "\x89PNG") {
 		t.Fatalf("parts %q", parts)
 	}
 	page := parts[1]
-	if strings.Count(page, "<a ") != 1 || !strings.Contains(page, `href="https://console.example.com/changes">Decide</a>`) || !strings.Contains(page, `<p class="t">About this mail: It comes each time.</p>`) || strings.Contains(page, "<img") ||
-		!strings.Contains(page, "<li>one</li>\n<li>two</li>") || !strings.Contains(page, "<p>And then:</p>\n<ul>\n<li>three</li>") || strings.Contains(page, "<p>Ben asks for a tool.</p>") {
+	if strings.Count(page, "<a ") != 1 || strings.Count(page, "<img") != 1 || !strings.Contains(page, `src="cid:`+faceID) || !strings.Contains(page, "here (evil.example)") || strings.Contains(page, ">Ben asks for a tool.</p>") {
 		t.Errorf("page %s", page)
 	}
-	if _, err := message("", "cell@example.com", []string{"a@example.com\r\nBcc: b@example.com"}, "x", "y"); err == nil {
+	_, page, _ = strings.Cut(page, "</div>") // what the inbox shows
+	at := -1
+	for _, want := range []string{">Ben asks for a tool</h1>", "&lt;img src=x&gt;", ">one</li>", `href="https://console.example.com/changes"`, "Why it came.", "About this mail: It comes each time.", "For technicians:", "Sent by your cell example.com"} {
+		next := strings.Index(page, want)
+		if next <= at {
+			t.Errorf("%q is missing or stands too early in %s", want, page)
+		}
+		at = next
+	}
+	if _, err := message(Mail{From: "cell@example.com"}, []string{"a@example.com\r\nBcc: b@example.com"}, "x", "y"); err == nil {
 		t.Error("a line break in an address passes")
+	}
+}
+
+// Nobody reads the marks of Markdown in a drawn mail (found in a mail that
+// carried a task for a coding tool).
+func TestDrawn(t *testing.T) {
+	got := drawn("# Put it on v2\n\nIt is **urgent**, see `a_b*c` and \\*this\\*.\n\n1. `x.go`: both\n   - ours: \"y\"\n\n```sh\ngit merge v2 && echo '<b>'\n```\n\n| Time | Took |\n|---|---|\n| Now | 2 s |\n\n> said\n\n<b>bold</b>\n\n<script>\nx\n</script>\n")
+	for _, want := range []string{">Put it on v2</p>", "<strong>urgent</strong>", ">a_b*c</code>", "*this*.", "<ol", "<ul", "git merge v2 &amp;&amp; echo &#39;&lt;b&gt;&#39;</pre>", ">Now</td>", ">said</p>", "&lt;b&gt;bold&lt;/b&gt;", "&lt;script&gt;"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("no %q in %s", want, got)
+		}
+	}
+	for _, mark := range []string{"# ", "**", "```", "|", "<script", "<b>"} {
+		if strings.Contains(got, mark) {
+			t.Errorf("%q is left in %s", mark, got)
+		}
+	}
+}
+
+// Each face a letter can open with is there.
+func TestFaces(t *testing.T) {
+	seen := map[string]bool{}
+	for _, f := range []Feeling{"", Glad, Asks, Worried, Alarmed, Sorry} {
+		seen[f.face()] = true
+	}
+	if len(seen) != 6 || seen[""] {
+		t.Errorf("%d faces", len(seen))
 	}
 }
 
@@ -57,12 +96,17 @@ func read(t *testing.T, msg string) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, params, err := mime.ParseMediaType(m.Header.Get("Content-Type"))
+	return readParts(t, m.Header.Get("Content-Type"), m.Body)
+}
+
+func readParts(t *testing.T, kind string, body io.Reader) []string {
+	t.Helper()
+	_, params, err := mime.ParseMediaType(kind)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var parts []string
-	for r := multipart.NewReader(m.Body, params["boundary"]); ; {
+	for r := multipart.NewReader(body, params["boundary"]); ; {
 		p, err := r.NextPart()
 		if err == io.EOF {
 			break
@@ -70,7 +114,15 @@ func read(t *testing.T, msg string) []string {
 		if err != nil {
 			t.Fatal(err)
 		}
-		raw, err := io.ReadAll(p)
+		if inner := p.Header.Get("Content-Type"); strings.HasPrefix(inner, "multipart/") {
+			parts = append(parts, readParts(t, inner, p)...)
+			continue
+		}
+		var from io.Reader = p
+		if p.Header.Get("Content-Transfer-Encoding") == "base64" {
+			from = base64.NewDecoder(base64.StdEncoding, p)
+		}
+		raw, err := io.ReadAll(from)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -90,7 +142,7 @@ func TestLetterLanguage(t *testing.T) {
 	}
 	got := map[string]string{}
 	send := func(_ context.Context, m Mail, to []string, subject, body string) error {
-		msg, err := message(m.Language, "cell@example.com", to, subject, body)
+		msg, err := message(m, to, subject, body)
 		if err != nil {
 			return err
 		}
@@ -101,13 +153,13 @@ func TestLetterLanguage(t *testing.T) {
 		return nil
 	}
 	to := []Reader{{Address: "ann@example.com", Language: "en"}, {Address: "ben@example.com"}, {Address: "cem@example.com", Language: "de"}}
-	if err := l.Alike().Post(context.Background(), Mail{}, to, "de", zone, send); err != nil {
+	if err := l.Alike().Post(context.Background(), Mail{From: "cell@example.com"}, to, "de", zone, send); err != nil {
 		t.Errorf("it went out to two, and trying again would repeat it: %v", err)
 	}
 	for who, wants := range map[string][]string{
 		"ann@example.com": {"|Do you still need Notes?", `<html lang="en">`, "Your code is 123 456.", "Open it and keep it</a>", "Sent by your cell example.com</p>"},
 		"ben@example.com cem@example.com": {"de|Brauchst du Notes noch? Am Montag, 2. Januar entferne ich die App\n", `<html lang="de">`, "Dein Code ist 123 456.", "8. Dezember 2026, 16:04 Uhr",
-			`>Öffnen und behalten</a>`, `<p class="t">Für die Technik: app/notes</p>`, `<p class="f">Gesendet von deiner Plattform example.com</p>`},
+			`>Öffnen und behalten</a>`, "Für die Technik:", "app/notes</span>", ">Gesendet von deiner Plattform example.com</p>"},
 	} {
 		for _, want := range wants {
 			if !strings.Contains(got[who], want) {

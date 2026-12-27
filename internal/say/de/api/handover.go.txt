@@ -91,14 +91,15 @@ The platform
 What {~who} asked:
   Darum ging es {who|The platform=der Plattform|{who}}:
 
-How the agent understood it: {oneLine}
-  So hat der Agent es verstanden: {oneLine}
+// {name}: Support | person | the platform | …
+{~name} adds: {oneLine}
+  {name|the installation=Die Installation|{name}} ergänzt: {oneLine}
 
-What it has checked so far:
-  Das hat er bisher geprüft:
+To open it, ask an admin of the cell to let you in (Settings, Let someone in).
+  Um das Gespräch zu öffnen, bitte einen Admin der Plattform, dich hereinzulassen („Einstellungen“, „Jemanden hereinlassen“).
 
-Where it stands: {oneLine}
-  Stand der Dinge: {oneLine}
+Where it stands: {excerpt}
+  Stand der Dinge: {excerpt}
 
 This is it
   Daran liegt es
@@ -109,18 +110,17 @@ Not the reason
 Not sure
   Nicht sicher
 
-// {name}: Support | person | the platform | …
-{~name} adds: {oneLine}
-  {name|the installation=Die Installation|{name}} ergänzt: {oneLine}
+How the agent understood it: {oneLine}
+  So hat der Agent es verstanden: {oneLine}
 
-To open it, ask an admin of the cell to let you in (Settings, Let someone in).
-  Um das Gespräch zu öffnen, bitte einen Admin der Plattform, dich hereinzulassen („Einstellungen“, „Jemanden hereinlassen“).
+What it has checked so far:
+  Das hat er bisher geprüft:
 
-Read the whole conversation and answer there
-  Das ganze Gespräch lesen und dort antworten
+Read it and answer
+  Lesen und antworten
 
-Read the whole conversation
-  Das ganze Gespräch lesen
+Read the conversation
+  Das Gespräch lesen
 
 The mail with the handover did not go out
   Die Mail mit der Übergabe ging nicht raus

@@ -483,8 +483,8 @@ func (s *Server) conversation(cfg cell.Config, p keycloak.User, t *cellv1.Task) 
 func newsLetter(cfg cell.Config, t *cellv1.Task, link string) cell.Letter {
 	text, see, sources := t.Status.Result, "Answer it here", ""
 	if a := t.Status.Answer; a != nil && a.Summary != "" && t.Status.Phase == cellv1.RunSucceeded {
-		text, see, sources = a.Summary, "Read all of it, or write back", readOn(a.Sources)
+		text, see, sources = a.Summary, "Read all of it", readOn(a.Sources)
 	}
-	text = strings.ReplaceAll(stepRef.ReplaceAllString(text, ""), "**", "")
+	text = stepRef.ReplaceAllString(text, "")
 	return cell.Letter{Subject: "News on: " + oneLine(firstLine(t.Spec.Input), 80), Say: []string{text + sources}, See: see, Link: link, Domain: cfg.Domain}
 }
