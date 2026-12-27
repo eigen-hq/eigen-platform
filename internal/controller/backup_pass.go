@@ -60,7 +60,7 @@ func (p *backupPass) end(ctx context.Context, phase cellv1.RunPhase, msg string)
 		if err != nil {
 			return ctrl.Result{}, err
 		}
-		if failed != "" {
+		if failed != "" && !p.wasBroken() {
 			phase, msg = cellv1.RunFailed, msg+"; after hook "+failed
 		}
 	}
@@ -149,7 +149,8 @@ func (p *backupPass) leave(ctx context.Context) (ctrl.Result, error) {
 	return ctrl.Result{}, errNext
 }
 
-// ended lets go of what an ended backup held and keeps its record.
+// ended lets go of what an ended backup held, undoes what its before hooks did
+// in an app that did not run as it ended, and keeps its record.
 func (p *backupPass) ended(ctx context.Context) (ctrl.Result, error) {
 	if p.b.Status.Phase != cellv1.RunCompleted && p.b.Status.Phase != cellv1.RunFailed {
 		return ctrl.Result{}, errNext
@@ -157,10 +158,18 @@ func (p *backupPass) ended(ctx context.Context) (ctrl.Result, error) {
 	if err := p.release(ctx); err != nil {
 		return ctrl.Result{}, err
 	}
-	if res, err := p.listChanges(ctx, p.b); err != nil || !res.IsZero() {
-		return res, err
+	owes, err := undoLater(ctx, p, p.Exec, p.b.Spec.App, &p.b.Status.Hooks, p.now(), func() error { return p.Status().Update(ctx, p.b) })
+	if err != nil {
+		return ctrl.Result{}, err
 	}
-	return p.keep(ctx, p.b)
+	res, err := p.listChanges(ctx, p.b)
+	if err == nil && res.IsZero() {
+		res, err = p.keep(ctx, p.b)
+	}
+	if owes {
+		res = lookAgain(res)
+	}
+	return res, err
 }
 
 // load finds the backup's app and target.
@@ -252,6 +261,14 @@ func (p *backupPass) before(ctx context.Context) (ctrl.Result, error) {
 // files lie still. What is there is worth more than no copy.
 func (p *backupPass) asItIs() bool {
 	return p.b.Spec.Reason == preChange && !isReady(p.app)
+}
+
+// wasBroken tells whether it copied such an app: a before hook found nothing to
+// run in, or failed. An after hook that fails there too is no news.
+func (p *backupPass) wasBroken() bool {
+	return p.b.Spec.Reason == preChange && slices.ContainsFunc(p.b.Status.Hooks, func(r cellv1.HookResult) bool {
+		return r.When == hookBefore && r.Phase != hookSucceeded
+	})
 }
 
 // soon is how long to wait before looking again at something that has run for

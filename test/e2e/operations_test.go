@@ -33,6 +33,36 @@ func kubectl(t *testing.T, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
+// showApp writes down why a test may have failed, before the app goes with it:
+// what the operator says of it and did, and what stands in its namespace.
+func showApp(t *testing.T, app string) {
+	t.Helper()
+	ns := "app-" + app
+	for _, look := range []struct {
+		only string // keep lines that hold it
+		args []string
+	}{
+		{"", []string{"get", "apps.cell.internal", app, "-o", "jsonpath={.status}"}},
+		{"", []string{"-n", ns, "get", "deployments,pods,jobs", "-o", "wide"}},
+		{"", []string{"-n", ns, "get", "databaseroles.postgresql.cnpg.io", "-o", `jsonpath={range .items[*]}{.metadata.name}{" "}{.status}{"\n"}{end}`}},
+		{`"level":"error"`, []string{"-n", ns, "logs", "-l", "cnpg.io/cluster", "-c", "postgres", "--since=15m", "--tail=-1"}},
+		{"", []string{"-n", ns, "get", "events", "--sort-by=.metadata.creationTimestamp", "-o", "custom-columns=:.metadata.creationTimestamp,:.involvedObject.name,:.reason,:.message"}},
+		{app, []string{"-n", "cell-system", "logs", "deploy/cell-operator", "--since=15m"}},
+	} {
+		// In a cleanup the test's own context is over.
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(t.Context()), 20*time.Second)
+		out, err := exec.CommandContext(ctx, filepath.Join(repoRoot(), "bin", "kubectl"), look.args...).CombinedOutput()
+		cancel()
+		var lines []string
+		for line := range strings.Lines(string(out)) {
+			if strings.Contains(line, look.only) {
+				lines = append(lines, fmt.Sprintf("%.600s", strings.TrimRight(line, "\n")))
+			}
+		}
+		t.Logf("%s (%v):\n%s", strings.Join(look.args, " "), err, strings.Join(lines[max(0, len(lines)-40):], "\n"))
+	}
+}
+
 // marker writes a value into an app's database and into its first data
 // volume, or reads both back. It works for every app the platform runs:
 // the database is the app's CloudNativePG cluster, the volume is mounted

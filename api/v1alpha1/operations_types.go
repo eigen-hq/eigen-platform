@@ -118,8 +118,8 @@ func (b *Backup) Kept() bool {
 type HookResult struct {
 	Name string `json:"name"`
 	When string `json:"when"`
-	// Phase: Succeeded, Failed, or Skipped while no pod of the app runs
-	// its container.
+	// Phase: Succeeded, Failed, Skipped while no pod of the app runs its
+	// container, or Waiting for one that runs once there is one (E-1444).
 	Phase string `json:"phase"`
 	// Message says why it failed or was skipped: an exit code, a timeout.
 	// The command's output is not kept: it may hold a secret.

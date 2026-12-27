@@ -24,8 +24,14 @@ type forge struct {
 
 const forgeUser = "e2e-git"
 
+// quiet is what Git runs with: it fails where it would ask for a password.
+var quiet = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+
 // newForge makes a user of its own with a token and the project's repository.
 func newForge(t *testing.T, r *deployRun) *forge {
+	if len(r.tc.ca) > 0 {
+		t.Skip("this cell signs its own certificates, and the platform reads a Git host only by one the public trusts (docs/backlog.md)")
+	}
 	r.admin.installed(t, "forgejo", 15*time.Minute)
 	f := &forge{t: t, dir: t.TempDir(), base: field(r.admin.do(t, http.MethodGet, "/v0/apps/forgejo", nil, http.StatusOK), "url").(string)}
 	f.cli("user", "delete", "--username", forgeUser, "--purge")
@@ -72,7 +78,7 @@ func (f *forge) git(in string, args ...string) {
 	f.t.Helper()
 	cmd := exec.Command("git", append([]string{"-C", filepath.Join(f.dir, in), "-c", "user.name=e2e", "-c", "user.email=e2e@example.com",
 		"-c", "http.extraHeader=Authorization: token " + f.token}, args...)...)
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	cmd.Env = quiet
 	if out, err := cmd.CombinedOutput(); err != nil {
 		f.t.Fatalf("git %s: %v\n%s", args[0], err, out)
 	}
@@ -133,8 +139,9 @@ func TestAdaptedApp(t *testing.T) {
 	f.git("copy", "init", "-q", "-b", "main")
 	f.git("copy", "remote", "add", "origin", changed+".git")
 	waitFor(t, 2*time.Minute, func() error { // Forgejo copies in the background
-		out, err := exec.Command("git", "-c", "http.extraHeader=Authorization: token "+f.token, "ls-remote", changed+".git", "refs/heads/main").Output()
-		if err != nil || len(out) == 0 {
+		cmd := exec.Command("git", "-c", "http.extraHeader=Authorization: token "+f.token, "ls-remote", changed+".git", "refs/heads/main")
+		cmd.Env = quiet
+		if out, err := cmd.Output(); err != nil || len(out) == 0 {
 			return fmt.Errorf("the copy is not there yet: %v", err)
 		}
 		return nil
@@ -144,9 +151,11 @@ func TestAdaptedApp(t *testing.T) {
 
 	// Private: refused until the cell is let in, then it knows the project.
 	at := "/v0/git-access?url=" + url.QueryEscape(changed)
-	if got := r.admin.do(t, http.MethodGet, at, nil, http.StatusOK); field(got, "read") != "private" {
-		t.Fatalf("a private copy reads %v", got)
-	}
+	// A cell whose names no public DNS knows takes up to a minute and a half to know a new app's (E-1125).
+	waitFor(t, 3*time.Minute, func() error {
+		got := r.admin.do(t, http.MethodGet, at, nil, http.StatusOK)
+		return check(field(got, "read") == "private", "a private copy reads %v", got)
+	})
 	for _, u := range []string{project, changed} {
 		got := r.admin.do(t, http.MethodPut, "/v0/git-access", map[string]any{"url": u, "token": f.token}, http.StatusOK)
 		if field(got, "read") != "yes" {

@@ -42,6 +42,15 @@ func newDeployRun(t *testing.T) *deployRun {
 	return &deployRun{tc: tc, admin: admin, owner: person(t, admin, "owner", "cell-admins")}
 }
 
+// needsModel skips a test whose app an agent packs, on a cell where none works:
+// what the packer makes of its sources is in test/evals.
+func needsModel(t *testing.T, admin *apiClient) {
+	t.Helper()
+	if field(admin.do(t, http.MethodGet, "/v0/models", nil, http.StatusOK), "configured") != true {
+		t.Skip("the cell has no model provider: its agents take no task")
+	}
+}
+
 // person makes a person for the test, deleted when it ends. The name is
 // the same in every run (account removes one a stopped run left), so a
 // person's own app keeps its address and the cell's kept certificate for
@@ -272,6 +281,7 @@ func TestDeployImage(t *testing.T) {
 // (E-187, E-316).
 func TestDeployCompose(t *testing.T) {
 	r := newDeployRun(t)
+	needsModel(t, r.admin)
 	app := deployPrefix() + "compose"
 	name := r.owner.deploy(t, map[string]any{"kind": "compose", "text": "services:\n  web:\n    image: traefik/whoami:v1.11.0\n    ports:\n      - \"8080:80\"\n"})
 	d := r.owner.waitDeploy(t, name, "Understood", 2*time.Minute)
@@ -463,10 +473,11 @@ spec:
 // TestDeployPlacement: an app runs where its images run, found from the
 // images of the manifest it installs (E-360): an image for one
 // architecture, and a Compose file through the packer. One the cell has no
-// room for fails before it installs. The cell needs an amd64 and an arm64
-// machine.
+// room for fails before it installs, and so does an image that runs on none of
+// the cell's machines.
 func TestDeployPlacement(t *testing.T) {
 	r := newDeployRun(t)
+	machines := strings.Fields(kubectl(t, "get", "nodes", "-o", `jsonpath={.items[*].metadata.labels.kubernetes\.io/arch}`))
 	runsOn := func(t *testing.T, app string) string {
 		t.Helper()
 		var nodes string
@@ -486,6 +497,13 @@ func TestDeployPlacement(t *testing.T) {
 		t.Run(c.arch, func(t *testing.T) {
 			app := deployPrefix() + "place-" + c.arch
 			name := r.owner.deploy(t, map[string]any{"kind": "image", "url": c.name})
+			if !slices.Contains(machines, c.arch) {
+				d := r.owner.waitDeploy(t, name, "Failed", 3*time.Minute)
+				if s := fmt.Sprint(d["summary"]); !strings.HasPrefix(s, "The image runs on linux/"+c.arch+"; the cell's machines are ") {
+					t.Fatalf("the deploy says %s", s)
+				}
+				return
+			}
 			r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
 			r.start(t, r.owner, name, app, "personal")
 			r.owner.waitDeploy(t, name, "Ready", 10*time.Minute)
@@ -527,6 +545,7 @@ spec:
 		}
 	})
 	t.Run("compose", func(t *testing.T) {
+		needsModel(t, r.admin)
 		app := deployPrefix() + "place-compose"
 		name := r.owner.deploy(t, map[string]any{"kind": "compose", "text": "services:\n  web:\n    image: amd64/nginx:1.29-alpine\n    ports:\n      - \"8080:80\"\n"})
 		r.owner.waitDeploy(t, name, "Understood", 2*time.Minute)
@@ -561,7 +580,7 @@ spec:
 		r.owner.waitDeploy(t, name, "Understood", 3*time.Minute)
 		r.start(t, r.owner, name, app, "personal")
 		d := r.owner.waitDeploy(t, name, "Failed", 3*time.Minute)
-		if s := fmt.Sprint(d["summary"]); !strings.Contains(s, "needs 512.0 GiB of memory") || !strings.Contains(s, "Add a machine") {
+		if s := fmt.Sprint(d["summary"]); !strings.Contains(s, "needs 512 GB of memory") || !strings.Contains(s, "Add a machine") {
 			t.Fatalf("the deploy says %s", s)
 		}
 		if code, _ := r.owner.call(t, http.MethodGet, "/v0/apps/"+app, nil); code != http.StatusNotFound {

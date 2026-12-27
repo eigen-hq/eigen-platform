@@ -251,6 +251,11 @@ func TestRestoreTestHeld(t *testing.T) {
 	}
 	killed := crashing("app-crm-rtest")
 	killed.Status.ContainerStatuses[0].LastTerminationState.Terminated.Reason = "OOMKilled"
+	// What stopped once and runs again, and what a job of the app left behind,
+	// says nothing against the backup.
+	up, job := crashing("app-crm-rtest"), crashing("app-crm-rtest")
+	up.Status.ContainerStatuses[0].Ready, up.Status.ContainerStatuses[0].State = true, corev1.ContainerState{Running: &corev1.ContainerStateRunning{}}
+	job.OwnerReferences = []metav1.OwnerReference{{APIVersion: "batch/v1", Kind: "Job", Name: "nightly", UID: "j"}}
 	done := cellv1.RestoreStatus{Phase: cellv1.RunCompleted, CompletedAt: &metav1.Time{Time: now.Add(-2 * time.Hour)}}
 	for name, c := range map[string]struct {
 		restore      cellv1.RestoreStatus
@@ -267,9 +272,11 @@ func TestRestoreTestHeld(t *testing.T) {
 		"restore never ends":  {restore: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Message: "finding the backup"}, began: 25 * time.Hour, held: "took longer than a day Details: finding the backup"},
 		"no room": {restore: done, held: "no machine had room for a copy of the app Details: 0/2 nodes are available: 2 Insufficient memory.",
 			pod: pod(corev1.PodStatus{Phase: corev1.PodPending, Conditions: []corev1.PodCondition{{Type: corev1.PodScheduled, Status: corev1.ConditionFalse, Message: "0/2 nodes are available: 2 Insufficient memory."}}})},
-		"no image":      {restore: done, pod: pod(waiting("ImagePullBackOff")), held: "could not be downloaded again to try it Details: image example/crm:1"},
-		"out of memory": {restore: done, pod: killed, held: "ran out of memory"},
-		"slow start":    {restore: done, state: "health check: connection refused", pod: pod(corev1.PodStatus{Phase: corev1.PodRunning}), held: "still starting an hour after its data came back"},
+		"no image":                 {restore: done, pod: pod(waiting("ImagePullBackOff")), held: "could not be downloaded again to try it Details: image example/crm:1"},
+		"out of memory":            {restore: done, pod: killed, held: "ran out of memory"},
+		"slow start":               {restore: done, state: "health check: connection refused", pod: pod(corev1.PodStatus{Phase: corev1.PodRunning}), held: "still starting an hour after its data came back"},
+		"up after a stop":          {restore: done, state: "health check: connection refused", pod: up, held: "still starting an hour after its data came back"},
+		"a job of its own stopped": {restore: done, state: "health check: connection refused", pod: job, held: "still starting an hour after its data came back"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm"}, Status: cellv1.AppStatus{RestoreTest: &cellv1.RestoreTest{At: metav1.NewTime(now.Add(-9 * 24 * time.Hour)), Backup: "crm-0", Passed: true}}}

@@ -834,12 +834,13 @@ func (p *restorePass) afterHooks(ctx context.Context) (ctrl.Result, error) {
 		p.rs.Status.AppStartedAt = ptr(metav1.NewTime(p.now()))
 		return restoreAgain, p.Status().Update(ctx, p.rs)
 	}
-	failed, waiting, err := runHooks(ctx, p, p.Exec, p.app, hookAfter, &p.rs.Status.Hooks, p.now(),
-		p.now().Sub(p.rs.Status.AppStartedAt.Time) < hookWait, func() error { return p.Status().Update(ctx, p.rs) })
+	inTime := p.now().Sub(p.rs.Status.AppStartedAt.Time) < hookWait
+	failed, err := runHooks(ctx, p, p.Exec, p.app, hookAfter, &p.rs.Status.Hooks, p.now(),
+		func(cellv1.BackupHook) (time.Time, bool) { return time.Time{}, inTime }, func() error { return p.Status().Update(ctx, p.rs) })
 	if err != nil {
 		return ctrl.Result{}, err
 	}
-	if waiting {
+	if stillOwed(p.app, p.rs.Status.Hooks) {
 		return restoreAgain, nil
 	}
 	if failed != "" {

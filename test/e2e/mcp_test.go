@@ -387,7 +387,8 @@ func (a *apiClient) gatewayTokenIn(t *testing.T, b *http.Client) string {
 
 // signIn goes through the identity's pages as the person does, from the one
 // resp shows until it leaves the identity: the password, a second factor to
-// set up where the cell asks for one, and the consent to an assistant.
+// set up where the cell asks for one, its code from then on, and the consent to
+// an assistant.
 func (a *apiClient) signIn(t *testing.T, b *http.Client, resp *http.Response) *http.Response {
 	t.Helper()
 	for range 5 {
@@ -400,8 +401,11 @@ func (a *apiClient) signIn(t *testing.T, b *http.Client, resp *http.Response) *h
 			f.Fields.Set("username", a.username)
 			f.Fields.Set("password", a.password)
 		} else if f = signin.With(page, "totpSecret"); f != nil {
-			f.Fields.Set("totp", totp(f.Fields.Get("totpSecret"), time.Now()))
+			a.phone.secret = f.Fields.Get("totpSecret")
+			f.Fields.Set("totp", a.code())
 			f.Fields.Set("userLabel", "e2e")
+		} else if f = signin.With(page, "otp"); f != nil && a.phone.secret != "" {
+			f.Fields.Set("otp", a.code())
 		} else if f = signin.With(page, "accept"); f != nil {
 			f.Fields.Set("accept", "Yes")
 		} else {
@@ -417,6 +421,17 @@ func (a *apiClient) signIn(t *testing.T, b *http.Client, resp *http.Response) *h
 	}
 	t.Fatalf("signing %s in does not end: still at %s", a.username, resp.Request.URL.Path)
 	return nil
+}
+
+// code is what the account's phone shows, once it shows one that was not used.
+func (a *apiClient) code() string {
+	now := time.Now()
+	for now.Unix()/30 == a.phone.used {
+		time.Sleep(time.Second)
+		now = time.Now()
+	}
+	a.phone.used = now.Unix() / 30
+	return totp(a.phone.secret, now)
 }
 
 // totp is the code an authenticator app shows for a secret (RFC 6238, SHA-1,

@@ -184,6 +184,9 @@ ${bad} failed
 without its keys
   ohne Schlüssel
 
+after it, ${h.name} follows once the app runs
+  danach folgt ${h.name}, sobald die App läuft
+
 ${h.when === "before" ? "before" : "after"} it, ${h.name} ${h.phase === "Failed" ? "failed" : "was skipped"}
   ${h.when === "before" ? "davor" : "danach"} ${h.phase === "Failed" ? `hat ${h.name} nicht geklappt` : `wurde ${h.name} übersprungen`}
 

@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -205,6 +206,10 @@ func TestExportReconciler(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
 	quill := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill"}, Spec: cellv1.AppSpec{Title: "Quill", Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}}}}
+	quill.Spec.Backup.Hooks = []cellv1.BackupHook{{Name: "quiet", When: "before", Container: "app", Command: []string{"quiet"}},
+		{Name: "wake", When: "after", Container: "app", Command: []string{"wake"}}}
+	_, pod := hooked("quill")
+	ran := &calls{}
 	plain := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "atlas"}, Spec: cellv1.AppSpec{Title: "Atlas"}}
 	mine := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "mine"}, Spec: cellv1.AppSpec{Owner: "ada", Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}}}}
 	pvc := &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill-data"}}
@@ -220,7 +225,7 @@ func TestExportReconciler(t *testing.T) {
 	dbService := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill-db-rw",
 		OwnerReferences: []metav1.OwnerReference{{APIVersion: "postgresql.cnpg.io/v1", Kind: "Cluster", Name: "quill-db", UID: "c1"}}}}
 	web := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill"}, Spec: corev1.ServiceSpec{ClusterIP: "10.43.1.2", Ports: []corev1.ServicePort{{Port: 80}}}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), quill, plain, mine, pvc, sealKey, ex, runs, dbService, web).
+	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), quill, plain, mine, pvc, sealKey, ex, runs, dbService, web, pod.DeepCopy()).
 		WithStatusSubresource(&cellv1.Export{}, &cellv1.App{}).Build()
 	stored := map[string]string{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -235,11 +240,13 @@ func TestExportReconciler(t *testing.T) {
 		stored[r.URL.Path] = string(b)
 	}))
 	defer srv.Close()
-	r := &ExportReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return now },
+	r := &ExportReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Exec: ran.exec, Now: func() time.Time { return now },
 		Store: &s3.Client{URL: srv.URL, Region: "us-east-1", KeyID: "k", Secret: "s", HTTP: srv.Client()}}
+	var res ctrl.Result
 	reconcile := func() {
 		t.Helper()
-		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(ex)}); err != nil {
+		var err error
+		if res, err = r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(ex)}); err != nil {
 			t.Fatal(err)
 		}
 		if err := c.Get(ctx, client.ObjectKeyFromObject(ex), ex); err != nil {
@@ -285,6 +292,11 @@ func TestExportReconciler(t *testing.T) {
 	if strings.Join(mounts, " ") != "secret-seal" {
 		t.Errorf("keys mounted: %v", mounts)
 	}
+	// The app stops as its copy ends: the export goes on, and what the before
+	// hook did is undone once the app runs again (E-1444).
+	if err := c.Delete(ctx, pod.DeepCopy()); err != nil {
+		t.Fatal(err)
+	}
 	endJob(t, c, job.Name, true, `{"volumes":{"quill-data":{"count":12,"bytes":3000}},"keys":1}`)
 	// endJob ends Jobs in app-quill: the export's is there.
 	for range 3 {
@@ -293,6 +305,19 @@ func TestExportReconciler(t *testing.T) {
 	q := exportedApp(ex, "quill")
 	if q == nil || q.Phase != cellv1.RunCompleted || q.Files != 12 || q.Bytes != 3000 || q.Keys != 1 || !ex.Status.AppsDone {
 		t.Fatalf("quill: %+v, done %v", q, ex.Status.AppsDone)
+	}
+	if len(q.Hooks) != 2 || q.Hooks[1].Phase != "Waiting" || res.RequeueAfter != hookAgain {
+		t.Errorf("while quill does not run: hooks %+v, next look after %s", q.Hooks, res.RequeueAfter)
+	}
+	if err := c.Create(ctx, pod.DeepCopy()); err != nil {
+		t.Fatal(err)
+	}
+	reconcile()
+	if want := []string{"quill-0/app: quiet", "quill-0/app: wake"}; !slices.Equal(ran.ran, want) {
+		t.Errorf("ran %q, want %q", ran.ran, want)
+	}
+	if q = exportedApp(ex, "quill"); len(q.Hooks) != 2 || q.Hooks[0].Phase != "Succeeded" || q.Hooks[1].Phase != "Succeeded" || res.RequeueAfter != 0 {
+		t.Errorf("once quill runs: hooks %+v, next look after %s", q.Hooks, res.RequeueAfter)
 	}
 	if err := c.Get(ctx, client.ObjectKey{Namespace: "app-quill", Name: exportSecret}, &key); !apierrors.IsNotFound(err) {
 		t.Errorf("the export key stayed: %v", err)

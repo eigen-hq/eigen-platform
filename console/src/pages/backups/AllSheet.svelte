@@ -308,8 +308,8 @@
         <span class="tr"><span class="stack">{#each [...new Set(g.items.map((b) => b.app))].slice(0, 6) as name, i (i)}{@render appLead(name, 22)}{/each}</span><span class="chev"><Icon name="caret" size={14} /></span></span>
       </summary>
       {#each g.items as b, i (i)}
-        {@const hooks = (b.hooks ?? []).filter((h) => h.phase === "Skipped" || (h.phase === "Failed" && b.phase !== "Failed"))}
-        <Row title={title(b.app)} note={[clock24(at(b)), b.reason, incomplete(b) && "without its keys", ...hooks.map((h) => `${h.when === "before" ? "before" : "after"} it, ${h.name} ${h.phase === "Failed" ? "failed" : "was skipped"}`)].filter(Boolean).join(" · ")}>
+        {@const hooks = (b.hooks ?? []).filter((h) => h.phase === "Skipped" || h.phase === "Waiting" || (h.phase === "Failed" && b.phase !== "Failed"))}
+        <Row title={title(b.app)} note={[clock24(at(b)), b.reason, incomplete(b) && "without its keys", ...hooks.map((h) => h.phase === "Waiting" ? `after it, ${h.name} follows once the app runs` : `${h.when === "before" ? "before" : "after"} it, ${h.name} ${h.phase === "Failed" ? "failed" : "was skipped"}`)].filter(Boolean).join(" · ")}>
           {#snippet lead()}{@render appLead(b.app)}{/snippet}
           {#snippet trail()}
             {#if b.keep}<Ok text="kept" />{:else if admin && b.phase === "Completed" && !b.formerTarget}<button class="b" disabled={doing === `keep:${b.name}`} onclick={() => setKeep(b, true)}>Keep</button>{/if}

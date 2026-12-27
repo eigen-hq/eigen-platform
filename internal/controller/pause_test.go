@@ -146,7 +146,7 @@ func TestPausedApp(t *testing.T) {
 		}
 		return nil
 	})
-	time.Sleep(500 * time.Millisecond)
+	time.Sleep(passes)
 	kubelet(t, ns, "survey")
 	started := changePhase(t, "survey-start", cellv1.RunSucceeded)
 	if started.Status.Backup != "none" {

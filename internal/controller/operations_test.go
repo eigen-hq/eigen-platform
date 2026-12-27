@@ -315,7 +315,7 @@ func TestChangeRequests(t *testing.T) {
 		}
 		return nil
 	})
-	time.Sleep(500 * time.Millisecond)
+	time.Sleep(passes)
 	kubelet(t, "app-ledger", "ledger")
 	ok := changePhase(t, "update-ok", cellv1.RunSucceeded)
 	if ok.Status.PreviousSpec == nil || !strings.Contains(string(ok.Status.PreviousSpec.Raw), `"version":"1.0"`) {
@@ -395,7 +395,7 @@ func TestChangeRequests(t *testing.T) {
 		}
 		return nil
 	})
-	time.Sleep(500 * time.Millisecond)
+	time.Sleep(passes)
 	kubelet(t, "app-ledger", "ledger")
 	bad := changePhase(t, "update-bad", cellv1.RunRolledBack)
 	if !strings.Contains(bad.Status.Message, "back on 1.1") {
@@ -672,7 +672,7 @@ func TestRestoresTakeTurnsAndFailSafe(t *testing.T) {
 		t.Errorf("reason %+v", attention.Status.Conditions)
 	}
 	diagnosed(t, "vault", "vault-r1")
-	time.Sleep(time.Second)
+	time.Sleep(passes)
 	if n := replicasOf(t, "app-vault", "vault"); n != 0 {
 		t.Fatalf("app restarted on half-restored data: %d replicas", n)
 	}
@@ -731,7 +731,7 @@ func TestChangeResumesAfterInterruption(t *testing.T) {
 		}
 		return nil
 	})
-	time.Sleep(500 * time.Millisecond)
+	time.Sleep(passes)
 	kubelet(t, "app-journal", "journal")
 	if done := changePhase(t, "journal-resume", cellv1.RunSucceeded); done.Status.Message == "nothing to change" {
 		t.Error("resumed change skipped its health check")
@@ -850,7 +850,7 @@ func TestRollbackNotBlockedByQueuedRestore(t *testing.T) {
 	})
 	setReady(t, recovered)
 	restorePhase(t, rollback, cellv1.RunCompleted)
-	time.Sleep(500 * time.Millisecond)
+	time.Sleep(passes)
 	kubelet(t, "app-atlas", "atlas")
 	changePhase(t, name, cellv1.RunRolledBack)
 	// Now the manual restore gets the app. It was asked for before the
@@ -863,7 +863,7 @@ func TestRollbackNotBlockedByQueuedRestore(t *testing.T) {
 	failJob(t, "app-atlas", jobName("restore", "atlas-manual"), "restic: repository unreachable")
 	restorePhase(t, "atlas-manual", cellv1.RunFailed)
 	phase(t, "atlas", cellv1.PhaseNeedsAttention)
-	time.Sleep(time.Second)
+	time.Sleep(passes)
 	if n := replicasOf(t, "app-atlas", "atlas"); n != 0 {
 		t.Errorf("app restarted on half-restored data: %d replicas", n)
 	}
@@ -928,7 +928,7 @@ func TestRollbackResumesAfterInterruption(t *testing.T) {
 	if rs.Spec.Change != "quill-interrupted" || rs.Spec.Backup != "quill-pre-x" {
 		t.Errorf("rollback restore %+v", rs.Spec)
 	}
-	time.Sleep(time.Second)
+	time.Sleep(passes)
 	if c := changePhase(t, "quill-interrupted", cellv1.RunRunning); c.Status.Phase == cellv1.RunSucceeded {
 		t.Fatal("interrupted rollback reported success")
 	}
@@ -1164,7 +1164,7 @@ func TestDeletingRunningRestoreWaits(t *testing.T) {
 	if err := k8s.Delete(ctx, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "ledgerx-r"}}); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(time.Second)
+	time.Sleep(passes)
 	var rs cellv1.Restore
 	if err := k8s.Get(ctx, client.ObjectKey{Name: "ledgerx-r"}, &rs); err != nil {
 		t.Fatalf("running restore gone while replacing data: %v", err)
@@ -1221,7 +1221,7 @@ func TestBackupRunsAreTheirOwn(t *testing.T) {
 	if err := k8s.Create(ctx, b); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(2 * time.Second)
+	time.Sleep(passes)
 	if err := k8s.Get(ctx, client.ObjectKey{Name: "codex-again"}, b); err != nil {
 		t.Fatal(err)
 	}
@@ -1279,7 +1279,7 @@ func TestDeletingChangeDuringRollbackWaits(t *testing.T) {
 	if err := k8s.Delete(ctx, &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "spool-bad"}}); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(time.Second)
+	time.Sleep(passes)
 	var a cellv1.App
 	_ = k8s.Get(ctx, client.ObjectKey{Name: "spool"}, &a)
 	if h := a.Annotations[lockKey]; h != "ChangeRequest/spool-bad" {
@@ -1292,7 +1292,7 @@ func TestDeletingChangeDuringRollbackWaits(t *testing.T) {
 	completeJob(t, "app-spool", jobName("restore", "spool-bad-rollback"), "[]")
 	recovered(t, "app-spool", "spool-bad-rollback")
 	restorePhase(t, "spool-bad-rollback", cellv1.RunCompleted)
-	time.Sleep(500 * time.Millisecond)
+	time.Sleep(passes)
 	kubelet(t, "app-spool", "spool")
 	gone(t, &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "spool-bad"}})
 	eventually(t, func() error {
@@ -1327,7 +1327,7 @@ func TestReusedRunNames(t *testing.T) {
 	}
 	gone(t, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "relic-again"}})
 	runRestore() // fails if the second run took the first run's database as its own
-	time.Sleep(500 * time.Millisecond)
+	time.Sleep(passes)
 	kubelet(t, "app-relic", "relic") // restarted by the restores
 	eventually(t, func() error {
 		var a cellv1.App
@@ -1358,7 +1358,7 @@ func TestReusedRunNames(t *testing.T) {
 	}
 	gone(t, &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "relic-change"}})
 	change(62)
-	time.Sleep(2 * time.Second)
+	time.Sleep(passes)
 	if c := changePhase(t, "relic-change", cellv1.RunRunning); c.Status.PreviousSpec != nil {
 		t.Fatal("second change used the first change's backup")
 	}
@@ -1432,7 +1432,7 @@ func TestRemovalWaitsForRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 	restorePhase(t, "plume-late", cellv1.RunFailed)
-	time.Sleep(2 * time.Second)
+	time.Sleep(passes)
 	var a cellv1.App
 	if err := k8s.Get(ctx, client.ObjectKey{Name: "plume"}, &a); err != nil {
 		t.Fatalf("app removed while its restore wrote the volumes: %v", err)
@@ -1482,7 +1482,7 @@ func TestRestoreWaitsForFluxToPause(t *testing.T) {
 	if suspended, _, _ := unstructured.NestedBool(hr.Object, "spec", "suspend"); !suspended {
 		t.Fatal("release not suspended")
 	}
-	time.Sleep(time.Second)
+	time.Sleep(passes)
 	if rs := restorePhase(t, "atlas-r", cellv1.RunRunning); rs.Status.Step != stepStop {
 		t.Fatalf("went on to %s before Flux saw the suspension", rs.Status.Step)
 	}
@@ -1498,7 +1498,7 @@ func TestRestoreWaitsForFluxToPause(t *testing.T) {
 		}
 		return nil
 	})
-	time.Sleep(time.Second)
+	time.Sleep(passes)
 	if rs := restorePhase(t, "atlas-r", cellv1.RunRunning); rs.Status.Step != stepStart {
 		t.Fatalf("restore at %s before Flux applied the resumed release", rs.Status.Step)
 	}
@@ -1568,7 +1568,7 @@ func TestRestoreStartNeedsDeployedRelease(t *testing.T) {
 		return nil
 	})
 	flux(map[string]any{"type": "Ready", "status": "False", "reason": "UpgradeFailed", "message": "pre-upgrade hook failed"})
-	time.Sleep(2 * time.Second)
+	time.Sleep(passes)
 	if rs := restorePhase(t, "beacon-r", cellv1.RunRunning); rs.Status.Step != stepStart {
 		t.Fatalf("restore at %s", rs.Status.Step)
 	}
@@ -1863,7 +1863,7 @@ func TestRestoreWaitsForAppSetup(t *testing.T) {
 	if err := k8s.Create(ctx, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "fresh-r"}, Spec: cellv1.RestoreSpec{App: "fresh", Backup: "latest"}}); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(2 * time.Second)
+	time.Sleep(passes)
 	if rs := restorePhase(t, "fresh-r", cellv1.RunPending); rs.Status.Message != "waiting for the app to be set up" {
 		t.Errorf("restore waits for %q", rs.Status.Message)
 	}
@@ -2104,7 +2104,7 @@ func TestBackupIsBoundToItsDatabase(t *testing.T) {
 		}
 		return nil
 	})
-	time.Sleep(2 * time.Second)
+	time.Sleep(passes)
 	if _, err := get(ctx, gvkCNPGBackup, "app-tome", "tome-b"); !apierrors.IsNotFound(err) {
 		t.Errorf("asked a database without the archiver for a backup: %v", err)
 	}
@@ -2229,7 +2229,7 @@ func TestDeletingRunningBackupCancelsIt(t *testing.T) {
 		return k8s.Update(ctx, job)
 	})
 	gone(t, job)
-	time.Sleep(time.Second)
+	time.Sleep(passes)
 	if rs := restorePhase(t, "scroll-r", cellv1.RunPending); rs.Status.Message != "waiting for Backup/scroll-b" {
 		t.Errorf("restore while the backup's pod runs: %q", rs.Status.Message)
 	}
@@ -2367,7 +2367,7 @@ func TestRemovalCancelsChangeBackup(t *testing.T) {
 		return k8s.Update(ctx, job)
 	})
 	gone(t, job)
-	time.Sleep(time.Second)
+	time.Sleep(passes)
 	var a cellv1.App
 	if err := k8s.Get(ctx, client.ObjectKey{Name: "stave"}, &a); err != nil || a.Annotations[lockKey] != "ChangeRequest/stave-update" {
 		t.Fatalf("app let go while the backup's pod runs: %v, held by %q", err, a.Annotations[lockKey])

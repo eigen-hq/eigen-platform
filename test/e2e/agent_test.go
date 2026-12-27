@@ -120,6 +120,9 @@ func (a *apiClient) removed(t *testing.T, name string) {
 	if code, _ := a.call(t, http.MethodGet, "/v0/apps/"+name, nil); code == http.StatusNotFound {
 		return
 	}
+	if t.Failed() {
+		showApp(t, name)
+	}
 	cr := a.do(t, http.MethodDelete, "/v0/apps/"+name+"?deleteData=true&reason=e2e", nil, http.StatusAccepted)
 	change := field(cr, "name").(string)
 	// The caller's own personal app goes on their word (E-384).
@@ -142,6 +145,16 @@ func check(cond bool, format string, args ...any) error {
 		return nil
 	}
 	return fmt.Errorf(format, args...)
+}
+
+// proposed is the change a tool answered with, below the line that says the
+// answer is in short; empty when it answered with something else.
+func proposed(results []string) string {
+	var cr struct{ Name string }
+	if len(results) == 1 {
+		_ = json.Unmarshal([]byte(results[0][max(0, strings.Index(results[0], "{")):]), &cr)
+	}
+	return cr.Name
 }
 
 // Scenario A: a wrong configuration value makes an app
@@ -203,12 +216,10 @@ func TestAgentRepairsApp(t *testing.T) {
 				"patch":  map[string]any{"source": map[string]any{"image": map[string]any{"env": nil}}},
 				"reason": "WHOAMI_PORT_NUMBER=8080 moves whoami off port 80, where the platform routes and checks it (log: Starting up on port 8080)"}}}}, nil
 		case 3:
-			var cr struct{ Name string }
-			if len(c.Results) != 1 || json.Unmarshal([]byte(c.Results[0]), &cr) != nil || cr.Name == "" {
+			if change = proposed(c.Results); change == "" {
 				return agenttest.Turn{}, fmt.Errorf("proposal %q", c.Results)
 			}
-			change = cr.Name
-			return agenttest.Turn{Text: "Cause: WHOAMI_PORT_NUMBER=8080. Proposed change " + cr.Name + "."}, nil
+			return agenttest.Turn{Text: "Cause: WHOAMI_PORT_NUMBER=8080. Proposed change " + change + "."}, nil
 		case 4:
 			if err := check(slices.Equal(c.Notes, []string{"Is ailing healthy now?"}) && len(c.Results) == 0, "reply %q, results %q", c.Notes, c.Results); err != nil {
 				return agenttest.Turn{}, err
@@ -355,12 +366,10 @@ func TestAgentPackagesApp(t *testing.T) {
 			return agenttest.Turn{Calls: []agenttest.Call{{Tool: "installApp", Input: map[string]any{"name": "memos", "manifest": manifest,
 				"reason": "Memos from its Compose file: one container, data in /var/opt/memos, behind the cell's login"}}}}, nil
 		case 2:
-			var cr struct{ Name string }
-			if len(c.Results) != 1 || json.Unmarshal([]byte(c.Results[0]), &cr) != nil || cr.Name == "" {
+			if change = proposed(c.Results); change == "" {
 				return agenttest.Turn{}, fmt.Errorf("proposal %q", c.Results)
 			}
-			change = cr.Name
-			return agenttest.Turn{Text: "Packaged memos; proposed change " + cr.Name + "."}, nil
+			return agenttest.Turn{Text: "Packaged memos; proposed change " + change + "."}, nil
 		}
 		return agenttest.Turn{}, fmt.Errorf("turn %d", c.Turn)
 	})

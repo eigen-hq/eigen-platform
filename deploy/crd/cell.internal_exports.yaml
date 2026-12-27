@@ -123,8 +123,8 @@ spec:
                             type: string
                           phase:
                             description: |-
-                              Phase: Succeeded, Failed, or Skipped while no pod of the app runs
-                              its container.
+                              Phase: Succeeded, Failed, Skipped while no pod of the app runs its
+                              container, or Waiting for one that runs once there is one (E-1444).
                             type: string
                           when:
                             type: string
