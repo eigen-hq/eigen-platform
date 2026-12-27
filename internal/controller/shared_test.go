@@ -197,4 +197,7 @@ func TestSharedMySQL(t *testing.T) {
 		return holds(np.Spec.PodSelector.MatchLabels[labelDatabase] == "mysqlbook" && np.Spec.Ingress[0].Ports[0].Port.IntValue() == mysqlPort &&
 			fmt.Sprint(np.Spec.Ingress[0].From[0].NamespaceSelector.MatchExpressions[0].Values) == "[app-mysqlbook-shop]", "rule %+v", np.Spec)
 	})
+	// The login goes with the app.
+	removeApp(t, shop)
+	gone(t, &copied)
 }

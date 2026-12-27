@@ -356,7 +356,7 @@ func (p *installPass) credentials(ctx context.Context) (string, error) {
 	if len(p.app.Spec.Needs.Credentials) > 0 {
 		version, missing, err := p.ensureCredentials(ctx, p.app)
 		if err != nil || missing != "" {
-			return "credentials: " + missing, err
+			return cell.PartCredentials.Waits(missing), err
 		}
 		p.data["credentials"] = map[string]any{"secretName": cell.AppCredentialsSecret, "version": version}
 	} else if err := p.dropCopy(ctx, p.ns, p.app, cell.AppCredentialsSecret); err != nil {
@@ -461,7 +461,7 @@ func (p *installPass) mail(ctx context.Context) (string, error) {
 	if p.app.Spec.Needs.Mail {
 		mail, wait, err := p.ensureMail(ctx, p.app)
 		if err != nil || wait != "" {
-			return "mail: " + wait, err
+			return cell.PartMail.Waits(wait), err
 		}
 		p.data["mail"] = mail
 	} else if err := p.dropMail(ctx, p.app); err != nil {
@@ -477,7 +477,7 @@ func (p *installPass) mail(ctx context.Context) (string, error) {
 	if p.app.Spec.Needs.Mailboxes {
 		mb, wait, err := p.ensureMailboxes(ctx, p.app, p.cfg)
 		if err != nil || wait != "" {
-			return "mailboxes: " + wait, err
+			return cell.PartMailboxes.Waits(wait), err
 		}
 		p.data["mailboxes"] = mb
 	} else {
@@ -518,9 +518,9 @@ func (p *installPass) database(ctx context.Context) (string, error) {
 		if err != nil || !ready {
 			p.condition(p.app, condDatabase, false, "Waiting", msg)
 			if !made || !p.holdable() {
-				return "database: " + msg, err
+				return cell.PartDatabase.Waits(msg), err
 			}
-			p.holds = "database: " + msg
+			p.holds = cell.PartDatabase.Waits(msg)
 		} else {
 			p.condition(p.app, condDatabase, true, "Ready", "")
 		}
@@ -533,7 +533,7 @@ func (p *installPass) database(ctx context.Context) (string, error) {
 		db, wait, err := p.ensureShared(ctx, p.app)
 		if err != nil || wait != "" {
 			p.condition(p.app, condDatabase, false, "Waiting", wait)
-			return "database: " + wait, err
+			return cell.PartDatabase.Waits(wait), err
 		}
 		p.condition(p.app, condDatabase, true, "Ready", "")
 		p.data["database"] = db
@@ -543,9 +543,9 @@ func (p *installPass) database(ctx context.Context) (string, error) {
 	case err != nil || wait != "":
 		p.condition(p.app, condDatabase, false, "Waiting", wait)
 		if err != nil || db == nil || !p.holdable() {
-			return "database: " + wait, err
+			return cell.PartDatabase.Waits(wait), err
 		}
-		p.holds = "database: " + wait
+		p.holds = cell.PartDatabase.Waits(wait)
 	case db != nil:
 		p.condition(p.app, condDatabase, true, "Ready", "")
 	}
@@ -558,9 +558,9 @@ func (p *installPass) database(ctx context.Context) (string, error) {
 // cache brings the app its cache.
 func (p *installPass) cache(ctx context.Context) (string, error) {
 	if ready, msg, err := p.ensureCache(ctx, p.app); err != nil || !ready && !p.holdable() {
-		return "cache: " + msg, err
+		return cell.PartCache.Waits(msg), err
 	} else if !ready {
-		p.holds = cmp.Or(p.holds, "cache: "+msg)
+		p.holds = cmp.Or(p.holds, cell.PartCache.Waits(msg))
 	}
 	if p.app.Spec.Needs.Cache != nil {
 		p.data["cache"] = map[string]any{"host": cacheName + "." + p.ns + ".svc.cluster.local", "port": fmt.Sprint(cachePort), "secretName": cacheName}
@@ -582,7 +582,7 @@ func (p *installPass) bucket(ctx context.Context) (string, error) {
 		}
 		bucket, wait, err := p.ensureBucket(ctx, p.app, p.cfg, origins)
 		if err != nil || wait != "" {
-			return "bucket: " + wait, err
+			return cell.PartBucket.Waits(wait), err
 		}
 		p.data["bucket"] = bucket
 	}
@@ -608,7 +608,7 @@ func (p *installPass) login(ctx context.Context) (string, error) {
 	}
 	if err != nil {
 		p.condition(p.app, condLogin, false, "Error", err.Error())
-		return "login: " + err.Error(), err
+		return "", fmt.Errorf("%s: %w", cell.PartLogin, err)
 	}
 	return "", nil
 }
@@ -670,7 +670,7 @@ func (p *installPass) workloadWaits(ctx context.Context, msg string, err error) 
 		reason = reasonFluxPending
 	case strings.HasPrefix(msg, unfilled):
 		p.condition(p.app, condWorkload, false, reasonUnfilled, msg)
-		return "workload: " + msg, err
+		return cell.PartWorkload.Waits(msg), err
 	}
 	p.condition(p.app, condWorkload, false, reason, msg)
 	if err == nil && p.app.Spec.Owner != "" {
@@ -692,7 +692,7 @@ func (p *installPass) workloadWaits(ctx context.Context, msg string, err error) 
 			msg = why + cell.CauseDetails + msg
 		}
 	}
-	return "workload: " + msg, err
+	return cell.PartWorkload.Waits(msg), err
 }
 
 // service names the service people are led to, and has an account ready for
@@ -745,13 +745,13 @@ func (p *installPass) hosts(ctx context.Context) (string, error) {
 		var s corev1.Service
 		if err := p.Get(ctx, client.ObjectKey{Namespace: p.ns, Name: h.Service}, &s); err != nil {
 			if apierrors.IsNotFound(err) {
-				return fmt.Sprintf("host %s: the app has no service %s", h.Name, h.Service), nil
+				return cell.PartAddress.Waits(fmt.Sprintf("%s: the app has no service %s", h.Name, h.Service)), nil
 			}
 			return "", err
 		}
 		at := slices.IndexFunc(s.Spec.Ports, func(p corev1.ServicePort) bool { return p.Port == h.Port && p.Protocol == corev1.ProtocolTCP })
 		if at < 0 {
-			return fmt.Sprintf("host %s: service %s has no TCP port %d", h.Name, h.Service, h.Port), nil
+			return cell.PartAddress.Waits(fmt.Sprintf("%s: service %s has no TCP port %d", h.Name, h.Service, h.Port)), nil
 		}
 		// Traefik takes the first port of a number, UDP too (TURN serves
 		// DTLS on its TLS port): a named port of the app's service is
@@ -766,12 +766,12 @@ func (p *installPass) hosts(ctx context.Context) (string, error) {
 		// and the routes of its limited paths take a longer rule (E-541).
 		for _, ing := range p.own.Items {
 			if ing.Name != p.app.Name && ing.Labels[edgeLabel] != "true" && ing.Annotations["traefik.ingress.kubernetes.io/router.entrypoints"] != "web" && slices.ContainsFunc(ing.Spec.Rules, func(r networkingv1.IngressRule) bool { return r.Host == h.FQDN }) {
-				return fmt.Sprintf("host %s: ingress %s of the app serves %s over HTTPS", h.Name, ing.Name, h.FQDN), nil
+				return cell.PartAddress.Waits(fmt.Sprintf("%s: ingress %s of the app serves %s over HTTPS", h.Name, ing.Name, h.FQDN)), nil
 			}
 		}
 		for _, rt := range p.ownTCP.Items {
 			if rt.GetName() != hostRoutes && matchesSNI(rt, h.FQDN) {
-				return fmt.Sprintf("host %s: TCP route %s of the app serves %s", h.Name, rt.GetName(), h.FQDN), nil
+				return cell.PartAddress.Waits(fmt.Sprintf("%s: TCP route %s of the app serves %s", h.Name, rt.GetName(), h.FQDN)), nil
 			}
 		}
 	}
@@ -970,7 +970,7 @@ func (p *installPass) answers(ctx context.Context) (string, error) {
 	err := p.probe(ctx, url, p.host)
 	p.calm.change(p.app.Name, func(a *calmApp) { a.url, a.host, a.silent = url, p.host, err != nil })
 	if err != nil {
-		return "health check: " + err.Error(), nil
+		return cell.PartHealth.Waits(err.Error()), nil
 	}
 	if p.callWait != "" {
 		return p.callWait, nil

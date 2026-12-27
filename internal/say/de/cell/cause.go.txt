@@ -52,6 +52,15 @@ the sign-in in front of it did not start
 what checks people in front of it did not start
   die Prüfung vor der App ist nicht gestartet
 
+one of its further addresses does not lead to it yet
+  eine ihrer weiteren Adressen führt noch nicht zur App
+
+its server for calls did not start
+  ihr Server für Anrufe ist nicht gestartet
+
+its server for calls has no certificate yet
+  ihr Server für Anrufe hat noch kein Zertifikat
+
 it did not get ready
   die App ist nicht in Gang gekommen
 

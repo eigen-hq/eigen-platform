@@ -300,7 +300,7 @@ func TestRestoreStartGivesUp(t *testing.T) {
 		Status: cellv1.AppStatus{Conditions: []metav1.Condition{
 			{Type: condWorkload, Status: metav1.ConditionTrue, Reason: "Ready"},
 			{Type: condReady, Status: metav1.ConditionFalse, Reason: "Unhealthy", ObservedGeneration: 3,
-				Message: `access groups: user "pat": not found`}}}}
+				Message: `login: user "pat": not found`}}}}
 	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "wren-rollback", Finalizers: []string{restoreFinalizer}},
 		Spec: cellv1.RestoreSpec{App: "wren"},
 		Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: stepStart, AppUID: "wren-uid",

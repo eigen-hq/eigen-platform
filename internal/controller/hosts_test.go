@@ -17,6 +17,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // The API server refuses hosts that clash with the app's subdomain, each
@@ -104,7 +105,7 @@ func TestAppHosts(t *testing.T) {
 		t.Errorf("service ports %+v", web.Spec.Ports)
 	}
 	// A host whose service is missing fails the app instead of routing nowhere.
-	says(office, "host call: the app has no service office-rtc")
+	says(office, cell.PartAddress.Waits("call: the app has no service office-rtc"))
 	rtc := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: "app-office", Name: "office-rtc"}, Spec: corev1.ServiceSpec{
 		Selector: map[string]string{"app": "office"},
 		// UDP on the same number comes first, as TURN's DTLS does.
@@ -189,7 +190,7 @@ func TestAppHosts(t *testing.T) {
 		}
 	}
 	touch()
-	says(office, "host turn: ingress chart of the app serves relay.cell.localhost over HTTPS")
+	says(office, cell.PartAddress.Waits("turn: ingress chart of the app serves relay.cell.localhost over HTTPS"))
 	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		if err := k8s.Get(ctx, client.ObjectKeyFromObject(chart), chart); err != nil {
 			return err
@@ -200,7 +201,7 @@ func TestAppHosts(t *testing.T) {
 		t.Fatal(err)
 	}
 	touch()
-	says(office, "host call: ingress chart of the app serves call.cell.localhost over HTTPS")
+	says(office, cell.PartAddress.Waits("call: ingress chart of the app serves call.cell.localhost over HTTPS"))
 	if err := k8s.Delete(ctx, chart); err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +214,7 @@ func TestAppHosts(t *testing.T) {
 		t.Fatal(err)
 	}
 	touch()
-	says(office, "host call: TCP route chart-tcp of the app serves call.cell.localhost")
+	says(office, cell.PartAddress.Waits("call: TCP route chart-tcp of the app serves call.cell.localhost"))
 	if err := retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		if err := k8s.Get(ctx, client.ObjectKeyFromObject(chartTCP), chartTCP); err != nil {
 			return err
