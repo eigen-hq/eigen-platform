@@ -13,20 +13,14 @@ The packages it brings are fine now: it goes on.
 {by} let it go on: {reason}
   {by} lässt die Installation trotzdem weiterlaufen: {reason}
 
-You decided what it reaches: the platform records the install.
-  Du hast entschieden, was die App erreichen darf. Die Plattform legt die Installation an.
-
-You decided what it reaches: the platform records the manifest.
-  Du hast entschieden, was die App erreichen darf. Die Plattform speichert das Manifest.
+You decided what it reaches: the installation goes on.
+  Du hast entschieden, was die App erreichen darf. Die Installation geht weiter.
 
 App {name} is removed or replaced: deploy it again.
   Die App {name} wurde entfernt oder ersetzt. Installier sie noch einmal.
 
-Credentials entered: the platform records the install.
-  Zugangsdaten sind da: Die Plattform hält die Installation fest.
-
-Credentials entered: the platform records the manifest.
-  Zugangsdaten sind da: Die Plattform hält das Manifest fest.
+Everything is entered: the installation goes on.
+  Alles ist eingetragen. Die Installation geht weiter.
 
 App {name} needs credentials only you know.
   {name} braucht Zugangsdaten, die nur du kennst.

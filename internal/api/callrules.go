@@ -113,7 +113,7 @@ func plainly(app *cellv1.App, c cellv1.AppCall, m toolMark) string {
 		case m.Destructive != nil && *m.Destructive:
 			return "the app marks the tool as one that may destroy data"
 		case m.OpenWorld == nil:
-			return "the app does not mark the tool as one that stays inside the cell (MCP's openWorldHint), so it may reach outside"
+			return "the app does not say that the tool stays inside the cell, so it may reach outside"
 		case *m.OpenWorld:
 			return "the app marks the tool as one that reaches outside the cell"
 		}

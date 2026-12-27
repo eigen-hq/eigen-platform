@@ -774,11 +774,11 @@ func (r *ChangeReconciler) restart(ctx context.Context, cr *cellv1.ChangeRequest
 		timeout = 300 * time.Second
 	}
 	if r.now().Sub(cr.Status.AppliedAt.Time) < timeout {
-		return set(ctx, cellv1.RunRunning, "waiting for the new pods and the health check", 5*time.Second)
+		return set(ctx, cellv1.RunRunning, "waiting for the app to start and its health check", 5*time.Second)
 	}
-	why, raw := "its new pods did not become ready", ""
+	why, raw := "it did not get ready again", ""
 	if done {
-		why = "its health check did not pass after its new pods started"
+		why = "it started again, but its health check did not pass"
 		if c := apimeta.FindStatusCondition(app.Status.Conditions, condReady); c != nil && c.Status == metav1.ConditionFalse {
 			why, raw = cell.PlainCause(c.Message)
 		}

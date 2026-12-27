@@ -9,6 +9,8 @@ import (
 
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
+
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 )
 
 // RuleOrder is how the rules decide, in the words every answer shows (E-545).
@@ -320,7 +322,7 @@ func limitWords(l *VisitorLimit) string {
 		parts = append(parts, fmt.Sprintf("%d a day", l.PerDay))
 	}
 	if l.MaxBody != nil {
-		parts = append(parts, "uploads up to "+l.MaxBody.String())
+		parts = append(parts, "uploads up to "+inwords.Size(l.MaxBody.Value()))
 	}
 	return strings.Join(parts, ", ") + " per visitor"
 }

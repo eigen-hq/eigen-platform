@@ -786,7 +786,7 @@ func number(v any) int64 {
 	return 0
 }
 
-// Bytes says n in binary units, "470 MiB", "74.8 GiB".
+// Bytes says n in binary units, "470 MB", "74.8 GB", a GB being a GiB as everywhere here.
 func Bytes(n int64) string {
 	const unit = 1024
 	if n < unit {
@@ -797,7 +797,7 @@ func Bytes(n int64) string {
 		v /= unit
 		i++
 	}
-	suffix := []string{"KiB", "MiB", "GiB", "TiB", "PiB"}[i]
+	suffix := []string{"KB", "MB", "GB", "TB", "PB"}[i]
 	if v >= 100 || v == float64(int64(v)) {
 		return fmt.Sprintf("%.0f %s", v, suffix)
 	}

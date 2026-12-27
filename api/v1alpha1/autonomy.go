@@ -21,7 +21,7 @@ import (
 // person's request the yes for what only a person starts; the API checked it.
 func (s ChangeRequestSpec) WhyPerson(app *App) string {
 	if s.Replace != nil || s.Manifest != nil {
-		return "it replaces the app's whole manifest"
+		return "it replaces everything the app is set up with"
 	}
 	asked := s.AskedFor != ""
 	switch s.Action {

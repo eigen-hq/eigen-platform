@@ -221,7 +221,7 @@ func mailDomainDone(_ context.Context, _ *Server, answer []byte) (string, error)
 	if m.OwnServer == nil {
 		return "", errors.New("the switch answered without the mail server")
 	}
-	return "the mailboxes and the cell's sender are on @" + m.OwnServer.Domain + " now; read getMail to check its records", nil
+	return "the mailboxes and the cell's sender are on @" + m.OwnServer.Domain + " now; its page shows whether their records are right", nil
 }
 
 func proposeMail(body []byte) (any, []string, error) {

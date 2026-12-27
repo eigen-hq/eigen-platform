@@ -228,14 +228,14 @@ func (r *DeployReconciler) packer(ctx context.Context, d *cellv1.Deploy, cr *cel
 			// The change's own failure says what went wrong; the packer's
 			// words only that it found no fix.
 			if cr != nil && (cr.Status.Phase == cellv1.RunFailed || cr.Status.Phase == cellv1.RunRolledBack) {
-				return r.fail(d, cr.Status.Message+" The packer found no manifest that fixes it: "+firstLine(t.Status.Result))
+				return r.fail(d, cr.Status.Message+" The packer found no way to fix it: "+firstLine(t.Status.Result))
 			}
-			return r.fail(d, "The packer ended without a manifest that runs: "+firstLine(t.Status.Result))
+			return r.fail(d, "The packer found no way to make it run: "+firstLine(t.Status.Result))
 		}
 	}
 	summary := "The packer works on it."
 	if cr != nil {
-		summary = fmt.Sprintf("Change %s ended %s: the packer works on the next manifest.", cr.Name, cr.Status.Phase)
+		summary = "The last try did not work: the packer is on the next one."
 	}
 	if waits {
 		summary = "The packer waits for " + cell.WaitsFor[t.Status.Waits.Reason] + ". It goes on by itself where it was."

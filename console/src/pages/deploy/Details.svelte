@@ -88,7 +88,7 @@
     {#each draft.storage as x, i (i)}
       <div class="ed">
         <input class="fi tt" bind:value={x.path} placeholder="/data" spellcheck="false" autocomplete="off" aria-label="Folder" />
-        <span class="gb"><input class="fi tt" type="number" min="0.1" step="any" bind:value={() => x.size, (v) => (x.size = v ? String(v) : "")} aria-label="Size in GiB" /><span>GiB</span></span>
+        <span class="gb"><input class="fi tt" type="number" min="0.1" step="any" bind:value={() => x.size, (v) => (x.size = v ? String(v) : "")} aria-label="Size in GB" /><span>GB</span></span>
         {@render gone(`folder ${x.path}`, () => draft.storage.splice(i, 1))}
       </div>
     {/each}

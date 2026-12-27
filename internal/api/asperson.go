@@ -229,7 +229,7 @@ func (s *Server) personFor(ctx context.Context, task string, r cellv1.Requester)
 // mayNotOpen refuses work in an app its person cannot open. It names the app
 // as they did: what somebody's own app is called, only they know.
 func mayNotOpen(app *cellv1.App, p whom) error {
-	return errorf(http.StatusForbidden, "%s may not open %s | So nothing works in it for them either. | Do they need it? Ask for access in their name, and those who run the IT say yes or no (createMyRequest).", p.Username, app.Name)
+	return errorf(http.StatusForbidden, "%s may not open %s | So nothing works in it for them either. | Do they need it? Ask for access in their name, and those who run the IT say yes or no (createMyRequest)", p.Username, app.Name)
 }
 
 // asPerson sets on req what tells app the person p, for a call at path of
@@ -468,7 +468,7 @@ func refusedSignIn(app *cellv1.App, username string, status int, how string) *Er
 		Detail: titleOf(app) + " checks only keys it makes itself, not the cell's sign-in. Many apps make them in their settings: " +
 			"API tokens, access tokens or app passwords.",
 		Next: []Step{{Text: username + " makes a key in " + titleOf(app) + "'s own settings and gives it to the platform once; agents then work there as them.", Operation: "setMyAppKey"},
-			{Text: "Or do the job with the app's CLI as an admin (readAppHelp, runAppCommand)."}}}
+			{Text: "Or an admin has it done with the app's own commands.", Operation: "runAppCommand"}}}
 }
 
 // appKeyHeader is the Authorization header with a person's key for an app.

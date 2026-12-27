@@ -117,7 +117,7 @@ func (r *WarningReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ct
 		// IT heard of the cell's incident in its own mail: the apps it
 		// takes down mail nobody (E-212).
 		if st.State == health.StateDegraded && !st.Stale() {
-			return ctrl.Result{}, mark(ctx, r, &t, "with the cell's incident since "+st.Since.UTC().Format(time.RFC3339))
+			return ctrl.Result{}, mark(ctx, r, &t, "with the cell's incident since "+st.Since.UTC().Format(cell.Stamp))
 		}
 		// Nor does an app on a machine whose planned work holds a
 		// failure (E-421): the work takes it down.
@@ -494,27 +494,17 @@ func called(ctx context.Context, rd client.Reader, app string) string {
 	return cmp.Or(a.Spec.Title, app)
 }
 
-var since = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\b`)
-
-// stamped writes the times in text as people read them (cell.Stamp).
-func stamped(text string) string {
-	return since.ReplaceAllStringFunc(text, func(s string) string {
-		t, err := time.Parse(time.RFC3339, s)
-		if err != nil {
-			return s
-		}
-		return t.Format(cell.Stamp)
-	})
-}
+// since is a time in a cause (cell.Stamp).
+var since = regexp.MustCompile(`\b\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC\b`)
 
 // trouble is the incident behind the cause of a diagnose task. The cause is
 // written for the agent and names the task, so it stays as it is and goes
 // to the technicians.
 func trouble(app, cause string) incident {
-	out := incident{raw: stamped(cause)}
+	out := incident{raw: cause}
 	from := ""
 	if at := since.FindString(cause); at != "" {
-		from = " since " + stamped(at)
+		from = " since " + at
 	}
 	switch {
 	case app == "":
@@ -538,7 +528,7 @@ func trouble(app, cause string) incident {
 // foundOn is when a warning's cause was found, for the technicians.
 func foundOn(cause string) string {
 	if _, at, ok := strings.Cut(cause, ", found "); ok {
-		return " (found " + stamped(at) + ")"
+		return " (found " + at + ")"
 	}
 	return ""
 }

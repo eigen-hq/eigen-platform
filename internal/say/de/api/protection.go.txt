@@ -46,22 +46,32 @@ Most {reason}.
 Mail of {#held} senders is held for you to decide.
   Die Mails von {held|1=einem Absender|{held} Absendern} sind angehalten, und du entscheidest darüber.
 
-{what} is a number from 0 (off) up
+The limit of mails an hour
+  Die Grenze für Mails pro Stunde
+
+The limit of mails a day
+  Die Grenze für Mails pro Tag
+
+The limit of servers a minute
+  Die Grenze für Server pro Minute
+
+// {what}: The limit of mails a day | The limit of mails an hour | The limit of servers a minute
+{~what} is a number from 0 (off) up
   {what|mailHour=Die Grenze für Mails pro Stunde|mailDay=Die Grenze für Mails pro Tag|fanOut=Die Grenze für Server pro Minute|{what}} ist eine Zahl ab 0 (aus)
 
-{what} {#v} is out of range.
-  {v} geht für {what|mailHour=Mails pro Stunde|mailDay=Mails pro Tag|fanOut=Server pro Minute|{what}} nicht.
+{#v} is out of range.
+  {v} geht hier nicht.
 
-bandwidth is from 0 (off) to 10000 Mbit/s
+The limit of an app's traffic goes from 0 (off) to 10000 Mbit/s
   Die Grenze für den Datenverkehr pro App geht von 0 (aus) bis 10.000 Mbit/s
 
-bandwidth {#bandwidth} is out of range.
+{#bandwidth} Mbit/s is out of range.
   {bandwidth} Mbit/s gehen nicht.
 
-aiDay is a number of tokens from 0 (off) up
+What an app's AI may use a day is a number of tokens from 0 (off) up
   Die Grenze für die KI pro App und Tag ist eine Zahl von Tokens ab 0 (aus)
 
-aiDay {#aiDay} is out of range.
+{#aiDay} tokens is out of range.
   {aiDay} Tokens pro Tag gehen nicht.
 
 At most 32 office addresses
@@ -88,7 +98,7 @@ Enter the list's key
 {&names} take the key of your account with the list in every query. Enter it with every change that adds such a list: the cell sends it only to the lists it was entered for.
   Für {names} braucht es bei jeder Abfrage den Schlüssel deines Kontos dort. Gib ihn bei jeder Änderung neu ein, die eine solche Liste hinzufügt: Die Plattform schickt ihn nur an die Listen, für die du ihn eingegeben hast.
 
-Set the lists again with reputationKey, the key your account with the list shows.
+Set the lists again together with the key your account with the list shows.
   Speichere die Listen noch einmal, zusammen mit dem Schlüssel aus deinem Konto bei der Liste.
 
 Or choose a list that takes no key.
@@ -144,13 +154,13 @@ A path has one limit
 {path} is named twice.
   {path} kommt zweimal vor.
 
-{path}: give a size such as 2Mi, or leave maxBody out for none.
-  {path}: Gib eine Größe wie 2Mi an, oder lass das Feld leer, dann gibt es keine Grenze.
+{path}: give a size such as 2 MB, or leave it out for no limit.
+  {path}: Gib eine Größe wie 2 MB an, oder lass das Feld leer, dann gibt es keine Grenze.
 
-A limit names perMinute, perDay or maxBody
+This limit has no number yet
   Bei einer Grenze fehlt die Zahl
 
-{path} has none.
+Say for {path} how many requests a minute or a day one visitor may make, or how large an upload may be.
   Gib für {path} an, wie viele Aufrufe pro Minute oder pro Tag erlaubt sind oder wie groß ein Upload sein darf.
 
 limit what one visitor does on {title}

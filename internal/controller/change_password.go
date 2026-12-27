@@ -34,7 +34,7 @@ func (r *ChangeReconciler) newPassword(ctx context.Context, cr *cellv1.ChangeReq
 	const again = "Make a new password again if the one under Sign-in no longer works"
 	f := app.Spec.FirstSignIn
 	if f == nil || len(f.Reset) == 0 {
-		return notRun("the app's manifest names no command for it", "Ask an agent to find the app's own way")
+		return notRun("nobody has noted here yet how this app does it", "Ask an agent to find the app's own way")
 	}
 	if why := pinned(cr, app); why != "" {
 		return end(ctx, cellv1.RunFailed, why)
@@ -58,7 +58,7 @@ func (r *ChangeReconciler) newPassword(ctx context.Context, cr *cellv1.ChangeReq
 	}
 	login, err := cell.Render(f.Login, map[string]any{"firstSignIn": signInData(app, cfg.Domain)})
 	if err != nil {
-		return notRun("the manifest's firstSignIn.login cannot be read: "+err.Error(), "Ask an agent to correct the manifest")
+		return notRun("what is noted about the first sign-in cannot be read: "+err.Error(), "Ask an agent to correct it")
 	}
 	container := cmp.Or(f.Container, "app")
 	pod, err := hookPod(ctx, apiReader(r.Reader, r), Namespace(app.Name), container)

@@ -61,7 +61,7 @@ func TestBackupWarnings(t *testing.T) {
 	untested, held := app("untested", "none", 60*24*time.Hour), app("held", "none", 60*24*time.Hour)
 	untested.Status.RestoreTest = &cellv1.RestoreTest{At: ago(35 * 24 * time.Hour), Passed: true}
 	held.Status.RestoreTest = &cellv1.RestoreTest{At: ago(8 * 24 * time.Hour), Passed: true}
-	untested.Status.RestoreTestHeld = &cellv1.RestoreTestHeld{At: ago(time.Hour), Message: "a copy of it needs 10 GiB of disk."}
+	untested.Status.RestoreTestHeld = &cellv1.RestoreTestHeld{At: ago(time.Hour), Message: "a copy of it needs 10 GB of disk."}
 	held.Status.RestoreTestHeld = untested.Status.RestoreTestHeld
 	nodata := app("nodata", "daily", 48*time.Hour)
 	nodata.Spec.Needs.Bucket = false
@@ -109,7 +109,7 @@ func TestBackupWarnings(t *testing.T) {
 	}
 	delete(got, "restore-test/app-tested")
 	delete(got, "restore-test/app-broken")
-	if r := got["restore-test/held-untested"]; !r.Notify || !strings.Contains(r.Detail, "a copy of it needs 10 GiB of disk. The cell tries again") || !strings.Contains(Headline(r), "could not be tried out") {
+	if r := got["restore-test/held-untested"]; !r.Notify || !strings.Contains(r.Detail, "a copy of it needs 10 GB of disk. The cell tries again") || !strings.Contains(Headline(r), "could not be tried out") {
 		t.Errorf("held restore test: %+v", r)
 	}
 	delete(got, "restore-test/held-untested")

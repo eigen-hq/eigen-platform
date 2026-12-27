@@ -13,7 +13,7 @@ Reading {~says} in {name}
   Das Nachlesen in {name} ({says})
 
 // {container}: app
-no pod of the app runs its container {~container}
+the part of the app that would run it is not up: {~container}
   der Teil {container} der App läuft gerade nicht
 
 It changes nothing

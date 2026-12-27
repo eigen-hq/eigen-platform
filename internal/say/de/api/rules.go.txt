@@ -108,10 +108,10 @@ until an admin marks its setup done, only the cell's admins open it
 it is under attack: every browser passes the visitor check first
   die App wird angegriffen: Jeder Browser wird erst geprüft
 
-its limit on {path} holds for each visitor (setRouteLimits)
+its limit on {path} holds for each visitor
   die Grenze für {path} gilt für jeden Besucher
 
-an address the cell's detection caught is refused for 4 hours whatever the rules say (listBans)
+an address the cell's detection caught is refused for 4 hours whatever the rules say
   eine Adresse, die der Erkennung von Angriffen aufgefallen ist, bleibt 4 Stunden draußen, egal was die Regeln sagen
 
 Name the place in words

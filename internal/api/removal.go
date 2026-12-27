@@ -10,13 +10,13 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
-	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 )
 
 // removalPlan says up front what removing a machine does (E-352): what
@@ -168,7 +168,7 @@ func (s *Server) planRemoval(ctx context.Context, name string) (*removalPlan, er
 			return refuse("The app %s has nowhere else to run: it needs %s. Change where it runs, or add such a machine first", app, placeWords(&a.Spec))
 		case free[best] < need[app]:
 			return refuse("%s needs %s of memory; the most another machine it may run on has left is %s (%s). Add a machine first",
-				app, resource.NewQuantity(need[app], resource.BinarySI), resource.NewQuantity(max(0, free[best]), resource.BinarySI), best)
+				app, inwords.Size(need[app]), inwords.Size(max(0, free[best])), best)
 		}
 		free[best] -= need[app]
 		p.Apps = append(p.Apps, movingApp{Name: app, To: to})
@@ -182,7 +182,7 @@ func (s *Server) planRemoval(ctx context.Context, name string) (*removalPlan, er
 		}
 		if p.Data > left {
 			return refuse("Its data takes %s, and the other machines have room for %s. Add disk or a machine first",
-				resource.NewQuantity(p.Data, resource.BinarySI), resource.NewQuantity(left, resource.BinarySI))
+				inwords.Size(p.Data), inwords.Size(left))
 		}
 	}
 	p.Minutes = 2 + int(p.Data/copyRate/60)
@@ -190,7 +190,7 @@ func (s *Server) planRemoval(ctx context.Context, name string) (*removalPlan, er
 		p.Risks = append(p.Risks, "Each app on it restarts once on another machine: about a minute without it.")
 	}
 	if p.Data > 0 {
-		p.Risks = append(p.Risks, fmt.Sprintf("%s of data is copied over the network; the apps run meanwhile, a little slower.", resource.NewQuantity(p.Data, resource.BinarySI)))
+		p.Risks = append(p.Risks, fmt.Sprintf("%s of data is copied over the network; the apps run meanwhile, a little slower.", inwords.Size(p.Data)))
 	}
 	for i, a := range apps {
 		switch {

@@ -226,7 +226,7 @@ func appServices(d *cellv1.Deploy, raw json.RawMessage) []deployService {
 			}
 		}
 		if s.Loses == "" && slices.ContainsFunc(cellKinds, func(k cellKind) bool { return is(s.Name, k.re) }) {
-			s.Loses = "The cell can run one for the app, but its manifest does not ask for it."
+			s.Loses = "The cell can run one for the app, but the app is not set up to use it."
 		}
 	}
 	return out

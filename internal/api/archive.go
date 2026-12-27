@@ -509,7 +509,7 @@ func readBefore(r *http.Request) (time.Time, error) {
 	}
 	at, err := time.Parse(time.RFC3339, v)
 	if err != nil {
-		return at, errorf(http.StatusBadRequest, "This is no time to go back from | before is a time such as 2026-12-01T00:00:00Z. | Take the createdAt of the last one on the page before. | raw: %v", err)
+		return at, errorf(http.StatusBadRequest, "This is no time to go back from | The list goes back from a day and a time. | Open it again from the top. | raw: before: the createdAt of the last one on the page before: %v", err)
 	}
 	return at, nil
 }

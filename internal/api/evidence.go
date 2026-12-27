@@ -232,36 +232,36 @@ func rightsChange(a store.Action) bool {
 // evidencePeriod reads a period: since is required, until is now when
 // empty or later.
 func (s *Server) evidencePeriod(since, until string) (from, to time.Time, err error) {
-	bad := func(msg, detail string) error {
-		return &Error{Status: http.StatusBadRequest, Msg: msg, Detail: detail,
+	bad := func(msg, detail, raw string) error {
+		return &Error{Status: http.StatusBadRequest, Msg: msg, Detail: detail, Raw: raw,
 			Next: []Step{{Text: "Pick the period again: a start, and an end after it, at most a year apart."}}}
 	}
 	to = s.now().UTC().Truncate(time.Second)
 	if until != "" {
 		t, perr := time.Parse(time.RFC3339, until)
 		if perr != nil {
-			return from, to, bad("The end of the period is no time", fmt.Sprintf("until %q is not in RFC 3339, such as 2026-12-21T00:00:00Z.", until))
+			return from, to, bad("The end of the period is no time", "It has to be a day and a time.", fmt.Sprintf("until %q is not in RFC 3339, such as 2026-12-21T00:00:00Z", until))
 		}
 		if t.Before(to) {
 			to = t.UTC()
 		}
 	}
 	if since == "" {
-		return from, to, bad("The period has no start", "since is the first moment of the period, in RFC 3339, such as 2026-12-14T00:00:00Z.")
+		return from, to, bad("The period has no start", "It is the first day the evidence is about.", "since: RFC 3339, such as 2026-12-14T00:00:00Z")
 	}
 	from, perr := time.Parse(time.RFC3339, since)
 	if perr != nil {
-		return from, to, bad("The start of the period is no time", fmt.Sprintf("since %q is not in RFC 3339, such as 2026-12-14T00:00:00Z.", since))
+		return from, to, bad("The start of the period is no time", "It has to be a day and a time.", fmt.Sprintf("since %q is not in RFC 3339, such as 2026-12-14T00:00:00Z", since))
 	}
 	from = from.UTC()
 	if !from.Before(to) {
-		return from, to, bad("The period ends before it starts", fmt.Sprintf("It starts %s and ends %s.", from.Format(cell.Stamp), to.Format(cell.Stamp)))
+		return from, to, bad("The period ends before it starts", fmt.Sprintf("It starts %s and ends %s.", from.Format(cell.Stamp), to.Format(cell.Stamp)), "")
 	}
 	if to.Sub(from) > evidenceMaxDays*24*time.Hour {
-		return from, to, bad("The period is longer than a year", fmt.Sprintf("It spans %d days; a package covers at most %d. Ask for one year at a time.", int(to.Sub(from).Hours()/24), evidenceMaxDays))
+		return from, to, bad("The period is longer than a year", fmt.Sprintf("It spans %d days; a package covers at most %d. Ask for one year at a time.", int(to.Sub(from).Hours()/24), evidenceMaxDays), "")
 	}
 	if first := store.RecordFrom(s.now()); from.Before(first) {
-		return from, to, bad("The record does not go back that far", fmt.Sprintf("Who changed what is kept for three whole years and the one under way, then it goes. The first day there is now is %s.", first.Format(time.DateOnly)))
+		return from, to, bad("The record does not go back that far", fmt.Sprintf("Who changed what is kept for three whole years and the one under way, then it goes. The first day there is now is %s.", first.Format(time.DateOnly)), "")
 	}
 	return from, to, nil
 }
@@ -747,7 +747,7 @@ func (s *Server) createEvidence(w http.ResponseWriter, r *http.Request, c *Calle
 	if err != nil {
 		return err
 	}
-	actionDetail(r.Context(), fmt.Sprintf("%s to %s, manifest sha256:%s", since.Format(cell.Stamp), until.Format(cell.Stamp), fingerprint))
+	actionDetail(r.Context(), fmt.Sprintf("%s to %s, fingerprint sha256:%s", since.Format(cell.Stamp), until.Format(cell.Stamp), fingerprint))
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`.zip"`)
 	w.Header().Set("X-Evidence-Fingerprint", "sha256:"+fingerprint)

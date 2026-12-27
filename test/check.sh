@@ -53,7 +53,7 @@ if has '\.go$|^go\.(mod|sum)$|^(api|catalog|cmd|deploy|docs/guide|internal|test/
   # tests see one that is missing (E-1336).
   if [ "$PKGS" != ./... ] && ! grep -qx ./internal/say <<<"$PKGS" && grep -E '^(api|internal)/' <<<"$CODE" | grep -v '_test\.go$' | grep -qE '\.go$|^api/openapi\.yaml$|^internal/say/'; then
     step every sentence has its German
-    go test -run '^TestWords$' ./internal/say
+    go test -run '^Test(Words|NothingRaw)$' ./internal/say
   fi
   # What cells store keeps its form or gets a step (E-670); an addition is noted in
   # internal/format/shapes by the tests, which is why their result is never cached.

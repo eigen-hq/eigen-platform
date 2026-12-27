@@ -263,18 +263,17 @@ func roomNotOurs(app *cellv1.App) string {
 // roomPolicy says why the operator's change cr may not run on app, "" when it
 // may: it gives the app more room and does nothing else.
 func roomPolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Time) string {
-	by := cellv1.PolicyRoom
 	switch {
 	case cr.Spec.Requester.Kind != "Operator" || gone:
-		return by + " only gives an installed app more room, for the operator"
+		return "only an app that is installed gets more room by itself"
 	case cr.Spec.Approval.AppUID != string(app.UID):
-		return "app " + cr.Spec.App + " was installed again after " + by + " decided"
+		return "app " + cr.Spec.App + " was installed again since this was decided"
 	case roomNotOurs(app) != "":
-		return by + " leaves " + cr.Spec.App + " as it is: " + roomNotOurs(app)
+		return cr.Spec.App + " gets no more room by itself: " + roomNotOurs(app)
 	case !cr.Spec.OnlyGrows(app.Spec):
-		return by + " gives more room and changes nothing else"
+		return "by itself an app gets more room and nothing else changes"
 	case cr.Spec.Approval.At == nil || now.Sub(cr.Spec.Approval.At.Time) > updatesFresh:
-		return by + " decided too long ago; the operator looks again"
+		return "this was decided too long ago; the platform looks again"
 	}
 	return ""
 }

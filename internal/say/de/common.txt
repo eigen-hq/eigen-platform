@@ -16,6 +16,9 @@
 1 app
   1 App
 
+1 core
+  1 Kern
+
 1 day
   1 Tag
 
@@ -204,8 +207,8 @@ Go back and start from the overview.
 Groups
   Gruppen
 
-HTTP {#code}
-  =
+How the app is set up cannot be read.
+  Die Einrichtung der App lässt sich nicht lesen.
 
 I cannot pick this up where it stopped
   Ich kann nicht dort weitermachen, wo es aufgehört hat
@@ -613,7 +616,7 @@ The cell's own database does not answer
 The cell's own database is missing
   Die Datenbank der Plattform fehlt
 
-// {reason}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. |  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Asked for under Installs | …
+// {reason}:  It then follows each new release. |  It then follows every new commit. |  It then holds its version. |  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Asked for under Installs | …
 The change: {~reason}
   Die Änderung: {reason}
 
@@ -935,6 +938,9 @@ anyone who reaches the cell
 app
   =
 
+app {app} was installed again since this was decided
+  die App {app} wurde nach dieser Entscheidung neu installiert
+
 assistant
   =
 
@@ -1128,9 +1134,6 @@ restore
 restoring {~copyName}
   {copyName} wird zurückgeholt
 
-reuses the data (volumes, database, secrets) an earlier installation left in namespace app-{name}
-  übernimmt die Daten (Volumes, Datenbank, Geheimnisse), die eine frühere Installation im Namespace app-{name} hinterlassen hat
-
 rule "{name}" keeps it out
   die Regel „{name}“ verbietet das
 
@@ -1164,6 +1167,9 @@ string
 
 switchover
   =
+
+takes over the files, the database and the passwords left behind by an earlier {name}
+  übernimmt die Dateien, die Datenbank und die Passwörter, die eine frühere Installation von {name} hinterlassen hat
 
 the app is not installed
   die App ist nicht installiert
@@ -1252,6 +1258,9 @@ warn
 
 {#n} apps
   {n} Apps
+
+{#n} cores
+  {n|1=1 Kern|{n} Kerne}
 
 {#n} days
   {n} Tage
@@ -1349,7 +1358,7 @@ warn
 {~items} and {#x} more
   {items} und {x} weitere
 
-{~names} in {~name}
+{~names} in {@~name}
   {names} in {name}
 
 // {ref}: the default branch

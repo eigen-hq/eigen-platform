@@ -11,11 +11,8 @@ This does not say what should open. Ask for the change again.
 Direct access to {name} ({~directWhat})
   Der direkte Zugriff auf {name} ({directWhat})
 
-the operator cannot run commands in pods
-  die Plattform kann hier keine Befehle in Apps ausführen
-
-its pod did not start within {@directStart}{waiting}
-  der Pod dafür ist nicht innerhalb von {directStart} gestartet{waiting}
+the way to its data did not open within {@directStart}{waiting}
+  der Zugang zu ihren Daten war nicht innerhalb von {directStart} offen{waiting}
 
 // {backup}: none
 Backup {~backup} holds it from right before: restore it
@@ -24,8 +21,8 @@ Backup {~backup} holds it from right before: restore it
 it would change the database, and a read only reads
   das würde die Datenbank ändern, und ein lesender Zugriff darf nur lesen
 
-Send it as a write (runAppSql with write: true), which backs the app up first
-  Schick es als schreibenden Zugriff (runAppSql mit write: true), dann wird die App vorher gesichert
+Send it as a write, which backs the app up first
+  Schick es als schreibenden Zugriff, dann wird die App vorher gesichert
 
 the database refused it
   die Datenbank hat es abgelehnt
@@ -39,8 +36,8 @@ The file may be half written
 it could not be read: {lastLine}
   die Datei ließ sich nicht lesen: {lastLine}
 
-the file is larger than {#x} KiB, more than an edit rewrites
-  die Datei ist größer als {x} KiB, und so große Dateien lassen sich hier nicht bearbeiten
+the file is larger than {#x} KB, more than an edit rewrites
+  die Datei ist größer als {x} KB, und so große Dateien lassen sich hier nicht bearbeiten
 
 the text of edit {#x} occurs {#n} times in the file, not once
   der Text aus Bearbeitung {x} steht {n|0=gar nicht|{n}-mal} in der Datei statt genau einmal

@@ -53,7 +53,7 @@ func TestAskAgent(t *testing.T) {
 	ask(activity{}, 1)
 	task := ask(activity{}, 1)[0]
 	if !strings.HasPrefix(task.Name, "ailing-diagnose-") || task.Spec.Kind != "diagnose" || task.Spec.Requester.Kind != "Operator" ||
-		!strings.Contains(task.Spec.Input, "health checks fail since 2026-11-19T12:00:00Z") ||
+		!strings.Contains(task.Spec.Input, "health checks fail since 2026-11-19 12:00 UTC") ||
 		!strings.Contains(task.Spec.Input, "connection refused") || !strings.Contains(task.Spec.Input, "0/1 ready") {
 		t.Errorf("task %s %+v", task.Name, task.Spec)
 	}

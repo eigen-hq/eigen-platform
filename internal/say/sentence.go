@@ -567,7 +567,7 @@ var (
 	titles = regexp.MustCompile(`(?i)^(title|name|displayname|username|email|mail|host|hostname|url|address|domain|version|image|id|key|path|user|owner|model|repo|ref|branch|commit|file|folder|label|tag|app|agent|person|by|who|whose|group|server|machine|site|bucket|port|size|currency|country|component|tool|method|product|doc|data|stamped|lose|latest|without|place|zone)s?(of)?\d*$`)
 	codes  = regexp.MustCompile(`(?i)^(email|url|host|hostname|path|id|username|domain|image|port)\d*$`)
 	sizes  = regexp.MustCompile(`^bytes\d*$`)
-	// room is a size: "14.2 GiB".
+	// room is a size: "14.2 GB".
 	room = regexp.MustCompile(`^\d+(\.\d+)? ([KMGTP]i?)?B$`)
 	// running is a stretch of a sentence, no name.
 	running = regexp.MustCompile(`^(is|are|was|were|has|have|had|will|can|could|does|did|its|they|their|your|not|never|if|that|which) |(?i:\S[;,.]? (is|are|was|were|be|been|has|have|had|will|would|can|could|may|must|does|did|it|its|they|them|their|you|your|then|not|never|because|when|while|which|that|these|nobody|somebody|everyone|so|if|than)\b|;|[.?!] |[.,:]$)`)

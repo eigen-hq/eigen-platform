@@ -66,7 +66,7 @@ func (r *DeployReconciler) record(ctx context.Context, d *cellv1.Deploy, rev int
 // app's own.
 func (p *recordPass) read(ctx context.Context) (ctrl.Result, error) {
 	if err := json.Unmarshal(p.raw, p.spec); err != nil {
-		return p.fail(p.d, "The manifest does not read: "+err.Error())
+		return p.fail(p.d, "How the app is set up cannot be read. Details: "+err.Error())
 	}
 	// Only the API's copy makes a copy of an app (E-318).
 	p.spec.CopyOf = nil
@@ -135,7 +135,7 @@ func (p *recordPass) ownApp(ctx context.Context) (ctrl.Result, error) {
 	if p.st.Owner != "" {
 		names, err := imageNames(p.st.Name, p.spec)
 		if err != nil {
-			return p.fail(p.d, "The manifest's image names do not render: "+err.Error())
+			return p.fail(p.d, "The names of the app's images cannot be read. Details: "+err.Error())
 		}
 		for i := 0; i < len(names); i += 2 {
 			repo := names[i]
@@ -185,7 +185,7 @@ func (p *recordPass) valid(ctx context.Context) (ctrl.Result, error) {
 	err := p.Create(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: p.st.Name}, Spec: *p.spec}, client.DryRunAll)
 	switch {
 	case apierrors.IsInvalid(err), apierrors.IsBadRequest(err):
-		return p.fail(p.d, "The manifest does not make an app: "+err.Error())
+		return p.fail(p.d, "What the app is set up with does not fit together. Details: "+err.Error())
 	case err != nil && !apierrors.IsAlreadyExists(err):
 		return ctrl.Result{}, err
 	}
@@ -531,7 +531,7 @@ func (p *recordPass) fits(ctx context.Context) (ctrl.Result, error) {
 	// at most 1 MiB of; an update holds it with the app as it is and more.
 	const maxHeld = 1 << 20
 	if p.held > maxHeld && p.cr.Spec.Action == actionUpdate {
-		return p.fail(p.d, fmt.Sprintf("The update is larger than %d MiB as the cluster stores it, where each <, > and & takes six characters: the manifest, the app as it is and the patch, together.", maxHeld>>20))
+		return p.fail(p.d, fmt.Sprintf("The update is too large to store: with the app as it is now it comes to more than %d MB. Details: manifest, app and patch together, each <, > and & counts six characters", maxHeld>>20))
 	}
 	// The deploy then holds the manifest too: one that would not fit fails
 	// before its change exists, which could run without it.
@@ -540,7 +540,7 @@ func (p *recordPass) fits(ctx context.Context) (ctrl.Result, error) {
 	if b, err := json.Marshal(after); err != nil {
 		return ctrl.Result{}, err
 	} else if len(b) > maxHeld {
-		return p.fail(p.d, fmt.Sprintf("The deploy with its manifest is larger than %d MiB: make the manifest smaller.", maxHeld>>20))
+		return p.fail(p.d, fmt.Sprintf("What the app is set up with is too large to store: it has to stay below %d MB.", maxHeld>>20))
 	}
 	return ctrl.Result{}, errNext
 }

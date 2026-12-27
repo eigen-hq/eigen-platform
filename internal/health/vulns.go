@@ -47,7 +47,7 @@ func checkVulns(ctx context.Context, rd client.Reader, now time.Time) []Result {
 			continue
 		}
 		out = append(out, Result{ID: "vulns/" + a.Name, Layer: App, Component: a.Name, Severity: Warn, Notify: true,
-			Detail: fmt.Sprintf("%s, critical or high, %s a fix in a newer package; the catalog has version %s, which the app does not take by itself. getVulnerabilities lists them",
+			Detail: fmt.Sprintf("%s, critical or high, %s a fix in a newer package; the catalog has version %s, which the app does not take by itself",
 				count(v.Fixable.Critical+v.Fixable.High), has(v.Fixable.Critical+v.Fixable.High), v.Update)})
 	}
 	return out

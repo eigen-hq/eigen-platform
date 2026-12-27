@@ -38,18 +38,17 @@ const sourceFresh = time.Hour
 // sourcePolicy says why change cr, decided by policy:source, may not run on
 // app; "" when it may. The deploy it came from is checked by the caller.
 func sourcePolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Time) string {
-	by := cellv1.PolicySource
 	switch {
 	case gone || cr.Spec.Action != actionUpdate || cr.Labels[cellv1.LabelDeploy] == "":
-		return by + " only updates an installed app from its deploy"
+		return "only an app that is installed takes new builds by itself"
 	case app.Spec.Owner != "" || app.Spec.CopyOf != nil:
-		return "app " + cr.Spec.App + " is personal or a copy: " + by + " updates company apps"
+		return "app " + cr.Spec.App + " is personal or a copy: only company apps take new builds by themselves"
 	case cr.Spec.Approval.AppUID != string(app.UID):
-		return "app " + cr.Spec.App + " was installed again after " + by + " decided"
+		return "app " + cr.Spec.App + " was installed again since this was decided"
 	case cr.Spec.BuildOnly(app) != "":
-		return "decided by " + by + ", but " + cr.Spec.BuildOnly(app) + ": an admin decides"
+		return "an admin decides on this build: " + cr.Spec.BuildOnly(app)
 	case cr.Spec.Approval.At == nil || now.Sub(cr.Spec.Approval.At.Time) > sourceFresh:
-		return by + " decided too long ago: run it again"
+		return "this was decided too long ago: run the deploy again"
 	}
 	return ""
 }

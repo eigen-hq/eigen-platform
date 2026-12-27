@@ -82,7 +82,7 @@ func (r *AppReconciler) ensureFirstSignIn(ctx context.Context, app *cellv1.App, 
 	login, problem := "", ""
 	if f.Login != "" {
 		if login, err = cell.Render(f.Login, data); err != nil {
-			problem = "The manifest's firstSignIn.login cannot be read: " + err.Error()
+			problem = "What is noted about the first sign-in cannot be read: " + err.Error()
 		}
 	}
 	// What the manifest gives is taken anew each time; what was found

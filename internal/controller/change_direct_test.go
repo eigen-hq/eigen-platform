@@ -219,7 +219,7 @@ func TestDirectMySQL(t *testing.T) {
 		t.Errorf("a pod for SQL in MariaDB: %v %d", err, len(jobs.Items))
 	}
 	if phase, msg := run(writes, app); phase != cellv1.RunFailed || !strings.Contains(msg, "a read only reads") || !strings.Contains(msg, "Nothing changed") ||
-		!strings.Contains(msg, "write: true") || !strings.Contains(writes.Status.Output, "READ ONLY") {
+		!strings.Contains(msg, "Send it as a write") || !strings.Contains(writes.Status.Output, "READ ONLY") {
 		t.Errorf("a read that writes: %s %q, output %q", phase, msg, writes.Status.Output)
 	}
 	if phase, msg := run(write, app); phase != "" || write.Status.PreviousSpec == nil || !calls[len(calls)-1].write || write.Status.Output != "ran: 1 rows changed\n" {

@@ -97,7 +97,7 @@ func (s *Server) checkAppTools(ctx context.Context, app *cellv1.App, next *cellv
 			if b.Spec.MCP == nil {
 				bt := cmp.Or(b.Spec.Title, b.Name)
 				return &Error{Status: http.StatusBadRequest, Code: "offers-no-tools", Msg: bt + " offers no tools to other apps",
-					Detail: "Apps share data through their tools (MCP), which keep each app's own rights; " + bt + "'s manifest names none, so there is nothing " + title + " could call.",
+					Detail: "Apps share data through their tools (MCP), which keep each app's own rights; " + bt + " names none, so there is nothing " + title + " could call.",
 					Next:   []Step{{Text: "Ask Ops whether " + bt + " has an MCP server", Operation: "createTask"}}}
 			}
 		}

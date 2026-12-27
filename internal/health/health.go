@@ -129,11 +129,11 @@ var runtimeReasons = []string{"FailedKillPod", "FailedCreatePodSandBox", "Failed
 
 // diskFull is the kubelet's ImageGCFailed when the disk is past the image
 // cleanup line (E-104) and no unused image is left: the runtime works, the
-// disk is filling (E-251). The group is its use, "66% of 74.8 GiB used",
+// disk is filling (E-251). The groups are its use, "66% of 74.8 GiB used",
 // and only numbers in that shape: any pod may write an event's message.
 // The kubelet merges an event it repeats often into one whose message
 // starts "(combined from similar events): " (client-go).
-var diskFull = regexp.MustCompile(`^(?:\(combined from similar events\): )?Insufficient free disk space on the node's image filesystem \((\d{1,3}% of [0-9.]+ [KMGTP]i?B used)\)`)
+var diskFull = regexp.MustCompile(`^(?:\(combined from similar events\): )?Insufficient free disk space on the node's image filesystem \((\d{1,3})% of ([0-9.]+ [KMGTP])i?B used\)`)
 
 // Run checks the cell from inside: everything but what only a person's
 // way in shows (the login through the public address). metrics, nil
@@ -149,7 +149,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	var pods corev1.PodList
 	var tests cellv1.AppList
 	if err := errors.Join(rd.List(ctx, &pods), rd.List(ctx, &tests, client.HasLabels{cellv1.LabelRestoreTest})); err != nil {
-		out = append(out, Result{ID: "pods", Layer: Kubernetes, Severity: Warn, Detail: "listing the pods: " + err.Error(),
+		out = append(out, Result{ID: "pods", Layer: Kubernetes, Severity: Warn, Detail: "what runs cannot be read right now: " + err.Error(),
 			Keep: []string{"oom/", "restarts/", "memory/", "evicted/", "capacity"}})
 	} else {
 		// A restore test's copy that fails is the test's result, one
@@ -242,8 +242,8 @@ func mergeDisks(out, longhorn []Result) []Result {
 	return out
 }
 
-// diskUse is how the kubelet and checkDisks both begin: "66% of 74.8 GiB used".
-var diskUse = regexp.MustCompile(`^(\d{1,3})% of ([0-9.]+) ([KMGTP]i)B used`)
+// diskUse is how the kubelet and checkDisks both begin: "66% of 74.8 GB used".
+var diskUse = regexp.MustCompile(`^(\d{1,3})% of ([0-9.]+) ([KMGTP])B used`)
 
 // sameDisk tells whether two results speak of one disk: as large, and about
 // as full. The kubelet counts what is reserved for root (5 %) as used,
@@ -251,7 +251,7 @@ var diskUse = regexp.MustCompile(`^(\d{1,3})% of ([0-9.]+) ([KMGTP]i)B used`)
 func sameDisk(a, b string) bool {
 	read := func(s string) (use, size float64) {
 		if m := diskUse.FindStringSubmatch(s); m != nil {
-			q, _ := resource.ParseQuantity(m[2] + m[3])
+			q, _ := resource.ParseQuantity(m[2] + m[3] + "i")
 			use, _ = strconv.ParseFloat(m[1], 64)
 			size = q.AsApproximateFloat64()
 		}
@@ -323,7 +323,7 @@ func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Resul
 	var events corev1.EventList
 	eventsErr := rd.List(ctx, &events)
 
-	stuck, reported, disk := map[string][]string{}, map[string][]string{}, map[string]string{}
+	stuck, reported, disk := map[string][]string{}, map[string][]string{}, map[string][]string{}
 	seen, heal := map[string]time.Time{}, map[string]time.Time{}
 	// An app's sandbox that does not start can be the app's own (a runtime
 	// class the machine lacks); any other report speaks for the machine.
@@ -361,7 +361,7 @@ func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Resul
 			continue
 		}
 		if m := diskFull.FindStringSubmatch(e.Message); e.Reason == "ImageGCFailed" && m != nil {
-			disk[host] = m[1]
+			disk[host] = m
 			continue
 		}
 		// Only the report's reason: its message can quote the app.
@@ -385,7 +385,7 @@ func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Resul
 		m := holdFor(checkNode(n, now), planned)
 		m.Away = m.Planned != "" && w.Kind == "window"
 		out = append(out, m)
-		r := Result{ID: "runtime/" + n.Name, Layer: Machine, Component: n.Name, Severity: OK, Detail: "pods stop, runtime answers"}
+		r := Result{ID: "runtime/" + n.Name, Layer: Machine, Component: n.Name, Severity: OK, Detail: "it starts and stops apps as it should"}
 		switch {
 		case podsErr != nil:
 			r = failed(r.ID, Machine, n.Name, podsErr)
@@ -408,10 +408,9 @@ func checkMachines(ctx context.Context, rd client.Reader, now time.Time) []Resul
 		// It only warns: a disk that is really full fails the machine
 		// through the kubelet's DiskPressure.
 		if use, ok := disk[n.Name]; ok {
-			share, _, _ := strings.Cut(use, "%")
-			percent, _ := strconv.Atoi(share)
+			percent, _ := strconv.Atoi(use[1])
 			out = append(out, Result{ID: "disk/" + n.Name, Layer: Machine, Component: n.Name, Severity: Warn, Level: diskLevel(float64(percent) / 100),
-				Detail: use + ", past the line where unused images go, and none is left to remove", Notify: true, Grace: diskGrace})
+				Detail: fmt.Sprintf("%d%% of %s used, past the line where unused images go, and none is left to remove", percent, use[2]+"B"), Notify: true, Grace: diskGrace})
 		}
 	}
 	if len(unplaced) > 0 {
@@ -452,7 +451,7 @@ func checkNode(n corev1.Node, now time.Time) Result {
 	case !ready:
 		r.Severity, r.Detail, r.Grace = Fail, "no ready report yet", 2*time.Minute
 	case n.Spec.Unschedulable:
-		r.Severity, r.Detail = Warn, "takes no new pods (cordoned)"
+		r.Severity, r.Detail = Warn, "takes nothing new: somebody set it aside"
 	}
 	return r
 }
@@ -551,12 +550,12 @@ func DeploymentProblem(d appsv1.Deployment) string {
 	s := d.Status
 	switch {
 	case s.ObservedGeneration < d.Generation:
-		return "rollout not observed yet"
+		return "its last change has not begun yet"
 	case s.UpdatedReplicas < want || s.AvailableReplicas < want:
-		return fmt.Sprintf("%d/%d available, %d updated", s.AvailableReplicas, want, s.UpdatedReplicas)
+		return fmt.Sprintf("%d of %d run, %d of them new", s.AvailableReplicas, want, s.UpdatedReplicas)
 	case s.Replicas > s.UpdatedReplicas:
 		// An old pod serves while the new one does not get ready.
-		return fmt.Sprintf("%d old pods still run", s.Replicas-s.UpdatedReplicas)
+		return fmt.Sprintf("%d of the old version still run beside the new one", s.Replicas-s.UpdatedReplicas)
 	}
 	return ""
 }
@@ -565,9 +564,9 @@ func DaemonSetProblem(d appsv1.DaemonSet) string {
 	s := d.Status
 	switch {
 	case s.ObservedGeneration < d.Generation:
-		return "rollout not observed yet"
+		return "its last change has not begun yet"
 	case s.NumberAvailable < s.DesiredNumberScheduled || s.UpdatedNumberScheduled < s.DesiredNumberScheduled:
-		return fmt.Sprintf("%d/%d available, %d updated", s.NumberAvailable, s.DesiredNumberScheduled, s.UpdatedNumberScheduled)
+		return fmt.Sprintf("%d of %d run, %d of them new", s.NumberAvailable, s.DesiredNumberScheduled, s.UpdatedNumberScheduled)
 	}
 	return ""
 }
@@ -1279,7 +1278,7 @@ func checkDNSRecords(ctx context.Context, rd client.Reader) []Result {
 	}
 	if run.Waiting > 0 {
 		out = append(out, Result{ID: "dns-records/waiting", Layer: Platform, Component: "dns", Severity: Warn,
-			Detail: fmt.Sprintf("%d DNS records wait for an admin: they replace what someone else set, or add a new app's domain (getDNS, setDNSRecords)", run.Waiting)})
+			Detail: fmt.Sprintf("%d DNS records wait for an admin: they replace what someone else set, or add a new app's domain", run.Waiting)})
 	}
 	return out
 }

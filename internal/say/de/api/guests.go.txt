@@ -53,8 +53,8 @@ Single apps go with someone from outside here
 Who works here opens what everyone opens and what their groups open.
   Wer hier arbeitet, öffnet, was alle öffnen und was die eigenen Gruppen öffnen.
 
-Leave the apps out, and give them single ones once they are here (setAccess).
-  Lass die Apps weg, und gib der Person einzelne, sobald sie da ist (setAccess).
+Leave the apps out, and give them single ones once they are here.
+  Lass die Apps weg, und gib der Person einzelne, sobald sie da ist.
 
 A program is not from outside
   Ein Programm kommt nicht von außen

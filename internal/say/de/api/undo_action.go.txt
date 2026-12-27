@@ -4,8 +4,8 @@ There is no such entry
 An entry of the record has a number.
   Ein Eintrag im Protokoll hat eine Nummer.
 
-Look for it in the audit log (listActions).
-  Such ihn im Protokoll (listActions).
+Look for it in the audit log.
+  Such ihn im Protokoll.
 
 The record knows nothing under number {#id}.
   Unter der Nummer {id} ist nichts aufgezeichnet.

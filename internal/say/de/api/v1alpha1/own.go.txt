@@ -1,12 +1,14 @@
+// {size}: …
 // {what}: the database | …
-room beyond {string} for {~what}
-  mehr als {string} Platz für {what}
+room beyond {~size} for {~what}
+  mehr als {size} Platz für {what}
 
 volume {name}
   das Volume {name}
 
-database memory beyond {string}
-  mehr als {string} Arbeitsspeicher für die Datenbank
+// {size}: …
+database memory beyond {~size}
+  mehr als {size} Arbeitsspeicher für die Datenbank
 
 any server on the internet on port {#port}
   jeden Server im Internet auf Port {port}

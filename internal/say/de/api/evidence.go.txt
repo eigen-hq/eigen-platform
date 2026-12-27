@@ -4,20 +4,17 @@ Pick the period again: a start, and an end after it, at most a year apart.
 The end of the period is no time
   Das Ende des Zeitraums ist keine Zeitangabe
 
-until "{until}" is not in RFC 3339, such as 2026-12-21T00:00:00Z.
-  until „{until}“ hat nicht das Format RFC 3339, zum Beispiel 2026-12-21T00:00:00Z.
+It has to be a day and a time.
+  Es muss ein Tag mit Uhrzeit sein.
 
 The period has no start
   Dem Zeitraum fehlt der Anfang
 
-since is the first moment of the period, in RFC 3339, such as 2026-12-14T00:00:00Z.
-  since ist der Anfang des Zeitraums im Format RFC 3339, zum Beispiel 2026-12-14T00:00:00Z.
+It is the first day the evidence is about.
+  Gemeint ist der erste Tag, um den es in den Nachweisen geht.
 
 The start of the period is no time
   Der Anfang des Zeitraums ist keine Zeitangabe
-
-since "{since}" is not in RFC 3339, such as 2026-12-14T00:00:00Z.
-  since „{since}“ hat nicht das Format RFC 3339, zum Beispiel 2026-12-14T00:00:00Z.
 
 The period ends before it starts
   Der Zeitraum endet, bevor er anfängt
@@ -259,8 +256,8 @@ a restore has proven the backup of every app
 a restore has proven the backup of {#proven} of them
   bei {proven} davon hat ein Probelauf gezeigt, dass das Backup funktioniert
 
-{@since} to {@until}, manifest sha256:{fingerprint}
-  {since} bis {until}, Manifest sha256:{fingerprint}
+{@since} to {@until}, fingerprint sha256:{fingerprint}
+  {since} bis {until}, Fingerabdruck sha256:{fingerprint}
 
 The summary to read and hand over; print it to keep it as a PDF.
   Die Zusammenfassung zum Lesen und Weitergeben. Druck sie als PDF, wenn du sie behalten willst.

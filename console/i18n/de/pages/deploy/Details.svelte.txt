@@ -64,10 +64,10 @@ name ${h.subdomain}
 Everything outside these folders starts fresh after a restart.
   Was außerhalb dieser Ordner liegt, ist nach einem Neustart weg.
 
-Size in GiB
-  Größe in GiB
+Size in GB
+  Größe in GB
 
-GiB
+GB
   =
 
 folder ${x.path}

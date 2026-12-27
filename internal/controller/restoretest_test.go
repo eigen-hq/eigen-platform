@@ -143,7 +143,7 @@ func TestRestoreTester(t *testing.T) {
 	// An app too big for any machine's disk says so, once a day.
 	var big cellv1.App
 	if err := c.Get(ctx, client.ObjectKey{Name: "big"}, &big); err != nil || big.Status.RestoreTest != nil || big.Status.RestoreTestHeld == nil ||
-		!strings.Contains(big.Status.RestoreTestHeld.Message, "needs 10 GiB of disk on one machine, and the most any has free for it is 2 GiB") {
+		!strings.Contains(big.Status.RestoreTestHeld.Message, "needs 10 GB of disk on one machine, and the most any has free for it is 2 GB") {
 		t.Fatalf("no room: %v %+v", err, big.Status.RestoreTestHeld)
 	}
 

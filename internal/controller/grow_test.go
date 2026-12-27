@@ -55,7 +55,7 @@ func TestGrowVolume(t *testing.T) {
 	prev := cellv1.AppSpec{Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: gi("1Gi")}, {Name: "new", Size: gi("1Gi")}},
 		Database: &cellv1.Database{Engine: "postgres", Size: gi("1Gi")}}}
 	cur := cellv1.AppSpec{Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: gi("2Gi")}}, Database: &cellv1.Database{Engine: "postgres", Size: gi("3Gi")}}}
-	if g := cellv1.Grown(prev, cur); len(g) != 2 || g[0] != "volume data from 1Gi to 2Gi" {
+	if g := cellv1.Grown(prev, cur); len(g) != 2 || g[0] != "volume data from 1 GB to 2 GB" {
 		t.Errorf("grown %v", g)
 	}
 	prev.KeepSizes(cur)

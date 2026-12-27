@@ -142,7 +142,7 @@ func (m *MailBackup) follow(ctx context.Context, status *corev1.ConfigMap, st ce
 		st.Error = err.Error()
 	case !parsed:
 	case st.Tried.Sub(copied) > 26*time.Hour:
-		st.Error = "the mail server wrote no copy of its store since " + copied.Format(time.RFC3339)
+		st.Error = "the mail server wrote no copy of its store since " + copied.UTC().Format(cell.Stamp)
 	default:
 		st.At, st.Copy = st.Tried, lines[0]
 		if held := lines[1 : len(lines)-1]; len(held) > 0 {
