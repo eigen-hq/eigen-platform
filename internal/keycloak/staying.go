@@ -63,3 +63,19 @@ func (c *Client) EndStays(ctx context.Context, username string, before time.Time
 	}
 	return ended, nil
 }
+
+// SignedInSince is when the open session sid of the account with that id began,
+// zero when it has no such one open. A renewed token keeps its session,
+// so this tells of the password typed at its start.
+func (c *Client) SignedInSince(ctx context.Context, id, sid string) (time.Time, error) {
+	var open []session
+	if err := c.do(ctx, http.MethodGet, "users/"+esc(id)+"/sessions", nil, &open); err != nil {
+		return time.Time{}, err
+	}
+	for _, s := range open {
+		if s.ID == sid {
+			return time.UnixMilli(s.Start), nil
+		}
+	}
+	return time.Time{}, nil
+}
