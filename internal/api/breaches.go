@@ -499,7 +499,7 @@ func (s *Server) keepBreaches(ctx context.Context) error {
 			}
 			reach.quiet = nil // the hours count at night too
 		}
-		if err := reach.tell(ctx, s, b.ByID, breachLetter(b, step, reach.cfg)); err != nil {
+		if err := reach.tell(ctx, s, b.ByID, breachLetter(b, step, reach.cfg).Alike()); err != nil {
 			return err
 		}
 		if _, err := s.Breaches.ChangeBreach(ctx, b.ID, func(b *store.Breach) error { b.Told = step; return nil }); err != nil {

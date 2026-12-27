@@ -101,7 +101,7 @@ func TestLetterLanguage(t *testing.T) {
 		return nil
 	}
 	to := []Reader{{Address: "ann@example.com", Language: "en"}, {Address: "ben@example.com"}, {Address: "cem@example.com", Language: "de"}}
-	if err := l.Post(context.Background(), Mail{}, to, "de", zone, send); err != nil {
+	if err := l.Alike().Post(context.Background(), Mail{}, to, "de", zone, send); err != nil {
 		t.Errorf("it went out to two, and trying again would repeat it: %v", err)
 	}
 	for who, wants := range map[string][]string{

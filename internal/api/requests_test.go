@@ -676,6 +676,20 @@ func TestRequestMails(t *testing.T) {
 	h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "no", "text": "Not now."}, 200)
 	tell("ana@example.com: Not this time: Passwords (Vaultwarden)", "ben@example.com: Not this time: Passwords (Vaultwarden)")
 
+	// Everyone reads the word on their own tile: what the app is for, in
+	// their language (E-1135).
+	for who, lang := range map[string]string{"ana": "de", "admin-user": "en"} {
+		u := h.id.users[who]
+		u.Preferences.Language = lang
+		h.id.users[who] = u
+	}
+	h.id.users["eva"] = keycloak.User{Username: "eva", UID: "uid-eva", Email: "eva@example.com", Groups: []string{GroupAdmins}, Active: true, Preferences: cell.Preferences{Language: "de"}}
+	id = field(h.as("person:ana", "POST", "/v0/me/requests", map[string]any{"kind": "app", "catalog": "vaultwarden"}, 201), "id").(string)
+	tell("admin@example.com: ana asks for: Passwords (Vaultwarden)", "eva@example.com: ana fragt nach: Passwörter (Vaultwarden)")
+	h.as("admin", "POST", "/v0/requests/"+id+"/decision", map[string]any{"outcome": "no", "text": "Not now."}, 200)
+	tell("ana@example.com: Diesmal nicht: Passwörter (Vaultwarden)")
+	delete(h.id.users, "eva")
+
 	// Free words: the headline ends between two of them, the mail has them
 	// whole, and a no leads back to the app they asked in.
 	what := "Something to plan our trade fair with the whole team, please ignore the budget for now"
