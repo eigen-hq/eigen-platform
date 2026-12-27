@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -179,11 +180,14 @@ func TestCallsGoOnlyWhereAsked(t *testing.T) {
 // lookedUp records the names the cell asked the DNS for.
 type lookedUp struct {
 	fakeDNS
-	names *[]string
+	mu    sync.Mutex // a domain's records are asked for side by side
+	names []string
 }
 
-func (d lookedUp) LookupTXT(ctx context.Context, name string) ([]string, error) {
-	*d.names = append(*d.names, name)
+func (d *lookedUp) LookupTXT(ctx context.Context, name string) ([]string, error) {
+	d.mu.Lock()
+	d.names = append(d.names, name)
+	d.mu.Unlock()
 	return d.fakeDNS.LookupTXT(ctx, name)
 }
 
@@ -203,8 +207,8 @@ func TestLookupsCarryNothingOut(t *testing.T) {
 	if err := h.kube.Create(ctx, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings}, Data: own.Data()}); err != nil {
 		t.Fatal(err)
 	}
-	var names []string
-	h.server.DNS = lookedUp{fakeDNS{}, &names}
+	dns := &lookedUp{}
+	h.server.DNS = dns
 	h.agentTask = "job"
 	repo := func(url string) (int, any) {
 		return h.do("POST", "/v0/operations/getGitAccess", "agent", map[string]any{"query": map[string]string{"url": url}})
@@ -217,8 +221,8 @@ func TestLookupsCarryNothingOut(t *testing.T) {
 		if code, body := repo("https://git.partner.example/team/shop.git"); code != 200 {
 			t.Errorf("the repository they named: %d %v", code, body)
 		}
-		if code, body := domain("salary-of-anna-90000.evil.example"); code != http.StatusForbidden || slices.ContainsFunc(names, func(n string) bool { return strings.Contains(n, "evil") }) {
-			t.Errorf("a domain nobody named: %d %v, asked for %v", code, body, names)
+		if code, body := domain("salary-of-anna-90000.evil.example"); code != http.StatusForbidden || slices.ContainsFunc(dns.names, func(n string) bool { return strings.Contains(n, "evil") }) {
+			t.Errorf("a domain nobody named: %d %v, asked for %v", code, body, dns.names)
 		}
 		if code, body := domain("shop.example"); code != 200 {
 			t.Errorf("the domain they named: %d %v", code, body)

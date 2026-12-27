@@ -233,8 +233,8 @@ func commandSpec(app *cellv1.App, c *cellv1.ChangeCommand, reason string) cellv1
 
 // commandWait bounds how long a call waits for a command that applies
 // itself: below the agents' 60 s per call. One that runs longer answers
-// with its change, still running.
-var commandWait = 45 * time.Second
+// with its change, still running. commandLook is how often the call looks.
+var commandWait, commandLook = 45 * time.Second, time.Second
 
 // runAppCommand records the command as a change. One that applies itself
 // the call waits for, so the caller gets what it printed.
@@ -307,7 +307,7 @@ func (s *Server) runCommand(w http.ResponseWriter, r *http.Request, c *Caller, s
 // it is then.
 func (s *Server) commandEnded(ctx context.Context, name string, limit time.Duration) (*cellv1.ChangeRequest, error) {
 	var cr cellv1.ChangeRequest
-	err := wait.PollUntilContextTimeout(ctx, time.Second, limit, true, func(ctx context.Context) (bool, error) {
+	err := wait.PollUntilContextTimeout(ctx, commandLook, limit, true, func(ctx context.Context) (bool, error) {
 		if err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &cr); err != nil {
 			return false, client.IgnoreNotFound(err)
 		}

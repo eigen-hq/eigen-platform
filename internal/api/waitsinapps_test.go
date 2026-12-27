@@ -180,6 +180,7 @@ func (h *harness) first(who string) string {
 
 // An app that hangs or fails keeps nobody from the others, and is named.
 func TestAppsThatDoNotSayWhatWaits(t *testing.T) {
+	t.Parallel()
 	h, played := inApps(t, "crm", "service")
 	h.asksWaits("crm", "service")
 	now := time.Date(2026, 12, 25, 9, 0, 0, 0, time.UTC)

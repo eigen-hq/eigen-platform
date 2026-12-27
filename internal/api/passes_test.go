@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -39,14 +40,17 @@ const (
 // Every pass goes over a cell in which nothing happens without an error, and
 // asks little: what it asks, it asks all day.
 func TestPassesOverAQuietCell(t *testing.T) {
+	var mu sync.Mutex // a pass may ask for several things at once
 	var reads, queries float64
 	kinds := map[string]int{}
 	count := func(ctx context.Context, o runtime.Object) {
 		if _, list := o.(client.ObjectList); list && fromMemory(ctx, o) {
 			return // costs the cluster nothing
 		}
-		reads++
 		_, kind, _ := strings.Cut(fmt.Sprintf("%T", o), ".")
+		mu.Lock()
+		defer mu.Unlock()
+		reads++
 		kinds[kind]++
 	}
 	config := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "cell.test"}}
@@ -61,7 +65,9 @@ func TestPassesOverAQuietCell(t *testing.T) {
 		},
 	}, config, installed("notes", "oidc"), installed("wiki", "oidc"), installed("files", "oidc"))
 	stores := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
 		queries++
+		mu.Unlock()
 		if strings.Contains(r.URL.Path, "stats_query") {
 			_, _ = io.WriteString(w, `{"status":"success","data":{"result":[]}}`)
 		}

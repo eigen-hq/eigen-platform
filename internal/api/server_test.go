@@ -41,8 +41,10 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apimachinery/pkg/runtime/serializer"
 	"k8s.io/apimachinery/pkg/types"
 	k8sfake "k8s.io/client-go/kubernetes/fake"
+	k8stesting "k8s.io/client-go/testing"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
@@ -486,9 +488,17 @@ func newScheme() *runtime.Scheme {
 	return scheme
 }
 
+// fakeCell is a fake client that knows the API's kinds. It keeps no record of
+// who wrote which field: no test asks for one, and for it the library makes a
+// table of all kinds with every object it is given.
+func fakeCell() *fake.ClientBuilder {
+	scheme := newScheme()
+	return fake.NewClientBuilder().WithScheme(scheme).
+		WithObjectTracker(k8stesting.NewObjectTracker(scheme, serializer.NewCodecFactory(scheme).UniversalDecoder()))
+}
+
 func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object) *harness {
 	t.Helper()
-	scheme := newScheme()
 	var pods []runtime.Object
 	for _, o := range objs {
 		if p, ok := o.(*corev1.Pod); ok {
@@ -522,7 +532,7 @@ func newHarnessWith(t *testing.T, funcs interceptor.Funcs, objs ...client.Object
 	moveKeys := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.Switchover}}
 	behalf := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.Behalf}}
 	moveRuns := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.Switchover}}
-	kube := fake.NewClientBuilder().WithScheme(scheme).WithObjects(append(objs, work, ops, mailboxOwners(), sharedMailboxes(), moveKeys, moveRuns, behalf)...).WithInterceptorFuncs(nameless(funcs)).
+	kube := fakeCell().WithObjects(append(objs, work, ops, mailboxOwners(), sharedMailboxes(), moveKeys, moveRuns, behalf)...).WithInterceptorFuncs(nameless(funcs)).
 		WithStatusSubresource(&cellv1.Task{}, &cellv1.Request{}, &cellv1.Export{}, &cellv1.Alert{}).Build()
 	// The admin the harness's agent works for (agentWork).
 	ident := newFakeIdentity()
@@ -1176,6 +1186,7 @@ func TestAppChanges(t *testing.T) {
 // An agent's change the operator can undo applies itself in a task for an
 // admin or the operator; anything else waits for a person (E-95, E-205).
 func TestAgentChangesApplyThemselves(t *testing.T) {
+	t.Parallel()
 	// A slow list lets parallel proposals overlap.
 	slow := interceptor.Funcs{List: func(ctx context.Context, c client.WithWatch, list client.ObjectList, opts ...client.ListOption) error {
 		if _, ok := list.(*cellv1.ChangeRequestList); ok {
@@ -2036,6 +2047,7 @@ func TestTokens(t *testing.T) {
 // for one the identity refused or once an account changed here. Everyone
 // else hears that the sign-in is away, not that theirs ran out.
 func TestSignInAway(t *testing.T) {
+	t.Parallel()
 	away, hangs, revoked := false, make(chan struct{}), false
 	now := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
 	exp := now.Add(time.Hour)

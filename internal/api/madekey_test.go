@@ -27,6 +27,7 @@ import (
 // time somebody works in it for them (E-1196): nobody makes a key by hand,
 // and one the app no longer knows is made anew.
 func TestAppMakesThePersonsKey(t *testing.T) {
+	t.Parallel()
 	var good atomic.Value
 	good.Store("key-one-1")
 	h, reqs, _ := appHarness(t, func(w http.ResponseWriter, r *http.Request) {

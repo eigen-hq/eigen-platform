@@ -300,6 +300,7 @@ func TestWebRequestAddresses(t *testing.T) {
 // it, says when to come back while it may still be starting, and stops
 // promising that once it should run (E-943).
 func TestSearchWaitsForItsEngine(t *testing.T) {
+	t.Parallel()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

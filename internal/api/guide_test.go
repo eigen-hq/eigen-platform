@@ -16,6 +16,7 @@ import (
 // another domain rewrites it in place, a section the release no longer
 // has goes, the sweep of apps' entries leaves it, and nobody changes it.
 func TestGuide(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	h := newHarness(t)
 	auth := h.server.Authenticate

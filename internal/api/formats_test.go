@@ -21,6 +21,7 @@ import (
 // gets a line here. What only the last look found (a status) is left out:
 // it is written anew. The resources and the installer: deploy, TestFormats.
 func TestFormats(t *testing.T) {
+	t.Parallel()
 	var guard mailGuardState
 	for kind, v := range map[string]any{
 		"ConfigMap/cell-bookings/*":            bookingsKey{},
