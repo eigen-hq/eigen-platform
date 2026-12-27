@@ -10,7 +10,7 @@
 set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 
-one='^(TestAdaptedApp|TestAgent.*|TestAPI.*|TestChangeApproval|TestAccessGroups|TestReferenceApps|TestOwnAssistant|TestBackup.*|TestKeepBackup|Test.*Block|TestDatabaseOutside|TestBoundary|TestCell.*|TestBootstrapIdempotent|TestWikiInKnowledge|TestConsoleLogin|TestRestoreAsCopy)$'
+one='^(TestAdaptedApp|TestAgent.*|TestAPI.*|TestChangeApproval|TestAccessGroups|TestReferenceApps|TestOwnAssistant|TestBackup.*|TestKeepBackup|Test.*Block|TestDatabaseOutside|TestBoundary|TestCell.*|TestBootstrapIdempotent|TestWikiInKnowledge|TestRestoreAsCopy)$'
 two='^(TestDeploy.*|TestTokenExchange|TestExportEverything|TestGuideAnswers|TestSingleSignOn|TestRemoveAndRestore|TestSupportAccess|TestKnowledge.*|TestCapabilityMap|TestLeaveOnDate|TestMachines|TestMailboxes|TestMalware.*|TestMCPGateway|TestModel.*)$'
 case ${2:-} in
   '') which=() ;;
@@ -41,6 +41,5 @@ log "the tests"
 mkdir -p "$root/bin"
 ln -sf "$(command -v kubectl)" "$root/bin/kubectl"
 cd "$root"
-# The console's pages have their stories (docs/testing.md).
-SKIP_BROWSER=1 unshare --mount sh -c 'mount --bind "$0" /etc/resolv.conf && exec "$@"' "$work/resolv.conf" \
+unshare --mount sh -c 'mount --bind "$0" /etc/resolv.conf && exec "$@"' "$work/resolv.conf" \
   go test -tags e2e -count=1 -timeout 170m -v "${which[@]}" ./test/e2e

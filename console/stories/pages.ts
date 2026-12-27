@@ -8,9 +8,9 @@ export const pages = [...new Set([...START_TABS, ...AREAS.flatMap((a) => (typeof
 /** What kind of page an address leads to: of an app, a person or a change there are many, and all look alike. */
 const kind = (path: string) => (pages.includes(path) ? path : path.split("/").map((part, i) => (i === 2 || /\d/.test(part) ? "*" : part)).join("/"));
 
-/** Every page of the menu, and of what they lead to one of each kind. Several people can take from it. */
-export function everyKind() {
-  const todo = [...pages], seen = new Set(pages);
+/** Every page of the menu, or of what somebody finds in theirs, and of what they lead to one of each kind. Several people can take from it. */
+export function everyKind(theirs = pages) {
+  const todo = [...theirs], seen = new Set(theirs);
   return {
     next: () => todo.shift(),
     /** What a page leads to. */

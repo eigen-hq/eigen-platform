@@ -27,6 +27,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: make console lint
+      - run: make console-test
+        if: always()
   # The program against the real database, sign-in, mail server and storage.
   neighbours:
     runs-on: ubuntu-24.04

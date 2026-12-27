@@ -35,7 +35,7 @@
 
   let done = $state<Record<string, boolean | undefined>>({});
   $effect(() => {
-    for (const p of path) readState(p.section.slug).then((s) => (done[p.section.slug] = !!s?.ok));
+    if (admin) for (const p of path) readState(p.section.slug).then((s) => (done[p.section.slug] = !!s?.ok));
   });
   const count = $derived(path.filter((p) => done[p.section.slug]).length);
   // Shown once every step is known, so a cell that is set up does not flash it.

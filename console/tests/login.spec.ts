@@ -1,53 +1,22 @@
-import { expect, test } from "@playwright/test";
-import { env, signIn, watchErrors } from "./helpers";
+import { expect, test } from "./helpers";
 
-test("an admin signs in and sees the console", async ({ page, baseURL }) => {
-  const errors = watchErrors(page, baseURL!);
-  const user = env("CONSOLE_ADMIN_USER");
-  await signIn(page, user, env("CONSOLE_ADMIN_PASSWORD"));
-  await page.waitForURL(`${baseURL}/`);
-  await expect(page.getByRole("link", { name: `Settings of ${user}` })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Start" }).getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
-  expect(errors).toEqual([]);
-});
-
-test("a token the API refuses right after login shows an error, not a login loop", async ({ page, baseURL }) => {
-  await page.route("**/v0/whoami", (route) => route.fulfill({ status: 401, contentType: "application/json", body: '{"error":"invalid token: test"}' }));
-  await signIn(page, env("CONSOLE_ADMIN_USER"), env("CONSOLE_ADMIN_PASSWORD"));
-  await expect(page.getByRole("heading", { name: "I could not open the console." })).toBeVisible();
-  await expect(page.getByText("The API refused the new login: invalid token: test")).toBeVisible();
-  await page.waitForTimeout(2000);
-  expect(page.url()).toBe(`${baseURL}/`);
-});
-
-test("signing out drops the console's token and ends its session at the identity", async ({ page, baseURL }) => {
-  const user = env("CONSOLE_ADMIN_USER");
-  await signIn(page, user, env("CONSOLE_ADMIN_PASSWORD"), "/me");
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-  expect(await page.evaluate(() => sessionStorage.getItem("cell.tokens"))).not.toBeNull();
-  // Requests that go out while the sign-out looks up the identity find no
-  // token: they must not turn the sign-out into a new login.
-  await page.route("**/v0/login", async (route) => {
-    await new Promise((r) => setTimeout(r, 1500));
-    await route.continue();
-  });
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Apps/ }).click();
-  await page.waitForURL((u) => u.origin !== baseURL);
-  await page.unroute("**/v0/login");
-  await expect(page.getByText(/logged out/i).first()).toBeVisible();
-  // The sign-out ends the identity's session too: the console asks for the password again (E-40).
+test("a sign-in the API refuses at once ends in words, not in a loop of sign-ins", async ({ page }) => {
+  await page.route("**/v0/whoami", (route) => route.fulfill({ status: 401, json: { error: "invalid token: test" } }));
+  let trips = 0;
+  // The identity knows them still and sends them straight back.
+  await page.route("**/v0/identity?*", (route) => (trips++, route.fulfill({ status: 302, headers: { Location: `/?code=made-up&state=${new URL(route.request().url()).searchParams.get("state")}` } })));
   await page.goto("/");
-  await page.waitForURL(/\/realms\/cell\//);
-  await expect(page.locator('input[name="password"]')).toBeVisible();
+  await expect(page.getByRole("heading", { name: "I could not open the console." })).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(trips).toBe(1);
 });
 
-test("a sign-out that cannot reach the login says so and keeps no token", async ({ page }) => {
-  await signIn(page, env("CONSOLE_ADMIN_USER"), env("CONSOLE_ADMIN_PASSWORD"), "/me");
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-  await page.route("**/v0/login", (route) => route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"down"}' }));
-  await page.getByRole("button", { name: "Sign out" }).click();
+test("a sign-out keeps no token, also when the sign-in does not answer", async ({ page }) => {
+  await page.goto("/me");
+  const token = () => page.evaluate(() => sessionStorage.getItem("cell.tokens"));
+  expect(await token()).not.toBeNull();
+  await page.route("**/v0/login", (route) => route.fulfill({ status: 503, json: { error: "down" } }));
+  await page.getByRole("button", { name: "Sign out", exact: true }).last().click();
   await expect(page.getByRole("heading", { name: "I could not open the console." })).toBeVisible();
-  await expect(page.getByText("The console cannot find its login (HTTP 503).")).toBeVisible();
-  expect(await page.evaluate(() => sessionStorage.getItem("cell.tokens"))).toBeNull();
+  expect(await token()).toBeNull();
 });

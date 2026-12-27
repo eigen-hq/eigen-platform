@@ -1,6 +1,7 @@
 # What takes longer than anybody should wait after a merge, each night on main: the platform's own parts
-# together (test/e2e in a whole cell), whether everybody can use its pages and they hold still, and whether
-# it is as fast as it should be. The nights' other runs are outage-test, restore-test and update-test.
+# together (test/e2e in a whole cell), whether two may do something at once, whether everybody can use its
+# pages and they hold still, and whether it is as fast as it should be. The nights' other runs are
+# outage-test, restore-test and update-test.
 name: nightly
 on:
   schedule:
@@ -46,6 +47,16 @@ jobs:
       - name: The installer's log
         if: failure()
         run: sudo tail -n 200 /var/log/cell-install.log || true
+  # Two at one thing in the same moment: all Go tests once more, watched by the race detector (E-1448).
+  races:
+    if: ${{ !inputs.which }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: { GOFLAGS: -buildvcs=false -race }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: make test-go
   pages:
     if: ${{ !inputs.which }}
     runs-on: ubuntu-24.04

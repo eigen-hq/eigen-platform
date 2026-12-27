@@ -11,6 +11,7 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | A rule, a number, a text, a parser is right | a unit test beside the code: `*_test.go`, `console/unit` | `make check`, only for what you changed | seconds |
 | A controller or an operation of the API does its job in Kubernetes | envtest, beside the code in `internal/controller`, `internal/api`, and only where a fake client (`fakeClient`) cannot show it: `make check` runs what needs no test API server | `make test-pkg PKG=./internal/api RUN=TestName` | up to a minute |
 | Our client understands the real Keycloak, mail server or S3 gateway | `TestLive…` beside the client | `make live-test` | 1 min |
+| What a page does with an answer no cell gives when asked: a call that fails, two people at one thing, a stop in the middle | `console/tests`, on the made-up cell of `make console-mock`: the test says what the API answers (`answers`) and looks at what the page shows and sends | `make console-test RUN="stopped"` | 30 s |
 | It works at all | the smoke test: a new cell, its first day, every page of the console | `make smoke` | 2 min |
 | A person reaches what they came for, over every part of the cell | a story: its line in [stories.md](stories.md), its test in `console/stories` | `make stories RUN=B1` | 2 min |
 | How well somebody who has never seen the product solves their problem with it | a problem: its lines in [problems.md](problems.md), its situation and check in `console/problems/of` | `make problems RUN=P5` and a test person | 5 min a run |
@@ -25,7 +26,7 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | An attacker is caught or gets nowhere | `test/detection.sh`; `test/edge.sh` asks the real ingress as a stranger; `TestOwnAppAttack` in `test/e2e`; what one person may do to another is a story | `make detection`, `make edge` | 30 s, 90 s |
 | The agents do good work | `test/evals`, with a real model: costs money, so only when asked | `make evals` | minutes |
 
-How a page looks in all its states is looked at, in `make console-mock`. The mock is for eyes: no test of a flow runs on made-up data when a story can walk it for real.
+How a page looks in all its states is looked at, in `make console-mock`. No test of a flow runs on made-up data when a story can walk it for real.
 
 ## When what runs
 
@@ -35,8 +36,8 @@ Before a merge runs only what takes a minute or two. The rest runs by itself, af
 |---|---|---|---|
 | While you work, and once before the merge | `make check`: the packages you changed | seconds; the operator 1 min | you |
 | Before the merge, when a person meets what you changed | its story, or `make smoke` if it has none | 2 min | you |
-| After every merge to `main`, on GitHub: `tests` | all Go tests, those against a test API server too; the console's; ours against the real database, sign-in, mail server, storage and ingress; the smoke test and all stories in a whole cell | 10 min, the cell half an hour | whoever merged, at the latest whoever deploys. Red comes before anything else: repaired, or the merge is taken back |
-| Every night on `main`: `nightly` | `test/e2e` on three real machines, everyone can use the pages (`make a11y`, `a11y-signin`), they hold still (`make steady`), speed (`make perf`) | 1 to 2 h | whoever deploys |
+| After every merge to `main`, on GitHub: `tests` | all Go tests, those against a test API server too; the console's, those in a browser on made-up data too; ours against the real database, sign-in, mail server, storage and ingress; the smoke test and all stories in a whole cell | 10 min, the cell 20 min | whoever merged, at the latest whoever deploys. Red comes before anything else: repaired, or the merge is taken back |
+| Every night on `main`: `nightly` | `test/e2e` on three real machines, all Go tests again under the race detector, everyone can use the pages (`make a11y`, `a11y-signin`), they hold still (`make steady`), speed (`make perf`) | 1 to 2 h | whoever deploys |
 | Every night on `main`: `update-test`, `restore-test`, `outage-test` | a real machine: the last release takes `main`, a cell comes back from its backup, and lives through outages | 1 to 2 h | whoever deploys |
 | Every Sunday on `main`: `catalog-test`, `footprint`, `lifecycle-test` | the catalog's apps keep what people put into them; what a cell takes of a machine; a cell ends, comes back over its kept data and moves | 3 h | whoever deploys |
 | On the test cell | only what is marked *(real cell)* | | whoever deploys |

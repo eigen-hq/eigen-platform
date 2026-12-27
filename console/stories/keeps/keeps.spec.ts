@@ -83,7 +83,7 @@ for (const name of wanted) {
 
     if (await phaseOf(boss, name)) await remove(); // left by a run with KEEP
     await runsForReal(`app-${name}`);
-    let has: unknown;
+    let has: never; // what an app keeps is known to its own lines alone
     try {
       await test.step(`people work in ${before}`, async () => {
         fetchImages(old);
@@ -93,7 +93,7 @@ for (const name of wanted) {
           lay(name, fetches);
         }
         await ready();
-        has = await fill(comes);
+        has = (await fill(comes)) as never;
         await see(comes, has);
       });
       await test.step(`the cell updates it to ${now.spec.version}`, async () => {
@@ -117,7 +117,7 @@ for (const name of wanted) {
         await see(comes, has);
       });
       await test.step("people go on working in it", async () => {
-        await see(comes, await fill(comes));
+        await see(comes, (await fill(comes)) as never);
       });
     } catch (e) {
       // What the app said goes with it.
