@@ -4,7 +4,7 @@
 name: tests
 on:
   push:
-    branches: [main, claude/project-thread-r2tw0o]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

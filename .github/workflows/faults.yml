@@ -3,9 +3,6 @@
 name: faults
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-r2tw0o]
-    paths: [test/faults/**, .github/workflows/faults.yml]
 permissions:
   contents: read
 concurrency:
