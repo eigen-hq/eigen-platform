@@ -22,6 +22,8 @@ import (
 type Brief struct {
 	Keep  []string `json:"keep"`
 	Whole string   `json:"whole"`
+	// Long: only an answer too long to hand over whole comes in short (E-1497).
+	Long bool `json:"long"`
 }
 
 // answer is what the contract says of an operation's answer.
@@ -228,23 +230,26 @@ func Told(method, path string, body []byte, n int, loc *time.Location) string {
 	loc = cmp.Or(loc, time.UTC)
 	said, a := modeltext.None(path, body), answerOf(method, path)
 	reading := a.reading(loc)
-	if b := a.brief; b != nil && !refused(body) {
+	// Said only where it saves more than it costs to say.
+	const note = "[without the fields that hold nothing]\n"
+	whole, light := modeltext.Light(body, nil, reading)
+	if b := a.brief; b != nil && !refused(body) && (!b.Long || len(whole) > n) {
 		if short, left := modeltext.Light(body, modeltext.Keep(b.Keep), reading); left {
 			note := "[in short, without what is empty or no"
+			if b.Long {
+				note = "[too long, so every entry is here in short"
+			}
 			if b.Whole != "" {
 				note += ": " + b.Whole + " has all of one"
 			}
 			return said + note + "]\n" + modeltext.Answer(short, n)
 		}
 	}
-	// Said only where it saves more than it costs to say.
-	const note = "[without the fields that hold nothing]\n"
-	short, left := modeltext.Light(body, nil, reading)
 	switch {
-	case !left:
-		body = short
-	case len(body)-len(short) > 2*len(note):
-		said, body = said+note, short
+	case !light:
+		body = whole
+	case len(body)-len(whole) > 2*len(note):
+		said, body = said+note, whole
 	default:
 		body = Read(method, path, body, loc)
 	}

@@ -107,7 +107,7 @@ info:
     `findOperation` looks there too. `x-brief` says what an AI gets of an
     answer that holds more than it needs, or of each entry of a long list
     (`keep`, "a.b" for b of each a), and which operation has all of one, if
-    one has (`whole`) (E-1201). From every other answer an AI gets the fields
+    one has (`whole`) (E-1201); with `long` only when all of it is too long (E-1497). From every other answer an AI gets the fields
     that hold something (E-1207). It reads times by the company's clock, with
     their offset, and what is marked `x-unit: bytes` as "240 GB"; both go back
     the same way, and `x-verbatim` marks an answer whose texts are somebody
@@ -6445,6 +6445,10 @@ paths:
   /v0/inbox:
     get:
       operationId: listInbox
+      x-brief:
+        keep: [count, items.id, items.kind, items.title, items.app, items.appTitle, items.by.name, items.at, items.due, later.id, later.kind, later.title, later.app, later.appTitle, later.later, unreached]
+        whole: listInbox
+        long: true
       x-asked: >-
         what waits for me; anything to decide; open approvals; what do I have to do; what needs my
         attention; what is on my desk today
@@ -6483,12 +6487,19 @@ paths:
         for 20 seconds, or until something is done in them through the platform.
         One that does not answer within 2 seconds keeps nobody from the others:
         its last answer stands for up to 10 minutes, then it is in unreached.
+
+        When a lot waits, an assistant and an agent get every item in short,
+        without its reason and its answers: item then brings one in full.
+        Read it before you answer it.
+      parameters:
+        - {name: item, in: query, description: "Only this item, in full.", schema: {type: string, maxLength: 200}}
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: What waits., content: {application/json: {schema: {$ref: "#/components/schemas/Inbox"}}}}
         "401": {$ref: "#/components/responses/Error"}
         "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/inbox/snooze:
     post:
       operationId: snoozeInbox
