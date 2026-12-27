@@ -17,9 +17,11 @@ if (told() && leaves()) {
     .then(async (back) => {
       const token = back && (await fresh());
       if (!token) return;
-      const headers = new Headers({ "Accept-Language": LANG });
+      const headers = new Headers();
       headers.set("Authorization", `Bearer ${token}`);
+      // In the browser's own languages: the platform learns the person's by it (lib/api/client.ts).
       read(new Request(`${location.origin}/v0/whoami`, { headers })).catch(() => {});
+      headers.set("Accept-Language", LANG);
       ahead(location.pathname, headers);
     })
     .catch(() => {});

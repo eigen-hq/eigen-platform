@@ -157,22 +157,23 @@ export type Paint = { ink: RGB; surface: RGB; accent: RGB; bad: RGB; ok: RGB; /*
 export const CALM = 0.5;
 
 let stamp: string | undefined, looks: [Paint?, Paint?] = [];
-/** The look's colors, resolved for a canvas, read again only when the look changed and once for all pictures; whole takes the gradient to its end, for a picture that tells no state. */
-export function palette(el: HTMLCanvasElement, whole = false): () => Paint {
+/** The look's colors, as numbers for a canvas, read again only when the look changed and once for all pictures; whole takes the gradient to its end, for a picture that tells no state. */
+export function palette(whole = false): () => Paint {
   return () => {
     const root = document.documentElement, now = root.getAttribute("style") ?? "";
     if (now !== stamp) [stamp, looks] = [now, []];
-    return (looks[+whole] ??= paint(el, root, whole));
+    return (looks[+whole] ??= paint(root, whole));
   };
 }
-/** A color made of the look's own. On the canvas itself, which shows no color: a new element would lay the page out again. */
-function mixed(el: HTMLCanvasElement, color: string): RGB {
-  el.style.color = color;
-  const c = rgb(getComputedStyle(el).color);
-  el.style.color = "";
-  return c;
+const asked = document.createElement("i");
+asked.style.display = "none";
+/** A color made of the look's own. On an element that stays, unlike the pictures, and that nothing lays out. */
+function mixed(color: string): RGB {
+  if (!asked.isConnected) document.documentElement.append(asked);
+  asked.style.color = color;
+  return rgb(getComputedStyle(asked).color);
 }
-function paint(el: HTMLCanvasElement, root: HTMLElement, whole: boolean): Paint {
+function paint(root: HTMLElement, whole: boolean): Paint {
   const s = getComputedStyle(root), v = (n: string) => rgb(s.getPropertyValue(n).trim() || "#888"), dark = root.style.colorScheme !== "light", known = new Map<string, RGB>();
   return {
     ink: v("--ink"), surface: v("--surface"), accent: v("--accent"), bad: v("--bad"), ok: v("--ok"), dark,
@@ -181,7 +182,7 @@ function paint(el: HTMLCanvasElement, root: HTMLElement, whole: boolean): Paint 
       let c = known.get(color);
       if (!c) {
         const name = /^var\((--[\w-]+)\)$/.exec(color)?.[1];
-        known.set(color, (c = name ? v(name) : color.includes("var(") ? mixed(el, color) : rgb(color)));
+        known.set(color, (c = name ? v(name) : color.includes("var(") ? mixed(color) : rgb(color)));
       }
       return c;
     },

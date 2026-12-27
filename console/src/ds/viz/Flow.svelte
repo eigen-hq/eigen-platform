@@ -88,7 +88,7 @@
   let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
   onMount(() => {
     type Grain = { s: number; v: number; th: number; sp: number; seed: number; size: number };
-    const el = cv!, ctx = el.getContext("2d")!, look = palette(el), at = hand(el), glow = lights(), R = dice(23);
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el), glow = lights(), R = dice(23);
     let of: unknown, grains: Grain[][] = [], shine: number[] = [], front = 0;
     drawn = loop(el, (dt, t, live) => {
       const { w, h, dpr } = fit(el), c = look(), all = glow(c), W = w - 2 * OUT, tall = h - 2 * OUT;

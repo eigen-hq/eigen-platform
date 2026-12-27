@@ -325,8 +325,8 @@ const refusal = (error?: string | null, said?: string | null) => new LoginError(
 /** Where the identity sends the browser back from signing in the person's own assistant (E-504): the code there is the assistant's, its page takes it. */
 const ASSISTANT_RETURN = "/assistant";
 
-/** Whether the page has nothing to show before the identity said who is here: no code comes with it, and no sign-in is left from before. */
-export const leaves = () => !lasts() && !asked() && !["/welcome", "/invite"].includes(location.pathname) && !["code", "error", "state"].some((k) => new URLSearchParams(location.search).has(k));
+/** Whether the page has nothing to show before the identity said who is here: no code comes with it, and neither a sign-in is left from before nor a link that waits to open (linkAgain). */
+export const leaves = () => !lasts() && !asked() && !sessionStorage.getItem(LINK) && !["/welcome", "/invite"].includes(location.pathname) && !["code", "error", "state"].some((k) => new URLSearchParams(location.search).has(k));
 
 /**
  * Finishes a login when the identity sent the browser back with a code.
@@ -338,7 +338,8 @@ let finishing: Promise<boolean> | undefined;
 async function finish(): Promise<boolean> {
   const params = new URLSearchParams(location.search);
   const code = params.get("code"), error = params.get("error");
-  if ((!code && !error) || location.pathname === ASSISTANT_RETURN) return false;
+  // What comes back to the small window is for the page that waits for it (handsOver).
+  if ((!code && !error) || location.pathname === ASSISTANT_RETURN || params.get("state")?.startsWith(BACK)) return false;
   const pending = load<Pending>(PENDING);
   sessionStorage.removeItem(PENDING);
   history.replaceState(null, "", pending?.back ?? "/");

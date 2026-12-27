@@ -20,7 +20,7 @@ function tear(r: number, i: number) {
 }
 
 export function shield(el: HTMLCanvasElement, get: () => State, o: Frame) {
-  const ctx = el.getContext("2d")!, look = palette(el), R = dice(23), at = hand(el, el.parentElement!), glow = lights();
+  const ctx = el.getContext("2d")!, look = palette(), R = dice(23), at = hand(el, el.parentElement!), glow = lights();
   const ps: P[] = [], foes: Foe[] = [], blows: { a: number; t: number }[] = [];
   const tints = new Map<string, CanvasGradient>();
   let made = -1, next = 0.6, dots: Record<string, HTMLCanvasElement> = {}, of: unknown;

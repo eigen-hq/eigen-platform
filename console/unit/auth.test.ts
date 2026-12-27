@@ -228,4 +228,9 @@ test("a page that says where to sign in leaves at once, and is asked back in onc
     Object.assign(page, { pathname, search });
     assert.equal((await anew(`told-${pathname}`)).leaves(), false, pathname);
   }
+  // A link that waits for somebody else to be signed out opens first, and only then the sign-in.
+  Object.assign(page, { pathname: "/", search: "" });
+  store.set("cell.link", "/invite#tok");
+  const waits = await anew("told-link");
+  assert.deepEqual([waits.leaves(), waits.linkAgain(), waits.leaves()], [false, "/invite#tok", true]);
 });

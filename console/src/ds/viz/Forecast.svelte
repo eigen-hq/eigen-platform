@@ -14,7 +14,7 @@
 
   let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
   onMount(() => {
-    const el = cv!, ctx = el.getContext("2d")!, look = palette(el), at = hand(el), glow = lights(), R = dice(5);
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el), glow = lights(), R = dice(5);
     const tail = Array.from({ length: 640 }, () => ({ k: R(), v: spread(R), s: 2 + R() * R() * 5, seed: R() * 40 }));
     let grown = 0, red: HTMLCanvasElement | undefined, of: unknown;
     drawn = loop(el, (dt, t, live) => {
