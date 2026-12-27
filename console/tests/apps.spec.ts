@@ -62,3 +62,13 @@ test("a paused app that starts again says so until it is up", async ({ page }) =
     await expect(page.getByRole("group", { name: title })).toContainText(says);
   }
 });
+
+test("an app that is being set up does not say that it runs", async ({ page }) => {
+  const app = { ...made.apps.find((a) => a.name === "bookstack")!, phase: "Installing", runningVersion: "" };
+  await answers(page, { "GET /v0/apps": [app], [`GET /v0/apps/${app.name}`]: app, "GET /v0/changes": [] });
+  await page.goto(`/apps/${app.name}`);
+  const version = page.locator("section").filter({ has: page.getByRole("heading", { name: "Version" }) });
+  await expect(version).toContainText("It is being set up");
+  await expect(version).toContainText("coming now");
+  await expect(version).not.toContainText(/Runs|newest/);
+});

@@ -105,3 +105,6 @@ A change of its updates is on its way
 
 Get the newest from its source
   Neueste aus der Quelle holen
+
+It is being set up
+  Sie wird eingerichtet

@@ -237,7 +237,7 @@ story("D5", async ({ must, as, undo }) => {
 
     expect(await phaseOf(hers, slow.name)).toBe("Installing");
     const early: string[] = [], own = `/apps/${slow.name}`;
-    const done = /· Running\b|\bis running\b|\bruns now\b|\bis (here|there|ready|up to date)\b|\bapplied\b|\bOpen\b|\b(läuft|fertig|bereit|ist da)\b/;
+    const done = /· Running\b|\bis running\b|\bruns now\b|\bRuns \d|\bis (here|there|ready|up to date)\b|\bapplied\b|\bOpen\b|\b(läuft|fertig|bereit|ist da)\b/;
     const look = async (page: Page, next: () => string | undefined) => {
       const visit = opener(page);
       for (let path = next(); path; path = next()) {
