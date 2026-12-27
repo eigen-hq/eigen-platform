@@ -743,6 +743,10 @@ func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation
 	if err != nil {
 		return none, err
 	}
+	lifts, err := s.liftsBudget(ctx, op, p.Body)
+	if err != nil {
+		return none, err
+	}
 	switch {
 	case op.Method == http.MethodGet:
 		return none, errorf(http.StatusBadRequest, "%s only reads: a plan is for what changes something", op.ID)
@@ -752,7 +756,7 @@ func (s *Server) checkOperation(ctx context.Context, c *Caller, p *planOperation
 		return none, errorf(http.StatusBadRequest, "%s answers what only the person reads: call it alone with callOperation, which gives them a link", op.ID)
 	case c.Via != "" && op.Closed != "":
 		return none, errorf(http.StatusForbidden, "%s is for no AI: %s", op.ID, op.Closed)
-	case c.Via != "" && op.NeedsYes != "" && ctx.Value(confirmedKey{}) == nil:
+	case c.Via != "" && (op.NeedsYes != "" || lifts != "") && ctx.Value(confirmedKey{}) == nil:
 		return none, errorf(http.StatusBadRequest, "%s needs the person's yes to exactly this: call it alone with callOperation", op.ID)
 	}
 	as := c

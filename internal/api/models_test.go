@@ -451,3 +451,42 @@ func TestFirstLimit(t *testing.T) {
 		})
 	}
 }
+
+// An assistant lifts what AI may spend only once its person said yes to
+// exactly that, also where the limit comes along with a provider (E-1481).
+func TestAnAssistantLiftsNoLimitUnasked(t *testing.T) {
+	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Budget}, Data: map[string]string{cell.BudgetKey: `{"currency":"USD","monthly":50}`}})
+	monthly := func() any {
+		_, b := h.do("GET", "/v0/models/budget", "admin", nil)
+		return field(b, "monthly")
+	}
+	for _, c := range []struct {
+		monthly any
+		confirm bool
+		code    int
+		want    float64
+	}{
+		{0, false, 409, 50}, {500, false, 409, 50}, {nil, false, 200, 50}, {40, false, 200, 40}, {60, true, 200, 60},
+	} {
+		body := map[string]any{"provider": "cell"}
+		if c.monthly != nil {
+			body["monthly"] = c.monthly
+		}
+		code, out := h.do("POST", "/v0/operations/setModels", "assistant", map[string]any{"body": body, "confirmed": c.confirm})
+		if code != c.code || code == 409 && field(out, "code") != "needs-yes" || monthly() != c.want {
+			t.Errorf("monthly %v, confirmed %v: %d %v, the limit is %v", c.monthly, c.confirm, code, out, monthly())
+		}
+	}
+	// A plan says so before its first step runs, a link before they enter the key.
+	step := func(body map[string]any) any {
+		return map[string]any{"operation": map[string]any{"operation": "setModels", "body": body}}
+	}
+	lower, none := map[string]any{"provider": "cell", "monthly": 30}, map[string]any{"provider": "cell", "monthly": 0}
+	if code, out := h.do("POST", "/v0/plans", "assistant", map[string]any{"steps": []any{step(lower), step(none)}}); code != 400 || monthly() != 60.0 {
+		t.Errorf("a plan: %d %v, the limit is %v", code, out, monthly())
+	}
+	code, out := h.do("POST", "/v0/operations/setModels", "assistant", map[string]any{"body": map[string]any{"provider": "openai", "baseUrl": "http://llm.test/v1", "model": "qwen3", "monthly": 0}, "enter": []string{"apiKey"}})
+	if yes, _ := field(out, "needsYes").(string); code != 202 || !strings.Contains(yes, "without a limit") {
+		t.Errorf("a link: %d %v", code, out)
+	}
+}

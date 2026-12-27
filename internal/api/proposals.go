@@ -588,8 +588,17 @@ func (s *Server) linkToApprove(w http.ResponseWriter, r *http.Request, c *Caller
 // enough, and the agent can go on. trusted are the plan's steps that run by
 // themselves from now on. Nothing of the plan has run yet.
 func (s *Server) yesCounts(ctx context.Context, c *Caller, t *cellv1.Task, p *cellv1.TaskProposal, trust []stepTrust) (trusted map[int]trustedStep, err error) {
-	if why := forGood(p); why != "" {
-		if err := saidYes(ctx, c, why); err != nil {
+	forever := forGood(p)
+	if p.Operation == "setModels" {
+		var q modelsRequest
+		b, err := s.budget(ctx)
+		if err := errors.Join(err, json.Unmarshal([]byte(p.Values), &q)); err != nil {
+			return nil, err
+		}
+		forever = b.lifts(q.Monthly)
+	}
+	if forever != "" {
+		if err := saidYes(ctx, c, forever); err != nil {
 			return nil, err
 		}
 	}
