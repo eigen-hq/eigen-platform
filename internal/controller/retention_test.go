@@ -74,7 +74,7 @@ func TestBackupRetention(t *testing.T) {
 		return b
 	}
 	day := 24 * time.Hour
-	c := fakeClient(k8s.Scheme(), settings("10"),
+	c := fakeClient(settings("10"),
 		backup("notes-old", "notes", cellv1.RunCompleted, 12*day, false),
 		backup("notes-failed", "notes", cellv1.RunFailed, 12*day, false),
 		backup("notes-db", "notes", cellv1.RunCompleted, 12*day, true),
@@ -104,7 +104,7 @@ func TestBackupRetention(t *testing.T) {
 			want = append(want, name)
 		}
 	}
-	c = fakeClient(k8s.Scheme(), append(daily, settings("7"))...)
+	c = fakeClient(append(daily, settings("7"))...)
 	r.Client = c
 	if err := r.scheduleBackup(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "docs"}}, nil, true); err != nil {
 		t.Fatal(err)
@@ -115,7 +115,7 @@ func TestBackupRetention(t *testing.T) {
 
 	// The records follow barman's retention for the app: while its newest
 	// completed backup is older than the cell's, that one's age and a day.
-	c = fakeClient(k8s.Scheme(), targetSecret(), settings("7"),
+	c = fakeClient(targetSecret(), settings("7"),
 		backup("logs-09", "logs", cellv1.RunCompleted, 9*day, true),
 		backup("logs-10", "logs", cellv1.RunCompleted, 10*day, true),
 		backup("logs-12", "logs", cellv1.RunCompleted, 12*day, true),
@@ -134,7 +134,7 @@ func TestBackupRetention(t *testing.T) {
 
 	// barman's window starts at its newest base backup before it, also one
 	// whose volumes failed: the older completed record goes.
-	c = fakeClient(k8s.Scheme(), settings("7"),
+	c = fakeClient(settings("7"),
 		backup("crm-01", "crm", cellv1.RunCompleted, day, true),
 		backup("crm-08", "crm", cellv1.RunFailed, 8*day, true),
 		backup("crm-10", "crm", cellv1.RunCompleted, 10*day, true))
@@ -150,7 +150,7 @@ func TestBackupRetention(t *testing.T) {
 	// at the end of a base backup, which lies before the volumes finish.
 	crossing := backup("erp-07", "erp", cellv1.RunCompleted, 7*day+time.Hour, true)
 	crossing.Status.CompletedAt = ptr(metav1.NewTime(now.Add(-7*day + time.Hour)))
-	c = fakeClient(k8s.Scheme(), settings("7"), crossing,
+	c = fakeClient(settings("7"), crossing,
 		backup("erp-01", "erp", cellv1.RunCompleted, day, true),
 		backup("erp-10", "erp", cellv1.RunCompleted, 10*day, true))
 	r.Client = c
@@ -163,7 +163,7 @@ func TestBackupRetention(t *testing.T) {
 
 	// A restore still waiting for approval keeps the record it brings
 	// back, past the retention and before the anchor.
-	c = fakeClient(k8s.Scheme(), settings("7"),
+	c = fakeClient(settings("7"),
 		backup("pos-01", "pos", cellv1.RunCompleted, day, true),
 		backup("pos-08", "pos", cellv1.RunCompleted, 8*day, true),
 		backup("pos-20", "pos", cellv1.RunCompleted, 20*day, true),
@@ -180,7 +180,7 @@ func TestBackupRetention(t *testing.T) {
 	}
 
 	// A value out of bounds prunes nothing.
-	c = fakeClient(k8s.Scheme(), settings("3"), backup("notes-old", "notes", cellv1.RunFailed, 12*day, false))
+	c = fakeClient(settings("3"), backup("notes-old", "notes", cellv1.RunFailed, 12*day, false))
 	r.Client = c
 	if err := r.scheduleBackup(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}}, nil, true); err == nil {
 		t.Error("retention of 3 days accepted")
@@ -221,7 +221,7 @@ func TestRetentionByCount(t *testing.T) {
 		{cellv1.BackupPolicy{KeepCopies: 3}, 24, []string{"crm-1", "crm-2", "crm-3", "crm-4", "crm-5", "crm-6", "crm-7"}},
 		{cellv1.BackupPolicy{KeepDays: 10}, 10, []string{"crm-1", "crm-2", "crm-3", "crm-6", "crm-7"}},
 	} {
-		c := fakeClient(k8s.Scheme(), weekly...)
+		c := fakeClient(weekly...)
 		r.Client = c
 		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm"}, Spec: cellv1.AppSpec{Backup: tc.policy}}
 		target, err := appTarget(ctx, c, app, now)
@@ -241,7 +241,7 @@ func TestRetentionByCount(t *testing.T) {
 	// An app keeps more than the cell, never less: the cell's retention is
 	// an admin's, an app's changes a manager may approve.
 	short := &cellv1.App{Spec: cellv1.AppSpec{Backup: cellv1.BackupPolicy{KeepDays: 7, KeepCopies: 1}}}
-	if days, copies, err := retention(ctx, fakeClient(k8s.Scheme()), short); err != nil || days != 30 || copies != 3 {
+	if days, copies, err := retention(ctx, fakeClient(), short); err != nil || days != 30 || copies != 3 {
 		t.Errorf("shortened: %d days, %d copies, %v", days, copies, err)
 	}
 }
@@ -270,7 +270,7 @@ func TestAppRetention(t *testing.T) {
 		return &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: name},
 			Spec: cellv1.ChangeRequestSpec{App: app, Action: actionRestore, Backup: source}, Status: cellv1.ChangeRequestStatus{Phase: phase}}
 	}
-	c := fakeClient(k8s.Scheme(), targetSecret(), settings("14"),
+	c := fakeClient(targetSecret(), settings("14"),
 		backup("notes-1", "notes", cellv1.RunCompleted, 20*day+12*time.Hour),
 		backup("notes-2", "notes", cellv1.RunFailed, day),
 		backup("wiki-0", "wiki", cellv1.RunCompleted, 30*day),
@@ -291,7 +291,7 @@ func TestAppRetention(t *testing.T) {
 			t.Errorf("%s keeps %d days, want %d", app, target.KeepDays, want)
 		}
 	}
-	if target, err := appTarget(ctx, fakeClient(k8s.Scheme()), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}}, now); target != nil || err != nil {
+	if target, err := appTarget(ctx, fakeClient(), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}}, now); target != nil || err != nil {
 		t.Errorf("no target: %v %v", target, err)
 	}
 }
@@ -615,7 +615,7 @@ func TestBackupJobKeepsCopies(t *testing.T) {
 			Status: cellv1.BackupStatus{Phase: phase, CompletedAt: &at}}
 	}
 	b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-4", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "quill"}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), settings("14"), app, b,
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(targetSecret(), settings("14"), app, b,
 		record("quill-1", cellv1.RunCompleted, 90*24*time.Hour), record("quill-2", cellv1.RunCompleted, 60*24*time.Hour),
 		record("quill-3", cellv1.RunFailed, time.Hour)).WithStatusSubresource(&cellv1.Backup{}).Build()
 	r := &BackupReconciler{Client: c, Reader: c, ResticImage: "restic:test", Now: func() time.Time { return now }}
@@ -651,7 +651,7 @@ func TestBackupPrunesRecords(t *testing.T) {
 	// What the job reports first, right after its forget.
 	report := func(ids ...string) string { return fmt.Sprintf("removed %d: %s\n", len(ids), strings.Join(ids, " ")) }
 	b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-3", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "quill"}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), settings("14"), app, b,
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(targetSecret(), settings("14"), app, b,
 		record("quill-old", "quill", cellv1.RunCompleted, 25*day),
 		// The newest completed one before, 20 days old: it stays until a
 		// backup after this one, which then is the newest completed.
@@ -709,7 +709,7 @@ func TestBackupPrunesRecords(t *testing.T) {
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded}}
 	pre := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-restore-x-pre", Finalizers: []string{backupFinalizer},
 		Labels: map[string]string{labelChange: change.Name}}, Spec: cellv1.BackupSpec{App: "quill"}}
-	c = fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), settings("14"), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill"}},
+	c = fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(targetSecret(), settings("14"), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill"}},
 		change, waiting, done, pre, record("quill-source", "quill", cellv1.RunCompleted, 40*day), record("quill-newest", "quill", cellv1.RunCompleted, 25*day),
 		record("quill-waiting", "quill", cellv1.RunCompleted, 50*day), record("quill-gone", "quill", cellv1.RunCompleted, 45*day)).
 		WithStatusSubresource(&cellv1.Backup{}).Build()
@@ -758,7 +758,7 @@ func TestBackupPrunesRecords(t *testing.T) {
 		{"", false, string(snap), cellv1.RunCompleted, "0 volumes", all},
 	} {
 		four := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-4", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "quill"}}
-		k := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), settings("14"), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill"}},
+		k := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(targetSecret(), settings("14"), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill"}},
 			four, record("quill-last", "quill", cellv1.RunCompleted, 10*day), record("quill-gone", "quill", cellv1.RunCompleted, 25*day)).
 			WithStatusSubresource(&cellv1.Backup{}).Build()
 		r = &BackupReconciler{Client: k, Reader: k, ResticImage: "restic:test", Now: func() time.Time { return now }}
@@ -986,7 +986,7 @@ func TestBackupRetry(t *testing.T) {
 		if tc.damaged > 0 {
 			app.Status.RestoreTest = &cellv1.RestoreTest{At: metav1.NewTime(now.Add(-tc.damaged)), Message: cell.DataNotBack + cell.OfFiles + "Fatal: There were 2 errors"}
 		}
-		c := fakeClient(k8s.Scheme(), settings("30"), tc.b)
+		c := fakeClient(settings("30"), tc.b)
 		r := &AppReconciler{Client: c, Now: func() time.Time { return now }}
 		if err := r.scheduleBackup(ctx, app.DeepCopy(), &backupTarget{KeepDays: 30}, true); err != nil {
 			t.Fatal(err)

@@ -9,7 +9,7 @@
     "check": "npm run gen && node i18n/check.ts && svelte-check --fail-on-warnings && svelte-check --fail-on-warnings --tsconfig ./tsconfig.node.json && node --test unit/*.test.ts",
     "build": "npm run check && node i18n/build.ts",
     "mock": "npm run gen && vite --mode mock --port 5210 --strictPort",
-    "e2e": "playwright test",
+    "pages": "npm run gen && playwright test --config tests/playwright.config.ts",
     "a11y": "npm run gen && playwright test --config a11y/playwright.config.ts",
     "steady": "npm run gen && playwright test --config steady/playwright.config.ts"
   },

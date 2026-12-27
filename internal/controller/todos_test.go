@@ -52,7 +52,7 @@ func TestTodosEndByThemselves(t *testing.T) {
 		if tc.found {
 			findings = `[{"id":"cert/app-wiki/wiki-tls","task":"t"}]`
 		}
-		c := fakeClient(healthScheme(), task, ops.DeepCopy(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: health.ConfigMap},
+		c := fakeClient(task, ops.DeepCopy(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: health.ConfigMap},
 			Data: map[string]string{health.Key: `{"state":"ok","checked":"` + now.Format(time.RFC3339) + `","findings":` + findings + `}`}})
 		r := &TodoReconciler{Client: c, Reader: c, Now: func() time.Time { return now }}
 		res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKey{Name: "t"}})
@@ -105,7 +105,7 @@ func TestDoneTodosEnd(t *testing.T) {
 		task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "t"}, Spec: cellv1.TaskSpec{Kind: "diagnose", Requester: cellv1.Requester{Kind: "Operator"}},
 			Status: cellv1.TaskStatus{Phase: tc.phase, Assignee: cell.AgentAccount("ops", tc.agent), Result: "r",
 				Todos: []cellv1.TaskTodo{{ID: 1, Title: "Set the address", Why: "w", Who: "you", Steps: []string{"s"}, State: cellv1.TodoDone, By: "anna", CheckAt: tc.checkAt, Checks: tc.checks}}}}
-		c := fakeClient(healthScheme(), task, ops.DeepCopy())
+		c := fakeClient(task, ops.DeepCopy())
 		r := &TodoReconciler{Client: c, Reader: c, Now: func() time.Time { return now }}
 		res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKey{Name: "t"}})
 		if err != nil {
@@ -167,7 +167,7 @@ func TestRemovedAppsAskNothing(t *testing.T) {
 			Spec: cellv1.TaskSpec{Kind: "ask", App: tc.app, Requester: cellv1.Requester{Kind: "Human", Name: "anna"}},
 			Status: cellv1.TaskStatus{Phase: tc.phase, FinishedAt: &tc.finished, Assignee: cell.AgentAccount("ops", "ops-1"), Result: "what I propose",
 				Proposal: tc.proposal, Rights: tc.rights, Todos: tc.todos}}
-		c := fakeClient(healthScheme(), task.DeepCopy(), ops.DeepCopy(), wiki.DeepCopy(), removal.DeepCopy())
+		c := fakeClient(task.DeepCopy(), ops.DeepCopy(), wiki.DeepCopy(), removal.DeepCopy())
 		r := &TodoReconciler{Client: c, Reader: c, Now: func() time.Time { return now }}
 		for range 3 { // what one look writes, the next finds settled
 			if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKey{Name: "t"}}); err != nil {
@@ -255,7 +255,7 @@ func TestProposalsForMissingApps(t *testing.T) {
 		if tc.with != nil {
 			objs = append(objs, tc.with)
 		}
-		c := fakeClient(healthScheme(), objs...)
+		c := fakeClient(objs...)
 		r := &TodoReconciler{Client: c, Reader: c, Now: func() time.Time { return now }}
 		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(task)}); err != nil {
 			t.Fatalf("%s: %v", name, err)

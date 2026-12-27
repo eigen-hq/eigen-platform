@@ -55,7 +55,7 @@ func TestBackupTakesKeys(t *testing.T) {
 	tls.Type = corev1.SecretTypeTLS
 	postgres := appSecret("db-ca", true, nil)
 	postgres.Labels = map[string]string{"cnpg.io/cluster": "db"}
-	c := fakeClient(k8s.Scheme(), shared, release, tls, postgres,
+	c := fakeClient(shared, release, tls, postgres,
 		appSecret("secret-key", false, nil), appSecret(dbCredentials, false, nil), appSecret(mysqlName, false, nil), appSecret(cacheName, false, nil),
 		appSecret(cell.AppCredentialsSecret, false, nil), appSecret(oidcSecret, false, nil), appSecret(bucketSecret, false, nil), appSecret("quill-chart", true, nil),
 		appSecret(backupSecret, false, nil), appSecret("cell-mysql-root", false, nil), appSecret("login-proxy", false, nil))
@@ -183,7 +183,7 @@ func TestRestorePutsKeysBack(t *testing.T) {
 				Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: stepKeys, AppUID: "quill-uid",
 					Resolved: &cellv1.ResolvedBackup{Backup: "quill-1", VolumesSnapshot: "s1", ClaimsRecorded: true, Keys: true}}}
 			pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "keys-0", Labels: map[string]string{"batch.kubernetes.io/controller-uid": ""}}, Status: corev1.PodStatus{Phase: corev1.PodRunning}}
-			c := fakeClient(k8s.Scheme(), app, rs, pod, longhornCell(),
+			c := fakeClient(app, rs, pod, longhornCell(),
 				&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: bucketBlock}, Data: map[string][]byte{"adminToken": []byte("t")}},
 				&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: store.Namespace, Name: store.Name}, Data: map[string][]byte{"OUTSIDE_KEY": []byte("new-entered")}},
 				appSecret("secret-key", false, map[string]string{"password": "new-key"}), appSecret(dbCredentials, false, map[string]string{"username": "quill", "password": "new-db"}),
@@ -286,7 +286,7 @@ func TestRestoreWithoutKeys(t *testing.T) {
 		rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "restore-quill", Finalizers: []string{restoreFinalizer}}, Spec: cellv1.RestoreSpec{App: "quill", Backup: "quill-1"},
 			Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: stepLookup, AppUID: "quill-uid",
 				Resolved: &cellv1.ResolvedBackup{Backup: "quill-1", VolumesSnapshot: "s1", ClaimsRecorded: true}}}
-		c := fakeClient(k8s.Scheme(), app, b, rs, longhornCell())
+		c := fakeClient(app, b, rs, longhornCell())
 		withTarget(t, c, app)
 		r := &RestoreReconciler{Client: c}
 		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(rs)}); err != nil {
@@ -363,7 +363,7 @@ func TestRestoreKeysFail(t *testing.T) {
 			Resolved: &cellv1.ResolvedBackup{Backup: "quill-1", VolumesSnapshot: "s1", ClaimsRecorded: true, Keys: true}}}
 	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "keys-0", Labels: map[string]string{"batch.kubernetes.io/controller-uid": ""}}, Status: corev1.PodStatus{Phase: corev1.PodRunning}}
 	// Without its admin token the fake storage refuses every call.
-	c := fakeClient(k8s.Scheme(), app, rs, pod, longhornCell(), &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: bucketBlock}},
+	c := fakeClient(app, rs, pod, longhornCell(), &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: bucketBlock}},
 		appSecret("secret-key", false, map[string]string{"password": "new-key"}), appSecret(bucketSecret, false, map[string]string{"bucket": "app-quill-bbbbbb"}))
 	withTarget(t, c, app)
 	r := &RestoreReconciler{Client: c, Buckets: &fakeBuckets{buckets: map[string]string{}}, Run: func(context.Context, string, string, string, []string, int64) ([]byte, error) {
@@ -426,7 +426,7 @@ func TestRestoreKeysDamaged(t *testing.T) {
 				Resolved: &cellv1.ResolvedBackup{Backup: "quill-1", VolumesSnapshot: "s1", ClaimsRecorded: true, Keys: true}}}
 		pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "keys-0", Labels: map[string]string{"batch.kubernetes.io/controller-uid": ""}},
 			Status: corev1.PodStatus{Phase: corev1.PodRunning, StartTime: ptr(metav1.NewTime(now.Add(-c.after)))}}
-		cl := fakeClient(k8s.Scheme(), app, rs, pod, longhornCell())
+		cl := fakeClient(app, rs, pod, longhornCell())
 		withTarget(t, cl, app)
 		r := &RestoreReconciler{Client: cl, Now: func() time.Time { return now }, Run: func(context.Context, string, string, string, []string, int64) ([]byte, error) {
 			return said, exec.CodeExitError{Err: errors.New("command terminated with exit code"), Code: c.code}

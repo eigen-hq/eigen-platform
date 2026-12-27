@@ -37,7 +37,7 @@ func TestModel(t *testing.T) {
 		Status: corev1.PodStatus{Conditions: []corev1.PodCondition{{Type: corev1.PodScheduled, Status: corev1.ConditionFalse,
 			Reason: corev1.PodReasonUnschedulable, Message: "0/1 nodes are available: 1 Insufficient memory."}}},
 	}
-	c := fakeClient(k8s.Scheme(), m, waiting)
+	c := fakeClient(m, waiting)
 	r := &ModelReconciler{Client: c, Image: "llama:1"}
 	reconcile := func() (ctrl.Result, cellv1.ModelStatus) {
 		t.Helper()
@@ -155,7 +155,7 @@ func TestModelsRouteModels(t *testing.T) {
 	ctx := context.Background()
 	gw := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-models"}}
 	set := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-agent-llm"}, Data: map[string][]byte{"order": []byte("anthropic"), "anthropic.apiKey": []byte("k")}}
-	c := fakeClient(k8s.Scheme(), gw, set)
+	c := fakeClient(gw, set)
 	r := &ModelsReconciler{Client: c}
 	type entry struct {
 		Name     string
@@ -307,7 +307,7 @@ func TestEmbeddingModel(t *testing.T) {
 		t.Errorf("args %s", args)
 	}
 	ctx := context.Background()
-	c := fakeClient(k8s.Scheme(), &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-models"}},
+	c := fakeClient(&appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-models"}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-agent-llm"}, Data: map[string][]byte{"order": []byte("anthropic"), "anthropic.apiKey": []byte("k"), "tokensPerHour": []byte("5")}},
 		&cellv1.Model{ObjectMeta: metav1.ObjectMeta{Name: "e"}, Spec: cellv1.ModelSpec{File: "https://x/e.gguf", Embeddings: true}})
 	if _, err := (&ModelsReconciler{Client: c, PlatformKey: "platform"}).Reconcile(ctx, ctrl.Request{}); err != nil {

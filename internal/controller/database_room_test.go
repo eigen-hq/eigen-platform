@@ -98,7 +98,7 @@ func TestDatabasePausesItsArchive(t *testing.T) {
 				}
 				objs = append(objs, db)
 			}
-			cl := fakeClient(healthScheme(), objs...)
+			cl := fakeClient(objs...)
 			k := &RoomKeeper{Client: cl, Reader: cl, Metrics: filled(vols)}
 			look := func(now time.Time, pause, grow bool) {
 				t.Helper()

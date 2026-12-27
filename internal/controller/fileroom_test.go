@@ -47,7 +47,7 @@ func TestFileRoom(t *testing.T) {
 	ctx := context.Background()
 	d := bucketDeployment("garage:test", "", "")
 	d.Status.AvailableReplicas = 1
-	c := fakeClient(healthScheme(), longhornCell(), d,
+	c := fakeClient(longhornCell(), d,
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: bucketBlock}, Data: map[string][]byte{"adminToken": []byte("t")}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.FilesConfig}},
 		sized(claim(cell.SystemNamespace, bucketBlock, "pv-s3", nil), "20Gi"), volume("pv-s3", 1, "m1"),

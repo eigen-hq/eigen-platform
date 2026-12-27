@@ -159,6 +159,7 @@ func TestAgentOfAColleague(t *testing.T) {
 // for them too, about a company's app and their own (as TestNoFence for
 // admins, E-892).
 func TestNoFenceForColleagues(t *testing.T) {
+	t.Parallel()
 	ops, err := callables()
 	if err != nil {
 		t.Fatal(err)

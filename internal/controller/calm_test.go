@@ -290,7 +290,7 @@ func TestGlanceAsksAgain(t *testing.T) {
 	ctx := context.Background()
 	teams, people, mail := fakeTeams{"sales-north": "sales"}, fakePeople{{Username: "ada", Name: "Ada"}}, &fakeAppMail{}
 	device, record := []netip.Addr{netip.MustParseAddr("10.1.0.5")}, []string(nil)
-	c := fakeClient(k8s.Scheme(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ConfigName}, Data: map[string]string{"domain": "cell.example.com"}})
+	c := fakeClient(&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ConfigName}, Data: map[string]string{"domain": "cell.example.com"}})
 	r := &AppReconciler{Client: c, Mail: mail, calm: &calm{},
 		Lookup:     func(context.Context, string, string) ([]netip.Addr, error) { return device, nil },
 		LookupHost: func(context.Context, string) ([]string, error) { return record, nil }}
@@ -362,7 +362,7 @@ func TestPortApps(t *testing.T) {
 		return a
 	}
 	ssh := cellv1.Port{Name: "ssh", Port: 2222, Protocol: corev1.ProtocolTCP}
-	c := fakeClient(k8s.Scheme(), app("wiki", ""), app("forge", cellv1.PortOpen, ssh), app("game", cellv1.PortWaiting, cellv1.Port{Name: "game", Port: 7000, Protocol: corev1.ProtocolUDP}))
+	c := fakeClient(app("wiki", ""), app("forge", cellv1.PortOpen, ssh), app("game", cellv1.PortWaiting, cellv1.Port{Name: "game", Port: 7000, Protocol: corev1.ProtocolUDP}))
 	for ports, want := range map[string]string{"tcp/22 udp/40123 udp/2222": "game", "tcp/22 tcp/2222": "forge game"} {
 		var got []string
 		for _, q := range portApps(c)(context.Background(), &corev1.ConfigMap{Data: map[string]string{"ports": ports}}) {

@@ -124,7 +124,7 @@ func TestImageKeeper(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	k := &ImageKeeper{Client: fake.NewClientBuilder().WithScheme(healthScheme()).WithObjects(objs...).Build(), Registry: &oci.Registry{URL: srv.URL, User: oci.Keeper, Password: "pw"}}
+	k := &ImageKeeper{Client: fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(objs...).Build(), Registry: &oci.Registry{URL: srv.URL, User: oci.Keeper, Password: "pw"}}
 	if err := k.Pass(context.Background(), now); err == nil {
 		t.Error("the registry refused, and no error")
 	}

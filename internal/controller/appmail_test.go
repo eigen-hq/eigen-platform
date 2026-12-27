@@ -72,7 +72,7 @@ func TestAppMail(t *testing.T) {
 		Data: map[string]string{"domain": "cell.example", cell.OwnMailDomain: "example.com"}}
 	settings := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings},
 		Data: map[string][]byte{"host": []byte(cell.OwnMailHost)}}
-	c := fakeClient(k8s.Scheme(), dns, settings)
+	c := fakeClient(dns, settings)
 	wiki := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Mail: true}}}
 	secret := func(app string) map[string]string {
 		t.Helper()
@@ -100,7 +100,7 @@ func TestAppMail(t *testing.T) {
 	// Nor once the server is removed and its ConfigMap went with it
 	// (E-122): the app waits, and its removal does not.
 	gone := &fakeAppMail{}
-	without := &AppReconciler{Client: fakeClient(k8s.Scheme()), Mail: gone}
+	without := &AppReconciler{Client: fakeClient(), Mail: gone}
 	if _, wait, err := without.ensureMail(ctx, wiki); err != nil || !strings.Contains(wait, "no mail server") {
 		t.Fatalf("server removed: %q %v", wait, err)
 	}
@@ -225,13 +225,13 @@ func TestAppMailboxes(t *testing.T) {
 	cfg := cell.Config{Domain: "cell.example"}
 	office := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "office"}, Spec: cellv1.AppSpec{Title: "Office",
 		Access: cellv1.Access{Auth: cellv1.Auth{Mode: "oidc"}}, Needs: cellv1.Needs{Mailboxes: true}}}
-	r := &AppReconciler{Client: fakeClient(k8s.Scheme()), Mail: &fakeAppMail{}}
+	r := &AppReconciler{Client: fakeClient(), Mail: &fakeAppMail{}}
 	if _, wait, err := r.ensureMailboxes(ctx, office, cfg); err != nil || !strings.Contains(wait, "no mail server of its own") || !strings.Contains(wait, "Office") || office.Status.Mailboxes != nil {
 		t.Fatalf("no server: %q %v %+v", wait, err, office.Status.Mailboxes)
 	}
 	dns := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail},
 		Data: map[string]string{"domain": "cell.example", cell.OwnMailDomain: "example.com"}}
-	r.Client = fakeClient(k8s.Scheme(), dns)
+	r.Client = fakeClient(dns)
 	data, wait, err := r.ensureMailboxes(ctx, office, cfg)
 	if err != nil || wait != "" {
 		t.Fatalf("%q %v", wait, err)
@@ -275,7 +275,7 @@ func TestAppMailboxes(t *testing.T) {
 // (E-985); a copy learns nothing, or it would answer twice.
 func TestSharedMailboxesOfAnApp(t *testing.T) {
 	ctx := context.Background()
-	c := fakeClient(k8s.Scheme(),
+	c := fakeClient(
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, Data: map[string]string{"domain": "cell.example"}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "cell.example"}})
 	r := &AppReconciler{Client: c, Mail: &fakeAppMail{}}
@@ -297,7 +297,7 @@ func TestSharedMailboxesOfAnApp(t *testing.T) {
 // morning brief at the end of their quiet hours.
 func TestAssistantMail(t *testing.T) {
 	ctx := context.Background()
-	c := fakeClient(k8s.Scheme(),
+	c := fakeClient(
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, Data: map[string]string{"domain": "cell.example", cell.OwnMailDomain: "example.com"}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings}, Data: map[string][]byte{"host": []byte(cell.OwnMailHost)}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "cell.example"}})

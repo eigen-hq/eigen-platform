@@ -61,7 +61,7 @@ func TestReadFound(t *testing.T) {
 func TestBackupFinder(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
-	c := fakeClient(k8s.Scheme(), targetSecret(), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}})
+	c := fakeClient(targetSecret(), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}})
 	logs := "app ledger\nsnapshots []\nend\n"
 	f := &BackupFinder{Client: c, Reader: c, ResticImage: "restic:test", Now: func() time.Time { return now },
 		Logs: func(context.Context, string, string, string, bool, int64) ([]byte, error) { return []byte(logs), nil }}

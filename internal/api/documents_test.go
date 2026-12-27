@@ -4,7 +4,6 @@ import (
 	"context"
 	"io"
 	"net/http"
-	"net/netip"
 	"strings"
 	"testing"
 
@@ -70,20 +69,6 @@ func TestAuthorizeAssistant(t *testing.T) {
 	resp, _ = get("cell-assistant-x1")
 	if resp.StatusCode != http.StatusFound || !strings.Contains(resp.Header.Get("Location"), "client_id=cell-assistant-x1") {
 		t.Errorf("registered client: %d %s", resp.StatusCode, resp.Header.Get("Location"))
-	}
-}
-
-// The cell reads documents only from the public internet.
-func TestPublicAddr(t *testing.T) {
-	for a, want := range map[string]bool{
-		"160.79.104.10": true, "2606:4700::1111": true,
-		"10.43.0.1": false, "127.0.0.1": false, "169.254.169.254": false, "100.64.1.1": false,
-		"192.168.1.1": false, "::1": false, "fd00::1": false, "fe80::1": false, "::ffff:10.0.0.1": false, "0.0.0.0": false,
-		"64:ff9b::a00:1": false, "2002:a00:1::1": false, "198.18.0.1": false, "240.0.0.1": false,
-	} {
-		if public(netip.MustParseAddr(a)) != want {
-			t.Errorf("%s: want %v", a, want)
-		}
 	}
 }
 

@@ -50,7 +50,7 @@ func TestMailRestoreFlow(t *testing.T) {
 			Spec: cellv1.ChangeRequestSpec{App: cell.MailBackupKey, Action: actionRestore, Backup: copyName, Approval: cellv1.Approval{Required: true}}}
 	}
 	// Jobs get UIDs, as jobResult finds their pods by them.
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(server, mailPod(), change("restore-a"), change("restore-b"), change("restore-c")).
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(server, mailPod(), change("restore-a"), change("restore-b"), change("restore-c")).
 		WithStatusSubresource(&cellv1.ChangeRequest{}, &appsv1.Deployment{}, &batchv1.Job{}).
 		WithInterceptorFuncs(interceptor.Funcs{Create: func(ctx context.Context, w client.WithWatch, o client.Object, opts ...client.CreateOption) error {
 			if _, ok := o.(*batchv1.Job); ok {

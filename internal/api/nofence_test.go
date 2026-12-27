@@ -247,7 +247,7 @@ func TestNoFence(t *testing.T) {
 					if answer["code"] == "theirs-to-decide" || id == "handOver" {
 						continue // only when the person asks for it: TestAgentApprovesOnlyWhatWasAsked, TestOwnAssistantInWords
 					}
-					if got == 403 && code != 403 || got >= 500 && code < 500 || got >= 400 && code < 400 {
+					if got == 0 || code == 0 || got == 403 && code != 403 || got >= 500 && code < 500 || got >= 400 && code < 400 {
 						t.Errorf("%s of %s: %s gets %d %v | %v, a person %d %v", id, app, way, got, answer["error"], answer["detail"], code, body["error"])
 					}
 				}

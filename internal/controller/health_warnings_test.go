@@ -33,7 +33,7 @@ func TestBackupWarningGoesToAgent(t *testing.T) {
 	failed := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "c-1", CreationTimestamp: done}, Spec: cellv1.BackupSpec{App: "c"},
 		Status: cellv1.BackupStatus{Phase: cellv1.RunFailed, Message: "restic: no answer", CompletedAt: &done}}
 	failed.Spec.Reason = cellv1.BackupRetry
-	c := fakeClient(healthScheme(), append(healthyCell(),
+	c := fakeClient(append(healthyCell(),
 		&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1"}, Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-mail"}, Data: m.Data()},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
@@ -95,7 +95,7 @@ func TestLastingIsToldAgain(t *testing.T) {
 	cert.SetKind("Certificate")
 	cert.SetNamespace("app-b")
 	cert.SetName("b-tls")
-	c := fakeClient(healthScheme(), append(healthyCell(),
+	c := fakeClient(append(healthyCell(),
 		&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1"}, Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-mail"}, Data: m.Data()}, cert)...)
 	var mails []string
@@ -169,7 +169,7 @@ func TestDefaultWarningsOpenOneTaskEach(t *testing.T) {
 	challenge.SetKind("Challenge")
 	challenge.SetNamespace("app-b")
 	challenge.SetName("b-tls-1")
-	c := fakeClient(healthScheme(), append(healthyCell(),
+	c := fakeClient(append(healthyCell(),
 		&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1"}, Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-mail"}, Data: m.Data()},
 		pod, cert, challenge)...)
@@ -282,7 +282,7 @@ func TestAskAgentAfterAWarning(t *testing.T) {
 	warned.Annotations[WarningAnnotation] = "restarts/app-loop"
 	warned.Annotations[WarningAtAnnotation] = since.Add(2 * time.Minute).Format(time.RFC3339)
 	warned.CreationTimestamp = metav1.NewTime(since.Add(-30 * time.Minute))
-	r := &AppReconciler{Client: fakeClient(healthScheme(), warned), Now: func() time.Time { return now }}
+	r := &AppReconciler{Client: fakeClient(warned), Now: func() time.Time { return now }}
 	count := func() int {
 		t.Helper()
 		if err := r.askAgent(ctx, app, activity{}); err != nil {
@@ -327,7 +327,7 @@ func TestWarningJoinsTheOutagesTask(t *testing.T) {
 		Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "app"}}},
 		Status: corev1.PodStatus{ContainerStatuses: []corev1.ContainerStatus{{Name: "app", RestartCount: 1,
 			LastTerminationState: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Reason: "OOMKilled", FinishedAt: metav1.NewTime(t0.Add(-time.Minute))}}}}}}
-	c := fakeClient(healthScheme(), append(healthyCell(), app, own, pod,
+	c := fakeClient(append(healthyCell(), app, own, pod,
 		&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1"}, Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}})...)
 	app.Status.Conditions = []metav1.Condition{{Type: condReady, Status: metav1.ConditionFalse, Reason: "Unhealthy", LastTransitionTime: metav1.NewTime(t0.Add(-5 * time.Minute))}}
 	if err := c.Status().Update(ctx, app); err != nil {
@@ -382,7 +382,7 @@ func TestCheckPings(t *testing.T) {
 	defer func(c types.HTTPClient) { notify.HTTPClient = c }(notify.HTTPClient)
 	notify.HTTPClient = srv.Client()
 	secret := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: notify.PingSecret}, Data: map[string][]byte{notify.PingKey: []byte(srv.URL)}}
-	c := fakeClient(healthScheme(), append(healthyCell(), secret)...)
+	c := fakeClient(append(healthyCell(), secret)...)
 	h := &HealthChecker{Client: c, Reader: c}
 	now := time.Now().UTC()
 	noted := func() string {

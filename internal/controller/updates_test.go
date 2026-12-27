@@ -144,7 +144,7 @@ func TestNewRights(t *testing.T) {
 	app.Spec.Source.Image.Env = app.Spec.Source.Image.Env[:1]
 	app.Status = cellv1.AppStatus{Phase: cellv1.PhaseReady}
 	office := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "office"}, Spec: cellv1.AppSpec{Title: "Eigen Office"}}
-	c := fakeClient(k8s.Scheme(), app)
+	c := fakeClient(app)
 	u := &Updater{Client: c, Reader: c, Catalog: catalog.FS}
 	now := time.Date(2026, 12, 25, 2, 0, 0, 0, time.UTC)
 	changes := func() []cellv1.ChangeRequest {
@@ -264,7 +264,7 @@ func TestAssistantForm(t *testing.T) {
 	current := older("current", func(a *cellv1.App) { a.Spec.Source = *entries[i].Spec.Source.DeepCopy() })
 	paused := older("paused", func(a *cellv1.App) { a.Status.Phase = cellv1.PhaseInstalling })
 	behind := older("behind", func(a *cellv1.App) { a.Spec.Version = "1.0.1" })
-	c := fakeClient(k8s.Scheme(), first, current, paused, behind)
+	c := fakeClient(first, current, paused, behind)
 	u := &Updater{Client: c, Reader: c, Catalog: catalog.FS}
 	changes := func(at time.Time) map[string]*cellv1.ChangeRequest {
 		t.Helper()

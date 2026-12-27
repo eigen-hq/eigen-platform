@@ -24,7 +24,7 @@ func TestProviderRefuses(t *testing.T) {
 	}
 	refused := config(cell.ModelsRefused, map[string]string{"first": `{"reason":"refused","since":"2026-12-21T08:00:00Z","last":"2026-12-21T08:00:00Z"}`, "removed": `{"reason":"refused"}`})
 	m := cell.Mail{Host: "smtp.example.com", Port: 587, From: "cell@example.com"}
-	c := fakeClient(healthScheme(), config("cell-config", map[string]string{"domain": "example.com"}), refused,
+	c := fakeClient(config("cell-config", map[string]string{"domain": "example.com"}), refused,
 		config(cell.ModelsStatus, map[string]string{cell.ModelsStatusKey: `{"configured":true,"providers":[{"name":"first"},{"name":"second"}]}`}),
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-mail"}, Data: m.Data()})
 	var mails []string

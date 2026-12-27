@@ -38,6 +38,7 @@ func (h *harness) record(token, kind string, rec []byte) (int, map[string]any) {
 }
 
 func TestTranscribe(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t)
 	type got struct{ file, name, model, format string }
 	var seen []got

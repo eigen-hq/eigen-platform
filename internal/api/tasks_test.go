@@ -636,6 +636,7 @@ func TestFollowedLogTimesOut(t *testing.T) {
 
 // A client that stops reading cannot keep a followed log open past its time.
 func TestFollowedLogStalledReader(t *testing.T) {
+	t.Parallel()
 	s := &Server{Log: slog.New(slog.DiscardHandler)}
 	done := make(chan error, 1)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -665,6 +666,7 @@ func TestFollowedLogStalledReader(t *testing.T) {
 // A GET has no body. One that announces a body and never sends it is
 // refused at once, before its login: Go would wait for that body first.
 func TestWithheldBody(t *testing.T) {
+	t.Parallel()
 	h := newHarness(t, installed("notes", "oidc"))
 	for _, auth := range []string{"Authorization: Bearer admin\r\n", ""} {
 		conn, err := net.Dial("tcp", h.srv.Listener.Addr().String())

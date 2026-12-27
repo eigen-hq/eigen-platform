@@ -35,7 +35,7 @@ export default class Report implements Reporter {
     this.found.push(...found);
     for (const x of unsure) this.unsure.add(x);
   }
-  onEnd(result: FullResult): { status: FullResult["status"] } {
+  async onEnd(result: FullResult): Promise<{ status: FullResult["status"] }> {
     if (process.stdout.isTTY) process.stdout.write("\r\x1b[2K");
     if (result.status === "interrupted") return result;
     if (this.done < this.all) this.broken.push(`${many(this.all - this.done, "test")} did not run, since the ones before did not work`);

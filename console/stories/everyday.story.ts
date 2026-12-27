@@ -1,8 +1,9 @@
 // Every day. Each story leaves the cell as it found it, or works with an app
 // of its own.
-import type { BrowserContext, Page } from "@playwright/test";
+import { readFileSync, writeFileSync } from "node:fs";
+import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { connectAssistant, type Assistant } from "./assistant.ts";
-import { anna, api, app, ask, ben, carla, comeIn, confirms, expect, forget, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelHeard, modelSaw, modelSays, modelSaysSlowly, newcomer, remember, setPassword, shutOut, signIn, start, within, type Person } from "./people.ts";
+import { anna, api, app, ask, ben, carla, comeIn, confirms, expect, forget, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelHeard, modelSaw, modelSays, modelSaysSlowly, newcomer, phaseOf, remember, removeApp, setPassword, shutOut, signIn, start, within, type Person } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A8", async ({ must, as }) => {
@@ -600,3 +601,56 @@ story("B16", async ({ must, as, browser }) => {
 /** Anna wrote down in the HR app how many days of leave these people have left. */
 const files = (hers: Page, ...of: [Person, number][]) =>
   within(hers, "hr", "enterStaff", { people: of.map(([who, left]) => ({ name: who.name, mail: who.mail, start: "2022-03-01", hours: 40, days: 5, leave: 30, left })) });
+
+story("B17", async ({ must, as, undo }) => {
+  const name = "documenso", page = await as(anna), hers = await as(lea), main = page.locator("main");
+  undo(() => removeApp(page, name));
+  // Lea opens it until it is what it should be.
+  const sees = (what: Locator) =>
+    expect(async () => {
+      await hers.goto(app("sign"));
+      await expect(what).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 90_000 });
+  const works = hers.getByText(`Signed in as ${lea.name}`);
+  const install = async () => {
+    await page.goto("/catalog");
+    await main.getByRole("button", { name: /^Signatures: Documenso/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Install", exact: true }).click();
+    await sees(works);
+  };
+  // Each asks once more before it runs.
+  const press = async (what: string) => {
+    await page.goto(`/apps/${name}`);
+    await main.getByRole("button", { name: what, exact: true }).click();
+    await main.getByRole("button", { name: `Yes, ${what.toLowerCase()}`, exact: true }).click();
+  };
+  await must("She takes an app from the catalog, and Lea works in it.", install);
+  await must("She starts it anew, and a moment later Lea works in it again.", async () => {
+    const runs = async () => (await ask<{ name: string }[]>(page, "GET", `/v0/apps/${name}/pods`)).map((p) => p.name).filter((p) => p.startsWith(`${name}-`)).join();
+    const before = await runs();
+    await press("Restart");
+    await expect.poll(runs, { timeout: 60_000 }).not.toContain(before);
+    await sees(works);
+  });
+  await must("She pauses it: whoever opens it reads that it is switched off, until she starts it again.", async () => {
+    await press("Pause");
+    await sees(hers.getByRole("heading", { name: "Die App Unterschriften ist ausgeschaltet" }));
+    await page.goto(`/apps/${name}`);
+    await main.getByRole("button", { name: "Start", exact: true }).first().click();
+    await sees(works);
+  });
+  await must("She takes it out and keeps its data. Taken in again, everything is there.", async () => {
+    const notes = `${process.env.WORLD_FILES}/app-${name}/cert/Notizen.txt`, words = "Der Vertrag mit Huber liegt bei Mira.\n";
+    writeFileSync(notes, words);
+    await press("Remove");
+    await expect.poll(() => phaseOf(page, name), { timeout: 60_000 }).toBeUndefined();
+    await install();
+    expect(readFileSync(notes, "utf8")).toBe(words);
+  });
+  await must("Jonas reads under Changes what she did.", async () => {
+    const his = await as(jonas);
+    await his.goto("/changes");
+    for (const what of ["Install Documenso", "Remove Documenso, keep its data", "Start Documenso", "Pause Documenso"])
+      await expect(his.getByRole("group", { name: what }).first()).toContainText(anna.name);
+  });
+});

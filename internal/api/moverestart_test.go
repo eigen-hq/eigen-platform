@@ -176,6 +176,7 @@ func TestMoveThatDoesNotGoOn(t *testing.T) {
 // The final export has mail from outside wait at its senders, says so where
 // an admin looks, and one tap takes mail again (E-630).
 func TestMailPause(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	_, url := newFakeS3(t)
 	h := exportCell(t, url)

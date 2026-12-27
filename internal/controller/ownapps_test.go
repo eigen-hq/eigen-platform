@@ -57,7 +57,7 @@ func TestOwnAppWhy(t *testing.T) {
 		old.Name, old.CreationTimestamp = "x-0", metav1.NewTime(time.Now().Add(-time.Hour))
 		old.Status.ContainerStatuses[0].LastTerminationState.Terminated = &corev1.ContainerStateTerminated{ExitCode: 137, Reason: "OOMKilled"}
 		pod.CreationTimestamp = metav1.Now()
-		r := &AppReconciler{Client: fakeClient(k8s.Scheme(), pod, old)}
+		r := &AppReconciler{Client: fakeClient(pod, old)}
 		got, err := r.ownAppWhy(t.Context(), app)
 		if err != nil || (c.want == "") != (got == "") || !strings.Contains(got, c.want) {
 			t.Errorf("%s %q: %q, %v", c.reason, c.log, got, err)
@@ -93,7 +93,7 @@ func TestWorkloadWhy(t *testing.T) {
 	} {
 		pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "x-1", Namespace: Namespace("x")}}
 		pod.Status.ContainerStatuses = []corev1.ContainerStatus{c}
-		r := &AppReconciler{Client: fakeClient(k8s.Scheme(), pod)}
+		r := &AppReconciler{Client: fakeClient(pod)}
 		if got, err := r.workloadWhy(t.Context(), app); err != nil || got != want {
 			t.Errorf("%q, want %q (%v)", got, want, err)
 		}

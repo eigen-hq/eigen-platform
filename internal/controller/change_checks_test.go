@@ -222,7 +222,7 @@ func newCheckRig(t *testing.T, cr *cellv1.ChangeRequest, objs ...client.Object) 
 	store := &fakeStore{}
 	srv := httptest.NewServer(store)
 	t.Cleanup(srv.Close)
-	rig := &checkRig{t: t, c: fakeClient(k8s.Scheme(), append(objs, cr)...), store: store, name: cr.Name}
+	rig := &checkRig{t: t, c: fakeClient(append(objs, cr)...), store: store, name: cr.Name}
 	rig.r = &ChangeReconciler{Client: rig.c, Metrics: srv.URL, Now: func() time.Time { return rig.now }}
 	return rig
 }

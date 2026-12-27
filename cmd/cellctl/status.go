@@ -98,7 +98,7 @@ func checkLogin(ctx context.Context, c client.Reader, cfg cell.Config) health.Re
 		r.Detail = err.Error()
 		return r
 	}
-	hc, err := cell.HTTPClient(cfg.Domain, ca)
+	hc, err := cfg.HTTPClient(ca)
 	if err != nil {
 		r.Detail = err.Error()
 		return r

@@ -86,7 +86,7 @@ func newAdapted(t *testing.T, fit cellv1.DeployFit, objs ...client.Object) *adap
 	disk.SetNamespace("longhorn-system")
 	disk.SetName("m1")
 	at := metav1.NewTime(now.Add(-time.Hour))
-	c := fakeClient(k8s.Scheme(), append(objs, app, d, disk,
+	c := fakeClient(append(objs, app, d, disk,
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: health.ConfigMap}, Data: map[string]string{health.Key: string(raw)}},
 		&cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "board-nightly"}, Spec: cellv1.BackupSpec{App: "board"}, Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, CompletedAt: &at}})...)
 	if err := c.Status().Update(context.Background(), app); err != nil {

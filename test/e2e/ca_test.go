@@ -21,7 +21,8 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
-// Security: the deployed cell CA only vouches for names in the cell domain.
+// Security: the deployed cell CA only vouches for names in the cell's domains:
+// its own and the one of people's own apps (E-1446).
 // A cell with public certificates (acme) has no CA of its own.
 func TestCellCAConstraints(t *testing.T) {
 	ctx := context.Background()
@@ -59,9 +60,13 @@ func TestCellCAConstraints(t *testing.T) {
 		return err
 	}
 
-	inside := "x." + cfg.Domain
-	if err := verify(sign([]string{inside}, nil), inside); err != nil {
-		t.Errorf("name in cell domain rejected: %v", err)
+	for _, domain := range []string{cfg.Domain, cfg.AppsDomain} {
+		if domain == "" {
+			continue
+		}
+		if err := verify(sign([]string{"x." + domain}, nil), "x."+domain); err != nil {
+			t.Errorf("a name in %s rejected: %v", domain, err)
+		}
 	}
 	if verify(sign([]string{"example.com"}, nil), "example.com") == nil {
 		t.Error("CA vouched for example.com")

@@ -11,12 +11,13 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | A rule, a number, a text, a parser is right | a unit test beside the code: `*_test.go`, `console/unit` | `make check`, only for what you changed | seconds |
 | A controller or an operation of the API does its job in Kubernetes | envtest, beside the code in `internal/controller`, `internal/api`, and only where a fake client (`fakeClient`) cannot show it: `make check` runs what needs no test API server | `make test-pkg PKG=./internal/api RUN=TestName` | up to a minute |
 | Our client understands the real Keycloak, mail server or S3 gateway | `TestLive…` beside the client | `make live-test` | 1 min |
+| What a page does with an answer no cell gives when asked: a call that fails, two people at one thing, a stop in the middle | `console/tests`, on the made-up cell of `make console-mock`: the test says what the API answers (`answers`) and looks at what the page shows and sends | `make console-test RUN="stopped"` | 30 s |
 | It works at all | the smoke test: a new cell, its first day, every page of the console | `make smoke` | 2 min |
 | A person reaches what they came for, over every part of the cell | a story: its line in [stories.md](stories.md), its test in `console/stories` | `make stories RUN=B1` | 2 min |
 | How well somebody who has never seen the product solves their problem with it | a problem: its lines in [problems.md](problems.md), its situation and check in `console/problems/of` | `make problems RUN=P5` and a test person | 5 min a run |
 | What our own parts do together behind the pages: sign-in, tokens, gateways, rights, changes, deploys | `test/e2e`, which asks their interfaces | `make e2e-world RUN=TestMCPGateway`, in the world, for a test that needs no server | 1 to 10 min |
 | An app of the catalog keeps what people put into it: over an update, and from its backup alone | its lines in `console/stories/keeps/apps.ts` | `make catalog-test APP=paperless`, weekly the workflow `catalog-test` | 5 to 15 min an app |
-| It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | the workflows: `nightly` runs all of `test/e2e` on three machines (`test/parts.sh`, E-1443), also by hand on a branch; `make e2e` against the cell of `KUBECONFIG` | 10 min to 2 h |
+| It holds on a real machine: real apps, disks, backups, updates, restores, the firewall | `test/e2e`, `test/restore.sh`, `test/update.sh`, `test/vm` | the workflows: `nightly` runs all of `test/e2e` on three machines (`test/parts.sh`, E-1443), also by hand on a branch, there with `which` (`^TestGrowVolume$`) only the tests you name; `make e2e` against the cell of `KUBECONFIG` | 10 min to 2 h |
 | The cell lives through an outage without help: killed parts, a power cut, no internet, no backup target, a full database, a full disk, damaged backups, failing disks, a new Longhorn and Kubernetes, no memory left, a second machine that dies | `test/outage.sh` | the workflow `outage-test`, each night on main, or by hand with the `parts` you want, on a branch too | 15 to 40 min a machine |
 | A cell is stopped with its data and brought back, also when the removal is killed in the middle, and by a later release with the next major version of PostgreSQL; it moves into a new cell; it is deleted with its backups and exports | `test/lifecycle.sh` | the workflow `lifecycle-test`, weekly on main, on a pull request that changes `deploy/remove.sh` or `postgres_major.go`, or by hand | about 90 min |
 | It is fast and small enough | a limit in `test/perf/limits.json` | `make perf`, `test/footprint.sh` | 2 min |
@@ -25,7 +26,7 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | An attacker is caught or gets nowhere | `test/detection.sh`; `test/edge.sh` asks the real ingress as a stranger; `TestOwnAppAttack` in `test/e2e`; what one person may do to another is a story | `make detection`, `make edge` | 30 s, 90 s |
 | The agents do good work | `test/evals`, with a real model: costs money, so only when asked | `make evals` | minutes |
 
-How a page looks in all its states is looked at, in `make console-mock`. The mock is for eyes: no test of a flow runs on made-up data when a story can walk it for real.
+How a page looks in all its states is looked at, in `make console-mock`. No test of a flow runs on made-up data when a story can walk it for real.
 
 ## When what runs
 
@@ -35,8 +36,8 @@ Before a merge runs only what takes a minute or two. The rest runs by itself, af
 |---|---|---|---|
 | While you work, and once before the merge | `make check`: the packages you changed | seconds; the operator 1 min | you |
 | Before the merge, when a person meets what you changed | its story, or `make smoke` if it has none | 2 min | you |
-| After every merge to `main`, on GitHub: `tests` | all Go tests, those against a test API server too; the console's; ours against the real database, sign-in, mail server, storage and ingress; the smoke test and all stories in a whole cell | 10 min, the cell half an hour | whoever merged, at the latest whoever deploys. Red comes before anything else: repaired, or the merge is taken back |
-| Every night on `main`: `nightly` | `test/e2e` on three real machines, everyone can use the pages (`make a11y`, `a11y-signin`), they hold still (`make steady`), speed (`make perf`) | 1 to 2 h | whoever deploys |
+| After every merge to `main`, on GitHub: `tests` | all Go tests, those against a test API server too; the console's, those in a browser on made-up data too; ours against the real database, sign-in, mail server, storage and ingress; the smoke test and all stories in a whole cell | 10 min, the cell 20 min | whoever merged, at the latest whoever deploys. Red comes before anything else: repaired, or the merge is taken back |
+| Every night on `main`: `nightly` | `test/e2e` on three real machines, all Go tests again under the race detector, everyone can use the pages (`make a11y`, `a11y-signin`), they hold still (`make steady`), speed (`make perf`) | 1 to 2 h | whoever deploys |
 | Every night on `main`: `update-test`, `restore-test`, `outage-test` | a real machine: the last release takes `main`, a cell comes back from its backup, and lives through outages | 1 to 2 h | whoever deploys |
 | Every Sunday on `main`: `catalog-test`, `footprint`, `lifecycle-test` | the catalog's apps keep what people put into them; what a cell takes of a machine; a cell ends, comes back over its kept data and moves | 3 h | whoever deploys |
 | On the test cell | only what is marked *(real cell)* | | whoever deploys |

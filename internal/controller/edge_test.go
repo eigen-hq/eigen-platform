@@ -208,7 +208,7 @@ func TestRemoveTakesEdge(t *testing.T) {
 			"apiVersion": gvkRoute.GroupVersion().String(), "kind": gvkRoute.Kind,
 			"metadata": map[string]any{"name": rulesRoute, "namespace": ns, "labels": toAny(edgeMeta(app, rulesRoute).Labels)},
 		}})
-	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), append(objs, edge...)...), Identity: &fakeIdentity{}}
+	r := &AppReconciler{Client: fakeClient(append(objs, edge...)...), Identity: &fakeIdentity{}}
 	if _, err := r.ensureSecret(ctx, ns, anubis, corev1.SecretTypeOpaque, map[string]string{"key": "k"}); err != nil {
 		t.Fatal(err)
 	}

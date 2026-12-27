@@ -21,7 +21,7 @@ func TestOptionalNeeds(t *testing.T) {
 	ctx := context.Background()
 	store := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.CredentialsNamespace, Name: cell.CredentialStore("slides", "")},
 		Data: map[string][]byte{"PEXELS_API_KEY": []byte("p")}}
-	c := fakeClient(k8s.Scheme(), store)
+	c := fakeClient(store)
 	r := &AppReconciler{Client: c}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "slides"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{
 		Mail: true, Turn: true, Mailboxes: true, Optional: []string{"mail", "turn", "mailboxes"},

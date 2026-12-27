@@ -157,7 +157,7 @@ func TestDoorHosts(t *testing.T) {
 		"all answer": {has: []client.Object{ingress("crm", nil, rule("crm.x", "crm")), up("crm")}},
 	} {
 		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm", UID: "u"}, Spec: cellv1.AppSpec{Access: c.access}}
-		r := &DoorReconciler{Client: fakeClient(k8s.Scheme(), c.has...)}
+		r := &DoorReconciler{Client: fakeClient(c.has...)}
 		hosts, own, err := cell.SilentHosts(ctx, r, "app-crm", &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm"}})
 		if err != nil {
 			t.Fatal(name, err)
@@ -180,7 +180,7 @@ func TestDoorHosts(t *testing.T) {
 		}
 	}
 	// An app that goes takes its page along.
-	r := &DoorReconciler{Client: fakeClient(k8s.Scheme())}
+	r := &DoorReconciler{Client: fakeClient()}
 	route, err := r.route(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm", UID: "u"}}, []string{"crm.x"})
 	if err != nil || len(route.GetOwnerReferences()) != 1 || route.GetOwnerReferences()[0].UID != "u" {
 		t.Errorf("%v %v", route, err)
@@ -202,7 +202,7 @@ func TestDoorAtTheSignIn(t *testing.T) {
 			Paths: []networkingv1.HTTPIngressPath{path("/realms/cell", cell.SignInService), path("/more", "other"), path("/resources", cell.SignInService)}}}}}}}
 	pods := &discoveryv1.EndpointSlice{ObjectMeta: metav1.ObjectMeta{Name: "k-1", Namespace: cell.SystemNamespace, Labels: map[string]string{discoveryv1.LabelServiceName: cell.SignInService}},
 		Endpoints: []discoveryv1.Endpoint{{Addresses: []string{"10.42.0.9"}, Conditions: discoveryv1.EndpointConditions{Ready: ptr(false)}}}}
-	kube := fakeClient(k8s.Scheme(), ing, pods)
+	kube := fakeClient(ing, pods)
 	r := &DoorReconciler{Client: kube}
 	for _, ready := range []bool{false, true, true} {
 		pods.Endpoints[0].Conditions.Ready = &ready

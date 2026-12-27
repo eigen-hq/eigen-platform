@@ -60,7 +60,7 @@ func TestScanMemory(t *testing.T) {
 	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "app-big"}, Status: corev1.PodStatus{ContainerStatuses: []corev1.ContainerStatus{{Name: "web", Image: "x:1", ImageID: ref}}}}
 	raw, _ := json.Marshal(cell.MalwareState{Refreshed: now, Tried: now})
 	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MalwareStatus}, Data: map[string]string{cell.MalwareStatusKey: string(raw)}}
-	c := fakeClient(k8s.Scheme(), app, pod, cm)
+	c := fakeClient(app, pod, cm)
 	f := files{}
 	f.index(t, now)
 	m := &MalwareChecker{Client: c, Reader: c, Now: func() time.Time { return now }, Builder: &Builder{Source: "platform", Scanner: "scanner", Trivy: "trivy", Registry: f.serve(t, nil)}}
@@ -154,7 +154,7 @@ func TestJobResultOutOfMemory(t *testing.T) {
 		Status: batchv1.JobStatus{Conditions: []batchv1.JobCondition{{Type: batchv1.JobFailed, Status: corev1.ConditionTrue}}}}
 	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "read-1", Namespace: buildNamespace, Labels: map[string]string{"batch.kubernetes.io/controller-uid": "u1"}},
 		Status: corev1.PodStatus{InitContainerStatuses: []corev1.ContainerStatus{{Name: "scan", State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{ExitCode: 137, Reason: "OOMKilled"}}}}}}
-	c := fakeClient(k8s.Scheme(), pod)
+	c := fakeClient(pod)
 	done, msg, err := jobResult(ctx, c, job)
 	if !done || msg != "scan: it ran out of memory" || !errors.Is(err, errOutOfMemory) {
 		t.Fatalf("%v %q %v", done, msg, err)
@@ -167,7 +167,7 @@ func TestJobResultFromItsPod(t *testing.T) {
 	job := &batchv1.Job{ObjectMeta: metav1.ObjectMeta{Name: "copy", Namespace: buildNamespace, UID: "u1"}}
 	pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "copy-1", Namespace: buildNamespace, Labels: map[string]string{"batch.kubernetes.io/controller-uid": "u1"}},
 		Status: corev1.PodStatus{Phase: corev1.PodRunning, ContainerStatuses: []corev1.ContainerStatus{{Name: "restic", State: corev1.ContainerState{Terminated: &corev1.ContainerStateTerminated{Message: "saved"}}}}}}
-	c := fakeClient(k8s.Scheme(), pod)
+	c := fakeClient(pod)
 	if done, msg, err := jobResult(ctx, c, job); done || err != nil {
 		t.Fatalf("while its pod runs: %v %q %v", done, msg, err)
 	}

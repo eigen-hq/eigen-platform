@@ -25,7 +25,7 @@ func TestDutyStaysAway(t *testing.T) {
 	}
 	m := cell.Mail{Host: "smtp.example.com", Port: 587, From: "cell@example.com"}
 	models := config(cell.ModelsStatus, map[string]string{cell.ModelsStatusKey: `{"configured":false,"providers":[]}`})
-	c := fakeClient(healthScheme(), config("cell-config", map[string]string{"domain": "example.com"}), config(cell.DutyConfig, map[string]string{cell.DutyKey: string(raw)}), models,
+	c := fakeClient(config("cell-config", map[string]string{"domain": "example.com"}), config(cell.DutyConfig, map[string]string{cell.DutyKey: string(raw)}), models,
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-mail"}, Data: m.Data()})
 	var mails []string
 	h := &HealthChecker{Client: c, Reader: c,

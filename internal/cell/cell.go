@@ -412,9 +412,9 @@ func LoadCA(ctx context.Context, c client.Reader, cfg Config) ([]byte, error) {
 }
 
 // HTTPClient trusts the system roots for every host and the cell CA only for
-// hosts in domain. *.localhost goes to the loopback address (RFC 6761), so it
-// works against a local cell without any DNS setup.
-func HTTPClient(domain string, caPEM []byte) (*http.Client, error) {
+// hosts in the cell's domains. *.localhost goes to the loopback address
+// (RFC 6761), so it works against a local cell without any DNS setup.
+func (c Config) HTTPClient(caPEM []byte) (*http.Client, error) {
 	system, err := x509.SystemCertPool()
 	if err != nil {
 		return nil, fmt.Errorf("system cert pool: %w", err)
@@ -436,12 +436,12 @@ func HTTPClient(domain string, caPEM []byte) (*http.Client, error) {
 				return fmt.Errorf("tls: refusing connection without server name (IP address?)")
 			}
 			roots := system
-			if InDomain(cs.ServerName, domain) {
+			if InDomain(cs.ServerName, c.Domain) || c.AppsDomain != "" && InDomain(cs.ServerName, c.AppsDomain) {
 				roots = cellRoots
 			}
 			opts := x509.VerifyOptions{DNSName: cs.ServerName, Roots: roots, Intermediates: x509.NewCertPool()}
-			for _, c := range cs.PeerCertificates[1:] {
-				opts.Intermediates.AddCert(c)
+			for _, between := range cs.PeerCertificates[1:] {
+				opts.Intermediates.AddCert(between)
 			}
 			_, err := cs.PeerCertificates[0].Verify(opts)
 			return err

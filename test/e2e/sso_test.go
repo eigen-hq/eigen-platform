@@ -48,7 +48,7 @@ func newTestCell(t *testing.T) *testCell {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hc, err := cell.HTTPClient(cfg.Domain, ca)
+	hc, err := cfg.HTTPClient(ca)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func (tc *testCell) passwordOnly(t *testing.T) {
 func (tc *testCell) browser(t *testing.T) *http.Client {
 	t.Helper()
 	jar, _ := cookiejar.New(nil)
-	hc, err := cell.HTTPClient(tc.cfg.Domain, tc.ca)
+	hc, err := tc.cfg.HTTPClient(tc.ca)
 	if err != nil {
 		t.Fatal(err)
 	}

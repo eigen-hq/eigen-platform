@@ -14,7 +14,7 @@ KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 LINT := $(BIN)/golangci-lint-$(GOLANGCI_LINT_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin steady world smoke stories catalog-test detection edge faults release mail-image platform-image catalog-malware evals problems
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-test perf perf-live a11y a11y-signin steady world smoke stories catalog-test detection edge faults release mail-image platform-image catalog-malware evals problems
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -72,8 +72,9 @@ edge: ## Ask the cell's real ingress as a stranger: plain HTTP, an app's rules i
 console-mock: ## Show the console without a cell, on made-up data (http://localhost:5210)
 	cd console && npm ci --no-audit --no-fund && npm run mock
 
-console-browser: console
-	cd console && npx playwright install chromium
+console-test: ## What the console's pages do with answers no cell gives when asked, in a browser on made-up data (30 s; RUN="stops" takes some)
+	cd console && npm ci --no-audit --no-fund && npx playwright install chromium
+	@cd console && npm run --silent pages -- $(if $(RUN),-g '$(RUN)')
 
 lint: $(LINT) ## Static analysis (golangci-lint, default linters)
 	golangci-lint run ./...
@@ -158,7 +159,7 @@ problems: tools console/node_modules ## How well a problem of docs/problems.md i
 catalog-test: tools console/node_modules ## Do the catalog's apps keep what people put into them: the real app, an update, a backup, all gone, brought back (APP=paperless takes one; docs/testing.md)
 	$(call STORIES,--project keeps)
 
-e2e: console-browser ## End-to-end tests against the local cell; RUN=TestName runs one
+e2e: ## End-to-end tests against the local cell; RUN=TestName runs one
 	go test -tags e2e -count=1 -timeout 90m -run '$(RUN)' ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status
 
 e2e-world: tools ## The end-to-end tests that need no server, in a whole cell on this computer (RUN=TestMCPGateway takes one; docs/testing.md)

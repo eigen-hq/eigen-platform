@@ -18,7 +18,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -86,7 +85,7 @@ func TestDoor(t *testing.T) {
 	} {
 		// Nothing answers behind the app's address.
 		silent := &networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Name: "notes", Namespace: "app-notes"}, Spec: networkingv1.IngressSpec{Rules: []networkingv1.IngressRule{leads("notes.x", "notes")}}}
-		d := &Door{Kube: asTheAPI(t, fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(append(c.has, c.app, silent)...).Build()), Log: slog.New(slog.DiscardHandler), Start: "start.x", Console: "console.x", Catalog: words, Now: func() time.Time { return now }}
+		d := &Door{Kube: asTheAPI(t, fakeCell().WithObjects(append(c.has, c.app, silent)...).Build()), Log: slog.New(slog.DiscardHandler), Start: "start.x", Console: "console.x", Catalog: words, Now: func() time.Time { return now }}
 		ask := func(method, accept string, more ...string) *httptest.ResponseRecorder {
 			r := httptest.NewRequest(method, "https://notes.x/some/page?of=it", nil)
 			r.Header.Set("Accept", accept)
@@ -152,7 +151,7 @@ func TestDoorGoesWhenSomethingAnswers(t *testing.T) {
 		return &discoveryv1.EndpointSlice{ObjectMeta: metav1.ObjectMeta{Name: service + "-1", Namespace: ns, Labels: map[string]string{discoveryv1.LabelServiceName: service}},
 			Endpoints: []discoveryv1.Endpoint{{Addresses: []string{"10.42.0.9"}, Conditions: discoveryv1.EndpointConditions{Ready: &ready}}}}
 	}
-	kube := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(
+	kube := fakeCell().WithObjects(
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Status: cellv1.AppStatus{Phase: cellv1.PhaseReady, URL: "https://notes.x", Hosts: []cellv1.HostStatus{{Address: "files.x"}}}},
 		&networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Name: "notes", Namespace: "app-notes"},
 			Spec: networkingv1.IngressSpec{Rules: []networkingv1.IngressRule{leads("notes.x", "notes"), leads("files.x", "notes-files")}}},

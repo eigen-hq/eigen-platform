@@ -17,7 +17,8 @@ import (
 	"time"
 )
 
-// The cell CA is trusted for hosts in the cell domain only.
+// The cell CA is trusted for hosts in the cell's domains only: its own and the
+// one of people's own apps.
 func TestHTTPClientScopesCellCA(t *testing.T) {
 	caKey, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	caTmpl := &x509.Certificate{
@@ -33,7 +34,7 @@ func TestHTTPClientScopesCellCA(t *testing.T) {
 	leafKey, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	leafDER, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{
 		SerialNumber: big.NewInt(2), NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
-		DNSNames:    []string{"auth.cell.localhost", "evil.localhost"},
+		DNSNames:    []string{"auth.cell.localhost", "tool.own.localhost", "evil.localhost"},
 		IPAddresses: []net.IP{net.IPv4(127, 0, 0, 1)},
 		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 	}, ca, &leafKey.PublicKey, caKey)
@@ -47,20 +48,26 @@ func TestHTTPClientScopesCellCA(t *testing.T) {
 	defer srv.Close()
 	port := mustURL(t, srv.URL).Port()
 
-	hc, err := HTTPClient("cell.localhost", pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caDER}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	resp, err := hc.Get("https://auth.cell.localhost:" + port + "/")
-	if err != nil {
-		t.Fatalf("host in cell domain: %v", err)
-	}
-	_ = resp.Body.Close()
-	if _, err := hc.Get("https://evil.localhost:" + port + "/"); err == nil {
-		t.Fatal("cell CA was trusted for a host outside the cell domain")
-	}
-	if _, err := hc.Get("https://127.0.0.1:" + port + "/"); err == nil {
-		t.Fatal("connection without server name was accepted")
+	for _, c := range []struct {
+		second string
+		trusts map[string]bool // an address without a name is never one
+	}{
+		{"", map[string]bool{"auth.cell.localhost": true, "tool.own.localhost": false, "evil.localhost": false, "127.0.0.1": false}},
+		{"own.localhost", map[string]bool{"auth.cell.localhost": true, "tool.own.localhost": true, "evil.localhost": false, "127.0.0.1": false}},
+	} {
+		hc, err := Config{Domain: "cell.localhost", AppsDomain: c.second}.HTTPClient(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caDER}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for host, want := range c.trusts {
+			resp, err := hc.Get("https://" + host + ":" + port + "/")
+			if err == nil {
+				_ = resp.Body.Close()
+			}
+			if (err == nil) != want {
+				t.Errorf("second domain %q: the cell CA is trusted for %s: %v, want %v (%v)", c.second, host, err == nil, want, err)
+			}
+		}
 	}
 }
 

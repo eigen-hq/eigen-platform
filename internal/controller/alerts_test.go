@@ -34,7 +34,7 @@ func TestAlertReconciler(t *testing.T) {
 			Status: cellv1.AlertStatus{Count: 1, FirstAt: &at, LastAt: &at}}
 	}
 	smtp := cell.Mail{Host: "smtp.example.com", Port: 587, From: "cell@example.com"}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithStatusSubresource(&cellv1.Alert{}, &cellv1.Task{}, &cellv1.ChangeRequest{}).WithObjects(
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithStatusSubresource(&cellv1.Alert{}, &cellv1.Task{}, &cellv1.ChangeRequest{}).WithObjects(
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "cell.example.com"}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailSettings}, Data: smtp.Data()},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Sensor}, Data: map[string]string{"wiki": `{"uid":"uid-wiki","rules":["shell"]}`}},

@@ -104,6 +104,7 @@ var marked = regexp.MustCompile(`MARK([A-Za-z0-9]+)`)
 // TestEveryCallerReadsOnlyWhatIsForThem asks every operation that reads, as
 // everyCaller, for each thing its path and its filters can name.
 func TestEveryCallerReadsOnlyWhatIsForThem(t *testing.T) {
+	t.Parallel()
 	m := newMatrix(t)
 	filters := map[string][]string{"app": {"hr", "bensdiary"}, "for": {"MARK", "ben"}, "q": {"MARK"}, "contains": {"MARK"}, "name": {"ben"}, "all": {"true"}, "waits": {"true"}}
 	read := map[string]map[string][]string{}
@@ -147,6 +148,7 @@ func TestEveryCallerReadsOnlyWhatIsForThem(t *testing.T) {
 // TestEveryCallerChangesOnlyWhatIsTheirs calls every operation that changes
 // something, as everyone below an admin, on each thing its path can name.
 func TestEveryCallerChangesOnlyWhatIsTheirs(t *testing.T) {
+	t.Parallel()
 	m := newMatrix(t)
 	read, went := map[string]map[string][]string{}, map[string]map[string][]string{}
 	for op := range theOperations(t) {

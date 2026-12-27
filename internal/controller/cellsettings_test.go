@@ -14,8 +14,6 @@ import (
 	rbacv1 "k8s.io/api/rbac/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
@@ -72,15 +70,8 @@ func configOf(name string, data map[string]string) *corev1.ConfigMap {
 // archive from.
 func settingsCell(t *testing.T, from string, objs ...client.Object) client.Client {
 	t.Helper()
-	scheme := runtime.NewScheme()
-	if err := clientgoscheme.AddToScheme(scheme); err != nil {
-		t.Fatal(err)
-	}
-	if err := cellv1.AddToScheme(scheme); err != nil {
-		t.Fatal(err)
-	}
 	objs = append(objs, secretOf(cell.BackupTargetSecret, map[string]string{"rclone.conf": "[target]\ntype = s3\n", "password": "pw", "gatewayKey": "gk"}))
-	return fake.NewClientBuilder().WithScheme(scheme).WithObjects(objs...).WithObjects(platformCluster(identityDB, 1, "crypt-20261213t100000", from)).Build()
+	return fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(objs...).WithObjects(platformCluster(identityDB, 1, "crypt-20261213t100000", from)).Build()
 }
 
 func keeper(c client.Client, st settingsStore, now *time.Time) *SettingsBackup {

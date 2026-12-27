@@ -35,7 +35,7 @@ func TestAskAgent(t *testing.T) {
 			{Type: condReady, Status: metav1.ConditionFalse, Reason: "Unhealthy", Message: "health check: connection refused", LastTransitionTime: metav1.NewTime(since)},
 			{Type: "WorkloadReady", Status: metav1.ConditionFalse, Reason: "Progressing", Message: "0/1 ready", LastTransitionTime: metav1.NewTime(since.Add(time.Minute))},
 		}}}
-	r := &AppReconciler{Client: fakeClient(k8s.Scheme()), Now: func() time.Time { return now }}
+	r := &AppReconciler{Client: fakeClient(), Now: func() time.Time { return now }}
 	ask := func(act activity, want int) []cellv1.Task {
 		t.Helper()
 		if err := r.askAgent(ctx, app, act); err != nil {
@@ -100,7 +100,7 @@ func TestAskAgentOnceAboutAFailedInstall(t *testing.T) {
 		had  []client.Object
 		want int
 	}{{"the loop showed first", []client.Object{loop}, 1}, {"the install failed first", nil, 1}, {"an installation before", []client.Object{before}, 2}} {
-		r := &AppReconciler{Client: fakeClient(k8s.Scheme(), c.had...), Now: func() time.Time { return at.Add(10 * time.Minute) }}
+		r := &AppReconciler{Client: fakeClient(c.had...), Now: func() time.Time { return at.Add(10 * time.Minute) }}
 		if err := r.askAgent(ctx, app, install); err != nil {
 			t.Fatal(err)
 		}
@@ -347,7 +347,7 @@ func TestAgentTaskFinishedMeanwhile(t *testing.T) {
 	task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "work"},
 		Spec:   cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "alice"}},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: "cell-agent-gone.g-1"}}
-	base := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(task).WithStatusSubresource(&cellv1.Task{}).Build()
+	base := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(task).WithStatusSubresource(&cellv1.Task{}).Build()
 	finished := false
 	c := interceptor.NewClient(base, interceptor.Funcs{
 		SubResourceUpdate: func(ctx context.Context, c client.Client, sub string, o client.Object, opts ...client.SubResourceUpdateOption) error {
@@ -398,7 +398,7 @@ func TestAgentTaskOpenWork(t *testing.T) {
 		task("asking", cellv1.RunWaitingForInput, "cell-agent-gone.g-1"),
 		task("new", cellv1.RunPending, ""), task("done", cellv1.RunSucceeded, "cell-agent-gone.g-1"),
 		task("addressed", "", "", "gone"), task("addressed-here", "", "", "here"), task("addressed-narrow", "", "", "narrow")}
-	b := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithStatusSubresource(&cellv1.Task{}).WithObjects(
+	b := fake.NewClientBuilder().WithScheme(newScheme()).WithStatusSubresource(&cellv1.Task{}).WithObjects(
 		&cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "here", UID: "h-1"}, Spec: cellv1.AgentSpec{Kinds: []string{"ask"}, Apps: []string{"*"}}},
 		&cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "narrow", UID: "n-1"}, Spec: cellv1.AgentSpec{Kinds: []string{"diagnose"}, Apps: []string{"*"}}})
 	for _, x := range tasks {
@@ -433,7 +433,7 @@ func TestAgentNarrowed(t *testing.T) {
 	a := &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "narrow", UID: "n-1"}, Spec: cellv1.AgentSpec{Kinds: []string{"diagnose"}, Apps: []string{"*"}}}
 	task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "addressed"},
 		Spec: cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "alice"}, Agent: "narrow"}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(a, task).WithStatusSubresource(&cellv1.Task{}).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(a, task).WithStatusSubresource(&cellv1.Task{}).Build()
 	r := &AgentReconciler{Client: c, Identity: agentIdent, Image: "agent:test"}
 	// The rest of the reconcile (account, credentials, deployment) does
 	// not matter here.
@@ -451,7 +451,7 @@ func TestAgentTasksAfterListFailure(t *testing.T) {
 	task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "work"},
 		Spec:   cellv1.TaskSpec{Kind: "ask", Requester: cellv1.Requester{Kind: "Human", Name: "alice"}},
 		Status: cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: "cell-agent-gone.g-1"}}
-	base := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(task).WithStatusSubresource(&cellv1.Task{}).Build()
+	base := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(task).WithStatusSubresource(&cellv1.Task{}).Build()
 	lists := 0
 	c := interceptor.NewClient(base, interceptor.Funcs{
 		List: func(ctx context.Context, c client.WithWatch, l client.ObjectList, opts ...client.ListOption) error {

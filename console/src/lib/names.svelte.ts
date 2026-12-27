@@ -1,7 +1,7 @@
 // Every page that reads the people or the groups teaches the console what
 // they are called; a page that names one without reading them asks once.
 import { SvelteMap } from "svelte/reactivity";
-import { api, onNames } from "./api/client";
+import { api, onNames, signedIn } from "./api/client";
 import { tellGroups } from "./groupname.ts";
 import { tellPeople } from "./who.ts";
 
@@ -13,9 +13,9 @@ function book(ask: () => Promise<unknown>) {
     learn: (key: string, name: string) => void (name && names.get(key) !== name && names.set(key, name)),
     call(key: string) {
       const known = names.get(key);
-      if (known === undefined && !asked) {
+      // Whoever may not read them keeps what the API said.
+      if (known === undefined && !asked && ["admin", "auditor"].includes(signedIn()?.role ?? "")) {
         asked = true;
-        // Whoever may not read them keeps what the API said.
         setTimeout(() => void ask().catch(() => (asked = false)));
       }
       return known ?? key;

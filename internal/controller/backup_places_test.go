@@ -44,7 +44,7 @@ func TestBackupPlace(t *testing.T) {
 		return b
 	}
 	now := time.Date(2026, 12, 14, 10, 0, 30, 0, time.UTC)
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithStatusSubresource(&cellv1.Backup{}).
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithStatusSubresource(&cellv1.Backup{}).
 		WithObjects(target, request("req-1", place), backup("notes-1", now.Add(-7*time.Hour))).Build()
 	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return now }}
 	step := func() cell.BackupTarget {
@@ -195,7 +195,7 @@ func TestPlaceCurrentSameSecond(t *testing.T) {
 		Data: map[string][]byte{"nas.conf": []byte(conf), "nas.json": meta}}
 	b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "notes-1"}, Spec: cellv1.BackupSpec{App: "notes"}}
 	b.Status.Phase, b.Status.CompletedAt = cellv1.RunCompleted, &metav1.Time{Time: now}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, places, b).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(target, places, b).Build()
 	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return now }}
 	step := func() *cell.PlaceCopy {
 		t.Helper()

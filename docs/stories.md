@@ -211,6 +211,16 @@ A bakery just called for the first time. Jonas tells the app for customers and s
 - The mail with the offer lies in front of him, beside the customer, and nothing has left yet.
 - His one yes there sends it, and nothing waits for a second one in the books.
 
+### B17 Anna does it with her own hands
+
+The cell looks after its apps by itself. When Anna wants to do something herself, it is a press or two on a page, without an agent.
+
+- She takes an app from the catalog, and Lea works in it.
+- She starts it anew, and a moment later Lea works in it again.
+- She pauses it: whoever opens it reads that it is switched off, until she starts it again.
+- She takes it out and keeps its data. Taken in again, everything is there.
+- Jonas reads under Changes what she did.
+
 ## C. Months later
 
 ### C1 Tom leaves
@@ -309,3 +319,11 @@ For half a year nobody needs the platform.
 ### D5 Done means done
 
 - Nothing says it is done before it is.
+
+### D6 Who only looks breaks nothing
+
+Three colleagues open the console and do not run the cell: Nina decides for the sites, Paul checks once a year, Olga only looks.
+
+- Every page they find opens, and nothing on it was kept from them.
+- What only Anna and Jonas may do is not offered to them, and a page that is not theirs says whose it is.
+- Whoever sits down after them is asked for a password.

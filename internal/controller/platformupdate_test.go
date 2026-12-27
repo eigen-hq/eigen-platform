@@ -55,7 +55,7 @@ func TestPlatformUpdater(t *testing.T) {
 	config := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"},
 		Data: map[string]string{"domain": "cell.test", "release": "v0.5.0", "releases": srv.URL + "/releases"}}
 	ns := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: cell.SystemNamespace, UID: "3f0c"}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(config, ns).WithStatusSubresource(&cellv1.Backup{}).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(config, ns).WithStatusSubresource(&cellv1.Backup{}).Build()
 	p := &PlatformUpdater{Client: c, Reader: c, HTTP: srv.Client()}
 	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
 

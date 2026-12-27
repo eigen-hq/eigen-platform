@@ -44,7 +44,7 @@ func TestFirstSignIn(t *testing.T) {
 	mk := func(f *cellv1.FirstSignIn) *world {
 		w := &world{app: &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki", Annotations: map[string]string{cellv1.AnnotationInstalledBy: "anna"}},
 			Spec: cellv1.AppSpec{FirstSignIn: f, Needs: cellv1.Needs{Secrets: []string{"admin"}}}}}
-		c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(pod.DeepCopy(), made.DeepCopy(), chart.DeepCopy(), db.DeepCopy()).Build()
+		c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(pod.DeepCopy(), made.DeepCopy(), chart.DeepCopy(), db.DeepCopy()).Build()
 		w.r = &AppReconciler{Client: c, Now: func() time.Time { return now },
 			Run: func(_ context.Context, _, pod, container string, command []string, _ int64) ([]byte, error) {
 				w.ran = append(w.ran, pod+"/"+container+": "+strings.Join(command, " "))
@@ -206,7 +206,7 @@ func TestHookPodSkipsPlatform(t *testing.T) {
 	running := corev1.PodStatus{Phase: corev1.PodRunning, ContainerStatuses: []corev1.ContainerStatus{
 		{Name: "app", State: corev1.ContainerState{Running: &corev1.ContainerStateRunning{}}}}}
 	db := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: "wiki-db-1", Labels: map[string]string{"cnpg.io/cluster": "wiki-db", "app.kubernetes.io/managed-by": "cloudnative-pg"}}, Status: running}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(db).WithStatusSubresource(db).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(db).WithStatusSubresource(db).Build()
 	if pod, err := hookPod(context.Background(), c, "app-wiki", "app"); err != nil || pod != "" {
 		t.Fatalf("picked %q, %v", pod, err)
 	}

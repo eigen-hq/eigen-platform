@@ -56,7 +56,7 @@ func TestMachineRoom(t *testing.T) {
 	// on room too, which counts the pods itself (E-909).
 	a := node("a", "16Gi", true, false)
 	a.Status.Capacity = a.Status.Allocatable
-	c := fakeClient(healthScheme(), &a)
+	c := fakeClient(&a)
 	r := &ModelRoom{Client: c, Reader: c, Metrics: func(_ context.Context, q string) ([]cell.Series, error) {
 		value := "15032385536" // 14 GiB
 		if q == machineSwaps {
@@ -100,7 +100,7 @@ func TestTriedBackupMakesWay(t *testing.T) {
 	ready := cellv1.AppStatus{Phase: cellv1.PhaseReady}
 	tried := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki-rtest", Labels: map[string]string{cellv1.LabelRestoreTest: "wiki"}},
 		Spec: cellv1.AppSpec{CopyOf: &cellv1.CopyOf{App: "wiki"}}, Status: cellv1.AppStatus{Phase: cellv1.PhaseInstalling}}
-	c := fakeClient(healthScheme(), &n, tried, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Status: ready},
+	c := fakeClient(&n, tried, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Status: ready},
 		pod("wiki", "1Gi"), pod("wiki-rtest", "1Gi"), pod("gone", "1Gi"),
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, Data: map[string]string{cell.OwnMailAsleep: strconv.FormatInt(2*gi, 10)}})
 	wish := func(memory string, of *cellv1.CopyOf) room.Wish {

@@ -80,7 +80,7 @@ func TestSolvedProposalsAreTakenBack(t *testing.T) {
 		others.Name, others.Spec.Task = "others", "another"
 		objs := append([]client.Object{task, waits, others, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: health.ConfigMap},
 			Data: map[string]string{health.Key: `{"checked":"` + now.Format(time.RFC3339) + `",` + tc.health + `}`}}}, tc.with...)
-		c := fakeClient(healthScheme(), objs...)
+		c := fakeClient(objs...)
 		r := &TodoReconciler{Client: c, Reader: c, Now: func() time.Time { return now }}
 		res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKey{Name: tc.task}})
 		if err != nil {
@@ -111,7 +111,7 @@ func TestSolvedProposalsAreTakenBack(t *testing.T) {
 		Spec: cellv1.TaskSpec{Kind: "diagnose", Requester: cellv1.Requester{Kind: "Operator"}}, Status: cellv1.TaskStatus{Phase: cellv1.RunSucceeded}}
 	waits := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "waits"}, Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunWaitingForApproval},
 		Spec: cellv1.ChangeRequestSpec{App: "wiki", Task: task.Name, Requester: cellv1.Requester{Kind: "Agent", Name: "ops"}}}
-	c := fakeClient(healthScheme(), task, waits, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: health.ConfigMap},
+	c := fakeClient(task, waits, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: health.ConfigMap},
 		Data: map[string]string{health.Key: `{"checked":"` + now.Format(time.RFC3339) + `",` + okCell + `}`}})
 	r := &TodoReconciler{Client: c, Reader: c, Now: func() time.Time { return now }}
 	if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(task)}); err != nil {
@@ -164,7 +164,7 @@ func TestPackerAsksEndWithALaterBuild(t *testing.T) {
 		}
 		waits := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "waits"}, Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunWaitingForApproval},
 			Spec: cellv1.ChangeRequestSpec{App: "site", Task: task.Name, Requester: cellv1.Requester{Kind: "Agent", Name: "packer"}}}
-		c := fakeClient(healthScheme(), task, tc.first.DeepCopy(), later, waits, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "site"}})
+		c := fakeClient(task, tc.first.DeepCopy(), later, waits, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "site"}})
 		r := &TodoReconciler{Client: c, Reader: c, Now: func() time.Time { return now }}
 		res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(task)})
 		if err != nil {
@@ -233,7 +233,7 @@ func TestFailedDiagnosisIsLookedIntoAgain(t *testing.T) {
 		if tc.set != nil {
 			tc.set(task)
 		}
-		c := fakeClient(healthScheme(), task, tc.app.DeepCopyObject().(client.Object), &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "ops", UID: "ops-1"}, Spec: cellv1.AgentSpec{Kinds: []string{"diagnose"}, Apps: []string{"*"}}},
+		c := fakeClient(task, tc.app.DeepCopyObject().(client.Object), &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "ops", UID: "ops-1"}, Spec: cellv1.AgentSpec{Kinds: []string{"diagnose"}, Apps: []string{"*"}}},
 			&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: health.ConfigMap},
 				Data: map[string]string{health.Key: `{"checked":"` + now.Format(time.RFC3339) + `","state":"` + tc.cell + `","findings":[]}`}})
 		r := &TodoReconciler{Client: c, Reader: c, Now: func() time.Time { return now }}

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 )
@@ -61,12 +62,15 @@ func TestAPIAway(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
+			var mu sync.Mutex
 			var keys []string
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.URL.Path == "/token" {
 					_, _ = w.Write([]byte(`{"access_token":"t","expires_in":300}`))
 					return
 				}
+				mu.Lock()
+				defer mu.Unlock()
 				keys = append(keys, r.Header.Get(CallHeader))
 				if len(keys) > len(tc.fails) {
 					return
@@ -85,6 +89,8 @@ func TestAPIAway(t *testing.T) {
 			defer srv.Close()
 			c := &API{URL: srv.URL, TokenURL: srv.URL + "/token", HTTP: srv.Client(), Patience: 5 * time.Second}
 			code, _, err := c.Do(tc.ctx, tc.method, "/v0/apps", "a-task", nil)
+			mu.Lock()
+			defer mu.Unlock()
 			if code != tc.code || len(keys) != tc.calls || (err != nil) != (tc.code == 0) || len(slices.Compact(keys)) != 1 {
 				t.Errorf("%d after calls with the keys %q, %v; want %d after %d", code, keys, err, tc.code, tc.calls)
 			}

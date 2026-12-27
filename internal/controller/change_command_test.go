@@ -44,7 +44,7 @@ func TestCommand(t *testing.T) {
 	gone := list
 	gone.Argv = []string{"/var/www/html/occ", "group:list", "editors"}
 	stale := change("stale", gone)
-	c := fakeClient(k8s.Scheme(), read, lost, add, help, found, stale, pod)
+	c := fakeClient(read, lost, add, help, found, stale, pod)
 	var ran [][]string
 	out, fail := "editors: anna\n", error(nil)
 	r := &ChangeReconciler{Client: c, Command: func(_ context.Context, ns, pod, container string, argv []string, _ int64) ([]byte, error) {
@@ -117,7 +117,7 @@ func TestCommandReconciles(t *testing.T) {
 	read := change("read", cellv1.ChangeCommand{Help: []string{"/var/www/html/occ"}, Effect: cellv1.EffectRead})
 	off := change("off", cellv1.ChangeCommand{Argv: []string{"/var/www/html/occ", "user:disable", "anna"}, Effect: cellv1.EffectChange})
 	off.Spec.Approval.By = "admin"
-	c := fakeClient(k8s.Scheme(), app, pod, read, off)
+	c := fakeClient(app, pod, read, off)
 	now := start
 	ran := 0
 	r := &ChangeReconciler{Client: c, Now: func() time.Time { return now }, Command: func(context.Context, string, string, string, []string, int64) ([]byte, error) {
@@ -200,7 +200,7 @@ func TestStepsOfOneRequest(t *testing.T) {
 		if strings.Contains(c.name, "stopped") {
 			job.Status.Stopped = &cellv1.TaskStop{By: "ada", At: metav1.Now()}
 		}
-		k := fakeClient(k8s.Scheme(), app, pod, job, first, second)
+		k := fakeClient(app, pod, job, first, second)
 		ran := 0
 		r := &ChangeReconciler{Client: k, Command: func(context.Context, string, string, string, []string, int64) ([]byte, error) {
 			ran++
@@ -255,7 +255,7 @@ func TestStopHoldsWhatWaits(t *testing.T) {
 			Command:   &cellv1.ChangeCommand{Argv: []string{"occ", "group:adduser", "editors", "anna"}, Effect: cellv1.EffectChange},
 			Requester: cellv1.Requester{Kind: "Agent", Name: "ops"},
 			Approval:  cellv1.Approval{Required: true, Decision: "Approved", By: c.by, At: c.yes}}}
-		k := fakeClient(k8s.Scheme(), app, pod, job, cr)
+		k := fakeClient(app, pod, job, cr)
 		ran := 0
 		r := &ChangeReconciler{Client: k, Command: func(context.Context, string, string, string, []string, int64) ([]byte, error) {
 			ran++
@@ -298,7 +298,7 @@ func TestTaskHearsOfAStepInLine(t *testing.T) {
 	first.Status = cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, AppliedGeneration: 3}
 	quiet := step("quiet", "first", &cellv1.ChangeCommand{Argv: argv, Effect: cellv1.EffectAdd, Trusted: true})
 	last := step("last", "quiet", &cellv1.ChangeCommand{Argv: []string{"occ", "folder:share", "marketing"}, Effect: cellv1.EffectChange})
-	k := fakeClient(k8s.Scheme(), app, pod, first, quiet, last)
+	k := fakeClient(app, pod, first, quiet, last)
 	r := &ChangeReconciler{Client: k, Command: func(context.Context, string, string, string, []string, int64) ([]byte, error) {
 		return nil, errors.New("exit 1")
 	}}
@@ -361,7 +361,7 @@ func TestCallChange(t *testing.T) {
 		if !c.rules {
 			a.Spec.CommandRules = nil
 		}
-		cl := fakeClient(k8s.Scheme(), cr)
+		cl := fakeClient(cr)
 		r := &ChangeReconciler{Client: cl, Now: func() time.Time { return now }}
 		var phase cellv1.RunPhase
 		var msg string
@@ -416,7 +416,7 @@ func TestCallReconciles(t *testing.T) {
 	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "notes-call-x"}, Spec: cellv1.ChangeRequestSpec{App: "notes", Action: actionCall, Call: &call,
 		Requester: cellv1.Requester{Kind: "Agent", Name: "ops"}, Task: "t",
 		Approval: cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyAutonomy, At: ptr(metav1.NewTime(start))}}}
-	c := fakeClient(k8s.Scheme(), app, cr)
+	c := fakeClient(app, cr)
 	now := start
 	r := &ChangeReconciler{Client: c, Now: func() time.Time { return now }}
 	step := func() *cellv1.ChangeRequest {

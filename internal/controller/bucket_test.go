@@ -253,7 +253,7 @@ func TestBucketNameIsTheApps(t *testing.T) {
 	for _, name := range []string{"app-foo-bar-abc123", "app-other-abc123", "app-foo-abc12", "app-foo-ABC123"} {
 		sec := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-foo", Name: bucketSecret},
 			Data: map[string][]byte{"bucket": []byte(name), "accessKeyId": []byte("GK" + strings.Repeat("0", 24)), "secretAccessKey": []byte(strings.Repeat("0", 64))}}
-		r := &AppReconciler{Client: fakeClient(k8s.Scheme(), block.DeepCopy(), sec), Buckets: f}
+		r := &AppReconciler{Client: fakeClient(block.DeepCopy(), sec), Buckets: f}
 		if _, _, err := r.ensureBucket(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "foo"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Bucket: true}}}, cell.Config{}, nil); err == nil {
 			t.Errorf("bucket %q was taken for app foo", name)
 		}
@@ -277,7 +277,7 @@ func TestBucketEnsuredOnce(t *testing.T) {
 		Data: map[string][]byte{"bucket": []byte("app-foo-abc123"), "accessKeyId": []byte("GK" + strings.Repeat("0", 24)), "secretAccessKey": []byte(strings.Repeat("0", 64))}}
 	admin := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: block.Namespace, Name: bucketBlock},
 		Data: map[string][]byte{"rpcSecret": []byte(strings.Repeat("0", 64)), "adminToken": []byte("token")}}
-	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), block, sec, admin, plainCell()), Buckets: f, Now: func() time.Time { return now }}
+	r := &AppReconciler{Client: fakeClient(block, sec, admin, plainCell()), Buckets: f, Now: func() time.Time { return now }}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "foo"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Bucket: true, BucketPublic: true}}}
 	for i, step := range []struct {
 		origins []string
@@ -307,7 +307,7 @@ func plainCell() *corev1.ConfigMap {
 // A personal app gets no bucket yet: it waits and says why.
 func TestPersonalAppBucket(t *testing.T) {
 	mine := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "mine"}, Spec: cellv1.AppSpec{Owner: "alice", Needs: cellv1.Needs{Bucket: true}}}
-	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), plainCell()), Buckets: store}
+	r := &AppReconciler{Client: fakeClient(plainCell()), Buckets: store}
 	if _, wait, err := r.ensureBucket(context.Background(), mine, cell.Config{Domain: "cell.test"}, nil); err != nil || strings.Contains(wait, "personal") {
 		t.Errorf("wait %q, err %v", wait, err)
 	}
@@ -373,7 +373,7 @@ func TestBucketBlockRollsBack(t *testing.T) {
 	running := bucketDeployment("garage:1", "garage:1", "")
 	running.Generation = 1
 	running.Status = appsv1.DeploymentStatus{ObservedGeneration: 1, Replicas: 1, UpdatedReplicas: 1, AvailableReplicas: 1}
-	c := fakeClient(k8s.Scheme(), running, plainCell())
+	c := fakeClient(running, plainCell())
 	r := &AppReconciler{Client: c, Buckets: f}
 	image := func() (string, map[string]string) {
 		var d appsv1.Deployment
@@ -423,7 +423,7 @@ func TestPausedBucketBlockSnapshotsBeforeUpdate(t *testing.T) {
 	paused.Spec.Replicas = ptr(int32(0))
 	paused.Generation = 1
 	paused.Status = appsv1.DeploymentStatus{ObservedGeneration: 1}
-	c := fakeClient(k8s.Scheme(), paused, plainCell())
+	c := fakeClient(paused, plainCell())
 	r := &AppReconciler{Client: c, Buckets: f}
 	get := func() appsv1.Deployment {
 		var d appsv1.Deployment
@@ -462,7 +462,7 @@ func TestPersonalRemovalDropsBucket(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "trial", Finalizers: []string{finalizer}, DeletionTimestamp: &now}, Spec: cellv1.AppSpec{Owner: "ada"}}
 	block := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: bucketBlock}, Data: map[string][]byte{"adminToken": []byte("t")}}
 	b := &fakeBuckets{buckets: map[string]string{"app-trial-cccccc": "GKtrial"}}
-	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), app, block), Identity: ident, Buckets: b}
+	r := &AppReconciler{Client: fakeClient(app, block), Identity: ident, Buckets: b}
 	if _, err := r.remove(ctx, app, false); err != nil {
 		t.Fatal(err)
 	}
@@ -485,7 +485,7 @@ func TestCopyRemovalDropsData(t *testing.T) {
 	left := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-wiki-copy", Labels: map[string]string{cellv1.LabelRetained: "true"}}}
 	block := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: bucketBlock}, Data: map[string][]byte{"adminToken": []byte("t")}}
 	b := &fakeBuckets{buckets: map[string]string{"app-notes-copy-cccccc": "GKnotes", "app-wiki-copy-dddddd": "GKwiki"}}
-	c := fakeClient(k8s.Scheme(), mine, foreign, marked, left, block)
+	c := fakeClient(mine, foreign, marked, left, block)
 	r := &AppReconciler{Client: c, Identity: ident, Buckets: b}
 	// The first pass deletes the namespace, the next finds it gone.
 	for range 2 {

@@ -48,7 +48,7 @@ func sized(p *corev1.PersistentVolumeClaim, size string) *corev1.PersistentVolum
 func TestKeepCopies(t *testing.T) {
 	ctx := context.Background()
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{SecondCopy: true}}
-	c := fakeClient(healthScheme(), longhornCell(), machine("m1", corev1.ConditionTrue), machine("m2", corev1.ConditionTrue),
+	c := fakeClient(longhornCell(), machine("m1", corev1.ConditionTrue), machine("m2", corev1.ConditionTrue),
 		sized(claim("app-notes", "files", "pv-a", nil), "1Gi"), sized(claim("app-notes", "db-1", "pv-b", nil), "2Gi"),
 		volume("pv-a", 1, "m1"), volume("pv-b", 2, ""),
 		// A claim that names another app's volume binds to nothing.
@@ -127,7 +127,7 @@ func TestSecondCopyWaitsForDisk(t *testing.T) {
 		}
 	}
 	other := longhornNode("m2", 100*giB, 34*giB, 0)
-	c := fakeClient(healthScheme(), longhornCell(), machine("m1", corev1.ConditionTrue), machine("m2", corev1.ConditionTrue),
+	c := fakeClient(longhornCell(), machine("m1", corev1.ConditionTrue), machine("m2", corev1.ConditionTrue),
 		sized(claim("app-notes", "files", "pv-a", nil), "10Gi"), sized(claim("app-notes", "db-1", "pv-b", nil), "10Gi"),
 		a, b, replica("pv-a", "m1", ""), replica("pv-b", "m1", ""), longhornNode("m1", 100*giB, 90*giB, 0), other)
 	r := &AppReconciler{Client: c}
@@ -211,7 +211,7 @@ func TestMoveCopied(t *testing.T) {
 		}
 		return p
 	}
-	base := fakeClient(healthScheme(), machine("m1", corev1.ConditionTrue), machine("m2", corev1.ConditionUnknown),
+	base := fakeClient(machine("m1", corev1.ConditionTrue), machine("m2", corev1.ConditionUnknown),
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{SecondCopy: true}},
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}},
 		claim("app-notes", "files", "pv-a", nil), claim("app-notes", "db-1", "pv-c", nil), claim("app-wiki", "files", "pv-b", nil),
@@ -248,7 +248,7 @@ func TestLabelMachines(t *testing.T) {
 	n1 := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "n1", Labels: map[string]string{cell.LabelTrusted: "true"}}}
 	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MachinesConfig},
 		Data: map[string]string{"n1": `{"site":"fra"}`, "old": `{"trusted":true}`}}
-	c := fakeClient(k8s.Scheme(), n1, cm)
+	c := fakeClient(n1, cm)
 	h := &HealthChecker{Client: c, Reader: c}
 	if err := h.labelMachines(ctx, cell.Config{Storage: "local-path"}, time.Now()); err != nil {
 		t.Fatal(err)
@@ -279,7 +279,7 @@ func TestKeepCopiesMovedAndOff(t *testing.T) {
 	if err := unstructured.SetNestedStringSlice(v.Object, []string{trustedTag}, "spec", "nodeSelector"); err != nil {
 		t.Fatal(err)
 	}
-	c := fakeClient(healthScheme(), longhornCell(), cm, machine("m1", corev1.ConditionTrue), machine("m2", corev1.ConditionTrue),
+	c := fakeClient(longhornCell(), cm, machine("m1", corev1.ConditionTrue), machine("m2", corev1.ConditionTrue),
 		sized(claim("app-notes", "files", "pv-a", nil), "1Gi"), v, replica("pv-a", "m1", ""), replica("pv-a", "m2", ""))
 	r := &AppReconciler{Client: c}
 	for range 2 {
@@ -312,7 +312,7 @@ func TestSweepEvicted(t *testing.T) {
 			Status: corev1.PodStatus{Phase: corev1.PodFailed, Reason: "Evicted",
 				Conditions: []corev1.PodCondition{{Type: corev1.DisruptionTarget, LastTransitionTime: metav1.NewTime(now.Add(-ago))}}}}
 	}
-	c := fakeClient(healthScheme(),
+	c := fakeClient(
 		evicted("app-notes", "old", "ReplicaSet", 2*time.Hour),
 		evicted("cell-system", "speech", "ReplicaSet", 3*time.Hour),
 		evicted("app-notes", "recent", "ReplicaSet", 10*time.Minute),

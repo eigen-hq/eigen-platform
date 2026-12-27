@@ -96,7 +96,7 @@ func TestCopyForeignNamespace(t *testing.T) {
 	config := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-config"}, Data: map[string]string{"domain": "cell.test"}}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "ledger-copy"}, Spec: cellv1.AppSpec{CopyOf: &cellv1.CopyOf{App: "ledger", Backup: "ledger-1"},
 		Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}
-	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), left, config)}
+	r := &AppReconciler{Client: fakeClient(left, config)}
 	if _, wait, err := r.install(ctx, app, nil); err != nil || !strings.Contains(wait, "left behind") {
 		t.Errorf("wait %q, err %v", wait, err)
 	}
@@ -176,7 +176,7 @@ func TestInstallWithData(t *testing.T) {
 		if tc.rs != nil {
 			objs = append(objs, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: fillName(app)}, Status: *tc.rs})
 		}
-		r := &ChangeReconciler{Client: fakeClient(k8s.Scheme(), objs...), Now: func() time.Time { return start.Add(tc.after) }}
+		r := &ChangeReconciler{Client: fakeClient(objs...), Now: func() time.Time { return start.Add(tc.after) }}
 		if err := r.Get(ctx, client.ObjectKeyFromObject(cr), cr); err != nil {
 			t.Fatal(err)
 		}
@@ -203,7 +203,7 @@ func TestInstallWithData(t *testing.T) {
 				app.Spec.CopyOf = &cellv1.CopyOf{App: "shop", Backup: "shop-1"}
 			}
 			rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "fill"}, Spec: cellv1.RestoreSpec{App: app.Name}, Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: step, AppUID: uid}}
-			c := fakeClient(k8s.Scheme(), app, rs)
+			c := fakeClient(app, rs)
 			p := &restorePass{RestoreReconciler: &RestoreReconciler{Client: c}, rs: rs, app: app, holder: "Restore/fill", removing: true}
 			_, err := p.sameApp(ctx)
 			if goesOn := errors.Is(err, errNext); goesOn != (stays && !copied) || !goesOn && (err != nil || rs.Status.Phase != cellv1.RunFailed) {
@@ -232,7 +232,7 @@ func TestInstallWithData(t *testing.T) {
 		if tc.up {
 			app.Status.Conditions = []metav1.Condition{{Type: condWorkload, Status: metav1.ConditionTrue}}
 		}
-		c := fakeClient(k8s.Scheme(), &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "in"}, Spec: cellv1.ChangeRequestSpec{Action: actionInstall},
+		c := fakeClient(&cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "in"}, Spec: cellv1.ChangeRequestSpec{Action: actionInstall},
 			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, AppUID: tc.uid}})
 		if got, err := fillsUnder(ctx, c, app, tc.holder); err != nil || got != tc.want {
 			t.Errorf("%s: %v %v", name, got, err)

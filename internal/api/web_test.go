@@ -211,14 +211,15 @@ func TestWebPageParts(t *testing.T) {
 	}
 }
 
-// Pages are read from public addresses only: nothing inside the cell, the
-// mesh, a machine's network or a cloud's metadata service.
+// Pages and an assistant's documents are read from public addresses only:
+// nothing inside the cell, the mesh, a machine's network or a cloud's
+// metadata service.
 func TestPublicAddresses(t *testing.T) {
 	for a, want := range map[string]bool{
 		"10.43.0.10": false, "127.0.0.1": false, "169.254.169.254": false, "100.64.0.7": false, "192.168.1.1": false,
 		"172.20.0.1": false, "0.0.0.0": false, "::1": false, "fd7a:115c:a1e0::1": false, "fe80::1": false,
-		"::ffff:10.0.0.1": false, "64:ff9b::a00:1": false, "198.51.100.7": false,
-		"95.217.1.1": true, "2a01:4f8::1": true,
+		"::ffff:10.0.0.1": false, "64:ff9b::a00:1": false, "2002:a00:1::1": false, "198.18.0.1": false, "198.51.100.7": false, "240.0.0.1": false,
+		"95.217.1.1": true, "160.79.104.10": true, "2a01:4f8::1": true,
 	} {
 		if got := public(netip.MustParseAddr(a)); got != want {
 			t.Errorf("%s public: %v, want %v", a, got, want)
@@ -226,8 +227,10 @@ func TestPublicAddresses(t *testing.T) {
 	}
 	inside := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	defer inside.Close()
-	if _, err := publicClient().Get(inside.URL); err == nil || !strings.Contains(err.Error(), "no public address") {
-		t.Errorf("a page on 127.0.0.1: %v", err)
+	for refusal, c := range map[string]*http.Client{"127.0.0.1 is no public address": publicClient(), "127.0.0.1 is not on the public internet": documentClient} {
+		if _, err := c.Get(inside.URL); err == nil || !strings.Contains(err.Error(), refusal) {
+			t.Errorf("read from 127.0.0.1: %v, want %q", err, refusal)
+		}
 	}
 }
 
@@ -300,6 +303,7 @@ func TestWebRequestAddresses(t *testing.T) {
 // it, says when to come back while it may still be starting, and stops
 // promising that once it should run (E-943).
 func TestSearchWaitsForItsEngine(t *testing.T) {
+	t.Parallel()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

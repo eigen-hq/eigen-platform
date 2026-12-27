@@ -34,7 +34,6 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/util/retry"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -120,16 +119,14 @@ func (f *fakeIdentity) Delete(_ context.Context, slug string) error {
 }
 
 func TestMain(m *testing.M) {
-	scheme := runtime.NewScheme()
-	_ = clientgoscheme.AddToScheme(scheme)
-	_ = cellv1.AddToScheme(scheme)
+	scheme := newScheme()
 	LoginProxyImage = "oauth2-proxy:test"
 	RelayImage, RelayDNSImage = "nginx:test", "coredns:test"
 	BucketImage = "garage:test"
 	MariaDBImage, MySQLImage = "mariadb:test", "mysql:test"
 	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
 		// make check: what needs a test API server waits for make test and make test-pkg, which set the assets.
-		k8s = fakeClient(scheme)
+		k8s = fakeClient()
 		skip, err := needServer()
 		if err != nil {
 			panic(err)

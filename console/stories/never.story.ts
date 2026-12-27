@@ -4,8 +4,9 @@ import { calm, checker, fits, Found, parts, prepare, walk } from "@cell/ui/a11y"
 import { connectAssistant } from "./assistant.ts";
 import { filled, names, reads, told } from "./everything.ts";
 import { code, english, lines, strings } from "./lines.ts";
+import { opens } from "../src/shell/nav.ts";
 import { everyKind, opener, pages } from "./pages.ts";
-import { addApp, anna, api, ask, consoleURL, expect, has, jonas, lea, mailsTo, mira, modelSays, phaseOf, removeApp, start, within } from "./people.ts";
+import { addApp, anna, api, ask, consoleURL, expect, has, jonas, lea, mailsTo, mira, modelSays, newcomer, nina, olga, paul, phaseOf, removeApp, start, within } from "./people.ts";
 import { story } from "./story.ts";
 
 story("D1", async ({ must, as, browser, undo }) => {
@@ -202,5 +203,69 @@ story("D4", async ({ must, as }) => {
     const own = [start("/")];
     await Promise.all([look(await as(anna, "phone"), () => todo.shift()), look(await as(jonas, "phone"), () => todo.shift()), look(await as(lea, "phone"), () => own.shift())]);
     expect(wrong).toEqual([]);
+  });
+});
+
+story("D6", async ({ must, as, undo }) => {
+  const annas = await as(anna);
+  const roles = [[nina, "manager"], [paul, "auditor"], [olga, "viewer"]] as const;
+  for (const [who, role] of roles) {
+    undo(() => api(annas, "DELETE", `/v0/users/${who.id}?now=true&mailbox=true`));
+    newcomer(who);
+    await ask(annas, "POST", "/v0/users", { username: who.id, name: who.name, email: who.mail, groups: [`cell-${role}s`] });
+    await ask(annas, "POST", `/v0/users/${who.id}/invite`, {});
+  }
+  const looking = await Promise.all(roles.map(async ([who, role]) => ({ who, role, page: await as(who) })));
+  // What only those who run the cell find on a page. It stands on Anna's, so a button that got another name is looked for by that.
+  const acts: Record<string, string[]> = {
+    "/apps": ["Your own app"],
+    "/apps/office": ["Give access", "Log", "Settings", "Restart", "Pause", "Remove", "Remove and delete"],
+    "/backups/office": ["Bring it back", "Bring a file back", "Back up now", "Export now", "Stop or delete it"],
+    "/machines": ["Add a machine", "Switch off"],
+    "/storage": ["More room"],
+    "/team": ["Invite someone", "Let someone in from outside"],
+    "/access": ["New group"],
+    "/updates": ["Hold this version", "Change"],
+  };
+  const offers = async (page: Page, path: string) => {
+    const all = (await page.locator("main").getByRole("button").allInnerTexts()).map((words) => words.replace(/\s+/g, " ").trim());
+    return acts[path]!.filter((act) => all.some((words) => words === act || words.startsWith(`${act} `)));
+  };
+  const wrong: string[] = [], offered: string[] = [];
+  await must("Every page they find opens, and nothing on it was kept from them.", async () => {
+    await Promise.all(looking.map(async ({ who, role, page }) => {
+      const all = everyKind([...new Set([...pages, ...Object.keys(acts)])].filter((p) => opens(p, role))), visit = opener(page);
+      let at = "";
+      const says = (what: string) => wrong.push(`${who.name} at ${at}: ${what}`);
+      page.on("response", (r) => r.status() >= 400 && r.status() !== 429 && says(`${r.status()} ${r.request().method()} ${r.url().replace(consoleURL, "")}`));
+      page.on("pageerror", (e) => says(e.message));
+      for (let path = all.next(); path; path = all.next()) {
+        at = path;
+        if (!(await visit(path))) says("still waits after 15 seconds");
+        if (path in acts) for (const act of await offers(page, path)) offered.push(`${who.name} at ${path}: ${act}`);
+        await all.more(page);
+      }
+    }));
+    expect(wrong).toEqual([]);
+  });
+  await must("What only Anna and Jonas may do is not offered to them, and a page that is not theirs says whose it is.", async () => {
+    expect(offered).toEqual([]);
+    for (const path of Object.keys(acts)) {
+      await annas.goto(path);
+      await expect(async () => expect(await offers(annas, path)).toEqual(acts[path])).toPass({ timeout: 15_000 });
+    }
+    const { page } = looking[2]!;
+    for (const [path, whose] of [["/team", "admins and auditors"], ["/mail", "the cell's admins"]] as const) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: `This page is for ${whose}.` })).toBeVisible();
+    }
+  });
+  await must("Whoever sits down after them is asked for a password.", async () => {
+    const { page } = looking[2]!;
+    await page.goto("/me");
+    await page.locator("main").getByRole("button", { name: "Sign out", exact: true }).click();
+    await page.waitForURL((u) => !u.pathname.startsWith("/me"));
+    await page.goto(consoleURL);
+    await expect(page.locator("#username")).toBeVisible();
   });
 });

@@ -34,7 +34,7 @@ func followRig(t *testing.T, cr *cellv1.ChangeRequest, task *cellv1.Task, objs .
 	g := newCheckRig(t, cr, objs...)
 	ops := &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "ops", UID: "uid-ops"},
 		Spec: cellv1.AgentSpec{Kinds: []string{"diagnose"}, Apps: []string{"*"}, Tools: []string{"*"}}}
-	g.c = fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(append(objs, cr, task, ops)...).
+	g.c = fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(append(objs, cr, task, ops)...).
 		WithStatusSubresource(&cellv1.App{}, &cellv1.ChangeRequest{}, &cellv1.Task{}).Build()
 	g.r.Client = g.c
 	return g
@@ -325,7 +325,7 @@ func TestFollowedFailedChangeAsksNoAgent(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wren"}, Status: cellv1.AppStatus{Phase: cellv1.PhaseNeedsAttention}}
 	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "wren-update"}, Spec: cellv1.ChangeRequestSpec{App: "wren", Task: "wren-fix"},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRolledBack, Message: "check failed", FinishedAt: ptr(metav1.Now()), AppliedGeneration: 2, FollowedBy: followTask}}
-	ar := &AppReconciler{Client: fakeClient(k8s.Scheme(), cr)}
+	ar := &AppReconciler{Client: fakeClient(cr)}
 	// The flag follows the change: a fallback makes it the app's again.
 	for _, by := range []string{followTask, followDiagnose} {
 		cr.Status.FollowedBy = by
@@ -365,7 +365,7 @@ func TestBrokenRollbackOfAFollowedChange(t *testing.T) {
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, AppliedGeneration: 2}}
 	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "wren-rollback"}, Spec: cellv1.RestoreSpec{App: "wren", Change: cr.Name},
 		Status: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Step: stepVolumes, Message: "disk full", CompletedAt: ptr(metav1.Now())}}
-	ar := &AppReconciler{Client: fakeClient(k8s.Scheme(), cr, rs)}
+	ar := &AppReconciler{Client: fakeClient(cr, rs)}
 	ask := func(finished bool, by string) int {
 		t.Helper()
 		if finished {
@@ -428,7 +428,7 @@ func TestHealthOfAFollowedRestart(t *testing.T) {
 		Status: cellv1.AppStatus{Phase: cellv1.PhaseNeedsAttention, Conditions: []metav1.Condition{ready}}}
 	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "wren-restart"}, Spec: cellv1.ChangeRequestSpec{App: "wren", Action: actionRestart, Task: "wren-fix"},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunFailed, Message: "unhealthy 1m0s after the restart", FinishedAt: ptr(metav1.NewTime(now.Add(-10 * time.Minute)))}}
-	ar := &AppReconciler{Client: fakeClient(k8s.Scheme(), cr), Now: func() time.Time { return now }}
+	ar := &AppReconciler{Client: fakeClient(cr), Now: func() time.Time { return now }}
 	ask := func(by string) []cellv1.Task {
 		t.Helper()
 		cr.Status.FollowedBy = by

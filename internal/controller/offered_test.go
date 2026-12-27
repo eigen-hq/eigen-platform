@@ -24,7 +24,7 @@ func TestOffered(t *testing.T) {
 	settings := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelSettings}, Data: map[string][]byte{
 		"order": []byte("claude mistral open"), "claude.provider": []byte("anthropic"), "claude.apiKey": []byte("k"),
 		"mistral.provider": []byte("openai"), "mistral.baseUrl": []byte("https://one.example/v1"), "mistral.model": []byte("large"), "open.provider": []byte("cell")}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(settings).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(settings).Build()
 	var asked []string
 	down := true
 	r := &OfferedReconciler{Client: c, List: func(_ context.Context, p cell.ModelProvider) ([]cell.OfferedModel, error) {

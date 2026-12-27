@@ -12,6 +12,7 @@ import (
 // (E-894, E-1201): nearly always among the first four, which come with what
 // they take, and otherwise among the ten that are named.
 func TestFindsWhatPeopleMean(t *testing.T) {
+	t.Parallel()
 	ops, err := callables()
 	if err != nil {
 		t.Fatal(err)

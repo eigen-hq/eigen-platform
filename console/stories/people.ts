@@ -44,6 +44,10 @@ export const tom = person("tom", "Tom Becker");
 export const carla = person("carla", "Carla Neumann", { mail: "carla@neumann-steuer.example" });
 /** Who starts on Monday (B2). */
 export const ben = person("ben", "Ben Krause");
+/** They look into the cell and do not run it (D6): one decides for the sites, one checks it once a year, one only looks. */
+export const nina = person("nina", "Nina Vogel", admin);
+export const paul = person("paul", "Paul Stein", admin);
+export const olga = person("olga", "Olga Brandt", admin);
 
 export type Device = "desk" | "phone";
 const devices = {

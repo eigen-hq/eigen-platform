@@ -35,7 +35,7 @@ func TestModelsConfig(t *testing.T) {
 	agentKey := strings.Repeat("a", 64)
 	providerKey := "provider-" + strings.Repeat("x", 8)
 	ops := &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "ops", UID: "ops-1"}}
-	c := fakeClient(k8s.Scheme(), ops,
+	c := fakeClient(ops,
 		// Its Secret is still to come: it gets no key yet.
 		&cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "packer"}},
 		// Its Secret is an earlier Agent's of the name: neither gets in.
@@ -368,7 +368,7 @@ func TestModelsAppWithoutGrant(t *testing.T) {
 	// The operator's real rights answer so (TestRightsStayOutOfOtherNamespaces).
 	forbidden := apierrors.NewForbidden(corev1.Resource("secrets"), "cell-models", nil)
 	ops := &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "ops", UID: "ops-1"}}
-	base := fakeClient(k8s.Scheme(), ops,
+	base := fakeClient(ops,
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-agent-ops", OwnerReferences: ownedBy(ops)}, Data: map[string][]byte{"modelKey": []byte("agent")}},
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "held"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Models: []cellv1.AppModel{{Name: "default"}}}}},
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Models: []cellv1.AppModel{{Name: "default"}}}}},
@@ -394,7 +394,7 @@ func TestModelsAppWithoutGrant(t *testing.T) {
 func TestModelsAppStopped(t *testing.T) {
 	ctx := context.Background()
 	ops := &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "ops", UID: "ops-1"}}
-	c := fakeClient(k8s.Scheme(), ops,
+	c := fakeClient(ops,
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-agent-ops", OwnerReferences: ownedBy(ops)}, Data: map[string][]byte{"modelKey": []byte("agent")}},
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Models: []cellv1.AppModel{{Name: "default"}}}}},
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Models: []cellv1.AppModel{{Name: "default"}}}}},
@@ -423,7 +423,7 @@ func TestModelsTellGateway(t *testing.T) {
 		return &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: name, Labels: map[string]string{"app.kubernetes.io/name": app}}}
 	}
 	gw, other := pod("cell-models-1", "cell-models"), pod("cell-api-1", "cell-api")
-	c := fakeClient(k8s.Scheme(), keys, gw, other)
+	c := fakeClient(keys, gw, other)
 	told := func() (string, string) {
 		t.Helper()
 		if _, err := (&ModelsReconciler{Client: c}).Reconcile(ctx, ctrl.Request{}); err != nil {
@@ -475,7 +475,7 @@ func TestOpenModel(t *testing.T) {
 	ctx := context.Background()
 	set := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-agent-llm"}, Data: map[string][]byte{"order": []byte("own"), "own.provider": []byte("cell")}}
 	gw := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-models"}}
-	c := fakeClient(k8s.Scheme(), set, gw)
+	c := fakeClient(set, gw)
 	// What the gateway runs: a route it was told of, once it took it.
 	runs := ""
 	r := &ModelsReconciler{Client: c, OpenModelImage: "llama:1", Lists: func(context.Context) (string, error) { return runs, nil }}
