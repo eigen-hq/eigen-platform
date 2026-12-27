@@ -157,6 +157,7 @@ func (m *machine) beat(ctx context.Context) error {
 
 // run looks after the machine's pods until ctx ends.
 func (m *machine) run(ctx context.Context) {
+	go m.states.follow(ctx)
 	beats := time.NewTicker(10 * time.Second)
 	defer beats.Stop()
 	looks := time.NewTicker(200 * time.Millisecond)

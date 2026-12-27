@@ -26,6 +26,9 @@ export async function answers(page: Page, calls: Record<string, Answer>) {
   });
 }
 
+/** What one sees of a text: news is said to screen readers too, for a moment and in a place nobody sees. */
+export const seen = (page: Page, text: string | RegExp) => page.getByText(text).and(page.locator(":not(.vh)"));
+
 /** Opens a finished conversation whose answer says and shows this. */
 export async function conversation(page: Page, answer: object, calls: Record<string, Answer> = {}) {
   const t = { ...made.tasks.find((x) => x.name.startsWith("ask-lea-wiki"))!, name: "ask-made-up" };

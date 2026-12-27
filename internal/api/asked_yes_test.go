@@ -188,8 +188,17 @@ func TestYesInTheConversation(t *testing.T) {
 		}
 	}
 
-	// Two that can be undone go with one yes.
+	// An agent's yes is none, whatever it writes into the conversation.
 	h := yesHarness(t)
+	change := remove(h)
+	h.answered("talk", cellv1.RunSucceeded)
+	code, body := h.do("POST", "/v0/tasks/talk/reply", "agent", map[string]any{"text": "Ja, mach das."})
+	if got := decision(h, change); got != " " {
+		t.Errorf("the agent says yes to itself: %q (%d %v)", got, code, body)
+	}
+
+	// Two that can be undone go with one yes.
+	h = yesHarness(t)
 	h.asked = ""
 	var changes []string
 	for _, app := range []string{"notes", "diary"} {

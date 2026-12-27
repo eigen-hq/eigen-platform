@@ -9,6 +9,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 )
 
 func ruleEnv() *RuleEnv {
@@ -173,6 +174,106 @@ func TestRuleRefusals(t *testing.T) {
 		if err := s.CheckRules(env, false); err == nil || err.Code != c.code {
 			t.Errorf("%s: want %s, got %v", name, c.code, err)
 		}
+	}
+}
+
+// A rule the cell would take and not hold is worse than none: whoever set it
+// believes it. Each of these is refused, one by one.
+func TestRulesNobodyWouldHold(t *testing.T) {
+	env := ruleEnv()
+	who := func(m Match) []Match { return []Match{m} }
+	here, name, nothing := []string{"192.0.2.0/24"}, []string{"api.example.com"}, resource.MustParse("0")
+	for _, c := range []struct {
+		code string
+		r    Rule
+	}{
+		// What a rule on where the app connects cannot say, and one on who reaches it.
+		{"rule-effect", Rule{Direction: RuleOut, Effect: RuleLimit, Limit: &VisitorLimit{PerDay: 5}}},
+		{"rule-effect", Rule{Direction: RuleOut, Effect: RuleSignIn}},
+		{"rule-target", Rule{Direction: RuleOut, Effect: RuleDeny, Path: "/admin"}},
+		{"rule-target", Rule{Direction: RuleOut, Effect: RuleDeny, Port: "voice"}},
+		{"rule-condition", Rule{Direction: RuleOut, Effect: RuleAllow, When: who(Match{SignedIn: true})}},
+		{"rule-condition", Rule{Direction: RuleOut, Effect: RuleAllow, When: who(Match{Mesh: true})}},
+		{"rule-condition", Rule{Direction: RuleOut, Effect: RuleAllow, When: who(Match{Countries: []string{"DE"}})}},
+		{"rule-out-network", Rule{Direction: RuleOut, Effect: RuleAllow, When: who(Match{Network: true})}},
+		{"rule-condition", Rule{Effect: RuleAllow, When: who(Match{Internet: true})}},
+		{"rule-condition", Rule{Effect: RuleAllow, When: who(Match{Apps: true})}},
+		{"rule-condition", Rule{Effect: RuleAllow, When: who(Match{Names: name})}},
+		{"rule-condition", Rule{Effect: RuleAllow, When: who(Match{Ports: []RulePort{{Port: 443}}})}},
+		// What it holds for.
+		{"rule-target", Rule{Effect: RuleDeny, Path: "/admin", Port: "voice", When: who(Match{Addresses: here})}},
+		{"rule-path", Rule{Effect: RuleDeny, Path: "/a b", When: who(Match{Addresses: here})}},
+		{"rule-path", Rule{Effect: RuleDeny, Path: "/oauth2/start", When: who(Match{Addresses: here})}},
+		{"rule-port", Rule{Effect: RuleDeny, Port: "video", When: who(Match{Addresses: here})}},
+		{"rule-port-effect", Rule{Effect: RuleSignIn, Port: "voice"}},
+		{"rule-port-effect", Rule{Effect: RuleCheck, Port: "voice"}},
+		{"rule-port-effect", Rule{Effect: RuleLimit, Port: "voice", Limit: &VisitorLimit{PerMinute: 5}}},
+		{"rule-country-port", Rule{Effect: RuleAllow, Port: "voice", When: who(Match{Countries: []string{"DE"}})}},
+		// Its limit.
+		{"rule-limit", Rule{Effect: RuleLimit}},
+		{"rule-limit", Rule{Effect: RuleLimit, Limit: &VisitorLimit{}}},
+		{"rule-limit", Rule{Effect: RuleLimit, Limit: &VisitorLimit{MaxBody: &nothing}}},
+		{"rule-limit", Rule{Effect: RuleDeny, Limit: &VisitorLimit{PerMinute: 5}, When: who(Match{Addresses: here})}},
+		{"rule-limit-identity", Rule{Effect: RuleLimit, Limit: &VisitorLimit{PerMinute: 5}, When: who(Match{Groups: []string{"interns"}})}},
+		{"rule-limit-identity", Rule{Effect: RuleCheck, When: who(Match{People: []string{"ada"}})}},
+		// Nobody is kept out by who they are, by a name or by the mesh.
+		{"rule-identity", Rule{Effect: RuleAllow, Except: who(Match{Groups: []string{"interns"}})}},
+		{"rule-mesh", Rule{Effect: RuleAllow, Except: who(Match{Mesh: true})}},
+		{"rule-mesh", Rule{Effect: RuleCheck, When: who(Match{Mesh: true})}},
+		{"rule-names-deny", Rule{Direction: RuleOut, Effect: RuleAllow, Except: who(Match{Names: name})}},
+		// Nobody is left, or everybody is out.
+		{"rule-never", Rule{Effect: RuleAllow, When: who(Match{Addresses: here}), Except: who(Match{Addresses: here})}},
+		{"rule-never", Rule{Direction: RuleOut, Effect: RuleAllow, When: who(Match{Addresses: here}), Except: who(Match{Addresses: here})}},
+		{"rule-locks-out", Rule{Effect: RuleDeny, Port: "voice"}},
+		// What it names.
+		{"rule-names-mix", Rule{Direction: RuleOut, Effect: RuleAllow, When: who(Match{Names: name, Internet: true})}},
+		{"rule-names-mix", Rule{Direction: RuleOut, Effect: RuleAllow, When: who(Match{Names: name, Apps: true})}},
+		{"rule-names-mix", Rule{Direction: RuleOut, Effect: RuleAllow, When: who(Match{Names: name, Addresses: here})}},
+		{"rule-names-port", Rule{Direction: RuleOut, Effect: RuleAllow, When: who(Match{Names: name, Ports: []RulePort{{Port: 443, Protocol: corev1.ProtocolUDP}}})}},
+		{"rule-country-code", Rule{Effect: RuleAllow, When: who(Match{Countries: []string{"de"}})}},
+		{"rule-address", Rule{Effect: RuleAllow, When: who(Match{Addresses: []string{"the office"}})}},
+		{"rule-address", Rule{Effect: RuleAllow, When: who(Match{Addresses: []string{CellRanges[0].String()}})}},
+	} {
+		s := wiki()
+		s.Access.Ports = []Port{{Name: "voice", Port: 7881, Protocol: corev1.ProtocolUDP}}
+		c.r.Name = "x"
+		s.Rules = []Rule{c.r}
+		if err := s.CheckRules(env, false); err == nil || err.Code != c.code {
+			t.Errorf("%+v: want %s, got %v", c.r, c.code, err)
+		} else if err.Rule != "x" || err.Detail == "" || len(err.Next) == 0 {
+			t.Errorf("%s names no rule, no reason or no way on: %+v", c.code, err)
+		}
+	}
+
+	// And what depends on the app it is for.
+	offices := Rule{Name: "offices", Effect: RuleAllow, When: who(Match{Places: []string{"Office Berlin"}})}
+	staff := Rule{Name: "staff", Effect: RuleAllow, When: who(Match{SignedIn: true})}
+	signIn := Rule{Name: "sign-in", Effect: RuleSignIn}
+	refused := func(what, code string, block bool, change func(*AppSpec), rules ...Rule) {
+		t.Helper()
+		s := wiki()
+		s.Rules = rules
+		change(s)
+		got := ""
+		if err := s.CheckRules(env, block); err != nil {
+			got = err.Code
+		}
+		if got != code {
+			t.Errorf("%s: refused as %q, want %q", what, got, code)
+		}
+	}
+	as := func(*AppSpec) {}
+	clients := func(s *AppSpec) { s.Access.Clients = []Client{{}} }
+	hosts := func(s *AppSpec) { s.Access.Hosts = []Host{{}} }
+	refused("two rules of one name", "rule-name", false, as, offices, offices)
+	refused("a rule for somebody's own app", "rule-personal", false, func(s *AppSpec) { s.Owner = "ada" }, offices)
+	refused("a rule for a block", "rule-no-web", true, as, offices)
+	refused("a rule for an app without an address", "rule-no-web", false, func(s *AppSpec) { s.Access.Subdomain = "" }, offices)
+	for name, change := range map[string]func(*AppSpec){"apps on phones": clients, "names of its own": hosts} {
+		refused("staff only, with "+name, "rule-clients", false, change, staff)
+		refused("a sign-in, with "+name, "rule-clients", false, change, signIn)
+		refused("offices only, with "+name, "", false, change, offices)
+		refused("staff only behind the sign-in, with "+name, "", false, func(s *AppSpec) { change(s); s.Access.Auth.Mode = "proxy" }, staff)
 	}
 }
 
