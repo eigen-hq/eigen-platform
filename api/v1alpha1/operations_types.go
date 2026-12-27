@@ -127,12 +127,24 @@ type HookResult struct {
 	At      metav1.Time `json:"at"`
 }
 
-// NewestCompleted is the app's backup that completed last, if any.
+// NewestCompleted is the app's backup that completed last in the cell's backup
+// target, if any. One in a former target is out of the cell's reach
+// (NewestFormer).
 func NewestCompleted(backups []Backup, app string) *Backup {
+	return newestCompleted(backups, app, false)
+}
+
+// NewestFormer is the app's backup that completed last before the backup
+// target changed, if any.
+func NewestFormer(backups []Backup, app string) *Backup {
+	return newestCompleted(backups, app, true)
+}
+
+func newestCompleted(backups []Backup, app string, former bool) *Backup {
 	var last *Backup
 	for i := range backups {
 		b := &backups[i]
-		if b.Spec.App == app && b.Status.Phase == RunCompleted && b.Status.CompletedAt != nil &&
+		if b.Spec.App == app && (b.Labels[LabelFormerTarget] == "true") == former && b.Status.Phase == RunCompleted && b.Status.CompletedAt != nil &&
 			(last == nil || b.Status.CompletedAt.After(last.Status.CompletedAt.Time)) {
 			last = b
 		}

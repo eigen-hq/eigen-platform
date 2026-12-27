@@ -490,6 +490,58 @@ func TestRestoreMoveWithoutBackup(t *testing.T) {
 	}
 }
 
+// The backup target changed and the machine went before the app's first backup
+// there: its only backup may lie where the cell no longer reads. The move looks
+// for it, and when it is not there it says so. The volumes never start empty
+// without a word, as if the app had no backup.
+func TestRestoreMoveBackupOnFormerTarget(t *testing.T) {
+	ctx := context.Background()
+	at := metav1.Unix(1763000100, 0)
+	run := func(found bool) (*cellv1.Restore, client.Client) {
+		t.Helper()
+		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill"},
+			Spec:   cellv1.AppSpec{Title: "Quill", Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "files"}}}},
+			Status: cellv1.AppStatus{Conditions: []metav1.Condition{{Type: condWorkload, Status: metav1.ConditionTrue}}}}
+		former := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-1", Labels: map[string]string{cellv1.LabelFormerTarget: "true"}},
+			Spec: cellv1.BackupSpec{App: "quill"}, Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, CompletedAt: &at, VolumesSnapshot: "snap1", Claims: []string{"files"}, ClaimsRecorded: true}}
+		rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "moved-quill-1", Finalizers: []string{restoreFinalizer}},
+			Spec: cellv1.RestoreSpec{App: "quill", Backup: "latest", Machine: "m2"}}
+		c := fakeClient(k8s.Scheme(), app, former, rs, declared("m2", "1"), longhornCell(), claim("app-quill", "files", "pv-files", nil), replica("pv-files", "m2", ""))
+		withTarget(t, c, app)
+		r := &RestoreReconciler{Client: c}
+		looked := false
+		for range 10 {
+			if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(rs)}); err != nil {
+				t.Fatal(err)
+			}
+			if err := c.Get(ctx, client.ObjectKeyFromObject(rs), rs); err != nil {
+				t.Fatal(err)
+			}
+			lookup := jobName("lookup", rs.Name)
+			if !looked && c.Get(ctx, client.ObjectKey{Namespace: "app-quill", Name: lookup}, &batchv1.Job{}) == nil {
+				looked = true
+				endJob(t, c, lookup, found, map[bool]string{true: `[{"id":"snap1","time":"2026-11-13T02:00:00Z","tags":["backup=quill-1"]}]`, false: "no matching ID found for prefix snap1"}[found])
+			}
+		}
+		if !looked {
+			t.Fatalf("it did not look for the backup: %s %q", rs.Status.Phase, rs.Status.Message)
+		}
+		return rs, c
+	}
+	rs, c := run(false)
+	if m := rs.Status.Message; rs.Status.Phase != cellv1.RunFailed || !strings.Contains(m, "place for backups the cell used before") || !strings.Contains(m, "declare m2 gone again") {
+		t.Errorf("not in reach: %s %q", rs.Status.Phase, m)
+	}
+	var files corev1.PersistentVolumeClaim
+	if err := c.Get(ctx, client.ObjectKey{Namespace: "app-quill", Name: "files"}, &files); err != nil || files.UID != "files-uid" {
+		t.Errorf("the volume was made again: %v", err)
+	}
+	// A new key for the same target marks the backups too: they are there.
+	if rs, _ = run(true); rs.Status.Phase == cellv1.RunFailed || rs.Status.Resolved == nil || rs.Status.Resolved.VolumesSnapshot != "snap1" {
+		t.Errorf("in reach: %s %q %+v", rs.Status.Phase, rs.Status.Message, rs.Status.Resolved)
+	}
+}
+
 // Declared gone again, a move goes on from what the failed one recorded:
 // its backup, the volumes it made again (kept as they are) and the app's
 // workloads as they were before it stopped them.
