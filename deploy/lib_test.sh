@@ -1342,12 +1342,13 @@ g push -q origin v9.9.9
 mkdir -p "$rel/published" "$rel/pubtmp"
 live() { printf '#!/bin/sh\nprintf "%%s\\n" %q\n' "signers='$1'" >"$rel/bin/curl"; }
 live "$(grep -v '^#' "$rel/repo/deploy/release-signers")"
-printf '#!/bin/sh\ncase "$*" in *"/releases?"*) exit ;; esac\n[ "$1" != api ] || { printf "%%s\\thttps://x/run\\n" "${TESTED:-success}"; exit; }\necho "$*" >"%s/gh-args"\nfor a; do [ -f "$a" ] && cp "$a" "%s/published/"; done\nexit 0\n' "$rel" "$rel" >"$rel/bin/gh"
+printf '#!/bin/sh\ncase "$*" in *"/releases?"*) exit ;; esac\n[ "$1" != api ] || { printf "%%s\\thttps://x/run\\n" "${TESTED:-success}"; exit; }\necho "$*" >>"%s/gh-args"\nfor a; do [ -f "$a" ] && cp "$a" "%s/published/"; done\nexit 0\n' "$rel" "$rel" >"$rel/bin/gh"
 chmod +x "$rel/bin/curl" "$rel/bin/gh"
 out=$(PATH=$rel/bin:$PATH TMPDIR=$rel/pubtmp CELL_RELEASE_KEY=$rel/key "$rel/repo/deploy/release.sh" publish v9.9.9 2>&1) && rc=0 || rc=$?
 check "release.sh publishes a tagged release and cleans up" "0:release create v9.9.9:5:written notes:" \
   "$rc:$(grep -o 'release create v9.9.9' "$rel/gh-args"):$(find "$rel/published" -type f | wc -l | tr -d ' '):$(cat "$rel/published/notes.md"):$(ls "$rel/pubtmp")"
 check "release.sh publishes for our own production first" 1 "$(grep -c -- --prerelease "$rel/gh-args")"
+check "release.sh asks at once who else gets it" "workflow run releases.yml" "$(tail -n 1 "$rel/gh-args")"
 rm "$rel/gh-args"
 out=$(PATH=$rel/bin:$PATH TESTED=failure TMPDIR=$rel/pubtmp CELL_RELEASE_KEY=$rel/key "$rel/repo/deploy/release.sh" publish v9.9.9 2>&1) && rc=0 || rc=$?
 check "release.sh publishes nothing whose update test failed" "1:1:no" "$rc:$(grep -c 'the update test failed: https://x/run' <<<"$out"):$([ -e "$rel/gh-args" ] && echo yes || echo no)"
