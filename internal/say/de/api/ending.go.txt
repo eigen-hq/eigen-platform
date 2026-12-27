@@ -92,6 +92,15 @@ The server did not get to it. Nothing was removed.
 Try again. If it stays like this, run sudo cell-remove on the server itself.
   Versuche es noch einmal. Klappt es wieder nicht, führe auf dem Server selbst sudo cell-remove aus.
 
+There are no backups that could stay
+  Es gibt keine Backups, die bleiben könnten
+
+This cell has no place for backups, so everything would be gone for good.
+  Diese Plattform hat keinen Ort für Backups, also wäre alles endgültig weg.
+
+Let the data stay on the server, or choose a place for backups first.
+  Lass die Daten auf dem Server, oder wähle erst einen Ort für Backups.
+
 It is not clear what should stay
   Es ist nicht klar, was bleiben soll
 

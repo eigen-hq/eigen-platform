@@ -48,6 +48,22 @@ func TestEndCell(t *testing.T) {
 	if code, body := h.do("POST", "/v0/operations/endCell", "assistant", map[string]any{"body": map[string]any{"stays": "nothing", "domain": domain}}); code != 409 || read()["mode"] != "" {
 		t.Errorf("an assistant without the person's yes: %d %v", code, body)
 	}
+	// Without a place for backups none would stay: nobody is asked for a yes to it.
+	for who, do := range map[string]func() (int, any){
+		"admin": func() (int, any) {
+			return h.do("POST", "/v0/end", "admin", map[string]any{"stays": "backups", "domain": domain})
+		},
+		"assistant": func() (int, any) {
+			return h.do("POST", "/v0/operations/endCell", "assistant", map[string]any{"body": map[string]any{"stays": "backups", "domain": domain}})
+		},
+	} {
+		if code, body := do(); code != 409 || field(body, "error") != "There are no backups that could stay" || read()["mode"] != "" {
+			t.Errorf("backups that do not exist, %s: %d %v %v", who, code, body, order.Data)
+		}
+	}
+	if err := h.kube.Create(ctx, config(cell.BackupTargetStatus, map[string]string{cell.BackupTargetStatusKey: `{"configured":true,"where":"s3.example"}`})); err != nil {
+		t.Fatal(err)
+	}
 	if code, body = h.do("POST", "/v0/end", "admin", map[string]any{"stays": "backups", "domain": " " + domain}); code != 202 || field(field(body, "ordered"), "stays") != "backups" || read()["mode"] != cell.EndPurge {
 		t.Fatalf("the order: %d %v %v", code, body, order.Data)
 	}

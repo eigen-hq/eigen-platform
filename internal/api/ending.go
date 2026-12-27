@@ -251,6 +251,15 @@ type endRequest struct {
 	Domain string `json:"domain"`
 }
 
+// backupsStay refuses to end the cell for its backups alone where it has no
+// place for any: nothing would stay.
+func backupsStay(stays string, target bool) error {
+	if stays != "backups" || target {
+		return nil
+	}
+	return errorf(http.StatusConflict, "There are no backups that could stay | This cell has no place for backups, so everything would be gone for good. | Let the data stay on the server, or choose a place for backups first (setBackupTarget)")
+}
+
 func (s *Server) endCell(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
 	var in endRequest
@@ -272,6 +281,9 @@ func (s *Server) endCell(w http.ResponseWriter, r *http.Request, c *Caller) erro
 		return errorf(http.StatusConflict, "The cell is already ending | %s asked for it. | Wait a few minutes; this page goes away with the cell.", v.Ordered.By)
 	case !strings.EqualFold(strings.TrimSpace(in.Domain), v.Domain):
 		return errorf(http.StatusBadRequest, "That is not this cell's address | Typing it makes sure that the right cell ends. | Type %s and try again.", v.Domain)
+	}
+	if err := backupsStay(in.Stays, v.Backups != ""); err != nil {
+		return err
 	}
 	affects(ctx, "cell/"+v.Domain)
 	if err := s.patchConfig(ctx, cell.CellEnd, map[string]any{"mode": mode, "by": c.Username, "at": s.now().UTC().Format(time.RFC3339), "due": nil, "failed": nil, "raw": nil}); err != nil {
