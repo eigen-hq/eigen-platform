@@ -252,6 +252,28 @@ check "nor one to an address the cell no longer has" new "$(token_after sent "$t
 ui_shown() { true; }
 check "a run somebody sees shows a new one" new "$(token_after sent "$tmp/l9" "$(days_ago 1)")"
 unset -f days_ago token_after
+# The machine's own updates run in the first minutes of a new server: apt-get
+# waits for dpkg by itself when told, but never for the lists of packages.
+lists_after() { # <tries that fail> <what they say>: how it ended, and the tries
+  (
+    echo 0 >"$tmp/tries"
+    sleep() { :; }
+    apt-get() {
+      local n=$(($(cat "$tmp/tries") + 1))
+      echo "$n" >"$tmp/tries"
+      [ "$n" -gt "$left" ] || { echo "$says" >&2; return 100; }
+    }
+    left=$1 says=$2
+    apt_update >/dev/null 2>&1 && echo "ok $(cat "$tmp/tries")" || echo "failed $(cat "$tmp/tries")"
+  )
+}
+check "the lists of packages wait for who reads them now" "ok 3" "$(lists_after 2 'E: Unable to lock directory /var/lib/apt/lists/')"
+check "and do not wait for a source that is broken" "failed 1" "$(lists_after 2 'E: The repository does not have a Release file.')"
+check "no script reads the lists without waiting" "" "$(grep -n 'apt-get update' "$here"/*.sh | grep -v 'lib_test.sh\|/ui.sh:' || true)"
+check "nor installs or purges without waiting for dpkg" "" \
+  "$(grep -nE 'apt-get .*(install|purge)' "$here"/{install,node,remove,bootstrap,lib}.sh | grep -vE 'apt-get (-o DPkg::Lock::Timeout=600|-s) ' || true)"
+unset -f lists_after
+
 ss() { return 42; }
 check "a failing ss fails the check" 1 "$( (set -o pipefail; taken_ports 192.0.2.10 >/dev/null) && echo 0 || echo 1)"
 unset -f ss

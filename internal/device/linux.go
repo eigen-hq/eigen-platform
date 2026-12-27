@@ -462,19 +462,30 @@ func (l *Linux) add(pkg string) error {
 	if !l.deb() {
 		return l.packages("dnf", "-y", "install", pkg)
 	}
-	if err := l.packages("apt-get", "-o", "DPkg::Lock::Timeout=600", "update"); err != nil {
+	if err := l.lists(); err != nil {
 		return err
 	}
 	return l.packages("apt-get", "-y", "-o", "DPkg::Lock::Timeout=600", "install", pkg)
 }
 
+// lists reads apt's lists of packages anew. While the computer's own updates
+// read them it waits, 10 minutes at most: apt-get does so by itself for dpkg
+// (DPkg::Lock::Timeout), but never for the lists.
+func (l *Linux) lists() error {
+	for end := time.Now().Add(10 * time.Minute); ; time.Sleep(5 * time.Second) {
+		err := l.packages("apt-get", "update")
+		if err == nil || !strings.Contains(err.Error(), "Unable to lock") || time.Now().After(end) {
+			return err
+		}
+	}
+}
+
 func (l *Linux) Update() error {
 	var err error
 	if l.deb() {
-		wait := []string{"-o", "DPkg::Lock::Timeout=600"}
-		if err = l.packages(append(append([]string{"apt-get"}, wait...), "update")...); err == nil {
+		if err = l.lists(); err == nil {
 			// The person's own changes to a program's settings stay.
-			err = l.packages(append(append([]string{"apt-get", "-y"}, wait...), "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "--with-new-pkgs", "upgrade")...)
+			err = l.packages("apt-get", "-y", "-o", "DPkg::Lock::Timeout=600", "-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold", "--with-new-pkgs", "upgrade")
 		}
 	} else {
 		err = l.packages("dnf", "-y", "--refresh", "upgrade")

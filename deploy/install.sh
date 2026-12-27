@@ -247,12 +247,14 @@ missing=()
 for p in curl git openssl perl python3; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
 if [ "${#missing[@]}" -gt 0 ]; then
   progress "installing ${missing[*]}"
-  apt-get update -q
+  apt_update
   touch /run/cell-packages-known
+  # Whoever installs now is done first: what they bring is not the cell's.
+  apt-get -o DPkg::Lock::Timeout=600 install -qq
   # cell-remove takes off what the cell added with what they pulled in, and
   # only that (E-615).
   was=$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort)
-  apt-get install -yq "${missing[@]}"
+  apt-get -o DPkg::Lock::Timeout=600 install -yq "${missing[@]}"
   mkdir -p /var/lib/cell
   comm -13 <(echo "$was") <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort) >>/var/lib/cell/packages
 fi
