@@ -1,11 +1,11 @@
-import { answers, expect, test } from "./helpers";
+import { answers, expect, seen, test } from "./helpers";
 
 test("a machine that cannot join is refused with the reason", async ({ page }) => {
   await page.route("**/v0/nodes/joins", (route) => route.fulfill({ status: 409, json: { error: "This cell takes no more machines", code: "one-machine", detail: "It was set up to run on one machine only.", next: [] } }));
   await page.goto("/machines");
   await page.getByRole("button", { name: /^Add a machine/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "I have one" }).click();
-  await expect(page.getByText("This cell takes no more machines").first()).toBeVisible();
+  await expect(seen(page, "This cell takes no more machines").first()).toBeVisible();
 });
 
 // The key is asked for on the machine, so it stays out of the machine's history of commands (E-64).

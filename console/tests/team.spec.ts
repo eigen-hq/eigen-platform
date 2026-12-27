@@ -1,4 +1,4 @@
-import { answers, expect, made, test } from "./helpers";
+import { answers, expect, made, seen, test } from "./helpers";
 
 test("a new invitation that cannot be mailed shows the password to hand over", async ({ page }) => {
   const users = [
@@ -16,7 +16,7 @@ test("a new invitation that cannot be mailed shows the password to hand over", a
   await page.goto("/team");
   await page.getByRole("button", { name: "Send a new link" }).click();
   await expect(page.getByRole("heading", { name: /On its way to Nora\..*Erik/ })).toBeVisible();
-  await expect(page.getByText("only-this-once")).toBeVisible();
+  await expect(seen(page, "only-this-once")).toBeVisible();
 });
 
 test("trying again who may open an app asks for the same groups", async ({ page }) => {

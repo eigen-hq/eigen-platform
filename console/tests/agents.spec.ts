@@ -1,9 +1,9 @@
-import { conversation, expect, made, test } from "./helpers";
+import { conversation, expect, made, seen, test } from "./helpers";
 
 test("a task that is stopped says who stopped it and offers no second stop", async ({ page }) => {
   await page.goto("/agents/ask-m3-disk-p9wn");
   await page.getByRole("button", { name: "Stop", exact: true }).click();
-  await expect(page.getByText(/Stopped by (you|Anna Weber|anna)/).first()).toBeVisible();
+  await expect(seen(page, /Stopped by (you|Anna Weber|anna)/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0);
 });
 
@@ -43,7 +43,7 @@ test("access given in a conversation keeps what was set since, and never opens a
   await expect(back).toBeVisible();
   app.groups = ["finance"];
   await back.click();
-  await expect(page.getByText(/^Finance is the only group/)).toBeVisible();
+  await expect(seen(page, /^Finance is the only group/)).toBeVisible();
   expect(sent).toEqual(["engineering", "sales", "finance"]);
 });
 
