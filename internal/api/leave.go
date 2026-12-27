@@ -412,7 +412,11 @@ func (s *Server) handOverMail(ctx context.Context, u keycloak.User, l *keycloak.
 			return "", mailboxError(err)
 		}
 		if !slices.ContainsFunc(boxes, func(m stalwart.Mailbox) bool { return m.Name == u.Username }) {
-			return "they had no mailbox to hand over", nil
+			if m, err := s.sharedUnnoted(ctx, mb, u.Username); err != nil {
+				return "", err
+			} else if m == nil {
+				return "they had no mailbox to hand over", nil
+			}
 		}
 	}
 	to, err := s.mailReader(ctx, mb, users, u.Username, l.Reader)

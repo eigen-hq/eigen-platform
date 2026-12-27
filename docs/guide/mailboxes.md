@@ -41,7 +41,7 @@ An app of the cell with a mail app inside, such as an office suite, can open eac
 
 A shared mailbox is an address such as `contact@{{domain}}` that several people read and answer. Each signs in as themselves, in their own mail app and in the cell's apps: nobody shares a password, and taking one person away leaves the others as they are.
 
-1. Under **Shared mailboxes**, press **New ›** (or **Make one**), type the address, such as `contact`, and what people call it, such as `Contact`, and press **Make it**. If an account such as `contact` already has a mailbox, open that mailbox under **Mailboxes** instead and press **Share it**, then **Turn it into a shared mailbox**, then **Turn it into a shared mailbox**: every folder and mail stays, mail keeps arriving, and the mail passwords of that mailbox end.
+1. Under **Shared mailboxes**, press **New ›** (or **Make one**), type the address, such as `contact`, and what people call it, such as `Contact`, and press **Make it**. If an account such as `contact` already has a mailbox, open that mailbox under **Mailboxes** instead and press **Share it**, then **Turn it into a shared mailbox**, then **Turn it into a shared mailbox**: every folder and mail stays, mail keeps arriving at all its addresses, and the mail passwords of that mailbox end. A large mailbox takes a while; the person keeps using it until its address changes hands.
 2. Under **Who reads it**, pick a person and press **Add**. Tick **Answers too** if they answer as the shared address. Only people with a mailbox of their own here can be added.
 3. The switch beside a person lets them answer as the shared address, or only read. **Take away** ends a person's access at once.
 
@@ -97,6 +97,7 @@ Warning: removing a mailbox deletes every mail in it for good, and mail to it bo
 - A person cannot get a mailbox: their username is reserved for the mail server, or not a plain address (Details).
 - A shared mailbox does not show in a mail app: the person has no mailbox here or is locked, and their row under **Who reads it** says so; or the mail app lists only the folders it subscribed to: subscribe to the shared ones in its account settings.
 - Mail as the shared address is refused with "Only the people allowed to send as": the switch beside the person under **Who reads it** is off. A person who sends as another person's address is refused too.
+- A mailbox "did not become a shared one": it works as before and no mail is lost. Press **Turn it into a shared mailbox** again; what is copied already is not copied twice. When it "is not shared in full yet", wait a few minutes: the platform finishes it by itself.
 - **New ›** fails with "belongs to": a person has that username. Turn their mailbox into the shared one instead, or pick another address.
 
 ## Details

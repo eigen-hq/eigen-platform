@@ -23,6 +23,9 @@ type Mailbox struct {
 	Created     time.Time  `json:"created"`
 	Used        int64      `json:"used"`
 	Passwords   []Password `json:"passwords"`
+	// Sharing: it is on its way to a shared mailbox (ShareMailbox), whose
+	// address no longer leads here. Its last mail is not over there yet.
+	Sharing bool `json:"-"`
 }
 
 // Password is an app password a mail client logs in with. Its secret is
@@ -53,6 +56,9 @@ type account struct {
 		Description string    `json:"description"`
 		Created     time.Time `json:"createdAt"`
 	} `json:"credentials"`
+	// aside: ShareMailbox took its addresses away (setAside); the fields
+	// say what it had before.
+	aside bool
 }
 
 type alias struct {
@@ -62,7 +68,7 @@ type alias struct {
 }
 
 func (a account) mailbox() Mailbox {
-	m := Mailbox{Name: a.Name, Address: a.Address, Description: a.Description, Created: a.Created, Used: a.Used, Passwords: []Password{}}
+	m := Mailbox{Name: a.Name, Address: a.Address, Description: a.Description, Created: a.Created, Used: a.Used, Passwords: []Password{}, Sharing: a.aside}
 	for _, c := range a.Credentials {
 		if c.Type == "AppPassword" {
 			m.Passwords = append(m.Passwords, Password{ID: c.ID, Description: c.Description, Created: c.Created})
@@ -87,6 +93,13 @@ func (c *Client) accounts(ctx context.Context) ([]account, error) {
 	for _, a := range all {
 		if a.Type == "User" && a.DomainID == domain && !a.isApp() {
 			out = append(out, a)
+		}
+	}
+	for i, a := range out {
+		// One another account took the name of meanwhile keeps the name it
+		// has now: whoever removes that one must not hit this one's mail.
+		if b := a.before(); b.aside && !slices.ContainsFunc(out, func(o account) bool { return o.Name == b.Name }) {
+			out[i] = b
 		}
 	}
 	return out, nil
@@ -135,8 +148,8 @@ func (c *Client) Create(ctx context.Context, name, description string) (Mailbox,
 	if domain == "" {
 		return Mailbox{}, ErrNotReady
 	}
-	if strings.HasPrefix(description, appMarker) || strings.HasPrefix(description, assistantMarker) {
-		return Mailbox{}, fmt.Errorf("a person's name may not start with %q: it marks an app's mail account", appMarker)
+	if strings.HasPrefix(description, appMarker) || strings.HasPrefix(description, assistantMarker) || strings.HasPrefix(description, sharingMarker) {
+		return Mailbox{}, fmt.Errorf("a person's name may not start with %q: it marks a mail account of the cell's own", description[:strings.Index(description, ":")+1])
 	}
 	id, err := c.create(ctx, "Account", map[string]any{"@type": "User", "name": name, "domainId": domain, "description": description})
 	if err != nil {
@@ -188,13 +201,27 @@ func (c *Client) AddAliases(ctx context.Context, name string, aliases []string) 
 	return err
 }
 
-// Remove deletes the mailbox and the mail in it.
+// Remove deletes the mailbox and the mail in it, also what was copied of it
+// for a shared one that never came to be. One whose address the shared
+// mailbox has already is ErrSharing: ShareMailbox removes it once all its mail
+// is over there.
 func (c *Client) Remove(ctx context.Context, name string) error {
 	a, err := c.account(ctx, name)
 	if err != nil {
 		return err
 	}
-	_, err = c.set(ctx, "Account", map[string]any{"destroy": []string{a.ID}})
+	g, err := c.sharingGroup(ctx, name)
+	if err != nil {
+		return err
+	}
+	if a.aside && g != nil && g.Name == name {
+		return fmt.Errorf("%w: it goes once it is", ErrSharing)
+	}
+	ids := []string{a.ID}
+	if g != nil && g.Name != name {
+		ids = append(ids, g.ID)
+	}
+	_, err = c.set(ctx, "Account", map[string]any{"destroy": ids})
 	return err
 }
 

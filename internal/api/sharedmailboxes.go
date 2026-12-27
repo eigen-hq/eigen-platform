@@ -404,18 +404,24 @@ func (s *Server) shareMailbox(w http.ResponseWriter, r *http.Request, _ *Caller)
 	return nil
 }
 
-// share is shareMailbox under lockMail, for the call and for a leave on
-// its date (E-627).
+// share is shareMailbox under lockMail, for the call, for a leave on its
+// date (E-627) and to finish one that broke off (finishShares).
 func (s *Server) share(ctx context.Context, mb Mailboxes, name, description string) error {
 	boxes, err := mb.List(ctx)
 	if err != nil {
 		return mailboxError(err)
 	}
-	i := slices.IndexFunc(boxes, func(m stalwart.Mailbox) bool { return m.Name == name })
-	if i < 0 {
+	was := ""
+	if i := slices.IndexFunc(boxes, func(m stalwart.Mailbox) bool { return m.Name == name }); i >= 0 {
+		was = boxes[i].Description
+	} else if m, err := s.sharedUnnoted(ctx, mb, name); err != nil {
+		return err
+	} else if m != nil {
+		was = m.Description
+	} else {
 		return errorf(http.StatusNotFound, "%s has no mailbox here | It was removed, or never made. | An admin makes one under Mail (getMail)", name)
 	}
-	description = cmp.Or(strings.TrimSpace(description), boxes[i].Description, name)
+	description = cmp.Or(strings.TrimSpace(description), was, name)
 	if len(description) > 100 {
 		return errorf(http.StatusBadRequest, "This is too long | 100 characters are the most. | Say it shorter.")
 	}
@@ -424,11 +430,21 @@ func (s *Server) share(ctx context.Context, mb Mailboxes, name, description stri
 	if err := s.noteRemoved(ctx, name); err != nil {
 		return err
 	}
-	if _, err := mb.ShareMailbox(ctx, name, description); err != nil {
-		return upstream(http.StatusBadGateway, mailboxError(err), "The mailbox of %s did not become a shared one", name)
+	if _, err := mb.ShareMailbox(ctx, name, description); errors.Is(err, stalwart.ErrSharing) {
+		return halfShared(name, err)
+	} else if err != nil {
+		e := upstream(http.StatusBadGateway, mailboxError(err), "The mailbox of %s did not become a shared one", name)
+		e.Detail = "It works as before, and no mail is lost. What is copied already counts for the next try."
+		return e
 	}
-	if err := s.writeShared(ctx, name, map[string]string{}); err != nil {
+	records, err := s.sharedRecords(ctx)
+	if err != nil {
 		return err
+	}
+	if _, ok := records[name]; !ok {
+		if err := s.writeShared(ctx, name, map[string]string{}); err != nil {
+			return err
+		}
 	}
 	if err := s.patchConfig(ctx, cell.MailboxOwners, map[string]any{name: nil}); err != nil {
 		s.log().Error("record of a mailbox that became shared", "name", name, "error", err)
@@ -440,6 +456,75 @@ func (s *Server) share(ctx context.Context, mb Mailboxes, name, description stri
 	}
 	s.syncMailboxes(ctx)
 	return nil
+}
+
+// sharedUnnoted is the shared mailbox name if it has no record yet, nil
+// otherwise: an API that ended between the two left it (E-1483).
+func (s *Server) sharedUnnoted(ctx context.Context, mb Mailboxes, name string) (*stalwart.Shared, error) {
+	records, err := s.sharedRecords(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if _, ok := records[name]; ok {
+		return nil, nil
+	}
+	all, err := mb.ListShared(ctx)
+	if err != nil {
+		return nil, mailboxError(err)
+	}
+	if i := slices.IndexFunc(all, func(m stalwart.Shared) bool { return m.Name == name }); i >= 0 {
+		return &all[i], nil
+	}
+	return nil, nil
+}
+
+// halfShared says that the mailbox of name is on its way to a shared one: err
+// is ErrSharing.
+func halfShared(name string, err error) *Error {
+	return &Error{Status: http.StatusBadGateway, Code: "mailbox-half-shared", Msg: fmt.Sprintf("The mailbox of %s is not shared in full yet", name),
+		Detail: "Its address has moved, and the last of its mail still has to follow. No mail is lost.",
+		Next:   []Step{{Text: "The platform brings it over by itself within minutes. Look at the shared mailboxes then.", Operation: "listMailboxes"}}, Raw: err.Error()}
+}
+
+// finishShares finishes the mailboxes whose address moved to a shared one
+// before all their mail did: the mail server or the API went away meanwhile,
+// and nobody has to ask again (E-1483).
+func (s *Server) finishShares(ctx context.Context) error {
+	if s.Mailboxes == nil {
+		return nil
+	}
+	if o, err := s.ownMail(ctx); err != nil || o == nil || o.asleep > 0 {
+		return err
+	}
+	halfway := func() (names []string, err error) {
+		boxes, err := s.Mailboxes.List(ctx)
+		for _, m := range boxes {
+			if m.Sharing {
+				names = append(names, m.Name)
+			}
+		}
+		return names, err
+	}
+	if names, err := halfway(); err != nil || len(names) == 0 {
+		return err
+	}
+	unlock, err := s.lock(ctx, lockMail)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	// Again under the lock: a call may have been at it.
+	names, err := halfway()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+	var errs []error
+	for _, name := range names {
+		errs = append(errs, s.share(ctx, s.Mailboxes, name, ""))
+	}
+	return errors.Join(errs...)
 }
 
 func (s *Server) removeSharedMailbox(w http.ResponseWriter, r *http.Request, _ *Caller) error {

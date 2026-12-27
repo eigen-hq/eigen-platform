@@ -796,7 +796,8 @@ func TestLiveShared(t *testing.T) {
 		t.Errorf("bob lost the shared mailbox:\n%s", got)
 	}
 
-	// A person's mailbox becomes a shared one, with its mail.
+	// A person's mailbox becomes a shared one, with its mail and all its
+	// addresses.
 	if _, err := c.Create(ctx, "dora", "Dora"); err != nil && !errors.Is(err, ErrExists) {
 		t.Fatal(err)
 	}
@@ -811,6 +812,9 @@ func TestLiveShared(t *testing.T) {
 	if err := c.Import(ctx, dora, sub, Message{Received: time.Now(), Keywords: []string{"$seen"}}, []byte("From: x@example.org\r\nTo: dora@corp.test\r\nSubject: order "+run+"\r\n\r\nbody\r\n")); err != nil {
 		t.Fatal(err)
 	}
+	if err := c.AddAliases(ctx, "dora", []string{"orders"}); err != nil {
+		t.Fatal(err)
+	}
 	shared, err := c.ShareMailbox(ctx, "dora", "Orders")
 	if err != nil || shared.Address != "dora@corp.test" || shared.Description != "Orders" {
 		t.Fatalf("shared %+v %v", shared, err)
@@ -818,11 +822,14 @@ func TestLiveShared(t *testing.T) {
 	if boxes, _ := c.List(ctx); slices.ContainsFunc(boxes, func(m Mailbox) bool { return strings.HasPrefix(m.Name, "dora") }) {
 		t.Errorf("the person's mailbox stays: %+v", boxes)
 	}
-	g, err := c.groupID(ctx, "dora")
-	if err != nil {
-		t.Fatal(err)
+	g, err := c.sharingGroup(ctx, "dora")
+	if err != nil || g == nil {
+		t.Fatal(g, err)
 	}
-	folders, err := c.Folders(ctx, g)
+	if len(g.Aliases) != 1 || g.Aliases["0"].Name != "orders" {
+		t.Errorf("its other addresses after the move: %+v", g.Aliases)
+	}
+	folders, err := c.Folders(ctx, g.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

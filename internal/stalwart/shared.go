@@ -60,6 +60,8 @@ func (c *Client) groups(ctx context.Context) (domain string, groups, readers []a
 	for _, a := range all {
 		switch {
 		case a.DomainID != domain:
+		case a.Type == "Group" && strings.HasPrefix(a.Description, sharingMarker):
+			// Not one yet (ShareMailbox).
 		case a.Type == "Group":
 			groups = append(groups, a)
 		case a.Type == "User" && !a.isAssistant():
@@ -150,7 +152,15 @@ func (c *Client) RemoveShared(ctx context.Context, name string) error {
 			}
 		}
 	}
-	if _, err := c.set(ctx, "Account", map[string]any{"destroy": []string{g.ID}}); err != nil {
+	ids := []string{g.ID}
+	// The person's mailbox it was made of, if it is not gone yet: its mail
+	// would come back as a mailbox of theirs.
+	for _, p := range readers {
+		if b := p.before(); b.aside && b.Name == name {
+			ids = append(ids, p.ID)
+		}
+	}
+	if _, err := c.set(ctx, "Account", map[string]any{"destroy": ids}); err != nil {
 		return err
 	}
 	return c.applyShared(ctx)
@@ -173,75 +183,209 @@ func (c *Client) setMembers(ctx context.Context, p account, ids map[string]bool)
 	return nil
 }
 
-// ShareMailbox turns the person's mailbox name into a shared mailbox of
-// the same address, with all its folders and mail; description names it.
-// The person's own mailbox and its mail passwords go. Mail that arrives
-// meanwhile lands in the shared mailbox.
+// ErrSharing: the address leads to the shared mailbox, but not all mail of
+// the person's mailbox is there yet. All of it is kept, and ShareMailbox
+// goes on with it.
+var ErrSharing = errors.New("the mailbox is shared, but not all its mail is over yet")
+
+const (
+	// sharingMarker starts the description of both accounts a mailbox on
+	// its way to a shared one has: the group while it has no address yet, and
+	// the person's once it lost its addresses. What they are called follows.
+	sharingMarker = "cell-sharing:"
+	// The names they have for that time.
+	sharingSuffix = ".sharing"
+	asideSuffix   = ".moving"
+)
+
+// before is the account as it was before setAside took its addresses.
+func (a account) before() account {
+	description, ok := strings.CutPrefix(a.Description, sharingMarker)
+	if !ok || a.Type != "User" {
+		return a
+	}
+	name := strings.TrimSuffix(a.Name, asideSuffix)
+	a.Address = name + strings.TrimPrefix(a.Address, a.Name)
+	a.Name, a.Description, a.aside = name, description, true
+	a.Aliases = maps.Clone(a.Aliases)
+	for k, x := range a.Aliases {
+		x.Name = strings.TrimSuffix(x.Name, asideSuffix)
+		a.Aliases[k] = x
+	}
+	return a
+}
+
+// setAside takes all addresses away from the account, in one change, and
+// keeps in it what they were. Its mail stays.
+func (c *Client) setAside(ctx context.Context, a account) error {
+	as := map[string]alias{}
+	for k, x := range a.Aliases {
+		x.Name += asideSuffix
+		as[k] = x
+	}
+	return c.rename(ctx, a.ID, a.Name+asideSuffix, sharingMarker+a.Description, as)
+}
+
+// rename gives an account its name, description and aliases in one change:
+// mail goes either to all of them or to none.
+func (c *Client) rename(ctx context.Context, id, name, description string, aliases map[string]alias) error {
+	change := map[string]any{"name": name, "description": description}
+	if description == "" {
+		change["description"] = nil // it takes no empty one
+	}
+	if len(aliases) > 0 {
+		change["aliases"] = aliases
+	}
+	_, err := c.set(ctx, "Account", map[string]any{"update": map[string]any{id: change}})
+	return err
+}
+
+// sharingGroup is the group the mailbox name becomes: the shared mailbox if
+// it has the address already, else the one mail is copied to before; nil
+// without one.
+func (c *Client) sharingGroup(ctx context.Context, name string) (*account, error) {
+	domain, err := c.domainID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var all []account
+	if err := c.list(ctx, "Account", nil, &all); err != nil {
+		return nil, err
+	}
+	for _, n := range []string{name, name + sharingSuffix} {
+		if i := slices.IndexFunc(all, func(a account) bool {
+			return a.Type == "Group" && a.DomainID == domain && a.Name == n && (n == name || strings.HasPrefix(a.Description, sharingMarker))
+		}); i >= 0 {
+			return &all[i], nil
+		}
+	}
+	return nil, nil
+}
+
+// ShareMailbox turns the person's mailbox name into a shared mailbox with
+// the same addresses and all its folders and mail; description names it. The
+// person's own mailbox and its mail passwords go.
+//
+// The mail is copied first, to a group nothing is delivered to, while the
+// mailbox stays in use (E-1483). Only then the addresses change hands, what
+// arrived meanwhile follows, and the person's mailbox goes last. So an error
+// before leaves the mailbox as it was; one after is ErrSharing. Either way,
+// also when this process ends, the next call goes on where this one stopped.
 func (c *Client) ShareMailbox(ctx context.Context, name, description string) (Shared, error) {
 	a, err := c.account(ctx, name)
+	if errors.Is(err, ErrNotFound) {
+		return c.sharedNamed(ctx, name) // all done but the answer
+	}
 	if err != nil {
 		return Shared{}, err
 	}
-	// The address moves to the new mailbox; the old one keeps the mail
-	// under a name nobody can take: a dot ends no address (RFC 5322).
-	away := name + ".moving"
-	if _, err := c.set(ctx, "Account", map[string]any{"update": map[string]any{a.ID: map[string]any{"name": away}}}); err != nil {
-		return Shared{}, fmt.Errorf("making room for the shared mailbox: %w", err)
+	g, err := c.sharingGroup(ctx, name)
+	if err != nil {
+		return Shared{}, err
 	}
-	back := func(cause error) error {
+	if g == nil {
+		g = &account{Name: name + sharingSuffix, Description: sharingMarker + description}
+		if g.ID, err = c.create(ctx, "Account", map[string]any{"@type": "Group", "name": g.Name, "domainId": a.DomainID, "description": g.Description}); err != nil {
+			return Shared{}, err
+		}
+	}
+	if a.aside && g.Name != name {
+		// The last try ended between the two changes; it knew what to call it.
+		description = strings.TrimPrefix(g.Description, sharingMarker)
+	}
+	back := func() error {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cancel()
-		if err := c.RemoveShared(ctx, name); err != nil && !errors.Is(err, ErrNotFound) {
-			return fmt.Errorf("%w; the mail stays in the person's mailbox, renamed to %s: %v", cause, away, err)
+		return c.rename(ctx, a.ID, a.Name, a.Description, a.Aliases)
+	}
+	if !a.aside {
+		if _, err := c.copyMail(ctx, a.ID, g.ID); err != nil {
+			return Shared{}, err
 		}
-		if _, err := c.set(ctx, "Account", map[string]any{"update": map[string]any{a.ID: map[string]any{"name": name}}}); err != nil {
-			return fmt.Errorf("%w; the mail stays in the person's mailbox, renamed to %s: %v", cause, away, err)
+		// As it is now: it may have got another address meanwhile.
+		if a, err = c.account(ctx, name); err != nil {
+			return Shared{}, err
 		}
-		return cause
+		if err := c.setAside(ctx, a); err != nil {
+			_ = back() // it may have been done all the same
+			return Shared{}, fmt.Errorf("taking the address from the person's mailbox: %w", err)
+		}
 	}
-	s, err := c.CreateShared(ctx, name, description)
-	if err != nil {
-		return Shared{}, back(err)
+	if g.Name != name {
+		if err := c.rename(ctx, g.ID, name, description, a.Aliases); err != nil {
+			err = fmt.Errorf("giving the shared mailbox the address: %w", err)
+			if berr := back(); berr != nil {
+				return Shared{}, fmt.Errorf("%w: %w; the person's mailbox did not get it back: %w", ErrSharing, err, berr)
+			}
+			return Shared{}, err
+		}
 	}
-	g, err := c.groupID(ctx, name)
-	if err != nil {
-		return Shared{}, back(err)
-	}
-	folders, err := c.Folders(ctx, a.ID)
-	if err != nil {
-		return Shared{}, back(err)
-	}
-	for _, f := range folders {
-		to, err := c.EnsureFolder(ctx, g, f.Path, f.Role)
+	// Nothing more arrives in the person's mailbox, but a delivery may have
+	// been under way: it goes once a look finds nothing new.
+	for looks := 1; ; looks++ {
+		n, err := c.copyMail(ctx, a.ID, g.ID)
+		if err == nil && n > 0 && looks == 10 {
+			err = errors.New("mail keeps coming into the person's mailbox")
+		}
 		if err != nil {
-			return Shared{}, back(err)
+			return Shared{}, fmt.Errorf("%w: %w", ErrSharing, err)
 		}
-		if err := c.EachMessage(ctx, a.ID, f.ID, func(m Message, raw []byte) error { return c.Import(ctx, g, to, m, raw) }); err != nil {
-			return Shared{}, back(fmt.Errorf("copying %s: %w", f.Path, err))
+		if n == 0 {
+			break
 		}
 	}
 	if _, err := c.set(ctx, "Account", map[string]any{"destroy": []string{a.ID}}); err != nil {
-		return Shared{}, fmt.Errorf("the shared mailbox holds all mail, but the person's mailbox stays as %s: %w", away, err)
+		return Shared{}, fmt.Errorf("%w: removing the person's mailbox: %w", ErrSharing, err)
 	}
-	return c.sharedNamedOr(ctx, name, s)
+	// The address is refused as a sender to everyone until fromScript knows
+	// it; the platform's next pass applies it if this fails.
+	if err := c.applyShared(ctx); err != nil && c.Log != nil {
+		c.Log.Error("who sends as a mailbox that became shared", "name", name, "error", err)
+	}
+	return c.sharedNamed(ctx, name)
 }
 
-func (c *Client) sharedNamedOr(ctx context.Context, name string, s Shared) (Shared, error) {
-	if got, err := c.sharedNamed(ctx, name); err == nil {
-		return got, nil
-	}
-	return s, nil
-}
-
-func (c *Client) groupID(ctx context.Context, name string) (string, error) {
-	_, groups, _, err := c.groups(ctx)
+// copyMail copies what the account to lacks of the mail of from, folder by
+// folder, and says how many messages those were. What is there is told by
+// MessageKey and not read again.
+func (c *Client) copyMail(ctx context.Context, from, to string) (int, error) {
+	download, _, err := c.blobPaths(ctx)
 	if err != nil {
-		return "", err
+		return 0, err
 	}
-	if i := slices.IndexFunc(groups, func(g account) bool { return g.Name == name }); i >= 0 {
-		return groups[i].ID, nil
+	folders, err := c.Folders(ctx, from)
+	if err != nil {
+		return 0, err
 	}
-	return "", ErrNotFound
+	n := 0
+	// By the folder it goes to: two may end in the same one.
+	have := map[string]map[MessageKey]int{}
+	for _, f := range folders {
+		id, err := c.EnsureFolder(ctx, to, f.Path, f.Role)
+		if err != nil {
+			return n, err
+		}
+		if have[id] == nil {
+			if have[id], err = c.Held(ctx, to, id); err != nil {
+				return n, err
+			}
+		}
+		if err := c.eachStored(ctx, from, f.ID, func(e stored) error {
+			if k := (MessageKey{Received: e.Received.Unix(), Size: e.Size}); have[id][k] > 0 {
+				have[id][k]--
+				return nil
+			}
+			raw, err := c.blob(ctx, download, from, e.BlobID)
+			if err != nil {
+				return err
+			}
+			n++
+			return c.Import(ctx, to, id, e.message(), raw)
+		}); err != nil {
+			return n, fmt.Errorf("copying %s: %w", f.Path, err)
+		}
+	}
+	return n, nil
 }
 
 // SetShared makes access, by shared mailbox name, who reads and sends as
