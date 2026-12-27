@@ -301,7 +301,7 @@ func (s *Server) inTask(r *http.Request, c *Caller) (context.Context, error) {
 // its people live.
 func (s *Server) headTask(ctx context.Context, w http.ResponseWriter) {
 	w.Header().Set(StepHeader, strconv.Itoa(taskOf(ctx).Step))
-	if loc, err := cell.Zone(ctx, s.Kube); err == nil {
+	if loc, err := s.zone(ctx); err == nil {
 		w.Header().Set(ZoneHeader, loc.String())
 	}
 }
@@ -1144,7 +1144,7 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 			person.Assistant = &claimAssistant{App: a.Name, Name: titleOf(a)}
 		}
 	}
-	loc, err := cell.Zone(r.Context(), s.Kube)
+	loc, err := s.zone(r.Context())
 	if err != nil {
 		return err
 	}
@@ -1552,7 +1552,7 @@ func (s *Server) checkAnswer(ctx context.Context, t *cellv1.Task, a *cellv1.Task
 	if err != nil {
 		return err
 	}
-	loc, err := cell.Zone(ctx, s.Kube)
+	loc, err := s.zone(ctx)
 	if err != nil {
 		return err
 	}

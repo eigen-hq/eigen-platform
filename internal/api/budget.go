@@ -342,7 +342,7 @@ func modeOf(account string) string {
 
 // spent is what the cell's AI spent of b this month.
 func (s *Server) spent(ctx context.Context, b Budget) (Spent, error) {
-	loc, err := cell.Zone(ctx, s.Kube)
+	loc, err := s.zone(ctx)
 	if err != nil {
 		return Spent{}, err
 	}

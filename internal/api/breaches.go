@@ -728,7 +728,7 @@ func (s *Server) createBreachRegister(w http.ResponseWriter, r *http.Request, _ 
 }
 
 func (s *Server) breachPage(w http.ResponseWriter, r *http.Request, name string, page func(d *personData, lang string) personPage) error {
-	zone, err := cell.Zone(r.Context(), s.Kube)
+	zone, err := s.zone(r.Context())
 	if err != nil {
 		return err
 	}

@@ -273,7 +273,7 @@ func (s *Server) gatherPerson(ctx context.Context, c *Caller, u *keycloak.User) 
 	g, gctx := errgroup.WithContext(ctx)
 	read := func(f func() error) { g.Go(func() error { return broken(f()) }) }
 	read(func() (err error) { d.Company, err = cell.ReadCompany(gctx, s.Kube); return err })
-	read(func() (err error) { d.zone, err = cell.Zone(gctx, s.Kube); return err })
+	read(func() (err error) { d.zone, err = s.zone(gctx); return err })
 	read(func() (err error) { titles, d.apps, err = s.personApps(gctx, u); return err })
 	read(func() (err error) { signIns, err = s.Identity.SignInsOf(gctx, u.UID); return err })
 	read(func() error { return s.personSignsIn(gctx, u, &d.Account) })

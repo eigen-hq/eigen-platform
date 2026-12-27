@@ -15,7 +15,6 @@ import (
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
-	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // What waits for a person inside their apps (E-1131, E-1210): each app names
@@ -143,7 +142,7 @@ func (s *Server) waitsInApps(ctx context.Context, p whom, only string) ([]inboxI
 	if len(list.Items) == 0 {
 		return []inboxItem{}, []quietApp{}, nil
 	}
-	loc, err := cell.Zone(ctx, s.Kube)
+	loc, err := s.zone(ctx)
 	if err != nil {
 		return nil, nil, err
 	}

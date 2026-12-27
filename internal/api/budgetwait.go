@@ -75,7 +75,7 @@ func (s *Server) othersMay(ctx context.Context, a *cellv1.Agent, t *cellv1.Task,
 
 // nextMonth is when the next month starts where the company is (E-426).
 func (s *Server) nextMonth(ctx context.Context) (time.Time, error) {
-	loc, err := cell.Zone(ctx, s.Kube)
+	loc, err := s.zone(ctx)
 	if err != nil {
 		return time.Time{}, err
 	}

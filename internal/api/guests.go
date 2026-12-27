@@ -175,7 +175,7 @@ func (s *Server) letInWords(ctx context.Context, u keycloak.User) (apps, until s
 		}
 	}
 	if u.Leave != nil {
-		zone, err := cell.Zone(ctx, s.Kube)
+		zone, err := s.zone(ctx)
 		if err != nil {
 			return "", "", err
 		}

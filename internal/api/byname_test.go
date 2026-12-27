@@ -92,6 +92,7 @@ func TestAsSaid(t *testing.T) {
 	if err := h.kube.Create(context.Background(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Updates}, Data: map[string]string{"timeZone": "Europe/Berlin"}}); err != nil {
 		t.Fatal(err)
 	}
+	h.server.zoned.Store(nil) // set beside the API, which reads it once a minute
 	if got, err := said(admin, "listActions", planOperation{Query: strs{"since": "2026-12-24", "until": "2026-12-24", "before": "12"}}); err != nil ||
 		!strings.Contains(got, `"since":"2026-12-23T23:00:00Z","until":"2026-12-24T22:59:59Z"`) {
 		t.Errorf("a day in Berlin: %s %v", got, err)

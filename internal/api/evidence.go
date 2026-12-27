@@ -314,7 +314,7 @@ func (s *Server) gatherEvidence(ctx context.Context, since, until time.Time, ski
 	g.Go(func() error { return cluster(s.Kube.List(gctx, &backups)) })
 	g.Go(func() error { return cluster(s.Kube.List(gctx, &nodes)) })
 	g.Go(func() (err error) { company, err = cell.ReadCompany(gctx, s.Kube); return cluster(err) })
-	g.Go(func() (err error) { zone, err = cell.Zone(gctx, s.Kube); return cluster(err) })
+	g.Go(func() (err error) { zone, err = s.zone(gctx); return cluster(err) })
 	g.Go(func() (err error) { pendings, err = s.pendingUpdates(gctx, e.GeneratedAt, ""); return cluster(err) })
 	g.Go(func() (err error) { users, err = s.Identity.ListUsers(gctx); return identity(err) })
 	g.Go(func() (err error) { factors, err = s.Identity.SecondFactors(gctx); return identity(err) })

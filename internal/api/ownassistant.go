@@ -155,7 +155,7 @@ func cutAssistant(account string) (string, bool) {
 
 // monthStart is local midnight on the 1st, in UTC (E-426), as spent counts.
 func (s *Server) monthStart(ctx context.Context) (time.Time, error) {
-	loc, err := cell.Zone(ctx, s.Kube)
+	loc, err := s.zone(ctx)
 	if err != nil {
 		return time.Time{}, err
 	}
@@ -267,7 +267,7 @@ func (s *Server) myAssistantView(ctx context.Context, username string) (myAssist
 	if err != nil {
 		return myAssistant{}, err
 	}
-	loc, err := cell.Zone(ctx, s.Kube)
+	loc, err := s.zone(ctx)
 	if err != nil {
 		return myAssistant{}, err
 	}
@@ -716,7 +716,7 @@ func (s *Server) assistantsOverview(ctx context.Context) (assistantsView, error)
 	if err != nil {
 		return assistantsView{}, err
 	}
-	loc, err := cell.Zone(ctx, s.Kube)
+	loc, err := s.zone(ctx)
 	if err != nil {
 		return assistantsView{}, err
 	}
