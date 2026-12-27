@@ -62,7 +62,7 @@ if has '\.go$|^go\.(mod|sum)$|^(api|catalog|cmd|deploy|docs/guide|internal|test/
     go test -count=1 -run '^TestFormats$' ./deploy ./internal/api
     [ -z "$(git status --porcelain internal/format/shapes)" ] || NOTED=1
   fi
-  if has '^test/e2e/|^go\.(mod|sum)$'; then step go vet e2e; go vet -tags 'e2e dr' ./test/e2e/...; fi
+  if has '^test/e2e/|^go\.(mod|sum)$'; then step go vet e2e; go vet -tags e2e ./test/e2e/...; fi
 fi
 
 # The guide names the console's pages and labels, the API's operations and the cell's agents: a change there

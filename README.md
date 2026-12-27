@@ -25,7 +25,6 @@ make perf        # performance tests: the API and the console on a cell's amount
 make e2e         # end-to-end tests against the local cell, through the API
 make a11y        # accessibility of the console, without a cell (see below)
 make demo        # target demo step by step against the local cell, then try it yourself
-make dr-test     # restore into a freshly built cell (deletes the local cell)
 make vm-test     # acceptance on two fresh Ubuntu VMs (Lima, local), the second joins through the API
 make cell-down   # delete the local cell
 ```

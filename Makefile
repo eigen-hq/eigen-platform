@@ -15,7 +15,7 @@ FLUX := $(BIN)/flux-$(FLUX_VERSION)
 LINT := $(BIN)/golangci-lint-$(GOLANGCI_LINT_VERSION)
 RCLONE := $(BIN)/rclone-$(RCLONE_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-test perf perf-live a11y a11y-signin steady world smoke stories catalog-test detection edge faults release mail-image platform-image catalog-malware evals problems
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices db-test live-test console console-mock console-test perf perf-live a11y a11y-signin steady world smoke stories catalog-test detection edge faults release mail-image platform-image catalog-malware evals problems
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -97,7 +97,7 @@ test: console lint test-go ## Full suite for a finished feature: console check, 
 test-go: $(RCLONE) ## All Go tests, those against a test API server too (5 min with 4 cores)
 	deploy/lib_test.sh
 	go vet ./...
-	go vet -tags 'e2e dr' ./test/e2e/...
+	go vet -tags e2e ./test/e2e/...
 	$(ENVTEST_ASSETS) go test -timeout 20m $$(go list ./... | grep -vE '/internal/(controller|api)$$')
 # These two share one cell per process and mostly wait: split over processes (4 cores: 5 min instead of 14).
 	$(ENVTEST_ASSETS) test/shards.sh ./internal/api 3
@@ -206,12 +206,6 @@ db-test: ## The platform's queries on a real PostgreSQL, and what agents ask an 
 
 live-test: ## The clients of Keycloak, the mail server and the backup gateway against the real ones (Docker, 1 min; RUN=TestLiveShared)
 	test/live.sh $(if $(RUN),-run '$(RUN)')
-
-dr-test: ## Restore an app into a freshly recreated local cell (destroys the cell)
-	go test -tags 'e2e dr' -count=1 -timeout 60m -run TestRestoreIntoFreshCell -v ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status
-
-move-test: ## Move a local cell into a new one from its export (destroys the cell)
-	go test -tags 'e2e dr' -count=1 -timeout 150m -run TestMoveBetweenCells -v ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status
 
 LIMACTL := $(BIN)/lima/bin/limactl
 
