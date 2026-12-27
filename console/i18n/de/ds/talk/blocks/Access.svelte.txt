@@ -37,6 +37,18 @@ ${firstName(u)} is in ${groupName(w.group)} now and opens ${title(a)} from the n
 Taken back: ${firstName(u)} left ${groupName(w.group)} again.
   Zurückgenommen: ${firstName(u)} gehört nicht mehr zu ${groupName(w.group)}.
 
+Everyone may open ${title(a)} by now, so I changed nothing.
+  Inzwischen dürfen alle ${title(a)} öffnen, darum habe ich nichts geändert.
+
+${groupName(group)} is the only group left that opens ${title(a)}
+  Nur noch die Gruppe ${groupName(group)} kann ${title(a)} öffnen
+
+An app without a group is open to everyone, so I left it as it is.
+  Ohne Gruppe wäre die App für alle offen, darum habe ich es so gelassen.
+
+Choose who opens it instead.
+  Wähle aus, wer sie stattdessen öffnen darf.
+
 ${on ? "opened to" : "closed for"} ${groupName(group)}, from an agent's answer in the console
   ${on ? "geöffnet" : "geschlossen"} für ${groupName(group)}, aus der Antwort eines Agenten in der Console
 

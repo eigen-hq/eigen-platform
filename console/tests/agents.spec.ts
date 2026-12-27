@@ -66,3 +66,29 @@ test("a budget set in a conversation keeps the limits set since", async ({ page 
   await page.getByRole("button", { name: "Apply" }).click();
   await expect.poll(() => sent?.apps).toEqual({ nextcloud: 5 });
 });
+
+test("access given in a conversation keeps what was set since, and never opens an app to everyone", async ({ page }) => {
+  const app = { ...made.apps.find((a) => a.name === "bookstack")!, groups: ["engineering"] };
+  let sent: string[] | undefined;
+  await conversation(page, { blocks: [{ id: "finance", component: "Access", subject: "bookstack", group: "finance" }] }, {
+    "GET /v0/apps/bookstack": () => app,
+    "GET /v0/groups": made.groups,
+    "PUT /v0/apps/bookstack/access": ({ groups }: { groups: string[] }) => {
+      app.groups = sent = groups;
+      return { ...made.changes[0]!, phase: "Running", approval: "auto" };
+    },
+  });
+  const give = page.getByRole("button", { name: "Give access" });
+  await expect(give).toBeVisible();
+  app.groups = ["engineering", "sales"];
+  await give.click();
+  await expect.poll(() => sent).toEqual(["engineering", "sales", "finance"]);
+
+  // Meanwhile the others were taken away: an app without a group is open to everyone.
+  const back = page.getByRole("button", { name: "Take back" });
+  await expect(back).toBeVisible();
+  app.groups = ["finance"];
+  await back.click();
+  await expect(page.getByText(/^Finance is the only group/)).toBeVisible();
+  expect(sent).toEqual(["engineering", "sales", "finance"]);
+});
