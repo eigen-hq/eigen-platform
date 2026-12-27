@@ -28,6 +28,9 @@ fail() {
   kc get apps.cell.internal,backups.cell.internal,restores.cell.internal,changerequests.cell.internal -A >&2 || true
   kc -n cell-system logs deploy/keycloak --tail=40 >&2 || true
   kc -n cell-system logs -l cnpg.io/cluster=identity-db --all-containers --tail=40 >&2 || true
+  kc get jobs -A -l cnpg.io/jobRole=major-upgrade -o yaml >&2 || true
+  kc logs -A -l cnpg.io/jobRole=major-upgrade --all-containers --tail=60 --prefix >&2 || true
+  [ -z "${release:-}" ] || on_major 19 >&2 || true
   fail_more >&2 || true
   exit 1
 }
@@ -122,8 +125,39 @@ print(json.dumps({"type": "sftp", "host": sys.argv[1], "port": 8022, "user": "bo
   within 10 "the cell does not reach the storage box" box_taken
 }
 
+# later_release has the installer be a later release's from here on, which has
+# the next major version of PostgreSQL (E-1431): this one with its images
+# exchanged. Once we run 19 ourselves, it is the turn of 20 here.
+release=$root
+later_release() {
+  release=$work/later
+  [ "${POSTGRES_VERSION%%.*}" = 18 ] || fail "later_release leads from PostgreSQL 18 to 19, and this release has $POSTGRES_VERSION"
+  mkdir "$release"
+  tar -C "$root" --exclude=./.git --exclude=./bin --exclude=./console -cf - . | tar -C "$release" -xf -
+  local pg=ghcr.io/cloudnative-pg/postgresql pgvector=ghcr.io/cloudnative-pg/pgvector d=$release/deploy
+  cat >>"$d/images.lock" <<LOCK
+$pg:19.0-minimal-trixie@sha256:fadec19fa20bff42f0bdeeb340b990b1f82fcd15510b8dcc942f9f362a893206
+$pg:19.0-standard-trixie@sha256:3cf030e4f55fe5cc8f1ca8b8cd8ae0de8f6a3e532500a6d6e4c13131e99f559c
+$pgvector:1.0.0-19-trixie@sha256:aec92589c266c6795fedaa2e3b91bdbc6f6027d5bf9f5753c25aa421b9933731
+LOCK
+  sed -i "/name: POSTGRES_BEFORE/{n;s#\"\"#\"$pg:$POSTGRES_VERSION-standard-trixie $pg:$POSTGRES_VERSION-minimal-trixie $pgvector:$PGVECTOR_VERSION\"#}" "$d/base/operator.yaml"
+  sed -i 's/^POSTGRES_VERSION=.*/POSTGRES_VERSION=19.0/; s/^PGVECTOR_VERSION=.*/PGVECTOR_VERSION=1.0.0-19-trixie/' "$d/versions.env"
+  grep -q "BEFORE" "$d/base/operator.yaml" && grep -q "value: \"$pg:$POSTGRES_VERSION-standard" "$d/base/operator.yaml" || fail "the later release does not know the images from before"
+}
+# on_major <major>: the accounts, the platform's records and the app's are all
+# on it, and each has a full copy of its own in the target since.
+on_major() {
+  local c ns name sn
+  for c in cell-system/identity-db cell-system/cell-db app-umami/db; do
+    ns=${c%/*} name=${c#*/}
+    [ "$(kc -n "$ns" exec "$(kc -n "$ns" get cluster "$name" -o jsonpath='{.status.currentPrimary}')" -c postgres -- psql -U postgres -Atc 'show server_version_num' | cut -c1-2)" = "$1" ] || { echo "$c is not on $1"; return 1; }
+    sn=$(kc -n "$ns" get cluster "$name" -o jsonpath='{.spec.plugins[0].parameters.serverName}')
+    [ -n "$(kc -n "$ns" get objectstores.barmancloud.cnpg.io -o jsonpath="{.items[*].status.serverRecoveryWindow.$sn.firstRecoverabilityPoint}")" ] || { echo "$c has no full copy in $sn"; return 1; }
+  done
+}
+
 cell_install() {
-  CELL_DOMAIN=$domain OPERATOR_IMAGE=$image "$root/deploy/install.sh" </dev/null || fail "the cell did not install"
+  CELL_DOMAIN=$domain OPERATOR_IMAGE=$image "$release/deploy/install.sh" </dev/null || fail "the cell did not install"
   authority
 }
 authority() { kc -n cert-manager get secret cell-ca -o jsonpath='{.data.ca\.crt}' | base64 -d >"$work/ca.crt"; }
@@ -147,6 +181,15 @@ app_new() {
   note=$(rand)
   umami exec deploy/umami -c app -- sh -c "echo $note >/app/cell-geo/note.txt" || fail "no file could be written"
   app_sql "create table cell_note as select '$note'::text as note" >/dev/null || fail "nothing could be written to the app's database"
+}
+# backup_now backs the app up and prints the backup's name.
+backup_now() {
+  local batch
+  batch=$(person ask POST /v0/backups '{"apps":["umami"]}') || fail "the backup could not be asked for"
+  batch=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["batch"])' "$batch")
+  noted() { person ask GET "/v0/backups?batch=$batch" | python3 -c 'import json,sys; b=json.load(sys.stdin); sys.exit(not b or any(x["phase"] != "Completed" for x in b))'; }
+  within 15 "the app's backup does not complete" noted
+  person ask GET "/v0/backups?batch=$batch" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["name"])'
 }
 # holds_note: the app has its file and its record.
 holds_note() { [ "$(umami exec deploy/umami -c app -- cat /app/cell-geo/note.txt)" = "$note" ] && [ "$(app_sql 'select note from cell_note')" = "$note" ]; }

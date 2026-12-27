@@ -58,10 +58,7 @@ app_new
 app_key() { umami get secret -o json | python3 -c 'import json,sys; print(sorted((s["metadata"]["name"], s["data"]["password"]) for s in json.load(sys.stdin)["items"] if s["metadata"]["name"].endswith("admin") and "password" in s.get("data", {})))'; }
 key=$(app_key)
 [[ $key == *admin* ]] || fail "the app has no key of its own: $key"
-batch=$(person ask POST /v0/backups '{"apps":["umami"]}') || fail "the backup could not be asked for"
-batch=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["batch"])' "$batch")
-noted() { person ask GET "/v0/backups?batch=$batch" | python3 -c 'import json,sys; b=json.load(sys.stdin); sys.exit(not b or any(x["phase"] != "Completed" for x in b))'; }
-within 15 "the app's backup does not complete" noted
+backup_now >/dev/null
 
 log "they open a copy of the app from that backup"
 umami exec deploy/umami -c app -- sh -c 'echo later >/app/cell-geo/note.txt'
@@ -132,10 +129,13 @@ log "the machine is lost"
 cell-remove --purge --yes || fail "the cell did not go"
 [ ! -e /etc/cell ] && [ ! -e /var/lib/rancher ] && [ ! -e /var/lib/longhorn ] || fail "something of the first cell is still here"
 
+# Over the bucket it is also months later: the release that is installed then
+# has the next major version of the database (E-1431).
+[ "${2:-}" = sftp ] || later_release
 log "a new cell from the emergency sheet alone, its code pasted into the terminal"
 lost=$SECONDS
 unset "${!CELL_@}"
-OPERATOR_IMAGE=$image python3 "$root/test/paste.py" "$work/code" "$root/deploy/install.sh" || fail "the cell did not install from its sheet"
+OPERATOR_IMAGE=$image python3 "$root/test/paste.py" "$work/code" "$release/deploy/install.sh" || fail "the cell did not install from its sheet"
 echo "the cell is back after $(((SECONDS - lost) / 60)) minutes"
 [ ! -e /etc/cell/recovery.env ] || fail "the code is still on the machine"
 authority
@@ -156,6 +156,11 @@ log "the app comes back by itself, with what it held"
 within 30 "the app does not come back by itself" ready
 within 15 "the app came back without its files or its database" holds_note
 [ "$(app_key)" = "$key" ] || fail "the app has other keys than before"
+if [ "${2:-}" != sftp ]; then
+  within 20 "the databases do not get to the next major version" on_major 19
+  holds_note || fail "the app lost its file or its record on the way to the next major version"
+  person sign-in || fail "the person cannot sign in after the accounts moved"
+fi
 echo "everything is back after $(((SECONDS - lost) / 60)) minutes"
 
 log "passed: the accounts came back from $from, what was set from $(settings from), the app with its data"

@@ -109,6 +109,8 @@ func readSettings() (*settings, error) {
 			return nil, fmt.Errorf("%s is not set", name)
 		}
 	}
+	// None while every version a backup may be of is the current one.
+	controller.PostgresBefore = strings.Fields(os.Getenv("POSTGRES_BEFORE"))
 	s.builder = &controller.Builder{BuildKit: os.Getenv("BUILDKIT_IMAGE"), Railpack: os.Getenv("RAILPACK_IMAGE"), Source: os.Getenv("SOURCE_IMAGE"), Scanner: os.Getenv("OSV_SCANNER_IMAGE"),
 		Trivy: os.Getenv("TRIVY_IMAGE"), Registry: &oci.Registry{Password: os.Getenv("REGISTRY_PASSWORD")}}
 	if b := s.builder; b.BuildKit == "" || b.Railpack == "" || b.Source == "" || b.Scanner == "" || b.Trivy == "" || b.Registry.Password == "" {

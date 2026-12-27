@@ -42,11 +42,11 @@ Planned work on machine {planned} is under way.
 Nothing needs a person.
   Niemand muss etwas tun.
 
-// {needs}: An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something the cell began does not end | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | …
+// {needs}: A database stays on its earlier version | An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something the cell began does not end | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | …
 One thing needs a look: {~needs}.
   Eine Sache muss sich jemand ansehen: {needs}.
 
-// {needs2}: An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something the cell began does not end | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | The cell's storage has a problem | …
+// {needs2}: A database stays on its earlier version | An admin gets no mail from the cell | Another server holds the cell's name | Mail from outside waits at its senders | Something the cell began does not end | Something waits for room on a machine | The backup target failed its check | The cell cannot read its measurements | The cell found a problem | The cell has stopped checking itself | The cell is too full | The cell's mail is at risk | …
 {#needs} things need a look, this one first: {~needs2}.
   {needs} Sachen muss sich jemand ansehen, diese zuerst: {needs2}.
 
@@ -56,7 +56,7 @@ app runs
 {#n} apps run
   Die anderen {n} Apps laufen
 
-// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+// {who}: agents | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | names | …
 A part of the platform ({~who})
   Ein Teil der Plattform ({who|agents=Agenten|backups=Backups|cell=die Plattform selbst|dns=DNS|files=Dateien|longhorn=Speicher|machines=Server|mail=Mail|metrics=Messwerte|names=Namensdienst|operator=Operator|storage=Speicher|{who}})
 
@@ -71,6 +71,9 @@ The naming service's addresses have no working backup
 
 Changes in some apps do not reach the backup target
   Änderungen in einigen Apps kommen nicht am Ziel der Backups an
+
+A database stays on its earlier version
+  Eine Datenbank bleibt auf ihrer früheren Version
 
 The naming service does not take the cell's address
   Der Namensdienst übernimmt die Adresse der Plattform nicht
@@ -147,15 +150,15 @@ Machine {rest} has trouble running its apps
 A part of the platform does not run as it should
   Ein Teil der Plattform läuft nicht richtig
 
-// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+// {who}: agents | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | names | …
 {~who} ran out of memory
   {who} hatte zu wenig Arbeitsspeicher
 
-// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+// {who}: agents | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | names | …
 {~who} restarts again and again
   {who} startet immer wieder neu
 
-// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+// {who}: agents | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | names | …
 {~who} is near its memory limit
   {who} stößt beim Arbeitsspeicher fast an die Grenze
 
@@ -165,11 +168,11 @@ The mailboxes or the platform's own data run out of room
 The store for the company's own apps runs out of room
   Der Speicher für die eigenen Apps der Firma ist bald voll
 
-// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+// {who}: agents | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | names | …
 {~who} is running out of room
   {who} hat bald keinen Platz mehr
 
-// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+// {who}: agents | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | names | …
 {~who} was stopped: its machine ran short
   {who} wurde angehalten, weil es auf dem Server eng wurde
 
@@ -203,19 +206,19 @@ The disk of machine {rest} fills up
 The system's disk of machine {rest} fills up
   Die Systemplatte des Servers {rest} wird voll
 
-// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+// {who}: agents | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | names | …
 {~who} has no working backup
   {who} hat kein funktionierendes Backup
 
-// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+// {who}: agents | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | names | …
 {~who}'s backup could not be tried out for weeks
   Das Backup von {who} ließ sich seit Wochen nicht ausprobieren
 
-// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+// {who}: agents | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | names | …
 {~who}'s backup did not come back as a working app
   {who} kam im Probelauf aus dem Backup nicht zum Laufen
 
-// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+// {who}: agents | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | names | …
 {~who} has known vulnerabilities, and an update waits
   {who} hat bekannte Sicherheitslücken, und ein Update wartet
 
@@ -234,7 +237,7 @@ The backup target failed its check
 The room for the apps' files fills up
   Der Platz für die Dateien der Apps wird knapp
 
-// {who}: agents | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | operator | …
+// {who}: agents | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | names | …
 {~who} brings a malicious package
   {who} bringt ein schädliches Paket mit
 
@@ -300,6 +303,9 @@ What the agents work on waits for it, or the next provider answers, if there is 
 
 It wanted more memory than it may use, so a part of it was stopped and started again. People may have been thrown out for a moment.
   Es wurde mehr gebraucht, als erlaubt ist. Deshalb wurde ein Teil angehalten und neu gestartet. Wer gerade damit gearbeitet hat, flog vielleicht kurz raus.
+
+Everything runs as before. The earlier version keeps getting security fixes for years, so there is time.
+  Alles läuft wie bisher. Die frühere Version bekommt noch jahrelang Sicherheitsupdates, es eilt also nicht.
 
 It stops shortly after each start, so people may not be able to use it.
   Jeder Start bricht nach kurzer Zeit wieder ab. Vielleicht kann deshalb gerade niemand damit arbeiten.

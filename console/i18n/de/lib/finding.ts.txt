@@ -61,6 +61,9 @@ The list of known holes is out of date
 The assistant that looks after the cell stays away
   Der Assistent, der hier nach dem Rechten sieht, bleibt weg
 
+A database stays on its earlier version
+  Eine Datenbank bleibt auf ihrer früheren Version
+
 The naming service does not take the cell's address
   Der Namensdienst übernimmt die Adresse der Plattform nicht
 

@@ -27,6 +27,7 @@ const names: Record<string, string> = {
   "malware-signatures": "The malware scanner's signatures are out of date",
   "vuln-db": "The list of known holes is out of date",
   duty: "The assistant that looks after the cell stays away",
+  "database-version": "A database stays on its earlier version",
   "names-address": "The naming service does not take the cell's address",
   "names/held": "Another server holds the cell's name",
   "platform-update": "The platform cannot update itself",

@@ -218,16 +218,23 @@ retry() {
 # target holds one, which takes a few minutes. A standby on another machine
 # may still be on its way: one instance serving is enough. It serves from this
 # release's image: until the operator gets to it, an update's is the one from
-# before, and would say nothing about the new one (E-1220).
+# before, and would say nothing about the new one (E-1220). One of an earlier
+# major version runs on that first and then moves (E-1431); one that the
+# operator holds back from this image serves as it is.
 database_serves() {
   local why image
   image=$(kubectl -n cell-system get deployment cell-operator -o 'jsonpath={.spec.template.spec.containers[0].env[?(@.name=="PLATFORM_POSTGRES_IMAGE")].value}')
   one_serves() {
     kubectl -n cell-system get pods -l "cnpg.io/cluster=$1,cnpg.io/podRole=instance" \
       -o 'jsonpath={range .items[*]}{.spec.containers[?(@.name=="postgres")].image} {.status.containerStatuses[?(@.name=="postgres")].ready}{"\n"}{end}' |
-      grep -xF "$image true" >/dev/null
+      grep -xF "$image true" >/dev/null || one_held "$1"
   }
-  ! RETRY_ATTEMPTS=228 retry one_serves "$1" || return 0
+  one_held() {
+    kubectl -n cell-system get cluster "$1" -o 'jsonpath={.metadata.annotations.cell\.internal/version-held}{"\n"}' | grep -F "$image " >/dev/null &&
+      kubectl -n cell-system get pods -l "cnpg.io/cluster=$1,cnpg.io/podRole=instance" \
+        -o 'jsonpath={range .items[*]}{.status.containerStatuses[?(@.name=="postgres")].ready}{"\n"}{end}' | grep -x true >/dev/null
+  }
+  ! RETRY_ATTEMPTS=348 retry one_serves "$1" || return 0
   why=$(operator_error "$1: ")
   die "$2 did not start: ${why:-see kubectl -n cell-system get cluster $1}"
 }

@@ -573,6 +573,8 @@ served() { # <its instances, each with its image and whether it is ready>
     kubectl() {
       case "$*" in
         *PLATFORM_POSTGRES_IMAGE*) printf %s new ;;
+        *version-held*) printf '%s\n' "${HELD:-}" ;;
+        *"cnpg.io/cluster=identity-db,"*range*{.status*) [[ $* == *containers* ]] && printf "$ready" || printf "$ready" | cut -d' ' -f2 ;;
         *"cnpg.io/cluster=identity-db,"*) printf "$ready" ;;
         *logs*) printf '%s\n' '{"level":"error","error":"cell-db: x\nidentity-db: the database waits for the backup target"}' '{"level":"error","error":"the mail server is away"}' ;;
       esac
@@ -584,6 +586,7 @@ served() { # <its instances, each with its image and whether it is ready>
 }
 check "database_serves goes on with one instance" "0" "$(served 'new true\nnew false\n' >/dev/null && echo 0 || echo "$?")"
 check "but not with one of the release before, nor one that starts" "1 1" "$(served 'old true\n' >/dev/null && echo 0 || echo "$?") $(served 'new false\n' >/dev/null && echo 0 || echo "$?")"
+check "one held back from this image serves as it is, not one held back from another" "0 1 1" "$(for h in "new 2027 failed|old true" "older 2027 failed|old true" "new 2027 failed|old false"; do HELD=${h%|*} served "${h#*|}\n" >/dev/null && echo 0 || echo "$?"; done | xargs)"
 check "database_serves says why the operator holds it off" "1" "$(served "" | grep -c 'the database of the sign-in did not start: cell-db: x; identity-db: the database waits for the backup target')"
 out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 <none> 1 1 1 1\n' wait_ready x ns 0 cell-api 2>&1) && rc=0 || rc=$?
 check "wait_ready names no pod it does not wait for" "1:0" "$rc:$(grep -c 'keycloak-1' <<<"$out")"

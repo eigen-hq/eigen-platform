@@ -785,6 +785,11 @@ func recoveryDatabase(app *cellv1.App, from cellv1.DatabaseBackup, archive, rest
 	u := database(app, archive)
 	u.SetAnnotations(map[string]string{restoreAnnotation: restoreUID})
 	spec := u.Object["spec"].(map[string]any)
+	// Only the version that wrote it reads it; ensureDatabase moves it on
+	// (E-1431).
+	if image, err := imageForArchive(PostgresImage, from.ServerName); err == nil && image != "" {
+		spec["imageName"] = image
+	}
 	target := map[string]any{"backupID": from.BackupID, "targetImmediate": true}
 	if at != nil {
 		target = map[string]any{"backupID": from.BackupID, "targetTime": at.UTC().Format(time.RFC3339)}

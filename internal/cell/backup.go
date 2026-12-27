@@ -482,6 +482,34 @@ func ArchiveHoldsBase(store *unstructured.Unstructured, archive string) bool {
 // volume full (E-1050).
 const ArchivePaused = "cell.internal/archive-paused"
 
+// VersionMoving, an annotation of a database's Cluster, is since when it moves
+// to a new major version of PostgreSQL (RFC 3339), and VersionHeld why it
+// stays on its own instead: the image it was to get, when that was decided and
+// one of the reasons below (E-1431). deploy/lib.sh reads it too.
+const (
+	VersionMoving = "cell.internal/version-moving"
+	VersionHeld   = "cell.internal/version-held"
+
+	HeldFailed  = "failed"  // the move did not work, its files are as before
+	HeldArchive = "archive" // the backup target does not take its changes now
+	HeldNewer   = "newer"   // it is ahead of the cell's release
+)
+
+// HoldVersion is the value of VersionHeld.
+func HoldVersion(image string, at time.Time, why string) string {
+	return image + " " + at.UTC().Format(time.RFC3339) + " " + why
+}
+
+// HeldVersion reads VersionHeld, all empty without it.
+func HeldVersion(cluster *unstructured.Unstructured) (image string, at time.Time, why string) {
+	f := strings.Fields(cluster.GetAnnotations()[VersionHeld])
+	if len(f) != 3 {
+		return "", time.Time{}, ""
+	}
+	at, _ = time.Parse(time.RFC3339, f[1])
+	return f[0], at, f[2]
+}
+
 // StalledAfter is how long a database's changes may not reach the backup
 // target before that counts: a target that restarts, or a network that
 // drops, is back within it.

@@ -109,6 +109,7 @@ var areas = []area{
 	{"the room of the apps and the mailboxes", []string{"volume"}},
 	{"certificates", []string{"cert", "certificates", "cell-cert", "login-cert", "tls-issuer"}},
 	{"mail and the warning channels", []string{"mail", "admin-mail", "mail-server", "channel"}},
+	{"the versions of the databases", []string{"database-version"}},
 	{"addresses", []string{"dns-records", "names-address", "names"}},
 	{"malware and known vulnerabilities", []string{"malware", "malware-index", "malware-scanner", "malware-signatures", "vulns", "vuln-db"}},
 }
@@ -211,6 +212,8 @@ func Headline(r Result) string {
 		return "The naming service's addresses have no working backup"
 	case "backup/log":
 		return "Changes in some apps do not reach the backup target"
+	case "database-version":
+		return "A database stays on its earlier version"
 	case "names-address":
 		return "The naming service does not take the cell's address"
 	case "names/held":
@@ -380,6 +383,8 @@ func Matters(id string) string {
 		return "What the agents work on waits for it, or the next provider answers, if there is one. Nothing is lost."
 	case "oom":
 		return "It wanted more memory than it may use, so a part of it was stopped and started again. People may have been thrown out for a moment."
+	case "database-version":
+		return "Everything runs as before. The earlier version keeps getting security fixes for years, so there is time."
 	case "restarts":
 		return "It stops shortly after each start, so people may not be able to use it."
 	case "memory":
