@@ -103,6 +103,31 @@ func TestMoveOutPlan(t *testing.T) {
 	}
 }
 
+// Only what the newest export lacks is missing from it: not what the one
+// before lacked, and nothing when it failed at something other than an app.
+func TestMoveOutNewestExport(t *testing.T) {
+	export := func(name string, day int, failed string) *cellv1.Export {
+		at := metav1.NewTime(time.Date(2026, 12, day, 12, 0, 0, 0, time.UTC))
+		x := &cellv1.Export{ObjectMeta: metav1.ObjectMeta{Name: name, CreationTimestamp: at}, Status: cellv1.ExportStatus{Phase: cellv1.RunFailed, CompletedAt: &at}}
+		for _, a := range []string{"Files", "Wiki"} {
+			p := cellv1.RunCompleted
+			if a == failed {
+				p = cellv1.RunFailed
+			}
+			x.Status.Apps = append(x.Status.Apps, cellv1.ExportedApp{Name: strings.ToLower(a), Title: a, Phase: p})
+		}
+		return x
+	}
+	for failed, want := range map[string][]string{"Files": {"Files"}, "": nil} {
+		h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.org"}},
+			export("before", 20, "Wiki"), export("newest", 21, failed))
+		f, err := h.server.outFacts(t.Context(), "move")
+		if err != nil || !slices.Equal(f.failed, want) {
+			t.Errorf("the newest export lacks %q: said %q, %v", failed, f.failed, err)
+		}
+	}
+}
+
 // An admin takes the cell's name along as the file the installer reads; no
 // one else gets it, and a domain of the company's own has none (E-651).
 func TestMoveOutName(t *testing.T) {
