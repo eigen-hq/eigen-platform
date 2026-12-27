@@ -45,6 +45,7 @@ func showApp(t *testing.T, app string) {
 		{"", []string{"get", "apps.cell.internal", app, "-o", "jsonpath={.status}"}},
 		{"", []string{"-n", ns, "get", "deployments,pods,jobs", "-o", "wide"}},
 		{"", []string{"-n", ns, "get", "databaseroles.postgresql.cnpg.io", "-o", `jsonpath={range .items[*]}{.metadata.name}{" "}{.status}{"\n"}{end}`}},
+		{`"level":"error"`, []string{"-n", ns, "logs", "-l", "cnpg.io/cluster", "-c", "postgres", "--since=15m", "--tail=-1"}},
 		{"", []string{"-n", ns, "get", "events", "--sort-by=.metadata.creationTimestamp", "-o", "custom-columns=:.metadata.creationTimestamp,:.involvedObject.name,:.reason,:.message"}},
 		{app, []string{"-n", "cell-system", "logs", "deploy/cell-operator", "--since=15m"}},
 	} {

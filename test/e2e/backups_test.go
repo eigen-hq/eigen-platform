@@ -56,18 +56,21 @@ spec:
 func TestBackupBatchAndHooks(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
-	const app = "t-s5-hooks"
+	const app, dataless = "t-s5-hooks", "t-s5-dataless"
 	admin.testApp(t, app, hooksApp, 10*time.Minute)
+	admin.removed(t, dataless)
+	t.Cleanup(func() { admin.removed(t, dataless) })
+	admin.installedAs(t, dataless, refApp(t, "whoami", map[string]any{"name": dataless, "subdomain": dataless}), 10*time.Minute)
 	inApp := func(script string) string {
 		t.Helper()
 		return kubectl(t, "-n", "app-"+app, "exec", "deploy/"+app, "-c", "app", "--", "sh", "-c", script)
 	}
 	marked := func() string { return inApp("cat /data/maintenance 2>/dev/null || echo none") }
 
-	started := admin.do(t, http.MethodPost, "/v0/backups", map[string]any{"apps": []string{app, "whoami"}}, http.StatusCreated)
+	started := admin.do(t, http.MethodPost, "/v0/backups", map[string]any{"apps": []string{app, dataless}}, http.StatusCreated)
 	batch := field(started, "batch").(string)
 	backups, skipped := field(started, "backups").([]any), field(started, "skipped").([]any)
-	if len(backups) != 1 || field(backups[0], "app") != app || len(skipped) != 1 || field(skipped[0], "app") != "whoami" {
+	if len(backups) != 1 || field(backups[0], "app") != app || len(skipped) != 1 || field(skipped[0], "app") != dataless {
 		t.Fatalf("batch: %v", started)
 	}
 	name := field(backups[0], "name").(string)

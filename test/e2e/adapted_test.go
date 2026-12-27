@@ -154,9 +154,11 @@ func TestAdaptedApp(t *testing.T) {
 
 	// Private: refused until the cell is let in, then it knows the project.
 	at := "/v0/git-access?url=" + url.QueryEscape(changed)
-	if got := r.admin.do(t, http.MethodGet, at, nil, http.StatusOK); field(got, "read") != "private" {
-		t.Fatalf("a private copy reads %v", got)
-	}
+	// A cell whose names no public DNS knows takes up to a minute and a half to know a new app's (E-1125).
+	waitFor(t, 3*time.Minute, func() error {
+		got := r.admin.do(t, http.MethodGet, at, nil, http.StatusOK)
+		return check(field(got, "read") == "private", "a private copy reads %v", got)
+	})
 	for _, u := range []string{project, changed} {
 		got := r.admin.do(t, http.MethodPut, "/v0/git-access", map[string]any{"url": u, "token": f.token}, http.StatusOK)
 		if field(got, "read") != "yes" {

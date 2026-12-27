@@ -201,8 +201,10 @@ func TestOwnAppAttack(t *testing.T) {
 			kubectl(t, "-n", "app-"+a, "rollout", "status", "deploy/"+a, "--timeout=5m")
 			kubectl(t, "-n", "app-"+a, "wait", "pod", "-l", "cell.internal/app="+a, "--for=condition=Ready", "--timeout=5m")
 		}
-		if ready := kubectl(t, "get", "nodes", "-o", `jsonpath={range .items[*]}{.status.conditions[?(@.type=="Ready")].status} {.status.conditions[?(@.type=="DiskPressure")].status} {.status.conditions[?(@.type=="PIDPressure")].status}{"\n"}{end}`); strings.Contains(ready, "False ") || strings.Contains(ready, " True") {
-			t.Errorf("after %s the machines are not well: %s", what, ready)
+		for _, m := range strings.Split(kubectl(t, "get", "nodes", "-o", `jsonpath={range .items[*]}{.metadata.name}{" ready "}{.status.conditions[?(@.type=="Ready")].status}{", short of disk "}{.status.conditions[?(@.type=="DiskPressure")].status}{", of processes "}{.status.conditions[?(@.type=="PIDPressure")].status}{"\n"}{end}`), "\n") {
+			if !strings.HasSuffix(m, " ready True, short of disk False, of processes False") {
+				t.Errorf("after %s a machine is not well: %s", what, m)
+			}
 		}
 		if out, ok := inside(t, other, "wget -qO- http://localhost:8080/"); !ok || out != "tool" {
 			t.Errorf("after %s the neighbour does not answer: %.300s", what, out)
@@ -231,7 +233,17 @@ func TestOwnAppAttack(t *testing.T) {
 		inside(t, app, "f() { f | f & }; f; sleep 30")
 		holds(t, "a fork bomb")
 	})
+	// Without a second domain an own app shares the cell's cookies, so only
+	// admins start one, and nobody can change that (E-500).
+	everyone := func(t *testing.T) {
+		t.Helper()
+		if missing := field(r.admin.do(t, http.MethodGet, "/v0/own-apps", nil, http.StatusOK), "policy", "missing"); missing != nil && fmt.Sprint(missing) != "[]" {
+			r.admin.do(t, http.MethodPut, "/v0/own-apps/policy", map[string]any{"who": "everyone"}, http.StatusConflict)
+			t.Skipf("only admins start own apps here: %v", missing)
+		}
+	}
 	t.Run("cookies", func(t *testing.T) {
+		everyone(t)
 		url := fmt.Sprint(field(r.owner.do(t, http.MethodGet, "/v0/apps/"+app, nil, http.StatusOK), "url"))
 		host := strings.TrimSuffix(strings.TrimPrefix(url, "https://"), "/")
 		cell := kubectl(t, "-n", "cell-system", "get", "configmap", "cell-config", "-o", "jsonpath={.data.domain}")
@@ -264,6 +276,7 @@ func TestOwnAppAttack(t *testing.T) {
 	// The people the switch to everyone is for have no role (E-500): one of
 	// them runs an own app, and reaches nobody else's.
 	t.Run("member", func(t *testing.T) {
+		everyone(t)
 		member := person(t, r.admin, "member")
 		before := fmt.Sprint(field(r.admin.do(t, http.MethodGet, "/v0/own-apps", nil, http.StatusOK), "policy", "who"))
 		t.Cleanup(func() {

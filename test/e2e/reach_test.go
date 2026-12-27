@@ -12,7 +12,11 @@ import (
 	"testing"
 	"time"
 
+	"sigs.k8s.io/yaml"
+
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	"github.com/eigen-hq/eigen-platform/catalog"
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 )
 
 // testApp names a test app: E2E_APP_PREFIX keeps parallel runs on one
@@ -129,10 +133,9 @@ func TestReachChecksAndImpact(t *testing.T) {
 	}
 }
 
-// An agent tries a change on a copy of its app first (E-319): the copy's
-// update applies itself, the change for the app waits for a person and
-// shows the try, and its rollback restores the backup taken before it
-// (E-314).
+// An agent tries a change on a copy of its app first (E-319). The platform can
+// undo all of it, so nothing waits for a person (E-690): the copy, the try on
+// it and the change for the app, which shows the try and how it would go back.
 func TestTryOnCopy(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
@@ -151,14 +154,12 @@ func TestTryOnCopy(t *testing.T) {
 
 	agent := tc.agentAccount(t, "e2e-try", cellv1.AgentSpec{Kinds: []string{"diagnose"}, Apps: []string{app},
 		Tools: []string{"copyApp", "updateApp", "getChange"}, Paused: true})
-	// A person's task: the try applies itself only for a task an admin who
-	// is a person opened (E-205), and the test's admin is a machine account.
+	// A person's task: the test's admin is a machine account.
 	agent = agent.working(t, person(t, admin, "try", "cell-admins"), app)
 	cp := agent.do(t, http.MethodPost, "/v0/apps/"+app+"/copy", map[string]any{"reason": "e2e: try first"}, http.StatusAccepted)
-	if field(cp, "app") != copied || field(cp, "approval", "decision") != nil {
+	if field(cp, "app") != copied || field(cp, "approval", "by") != cellv1.PolicyAutonomy {
 		t.Fatalf("copy: %v", cp)
 	}
-	admin.approve(t, field(cp, "name").(string))
 	admin.waitChange(t, field(cp, "name").(string), 20*time.Minute, "Succeeded")
 	admin.installedAs(t, copied, nil, 25*time.Minute)
 
@@ -173,22 +174,25 @@ func TestTryOnCopy(t *testing.T) {
 	admin.waitChange(t, field(try, "name").(string), 15*time.Minute, "Succeeded")
 
 	cr := agent.do(t, http.MethodPatch, "/v0/apps/"+app, update, http.StatusAccepted)
-	name := field(cr, "name").(string)
-	cr = admin.waitChange(t, name, 5*time.Minute, "WaitingForApproval")
+	if field(cr, "approval", "by") != cellv1.PolicyAutonomy {
+		t.Fatalf("a change the platform can undo waits: %v", cr)
+	}
+	cr = admin.waitChange(t, field(cr, "name").(string), 15*time.Minute, "Succeeded")
 	tried := field(cr, "tried")
 	if field(tried, "change") != field(try, "name") || field(tried, "phase") != "Succeeded" || field(tried, "checks").([]any)[0].(map[string]any)["state"] != "Passed" {
 		t.Errorf("tried: %v", tried)
 	}
-	if rb := field(cr, "rollback"); field(rb, "kind") != "restore" || fmt.Sprint(field(rb, "loses")) != "[volume:data]" {
+	// The same build on the same data: only the setting goes back.
+	if rb := field(cr, "rollback"); field(rb, "kind") != "spec" {
 		t.Errorf("rollback: %v", rb)
 	}
-	admin.do(t, http.MethodPost, "/v0/changes/"+name+"/reject", nil, http.StatusOK)
 	agent.do(t, http.MethodPost, "/v0/tasks/"+agent.task+"/finish", map[string]any{"result": "tried on " + copied}, http.StatusOK)
 	t.Logf("tried on the copy: %v; rollback: %v", tried, field(cr, "rollback"))
 }
 
 // An app that asks for it takes the catalog's newer version of its image in
-// the cell's update window, by policy and after a backup (E-380).
+// the cell's update window, by policy and after a backup (E-380). Only what is
+// in the catalog gets one (E-636), so it is an earlier release of an entry.
 func TestNightlyUpdate(t *testing.T) {
 	tc := newTestCell(t)
 	admin := tc.adminAPI(t)
@@ -196,11 +200,25 @@ func TestNightlyUpdate(t *testing.T) {
 	// for each run, or a second run the same night finds none.
 	app := testApp(fmt.Sprintf("nightly-%d", time.Now().Unix()%1e4))
 	t.Cleanup(func() { admin.removed(t, app) })
-	manifest := strings.Replace(string(refManifest(t, "memos")), "\n  version: \"26.11.1\"\n", "\n  version: \"26.11.1\"\n  autoUpdate: true\n", 1)
-	if !strings.Contains(manifest, "autoUpdate") {
-		t.Fatal("the reference manifest of memos moved on from 26.11.1")
+	const before, digest = "0.7.1", "sha256:585b4a6bc90408db7a3bd860a7fba45745f3413d1baf0c861afe3f06f93581ef"
+	raw, err := catalog.FS.ReadFile("crm/manifest.yaml")
+	if err != nil {
+		t.Fatal(err)
 	}
-	install := admin.propose(t, admin, http.MethodPost, "/v0/apps", map[string]any{"name": app, "subdomain": app, "manifestYaml": manifest})
+	var entry map[string]any
+	if err := yaml.Unmarshal(raw, &entry); err != nil {
+		t.Fatal(err)
+	}
+	spec := entry["spec"].(map[string]any)
+	if spec["autoUpdate"] != true || !cell.NewerVersion(fmt.Sprint(spec["version"]), before) {
+		t.Fatalf("the catalog's entry is %v, updates by itself: %v", spec["version"], spec["autoUpdate"])
+	}
+	spec["version"], spec["digests"] = before, map[string]any{before: digest}
+	manifest, err := yaml.Marshal(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	install := admin.propose(t, admin, http.MethodPost, "/v0/apps", map[string]any{"name": app, "subdomain": app, "manifestYaml": string(manifest)})
 	installed, err := time.Parse(time.RFC3339, field(admin.waitChange(t, install, 10*time.Minute, "Succeeded"), "createdAt").(string))
 	if err != nil {
 		t.Fatal(err)
@@ -224,7 +242,7 @@ func TestNightlyUpdate(t *testing.T) {
 		return fmt.Errorf("no update of %s by policy yet", app)
 	})
 	cr := admin.waitChange(t, update, 20*time.Minute, "Succeeded")
-	if v := admin.do(t, http.MethodGet, "/v0/apps/"+app, nil, http.StatusOK); field(v, "version") != "26.11.3" || field(cr, "backup") == nil {
+	if v := admin.do(t, http.MethodGet, "/v0/apps/"+app, nil, http.StatusOK); !cell.NewerVersion(fmt.Sprint(field(v, "version")), before) || field(cr, "backup") == nil {
 		t.Fatalf("after the update: app %v, change %v", field(v, "version"), cr)
 	}
 	t.Logf("%s: %s (%s)", update, field(cr, "message"), field(cr, "reason"))
@@ -397,10 +415,12 @@ func TestCompanyEgress(t *testing.T) {
 		kubectl(t, "-n", "app-"+app, "wait", "pod/"+pod, "--for=jsonpath={.status.phase}=Succeeded", "--timeout=2m")
 		return kubectl(t, "-n", "app-"+app, "logs", pod)
 	}
-	for _, c := range []struct{ host, port, want string }{
-		{"one.one.one.one", "443", "open"}, {"imap.gmail.com", "993", "closed"}, {"smtp.gmail.com", "25", "closed"},
-		{"cell-api.cell-system", "80", "closed"}, {"mail.cell-system", "587", "closed"},
-	} {
+	type try struct{ host, port, want string }
+	tries := []try{{"one.one.one.one", "443", "open"}, {"imap.gmail.com", "993", "closed"}, {"smtp.gmail.com", "25", "closed"}, {"cell-api.cell-system", "80", "closed"}}
+	if kubectl(t, "-n", "cell-system", "get", "service", "mail", "--ignore-not-found", "-o", "name") != "" {
+		tries = append(tries, try{"mail.cell-system", "587", "closed"})
+	}
+	for _, c := range tries {
 		if got := reach(c.host, c.port); got != c.want {
 			t.Errorf("%s:%s: %s, want %s", c.host, c.port, got, c.want)
 		}

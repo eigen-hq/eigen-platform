@@ -24,12 +24,15 @@ log "a backup target beside the cell"
 target_new
 
 log "the cell"
+# People's own apps answer under a domain of their own, so everyone may start one (E-500).
+apps_domain=own.test
+export CELL_APPS_DOMAIN=$apps_domain
 cell_install
 
 # The tests install apps under names of their own. All of the cell's names lead
 # to this machine, for the tests alone: the cell itself keeps its own resolver.
 apt-get install -yq --no-install-recommends dnsmasq-base >/dev/null
-dnsmasq --keep-in-foreground --no-hosts --bind-interfaces --listen-address=127.0.0.2 --resolv-file=/run/systemd/resolve/resolv.conf --address="/$domain/$ip" &
+dnsmasq --keep-in-foreground --no-hosts --bind-interfaces --listen-address=127.0.0.2 --resolv-file=/run/systemd/resolve/resolv.conf --address="/$domain/$apps_domain/$ip" &
 names=$!
 trap 'kill "$names" 2>/dev/null || true; target_down' EXIT
 echo nameserver 127.0.0.2 >"$work/resolv.conf"

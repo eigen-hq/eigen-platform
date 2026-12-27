@@ -84,17 +84,6 @@ func TestPeople(t *testing.T) {
 	// People have no app passwords; scripts get machine accounts.
 	admin.do(t, http.MethodPost, "/v0/users/e2e-person/tokens", nil, http.StatusBadRequest)
 
-	// The reset link is mailed or handed over; handed over, it comes with a
-	// first password to change at the next sign-in.
-	inv := admin.do(t, http.MethodPost, "/v0/users/e2e-person/invite", nil, http.StatusCreated)
-	if link, _ := field(inv, "link").(string); link != "" {
-		if pw, _ := field(inv, "password").(string); pw == "" {
-			t.Errorf("handed over without a first password: %v", inv)
-		}
-	} else if field(inv, "mailed") != true {
-		t.Errorf("the reset link was neither mailed nor handed over: %v", inv)
-	}
-
 	// The login policy round-trips through the identity; a first password
 	// shorter than the rules is refused.
 	was := admin.do(t, http.MethodGet, "/v0/login-policy", nil, http.StatusOK)
@@ -109,6 +98,17 @@ func TestPeople(t *testing.T) {
 	}
 	admin.do(t, http.MethodPost, "/v0/users", map[string]any{"username": "e2e-short", "name": "E2E short", "password": "e2e-Short-pw-1"}, http.StatusBadRequest)
 	admin.do(t, http.MethodPut, "/v0/login-policy", was, http.StatusOK)
+
+	// The reset link is mailed or handed over; handed over, it comes with a
+	// first password to change at the next sign-in, and theirs is no more.
+	inv := admin.do(t, http.MethodPost, "/v0/users/e2e-person/invite", nil, http.StatusCreated)
+	if link, _ := field(inv, "link").(string); link != "" {
+		if pw, _ := field(inv, "password").(string); pw == "" {
+			t.Errorf("handed over without a first password: %v", inv)
+		}
+	} else if field(inv, "mailed") != true {
+		t.Errorf("the reset link was neither mailed nor handed over: %v", inv)
+	}
 
 	// A department with a team; a team under a team and one without a
 	// department are refused.
