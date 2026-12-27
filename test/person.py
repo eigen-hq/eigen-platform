@@ -5,6 +5,9 @@ in a browser, with the password and the code of the authenticator app.
   person.py <domain> <ca> <file> arrive <keycloak> after a move: sets a new password and
                                                    a new second factor, as their invite has them do
   person.py <domain> <ca> <file> sign-in           signs in to the console
+  person.py <domain> <ca> <file> open <address> <text>
+                                                   opens an app through the cell's sign-in: its
+                                                   page shows this text
   person.py <domain> <ca> <file> name              prints their name
   person.py <domain> <ca> <file> ask <method> <path> [json]
                                                    asks the API as them, prints the answer
@@ -95,45 +98,56 @@ class Stay(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, status, msg, headers, url)
 
 
+class Browser:
+    """Keeps cookies and knows where it is; with Stay it answers where a redirect out of the identity leads."""
+
+    def __init__(self, *handlers):
+        self.browser = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()), *handlers)
+        self.browser.addheaders = [("Sec-Fetch-Mode", "navigate")]
+        self.at = ""
+
+    def ask(self, url, data=None):
+        try:
+            with self.browser.open(url, data, timeout=30) as r:
+                self.at = r.url
+                return r.read().decode(), None
+        except urllib.error.HTTPError as e:
+            self.at = e.url
+            if e.code in (302, 303):
+                return "", e.headers["Location"]
+            return e.read().decode(), None
+
+    def post(self, page, **fields):
+        action = re.search(r'<form[^>]*\baction="([^"]+)"', page)
+        if not action:
+            sys.exit("no form on the page: %.300s" % page)
+        return self.ask(html.unescape(action[1]), form(**fields))
+
+
 def attempt(who, otp):
     """One sign-in to the console: the token, and at which step it was refused."""
-    browser = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context), Stay, urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    browser = Browser(Stay)
     verifier = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     back = "https://console." + domain + "/"
     issuer = "https://auth." + domain + "/realms/cell/protocol/openid-connect/"
 
-    def ask(url, data=None):
-        try:
-            with browser.open(url, data, timeout=30) as r:
-                return r.read().decode(), None
-        except urllib.error.HTTPError as e:
-            if e.code in (302, 303):
-                return "", e.headers["Location"]
-            return e.read().decode(), None
-
-    def post(page, **fields):
-        action = re.search(r'<form[^>]*\baction="([^"]+)"', page)
-        if not action:
-            sys.exit("no form on the page: %.300s" % page)
-        return ask(html.unescape(action[1]), form(**fields))
-
-    page, _ = ask(issuer + "auth?" + urllib.parse.urlencode({"client_id": "cell-console", "redirect_uri": back, "response_type": "code",
+    page, _ = browser.ask(issuer + "auth?" + urllib.parse.urlencode({"client_id": "cell-console", "redirect_uri": back, "response_type": "code",
                                                             "scope": "openid profile email", "state": "x", "code_challenge": challenge, "code_challenge_method": "S256"}))
-    page, to = post(page, username=who["name"], password=who["password"], credentialId="")
+    page, to = browser.post(page, username=who["name"], password=who["password"], credentialId="")
     if to:
         sys.exit("the password alone was enough")
     new = re.search(r'<input[^>]*\bname="totpSecret"[^>]*>', page)
     if new and who["secret"] is None:
         # Nobody has a second factor yet: the page shows a secret for the app.
         who["secret"] = html.unescape(re.search(r'\bvalue="([^"]*)"', new[0])[1])
-        page, to = post(page, totp=code(who["secret"], time.time()), totpSecret=who["secret"], userLabel="phone")
+        page, to = browser.post(page, totp=code(who["secret"], time.time()), totpSecret=who["secret"], userLabel="phone")
         if not to:
             return None, "new code: %.300s" % page
     elif 'name="otp"' not in page:
         return None, "password" if 'name="password"' in page else "page: %.300s" % page
     else:
-        page, to = post(page, otp=otp)
+        page, to = browser.post(page, otp=otp)
     if not to:
         return None, "code" if 'name="otp"' in page else "page: %.300s" % page
     got = urllib.parse.parse_qs(urllib.parse.urlsplit(to).query)["code"][0]
@@ -160,6 +174,20 @@ def sign_in():
     if me.get("username") != who["name"] or me.get("role") != "admin" or sub != who["id"]:
         sys.exit("signed in as someone else: %s, id %s, was %s" % (me, sub, who["id"]))
     print("ok: %s signed in with password and second factor, as an admin, under the same id" % who["name"])
+
+
+def open_app(address, shows):
+    with open(file) as f:
+        who = json.load(f)
+    # Keycloak takes each code once: the next one starts within 30 seconds.
+    time.sleep(31 - time.time() % 30)
+    browser = Browser()
+    page, _ = browser.ask("https://" + address)
+    page, _ = browser.post(page, username=who["name"], password=who["password"], credentialId="")
+    page, _ = browser.post(page, otp=code(who["secret"], time.time()))
+    if urllib.parse.urlsplit(browser.at).hostname != address.split("/")[0] or shows not in page:
+        sys.exit("%s did not open: at %s: %.600s" % (address, browser.at.split("?")[0], page))
+    print("ok: %s opens %s" % (who["name"], address))
 
 
 def ask(method, path, body=None):
@@ -189,6 +217,8 @@ elif do == "arrive":
     arrive(sys.argv[5])
 elif do == "sign-in":
     sign_in()
+elif do == "open":
+    open_app(*sys.argv[5:])
 elif do == "ask":
     ask(*sys.argv[5:])
 else:

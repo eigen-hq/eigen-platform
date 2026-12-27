@@ -61,7 +61,10 @@ for p in json.load(sys.stdin)["items"]:
 within() {
   local end=$((SECONDS + $1 * 60)) what=$2
   shift 2
-  until "$@" >/dev/null 2>&1; do [ "$SECONDS" -lt "$end" ] || fail "$what"; sleep 5; done
+  until "$@" >"$work/try.log" 2>&1; do
+    [ "$SECONDS" -lt "$end" ] || fail "$what. The last try said: $(tail -c 1500 "$work/try.log")"
+    sleep 5
+  done
 }
 rand() { openssl rand -hex 16; }
 # field <a.b> prints one field of the JSON it reads, nothing when it is not there.
@@ -71,7 +74,7 @@ for k in sys.argv[1].split("."): v = (v or {}).get(k)
 print("" if v is None else v)' "$1"; }
 
 ip=$(ip -4 route get 192.0.2.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
-echo "$ip auth.$domain api.$domain console.$domain" >>/etc/hosts
+echo "$ip auth.$domain api.$domain console.$domain insights.$domain sealed.$domain" >>/etc/hosts
 
 # target_new makes the backup target beside the cell, which outlives it, as a
 # bucket at a provider does; target_up and target_down start and stop it.
@@ -239,6 +242,9 @@ sealed_new() {
 }
 # holds_sealed: the second app has all of it, in the bucket its data knows.
 holds_sealed() { [ "$(keeps sealed)" = "$sealed" ] && [ "$(bucket sealed bucket)" = "$sealed_bucket" ]; }
+# opens: the person gets into both apps with their account of the cell. The
+# first signs people in itself, before the second stands the cell's sign-in.
+opens() { person open "insights.$domain/login" umami.auth && person open "sealed.$domain/" open; }
 
 # A power cut is every program of the cell killed at once and its mounts gone:
 # a machine that went off for real would take the test along.

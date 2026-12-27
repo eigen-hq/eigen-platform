@@ -60,6 +60,7 @@ app_key() { umami get secret -o json | python3 -c 'import json,sys; print(sorted
 key=$(app_key)
 [[ $key == *admin* ]] || fail "the app has no key of its own: $key"
 sealed_new
+opens || fail "the person does not get into the apps of the first cell"
 backup_now umami sealed >/dev/null
 
 log "they open a copy of each app from that backup"
@@ -194,6 +195,7 @@ within 15 "the app came back without its files or its database" holds_note
 [ "$(app_key)" = "$key" ] || fail "the app has other keys than before"
 within 30 "the second app does not come back by itself" sealed_up
 within 15 "the second app came back without its note, its key or its bucket" holds_sealed
+within 10 "the person does not get into the apps that came back" opens
 [ "$(apps)" = "$apps" ] || fail "other apps than before are here: $(apps)"
 if [ "${2:-}" != sftp ]; then
   within 20 "the databases do not get to the next major version" on_major 19

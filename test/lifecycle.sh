@@ -144,6 +144,7 @@ within 30 "the app does not come along" ready
 within 15 "the app came without its file or its record" holds_note
 within 30 "the second app does not come along" sealed_up
 within 15 "the second app came without its note, its key or its bucket" holds_sealed
+within 10 "the person does not get into the apps that came along" opens
 moved() { [ "$(person ask GET /v0/move-in | field run.phase)" = Completed ]; }
 within 10 "the move does not end" moved
 
