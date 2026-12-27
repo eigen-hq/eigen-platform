@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strconv"
 	"time"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -236,6 +237,15 @@ func (s *Server) callWithin(ctx context.Context, p *planOperation) (time.Duratio
 		var parent string
 		_ = json.Unmarshal(p.Body["parent"], &parent)
 		return underWithin(parent), nil
+	case "removeApp":
+		// With its data, which somebody's own app always takes along (E-189).
+		app, err := s.appNow(ctx, p.Path["name"])
+		if err != nil {
+			return 0, err
+		}
+		if all, _ := strconv.ParseBool(p.Query["deleteData"]); all || app != nil && app.Spec.Owner != "" {
+			return lately, nil
+		}
 	case "approveProposal":
 		return today, nil // somebody else's plan, which nobody reads here
 	}
