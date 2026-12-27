@@ -36,6 +36,9 @@ func TestWhyPerson(t *testing.T) {
 	chosen := image.DeepCopy()
 	chosen.Annotations = map[string]string{AnnotationChosen: `["autoUpdate","source.image.env.LOG","source.image.resources.limits.memory","title"]`}
 
+	limited := image.DeepCopy()
+	limited.Spec.Access.Limits = []RouteLimit{{Path: "/api", PerMinute: 10}}
+
 	const alone, asked, yes = "alone", "asked", "yes"
 	for name, c := range map[string]struct {
 		app    *App
@@ -75,6 +78,10 @@ func TestWhyPerson(t *testing.T) {
 		"a check's command":      {app: image, patch: `{"source":{"image":{"probes":{"live":{"command":["sh"]}}}}}`, want: asked},
 		"its name":               {app: image, patch: `{"title":"Books"}`, want: asked},
 		"what it is for":         {app: image, patch: `{"usedFor":"bookkeeping"}`, want: asked},
+		"a tighter path":         {app: limited, patch: `{"access":{"limits":[{"path":"/api","perMinute":10},{"path":"/api/x","perMinute":5}]}}`, want: alone},
+		"a looser path":          {app: limited, patch: `{"access":{"limits":[{"path":"/api","perMinute":10},{"path":"/api/x","perMinute":100000}]}}`, want: asked},
+		"a path without it":      {app: limited, patch: `{"access":{"limits":[{"path":"/api","perMinute":10},{"path":"/api/x","perDay":5}]}}`, want: asked},
+		"a wider limit":          {app: limited, patch: `{"access":{"limits":[{"path":"/","perMinute":10}]}}`, want: alone},
 		"backups":                {app: image, patch: `{"backup":{"schedule":"weekly"}}`, want: yes},
 		"safe list":              {app: image, patch: `{"safeConfig":{"env":["ADMIN"]}}`, want: yes},
 		"owner":                  {app: image, patch: `{"owner":"bob"}`, want: yes},

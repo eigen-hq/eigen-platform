@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 )
 
 // ProtectionConfig is the ConfigMap in SystemNamespace with how the cell
@@ -243,12 +245,5 @@ func UnderAttackOf(data map[string]string, app string, now time.Time) (UnderAtta
 
 // Checks says whether path is behind u's check.
 func (u UnderAttack) Checks(path string) bool {
-	return len(u.Paths) == 0 || slices.ContainsFunc(u.Paths, func(p string) bool { return Below(path, p) })
-}
-
-// Below says whether path is p or under it: /api/x is below /api, /apix
-// is not.
-func Below(path, p string) bool {
-	p = strings.TrimSuffix(p, "/")
-	return p == "" || path == p || strings.HasPrefix(path, p+"/")
+	return len(u.Paths) == 0 || slices.ContainsFunc(u.Paths, func(p string) bool { return cellv1.Below(path, p) })
 }

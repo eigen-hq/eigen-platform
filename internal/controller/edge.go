@@ -101,6 +101,10 @@ func edge(app *cellv1.App, ing *networkingv1.Ingress, svc string, chain []string
 		for _, p := range attack.Paths {
 			if _, ok := paths[p]; !ok {
 				paths[p] = nil
+				// Its route is the longest there, so the limit above it comes along.
+				if l, ok := cellv1.LimitAt(app.Spec.Access.Limits, p); ok {
+					paths[p] = &l
+				}
 			}
 		}
 	}
