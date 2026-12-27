@@ -522,7 +522,8 @@ type DeployStatus struct {
 	// +optional
 	NeedsMemory int64 `json:"needsMemory,omitempty"`
 	// CutOff is how often a step of it was stopped from outside, for room or
-	// by a power cut, and began anew (E-1245).
+	// by a power cut (E-1245), or got no answer from the part that builds
+	// (E-1450), and began anew.
 	// +optional
 	CutOff int32 `json:"cutOff,omitempty"`
 	// Malware is what the check of its packages found (E-463).

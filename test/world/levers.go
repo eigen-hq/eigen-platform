@@ -29,6 +29,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/controller"
+	"github.com/eigen-hq/eigen-platform/internal/passon"
 )
 
 // Break lets a workload of a namespace fall over, and keeps it down until it
@@ -277,8 +278,9 @@ func (w *World) serve(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	through := httputil.NewSingleHostReverseProxy(inside)
 	for _, path := range []string{"/mails", "/model", "/model/", "/microsoft", "/keep", "/registries"} {
-		mux.Handle(path, httputil.NewSingleHostReverseProxy(inside))
+		mux.HandleFunc(path, func(rw http.ResponseWriter, r *http.Request) { passon.Whole(through, rw, r) })
 	}
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = srv.Serve(ln) }()

@@ -59,8 +59,15 @@ type appWaits struct {
 	done  chan struct{}
 	items []inboxItem
 	err   error
-	// last is its answer before, while this is none.
-	last *appWaits
+	// last is what it said before, for as long as this is no answer. Never
+	// changed: whoever stopped waiting reads it while the app still answers.
+	last *saidWaits
+}
+
+// saidWaits is an answer an app gave.
+type saidWaits struct {
+	at    time.Time
+	items []inboxItem
 }
 
 func (w *appWaits) ended() bool {
@@ -90,7 +97,7 @@ func (c *waitsCache) of(k waitsKey, now time.Time, ask func() ([]inboxItem, erro
 		case !was.ended(), was.err == nil && now.Sub(was.at) < waitsKept, was.err != nil && now.Sub(was.at) < offersRest:
 			return was
 		case was.err == nil:
-			next.last = was
+			next.last = &saidWaits{was.at, was.items}
 		default:
 			next.last = was.last
 		}
@@ -106,9 +113,7 @@ func (c *waitsCache) of(k waitsKey, now time.Time, ask func() ([]inboxItem, erro
 	c.m[k] = next
 	go func() {
 		defer close(next.done)
-		if next.items, next.err = ask(); next.err == nil {
-			next.last = nil
-		}
+		next.items, next.err = ask()
 	}()
 	return next
 }

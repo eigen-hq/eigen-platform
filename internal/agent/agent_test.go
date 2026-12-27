@@ -41,6 +41,7 @@ import (
 	platform "github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
+	"github.com/eigen-hq/eigen-platform/internal/passon"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -492,7 +493,7 @@ func TestFailures(t *testing.T) {
 			http.Error(w, "busy", http.StatusServiceUnavailable)
 			return
 		}
-		httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
+		passon.Whole(httputil.NewSingleHostReverseProxy(target), w, r)
 	}))
 	t.Cleanup(proxy.Close)
 	c.agent.API.URL = proxy.URL
@@ -534,7 +535,7 @@ func TestOutage(t *testing.T) {
 			w.Header().Set("Content-Type", "text/event-stream")
 			_, _ = io.WriteString(w, `data: {"choices":[{"delta":{"content":"It is"}}]}`+"\n\n")
 		default:
-			httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
+			passon.Whole(httputil.NewSingleHostReverseProxy(target), w, r)
 		}
 	}))
 	t.Cleanup(gateway.Close)
@@ -547,7 +548,7 @@ func TestOutage(t *testing.T) {
 			http.Error(w, "nothing can be stored", http.StatusTooManyRequests)
 			return
 		}
-		httputil.NewSingleHostReverseProxy(platformAt).ServeHTTP(w, r)
+		passon.Whole(httputil.NewSingleHostReverseProxy(platformAt), w, r)
 	}))
 	t.Cleanup(api.Close)
 	c.agent.API.URL = api.URL
@@ -566,7 +567,7 @@ func TestOutage(t *testing.T) {
 	// 0, 0.5 and 1.5 s after the first refusal; the next would be past 3 s.
 	got, tries := once()
 	if w := got.Status.Waits; got.Status.Phase != cellv1.RunPending || w == nil || w.Reason != cellv1.WaitAway || tries != 3 || got.Status.Result != "" {
-		t.Fatalf("while the provider is away: %+v after %d tries", got.Status, tries)
+		t.Fatalf("while the provider is away: %+v, %+v after %d tries", got.Status, got.Status.Waits, tries)
 	}
 	if _, tries = once(); tries > 0 {
 		t.Errorf("a waiting task was tried %d times before its time", tries)
@@ -627,7 +628,7 @@ func TestProviderRefuses(t *testing.T) {
 			return
 		}
 		w.Header().Set(platform.ProviderHeader, next)
-		httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
+		passon.Whole(httputil.NewSingleHostReverseProxy(target), w, r)
 	}))
 	t.Cleanup(gateway.Close)
 	c.agent.Model.URL, c.agent.Model.Retries = gateway.URL, 2
@@ -848,7 +849,7 @@ func TestLostClaim(t *testing.T) {
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/claim") && claims.Add(1) == 1 {
 			rec := httptest.NewRecorder()
-			httputil.NewSingleHostReverseProxy(target).ServeHTTP(rec, r)
+			passon.Whole(httputil.NewSingleHostReverseProxy(target), rec, r)
 			if rec.Code != http.StatusOK {
 				t.Errorf("claim: %d %s", rec.Code, rec.Body)
 			}
@@ -860,7 +861,7 @@ func TestLostClaim(t *testing.T) {
 			_ = conn.Close()
 			return
 		}
-		httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
+		passon.Whole(httputil.NewSingleHostReverseProxy(target), w, r)
 	}))
 	t.Cleanup(proxy.Close)
 	c.agent.API.URL, c.agent.Poll = proxy.URL, 10*time.Millisecond
@@ -1907,7 +1908,7 @@ func TestResume(t *testing.T) {
 			cancel()
 			return
 		}
-		httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
+		passon.Whole(httputil.NewSingleHostReverseProxy(target), w, r)
 	}))
 	t.Cleanup(proxy.Close)
 	c.agent.API.URL = proxy.URL
@@ -2186,7 +2187,7 @@ func TestResumeAfterBusyClaim(t *testing.T) {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return
 		}
-		httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
+		passon.Whole(httputil.NewSingleHostReverseProxy(target), w, r)
 	}))
 	t.Cleanup(proxy.Close)
 	c.agent.API.URL = proxy.URL
@@ -2236,7 +2237,7 @@ func TestResumeAfterDroppedClaim(t *testing.T) {
 			_ = conn.Close()
 			return
 		}
-		httputil.NewSingleHostReverseProxy(target).ServeHTTP(w, r)
+		passon.Whole(httputil.NewSingleHostReverseProxy(target), w, r)
 	}))
 	t.Cleanup(proxy.Close)
 	c.agent.API.URL = proxy.URL
