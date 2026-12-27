@@ -92,3 +92,13 @@ test("access given in a conversation keeps what was set since, and never opens a
   await expect(page.getByText(/^Finance is the only group/)).toBeVisible();
   expect(sent).toEqual(["engineering", "sales", "finance"]);
 });
+
+test("a tap on a choice leaves what one was writing", async ({ page }) => {
+  let sent: { text: string } | undefined;
+  await conversation(page, { followUps: ["Show me the log"] }, { "POST /v0/tasks/ask-made-up/reply": (b: { text: string }) => ((sent = b), {}) });
+  const box = page.getByRole("textbox", { name: "Message to the agent" }).last();
+  await box.fill("And what about Mira");
+  await page.getByRole("button", { name: "Show me the log" }).click();
+  await expect.poll(() => sent?.text).toBe("Show me the log");
+  await expect(box).toHaveValue("And what about Mira");
+});
