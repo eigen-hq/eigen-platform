@@ -152,7 +152,23 @@ func (f *fakeIdentity) Sessions(_ context.Context, username string) ([]keycloak.
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	_, err := f.fakePerson(username)
-	return []keycloak.Session{{Address: "203.0.113.7", Started: time.Date(2026, 12, 20, 8, 0, 0, 0, time.UTC), LastSeen: time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC), Stays: true, Clients: []string{"broker", keycloak.ConsoleClient, "wiki"}}}, err
+	ss := []keycloak.Session{{ID: "laptop", Address: "203.0.113.7", Started: time.Date(2026, 12, 20, 8, 0, 0, 0, time.UTC), LastSeen: time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC), Stays: true, Clients: []string{"broker", keycloak.ConsoleClient, "wiki"}},
+		{ID: "phone", Address: "198.51.100.7", Started: time.Date(2026, 12, 19, 8, 0, 0, 0, time.UTC), LastSeen: time.Date(2026, 12, 19, 9, 0, 0, 0, time.UTC), Clients: []string{keycloak.StartClient}}}
+	return slices.DeleteFunc(ss, func(s keycloak.Session) bool { return slices.Contains(f.over, s.ID) }), err
+}
+
+func (f *fakeIdentity) EndSession(ctx context.Context, username, id string) error {
+	ss, err := f.Sessions(ctx, username)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(ss, func(s keycloak.Session) bool { return s.ID == id }) {
+		return keycloak.ErrNotFound
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.over = append(f.over, id)
+	return nil
 }
 
 func (f *fakeIdentity) EndStays(_ context.Context, username string, before time.Time) (int, error) {
@@ -410,7 +426,7 @@ func TestListSessions(t *testing.T) {
 		}
 	}
 	code, body := h.do("GET", "/v0/users/alice/sessions", "admin", nil)
-	want := `[map[address:203.0.113.7 apps:[wiki] console:true lastSeen:2026-12-20T09:00:00Z start:false started:2026-12-20T08:00:00Z stays:true]]`
+	want := `[map[address:203.0.113.7 apps:[wiki] console:true lastSeen:2026-12-20T09:00:00Z start:false started:2026-12-20T08:00:00Z stays:true] map[address:198.51.100.7 apps:[] console:false lastSeen:2026-12-19T09:00:00Z start:true started:2026-12-19T08:00:00Z stays:false]]`
 	if code != 200 || fmt.Sprint(body) != want {
 		t.Errorf("sessions: %d %v, want %s", code, body, want)
 	}

@@ -370,6 +370,7 @@ func (s *Server) whoami(w http.ResponseWriter, r *http.Request, c *Caller) error
 		Outside *outsideView `json:"outside,omitempty"`
 	}{Caller: c}
 	s.noteSignIn(r.Context(), c)
+	s.noteDevice(r, c)
 	// Who they are does not wait for what they read.
 	if err := s.learnLanguage(r, c); err != nil {
 		s.log().Warn("the language somebody reads is not kept yet", "error", err)

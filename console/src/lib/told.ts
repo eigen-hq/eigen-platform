@@ -157,6 +157,7 @@ export const TOLD: Record<string, string> = {
 
   // People.
   makeFirstAccount: "make the first account",
+  openInvitation: "open the invitation of {on}",
   createUser: "add {on|an account}",
   removeUser: "remove {on}",
   updateUser: "change the account of {on}",
@@ -168,6 +169,8 @@ export const TOLD: Record<string, string> = {
   lockUser: "lock {on}",
   unlockUser: "unlock {on}",
   endSessions: "sign {on} out everywhere",
+  endMySession: "sign out on one of their devices",
+  endMySessions: "sign out everywhere else",
   resetSecondFactor: "disconnect the lost phone of {on}",
   replacePassword: "make the old password of {on} useless",
   createMailbox: "give {on} a mailbox",

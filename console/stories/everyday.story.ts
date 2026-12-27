@@ -98,7 +98,7 @@ story("B2", async ({ must, as, undo, browser }) => {
     await expect(chart.getByRole("button", { name: /Ben/ })).toHaveCount(0);
     const his = await (await browser.newContext({ locale: "de-DE" })).newPage();
     await his.goto((await linksTo(ben)).at(-1)!);
-    await expect(his.getByLabel("Neues Passwort")).toHaveCount(0);
+    await expect(his.getByRole("heading", { name: "Dieser Link gilt nicht mehr." })).toBeVisible();
   });
   await must("From the audit log it goes back as a whole too, however many steps the agent took.", async () => {
     const again = `Now it is settled: Ben Krause starts in the Office department, ${ben.mail}`, there = "Ben Krause is in Office now.";
@@ -164,8 +164,40 @@ story("B3", async ({ must, as, browser }) => {
       expect(links.length).toBe(had[who.id as "lea" | "jonas"] + 1);
       const page = await elsewhere();
       await page.goto(links.at(-1)!);
-      await expect(page.getByText(/^Dieser Link geht nicht mehr/)).toBeVisible();
+      await expect(page.getByText(/^Dieser Link (geht|gilt) nicht mehr/)).toBeVisible();
     }
+  });
+  const annas = await as(anna);
+  await must("A second invitation ends the first at once.", async () => {
+    const before = (await linksTo(jonas)).length;
+    for (const n of [1, 2]) {
+      expect((await api(annas, "POST", "/v0/users/jonas/invite")).ok()).toBe(true);
+      await expect.poll(async () => (await linksTo(jonas)).length).toBe(before + n);
+    }
+    const [first, second] = (await linksTo(jonas)).slice(-2);
+    const page = await elsewhere();
+    await page.goto(first!);
+    await expect(page.getByRole("heading", { name: "Dieser Link gilt nicht mehr." })).toBeVisible();
+    await page.goto("about:blank");
+    await page.goto(second!);
+    await expect(page.getByRole("heading", { name: "Hallo, Jonas." })).toBeVisible();
+  });
+  await must("Everyone sees where they are signed in, and signs out there.", async () => {
+    const lent = await (await browser.newContext({ locale: "en-US", userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 19_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.1 Mobile/15E148 Safari/604.1" })).newPage();
+    await lent.goto(anna.home);
+    await signIn(lent, anna);
+    await expect(lent.locator("main h1:not([aria-busy=true])").first()).toBeVisible();
+    await annas.goto("/me");
+    const places = annas.locator("section", { has: annas.getByText("Where you are signed in", { exact: true }) }).last();
+    await expect(places.getByText("you are here now")).toBeVisible();
+    const phone = places.getByRole("button", { name: /^Sign out: iPhone/ });
+    await phone.click();
+    await expect(phone).toHaveCount(0);
+    await lent.goto(anna.home);
+    await expect(lent.locator("#username")).toBeVisible();
+    // The one she sits at goes on.
+    await annas.reload();
+    await expect(places.getByText("you are here now")).toBeVisible();
   });
 });
 
@@ -284,6 +316,14 @@ story("B7", async ({ must, as, browser, undo }) => {
   await ends.last().click();
   await sheet.getByRole("button", { name: "Let Carla in" }).click();
 
+  // Opened in Anna's browser by mistake, her link says so instead of changing Anna's account, and works on.
+  await expect.poll(async () => (await linksTo(carla)).length).toBeGreaterThan(0);
+  const wrong = await hers.context().newPage();
+  await wrong.goto((await linksTo(carla)).at(-1)!);
+  await wrong.getByRole("button", { name: "Choose a password" }).click();
+  await expect(wrong.getByRole("heading", { name: "Somebody else is signed in here." })).toBeVisible();
+  await expect(wrong.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await wrong.close();
   const page = await fresh(browser, carla);
   await comeIn(page, carla);
   await must("She sees this app and nothing else.", async () => {

@@ -1,0 +1,8 @@
+You are signed out there already
+  Dort bist du schon abgemeldet
+
+This sign-in is over.
+  Diese Anmeldung ist beendet.
+
+See where you are still signed in.
+  Sieh nach, wo du noch angemeldet bist.

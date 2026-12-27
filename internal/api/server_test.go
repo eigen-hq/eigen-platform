@@ -64,6 +64,11 @@ type fakeIdentity struct {
 	replaced []string // passwords ended by replacePassword
 	// listed and asked count the reads of everyone and of one account.
 	listed, asked int
+	// links are the invites by what their link shows, linkErr why none works (E-1132).
+	links   map[string]keycloak.Invitation
+	linkErr error
+	// over are the sign-ins somebody ended one by one (E-1143).
+	over []string
 	// ended are those whose sessions ended, signedOut whose assistants did.
 	ended, signedOut []string
 	// stays are when each person's sign-ins began that last (E-1141).
@@ -330,6 +335,20 @@ func (f *fakeIdentity) InviteUser(ctx context.Context, username string, valid ti
 		inv.Link = "https://auth.example.test/if/flow/cell-invite/?flow_token=x"
 	}
 	return inv, nil
+}
+
+func (f *fakeIdentity) Invitation(_ context.Context, shown string) (keycloak.Invitation, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if inv, ok := f.links[shown]; ok {
+		return inv, f.linkErr
+	}
+	return keycloak.Invitation{}, keycloak.ErrNoInvite
+}
+
+func (f *fakeIdentity) OpenInvitation(ctx context.Context, shown string) (string, string, error) {
+	inv, err := f.Invitation(ctx, shown)
+	return inv.Username, "ONCE", err
 }
 
 const manifest = `apiVersion: cell.internal/v1alpha1

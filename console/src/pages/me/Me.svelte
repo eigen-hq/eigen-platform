@@ -37,6 +37,7 @@
   import Morning from "./Morning.svelte";
   import MyData from "./MyData.svelte";
   import TellBreach from "../security/TellBreach.svelte";
+  import MySessions from "./MySessions.svelte";
   import MySignIn from "./MySignIn.svelte";
   import { withNote, type Note } from "./notes";
   import Promises from "./Promises.svelte";
@@ -224,6 +225,7 @@
   <div class="dgrid">
     <Companies />
     <MySignIn />
+    <MySessions />
     <Yours {role} />
     <AppKeys wide />
     <Looks />

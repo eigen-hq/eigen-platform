@@ -106,6 +106,8 @@ Lea forgot her password, and Jonas lost his phone.
 - Lea helps herself from the sign-in page.
 - Anna gives Jonas a new start from his sheet.
 - Each gets one link, and it works once.
+- A second invitation ends the first at once.
+- Everyone sees where they are signed in, and signs out there.
 
 ### B4 An app is down
 

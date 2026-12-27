@@ -231,6 +231,33 @@ paths:
         "400": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/invitation:
+    get:
+      operationId: getInvitation
+      security: []
+      description: |
+        Whom the link in an invitation's mail is for (E-1132). The call shows
+        the part of the link after its # as its bearer token. The link works
+        for 7 days, until the person chose a password or a newer invitation
+        took its place; then the answer is 404 with code link-over and says
+        which of it happened. Looking uses nothing up.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The link works., content: {application/json: {schema: {$ref: "#/components/schemas/Invitation"}}}}
+        "404": {$ref: "#/components/responses/Error"}
+    post:
+      operationId: openInvitation
+      security: []
+      description: |
+        Gives the person who holds that link a one-time password, which the
+        sign-in replaces with one of their own. It takes the place of the
+        password they had. Until they chose one it can be called again.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "201": {description: The way in., content: {application/json: {schema: {$ref: "#/components/schemas/InvitationOpened"}}}}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/whoami:
     get:
       operationId: whoami
@@ -3976,8 +4003,7 @@ paths:
         file the cell mails a link valid for 7 days. Otherwise the answer
         holds a one-time password to hand over with the console's address;
         the first sign-in replaces it. Either signs in as that person until
-        it is used or expires; a new invite replaces it and the person's
-        last password. Superusers and machine accounts get none. An invite
+        it is used or expires; a new invite ends every one before (E-1132). Superusers and machine accounts get none. An invite
         is also the reset of someone who lost their password; a locked
         account gets none (409) until it is unlocked. A person whose address
         is on the cell's own mail server gets the one-time password too: a
@@ -4139,7 +4165,7 @@ paths:
         using an account; is anyone still signed in as someone; where am I signed in
       description: |
         A person's open sign-ins with the cell's identity, the one used
-        last first: the address it came from, when it started and was last
+        last first: the device where it is known, the address it came from, when it started and was last
         used, and what it opened (the console, apps by name). An app's
         own session outlives the sign-in it started from, so an app that
         is open in a tab may be missing here.
@@ -7262,6 +7288,59 @@ paths:
         "403": {$ref: "#/components/responses/Error"}
         "404": {$ref: "#/components/responses/Error"}
         "409": {$ref: "#/components/responses/Error"}
+  /v0/me/sessions:
+    get:
+      operationId: listMySessions
+      x-asked: >-
+        where am I signed in; which devices am I signed in on; is someone else using my account; did I sign
+        out on that computer; my open sessions
+      description: |
+        The caller's own open sign-ins (E-1143), the one they sit at first
+        (`here`), then the one used last: on what (`browser`, `system`, once
+        the console or the start page was open there), since when, last used,
+        and what it opened. Their own assistants are not among them
+        (listAssistants).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: The open sign-ins., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/MySession"}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      operationId: endMySessions
+      x-asked: sign me out everywhere; sign me out on all other devices; log me out everywhere else
+      description: |
+        Signs the caller out everywhere but where they sit (E-1143). Asked
+        for through an AI it cannot tell where that is and signs them out
+        there too: say so. An app that is open keeps its own sign-in until
+        that runs out. Assistants stay. Whoever thinks somebody else was in
+        needs a new password as well (getMySignIn).
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: Signed out., content: {application/json: {schema: {$ref: "#/components/schemas/Ended"}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v0/me/sessions/{id}:
+    parameters:
+      - {name: id, in: path, required: true, description: "The sign-in's id, as listMySessions tells it.", schema: {type: string, maxLength: 64}}
+    delete:
+      operationId: endMySession
+      x-asked: sign me out on my old laptop; sign out my phone; I forgot to sign out on another computer
+      description: |
+        Ends one of the caller's own sign-ins (E-1143), such as the one on a
+        computer they forgot to sign out of, and answers with what is left.
+        An app that is open there keeps its own sign-in until that runs out.
+        For a computer that is lost there is loseMyDevice.
+      responses:
+        "429": {$ref: "#/components/responses/TooManyRequests"}
+        default: {$ref: "#/components/responses/Error"}
+        "200": {description: What is still open., content: {application/json: {schema: {type: array, items: {$ref: "#/components/schemas/MySession"}}}}}
+        "401": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
   /v0/me/mail-address:
     get:
       operationId: getMyMailAddress
@@ -12162,6 +12241,24 @@ components:
       properties:
         username: {type: string}
         password: {type: string, description: "Works once: the sign-in asks for one of their own."}
+    Invitation:
+      type: object
+      additionalProperties: false
+      required: [name, username, expires, again]
+      properties:
+        name: {type: string}
+        username: {type: string}
+        by: {type: string, description: "Who invited them; left out where nobody by name did."}
+        company: {type: string}
+        expires: {type: string, format: date-time}
+        again: {type: boolean, description: "They were in before: it only leads to a new password."}
+    InvitationOpened:
+      type: object
+      additionalProperties: false
+      required: [username, password]
+      properties:
+        username: {type: string}
+        password: {type: string, description: "Works once: the sign-in asks for one of their own."}
     Caller:
       type: object
       additionalProperties: false
@@ -16333,6 +16430,24 @@ components:
       additionalProperties: false
       required: [address, started, lastSeen, stays, console, start, apps]
       properties:
+        browser: {type: string, description: "The browser, such as Safari; left out while neither the console nor the start page was open there."}
+        system: {type: string, description: "What it runs on: iPhone, iPad, Android, Windows, Mac, Chromebook or Linux; left out as browser is."}
+        address: {type: string, description: The network address the sign-in came from.}
+        started: {type: string, format: date-time}
+        lastSeen: {type: string, format: date-time}
+        stays: {type: boolean, description: "They ticked to stay signed in on this device: it lasts for 30 days after they last came by, 90 at most, and 7 for who has a role in the platform (E-1141). Without the tick it ends after 12 hours without use, 7 days at most."}
+        console: {type: boolean, description: It opened the console.}
+        start: {type: boolean, description: "It opened the start page (E-981)."}
+        apps: {type: array, items: {type: string}, description: "The apps it opened, by name."}
+    MySession:
+      type: object
+      additionalProperties: false
+      required: [id, here, address, started, lastSeen, stays, console, start, apps]
+      properties:
+        id: {type: string, description: "For endMySession."}
+        here: {type: boolean, description: "The one the call comes from."}
+        browser: {type: string, description: "The browser, such as Safari; left out while neither the console nor the start page was open there."}
+        system: {type: string, description: "What it runs on: iPhone, iPad, Android, Windows, Mac, Chromebook or Linux; left out as browser is."}
         address: {type: string, description: The network address the sign-in came from.}
         started: {type: string, format: date-time}
         lastSeen: {type: string, format: date-time}

@@ -203,6 +203,10 @@ endDuty
   Let an assistant off its rounds
 endMachineBudget
   End the budget for machines
+endMySession
+  Sign out on one of your devices
+endMySessions
+  Sign out everywhere else
 endPlanned
   End the planned work on {on}
   End the planned work on the cell
@@ -289,6 +293,9 @@ moveOutName
 newAdminPassword
   Make a new admin password for {on}
   Make a new admin password for the cell
+openInvitation
+  Open the invitation of {on}
+  Open the invitation of the cell
 planMachine
   Plan work on {on}
   Plan work on the cell

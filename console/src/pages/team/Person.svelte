@@ -351,11 +351,11 @@
       <div class="open" role="group" aria-label="{first} is still signed in at {plural(sessions.length, 'place')}">
         <span>Still signed in</span>
         {#each sessions as s, i (i)}
-          <span class="ses" role="img" aria-label="{opened(s).join(', ') || 'Signed in'}, {ago(s.lastSeen)}{s.stays ? ', stays signed in' : ''}">
+          <span class="ses" role="img" aria-label="{opened(s).join(', ') || 'Signed in'}, {s.system ? `${s.system}, ` : ''}{ago(s.lastSeen)}{s.stays ? ', stays signed in' : ''}">
             {#if s.console}<AppIcon title="Console" mark={CONSOLE} size={22} />{/if}{#if s.start}<AppIcon title="Start page" mark={CONSOLE} size={22} />{/if}
             {#each s.apps.slice(0, 4) as a (a)}{@const ap = appOf(a)}<AppIcon title={ap?.title || a} mark={mark(ap ? logoKeys(ap) : [a])} size={22} />{/each}
             {#if s.apps.length > 4}<small>+{s.apps.length - 4}</small>{/if}
-            <small>{ago(s.lastSeen)}{s.stays ? ", stays signed in" : ""}</small>
+            <small>{#if s.system}{s.system}, {/if}{ago(s.lastSeen)}{s.stays ? ", stays signed in" : ""}</small>
           </span>
         {/each}
       </div>

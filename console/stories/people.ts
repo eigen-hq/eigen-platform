@@ -131,18 +131,16 @@ export async function open(browser: Browser, who: Person, device?: Device): Prom
 }
 
 /** The links in a person's mails that set a password, the newest last. */
-export const linksTo = async (who: Person) => (await mailsTo(who)).flatMap((m) => /https:\S+\/action-token\S+/.exec(m.text)?.[0] ?? []);
+export const linksTo = async (who: Person) => (await mailsTo(who)).flatMap((m) => /https:\S+\/(?:action-token|invite#)\S+/.exec(m.text)?.[0] ?? []);
 
 /** The way in from the mail that invites someone, up to their first page. */
 export async function comeIn(page: Page, who: Person) {
   let invite: string | undefined;
   await expect.poll(async () => (invite = (await linksTo(who)).at(-1)), { message: `a mail that invites ${who.name}` }).toBeTruthy();
   await page.goto(invite!);
-  await page.getByRole("link", { name: /^(Passwort wählen|Set your password)$/ }).click();
-  await setPassword(page, who);
-  await page.getByRole("link", { name: /^(Weiter|Go on)$/ }).click();
-  await signIn(page, who);
+  await page.getByRole("button", { name: /^(Passwort wählen|Choose a password)$/ }).click();
   await connectPhone(page, who);
+  await setPassword(page, who);
   await page.waitForURL((u) => u.href.startsWith(who.home));
   // The console loads once more to speak their language: a page opened before that would lose to it.
   await page.locator("main h1:not([aria-busy=true])").first().waitFor();

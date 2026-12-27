@@ -310,6 +310,9 @@ It was set up that way, so no second one can join.
 It was taken back, or the link is old.
   Sie wurde zurückgenommen, oder der Link ist alt.
 
+It worked for seven days.
+  Er galt sieben Tage lang.
+
 Load the page again.
   Lade die Seite neu.
 
@@ -784,6 +787,9 @@ This key does not work
 
 This limit does not work
   Diese Grenze geht nicht
+
+This link does not work any more
+  Dieser Link gilt nicht mehr
 
 This moment has not come yet
   Dieser Zeitpunkt liegt in der Zukunft

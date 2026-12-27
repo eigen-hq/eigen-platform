@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -38,9 +39,10 @@ type Shared interface {
 }
 
 // PruneShared drops what no pod needs any more: sign-ins never finished,
-// links and downloads that ended and when somebody signed in last.
+// links and downloads that ended when somebody signed in last and on what.
 func (s *Server) PruneShared(ctx context.Context) error {
-	return errors.Join(s.shared().PruneShared(ctx, signinState, signinFor), s.shared().PruneShared(ctx, handoffState, handoffKept), s.shared().PruneShared(ctx, passState, passFor), s.shared().PruneShared(ctx, againState, today))
+	return errors.Join(s.shared().PruneShared(ctx, signinState, signinFor), s.shared().PruneShared(ctx, handoffState, handoffKept), s.shared().PruneShared(ctx, passState, passFor), s.shared().PruneShared(ctx, againState, today),
+		s.shared().PruneShared(ctx, deviceState, keycloak.LongestStay))
 }
 
 // shared is Shared, or this process's memory without it.

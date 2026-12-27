@@ -10,7 +10,7 @@ import { signInAnswers } from "./starts.ts";
 
 type Login = components["schemas"]["Login"];
 type Tokens = { access: string; idToken: string; expires: number; obtained: number };
-type Pending = { verifier: string; state: string; back: string; change?: Change; /** They signed in once more for a step that wants it (E-1142). */ again?: true };
+type Pending = { verifier: string; state: string; back: string; change?: Change; /** They signed in once more for a step that wants it (E-1142). */ again?: true; /** Whose invitation or new account it is. */ who?: string };
 /** What a person changes about their own sign-in at the identity (E-933). */
 export type Change = "password" | "phone";
 const ACTION: Record<Change, string> = { password: "UPDATE_PASSWORD", phone: "CONFIGURE_TOTP" };
@@ -32,6 +32,8 @@ function load<T>(key: string): T | undefined {
 }
 
 export class LoginError extends Error {}
+/** The browser was signed in as another person when somebody came with a link of their own. */
+export class SomebodyElse extends LoginError {}
 
 // The browser is on its way to the identity while a trip is set. Requests
 // that find no token meanwhile (a poll, a reload) join it instead of starting
@@ -81,7 +83,7 @@ function token(): string | undefined {
 }
 
 /** What the sign-in says about the person; nothing where it does not. */
-function claims(): { name?: string; sub?: string; auth_time?: number } {
+function claims(): { name?: string; sub?: string; preferred_username?: string; auth_time?: number } {
   try {
     const part = load<Tokens>(TOKENS)!.idToken.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
     return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part), (c) => c.charCodeAt(0))));
@@ -173,10 +175,10 @@ export function justSignedIn(): boolean {
  * account (E-681) brings its one-time password along, after the # where no
  * server and no log sees it: the login page takes it from there and asks for
  * one of their own (deploy/base/identity-theme/login.template.ftl). They come
- * back to the setup.
+ * back to the setup, or to back.
  */
-export async function signIn(newcomer?: { username: string; password: string }): Promise<never> {
-  return toIdentity({ newcomer });
+export async function signIn(newcomer?: { username: string; password: string }, back = "/setup"): Promise<never> {
+  return toIdentity({ newcomer, back });
 }
 
 /**
@@ -202,10 +204,10 @@ export function justChanged(): Change | undefined {
   return c;
 }
 
-async function toIdentity({ newcomer, change, within }: { newcomer?: { username: string; password: string }; change?: Change; within?: number }): Promise<never> {
+async function toIdentity({ newcomer, back, change, within }: { back?: string; newcomer?: { username: string; password: string }; change?: Change; within?: number }): Promise<never> {
   return depart(async () => {
     const l = await login();
-    const pending: Pending = { verifier: random(32), state: random(16), back: newcomer ? "/setup" : change ? "/me" : location.pathname + location.search + location.hash, change, ...(within ? { again: true } : {}) };
+    const pending: Pending = { verifier: random(32), state: random(16), back: newcomer ? back! : change ? "/me" : location.pathname + location.search + location.hash, change, ...(within ? { again: true } : {}), who: newcomer?.username };
     const url = await authorization(l, pending, {
       ...(newcomer ? { login_hint: newcomer.username } : {}),
       ...(change ? { kc_action: ACTION[change] } : {}),
@@ -324,6 +326,9 @@ export async function finishSignIn(): Promise<boolean> {
   if (error) throw refusal(error, params.get("error_description"));
   if (!pending || params.get("state") !== pending.state) throw new LoginError("This sign-in is too old. It was started in another window, or a while ago. Sign in again.");
   await redeem(await login(), code!, pending.verifier);
+  // The identity goes on with whoever is signed in in this browser.
+  const is = claims().preferred_username;
+  if (pending.who && is && is.toLowerCase() !== pending.who.toLowerCase()) throw new SomebodyElse(`This browser is signed in as ${is}, so your link led to that account. Sign out, then open your link once more. It still works.`);
   again = !!pending.again;
   // The identity says whether they went through with it or turned back.
   if (pending.change && params.get("kc_action_status") === "success") changed = pending.change;

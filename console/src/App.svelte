@@ -2,7 +2,7 @@
   // The console: login, then the shell (cell, tabs, account) with the view
   // the path picks.
   import { onMount, tick } from "svelte";
-  import { asked, change, confirmed, finishSignIn, handsOver, lasts, signIn, signOut } from "./lib/api/auth";
+  import { asked, change, confirmed, finishSignIn, handsOver, lasts, signIn, signOut, SomebodyElse } from "./lib/api/auth";
   import { api, ApiError, isEnded, must, noAnswer, onEnded, onWho, setCaller, type Caller } from "./lib/api/client";
   import type { components } from "./lib/api/schema";
   import { say, turned } from "@cell/ui/keyboard";
@@ -40,7 +40,7 @@
 
   const cell = location.hostname.replace(/^console\./, "");
 
-  let screen = $state<{ kind: "loading" } | { kind: "new"; token: string } | { kind: "handed"; /** The page that opened this window has the sign-in. */ waited: boolean } | { kind: "error"; /** What happened, where the console itself is fine. */ title?: string; message: string; /** Nothing answered: the console looks again by itself. */ away?: boolean } | { kind: "ready"; me: Caller }>({ kind: "loading" });
+  let screen = $state<{ kind: "loading" } | { kind: "new"; token: string; /** By an invitation, not the link of a new cell. */ invited?: true } | { kind: "handed"; /** The page that opened this window has the sign-in. */ waited: boolean } | { kind: "error"; /** What happened, where the console itself is fine. */ title?: string; message: string; /** Another account is signed in here: it goes out first. */ out?: boolean; /** Nothing answered: the console looks again by itself. */ away?: boolean } | { kind: "ready"; me: Caller }>({ kind: "loading" });
   let path = $state(location.pathname);
   // The first part of the path picks the view; the rest is the view's (for
   // example /apps/<name> opens that app).
@@ -198,6 +198,7 @@
       const { error, detail, next } = e.problem;
       return void (screen = { kind: "error", title: `${error}.`, message: [detail, next?.[0]?.text].filter(Boolean).join(" ") });
     }
+    if (e instanceof SomebodyElse) return void (screen = { kind: "error", title: "Somebody else is signed in here.", message: e.message, out: true });
     screen = { kind: "error", message: e.message.split(" Details: ")[0]!, away: e instanceof ApiError && e.problem.code === "unavailable" };
   }
   onEnded(broke);
@@ -259,9 +260,9 @@
     });
     // The small window of somebody who signed in once more (E-1142).
     if (handsOver((waited) => (screen = { kind: "handed", waited }))) return;
-    // The link of a new cell (E-681): nobody has an account to sign in with yet.
-    if (path === "/welcome") {
-      screen = { kind: "new", token: location.hash.slice(1) };
+    // The link of a new cell (E-681) or of an invitation (E-1132): nobody can sign in yet.
+    if (path === "/welcome" || path === "/invite") {
+      screen = { kind: "new", token: location.hash.slice(1), ...(path === "/invite" ? { invited: true } : {}) };
       return;
     }
     (async () => {
@@ -329,6 +330,7 @@
   const START = new Code(() => import("./pages/Start.svelte"));
   const SETUP = new Code(() => import("./pages/setup/Setup.svelte"));
   const WELCOME = new Code(() => import("./pages/setup/Welcome.svelte"));
+  const INVITED = new Code(() => import("./pages/setup/Invited.svelte"));
   const ME = new Code(() => import("./pages/me/Me.svelte"));
   const ASSISTANT = new Code(() => import("./pages/me/Assistant.svelte"));
   const GUIDE = new Code(() => import("./pages/guide/Guide.svelte"));
@@ -338,7 +340,7 @@
   const KNOWLEDGE = new Code(() => import("./pages/start/Knowledge.svelte"));
   const MINE = new Code(() => import("./pages/start/Mine.svelte"));
   const OUTSIDE = new Code(() => import("./pages/me/Outside.svelte"));
-  const OTHERS: Record<string, Code> = { "/": START, "/setup": SETUP, "/welcome": WELCOME, "/me": ME, "/assistant": ASSISTANT, "/guide": GUIDE, "/own": OWN, "/devices": DEVICES, "/finish": FINISH, "/knowledge": KNOWLEDGE };
+  const OTHERS: Record<string, Code> = { "/": START, "/setup": SETUP, "/welcome": WELCOME, "/invite": INVITED, "/me": ME, "/assistant": ASSISTANT, "/guide": GUIDE, "/own": OWN, "/devices": DEVICES, "/finish": FINISH, "/knowledge": KNOWLEDGE };
   /** Brings the code of the page at a path; nothing for an address that leads nowhere. */
   const bring = (to: string) => {
     const { section: at, rest } = route(moved(to));
@@ -365,8 +367,8 @@
 {#if screen.kind === "loading"}
   <div class="notice alone" role="status"><Mascot mood="hello" size={48} /><p>Signing you in …</p></div>
 {:else if screen.kind === "new"}
-  {@const { token } = screen}
-  <Page of={WELCOME}>{#snippet children(P)}<P {cell} {token} />{/snippet}</Page>
+  {@const { token, invited } = screen}
+  <Page of={invited ? INVITED : WELCOME}>{#snippet children(P)}<P {cell} {token} />{/snippet}</Page>
 {:else if screen.kind === "handed"}
   <div class="notice alone" role="status">
     <Mascot mood="happy" size={48} />
@@ -382,6 +384,7 @@
     {#if screen.away}
       <p>I keep trying and open it as soon as it answers. If the whole cell is lost, your emergency sheet brings it back.</p>
       <button class="b p" onclick={() => location.reload()}>Try again</button>
+    {:else if screen.out}<button class="b p" onclick={() => leave(signOut)}>Sign out</button>
     {:else}<button class="b p" onclick={() => leave(() => signIn())}>Sign in again</button>{/if}
   </div>
 {:else if first}

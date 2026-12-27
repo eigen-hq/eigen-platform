@@ -1,0 +1,50 @@
+Come in, ${first}.
+  Komm rein, ${first}.
+
+A link that is over ·
+  Dieser Link gilt nicht mehr ·
+
+Hello, ${first} ·
+  Hallo, ${first} ·
+
+${first} at the door of ${place}.
+  ${first} vor der Tür von ${place}.
+
+The door of ${place}.
+  Die Tür von ${place}.
+
+Nothing is broken.
+  Es ist nichts kaputt.
+
+This link does not work any more.
+  Dieser Link gilt nicht mehr.
+
+${who.by} invited you to ${place}.
+  ${who.by} hat dich zu ${place} eingeladen.
+
+You have an account at ${place}.
+  Du hast ein Konto bei ${place}.
+
+Hello, {first}.
+  Hallo, {first}.
+
+Choose a new password here. Then you are back in.
+  Wähle hier ein neues Passwort. Dann bist du wieder drin.
+
+Choose a password, and you are in. One account opens all your apps here.
+  Wähle ein Passwort, dann bist du drin. Ein Konto öffnet hier alle deine Apps.
+
+Come in, {first}
+  Komm rein, {first}
+
+Choose a password
+  Passwort wählen
+
+Your username is <b>{who.username}</b>. {#if !who.again}You may also be asked to connect your phone. Have an authenticator app ready on it, such as Microsoft or Google Authenticator.{/if}
+  Dein Anmeldename ist <b>{who.username}</b>. {#if !who.again}Vielleicht sollst du auch dein Handy verbinden. Halte darauf eine Authenticator-App bereit, zum Beispiel von Microsoft oder Google.{/if}
+
+opening the invitation
+  das Öffnen der Einladung
+
+opening the link
+  das Öffnen des Links

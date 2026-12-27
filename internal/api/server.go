@@ -40,6 +40,7 @@ type Identity interface {
 	UnlockUser(ctx context.Context, username string) (keycloak.User, error)
 	SetLeave(ctx context.Context, username string, l *keycloak.Leave) (keycloak.User, error)
 	EndSessions(ctx context.Context, username string) (int, error)
+	EndSession(ctx context.Context, username, id string) error
 	Sessions(ctx context.Context, username string) ([]keycloak.Session, error)
 	EndStays(ctx context.Context, username string, before time.Time) (int, error)
 	ResetSecondFactor(ctx context.Context, username string) (int, error)
@@ -60,6 +61,9 @@ type Identity interface {
 	ChangeGroupMembers(ctx context.Context, group string, add, remove []string) (keycloak.Group, error)
 	GetMail(ctx context.Context) (*keycloak.Mail, error)
 	InviteUser(ctx context.Context, username string, valid time.Duration, mail bool) (keycloak.Invite, error)
+	// What the link of an invite is for, and the one-time password behind it (E-1132).
+	Invitation(ctx context.Context, shown string) (keycloak.Invitation, error)
+	OpenInvitation(ctx context.Context, shown string) (username, password string, err error)
 	CheckAccess(ctx context.Context, app, username string) (bool, error)
 	// The apps someone from outside opens (E-939): clients are the ones
 	// people sign in to app with, groups those it is open to.

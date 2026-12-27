@@ -51,6 +51,8 @@ const PAGES: Place[] = [
   { name: "Setup", path: "/setup" },
   { name: "Setup, who is first", path: "/welcome#link" },
   { name: "Setup, a link that is over", path: "/welcome#over" },
+  { name: "An invitation", path: "/invite#link" },
+  { name: "An invitation that is over", path: "/invite#over" },
   { name: "Setup, the logins", path: "/setup#mail" },
   { name: "Setup, the people", path: "/setup#people" },
 ];

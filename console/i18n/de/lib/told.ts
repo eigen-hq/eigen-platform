@@ -153,6 +153,7 @@ export const TOLD: Record<string, string> = {
 
   // Menschen.
   makeFirstAccount: "das erste Konto anlegen",
+  openInvitation: "die Einladung von {on} öffnen",
   createUser: "{on|ein Konto} hinzufügen",
   removeUser: "{on} entfernen",
   updateUser: "das Konto von {on} ändern",
@@ -164,6 +165,8 @@ export const TOLD: Record<string, string> = {
   lockUser: "{on} sperren",
   unlockUser: "{on} entsperren",
   endSessions: "{on} überall abmelden",
+  endMySession: "sich auf einem eigenen Gerät abmelden",
+  endMySessions: "sich überall sonst abmelden",
   resetSecondFactor: "das verlorene Handy von {on} trennen",
   replacePassword: "das alte Passwort von {on} ungültig machen",
   createMailbox: "ein Postfach für {on} anlegen",
@@ -357,6 +360,7 @@ const DONE: Record<string, string> = {
   aktualisieren: "aktualisiert",
   anhalten: "angehalten",
   anlegen: "angelegt",
+  öffnen: "geöffnet",
   anmelden: "angemeldet",
   annehmen: "angenommen",
   anpassen: "angepasst",

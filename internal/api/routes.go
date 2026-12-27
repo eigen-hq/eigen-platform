@@ -29,6 +29,9 @@ func (s *Server) routes() []route {
 		// Whoever holds the link the installation ended with (E-681).
 		{"GET", "/v0/first-account", "", s.getFirstAccount},
 		{"POST", "/v0/first-account", "", s.makeFirstAccount},
+		// The link an invite mails (E-1132).
+		{"GET", "/v0/invitation", "", s.getInvitation},
+		{"POST", "/v0/invitation", "", s.openInvitation},
 		{"GET", "/v0/whoami", RoleNone, s.whoami},
 		{"POST", toolsPath, RoleNone, s.serveTools},
 		{"GET", "/v0/catalog", RoleViewer, s.listCatalog},
@@ -350,6 +353,10 @@ func (s *Server) routes() []route {
 		// Their own password and phones, without an admin (E-933).
 		{"GET", "/v0/me/sign-in", RoleNone, s.getMySignIn},
 		{"DELETE", "/v0/me/sign-in/phones/{id}", RoleNone, s.removeMyPhone},
+		// Where they are signed in themselves (E-1143).
+		{"GET", "/v0/me/sessions", RoleNone, s.listMySessions},
+		{"DELETE", "/v0/me/sessions", RoleNone, s.endMySessions},
+		{"DELETE", "/v0/me/sessions/{id}", RoleNone, s.endMySession},
 		// What does not work for someone who is no admin (E-892).
 		{"POST", "/v0/problems", RoleAgent, s.reportProblem},
 		// What agents promised to come back to (E-555).

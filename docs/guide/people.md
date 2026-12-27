@@ -35,19 +35,19 @@ Tip: to give someone a role in the cell, open them after the invite and tap the 
 
 The invite lets the person choose their own password, and connect their phone when the cell asks for a code from it. It is in your company's language, German or English (Guide: Choose your language). It comes one of two ways:
 
-- By mail: when the cell sends mail and the person has an email, they get a link that works for 7 days. The mail names their username and where they sign in. The sheet says where the mail went and until when the link works.
+- By mail: when the cell sends mail and the person has an email, they get a link that works for 7 days, until they chose a password. The mail names their username and where they sign in. The sheet says where the mail went and until when the link works.
 - As a one-time password: without mail or an email, or when their mail goes to a mailbox on the cell, which opens only once they are signed in, the sheet shows it once. Press **Copy** and hand it to the person with the address it names. At their first sign-in they choose a password of their own.
 
 The account and its mail are one step: when the mail does not go out, there is no account either, and the sheet says what the mail server did not like. You can close the page right after **Invite**.
 
-To send an invite again, open the person and press **Send the link again**, or **Send a link** under **Password**. On Team, **Remind** under their face does the same. A new invite replaces the open one.
+To send an invite again, open the person and press **Send the link again**, or **Send a link** under **Password**. On Team, **Remind** under their face does the same. A new invite ends the open one at once: only the link in the newest mail works.
 
 Someone who has an account and was never invited stands under **Stands out** on Team as "not invited yet", for example when a script made the account or nobody read the one-time password. Press **Invite** under their face, or **Send the invitation** on their sheet.
 
 ## Set up a new employee, in order
 
 1. Invite them with their email and the groups of their team or department.
-2. They get the invite mail, which names you and your company, choose a password and, at their first sign-in, connect their phone with an authenticator app.
+2. They get the invite mail, which names you and your company, press **Choose a password** on the page behind its link, connect their phone with an authenticator app when the cell asks for one, and choose a password.
 3. Give them a mailbox if you run the cell's mail (Guide: Give people a mailbox).
 
 ## Good to know
@@ -73,7 +73,7 @@ Someone who has an account and was never invited stands under **Stands out** on 
 - A username has 3 to 63 characters: lowercase letters, digits, dot, underscore and hyphen, starting with a letter or digit. Left out in `createUser`, it is made from the name: `anna`, or `anna.weber` where there is an anna already.
 - Scripts may give a first password with `createUser`, so the person signs in at once without an invite. It needs at least the cell's password length, 12 characters unless you changed it (Guide: Set the sign-in rules).
 - `createUser` with `invite` makes the account and mails the invite in one step (E-1136). Where no mail reaches the person, the answer has no `invite`; `inviteUser` then gives the one-time password to hand over.
-- Until a mailed link is used, the old password keeps working. A one-time password replaces the current password at once and signs in as that person, so give it only to them. Removed people, machine accounts and superusers (managed in the identity itself) get no invite.
+- Until a mailed link is used, the old password keeps working. The link opens a page of the platform (`getInvitation`, `openInvitation`); it also ends when their mail address changes. A one-time password replaces the current password at once and signs in as that person, so give it only to them. Removed people, machine accounts and superusers (managed in the identity itself) get no invite.
 - What a card or **Stands out** says of a person: "locked", "removed", "invited" or "not invited yet" (no sign-in so far), "password alone", "leaves" with the day and time someone set (Guide: Remove a person, or bring them back) or "leave not complete", and how many days they have been away (no sign-in for 90 days). Agent accounts (`agent-...`) belong to the platform's agents and have a column of their own in the org chart, **Agents**.
 - Accounts for programs and scripts (machine accounts) call the platform's API. They have no password, email or second factor of their own. Ask the agent ("set up an account for our export program"), or make one with `createUser` and `machine` set, then `createUserToken` for its app password; with technical detail turned on in your settings, **New account for a script** under **Other services** on Access does the same, and **Make the account** shows the app password once, with **Copy**. Give it the least groups the script needs: its role is the highest of its groups (a `cell-viewers` script only reads). Keep the app password in the script's own secret store.
 - The script exchanges the app password for an access token: a POST to `https://auth.{{domain}}/realms/cell/protocol/openid-connect/token` with `grant_type=password`, `client_id=cell-api`, `scope=openid`, the username and the app password. The token works as a bearer token on `https://api.{{domain}}`; the API's description is at `https://api.{{domain}}/openapi.yaml`.
