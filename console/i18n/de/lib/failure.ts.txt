@@ -43,6 +43,9 @@ Open the catalog
 Open Team
   Team öffnen
 
+Choose who opens it
+  Auswählen, wer darf
+
 Change the budget
   Budget ändern
 

@@ -40,6 +40,7 @@ const PAGES: Record<string, [href: string, label: string]> = {
   listApps: ["/apps", "See your apps"],
   listUsers: ["/team", "Open Team"],
   createUser: ["/team", "Open Team"],
+  setAccess: ["/access", "Choose who opens it"],
   setModelsBudget: ["/ai", "Change the budget"],
   setModels: ["/ai", "Connect a model"],
   getModelPrices: ["/ai", "Enter the price"],
