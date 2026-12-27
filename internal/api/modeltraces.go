@@ -185,7 +185,7 @@ func (s *Server) canTraceModels(ctx context.Context, app *cellv1.App, spec *cell
 		return errorf(http.StatusConflict, "What people write in %s stays with its owner | Only a company app can show what it asks AI models. | Make it a company app first.", name)
 	}
 	if !spec.Needs.ModelKey() {
-		return errorf(http.StatusConflict, "%s asks no AI model through the cell | If it uses a provider of its own, the cell does not see those calls. | Send them from the app itself (getContextEntry with id guide-ai-quality)", name)
+		return errorf(http.StatusConflict, "%s asks no AI model through the cell | If it uses a provider of its own, the cell does not see those calls. | Send them from the app itself: the guide says how, under AI quality (getContextEntry)", name)
 	}
 	var apps cellv1.AppList
 	if err := s.Kube.List(ctx, &apps); err != nil {

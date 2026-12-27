@@ -153,7 +153,7 @@
     ["Sign-in", personal ? "proxy" : draft.login],
     ...draft.ports.map((p) => [`Port ${p.port}/${p.protocol}`, p.description || "no description"] as [string, string]),
     ...draft.hosts.map((h) => [`Name ${h.subdomain}${domain ? `.${domain}` : ""}`, h.kind === "tcp" ? `TLS stream to port ${h.port}` : `web${h.port ? `, port ${h.port}` : ""}`] as [string, string]),
-    ...draft.storage.map((s) => [`Folder ${s.path}`, `${s.size} GiB`] as [string, string]),
+    ...draft.storage.map((s) => [`Folder ${s.path}`, `${s.size} GB`] as [string, string]),
     ...draft.settings.map((s) => [`Setting ${s.name}`, s.value] as [string, string]),
     ...draft.secrets.map((s) => [`Secret ${s.name}`, s.description || "entered by a person"] as [string, string]),
   ]);

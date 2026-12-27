@@ -61,7 +61,7 @@ function scene(text: string, colleague = false): Scene {
     return { calls: [mail], ask: { question: "I am looking at the mail already, and the server itself runs. What do you notice?", options: ["Mail comes in late", "Nothing arrives at all", "My mail goes to spam", "I do not know"] } };
   if (/invoice|tool for/.test(t))
     return {
-      calls: [["listCatalog", {}, "GET /v0/catalog", "[42 apps]"], ["capacity", {}, "GET /v0/capacity", '{"free":"6.2 GiB"}']],
+      calls: [["listCatalog", {}, "GET /v0/catalog", "[42 apps]"], ["capacity", {}, "GET /v0/capacity", '{"free":"6.2 GB"}']],
       answer: {
         summary: "For invoices I would take **Invoice Ninja**. It writes offers and invoices, sends them by mail and reminds people who have not paid. There is room for it.",
         understood: "You are looking for software to write and track invoices.",

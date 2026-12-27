@@ -409,7 +409,7 @@ const healthFails = "health checks fail since "
 // healthCause is the cause of an app whose health fails since then; it
 // names the outage's diagnose task, also when a warning opens it (E-260).
 func healthCause(since time.Time) string {
-	return healthFails + since.UTC().Format(time.RFC3339)
+	return healthFails + since.UTC().Format(cell.Stamp)
 }
 
 // openDiagnose opens one diagnose task per app and cause; detail follows

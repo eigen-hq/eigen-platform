@@ -8,13 +8,13 @@ Manifest {revision} does not read: {error}
 Manifest {#revision}: {~why}
   Manifest {revision}: {why}
 
-An image of manifest {#revision} does not resolve: {err}
-  Ein Image aus Manifest {revision} ist nicht zu finden: {err}
+A part of the app is not where it should be downloaded from.
+  Ein Teil der App ist dort nicht zu finden, wo er heruntergeladen werden soll.
 
-Asking the registry again for the image of manifest {revision}: {error}
-  Die Plattform fragt die Registry noch einmal nach dem Image aus Manifest {revision}: {error}
+The place the app is downloaded from did not answer, so the platform asks again.
+  Der Server, von dem die App heruntergeladen wird, hat nicht geantwortet. Die Plattform versucht es noch einmal.
 
-// {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
+// {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
 Change {name} waits to run: {~message}.
   Die Änderung {name} läuft noch nicht: {message}.
 
@@ -34,11 +34,11 @@ Check
 The app starts; the platform checks that it answers.
   Die App startet. Die Plattform prüft, ob sie antwortet.
 
-// {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
+// {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
 An admin rejected change {name}: {~message}.
   Ein Admin hat die Änderung {name} abgelehnt: {message}.
 
-// {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
+// {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
 Change {name}: {~message}
   Änderung {name}: {message}
 
@@ -49,7 +49,7 @@ Run the deploy again.
 The app runs; its address waits for its certificate: {~why}. The deploy is done by itself once it is there.
   Die App läuft, nur ihre Adresse wartet noch auf das Zertifikat: {why|being issued=es wird gerade ausgestellt|{why}}. Sobald es da ist, ist die Installation von selbst fertig.
 
-That was the last of five manifests.
+That was the last of five tries.
   Das war der letzte von fünf Versuchen.
 
 // {mode}: a company app | …

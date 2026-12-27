@@ -248,7 +248,7 @@ func (s *Server) guestsByApp(ctx context.Context, users []keycloak.User) (map[st
 func (s *Server) guestFits(ctx context.Context, req *userRequest) ([]*cellv1.App, error) {
 	if !req.Guest {
 		if len(req.Apps) > 0 {
-			return nil, errorf(http.StatusBadRequest, "Single apps go with someone from outside here | Who works here opens what everyone opens and what their groups open. | Leave the apps out, and give them single ones once they are here (setAccess). | raw: apps goes with guest")
+			return nil, errorf(http.StatusBadRequest, "Single apps go with someone from outside here | Who works here opens what everyone opens and what their groups open. | Leave the apps out, and give them single ones once they are here (setAccess) | raw: apps goes with guest")
 		}
 		return nil, nil
 	}

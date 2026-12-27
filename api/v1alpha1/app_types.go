@@ -1274,7 +1274,7 @@ func (o Outbound) Office(n Network) (netip.Prefix, string) {
 		// The cell's own names are refused before any lookup: no app
 		// reaches the cell's services as a device.
 		if strings.HasSuffix(o.Address, ".cluster.local") || strings.HasSuffix(o.Address, ".svc") {
-			return netip.Prefix{}, o.Address + " is a name inside the cell: an app reaches the cell's own services only through what its manifest needs, never as a device"
+			return netip.Prefix{}, o.Address + " is a name inside the cell: an app reaches the cell's own services only through what it was set up to use, never as a device"
 		}
 		return netip.Prefix{}, ""
 	}
@@ -1304,7 +1304,7 @@ func (o Outbound) Office(n Network) (netip.Prefix, string) {
 	case p.Addr().Is6() && p.Bits() < SiteBits:
 		return p, o.Address + fmt.Sprintf(" is more than one company's site: name a range of /%d or narrower, such as the office network's /64", SiteBits)
 	case slices.ContainsFunc(CellRanges, func(r netip.Prefix) bool { return r.Bits() <= p.Bits() && r.Contains(p.Addr()) }):
-		return p, o.Address + " is the cell's own network, where its apps and services run: an app reaches them only through what its manifest needs"
+		return p, o.Address + " is the cell's own network, where its apps and services run: an app reaches them only through what it was set up to use"
 	case p.Addr().Is6() && !p.IsSingleIP() && p.Bits() >= 64 && slices.ContainsFunc(n.Machines, func(m netip.Addr) bool { return m.Is6() && MachineNet(m).Overlaps(p) }):
 		return p, o.Address + " is the network of the cell's own machines: name its devices one by one instead"
 	case p.IsSingleIP() && slices.Contains(n.Machines, p.Addr()):
@@ -1341,7 +1341,7 @@ func LookupAddrs(ctx context.Context, lookup Lookup, name string, ipv6 bool) ([]
 // NotFound says that o's name does not resolve, and what to do.
 func (o Outbound) NotFound() string {
 	if strings.HasSuffix(o.Address, ".local") {
-		return o.Address + " does not resolve in the cell: names ending in .local come from the devices themselves (mDNS), which the cell does not hear; give the device's address, or the name your router gives it"
+		return o.Address + " does not resolve in the cell: names ending in .local come from the devices themselves, and the cell does not hear them; give the device's address, or the name your router gives it"
 	}
 	return o.Address + " does not resolve in the cell's DNS: give the device's address, or check its name with whoever runs your network"
 }

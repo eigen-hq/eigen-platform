@@ -43,8 +43,8 @@ func TestPressureWarning(t *testing.T) {
 	nodes := []corev1.Node{node("full", false), node("between", false), node("calm", false), node("pressed", true), node("unmeasured", true)}
 	out := checkPressure(context.Background(), nodes, query)
 	full := byID(out, "pressure/full")
-	if full.Hold || full.Layer != Machine || !full.Notify || !strings.Contains(full.Detail, "7.2 GiB of 8 GiB in use for 10 minutes (90 %)") ||
-		!strings.Contains(full.Detail, "the most: forgejo 2.9 GiB, the platform 2.1 GiB, storage 600 MiB") {
+	if full.Hold || full.Layer != Machine || !full.Notify || !strings.Contains(full.Detail, "7.2 GB of 8 GB in use for 10 minutes (90 %)") ||
+		!strings.Contains(full.Detail, "the most: forgejo 2.9 GB, the platform 2.1 GB, storage 600 MB") {
 		t.Errorf("past 85 %%: %+v", full)
 	}
 	if r := byID(out, "pressure/between"); !r.Hold {
@@ -87,7 +87,7 @@ func TestEvictedWarning(t *testing.T) {
 	}, now)
 	f := byID(out, "evicted/app-forgejo")
 	if f.Hold || f.Layer != App || f.Component != "forgejo" || !f.Notify ||
-		f.Detail != "runner-1 stopped on m1 at 2026-12-20 11:57 UTC: the machine ran short of memory; runner used 1.8 GiB and asked for 256 MiB" {
+		f.Detail != "runner-1 stopped on m1 at 2026-12-20 11:57 UTC: the machine ran short of memory; runner used 1.8 GB and asked for 256 MB" {
 		t.Errorf("stopped for memory: %+v", f)
 	}
 	if w := byID(out, "evicted/app-wiki"); !w.Hold || !strings.HasSuffix(w.Detail, "the machine ran short of disk") {

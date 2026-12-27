@@ -314,8 +314,8 @@ func (s *Server) trusting(ctx context.Context, c *Caller, name string, open []in
 	rule, ok := cr.Spec.Command.Rule(open)
 	if cr.Spec.Action != "command" || !ok {
 		return nil, &Error{Status: http.StatusBadRequest, Code: "no-rule", Msg: "This change offers no such rule",
-			Detail:   fmt.Sprintf("Only a command an agent found out can run by itself again, and only words it lists in ruleOffer.openable (%v) may take other values.", cr.Spec.Command.Openable()),
-			Next:     []Step{{Text: "Open only words of ruleOffer.openable, or approve it without the rule."}},
+			Detail: fmt.Sprintf("Only a command an agent found out can run by itself again, and only the words offered for it (%v) may take other values.", cr.Spec.Command.Openable()),
+			Next:   []Step{{Text: "Open only the words offered, or approve it without the rule."}}, Raw: "ruleOffer.openable",
 			Evidence: "/v0/changes/" + name}
 	}
 	return &rule, nil
@@ -400,7 +400,7 @@ func notEditable(cr *cellv1.ChangeRequest) *Error {
 	switch {
 	case cr.Spec.Action == "install":
 		return &Error{Status: http.StatusConflict, Code: "not-editable", Msg: "An install cannot be edited",
-			Detail:   fmt.Sprintf("The install of %s brings a whole manifest, which an edit would no longer match.", cr.Spec.App),
+			Detail:   fmt.Sprintf("The install of %s brings everything the app is set up with, and an edit would no longer match it.", cr.Spec.App),
 			Next:     []Step{{Text: "Approve it as it is and change the app afterwards, or decline it and say what you want instead.", Operation: "rejectChange"}},
 			Evidence: "/v0/changes/" + cr.Name}
 	case cr.Spec.Action != "update" || cr.Spec.Patch == nil:
@@ -410,7 +410,7 @@ func notEditable(cr *cellv1.ChangeRequest) *Error {
 			Evidence: "/v0/changes/" + cr.Name}
 	case cr.Spec.Replace != nil || cr.Spec.Manifest != nil || cr.Labels[cellv1.LabelDeploy] != "":
 		return &Error{Status: http.StatusConflict, Code: "not-editable", Msg: "This change cannot be edited",
-			Detail:   fmt.Sprintf("It puts a whole manifest of %s in place, from a deploy or an undo, which an edit would no longer match.", cr.Spec.App),
+			Detail:   fmt.Sprintf("It sets all of %s up anew, from a deploy or an undo, and an edit would no longer match it.", cr.Spec.App),
 			Next:     []Step{{Text: "Decline it and run the deploy again with the setting you want.", Operation: "rejectChange"}},
 			Evidence: "/v0/changes/" + cr.Name}
 	}

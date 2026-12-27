@@ -420,7 +420,7 @@ func TestPortServiceStable(t *testing.T) {
 	if err := r.ensurePorts(context.Background(), app, cell.Config{}, "moving", nil); err != nil {
 		t.Fatal(err)
 	}
-	if st := app.Status.Ports[0]; st.State != cellv1.PortBlocked || !strings.Contains(st.Message, "app's name") {
+	if st := app.Status.Ports[0]; st.State != cellv1.PortBlocked || !strings.Contains(st.Message, "the name of the app") {
 		t.Errorf("a port on a service named by the version: %+v", st)
 	}
 }

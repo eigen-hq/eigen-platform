@@ -1154,7 +1154,7 @@ func (s *Server) endExport(ctx context.Context, st *s3.Client, ex *cellv1.Export
 				apps[i].Phase, apps[i].Message = cellv1.RunFailed, "the database dump is not in the backup target"
 			}
 			if !have["apps/"+a.Name+"/app.yaml"] {
-				apps[i].Phase, apps[i].Message = cellv1.RunFailed, "its manifest is not in the backup target"
+				apps[i].Phase, apps[i].Message = cellv1.RunFailed, "how it is set up is not in the backup target"
 			}
 		}
 		if apps[i].Phase != cellv1.RunCompleted {

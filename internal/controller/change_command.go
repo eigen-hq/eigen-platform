@@ -104,7 +104,7 @@ func (r *ChangeReconciler) command(ctx context.Context, cr *cellv1.ChangeRequest
 		return ctrl.Result{}, err
 	}
 	if pod == "" {
-		return notRun("no pod of the app runs its container " + x.container)
+		return notRun("the part of the app that would run it is not up: " + x.container)
 	}
 	cr.Status.AppliedAt = ptr(metav1.NewTime(r.now()))
 	cr.Status.Message = "running " + cc.Says()

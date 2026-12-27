@@ -1,5 +1,5 @@
-it replaces the app's whole manifest
-  die Änderung ersetzt das ganze Manifest der App
+it replaces everything the app is set up with
+  die Änderung ersetzt die ganze Einrichtung der App
 
 it runs a command in the app that nobody asked for
   die Änderung führt in der App einen Befehl aus, um den niemand gebeten hat

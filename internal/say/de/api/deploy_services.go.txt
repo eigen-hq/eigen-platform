@@ -28,5 +28,5 @@ Pictures show without previews or smaller copies.
 Recordings are not turned into text.
   Aufnahmen werden nicht in Text umgewandelt.
 
-The cell can run one for the app, but its manifest does not ask for it.
-  Die Plattform kann der App so einen Dienst geben, aber ihr Manifest verlangt ihn nicht.
+The cell can run one for the app, but the app is not set up to use it.
+  Die Plattform kann der App so einen Dienst geben, aber die App ist nicht darauf eingerichtet.

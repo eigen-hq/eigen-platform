@@ -213,7 +213,7 @@ func (s *Server) worksHere(ctx context.Context, app *cellv1.App, p whom) (*keycl
 		return nil, err
 	}
 	if u == nil || u.Machine || u.Support != nil || isGuest(u.Groups) {
-		return nil, errorf(http.StatusForbidden, "Nothing works in %s for %s | Their account is locked, or it is none of somebody who works here. | An admin sees it under Team (listUsers).", titleOf(app), p.Username)
+		return nil, errorf(http.StatusForbidden, "Nothing works in %s for %s | Their account is locked, or it is none of somebody who works here. | An admin sees it under Team (listUsers)", titleOf(app), p.Username)
 	}
 	return u, nil
 }

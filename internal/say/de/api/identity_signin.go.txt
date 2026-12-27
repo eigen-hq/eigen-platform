@@ -26,8 +26,8 @@ the second factor is reset
 replace the password of
   das Passwort ersetzen von
 
-The old password of {name} opens nothing any more, but no way to a new one went out yet; send it again with inviteUser
-  Das alte Passwort von {name} gilt nicht mehr, aber der Link zu einem neuen ging noch nicht raus. Sende ihn noch einmal
+The old password of {name} opens nothing any more, but no way to a new one went out yet; invite them again
+  Das alte Passwort von {name} gilt nicht mehr, aber der Link zu einem neuen ging noch nicht raus. Lade die Person noch einmal ein
 
 the password of {name} is replaced
   das Passwort von {name} ist ersetzt

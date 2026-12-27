@@ -11,7 +11,6 @@ import (
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
-	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -19,6 +18,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 )
 
 // The checks of a change (E-108). They start once the app is healthy with
@@ -82,7 +82,7 @@ func passKey(cr *cellv1.ChangeRequest) string { return cr.Name + "/" + string(cr
 
 func checkSpan(c cellv1.Check) time.Duration { return time.Duration(c.For) * time.Second }
 
-// describe names a check for people: "memory below 512Mi for 10m0s".
+// describe names a check for people: "memory below 512 MB for 10 minutes".
 func describe(c cellv1.Check) string {
 	span := cell.Took(checkSpan(c))
 	switch c.Kind {
@@ -101,13 +101,21 @@ func describe(c cellv1.Check) string {
 func checkValue(kind string, v int64) string {
 	switch kind {
 	case checkMemory:
-		return resource.NewQuantity(v, resource.BinarySI).String()
+		return inwords.Size(v)
 	case checkCPU:
-		return resource.NewMilliQuantity(v, resource.DecimalSI).String()
+		return cores(v)
 	case checkResponse:
-		return strconv.FormatInt(v, 10) + "ms"
+		return strconv.FormatInt(v, 10) + " ms"
 	}
 	return strconv.FormatInt(v, 10)
+}
+
+// cores says thousandths of a processor's core: "1 core", "0.25 cores".
+func cores(milli int64) string {
+	if milli == 1000 {
+		return "1 core"
+	}
+	return strconv.FormatFloat(float64(milli)/1000, 'f', -1, 64) + " cores"
 }
 
 // checkMetric is the series a check kind reads.
@@ -216,7 +224,7 @@ func (r *ChangeReconciler) restarts(ctx context.Context, app string, at time.Tim
 		}
 		n += int64(v)
 		if int64(v) > most {
-			most, who = int64(v), fmt.Sprintf("container %s of pod %s", s.Metric["container"], s.Metric["pod"])
+			most, who = int64(v), "its part "+s.Metric["container"]
 		}
 	}
 	return &n, who, nil
@@ -378,7 +386,7 @@ func (r *ChangeReconciler) evaluate(ctx context.Context, cr *cellv1.ChangeReques
 	want := int(math.Ceil(0.8 * float64(expected)))
 	switch {
 	case v != nil && *v >= limit && c.Kind == checkRestarts:
-		res = decide(checkFailed, fmt.Sprintf("%d container restarts, the most in %s", *v, who))
+		res = decide(checkFailed, fmt.Sprintf("%s, the most in %s", cell.Count(int(*v), "container restart"), who))
 	case v != nil && *v >= probeFailedMs && c.Kind == checkResponse:
 		res = decide(checkFailed, "a probe of the public address failed")
 	case v != nil && *v >= limit:

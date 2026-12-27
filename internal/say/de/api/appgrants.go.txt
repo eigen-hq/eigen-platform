@@ -22,8 +22,8 @@ Pick one of the cell's apps
 {bt} offers no tools to other apps
   {bt} bietet anderen Apps keine Werkzeuge an
 
-Apps share data through their tools (MCP), which keep each app's own rights; {bt}'s manifest names none, so there is nothing {title} could call.
-  Apps teilen Daten über ihre Werkzeuge (MCP), denn dabei gelten die Rechte jeder App weiter. Im Manifest von {bt} stehen keine, also gibt es nichts, was {title} aufrufen könnte.
+Apps share data through their tools (MCP), which keep each app's own rights; {bt} names none, so there is nothing {title} could call.
+  Apps teilen Daten über ihre Werkzeuge (MCP), denn dabei gelten die Rechte jeder App weiter. {bt} hat keine, also gibt es nichts, was {title} aufrufen könnte.
 
 Ask Ops whether {bt} has an MCP server
   Frag Ops, ob {bt} einen MCP-Server hat

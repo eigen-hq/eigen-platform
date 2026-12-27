@@ -79,7 +79,7 @@ TLS stream to port ${h.port}
 Folder ${s.path}
   Ordner ${s.path}
 
-${s.size} GiB
+${s.size} GB
   =
 
 Setting ${s.name}

@@ -97,7 +97,7 @@ func TestChangeFollowedByItsTask(t *testing.T) {
 	g.store.series = []startSeries{{"probe-0", "probe", append(running(f-600, f+105), running(f+120, f+600)...)}}
 	g.at(from.Add(25 * time.Minute))
 	woken = g.task("probe-fix")
-	if woken.Status.Phase != cellv1.RunPending || !strings.Contains(woken.Status.Reply.Text, "\nCheck no restarts for 1 hour failed: 1 container restarts") {
+	if woken.Status.Phase != cellv1.RunPending || !strings.Contains(woken.Status.Reply.Text, "\nCheck no restarts for 1 hour failed: 1 container restart") {
 		t.Fatalf("not told of the failed check: %s %+v", woken.Status.Phase, woken.Status.Reply)
 	}
 	if tasks := g.tasks(); len(tasks) != 1 {
@@ -155,7 +155,7 @@ func TestChangeFollowFallsBackToDiagnose(t *testing.T) {
 			diagnose = append(diagnose, t)
 		}
 	}
-	if len(diagnose) != 1 || !strings.Contains(diagnose[0].Spec.Input, "check processor below 500m for 5 minutes inconclusive") {
+	if len(diagnose) != 1 || !strings.Contains(diagnose[0].Spec.Input, "check processor below 0.5 cores for 5 minutes inconclusive") {
 		t.Fatalf("diagnose tasks %+v", diagnose)
 	}
 	if stopped := g.task("probe-fix"); stopped.Status.Phase != cellv1.RunFailed || stopped.Status.Reply != nil {
@@ -542,7 +542,7 @@ func TestFailedRestartDiagnosesOnce(t *testing.T) {
 	cr, app := restartChange(t, start)
 	g := newCheckRig(t, cr, app)
 	g.store.set(1, 2<<30)
-	first(g, start.Add(time.Minute), "reached 2Gi")
+	first(g, start.Add(time.Minute), "reached 2 GB")
 	g.store.set(2, 3<<30)
 	if got := g.at(start.Add(2 * time.Minute)); got.Status.Phase != cellv1.RunFailed || len(g.tasks()) != 1 {
 		t.Fatalf("failed check: %s, tasks %+v", got.Status.Phase, g.tasks())

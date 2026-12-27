@@ -336,27 +336,28 @@ func (q protectionRequest) apply(p cell.Protection) (cell.Protection, error) {
 	set(&p.CommunityBlocklist, q.CommunityBlocklist)
 	set(&p.MailHold, q.MailHold)
 	for _, n := range []struct {
-		v    *int
-		to   *int
-		what string
-	}{{q.MailHour, &p.MailHour, "mailHour"}, {q.MailDay, &p.MailDay, "mailDay"}, {q.FanOut, &p.FanOut, "fanOut"}} {
+		v     *int
+		to    *int
+		field string
+		what  string
+	}{{q.MailHour, &p.MailHour, "mailHour", "The limit of mails an hour"}, {q.MailDay, &p.MailDay, "mailDay", "The limit of mails a day"}, {q.FanOut, &p.FanOut, "fanOut", "The limit of servers a minute"}} {
 		if n.v == nil {
 			continue
 		}
 		if *n.v < 0 || *n.v > 10_000_000 {
-			return p, protectionRefused("protection-number", n.what+" is a number from 0 (off) up", fmt.Sprintf("%s %d is out of range.", n.what, *n.v))
+			return p, protectionRefused("protection-number", n.what+" is a number from 0 (off) up", fmt.Sprintf("%d is out of range.", *n.v), n.field)
 		}
 		*n.to = *n.v
 	}
 	if q.Bandwidth != nil {
 		if *q.Bandwidth < 0 || *q.Bandwidth > 10000 {
-			return p, protectionRefused("protection-number", "bandwidth is from 0 (off) to 10000 Mbit/s", fmt.Sprintf("bandwidth %d is out of range.", *q.Bandwidth))
+			return p, protectionRefused("protection-number", "The limit of an app's traffic goes from 0 (off) to 10000 Mbit/s", fmt.Sprintf("%d Mbit/s is out of range.", *q.Bandwidth), "bandwidth")
 		}
 		p.Bandwidth = *q.Bandwidth
 	}
 	if q.AIDay != nil {
 		if *q.AIDay < 0 {
-			return p, protectionRefused("protection-number", "aiDay is a number of tokens from 0 (off) up", fmt.Sprintf("aiDay %d is out of range.", *q.AIDay))
+			return p, protectionRefused("protection-number", "What an app's AI may use a day is a number of tokens from 0 (off) up", fmt.Sprintf("%d tokens is out of range.", *q.AIDay), "aiDay")
 		}
 		p.AIDay = *q.AIDay
 	}
@@ -370,7 +371,7 @@ func (q protectionRequest) apply(p cell.Protection) (cell.Protection, error) {
 			p.Office = append(p.Office, pre)
 		}
 		if len(p.Office) > 32 {
-			return p, protectionRefused("protection-office", "At most 32 office addresses", "Name the office's ranges instead of each address.")
+			return p, protectionRefused("protection-office", "At most 32 office addresses", "Name the office's ranges instead of each address.", "")
 		}
 	}
 	if q.Reputation != nil {
@@ -399,8 +400,8 @@ func keyed(lists []cell.ReputationList) []string {
 	return out
 }
 
-func protectionRefused(code, msg, detail string) *Error {
-	return &Error{Status: http.StatusBadRequest, Code: code, Msg: msg, Detail: detail, Next: []Step{{Text: "Correct it and set it again.", Operation: "setProtection"}}}
+func protectionRefused(code, msg, detail, raw string) *Error {
+	return &Error{Status: http.StatusBadRequest, Code: code, Msg: msg, Detail: detail, Raw: raw, Next: []Step{{Text: "Correct it and set it again.", Operation: "setProtection"}}}
 }
 
 // proposeProtection checks an agent's proposal of the settings.
@@ -466,7 +467,7 @@ func (s *Server) setProtection(w http.ResponseWriter, r *http.Request, _ *Caller
 	if len(names) > 0 && newKey == "" {
 		return &Error{Status: http.StatusBadRequest, Code: "protection-reputation-key", Msg: "Enter the list's key",
 			Detail: cell.AndList(names) + " take the key of your account with the list in every query. Enter it with every change that adds such a list: the cell sends it only to the lists it was entered for.",
-			Next:   []Step{{Text: "Set the lists again with reputationKey, the key your account with the list shows.", Operation: "setProtection"}, {Text: "Or choose a list that takes no key.", Operation: "setProtection"}}}
+			Next:   []Step{{Text: "Set the lists again together with the key your account with the list shows.", Operation: "setProtection"}, {Text: "Or choose a list that takes no key.", Operation: "setProtection"}}}
 	}
 	if newKey != key {
 		var v []byte
@@ -673,9 +674,9 @@ func (s *Server) setRouteLimits(w http.ResponseWriter, r *http.Request, c *Calle
 			return &Error{Status: http.StatusBadRequest, Code: "limits-path", Msg: "A path has one limit", Detail: l.Path + " is named twice."}
 		case l.MaxBody != nil && l.MaxBody.Sign() <= 0:
 			return &Error{Status: http.StatusBadRequest, Code: "limits-body", Msg: "The largest upload is more than 0",
-				Detail: l.Path + ": give a size such as 2Mi, or leave maxBody out for none."}
+				Detail: l.Path + ": give a size such as 2 MB, or leave it out for no limit.", Raw: "maxBody"}
 		case l.PerMinute == 0 && l.PerDay == 0 && l.MaxBody == nil:
-			return &Error{Status: http.StatusBadRequest, Code: "limits-empty", Msg: "A limit names perMinute, perDay or maxBody", Detail: l.Path + " has none."}
+			return &Error{Status: http.StatusBadRequest, Code: "limits-empty", Msg: "This limit has no number yet", Detail: "Say for " + l.Path + " how many requests a minute or a day one visitor may make, or how large an upload may be.", Raw: "perMinute, perDay or maxBody"}
 		}
 		seen[l.Path] = true
 	}

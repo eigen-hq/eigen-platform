@@ -240,10 +240,10 @@ func (r *DeployReconciler) step(ctx context.Context, d *cellv1.Deploy) (ctrl.Res
 		// Decided: the step that asked goes on.
 		d.Status.Asks = nil
 		if d.Spec.Revision <= d.Status.Revision {
-			r.to(d, cellv1.DeployUnderstood, "You decided what it reaches: the platform records the install.")
+			r.to(d, cellv1.DeployUnderstood, "You decided what it reaches: the installation goes on.")
 			return r.start(ctx, d)
 		}
-		r.to(d, cellv1.DeployStartStage, "You decided what it reaches: the platform records the manifest.")
+		r.to(d, cellv1.DeployStartStage, "You decided what it reaches: the installation goes on.")
 	}
 	if d.Status.Stage == cellv1.DeployWaitingForYou && slices.ContainsFunc(d.Status.Credentials, func(c cellv1.DeployCredential) bool { return !c.Set }) {
 		// Waiting for credentials: their store alone, not the pipeline
@@ -262,10 +262,10 @@ func (r *DeployReconciler) step(ctx context.Context, d *cellv1.Deploy) (ctrl.Res
 			return ctrl.Result{RequeueAfter: credentialsWait}, err
 		}
 		if d.Spec.Revision <= d.Status.Revision {
-			r.to(d, cellv1.DeployUnderstood, "Credentials entered: the platform records the install.")
+			r.to(d, cellv1.DeployUnderstood, "Everything is entered: the installation goes on.")
 			return r.start(ctx, d)
 		}
-		r.to(d, cellv1.DeployStartStage, "Credentials entered: the platform records the manifest.")
+		r.to(d, cellv1.DeployStartStage, "Everything is entered: the installation goes on.")
 	}
 	return r.follow(ctx, d)
 }

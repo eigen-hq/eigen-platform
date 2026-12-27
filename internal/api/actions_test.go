@@ -63,7 +63,7 @@ func TestActionRecordKeepsInternalErrorsOut(t *testing.T) {
 		t.Fatalf("restart: %d %v", code, body)
 	}
 	all, _ := mem.Actions(context.Background(), store.ActionFilter{Limit: 10})
-	if len(all) != 1 || all[0].Outcome != store.Failed || all[0].Detail != "HTTP 500" {
+	if len(all) != 1 || all[0].Outcome != store.Failed || all[0].Detail != "the platform could not do it (error 500)" {
 		t.Errorf("recorded %+v", all)
 	}
 }

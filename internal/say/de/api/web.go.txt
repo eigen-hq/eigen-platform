@@ -16,7 +16,7 @@ The agents may not go online here
 It is off until an admin switches it on: what they search for then leaves the cell.
   Das ist aus, bis ein Admin es einschaltet. Wonach sie suchen, verlässt dann die Plattform.
 
-Offer to switch it on, and say what you would look up (setWebAccess).
+Offer to switch it on, and say what you would look up.
   =
 
 You still may not go online

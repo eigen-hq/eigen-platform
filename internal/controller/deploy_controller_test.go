@@ -201,7 +201,7 @@ func TestDeployImageUDPPorts(t *testing.T) {
 		Input: cellv1.DeployInput{Kind: "image", URL: "ghcr.io/o/media:1.0"}, Requester: cellv1.Requester{Kind: "Human", Name: "ada"}}}); err != nil {
 		t.Fatal(err)
 	}
-	if d := stage(t, "dep-media", cellv1.DeployUnderstood); !strings.Contains(d.Status.Summary, "UDP 3478, TURN for calls: it gets the cell's TURN server instead (needs.turn)") {
+	if d := stage(t, "dep-media", cellv1.DeployUnderstood); !strings.Contains(d.Status.Summary, "UDP 3478 for calls: it gets the cell's own server for calls instead") {
 		t.Errorf("summary %q", d.Status.Summary)
 	}
 	startDeploy(t, "dep-media", cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "media", Mode: "company"})
@@ -253,7 +253,7 @@ func TestPersonalAppForeignNamespace(t *testing.T) {
 			return err
 		}
 		for _, c := range app.Status.Conditions {
-			if strings.Contains(c.Message, "left behind") {
+			if strings.Contains(c.Message, "left its data") {
 				return nil
 			}
 		}
@@ -1279,7 +1279,7 @@ func TestDeployChangeSize(t *testing.T) {
 	c = fakeClient(prev, ran, again, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "fu", UID: "u1"}, Spec: big("1.0")})
 	r = &DeployReconciler{Client: c, Reader: c, Now: time.Now}
 	if _, err := r.record(ctx, again, 0, rawJSON(t, big("2.0")).Raw); err != nil || again.Status.Stage != cellv1.DeployFailed ||
-		!strings.Contains(again.Status.Summary, "larger than 1 MiB") {
+		!strings.Contains(again.Status.Summary, "more than 1 MB") {
 		t.Errorf("a large update: %v %s %s", err, again.Status.Stage, again.Status.Summary)
 	}
 
@@ -2331,7 +2331,7 @@ func TestDeployEndsOnTheChangesCause(t *testing.T) {
 	}
 	other := "The install of nginx stopped after 5 minutes: the app did not become healthy, because its program did not start."
 	done := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "deploy-n-package"}, Status: cellv1.TaskStatus{Phase: cellv1.RunSucceeded, Result: "I know nothing to add."}}
-	if d := run(other, done); d.Status.Stage != cellv1.DeployFailed || d.Status.Summary != other+" The packer found no manifest that fixes it: I know nothing to add." {
+	if d := run(other, done); d.Status.Stage != cellv1.DeployFailed || d.Status.Summary != other+" The packer found no way to fix it: I know nothing to add." {
 		t.Errorf("packer without a manifest: %s %q", d.Status.Stage, d.Status.Summary)
 	}
 }

@@ -70,10 +70,6 @@ Nothing was installed
   Es wurde nichts installiert
 
 // {error}: …
-The manifest does not read as an app manifest: {~error}.
-  Das lässt sich nicht als App-Manifest lesen: {error}.
-
-// {error}: …
 An image name does not render: {~error}
   Ein Image-Name im Manifest lässt sich nicht auflösen: {error}
 

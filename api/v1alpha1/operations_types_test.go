@@ -140,7 +140,7 @@ func TestGrownFromNoSize(t *testing.T) {
 		}
 		return AppSpec{Needs: Needs{Database: d}}
 	}
-	if g := Grown(db(""), db("2Gi")); len(g) != 1 || g[0] != "the database from 1Gi to 2Gi" {
+	if g := Grown(db(""), db("2Gi")); len(g) != 1 || g[0] != "the database from 1 GB to 2 GB" {
 		t.Errorf("grown: %v", g)
 	}
 	if g := Grown(db(""), db("512Mi")); len(g) != 0 {

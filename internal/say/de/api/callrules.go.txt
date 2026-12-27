@@ -20,8 +20,8 @@ the app itself wants a person's yes each time
 the app marks the tool as one that may destroy data
   Laut der App kann dieses Werkzeug Daten zerstören
 
-the app does not mark the tool as one that stays inside the cell (MCP's openWorldHint), so it may reach outside
-  Die App sagt nicht, dass dieses Werkzeug innerhalb der Plattform bleibt (openWorldHint in MCP), es könnte also nach außen gehen
+the app does not say that the tool stays inside the cell, so it may reach outside
+  Die App sagt nicht, dass dieses Werkzeug innerhalb der Plattform bleibt, es könnte also nach außen gehen
 
 the app marks the tool as one that reaches outside the cell
   Laut der App geht dieses Werkzeug aus der Plattform hinaus

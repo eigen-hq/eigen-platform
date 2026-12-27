@@ -8,7 +8,7 @@ Installs an app from the catalog, or from a manifest (an agent packaged it), whi
   Installiert eine App aus dem Katalog oder nach einem Manifest, das ein Agent geschrieben hat; Letzteres gilt als hohes Risiko
 
 Changes an app's settings: a JSON merge patch on its manifest, such as `\{"version": "1.2.3"}` (`listUpdates` names the newest)
-  Ändert die Einstellungen einer App: ein JSON Merge Patch auf ihr Manifest, zum Beispiel `\{"version": "1.2.3"}` (die neueste nennt `listUpdates`)
+  Ändert die Einstellungen einer App, zum Beispiel ihre Version
 
 Proposes to remove the app after a backup
   Schlägt vor, die App nach einem Backup zu entfernen
@@ -68,13 +68,13 @@ Goes back to what the catalog or the packer says an app is for
   Nimmt für den Zweck einer App wieder, was im Katalog oder in ihrem Paket steht
 
 Changes from where people open an app that runs (`reach` of getApp): `anyone` (whoever reaches the cell's address, the internet where that is public; the app's own sign-in, if it has one, still asks), `signedIn` (only people signed in to the cell, and the app's groups apply) or `network` (only devices in the company network and the mesh, with the app's own way in; an app without a sign-in keeps the cell's)
-  Ändert, von wo eine laufende App erreichbar ist (`reach` bei getApp): `anyone` (für alle, die die Adresse der Plattform erreichen, bei einer öffentlichen Adresse also aus dem ganzen Internet; hat die App eine eigene Anmeldung, fragt sie weiter danach), `signedIn` (nur für alle, die hier angemeldet sind, und die Gruppen der App gelten) oder `network` (nur für Geräte im Netz der Firma und der Plattform, mit der eigenen Anmeldung der App; eine App ohne eigene behält die der Plattform)
+  Ändert, von wo eine laufende App erreichbar ist: für alle, die die Adresse der Plattform erreichen (hat die App eine eigene Anmeldung, fragt sie weiter danach), nur für alle, die hier angemeldet sind, oder nur für Geräte im Netz der Firma und der Plattform
 
 An app's reach rules as the cell holds them: `rules`, and `lines`, the platform's own words for who reaches its web address (per path with rules) and each of its ports, and where it connects, each with the rules it comes from and, one step deeper in `raw`, the addresses and steps the cell sets
   Die Zugangsregeln einer App, wie die Plattform sie kennt: `rules` und `lines`, in den Worten der Plattform, wer ihre Webadresse (je Pfad mit Regeln) und jeden ihrer Ports erreicht und wohin sie sich verbindet, jeweils mit den Regeln dahinter und, eine Ebene tiefer in `raw`, den Adressen und Schritten, die die Plattform setzt
 
 Replaces an app's reach rules: who reaches it and where it connects, beyond its reach (setReach) and what it needs
-  Ersetzt die Zugangsregeln einer App: wer sie erreicht und wohin sie sich verbindet, zusätzlich zu ihrer Einstellung (setReach) und zu dem, was sie braucht
+  Ersetzt die Zugangsregeln einer App: wer sie erreicht und wohin sie sich verbindet, zusätzlich zu ihrer Einstellung und zu dem, was sie braucht
 
 Would this pass? The platform's answer under the app's reach rules, or under `rules` to try before you set them
   Käme das durch? Die Antwort der Plattform nach den Zugangsregeln der App oder nach `rules`, die du vor dem Setzen ausprobierst
@@ -104,10 +104,10 @@ Reads the help of the app's CLI in its container: the platform runs the program 
   Liest die Hilfe der Befehlszeile einer App in ihrem Container: Die Plattform startet das Programm mit --help direkt dahinter, dann die Unterbefehle (occ --help group:adduser), und antwortet mit dem, was es ausgibt (output)
 
 Lists a folder on the app's volumes, past the app: the last resort, after the app's API, its command line (runAppCommand) and its tools could not do it
-  Zeigt einen Ordner im Speicher der App, an der App vorbei: das letzte Mittel, wenn es über ihre API, ihre Befehlszeile (runAppCommand) und ihre Werkzeuge nicht ging
+  Zeigt einen Ordner im Speicher der App, an der App vorbei: das letzte Mittel, wenn es über ihre API, ihre Befehlszeile und ihre Werkzeuge nicht ging
 
 Reads a file on the app's volumes, past the app, as listAppFiles: the last resort; an admin approves it
-  Liest eine Datei im Speicher der App, an der App vorbei, wie listAppFiles: das letzte Mittel; ein Admin gibt es frei
+  Liest eine Datei im Speicher der App, an der App vorbei: das letzte Mittel; ein Admin gibt es frei
 
 Edits a file on the app's volumes, past the app: the last resort, such as a broken config file that keeps the app from starting
   Ändert eine Datei im Speicher der App, an der App vorbei: das letzte Mittel, etwa bei einer kaputten Konfigurationsdatei, mit der die App nicht startet
@@ -122,7 +122,7 @@ Enters values for keys the app reads, from its page: an optional key it runs wit
   Trägt auf der Seite der App Werte für Schlüssel ein, die sie liest: einen freiwilligen, ohne den sie bisher läuft, oder einen neuen Wert für einen der anderen
 
 Records a deploy of an app's files: the body is a .tar.gz or .zip archive of at most 100 MiB (a folder the console packs, or a file the person drops)
-  Nimmt die Dateien einer App auf: ein Archiv als .tar.gz oder .zip mit höchstens 100 MiB (ein Ordner, den die Konsole packt, oder eine abgelegte Datei)
+  Nimmt die Dateien einer App auf: ein Archiv als .tar.gz oder .zip mit höchstens 100 MB (ein Ordner, den die Konsole packt, oder eine abgelegte Datei)
 
 Starts what a started install prepared again with another name, mode or setup, once the person looked at what it would install: a new deploy of the same input runs with the new start, and this one ends with its waiting change
   Startet eine vorbereitete Installation mit anderem Namen, anderer Art oder anderer Einrichtung neu, nachdem die Person gesehen hat, was installiert würde: Eine neue Installation derselben Vorlage läuft mit dem neuen Start, und diese endet mit der Änderung, die wartet
@@ -257,7 +257,7 @@ Which of the named packages are known as malicious: ask it before you suggest or
   Welche der genannten Pakete als bösartig bekannt sind: Frag das, bevor du ein Paket vorschlägst oder installierst, und in einem Build mit den Paketen aus der Lock-Datei oder SBOM
 
 Whether the cell runs its malware scanner for files and mail: `auto` (the default) runs it once an app with `needs.malwareScan` or a mailbox uses it and a machine has the room, `on` starts it without asking for the room, `off` keeps it off: files and mail then pass unchecked
-  Ob die Plattform Dateien und Mails auf Schadsoftware prüft: `auto` (ohne Angabe) prüft, sobald eine App mit `needs.malwareScan` oder ein Postfach es nutzt und ein Server Platz dafür hat, `on` startet es, ohne nach dem Platz zu fragen, `off` lässt es aus: Dateien und Mails kommen dann ungeprüft durch
+  Ob die Plattform Dateien und Mails auf Schadsoftware prüft: automatisch, sobald eine App oder ein Postfach es nutzt und ein Server Platz dafür hat, immer, ohne nach dem Platz zu fragen, oder gar nicht: Dateien und Mails kommen dann ungeprüft durch
 
 The sensor's own call: what its rules saw apps do on its machine, at most 500 at once
   Der eigene Aufruf des Wächters: was er Apps auf seinem Server gegen die Regeln tun sah, höchstens 500 Fälle auf einmal
@@ -269,7 +269,7 @@ Unblocks a banned address and lets it in again at once; the detection bans it an
   Hebt die Sperre einer Adresse auf und lässt sie sofort wieder herein; neu gesperrt wird sie nur für das, was sie von jetzt an tut
 
 The cell's places: named lists of addresses, such as "Office Berlin" or "Partner Acme", that reach rules name, each with the apps whose rules name it (`usedBy`)
-  Die Orte der Plattform: benannte Listen von Adressen wie „Büro Berlin“ oder „Partner Acme“, auf die sich Zugangsregeln beziehen, jeweils mit den Apps, deren Regeln sie nennen (`usedBy`)
+  Die Orte der Plattform: benannte Listen von Adressen wie „Büro Berlin“ oder „Partner Acme“, auf die sich Zugangsregeln beziehen, jeweils mit den Apps, deren Regeln sie nennen
 
 Makes or changes a place of the cell: its name in words and its addresses or ranges (IPv4 or IPv6)
   Legt einen Ort an oder ändert ihn: seinen Namen und seine Adressen oder Bereiche (IPv4 oder IPv6)
@@ -413,13 +413,13 @@ Sets the SMTP server the cell sends through
   Legt den Mailserver fest, über den die Plattform ihre Mails verschickt (SMTP)
 
 Lets the cell set its records in a zone of the company's DNS, by signed dynamic updates (RFC 2136 with a TSIG key), the standard any DNS server or provider that takes updates speaks
-  Lässt die Plattform ihre Einträge in einer DNS-Zone der Firma selbst setzen, mit signierten Änderungen (RFC 2136 mit einem TSIG-Schlüssel), dem Standard, den jeder DNS-Server und Anbieter spricht, der Änderungen annimmt
+  Lässt die Plattform ihre Einträge in der Domain der Firma selbst setzen, mit unterschriebenen Änderungen, die jeder DNS-Server und Anbieter versteht, der Änderungen annimmt
 
 Forgets the zone's key
   Vergisst den Schlüssel der Zone
 
 Sets the records named, each one getDNS lists as add or change in a zone the cell may update, also where it replaces what someone else set: MX moves the domain's mail to the cell, an SPF record gets the cell's address beside the senders it names
-  Setzt die genannten Einträge, jeden, den getDNS in einer Zone der Plattform zum Hinzufügen oder Ändern nennt, auch wo er ersetzt, was jemand anderes gesetzt hat: MX bringt die Mails der Domain hierher, ein SPF-Eintrag bekommt die Adresse der Plattform neben den Absendern, die er nennt
+  Setzt die genannten Einträge, die in einer Domain der Plattform noch fehlen oder anders sind, auch wo das ersetzt, was jemand anderes gesetzt hat: MX bringt die Mails der Domain hierher, ein SPF-Eintrag bekommt die Adresse der Plattform neben den Absendern, die er nennt
 
 Adds a channel or replaces its URL
   Fügt einen Kanal hinzu oder ersetzt seine URL
@@ -473,7 +473,7 @@ Removes a client's login; the database closes to the outside with its last clien
   Entfernt den Zugang eines Programms; mit dem letzten ist die Datenbank nach außen wieder zu
 
 The same of one provider, asked now with the key in the request, which is kept nowhere: before setModels, to choose its models
-  Dasselbe für einen Anbieter, jetzt gefragt mit dem Schlüssel aus der Anfrage, der nirgends gespeichert wird: vor setModels, um seine Modelle zu wählen
+  Dasselbe für einen Anbieter, jetzt gefragt mit dem Schlüssel aus der Anfrage, der nirgends gespeichert wird: um seine Modelle zu wählen, bevor er eingerichtet ist
 
 Sets the budget
   Legt das Budget fest
@@ -515,13 +515,13 @@ Removes the service's client; nobody signs in there with the cell any more
   Entfernt den Dienst; dort meldet sich niemand mehr mit der Anmeldung der Plattform an
 
 How a person gets into the app the first time, with the values the platform took over: the password it made, the token or password the app printed as it started (found by rule in each container's log), wrote to a file, or its chart wrote into a Secret, or its default; after a new password was made (newAdminPassword), that one alone
-  Wie jemand zum ersten Mal in die App kommt, mit den Werten, die die Plattform übernommen hat: das Passwort, das sie erstellt hat, das Token oder Passwort, das die App beim Start ausgegeben (nach einer Regel im Log jedes Containers gefunden), in eine Datei geschrieben oder ihr Chart in ein Secret gelegt hat, oder das voreingestellte; nach einem neuen Passwort (newAdminPassword) nur noch dieses
+  Wie jemand zum ersten Mal in die App kommt, mit den Werten, die die Plattform übernommen hat: das Passwort, das sie erstellt hat, das, was die App beim Start ausgegeben oder in eine Datei geschrieben hat, oder das voreingestellte; nach einem neuen Passwort nur noch dieses
 
 Marks the app's setup done: it stops waiting with the cell's admins, and the people its access names reach it
   Vermerkt die Einrichtung der App als fertig: Sie wartet nicht mehr bei den Admins, und alle, für die sie offen ist, kommen hinein
 
 Makes a new password for the app's admin, for whoever lost it: a change that runs the command the manifest names (firstSignIn.reset) and then shows the new password at GET /v0/apps/\{name}/first-sign-in, never in the change itself
-  Erstellt ein neues Passwort für den Admin der App, wenn es verloren ging: eine Änderung, die den Befehl aus dem Manifest ausführt (firstSignIn.reset) und das neue Passwort danach unter GET /v0/apps/\{name}/first-sign-in zeigt, nie in der Änderung selbst
+  Erstellt ein neues Passwort für den Admin der App, wenn es verloren ging, und zeigt es danach auf der Seite der App, nie in der Änderung selbst
 
 Deletes a conversation with the agents for good: every word, step, file and rating, also what its agent asked other agents for
   Löscht ein Gespräch mit den Agenten endgültig: jedes Wort, jeden Schritt, jede Datei und jede Bewertung, auch das, worum sein Agent andere Agenten gebeten hat
@@ -530,7 +530,7 @@ deletes the conversation for good
   löscht das Gespräch endgültig
 
 Brings a person into this task when you cannot solve it, or they ask for a human: admins are the cell's other admins, support is the company that hosts the cell, only when an admin asks (askedFor), and it reads the task once an admin lets it in
-  Holt einen Menschen in diese Aufgabe, wenn du sie nicht lösen kannst oder jemand einen Menschen möchte: admins sind die anderen Admins hier, support ist die Firma, bei der die Plattform läuft, nur wenn ein Admin darum bittet (askedFor), und sie liest die Aufgabe erst, wenn ein Admin sie hereinlässt
+  Holt einen Menschen in diese Aufgabe, wenn du sie nicht lösen kannst oder jemand einen Menschen möchte: die anderen Admins hier oder, nur wenn ein Admin darum bittet, die Firma, bei der die Plattform läuft. Sie liest die Aufgabe erst, wenn ein Admin sie hereinlässt
 
 Takes back a right given for this task: the agent's next call is refused again
   Nimmt ein Recht zurück, das für diese Aufgabe galt: Der nächste Aufruf des Agenten wird wieder abgelehnt
@@ -620,7 +620,7 @@ Holds the agent to a promise it was let off again; one whose time passed meanwhi
   Nimmt den Agenten bei einem Versprechen wieder beim Wort; ist die Zeit dafür inzwischen um, wacht seine Aufgabe sofort auf
 
 Decides whether an agent asks first before a kind of change, as the agent's askFirst: take an offer, keep it as it is (the offer waits for new evidence), or take a decision back with the other value
-  Entscheidet, ob ein Agent vor einer Art von Änderung erst fragt (askFirst): ein Angebot annehmen, alles lassen, wie es ist (das Angebot wartet auf neue Erfahrungen), oder eine Entscheidung mit dem anderen Wert zurücknehmen
+  Entscheidet, ob ein Agent vor einer Art von Änderung erst fragt: ein Angebot annehmen, alles lassen, wie es ist (das Angebot wartet auf neue Erfahrungen), oder eine Entscheidung mit dem anderen Wert zurücknehmen
 
 Warns people when the whole cell is down, which the cell itself cannot: every minute it tells a service outside it that it is alive, and that service warns once this stops, after a power cut, a dead server or no internet
   Warnt Menschen, wenn die ganze Plattform ausfällt, denn das kann sie selbst nicht: Jede Minute meldet sie einem Dienst außerhalb, dass sie läuft, und dieser Dienst warnt, sobald das ausbleibt, zum Beispiel nach einem Stromausfall, mit einem defekten Server oder ohne Internet
@@ -734,13 +734,13 @@ Stops a move before its switch and takes the cell's access at the old provider a
   Bricht einen Umzug vor dem Wechsel ab und nimmt der Plattform den Zugang beim alten Anbieter
 
 Hands the cell what the administrator brings back from the old provider: for a Microsoft link the whole `address` their browser ended at (http://localhost...), for a registration made by hand its tenant, clientId and clientSecret, for Google the key file and the address of the super administrator
-  Gibt der Plattform, was der Admin vom alten Anbieter mitbringt: bei einem Microsoft-Link die ganze `address`, bei der der Browser gelandet ist (http://localhost...), bei einer von Hand angelegten Registrierung tenant, clientId und clientSecret, bei Google die Schlüsseldatei und die Adresse des Super-Admins
+  Gibt der Plattform, was der Admin vom alten Anbieter mitbringt: bei einem Microsoft-Link die ganze Adresse, bei der der Browser gelandet ist, bei einer von Hand angelegten Registrierung ihre Kennung und ihr Geheimnis, bei Google die Schlüsseldatei und die Adresse des Super-Admins
 
 The command at Google hands in the key it made, with the one-time code of this move as its bearer token
   Der Befehl bei Google gibt den Schlüssel ab, den er erstellt hat, mit dem einmaligen Code dieses Umzugs als Token
 
 Says who comes along and who stays: addresses of people, shared mailboxes and mailing lists, and ids of teams' files, from getSwitchover
-  Sagt, wer mitkommt und wer bleibt: Adressen von Menschen, geteilten Postfächern und Verteilern und die IDs der Dateien von Teams, aus getSwitchover
+  Sagt, wer mitkommt und wer bleibt: Menschen, geteilte Postfächer und Verteiler und die Dateien von Teams
 
 Starts copying: makes everyone their account and mailbox here and brings mail, calendars, contacts and files over in the background, as often as something is new
   Beginnt das Kopieren: legt für alle hier Konto und Postfach an und holt Mails, Kalender, Kontakte und Dateien im Hintergrund herüber, sooft es etwas Neues gibt
@@ -845,7 +845,7 @@ Forgets whose assistant comes by: the platform no longer waits for it and does n
   Vergisst, wessen Assistent vorbeikommt: Die Plattform wartet nicht mehr auf ihn und meldet nicht, dass er überfällig ist
 
 How the platform keeps itself up to date: the release that runs, a newer one this cell may take (`latest`) and its `state`: `current`, `window` (it comes by itself at `runsAt`, in the update window), `postponed` or `held` (an admin set that), `waits` (its time has come, but something else runs), `running`, `wentBack` (this release did not start here, the one before runs again and the next one comes by itself), `stuck` (going back failed too; the machine tries again every hour) or `byHand` (the cell runs a build of its own)
-  Wie sich die Plattform selbst aktuell hält: die Version, die läuft, eine neuere, die sie nehmen kann (`latest`), und ihr `state`: `current`, `window` (sie kommt von selbst um `runsAt`, im Zeitfenster für Updates), `postponed` oder `held` (das hat ein Admin festgelegt), `waits` (es wäre so weit, aber etwas anderes läuft), `running`, `wentBack` (diese Version ist hier nicht gestartet, die davor läuft wieder und die nächste kommt von selbst), `stuck` (auch der Weg zurück hat nicht geklappt; der Server versucht es jede Stunde noch einmal) oder `byHand` (hier läuft eine eigens gebaute Version)
+  Wie sich die Plattform selbst aktuell hält: die Version, die läuft, eine neuere, die sie nehmen kann, und wie es darum steht: ob sie von selbst kommt und wann, ob ein Admin sie aufgeschoben hat, ob sie wartet, gerade läuft oder nicht geklappt hat
 
 Says when the platform takes its own releases
   Sagt, wann die Plattform ihre eigenen neuen Versionen nimmt
@@ -899,7 +899,7 @@ Signs out one assistant of the caller: it must ask again
   Meldet einen eigenen Assistenten ab: Er muss neu fragen
 
 OAuth dynamic client registration (RFC 7591) for MCP clients, at the address the realm's metadata names on the identity's host
-  Dynamische OAuth-Registrierung (RFC 7591) für MCP-Clients, unter der Adresse, die die Metadaten der Anmeldung nennen
+  Meldet das Programm eines Assistenten bei der Plattform an, unter der Adresse, die ihre Anmeldung nennt
 
 Changes what admins may change of an agent: pauses it or lets it work again, and sets its model, instructions and task limit and the kinds of change it asks a person for first, and takes kinds of task and tools from it
   Ändert an einem Agenten, was Admins ändern dürfen: hält ihn an oder lässt ihn weiterarbeiten, legt sein Modell, seine Anweisungen und seine Grenze je Aufgabe fest und bei welchen Änderungen er erst fragt, und nimmt ihm Arten von Aufgaben und Werkzeuge
@@ -938,7 +938,7 @@ Calls one tool of an outside MCP server with the cell's token for it
   Ruft ein Werkzeug eines MCP-Servers von außen auf, mit dem Token der Plattform dafür
 
 Shares knowledge with everyone, a group or a person: writes an entry, such as a note, a how-to or a decision, that its readers find under Knowledge and agents find with searchEverything
-  Teilt Wissen mit allen, einer Gruppe oder einer Person: schreibt einen Eintrag, etwa eine Notiz, eine Anleitung oder eine Entscheidung, den alle, die ihn lesen dürfen, unter „Wissen“ finden und Agenten mit searchEverything
+  Teilt Wissen mit allen, einer Gruppe oder einer Person: schreibt einen Eintrag, etwa eine Notiz, eine Anleitung oder eine Entscheidung. Alle, die ihn lesen dürfen, finden ihn unter „Wissen“, und ihre Agenten finden ihn auch
 
 Chooses how the search of the knowledge finds things: with a small model the cell runs itself (cell), with one of a provider, which then gets the texts of every entry, or by words alone (off)
   Legt fest, wie die Suche im Wissen findet: mit einem kleinen Modell, das hier läuft (cell), mit einem Modell von einem Anbieter, der dann die Texte aller Einträge bekommt, oder nur nach Wörtern (off)

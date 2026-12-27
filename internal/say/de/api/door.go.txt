@@ -55,8 +55,8 @@ If it takes longer than ten minutes, talk to whoever looks after your IT.
 Someone who looks after your IT can start it again.
   Wer sich um eure IT kümmert, kann es wieder einschalten.
 
-Its person can start it again on their assistant's page (updateMyAssistant)
-  Wem er gehört, der startet ihn auf der Seite seines Assistenten wieder (updateMyAssistant)
+Its person can start it again on their assistant's page.
+  Wem er gehört, der startet ihn auf der Seite seines Assistenten wieder.
 
 This page is not available right now
   Diese Seite ist gerade nicht erreichbar

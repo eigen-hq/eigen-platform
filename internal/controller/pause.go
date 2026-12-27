@@ -91,7 +91,7 @@ func (r *AppReconciler) pause(ctx context.Context, app *cellv1.App, target *back
 	if exported {
 		r.condition(app, condReady, true, "Paused", "paused: only its database runs, until the export has its copy")
 	} else if left > 0 {
-		r.condition(app, condReady, false, "Pausing", fmt.Sprintf("pausing: %d of its pods still stopping", left))
+		r.condition(app, condReady, false, "Pausing", fmt.Sprintf("pausing: %d of its parts still stopping", left))
 	} else {
 		r.condition(app, condReady, true, "Paused", "paused: nothing of it runs, its data stays")
 	}

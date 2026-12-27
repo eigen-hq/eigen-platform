@@ -208,7 +208,7 @@ export function doors(c: Cell, me: Me, method: string, a: string, b: string | un
     for (const l of limits) {
       if (!/^\/[A-Za-z0-9._~%/-]*$/.test(l.path)) throw new Refused(400, "That is no path of the app", { code: "limits-path", detail: `"${l.path}": a path starts with / and holds letters, digits and . _ ~ % / - only.` });
       if (limits.filter((x) => x.path === l.path).length > 1) throw new Refused(400, "A path has one limit", { code: "limits-path", detail: `${l.path} is named twice.` });
-      if (!l.perMinute && !l.perDay && !l.maxBody) throw new Refused(400, "A limit names perMinute, perDay or maxBody", { code: "limits-empty", detail: `${l.path} has none.` });
+      if (!l.perMinute && !l.perDay && !l.maxBody) throw new Refused(400, "This limit has no number yet", { code: "limits-empty", detail: `Say for ${l.path} how many requests a minute or a day one visitor may make, or how large an upload may be.` });
     }
     return change({ access: { limits: limits.length ? limits : null } }, `limit what one visitor does on ${title}`, () => (spec.access = { ...spec.access, limits }));
   }

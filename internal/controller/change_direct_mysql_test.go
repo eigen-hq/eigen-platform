@@ -75,7 +75,7 @@ func TestRunSQL(t *testing.T) {
 			if out, err := do("INSERT INTO cell_check SELECT seq, REPEAT('x', 100) FROM (WITH RECURSIVE s(seq) AS (SELECT 3 UNION ALL SELECT seq + 1 FROM s WHERE seq < 900) SELECT seq FROM s) n", true); err != nil || out != "ran: 898 rows changed\n" {
 				t.Fatalf("many rows: %q %v", out, err)
 			}
-			if out, err := do("SELECT * FROM cell_check", false); err != nil || len(out) > directOutput+100 || !strings.HasSuffix(out, "[more rows: cut at 32 KiB]\n") {
+			if out, err := do("SELECT * FROM cell_check", false); err != nil || len(out) > directOutput+100 || !strings.HasSuffix(out, "[more rows: cut at 32 KB]\n") {
 				t.Errorf("a large read is %d bytes, ends %q: %v", len(out), out[len(out)-20:], err)
 			}
 			if _, err := do("DROP TABLE cell_check", true); err != nil {

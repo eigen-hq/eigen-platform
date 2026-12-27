@@ -21,6 +21,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 )
 
@@ -500,7 +501,7 @@ func (s *Server) secondCopy(ctx context.Context, app *cellv1.App, spec *cellv1.A
 	if n < 2 {
 		return "", errorf(http.StatusConflict, "A second copy needs a second machine | It protects %s when a machine fails, so it must lie on another one. Machines that fit now: %d. | Add a machine first (listNodes)", app.Name, n)
 	}
-	return fmt.Sprintf("%s (second copy: another %s of disk on a second machine, every write goes to both)", reason, app.Status.Data.Size.String()), nil
+	return fmt.Sprintf("%s (second copy: another %s of disk on a second machine, every write goes to both)", reason, inwords.Size(app.Status.Data.Size.Value())), nil
 }
 
 // placementFits checks that a ready machine may run the app with its new
@@ -543,7 +544,7 @@ func (s *Server) placementFits(ctx context.Context, app *cellv1.App, spec *cellv
 		if slices.Contains(on[node.Name], app.Name) && !cell.Allows(spec, &node, said[node.Name]) {
 			move := fmt.Sprintf(" (moves from %s to %s", node.Name, where)
 			if d := app.Status.Data; d != nil && d.Volumes > 0 {
-				move += "; its data, up to " + d.Size.String() + ", is copied there"
+				move += "; its data, up to " + inwords.Size(d.Size.Value()) + ", is copied there"
 			}
 			return reason + move + ")", nil
 		}

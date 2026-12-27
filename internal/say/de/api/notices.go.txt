@@ -31,8 +31,8 @@ This is one device too many
 I tell you on up to {#maxNoticeBrowsers}, and you have that many.
   Auf bis zu {maxNoticeBrowsers} Geräten gebe ich dir Bescheid, und so viele hast du schon.
 
-Take one away that you no longer use (disconnectMyNotices).
-  Nimm eins heraus, das du nicht mehr benutzt (disconnectMyNotices).
+Take one away that you no longer use.
+  Nimm eins heraus, das du nicht mehr benutzt.
 
 This device is not connected any more
   Dieses Gerät ist nicht mehr verbunden

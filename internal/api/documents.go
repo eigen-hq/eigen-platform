@@ -196,9 +196,9 @@ func (s *Server) fetchDocument(ctx context.Context, address string) ([]byte, err
 	case resp.StatusCode >= 300 && resp.StatusCode < 400:
 		return nil, &fetchError{msg: "it redirects elsewhere, which a client's document must not"}
 	case resp.StatusCode >= 500:
-		return nil, &fetchError{msg: fmt.Sprintf("its server answered HTTP %d", resp.StatusCode), transient: true}
+		return nil, &fetchError{msg: fmt.Sprintf("its server answered with error %d", resp.StatusCode), transient: true}
 	case resp.StatusCode != http.StatusOK:
-		return nil, &fetchError{msg: fmt.Sprintf("its server answered HTTP %d", resp.StatusCode)}
+		return nil, &fetchError{msg: fmt.Sprintf("its server answered with error %d", resp.StatusCode)}
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, documentMax+1))
 	if err != nil {

@@ -196,21 +196,20 @@ const updatesFresh = time.Hour
 // when it may: app still asks for it, and cr brings nothing beyond what an
 // update from the catalog does by itself (E-1170).
 func updatePolicy(cr *cellv1.ChangeRequest, gone bool, app *cellv1.App, now time.Time) string {
-	by := cellv1.PolicyUpdates
 	next, ok, err := cr.Spec.Next(app)
 	switch {
 	case cr.Spec.Requester.Kind != "Operator" || cr.Spec.Action != actionUpdate || gone:
-		return by + " only updates an installed app, for the operator"
+		return "only an app that is installed updates by itself"
 	case cr.Spec.Approval.AppUID != string(app.UID):
-		return "app " + cr.Spec.App + " was installed again after " + by + " decided"
+		return "app " + cr.Spec.App + " was installed again since this was decided"
 	case !app.Spec.AutoUpdate || app.Spec.OwnTrial() || app.Spec.CopyOf != nil || app.Spec.Source.Image == nil:
 		return "app " + cr.Spec.App + " no longer updates itself: a person decides"
 	case !ok || err != nil:
-		return by + " cannot read what the update writes"
+		return "what the update changes cannot be read"
 	case app.BeyondCatalog(next) != "":
-		return by + " only brings what gives the app nothing new: " + app.BeyondCatalog(next)
+		return "this update does not come by itself: " + app.BeyondCatalog(next)
 	case cr.Spec.Approval.At == nil || now.Sub(cr.Spec.Approval.At.Time) > updatesFresh:
-		return by + " decided too long ago; the update runs another night"
+		return "this was decided too long ago; the update runs another night"
 	}
 	return ""
 }

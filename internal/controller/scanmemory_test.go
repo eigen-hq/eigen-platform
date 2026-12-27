@@ -108,7 +108,7 @@ func TestScanMemory(t *testing.T) {
 		job, _ = run()
 	}
 	job, st := run()
-	if u := st.Unread[ref]; job != nil || u.Cap != scanCap || !strings.Contains(u.Why, "more than the 2 GiB a scan may take") {
+	if u := st.Unread[ref]; job != nil || u.Cap != scanCap || !strings.Contains(u.Why, "more than the 2 GB a scan may take") {
 		t.Fatalf("after the cap: job %v, unread %+v", job != nil, u)
 	}
 	var a cellv1.App
@@ -141,7 +141,7 @@ func TestScanMemory(t *testing.T) {
 	}
 	now = now.Add(roomWait + time.Minute)
 	job, st = run()
-	if u := st.Unread[ref]; job != nil || !strings.Contains(u.Why, "it needs 1 GiB of memory, and no machine had that much free") || st.Sizes[ref] != 2*scanMemory {
+	if u := st.Unread[ref]; job != nil || !strings.Contains(u.Why, "it needs 1 GB of memory, and no machine had that much free") || st.Sizes[ref] != 2*scanMemory {
 		t.Fatalf("after waiting: job %v, unread %+v, sizes %v", job != nil, u, st.Sizes)
 	}
 }

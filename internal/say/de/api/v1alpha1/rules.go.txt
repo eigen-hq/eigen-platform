@@ -1,5 +1,5 @@
-the cell's own pods reach its ports past its rules
-  die Plattform selbst erreicht die Ports der App an den Regeln vorbei
+the cell itself reaches its ports, whatever the rules say
+  die Plattform selbst erreicht die Ports der App immer, egal was die Regeln sagen
 
 // {groups}: people
 {person} is in none of the app's groups ({~groups})

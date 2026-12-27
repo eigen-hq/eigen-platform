@@ -229,9 +229,6 @@ ${Math.round(b / 1024)} KB
 ${b} bytes
   ${b} Bytes
 
-${decimal(v / 1000, 3)} cores
-  ${decimal(v / 1000, 3)} ${v === 1000 ? "Kern" : "Kerne"}
-
 a failed probe
   keine Antwort
 

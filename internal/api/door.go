@@ -240,7 +240,7 @@ func (d *Door) unseen(host string, err error) {
 var doorAgain = map[string]string{
 	appDown:    "Try again later.",
 	appPaused:  "Someone who looks after your IT can start it again.",
-	appResting: "Its person can start it again on their assistant's page (updateMyAssistant)",
+	appResting: "Its person can start it again on their assistant's page.",
 }
 
 // opensPage tells a person who opens an address from a program that asks it.

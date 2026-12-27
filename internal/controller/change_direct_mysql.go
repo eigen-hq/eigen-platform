@@ -192,7 +192,7 @@ func textTable(rows [][]string, cut bool) string {
 	}
 	switch n := len(rows) - 1; {
 	case cut:
-		b.WriteString("[more rows: cut at 32 KiB]\n")
+		b.WriteString("[more rows: cut at 32 KB]\n")
 	case n == 1:
 		b.WriteString("(1 row)\n")
 	default:

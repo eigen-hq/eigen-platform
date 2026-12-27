@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"golang.org/x/time/rate"
 )
 
@@ -199,7 +200,7 @@ func (l limit) per() string {
 	case time.Second:
 		return fmt.Sprintf("%d a second", l.n)
 	}
-	return fmt.Sprintf("%d in %s", l.n, l.window)
+	return fmt.Sprintf("%d in %s", l.n, cell.Took(l.window))
 }
 
 // waitText rounds a wait up for people: "4 s", "2 min".

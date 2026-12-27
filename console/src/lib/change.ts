@@ -177,7 +177,7 @@ function figure(kind: Check["kind"], v: number): string {
     case "memoryBelow":
       return bytes(v);
     case "cpuBelow":
-      return `${decimal(v / 1000, 3)} cores`;
+      return `${decimal(v / 1000, 3)} ${v === 1000 ? "core" : "cores"}`;
     case "responseTimeBelow":
       return v >= 10000 ? "a failed probe" : v >= 1000 ? `${decimal(v / 1000, 2)} s` : `${v} ms`;
     case "noRestarts":

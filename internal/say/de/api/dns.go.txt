@@ -1,17 +1,29 @@
-the DNS server that takes updates for the zone, such as ns1.example.com or ns1.example.com:53
-  der DNS-Server, der Änderungen an der Domain annimmt, zum Beispiel ns1.example.com oder ns1.example.com:53
+The DNS server is missing or no address
+  Der DNS-Server fehlt oder ist keine Adresse
 
-keyName: the name of the key (TSIG), as your DNS shows it
-  keyName: der Name des Schlüssels (TSIG), so wie dein DNS-Anbieter ihn anzeigt
+It is the one that takes changes of the domain.
+  Gemeint ist der Server, der Änderungen an der Domain annimmt.
 
-one of {dnsAlgorithms}
-  eins von diesen: {dnsAlgorithms}
+Enter its name, such as ns1.example.com or ns1.example.com:53.
+  Gib seinen Namen ein, zum Beispiel ns1.example.com oder ns1.example.com:53.
 
-the key's secret in base64, as your DNS shows it
-  der Schlüssel selbst (Secret) in Base64, so wie dein DNS-Anbieter ihn anzeigt
+The name of the key is missing or has a wrong form
+  Der Name des Schlüssels fehlt oder hat die falsche Form
 
-secret
-  =
+The cell signs its changes with a key your DNS knows by name.
+  Die Plattform unterschreibt ihre Änderungen mit einem Schlüssel, den dein DNS-Anbieter mit Namen kennt.
+
+Copy the name as your DNS shows it.
+  Kopier den Namen so, wie dein DNS-Anbieter ihn anzeigt.
+
+The cell does not know this kind of key
+  Diese Art von Schlüssel kennt die Plattform nicht
+
+Your DNS shows the kind beside the key.
+  Dein DNS-Anbieter zeigt die Art neben dem Schlüssel an.
+
+Choose one of these: {dnsAlgorithms}.
+  Wähl eine von diesen: {dnsAlgorithms}.
 
 This key is not complete
   Dieser Schlüssel ist nicht vollständig
@@ -21,6 +33,9 @@ It is a long word that often ends in =.
 
 Copy it again from your DNS.
   Kopier ihn noch einmal bei deinem DNS-Anbieter.
+
+secret
+  =
 
 The cell cannot update {zone}
   Die Plattform kann {zone} nicht ändern
@@ -46,5 +61,5 @@ See what waits.
 The cell could not set {#failed} of the records
   {failed|1=Ein Eintrag ließ|{failed} Einträge ließen} sich nicht setzen
 
-done; {#waiting} records wait for a person's choice, read getDNS
-  erledigt. {waiting|0=Zu entscheiden ist nichts mehr|1=Bei einem Eintrag muss noch ein Mensch entscheiden|Bei {waiting} Einträgen muss noch ein Mensch entscheiden} (getDNS)
+done; {#waiting} records wait for a person's choice
+  erledigt. {waiting|0=Zu entscheiden ist nichts mehr|1=Bei einem Eintrag muss noch ein Mensch entscheiden|Bei {waiting} Einträgen muss noch ein Mensch entscheiden}

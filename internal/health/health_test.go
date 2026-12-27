@@ -266,7 +266,7 @@ func TestRuntimeOfAMachine(t *testing.T) {
 	if r := byID(full, "runtime/server"); r.Severity != OK {
 		t.Errorf("disk past the image line, runtime: %+v", r)
 	}
-	if r := byID(full, "disk/server"); r.Severity != Warn || !strings.HasPrefix(r.Detail, "66% of 74.8 GiB used") {
+	if r := byID(full, "disk/server"); r.Severity != Warn || !strings.HasPrefix(r.Detail, "66% of 74.8 GB used") {
 		t.Errorf("disk past the image line: %+v", r)
 	}
 	// The same, once the kubelet merged the repeated event.
@@ -277,7 +277,7 @@ func TestRuntimeOfAMachine(t *testing.T) {
 	if r := byID(merged, "runtime/server"); r.Severity != OK {
 		t.Errorf("merged event, runtime: %+v", r)
 	}
-	if r := byID(merged, "disk/server"); r.Severity != Warn || !strings.HasPrefix(r.Detail, "70% of 74.8 GiB used") {
+	if r := byID(merged, "disk/server"); r.Severity != Warn || !strings.HasPrefix(r.Detail, "70% of 74.8 GB used") {
 		t.Errorf("merged event, disk: %+v", r)
 	}
 	// Any pod may write an event: only the numbers' shape is quoted.

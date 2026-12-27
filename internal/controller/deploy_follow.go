@@ -101,9 +101,9 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 				return r.fail(d, missesText(d))
 			}
 			if errors.Is(err, oci.ErrPermanent) {
-				return r.fail(d, fmt.Sprintf("An image of manifest %d does not resolve: %v", d.Spec.Revision, err))
+				return r.fail(d, fmt.Sprintf("A part of the app is not where it should be downloaded from. Details: image of manifest %d: %v", d.Spec.Revision, err))
 			}
-			r.to(d, d.Status.Stage, "Asking the registry again for the image of manifest "+fmt.Sprint(d.Spec.Revision)+": "+err.Error())
+			r.to(d, d.Status.Stage, fmt.Sprintf("The place the app is downloaded from did not answer, so the platform asks again. Details: image of manifest %d: %v", d.Spec.Revision, err))
 			return ctrl.Result{RequeueAfter: 20 * time.Second}, nil
 		}
 		d.Status.AwaitsImage = ""
@@ -184,7 +184,7 @@ func (r *DeployReconciler) follow(ctx context.Context, d *cellv1.Deploy) (ctrl.R
 			return r.fail(d, cr.Status.Message)
 		}
 		if d.Status.Revision >= cellv1.MaxDeployRevisions {
-			return r.fail(d, failure+" That was the last of five manifests.")
+			return r.fail(d, failure+" That was the last of five tries.")
 		}
 		if d.Status.Task == "" {
 			// The packer's model reads it: its secrets stay back (E-103), and

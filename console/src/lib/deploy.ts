@@ -249,7 +249,7 @@ export type Draft = {
   secrets: { name: string; description: string; value?: string; was?: boolean }[];
 };
 
-/** A size in GiB, as people type it, from a Kubernetes quantity. */
+/** A size in GB, as people type it, from a Kubernetes quantity. */
 const gib = (q?: string) => {
   const m = /^(\d+(?:\.\d+)?)(Gi|Mi|Ti)?$/.exec(q ?? "");
   if (!m) return q ?? "";
@@ -306,7 +306,7 @@ export function draftProblems(d: Draft, personal: boolean): string[] {
     if (d.hosts.some((h) => h.kind === "tcp" && !h.port)) out.push("A TLS stream needs the port it goes to.");
     if (dup(d.hosts.map((h) => h.subdomain))) out.push("A name is listed twice.");
   }
-  if (d.storage.some((s) => !s.path.startsWith("/") || !(Number(s.size) > 0))) out.push("A folder starts with / and has a size above 0 GiB.");
+  if (d.storage.some((s) => !s.path.startsWith("/") || !(Number(s.size) > 0))) out.push("A folder starts with / and has a size above 0 GB.");
   if (dup(d.storage.map((s) => s.path))) out.push("A folder is listed twice.");
   if (d.settings.some((s) => !ENV_NAME.test(s.name))) out.push("A setting's name has letters, digits and _ only, not first a digit.");
   for (const s of d.settings) if (s.value && secretName(s.name)) out.push(`${s.name} looks like a secret: make it one, so nobody reads it back.`);
@@ -455,8 +455,8 @@ export function receipt(found: Setup | undefined, d: Draft, personal: boolean): 
     found?.storage,
     d.storage,
     (x) => x.path,
-    // A found size has a unit (1Gi), a typed one is in GiB.
-    (x) => ({ icon: "disk", text: x.path, detail: `${/[A-Za-z]/.test(x.size ?? "") ? gib(x.size) : x.size} GiB kept` }),
+    // A found size has a unit (1Gi), a typed one is in GB.
+    (x) => ({ icon: "disk", text: x.path, detail: `${/[A-Za-z]/.test(x.size ?? "") ? gib(x.size) : x.size} GB kept` }),
   );
   const names = (xs: { name: string }[]) => xs.map((x) => x.name).filter(Boolean);
   const sent = setupFrom(found, d, personal);

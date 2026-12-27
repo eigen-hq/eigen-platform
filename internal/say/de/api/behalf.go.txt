@@ -31,8 +31,8 @@ Nothing works in {titleOf} for {username}
 Their account is locked, or it is none of somebody who works here.
   Das Konto ist gesperrt, oder es gehört niemandem, der hier arbeitet.
 
-An admin sees it under Team (listUsers).
-  Ein Admin sieht es unter Team (listUsers).
+An admin sees it under Team.
+  Ein Admin sieht es unter Team.
 
 {username} has to say a word before I go on in {titleOf}
   Ich brauche ein Wort von {username}, bevor ich in {titleOf} weitermache

@@ -258,7 +258,7 @@ func readExportKeys(ctx context.Context, st *s3.Client, folder, app string) (key
 			continue
 		}
 		if total += o.Size; total > keysMax {
-			return nil, fmt.Sprintf("its keys in export %s come to more than the platform reads (%d MiB)", folder, keysMax>>20), nil
+			return nil, fmt.Sprintf("its keys in export %s come to more than the platform reads (%d MB)", folder, keysMax>>20), nil
 		}
 		v, err := st.ReadAll(ctx, folder, o.Key, keysMax)
 		if err != nil {

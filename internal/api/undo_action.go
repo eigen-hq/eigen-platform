@@ -190,14 +190,14 @@ func (s *Server) actionNamed(ctx context.Context, number string) (*store.Action,
 	}
 	id, err := strconv.ParseInt(number, 10, 64)
 	if err != nil || id < 1 {
-		return nil, errorf(http.StatusBadRequest, "There is no such entry | An entry of the record has a number. | Look for it in the audit log (listActions). | raw: %q is no action id", number)
+		return nil, errorf(http.StatusBadRequest, "There is no such entry | An entry of the record has a number. | Look for it in the audit log (listActions) | raw: %q is no action id", number)
 	}
 	found, err := s.Actions.Actions(ctx, store.ActionFilter{ID: id, Limit: 1})
 	if err != nil {
 		return nil, upstream(http.StatusServiceUnavailable, err, "The record of what happened cannot be read right now")
 	}
 	if len(found) == 0 {
-		return nil, errorf(http.StatusNotFound, "There is no such entry | The record knows nothing under number %d. | Look for it in the audit log (listActions).", id)
+		return nil, errorf(http.StatusNotFound, "There is no such entry | The record knows nothing under number %d. | Look for it in the audit log (listActions)", id)
 	}
 	return &found[0], nil
 }

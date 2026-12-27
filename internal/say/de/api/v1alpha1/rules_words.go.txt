@@ -96,8 +96,9 @@ no limit
 at most {#perMinute} a minute
   höchstens {perMinute|1=1 Aufruf|{perMinute} Aufrufe} pro Minute
 
-uploads up to {string}
-  Uploads bis {string}
+// {size}: …
+uploads up to {~size}
+  Uploads bis {size}
 
 // {parts}: …
 {~parts} per visitor

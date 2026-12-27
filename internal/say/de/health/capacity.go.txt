@@ -18,9 +18,6 @@ Room enough: memory at {#pct}% at its peak, processor at {#pct2}%
 disks {#pct}% full
   Platten zu {pct} % belegt
 
-{#cpu} cores
-  {cpu|1=1 Kern|{cpu} Kerne}
-
 // {what}: …
 Add a machine with at least {~what}.
   Füg einen Server hinzu. Er braucht mindestens {what}.
