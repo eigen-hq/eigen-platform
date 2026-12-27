@@ -10,6 +10,7 @@ import (
 	"hash/fnv"
 	"io"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strings"
 	"time"
@@ -97,7 +98,7 @@ func (s *Server) recordHit(ctx context.Context, h sensor.Hit, allowed cell.Allow
 		return err
 	}
 	name, ok := strings.CutPrefix(pod.Namespace, "app-")
-	if !ok || cell.PlatformPod(pod.Labels) {
+	if !ok || cell.PlatformPod(pod.Labels) || h.Rule == sensor.RuleReverseShell && h.Answers && visits(pod, h.Connection) {
 		return nil
 	}
 	app, err := s.app(ctx, name)
@@ -163,6 +164,25 @@ func (s *Server) recordHit(ctx context.Context, h sensor.Hit, allowed cell.Allow
 	}
 	s.log().Warn("sensor alert", "alert", a.Name, "app", app.Name, "rule", h.Rule)
 	return nil
+}
+
+// visits says whether a connection to addr is a visitor of pod: it ends at
+// the pod's own address, on a port the app is set up to answer on. A
+// connection the app opened ends somewhere else.
+func visits(pod *corev1.Pod, addr string) bool {
+	// Falco writes IPv6 without brackets.
+	i := strings.LastIndex(addr, ":")
+	if i < 0 {
+		return false
+	}
+	ip, err := netip.ParseAddr(addr[:i])
+	if err != nil {
+		return false
+	}
+	own := slices.ContainsFunc(pod.Status.PodIPs, func(p corev1.PodIP) bool { return p.IP == ip.Unmap().String() })
+	return own && slices.ContainsFunc(pod.Spec.Containers, func(c corev1.Container) bool {
+		return slices.ContainsFunc(c.Ports, func(p corev1.ContainerPort) bool { return fmt.Sprint(p.ContainerPort) == addr[i+1:] })
+	})
 }
 
 // closed says whether a is over: the platform cut the app off for it, and

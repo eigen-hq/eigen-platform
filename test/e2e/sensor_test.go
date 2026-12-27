@@ -59,10 +59,24 @@ while True:
     time.sleep(30)
 `
 
+// A small web server that puts each visitor's connection in place of its
+// input and output, as inetd did: its work, and no reverse shell (E-1500).
+const sensorServer = `apiVersion: cell.internal/v1alpha1
+kind: App
+metadata: {name: probe}
+spec:
+  version: "1.37.0"
+  source:
+    image:
+      repository: docker.io/library/busybox
+      command: [sh, -c, "mkdir -p /tmp/www && echo hello > /tmp/www/index.html && exec httpd -f -p 8080 -h /tmp/www"]
+  access: {port: 8080, auth: {mode: proxy}}
+`
+
 // TestSensor: the sensor cuts off an app that mines, hands a command line
 // to a connection and reads the password file, Ops gets each alert, and an
 // app that starts a command line for its work keeps running (E-515 to
-// E-518). It installs two own apps of its own and removes them after.
+// E-518). A small web server is none of it (E-1500). It installs three own apps of its own and removes them after.
 func TestSensor(t *testing.T) {
 	notInWorld(t, "the sensor watches a machine's kernel")
 	r := newDeployRun(t)
@@ -71,9 +85,11 @@ func TestSensor(t *testing.T) {
 	if w, m := field(s, "watched"), field(s, "machines"); w != m || w == float64(0) {
 		t.Fatalf("the sensor runs on %v of %v machines", w, m)
 	}
-	bad, good := deployPrefix()+"probe-bad", deployPrefix()+"probe-good"
-	for app, script := range map[string]string{bad: sensorBad, good: sensorGood} {
-		name := a.deploy(t, map[string]any{"kind": "manifest", "text": sensorApp(script)})
+	bad, good, server := deployPrefix()+"probe-bad", deployPrefix()+"probe-good", deployPrefix()+"probe-web"
+	// The server first: its health checks go on while the others are tried.
+	for _, x := range [][2]string{{server, sensorServer}, {bad, sensorApp(sensorBad)}, {good, sensorApp(sensorGood)}} {
+		app := x[0]
+		name := a.deploy(t, map[string]any{"kind": "manifest", "text": x[1]})
 		a.waitDeploy(t, name, "Understood", 3*time.Minute)
 		r.start(t, a, name, app, "personal")
 		a.waitDeploy(t, name, "Ready", 10*time.Minute)
@@ -120,6 +136,14 @@ func TestSensor(t *testing.T) {
 	})
 	if cut := field(r.admin.do(t, http.MethodGet, "/v0/apps/"+good, nil, http.StatusOK), "cutOff"); cut != false {
 		t.Errorf("%s was cut off for a command line", good)
+	}
+
+	// Minutes of visitors, and the web server is neither cut off nor accused.
+	if got := alerts(server)["reverse-shell"]; got != nil {
+		t.Errorf("%s answers its visitors, and is taken for an attack: %v", server, got)
+	}
+	if cut := field(r.admin.do(t, http.MethodGet, "/v0/apps/"+server, nil, http.StatusOK), "cutOff"); cut != false {
+		t.Errorf("%s was cut off for answering its visitors", server)
 	}
 
 	// Ops gets every alert; its verdict comes when the cell has a model.

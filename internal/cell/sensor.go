@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -22,6 +23,11 @@ import (
 // (E-518): a key per app. The ConfigMap ships without data, so an update
 // keeps it; only the API writes it.
 const Sensor = "cell-sensor"
+
+// AlertWait is how long the admins' message about an app that was cut off
+// waits for the agent's verdict, and the case of data that may have got out
+// with it: then both go without.
+const AlertWait = 10 * time.Minute
 
 // Allowance is what admins let one app do for good: the rules it may break.
 // UID is the app's: one installed again under its name starts without.

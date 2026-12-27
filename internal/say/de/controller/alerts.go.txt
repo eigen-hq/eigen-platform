@@ -96,3 +96,22 @@ It does not, or you are not sure? Press Cut it off there. Nothing is lost by tha
 // {did}: …
 {title} did something apps rarely do. {~did}
   {title} hat etwas getan, was Apps selten tun. {did}
+
+{title} is stopped, most likely for no reason
+  {title} steht still, wahrscheinlich ohne Grund
+
+Let it run again
+  Wieder laufen lassen
+
+// {reason}: An admin judged it harmless | An admin judged it malicious
+{title} did something that attackers do too, so the cell cut it off at once. The agent then looked at it and thinks it is the app's normal work: {~reason}
+  {title} hat etwas getan, was auch Angreifer tun, deshalb hat die Plattform die App sofort vom Netz getrennt. Der Agent hat es sich danach angesehen und hält es für die normale Arbeit der App: {reason}
+
+Until you decide, nobody can open the app, and it sends nothing out. Its data stays as it is.
+  Bis du entscheidest, kann niemand die App öffnen, und sie sendet nichts nach außen. Ihre Daten bleiben, wie sie sind.
+
+I recommend that you open the alert and press Let it run again. If it stops for this again, press Allow it for good.
+  Ich empfehle: Öffne den Alarm und drück „Wieder laufen lassen“. Hält die App deswegen noch einmal an, drück „Dauerhaft erlauben“.
+
+You do not trust it? Leave it cut off. Nothing gets worse by waiting, and you can ask the agent there.
+  Du traust der App nicht? Lass sie vom Netz getrennt. Durch Warten wird nichts schlimmer, und du kannst dort den Agenten fragen.

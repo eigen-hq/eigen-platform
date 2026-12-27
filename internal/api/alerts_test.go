@@ -192,3 +192,40 @@ func TestSensorAlerts(t *testing.T) {
 		}
 	}
 }
+
+// A small web server puts each visitor's connection in place of its input
+// and output. On the app's own port that is its work; anywhere else, or by a
+// program that runs what it is told, it is an attack (E-1500).
+func TestSensorVisitor(t *testing.T) {
+	hit := func(program, connection string, answers bool) sensor.Hit {
+		return sensor.Hit{Rule: sensor.RuleReverseShell, Namespace: "app-shop", Pod: "shop-1", Program: program, Connection: connection, Answers: answers}
+	}
+	for name, c := range map[string]struct {
+		hit  sensor.Hit
+		want int
+	}{
+		"a visitor":                 {hit("/bin/httpd", "10.42.1.167:8080", true), 0},
+		"a visitor over IPv6":       {hit("/bin/httpd", "fd00::7:8080", true), 0},
+		"a mapped address":          {hit("/bin/httpd", "::ffff:10.42.1.167:8080", true), 0},
+		"another port of the app":   {hit("/bin/httpd", "10.42.1.167:4444", true), 1},
+		"someone outside":           {hit("/bin/httpd", "203.0.113.7:8080", true), 1},
+		"a connection to itself":    {hit("/bin/httpd", "127.0.0.1:4444", true), 1},
+		"runs what it is told":      {hit("/usr/bin/python3", "10.42.1.167:8080", false), 1},
+		"a shell, no address known": {hit("/bin/sh", "", false), 1},
+	} {
+		pod := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-shop", Name: "shop-1"},
+			Spec:   corev1.PodSpec{Containers: []corev1.Container{{Name: "app", Ports: []corev1.ContainerPort{{ContainerPort: 8080}}}}},
+			Status: corev1.PodStatus{PodIPs: []corev1.PodIP{{IP: "10.42.1.167"}, {IP: "fd00::7"}}}}
+		h := newHarness(t, pod,
+			&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop"}, Spec: cellv1.AppSpec{Version: "1", Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "x"}}}},
+			&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Sensor}, Data: map[string][]byte{"key": []byte("sensor-key")}},
+			&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Sensor}})
+		if code, body := h.do("POST", "/v0/sensor/hits", "sensor-key", []sensor.Hit{c.hit}); code != 204 {
+			t.Fatalf("%s: %d %v", name, code, body)
+		}
+		var l cellv1.AlertList
+		if err := h.kube.List(context.Background(), &l); err != nil || len(l.Items) != c.want {
+			t.Errorf("%s: %v, %d alerts, want %d", name, err, len(l.Items), c.want)
+		}
+	}
+}

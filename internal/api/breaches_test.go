@@ -204,6 +204,28 @@ func TestBreachSeen(t *testing.T) {
 		return breachView{}
 	}
 	attacked := func(a *cellv1.Alert) { a.Status.Cut = "notes-cut-off-1" }
+	none := func(when string) {
+		t.Helper()
+		for _, v := range d.cases("admin") {
+			if v.App == "notes" {
+				t.Errorf("a case %s: %+v", when, v)
+			}
+		}
+	}
+	// Nobody is sure while the agent looks, nor once it finds it harmless.
+	set(alert, func(a *cellv1.Alert) {
+		attacked(a)
+		at := metav1.NewTime(d.now)
+		a.Status.FirstAt = &at
+	})
+	none("while the agent looks")
+	set(alert, func(a *cellv1.Alert) { a.Status.Verdict = cellv1.VerdictHarmless })
+	d.now = d.now.Add(time.Hour)
+	d.look()
+	none("the agent finds harmless")
+	// No verdict in time: the case opens without.
+	set(alert, func(a *cellv1.Alert) { a.Status.Verdict = "" })
+	of()
 	harmless := func(a *cellv1.Alert) {
 		a.Status.Verdict, a.Status.Decided = cellv1.VerdictHarmless, &cellv1.AlertDecision{By: "admin-user", At: metav1.Now()}
 	}
