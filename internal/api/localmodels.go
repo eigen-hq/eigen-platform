@@ -32,6 +32,12 @@ type localModelView struct {
 	Storage  string `json:"storage"`
 	Ready    int32  `json:"ready"`
 	Waiting  string `json:"waiting,omitempty"`
+	// Problem is why a copy stopped and does not answer, in words; Raw is what
+	// it said itself (E-1560).
+	Problem string `json:"problem,omitempty" said:"platform"`
+	Raw     string `json:"raw,omitempty"`
+	// Main: the cell's agents and apps think with it unless they name another.
+	Main bool `json:"main,omitempty"`
 	// Apps and Agents ask for it now.
 	Apps   []string `json:"apps"`
 	Agents []string `json:"agents"`
@@ -58,9 +64,14 @@ func (s *Server) listLocalModels(w http.ResponseWriter, r *http.Request, _ *Call
 	if err != nil {
 		return err
 	}
+	providers, _, err := s.models(ctx)
+	if err != nil {
+		return err
+	}
 	out := []localModelView{}
 	for i := range models.Items {
 		v := viewLocalModel(&models.Items[i])
+		v.Main = thinksWith(providers, v.Model)
 		if v.Waiting != "" {
 			v.Room = roomFor(machines, models.Items[i].Spec.Resources.Requests.Memory().Value())
 		}
@@ -87,10 +98,19 @@ func viewLocalModel(m *cellv1.Model) localModelView {
 	if m.Spec.Replicas != nil {
 		v.Replicas = *m.Spec.Replicas
 	}
+	if m.Status.Ready < v.Replicas {
+		v.Raw = m.Status.Problem
+		v.Problem = whyStopped(v.Raw, gib(m.Spec.Resources.Requests.Memory().Value()))
+	}
 	if m.Spec.Storage != nil {
 		v.Storage = m.Spec.Storage.String()
 	}
 	return v
+}
+
+// thinksWith tells whether the cell's provider is its own model.
+func thinksWith(v cell.ModelsView, model string) bool {
+	return slices.ContainsFunc(v.Providers, func(p cell.ProviderView) bool { return p.Provider == cell.ProviderCell && p.Model == model })
 }
 
 // setLocalModel adds a model the cell runs or changes it. Its storage
@@ -112,16 +132,23 @@ func (s *Server) setLocalModel(w http.ResponseWriter, r *http.Request, c *Caller
 	if name == cell.SearchModel {
 		return searchModelStays()
 	}
-	mem, err := cell.ParseSize(req.Memory)
-	if err != nil {
-		return errorf(http.StatusBadRequest, "The memory is missing | The model needs it to think. | Enter one like 8 GB.")
-	}
 	ctx := r.Context()
 	var m cellv1.Model
-	err = s.Kube.Get(ctx, client.ObjectKey{Name: name}, &m)
+	err := s.Kube.Get(ctx, client.ObjectKey{Name: name}, &m)
 	exists := err == nil
 	if err != nil && !apierrors.IsNotFound(err) {
 		return err
+	}
+	var was *cellv1.Model
+	if exists {
+		was = &m
+	}
+	if err := s.fillModel(ctx, name, was, &req.File, &req.Memory, &req.Storage); err != nil {
+		return err
+	}
+	mem, err := cell.ParseSize(req.Memory)
+	if err != nil {
+		return errorf(http.StatusBadRequest, "This size does not work | The model needs memory to think. | Enter one like 8 GB, or leave it empty and I work it out.")
 	}
 	if req.Storage != "" {
 		q, err := cell.ParseSize(req.Storage)
@@ -176,9 +203,16 @@ func (s *Server) removeLocalModel(w http.ResponseWriter, r *http.Request, _ *Cal
 	if name == cell.SearchModel {
 		return searchModelStays()
 	}
+	providers, _, err := s.models(r.Context())
+	if err != nil {
+		return err
+	}
+	if thinksWith(providers, cell.LocalModelPrefix+name) {
+		return errorf(http.StatusConflict, "Your cell thinks with this model | Without it the agents and apps that name no other one get no answer. | Choose another one for them first, then remove this one (setModels)")
+	}
 	m := &cellv1.Model{}
 	m.Name = name
-	err := s.Kube.Delete(r.Context(), m)
+	err = s.Kube.Delete(r.Context(), m)
 	if apierrors.IsNotFound(err) {
 		return errorf(http.StatusNotFound, "There is no model called %s | It was removed, or it has another name. | See what is there (getModels)", name)
 	}

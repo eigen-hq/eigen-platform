@@ -90,10 +90,12 @@ func realImage(name string) bool {
 }
 
 // runsReal is whether a pod runs as real containers: also every one of an app
-// a test asked for (Real), but for what only looks into the archive of a
+// a test asked for (Real), and the models the cell runs itself once it asked
+// for those (cell.ModelPrefix), but for what only looks into the archive of a
 // database, which is the world's (copies), and what only fetches an image.
 func (w *World) runsReal(p *corev1.Pod) bool {
 	return slices.Contains(runsForReal[p.Namespace], workload(p)) ||
+		w.isReal(cell.ModelPrefix) && strings.HasPrefix(workload(p), cell.ModelPrefix) ||
 		w.isReal(p.Namespace) && !slices.ContainsFunc(p.Spec.Containers, func(c corev1.Container) bool { return c.Name == "barman" || c.Name == "pull" }) ||
 		!slices.ContainsFunc(slices.Concat(before(p), p.Spec.Containers), func(c corev1.Container) bool { return c.Name != gate && !realImage(c.Image) })
 }

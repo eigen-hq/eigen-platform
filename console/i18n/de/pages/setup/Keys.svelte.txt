@@ -13,8 +13,8 @@ All right, the backups can wait until tomorrow.
 All right, mail can wait.
   Alles klar, das Postfach kann warten.
 
-Your own AI downloads once, about 2.5 GB. Then I can help.
-  Ich lade deine eigene KI herunter, einmalig etwa 2,5 GB. Danach kann ich dir helfen.
+Your own AI downloads once. Then I can help.
+  Deine eigene KI wird einmal heruntergeladen. Dann kann ich helfen.
 
 Thank you. I can think now, and you can ask me anything. ${body.monthly ? `I spend at most $${body.monthly} a month.` : "Nothing limits what I spend."}
   Danke. Jetzt kann ich denken, und du kannst mich alles fragen. ${body.monthly ? `Ich gebe höchstens ${body.monthly} $ im Monat aus.` : "Meine Ausgaben sind nicht begrenzt."}

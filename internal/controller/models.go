@@ -22,6 +22,7 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
@@ -37,11 +38,10 @@ import (
 // Secret (E-97) and the keys of the apps that need models (E-81), and tells
 // what is set in ConfigMap cell.ModelsStatus. The
 // configuration holds the provider's key, so it is a Secret too; the
-// gateway reloads it when it changes. With the cell's own provider it runs
-// the open model (E-211) from OpenModelImage.
+// gateway reloads it when it changes. A model of the cell's own (E-211) is
+// one of its Models, which ModelReconciler runs.
 type ModelsReconciler struct {
 	client.Client
-	OpenModelImage string
 	// PlatformKey is the API's own key (cell.PlatformModelKey).
 	PlatformKey string
 	// Lists asks the running gateway for the models the platform may use
@@ -51,6 +51,14 @@ type ModelsReconciler struct {
 	asked      string
 	askedSince time.Time
 }
+
+// answersChanged is a Model whose first copy began to answer or whose last one
+// stopped: agents on it start or wait.
+var answersChanged = predicate.Funcs{UpdateFunc: func(e event.UpdateEvent) bool {
+	was, ok := e.ObjectOld.(*cellv1.Model)
+	now, also := e.ObjectNew.(*cellv1.Model)
+	return ok && also && (was.Status.Ready > 0) != (now.Status.Ready > 0)
+}}
 
 // GatewayModels asks the running model gateway for its list of models, with
 // the platform's key.
@@ -89,9 +97,9 @@ func (r *ModelsReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		}))).
 		Watches(&cellv1.App{}, one, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
 		Watches(&cellv1.Agent{}, one).
-		Watches(&cellv1.Model{}, one, builder.WithPredicates(predicate.GenerationChangedPredicate{})).
+		Watches(&cellv1.Model{}, one, builder.WithPredicates(predicate.Or(predicate.GenerationChangedPredicate{}, answersChanged))).
 		Watches(&appsv1.Deployment{}, one, builder.WithPredicates(predicate.NewPredicateFuncs(func(o client.Object) bool {
-			return o.GetNamespace() == cell.SystemNamespace && (o.GetName() == cell.OpenModelName || o.GetName() == modelGateway)
+			return o.GetNamespace() == cell.SystemNamespace && o.GetName() == modelGateway
 		}))).
 		Complete(r)
 }
@@ -111,14 +119,8 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 	}
 	m.AppTokensPerDay = p.AIDay
 	view := m.View()
-	// The open model runs while a provider names it (E-211).
-	open := slices.ContainsFunc(m.Providers, func(p cell.ModelProvider) bool { return p.Provider == cell.ProviderCell })
-	answers, err := r.openModel(ctx, open)
-	if err != nil {
-		return ctrl.Result{}, err
-	}
-	// The gateway gets the open model's route at once; agents start once
-	// the model answers and the gateway runs the route (E-211).
+	// The gateway gets the route of the cell's own model at once; agents
+	// start once the model answers and the gateway runs the route (E-211).
 	routed := len(m.Providers) > 0
 	var agents cellv1.AgentList
 	if err := r.List(ctx, &agents); err != nil {
@@ -213,7 +215,7 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 	}
 	h := sha256.Sum256([]byte(strings.Join(route, " ")))
 	mark := routeMark + hex.EncodeToString(h[:])[:16]
-	conf, err := modelsConfig(m, keys, own.Items, answers, mark)
+	conf, err := modelsConfig(m, keys, own.Items, mark)
 	if err != nil {
 		return ctrl.Result{}, err
 	}
@@ -242,7 +244,12 @@ func (r *ModelsReconciler) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.
 		return ctrl.Result{}, err
 	}
 	// A provider counts once the gateway runs its route: no agent takes a
-	// task before. The open model also once it answers.
+	// task before. A model of the cell also once it answers.
+	answers := slices.ContainsFunc(m.Providers, func(p cell.ModelProvider) bool {
+		return p.Provider == cell.ProviderCell && slices.ContainsFunc(own.Items, func(o cellv1.Model) bool {
+			return cell.LocalModelPrefix+o.Name == p.Model && !o.Spec.Embeddings && o.Status.Ready > 0
+		})
+	})
 	view.Configured = taken && (view.Configured || answers)
 	view.Pending = routed && !view.Configured
 	raw, err := json.Marshal(view)
@@ -419,7 +426,7 @@ func gatewayProvider(p cell.ModelProvider, routes map[string]map[string]any) (an
 		if r := routes[p.Model]; r != nil {
 			return cellModels, maps.Clone(r)
 		}
-		return cellModels, map[string]any{"model": cell.OpenModel, "baseUrl": cell.OpenModelURL}
+		return cellModels, map[string]any{"model": p.Model, "baseUrl": nowhere}
 	}
 	params := map[string]any{}
 	if p.APIKey != "" {
@@ -496,7 +503,7 @@ func modelCatalog(m cell.Models, accounts []modelsKey) []any {
 // tokens count for its account. Without a provider the gateway serves
 // only the cell's models. They are not part of the route a change of which
 // restarts the gateway: it reloads them, and agents go on.
-func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openAnswers bool, mark string) ([]byte, error) {
+func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, mark string) ([]byte, error) {
 	keys := []any{}
 	for _, a := range accounts {
 		hash := a.hash
@@ -556,15 +563,6 @@ func modelsConfig(m cell.Models, accounts []modelsKey, own []cellv1.Model, openA
 		}
 		routes[route] = map[string]any{"model": route, "baseUrl": cell.ModelURL(o.Name)}
 		models = append(models, map[string]any{"name": route, "provider": kind, "params": routes[route]})
-	}
-	// The open model by its name, only while a provider names it and once
-	// it answers: until then the name fails, and an agent on it waits. A
-	// Model of the same name comes first.
-	for _, p := range m.Providers {
-		if p.Provider == cell.ProviderCell && routes[cell.OpenModel] == nil && openAnswers {
-			routes[cell.OpenModel] = map[string]any{"model": cell.OpenModel, "baseUrl": cell.OpenModelURL}
-			models = append(models, map[string]any{"name": cell.OpenModel, "provider": cellModels, "params": routes[cell.OpenModel]})
-		}
 	}
 	// Any other name of the cell's own fails in the gateway, so a model
 	// removed or not yet there never sends its prompts to the provider, nor

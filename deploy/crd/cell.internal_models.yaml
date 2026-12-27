@@ -166,6 +166,11 @@ spec:
                 in self.resources.requests && quantity(string(self.resources.requests['memory'])).isGreaterThan(quantity('0'))
           status:
             properties:
+              problem:
+                description: |-
+                  Problem is why a copy that had a machine stopped and does not answer:
+                  the end of what its server said, or OOMKilled (E-1560).
+                type: string
               ready:
                 description: Ready counts the copies that answer.
                 format: int32

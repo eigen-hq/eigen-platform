@@ -68,6 +68,7 @@ export const tools: Record<string, { hex: string; title: string }> = {
   prettier: { hex: "F7B93E", title: "Prettier" },
   prisma: { hex: "2D3748", title: "Prisma" },
   pypi: { hex: "3775A9", title: "PyPI" },
+  qwen: { hex: "6950EF", title: "QWen" },
   react: { hex: "61DAFB", title: "React" },
   redhat: { hex: "EE0000", title: "Red Hat" },
   remix: { hex: "000000", title: "Remix" },

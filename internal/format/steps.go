@@ -12,4 +12,8 @@ package format
 //	{Drop(Base, "Deployment/cell-system/cell-old")},
 var steps = [][]Change{
 	{Drop(Base, "Secret/cell-system/cell-signins")}, // E-1211: nobody's sign-in is kept any more
+	{ // E-1560: the cell's own model is one of its Models; its file is downloaded again
+		Drop(Base, "Deployment/cell-system/cell-llm"), Drop(Base, "Service/cell-system/cell-llm"),
+		Drop(Base, "NetworkPolicy/cell-system/cell-llm"), Drop(Base, "PersistentVolumeClaim/cell-system/cell-llm"),
+	},
 }

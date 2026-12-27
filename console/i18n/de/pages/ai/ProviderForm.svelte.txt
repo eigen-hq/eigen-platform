@@ -85,11 +85,8 @@ Without some credit there I stay silent. <a>Add credit ↗</a>
 Stays in the cell. No agent or app sees it.
   Bleibt auf der Plattform. Kein Agent und keine App sieht ihn.
 
-[placeholder] open
-  =
-
-Slower than a provider, one task at a time. Downloads 2.5 GB once.
-  Langsamer als ein Anbieter, eine Aufgabe nach der anderen. Lädt einmal 2,5 GB herunter.
+Free per question, and nothing leaves. It knows less than a provider's, and answers slower and one after the other.
+  Fragen kosten nichts, und keine Daten gehen nach außen. Es weiß weniger als das Modell eines Anbieters und antwortet langsamer, eine Frage nach der anderen.
 
 empty keeps the key
   leer lassen, dann bleibt der Schlüssel

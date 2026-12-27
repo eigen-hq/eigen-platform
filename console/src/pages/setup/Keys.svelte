@@ -101,7 +101,7 @@
     applied(await api.PUT("/v0/models", { body }));
     await setup.load();
     forget("models");
-    go(body.provider === "cell" ? "Your own AI downloads once, about 2.5 GB. Then I can help." : `Thank you. I can think now, and you can ask me anything. ${body.monthly ? `I spend at most $${body.monthly} a month.` : "Nothing limits what I spend."}`, "models");
+    go(body.provider === "cell" ? "Your own AI downloads once. Then I can help." : `Thank you. I can think now, and you can ask me anything. ${body.monthly ? `I spend at most $${body.monthly} a month.` : "Nothing limits what I spend."}`, "models");
   }
   // Their own assistant came by for the first time, while they were here.
   async function visited(d: Duty) {

@@ -31,7 +31,7 @@ func TestCellModels(t *testing.T) {
 	if code, _ := h.do("PUT", "/v0/models/cell/qwen", "agent", body); code != 202 {
 		t.Errorf("agent adds a model: %d", code)
 	}
-	for _, bad := range []map[string]any{{"file": body["file"]}, {"file": body["file"], "memory": "0"}, {"file": body["file"], "memory": "6Gi", "storage": "lots"}} {
+	for _, bad := range []map[string]any{{"file": body["file"], "memory": "0"}, {"file": body["file"], "memory": "6Gi", "storage": "lots"}} {
 		if code, _ := h.do("PUT", "/v0/models/cell/qwen", "admin", bad); code != 400 {
 			t.Errorf("%v: %d", bad, code)
 		}

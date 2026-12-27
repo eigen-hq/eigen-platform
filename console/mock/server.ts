@@ -717,6 +717,29 @@ function offered(c: Cell, p: { name: string; provider: string; baseUrl?: string;
   return { name: p.name, models: models.models, usual: usual || undefined, fast: fast?.name };
 }
 
+// The open models the platform knows (internal/cell/openmodels.go).
+const OPEN_MODELS: Omit<S["OpenModel"], "running" | "recommended">[] = [
+  { name: "gemma-4-26b-a4b", title: "Gemma 4 26B", maker: "Google", says: "The most capable one. It writes well in many languages, and answers about as fast as you read.", license: "Apache-2.0", page: "https://huggingface.co/google/gemma-4-26B-A4B-it", file: "https://huggingface.co/google/gemma-4-26B-A4B-it-GGUF/resolve/0a1b2c/gemma-4-26b-a4b.gguf", size: 14439363584, memory: "16Gi", storage: "15Gi" },
+  { name: "gemma-4-e4b", title: "Gemma 4 E4B", maker: "Google", says: "A good balance. It answers questions and helps with short texts, faster than you read.", license: "Apache-2.0", page: "https://huggingface.co/google/gemma-4-E4B-it", file: "https://huggingface.co/google/gemma-4-E4B-it-GGUF/resolve/0a1b2c/gemma-4-e4b.gguf", size: 5154941280, memory: "6Gi", storage: "6Gi" },
+  { name: "qwen-3-5-4b", title: "Qwen 3.5 4B", maker: "Alibaba", says: "Good at using tools and at short tasks. It writes slower than Gemma.", license: "Apache-2.0", page: "https://huggingface.co/Qwen/Qwen3.5-4B", file: "https://huggingface.co/Qwen/Qwen3.5-4B-GGUF/resolve/0a1b2c/qwen-3-5-4b.gguf", size: 2740937888, memory: "5Gi", storage: "3Gi" },
+  { name: "gemma-4-e2b", title: "Gemma 4 E2B", maker: "Google", says: "Small and quick. For simple questions, short summaries and sorting.", license: "Apache-2.0", page: "https://huggingface.co/google/gemma-4-E2B-it", file: "https://huggingface.co/google/gemma-4-E2B-it-GGUF/resolve/0a1b2c/gemma-4-e2b.gguf", size: 3349516256, memory: "4Gi", storage: "4Gi" },
+  { name: "qwen-3-5-2b", title: "Qwen 3.5 2B", maker: "Alibaba", says: "The smallest one, for a server with little memory to spare. Read what it writes before you use it.", license: "Apache-2.0", page: "https://huggingface.co/Qwen/Qwen3.5-2B", file: "https://huggingface.co/Qwen/Qwen3.5-2B-GGUF/resolve/0a1b2c/qwen-3-5-2b.gguf", size: 1280835840, memory: "3Gi", storage: "2Gi" },
+];
+
+function runCellModel(c: Cell, name: string, spec: Pick<S["CellModel"], "file" | "memory" | "storage" | "replicas">): S["CellModel"] {
+  const was = c.cellModels.find((m) => m.name === name);
+  const m: S["CellModel"] = { name, model: `cell-${name}`, ...spec, storage: was?.storage ?? spec.storage, ready: was ? Math.min(was.ready, spec.replicas) : 0, apps: was?.apps ?? [], agents: was?.agents ?? [] };
+  c.cellModels = [...c.cellModels.filter((x) => x.name !== name), m].sort((x, y) => x.name.localeCompare(y.name));
+  if (!was)
+    setTimeout(() => {
+      if (!c.cellModels.includes(m)) return;
+      // A link with "broken" in it shows a model that stops.
+      if (/broken/i.test(m.file)) Object.assign(m, { problem: "This model is newer than what your cell can run. Pick another one; an update of the platform may bring it.", raw: "error loading model architecture: unknown model architecture: 'broken'" });
+      else m.ready = m.replicas;
+    }, 3000);
+  return m;
+}
+
 // settle shows saved providers pending until the gateway runs them, a few
 // seconds (E-211, E-280).
 function settle(c: Cell, v: S["Models"]): S["Models"] {
@@ -2051,8 +2074,15 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       // The first one that costs money comes with a limit (E-897).
       const limit = monthly ?? (cell || c.modelsBudget.monthly || c.models.providers.some((x) => x.provider !== "cell") ? undefined : 50);
       if (limit !== undefined) c.modelsBudget = { ...c.modelsBudget, monthly: limit };
-      const name = (body as S["ModelsRequest"]).name || (cell ? "open" : provider);
-      const p = { name, provider, baseUrl: cell ? undefined : baseUrl, model: model ?? (cell ? "cell-qwen3-4b-instruct-2507" : "claude-opus-5-5"), ...(fast && { fast }) };
+      const name = (body as S["ModelsRequest"]).name || (cell ? "cell" : provider);
+      const p = { name, provider, baseUrl: cell ? undefined : baseUrl, model: model ? (cell && !model.startsWith("cell-") ? `cell-${model}` : model) : cell ? "cell-gemma-4-e2b" : "claude-opus-5-5", ...(fast && { fast }) };
+      // A model the platform knows starts by its name (E-1560).
+      const own = cell && p.model.slice("cell-".length);
+      if (own && !c.cellModels.some((m) => m.name === own)) {
+        const m = OPEN_MODELS.find((x) => x.name === own);
+        if (!m) throw new Refused(400, `Your cell does not run a model called ${own} | The agents would wait for it forever. | Pick one from the list, or add this one first.`);
+        runCellModel(c, own, { file: m.file, memory: m.memory, storage: m.storage, replicas: 1 });
+      }
       const providers = c.models.providers.some((x) => x.name === name) ? c.models.providers.map((x) => (x.name === name ? p : x)) : [...c.models.providers, p];
       return settle(c, { ...c.models, providers });
     }
@@ -2070,8 +2100,24 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     }
     case "DELETE models/providers/:name":
       return settle(c, { ...c.models, providers: c.models.providers.filter((x) => x.name !== d) });
-    case "GET models/cell":
-      return c.cellModels;
+    case "GET models/cell": {
+      const main = c.models.providers.filter((p) => p.provider === "cell").map((p) => p.model);
+      return c.cellModels.map((m) => ({ ...m, main: main.includes(m.model) }));
+    }
+    case "GET models/open": {
+      const link = query.get("link");
+      const free = Math.max(...c.machineRoom.filter((r) => r.open).map((r) => r.memory - r.requested));
+      const gib = (q: string) => Number.parseFloat(q) * 2 ** 30;
+      const view = (m: (typeof OPEN_MODELS)[number]) => ({ ...m, copies: c.machineRoom.reduce((n, r) => n + (r.open ? Math.max(0, Math.floor((r.memory - r.requested) / gib(m.memory))) : 0), 0), running: c.cellModels.some((x) => x.name === m.name), recommended: false });
+      if (link) {
+        const page = /^https:\/\/huggingface\.co\/([\w.-]+)\/([\w.-]+)/.exec(link);
+        if (!page) throw new Refused(400, "This is no link to a model | It has to lead to the model's page or its file. | Copy it from the address bar. It looks like https://huggingface.co/google/gemma-4-E4B-it.");
+        const title = page[2]!.replace(/-GGUF$/i, "");
+        return [view({ name: title.toLowerCase().replace(/[^a-z0-9]+/g, "-"), title, maker: page[1], license: "mit", page: link, file: `https://huggingface.co/${page[1]}/${page[2]}/resolve/0a1b2c/${title}-Q4_K_M.gguf`, size: 2_490_000_000, memory: "4Gi", storage: "3Gi" })];
+      }
+      const best = OPEN_MODELS.find((m) => gib(m.memory) <= free * 0.8) ?? OPEN_MODELS.find((m) => gib(m.memory) <= free) ?? OPEN_MODELS.at(-1)!;
+      return OPEN_MODELS.map((m) => ({ ...view(m), recommended: m === best }));
+    }
     case "GET models/room": {
       const units: Record<string, number> = { Ki: 2 ** 10, Mi: 2 ** 20, Gi: 2 ** 30, Ti: 2 ** 40, K: 1e3, M: 1e6, G: 1e9 };
       const q = query.get("memory");
@@ -2089,19 +2135,19 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       return { machines, copies: need ? all : undefined };
     }
     case "PUT models/cell/:name": {
-      const { file, replicas = 1, ...asked } = body as { file: string; memory: string; replicas?: number; storage?: string };
-      const memory = sized(asked.memory);
-      if (!memory) throw new Refused(400, "The memory is missing | The model needs it to think. | Enter one like 8 GB.");
-      const storage = asked.storage ? sized(asked.storage) : undefined;
-      if (storage === null) throw new Refused(400, "The size is missing | The model needs room on the disk. | Enter one like 8 GB.");
-      const was = c.cellModels.find((m) => m.name === d);
-      const m: S["CellModel"] = { name: d, model: `cell-${d}`, file, memory, replicas, storage: was?.storage ?? storage ?? "8Gi", ready: was ? Math.min(was.ready, replicas) : 0, apps: was?.apps ?? [], agents: was?.agents ?? [] };
-      c.cellModels = [...c.cellModels.filter((x) => x.name !== d), m].sort((x, y) => x.name.localeCompare(y.name));
-      if (!was) setTimeout(() => c.cellModels.find((x) => x === m) && (m.ready = m.replicas), 3000);
-      return m;
+      const { file, replicas = 1, ...asked } = body as { file?: string; memory?: string; replicas?: number; storage?: string };
+      const known = OPEN_MODELS.find((m) => m.name === d), was = c.cellModels.find((m) => m.name === d);
+      const from = file ?? was?.file ?? known?.file;
+      if (!from) throw new Refused(400, `I do not know a model called ${d} | I run it once I know where its file is. | Pick one from the list, or send the link to its page.`);
+      const memory = asked.memory ? sized(asked.memory) : (was?.memory ?? known?.memory ?? "4Gi");
+      if (!memory) throw new Refused(400, "This size does not work | The model needs memory to think. | Enter one like 8 GB, or leave it empty and I work it out.");
+      const storage = asked.storage ? sized(asked.storage) : (known?.storage ?? "8Gi");
+      if (!storage) throw new Refused(400, "The size is missing | The model needs room on the disk. | Enter one like 8 GB.");
+      return runCellModel(c, d!, { file: from, memory, storage, replicas });
     }
     case "DELETE models/cell/:name": {
       if (!c.cellModels.some((m) => m.name === d)) throw new Refused(404, `No model ${d}.`);
+      if (c.models.providers.some((p) => p.provider === "cell" && p.model === `cell-${d}`)) throw new Refused(409, "Your cell thinks with this model | Without it the agents and apps that name no other one get no answer. | Choose another one for them first, then remove this one.");
       c.cellModels = c.cellModels.filter((m) => m.name !== d);
       return undefined;
     }

@@ -1023,12 +1023,9 @@ if [ -n "${CELL_LLM_API_KEY:-}" ]; then
   # Replaced as a whole by one Anthropic provider named anthropic (E-280):
   # providers an admin set in the console go. An agent's own model of
   # another provider would go with them (E-201); a model the cell runs
-  # (cell-<name>) stays (E-230), the open model only while a Model of that
-  # name runs it.
-  open=cell-qwen3-4b-instruct-2507
-  kubectl get models.cell.internal "${open#cell-}" -o name >/dev/null 2>&1 && open=
+  # (cell-<name>) stays (E-230).
   own=$(kubectl get agents.cell.internal -o jsonpath='{range .items[*]}{.metadata.name}={.spec.model}{"\n"}{end}' |
-    awk -F= -v open="$open" '$2 != "" && $2 !~ /^anthropic\// && ($2 !~ /^cell-/ || $2 == open) { printf "%s ", $1 }')
+    awk -F= '$2 != "" && $2 !~ /^(anthropic\/|cell-)/ { printf "%s ", $1 }')
   [ -z "$own" ] || refuse "agents ${own% } use models of providers set in the console; give them another model under Agents, or install without CELL_LLM_API_KEY"
   llm_args=(order=anthropic anthropic.provider=anthropic anthropic.apiKey="$CELL_LLM_API_KEY")
   [ -n "${CELL_AGENT_MODEL:-}" ] && llm_args+=(anthropic.model="$CELL_AGENT_MODEL")
