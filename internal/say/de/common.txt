@@ -34,6 +34,9 @@
 100 characters are the most.
   Höchstens 100 Zeichen sind möglich.
 
+About 2000 characters are the most.
+  Höchstens etwa 2000 Zeichen sind möglich.
+
 Add a machine first.
   Füg zuerst einen Server hinzu.
 
@@ -63,6 +66,9 @@ App {name} is gone.
 
 Approved
   =
+
+Ask again in a new conversation.
+  Frag in einem neuen Gespräch noch einmal.
 
 Ask an admin for it.
   Frag einen Admin danach.
@@ -201,6 +207,9 @@ Groups
 HTTP {#code}
   =
 
+I cannot pick this up where it stopped
+  Ich kann nicht dort weitermachen, wo es aufgehört hat
+
 I cannot tell whose mail passwords are still being switched off
   Ich kann gerade nicht sagen, wessen Mail-Passwörter noch abgeschaltet werden
 
@@ -215,6 +224,9 @@ I speak English and German.
 
 If it stays like this, let the Ops agent look into it.
   Bleibt es so, lass Ops nachsehen.
+
+Install this as a new app.
+  Installier das hier als neue App.
 
 It came back from the backup of a cell that was lost, so it no longer goes on.
   Das kam aus dem Backup einer verlorenen Plattform zurück und geht deshalb nicht weiter.
@@ -391,6 +403,9 @@ Nothing was done.
 Nothing was installed.
   Installiert wurde nichts.
 
+Nothing was kept of how far it got.
+  Wie weit es war, ist nirgends festgehalten.
+
 One sentence is missing
   Ein Satz fehlt noch
 
@@ -496,6 +511,9 @@ Send it again.
 Set that place again to use it.
   Richte den Ort wieder ein, wenn du es nutzen willst.
 
+Shorten it, or attach it as a file.
+  Kürze es, oder hänge es als Datei an.
+
 Sign in.
   Melde dich an.
 
@@ -504,6 +522,9 @@ Sign out and in again.
 
 Since
   Seit
+
+So it does not go on.
+  Deshalb geht sie nicht weiter.
 
 So there are no mailboxes here.
   Deshalb gibt es hier keine Postfächer.
@@ -620,6 +641,9 @@ The measurements do not answer right now
 The name is missing
   Der Name fehlt
 
+The one made here is gone, and a new one took its name.
+  Die App, die hier entstanden ist, gibt es nicht mehr. Eine neue trägt jetzt ihren Namen.
+
 The packer's task is gone.
   Die Aufgabe von Agent Packer gibt es nicht mehr.
 
@@ -731,6 +755,9 @@ This entry is not there, or not for you
 This install is over already
   Diese Installation ist schon zu Ende
 
+This install was stopped
+  Diese Installation wurde abgebrochen
+
 This is no app image
   Das ist nicht der Name eines Images
 
@@ -772,6 +799,9 @@ This needs an admin
 
 This needs an admin in person
   Das entscheidet ein Admin persönlich
+
+This note is too long
+  Dein Hinweis ist zu lang
 
 This request is not there any more
   Diese Anfrage gibt es nicht mehr
@@ -1083,9 +1113,9 @@ remove
 removed
   =
 
-// {remove}: …
-removed {~remove}
-  {remove} entfernt
+// {n}: …
+removed {~n}
+  {n} entfernt
 
 restart
   =
@@ -1195,6 +1225,9 @@ version {ref}
 via assistant
   über den Assistenten
 
+viewer
+  Einblick
+
 volumes
   =
 
@@ -1276,6 +1309,9 @@ warn
 
 {name} is a copy of {app}, made to try things on.
   {name} ist eine Kopie von {app}, zum Ausprobieren.
+
+{name} is another app by now
+  {name} ist inzwischen eine andere App
 
 {name} is locked
   {name} ist gesperrt

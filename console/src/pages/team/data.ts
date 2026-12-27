@@ -1,5 +1,5 @@
 // What Team and Access read (E-552). Each part only for who may read it
-// (the routes in server.go): one the API forbids is left out, as the
+// (the routes in internal/api/routes.go): one the API forbids is left out, as the
 // person's rights hide it; any other failure is named.
 import { api, must, type Api } from "../../lib/api/client";
 import { parts } from "../../lib/api/parts";

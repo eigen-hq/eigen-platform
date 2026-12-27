@@ -1,0 +1,48 @@
+unlock
+  entsperren
+
+{name} is a support account
+  {name} ist ein Support-Konto
+
+Support gets in for a while, not for good.
+  Der Support kommt für eine Weile herein, nicht auf Dauer.
+
+Let them in under Support, for as long as you need them.
+  Lass die Person unter „Support“ herein, solange du sie brauchst.
+
+// {name}: Support | person
+{~name} can sign in again, but their computers are still locked
+  {name} kann sich wieder anmelden, aber die Computer der Person sind noch gesperrt
+
+sign out
+  abmelden
+
+reset the second factor of
+  das Handy trennen von
+
+the second factor is reset
+  das Handy ist getrennt
+
+replace the password of
+  das Passwort ersetzen von
+
+The old password of {name} opens nothing any more, but no way to a new one went out yet; send it again with inviteUser
+  Das alte Passwort von {name} gilt nicht mehr, aber der Link zu einem neuen ging noch nicht raus. Sende ihn noch einmal
+
+the password of {name} is replaced
+  das Passwort von {name} ist ersetzt
+
+This length does not work
+  Diese Länge geht nicht
+
+A password has 8 to 128 characters here.
+  Ein Passwort hat hier 8 bis 128 Zeichen.
+
+Pick a number in between.
+  Wähle eine Zahl dazwischen.
+
+{name} belongs to an agent
+  {name} gehört einem Agenten
+
+The platform keeps its password itself, so there is none to set.
+  Die Plattform verwaltet das Passwort selbst, du musst keins festlegen.

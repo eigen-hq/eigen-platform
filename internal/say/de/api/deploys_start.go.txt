@@ -1,0 +1,132 @@
+This is someone else's install
+  Diese Installation ist von jemand anderem
+
+{by} started it.
+  {by} hat sie gestartet.
+
+Ask them, or an admin.
+  Frag die Person oder einen Admin.
+
+This install did not work
+  Diese Installation hat nicht geklappt
+
+Start it again once the cause is fixed.
+  Starte sie noch einmal, sobald die Ursache behoben ist.
+
+I am still reading it
+  Ich sehe mir die App noch an
+
+I do not know yet what it needs.
+  Ich weiß noch nicht, was sie braucht.
+
+Start it once it says what I found.
+  Starte sie, sobald hier steht, was ich gefunden habe.
+
+I will not install this
+  Das installiere ich nicht
+
+It brings {name}, which is known to be malicious.
+  Darin steckt {name}, und das ist als schädlich bekannt.
+
+Let me replace it, or have an admin decide that it is a false alarm.
+  Lass es mich austauschen, oder ein Admin entscheidet, dass es ein Fehlalarm ist.
+
+A personal app is for one person
+  Eine persönliche App ist nur für eine Person
+
+Groups cannot open it.
+  Gruppen können sie nicht öffnen.
+
+{name} looks like a password
+  {name} sieht nach einem Passwort aus
+
+Settings can be read by others, secrets cannot.
+  Einstellungen können andere lesen, Geheimnisse nicht.
+
+Add it under secrets; its value comes after the start.
+  Füg es bei den Geheimnissen hinzu. Den Wert trägst du nach dem Start ein.
+
+Sharing makes {app} an app for the company
+  Mit dem Teilen wird {app} zur Firmen-App
+
+It cannot stay personal then.
+  Dann kann sie nicht persönlich bleiben.
+
+Choose company.
+  Wähle „Alle“ oder eine Gruppe.
+
+Only an admin adds apps for everyone
+  Apps für alle fügt nur ein Admin hinzu
+
+You can try it for yourself first.
+  Du kannst die App aber erst einmal für dich ausprobieren.
+
+Start it as your own app.
+  Starte sie als deine eigene App.
+
+The number of the app's port is missing
+  Die Portnummer der App fehlt
+
+The app does not say it itself.
+  Die App gibt sie nicht selbst an.
+
+Its documentation names it, often 80, 3000 or 8080.
+  Sieh in der Dokumentation der App nach. Oft ist es 80, 3000 oder 8080.
+
+This has not started yet
+  Diese Installation wurde noch nicht gestartet
+
+There is nothing to run again.
+  Es gibt nichts zu wiederholen.
+
+Start it with this setup.
+  Starte sie mit dieser Einrichtung.
+
+{name} belongs to {owner}, and only they change it.
+  {name} gehört {owner}. Nur diese Person kann sie ändern.
+
+This belongs to an app that runs
+  Das gehört zu einer App, die schon läuft
+
+It is an update of {name}.
+  Es ist ein Update von {name}.
+
+Start it again on the app's page.
+  Starte es auf der Seite der App noch einmal.
+
+It is too late to change this
+  Das lässt sich jetzt nicht mehr ändern
+
+// {summary}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Cancelled. | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | …
+The install is through: {~summary}.
+  So steht es um die Installation: {summary|Cancelled=Sie wurde abgebrochen|{summary}}.
+
+Change the app on its page.
+  Ändere die App auf ihrer Seite.
+
+App "{name}" is already installed
+  Die App „{name}“ ist schon installiert
+
+The name is the app's address, so each app needs its own.
+  Der Name ist die Adresse der App, deshalb braucht jede App ihren eigenen.
+
+Give this one another name, such as {name}-2.
+  Gib dieser App einen anderen Namen, zum Beispiel {name}-2.
+
+Another install is setting up {name} right now
+  {name} wird gerade von einer anderen Installation eingerichtet
+
+The name is the app's address, so two apps cannot share it.
+  Der Name ist die Adresse der App, deshalb kann ihn nur eine App haben.
+
+Look at the other install and wait until it ends, or stop it.
+  Sieh dir die andere Installation an und warte, bis sie fertig ist, oder brich sie ab.
+
+Or give this one another name.
+  Oder gib dieser App einen anderen Namen.
+
+Start it as your own app, or ask an admin.
+  Starte sie als deine eigene App oder frag einen Admin.
+
+Only an admin adds apps here
+  Apps fügt hier nur ein Admin hinzu

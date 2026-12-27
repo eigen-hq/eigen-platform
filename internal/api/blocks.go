@@ -451,7 +451,7 @@ func (s *Server) findGroup(ctx context.Context, name string) error {
 
 // agentMayRead tells whether the task's agent may make one of the calls,
 // about app where a call's path names one: the rules of its own calls
-// (server.go), its tools, the app its task is about, and the role of the
+// (gate.go), its tools, the app its task is about, and the role of the
 // person it works for (E-234).
 func (s *Server) agentMayRead(ctx context.Context, t *cellv1.Task, calls []string, app string) error {
 	a := agentOf(ctx)

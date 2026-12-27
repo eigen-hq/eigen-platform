@@ -1,0 +1,51 @@
+This account belongs to an agent
+  Dieses Konto gehört einem Agenten
+
+It goes when the agent goes.
+  Es verschwindet zusammen mit dem Agenten.
+
+Remove the agent instead.
+  Entferne stattdessen den Agenten.
+
+a program's account, deleted at once
+  das Konto eines Programms, sofort gelöscht
+
+deleted at once
+  sofort gelöscht
+
+deleted at once, with the mailbox
+  sofort gelöscht, samt Postfach
+
+// {name}: Support | person
+{~name} is still here, because their computers could not be locked
+  {name} ist noch da, weil sich die Computer der Person nicht sperren ließen
+
+{name} is removed
+  {name} ist entfernt
+
+// {name}: Support | person
+{~name} is locked out, but their computers are not locked yet
+  {name} ist ausgesperrt, aber die Computer der Person sind noch nicht gesperrt
+
+locked
+  gesperrt
+
+deleted on {@deleteAt}
+  wird am {deleteAt} gelöscht
+
+with the mailbox
+  samt Postfach
+
+// {computers}: a new computer
+locks once it is on: {~computers}
+  beim nächsten Einschalten gesperrt: {computers|a new computer=ein neuer Computer|{computers}}
+
+{title} goes with {person}, who was removed: an own app is its owner's alone
+  {title} geht mit {person}: Das Konto wurde entfernt, und eine eigene App gehört nur dieser einen Person
+
+nothing is removed
+  es wurde nichts entfernt
+
+// {name}: Support | person
+{~name} is still here, because what the platform kept about them could not be deleted
+  {name|Support=Das Support-Konto|person=Die Person|{name}} ist noch da, denn was die Plattform darüber aufgehoben hat, ließ sich nicht löschen

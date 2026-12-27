@@ -1,0 +1,48 @@
+Which department is this team part of?
+  Zu welcher Abteilung gehört dieses Team?
+
+A team belongs to a department.
+  Ein Team gehört immer zu einer Abteilung.
+
+Name its department, or make it a department or a group of its own.
+  Nenn die Abteilung, oder mach daraus eine eigene Abteilung oder Gruppe.
+
+Only teams belong to a department
+  Nur Teams gehören zu einer Abteilung
+
+This is not a team.
+  Das hier ist kein Team.
+
+Make it a team, or leave the department out.
+  Mach ein Team daraus, oder lass die Abteilung weg.
+
+Every group needs one.
+  Jede Gruppe braucht einen.
+
+Lists have room for 60 letters.
+  In den Listen ist Platz für 60 Buchstaben.
+
+Take a shorter one.
+  Nimm einen kürzeren.
+
+Nothing is chosen yet
+  Noch ist nichts ausgewählt
+
+The group would stay as it is.
+  Die Gruppe bliebe, wie sie ist.
+
+Give it a new name, or say what it is: a department, a team or a group.
+  Gib ihr einen neuen Namen, oder sag, was sie ist: eine Abteilung, ein Team oder eine Gruppe.
+
+// {title}: …
+called {~title}
+  heißt jetzt {title}
+
+Nothing would change.
+  Es würde sich nichts ändern.
+
+Choose who comes in or goes.
+  Wähle, wer dazukommt oder geht.
+
+added {add}
+  {add} hinzugefügt

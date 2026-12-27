@@ -117,7 +117,7 @@
   async function load(from = api) {
     try {
       const first = (key: string, p: Promise<unknown>) => p.then((v) => void (raw[key] = v));
-      // Each part only for who may read it (the API's routes in server.go).
+      // Each part only for who may read it (the API's routes in internal/api/routes.go).
       const parts: Part[] = [
         ["backups", true, () => from.GET("/v0/backups")],
         ["target", admin, () => from.GET("/v0/backup-target")],

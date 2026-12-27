@@ -103,7 +103,7 @@ if has '^deploy/(lib(_test)?|node|remove)\.sh$'; then step deploy/lib_test.sh; d
 [ -z "${NOTRUN:-}" ] || echo "check: left out the tests that need a test API server in$NOTRUN (make test-pkg PKG=<package> RUN=<tests> runs them, and main all of them after the merge)"
 # Who builds does not judge what can lock people out, open a door or lose data (E-1326): ten lines and more
 # in the files that decide on it. Keep the list short, each name on it costs a review.
-RISKY=$(git diff --numstat --no-renames "$BASE" | awk '$1 + $2 >= 10 { print $3 }' | grep -E '^internal/api/(asked(_clear|_yes|_without)?|auth|access|rights|agentrights|asperson|callrules|ending|removal)\.go$|^internal/controller/(app_remove|removal|restore[a-z_]*|newrights)\.go$|^internal/format/steps\.go$|^deploy/(install|update|node|remove)\.sh$' || true)
+RISKY=$(git diff --numstat --no-renames "$BASE" | awk '$1 + $2 >= 10 { print $3 }' | grep -E '^internal/api/(asked(_clear|_yes|_without)?|auth|gate|routes|access|rights|agentrights|asperson|callrules|ending|removal)\.go$|^internal/controller/(app_remove|removal|restore[a-z_]*|newrights)\.go$|^internal/format/steps\.go$|^deploy/(install|update|node|remove)\.sh$' || true)
 [ -z "$RISKY" ] || printf 'check: before the merge an agent with a fresh context tries to break this (CLAUDE.md, "Who builds does not judge"):\n%s\n' "$(sed 's/^/  /' <<<"$RISKY")"
 [ -z "${NOTED:-}" ] || echo "check: internal/format/shapes changed with this: commit it along"
 echo "check: ok"
