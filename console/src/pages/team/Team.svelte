@@ -165,24 +165,27 @@
   let did = $state<Record<string, string>>({});
   let doing = $state("");
   let slipped = $state<{ who: string; error: unknown; again: () => void } | null>(null);
-  let handed = $state<{ who: string; label: string; value: string; note: string } | null>(null);
+  let handed = $state<{ who: string; label: string; value: string; note: string }[]>([]);
   const QUICK: Partial<Record<Mark["kind"], string>> = { removed: "Restore", locked: "Unlock", away: "Lock", new: "Remind", leave: "Stays" };
   // Nobody can be reminded of an account they never heard of.
   const quickly = (u: User, k: Mark["kind"]) => (k === "new" && uninvited(u) ? "Invite" : QUICK[k]);
+  /** Sends a link to set a password; where no mail can go out, the password to hand over stands here, shown only now. */
+  async function invite(u: User): Promise<boolean> {
+    const inv = must(await api.POST("/v0/users/{name}/invite", path(u)));
+    handed = handed.filter((h) => h.who !== u.username);
+    if (!inv.mailed && inv.password) handed.push({ who: u.username, label: `One-time password for ${firstName(u)}`, value: inv.password, note: `Give it only to ${firstName(u)}, with ${inv.link}. It works once.` });
+    did[u.username] = inv.mailed ? "Link sent" : "Hand it over";
+    return inv.mailed;
+  }
   async function quick(u: User, kind: Mark["kind"]) {
-    const path = { params: { path: { name: u.username } } };
     doing = u.username;
     slipped = null;
     try {
       // Lock and unlock show their opposite in place once the row reads anew.
-      if (kind === "removed" || kind === "locked") must(await api.POST("/v0/users/{name}/unlock", path));
-      else if (kind === "away") must(await api.POST("/v0/users/{name}/lock", path));
-      else if (kind === "leave") must(await api.DELETE("/v0/users/{name}/leave", path));
-      else if (kind === "new") {
-        const inv = must(await api.POST("/v0/users/{name}/invite", path));
-        if (!inv.mailed && inv.password) handed = { who: u.username, label: `One-time password for ${firstName(u)}`, value: inv.password, note: `Give it only to ${firstName(u)}, with ${inv.link}. It works once.` };
-        did[u.username] = inv.mailed ? "Link sent" : "Hand it over";
-      }
+      if (kind === "removed" || kind === "locked") must(await api.POST("/v0/users/{name}/unlock", path(u)));
+      else if (kind === "away") must(await api.POST("/v0/users/{name}/lock", path(u)));
+      else if (kind === "leave") must(await api.DELETE("/v0/users/{name}/leave", path(u)));
+      else if (kind === "new") await invite(u);
       moment.show("happy");
       await load();
     } catch (e) {
@@ -213,9 +216,11 @@
         why: `${stale.length === 1 ? "The link was" : "The links were"} never used.`,
         yes: "Send a new link",
         run: async () => {
-          for (const u of stale) must(await api.POST("/v0/users/{name}/invite", path(u)));
+          const mailed: User[] = [], byHand: User[] = [];
+          for (const u of stale) ((await invite(u)) ? mailed : byHand).push(u);
           await load();
-          return { said: `On its way to ${stale.map(firstName).join(", ")}.` };
+          const sent = mailed.length ? `On its way to ${mailed.map(firstName).join(", ")}.` : "";
+          return { said: byHand.length ? `${sent} No mail can go to ${byHand.map(firstName).join(", ")}: hand over the ${byHand.length > 1 ? "passwords" : "password"} below.`.trim() : sent };
         },
       },
       !!away && {
@@ -307,7 +312,7 @@
           {/each}
         </ul>
         {#if slipped}<Failure error={slipped.error} onretry={slipped.again} />{/if}
-        {#if handed}<Secret label={handed.label} value={handed.value} note={handed.note} />{/if}
+        {#each handed as h (h.who)}<Secret label={h.label} value={h.value} note={h.note} />{/each}
       </Section>
     {/if}
 
