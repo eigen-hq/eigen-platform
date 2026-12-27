@@ -171,9 +171,10 @@ export class AppPage {
       ]);
       const [b, c, missed, cut, others] = await Promise.all([backupsP, changesP, readP, cutP, othersP?.catch(() => undefined)]);
       missed.push(...cut);
-      // A link to its knowledge (/apps/<name>#knowledge), or to who may open it, opens it once.
+      // A link to its knowledge (/apps/<name>#knowledge), to who may open it or to its backups, opens it once.
       if (!this.app && a.knowledge && location.hash === "#knowledge") this.show("knowledge");
       if (!this.app && this.admin && !a.owner && location.hash === "#access") this.show("access");
+      if (!this.app && location.hash === "#backups") this.show("backups");
       if (others) this.others = others;
       this.app = a;
       this.backups = b.sort((x, y) => y.createdAt.localeCompare(x.createdAt));

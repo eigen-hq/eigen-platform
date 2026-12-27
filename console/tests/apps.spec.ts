@@ -74,3 +74,18 @@ test("the last seven days are read again after they could not be", async ({ page
   await missed.getByRole("button", { name: "Try again" }).click();
   await expect(missed).toHaveCount(0, { timeout: 5000 });
 });
+
+test("an app that was cut off leads to its backups", async ({ page }) => {
+  const alert = made.sensor.alerts.find((x) => x.state === "cut")!;
+  const app = { ...made.apps.find((a) => a.name === alert.app)!, lastBackup: { name: "nightly", at: new Date().toISOString() } };
+  await answers(page, {
+    "GET /v0/apps": [app],
+    [`GET /v0/apps/${app.name}`]: app,
+    [`GET /v0/apps/${app.name}/backups`]: made.backups.slice(0, 1).map((b) => ({ ...b, app: app.name })),
+    "GET /v0/alerts": { ...made.sensor, alerts: [alert] },
+    [`GET /v0/alerts/${alert.name}`]: { alert, others: [] },
+  });
+  await signIn(page, env("CONSOLE_ADMIN_USER"), env("CONSOLE_ADMIN_PASSWORD"), `/malware/${alert.name}`);
+  await page.getByRole("link", { name: "Restore a backup" }).click();
+  await expect(page.getByRole("dialog", { name: /backups/i })).toBeVisible();
+});
