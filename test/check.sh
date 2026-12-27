@@ -31,8 +31,9 @@ if has '\.go$|^go\.(mod|sum)$|^(api|catalog|cmd|deploy|docs/guide|internal|test/
   # above it, e.g. an embedded manifest); dependents are not checked. A go.mod change checks all.
   if has '^go\.(mod|sum)$'; then PKGS=./...; else
     PKGS=$(while read -r f; do
-      # Files tested from another package.
-      case $f in (test/apps/*|catalog/*) echo ./deploy ;; (deploy/base/identity-theme/*) printf "./internal/cell\n./test/e2e/signin\n" ;; (deploy/base/*) echo ./internal/cell ;; (api/openapi.yaml) printf "./internal/api\n./internal/agent\n" ;; esac
+      # Files tested from another package. The agents' tasks (test/evals) go through the whole API and
+      # the agents in two seconds.
+      case $f in (test/apps/*|catalog/*) echo ./deploy ;; (deploy/base/identity-theme/*) printf "./internal/cell\n./test/e2e/signin\n" ;; (deploy/base/*) echo ./internal/cell ;; (api/openapi.yaml) printf "./internal/api\n./internal/agent\n" ;; (internal/api/*|internal/agent/*) echo ./test/evals ;; esac
       d=$(dirname "$f")
       while [ "$d" != . ] && ! compgen -G "$d/*.go" >/dev/null; do d=$(dirname "$d"); done
       [ "$d" = . ] || echo "./$d"

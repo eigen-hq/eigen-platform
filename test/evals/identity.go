@@ -68,6 +68,16 @@ func (p *people) ListUsers(context.Context) ([]keycloak.User, error) {
 	return out, nil
 }
 
+func (p *people) Account(ctx context.Context, id string) (*keycloak.User, error) {
+	all, err := p.ListUsers(ctx)
+	for i := range all {
+		if all[i].UID == id {
+			return &all[i], err
+		}
+	}
+	return nil, err
+}
+
 func (p *people) ListGroups(context.Context) ([]keycloak.Group, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()

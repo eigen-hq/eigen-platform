@@ -114,7 +114,11 @@ export async function open(browser: Browser, who: Person, device?: Device): Prom
     await page.goto(who.home);
     const name = page.locator("#username");
     await name.or(page.locator("main h1")).first().waitFor();
-    if (await name.isVisible()) await signIn(page, who);
+    if (await name.isVisible()) {
+      await signIn(page, who);
+      // Whoever was held up on their first day, before their phone was connected, goes on there.
+      if (!keys(who).key) await connectPhone(page, who);
+    }
     await page.waitForURL((u) => u.href.startsWith(who.home));
   }
   if (anew) writeFileSync(signed(who), "");
