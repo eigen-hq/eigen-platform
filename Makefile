@@ -12,6 +12,7 @@ export KUBECONFIG := $(CURDIR)/.cell/kubeconfig
 K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
+LINT := $(BIN)/golangci-lint-$(GOLANGCI_LINT_VERSION)
 
 .PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin steady world smoke stories catalog-test detection edge release mail-image platform-image catalog-malware evals problems
 
@@ -32,6 +33,12 @@ $(FLUX):
 	@mkdir -p $(BIN)
 	curl -fsSL https://github.com/fluxcd/flux2/releases/download/v$(FLUX_VERSION)/flux_$(FLUX_VERSION)_$(OS)_$(ARCH).tar.gz | tar xz -C $(BIN) flux
 	mv $(BIN)/flux $@
+
+$(LINT):
+	@mkdir -p $(BIN)
+	curl -fsSL https://github.com/golangci/golangci-lint/releases/download/v$(GOLANGCI_LINT_VERSION)/golangci-lint-$(GOLANGCI_LINT_VERSION)-$(OS)-$(ARCH).tar.gz | tar xzO golangci-lint-$(GOLANGCI_LINT_VERSION)-$(OS)-$(ARCH)/golangci-lint > $@.part
+	chmod +x $@.part && mv $@.part $@
+	@ln -sf $(notdir $@) $(BIN)/golangci-lint
 
 tools: $(K3D) $(KUBECTL) $(FLUX) ## Download pinned CLI tools into bin/
 	@ln -sf $(notdir $(K3D)) $(BIN)/k3d
@@ -68,12 +75,12 @@ console-mock: ## Show the console without a cell, on made-up data (http://localh
 console-browser: console
 	cd console && npx playwright install chromium
 
-lint: ## Static analysis (golangci-lint, default linters)
+lint: $(LINT) ## Static analysis (golangci-lint, default linters)
 	golangci-lint run ./...
 
 ENVTEST_ASSETS = KUBEBUILDER_ASSETS="$$(go tool setup-envtest use $(ENVTEST_K8S_VERSION) --bin-dir $(BIN)/envtest -p path)"
 
-check: ## Fast check of what changed: format, vet, lint, unit tests, build (seconds, no cell)
+check: $(LINT) ## Fast check of what changed: format, vet, lint, unit tests, build (seconds, no cell)
 	test/check.sh
 
 test: console lint test-go ## Full suite for a finished feature: console check, lint, all Go tests (10 min)
