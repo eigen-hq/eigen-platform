@@ -13,6 +13,7 @@ import (
 	"maps"
 	"net"
 	"os"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -38,6 +39,8 @@ import (
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
+	"sigs.k8s.io/controller-runtime/pkg/manager"
+	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -154,6 +157,7 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic(err)
 	}
+	mgr = hasty{mgr}
 	r := &AppReconciler{
 		Client:      mgr.GetClient(),
 		Reader:      mgr.GetAPIReader(),
@@ -241,6 +245,30 @@ func TestMain(m *testing.M) {
 	cancel()
 	_ = env.Stop()
 	os.Exit(code)
+}
+
+// passes is time enough for the controllers to look again, in their hasty
+// way: what has not happened by then does not happen.
+const passes = 600 * time.Millisecond
+
+// hasty is a manager whose controllers look again after a tenth of the time
+// they ask for, where that is seconds: what they wait for a test puts there at
+// once, and nobody has to wait with them.
+type hasty struct{ ctrl.Manager }
+
+func (m hasty) Add(r manager.Runnable) error {
+	// The controller's type is internal to controller-runtime, its field is not.
+	if do := reflect.ValueOf(r).Elem().FieldByName("Do"); do.IsValid() {
+		pass := do.Interface().(reconcile.Reconciler)
+		do.Set(reflect.ValueOf(reconcile.Reconciler(reconcile.Func(func(ctx context.Context, req reconcile.Request) (reconcile.Result, error) {
+			res, err := pass.Reconcile(ctx, req)
+			if res.RequeueAfter <= 10*time.Second {
+				res.RequeueAfter /= 10
+			}
+			return res, err
+		}))))
+	}
+	return m.Manager.Add(r)
 }
 
 // misfilled is where the placeholders the operator had a value for were not
@@ -610,7 +638,7 @@ func TestImageAppLifecycle(t *testing.T) {
 
 	healthy.Store("notes", true)
 	// Healthy, but the certificate is not issued yet: not ready.
-	time.Sleep(time.Second)
+	time.Sleep(passes)
 	phase(t, "notes", cellv1.PhaseInstalling)
 	issued(t, "notes", "notes.cell.localhost")
 	ready := phase(t, "notes", cellv1.PhaseReady)
@@ -649,7 +677,7 @@ func TestImageAppLifecycle(t *testing.T) {
 		}
 		return nil
 	})
-	time.Sleep(500 * time.Millisecond)
+	time.Sleep(passes)
 	kubelet(t, ns, "notes") // rendered env changed: new rollout
 	issued(t, "notes", "notes2.cell.localhost")
 	eventually(t, func() error {
@@ -825,7 +853,7 @@ func TestHelmApp(t *testing.T) {
 	// A Ready condition for an older generation of the release is stale.
 	healthy.Store("git", true)
 	setReadyObserved(t, hr, hr.GetGeneration()-1)
-	time.Sleep(time.Second)
+	time.Sleep(passes)
 	if a := phase(t, "git", cellv1.PhaseInstalling); a.Status.Version != "" {
 		t.Errorf("stale release counted as ready: %+v", a.Status)
 	}
@@ -896,7 +924,7 @@ func TestHelmApp(t *testing.T) {
 		t.Fatal(err)
 	}
 	phase(t, "git", cellv1.PhaseRemoving)
-	time.Sleep(2 * time.Second)
+	time.Sleep(passes)
 	if err := k8s.Get(ctx, client.ObjectKey{Name: "git"}, &cellv1.App{}); err != nil {
 		t.Fatalf("app finalized while the chart was still installed: %v", err)
 	}
@@ -1077,7 +1105,7 @@ func TestProxyApp(t *testing.T) {
 	healthy.Store("board", true)
 	issued(t, "board", "board.cell.localhost")
 	// Healthy app, but its login proxy does not run yet: not ready.
-	time.Sleep(time.Second)
+	time.Sleep(passes)
 	phase(t, "board", cellv1.PhaseInstalling)
 	kubelet(t, "app-board", loginProxy)
 	phase(t, "board", cellv1.PhaseReady)
@@ -1247,7 +1275,7 @@ func TestLoginProxyWait(t *testing.T) {
 			// delay, but not on every look: an app changed while its pass
 			// runs fails that pass's status write, and on a slow machine a
 			// touch every 100 ms would fail every pass.
-			if time.Since(touched) > 2*time.Second {
+			if time.Since(touched) > passes {
 				metav1.SetMetaDataAnnotation(&a.ObjectMeta, "touch", time.Now().String())
 				if err := k8s.Update(ctx, &a); err != nil {
 					return err
@@ -1271,7 +1299,7 @@ func TestLoginProxyWait(t *testing.T) {
 	// Past the timeout of 60 s, the install keeps waiting for the login proxy.
 	skew.Store(int64(2 * time.Minute))
 	eventually(t, readyFor("login proxy: "))
-	time.Sleep(6 * time.Second) // the change looks again every 5 s
+	time.Sleep(passes)
 	var cr cellv1.ChangeRequest
 	if err := k8s.Get(ctx, client.ObjectKey{Name: "install-slow"}, &cr); err != nil || cr.Status.Phase != cellv1.RunRunning {
 		t.Fatalf("install while the login proxy is not ready: %v %s (%s)", err, cr.Status.Phase, cr.Status.Message)
@@ -1286,7 +1314,7 @@ func TestLoginProxyWait(t *testing.T) {
 	eventually(t, readyFor("login proxy: "))
 	skew.Store(int64(2*time.Minute + 5*time.Minute))
 	eventually(t, readyFor("login proxy: "))
-	time.Sleep(time.Second)
+	time.Sleep(passes)
 	phase(t, "slow", cellv1.PhaseReady)
 	skew.Store(int64(2*time.Minute + 12*time.Minute))
 	eventually(t, readyFor("login proxy: "))

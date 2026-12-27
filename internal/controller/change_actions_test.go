@@ -1328,7 +1328,7 @@ func TestRestoreChangeRollbackFails(t *testing.T) {
 	if c := apimeta.FindStatusCondition(stopped.Status.Conditions, condReady); c == nil || !strings.Contains(c.Message, "failed while replacing data") {
 		t.Errorf("ready %+v", c)
 	}
-	time.Sleep(3 * time.Second)
+	time.Sleep(passes)
 	var list cellv1.RestoreList
 	if err := k8s.List(ctx, &list); err != nil {
 		t.Fatal(err)
@@ -1719,7 +1719,7 @@ func TestRestartChange(t *testing.T) {
 	if running.Status.Backup != "none" || running.Status.AppliedAt == nil {
 		t.Errorf("restart record %+v", running.Status)
 	}
-	time.Sleep(2 * time.Second)
+	time.Sleep(passes)
 	changePhase(t, "restart-spin", cellv1.RunRunning)
 	kubelet(t, "app-spin", "spin")
 	rollStatefulSet()
@@ -1781,7 +1781,7 @@ func TestRestartChange(t *testing.T) {
 		return nil
 	})
 	ready(metav1.ConditionFalse)
-	time.Sleep(2 * time.Second)
+	time.Sleep(passes)
 	changePhase(t, "restart-spin-again", cellv1.RunRunning)
 	skew.Store(int64(2 * time.Minute)) // past the app's health timeout
 	defer skew.Store(0)
