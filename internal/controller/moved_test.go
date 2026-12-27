@@ -78,7 +78,7 @@ func withTarget(t *testing.T, c client.Client, app *cellv1.App) {
 // A volume is lost when its only good copies were on gone machines; one
 // with a good copy elsewhere is not.
 func TestLostVolumes(t *testing.T) {
-	c := fakeClient(healthScheme(),
+	c := fakeClient(
 		replica("pv-a", "m2", ""), replica("pv-b", "m1", ""), replica("pv-c", "m2", ""), replica("pv-c", "m1", ""),
 		replica("pv-d", "m2", ""), replica("pv-d", "m1", "2026-12-03T09:00:00Z"))
 	lost, err := lostVolumes(context.Background(), c, []string{"m2"})
@@ -102,7 +102,7 @@ func TestHealthCheckerMovesAppsOff(t *testing.T) {
 	}
 	gone := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MachinesGone},
 		Data: map[string]string{"m2": "1764752400 alice", "m3": "1764752500 alice"}}
-	c := fakeClient(healthScheme(), node("m1", corev1.ConditionTrue), node("m2", corev1.ConditionUnknown), gone,
+	c := fakeClient(node("m1", corev1.ConditionTrue), node("m2", corev1.ConditionUnknown), gone,
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes"}}, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki", UID: "wiki-uid"}},
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "pad", UID: "pad-new"}},
 		claim("app-notes", "files", "pv-a", nil), claim("app-wiki", "files", "pv-b", nil),
@@ -191,7 +191,7 @@ func TestRestoreMovesAppOff(t *testing.T) {
 	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "moved-keel-1", Finalizers: []string{restoreFinalizer}},
 		Spec: cellv1.RestoreSpec{App: "keel", Backup: "latest", Machine: "m2"}}
 	gone := declared("m2", "1")
-	c := fakeClient(k8s.Scheme(), app, rs, gone, longhornCell(), stuck, finished, warm, running, weekly, broken, files, claim(ns, "cache", "pv-cache", nil), claim(ns, "uploads", "pv-uploads", nil),
+	c := fakeClient(app, rs, gone, longhornCell(), stuck, finished, warm, running, weekly, broken, files, claim(ns, "cache", "pv-cache", nil), claim(ns, "uploads", "pv-uploads", nil),
 		replica("pv-files", "m2", ""), replica("pv-uploads", "m2", ""), replica("pv-cache", "m1", ""))
 	withTarget(t, c, app)
 	r := &RestoreReconciler{Client: c}
@@ -335,7 +335,7 @@ func TestRestoreMoveWithNothingLost(t *testing.T) {
 	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "moved-keel-1"}, Spec: cellv1.RestoreSpec{App: "keel", Machine: "m2"}}
 	recorded := func(objs ...client.Object) bool {
 		t.Helper()
-		r := &RestoreReconciler{Client: fakeClient(k8s.Scheme(), append(objs, claim("app-keel", "files", "pv-files", nil))...)}
+		r := &RestoreReconciler{Client: fakeClient(append(objs, claim("app-keel", "files", "pv-files", nil))...)}
 		lost, err := r.recordLost(context.Background(), rs.DeepCopy(), "app-keel")
 		if err != nil {
 			t.Fatal(err)
@@ -379,7 +379,7 @@ func TestRestoreMoveHandsOverAcrossMachines(t *testing.T) {
 			Replicas: map[string]int32{"Deployment/keel": 2}}}
 	both := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MachinesGone},
 		Data: map[string]string{"m2": "1 alice", "m3": "3 alice"}}
-	c := fakeClient(k8s.Scheme(), app, first, both, claim(ns, "files", "pv-new", nil), replica("pv-new", "m1", ""),
+	c := fakeClient(app, first, both, claim(ns, "files", "pv-new", nil), replica("pv-new", "m1", ""),
 		claim(ns, "keel-db-1", "pv-db", map[string]string{"cnpg.io/cluster": "keel-db"}), replica("pv-db", "m3", ""),
 		longhornCell())
 	withTarget(t, c, app)
@@ -417,7 +417,7 @@ func TestRestoreMoveWithoutBackup(t *testing.T) {
 			Status: cellv1.AppStatus{Conditions: []metav1.Condition{{Type: condWorkload, Status: metav1.ConditionTrue}}}}
 		rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "moved-keel-1", Finalizers: []string{restoreFinalizer}},
 			Spec: cellv1.RestoreSpec{App: "keel", Backup: "latest", Machine: "m2"}}
-		return rs, fakeClient(k8s.Scheme(), app, rs, declared("m2", "1"), longhornCell(), lost, replica(lost.Spec.VolumeName, "m2", ""))
+		return rs, fakeClient(app, rs, declared("m2", "1"), longhornCell(), lost, replica(lost.Spec.VolumeName, "m2", ""))
 	}
 	run := func(rs *cellv1.Restore, c client.Client) *cellv1.Restore {
 		t.Helper()
@@ -472,7 +472,7 @@ func TestRestoreMoveWithoutBackup(t *testing.T) {
 		Spec: cellv1.BackupSpec{App: "keel"}, Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, CompletedAt: ptr(metav1.Unix(1763000100, 0))}}
 	rs = &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "moved-keel-2", CreationTimestamp: metav1.Unix(1764000100, 0), Finalizers: []string{restoreFinalizer}},
 		Spec: cellv1.RestoreSpec{App: "keel", Backup: "latest", Machine: "m2"}}
-	c = fakeClient(k8s.Scheme(), reborn, rs, declared("m2", "2"), longhornCell(), old, claim(ns, "files", "pv-files", nil), replica("pv-files", "m2", ""))
+	c = fakeClient(reborn, rs, declared("m2", "2"), longhornCell(), old, claim(ns, "files", "pv-files", nil), replica("pv-files", "m2", ""))
 	withTarget(t, c, reborn)
 	got = run(rs, c)
 	if want := "moved off m2; files had no backup and started empty"; got.Status.Phase != cellv1.RunCompleted || got.Status.Message != want {
@@ -506,7 +506,7 @@ func TestRestoreMoveBackupOnFormerTarget(t *testing.T) {
 			Spec: cellv1.BackupSpec{App: "quill"}, Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, CompletedAt: &at, VolumesSnapshot: "snap1", Claims: []string{"files"}, ClaimsRecorded: true}}
 		rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "moved-quill-1", Finalizers: []string{restoreFinalizer}},
 			Spec: cellv1.RestoreSpec{App: "quill", Backup: "latest", Machine: "m2"}}
-		c := fakeClient(k8s.Scheme(), app, former, rs, declared("m2", "1"), longhornCell(), claim("app-quill", "files", "pv-files", nil), replica("pv-files", "m2", ""))
+		c := fakeClient(app, former, rs, declared("m2", "1"), longhornCell(), claim("app-quill", "files", "pv-files", nil), replica("pv-files", "m2", ""))
 		withTarget(t, c, app)
 		r := &RestoreReconciler{Client: c}
 		looked := false
@@ -565,7 +565,7 @@ func TestRestoreRetriesFailedMove(t *testing.T) {
 	failed.Status.Resolved.Database = &cellv1.DatabaseBackup{ServerName: "keel-db", BackupID: "b1"}
 	// An unfinished job of the app may wait for the lost database: it goes.
 	migrate := &batchv1.Job{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "migrate"}}
-	c := fakeClient(k8s.Scheme(), app, failed, rs, declared("m2", "2"), longhornCell(), made, migrate, replica("pv-new", "m1", ""),
+	c := fakeClient(app, failed, rs, declared("m2", "2"), longhornCell(), made, migrate, replica("pv-new", "m1", ""),
 		claim(ns, "keel-db-1", "pv-db", map[string]string{"cnpg.io/cluster": "keel-db"}), replica("pv-db", "m2", ""))
 	withTarget(t, c, app)
 	r := &RestoreReconciler{Client: c}
@@ -671,7 +671,7 @@ func TestMoveEndsOnlyItsHold(t *testing.T) {
 		for _, rs := range tc.objs {
 			objs = append(objs, rs)
 		}
-		c := fakeClient(k8s.Scheme(), objs...)
+		c := fakeClient(objs...)
 		ar := &AppReconciler{Client: c}
 		act, err := ar.activity(ctx, app)
 		if err != nil || act.paused != tc.held {
@@ -713,7 +713,7 @@ func TestChangeGivesWayToMove(t *testing.T) {
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, Backup: "update-teal-pre", AppUID: "teal-uid"}}
 	pre := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "update-teal-pre", Labels: map[string]string{labelRun: "cr-uid"}, Finalizers: []string{backupFinalizer}},
 		Spec: cellv1.BackupSpec{App: "teal", Reason: "pre-change"}, Status: cellv1.BackupStatus{Phase: cellv1.RunRunning}}
-	c := fakeClient(k8s.Scheme(), app, cr, pre)
+	c := fakeClient(app, cr, pre)
 	r := &ChangeReconciler{Client: c}
 	step := func() *cellv1.ChangeRequest {
 		t.Helper()
@@ -778,7 +778,7 @@ func TestChangeGivesWayToMove(t *testing.T) {
 	child := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "restore-teal-restore", Labels: map[string]string{labelRun: "cr2-uid"}},
 		Spec:   cellv1.RestoreSpec{App: "teal", Backup: "teal-old", Change: "restore-teal"},
 		Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: stepVolumes}}
-	c = fakeClient(k8s.Scheme(), app, cr, pre, child, declared("m2", "1"), &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "moved-teal-1"},
+	c = fakeClient(app, cr, pre, child, declared("m2", "1"), &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "moved-teal-1"},
 		Spec: cellv1.RestoreSpec{App: "teal", Backup: "latest", Machine: "m2"}})
 	r = &ChangeReconciler{Client: c}
 	if got := step(); got.Status.Phase != cellv1.RunRunning || got.Status.Message != "restoring backup teal-old" {
@@ -800,7 +800,7 @@ func TestChangeGivesWayToMove(t *testing.T) {
 	child = &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "update-teal-rollback", Labels: map[string]string{labelRun: "cr-uid"}},
 		Spec:   cellv1.RestoreSpec{App: "teal", Backup: "update-teal-pre", Change: "update-teal"},
 		Status: cellv1.RestoreStatus{Phase: cellv1.RunCompleted}}
-	c = fakeClient(k8s.Scheme(), app, cr, child, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "moved-teal-1"},
+	c = fakeClient(app, cr, child, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "moved-teal-1"},
 		Spec: cellv1.RestoreSpec{App: "teal", Backup: "latest", Machine: "m2"}})
 	r = &ChangeReconciler{Client: c}
 	if got := step(); got.Status.Phase != cellv1.RunRunning {
@@ -830,7 +830,7 @@ func TestRestoreGivesWayToMove(t *testing.T) {
 			Resolved: &cellv1.ResolvedBackup{Backup: "wren-daily", VolumesSnapshot: "snap1", Claims: []string{"files"}, ClaimsRecorded: true}}}
 	down := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m2"}, Status: corev1.NodeStatus{
 		Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionUnknown}}}}
-	c := fakeClient(k8s.Scheme(), app, rs, claim(ns, "files", "pv-a", nil), replica("pv-a", "m2", ""), down,
+	c := fakeClient(app, rs, claim(ns, "files", "pv-a", nil), replica("pv-a", "m2", ""), down,
 		longhornCell())
 	withTarget(t, c, app)
 	r := &RestoreReconciler{Client: c}
@@ -913,7 +913,7 @@ func TestRestoreKeepsScaledDownClaims(t *testing.T) {
 	set := &appsv1.StatefulSet{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "kite"},
 		Spec: appsv1.StatefulSetSpec{Replicas: ptr(int32(1)), PersistentVolumeClaimRetentionPolicy: &appsv1.StatefulSetPersistentVolumeClaimRetentionPolicy{
 			WhenDeleted: appsv1.DeletePersistentVolumeClaimRetentionPolicyType, WhenScaled: appsv1.DeletePersistentVolumeClaimRetentionPolicyType}}}
-	c := fakeClient(k8s.Scheme(), set)
+	c := fakeClient(set)
 	r := &RestoreReconciler{Client: c}
 	get := func() *appsv1.StatefulSet {
 		t.Helper()
@@ -975,7 +975,7 @@ func TestRestoreMoveWaitsOnlyForWhatCanCome(t *testing.T) {
 		Data: map[string]string{lockUsers: `["backup/ibis-nightly"]`, lockSwitching: "req-1"}}
 	// A move whose declaration no longer stands touches nothing.
 	rs := restore()
-	c := fakeClient(k8s.Scheme(), app, running, lock, rs, declared("m2", "2"))
+	c := fakeClient(app, running, lock, rs, declared("m2", "2"))
 	if got := reconcile(c, rs); got.Status.Phase != cellv1.RunCompleted || !strings.HasPrefix(got.Status.Message, "nothing was moved") {
 		t.Errorf("stale: %s %q", got.Status.Phase, got.Status.Message)
 	}
@@ -984,7 +984,7 @@ func TestRestoreMoveWaitsOnlyForWhatCanCome(t *testing.T) {
 	}
 
 	rs = restore()
-	c = fakeClient(k8s.Scheme(), app, running, lock, rs, declared("m2", "1"))
+	c = fakeClient(app, running, lock, rs, declared("m2", "1"))
 	if got := reconcile(c, rs); got.Status.Phase != cellv1.RunPending || got.Status.Message != waitingForSwitch {
 		t.Errorf("while switching: %s %q", got.Status.Phase, got.Status.Message)
 	}
@@ -999,7 +999,7 @@ func TestRestoreMoveWaitsOnlyForWhatCanCome(t *testing.T) {
 			Status: corev1.NodeStatus{Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionTrue}}}}
 	}
 	rs = restore()
-	c = fakeClient(k8s.Scheme(), arm, rs, declared("m2", "1"), machine("m1", "amd64"))
+	c = fakeClient(arm, rs, declared("m2", "1"), machine("m1", "amd64"))
 	if got := reconcile(c, rs); got.Status.Phase != cellv1.RunPending || got.Status.Message != "waiting for a ready machine the app may run on (its architecture, site and trust) to move to" {
 		t.Errorf("no arm64 machine: %s %q", got.Status.Phase, got.Status.Message)
 	}
@@ -1055,7 +1055,7 @@ func TestRestoreThatNeverStartsFails(t *testing.T) {
 		Spec: cellv1.RestoreSpec{App: "lark"},
 		Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: stepVolumes, AppUID: "lark-uid",
 			Resolved: &cellv1.ResolvedBackup{Backup: "lark-daily", VolumesSnapshot: "snap1", Claims: []string{"files"}, ClaimsRecorded: true}}}
-	c := fakeClient(k8s.Scheme(), app, rs, claim(ns, "files", "pv-a", nil), longhornCell())
+	c := fakeClient(app, rs, claim(ns, "files", "pv-a", nil), longhornCell())
 	withTarget(t, c, app)
 	now := time.Now()
 	r := &RestoreReconciler{Client: c, Now: func() time.Time { return now }}

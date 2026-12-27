@@ -161,7 +161,7 @@ func TestMoveMajor(t *testing.T) {
 		if !c.noPod {
 			objs = append(objs, pod)
 		}
-		m, err := moveMajor(context.Background(), fakeClient(k8s.Scheme(), objs...), u, app20, now)
+		m, err := moveMajor(context.Background(), fakeClient(objs...), u, app20, now)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -253,7 +253,7 @@ func TestAppDatabaseMajor(t *testing.T) {
 	}
 	like, pod := pgCluster("app-x", dbCluster, app18, 18, "")
 	u.Object["status"] = like.Object["status"]
-	c := fakeClient(k8s.Scheme(), u, pod)
+	c := fakeClient(u, pod)
 	r := &AppReconciler{Client: c, Now: func() time.Time { return time.Date(2027, 6, 1, 11, 0, 0, 0, time.UTC) }}
 	target := &backupTarget{}
 	reconcile := func() {
@@ -295,7 +295,7 @@ func TestBackupWhileItMoves(t *testing.T) {
 	pod.Spec.InitContainers = []corev1.Container{{Name: archiverSidecar}}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "x"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}
 	b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "b", UID: "b"}, Spec: cellv1.BackupSpec{App: "x"}, Status: cellv1.BackupStatus{Phase: cellv1.RunRunning, StartedAt: ptr(metav1.NewTime(now))}}
-	c := fakeClient(k8s.Scheme(), u, pod, app, b)
+	c := fakeClient(u, pod, app, b)
 	p := &backupPass{BackupReconciler: &BackupReconciler{Client: c, Now: func() time.Time { return now }}, b: b, app: app, ns: "app-x"}
 	pg := &unstructured.Unstructured{}
 	pg.SetGroupVersionKind(gvkCNPGBackup)

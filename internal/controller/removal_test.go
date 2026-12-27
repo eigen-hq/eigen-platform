@@ -35,7 +35,7 @@ func TestRemoveMachines(t *testing.T) {
 	app, collector, other := pod("app-wiki", "wiki-0", "m2", "ReplicaSet"), pod("cell-system", "collector-x", "m2", "DaemonSet"), pod("app-wiki", "wiki-1", "m1", "ReplicaSet")
 	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MachinesConfig},
 		Data: map[string]string{"m2": `{"site":"fra","leaving":"1795000000 anna"}`, "m3": `{}`}}
-	c := fakeClient(k8s.Scheme(), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}}, m2, m3, app, collector, other, cm)
+	c := fakeClient(&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}}, m2, m3, app, collector, other, cm)
 	h := &HealthChecker{Client: c, Reader: c}
 	pass := func() {
 		t.Helper()

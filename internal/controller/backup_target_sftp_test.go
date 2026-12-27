@@ -48,7 +48,7 @@ func TestBackupTargetSFTP(t *testing.T) {
 	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.BackupTargetSecret},
 		Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "prefix": []byte("cell.test")}}
 	gateway := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: backupGateway}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, gateway, req).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(target, gateway, req).Build()
 	scans := 0
 	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test",
 		ScanHostKeys: func(_ context.Context, host string, port int) ([]byte, error) {

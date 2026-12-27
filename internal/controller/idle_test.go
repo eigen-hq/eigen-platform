@@ -24,7 +24,7 @@ func TestIdleServicesPauseAndWake(t *testing.T) {
 	one := int32(1)
 	storage := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: bucketBlock},
 		Spec: appsv1.DeploymentSpec{Replicas: &one}}
-	c := fakeClient(healthScheme(), storage)
+	c := fakeClient(storage)
 	r := &IdleReconciler{Client: c}
 	now := time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC)
 	state := func() (int32, string) {
@@ -129,7 +129,7 @@ func TestMailServerSleepsUntilUsed(t *testing.T) {
 	own := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMail}, Data: map[string]string{"domain": "example.org"}}
 	d := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMailApp}, Spec: appsv1.DeploymentSpec{Replicas: ptr(int32(1)),
 		Template: corev1.PodTemplateSpec{Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "mail", Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("256Mi")}}}}}}}}
-	c := fakeClient(healthScheme(), own, d)
+	c := fakeClient(own, d)
 	held := &heldMail{holds: true}
 	r := &IdleReconciler{Client: c, Reader: c, Mail: held}
 	now := time.Date(2026, 12, 22, 10, 0, 0, 0, time.UTC)

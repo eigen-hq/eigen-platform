@@ -41,7 +41,7 @@ func TestImagesComeBeforeTheAppStops(t *testing.T) {
 		if app != nil {
 			objs = append(objs, app)
 		}
-		c := fakeClient(k8s.Scheme(), objs...)
+		c := fakeClient(objs...)
 		look := func(now time.Time) {
 			t.Helper()
 			r := &ChangeReconciler{Client: c, Now: func() time.Time { return now }}

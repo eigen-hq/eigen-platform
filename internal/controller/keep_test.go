@@ -30,7 +30,7 @@ import (
 // found by its UID.
 func keepClient(now *time.Time, objs ...client.Object) client.Client {
 	n := 0
-	return fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(objs...).WithStatusSubresource(&cellv1.Backup{}).
+	return fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(objs...).WithStatusSubresource(&cellv1.Backup{}).
 		WithInterceptorFuncs(interceptor.Funcs{Create: func(ctx context.Context, c client.WithWatch, o client.Object, opts ...client.CreateOption) error {
 			n++
 			o.SetUID(types.UID(fmt.Sprintf("uid-%d", n)))

@@ -27,7 +27,7 @@ func TestMailBackup(t *testing.T) {
 	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.BackupTargetSecret},
 		Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "rclone.conf": []byte("[target]\n")}}
 	server := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.OwnMailApp}}
-	c := fakeClient(k8s.Scheme(), target, server)
+	c := fakeClient(target, server)
 	now := time.Date(2026, 12, 5, 14, 0, 0, 0, time.UTC)
 	m := &MailBackup{Client: c, ResticImage: "restic", Now: func() time.Time { return now }}
 	run := func() {

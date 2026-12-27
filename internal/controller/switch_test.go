@@ -44,7 +44,7 @@ spec:
 	// Installed from the same entry, it has all of its form already (E-1170).
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "docs", UID: "u1"}, Spec: cellv1.AppSpec{AutoUpdate: true, Version: "1.4.0", Access: cellv1.Access{Subdomain: "docs", Port: 80, Auth: cellv1.Auth{Mode: "none"}},
 		Source: cellv1.Source{Image: &cellv1.ImageSource{Repository: "ghcr.io/o/files"}}}, Status: cellv1.AppStatus{Phase: cellv1.PhaseReady}}
-	c := fakeClient(k8s.Scheme(), app, kept)
+	c := fakeClient(app, kept)
 	tags, platforms, failing := []string{"1.4.0", "1.4", "1.5.0", "2.0.0"}, []string{"linux/amd64"}, error(nil)
 	asked := 0
 	u := &Updater{Client: c, Reader: c, Catalog: catalogFS,
@@ -148,7 +148,7 @@ func TestSwitchSource(t *testing.T) {
 		if switched == cellv1.SwitchDone {
 			d.Status.From = &cellv1.DeployBase{Change: "before"}
 		}
-		c := fakeClient(k8s.Scheme(), append(objs, app.DeepCopy(), d)...)
+		c := fakeClient(append(objs, app.DeepCopy(), d)...)
 		r := &DeployReconciler{Client: c, Reader: c, Now: time.Now, Answer: func(context.Context, string, string) error { return nil }}
 		if _, err := r.record(ctx, d, 0, rawJSON(t, next).Raw); err != nil {
 			t.Fatal(err)

@@ -66,7 +66,7 @@ func TestEveryAppCanBeCopied(t *testing.T) {
 		// It starts: each value its settings name is there, though it goes
 		// without some of what its original has (E-1249).
 		has := cp.Values()
-		if err := (&AppReconciler{Client: fakeClient(k8s.Scheme(), app.DeepCopy())}).copyWithout(ctx, cp, has); err != nil {
+		if err := (&AppReconciler{Client: fakeClient(app.DeepCopy())}).copyWithout(ctx, cp, has); err != nil {
 			t.Errorf("a copy of %s: %v", app.Name, err)
 		}
 		if _, err := cell.Render(app.Spec.Source, has); err != nil {

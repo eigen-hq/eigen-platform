@@ -406,7 +406,7 @@ func TestLimitSaysWhen(t *testing.T) {
 	// An app that waits for the limit alone gets no task for an agent.
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "late"}}
 	app.Status.Phase = cellv1.PhaseNeedsAttention
-	c := fakeClient(k8s.Scheme(), app)
+	c := fakeClient(app)
 	r := &AppReconciler{Client: c}
 	for why, want := range map[string]bool{"certificate: " + limitUsedUp + " on 2026-12-07 16:00 UTC": false, "certificate: " + problemOfTheirs + " on 2026-12-07 15:01 UTC": false, "workload: crashed": true} {
 		app.Status.Conditions = nil

@@ -19,7 +19,7 @@ func TestEndCell(t *testing.T) {
 	server := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m1", Labels: map[string]string{"node-role.kubernetes.io/control-plane": "true"}}}
 	joined := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "m2"}}
 	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.CellEnd}}
-	c := fakeClient(k8s.Scheme(), server, joined, cm)
+	c := fakeClient(server, joined, cm)
 	h := &HealthChecker{Client: c, Reader: c}
 	at := time.Unix(1795000000, 0)
 	pass := func(at time.Time) {

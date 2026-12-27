@@ -28,7 +28,7 @@ func TestExpiry(t *testing.T) {
 			Spec: cellv1.AppSpec{Owner: owner}, Status: cellv1.AppStatus{URL: "https://trial.cell.example.com"}}
 	}
 	m := cell.Mail{Host: "smtp.example.com", Port: 587, From: "cell@example.com"}
-	c := fakeClient(k8s.Scheme(), app("trial", "ada"), app("board", ""),
+	c := fakeClient(app("trial", "ada"), app("board", ""),
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-config"}, Data: map[string]string{"domain": "cell.example.com"}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-mail"}, Data: m.Data()})
 	var used time.Time

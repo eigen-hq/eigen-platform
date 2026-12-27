@@ -19,7 +19,7 @@ func TestSearchEngine(t *testing.T) {
 	ctx := context.Background()
 	web := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}}
 	cfg := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.org"}}
-	c := fakeClient(k8s.Scheme(), web, cfg)
+	c := fakeClient(web, cfg)
 	r := &SearchReconciler{Client: c, Image: "searxng/searxng:1"}
 	reconcile := func() {
 		t.Helper()

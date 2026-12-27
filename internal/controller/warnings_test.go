@@ -28,7 +28,7 @@ func TestWarnings(t *testing.T) {
 			Spec: cellv1.TaskSpec{Kind: "diagnose", App: "wiki", Input: "Cause: health checks fail since 2026-11-26T10:00:00Z\n\nReady=False",
 				Requester: cellv1.Requester{Kind: requester, Name: "x"}}}
 	}
-	c := fakeClient(k8s.Scheme(),
+	c := fakeClient(
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-config"}, Data: map[string]string{"domain": "cell.example.com"}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus}, Data: map[string]string{cell.ModelsStatusKey: `{"configured":true}`}},
 		task("new", "Operator", time.Minute), task("old", "Operator", 2*time.Hour), task("asked", "User", time.Minute))
@@ -202,7 +202,7 @@ func TestChangeWarnings(t *testing.T) {
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, Message: "app healthy", FinishedAt: &at, FollowedBy: followTask,
 			Checks: make([]cellv1.CheckResult, 2)}}
 	task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "asked"}, Status: cellv1.TaskStatus{Phase: cellv1.RunRunning}}
-	c := fakeClient(k8s.Scheme(), cr, task,
+	c := fakeClient(cr, task,
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-config"}, Data: map[string]string{"domain": "cell.example.com"}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.ModelsStatus}, Data: map[string]string{cell.ModelsStatusKey: `{"configured":true}`}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-mail"}, Data: m.Data()})
@@ -356,7 +356,7 @@ func TestUnfollowedChangeWarnsThroughItsTasks(t *testing.T) {
 		Spec: cellv1.ChangeRequestSpec{App: "wiki", Task: "asked", Checks: []cellv1.Check{{Kind: "noRestarts", For: 86400}}},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, FinishedAt: &at,
 			Checks: []cellv1.CheckResult{{State: checkFailed, Message: "1 container restarts", At: &at}}}}
-	c := fakeClient(k8s.Scheme(), cr)
+	c := fakeClient(cr)
 	if err := (&ChangeReconciler{Client: c}).diagnoseCheck(ctx, cr, 0); err != nil {
 		t.Fatal(err)
 	}
@@ -404,7 +404,7 @@ func (f *fakeMailIdentity) SetMail(_ context.Context, m cell.Mail) error {
 // error, so it is tried again.
 func TestMailSync(t *testing.T) {
 	ctx := context.Background()
-	c := fakeClient(k8s.Scheme())
+	c := fakeClient()
 	id := &fakeMailIdentity{}
 	r := &MailReconciler{Client: c, Reader: c, Identity: id}
 	if _, err := r.Reconcile(ctx, ctrl.Request{}); err != nil || len(id.set) != 0 {

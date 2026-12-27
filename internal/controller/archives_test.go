@@ -40,7 +40,7 @@ func TestPruneArchives(t *testing.T) {
 	cluster.SetName(dbCluster)
 	record := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "crm-old"}, Spec: cellv1.BackupSpec{App: "crm"},
 		Status: cellv1.BackupStatus{Database: &cellv1.DatabaseBackup{ServerName: "crypt-20261015t000000", BackupID: "b"}}}
-	c := fakeClient(k8s.Scheme(), cluster, record)
+	c := fakeClient(cluster, record)
 	r := &AppReconciler{Client: c, RcloneImage: "rclone:test", Now: func() time.Time { return now }}
 	names := func() []string {
 		var out []string

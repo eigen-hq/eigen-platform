@@ -31,7 +31,7 @@ import (
 // its start from one check to the next.
 func TestHealthChecker(t *testing.T) {
 	ctx := context.Background()
-	c := fakeClient(healthScheme(), append(healthyCell(),
+	c := fakeClient(append(healthyCell(),
 		&corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "slider-1"}, Status: corev1.NodeStatus{
 			Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionFalse}}}})...)
 	h := &HealthChecker{Client: c, Reader: c}
@@ -70,7 +70,7 @@ func TestHealthCertificateCheck(t *testing.T) {
 				u.SetName(tc.cert)
 			}
 		}
-		c := fakeClient(healthScheme(), objs...)
+		c := fakeClient(objs...)
 		var got []string
 		for _, r := range health.Run(context.Background(), c, cell.Config{Domain: "example.com", Storage: "local-path", Wildcard: tc.wildcard}, time.Now(), nil) {
 			if strings.HasSuffix(r.ID, "-cert") {
@@ -89,7 +89,7 @@ func TestHealthCheckerAsksAgent(t *testing.T) {
 	ctx := context.Background()
 	node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "slider-1"}, Status: corev1.NodeStatus{
 		Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionFalse}}}}
-	c := fake.NewClientBuilder().WithScheme(healthScheme()).WithObjects(append(healthyCell(), node)...).
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(append(healthyCell(), node)...).
 		// The API server stamps what it creates, the fake does not.
 		WithInterceptorFuncs(interceptor.Funcs{Create: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.CreateOption) error {
 			if obj.GetCreationTimestamp().Time.IsZero() {
@@ -165,7 +165,7 @@ func TestHealthCheckerPlannedWork(t *testing.T) {
 	}
 	node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: "slider-1"}, Status: corev1.NodeStatus{
 		Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: corev1.ConditionFalse}}}}
-	c := fake.NewClientBuilder().WithScheme(healthScheme()).WithObjects(append(healthyCell(), node,
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(append(healthyCell(), node,
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MachinesConfig}, Data: map[string]string{"slider-1": string(window)}})...).
 		WithInterceptorFuncs(interceptor.Funcs{Create: func(ctx context.Context, c client.WithWatch, obj client.Object, opts ...client.CreateOption) error {
 			if obj.GetCreationTimestamp().Time.IsZero() {
@@ -245,10 +245,10 @@ func healthyCell() []client.Object {
 	return objs
 }
 
-// healthScheme is a scheme of its own: the fake client registers the
-// unstructured kinds of healthyCell in it, which must not race with the
-// envtest manager reading the shared one.
-func healthScheme() *runtime.Scheme {
+// newScheme is a scheme of its own for each fake client, which writes the
+// kinds without a Go type into it: a shared one would be written while
+// others read it.
+func newScheme() *runtime.Scheme {
 	s := runtime.NewScheme()
 	utilruntime.Must(clientgoscheme.AddToScheme(s))
 	utilruntime.Must(cellv1.AddToScheme(s))
@@ -271,7 +271,7 @@ func TestHealthCheckerTalksToWatchdogs(t *testing.T) {
 			Conditions: []corev1.NodeCondition{{Type: corev1.NodeReady, Status: ready}}}}
 	}
 	m := cell.Mail{Host: "smtp.example.com", Port: 587, From: "cell@example.com"}
-	c := fakeClient(healthScheme(),
+	c := fakeClient(
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"}, Data: map[string]string{"domain": "example.com"}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-mail"}, Data: m.Data()},
 		node("slider-1", corev1.ConditionTrue), node("slider-2", corev1.ConditionFalse),

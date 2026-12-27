@@ -437,7 +437,7 @@ func TestWaitingForHostIsNoError(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "patient", UID: "patient-uid"}, Spec: plainSpec("busy")}
 	config := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-config"}, Data: map[string]string{"domain": "cell.test"}}
 	held := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "host-busy", Labels: map[string]string{hostLabel: "holder"}}}
-	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), app, config, held)}
+	r := &AppReconciler{Client: fakeClient(app, config, held)}
 	res, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(app)})
 	if err != nil || res.RequeueAfter == 0 {
 		t.Fatalf("reconcile: %v, requeue after %s", err, res.RequeueAfter)
@@ -455,7 +455,7 @@ func TestRemoveWithoutNamespaceFreesHost(t *testing.T) {
 	ctx := context.Background()
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "gone", Finalizers: []string{finalizer}}, Spec: plainSpec("gone")}
 	host := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "host-gone", Labels: map[string]string{hostLabel: "gone"}}}
-	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), app, host), Identity: &fakeIdentity{}}
+	r := &AppReconciler{Client: fakeClient(app, host), Identity: &fakeIdentity{}}
 	if _, err := r.remove(ctx, app, false); err != nil {
 		t.Fatal(err)
 	}
@@ -641,7 +641,7 @@ func TestInstallWaitsForRoom(t *testing.T) {
 	spec.Source.Image.Resources.Requests = corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("3Gi")}
 	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "install-big", Finalizers: []string{changeFinalizer}},
 		Spec: cellv1.ChangeRequestSpec{App: "big", Action: actionInstall, Patch: rawJSON(t, spec)}}
-	c := fakeClient(k8s.Scheme(), cr, testNode("x", "amd64", "2Gi"))
+	c := fakeClient(cr, testNode("x", "amd64", "2Gi"))
 	r := &ChangeReconciler{Client: c, Reader: c}
 	step := func() *cellv1.ChangeRequest {
 		t.Helper()
@@ -676,7 +676,7 @@ func TestInstallWaitsForCache(t *testing.T) {
 		Spec: cellv1.ChangeRequestSpec{App: "late", Action: "install", Patch: rawJSON(t, plainSpec("late"))},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, Backup: "none", AppUID: "uid-late",
 			AppliedGeneration: 1, AppliedAt: ptr(metav1.NewTime(start))}}
-	c := fakeClient(k8s.Scheme(), cr)
+	c := fakeClient(cr)
 	now := start
 	r := &ChangeReconciler{Client: c, Now: func() time.Time { return now }}
 	step := func() *cellv1.ChangeRequest {
@@ -707,7 +707,7 @@ func TestHealthWindowWaitsForFlux(t *testing.T) {
 	start := time.Now()
 	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "install-slow"},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, AppliedGeneration: 2, AppliedAt: ptr(metav1.NewTime(start))}}
-	c := fakeClient(k8s.Scheme(), cr)
+	c := fakeClient(cr)
 	if err := c.Get(ctx, client.ObjectKeyFromObject(cr), cr); err != nil {
 		t.Fatal(err)
 	}
@@ -996,7 +996,7 @@ func TestRemovalThatDoesNotEnd(t *testing.T) {
 		Spec:   cellv1.ChangeRequestSpec{App: "clog", Action: "remove", Approval: cellv1.Approval{Required: true, Decision: "Approved", By: "bob"}},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, StartedAt: ptr(metav1.NewTime(now)), AppliedAt: ptr(metav1.NewTime(now)), AppUID: "u-clog", Backup: "none"}}
 	lock := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: gatewayLock}, Data: map[string]string{lockUsers: `["change/remove-clog"]`}}
-	c := fakeClient(k8s.Scheme(), app, cr, lock)
+	c := fakeClient(app, cr, lock)
 	r := &ChangeReconciler{Client: c, Now: func() time.Time { return now }}
 	look := func() {
 		t.Helper()
@@ -1256,7 +1256,7 @@ func TestMomentFailed(t *testing.T) {
 		"still trying":        {job("new", momentAttempts-1), false},
 		"the database before": {job("old", momentAttempts), false},
 	} {
-		r := &RestoreReconciler{Client: fakeClient(k8s.Scheme(), c.job)}
+		r := &RestoreReconciler{Client: fakeClient(c.job)}
 		got, err := r.momentFailed(context.Background(), cluster, at)
 		if err != nil {
 			t.Fatal(err)
@@ -1800,7 +1800,7 @@ func TestInstallStartsBeforeItsApp(t *testing.T) {
 	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "install-memo", Finalizers: []string{changeFinalizer}},
 		Spec: cellv1.ChangeRequestSpec{App: "memo", Action: actionInstall, Patch: rawJSON(t, plainSpec("memo")),
 			Approval: cellv1.Approval{Required: true, Decision: "Approved", By: "admin"}}}
-	c := fakeClient(k8s.Scheme(), cr)
+	c := fakeClient(cr)
 	r := &ChangeReconciler{Client: c}
 	var waited cellv1.ChangeRequest
 	if err := c.Get(ctx, client.ObjectKeyFromObject(cr), &waited); err != nil {
@@ -1868,7 +1868,7 @@ func TestCopyOfRemovedAppEnds(t *testing.T) {
 		cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "copy", Finalizers: []string{changeFinalizer}},
 			Spec: cellv1.ChangeRequestSpec{App: original + "-copy", Action: actionInstall, Approval: cellv1.Approval{Required: true},
 				Patch: &apiextensionsv1.JSON{Raw: []byte(`{"title":"Copy","copyOf":{"app":"` + original + `","backup":"b"}}`)}}}
-		c := fakeClient(k8s.Scheme(), cr, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop"}})
+		c := fakeClient(cr, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "shop"}})
 		r := &ChangeReconciler{Client: c}
 		if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(cr)}); err != nil {
 			t.Fatal(err)

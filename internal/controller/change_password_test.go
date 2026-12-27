@@ -42,7 +42,7 @@ func TestNewPassword(t *testing.T) {
 		kept := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: cell.SignInSecret}, Data: map[string][]byte{cell.SignInKey: state}}
 		config := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-config"}, Data: map[string]string{"domain": "cell.test"}}
 		w := &world{app: app}
-		w.r = &ChangeReconciler{Client: fakeClient(k8s.Scheme(), append(pods, app, made, kept, config)...), Now: time.Now,
+		w.r = &ChangeReconciler{Client: fakeClient(append(pods, app, made, kept, config)...), Now: time.Now,
 			CommandInput: func(_ context.Context, _, pod, container string, argv []string, input string, _ int64) ([]byte, error) {
 				w.runs, w.pod, w.argv, w.password = w.runs+1, pod+"/"+container, argv, strings.TrimSuffix(input, "\n")
 				out := []byte("set " + w.password + " for admin\n")

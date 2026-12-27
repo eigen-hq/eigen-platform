@@ -8,8 +8,6 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/runtime"
-	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -19,16 +17,13 @@ import (
 // its letter goes to IT once (E-891).
 func TestRounds(t *testing.T) {
 	ctx := context.Background()
-	scheme := runtime.NewScheme()
-	_ = clientgoscheme.AddToScheme(scheme)
-	_ = cellv1.AddToScheme(scheme)
 	system := func(name string, data map[string]string) *corev1.ConfigMap {
 		return &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: name}, Data: data}
 	}
 	monday := time.Date(2026, 12, 21, 5, 2, 0, 0, time.UTC) // 06:02 in Berlin
 	models := system(cell.ModelsStatus, map[string]string{cell.ModelsStatusKey: `{"configured":false}`})
 	ops := &cellv1.Agent{ObjectMeta: metav1.ObjectMeta{Name: "ops"}, Spec: cellv1.AgentSpec{Kinds: []string{"ask", "round"}, Apps: []string{"*"}, Tools: []string{"*"}}}
-	c := fakeClient(scheme, models, ops,
+	c := fakeClient(models, ops,
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki", CreationTimestamp: metav1.NewTime(monday.AddDate(0, -1, 0))}},
 		&cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "round-20261214", CreationTimestamp: metav1.NewTime(monday.AddDate(0, 0, -7))}, Spec: cellv1.TaskSpec{Kind: cellv1.TaskRound}, Status: cellv1.TaskStatus{Phase: cellv1.RunFailed}},
 		system("cell-config", map[string]string{"domain": "cell.example.com"}),

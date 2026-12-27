@@ -394,7 +394,7 @@ func TestPortFollowsService(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "follow"}, Spec: cellv1.AppSpec{
 		Access: cellv1.Access{Service: "old", Auth: cellv1.Auth{Mode: "none"}, Ports: []cellv1.Port{media}}}}
 	objs := append(portObjects(app, media, []string{"10.0.0.5"}, map[string]string{"app": "old"}, nil), &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-follow"}})
-	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), objs...)}
+	r := &AppReconciler{Client: fakeClient(objs...)}
 	open := func() error {
 		t.Helper()
 		if err := r.closeChanged(ctx, app, cell.Config{}); err != nil {
@@ -416,7 +416,7 @@ func TestPortFollowsService(t *testing.T) {
 func TestPortServiceStable(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "moving"}, Spec: cellv1.AppSpec{Version: "1.0", Access: cellv1.Access{
 		Ports: []cellv1.Port{{Name: "media", Port: 17889, Protocol: corev1.ProtocolUDP, Service: "media-{{ .app.version }}"}}}}}
-	r := &AppReconciler{Client: fakeClient(k8s.Scheme())}
+	r := &AppReconciler{Client: fakeClient()}
 	if err := r.ensurePorts(context.Background(), app, cell.Config{}, "moving", nil); err != nil {
 		t.Fatal(err)
 	}
@@ -431,7 +431,7 @@ func TestPortOffHostListeners(t *testing.T) {
 	ctx := context.Background()
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "host"}, Spec: cellv1.AppSpec{Access: cellv1.Access{Ports: []cellv1.Port{
 		{Name: "ssh", Port: 2222, Protocol: corev1.ProtocolTCP}}}}}
-	r := &AppReconciler{Client: fakeClient(k8s.Scheme())}
+	r := &AppReconciler{Client: fakeClient()}
 	state := func() cellv1.PortStatus {
 		t.Helper()
 		if err := r.ensurePorts(ctx, app, cell.Config{Address: "10.0.0.5"}, "web", nil); err != nil {

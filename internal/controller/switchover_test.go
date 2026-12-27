@@ -30,7 +30,7 @@ func TestSwitchover(t *testing.T) {
 	none := int32(0)
 	d.Spec.Replicas = &none
 	setting := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.Switchover}}
-	c := fakeClient(healthScheme(), longhornCell(), setting, &d, sized(claim(cell.SystemNamespace, mailStore, "pv-mail", nil), "10Gi"))
+	c := fakeClient(longhornCell(), setting, &d, sized(claim(cell.SystemNamespace, mailStore, "pv-mail", nil), "10Gi"))
 	s := &Switchover{Client: c, Reader: c}
 	pass := func(data string) (runs bool, mover, mail int64) {
 		t.Helper()

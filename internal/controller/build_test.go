@@ -99,7 +99,7 @@ func TestComposeTooLargeForPacker(t *testing.T) {
 		"compose.yaml": "services:\n  web:\n    image: nginx\n" + strings.Repeat("#", maxPackerText)})
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-c"}, Spec: cellv1.DeploySpec{
 		Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/stack.git"}}}
-	c := fakeClient(k8s.Scheme(), d)
+	c := fakeClient(d)
 	r := &DeployReconciler{Client: withRoom{c}, Reader: c, Now: time.Now,
 		Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform", Registry: reg}}
 	if _, err := r.read(ctx, d); err != nil {
@@ -179,7 +179,7 @@ func TestDeployBuildsFromGit(t *testing.T) {
 		"README.md": "hi", "web/Dockerfile": "FROM node AS assets\nEXPOSE 9000\nFROM nginx\nEXPOSE 3000\n", "web/index.html": "hi"})
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-g"}, Spec: cellv1.DeploySpec{
 		Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/site.git", Path: "web"}}}
-	c := fakeClient(k8s.Scheme(), d)
+	c := fakeClient(d)
 	r := &DeployReconciler{Client: withRoom{c}, Reader: c, Now: time.Now,
 		Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform", Registry: reg}}
 
@@ -264,7 +264,7 @@ func TestDeployBuildsFromGit(t *testing.T) {
 func TestDeployWaitsForMemory(t *testing.T) {
 	ctx := context.Background()
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-w"}, Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/site.git"}}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(d).WithStatusSubresource(d).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(d).WithStatusSubresource(d).Build()
 	now := time.Now()
 	r := &DeployReconciler{Client: c, Reader: c, Now: func() time.Time { return now }, Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform"}}
 	pass := func() (ctrl.Result, *cellv1.Deploy) {
@@ -448,7 +448,7 @@ func TestPackerReadsTheNoteFirst(t *testing.T) {
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-n"}, Spec: cellv1.DeploySpec{
 		Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/x.git"},
 		Start: &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "x", Mode: "personal", Owner: "ada", Follows: "deploy-m", Note: "Use the cell's mail server."}}}
-	c := fakeClient(k8s.Scheme(), d)
+	c := fakeClient(d)
 	r := &DeployReconciler{Client: c, Reader: c, Now: time.Now}
 	if err := r.openPacker(ctx, d, "Deploy deploy-n: the platform installed app x, and it does not run.", ""); err != nil {
 		t.Fatal(err)
@@ -467,7 +467,7 @@ func TestDeployBuildThenPacker(t *testing.T) {
 		"deploy/docker-compose.yml": "services:\n  office:\n    build: ..\n  postgres:\n    image: postgres:17\n"})
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-p"}, Spec: cellv1.DeploySpec{
 		Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/office.git"}}}
-	c := fakeClient(k8s.Scheme(), d, modelsSet())
+	c := fakeClient(d, modelsSet())
 	r := &DeployReconciler{Client: withRoom{c}, Reader: c, Now: time.Now,
 		Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform", Registry: reg}}
 	if _, err := r.read(ctx, d); err != nil {
@@ -556,7 +556,7 @@ func TestDetectDeep(t *testing.T) {
 		d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-d"}, Spec: cellv1.DeploySpec{
 			Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/x.git"}},
 			Status: cellv1.DeployStatus{Source: &cellv1.DeploySource{Artifact: artifact}}}
-		c := fakeClient(k8s.Scheme(), d)
+		c := fakeClient(d)
 		r := &DeployReconciler{Client: withRoom{c}, Reader: c, Now: time.Now,
 			Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform", Registry: reg}}
 		if _, err := r.read(ctx, d); err != nil || d.Status.Stage != cellv1.DeployUnderstood || d.Status.Detected == nil || d.Status.Detected.Kind != tc.kind || d.Status.Detected.Path != tc.path {
@@ -583,7 +583,7 @@ func TestDeployUnknownAndFailedBuildGoToPacker(t *testing.T) {
 
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-u"}, Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/x.git"}, Start: start},
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployUnderstood, Source: src, Detected: &cellv1.DeployDetected{Kind: "unknown", Scan: scan}}}
-	c := fakeClient(k8s.Scheme(), d, modelsSet())
+	c := fakeClient(d, modelsSet())
 	r := &DeployReconciler{Client: c, Reader: c, Now: time.Now}
 	if _, err := r.start(ctx, d); err != nil || d.Status.Task != "deploy-u-package" || d.Status.Stage != cellv1.DeployBuild {
 		t.Fatalf("unknown: %v %s %s", err, d.Status.Stage, d.Status.Summary)
@@ -595,7 +595,7 @@ func TestDeployUnknownAndFailedBuildGoToPacker(t *testing.T) {
 
 	b := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-f"}, Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "git", URL: "https://example.com/o/x.git"}, Start: start},
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployBuild, Source: src, Detected: &cellv1.DeployDetected{Kind: "dockerfile", Path: "Dockerfile", Scan: scan}}}
-	c = fakeClient(k8s.Scheme(), b, modelsSet())
+	c = fakeClient(b, modelsSet())
 	reg, _ := sourceRegistry(t, "sources/d", map[string]string{"Dockerfile": "FROM x\n"})
 	r = &DeployReconciler{Client: withRoom{c}, Reader: c, Now: time.Now, Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform", Registry: reg}}
 	if _, err := r.follow(ctx, b); err != nil {
@@ -611,7 +611,7 @@ func TestDeployUnknownAndFailedBuildGoToPacker(t *testing.T) {
 	// Without a model provider a failed build fails the deploy.
 	b2 := b.DeepCopy()
 	b2.Name, b2.Status.Task, b2.Status.Stage = "deploy-g", "", cellv1.DeployBuild
-	c = fakeClient(k8s.Scheme(), b2)
+	c = fakeClient(b2)
 	r.Client, r.Reader = withRoom{c}, c
 	if _, err := r.follow(ctx, b2); err != nil {
 		t.Fatal(err)
@@ -629,7 +629,7 @@ func TestBuildMakesRoom(t *testing.T) {
 	ctx := context.Background()
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "deploy-m"}, Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "git"}, Start: &cellv1.DeployStart{ByID: "uid-ada", Name: "web"}},
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployBuild, Source: &cellv1.DeploySource{Artifact: "x"}, Detected: &cellv1.DeployDetected{Kind: "dockerfile", Path: "Dockerfile"}}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(d).WithStatusSubresource(d).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(d).WithStatusSubresource(d).Build()
 	r := &DeployReconciler{Client: withRoom{c}, Reader: c, Now: time.Now, Builder: &Builder{BuildKit: "buildkit", Railpack: "railpack", Source: "platform"}}
 	pass := func() *cellv1.Deploy {
 		t.Helper()
@@ -773,7 +773,7 @@ func TestBuildJobPlatforms(t *testing.T) {
 	node := func(name, arch string) *corev1.Node {
 		return &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: name}, Status: corev1.NodeStatus{NodeInfo: corev1.NodeSystemInfo{Architecture: arch}}}
 	}
-	c := fakeClient(k8s.Scheme(), node("server", "amd64"), node("arm-1", "arm64"), node("arm-2", "arm64"), node("odd", "riscv64"))
+	c := fakeClient(node("server", "amd64"), node("arm-1", "arm64"), node("arm-2", "arm64"), node("odd", "riscv64"))
 	platforms, err := cell.MachinePlatforms(context.Background(), c)
 	if err != nil || strings.Join(platforms, ",") != "linux/amd64,linux/arm64" {
 		t.Fatalf("platforms %v %v", platforms, err)

@@ -34,7 +34,7 @@ func TestVulnScanFailureNarrows(t *testing.T) {
 		{Name: "db", Image: "y:1", ImageID: "docker.io/made/db@sha256:" + bad}}}}
 	raw, _ := json.Marshal(cell.VulnState{Database: db, Tried: now})
 	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.VulnStatus}, Data: map[string]string{cell.VulnStatusKey: string(raw)}}
-	c := fakeClient(k8s.Scheme(), app, pod, cm)
+	c := fakeClient(app, pod, cm)
 	stored := map[string]*vulns.Report{}
 	v := &VulnChecker{Client: c, Reader: c, Catalog: fstest.MapFS{}, Now: func() time.Time { return now }, Builder: &Builder{Source: "platform", Trivy: "trivy"},
 		Report: func(_ context.Context, tag string) (*vulns.Report, error) { return stored[tag], nil },
@@ -114,7 +114,7 @@ func TestVulnDatabaseOnlyForApps(t *testing.T) {
 	raw, _ := json.Marshal(cell.VulnState{Database: now.Add(-100 * time.Hour), Tried: now.Add(-90 * time.Hour)})
 	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.VulnStatus}, Data: map[string]string{cell.VulnStatusKey: string(raw)}}
 	base := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "data"}}
-	c := fakeClient(k8s.Scheme(), cm, base)
+	c := fakeClient(cm, base)
 	v := &VulnChecker{Client: c, Reader: c, Catalog: fstest.MapFS{}, Now: func() time.Time { return now }, Builder: &Builder{Source: "platform", Trivy: "trivy"}}
 	loads := func() bool {
 		t.Helper()

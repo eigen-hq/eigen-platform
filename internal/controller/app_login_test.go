@@ -124,7 +124,7 @@ func (s watched) Delete(ctx context.Context, o client.Object, opts ...client.Del
 func TestReachChangesUnderPeople(t *testing.T) {
 	const notRunning = "the login is in front and does not run"
 	ctx, ns, now := context.Background(), "app-crm", time.Date(2026, 12, 26, 2, 0, 0, 0, time.UTC)
-	base := fakeClient(k8s.Scheme())
+	base := fakeClient()
 	proxy := client.ObjectKey{Namespace: ns, Name: loginProxy}
 	broken, runs := map[string]bool{}, false
 	began := now

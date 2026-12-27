@@ -69,7 +69,7 @@ func TestRestoreTester(t *testing.T) {
 	// the new one and call a good backup lost.
 	formerly := done("atlas-1", "atlas")
 	formerly.Labels = map[string]string{cellv1.LabelFormerTarget: "true"}
-	c := fakeClient(k8s.Scheme(), app("atlas", 0), formerly, shared, done("ashop-1", "ashop"), sized("big", 0, "10Gi"), chart, done("chart-1", "chart"), app("crm", 0), app("wiki", 2*24*time.Hour), app("notes", 10*24*time.Hour),
+	c := fakeClient(app("atlas", 0), formerly, shared, done("ashop-1", "ashop"), sized("big", 0, "10Gi"), chart, done("chart-1", "chart"), app("crm", 0), app("wiki", 2*24*time.Hour), app("notes", 10*24*time.Hour),
 		done("big-1", "big"), done("crm-1", "crm"), done("wiki-1", "wiki"), done("notes-1", "notes"), cm, node)
 	tester := &RestoreTester{Client: c, Reader: c, Now: func() time.Time { return now }}
 	copies := func() []cellv1.App {
@@ -288,7 +288,7 @@ func TestRestoreTestHeld(t *testing.T) {
 			if c.pod != nil {
 				objs = append(objs, c.pod)
 			}
-			cl := fakeClient(k8s.Scheme(), objs...)
+			cl := fakeClient(objs...)
 			if err := (&RestoreTester{Client: cl, Reader: cl, Now: func() time.Time { return now }}).Test(ctx); err != nil {
 				t.Fatal(err)
 			}

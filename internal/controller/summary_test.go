@@ -28,7 +28,7 @@ func TestSummary(t *testing.T) {
 			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, FinishedAt: &at}}
 	}
 	m := cell.Mail{Host: "smtp.example.com", Port: 587, From: "cell@example.com"}
-	c := fakeClient(k8s.Scheme(), change("recent", cellv1.PolicyAutonomy, time.Hour), change("decided", "admin-user", 30*time.Hour),
+	c := fakeClient(change("recent", cellv1.PolicyAutonomy, time.Hour), change("decided", "admin-user", 30*time.Hour),
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-config"}, Data: map[string]string{"domain": "cell.example.com"}},
 		&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.Updates}, Data: map[string]string{"timeZone": "Australia/Sydney"}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: "cell-mail"}, Data: m.Data()})

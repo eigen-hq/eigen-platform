@@ -160,7 +160,7 @@ func TestMySQLApp(t *testing.T) {
 func TestMySQLDropKeepsCharts(t *testing.T) {
 	ctx := context.Background()
 	chart := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: "app-chart", Name: mysqlName}}
-	c := fakeClient(k8s.Scheme(), chart)
+	c := fakeClient(chart)
 	r := &AppReconciler{Client: c}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "chart"}}
 	if _, _, err := r.ensureMySQL(ctx, app); err != nil {
@@ -174,14 +174,14 @@ func TestMySQLDropKeepsCharts(t *testing.T) {
 // A volume another engine's server left is not reused, and the server's
 // own schemas are no app's.
 func TestMySQLKeepsAnotherEnginesVolume(t *testing.T) {
-	sys := &AppReconciler{Client: fakeClient(k8s.Scheme())}
+	sys := &AppReconciler{Client: fakeClient()}
 	mysql := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "mysql"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "mariadb"}}}}
 	if _, wait, err := sys.ensureMySQL(context.Background(), mysql); err != nil || !strings.Contains(wait, "schema of that name") {
 		t.Errorf("app mysql: wait %q, err %v", wait, err)
 	}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "mix"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "mysql"}}}}
 	left := &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Namespace: "app-mix", Name: mysqlName, Annotations: map[string]string{annEngine: "mariadb"}}}
-	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), left)}
+	r := &AppReconciler{Client: fakeClient(left)}
 	if _, wait, err := r.ensureMySQL(context.Background(), app); err != nil || !strings.Contains(wait, "holds a mariadb database") {
 		t.Errorf("wait %q, err %v", wait, err)
 	}

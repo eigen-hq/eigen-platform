@@ -612,7 +612,7 @@ func TestDeployFollowPinsImage(t *testing.T) {
 		Revision: 1, Manifest: &apiextensionsv1.JSON{Raw: []byte(manifest)},
 		Start: &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "gone", Mode: "personal"}},
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployWaitingForYou}}
-	c := fakeClient(k8s.Scheme(), d)
+	c := fakeClient(d)
 	resolveErr := errors.New("registry unreachable")
 	r := &DeployReconciler{Client: c, Reader: c, Now: time.Now,
 		Resolve: func(context.Context, string) (*oci.Image, error) { return nil, resolveErr }}
@@ -637,7 +637,7 @@ func TestDeployAwaitsReleaseImage(t *testing.T) {
 	born := time.Date(2026, 12, 22, 9, 0, 0, 0, time.UTC)
 	now := born
 	resolveErr := error(&oci.Missing{Repository: "ghcr.io/o/app", Tag: "0.1.7"})
-	c := fakeClient(k8s.Scheme())
+	c := fakeClient()
 	r := &DeployReconciler{Client: c, Reader: c, Now: func() time.Time { return now },
 		Resolve: func(context.Context, string) (*oci.Image, error) {
 			if resolveErr != nil {
@@ -700,7 +700,7 @@ func TestDeployAwaitsReleaseImage(t *testing.T) {
 // names the version stays a tag, so its container moves along with it.
 func TestDeployDigestPinsEveryImage(t *testing.T) {
 	asked := map[string]bool{}
-	c := fakeClient(k8s.Scheme())
+	c := fakeClient()
 	r := &DeployReconciler{Client: c, Reader: c, Resolve: func(_ context.Context, ref string) (*oci.Image, error) {
 		asked[ref] = true
 		return &oci.Image{Digest: testDigest}, nil
@@ -751,7 +751,7 @@ func TestDeployFollowsAChangeTheCacheMisses(t *testing.T) {
 	ctx := context.Background()
 	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "dep-new-r0", Labels: map[string]string{cellv1.LabelDeploy: "dep-new"}},
 		Spec: cellv1.ChangeRequestSpec{App: "memo", Action: actionInstall}, Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunPending}}
-	reader := fakeClient(k8s.Scheme(), cr)
+	reader := fakeClient(cr)
 	cl := interceptor.NewClient(reader.(client.WithWatch), interceptor.Funcs{Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, o client.Object, opts ...client.GetOption) error {
 		if _, ok := o.(*cellv1.ChangeRequest); ok {
 			return apierrors.NewNotFound(cellv1.GroupVersion.WithResource("changerequests").GroupResource(), key.Name)
@@ -777,7 +777,7 @@ func TestDeployHumanManifest(t *testing.T) {
 			ManifestBy: &cellv1.Requester{Kind: "Human", Name: c.by},
 			Start:      &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "memo-" + c.by, Mode: "personal"}},
 			Status: cellv1.DeployStatus{Stage: cellv1.DeployWaitingForYou}}
-		cl := fakeClient(k8s.Scheme(), d)
+		cl := fakeClient(d)
 		r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now,
 			Resolve: func(context.Context, string) (*oci.Image, error) { return &oci.Image{Digest: testDigest}, nil }}
 		if _, err := r.follow(ctx, d); err != nil || d.Status.Stage == cellv1.DeployFailed {
@@ -805,7 +805,7 @@ func TestDeploySubdomainTaken(t *testing.T) {
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployWaitingForYou}}
 	chat := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "chat"}, Spec: cellv1.AppSpec{
 		Access: cellv1.Access{Subdomain: "chat", Hosts: []cellv1.Host{{Name: "rtc", Subdomain: "call"}}}}}
-	cl := fakeClient(k8s.Scheme(), d, chat)
+	cl := fakeClient(d, chat)
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now,
 		Resolve: func(context.Context, string) (*oci.Image, error) { return &oci.Image{Digest: testDigest}, nil }}
 	if _, err := r.follow(ctx, d); err != nil || d.Status.Stage != cellv1.DeployFailed || !strings.Contains(d.Status.Summary, "call is taken by app chat") {
@@ -825,7 +825,7 @@ func TestDeployDomainTaken(t *testing.T) {
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployWaitingForYou}}
 	wiki := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{
 		Access: cellv1.Access{Subdomain: "wiki", Domain: "docs.example.com", Aliases: []string{"wiki.example.com"}}}}
-	cl := fakeClient(k8s.Scheme(), d, wiki)
+	cl := fakeClient(d, wiki)
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now,
 		Resolve: func(context.Context, string) (*oci.Image, error) { return &oci.Image{Digest: testDigest}, nil }}
 	if _, err := r.follow(ctx, d); err != nil || d.Status.Stage != cellv1.DeployFailed || !strings.Contains(d.Status.Summary, "wiki.example.com is taken by app wiki") {
@@ -844,7 +844,7 @@ func TestDeployWaitsForCredentials(t *testing.T) {
 		ManifestBy: &cellv1.Requester{Kind: "Human", Name: "ada"},
 		Start:      &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "mail", Mode: "personal", Owner: "ada"}},
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployWaitingForYou}}
-	cl := fakeClient(k8s.Scheme(), d)
+	cl := fakeClient(d)
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now,
 		Resolve: func(context.Context, string) (*oci.Image, error) { return &oci.Image{Digest: testDigest}, nil }}
 	for range 2 {
@@ -887,7 +887,7 @@ func TestDeployWaitsForCredentials(t *testing.T) {
 		Needs: cellv1.Needs{Credentials: []cellv1.Credential{{Name: "API_KEY"}}}}}
 	kept := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.CredentialsNamespace, Name: cell.CredentialStore("mail", "ada")},
 		Data: map[string][]byte{"API_KEY": []byte("k"), "NEW_KEY": []byte("n")}}
-	cl2 := fakeClient(k8s.Scheme(), app, kept)
+	cl2 := fakeClient(app, kept)
 	upd := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-mail-3"}, Spec: cellv1.DeploySpec{
 		Start: &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "mail", Mode: "personal", Owner: "ada", AppUID: "u-mail"}},
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployFailed}}
@@ -928,7 +928,7 @@ func TestDeployRunAgain(t *testing.T) {
 			d.Spec.ManifestBy = &cellv1.Requester{Kind: "Human", Name: "ada"}
 			d.Status.Detected = &cellv1.DeployDetected{Kind: "compose"}
 		}
-		c := fakeClient(k8s.Scheme(), append(objs, prev.DeepCopy(), ran.DeepCopy(), d)...)
+		c := fakeClient(append(objs, prev.DeepCopy(), ran.DeepCopy(), d)...)
 		r := &DeployReconciler{Client: c, Reader: c, Now: time.Now, Answer: answer}
 		if _, err := r.record(ctx, d, rev, rawJSON(t, manifest(version)).Raw); err != nil {
 			t.Fatal(err)
@@ -1001,7 +1001,7 @@ func TestDeployRunAgain(t *testing.T) {
 	same := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-same"}, Spec: cellv1.DeploySpec{
 		Start: &cellv1.DeployStart{ByID: "uid-ada", Name: "fu", Follows: "dep-prev", AppUID: "u9"}}}
 	reply = nil
-	cl := fakeClient(k8s.Scheme(), app())
+	cl := fakeClient(app())
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now, Answer: answer}
 	if _, err := r.unchanged(ctx, same, "Same commit.", nil); err != nil || same.Status.Stage != cellv1.DeployFailed {
 		t.Errorf("unchanged, another app: %v %s %s", err, same.Status.Stage, same.Status.Summary)
@@ -1009,7 +1009,7 @@ func TestDeployRunAgain(t *testing.T) {
 	// The same commit, ending Ready, carries on the base it named as it
 	// started.
 	same.Spec.Start.AppUID, same.Status = "u1", cellv1.DeployStatus{}
-	cl = fakeClient(k8s.Scheme(), app(), prev.DeepCopy(), ran.DeepCopy())
+	cl = fakeClient(app(), prev.DeepCopy(), ran.DeepCopy())
 	r = &DeployReconciler{Client: cl, Reader: cl, Now: time.Now, Answer: answer}
 	from, err := r.from(ctx, same)
 	if err != nil || from == nil || from.Change != ran.Name {
@@ -1133,7 +1133,7 @@ func TestDeployRunAgain(t *testing.T) {
 	ran.Spec.Action, ran.Spec.Patch, ran.Status.Phase = actionInstall, rawJSON(t, helm), cellv1.RunSucceeded
 	nulled := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-null"}, Spec: cellv1.DeploySpec{
 		Start: &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "fu", Mode: "personal", Owner: "ada", Follows: "dep-prev", AppUID: "u1"}}}
-	cl = fakeClient(k8s.Scheme(), prev.DeepCopy(), ran.DeepCopy(), nulled, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "fu", UID: "u1"}, Spec: helm})
+	cl = fakeClient(prev.DeepCopy(), ran.DeepCopy(), nulled, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "fu", UID: "u1"}, Spec: helm})
 	r = &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 	if _, err := r.record(ctx, nulled, 0, rawJSON(t, withNull).Raw); err != nil || nulled.Status.Stage != cellv1.DeployStartStage {
 		t.Fatalf("a null from the source: %v %s %s", err, nulled.Status.Stage, nulled.Status.Summary)
@@ -1159,7 +1159,7 @@ func TestDeployRunAgainChain(t *testing.T) {
 		objs = append(objs, &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: fmt.Sprintf("dep-%d", i)},
 			Spec: cellv1.DeploySpec{Cancelled: true, Start: &cellv1.DeployStart{ByID: "uid-ada", Name: "fu", Follows: fmt.Sprintf("dep-%d", i-1), AppUID: "u1"}}})
 	}
-	c := fakeClient(k8s.Scheme(), objs...)
+	c := fakeClient(objs...)
 	r := &DeployReconciler{Client: c, Reader: c, Now: time.Now}
 	for i := 1; i <= 12; i++ {
 		var d cellv1.Deploy
@@ -1186,7 +1186,7 @@ func TestDeployRunAgainChain(t *testing.T) {
 		t.Helper()
 		d := &cellv1.Deploy{Spec: cellv1.DeploySpec{Start: &cellv1.DeployStart{ByID: "uid-ada", Name: "fu", Follows: f.Name, AppUID: "u1"}},
 			Status: cellv1.DeployStatus{Source: &cellv1.DeploySource{Commit: "c1"}}}
-		cl := fakeClient(k8s.Scheme(), f, ran.DeepCopy(), fix.DeepCopy())
+		cl := fakeClient(f, ran.DeepCopy(), fix.DeepCopy())
 		ok, err := (&DeployReconciler{Client: cl, Reader: cl}).sameCommit(ctx, d)
 		if err != nil {
 			t.Fatal(err)
@@ -1226,7 +1226,7 @@ func TestDeployRunAgainChain(t *testing.T) {
 	for _, lost := range []bool{false, true} {
 		d := &cellv1.Deploy{Spec: cellv1.DeploySpec{Start: &cellv1.DeployStart{ByID: "uid-ada", Name: "fu", Follows: built.Name, AppUID: "u1"}},
 			Status: cellv1.DeployStatus{Source: &cellv1.DeploySource{Commit: "c1"}, Detected: &cellv1.DeployDetected{Kind: "dockerfile"}}}
-		cl := fakeClient(k8s.Scheme(), built.DeepCopy(), ran.DeepCopy(), fix.DeepCopy())
+		cl := fakeClient(built.DeepCopy(), ran.DeepCopy(), fix.DeepCopy())
 		r := &DeployReconciler{Client: cl, Reader: cl, Resolve: func(_ context.Context, ref string) (*oci.Image, error) {
 			if lost {
 				return nil, fmt.Errorf("%w: manifest unknown", oci.ErrPermanent)
@@ -1246,7 +1246,7 @@ func TestDeployRunAgainChain(t *testing.T) {
 	installed.Name = "dep-0-r1"
 	d := &cellv1.Deploy{Spec: cellv1.DeploySpec{Start: &cellv1.DeployStart{ByID: "uid-ada", Name: "fu", Follows: packed.Name, AppUID: "u1"}},
 		Status: cellv1.DeployStatus{Source: &cellv1.DeploySource{Commit: "c1"}, Detected: &cellv1.DeployDetected{Kind: "dockerfile"}}}
-	cl := fakeClient(k8s.Scheme(), packed, installed)
+	cl := fakeClient(packed, installed)
 	r = &DeployReconciler{Client: cl, Reader: cl, Resolve: func(context.Context, string) (*oci.Image, error) { return &oci.Image{}, nil }}
 	if ok, err := r.sameCommit(ctx, d); err != nil || !ok {
 		t.Errorf("the packer's first manifest of a build: same %v, %v", ok, err)
@@ -1265,7 +1265,7 @@ func TestDeployChangeSize(t *testing.T) {
 	}
 	start := &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "fu", Mode: "personal", Owner: "ada"}
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-big"}, Spec: cellv1.DeploySpec{Start: start}}
-	c := fakeClient(k8s.Scheme(), d)
+	c := fakeClient(d)
 	r := &DeployReconciler{Client: c, Reader: c, Now: time.Now}
 	if _, err := r.record(ctx, d, 0, rawJSON(t, big("1.0")).Raw); err != nil || d.Status.Change == "" {
 		t.Errorf("a large install: %v %s %s", err, d.Status.Stage, d.Status.Summary)
@@ -1276,7 +1276,7 @@ func TestDeployChangeSize(t *testing.T) {
 	again.Spec.Start.Follows, again.Spec.Start.AppUID = "dep-big", "u1"
 	prev := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-big"}, Spec: cellv1.DeploySpec{Start: start},
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployReady, Change: "dep-big-r0"}}
-	c = fakeClient(k8s.Scheme(), prev, ran, again, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "fu", UID: "u1"}, Spec: big("1.0")})
+	c = fakeClient(prev, ran, again, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "fu", UID: "u1"}, Spec: big("1.0")})
 	r = &DeployReconciler{Client: c, Reader: c, Now: time.Now}
 	if _, err := r.record(ctx, again, 0, rawJSON(t, big("2.0")).Raw); err != nil || again.Status.Stage != cellv1.DeployFailed ||
 		!strings.Contains(again.Status.Summary, "larger than 1 MiB") {
@@ -1286,7 +1286,7 @@ func TestDeployChangeSize(t *testing.T) {
 	// A status the cluster refuses as too large fails the deploy instead
 	// of trying again forever.
 	huge := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-huge"}, Spec: cellv1.DeploySpec{Cancelled: true}}
-	c = fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(huge).WithStatusSubresource(&cellv1.Deploy{}).
+	c = fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(huge).WithStatusSubresource(&cellv1.Deploy{}).
 		WithInterceptorFuncs(interceptor.Funcs{SubResourceUpdate: func(ctx context.Context, c client.Client, sub string, o client.Object, opts ...client.SubResourceUpdateOption) error {
 			if o.(*cellv1.Deploy).Status.Stage != cellv1.DeployFailed {
 				return apierrors.NewRequestEntityTooLargeError("limit is 3145728")
@@ -1457,7 +1457,7 @@ func TestPersonalRemovalKeepsForeignData(t *testing.T) {
 	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "expire-gone"},
 		Spec:   cellv1.ChangeRequestSpec{App: "gone", Action: actionRemove, DeleteData: true},
 		Status: cellv1.ChangeRequestStatus{PreviousSpec: rawJSON(t, cellv1.AppSpec{Owner: "ada"})}}
-	c := fakeClient(k8s.Scheme(), ns)
+	c := fakeClient(ns)
 	r := &ChangeReconciler{Client: c}
 	var phase cellv1.RunPhase
 	set := func(_ context.Context, p cellv1.RunPhase, _ string, _ time.Duration) (ctrl.Result, error) {
@@ -1500,7 +1500,7 @@ func TestDeployShareNeedsPinnedImages(t *testing.T) {
 				Containers: []cellv1.Container{{Name: "cache", Repository: "docker.io/library/redis", Tag: c.tag}}}}}}
 		d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-share"},
 			Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "app", App: "notes-ada"}}}
-		cl := fakeClient(k8s.Scheme(), app)
+		cl := fakeClient(app)
 		r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now,
 			Resolve: func(context.Context, string) (*oci.Image, error) { return nil, errors.New("asked the registry") }}
 		if _, err := r.read(ctx, d); err != nil || d.Status.Stage != c.stage {
@@ -1511,7 +1511,7 @@ func TestDeployShareNeedsPinnedImages(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "notes-ada", UID: "new"}, Spec: cellv1.AppSpec{Owner: "ada", Version: "1.0", Access: cellv1.Access{Port: 80}}}
 	d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-share"},
 		Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "app", App: "notes-ada", AppUID: "old"}}}
-	cl := fakeClient(k8s.Scheme(), app)
+	cl := fakeClient(app)
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 	if _, err := r.read(ctx, d); err != nil || d.Status.Stage != cellv1.DeployFailed {
 		t.Errorf("another app under the shared name: %v %s", err, d.Status.Stage)
@@ -1530,7 +1530,7 @@ func TestDeployPackerReadsNoToken(t *testing.T) {
 			Text: "{\"services\": {\"web\": {\"image\": \"nginx\"}},\n \"allowedTokens\": [\n  \"tok-one\",\n  \"tok-two\"\n ]}"},
 			Start: &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "json", Mode: "personal", Owner: "ada"}},
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployStartStage, Detected: &cellv1.DeployDetected{Kind: "compose"}}}
-	cl := fakeClient(k8s.Scheme(), d, modelsSet())
+	cl := fakeClient(d, modelsSet())
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 	if _, err := r.start(ctx, d); err != nil {
 		t.Fatal(err)
@@ -1550,7 +1550,7 @@ func TestDeployComposeNeedsModels(t *testing.T) {
 		Spec: cellv1.DeploySpec{Input: cellv1.DeployInput{Kind: "compose", Text: "services:\n  web:\n    image: nginx\n"},
 			Start: &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "web", Mode: "personal", Owner: "ada"}},
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployUnderstood, Detected: &cellv1.DeployDetected{Kind: "compose"}}}
-	cl := fakeClient(k8s.Scheme(), d)
+	cl := fakeClient(d)
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 	if _, err := r.start(ctx, d); err != nil || d.Status.Stage != cellv1.DeployFailed || d.Status.Task != "" {
 		t.Fatalf("%v %s %s", err, d.Status.Stage, d.Status.Summary)
@@ -1573,7 +1573,7 @@ func TestDeployCancelStopsPacker(t *testing.T) {
 	waiting := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "dep-pack-r1", Labels: map[string]string{cellv1.LabelDeploy: "dep-pack"}},
 		Spec: cellv1.ChangeRequestSpec{App: "pack", Action: actionInstall}}
 	broken := true
-	reader := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(d.DeepCopy(), task, waiting).
+	reader := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(d.DeepCopy(), task, waiting).
 		WithStatusSubresource(&cellv1.Task{}, &cellv1.Deploy{}, &cellv1.ChangeRequest{}).
 		WithInterceptorFuncs(interceptor.Funcs{SubResourceUpdate: func(ctx context.Context, c client.Client, sub string, o client.Object, opts ...client.SubResourceUpdateOption) error {
 			if _, ok := o.(*cellv1.Task); ok && broken {
@@ -1617,7 +1617,7 @@ func TestDeployLinksReinstalledApp(t *testing.T) {
 	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "dep-re-r2", Labels: map[string]string{cellv1.LabelDeploy: "dep-re"}},
 		Spec:   cellv1.ChangeRequestSpec{App: "re", Action: actionInstall},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, AppUID: "u2", AppliedAt: ptr(metav1.Now())}}
-	cl := fakeClient(k8s.Scheme(), d.DeepCopy(), cr, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "re", UID: "u2"}})
+	cl := fakeClient(d.DeepCopy(), cr, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "re", UID: "u2"}})
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 	if _, err := r.follow(ctx, d); err != nil || d.Status.AppUID != "u2" {
 		t.Errorf("reinstalled app: %v %s %q", err, d.Status.Stage, d.Status.AppUID)
@@ -1634,7 +1634,7 @@ func TestDeployCancelAfterInstallKeepsApp(t *testing.T) {
 		Spec:   cellv1.ChangeRequestSpec{App: "inst", Action: actionInstall},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, AppUID: "u1", AppliedAt: ptr(metav1.Now())}}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "inst", UID: "u1"}}
-	cl := fakeClient(k8s.Scheme(), done, app)
+	cl := fakeClient(done, app)
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 	if _, err := r.cancel(ctx, d); err != nil || d.Status.Stage != cellv1.DeployCancelled || d.Status.AppUID != "u1" {
 		t.Errorf("cancelled after the install: %v %s %q", err, d.Status.Stage, d.Status.AppUID)
@@ -1657,7 +1657,7 @@ func TestExpiryRecheckedBeforeRemoval(t *testing.T) {
 				Approval: cellv1.Approval{Required: true, Decision: "Approved", By: cellv1.PolicyExpiry, AppUID: "u1",
 					At: ptr(metav1.NewTime(now.Add(-c.decided)))}},
 			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning, AppliedAt: ptr(metav1.NewTime(now))}}
-		cl := fakeClient(k8s.Scheme(), app)
+		cl := fakeClient(app)
 		r := &ChangeReconciler{Client: cl, Now: func() time.Time { return now }}
 		var phase cellv1.RunPhase
 		set := func(_ context.Context, p cellv1.RunPhase, _ string, _ time.Duration) (ctrl.Result, error) {
@@ -1695,7 +1695,7 @@ func TestDeployTurnByRule(t *testing.T) {
 		if runs {
 			objs = append(objs, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.TurnSecret}})
 		}
-		cl := fakeClient(k8s.Scheme(), objs...)
+		cl := fakeClient(objs...)
 		r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 		if _, err := r.record(ctx, d, 0, rawJSON(t, plainSpec("talk")).Raw); err != nil {
 			t.Fatal(err)
@@ -1719,7 +1719,7 @@ func TestDeploySFUByRule(t *testing.T) {
 		Input: cellv1.DeployInput{Kind: "git", URL: "https://example.org/talk"},
 		Start: &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "talk", Mode: "company"}},
 		Status: cellv1.DeployStatus{Detected: &cellv1.DeployDetected{Kind: "compose", Scan: &cellv1.DeployScan{Needs: []string{"sfu"}}}}}
-	cl := fakeClient(k8s.Scheme(), &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"},
+	cl := fakeClient(&corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: "cell-config"},
 		Data: map[string]string{"domain": "cell.test", "address": "203.0.113.5"}})
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 	if _, err := r.record(ctx, d, 0, rawJSON(t, plainSpec("talk")).Raw); err != nil {
@@ -1746,7 +1746,7 @@ func TestDeployRecordFindsItsChange(t *testing.T) {
 			Spec:   cellv1.ChangeRequestSpec{App: "memo", Action: actionInstall, Patch: rawJSON(t, spec)},
 			Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning}}
 		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "memo", Annotations: map[string]string{lockKey: "ChangeRequest/deploy-x-r0"}}, Spec: spec}
-		cl := fakeClient(k8s.Scheme(), have, app)
+		cl := fakeClient(have, app)
 		r := &DeployReconciler{Client: cl, Reader: cl}
 		if _, err := r.record(ctx, d, 0, rawJSON(t, spec).Raw); err != nil {
 			t.Fatal(err)
@@ -1795,7 +1795,7 @@ func TestDeployReadyWaitsFor2xx(t *testing.T) {
 	now := time.Now()
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "memo"}, Spec: plainSpec("memo"),
 		Status: cellv1.AppStatus{URL: "https://memo.cell.example"}}
-	cl := fakeClient(k8s.Scheme(), app)
+	cl := fakeClient(app)
 	var asked string
 	var reply error
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: func() time.Time { return now },
@@ -1840,7 +1840,7 @@ func TestDeployStartPinsUnderItsName(t *testing.T) {
 	ctx := context.Background()
 	other := "sha256:" + strings.Repeat("b", 64)
 	digests := map[string]string{"ghcr.io/o/foo:1.0": testDigest, "ghcr.io/o/bar:1.0": other}
-	cl := fakeClient(k8s.Scheme())
+	cl := fakeClient()
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now,
 		Resolve: func(_ context.Context, ref string) (*oci.Image, error) {
 			if dg, ok := digests[ref]; ok {
@@ -1892,7 +1892,7 @@ func TestCancelAfterUpdate(t *testing.T) {
 	done := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "dep-up-r1", Labels: map[string]string{cellv1.LabelDeploy: "dep-up"}},
 		Spec:   cellv1.ChangeRequestSpec{App: "up", Action: actionUpdate},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, AppliedAt: &now}}
-	cl := fakeClient(k8s.Scheme(), d.DeepCopy(), done)
+	cl := fakeClient(d.DeepCopy(), done)
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 	if _, err := r.step(context.Background(), d); err != nil || d.Status.Stage != cellv1.DeployCancelled ||
 		!strings.Contains(d.Status.Summary, "updated app up: the new version stays") {
@@ -1957,7 +1957,7 @@ func TestDeployRunAgainKeepsPortMappings(t *testing.T) {
 		app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "fu", UID: "u1", Generation: 1}, Spec: manifest("1.0", c.live...)}
 		d := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-again"}, Spec: cellv1.DeploySpec{
 			Start: &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "fu", Mode: "company", Follows: "dep-prev", AppUID: "u1"}}}
-		cl := fakeClient(k8s.Scheme(), prev, ran, app, d)
+		cl := fakeClient(prev, ran, app, d)
 		r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now, Answer: func(context.Context, string, string) error { return nil }}
 		if _, err := r.record(ctx, d, 0, rawJSON(t, manifest("2.0", c.next...)).Raw); err != nil {
 			t.Fatal(err)
@@ -2038,7 +2038,7 @@ func TestDeployImageByPacker(t *testing.T) {
 			Start: &cellv1.DeployStart{ByID: "uid-ada", By: "ada", Name: "chat", Mode: "company"}},
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployUnderstood, Detected: &cellv1.DeployDetected{Kind: "image", Port: 8065},
 			Manifest: &apiextensionsv1.JSON{Raw: raw}, Image: "ghcr.io/o/chat:1.0@" + testDigest}}
-	cl := fakeClient(k8s.Scheme(), d, modelsSet())
+	cl := fakeClient(d, modelsSet())
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 	if _, err := r.start(ctx, d); err != nil || d.Status.Stage != cellv1.DeployBuild || d.Status.Task == "" {
 		t.Fatalf("an image with an agent: %v %s %s", err, d.Status.Stage, d.Status.Summary)
@@ -2059,7 +2059,7 @@ func TestDeployImageByPacker(t *testing.T) {
 	away := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-away"}, Spec: *d.Spec.DeepCopy(),
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployUnderstood, Detected: d.Status.Detected, Manifest: &apiextensionsv1.JSON{Raw: raw}, Image: d.Status.Image}}
 	away.Spec.Start.Name = "away"
-	cl = fakeClient(k8s.Scheme(), away, modelsSet())
+	cl = fakeClient(away, modelsSet())
 	r = &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 	if _, err := r.start(ctx, away); err != nil || away.Status.Task == "" {
 		t.Fatal(err, away.Status.Summary)
@@ -2084,7 +2084,7 @@ func TestDeployImageByPacker(t *testing.T) {
 	noport := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-noport"}, Spec: *d.Spec.DeepCopy(),
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployUnderstood, Detected: &cellv1.DeployDetected{Kind: "image"}, Manifest: &apiextensionsv1.JSON{Raw: bare}, Image: d.Status.Image}}
 	noport.Spec.Start.Name = "noport"
-	cl = fakeClient(k8s.Scheme(), noport, modelsSet())
+	cl = fakeClient(noport, modelsSet())
 	r = &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 	if _, err := r.start(ctx, noport); err != nil || noport.Status.Task == "" {
 		t.Fatalf("an image without a port: %v %s %s", err, noport.Status.Stage, noport.Status.Summary)
@@ -2112,7 +2112,7 @@ func TestDeployImageByPacker(t *testing.T) {
 	plain := &cellv1.Deploy{ObjectMeta: metav1.ObjectMeta{Name: "dep-plain"}, Spec: *d.Spec.DeepCopy(),
 		Status: cellv1.DeployStatus{Stage: cellv1.DeployUnderstood, Detected: d.Status.Detected, Manifest: &apiextensionsv1.JSON{Raw: raw}}}
 	plain.Spec.Start.Name = "plain"
-	cl = fakeClient(k8s.Scheme(), plain)
+	cl = fakeClient(plain)
 	r = &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 	if _, err := r.start(ctx, plain); err != nil || plain.Status.Task != "" || plain.Status.Change != "dep-plain-r0" {
 		t.Fatalf("an image without an agent: %v %s %s", err, plain.Status.Stage, plain.Status.Summary)
@@ -2143,8 +2143,8 @@ func TestDeployPlacesByImages(t *testing.T) {
 		}
 		return s
 	}
-	mixed := fakeClient(k8s.Scheme(), testNode("x", "amd64", "4Gi"), testNode("a", "arm64", "4Gi"))
-	x86 := fakeClient(k8s.Scheme(), testNode("x", "amd64", "4Gi"))
+	mixed := fakeClient(testNode("x", "amd64", "4Gi"), testNode("a", "arm64", "4Gi"))
+	x86 := fakeClient(testNode("x", "amd64", "4Gi"))
 	for _, c := range []struct {
 		name string
 		cl   client.Client
@@ -2176,7 +2176,7 @@ func TestDeployRoom(t *testing.T) {
 	ctx := context.Background()
 	busy := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-other", Name: "p"}, Spec: corev1.PodSpec{NodeName: "x", Containers: []corev1.Container{{Name: "c",
 		Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("3Gi")}}}}}}
-	cl := fakeClient(k8s.Scheme(), testNode("x", "amd64", "4Gi"), testNode("a", "arm64", "2Gi"), busy,
+	cl := fakeClient(testNode("x", "amd64", "4Gi"), testNode("a", "arm64", "2Gi"), busy,
 		&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "other"}, Status: cellv1.AppStatus{Phase: cellv1.PhaseReady}})
 	r := &DeployReconciler{Client: cl, Reader: cl}
 	app := func(memory string, archs ...cellv1.Architecture) *cellv1.AppSpec {
@@ -2239,7 +2239,7 @@ func TestDeployRepairKeepsSetupGuard(t *testing.T) {
 	live := plainSpec("wiki")
 	live.FirstSignIn = &cellv1.FirstSignIn{Way: "wizard", Pending: true}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki", UID: "u1"}, Spec: live}
-	cl := fakeClient(k8s.Scheme(), installed, app)
+	cl := fakeClient(installed, app)
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 	next := plainSpec("wiki")
 	next.Version = "1.1"
@@ -2271,7 +2271,7 @@ func TestDeployWaitsForCertificate(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "memo", UID: "u1"}, Spec: plainSpec("memo"),
 		Status: cellv1.AppStatus{ObservedGeneration: 5, URL: "https://memo.cell.localhost", Conditions: []metav1.Condition{{
 			Type: condReady, Status: metav1.ConditionFalse, Reason: reasonCertWaits, Message: certPrefix + limit, ObservedGeneration: 5}}}}
-	cl := fakeClient(k8s.Scheme(), cr, app)
+	cl := fakeClient(cr, app)
 	r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now, Answer: func(context.Context, string, string) error { return nil }}
 	if _, err := r.follow(ctx, d); err != nil || d.Status.Summary != "The app runs; its address waits for its certificate: "+limit+"." {
 		t.Fatalf("while its install checks: %v %s %q", err, d.Status.Stage, d.Status.Summary)
@@ -2319,7 +2319,7 @@ func TestDeployEndsOnTheChangesCause(t *testing.T) {
 			d.Status.Task = task.Name
 			objs = append(objs, task)
 		}
-		cl := fakeClient(k8s.Scheme(), objs...)
+		cl := fakeClient(objs...)
 		r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 		if _, err := r.follow(ctx, d); err != nil {
 			t.Fatal(err)

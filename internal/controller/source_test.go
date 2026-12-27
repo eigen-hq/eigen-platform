@@ -57,7 +57,7 @@ func TestSourceUpdates(t *testing.T) {
 		if c.cell != nil {
 			objs = append(objs, c.cell)
 		}
-		cl := fakeClient(k8s.Scheme(), objs...)
+		cl := fakeClient(objs...)
 		r := &DeployReconciler{Client: cl, Reader: cl, Now: time.Now}
 		if _, err := r.record(ctx, d, 0, rawJSON(t, c.next).Raw); err != nil {
 			t.Fatal(err)

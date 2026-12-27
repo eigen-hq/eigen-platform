@@ -109,7 +109,7 @@ func TestBackupStopsAtTimeLimit(t *testing.T) {
 	run := func(t *testing.T, end func(c client.Client, job *batchv1.Job)) (*cellv1.Backup, client.Client) {
 		t.Helper()
 		b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-1", UID: "b-1", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "quill"}}
-		c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), settings("14"), app.DeepCopy(), pvc.DeepCopy(), b).
+		c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(targetSecret(), settings("14"), app.DeepCopy(), pvc.DeepCopy(), b).
 			WithStatusSubresource(&cellv1.Backup{}, &batchv1.Job{}).Build()
 		clock := now
 		r := &BackupReconciler{Client: c, Reader: c, ResticImage: "restic:test", Now: func() time.Time { return clock }}
@@ -211,7 +211,7 @@ func TestBackupOfADatabaseWithoutRoom(t *testing.T) {
 		good := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-0"}, Spec: cellv1.BackupSpec{App: "quill"},
 			Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, CompletedAt: ptr(metav1.NewTime(now.Add(-24 * time.Hour)))}}
 		b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-1", UID: "b-1", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "quill"}}
-		c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), settings("14"), app, good, b, tc.db).
+		c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(targetSecret(), settings("14"), app, good, b, tc.db).
 			WithStatusSubresource(&cellv1.Backup{}).Build()
 		r := &BackupReconciler{Client: c, Reader: c, Now: func() time.Time { return now }}
 		for range 5 {
@@ -238,7 +238,7 @@ func TestExportStopsAtTimeLimit(t *testing.T) {
 	quill := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill"}, Spec: cellv1.AppSpec{Title: "Quill", Needs: cellv1.Needs{Volumes: []cellv1.Volume{{Name: "data", Size: resource.MustParse("1Gi")}}}}}
 	pvc := &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill-data"}}
 	ex := &cellv1.Export{ObjectMeta: metav1.ObjectMeta{Name: "export-1", UID: "ex-1"}, Spec: cellv1.ExportSpec{Folder: "example.org-2026-12-12-1200"}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), quill, pvc, ex).
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(targetSecret(), quill, pvc, ex).
 		WithStatusSubresource(&cellv1.Export{}, &cellv1.App{}, &batchv1.Job{}).Build()
 	clock := now
 	// The store takes kubernetes.yaml (E-617) and forgets it.
@@ -305,7 +305,7 @@ func TestRestoreStartGivesUp(t *testing.T) {
 		Spec: cellv1.RestoreSpec{App: "wren"},
 		Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: stepStart, AppUID: "wren-uid",
 			Resolved: &cellv1.ResolvedBackup{Backup: "wren-pre", ClaimsRecorded: true}}}
-	c := fakeClient(k8s.Scheme(), app, rs, longhornCell())
+	c := fakeClient(app, rs, longhornCell())
 	withTarget(t, c, app)
 	now := time.Now().Truncate(time.Second)
 	r := &RestoreReconciler{Client: c, Now: func() time.Time { return now }}

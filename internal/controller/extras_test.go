@@ -48,7 +48,7 @@ func TestExtras(t *testing.T) {
 			objs = append(objs, &d)
 		}
 	}
-	c := fakeClient(k8s.Scheme(), objs...)
+	c := fakeClient(objs...)
 	e := &Extras{Client: c, Reader: c}
 	sync := func() map[string]cell.ExtraState {
 		t.Helper()

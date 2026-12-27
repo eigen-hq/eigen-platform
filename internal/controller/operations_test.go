@@ -24,7 +24,6 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/validation"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -490,7 +489,7 @@ func TestRestoredRollbackEnds(t *testing.T) {
 			PreviousSpec: rawJSON(t, prev), Backup: "u-pre", Restore: "u-rollback", HealthFrom: ptr(metav1.NewTime(start.Add(-time.Hour)))}}
 	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "u-rollback", Labels: map[string]string{labelRun: "c1"}}, Spec: cellv1.RestoreSpec{App: "shop", Backup: "u-pre", Change: "u"},
 		Status: cellv1.RestoreStatus{Phase: cellv1.RunCompleted, CompletedAt: ptr(metav1.NewTime(start))}}
-	c := fakeClient(k8s.Scheme(), app, cr, rs)
+	c := fakeClient(app, cr, rs)
 	look := func(after time.Duration) string {
 		t.Helper()
 		r := &ChangeReconciler{Client: c, Now: func() time.Time { return start.Add(after) }}
@@ -938,10 +937,9 @@ func TestRollbackResumesAfterInterruption(t *testing.T) {
 // a reconcile from before the restore cannot re-apply the workload then.
 func TestRestoreWaitsForHandover(t *testing.T) {
 	ctx := context.Background()
-	scheme := k8s.Scheme()
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "ink"}}
 	dep := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "app-ink", Name: "ink"}, Spec: appsv1.DeploymentSpec{Replicas: ptr(int32(1))}}
-	c := fakeClient(scheme, app, dep)
+	c := fakeClient(app, dep)
 	r := &RestoreReconciler{Client: c}
 	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "ink-r"}, Spec: cellv1.RestoreSpec{App: "ink"}}
 	if err := c.Create(ctx, rs); err != nil {
@@ -1026,7 +1024,7 @@ func TestCacheRemovalRetries(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "x"}}
 	objs := cacheWorkload(&cellv1.App{ObjectMeta: app.ObjectMeta, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Cache: &cellv1.Cache{}}}})
 	failed := false
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(objs...).
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(objs...).
 		WithInterceptorFuncs(interceptor.Funcs{Delete: func(ctx context.Context, c client.WithWatch, o client.Object, opts ...client.DeleteOption) error {
 			if _, ok := o.(*corev1.Service); ok && !failed {
 				failed = true
@@ -1048,7 +1046,7 @@ func TestCacheRemovalRetries(t *testing.T) {
 	}
 	// A Service left without its Deployment goes as well.
 	svc := cacheWorkload(&cellv1.App{ObjectMeta: app.ObjectMeta, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Cache: &cellv1.Cache{}}}})[1]
-	only := fakeClient(k8s.Scheme(), svc)
+	only := fakeClient(svc)
 	r = &AppReconciler{Client: only}
 	if ready, _, err := r.ensureCache(context.Background(), app); err != nil || !ready {
 		t.Fatalf("service only: ready %v, err %v", ready, err)
@@ -1067,8 +1065,8 @@ func (c remembered) Get(ctx context.Context, key client.ObjectKey, o client.Obje
 	return err
 }
 
-func fakeClient(scheme *runtime.Scheme, objs ...client.Object) client.Client {
-	return fake.NewClientBuilder().WithScheme(scheme).WithObjects(objs...).WithReturnManagedFields().
+func fakeClient(objs ...client.Object) client.Client {
+	return fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(objs...).WithReturnManagedFields().
 		WithStatusSubresource(&cellv1.App{}, &cellv1.Restore{}, &cellv1.ChangeRequest{}, &cellv1.Model{}, &cellv1.Task{}).Build()
 }
 
@@ -1389,7 +1387,7 @@ func TestEnsureChildIgnoresStaleReads(t *testing.T) {
 		ObjectMeta: metav1.ObjectMeta{Name: "lag-pre", Labels: map[string]string{labelRun: "new-run"}},
 		Status:     cellv1.BackupStatus{Phase: cellv1.RunRunning},
 	}
-	c := fakeClient(k8s.Scheme(), mine)
+	c := fakeClient(mine)
 	stale := &cellv1.Backup{
 		ObjectMeta: metav1.ObjectMeta{Name: "lag-pre", ResourceVersion: "5", Labels: map[string]string{labelRun: "old-run"}},
 		Status:     cellv1.BackupStatus{Phase: cellv1.RunCompleted, VolumesSnapshot: "old"},
@@ -1781,7 +1779,7 @@ func TestRestoreStopsAppJobs(t *testing.T) {
 		Status: corev1.PodStatus{Phase: corev1.PodRunning}}
 	each := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "each-x", OwnerReferences: []metav1.OwnerReference{{APIVersion: "apps/v1", Kind: "DaemonSet", Name: "each", UID: "u-each", Controller: ptr(true)}}},
 		Status: corev1.PodStatus{Phase: corev1.PodRunning}}
-	c := fakeClient(k8s.Scheme(), app, appJob, appPod, slowJob, slowPod, stuckJob, stuckPod, opJob, opPod, db, nightly, paused, solver, each)
+	c := fakeClient(app, appJob, appPod, slowJob, slowPod, stuckJob, stuckPod, opJob, opPod, db, nightly, paused, solver, each)
 	now := time.Date(2026, 12, 25, 2, 0, 0, 0, time.UTC)
 	r := &RestoreReconciler{Client: c, Now: func() time.Time { return now }}
 	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "cron-r"}, Spec: cellv1.RestoreSpec{App: "cron"}, Status: cellv1.RestoreStatus{StartedAt: ptr(metav1.NewTime(now))}}
@@ -1909,7 +1907,7 @@ func TestRestoreWaitsForBackupCredentials(t *testing.T) {
 		Status: cellv1.AppStatus{Conditions: []metav1.Condition{{Type: condWorkload, Status: metav1.ConditionTrue}}}}
 	rs := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "keel-r", Finalizers: []string{restoreFinalizer}},
 		Spec: cellv1.RestoreSpec{App: "keel", Backup: "latest"}}
-	c := fakeClient(k8s.Scheme(), targetSecret, app, rs)
+	c := fakeClient(targetSecret, app, rs)
 	r := &RestoreReconciler{Client: c}
 	step := func() *cellv1.Restore {
 		t.Helper()
@@ -1986,7 +1984,7 @@ func TestRestoreStartWaitsForAppConfiguration(t *testing.T) {
 		Spec: cellv1.RestoreSpec{App: "loom", Change: "loom-update"},
 		Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: stepStart, AppUID: "loom-uid",
 			Replicas: map[string]int32{"Deployment/web": 1}, Resolved: &cellv1.ResolvedBackup{Backup: "loom-update-pre"}}}
-	c := fakeClient(k8s.Scheme(), targetSecret, app, web, rs)
+	c := fakeClient(targetSecret, app, web, rs)
 	r := &RestoreReconciler{Client: c}
 	if err := scaleWorkloads(ctx, r, r, "app-loom", rs.Status.Replicas, true, nil); err != nil { // the stop step
 		t.Fatal(err)
@@ -2024,7 +2022,7 @@ func TestRestoreStartWaitsForAppConfiguration(t *testing.T) {
 		Spec: cellv1.RestoreSpec{App: "loom"}, Status: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Step: stepVolumes, CompletedAt: ptr(metav1.Now())}}
 	starting := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "loom-new", CreationTimestamp: metav1.Now()},
 		Spec: cellv1.RestoreSpec{App: "loom"}, Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: stepStart}}
-	ar := &AppReconciler{Client: fakeClient(k8s.Scheme(), failed, starting)}
+	ar := &AppReconciler{Client: fakeClient(failed, starting)}
 	act, err := ar.activity(ctx, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "loom"}})
 	if err != nil {
 		t.Fatal(err)
@@ -2044,7 +2042,7 @@ func TestRestoreClearsFailedChange(t *testing.T) {
 	restore := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "lark-restore"},
 		Spec:   cellv1.ChangeRequestSpec{App: "lark", Action: "restore", Backup: "lark-keep"},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunSucceeded, FinishedAt: &t2, Restore: "lark-restore-restore"}}
-	ar := &AppReconciler{Client: fakeClient(k8s.Scheme(), update, restore)}
+	ar := &AppReconciler{Client: fakeClient(update, restore)}
 	act, err := ar.activity(context.Background(), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "lark"}})
 	if err != nil {
 		t.Fatal(err)
@@ -2066,7 +2064,7 @@ func TestFailedInstallIsTheAppsChange(t *testing.T) {
 	install := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "wren-install", CreationTimestamp: asked},
 		Spec:   cellv1.ChangeRequestSpec{App: "wren", Action: "install"},
 		Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunFailed, FinishedAt: &created, AppliedGeneration: 1, AppUID: "this", Message: "check failed"}}
-	ar := &AppReconciler{Client: fakeClient(k8s.Scheme(), old, install)}
+	ar := &AppReconciler{Client: fakeClient(old, install)}
 	act, err := ar.activity(context.Background(), &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wren", UID: "this", CreationTimestamp: created}})
 	if err != nil {
 		t.Fatal(err)

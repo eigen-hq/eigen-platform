@@ -35,7 +35,7 @@ func TestClaimNode(t *testing.T) {
 			Status: corev1.PodStatus{Phase: phase}}
 	}
 	// The backup waiting on n4 for the volume the app has on n2 is listed first.
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(
 		pod("a-backup", "n4", "data", corev1.PodPending), pod("done", "n1", "data", corev1.PodSucceeded),
 		pod("other", "n3", "cache", corev1.PodRunning), pod("app", "n2", "data", corev1.PodRunning)).Build()
 	node, err := claimNode(context.Background(), c, "app-notes", []string{"data"})
@@ -67,7 +67,7 @@ func TestStaleJob(t *testing.T) {
 			Labels: map[string]string{"batch.kubernetes.io/controller-uid": job + "-uid"}}, Status: corev1.PodStatus{Phase: phase}}
 	}
 	propagation := map[string]metav1.DeletionPropagation{}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(
 		job("on-a", "a"), pod("on-a", corev1.PodPending), job("old", ""), pod("old", corev1.PodPending),
 		job("running", "a"), pod("running", corev1.PodRunning), job("on-b", "b"), pod("on-b", corev1.PodPending)).
 		WithInterceptorFuncs(interceptor.Funcs{Delete: func(ctx context.Context, c client.WithWatch, o client.Object, opts ...client.DeleteOption) error {
@@ -118,7 +118,7 @@ func TestBackupTargetCheck(t *testing.T) {
 	target := &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: cell.BackupTargetSecret},
 		Data: map[string][]byte{"password": []byte("pw"), "gatewayKey": []byte("gk"), "prefix": []byte("cell.test"), "rclone.conf": nil, "root": nil}}
 	gateway := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: backupGateway}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, gateway, request("req-1", "s3cr3t")).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(target, gateway, request("req-1", "s3cr3t")).Build()
 	now := time.Date(2026, 11, 25, 10, 0, 30, 0, time.UTC)
 	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return now }}
 	answered := "" // the request the status answers; the installer tells its own result by it
@@ -291,7 +291,7 @@ func TestBackupTargetRecheck(t *testing.T) {
 	// A restore the outage broke halfway: tried again once a check passed.
 	down := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "wren-restore"}, Spec: cellv1.RestoreSpec{App: "wren", Backup: "old"},
 		Status: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Step: stepDatabase, CompletedAt: ptr(metav1.NewTime(now))}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wren"}}, down).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(target, &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wren"}}, down).Build()
 	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return now }}
 	step := func() (*cell.BackupCheck, time.Duration) {
 		t.Helper()
@@ -406,7 +406,7 @@ func TestBringBack(t *testing.T) {
 	// Somebody's own try, of a backup the target does not have.
 	objs = append(objs, &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "wren-typo"}, Spec: cellv1.RestoreSpec{App: "wren", Backup: "gone"},
 		Status: cellv1.RestoreStatus{Phase: cellv1.RunFailed, Step: stepLookup, CompletedAt: ptr(metav1.NewTime(at.Add(2 * time.Minute)))}})
-	c := fakeClient(k8s.Scheme(), objs...)
+	c := fakeClient(objs...)
 	r := &BackupTargetReconciler{Client: c}
 	again := func(passed time.Time) (names []string) {
 		t.Helper()
@@ -523,7 +523,7 @@ func TestBackupTargetSwitchWaitsForRuns(t *testing.T) {
 	notes.Spec.Needs.Volumes = []cellv1.Volume{{Name: "data"}}
 	plain := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "plain"}}
 	lock := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: gatewayLock}, Data: map[string]string{lockUsers: `["backup/notes-1"]`}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, req, running, gateway, notes, plain, lock).WithStatusSubresource(&cellv1.Backup{}).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(target, req, running, gateway, notes, plain, lock).WithStatusSubresource(&cellv1.Backup{}).Build()
 	now := time.Date(2026, 11, 25, 10, 5, 0, 0, time.UTC)
 	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test", Now: func() time.Time { return now }}
 	reconcileStatus := func() cell.BackupCheck {
@@ -620,7 +620,7 @@ func TestBackupThatWaitsGoesWithItsApp(t *testing.T) {
 	waiting := func(name, app string) *cellv1.Backup {
 		return &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: name, Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: app}, Status: cellv1.BackupStatus{Phase: cellv1.RunPending}}
 	}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, going, waiting("quill-1", "quill"), waiting("gone-1", "gone")).WithStatusSubresource(&cellv1.Backup{}).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(target, going, waiting("quill-1", "quill"), waiting("gone-1", "gone")).WithStatusSubresource(&cellv1.Backup{}).Build()
 	r := &BackupReconciler{Client: c, Reader: c}
 	for _, name := range []string{"quill-1", "gone-1"} {
 		for range 2 {
@@ -644,7 +644,7 @@ func TestBackupWaitsForTargetSwitch(t *testing.T) {
 	lock := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: gatewayLock}, Data: map[string]string{lockSwitching: "req-1"}}
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill"}}
 	b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-1", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "quill"}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, lock, app, b).WithStatusSubresource(&cellv1.Backup{}).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(target, lock, app, b).WithStatusSubresource(&cellv1.Backup{}).Build()
 	r := &BackupReconciler{Client: c, Reader: c}
 	phase := func() (cellv1.RunPhase, string) {
 		t.Helper()
@@ -691,7 +691,7 @@ func TestChangeWaitsForTargetSwitch(t *testing.T) {
 	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "quill"}}
 	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "quill-up", Finalizers: []string{changeFinalizer}},
 		Spec: cellv1.ChangeRequestSpec{App: "quill", Action: actionUpdate}}
-	c := fakeClient(k8s.Scheme(), lock, app, cr)
+	c := fakeClient(lock, app, cr)
 	r := &ChangeReconciler{Client: c, Reader: c}
 	if _, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(cr)}); err != nil {
 		t.Fatal(err)
@@ -717,7 +717,7 @@ func TestSwitchWaitsForEveryUser(t *testing.T) {
 	done := &cellv1.Restore{ObjectMeta: metav1.ObjectMeta{Name: "done"}, Status: cellv1.RestoreStatus{Phase: cellv1.RunCompleted}}
 	cr := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "cr"}, Status: cellv1.ChangeRequestStatus{Phase: cellv1.RunRunning}}
 	gateway := &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Namespace: "cell-system", Name: backupGateway}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, req, lock, b, rs, done, cr, gateway).
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(target, req, lock, b, rs, done, cr, gateway).
 		WithStatusSubresource(&cellv1.Backup{}, &cellv1.Restore{}, &cellv1.ChangeRequest{}).Build()
 	r := &BackupTargetReconciler{Client: c, Reader: c, RcloneImage: "rclone:test",
 		Now: func() time.Time { return time.Date(2026, 11, 25, 10, 5, 0, 0, time.UTC) }}
@@ -771,7 +771,7 @@ func TestSwitchWaitsForEveryUser(t *testing.T) {
 // and retries; a switching left by a request that is gone is cleared.
 func TestGatewayLockConflictsAndStaleSwitch(t *testing.T) {
 	ctx := context.Background()
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).Build()
 	a, err := readLock(ctx, c)
 	if err != nil {
 		t.Fatal(err)
@@ -925,7 +925,7 @@ func TestSwitchAdmitsRunsOfHoldingChange(t *testing.T) {
 	cr.Status.Backup, cr.Status.Restore = "cr-pre", "cr-back"
 	other := &cellv1.ChangeRequest{ObjectMeta: metav1.ObjectMeta{Name: "other"}, Spec: cellv1.ChangeRequestSpec{App: "notes"}}
 	other.Status.Backup = "other-pre"
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(lock, cr, other).
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(lock, cr, other).
 		WithStatusSubresource(&cellv1.ChangeRequest{}).Build()
 	for _, tc := range []struct{ user, want string }{
 		{"backup/other-pre", waitingForSwitch}, // its change is not inside
@@ -954,7 +954,7 @@ func TestPersonalAppsKeepNoBackups(t *testing.T) {
 	company := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}, Spec: cellv1.AppSpec{Needs: data}}
 	personal := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "memo"}, Spec: cellv1.AppSpec{Owner: "ada", Needs: data}}
 	b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "memo-1", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "memo"}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(target, company, personal, b).WithStatusSubresource(&cellv1.Backup{}).Build()
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(target, company, personal, b).WithStatusSubresource(&cellv1.Backup{}).Build()
 	if err := (&BackupTargetReconciler{Client: c}).backUpAll(ctx, "req-1"); err != nil {
 		t.Fatal(err)
 	}

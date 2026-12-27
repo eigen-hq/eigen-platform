@@ -225,7 +225,7 @@ func TestExportReconciler(t *testing.T) {
 	dbService := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill-db-rw",
 		OwnerReferences: []metav1.OwnerReference{{APIVersion: "postgresql.cnpg.io/v1", Kind: "Cluster", Name: "quill-db", UID: "c1"}}}}
 	web := &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill"}, Spec: corev1.ServiceSpec{ClusterIP: "10.43.1.2", Ports: []corev1.ServicePort{{Port: 80}}}}
-	c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), quill, plain, mine, pvc, sealKey, ex, runs, dbService, web, pod.DeepCopy()).
+	c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(targetSecret(), quill, plain, mine, pvc, sealKey, ex, runs, dbService, web, pod.DeepCopy()).
 		WithStatusSubresource(&cellv1.Export{}, &cellv1.App{}).Build()
 	stored := map[string]string{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -347,7 +347,7 @@ func TestExportLetGoOfRemovedApp(t *testing.T) {
 	done := metav1.NewTime(time.Date(2026, 12, 12, 22, 0, 0, 0, time.UTC))
 	ex := &cellv1.Export{ObjectMeta: metav1.ObjectMeta{Name: "export-1"}, Spec: cellv1.ExportSpec{Folder: "f"},
 		Status: cellv1.ExportStatus{Phase: cellv1.RunCompleted, CompletedAt: &done, Apps: []cellv1.ExportedApp{{Name: "bookstack", Phase: cellv1.RunCompleted}}}}
-	base := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(ex).WithStatusSubresource(&cellv1.Export{}).Build()
+	base := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(ex).WithStatusSubresource(&cellv1.Export{}).Build()
 	c := interceptor.NewClient(base, interceptor.Funcs{Get: func(ctx context.Context, c client.WithWatch, key client.ObjectKey, o client.Object, opts ...client.GetOption) error {
 		if key.Namespace == "app-bookstack" {
 			return apierrors.NewForbidden(corev1.Resource("secrets"), key.Name, nil)

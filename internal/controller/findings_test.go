@@ -28,7 +28,7 @@ func warning(id string, layer health.Layer, component string, since time.Time) h
 func TestFindingsOpenOneTaskPerCause(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now().UTC().Truncate(time.Second)
-	c := fakeClient(healthScheme())
+	c := fakeClient()
 	h := &HealthChecker{Client: c, Reader: c}
 	early := warning("disk/m1", health.Machine, "m1", now.Add(-time.Minute))
 	early.Grace = time.Hour
@@ -61,7 +61,7 @@ func TestFindingsOpenOneTaskPerCause(t *testing.T) {
 	}
 	// With a target that answers, the platform's databases share one.
 	own := health.Status{State: health.StateOK, Findings: []health.Finding{warning("platform-db-backup", health.Platform, "cell-db", now), warning("identity-db-backup", health.Platform, "identity-db", now)}}
-	if _, err := (&HealthChecker{Client: fakeClient(healthScheme())}).handOver(ctx, &own, now); err != nil || own.Findings[0].Task == "" || own.Findings[0].Task != own.Findings[1].Task {
+	if _, err := (&HealthChecker{Client: fakeClient()}).handOver(ctx, &own, now); err != nil || own.Findings[0].Task == "" || own.Findings[0].Task != own.Findings[1].Task {
 		t.Errorf("the platform's databases: %v %+v", err, own.Findings)
 	}
 	var mail cellv1.Task
@@ -188,7 +188,7 @@ func TestFindingMailsOnlyWhatNeedsAPerson(t *testing.T) {
 		if tc.change != nil {
 			objs = append(objs, tc.change)
 		}
-		c := fakeClient(healthScheme(), objs...)
+		c := fakeClient(objs...)
 		var mails []string
 		r := &WarningReconciler{Client: c, Reader: c, Now: func() time.Time { return t0 },
 			Recipients: func(context.Context) ([]cell.Reader, error) { return []cell.Reader{{Address: "it@example.com"}}, nil },

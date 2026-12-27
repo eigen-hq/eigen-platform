@@ -62,7 +62,7 @@ func TestBackupHooks(t *testing.T) {
 	run := func(fail ...string) (*cellv1.Backup, *calls) {
 		t.Helper()
 		b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-1", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "quill", Reason: reason}}
-		c := fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), settings("14"), app.DeepCopy(), pod.DeepCopy(), b).
+		c := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(targetSecret(), settings("14"), app.DeepCopy(), pod.DeepCopy(), b).
 			WithStatusSubresource(&cellv1.Backup{}).Build()
 		ran := &calls{fail: map[string]bool{}}
 		for _, f := range fail {
@@ -201,7 +201,7 @@ func TestAfterHooksRunOnceTheAppDoes(t *testing.T) {
 		pvc := &corev1.PersistentVolumeClaim{ObjectMeta: metav1.ObjectMeta{Namespace: "app-quill", Name: "quill-data"}}
 		b = &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "quill-1", UID: "b1", Finalizers: []string{backupFinalizer}}, Spec: cellv1.BackupSpec{App: "quill"}}
 		now, fail, ran = start, nil, nil
-		c = fake.NewClientBuilder().WithScheme(k8s.Scheme()).WithObjects(targetSecret(), settings("14"), app, pod, pvc, b).
+		c = fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(targetSecret(), settings("14"), app, pod, pvc, b).
 			WithStatusSubresource(&cellv1.Backup{}, &batchv1.Job{}, &corev1.Pod{}).Build()
 		look(t, 4)
 		now = now.Add(time.Minute)
@@ -346,7 +346,7 @@ func TestRestoreRunsAfterHooks(t *testing.T) {
 		Spec: cellv1.RestoreSpec{App: "quill"},
 		Status: cellv1.RestoreStatus{Phase: cellv1.RunRunning, Step: stepStart, AppUID: "quill-uid",
 			Resolved: &cellv1.ResolvedBackup{Backup: "quill-1", ClaimsRecorded: true}}}
-	c := fakeClient(k8s.Scheme(), app, rs, longhornCell())
+	c := fakeClient(app, rs, longhornCell())
 	withTarget(t, c, app)
 	now := time.Now()
 	ran := &calls{}

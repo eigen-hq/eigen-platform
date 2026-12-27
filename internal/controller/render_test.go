@@ -157,7 +157,7 @@ func TestExistingDatabaseGetsThePinnedImage(t *testing.T) {
 	app := &cellv1.App{Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}
 	app.Name = "x"
 	old := database(app, "")
-	c := fakeClient(k8s.Scheme(), old)
+	c := fakeClient(old)
 	PostgresImage = "registry.example/pg:1@sha256:abc"
 	t.Cleanup(func() { PostgresImage = "" })
 	r := &AppReconciler{Client: c}
@@ -195,7 +195,7 @@ func TestDatabaseOwnerReadsEveryTable(t *testing.T) {
 	if err := unstructured.SetNestedSlice(old.Object, []any{role}, "spec", "managed", "roles"); err != nil {
 		t.Fatal(err)
 	}
-	c := fakeClient(k8s.Scheme(), old)
+	c := fakeClient(old)
 	r := &AppReconciler{Client: c}
 	got := &unstructured.Unstructured{}
 	got.SetGroupVersionKind(old.GroupVersionKind())
@@ -968,7 +968,7 @@ func TestDataCopy(t *testing.T) {
 	old := database(&cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "tool"}, Spec: cellv1.AppSpec{Needs: cellv1.Needs{Database: &cellv1.Database{Engine: "postgres"}}}}, "")
 	b := &cellv1.Backup{ObjectMeta: metav1.ObjectMeta{Name: "shop-b1"}, Spec: cellv1.BackupSpec{App: "shop"},
 		Status: cellv1.BackupStatus{Phase: cellv1.RunCompleted, Database: &cellv1.DatabaseBackup{ServerName: "s1", BackupID: "id1"}}}
-	c := fakeClient(k8s.Scheme(), old, b, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-tool", Name: dbCredentials}})
+	c := fakeClient(old, b, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-tool", Name: dbCredentials}})
 	r := &AppReconciler{Client: c}
 	target := &backupTarget{Password: "repo-password", GatewayKey: "k"}
 	if ready, _, err := r.ensureDataCopy(ctx, app, target); err != nil || ready {

@@ -53,7 +53,7 @@ func TestRoomKeeper(t *testing.T) {
 	db.SetGroupVersionKind(gvkCluster)
 	db.SetNamespace(cell.SystemNamespace)
 	db.SetName("cell-db")
-	c := fakeClient(healthScheme(), longhornCell(), wiki, shop, trial, twin, db,
+	c := fakeClient(longhornCell(), wiki, shop, trial, twin, db,
 		sized(claim(cell.SystemNamespace, "mail-store", "pv-mail", nil), "10Gi"), sized(claim(cell.SystemNamespace, "cell-db-1", "pv-db", map[string]string{"cnpg.io/cluster": "cell-db"}), "2Gi"),
 		sized(claim(cell.SystemNamespace, bucketBlock, "pv-s3", nil), "20Gi"), longhornNode("m1", 1000*giB, 900*giB, 20*giB))
 	vols := map[string][2]float64{

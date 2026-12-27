@@ -35,7 +35,7 @@ func TestScanner(t *testing.T) {
 	boxes := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.MailboxOwners}}
 	full := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Namespace: "app-big", Name: "big"}, Spec: corev1.PodSpec{NodeName: "a", Containers: []corev1.Container{{Name: "c",
 		Resources: corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("7Gi")}}}}}}
-	c := fakeClient(k8s.Scheme(), setting, boxes, node("a", "8Gi"), full)
+	c := fakeClient(setting, boxes, node("a", "8Gi"), full)
 	answer := cell.ScanStatus{Down: "dial tcp: no such host"}
 	front := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _ = json.NewEncoder(w).Encode(answer) }))
 	defer front.Close()

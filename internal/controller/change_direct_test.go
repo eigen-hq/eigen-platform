@@ -50,7 +50,7 @@ func TestDirect(t *testing.T) {
 	waits := change("waits", cellv1.ChangeDirect{Kind: cellv1.DirectList, Path: "/var/www/html"})
 	crashing := &corev1.Pod{ObjectMeta: metav1.ObjectMeta{Name: "notes-0", Namespace: "app-notes", Labels: map[string]string{cellv1.LabelApp: "notes"}},
 		Status: corev1.PodStatus{ContainerStatuses: []corev1.ContainerStatus{{Name: "app", State: corev1.ContainerState{Waiting: &corev1.ContainerStateWaiting{Reason: "CrashLoopBackOff"}}}}}}
-	c := fakeClient(k8s.Scheme(), read, edit, twice, query, waits, running(read), running(edit), running(twice), running(query), crashing, holder)
+	c := fakeClient(read, edit, twice, query, waits, running(read), running(edit), running(twice), running(query), crashing, holder)
 	var ran [][]string
 	content := "<?php\n$CONFIG = array (\n  'dbpassword' => 'hunter2hunter2',\n  'debug' => true;\n);\n"
 	r := &ChangeReconciler{Client: c, Command: func(_ context.Context, ns, pod, container string, argv []string, _ int64) ([]byte, error) {
@@ -168,7 +168,7 @@ func TestDirectMySQL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := fakeClient(k8s.Scheme(), read, writes, write, fails, far, unset,
+	c := fakeClient(read, writes, write, fails, far, unset,
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: mysqlName}, Data: map[string][]byte{"username": []byte("wiki"), "password": []byte("pw")}},
 		&corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: "app-wiki", Name: mysqlTLS}, Data: map[string][]byte{corev1.TLSCertKey: []byte(crt), corev1.TLSPrivateKeyKey: []byte(key)}})
 	type call struct {
