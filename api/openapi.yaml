@@ -5603,8 +5603,9 @@ paths:
       operationId: getModelsBudget
       x-asked: how much may AI cost
       description: |
-        What the agents may spend on models per calendar month in the cell's time zone (E-426), and
-        what they spent this month at the prices set now (E-169).
+        What everything that uses AI may spend per calendar month in the cell's time zone (E-426),
+        the agents, the apps and the search, and what it spent this month at the prices set now
+        (E-169, E-1351).
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
