@@ -15,7 +15,8 @@
 # <image> is the platform image of this commit, by digest. The target is an
 # S3 server on this machine beside the cell, which outlives it, as a bucket
 # at a provider does. With `sftp` it is a storage box, which someone enters
-# once the cell runs.
+# once the cell runs, and another cell keeps its backups on it too: at the end
+# this one deletes its own, and those of the other are as they were.
 set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 fail_more() {
@@ -29,6 +30,12 @@ log "a backup target beside the cell"
 if [ "${2:-}" = sftp ]; then
   box_new
   stored=/srv/box/files/backups
+  # The same app in both, and an export beside each other's.
+  mkdir -p /srv/box/files/neighbour/apps/umami/volumes /srv/box/files/exports/neighbour.example-2026-12-01-1200
+  rand | tee /srv/box/files/neighbour/apps/umami/volumes/config >/srv/box/files/exports/neighbour.example-2026-12-01-1200/README.md
+  chown -R box /srv/box/files
+  neighbour() { (cd /srv/box/files && find neighbour exports/neighbour.* -type f -exec sha256sum {} + | sort); }
+  beside=$(neighbour)
 else
   target_new
   stored=$work/target/cell-backups/$domain
@@ -205,4 +212,13 @@ if [ "${2:-}" != sftp ]; then
 fi
 echo "everything is back after $(((SECONDS - lost) / 60)) minutes"
 
-log "passed: the accounts came back from $from, what was set from $(settings from), the apps with their data"
+if [ "${2:-}" = sftp ]; then
+  log "the cell goes with its backups, and those of the other cell on the storage box stay"
+  settled=$(settings from)
+  [ -d "$stored/apps/umami" ] || fail "the cell keeps no backups on the storage box: this proves nothing"
+  cell-remove --purge-backups --yes || fail "the cell did not go with its backups"
+  [ -z "$(find "$stored" -type f)" ] || fail "backups of the cell are still on the storage box"
+  [ "$(neighbour)" = "$beside" ] || fail "the backups of the other cell changed: $(neighbour)"
+fi
+
+log "passed: the accounts came back from $from, what was set from ${settled:-$(settings from)}, the apps with their data"
