@@ -576,5 +576,30 @@ func (res *result) say() string {
 		}
 	}
 	fmt.Fprintf(&b, "%s: %d faults, %d reached by a test, %d found (%d %%), %.1f min\n", res.Package, len(res.Faults), met, found, 100*found/max(1, len(res.Faults)), res.Minutes)
+	unseen := slices.DeleteFunc(slices.Clone(res.Faults), func(v *verdict) bool { return len(v.Tried) == 0 || len(v.Found) > 0 })
+	fmt.Fprintf(&b, "\nTests come by, and none notices (%d):\n", len(unseen))
+	for _, v := range unseen[:min(len(unseen), shown)] {
+		fmt.Fprintf(&b, "  %s:%d %s: %s %s\n", v.File, v.Line, v.Func, v.Code, words[v.Kind])
+	}
+	var spare []string
+	for name, t := range res.Tests {
+		if t.Tried > 0 && t.Only == 0 {
+			spare = append(spare, name)
+		}
+	}
+	slices.Sort(spare)
+	fmt.Fprintf(&b, "\nNever the only test to notice (%d; what once broke for real keeps its test):\n", len(spare))
+	for _, name := range spare[:min(len(spare), shown)] {
+		fmt.Fprintf(&b, "  %s\n", name)
+	}
 	return b.String()
+}
+
+// shown is how much of a list is printed; the file has all of it.
+const shown = 60
+
+// words say what was wrong with a piece of code.
+var words = map[string]string{
+	"always": "always true", "never": "never true", "opposite": "the other way round", "left out": "left out",
+	"empty": "answers nothing", "limit": "one off at its limit", "sum": "counted the other way",
 }

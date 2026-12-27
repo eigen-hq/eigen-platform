@@ -14,7 +14,7 @@ KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 LINT := $(BIN)/golangci-lint-$(GOLANGCI_LINT_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin steady world smoke stories catalog-test detection edge release mail-image platform-image catalog-malware evals problems
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-browser perf perf-live a11y a11y-signin steady world smoke stories catalog-test detection edge faults release mail-image platform-image catalog-malware evals problems
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -97,6 +97,12 @@ test-go: ## All Go tests, those against a test API server too (5 min with 4 core
 test-pkg: ## One package with envtest: make test-pkg PKG=./internal/controller [RUN=TestName]
 	@[ -n "$(PKG)" ] || { echo "usage: make test-pkg PKG=./internal/controller [RUN=TestName]" >&2; exit 1; }
 	$(ENVTEST_ASSETS) $(if $(RUN),go test -count=1 -timeout 20m -run '$(RUN)' $(PKG),test/shards.sh $(PKG) 6)
+
+# What it changes runs in a sandbox of its own, which takes root.
+faults: ## What the tests of a package are worth: plants small mistakes into its code and looks which tests notice (PKG=./internal/names; ARGS="-sample 500"; Linux, a minute to hours)
+	@[ -n "$(PKG)" ] || { echo 'usage: make faults PKG=./internal/names [ARGS="-sample 500"]' >&2; exit 1; }
+	go build -o $(BIN)/faults ./test/faults
+	$(ENVTEST_ASSETS) $(if $(filter 0,$(shell id -u)),,sudo -E env "PATH=$$PATH") $(BIN)/faults -o $(BIN)/faults.json $(ARGS) $(PKG)
 
 CATALOG_ARCH ?= amd64
 catalog-malware: ## Check every image of the catalog for malicious packages, before a new app or version is merged (Docker, GBs of downloads; CATALOG_ARCH=arm64)
