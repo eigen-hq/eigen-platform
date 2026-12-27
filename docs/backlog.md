@@ -162,6 +162,7 @@ One cluster across all machines, WireGuard in between (E-42); network for people
 |---|---|---|
 | Cell across two servers without a private network (node traffic over public addresses, firewall per server) | running, not yet verified (E-61) | |
 | Order a machine at the company's own provider from the console (Hetzner, IONOS, the large clouds), for a company that runs its own cell: the Machines page offers the size the cell needs (E-357), the company's own account at the provider pays, the machine joins by itself. No standard exists for ordering machines, so it is an adapter per provider (guardrail 9); to weigh: OpenTofu's providers or Kubernetes' Cluster API underneath. Not decided whether we want it: look again once our own hosting provides machines by itself | open: undecided | |
+| The installer says in words that a registry gives no more images for now, and when to go on: today it stops after its minutes with "ImagePullBackOff". An installation takes about 35 images, most of them from Docker Hub, which gives an address without an account only so many within some hours, so a second try the same day, or an office with several, can meet it (seen once in a weekly run, 2026-12-27, the limit suspected, not proven). To weigh: the images of the platform's own parts from our own registry (E-1451 asks a busy registry again, but Kubernetes pulls these) | open | |
 
 ### The platform's own development on a cell
 

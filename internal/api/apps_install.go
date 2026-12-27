@@ -221,7 +221,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	}
 	// Nobody pinned or placed an own manifest's images yet (E-417).
 	if len(req.Manifest) > 0 {
-		if err := s.pinImages(r.Context(), name, &spec, "the manifest's images", "Check their names and tags"); err != nil {
+		if err := s.pinImages(r.Context(), name, &spec, false); err != nil {
 			return err
 		}
 	}

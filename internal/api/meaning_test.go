@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -18,12 +17,12 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/envtest"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/controller"
 	"github.com/eigen-hq/eigen-platform/internal/store"
+	"github.com/eigen-hq/eigen-platform/test/apiserver"
 )
 
 // topics is what the stand-in model understands: the words of one line
@@ -476,16 +475,8 @@ func TestKnowledgeSearchAtAProvider(t *testing.T) {
 // The model the cell runs for its search passes admission as the API makes
 // it, and the operator serves it: against a real API server (E-482).
 func TestSearchModelRuns(t *testing.T) {
-	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
-		t.Skip("KUBEBUILDER_ASSETS is not set (make test-pkg PKG=./internal/api RUN=TestSearchModelRuns runs this)")
-	}
+	cfg := apiserver.For(t, "../../deploy/crd")
 	ctx := context.Background()
-	env := &envtest.Environment{CRDDirectoryPaths: []string{"../../deploy/crd"}, ErrorIfCRDPathMissing: true}
-	cfg, err := env.Start()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = env.Stop() })
 	h := newHarness(t)
 	kube, err := client.NewWithWatch(cfg, client.Options{Scheme: h.kube.Scheme()})
 	if err != nil {

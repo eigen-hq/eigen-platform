@@ -298,16 +298,25 @@ platform_image_here() {
 # free, which it takes at most until it answers, and the 640 MiB it asks for, or
 # Kubernetes would stop an app for it. Where the apps asked for all there is,
 # the old one lends it what it asked for itself (E-1252). Otherwise the old one
-# stops first.
+# stops first. One that stays as it is needs no room and lends nothing.
 identity_strategy() {
   local runs
   runs=$(kubectl -n cell-system get deployment keycloak --ignore-not-found -o jsonpath='{.spec.template.spec.containers[0].image}') || runs=""
   runs=${runs%@*}
-  if [ "${runs##*:}" = "$KEYCLOAK_VERSION" ] && [ "$(mib_unused)" -ge 400 ] && { [ "$(mib_unasked)" -ge 640 ] || identity_lends; }; then
+  if [ "${runs##*:}" = "$KEYCLOAK_VERSION" ] && { identity_stays || { [ "$(mib_unused)" -ge 400 ] && { [ "$(mib_unasked)" -ge 640 ] || identity_lends; }; }; }; then
     echo RollingUpdate
   else
     echo Recreate
   fi
+}
+# identity_stays tells whether this release runs the sign-in just as it runs
+# already. The API server says it, as it fills in what the file leaves open.
+identity_stays() {
+  local runs next
+  runs=$(kubectl -n cell-system get deployment keycloak -o jsonpath='{.spec.template}') &&
+    next=$(IDENTITY_STRATEGY=RollingUpdate render identity.yaml |
+      kubectl apply --dry-run=server -f - -o jsonpath='{range .items[?(@.kind=="Deployment")]}{.spec.template}{end}' 2>/dev/null) &&
+    [ -n "$next" ] && [ "$runs" = "$next" ]
 }
 # identity_asks <memory> has the sign-in that runs ask for so much, without a
 # restart; what it uses and may use stays. One that is about to go is left out.
@@ -340,15 +349,22 @@ identity_whole() {
   asks=$(kubectl -n cell-system get deployment keycloak -o jsonpath='{.spec.template.spec.containers[0].resources.requests.memory}') || return 0
   [ -z "$asks" ] || identity_asks "$asks" || true
 }
-# mib_unasked prints how much memory of the first machine no pod asked for yet,
-# at least: Kubernetes leaves out what is over a whole percent.
+# mib_unasked prints how much memory of the first machine is left to ask for,
+# at least: Kubernetes leaves out what is over a whole percent. What scans,
+# builds and copies asked for is left too, as they go first (priority.yaml): one
+# that waits for room takes what the old sign-in lends at once (E-1454).
 mib_unasked() {
-  kubectl describe node -l node-role.kubernetes.io/control-plane=true 2>/dev/null | awk '
+  local first
+  first=$(kubectl get pods -A -o jsonpath='{range .items[?(@.spec.priorityClassName=="cell-background")]}{.metadata.namespace}/{.metadata.name} {end}' 2>/dev/null) || first=""
+  kubectl describe node -l node-role.kubernetes.io/control-plane=true 2>/dev/null | awk -v first=" $first" '
+    function mib(q) {return q ~ /Gi$/ ? q * 1024 : q ~ /Mi$/ ? q + 0 : q ~ /Ki$/ ? q / 1024 : q ~ /^[0-9]+$/ ? q / 1048576 : 0}
     /^Allocatable:/ {in_all = 1}
     in_all && $1 == "memory:" {all = $2; in_all = 0}
-    /^Allocated resources:/ {in_asked = 1}
+    /^Non-terminated Pods:/ {in_pods = 1}
+    /^Allocated resources:/ {in_pods = 0; in_asked = 1}
+    in_pods && index(first, " " $1 "/" $2 " ") {left += mib($7)}
     in_asked && $1 == "memory" && match($0, /\([0-9]+%\)/) {used = substr($0, RSTART + 1, RLENGTH - 3); in_asked = 0}
-    END {if (all ~ /Ki$/ && used != "") printf "%d\n", (used < 99 ? all / 1024 * (99 - used) / 100 : 0); else print 0}'
+    END {if (mib(all) && used != "") printf "%d\n", (used < 99 ? mib(all) * (99 - used) / 100 : 0) + left; else print 0}'
 }
 # mib_unused prints how much memory this machine can still give out before it
 # starts to stop apps: twice what kubelet_room keeps free (node.sh).

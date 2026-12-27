@@ -6,8 +6,9 @@
 # factor, in the same role and under the same id, by which apps know them.
 # What someone set on the first cell must be set on the new one (E-872).
 # The new one knows only the emergency sheet (E-905): its code is pasted at the
-# installer's question, as a person does it, and the app they worked in comes
-# back by itself with its files, its database and its keys.
+# installer's question, as a person does it, and the apps they worked in come
+# back by themselves with their files, databases, keys and buckets, and with
+# them what the platform kept: notes, knowledge, conversations, who did what.
 #
 #   sudo CELL_TEST_MACHINE=throwaway test/restore.sh <image> [sftp]    on a fresh Ubuntu machine it may keep
 #
@@ -58,26 +59,41 @@ app_new
 app_key() { umami get secret -o json | python3 -c 'import json,sys; print(sorted((s["metadata"]["name"], s["data"]["password"]) for s in json.load(sys.stdin)["items"] if s["metadata"]["name"].endswith("admin") and "password" in s.get("data", {})))'; }
 key=$(app_key)
 [[ $key == *admin* ]] || fail "the app has no key of its own: $key"
-backup_now >/dev/null
+sealed_new
+opens || fail "the person does not get into the apps of the first cell"
+backup_now umami sealed >/dev/null
 
-log "they open a copy of the app from that backup"
+log "they open a copy of each app from that backup"
 umami exec deploy/umami -c app -- sh -c 'echo later >/app/cell-geo/note.txt'
-copy=$(person ask POST /v0/apps/umami/copy '{"reason":"a look into the backup"}') || fail "no copy could be asked for"
-copy=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["name"])' "$copy")
+letter sealed -X PUT -d later || fail "nothing could be written to the second app's bucket"
+copies=()
+for app in umami sealed; do
+  copy=$(person ask POST "/v0/apps/$app/copy" '{"reason":"a look into the backup"}' | field name) || fail "no copy of $app could be asked for"
+  copies+=("$copy")
+done
 opened() {
-  case $(kc get changerequest "$copy" -o jsonpath='{.status.phase}') in
+  case $(kc get changerequest "$1" -o jsonpath='{.status.phase}') in
   Succeeded) ;;
-  Failed) fail "the copy did not come up: $(kc get changerequest "$copy" -o jsonpath='{.status.message}')" ;;
+  Failed) fail "a copy did not come up: $(kc get changerequest "$1" -o jsonpath='{.spec.app}: {.status.message}')" ;;
   *) return 1 ;;
   esac
 }
-within 20 "the copy does not come up" opened
+for copy in "${copies[@]}"; do within 20 "a copy does not come up" opened "$copy"; done
 # Done means with its data: nobody opens an empty copy (E-908).
 [ "$(kc -n app-umami-copy exec deploy/umami-copy -c app -- cat /app/cell-geo/note.txt)" = "$note" ] || fail "the copy is done without the backup's files"
 [ "$(kc -n app-umami-copy exec "$(kc -n app-umami-copy get cluster db -o jsonpath='{.status.currentPrimary}')" -c postgres -- psql -U postgres -d "$(umami get cluster db -o jsonpath='{.spec.bootstrap.*.database}')" -Atc 'select note from cell_note')" = "$note" ] || fail "the copy is done without the backup's database"
 [ "$(umami exec deploy/umami -c app -- cat /app/cell-geo/note.txt)" = later ] || fail "the copy changed its original"
 umami exec deploy/umami -c app -- sh -c "echo $note >/app/cell-geo/note.txt"
-person ask DELETE '/v0/apps/umami-copy?deleteData=true' >/dev/null || fail "the copy could not be removed"
+# A copy has keys of its own, so this one opens only what the backup holds.
+[ "$(keeps sealed-copy)" = "$sealed" ] || fail "the second app's copy is done without the backup's note, key or bucket: $(keeps sealed-copy)"
+[ "$(letter sealed)" = later ] || fail "the second app's copy changed its original"
+letter sealed -X PUT -d "in the bucket" || fail "nothing could be written to the second app's bucket"
+for app in umami sealed; do person ask DELETE "/v0/apps/$app-copy?deleteData=true" >/dev/null || fail "the copy of $app could not be removed"; done
+
+log "they leave a note, write down what everyone should know and ask the agents something"
+person ask POST /v0/notes '{"text":"The oven is off on Sundays"}' >/dev/null || fail "no note could be left"
+person ask POST /v0/context '{"title":"Opening hours of the bakery","body":"On Saturdays until noon","readers":["*"]}' >/dev/null || fail "nothing could be written down"
+asked=$(person ask POST /v0/tasks '{"kind":"ask","input":"When does the bakery close on Saturdays?"}' | field name) || fail "the agents could not be asked"
 
 log "someone keeps the emergency sheet"
 person ask POST /v0/emergency-sheet >"$work/sheet.html" || fail "there is no emergency sheet"
@@ -111,13 +127,17 @@ within 10 "a database that gains its archive gets no base backup" holds_base
 [ "$(kc -n cell-system get backups.postgresql.cnpg.io identity-db-base -o jsonpath='{.status.phase}')" = completed ] || fail "the first base backup is not the platform's"
 person sign-in || fail "the person cannot sign in after the database restarted"
 
-primary=$(kc -n cell-system get cluster identity-db -o jsonpath='{.status.currentPrimary}')
-sql() { kc -n cell-system exec "$primary" -c postgres -- psql -U postgres -Atc "$1"; }
+# sql <database> <query>
+sql() { kc -n cell-system exec "$(kc -n cell-system get cluster "$1" -o jsonpath='{.status.currentPrimary}')" -c postgres -- psql -U postgres ${3:+-d "$3"} -Atc "$2"; }
+kept() { [ "$(sql cell-db "select count(*) from task_headers where name = '$asked'" cell)" = 1 ]; }
+within 3 "the question to the agents is not in the platform's records" kept
 # What was written since goes with the next file of the log, at the latest
 # after 5 minutes; now, for the test.
-wal=$(sql "select pg_walfile_name(pg_switch_wal())")
-archived() { [ "$(sql "select last_archived_wal >= '$wal' from pg_stat_archiver")" = t ]; }
-within 5 "the last changes do not reach the target" archived
+for db in identity-db cell-db; do
+  wal=$(sql "$db" "select pg_walfile_name(pg_switch_wal())")
+  archived() { [ "$(sql "$db" "select last_archived_wal >= '$wal' from pg_stat_archiver")" = t ]; }
+  within 5 "the last changes of $db do not reach the target" archived
+done
 [ -d "$stored/apps/cell-identity/crypt" ] || fail "nothing at apps/cell-identity in the target"
 # Encrypted before it leaves the cell: neither the person nor a name of the
 # database's files is to be read there.
@@ -125,7 +145,13 @@ within 5 "the last changes do not reach the target" archived
 ! grep -rqa "$llm" "$stored" || fail "the target holds the provider's key in the clear"
 [ -z "$(find "$stored/apps/cell-identity" -name '*backup.info*' -o -name '*0000000100000000*')" ] || fail "the target shows the names of the files"
 
-log "the machine is lost"
+# The copies in which the platform rehearses a restore come and go by themselves.
+apps() { kc get apps.cell.internal -o name | sed '/-rtest$/d' | sort | xargs; }
+only_theirs() { apps=$(apps) && [[ $apps == *umami* && $apps != *-copy* ]]; }
+within 10 "the copies do not go" only_theirs
+
+log "the machine is lost, with $apps"
+gone=$(date -u +%FT%TZ)
 cell-remove --purge --yes || fail "the cell did not go"
 [ ! -e /etc/cell ] && [ ! -e /var/lib/rancher ] && [ ! -e /var/lib/longhorn ] || fail "something of the first cell is still here"
 
@@ -152,10 +178,26 @@ within 10 "no base backup of the accounts from the new cell" completed identity-
 healthy() { ! kc -n cell-system get configmap cell-health -o jsonpath='{.data}' | grep -q 'identity-db-backup'; }
 within 5 "the new cell warns about the backup of the accounts" healthy
 
-log "the app comes back by itself, with what it held"
+log "what the platform kept is there: the note, the knowledge, who did what and the question, to read only"
+[ -n "$(kc -n cell-system get cluster cell-db -o jsonpath='{.metadata.annotations.cell\.internal/restored-from}')" ] || fail "the new cell began without the lost one's records"
+# Nothing is read for minutes while they move to the next major version.
+says() { person ask GET "$1" | grep -F "$2"; }
+within 15 "the note is gone" says /v0/notes "The oven is off on Sundays"
+within 5 "what was written down is gone" says '/v0/context?q=opening+hours+bakery' "Opening hours of the bakery"
+within 5 "the question to the agents is gone, or goes on" says "/v0/tasks/$asked" '"readOnly": true'
+ended() { person ask GET "/v0/actions?until=$gone" | python3 -c 'import json, sys
+done = json.load(sys.stdin)["actions"]
+sys.exit(not done or not all(a.get("outcome") for a in done))'; }
+within 5 "who did what in the lost cell is gone, or still runs" ended
+
+log "the apps come back by themselves, with what they held"
 within 30 "the app does not come back by itself" ready
 within 15 "the app came back without its files or its database" holds_note
 [ "$(app_key)" = "$key" ] || fail "the app has other keys than before"
+within 30 "the second app does not come back by itself" sealed_up
+within 15 "the second app came back without its note, its key or its bucket" holds_sealed
+within 10 "the person does not get into the apps that came back" opens
+[ "$(apps)" = "$apps" ] || fail "other apps than before are here: $(apps)"
 if [ "${2:-}" != sftp ]; then
   within 20 "the databases do not get to the next major version" on_major 19
   holds_note || fail "the app lost its file or its record on the way to the next major version"
@@ -163,4 +205,4 @@ if [ "${2:-}" != sftp ]; then
 fi
 echo "everything is back after $(((SECONDS - lost) / 60)) minutes"
 
-log "passed: the accounts came back from $from, what was set from $(settings from), the app with its data"
+log "passed: the accounts came back from $from, what was set from $(settings from), the apps with their data"

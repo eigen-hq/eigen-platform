@@ -711,8 +711,9 @@ kubectl -n cell-system create configmap identity-theme --from-file="$theme" --dr
   kubectl apply --server-side --field-manager=cell-bootstrap -f - >/dev/null
 IDENTITY_THEME_SUM=$(cat "$theme"/* | shasum | cut -c1-12)
 rm -rf "$theme"
+export IDENTITY_THEME_SUM
 IDENTITY_STRATEGY=$(identity_strategy)
-export IDENTITY_THEME_SUM IDENTITY_STRATEGY
+export IDENTITY_STRATEGY
 retry apply identity.yaml
 
 # What needs no sign-in comes up beside it (E-1224).

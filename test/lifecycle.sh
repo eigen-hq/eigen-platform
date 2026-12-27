@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The life of a cell from one end to the other (E-1430): this machine becomes
-# a cell with a backup target, a person works in it, and then it is
+# a cell with a backup target, a person works in it, the installer runs once
+# more and starts nothing of it again, and then it is
 #   1. stopped from the console with its data kept, and brought back by the
 #      installation alone, its data as an older release left it;
 #   2. stopped again, with the removal killed in the middle, and brought back;
@@ -22,10 +23,6 @@ fail_more() {
   journalctl -u cell-end --no-pager -n 60 || true
   cell-remove --check || true
 }
-field() { python3 -c 'import json, sys
-v = json.load(sys.stdin)
-for k in sys.argv[1].split("."): v = (v or {}).get(k)
-print("" if v is None else v)' "$1"; }
 stopped() { [ -s /etc/cell/kept ] && [ ! -e /usr/local/bin/k3s ] && ! systemctl is-active --quiet cell-end; }
 # off: nothing of the cell runs, and its data is there.
 off() {
@@ -62,6 +59,24 @@ old=$(backup_now)
 # where it is, whatever comes.
 app_sql "create database odd" >/dev/null
 app_sql "alter database odd allow_connections false" >/dev/null
+
+log "the same release once more, as an update in which nothing is new: no part of the cell starts again"
+# parts: what each part runs, a line for each setting. Another setting is a restart.
+# The copies in which the platform tries a backup come and go by themselves.
+parts() {
+  kc get deployments,statefulsets,daemonsets,clusters.postgresql.cnpg.io -A -o json | python3 -c 'import json, sys
+def lines(x, at):
+    if isinstance(x, (dict, list)) and x:
+        for k, v in x.items() if isinstance(x, dict) else enumerate(x): yield from lines(v, f"{at}.{k}")
+    else: yield f"{at} {x}"
+for i in json.load(sys.stdin)["items"]:
+    m = i["metadata"]
+    if m["namespace"].endswith("-rtest"): continue
+    print(*lines(i["spec"].get("template", i["spec"]), "{}/{}/{}".format(m["namespace"], i["kind"], m["name"])), sep="\n")' | sort
+}
+was=$(parts)
+(unset "${!CELL_@}"; OPERATOR_IMAGE=$image "$release/deploy/install.sh" </dev/null) || fail "the installer does not run a second time"
+news=$(diff <(echo "$was") <(parts)) || fail "the same release starts parts of the cell again: $news"
 
 log "1. they stop the cell in the console and keep the data"
 now=$(kc -n cell-system get configmap cell-format -o jsonpath='{.data.format}')
@@ -104,7 +119,8 @@ off
 log "2. the installation brings it back"
 back
 
-log "3. the final export"
+log "3. they start with a second app, and take the final export"
+sealed_new
 folder=$(person ask POST /v0/exports '{"final":true}' | field folder)
 [ -n "$folder" ] || fail "no export could be asked for"
 exported() {
@@ -128,6 +144,9 @@ CELL_PLATFORM_SECRET=$pt person arrive "http://$(kc -n cell-system get svc keycl
 person sign-in || fail "the person cannot sign in on the new cell"
 within 30 "the app does not come along" ready
 within 15 "the app came without its file or its record" holds_note
+within 30 "the second app does not come along" sealed_up
+within 15 "the second app came without its note, its key or its bucket" holds_sealed
+within 10 "the person does not get into the apps that came along" opens
 moved() { [ "$(person ask GET /v0/move-in | field run.phase)" = Completed ]; }
 within 10 "the move does not end" moved
 

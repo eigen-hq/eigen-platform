@@ -14,10 +14,12 @@ work=$(mktemp -d)
 export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
 log() { printf '\n\033[1m==> %s (%s min)\033[0m\n' "$*" "$((SECONDS / 60))"; }
 kc() { kubectl --request-timeout=30s "$@"; }
-# fail ends the test with what tells why; a test adds its own with
-# fail_more.
+# fail ends the test with what tells why, also from a command whose words
+# within throws away; a test adds its own with fail_more.
+exec {told}>&2
 fail_more() { :; }
 fail() {
+  exec 2>&"$told"
   echo "FAIL: $*" >&2
   kc -n cell-system get clusters.postgresql.cnpg.io,backups.postgresql.cnpg.io,scheduledbackups.postgresql.cnpg.io,objectstores.barmancloud.cnpg.io >&2 || true
   kc get clusters.postgresql.cnpg.io -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name}{" "}{.status.phase}{" "}{.status.conditions}{"\n"}{end}' >&2 || true
@@ -59,12 +61,20 @@ for p in json.load(sys.stdin)["items"]:
 within() {
   local end=$((SECONDS + $1 * 60)) what=$2
   shift 2
-  until "$@" >/dev/null 2>&1; do [ "$SECONDS" -lt "$end" ] || fail "$what"; sleep 5; done
+  until "$@" >"$work/try.log" 2>&1; do
+    [ "$SECONDS" -lt "$end" ] || fail "$what. The last try said: $(tail -c 1500 "$work/try.log")"
+    sleep 5
+  done
 }
 rand() { openssl rand -hex 16; }
+# field <a.b> prints one field of the JSON it reads, nothing when it is not there.
+field() { python3 -c 'import json, sys
+v = json.load(sys.stdin)
+for k in sys.argv[1].split("."): v = (v or {}).get(k)
+print("" if v is None else v)' "$1"; }
 
 ip=$(ip -4 route get 192.0.2.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
-echo "$ip auth.$domain api.$domain console.$domain" >>/etc/hosts
+echo "$ip auth.$domain api.$domain console.$domain insights.$domain sealed.$domain" >>/etc/hosts
 
 # target_new makes the backup target beside the cell, which outlives it, as a
 # bucket at a provider does; target_up and target_down start and stop it.
@@ -189,10 +199,11 @@ app_new() {
   umami exec deploy/umami -c app -- sh -c "echo $note >/app/cell-geo/note.txt" || fail "no file could be written"
   app_sql "create table cell_note as select '$note'::text as note" >/dev/null || fail "nothing could be written to the app's database"
 }
-# backup_now backs the app up and prints the backup's name.
+# backup_now [<app>...] backs the app up, or those named, and prints the first
+# backup's name.
 backup_now() {
   local batch
-  batch=$(person ask POST /v0/backups '{"apps":["umami"]}') || fail "the backup could not be asked for"
+  batch=$(person ask POST /v0/backups "$(python3 -c 'import json,sys; print(json.dumps({"apps": sys.argv[1:] or ["umami"]}))' "$@")") || fail "the backup could not be asked for"
   batch=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["batch"])' "$batch")
   noted() { person ask GET "/v0/backups?batch=$batch" | python3 -c 'import json,sys; b=json.load(sys.stdin); sys.exit(not b or any(x["phase"] != "Completed" for x in b))'; }
   within 15 "the app's backup does not complete" noted
@@ -200,6 +211,40 @@ backup_now() {
 }
 # holds_note: the app has its file and its record.
 holds_note() { [ "$(umami exec deploy/umami -c app -- cat /app/cell-geo/note.txt)" = "$note" ] && [ "$(app_sql 'select note from cell_note')" = "$note" ]; }
+
+# The other app they work in opens its data only with what the cell made for
+# it (E-501), and has a key that a person entered and a bucket: sealed.yaml.
+sealed_up() { kc wait --for=condition=Ready app/sealed --timeout=1s; }
+# bucket <app> <bucket|accessKeyId|secretAccessKey>: what the cell gave an app
+# for its bucket.
+bucket() { kc -n "app-$1" get secret cell-bucket -o jsonpath="{.data.$2}" | base64 -d; }
+# letter <app> [<curl's options>...]: the one object in an app's bucket.
+letter() {
+  local app=$1
+  shift
+  curl -sS -m 20 --fail-with-body --aws-sigv4 aws:amz:us-east-1:s3 --user "$(bucket "$app" accessKeyId):$(bucket "$app" secretAccessKey)" "$@" \
+    "http://$(kc -n cell-system get svc cell-s3 -o jsonpath='{.spec.clusterIP}'):3900/$(bucket "$app" bucket)/letter"
+}
+# keeps <app>: its note, once it could read it, the key someone entered and what
+# is in its bucket.
+keeps() {
+  # shellcheck disable=SC2016 # for the shell in the app
+  kc -n "app-$1" exec "deploy/$1" -c app -- sh -c 'cat /tmp/note && echo "$OUTSIDE_KEY"' && letter "$1"
+}
+sealed_new() {
+  person ask POST /v0/apps "$(python3 -c 'import json,sys; print(json.dumps({"manifestYaml": open(sys.argv[1]).read(), "reason": "a note under seal"}))' "$root/test/sealed.yaml")" >/dev/null || fail "the second app could not be asked for"
+  within 15 "the second app does not run" sealed_up
+  person ask PUT /v0/apps/sealed/credentials '{"values":{"OUTSIDE_KEY":"entered by a person"}}' >/dev/null || fail "no key could be entered for the second app"
+  letter sealed -X PUT -d "in the bucket" || fail "nothing could be written to the second app's bucket"
+  keyed() { sealed=$(keeps sealed) && [[ $sealed == ?*"entered by a person"*"in the bucket" ]]; }
+  within 5 "the second app does not run with the key someone entered" keyed
+  sealed_bucket=$(bucket sealed bucket)
+}
+# holds_sealed: the second app has all of it, in the bucket its data knows.
+holds_sealed() { [ "$(keeps sealed)" = "$sealed" ] && [ "$(bucket sealed bucket)" = "$sealed_bucket" ]; }
+# opens: the person gets into both apps with their account of the cell. The
+# first signs people in itself, before the second stands the cell's sign-in.
+opens() { person open "insights.$domain/login" umami.auth && person open "sealed.$domain/" open; }
 
 # A power cut is every program of the cell killed at once and its mounts gone:
 # a machine that went off for real would take the test along.

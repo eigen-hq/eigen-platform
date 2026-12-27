@@ -8,7 +8,9 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
+	"os"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -299,17 +301,37 @@ func TestWebRequestAddresses(t *testing.T) {
 	}
 }
 
+// startsLater is an address that takes no connection, as of a program that
+// still starts, and that no other test gets meanwhile; start opens it.
+func startsLater(t *testing.T) (addr string, start func() (net.Listener, error)) {
+	t.Helper()
+	fd, err := syscall.Socket(syscall.AF_INET, syscall.SOCK_STREAM, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := os.NewFile(uintptr(fd), "starts later")
+	t.Cleanup(func() { _ = f.Close() })
+	if err := syscall.Bind(fd, &syscall.SockaddrInet4{Addr: [4]byte{127, 0, 0, 1}}); err != nil {
+		t.Fatal(err)
+	}
+	at, err := syscall.Getsockname(fd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fmt.Sprintf("127.0.0.1:%d", at.(*syscall.SockaddrInet4).Port), func() (net.Listener, error) {
+		if err := syscall.Listen(fd, 8); err != nil {
+			return nil, err
+		}
+		return net.FileListener(f)
+	}
+}
+
 // Right after the yes to the web its engine still starts: a search waits for
 // it, says when to come back while it may still be starting, and stops
 // promising that once it should run (E-943).
 func TestSearchWaitsForItsEngine(t *testing.T) {
 	t.Parallel()
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	addr := l.Addr().String()
-	_ = l.Close()
+	addr, start := startsLater(t)
 	h := newHarness(t, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: cell.SystemNamespace, Name: cell.WebAccess}})
 	h.server.SearchURL, h.server.SearchWait = "http://"+addr, 100*time.Millisecond
 	if code, body := h.do("PUT", "/v0/web-access", "admin", map[string]any{"enabled": true}); code != 200 {
@@ -325,7 +347,7 @@ func TestSearchWaitsForItsEngine(t *testing.T) {
 	})}
 	t.Cleanup(func() { _ = engine.Close() })
 	time.AfterFunc(300*time.Millisecond, func() {
-		if l, err := net.Listen("tcp", addr); err == nil {
+		if l, err := start(); err == nil {
 			_ = engine.Serve(l)
 		}
 	})
@@ -333,8 +355,8 @@ func TestSearchWaitsForItsEngine(t *testing.T) {
 		t.Errorf("once it runs: %d %v", code, body)
 	}
 
-	_ = engine.Close()
-	h.server.SearchWait = 100 * time.Millisecond
+	down, _ := startsLater(t)
+	h.server.SearchURL, h.server.SearchWait = "http://"+down, 100*time.Millisecond
 	if err := h.server.patchConfig(context.Background(), cell.WebAccess, map[string]string{"since": h.server.now().Add(-time.Hour).UTC().Format(time.RFC3339)}); err != nil {
 		t.Fatal(err)
 	}

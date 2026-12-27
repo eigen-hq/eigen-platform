@@ -47,6 +47,9 @@ const (
 	// that failed. One that does not may be past the point from which its own
 	// version opens the files, and only the move, run again, gets it up.
 	backWithin = 10 * time.Minute
+	// firstArchive is how long a database that has just started may take to
+	// hand its first change over to the backup target.
+	firstArchive = 10 * time.Minute
 	// lostBackup: a backup asked for this long before its database started
 	// is not running any more.
 	lostBackup = 10 * time.Minute
@@ -198,14 +201,19 @@ func moveMajor(ctx context.Context, rd client.Reader, cluster *unstructured.Unst
 	case why == cell.HeldFailed && image == want && now.Sub(at) < moveRetry:
 		return m, nil
 	}
-	if serverName(cluster) != "" && !archiving(cluster) {
-		// What the backup target does not have yet would never reach it.
-		return hold(cell.HeldArchive)
-	}
-	serves, free, err := canMove(ctx, rd, cluster)
+	primary, free, err := canMove(ctx, rd, cluster)
 	switch {
-	case err != nil || !serves || int(files) != has:
+	case err != nil || primary == nil || int(files) != has:
 		return m, err
+	case serverName(cluster) != "" && !archiving(cluster):
+		// What the backup target does not have yet would never reach it. One
+		// that has just come back is about to hand it over, so it is no case
+		// for being held back: the installer would call the cell ready, and
+		// the database would leave a moment later (E-1453).
+		if began := primary.Status.StartTime; began != nil && now.Sub(began.Time) < firstArchive {
+			return m, nil
+		}
+		return hold(cell.HeldArchive)
 	case !ready:
 		// CloudNativePG stops every instance first, and would wait for one on
 		// a machine that is off while nobody is served.
@@ -245,26 +253,26 @@ func moving(ctx context.Context, rd client.Reader, cluster *unstructured.Unstruc
 	return pgMove{image: before, fresh: true, notes: map[string]any{cell.VersionMoving: nil, cell.VersionHeld: cell.HoldVersion(cur, now, cell.HeldBack)}}, nil
 }
 
-// canMove tells whether the database serves, as pg_upgrade takes only files
-// that were closed in order, and is free: a backup under way would end in the
-// wrong archive.
-func canMove(ctx context.Context, rd client.Reader, cluster *unstructured.Unstructured) (serves, free bool, err error) {
+// canMove gives the pod that serves the database, nil while none does, as
+// pg_upgrade takes only files that were closed in order, and whether it is
+// free: a backup under way would end in the wrong archive.
+func canMove(ctx context.Context, rd client.Reader, cluster *unstructured.Unstructured) (serves *corev1.Pod, free bool, err error) {
 	primary, _, _ := unstructured.NestedString(cluster.Object, "status", "currentPrimary")
 	var pods corev1.PodList
 	if err := rd.List(ctx, &pods, client.InNamespace(cluster.GetNamespace()), client.MatchingLabels{"cnpg.io/cluster": cluster.GetName(), "cnpg.io/podRole": "instance"}); err != nil {
-		return false, false, err
+		return nil, false, err
 	}
 	i := slices.IndexFunc(pods.Items, func(p corev1.Pod) bool { return p.Name == primary && podReady(&p) })
 	if i < 0 {
-		return false, false, nil
+		return nil, false, nil
 	}
 	pod := &pods.Items[i]
 	backups := &unstructured.UnstructuredList{}
 	backups.SetGroupVersionKind(gvkCNPGBackup.GroupVersion().WithKind("BackupList"))
 	if err := rd.List(ctx, backups, client.InNamespace(cluster.GetNamespace())); err != nil {
-		return true, false, err
+		return pod, false, err
 	}
-	return true, !slices.ContainsFunc(backups.Items, func(b unstructured.Unstructured) bool {
+	return pod, !slices.ContainsFunc(backups.Items, func(b unstructured.Unstructured) bool {
 		of, _, _ := unstructured.NestedString(b.Object, "spec", "cluster", "name")
 		phase, _, _ := unstructured.NestedString(b.Object, "status", "phase")
 		// One from before this start went down with the database.

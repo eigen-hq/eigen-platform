@@ -174,7 +174,7 @@ func (c *session) stream(ctx context.Context, w io.Writer, d Descriptor) error {
 		if c.token != "" {
 			req.Header.Set("Authorization", "Bearer "+c.token)
 		}
-		if res, err = long.Do(req); err != nil {
+		if res, err = do(&long, req); err != nil {
 			return err
 		}
 		if res.StatusCode != http.StatusUnauthorized || try > 0 {

@@ -121,6 +121,7 @@ func TestMoveMajor(t *testing.T) {
 		with    []func(*unstructured.Unstructured)
 		objs    []client.Object
 		noPod   bool
+		up      time.Duration // since when its pod runs, 0: long
 		want    string
 		fresh   bool
 		arrived bool
@@ -137,18 +138,22 @@ func TestMoveMajor(t *testing.T) {
 		"a backup runs":                        {image: app18, files: 18, objs: []client.Object{backup("running", time.Minute)}, want: app18},
 		"a backup ended":                       {image: app18, files: 18, objs: []client.Object{backup("completed", time.Minute)}, want: app20, fresh: true, held: "-"},
 		"the target takes nothing":             {image: app18, files: 18, with: []func(*unstructured.Unstructured){condition("ContinuousArchiving", "False")}, want: app18, held: cell.HeldArchive},
-		"it is ahead of the release":           {image: "r.example/postgresql:21.0-standard-trixie", files: 21, want: "r.example/postgresql:21.0-standard-trixie", held: cell.HeldNewer},
-		"a minor version":                      {image: "r.example/postgresql:20.0-standard-trixie", files: 20, want: app20},
-		"the move runs":                        {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(3 * time.Hour)}, objs: []client.Object{job(batchv1.JobStatus{Active: 1, Ready: ptr(int32(1))})}, want: app20},
-		"the move starts":                      {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(time.Minute)}, want: app20},
-		"the move does not start":              {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(time.Hour)}, objs: []client.Object{job(batchv1.JobStatus{Active: 1})}, want: app18, fresh: true, held: cell.HeldBack},
-		"the move failed":                      {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(time.Minute)}, objs: []client.Object{job(failed)}, want: app18, fresh: true, held: cell.HeldBack},
-		"it failed yesterday":                  {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now.Add(-24*time.Hour), cell.HeldFailed))}, want: app18},
-		"it failed long ago":                   {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now.Add(-8*24*time.Hour), cell.HeldFailed))}, want: app20, fresh: true, held: "-"},
-		"it failed in the release before":      {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion("other", now, cell.HeldFailed))}, want: app20, fresh: true, held: "-"},
-		"the move is done":                     {image: app20, files: 20, with: []func(*unstructured.Unstructured){note(cell.VersionMoving, "2027-06-01T09:58:00Z")}, want: app20, arrived: true},
-		"the move is done, not yet up":         {image: app20, files: 20, with: []func(*unstructured.Unstructured){note(cell.VersionMoving, "2027-06-01T09:58:00Z"), condition("Ready", "False")}, want: app20},
-		"held back once, now on the image":     {image: app20, files: 20, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now, cell.HeldArchive))}, want: app20, held: "-"},
+		// Held back, the installer took it for as good as it gets, and the cell it called ready lost its sign-in.
+		"it has just come back":              {image: app18, files: 18, with: []func(*unstructured.Unstructured){condition("ContinuousArchiving", "False")}, up: time.Minute, want: app18},
+		"it is about to come back":           {image: app18, files: 18, with: []func(*unstructured.Unstructured){condition("ContinuousArchiving", "False")}, noPod: true, want: app18},
+		"the target took nothing since then": {image: app18, files: 18, with: []func(*unstructured.Unstructured){condition("ContinuousArchiving", "False")}, up: 15 * time.Minute, want: app18, held: cell.HeldArchive},
+		"it is ahead of the release":         {image: "r.example/postgresql:21.0-standard-trixie", files: 21, want: "r.example/postgresql:21.0-standard-trixie", held: cell.HeldNewer},
+		"a minor version":                    {image: "r.example/postgresql:20.0-standard-trixie", files: 20, want: app20},
+		"the move runs":                      {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(3 * time.Hour)}, objs: []client.Object{job(batchv1.JobStatus{Active: 1, Ready: ptr(int32(1))})}, want: app20},
+		"the move starts":                    {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(time.Minute)}, want: app20},
+		"the move does not start":            {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(time.Hour)}, objs: []client.Object{job(batchv1.JobStatus{Active: 1})}, want: app18, fresh: true, held: cell.HeldBack},
+		"the move failed":                    {image: app18, files: 18, with: []func(*unstructured.Unstructured){under(time.Minute)}, objs: []client.Object{job(failed)}, want: app18, fresh: true, held: cell.HeldBack},
+		"it failed yesterday":                {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now.Add(-24*time.Hour), cell.HeldFailed))}, want: app18},
+		"it failed long ago":                 {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now.Add(-8*24*time.Hour), cell.HeldFailed))}, want: app20, fresh: true, held: "-"},
+		"it failed in the release before":    {image: app18, files: 18, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion("other", now, cell.HeldFailed))}, want: app20, fresh: true, held: "-"},
+		"the move is done":                   {image: app20, files: 20, with: []func(*unstructured.Unstructured){note(cell.VersionMoving, "2027-06-01T09:58:00Z")}, want: app20, arrived: true},
+		"the move is done, not yet up":       {image: app20, files: 20, with: []func(*unstructured.Unstructured){note(cell.VersionMoving, "2027-06-01T09:58:00Z"), condition("Ready", "False")}, want: app20},
+		"held back once, now on the image":   {image: app20, files: 20, with: []func(*unstructured.Unstructured){note(cell.VersionHeld, cell.HoldVersion(app20, now, cell.HeldArchive))}, want: app20, held: "-"},
 	} {
 		u, pod := pgCluster("app-x", "db", c.image, c.files, archive)
 		if c.files == 0 {
@@ -156,6 +161,9 @@ func TestMoveMajor(t *testing.T) {
 		}
 		for _, w := range c.with {
 			w(u)
+		}
+		if c.up > 0 {
+			pod.Status.StartTime = &metav1.Time{Time: now.Add(-c.up)}
 		}
 		objs := c.objs
 		if !c.noPod {

@@ -17,6 +17,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/envtest"
 	"sigs.k8s.io/yaml"
+
+	"github.com/eigen-hq/eigen-platform/test/apiserver"
 )
 
 // crdOf is a CRD of the cell's API whose spec and status have only props.
@@ -60,11 +62,11 @@ func TestUpdateCluster(t *testing.T) {
 		t.Skip("KUBEBUILDER_ASSETS is not set (make test-pkg PKG=./internal/format runs this)")
 	}
 	env := &envtest.Environment{}
-	cfg, err := env.Start()
+	t.Cleanup(func() { _ = env.Stop() })
+	cfg, err := apiserver.Start(env)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = env.Stop() })
 	c, err := client.New(cfg, client.Options{Scheme: scheme.Scheme})
 	if err != nil {
 		t.Fatal(err)

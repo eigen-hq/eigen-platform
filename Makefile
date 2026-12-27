@@ -13,8 +13,9 @@ K3D := $(BIN)/k3d-$(K3D_VERSION)
 KUBECTL := $(BIN)/kubectl-$(KUBECTL_VERSION)
 FLUX := $(BIN)/flux-$(FLUX_VERSION)
 LINT := $(BIN)/golangci-lint-$(GOLANGCI_LINT_VERSION)
+RCLONE := $(BIN)/rclone-$(RCLONE_VERSION)
 
-.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices dr-test move-test db-test live-test console console-mock console-test perf perf-live a11y a11y-signin steady world smoke stories catalog-test detection edge faults release mail-image platform-image catalog-malware evals problems
+.PHONY: help tools cell-up cell-down status lint check test test-pkg e2e e2e-world demo lima vm-test vm-unattended generate malware-index model-prices db-test live-test console console-mock console-test perf perf-live a11y a11y-signin steady world smoke stories catalog-test detection edge faults release mail-image platform-image catalog-malware evals problems
 
 help:
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -39,6 +40,13 @@ $(LINT):
 	curl -fsSL https://github.com/golangci/golangci-lint/releases/download/v$(GOLANGCI_LINT_VERSION)/golangci-lint-$(GOLANGCI_LINT_VERSION)-$(OS)-$(ARCH).tar.gz | tar xzO golangci-lint-$(GOLANGCI_LINT_VERSION)-$(OS)-$(ARCH)/golangci-lint > $@.part
 	chmod +x $@.part && mv $@.part $@
 	@ln -sf $(notdir $@) $(BIN)/golangci-lint
+
+$(RCLONE):
+	@mkdir -p $(BIN)
+	curl -fsSL --retry 5 -o $@.zip https://github.com/rclone/rclone/releases/download/v$(RCLONE_VERSION)/rclone-v$(RCLONE_VERSION)-$(OS:darwin=osx)-$(ARCH).zip
+	unzip -p $@.zip '*/rclone' > $@.part && rm $@.zip
+	chmod +x $@.part && mv $@.part $@
+	@ln -sf $(notdir $@) $(BIN)/rclone
 
 tools: $(K3D) $(KUBECTL) $(FLUX) ## Download pinned CLI tools into bin/
 	@ln -sf $(notdir $(K3D)) $(BIN)/k3d
@@ -86,10 +94,10 @@ check: $(LINT) ## Fast check of what changed: format, vet, lint, unit tests, bui
 
 test: console lint test-go ## Full suite for a finished feature: console check, lint, all Go tests (10 min)
 
-test-go: ## All Go tests, those against a test API server too (5 min with 4 cores)
+test-go: $(RCLONE) ## All Go tests, those against a test API server too (5 min with 4 cores)
 	deploy/lib_test.sh
 	go vet ./...
-	go vet -tags 'e2e dr' ./test/e2e/...
+	go vet -tags e2e ./test/e2e/...
 	$(ENVTEST_ASSETS) go test -timeout 20m $$(go list ./... | grep -vE '/internal/(controller|api)$$')
 # These two share one cell per process and mostly wait: split over processes (4 cores: 5 min instead of 14).
 	$(ENVTEST_ASSETS) test/shards.sh ./internal/api 3
@@ -193,23 +201,11 @@ platform-image: ## Build the platform image for amd64 and arm64 and push it as P
 	docker buildx build --builder cell-build --platform $(PLATFORMS) --target operator $(foreach t,$(PLATFORM_TAGS),-t $(PLATFORM_IMAGE):$(t)) --build-arg SOURCE_DATE_EPOCH=1767225600 \
 		--output type=image,push=true,oci-mediatypes=true,compression=zstd,compression-level=19,force-compression=true,rewrite-timestamp=true .
 
-db-test: ## Platform database queries against a throwaway Postgres (Docker)
-	@docker rm -f cell-db-test >/dev/null 2>&1 || true
-	@# The locale the cell runs, and the image that has the vector extension in it; it brings no start script.
-	docker run -d --rm --name cell-db-test --tmpfs /tmp:mode=1777 -p 127.0.0.1:55432:5432 --entrypoint bash $$(grep '^ghcr.io/cloudnative-pg/postgresql:.*-standard-' deploy/images.lock) -ec \
-		'cd /usr/lib/postgresql/*/bin; echo throwaway >/tmp/pw; ./initdb -D /tmp/d -U postgres --pwfile=/tmp/pw -E UTF8 --locale=C; echo "host all all all scram-sha-256" >>/tmp/d/pg_hba.conf; exec ./postgres -D /tmp/d -c listen_addresses="*" -c unix_socket_directories=/tmp' >/dev/null
-	@trap 'docker rm -f cell-db-test >/dev/null' EXIT; \
-	until docker exec cell-db-test pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; do sleep 1; done; \
-	CELL_TEST_DATABASE='postgres://postgres:throwaway@127.0.0.1:55432/postgres?sslmode=disable' go test -count=1 -run TestDB ./internal/store/
+db-test: ## The platform's queries on a real PostgreSQL, and what agents ask an app's MariaDB or MySQL (Docker, 1 min; RUN=TestDBActions)
+	test/db.sh $(if $(RUN),'$(RUN)')
 
 live-test: ## The clients of Keycloak, the mail server and the backup gateway against the real ones (Docker, 1 min; RUN=TestLiveShared)
 	test/live.sh $(if $(RUN),-run '$(RUN)')
-
-dr-test: ## Restore an app into a freshly recreated local cell (destroys the cell)
-	go test -tags 'e2e dr' -count=1 -timeout 60m -run TestRestoreIntoFreshCell -v ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status
-
-move-test: ## Move a local cell into a new one from its export (destroys the cell)
-	go test -tags 'e2e dr' -count=1 -timeout 150m -run TestMoveBetweenCells -v ./test/e2e/...; status=$$?; test/cell-caches.sh; exit $$status
 
 LIMACTL := $(BIN)/lima/bin/limactl
 

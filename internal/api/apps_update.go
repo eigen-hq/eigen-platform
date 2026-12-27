@@ -300,7 +300,7 @@ func (s *Server) prepareUpdate(ctx context.Context, app *cellv1.App, req *update
 	// change carries its digest, so a yes approves that image.
 	if movesImage(&app.Spec, spec) {
 		asked := spec.DeepCopy()
-		if err := s.pinImages(ctx, app.Name, spec, "version "+spec.Version, "Check the version's tag at the registry"); err != nil {
+		if err := s.pinImages(ctx, app.Name, spec, true); err != nil {
 			return nil, err
 		}
 		var whole bool
@@ -421,9 +421,9 @@ func (s *Server) resolve(ctx context.Context, ref string) (*oci.Image, error) {
 
 // pinImages fixes the images of spec at their registries and places the app
 // by them, as a deploy does (E-194, E-360, E-417), before anyone decides:
-// what failed says what and what to try, and nothing is recorded. what
-// names the images ("version 1.4.2"), check what to look at.
-func (s *Server) pinImages(ctx context.Context, name string, spec *cellv1.AppSpec, what, check string) error {
+// what failed says what and what to try, and nothing is recorded. runs tells
+// an app that runs already from one that is to be installed.
+func (s *Server) pinImages(ctx context.Context, name string, spec *cellv1.AppSpec, runs bool) error {
 	err := cell.PinImages(ctx, s.Kube, s.resolve, name, spec)
 	var p cell.PlaceError
 	switch {
@@ -431,10 +431,14 @@ func (s *Server) pinImages(ctx context.Context, name string, spec *cellv1.AppSpe
 		return nil
 	case errors.As(err, &p):
 		return errorf(http.StatusConflict, "%s Nothing changed.", p.Why)
+	case !runs && errors.Is(err, oci.ErrPermanent):
+		return errorf(http.StatusConflict, "The cell cannot fetch this app | The place its images come from does not have them, or they are not public. Nothing was installed. | Check their names and tags. | raw: %v", err)
+	case !runs:
+		return errorf(http.StatusBadGateway, "The place this app comes from did not answer | It is busy or out of reach. Nothing was installed. | Try again in a minute. | raw: %v", err)
 	case errors.Is(err, oci.ErrPermanent):
-		return errorf(http.StatusConflict, "The cell cannot fetch %s | %s. Nothing changed: it runs as before. | Check the version's name. | raw: %v", what, check, err)
+		return errorf(http.StatusConflict, "The cell cannot fetch version %s | The place it comes from does not have it, or it is not public. Nothing changed: it runs as before. | Check the version's name. | raw: %v", spec.Version, err)
 	}
-	return errorf(http.StatusBadGateway, "The place %s comes from did not answer | Nothing changed: it runs as before. | Try again in a minute. | raw: %v", what, err)
+	return errorf(http.StatusBadGateway, "The place version %s comes from did not answer | It is busy or out of reach. Nothing changed: it runs as before. | Try again in a minute. | raw: %v", spec.Version, err)
 }
 
 // withPins adds to patch what pinning made of asked in pinned: the

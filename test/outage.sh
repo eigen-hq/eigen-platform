@@ -332,12 +332,15 @@ older_updates() {
 }
 
 # An update brings the sign-in's new form up beside the old one, also where
-# the apps asked for all the memory there is, and stops no app for it (E-1252).
+# the apps asked for all the memory there is, and stops no app for it (E-1252),
+# not even while a scan or a build waits for the same room (E-1454).
 crowded_updates() {
   log "an update changes the sign-in while apps asked for all the memory"
-  local free was now asker worst
+  local free was now asker worst gone
   asks() { kc -n cell-system get pods -l app.kubernetes.io/name=keycloak -o jsonpath='{range .items[*]}{.metadata.name} {.spec.containers[0].resources.requests.memory} {.status.containerStatuses[0].resources.requests.memory}{"\n"}{end}'; }
   crowd() { kc -n outage get pods -l app=crowd -o jsonpath='{.items[*].metadata.name} {.items[*].status.phase}'; }
+  # stopped: what the machine stopped for the room of something else.
+  stopped() { kc get events -A --field-selector reason=Preempting -o custom-columns=NS:.metadata.namespace,POD:.involvedObject.name,AT:.lastTimestamp --no-headers; }
   free=$(source "$root/deploy/lib.sh" >/dev/null 2>&1; mib_unasked)
   [ "${free:-0}" -gt 600 ] || fail "the machine says $free MiB are left to ask for"
   kc create namespace outage >/dev/null
@@ -357,7 +360,27 @@ spec:
           resources: {requests: {cpu: 10m, memory: $((free - 400))Mi}}
 CROWD
   kc -n outage rollout status deploy/crowd --timeout=3m || fail "nothing asks for the memory"
-  was=$(asks) crowd=$(crowd)
+  # It finds no room yet, but does as soon as the sign-in lends its part.
+  kc apply -f - >/dev/null <<WAITS
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: waits, namespace: outage}
+spec:
+  selector: {matchLabels: {app: waits}}
+  template:
+    metadata: {labels: {app: waits}}
+    spec:
+      priorityClassName: cell-background
+      terminationGracePeriodSeconds: 5
+      containers:
+        - name: waits
+          image: $(umami get deploy umami -o jsonpath='{.spec.template.spec.containers[?(@.name=="app")].image}')
+          command: [node, -e, "setInterval(()=>{},1000)"]
+          resources: {requests: {cpu: 10m, memory: 900Mi}}
+WAITS
+  waits() { [ "$(kc -n outage get pods -l app=waits -o jsonpath='{.items[*].status.conditions[?(@.type=="PodScheduled")].reason}')" = Unschedulable ]; }
+  within 1 "there is room for what should wait for it" waits
+  was=$(asks) crowd=$(crowd) gone=$(stopped)
   # Someone asks the sign-in twice a second.
   (while :; do
     [ "$(curl -sk -m 3 -o /dev/null -w '%{http_code}' "https://auth.$domain/realms/cell")" != 200 ] || date +%s
@@ -374,12 +397,13 @@ CROWD
   [ "${now%% *}" != "${was%% *}" ] || fail "the sign-in did not change, so nothing was tried"
   [ "${now#* }" = "${was#* }" ] || fail "the new sign-in asks for another part of the memory"
   [ "$(crowd)" = "$crowd" ] || fail "an app was stopped for the sign-in: $crowd, now $(crowd)"
-  # Nothing new: the sign-in stays, and what it lent comes back.
+  # Nothing new: the sign-in stays, lends nothing, and nothing goes for it.
   cell_install
   kill "$asker"
   date +%s >>"$work/asked"
-  lent() { [ "$(asks)" = "$now" ]; }
-  within 2 "the sign-in that stayed does not ask for its part again" lent
+  [ "$(asks)" = "$now" ] || fail "the sign-in that stays asks for another part of the memory: $(asks)"
+  [ "$(crowd)" = "$crowd" ] || fail "an app was stopped for a sign-in that stays: $crowd, now $(crowd)"
+  [ "$(stopped)" = "$gone" ] || fail "something was stopped for the sign-in: $(stopped)"
   worst=$(awk 'NR > 1 && $1 - last > worst {worst = $1 - last} {last = $1} END {print worst + 0}' "$work/asked")
   echo "the longest the sign-in did not answer: $worst s, asked $(wc -l <"$work/asked") times"
   [ "$worst" -le 5 ] || fail "the sign-in did not answer for $worst s during an update"
