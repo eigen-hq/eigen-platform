@@ -87,6 +87,9 @@ The platform cannot update itself
 Something the cell began does not end
   Etwas, das die Plattform begonnen hat, endet nicht
 
+The regular exports stay incomplete
+  Die regelmäßigen Exporte bleiben unvollständig
+
 The cell cannot read its measurements
   Die Plattform kann ihre Messwerte nicht lesen
 
@@ -285,6 +288,9 @@ Nothing is lost: the senders' servers try again for a few days.
 
 Your apps keep running. But until it ends, the platform gets no updates and nobody tests whether the backups can be brought back.
   Deine Apps laufen weiter. Aber bis es endet, bekommt die Plattform keine Updates, und niemand prüft, ob sich die Backups zurückholen lassen.
+
+Your apps and backups are fine. But without a complete export you cannot take everything along to another place. Ask an agent to put right what is missing, then press Export now.
+  Deine Apps und Backups sind in Ordnung. Aber ohne einen vollständigen Export kannst du nicht alles an einen anderen Ort mitnehmen. Lass einen Agenten in Ordnung bringen, was fehlt, und drück dann auf „Jetzt exportieren“.
 
 Your apps keep running, but fixes no longer reach the platform, those that close a security hole among them.
   Deine Apps laufen weiter, aber die Plattform bekommt keine Verbesserungen mehr, auch keine, die eine Sicherheitslücke schließen.
