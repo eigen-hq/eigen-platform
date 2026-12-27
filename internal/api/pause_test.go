@@ -57,6 +57,40 @@ func TestPausedApp(t *testing.T) {
 	}
 }
 
+// Who paused it is who does so now, never whoever did before it was started
+// again (F86).
+func TestPausedOf(t *testing.T) {
+	app := installed("survey", "oidc")
+	app.UID, app.Spec.Paused = "uid-survey", true
+	did := func(by, patch string, phase cellv1.RunPhase, hour int) cellv1.ChangeRequest {
+		at := metav1.NewTime(time.Date(2026, 12, 26, hour, 0, 0, 0, time.UTC))
+		cr := cellv1.ChangeRequest{Spec: cellv1.ChangeRequestSpec{App: "survey", Action: "update", Requester: cellv1.Requester{Kind: "Human", Name: by}, Patch: &apiextensionsv1.JSON{Raw: []byte(patch)}},
+			Status: cellv1.ChangeRequestStatus{Phase: phase, AppUID: "uid-survey", StartedAt: &at}}
+		if phase.Ended() {
+			cr.Status.FinishedAt = &at
+		}
+		return cr
+	}
+	const on, off = `{"paused":true}`, `{"paused":null}`
+	old, start := did("jonas", on, cellv1.RunSucceeded, 5), did("jonas", off, cellv1.RunSucceeded, 7)
+	for name, c := range map[string]struct {
+		changes []cellv1.ChangeRequest
+		by      string
+		hour    int
+	}{
+		"while the new pause runs":                        {[]cellv1.ChangeRequest{did("mira", on, cellv1.RunRunning, 9), old, start}, "mira", 9},
+		"once it went through":                            {[]cellv1.ChangeRequest{old, did("mira", on, cellv1.RunSucceeded, 9), start}, "mira", 9},
+		"nobody started it since":                         {[]cellv1.ChangeRequest{old, did("mira", on, cellv1.RunFailed, 9)}, "jonas", 5},
+		"a start under way still finds it so":             {[]cellv1.ChangeRequest{old, did("mira", off, cellv1.RunRunning, 9)}, "jonas", 5},
+		"started since, and no change says who paused it": {[]cellv1.ChangeRequest{start, old}, "", 0},
+	} {
+		v := pausedOf(&Caller{Role: RoleAdmin}, app, c.changes)
+		if v == nil || v.By != c.by || (v.Since == nil) != (c.by == "") || v.Since != nil && v.Since.Hour() != c.hour {
+			t.Errorf("%s: %+v", name, v)
+		}
+	}
+}
+
 func TestPausePatch(t *testing.T) {
 	for raw, want := range map[string][2]bool{
 		`{"paused":true}`: {true, true}, `{"paused":false}`: {false, true}, `{"paused":null}`: {false, true},
