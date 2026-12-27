@@ -293,12 +293,14 @@ func (s *Server) viewSwitch(ctx context.Context, v *switchRun, mail bool) (*move
 		if err != nil {
 			return nil, err
 		}
-		m.FilesThere = v.filesThere() && (app == nil || v.Ended != nil)
+		// An app that runs is one more step: until the driver took it for the
+		// files, not one of them is on its way.
+		m.FilesThere = v.filesThere() && (app == nil || v.moves() || v.Ended != nil)
 		switch {
 		case app != nil:
 			m.App = &switchApp{Name: app.Name, Title: titleOf(app), URL: app.Status.URL}
 			m.down, m.shut = !takesFiles(app), len(v.shut()) > 0
-			if v.moves() && (m.down && v.filesOpen() || v.filesStuck()) {
+			if v.moves() && (m.FilesThere || m.down && v.filesOpen() || v.filesStuck()) {
 				m.WaitsFor = m.App.Title
 				v.waitFor(m)
 			}
@@ -416,7 +418,7 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 		} else if coming := v.coming(); len(coming) > 0 && !waits {
 			m.What += " On the way right now: " + some(coming, 2) + "."
 		}
-		if m.FilesThere && v.Here == nil && !waits {
+		if m.FilesThere && v.Here == nil && !waits && (m.App == nil || m.down) {
 			m.What += " The files come along once there is an app here that keeps them."
 			m.bringFiles(step)
 		}

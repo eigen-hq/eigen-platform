@@ -13,6 +13,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -88,8 +89,25 @@ spec:
 		t.Errorf("unanswered: %+v", f)
 	}
 	failing = nil
+	// What is down just then waits for a later look: the new version is not
+	// to blame for what broke before it (E-1458).
+	runs := func(is metav1.ConditionStatus) {
+		t.Helper()
+		if err := c.Get(ctx, client.ObjectKeyFromObject(app), app); err != nil {
+			t.Fatal(err)
+		}
+		apimeta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{Type: condReady, Status: is, Reason: "Checked"})
+		if err := c.Status().Update(ctx, app); err != nil {
+			t.Fatal(err)
+		}
+	}
+	runs(metav1.ConditionFalse)
+	if _, crs := pass(seen.Add(72 * time.Hour)); len(crs) != 0 {
+		t.Fatalf("an app that is down is updated: %+v", crs)
+	}
+	runs(metav1.ConditionTrue)
 	// Three days on it runs in the window, as every catalog update does.
-	_, crs := pass(seen.Add(72 * time.Hour))
+	_, crs := pass(seen.Add(72*time.Hour + 5*time.Minute))
 	if len(crs) != 1 || crs[0].Spec.App != "docs" || crs[0].Spec.Approval.By != cellv1.PolicyUpdates || string(crs[0].Spec.Patch.Raw) != `{"digests":{"1.5.0":"sha256:1.5.0"},"version":"1.5.0"}` {
 		t.Fatalf("the update: %+v", crs)
 	}
