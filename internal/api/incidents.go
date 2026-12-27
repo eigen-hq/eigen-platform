@@ -264,6 +264,9 @@ func (s *Server) pastIncidents(ctx context.Context, since, until time.Time) ([]e
 	f := store.ActionFilter{KeyPrefix: incidentKey, EndedAfter: since, Until: until, Limit: 1000}
 	for {
 		page, err := s.Actions.Actions(ctx, f)
+		if err == nil {
+			err = s.runAgain(ctx, page)
+		}
 		if err != nil {
 			return nil, err
 		}
