@@ -18,9 +18,9 @@ spec:
     de:
       usedFor: Kundenservice
       description: Beantwortet Mails und Fragen deiner Kundschaft von selbst, zeigt, woher jede Angabe in einer Antwort stammt, und fragt dich, wenn etwas unsicher ist.
-  version: '0.12.5'
+  version: '0.12.7'
   digests:
-    '0.12.5': sha256:539203550881a679822e6cff6c49ba77d3c18c6d7f4e124d52da9a6b0a5c467e
+    '0.12.7': sha256:cca4381945174d9007d0e2e908afe988e72b9c54748fed3af8c3447ffb4338b9
   autoUpdate: true
   architectures: [amd64, arm64]
   source:
