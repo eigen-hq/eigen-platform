@@ -333,7 +333,7 @@ func (p *restorePass) findLost(ctx context.Context) (ctrl.Result, error) {
 func (p *restorePass) findBackup(ctx context.Context) (ctrl.Result, error) {
 	// A retried move keeps the backup of the move it retries.
 	p.found = p.rs.Status.Resolved
-	name := p.rs.Spec.Backup
+	name, former := p.rs.Spec.Backup, false
 	if p.move && p.found == nil {
 		// A move takes the app's newest backup that completed: the
 		// newest snapshot in the bucket can be one that failed halfway.
@@ -347,6 +347,12 @@ func (p *restorePass) findBackup(ctx context.Context) (ctrl.Result, error) {
 			mine := slices.DeleteFunc(backups.Items, func(b cellv1.Backup) bool { return b.CreationTimestamp.Before(&p.app.CreationTimestamp) })
 			if b := cellv1.NewestCompleted(mine, p.app.Name); b != nil {
 				name = b.Name
+			} else if b := cellv1.NewestFormer(mine, p.app.Name); b != nil {
+				// The app has a backup, so its volumes never start empty
+				// without a word. It may even be within reach: a new key for
+				// the same target, or the same target set again, marks the
+				// backups too.
+				name, former = b.Name, true
 			}
 		}
 		// What is gone without a backup is gone: the volumes start
@@ -372,6 +378,12 @@ func (p *restorePass) findBackup(ctx context.Context) (ctrl.Result, error) {
 	if p.found == nil {
 		found, done, err := p.lookup(ctx, p.rs, p.app, name)
 		if err != nil {
+			if done && former {
+				return p.fail(ctx, cell.Failure{What: cmp.Or(p.app.Spec.Title, p.app.Name) + " did not move off " + p.rs.Spec.Machine,
+					Why:   "its newest backup lies in the place for backups the cell used before, and nothing is read from there any more",
+					State: "The app was not started without its data",
+					Next:  "Set that place again under Backups, then declare " + p.rs.Spec.Machine + " gone again", Raw: err.Error()}.String())
+			}
 			if done {
 				return p.fail(ctx, err.Error())
 			}
