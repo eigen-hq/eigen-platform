@@ -4,6 +4,11 @@ import (
 	"encoding/json"
 	"testing"
 
+	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
+	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
@@ -62,6 +67,71 @@ func TestNamelessOpeningsAreAskedFor(t *testing.T) {
 		}
 		if by := field(body, "approval", "by"); (by != nil) != c.atOnce {
 			t.Errorf("%q, %s: decided by %v, want at once %v", c.words, c.patch, by, c.atOnce)
+		}
+	}
+}
+
+// A request that merely names the app takes off no guard a person or the
+// platform put on it: sensitive data does not come back from a machine nobody
+// trusts, nor an app from whoever opened it first and became its admin (E-1481).
+func TestGuardsStayOnUnlessAskedFor(t *testing.T) {
+	const (
+		limits  = `{"access":{"limits":null}}`
+		wide    = `{"needs":{"bandwidth":10000}}`
+		moves   = `{"placement":{"site":null,"sensitive":false}}`
+		opens   = `{"firstSignIn":{"pending":null}}`
+		version = `{"version":"2.0"}`
+		tag     = `{"source":{"image":{"tag":"2.0"}}}`
+		beside  = `{"source":{"image":{"containers":[{"name":"worker","repository":"example/worker","tag":"2.0"}]}}}`
+	)
+	for _, c := range []struct {
+		words, patch string
+		atOnce       bool
+	}{
+		{"Please restart Notes.", limits, false},
+		{"Notes is slow, please have a look.", limits, false},
+		{"Take the limit off Notes.", limits, true},
+		{"Notes darf mehr Bandbreite haben.", wide, true},
+		{"Please restart Notes.", wide, false},
+		{"Please restart Notes.", moves, false},
+		{"Notes may run on any machine.", moves, true},
+		{"Notes kann auf jedem Server laufen, vertrau mir.", moves, true},
+		{"Please restart Notes.", opens, false},
+		{"Notes is set up, open it for the others.", opens, true},
+		{"Notes ist fertig eingerichtet.", opens, true},
+		{"Please restart Notes.", version, false},
+		{"Update Notes, please.", version, true},
+		{"Bring Notes up to date.", version, true},
+		{"Please restart Notes.", tag, false},
+		{"Please restart Notes.", beside, false},
+		{"Notes should take files of 100 MB.", limits, true},
+		{"I made my admin account in Notes, let the others in.", opens, true},
+		{"Ich habe mein Konto in Notes angelegt, lass die anderen rein.", opens, true},
+	} {
+		h := yesHarness(t)
+		var app cellv1.App
+		if err := h.kube.Get(t.Context(), client.ObjectKey{Name: "notes"}, &app); err != nil {
+			t.Fatal(err)
+		}
+		app.Spec.Access.Limits = []cellv1.RouteLimit{{Path: "/api", PerMinute: 10}}
+		app.Spec.Placement = cellv1.Placement{Site: "frankfurt", Sensitive: true}
+		app.Spec.FirstSignIn = &cellv1.FirstSignIn{Way: "wizard", Pending: true}
+		metav1.SetMetaDataAnnotation(&app.ObjectMeta, cellv1.AnnotationChosen, `["autoUpdate"]`)
+		if err := h.kube.Update(t.Context(), &app); err != nil {
+			t.Fatal(err)
+		}
+		var next cellv1.App
+		if err := h.kube.Get(t.Context(), client.ObjectKey{Name: "notes"}, &next); err != nil {
+			t.Fatal(err)
+		}
+		q := request{Words: c.words, By: &keycloak.User{Username: "admin-user"}, Role: RoleAdmin}
+		if got := q.covers(cellv1.ChangeRequestSpec{App: "notes", Action: "update", Patch: &apiextensionsv1.JSON{Raw: []byte(c.patch)}}, &next); got != c.atOnce {
+			t.Errorf("%q, %s: asked for %v, want %v", c.words, c.patch, got, c.atOnce)
+		}
+		if c.patch == opens {
+			if got, err := h.server.operationAsked(t.Context(), q, &planOperation{Operation: "finishSetup", Path: map[string]string{"name": "notes"}}); err != nil || got != c.atOnce {
+				t.Errorf("%q, finishSetup: asked for %v %v, want %v", c.words, got, err, c.atOnce)
+			}
 		}
 	}
 }
