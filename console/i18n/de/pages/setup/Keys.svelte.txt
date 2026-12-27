@@ -1,3 +1,6 @@
+All right, they can wait. I ask you again.
+  Alles klar, das hat Zeit. Ich frage dich noch einmal.
+
 All right, we go without.
   Alles klar, dann machen wir ohne weiter.
 
@@ -84,6 +87,15 @@ Your mail server starts, and I send with it once it is up.
 
 Go on while it starts
   Schon mal weiter
+
+All three later
+  Alle drei später
+
+Both later
+  Beide später
+
+Next question
+  Nächste Frage
 
 the setup question "${words.question}"
   die Frage „${words.question}“ in der Einrichtung

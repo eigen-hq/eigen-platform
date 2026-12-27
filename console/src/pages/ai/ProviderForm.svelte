@@ -14,6 +14,7 @@
   import Kinds from "../../ds/page/Kinds.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Step from "../../ds/page/Step.svelte";
+  import { fetches, fetching } from "../../lib/fetching";
   import { AI_SERVICES, ANTHROPIC, serviceOf } from "../../lib/keyhelp";
   import Amount from "./Amount.svelte";
   import { pretty } from "./words";
@@ -52,16 +53,23 @@
   // The first setup names the services people know and leads to their keys;
   // any other one is an address and a key.
   let service = $state(AI_SERVICES[0]!.id);
-  let went = $state(false);
+  // svelte-ignore state_referenced_locally
+  let went = $state(asks && kind === "anthropic" && fetching(ANTHROPIC.id));
   const guide = $derived(!asks ? undefined : f.provider === "anthropic" ? ANTHROPIC : f.provider === "openai" ? AI_SERVICES.find((s) => s.id === service) : undefined);
   $effect(() => {
     if (!asks || f.provider !== "openai") return;
     f.baseUrl = guide?.baseUrl ?? "";
     f.name = guide?.id ?? "";
     f.apiKey = "";
-    went = false;
+    went = !!guide && fetching(guide.id);
     offer = null;
   });
+
+  // Whoever comes back from there, also in another tab, goes on where they left (E-1520).
+  function go() {
+    went = true;
+    if (guide) fetches(guide.id);
+  }
 
   /** The way to the provider is still ahead: its words, the field and the limit come once they were there (E-1334). */
   const ahead = $derived(!!guide && !went);
@@ -134,7 +142,7 @@
     if (!known && f.provider !== "anthropic" && f.name === "anthropic") f.name = "";
     if (asks && f.provider === "anthropic") [f.name, f.baseUrl] = ["anthropic", ""];
     f.apiKey = "";
-    went = false;
+    went = asks && f.provider === "anthropic" && fetching(ANTHROPIC.id);
     reset();
   }
 
@@ -192,7 +200,7 @@
     {@const pasted = !!f.apiKey.trim()}
     <ol class="steps">
       <Step n={1} title="Open {guide.title} and sign in" note="Or make an account there, with your mail address. You pay {guide.title} for what I use." state={went || pasted ? "done" : "now"} always>
-        <div class="go"><a class="b" class:p={!went && !pasted} href={guide.keys} target="_blank" rel="noreferrer" onclick={() => (went = true)}>Open {guide.title} <span aria-hidden="true">↗</span></a>{#if !went}<button type="button" class="lk" onclick={() => (went = true)}>I have the key already</button>{/if}</div>
+        <div class="go"><a class="b" class:p={!went && !pasted} href={guide.keys} target="_blank" rel="noreferrer" onclick={go}>Open {guide.title} <span aria-hidden="true">↗</span></a>{#if !went}<button type="button" class="lk" onclick={go}>I have the key already</button>{/if}</div>
       </Step>
       <Step n={2} title={went ? `Press “${guide.press}” and copy the key` : "Copy a key there"} note={went ? "It shows only once." : "It lets me think there for you, like a password. I show you what to press once you are there."} state={pasted ? "done" : went ? "now" : "later"}>
         {#if guide.credit}<p class="pay">Without some credit there I stay silent. <a class="lk" href={guide.credit} target="_blank" rel="noreferrer">Add credit ↗</a></p>{/if}

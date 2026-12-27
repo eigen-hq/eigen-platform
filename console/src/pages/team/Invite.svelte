@@ -205,9 +205,10 @@
     {#if failed}<Failure error={failed} />{/if}
     <!-- svelte-ignore a11y_autofocus -->
     <input class="big" bind:value={line} aria-label={script ? "What it is called" : "Name or mail address"} placeholder={script ? "Nightly report" : setup === "you" ? "Your name or mail address" : guest ? "Name or mail address" : "Name or mail address, or several"} autocomplete="off" autofocus />
-    <!-- Its room is there from the start, so nothing below moves when it comes. -->
-    {#if !script && !setup}<div class="from" class:later={!addressed}><Seg label="Who it is" options={[["here", "Works here"], ["outside", "From outside"]]} bind:value={() => from, (v) => (chose = v)} /></div>{/if}
-    {#if other && guest && !chose}<p class="lacks" role="status">{other} is another company, so {first} comes in from outside and opens only what you tap. <button type="button" class="lk" onclick={() => (chose = "here")}>{first} works here</button></p>{/if}
+    <!-- One line in the room kept for it, so nothing below moves: what the address will say, what it said, or the choice where it says nothing.
+         Never the choice beside what is known already: it only gets pressed by mistake (E-1521). -->
+    {#if script || setup || outside}{:else if other && guest && !chose}<p class="lacks" role="status">{other} is another company, so {first} comes in from outside and opens only what you tap. <button type="button" class="lk" onclick={() => (chose = "here")}>{first} works here</button></p>
+    {:else}<div class="from"><span class:later={!addressed}><Seg label="Who it is" options={[["here", "Works here"], ["outside", "From outside"]]} bind:value={() => from, (v) => (chose = v)} /></span>{#if !addressed}<small>From outside too: I see it by the address.</small>{/if}</div>{/if}
     {#if setup === "colleague"}
       <div class="chips"><button type="button" class:on={picked.includes(ADMINS)} aria-pressed={picked.includes(ADMINS)} onclick={() => (picked = picked.includes(ADMINS) ? picked.filter((x) => x !== ADMINS) : [...picked, ADMINS])}>{#if picked.includes(ADMINS)}<Icon name="check" size={12} />{/if}Runs the cell with me</button></div>
     {/if}
@@ -437,11 +438,20 @@
     color: var(--bg-page);
   }
   .from {
-    display: flex;
-    justify-content: center;
+    display: grid;
+    place-items: center;
   }
-  .from.later {
+  .from > * {
+    grid-area: 1 / 1;
+  }
+  .from .later {
     visibility: hidden;
+  }
+  .from small {
+    font-size: var(--t-cap);
+    line-height: 1.2;
+    color: var(--mute);
+    text-align: center;
   }
   .lb {
     display: grid;
