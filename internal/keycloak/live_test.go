@@ -14,12 +14,15 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 	"os"
+	"os/exec"
 	"reflect"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/sync/errgroup"
 )
 
 // TestLive runs the adapter against a Keycloak with the cell's realm
@@ -1370,6 +1373,38 @@ func TestLiveSignedInSince(t *testing.T) {
 	}
 	if gone, err := c.SignedInSince(ctx, u.ID, slug, "no-such-session"); err != nil || !gone.IsZero() {
 		t.Errorf("a session nobody has began at %v, %v", gone, err)
+	}
+}
+
+// TestLiveDatabaseStartsAgain: who comes after the database of the sign-in
+// started again gets in, the first ones too (E-1455).
+// KEYCLOAK_TEST_RESTART_DATABASE is the command that starts it again, and
+// waits until it answers.
+func TestLiveDatabaseStartsAgain(t *testing.T) {
+	base, restart := os.Getenv("KEYCLOAK_TEST_URL"), os.Getenv("KEYCLOAK_TEST_RESTART_DATABASE")
+	if base == "" || restart == "" {
+		t.Skip("KEYCLOAK_TEST_RESTART_DATABASE is not set (make live-test sets it)")
+	}
+	c := &Client{BaseURL: base, ClientSecret: os.Getenv("KEYCLOAK_TEST_SECRET"), HTTP: http.DefaultClient}
+	// A morning: many at once, each over a connection of its own.
+	g, ctx := errgroup.WithContext(context.Background())
+	for range 40 {
+		g.Go(func() error { _, err := c.users(ctx); return err })
+	}
+	if err := g.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("sh", "-c", restart).CombinedOutput(); err != nil {
+		t.Fatalf("the database does not start again: %v %s", err, out)
+	}
+	failed := map[string]int{}
+	for range 40 {
+		if _, err := c.users(context.Background()); err != nil {
+			failed[err.Error()]++
+		}
+	}
+	if len(failed) > 0 {
+		t.Errorf("of 40 after the database started again, this many failed: %v", failed)
 	}
 }
 

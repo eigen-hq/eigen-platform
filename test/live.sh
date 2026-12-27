@@ -8,10 +8,11 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 WORK=$(mktemp -d)
-NAMES="cell-live-identity cell-live-mail cell-live-clamd cell-live-s3"
-cleanup() { [ -n "${KEEP:-}" ] || docker rm -f -v $NAMES >/dev/null 2>&1 || true; rm -rf "$WORK"; }
+NAMES="cell-live-identity cell-live-identity-db cell-live-mail cell-live-clamd cell-live-s3"
+gone() { docker rm -f -v $NAMES >/dev/null 2>&1 || true; docker network rm cell-live >/dev/null 2>&1 || true; }
+cleanup() { [ -n "${KEEP:-}" ] || gone; rm -rf "$WORK"; }
 trap cleanup EXIT
-docker rm -f -v $NAMES >/dev/null 2>&1 || true
+gone
 . test/identity.sh
 
 # The mail server's settings, its DKIM key and its certificate.
@@ -25,7 +26,15 @@ awk '/^  clamd\.conf: \|/ { on = 1; next } on && !/^    / { exit } on { sub(/^  
 echo 44d88612fea8a8f36de82e1278abb02f:68:Eicar-Test-Signature >"$WORK/signatures/test.hdb"
 chmod -R a+rX "$WORK"
 
-identity_start cell-live-identity 25433
+# The sign-in on its own PostgreSQL, with what the cell says about its connections (E-1455).
+docker network create cell-live >/dev/null
+docker run -d --name cell-live-identity-db --network cell-live --entrypoint bash "${POSTGRES_IMAGE:-$(grep '^ghcr.io/cloudnative-pg/postgresql:.*-minimal-' deploy/images.lock)}" -ec \
+  'cd /usr/lib/postgresql/*/bin; [ -d ~/d ] || { ./initdb -D ~/d -U keycloak -E UTF8 --locale=C; echo "host all all all trust" >>~/d/pg_hba.conf; }; exec ./postgres -D ~/d -c listen_addresses="*" -c unix_socket_directories=/tmp' >/dev/null
+answers='until docker exec cell-live-identity-db pg_isready -q -h /tmp -U keycloak; do sleep 0.2; done'
+timeout 60 sh -c "$answers"
+docker exec cell-live-identity-db createdb -h /tmp -U keycloak keycloak
+identity_start cell-live-identity 25433 --network cell-live -e KC_DB=postgres -e KC_DB_URL=jdbc:postgresql://cell-live-identity-db:5432/keycloak \
+  -e KC_DB_USERNAME=keycloak -e KC_DB_PASSWORD=throwaway $(sed -nE 's/^ +- \{name: (QUARKUS_[A-Z_]+), value: ([^}]+)\}$/-e \1=\2/p' deploy/base/identity.yaml)
 # Its data stays when it starts again, which a new listener takes.
 docker run -d --name cell-live-mail -p 127.0.0.1:25434:8080 -p 127.0.0.1:25435:465 -p 127.0.0.1:25436:25 -p 127.0.0.1:25437:993 \
   -p 127.0.0.1:25439:2525 -p 127.0.0.1:25440:587 -v /var/lib/stalwart -v "$WORK/mail:/etc/stalwart:ro" -v "$WORK/dkim:/etc/stalwart-dkim:ro" -v "$WORK/tls:/etc/stalwart-tls:ro" \
@@ -45,6 +54,7 @@ here=host.docker.internal
 export STALWART_TEST_APPS=127.0.0.1:25439 STALWART_TEST_OWN=127.0.0.1:25440 STALWART_TEST_CLAMD=127.0.0.1:25441 \
   STALWART_TEST_RELAY=$here:25442 STALWART_TEST_SCANNER=$here:25443 STALWART_TEST_ISSUER_HOST=$here STALWART_TEST_RESTART='docker restart cell-live-mail'
 export KEYCLOAK_TEST_URL=http://127.0.0.1:25433 KEYCLOAK_TEST_SECRET=throwaway S3_TEST_URL=http://127.0.0.1:25438 \
+  KEYCLOAK_TEST_RESTART_DATABASE="docker restart -t 5 cell-live-identity-db && timeout 60 sh -c '$answers'" \
   STALWART_TEST_URL=http://127.0.0.1:25434 STALWART_TEST_PASSWORD=throwaway STALWART_TEST_SMTP=127.0.0.1:25435 \
   STALWART_TEST_MX=127.0.0.1:25436 STALWART_TEST_SMTP25=127.0.0.1:25436 STALWART_TEST_IMAP=127.0.0.1:25437 NO_PROXY="127.0.0.1,${NO_PROXY:-}"
 go test -count=1 "$@" ./internal/keycloak ./internal/stalwart ./internal/s3

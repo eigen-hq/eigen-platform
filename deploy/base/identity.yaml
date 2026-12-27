@@ -634,6 +634,11 @@ spec:
               valueFrom: {secretKeyRef: {name: identity-db-credentials, key: username}}
             - name: KC_DB_PASSWORD
               valueFrom: {secretKeyRef: {name: identity-db-credentials, key: password}}
+            # A connection that rested for a second is tried before a sign-in
+            # uses it: each one from before a restart of the database cost
+            # somebody theirs, for two minutes (E-1455). Keycloak has no
+            # setting of its own for it.
+            - {name: QUARKUS_DATASOURCE_JDBC_FOREGROUND_VALIDATION_INTERVAL, value: 1S}
             # Browsers and tokens see auth.<domain>; the cell's services call
             # keycloak.cell-system.svc:8080 behind the ingress.
             - name: KC_HOSTNAME
