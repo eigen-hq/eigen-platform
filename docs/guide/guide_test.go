@@ -76,6 +76,14 @@ func TestReferences(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	// The console calls the agents that come with the cell by the names they have there.
+	agents, err := os.ReadFile("../../deploy/base/agent.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range regexp.MustCompile(`(?m)^kind: Agent\nmetadata:\n  name: (\w)(\w+)$`).FindAllStringSubmatch(string(agents), -1) {
+		console.WriteString("\n" + strings.ToUpper(m[1]) + m[2])
+	}
 
 	operation := regexp.MustCompile("`([a-z]+[A-Z][A-Za-z]*)`")
 	page := regexp.MustCompile(`https://console\.` + regexp.QuoteMeta(Placeholder) + `(/[a-z-]*)`)
