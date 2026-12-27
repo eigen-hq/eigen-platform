@@ -60,7 +60,7 @@
 
   type Piece = { d: number; hollow: boolean; plain: boolean; warn: boolean; tx: number; ty: number; x: number; y: number; vx: number; vy: number; wait: number; seed: number; path?: Path2D };
   onMount(() => {
-    const el = cv!, ctx = el.getContext("2d")!, look = palette(el), at = hand(el, el.parentElement!), glow = lights(), R = dice(17);
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el, el.parentElement!), glow = lights(), R = dice(17);
     let ps: Piece[] = [], of: unknown, paint: unknown, ink: HTMLCanvasElement | undefined, warn: HTMLCanvasElement | undefined, wide = 0, size = 8, age = 0;
     // The places a hill fills, from the ground up: a close packing, the lowest first and the sides after the middle.
     function slope(room: number, half: number) {

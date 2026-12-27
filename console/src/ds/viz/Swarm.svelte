@@ -14,7 +14,7 @@
   type P = { i: number; ring: number; a: number; r: number; s: number; seed: number; x: number; y: number; vx: number; vy: number };
 
   onMount(() => {
-    const el = cv!, ctx = el.getContext("2d")!, look = palette(el), at = hand(el, host!), R = dice(5);
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el, host!), R = dice(5);
     let spots: { x: number; y: number }[] = [], ps: P[] = [], of: unknown, paint: unknown, dots: HTMLCanvasElement[] = [];
     const measure = () => {
       const o = el.getBoundingClientRect();

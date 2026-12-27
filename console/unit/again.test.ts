@@ -25,9 +25,10 @@ Object.assign(globalThis, {
 const old = () => store.set("cell.tokens", JSON.stringify({ access: "old", idToken: idOf({ sub: "anna", auth_time: Date.now() / 1000 - 90_000 }), expires: Date.now() + 200_000, obtained: 0 }));
 const auth = await import("../src/lib/api/auth.ts");
 
-/** The small window comes back from the identity with this. */
-const comesBack = (said: string) => {
+/** The small window comes back from the identity with this. The page tries to finish a sign-in of its own first (boot.ts), which this is not. */
+const comesBack = async (said: string) => {
   page.search = `?${said}&state=${opened!.searchParams.get("state")}`;
+  assert.equal(await auth.finishSignIn(), false);
   assert.equal(auth.handsOver(() => {}), true);
   page.search = "";
 };
@@ -37,7 +38,7 @@ test("somebody signs in once more in a small window, and the page they are on ha
   const o = await auth.once(3600);
   assert.ok(o.open());
   assert.equal(opened!.searchParams.get("max_age"), "3300", "less than the platform allows, or the sign-in passes as it is");
-  comesBack("code=c");
+  await comesBack("code=c");
   assert.equal(await o.done, true);
   assert.equal(await auth.fresh(), "new");
   assert.equal(auth.justAsked(), true);
@@ -48,14 +49,14 @@ test("somebody signs in once more in a small window, and the page they are on ha
   token = () => signs("tom", "toms");
   const other = await auth.once(3600);
   other.open();
-  comesBack("code=c");
+  await comesBack("code=c");
   assert.equal(await other.done, false);
 
   // It said no, and nothing has changed.
   old();
   const no = await auth.once(3600);
   no.open();
-  comesBack("error=access_denied");
+  await comesBack("error=access_denied");
   await assert.rejects(no.done, /access_denied/);
   assert.equal(await auth.fresh(), "old");
   // No page of the console's own is such a window.

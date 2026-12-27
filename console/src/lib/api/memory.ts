@@ -113,8 +113,8 @@ export function teach(reads: Record<string, string[]>) {
 function learn(url: string) {
   const path = url.replace(/^https?:\/\/[^/]+/, ""), at = item ? path.replace(item, "*") : path;
   const list = (learnt[page] ??= []);
-  // One with a moment in it ("since …") is never asked the same way again.
-  if (list.includes(at) || list.length >= 40 || /\d{4}-\d\d-\d\dT/.test(at)) return;
+  // One with a moment in it ("since …") is never asked the same way again; one with a day is, that day.
+  if (list.includes(at) || list.length >= 40 || /\d{4}-\d\d-\d\dT(?!00(:|%3A)00(:|%3A)00)/.test(at)) return;
   list.push(at);
   try {
     localStorage.setItem(PATHS, JSON.stringify(learnt));
@@ -126,6 +126,29 @@ function learn(url: string) {
 export function needs(path: string): string[] {
   const to = split(path);
   return (learnt[to.page] ?? taught[to.page] ?? []).map((p) => location.origin + p.replace("*", to.item)).filter((u) => !shown(u) && !flying.has(u));
+}
+/** What the frame around every page reads, for who was here last. */
+const FRAME = "cell.frame";
+export function frames(paths: string[]) {
+  try {
+    localStorage.setItem(FRAME, JSON.stringify(paths));
+  } catch {
+    // As above: the frame loads as it did without it.
+  }
+}
+/**
+ * Asks what the page at a path and the frame around it will read, while
+ * their code is still on its way (E-1465). Who was never here in this browser
+ * has nothing to ask yet; what fails, the page asks again and says.
+ */
+export function ahead(path: string, headers: HeadersInit) {
+  let frame: string[] = [];
+  try {
+    frame = JSON.parse(localStorage.getItem(FRAME) ?? "[]") as string[];
+  } catch {
+    // Broken: the next visit has it again.
+  }
+  for (const url of new Set([...frame.map((p) => location.origin + p), ...needs(path)])) read(new Request(url, { headers })).catch(() => {});
 }
 /** The pages opened before, without those of a single item. */
 export const pages = () => Object.keys(learnt).filter((p) => !p.endsWith("*"));

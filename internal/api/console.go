@@ -1,8 +1,10 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"mime"
@@ -10,6 +12,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
@@ -65,10 +68,21 @@ func (s *Server) getLogin(w http.ResponseWriter, r *http.Request, _ *Caller) err
 	if s.Login == nil {
 		return errorf(http.StatusNotFound, "This cell has no sign-in yet | It was set up without one. | Whoever runs it finds the steps in the installation guide.")
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), awayPatience)
+	l, err := s.loginFor(r, awayPatience)
+	if err != nil {
+		return signInAway(err)
+	}
+	writeJSON(w, http.StatusOK, l)
+	return nil
+}
+
+// loginFor is where the people of the page whose host a request reached sign
+// in, once the identity answers.
+func (s *Server) loginFor(r *http.Request, patience time.Duration) (Login, error) {
+	ctx, cancel := context.WithTimeout(r.Context(), patience)
 	defer cancel()
 	if _, err := cell.Together(ctx, &s.asked, "identity", s.Identity.Discovery); err != nil {
-		return signInAway(err)
+		return Login{}, err
 	}
 	l := *s.Login
 	// Without its name one signs in just the same.
@@ -76,8 +90,30 @@ func (s *Server) getLogin(w http.ResponseWriter, r *http.Request, _ *Caller) err
 	if p := s.start(); p != nil && onHost(r) == p.Host {
 		l.ClientID, l.RedirectURI = keycloak.StartClient, "https://"+p.Host+"/"
 	}
-	writeJSON(w, http.StatusOK, l)
-	return nil
+	return l, nil
+}
+
+// pagePatience is how long a page waits for the identity before it leaves
+// without saying where to sign in: it asks getLogin then, which waits longer.
+const pagePatience = 300 * time.Millisecond
+
+// withLogin puts into a page what getLogin answers (E-1465): it is on its way
+// to the sign-in, and back from it, without asking first. It is data, not a
+// script, so the page's policy stays as strict as it is.
+func (s *Server) withLogin(r *http.Request, page []byte) []byte {
+	head, rest, ok := bytes.Cut(page, []byte("</head>"))
+	if s.Login == nil || !ok {
+		return page
+	}
+	l, err := s.loginFor(r, pagePatience)
+	if err != nil {
+		return page
+	}
+	data, err := json.Marshal(l) // writes < and > as \u003c and \u003e, so nothing in it ends the element
+	if err != nil {
+		return page
+	}
+	return slices.Concat(head, []byte(`<script type="application/json" id="cell-login">`), data, []byte("</script></head>"), rest)
 }
 
 // start is the start page, nil when the cell serves none.
@@ -176,9 +212,13 @@ func (s *Server) servePage(w http.ResponseWriter, r *http.Request, files fs.FS) 
 			writeError(w, unexpected(err))
 			return
 		}
-		// Not the time of the file alone: a page in another language may be older.
+		page = s.withLogin(r, page)
+		// Not the time of the file: a page in another language may be older.
 		h.Set("ETag", fmt.Sprintf(`"%x"`, sha256.Sum256(page)))
 		h.Set("Vary", "Cookie, Accept-Language")
+		h.Set("Cache-Control", "no-cache")
+		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(page))
+		return
 	}
 	if strings.HasPrefix(name, "assets/") {
 		h.Set("Cache-Control", "public, max-age=31536000, immutable") // file names carry a content hash

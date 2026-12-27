@@ -65,7 +65,7 @@
 
   let cv = $state<HTMLCanvasElement>(), drawn: ReturnType<typeof loop> | undefined;
   onMount(() => {
-    const el = cv!, ctx = el.getContext("2d")!, look = palette(el), glow = lights(), R = dice(17);
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(), glow = lights(), R = dice(17);
     const bits = Array.from({ length: 900 }, () => ({ u: R(), v: spread(R), s: 2.2 + R() * R() * 5, seed: R() * 40 }));
     let mark = -1;
     drawn = loop(el, (dt, t, live) => {

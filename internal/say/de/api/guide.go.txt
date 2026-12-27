@@ -1,0 +1,8 @@
+The guide has no such page
+  Diese Seite gibt es in der Anleitung nicht
+
+No section is named "{slug}".
+  Kein Abschnitt heißt „{slug}“.
+
+Read the whole guide and choose one of its sections.
+  Lies die ganze Anleitung und such dir einen ihrer Abschnitte aus.

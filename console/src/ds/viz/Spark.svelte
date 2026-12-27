@@ -52,7 +52,7 @@
   });
 
   onMount(() => {
-    const el = cv!, ctx = el.getContext("2d")!, look = palette(el), at = hand(el), glow = lights(), R = dice(3);
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el), glow = lights(), R = dice(3);
     const ps = Array.from({ length: H > 90 ? 900 : 320 }, () => ({ k: R(), v: (R() + R() + R() - 1.5) / 1.5, s: 1.6 + R() * R() * 4, seed: R() * 40 }));
     let grown = 0, dust: HTMLCanvasElement | undefined, of: unknown;
     drawn = loop(el, (dt, t, live) => {

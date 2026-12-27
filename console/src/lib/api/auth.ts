@@ -71,8 +71,19 @@ function depart(where: () => Promise<{ url: URL; keep?: () => void; named?: bool
   return run;
 }
 
+/**
+ * Where to sign in, as the API wrote it into the page when the identity
+ * answered (E-1465): good for the moments in which the page opens.
+ */
+export function told(): Login | undefined {
+  const at = performance.now() < 10_000 ? globalThis.document?.getElementById?.("cell-login") : null;
+  return at ? (JSON.parse(at.textContent) as Login) : undefined;
+}
+
 /** Where to sign in. It waits while the identity is away (E-1056): nobody is sent to an address that does not answer. */
 async function login(waits = true): Promise<Login> {
+  const known = told();
+  if (known) return known;
   const res = await (waits ? signInAnswers() : fetch("/v0/login"));
   if (!res.ok) throw new LoginError(`The sign-in does not answer. The cell may be starting. Try again in a minute. Details: HTTP ${res.status} from /config`);
   return (await res.json()) as Login;
@@ -314,14 +325,21 @@ const refusal = (error?: string | null, said?: string | null) => new LoginError(
 /** Where the identity sends the browser back from signing in the person's own assistant (E-504): the code there is the assistant's, its page takes it. */
 const ASSISTANT_RETURN = "/assistant";
 
+/** Whether the page has nothing to show before the identity said who is here: no code comes with it, and neither a sign-in is left from before nor a link that waits to open (linkAgain). */
+export const leaves = () => !lasts() && !asked() && !sessionStorage.getItem(LINK) && !["/welcome", "/invite"].includes(location.pathname) && !["code", "error", "state"].some((k) => new URLSearchParams(location.search).has(k));
+
 /**
  * Finishes a login when the identity sent the browser back with a code.
- * Returns false when the page was not opened by a login.
+ * Returns false when the page was not opened by a login. The page begins it
+ * before its code is here (boot.ts), and the console hears how it ended.
  */
-export async function finishSignIn(): Promise<boolean> {
+export const finishSignIn = (): Promise<boolean> => (finishing ??= finish());
+let finishing: Promise<boolean> | undefined;
+async function finish(): Promise<boolean> {
   const params = new URLSearchParams(location.search);
   const code = params.get("code"), error = params.get("error");
-  if ((!code && !error) || location.pathname === ASSISTANT_RETURN) return false;
+  // What comes back to the small window is for the page that waits for it (handsOver).
+  if ((!code && !error) || location.pathname === ASSISTANT_RETURN || params.get("state")?.startsWith(BACK)) return false;
   const pending = load<Pending>(PENDING);
   sessionStorage.removeItem(PENDING);
   history.replaceState(null, "", pending?.back ?? "/");
