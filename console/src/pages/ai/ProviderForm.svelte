@@ -222,7 +222,7 @@
       {#if !own}<label>Name<input bind:value={f.name} disabled={known || !!busy} required pattern={"[a-z]([a-z0-9\\-]{0,22}[a-z0-9])?"} placeholder={f.provider} autocomplete="off" /></label>{/if}
     </div>{/if}
     {#if own}
-      <p class="sh-said">Free per question, and nothing leaves. It knows less than a provider's, and answers slower and one after the other.</p>
+      <p class="sh-said">Free per question, and nothing leaves. It knows less than a provider's, and without a graphics card I need minutes for an answer.</p>
       <OpenModels bind:picked={open} start={kind === "cell" ? provider?.model.replace(/^cell-/, "") : ""} disabled={!!busy} />
     {:else}
       <label>Key<input type="password" bind:value={f.apiKey} oninput={reset} disabled={!!busy} required={fresh && f.provider === "anthropic"} autocomplete="new-password" placeholder={fresh ? "" : "empty keeps the key"} /><small>Stays in the cell. No agent or app sees it.</small></label>

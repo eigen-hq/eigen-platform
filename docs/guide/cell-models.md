@@ -7,7 +7,7 @@ icon: spark
 page: /ai
 ---
 
-An open model is an AI model whose file is free to download, such as Gemma or Qwen. The cell can run one on its own machines: nothing you ask it leaves the cell, it needs no key, and it costs nothing in a budget. It knows less than a provider's model and answers slower, so it suits private data, simple questions and apps that need a model of their own.
+An open model is an AI model whose file is free to download, such as Gemma or Qwen. The cell can run one on its own machines: nothing you ask it leaves the cell, it needs no key, and it costs nothing in a budget. It knows less than a provider's model and answers slower, so it suits private data, simple questions and apps that need a model of their own. The platform's own agents work with it too, but without a graphics card they need minutes for an answer, and with a small model they get more wrong. Where they should repair and set things up for you, a provider is the better choice.
 
 ## Let an open model answer everything
 
@@ -52,7 +52,7 @@ Tip: ask the agents "run an open model in the cell". The agent proposes it with 
 
 ## Details
 
-- The list, best first: Gemma 4 26B (16 GB of memory, 14 GB to download), Gemma 4 E4B (6 and 5 GB), Qwen 3.5 4B (5 and 3 GB), Gemma 4 E2B (4 and 3 GB) and Qwen 3.5 2B (3 and 1 GB), all under Apache-2.0. Each was tried on four processor cores without a graphics card, in German and with a tool; there they wrote about 4 to 18 words a second. A long agent conversation can take a minute or more to read.
+- The list, best first: Gemma 4 26B (16 GB of memory, 14 GB to download), Gemma 4 E4B (6 and 5 GB), Qwen 3.5 4B (5 and 3 GB), Gemma 4 E2B (4 and 3 GB) and Qwen 3.5 2B (3 and 1 GB), all under Apache-2.0. Each was tried on four processor cores without a graphics card, in German and with a tool; there they wrote about 4 to 18 words a second. The agents read about 12,000 tokens before their first answer, which takes from half a minute to several minutes; what follows in the same conversation goes faster.
 - They run with llama.cpp on the processors, with room for about 32,000 tokens at a time, and answer without thinking to themselves first. Graphics cards are not used yet.
 - A model that no list names runs untried: the cell takes its file at about 4 bits, pins it to the version of today and plans its memory as the file and a quarter more plus 1 GB. **Memory per copy** under **Change** corrects that. Files up to 2048 characters of address; a name has at most 40 lowercase letters, digits and dashes. Sizes read as you write them (8 GB, 512 MB) or as Kubernetes writes them (8Gi); a GB here is a GiB.
 - **Memory for more** shows each machine as a row of lights: what the software on it asks for against what it offers, and "takes no new copies" on a machine that is not ready or paused. What counts is what a machine offers minus what the software on it asks for, not the memory in use; the cell reads it about every 30 seconds.

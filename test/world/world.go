@@ -726,7 +726,7 @@ func (w *World) image(name string, trusts bool) (string, []string) {
 		return w.base, append(trust, w.own...)
 	case strings.Contains(name, "/keycloak:"):
 		return name, []string{"-v", filepath.Join(w.dir, "ca.crt") + ":/opt/keycloak/conf/truststores/world.pem:ro"}
-	case strings.Contains(name, "/cell-mail:"):
+	case strings.Contains(name, "/cell-mail:"), strings.Contains(name, "/llama.cpp:"):
 		return name, trust
 	case strings.Contains(name, "/agentgateway:"):
 		if w.onlyIPv4 {
