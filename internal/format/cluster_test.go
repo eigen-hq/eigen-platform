@@ -101,13 +101,18 @@ func TestUpdateCluster(t *testing.T) {
 		job, err = client.New(as, client.Options{Scheme: scheme.Scheme})
 		must(err)
 	}
+	// Three at once, as for a cell whose data lay there for months (E-1431):
+	// what one names, a later one names again, and no release's CRD knows the
+	// name between.
 	steps := [][]Change{
-		{Rename("App", "spec.db", "spec.database"), Rename("App", "status.state", "status.phase"), Rename("ConfigMap/cell-budget/budget.json", "month", "monthly")},
+		{Rename("App", "spec.db", "spec.store"), Rename("ConfigMap/cell-budget/budget.json", "month", "permonth")},
+		{Rename("App", "spec.store", "spec.database"), Rename("App", "status.state", "status.phase")},
+		{Rename("ConfigMap/cell-budget/budget.json", "permonth", "monthly")},
 	}
 
 	// A new cell notes the format and nothing else.
 	must(update(ctx, job, steps, t.Logf))
-	if d := config(); d[formatKey] != "3" || len(d) != 1 {
+	if d := config(); d[formatKey] != "5" || len(d) != 1 {
 		t.Fatalf("new cell: %v", d)
 	}
 	must(c.Delete(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: systemNamespace, Name: noted}}))
@@ -209,7 +214,7 @@ func TestUpdateCluster(t *testing.T) {
 	if p, _, _ := unstructured.NestedMap(change.Object, "spec", "patch"); len(p) != 1 || p["database"] != "mysql" {
 		t.Errorf("a change that waits for its approval: patch %v", p)
 	}
-	if d := config(); d[formatKey] != "3" || d[beforeKey] != "2" || d[runningKey] != "" {
+	if d := config(); d[formatKey] != "5" || d[beforeKey] != "2" || d[runningKey] != "" {
 		t.Errorf("after the update: %v", d)
 	}
 	crd := &unstructured.Unstructured{}
@@ -239,7 +244,7 @@ func TestUpdateCluster(t *testing.T) {
 	// written by then.
 	must(update(ctx, job, steps, t.Logf))
 	d := config()
-	d[formatKey], d[runningKey] = "2", "3"
+	d[formatKey], d[runningKey] = "2", "5"
 	must(c.Update(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: systemNamespace, Name: noted}, Data: d}))
 	must(update(ctx, job, steps, t.Logf))
 	crds(newApp, newSt)

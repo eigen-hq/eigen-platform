@@ -37,7 +37,7 @@ You can also ask in the ask box or your own assistant, for example "shut the pla
    curl -fsSL https://get.eigen-platform.com | bash
    ```
 
-Result: the cell starts with everyone's accounts and passwords, every app, all data and what you had set. It takes the newest release. When newer releases came out meanwhile, the data is brought up to them step by step, as with every update. Machines that joined the cell come along by themselves once they are on. If the address leads elsewhere by now, point it back to the server first.
+Result: the cell starts with everyone's accounts and passwords, every app, all data and what you had set. It takes the newest release. When newer releases came out meanwhile, the data is brought up to them step by step, as with every update. If the database has a new major version by then, the data moves to it by itself, minutes after the start. Machines that joined the cell come along by themselves once they are on. If the address leads elsewhere by now, point it back to the server first.
 
 ## What it costs while it is stopped
 

@@ -355,7 +355,7 @@ Nobody opens it in a browser: the apps that use it reach it inside the cell.
 None here is called "{name}". It has another name, or was removed.
   Keine heißt „{name}“. Sie hat einen anderen Namen oder wurde entfernt.
 
-// {group}: agents | assistant | backups | cell | channel  | dns | files | longhorn | machines | mail | metrics | names | …
+// {group}: agents | assistant | backups | cell | channel  | databases | dns | files | longhorn | machines | mail | metrics | …
 None here is called {~group}. It has another name, or was removed.
   Keine heißt {group}. Sie hat einen anderen Namen oder wurde entfernt.
 

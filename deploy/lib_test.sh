@@ -573,6 +573,8 @@ served() { # <its instances, each with its image and whether it is ready>
     kubectl() {
       case "$*" in
         *PLATFORM_POSTGRES_IMAGE*) printf %s new ;;
+        *version-held*) printf '%s\n' "${HELD:-}" ;;
+        *"cnpg.io/cluster=identity-db,"*range*{.status*) [[ $* == *containers* ]] && printf "$ready" || printf "$ready" | cut -d' ' -f2 ;;
         *"cnpg.io/cluster=identity-db,"*) printf "$ready" ;;
         *logs*) printf '%s\n' '{"level":"error","error":"cell-db: x\nidentity-db: the database waits for the backup target"}' '{"level":"error","error":"the mail server is away"}' ;;
       esac
@@ -584,6 +586,7 @@ served() { # <its instances, each with its image and whether it is ready>
 }
 check "database_serves goes on with one instance" "0" "$(served 'new true\nnew false\n' >/dev/null && echo 0 || echo "$?")"
 check "but not with one of the release before, nor one that starts" "1 1" "$(served 'old true\n' >/dev/null && echo 0 || echo "$?") $(served 'new false\n' >/dev/null && echo 0 || echo "$?")"
+check "one held back from this image serves as it is, not one held back from another" "0 1 1" "$(for h in "new 2027 failed|old true" "older 2027 failed|old true" "new 2027 failed|old false"; do HELD=${h%|*} served "${h#*|}\n" >/dev/null && echo 0 || echo "$?"; done | xargs)"
 check "database_serves says why the operator holds it off" "1" "$(served "" | grep -c 'the database of the sign-in did not start: cell-db: x; identity-db: the database waits for the backup target')"
 out=$(: >"$CELL_STEP_FILE"; FAKE_DEPLOYS='1 <none> 1 1 1 1\n' wait_ready x ns 0 cell-api 2>&1) && rc=0 || rc=$?
 check "wait_ready names no pod it does not wait for" "1:0" "$rc:$(grep -c 'keycloak-1' <<<"$out")"
@@ -2248,6 +2251,24 @@ unset -f apt-get; unset REMOVE_PACKAGES_FILE
 check "cell-remove is a whole program" 0 "$(remove_script | bash -n && echo 0)"
 check "and brings along every function it calls" "" "$(script=$(remove_script)
   for f in $(compgen -A function remove_); do ! grep -qw "$f" <<<"$script" || grep -q "^$f ()" <<<"$script" || echo "$f"; done)"
+# A unit without its file is only a name that systemd has not tidied up yet,
+# unless it still runs (found by lifecycle-test).
+check "cell-remove takes no name of a unit that is gone for the unit" "unit cell-a.service|unit k3s.service" "$(
+  printf '%s\n' 'k3s.service not-found inactive dead k3s.service' 'k3s.service not-found active running k3s.service' 'cell-a.service loaded inactive dead x' |
+    awk "$(grep -m1 "systemctl list-units --all --plain" "$(dirname "$0")/remove.sh" | sed "s/.*| awk '//; s/'\$//")" | sort | paste -sd'|' -)"
+# A process of the sandbox is not k3s's to end, and one whose file is gone
+# still counts (found by lifecycle-test).
+ours=$(mktemp -d)
+cp "$(command -v sleep)" "$ours/shim"
+"$ours/shim" 300 &
+pid=$!
+disown "$pid"
+sleep 0.2
+rm "$ours/shim"
+check "a process whose program is gone is still found" "$pid" "$(remove_processes "^$ours/")"
+remove_stop "^$ours/"
+check "cell-remove ends what k3s leaves running" "" "$(remove_processes "^$ours/")"
+rmdir "$ours"
 # What runs cell-remove from a pod is a unit of the cell itself: named as
 # left behind, a removal that went well would end as one that did not.
 check "cell-remove does not count the units it runs in as left behind" "" "$(grep -rhoE -- '--unit=cell-[a-z-]+' "$(dirname "$0")/base" | sed 's/.*=cell-//' | sort -u | while read -r u; do

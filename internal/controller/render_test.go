@@ -697,6 +697,26 @@ func TestCacheWorkload(t *testing.T) {
 	}
 }
 
+// Whoever opens an app the moment it is there reaches it: it counts as there
+// only once the ingress knows what answers for it, the app or the sign-in in
+// front of it (E-1442).
+func TestThereOnceTheEntranceKnowsIt(t *testing.T) {
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "wiki"}}
+	found := 0
+	for _, o := range append(imageWorkload(app, cellv1.ImageSource{Repository: "r/wiki"}, "", nil, nil),
+		loginProxyObjects(app, "wiki.cell.example", "", "auth.cell.example")...) {
+		if d, ok := o.(*appsv1.Deployment); ok {
+			found++
+			if d.Spec.MinReadySeconds <= 2 {
+				t.Errorf("%s counts as there %d s after its pod, the ingress takes up to two to know it", d.Name, d.Spec.MinReadySeconds)
+			}
+		}
+	}
+	if found != 2 {
+		t.Errorf("%d Deployments, want the app and the sign-in in front of it", found)
+	}
+}
+
 func TestRolledOut(t *testing.T) {
 	d := &appsv1.Deployment{}
 	d.Generation = 2

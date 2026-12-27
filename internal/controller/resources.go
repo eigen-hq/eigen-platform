@@ -785,6 +785,11 @@ func recoveryDatabase(app *cellv1.App, from cellv1.DatabaseBackup, archive, rest
 	u := database(app, archive)
 	u.SetAnnotations(map[string]string{restoreAnnotation: restoreUID})
 	spec := u.Object["spec"].(map[string]any)
+	// Only the version that wrote it reads it; ensureDatabase moves it on
+	// (E-1431).
+	if image, err := imageForArchive(PostgresImage, from.ServerName); err == nil && image != "" {
+		spec["imageName"] = image
+	}
 	target := map[string]any{"backupID": from.BackupID, "targetImmediate": true}
 	if at != nil {
 		target = map[string]any{"backupID": from.BackupID, "targetTime": at.UTC().Format(time.RFC3339)}
@@ -1013,8 +1018,9 @@ func imageWorkload(app *cellv1.App, src cellv1.ImageSource, bridgeImage string, 
 		&appsv1.Deployment{
 			ObjectMeta: meta(app, app.Name),
 			Spec: appsv1.DeploymentSpec{
-				Replicas: ptr(appReplicas(app)),
-				Selector: &metav1.LabelSelector{MatchLabels: selector},
+				Replicas:        ptr(appReplicas(app)),
+				MinReadySeconds: knownAfter,
+				Selector:        &metav1.LabelSelector{MatchLabels: selector},
 				// Volumes are ReadWriteOnce: never run old and new pod together.
 				Strategy: appsv1.DeploymentStrategy{Type: appsv1.RecreateDeploymentStrategyType},
 				Template: corev1.PodTemplateSpec{
@@ -1744,8 +1750,9 @@ func loginProxyObjects(app *cellv1.App, host, domain, authHost string) []client.
 		&appsv1.Deployment{
 			ObjectMeta: meta(app, loginProxy),
 			Spec: appsv1.DeploymentSpec{
-				Replicas: ptr(int32(1)),
-				Selector: &metav1.LabelSelector{MatchLabels: pods},
+				Replicas:        ptr(int32(1)),
+				MinReadySeconds: knownAfter,
+				Selector:        &metav1.LabelSelector{MatchLabels: pods},
 				Template: corev1.PodTemplateSpec{
 					ObjectMeta: metav1.ObjectMeta{Labels: pods},
 					// The login stays with the platform (E-240).

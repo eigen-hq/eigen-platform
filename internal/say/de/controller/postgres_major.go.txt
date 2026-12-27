@@ -1,0 +1,20 @@
+This backup's database cannot be opened here
+  Die Datenbank aus diesem Backup lässt sich hier nicht öffnen
+
+Nothing was changed, and the backup is as it was
+  Es wurde nichts geändert, und das Backup ist unberührt
+
+it was written by PostgreSQL {#major}, and this cell knows no version older than {#oldestMajor}
+  sie stammt von PostgreSQL {major}, und diese Plattform kennt keine ältere Version als {oldestMajor}
+
+Bring it back on a cell with an earlier release, and update that one
+  Hol es auf einer Plattform mit einem früheren Release zurück und aktualisiere diese danach
+
+it was written by PostgreSQL {#major}, and this cell is on the older {#ours}
+  sie stammt von PostgreSQL {major}, und diese Plattform hat noch die ältere Version {ours}
+
+Update the cell to the newest release, then bring the backup back
+  Aktualisiere die Plattform auf das neueste Release und hol das Backup danach zurück
+
+after the update of its database
+  nach der Aktualisierung der Datenbank

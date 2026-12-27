@@ -212,6 +212,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	}
 	out = append(out, checkPlatformDB(ctx, rd)...)
 	out = append(out, checkAccountsBackup(ctx, rd)...)
+	out = append(out, checkVersions(ctx, rd)...)
 	out = append(out, checkPlatformUpdate(ctx, rd)...)
 	out = append(out, CheckBackupTarget(ctx, rd))
 	out = append(out, checkRuns(ctx, rd, now)...)
@@ -857,6 +858,27 @@ func databaseOf(db *unstructured.Unstructured, apps []cellv1.App) string {
 		}
 	}
 	return name
+}
+
+// checkVersions warns of the databases that did not get to their new major
+// version (E-1431). They run on the one before, with all they hold.
+func checkVersions(ctx context.Context, rd client.Reader) []Result {
+	var apps cellv1.AppList
+	var of []string
+	for _, db := range databases(ctx, rd) {
+		if _, _, why := cell.HeldVersion(&db); why != cell.HeldFailed {
+			continue
+		}
+		if len(of) == 0 {
+			_ = rd.List(ctx, &apps)
+		}
+		of = append(of, databaseOf(&db, apps.Items))
+	}
+	if len(of) == 0 {
+		return nil
+	}
+	return []Result{{ID: "database-version", Layer: Platform, Component: "databases", Severity: Warn, Notify: true,
+		Detail: "The new version of the database did not take the data of " + summary(of) + ". They run on the version before, and nothing is lost. The cell tries again with its next update, or after a week."}}
 }
 
 // checkLogs warns when what people change in apps does not reach the backup

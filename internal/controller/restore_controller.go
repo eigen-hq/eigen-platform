@@ -535,11 +535,16 @@ func (r *RestoreReconciler) recoverDatabase(ctx context.Context, rs *cellv1.Rest
 	}
 	// A copy's database archives nowhere (E-318): it has no backups, and
 	// its key reads only.
+	from := *rs.Status.Resolved.Database
+	image, err := imageForArchive(PostgresImage, from.ServerName)
+	if err != nil {
+		return false, err.Error(), errRecoveryFailed
+	}
 	archive := ""
 	if app.Backed() {
-		archive = newServerName(r.now())
+		archive = newServerName(r.now(), image)
 	}
-	if err := r.Create(ctx, recoveryDatabase(app, *rs.Status.Resolved.Database, archive, string(rs.UID), rs.Spec.At)); err != nil && !apierrors.IsAlreadyExists(err) {
+	if err := r.Create(ctx, recoveryDatabase(app, from, archive, string(rs.UID), rs.Spec.At)); err != nil && !apierrors.IsAlreadyExists(err) {
 		return false, "", err
 	}
 	return false, "recovering the database", nil

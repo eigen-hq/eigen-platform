@@ -154,6 +154,13 @@ the accounts
 the platform itself
   die Plattform selbst
 
+databases
+  Datenbanken
+
+// {summary}: the accounts | the platform itself | …
+The new version of the database did not take the data of {~summary}. They run on the version before, and nothing is lost. The cell tries again with its next update, or after a week.
+  Die neue Version der Datenbank hat die Daten von {summary} nicht übernommen. Dort läuft alles auf der bisherigen Version weiter, und nichts ist verloren. Die Plattform versucht es mit ihrem nächsten Update noch einmal, spätestens nach einer Woche.
+
 // {summary}: the accounts | the platform itself | …
 the backup target answers, but not everything arrives: What people changed in {~summary} since {@utc} is not saved outside the cell.
   das Ziel der Backups antwortet, aber nicht alles kommt an: Was in {summary|the accounts=den Konten|the platform itself=der Plattform selbst|{summary}} seit {utc} geändert wurde, ist nicht außerhalb der Plattform gesichert.
