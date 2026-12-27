@@ -223,6 +223,78 @@ func TestAssistantDoesEverything(t *testing.T) {
 	}
 }
 
+// What an agent wants to do for good waits for the person's own word: on the
+// console that is the button, an assistant has to say that they agreed to
+// exactly this, and an app that acts for them cannot at all (E-710).
+func TestForGoodNeedsTheirWord(t *testing.T) {
+	remove := func(h *harness) (map[string]any, func() bool) {
+		code, body := h.do("DELETE", "/v0/apps/notes?deleteData=true&reason=asked", "agent", nil)
+		if code != 202 {
+			t.Fatalf("deleting waits: %d %v", code, body)
+		}
+		name := field(body, "name").(string)
+		var notes cellv1.App
+		if err := h.kube.Get(t.Context(), client.ObjectKey{Name: "notes"}, &notes); err != nil {
+			t.Fatal(err)
+		}
+		return map[string]any{"path": map[string]any{"name": name}, "body": map[string]any{"revision": revisionOf(&notes)}}, func() bool {
+			cr, err := h.server.change(t.Context(), name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return cr.Spec.Approval.Decision == "Approved"
+		}
+	}
+	leaves := func(h *harness) (map[string]any, func() bool) {
+		if code, body := h.do("POST", "/v0/operations/removeUser", "agent", map[string]any{"path": map[string]any{"name": "ben"}}); code != 202 {
+			t.Fatalf("a plan: %d %v", code, body)
+		}
+		var talk cellv1.Task
+		if err := h.kube.Get(t.Context(), client.ObjectKey{Name: "talk"}, &talk); err != nil {
+			t.Fatal(err)
+		}
+		return map[string]any{"path": map[string]any{"name": "talk"}, "body": map[string]any{"step": talk.Status.Proposal.Step}}, func() bool {
+			return !h.server.Identity.(*fakeIdentity).users["ben"].Active
+		}
+	}
+	for op, c := range map[string]struct {
+		wants func(*harness) (map[string]any, func() bool)
+		path  string
+	}{
+		"approveChange":   {remove, "/v0/changes/%s/approve"},
+		"approveProposal": {leaves, "/v0/tasks/%s/proposal/approve"},
+	} {
+		for _, who := range []struct {
+			name, token       string
+			direct, confirmed bool
+			code              int
+		}{
+			{name: "the person", token: "admin", direct: true, code: 200},
+			{name: "their assistant", token: "assistant", direct: true, code: 409},
+			{name: "their assistant, through callOperation", token: "assistant", code: 409},
+			{name: "their assistant, once they agreed", token: "assistant", confirmed: true, code: 200},
+			{name: "an app that acts for them", token: "app:wiki", direct: true, code: 403},
+		} {
+			wiki := installed("wiki", "oidc")
+			wiki.Spec.Access.PlatformAPI = []string{op}
+			h := yesHarness(t, wiki)
+			call, done := c.wants(h)
+			h.answered("talk", cellv1.RunSucceeded)
+			path := "/v0/operations/" + op
+			if who.direct {
+				path = fmt.Sprintf(c.path, call["path"].(map[string]any)["name"])
+				call, _ = call["body"].(map[string]any)
+			} else if who.confirmed {
+				call["confirmed"] = true
+			}
+			code, body := h.do("POST", path, who.token, call)
+			if code != who.code || done() != (who.code == 200) || code == 409 && field(body, "code") != "needs-yes" {
+				t.Errorf("%s by %s: %d, done %v, want %d: %v", op, who.name, code, done(), who.code, body)
+			}
+		}
+	}
+}
+
 // What only the person enters or reads goes through a link of theirs, and
 // never through the assistant (E-710).
 func TestHandoff(t *testing.T) {

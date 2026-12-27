@@ -234,6 +234,76 @@ func TestYesInTheConversation(t *testing.T) {
 	}
 }
 
+// Whose yes counts, and for what: an app that acts for the person says none,
+// what cannot be undone goes only alone and by words that say nothing else,
+// and what can be undone goes together (E-880).
+func TestWhatAYesCarriesOut(t *testing.T) {
+	for _, c := range []struct {
+		name, token, text string
+		// waits are what the agent wants: notes gone, or open to sales.
+		waits []string
+		// either has the agent ask for one of them, not for both.
+		either bool
+		want   string
+	}{
+		{name: "one", token: "admin", text: "Ja", waits: []string{"open notes"}, want: "open notes"},
+		{name: "two that can be undone", token: "admin", text: "Ja, mach das.", waits: []string{"open notes", "open wiki"}, want: "open notes, open wiki"},
+		{name: "one of two ways", token: "admin", text: "Ja, mach das.", waits: []string{"open notes", "open wiki"}, either: true},
+		{name: "one for good beside another", token: "admin", text: "Ja, mach das.", waits: []string{"remove notes", "open wiki"}},
+		{name: "one for good, alone", token: "admin", text: "Ja, mach das.", waits: []string{"remove notes"}, want: "remove notes"},
+		{name: "one for good, by words that say more", token: "admin", text: "Ja, mach es so, wie du es empfiehlst", waits: []string{"remove notes"}},
+		{name: "one that can be undone, by the same words", token: "admin", text: "Ja, mach es so, wie du es empfiehlst", waits: []string{"open notes"}, want: "open notes"},
+		{name: "a yes to deleting, where nothing is to be deleted", token: "admin", text: "Ja, löschen.", waits: []string{"open notes"}},
+		{name: "their assistant", token: "assistant", text: "Ja, mach das.", waits: []string{"remove notes"}, want: "remove notes"},
+		{name: "an app that acts for them", token: "app:wiki", text: "Ja, mach das.", waits: []string{"open notes"}},
+	} {
+		wiki := installed("wiki", "oidc")
+		wiki.Spec.Title = "Wiki"
+		wiki.Spec.Access.PlatformAPI = []string{"replyTask"}
+		h := yesHarness(t, wiki)
+		h.asked = ""
+		changes := map[string]string{}
+		for _, w := range c.waits {
+			do, app, _ := strings.Cut(w, " ")
+			code, body := 0, any(nil)
+			if do == "remove" {
+				code, body = h.do("DELETE", "/v0/apps/"+app+"?deleteData=true&reason=asked", "agent", nil)
+			} else {
+				code, body = h.do("PATCH", "/v0/apps/"+app, "agent", map[string]any{"patch": map[string]any{"access": map[string]any{"groups": []string{"sales"}}}})
+			}
+			if code != 202 || field(body, "approval", "decision") != nil {
+				t.Fatalf("%s: %s waits: %d %v", c.name, w, code, body)
+			}
+			changes[w] = field(body, "name").(string)
+		}
+		h.answered("talk", cellv1.RunSucceeded)
+		if c.either {
+			var talk cellv1.Task
+			if err := h.kube.Get(t.Context(), client.ObjectKey{Name: "talk"}, &talk); err != nil {
+				t.Fatal(err)
+			}
+			talk.Status.Answer = &cellv1.TaskAnswer{Summary: "One of these.", Options: []cellv1.TaskOption{{Title: "Notes", Change: changes[c.waits[0]]}, {Title: "Wiki", Change: changes[c.waits[1]]}}}
+			if err := h.kube.Status().Update(t.Context(), &talk); err != nil {
+				t.Fatal(err)
+			}
+		}
+		code, body := h.do("POST", "/v0/tasks/talk/reply", c.token, map[string]any{"text": c.text})
+		var done []string
+		for _, w := range c.waits {
+			cr, err := h.server.change(t.Context(), changes[w])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if cr.Spec.Approval.Decision == "Approved" {
+				done = append(done, w)
+			}
+		}
+		if got := strings.Join(done, ", "); code != 200 || got != c.want {
+			t.Errorf("%s: %q carries out %q, want %q (%d %v)", c.name, c.text, got, c.want, code, body)
+		}
+	}
+}
+
 // A yes too weak for what is gone for good, or one the agent asks for anew,
 // leads to the question right there, and the next plain yes counts (E-880).
 func TestYesAfterAnotherWord(t *testing.T) {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -101,6 +102,28 @@ func TestCatalogUpdate(t *testing.T) {
 		if updatePolicy(c.cr, false, c.app, c.at) == "" {
 			t.Errorf("update by policy ran though %s", why)
 		}
+	}
+}
+
+// The question names each thing the app could do once somebody says yes, and
+// nothing it may do already.
+func TestNewRightsAreNamed(t *testing.T) {
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "crm"}, Spec: cellv1.AppSpec{Title: "CRM", Access: cellv1.Access{Groups: []string{"sales"}, AppTools: []cellv1.AppTools{{App: "office"}}},
+		Needs: cellv1.Needs{Outbound: []cellv1.Outbound{{Port: 993, Purpose: "mailboxes"}}}}}
+	titles := map[string]string{"office": "Eigen Office", "erp": "Eigen ERP"}
+	next := app.Spec.DeepCopy()
+	if says := moreRights(app, *next, titles); len(says) != 0 {
+		t.Errorf("nothing new, and it says %q", says)
+	}
+	next.Access.AppTools = append(next.Access.AppTools, cellv1.AppTools{App: "erp"})
+	next.Needs.Outbound = append(next.Needs.Outbound, cellv1.Outbound{Port: 465, Purpose: "the mail server"}, cellv1.Outbound{Port: 8443, Address: "203.0.113.7"}, cellv1.Outbound{Port: 5060})
+	next.Access.PlatformAPI = []string{"createTask"}
+	next.CommandRules = []cellv1.CommandRule{{Argv: []string{"crm", "reindex"}}}
+	next.FirstSignIn = &cellv1.FirstSignIn{Reset: []string{"crm", "password"}}
+	want := []string{"it uses Eigen ERP in the name of the person who works with it", "it reaches the mail server outside the cell", "it reaches 203.0.113.7 outside the cell", "it reaches port 5060 outside the cell",
+		"it lets the app use the platform in people's names", "agents run more of its own commands without asking", "it makes a new admin password in another way"}
+	if says := moreRights(app, *next, titles); !slices.Equal(says, want) {
+		t.Errorf("says\n%s\nwant\n%s", strings.Join(says, "\n"), strings.Join(want, "\n"))
 	}
 }
 
