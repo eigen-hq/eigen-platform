@@ -254,7 +254,8 @@ export class AppPage {
       return () => clearInterval(t);
     });
     $effect(() => {
-      this.reload.run();
+      // What the load looks at must not start this anew: that would end the page's own reloads.
+      void untrack(this.reload.run);
       let soon: ReturnType<typeof setTimeout> | undefined;
       const stop = follow(
         (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),

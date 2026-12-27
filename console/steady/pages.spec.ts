@@ -126,3 +126,19 @@ test("Pressing a deleted folder brings it back", async ({ page }) => {
   await page.mouse.up();
   await expect(line.getByRole("button", { name: "Bring back Scans" })).toHaveCount(0);
 });
+
+// The page of an app once ended its own reloads with the first answer: what a
+// press did never showed, and what it reads second never came.
+test("The page of an app reads on while it is open", async ({ page }) => {
+  await page.clock.install();
+  const asked: string[] = [];
+  page.on("request", (r) => asked.push(new URL(r.url()).pathname));
+  const times = (path: string) => () => asked.filter((p) => p === path).length;
+  await page.goto("/apps/nextcloud");
+  // The second round: how busy it was, and who gets in.
+  await expect.poll(times("/v0/apps/nextcloud/usage")).toBeGreaterThan(0);
+  await expect.poll(times("/v0/boundary")).toBeGreaterThan(0);
+  const before = times("/v0/apps/nextcloud")();
+  await page.clock.runFor(16_000);
+  await expect.poll(times("/v0/apps/nextcloud")).toBeGreaterThan(before);
+});
