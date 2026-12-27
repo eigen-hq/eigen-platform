@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -13,7 +12,6 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/yaml"
 
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -98,8 +96,8 @@ var operations = sync.OnceValues(func() (map[string]operation, error) {
 	var doc struct {
 		Paths map[string]map[string]json.RawMessage `json:"paths"`
 	}
-	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
-		return nil, fmt.Errorf("openapi.yaml: %w", err)
+	if err := apidoc.Contract(&doc); err != nil {
+		return nil, err
 	}
 	ops := map[string]operation{}
 	for path, item := range doc.Paths {

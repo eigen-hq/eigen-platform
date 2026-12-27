@@ -19,8 +19,6 @@ import (
 	"strings"
 	"sync"
 
-	"sigs.k8s.io/yaml"
-
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
@@ -55,8 +53,8 @@ type callable struct {
 // callables are the contract's operations by their name.
 var callables = sync.OnceValues(func() (map[string]*callable, error) {
 	var doc map[string]any
-	if err := yaml.Unmarshal(apidoc.OpenAPI, &doc); err != nil {
-		return nil, fmt.Errorf("openapi.yaml: %w", err)
+	if err := apidoc.Contract(&doc); err != nil {
+		return nil, err
 	}
 	ops, err := operations()
 	if err != nil {

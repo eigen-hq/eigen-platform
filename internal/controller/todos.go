@@ -19,7 +19,6 @@ import (
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 	"sigs.k8s.io/controller-runtime/pkg/predicate"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
-	"sigs.k8s.io/yaml"
 
 	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
@@ -181,7 +180,7 @@ var onApp = sync.OnceValue(func() map[string]bool {
 		Paths map[string]map[string]any `json:"paths"`
 	}
 	out := map[string]bool{}
-	if yaml.Unmarshal(apidoc.OpenAPI, &doc) != nil {
+	if apidoc.Contract(&doc) != nil {
 		return out // the API's own tests read it
 	}
 	for path, item := range doc.Paths {
