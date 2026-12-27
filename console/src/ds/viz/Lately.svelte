@@ -50,7 +50,7 @@
   });
 
   onMount(() => {
-    const el = cv!, ctx = el.getContext("2d")!, look = palette(el), at = hand(el), glow = lights(), R = dice(11);
+    const el = cv!, ctx = el.getContext("2d")!, look = palette(), at = hand(el), glow = lights(), R = dice(11);
     const ps = Array.from({ length: 760 }, () => ({ k: R(), v: spread(R), s: 1.5 + R() * R() * 3.6, seed: R() * 40, stays: R() < 0.4 }));
     let grown = 0, ember: HTMLCanvasElement | undefined, dot: HTMLCanvasElement | undefined, of: unknown;
     drawn = loop(el, (dt, t, live) => {

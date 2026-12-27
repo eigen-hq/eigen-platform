@@ -23,7 +23,7 @@ export const glossary = {
 
 async function load() {
   try {
-    const g = must(await api.GET("/v0/guide"));
+    const g = must(await api.GET("/v0/guide", { params: { query: { section: "glossary" } } }));
     const words = g.sections.find((p) => p.slug === "glossary");
     if (words) terms = parse(words.body);
   } catch (e) {

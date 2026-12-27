@@ -35,7 +35,7 @@ const hash = (n: number) => {
 const css = (c: RGB, a: number) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a.toFixed(3)})`;
 
 export function strings(el: HTMLCanvasElement, o: { /** The picture's width in its own units. */ width: number; /** Where the pointer counts; the canvas itself without one. */ area?: HTMLElement; /** How far the light of the pointer reaches, in pixels. */ reach?: number; near?: (id: string) => void }) {
-  const ctx = el.getContext("2d")!, paint = palette(el), at = hand(el, o.area), reach = o.reach ?? 150;
+  const ctx = el.getContext("2d")!, paint = palette(), at = hand(el, o.area), reach = o.reach ?? 150;
   let all: S[] = [], want: Strand[] = [], scale = 0, was = "", stamp: unknown;
   const glows = new Map<string, HTMLCanvasElement>();
 

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { changed, forget, needs, opens, pages, read, remember, teach } from "../src/lib/api/memory.ts";
+import { ahead, changed, forget, frames, needs, opens, pages, read, remember, teach } from "../src/lib/api/memory.ts";
 import { READS } from "../src/lib/api/reads.ts";
 
 let asked = 0;
@@ -85,6 +85,30 @@ test("only the pages somebody opened are read ahead, any other once they point a
   opens("/security");
   await remember(get("/v0/security"), () => {});
   assert.deepEqual([opened(), needs("/security")], [["/security"], []]);
+});
+
+test("a page loaded again asks for the frame and for itself before their code is here (E-1465)", async () => {
+  const store = new Map<string, string>();
+  const asked: string[] = [], before = globalThis.fetch;
+  Object.assign(globalThis, {
+    location: { origin: "http://cell.test" },
+    localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) },
+    fetch: async (r: Request) => {
+      asked.push(`${r.url.slice(16)} ${r.headers.get("Authorization")}`);
+      return new Response("{}", { headers: { "Content-Type": "application/json" } });
+    },
+  });
+  ahead("/mail", { Authorization: "Bearer t" });
+  assert.deepEqual(asked, [], "nobody was here before");
+  frames(["/v0/me", "/v0/groups"]);
+  opens("/mail");
+  // The frame's own read is asked once; one since a moment is never asked the same way again, one since a day is.
+  for (const p of ["/v0/groups", "/v0/log?since=2026-12-20T10:11:12.000Z", "/v0/log?since=2026-12-20T00%3A00%3A00.000Z"]) await remember(get(p), () => {});
+  forget();
+  asked.length = 0;
+  ahead("/mail", { Authorization: "Bearer t" });
+  assert.deepEqual(asked, ["/v0/me Bearer t", "/v0/groups Bearer t", "/v0/log?since=2026-12-20T00%3A00%3A00.000Z Bearer t"]);
+  globalThis.fetch = before;
 });
 
 test("every read a page makes early exists in the API", () => {

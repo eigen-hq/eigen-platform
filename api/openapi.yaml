@@ -11530,8 +11530,11 @@ paths:
         console icon, the console page where the task is done and its body
         in light Markdown (paragraphs, ## subheadings, lists, bold console
         labels, code values, console addresses). The same sections are in the
-        context index as entries of kind guide.
+        context index as entries of kind guide. With section, only that one.
+      parameters:
+        - {name: section, in: query, description: "Only the section with this slug, such as glossary.", schema: {type: string, maxLength: 60}}
       responses:
+        "404": {$ref: "#/components/responses/Error"}
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
         "200": {description: The guide., content: {application/json: {schema: {$ref: "#/components/schemas/Guide"}}}}
