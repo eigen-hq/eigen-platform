@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fast check of what changed (make check): format, vet, lint, unit tests and build, only for the
 # packages the changed files sit in, never their dependents. Takes seconds, never starts a cell;
-# the envtest suites skip (make test-pkg runs them). Docs-only changes run nothing.
+# what needs a test API server is left out (make test-pkg runs it, and main itself after the merge).
+# Docs-only changes run nothing.
 # Changed = uncommitted changes and untracked files against BASE. BASE is HEAD while something is
 # uncommitted, else where the branch left main: after the commit it checks all the branch changed.
 set -euo pipefail
@@ -42,7 +43,7 @@ if has '\.go$|^go\.(mod|sum)$|^(api|catalog|cmd|deploy|docs/guide|internal|test/
     go vet $PKGS
     golangci-lint run $PKGS
     go test $PKGS
-    # These passed without their envtest tests: say so at the end.
+    # These passed without the tests that need a test API server: say so at the end.
     for p in $PKGS; do
       if grep -qs KUBEBUILDER_ASSETS "$p"/*_test.go; then NOTRUN="${NOTRUN:-} $p"; fi
     done
@@ -90,7 +91,7 @@ if [ -n "$SH" ] || has '^Makefile$'; then
 fi
 if has '^deploy/lib(_test)?\.sh$'; then step deploy/lib_test.sh; deploy/lib_test.sh; fi
 
-[ -z "${NOTRUN:-}" ] || echo "check: skipped the tests that need a test API server in$NOTRUN (make test-pkg PKG=<package> RUN=<tests> runs them)"
+[ -z "${NOTRUN:-}" ] || echo "check: left out the tests that need a test API server in$NOTRUN (make test-pkg PKG=<package> RUN=<tests> runs them, and main all of them after the merge)"
 # Who builds does not judge what can lock people out, open a door or lose data (E-1326): ten lines and more
 # in the files that decide on it. Keep the list short, each name on it costs a review.
 RISKY=$(git diff --numstat --no-renames "$BASE" | awk '$1 + $2 >= 10 { print $3 }' | grep -E '^internal/api/(asked(_clear|_yes|_without)?|auth|access|rights|agentrights|asperson|callrules|removal)\.go$|^internal/controller/(app_remove|removal|restore[a-z_]*|newrights)\.go$|^internal/format/steps\.go$|^deploy/(install|update|node|remove)\.sh$' || true)
