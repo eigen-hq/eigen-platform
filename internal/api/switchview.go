@@ -846,7 +846,7 @@ func spell(d time.Duration) string {
 	case d < 2*time.Minute:
 		return "a minute"
 	case d < 90*time.Minute:
-		return fmt.Sprintf("%d minutes", int(d.Round(5*time.Minute).Minutes()+4)/5*5)
+		return fmt.Sprintf("%d minutes", max(5, int(d.Round(5*time.Minute).Minutes())))
 	case d < 36*time.Hour:
 		return fmt.Sprintf("%d hours", int(d.Round(time.Hour).Hours()))
 	}
