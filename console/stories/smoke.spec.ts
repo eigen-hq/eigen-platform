@@ -1,7 +1,7 @@
 // The smoke test (make smoke): every page of the console opens. The first day
 // (first-day.story.ts) runs before it: a new cell is installed, set up and
 // has its people.
-import type { Page } from "@playwright/test";
+import type { Page, Response } from "@playwright/test";
 import { opener, pages } from "./pages.ts";
 import { anna, consoleURL, expect, jonas, open } from "./people.ts";
 import { test } from "./story.ts";
@@ -16,7 +16,8 @@ test("every page of the console opens", async ({ browser }) => {
       const listen = [
         (m: { type(): string; text(): string }) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && says(m.text()),
         (e: Error) => says(e.message),
-        (r: { status(): number; url(): string }) => r.status() >= 400 && says(`${r.status()} ${r.url().replace(consoleURL, "")}`),
+        // The mail server starts with the first mailbox, and once more when it is set up (E-1124). Until it is there the cell says when to come back.
+        (r: Response) => r.status() >= 400 && !(r.status() === 503 && r.headers()["retry-after"]) && says(`${r.status()} ${r.url().replace(consoleURL, "")}`),
       ] as const;
       page.on("console", listen[0]).on("pageerror", listen[1]).on("response", listen[2]);
       if (!(await visit(path))) says("still waits after 15 seconds");
