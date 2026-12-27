@@ -43,6 +43,12 @@ Give a sender a limit of its own
 Change a place apps' rules name
   Einen Ort aus den Zugangsregeln ändern
 
+Set someone's last day
+  Den letzten Tag von jemandem festlegen
+
+Update the platform
+  Die Plattform aktualisieren
+
 Do these ${word(n)} things
   Diese ${word(n)} Dinge erledigen
 

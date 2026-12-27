@@ -25,8 +25,8 @@ import (
 // it stays open (1 to 24), both in the cell's time zone; "timeZone", where
 // the company is (an IANA name, E-416; empty until an admin's console sets
 // it, and UTC until then); "sourceUpdates", whether a company app's update
-// from the commits or releases it follows applies itself (apply) or waits
-// for an admin (wait, the default; E-385). It ships without data, so an
+// from the commits or releases it follows applies itself (apply, the default;
+// E-690) or waits for an admin (wait). It ships without data, so an
 // update keeps what an admin set; the API writes it, the operator reads it.
 const Updates = "cell-updates"
 

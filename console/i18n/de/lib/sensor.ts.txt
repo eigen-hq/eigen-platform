@@ -13,6 +13,9 @@ start a command line
 run programs it did not bring
   fremde Programme starten
 
+reach very many servers at once
+  sehr viele Server auf einmal ansprechen
+
 Ops is looking
   Ops sieht nach
 

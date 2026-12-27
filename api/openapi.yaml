@@ -1967,7 +1967,7 @@ paths:
       operationId: allowDeploy
       x-asked: let my own app reach an outside service
       x-opens: true
-      description: "Says yes or no to what a person's own app wants to reach outside its walls (asks, E-491), each once; only its owner decides. The deploy goes on: what they refuse is taken out of the manifest, and the app installs without it. No agent and no assistant decides this. 409 when it asks for nothing."
+      description: "Says yes or no to what a person's own app wants to reach outside its walls (asks, E-491), each once; only its owner decides. The deploy goes on: what they refuse is taken out of the manifest, and the app installs without it. An assistant answers for the owner when they told it to; no agent answers on its own. 409 when it asks for nothing."
       requestBody:
         content:
           application/json:
@@ -2021,7 +2021,9 @@ paths:
         since, or installs it again when it is gone; the same commit or
         nothing changed ends it ready without a change. A personal app's
         deploy runs again for its owner alone, decided by policy; a company
-        app's update waits for an admin. Uploads run again through
+        app's update applies itself when it takes only a new build: whoever runs
+        it again said yes with that. It waits for an admin when it brings
+        more, or when an app ran it again for them. Uploads run again through
         POST /v0/deploys/upload?again=<name>, catalog apps update from the
         catalog. A deploy that ended before anyone started it is read again
         as a new deploy that waits for its start. 409 while the deploy runs
@@ -2055,8 +2057,9 @@ paths:
         release tag takes each newer one, one of a branch or commit each one
         after the newest now, never an older one). GitHub,
         GitLab and Forgejo releases are tags, so all of them count. A
-        personal app updates itself, a company app's update waits for an
-        admin. Set it on the deploy its chain ends with (409 on one another
+        personal app updates itself, a company app's update too when it takes
+        only a new build, unless `apply` here or the cell's setting says wait;
+        what brings more than that waits for an admin. Set it on the deploy its chain ends with (409 on one another
         deploy ran again); a personal app's is its owner's alone. 400 for
         commits on a tag or commit, which never get new commits (run it
         again with a branch as ref first); 502 when the repository does not
@@ -2161,8 +2164,9 @@ paths:
         An admin lets a deploy go on although its packages were reported as
         malicious (E-463), as a false alarm, with a reason that is recorded.
         `accepts` are the keys of the finds they saw (`malware.found`): 409
-        when another was found since. People decide this in the console; an
-        agent, an assistant or an app is refused (403).
+        when another was found since. A person decides this, in the console or
+        through their assistant; an app or an outside support account is
+        refused (403).
       requestBody:
         content: {application/json: {schema: {$ref: "#/components/schemas/MalwareAccept"}}}
       responses:
@@ -3141,7 +3145,8 @@ paths:
         `auto` (the default) runs it once an app with `needs.malwareScan` or a
         mailbox uses it and a machine has the room, `on` starts it without
         asking for the room, `off` keeps it off: files and mail then pass
-        unchecked. An admin at the console only, no assistant or agent.
+        unchecked. An admin decides this, in the console or through their
+        assistant; an app or an outside support account is refused (403).
       requestBody:
         required: true
         content:
@@ -3629,8 +3634,8 @@ paths:
         `harmless` keeps the alert with the reason, also for an app that was
         removed since (409 for `malicious` then: delete the data it left with
         removeLeftover). The agent's verdict no longer changes it. To let the app do it for good, use
-        setSensorAllowed. People decide this in the console; an agent, an
-        assistant or an app is refused (403).
+        setSensorAllowed. A person decides this, in the console or through their
+        assistant; an app or an outside support account is refused (403).
       requestBody:
         required: true
         content:
@@ -3662,7 +3667,7 @@ paths:
         (E-470, E-471), the latest first: the file, its app or the mail's
         people, the malware and what an admin decided. `checking` false means
         files and mail pass unchecked; `phase` and `why` say why. An admin
-        releases or deletes a find in the console; nobody else can. Agents
+        releases or deletes a find, in the console or through their assistant. Agents
         and assistants read it without the people and folders of a file or
         mail. It knows malware ClamAV has a signature for: not what is new, in
         an archive with a password, or past the first 100 MB of a file.
@@ -3715,7 +3720,8 @@ paths:
       x-needs-yes: "deletes the find for good"
       description: |
         Deletes the copy of a find for good. Its content stays stopped, also
-        after a release. An admin at the console only.
+        after a release. An admin decides this, in the console or through their
+        assistant.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -3734,7 +3740,8 @@ paths:
         Says a find is a false alarm: exactly this content passes from now
         on, everywhere in the cell. A held mail goes on to its recipients
         (`delivered`); a file's person uploads it again, or an admin
-        downloads the copy and hands it back. An admin at the console only.
+        downloads the copy and hands it back. An admin decides this, in the
+        console or through their assistant.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -3752,7 +3759,7 @@ paths:
       x-verbatim: true
       x-asked: download a released file
       x-for-person: true
-      description: A released file, while the quarantine has its copy. An admin at the console only.
+      description: "A released file, while the quarantine has its copy. An admin downloads it themselves: what is in it goes to no assistant."
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -4398,7 +4405,7 @@ paths:
         their own here: they read it with its login. Applies on the mail
         server at once. While the person is locked or has no mailbox, they
         read nothing; once active with a mailbox, they read it again.
-        Widens rights: admins only, never an agent.
+        Widens rights: an agent does it only when an admin asked for it.
       requestBody:
         required: true
         content: {application/json: {schema: {type: object, additionalProperties: false, properties: {
@@ -6391,7 +6398,7 @@ paths:
       x-opens: true
       description: |
         An admin answers an agent's request for a right (E-462), in the
-        console and in person, never through an assistant or an app: task
+        console or through their assistant, never through an app: task
         gives it until the task ends, always gives it to the agent for good,
         no refuses it. The task goes on after any answer. Everything else
         stays as it is: the agent gets no more than the person who gave it
@@ -10525,7 +10532,7 @@ paths:
         Switches the caller's assistant on, or signs it in again (E-504): answers the
         identity's sign-in address to send the browser to. The identity asks the person for
         their password and to agree, and sends the browser back to the console's /assistant with a code,
-        which finishAssistantSignin takes. Not for assistants.
+        which finishAssistantSignin takes. An assistant hands its person the address.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -10572,7 +10579,7 @@ paths:
       x-fresh: false
       description: >-
         Removes the caller's assistant with its memory, its schedules and its mailbox, and
-        signs it out at once. Cannot be undone. Not for assistants.
+        signs it out at once. Cannot be undone.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -10652,8 +10659,8 @@ paths:
       x-asked: disconnect all my assistants; take access away from claude
       description: >-
         Signs out every assistant of the caller: each must ask again. A token one
-        already holds works until it expires, within minutes. Not for assistants
-        themselves.
+        already holds works until it expires, within minutes. An assistant that
+        does this for its person is signed out with the others.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -10674,8 +10681,8 @@ paths:
       operationId: signOutAssistant
       x-asked: disconnect one assistant
       description: >-
-        Signs out one assistant of the caller: it must ask again. Not for assistants
-        themselves.
+        Signs out one assistant of the caller: it must ask again. That may be the
+        assistant that does this for its person.
       parameters:
         - {name: id, in: path, required: true, schema: {type: string}}
       responses:
@@ -13323,8 +13330,8 @@ components:
               spam: {type: integer, description: "Mail the spam filter put into Junk, where its person still finds it. Absent like received."}
     SensorRule:
       type: string
-      enum: [miner, reverse-shell, secrets, shell, new-program]
-      description: "A rule of the sensor (E-516): miner, reverse-shell and secrets cut the app off at once; the agent sorts shell and new-program first."
+      enum: [miner, reverse-shell, secrets, shell, new-program, fan-out]
+      description: "A rule of the sensor (E-516): miner, reverse-shell, secrets and fan-out (more servers a minute than the limit of setProtection) cut the app off at once; the agent sorts shell and new-program first."
     SensorAllowed:
       type: object
       additionalProperties: false
@@ -16356,7 +16363,7 @@ components:
       description: "A setting an agent proposed in its task instead of setting it (E-202), a call of an outside tool (E-203), or a plan (E-531); never a credential."
       required: [operation, values, credentials, step, at]
       properties:
-        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setDNSZone, setDNSRecords, setModels, setCellModel, callMCPTool, createDeploy, grantSupport, runPlan, setMyAppKey, setProtection, setSenderLimit, setPlace]}
+        operation: {type: string, enum: [setBackupTarget, setMail, setMailDomain, setDNSZone, setDNSRecords, setModels, setCellModel, callMCPTool, createDeploy, grantSupport, runPlan, setMyAppKey, setProtection, setSenderLimit, setPlace, setLeave, setPlatformUpdate]}
         values: {type: object, additionalProperties: true, description: "The request's fields as the agent gave them."}
         credentials: {type: array, items: {type: string}, description: "The fields a person enters as they approve; empty ones keep what the setting keeps."}
         step: {type: integer, description: "The agent's call that proposed it; an approval names it."}

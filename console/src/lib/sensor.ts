@@ -8,7 +8,7 @@ export type Alert = components["schemas"]["Alert"];
 export type Rule = components["schemas"]["SensorRule"];
 
 /** The rules in the console's icons. */
-export const RULE: Record<Rule, IconName> = { miner: "server", "reverse-shell": "out", secrets: "key", shell: "tools", "new-program": "apps" };
+export const RULE: Record<Rule, IconName> = { miner: "server", "reverse-shell": "out", secrets: "key", shell: "tools", "new-program": "apps", "fan-out": "globe" };
 
 /** An alert an admin decides: the app is cut off for it, Ops could not judge it, or the app is gone and its data is not. */
 export const needsYou = (a: Alert) => a.state === "cut" || a.state === "unsure" || a.state === "left";
@@ -22,6 +22,7 @@ export const MAY: Record<Rule, string> = {
   secrets: "read the system's password file",
   shell: "start a command line",
   "new-program": "run programs it did not bring",
+  "fan-out": "reach very many servers at once",
 };
 
 export const STATE: Record<Alert["state"], { label: string; tone: "neutral" | "agent" | "warn" | "ok" }> = {
