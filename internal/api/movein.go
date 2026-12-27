@@ -938,6 +938,10 @@ func (s *Server) moveKnowledge(ctx context.Context, src *moveSource, _ *movePrev
 		return err
 	}
 	var missing int
+	// The titles each owner had here before, as often as they had them: a
+	// move before brought those. Titles repeat ("Meeting notes"), so each
+	// stands for one entry of the export.
+	before := map[string]map[string]int{}
 	for _, e := range src.knowledge {
 		i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.UID == e.OwnerID })
 		if i < 0 {
@@ -950,12 +954,18 @@ func (s *Server) moveKnowledge(ctx context.Context, src *moveSource, _ *movePrev
 			continue
 		}
 		owner := users[i].UID
-		have, err := s.ContextIndex.ContextEntries(ctx, store.ContextQuery{User: owner, Owners: []string{owner}, Limit: 1000000, NoBody: true})
-		if err != nil {
-			return err
+		if before[owner] == nil {
+			have, err := s.ContextIndex.ContextEntries(ctx, store.ContextQuery{User: owner, Owners: []string{owner}, Limit: 1000000, NoBody: true})
+			if err != nil {
+				return err
+			}
+			before[owner] = map[string]int{}
+			for _, h := range have {
+				before[owner][h.Title]++
+			}
 		}
-		// One of the title is there: a move before brought it.
-		if slices.ContainsFunc(have, func(h store.ContextEntry) bool { return h.Title == e.Title }) {
+		if before[owner][e.Title] > 0 {
+			before[owner][e.Title]--
 			s.moving.step("knowledge", func(m *moveStep) { m.Done++ })
 			continue
 		}
