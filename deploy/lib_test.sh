@@ -2251,6 +2251,11 @@ unset -f apt-get; unset REMOVE_PACKAGES_FILE
 check "cell-remove is a whole program" 0 "$(remove_script | bash -n && echo 0)"
 check "and brings along every function it calls" "" "$(script=$(remove_script)
   for f in $(compgen -A function remove_); do ! grep -qw "$f" <<<"$script" || grep -q "^$f ()" <<<"$script" || echo "$f"; done)"
+# A unit without its file is only a name that systemd has not tidied up yet,
+# unless it still runs (found by lifecycle-test).
+check "cell-remove takes no name of a unit that is gone for the unit" "unit cell-a.service|unit k3s.service" "$(
+  printf '%s\n' 'k3s.service not-found inactive dead k3s.service' 'k3s.service not-found active running k3s.service' 'cell-a.service loaded inactive dead x' |
+    awk "$(grep -m1 "systemctl list-units --all --plain" "$(dirname "$0")/remove.sh" | sed "s/.*| awk '//; s/'\$//")" | sort | paste -sd'|' -)"
 # What runs cell-remove from a pod is a unit of the cell itself: named as
 # left behind, a removal that went well would end as one that did not.
 check "cell-remove does not count the units it runs in as left behind" "" "$(grep -rhoE -- '--unit=cell-[a-z-]+' "$(dirname "$0")/base" | sed 's/.*=cell-//' | sort -u | while read -r u; do

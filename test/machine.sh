@@ -29,7 +29,7 @@ fail() {
   kc -n cell-system logs deploy/keycloak --tail=40 >&2 || true
   kc -n cell-system logs -l cnpg.io/cluster=identity-db --all-containers --tail=40 >&2 || true
   kc get jobs -A -l cnpg.io/jobRole=major-upgrade -o yaml >&2 || true
-  kc logs -A -l cnpg.io/jobRole=major-upgrade --all-containers --tail=60 --prefix >&2 || true
+  kc get pods -A -l cnpg.io/jobRole=major-upgrade --no-headers 2>/dev/null | while read -r ns pod _; do kc -n "$ns" logs "$pod" --all-containers --tail=60 </dev/null >&2 || true; done
   [ -z "${release:-}" ] || on_major 19 >&2 || true
   fail_more >&2 || true
   exit 1

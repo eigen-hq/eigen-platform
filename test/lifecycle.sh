@@ -16,6 +16,7 @@ set -euo pipefail
 source "$(dirname "$0")/machine.sh"
 fail_more() {
   person ask GET /v0/end || true
+  systemctl list-units --all --plain 'cell-*' 'k3s*' || true
   kc -n cell-system get configmap cell-end cell-move-in cell-format -o yaml || true
   kc -n cell-system get pods -l app.kubernetes.io/name=cell-end -o wide || true
   journalctl -u cell-end --no-pager -n 60 || true
