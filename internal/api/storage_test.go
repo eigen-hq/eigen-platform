@@ -46,6 +46,7 @@ func TestStorage(t *testing.T) {
 	h := newHarness(t, installed("notes", "oidc"), db, backup, job,
 		&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-notes", Labels: retained}},
 		&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-wiki", Labels: retained}},
+		&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-gallery", Labels: retained}},
 		&corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "app-test-copy", Labels: map[string]string{cellv1.LabelRetained: "true", cellv1.LabelRestoreTest: "x"}}},
 		longhornVolume("pvc-e", "app-test-copy", "data", 1<<30, 1),
 		longhornVolume("pvc-a", "app-notes", "data", 3<<30, 2),
@@ -72,6 +73,10 @@ func TestStorage(t *testing.T) {
 	code, body = h.do("DELETE", "/v0/leftovers/wiki", "admin", nil)
 	if code != 202 || field(body, "app") != "wiki" || field(body, "deleteData") != true || field(body, "phase") != nil && field(body, "phase") != "" {
 		t.Errorf("an admin deletes it: %d %v", code, body)
+	}
+	// One that kept its files in a bucket only has no volume here.
+	if code, body := h.do("DELETE", "/v0/leftovers/gallery", "admin", nil); code != 202 || field(body, "app") != "gallery" {
+		t.Errorf("an admin deletes what lies in a bucket: %d %v", code, body)
 	}
 	var cr cellv1.ChangeRequest
 	if err := h.kube.Get(t.Context(), client.ObjectKey{Name: field(body, "name").(string)}, &cr); err != nil || !cr.Spec.Approval.Required || cr.Spec.Action != "remove" || cr.Spec.Risk != "high" ||
