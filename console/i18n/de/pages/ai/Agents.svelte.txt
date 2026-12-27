@@ -1,24 +1,3 @@
-their changes
-  ihre Änderungen
-
-their notes
-  ihre Notizen
-
-their web access
-  ihr Zugriff auf das Web
-
-how their work went
-  wie ihre Arbeit lief
-
-their round
-  ihr Rundgang
-
-the latest change
-  die letzte Änderung
-
-what they learned
-  was sie gelernt haben
-
 [word] Paused
   Pausiert
 

@@ -4,7 +4,7 @@
   // it in words or with rules picked from what holds together; the picture
   // and the check answer for the draft before anything is set.
   import { untrack } from "svelte";
-  import { api, ApiError, must } from "../../../../lib/api/client";
+  import { api, isForbidden, must } from "../../../../lib/api/client";
   import { obj, open as isOpen } from "../../../../lib/change";
   import { waits } from "../../../../lib/decide";
   import { andList } from "../../../../lib/deploy";
@@ -121,7 +121,7 @@
     ask.open(`Set who gets in to the app ${s.name}, with its reach rules: ${words.trim()}`, `who gets in to the app ${s.name}`, true);
     s.close();
   }
-  const unread = $derived(failed && !(failed instanceof ApiError && failed.problem.code === "forbidden") ? failed : null);
+  const unread = $derived(failed && !isForbidden(failed) ? failed : null);
 </script>
 
 {#snippet row(r: Rule, i: number)}

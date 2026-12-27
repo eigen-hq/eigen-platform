@@ -2,13 +2,13 @@
   // Agents (E-552, E-577): meeting the team. Each agent with its face, what
   // it is at right now and its week; what each may do by itself; what they
   // did, by what it was for. A task opens as a page of its own.
-  import { api, ApiError, must, type Api } from "../../lib/api/client";
+  import { api, must } from "../../lib/api/client";
+  import { parts } from "../../lib/api/parts";
   import type { components } from "../../lib/api/schema";
   import type { Change } from "../../lib/change";
-  import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { olderTasks, together } from "../../lib/older.svelte";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { plain } from "../../lib/prose";
   import { itemPath } from "../../lib/route";
   import { needsYou } from "../../lib/rights";
@@ -55,55 +55,31 @@
   let failed = $state<unknown>(null);
   let missed = $state<string[]>([]);
 
-  type Part = [keyof Data, string, () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
-  const parts = (from: Api): Part[] => [
-    ["apps", "the apps", () => from.GET("/v0/apps")],
-    ["changes", "their changes", () => from.GET("/v0/changes")],
-    ["notes", "their notes", () => from.GET("/v0/notes")],
-    ["web", "their web access", () => from.GET("/v0/web-access")],
-    ["report", "how their work went", () => from.GET("/v0/ai/report")],
-    ["rounds", "their round", () => from.GET("/v0/rounds")],
-    ["actions", "the latest change", () => from.GET("/v0/actions", { params: { query: { limit: 200 } } })],
-  ];
   async function load(from = api) {
     try {
-      const list = parts(from);
-      const asked = Promise.allSettled(list.map(([, , p]) => p().then(must)));
+      const asked = parts({
+        apps: from.GET("/v0/apps").then(must),
+        changes: from.GET("/v0/changes").then(must),
+        notes: from.GET("/v0/notes").then(must),
+        web: from.GET("/v0/web-access").then(must),
+        report: from.GET("/v0/ai/report").then(must),
+        rounds: from.GET("/v0/rounds").then(must),
+        actions: from.GET("/v0/actions", { params: { query: { limit: 200 } } }).then(must),
+      });
       // What they learned shows as a proposal; without it the page is whole.
       const learned = learning.load().then(() => true, () => false);
       const [tasks, agents] = await Promise.all([from.GET("/v0/tasks").then(must), from.GET("/v0/agents").then(must)]);
-      const got = await asked;
-      const next: Record<string, unknown> = { tasks, agents };
-      const lost: string[] = [];
-      got.forEach((r, i) => {
-        if (r.status === "fulfilled") next[list[i]![0]] = r.value;
-        else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(list[i]![1]);
-      });
-      if (!(await learned)) lost.push("what they learned");
-      d = next as Data;
-      missed = lost;
+      const p = await asked;
+      const knows = await learned;
+      d = { tasks, agents, ...p.got };
+      missed = knows ? p.missed : [...p.missed, "learned"];
       failed = null;
     } catch (e) {
       failed = e;
     }
   }
-  const reload = visit(load);
   // The page follows the cell's events: a task or an agent that moved reloads it.
-  $effect(() => {
-    reload.run();
-    const t = setInterval(reload.run, 30000);
-    let soon: ReturnType<typeof setTimeout> | undefined;
-    const stop = follow(
-      (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),
-      () => {
-        clearTimeout(soon);
-        soon = setTimeout(reload.run, 300);
-      },
-      () => {},
-      true,
-    );
-    return () => (clearInterval(t), clearTimeout(soon), reload.stop(), stop());
-  });
+  const reload = upToDate(load, { every: 30000, on: true, tasks: true });
 
   const tasks = $derived(d?.tasks ?? []);
   const past = olderTasks();

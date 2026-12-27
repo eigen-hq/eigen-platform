@@ -5,7 +5,8 @@
   // page, /apps/<name>; the rest of the page answers how much they are
   // used, what failed this week and what people run for themselves.
   import { untrack } from "svelte";
-  import { api, ApiError, must, type Api } from "../../lib/api/client";
+  import { api, isForbidden, must, type Api } from "../../lib/api/client";
+  import { each } from "../../lib/api/parts";
   import type { components } from "../../lib/api/schema";
   import { misfits } from "../../lib/adapted";
   import MalwareLine from "./list/Malware.svelte";
@@ -15,9 +16,8 @@
   import { andList, deployState, ended as deployEnded, type Deploy } from "../../lib/deploy";
   import { mb } from "../../lib/container";
   import { downSaid, isDown } from "../../lib/home";
-  import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { plural } from "../../lib/text";
   import { plain } from "../../lib/prose";
   import { ago } from "../../lib/time";
@@ -70,7 +70,6 @@
   // Parts that could not be read for another reason than the person's rights.
   let missed = $state<string[]>([]);
 
-  const absent = (e: unknown) => e instanceof ApiError && e.problem.code === "forbidden";
   async function load(from: Api = api) {
     try {
       // Each part only for who may read it (the routes in server.go); all start at once.
@@ -80,12 +79,12 @@
         ["deploys", admin, async () => (deploys = must(await from.GET("/v0/deploys")))],
         ["people's own apps", admin, async () => (own = must(await from.GET("/v0/own-apps")))],
       ] as const;
-      const rest = Promise.allSettled(parts.map(([, on, run]) => (on ? run() : Promise.resolve())));
+      const rest = each(parts);
       const [a, c] = await Promise.all([from.GET("/v0/apps").then(must), from.GET("/v0/changes").then(must)]);
-      const got = await rest;
+      const lost = await rest;
       apps = a;
       changes = c.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
-      missed = got.flatMap((r, i) => (r.status === "rejected" && !absent(r.reason) ? [parts[i]![0]] : []));
+      missed = lost;
       failed = null;
     } catch (e) {
       failed = e;
@@ -110,30 +109,14 @@
           (u) => {
             week[name] = { use: perDay(u), down: outage(u) };
           },
-          (e: unknown) => void (!absent(e) && (weekMissed = true)),
+          (e: unknown) => void (!isForbidden(e) && (weekMissed = true)),
         );
     });
     void Promise.all(read).then(() => (weekWait = false));
   });
 
   soon(() => apps, FORM);
-  $effect(() => {
-    if (props.open) return;
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 15000);
-    let soon: ReturnType<typeof setTimeout> | undefined;
-    const stop = follow(
-      (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),
-      () => {
-        clearTimeout(soon);
-        soon = setTimeout(reload.run, 300);
-      },
-      () => {},
-      true,
-    );
-    return () => (clearInterval(t), clearTimeout(soon), reload.stop(), stop());
-  });
+  upToDate(load, { every: 15000, on: true, tasks: true, when: () => !props.open });
 
   const title = (a: App) => a.title || a.name;
   const titleOf = (name: string) => apps?.find((a) => a.name === name)?.title || name;

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Change } from "../src/lib/change.ts";
-import { agentFor, agentName, asksAgent, failureAsk, MAX_ASK, looseChanges, optionKey, task, taskState, transcriptHolds, waitsFor, withTranscript, type Task } from "../src/lib/task.ts";
+import { agentName, asksAgent, failureAsk, MAX_ASK, looseChanges, optionKey, task, taskState, transcriptHolds, waitsFor, withTranscript, type Task } from "../src/lib/task.ts";
 
 test("the transcript is read only after the task", async () => {
   const order: string[] = [];
@@ -101,8 +101,6 @@ test("a task counts for the agent it names, else the one that took it, else its 
   assert.equal(agentName(t("backups", "cell-agent-backups.b-1")), "backups");
   assert.equal(agentName(t(undefined, "cell-agent-night.n-1")), "night");
   assert.equal(agentName(t(undefined, "")), undefined);
-  assert.equal(agentFor(t(undefined, "")).name, "Ops");
-  assert.equal(agentFor(t(undefined, "cell-agent-ops.o-1")).name, "Ops");
 });
 
 test("a diagnose task without an app is about the cell", () => {

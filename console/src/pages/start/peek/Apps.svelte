@@ -1,7 +1,7 @@
 <script lang="ts">
   // Apps one click deeper (E-552): every app as on a phone, or as a table
   // with its state and version; then what people used most today.
-  import { api, ApiError, must } from "../../../lib/api/client";
+  import { api, isForbidden, must } from "../../../lib/api/client";
   import type { components } from "../../../lib/api/schema";
   import type { Mark } from "../../../lib/logos";
   import { calls } from "../../../lib/apps";
@@ -25,7 +25,7 @@
       failed = null;
     } catch (e) {
       // Sign-ins are for admins and auditors; the rest shows without them.
-      if (!(e instanceof ApiError && e.problem.code === "forbidden")) failed = e;
+      if (!isForbidden(e)) failed = e;
     }
   }
   $effect(() => void load());

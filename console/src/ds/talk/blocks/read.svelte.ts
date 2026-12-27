@@ -2,7 +2,7 @@
 // person's own rights and acts through the same API calls as the area
 // pages. A refusal hides the block, a thing that is gone says so, any
 // other failure shows with a retry.
-import { ApiError, signedIn } from "../../../lib/api/client";
+import { ApiError, isForbidden, signedIn } from "../../../lib/api/client";
 import type { Block } from "../../../lib/answerblocks";
 import { roleOf, type User } from "../../../lib/team";
 
@@ -16,7 +16,7 @@ export type Props = {
   onabout?: (text: string) => void;
 };
 
-export const refused = (e: unknown) => e instanceof ApiError && e.problem.code === "forbidden";
+export const refused = isForbidden;
 export const missing = (e: unknown) => e instanceof ApiError && e.problem.code === "not-found";
 
 /** A block's reading of its thing. */

@@ -1,7 +1,6 @@
 // One install as its page holds it (E-186, E-410): read every few seconds
 // while it moves, what waits for the person, and every step they can take.
 // Credentials go one way: the page sends them and keeps nothing (E-103).
-import { untrack } from "svelte";
 import { api, ApiError, must, type Api } from "../../lib/api/client";
 import type { components } from "../../lib/api/schema";
 import type { Change } from "../../lib/change";
@@ -10,7 +9,7 @@ import type { Entry } from "../../lib/files";
 import { imageKey, logoKeys, mark } from "../../lib/logos";
 import { newest, STALE } from "@cell/ui/newest";
 import { itemPath } from "../../lib/route";
-import { visit } from "../../lib/visit";
+import { upToDate } from "../../lib/visit.svelte";
 import { failureAsk, type Task } from "../../lib/task";
 import { span, titled } from "./words";
 
@@ -83,15 +82,7 @@ export class Install {
     // Quickly while it moves; slowly once it ended (an approval or a run
     // again still shows up).
     // The first read answers from memory, once per install (one is made per address).
-    const reload = visit((from) => this.load(from));
-    $effect(() => {
-      untrack(reload.run);
-      return reload.stop;
-    });
-    $effect(() => {
-      const t = setInterval(reload.run, this.live ? 3000 : 15000);
-      return () => clearInterval(t);
-    });
+    upToDate((from) => this.load(from), { every: () => (this.live ? 3000 : 15000) });
 
     // An install runs again once; what ran it again takes its place.
     const over = $derived(!!this.d?.start && ended(this.d));

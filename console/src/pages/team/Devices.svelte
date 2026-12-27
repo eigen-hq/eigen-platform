@@ -10,7 +10,7 @@
   import { api, must } from "../../lib/api/client";
   import { nameOf, peopleOf, type Group, type User } from "../../lib/team";
   import { ago } from "../../lib/time";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
   import { moment } from "../../shell/moment.svelte";
@@ -50,8 +50,6 @@
       failed = e;
     }
   }
-  const reload = visit(load);
-  $effect(() => () => reload.stop());
 
   // One more computer: the reader's own, told apart from those before it.
   let code = $state<Code | null>(null);
@@ -59,11 +57,7 @@
   let before = $state<string[]>([]);
   let joined = $state<Device>();
   const first = $derived(!!d?.devices.some((x) => x.state === "waiting"));
-  $effect(() => {
-    reload.run();
-    const t = setInterval(reload.run, code || first ? 5000 : 30000);
-    return () => clearInterval(t);
-  });
+  const reload = upToDate(load, { every: () => (code || first ? 5000 : 30000) });
   function add() {
     adding = true;
     if (code) return;

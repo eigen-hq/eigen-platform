@@ -6,7 +6,8 @@
 import { untrack } from "svelte";
 import { say } from "@cell/ui/keyboard";
 import type { Adaptation } from "../../../lib/adapted";
-import { api, ApiError, must, type Api } from "../../../lib/api/client";
+import { api, must, type Api } from "../../../lib/api/client";
+import { each } from "../../../lib/api/parts";
 import type { components } from "../../../lib/api/schema";
 import { calls, outage, pausedLine, perDay, purposeName, unused, useLine, workOn } from "../../../lib/apps";
 import { headline, obj, open as isOpen, withChange, type Change } from "../../../lib/change";
@@ -16,6 +17,7 @@ import { andList, madeBy, type Deploy } from "../../../lib/deploy";
 import { appBadge, appState, downSaid, isDown, isUp, startsAgain, faults, waitsForCert } from "../../../lib/home";
 import { follow } from "../../../lib/live";
 import { logoKeys, mark } from "../../../lib/logos";
+import { upToDate } from "../../../lib/visit.svelte";
 import { visit } from "../../../lib/visit";
 import { itemPath } from "../../../lib/route";
 import { cutFor, type Alert } from "../../../lib/sensor";
@@ -52,7 +54,6 @@ export const gib = (q: unknown) => {
   return m ? Number(m[1]) * { Mi: 1 / 1024, Gi: 1, Ti: 1024 }[m[2] as "Mi" | "Gi" | "Ti"] : 0;
 };
 const ENGINES: Record<string, string> = { postgres: "PostgreSQL", mariadb: "MariaDB", mysql: "MySQL" };
-const absent = (e: unknown) => e instanceof ApiError && e.problem.code === "forbidden";
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Somebody's own app, closed for the internet: only there the platform reads what it looked for. */
@@ -151,7 +152,7 @@ export class AppPage {
       othersP?.catch(() => {}); // the slow round reads them again and says so
       // Each part only for who may read it (the routes in server.go): what
       // runs inside is for admins (E-63).
-      const readP = this.#read([
+      const readP = each([
         ["containers", this.admin, async () => (this.pods = must(await from.GET("/v0/apps/{name}/pods", at)))],
         ["events", this.admin, async () => (this.events = must(await from.GET("/v0/apps/{name}/events", at)).sort((x, y) => y.last.localeCompare(x.last)))],
         ["deploys", this.admin, async () => (this.deploys = must(await from.GET("/v0/deploys")))],
@@ -163,7 +164,7 @@ export class AppPage {
         return;
       }
       const a = must(got);
-      const cutP = this.#read([
+      const cutP = each([
         ["what it looked for on the internet", !this.app && looksOut(a, this.admin, this.me), async () => (this.wish = must(await from.GET("/v0/apps/{name}/wishes", at))[0] ?? null)],
         ["its changes", !this.app && !!a.adapted, async () => (this.adaptation = must(await from.GET("/v0/apps/{name}/adaptation", at)))],
         ["what cut it off", this.admin && a.cutOff, async () => (this.sensed = cutFor(must(await from.GET("/v0/alerts", { params: { query: { app: this.name } } })).alerts).get(this.name))],
@@ -184,11 +185,6 @@ export class AppPage {
       this.failed = e;
     }
   };
-  async #read(parts: [string, boolean, () => Promise<unknown>][]): Promise<string[]> {
-    const on = parts.filter(([, may]) => may);
-    const r = await Promise.allSettled(on.map(([, , run]) => run()));
-    return r.flatMap((x, i) => (x.status === "rejected" && !absent(x.reason) ? [on[i]![0]] : []));
-  }
   readNotes = async (from: Api = api) => {
     const mine = must(await from.GET("/v0/notes")).filter((n) => n.scope.kind === "app" && n.scope.name === this.name && !n.retiredAt);
     this.notes = mine.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
@@ -205,7 +201,7 @@ export class AppPage {
   slow = async (from: Api = api) => {
     const name = this.name, a = this.app;
     if (!a) return;
-    this.missedSlow = await this.#read([
+    this.missedSlow = await each([
       ["machines", true, async () => (this.nodes = must(await from.GET("/v0/nodes")))],
       ["the other apps", true, async () => (this.others = must(await from.GET("/v0/apps")))],
       ["planned updates", true, async () => (this.plans = must(await from.GET("/v0/updates")).filter((u) => u.app === name))],
@@ -240,34 +236,17 @@ export class AppPage {
     if (!this.wishes) this.wish = null;
     this.whole = true;
   };
-  reload = visit(this.load);
+  // Live events reload at once (a burst counts once); the poll covers what
+  // is not on the stream (pods), quickly while the app is not settled.
+  #settled = $derived(!!this.app && (((this.app.phase === "Ready" || this.app.phase === "NeedsAttention") && isUp(this.app)) || this.app.phase === "Paused"));
+  reload = upToDate(this.load, { every: () => (this.#settled ? 15000 : 5000), on: true, tasks: true });
   #rest = visit(this.slow);
   // Who came in at once changed nothing on the app itself.
   recount = () => void this.#rest.run();
 
-  // Live events reload at once (a burst counts once); the poll covers what
-  // is not on the stream (pods), quickly while the app is not settled.
+  // What it answers slowly is read once the app is there, and again when it moved.
   #watch() {
-    const settled = $derived(!!this.app && (((this.app.phase === "Ready" || this.app.phase === "NeedsAttention") && isUp(this.app)) || this.app.phase === "Paused"));
-    $effect(() => {
-      const t = setInterval(this.reload.run, settled ? 15000 : 5000);
-      return () => clearInterval(t);
-    });
-    $effect(() => {
-      // What the load looks at must not start this anew: that would end the page's own reloads.
-      void untrack(this.reload.run);
-      let soon: ReturnType<typeof setTimeout> | undefined;
-      const stop = follow(
-        (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),
-        () => {
-          clearTimeout(soon);
-          soon = setTimeout(this.reload.run, 300);
-        },
-        () => {},
-        true,
-      );
-      return () => ((this.#followed = ""), clearTimeout(soon), this.reload.stop(), this.#rest.stop(), stop());
-    });
+    $effect(() => () => ((this.#followed = ""), this.#rest.stop()));
     const moved = $derived(this.app ? `${this.app.phase} ${this.app.url ?? ""} ${this.changes.map((c) => c.name + c.phase).join()}` : "");
     $effect(() => {
       if (moved) untrack(() => void this.#rest.run());

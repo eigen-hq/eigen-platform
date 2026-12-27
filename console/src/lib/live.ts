@@ -133,3 +133,38 @@ export function follow<E = CellEvent>(
   })();
   return () => ctrl.abort();
 }
+
+/** How long the shared stream stays open with nobody listening: one page leaves before the next one is there. */
+const LINGER = 5_000;
+
+/**
+ * One stream for everyone who listens. Each says which events count (all of
+ * them unless on says so) and is run once for those that come together, wait
+ * milliseconds after the last. Like follow, it passes over task events
+ * unless someone asks for them.
+ */
+export function shared(open: Parameters<typeof follow>[0]) {
+  const ears = new Set<(e: CellEvent) => void>();
+  let close: (() => void) | undefined;
+  let bye: ReturnType<typeof setTimeout> | undefined;
+  return (run: () => unknown, { on = () => true, wait = 300, tasks = false }: { on?: (e: CellEvent) => boolean; wait?: number; tasks?: boolean } = {}) => {
+    let soon: ReturnType<typeof setTimeout> | undefined;
+    const ear = (e: CellEvent) => {
+      if ((e.kind === "Task" && !tasks) || !on(e)) return;
+      clearTimeout(soon);
+      if (wait) soon = setTimeout(run, wait);
+      else run();
+    };
+    ears.add(ear);
+    clearTimeout(bye);
+    close ??= follow(open, (e: CellEvent) => ears.forEach((hear) => hear(e)), () => {}, true);
+    return () => {
+      clearTimeout(soon);
+      if (!ears.delete(ear) || ears.size) return;
+      bye = setTimeout(() => {
+        close?.();
+        close = undefined;
+      }, LINGER);
+    };
+  };
+}

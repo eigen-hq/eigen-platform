@@ -3,6 +3,7 @@
   // what it cost this month; the cell's switch, the limit of each and the
   // default quiet hours. Never what an assistant holds (E-63).
   import { api, must } from "../../lib/api/client";
+  import { upToDate } from "../../lib/visit.svelte";
   import { initials } from "../../lib/team";
   import type { components } from "../../lib/api/schema";
   import { money } from "../../lib/deploy";
@@ -25,24 +26,26 @@
   let said = $state("");
   let busy = $state(false);
 
+  // What was asked before they saved would put the old settings back.
+  let saves = 0;
   async function load() {
+    if (busy) return;
+    const before = saves;
     try {
-      all = must(await api.GET("/v0/assistants"));
+      const now = must(await api.GET("/v0/assistants"));
+      if (before === saves) all = now;
       lost = null;
     } catch (e) {
       lost = e;
     }
   }
-  $effect(() => {
-    load();
-    const t = setInterval(load, 10_000);
-    return () => clearInterval(t);
-  });
+  upToDate(load, { every: 10_000 });
 
   let form = $state<Settings | null>(null);
   let confirmOff = $state(false);
   const running = $derived(all?.people.filter((p) => p.state === "running" || p.state === "starting").length ?? 0);
   async function save(s: Settings) {
+    saves++;
     busy = true;
     failed = null;
     try {

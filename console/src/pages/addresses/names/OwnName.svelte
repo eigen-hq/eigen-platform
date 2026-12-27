@@ -13,7 +13,7 @@
   import AppIcon from "../../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Sheet from "../../../ds/Sheet.svelte";
-  import { waits } from "../../backups/shared";
+  import { waits } from "../../../lib/decide";
   import Way from "./Way.svelte";
   import Notice from "../../../lib/ui/Notice.svelte";
   import { toClipboard } from "../../../lib/clipboard";

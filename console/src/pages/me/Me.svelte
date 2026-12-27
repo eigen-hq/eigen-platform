@@ -5,9 +5,9 @@
   // the console looks and the cell they work in. For everyone signed in;
   // what only admins may do shows only to them.
   import { fullName } from "../../lib/api/auth";
-  import { api, ApiError, must } from "../../lib/api/client";
+  import { api, isForbidden, must } from "../../lib/api/client";
   import { speak } from "../../lib/languages";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { atMailbox, setMailAddress, type MailAddress as Mail } from "../../lib/mailaddress";
   import type { components } from "../../lib/api/schema";
   import { prefs, type Preferences } from "../../lib/prefs.svelte";
@@ -21,7 +21,7 @@
   import Waiting from "../../ds/page/Waiting.svelte";
   import Offers, { type Offer } from "../../ds/page/Offers.svelte";
   import Section from "../../ds/page/Section.svelte";
-  import { parts } from "../backups/shared";
+  import { parts } from "../../lib/api/parts";
   import type { PageProps } from "../page";
   import AppKeys from "./AppKeys.svelte";
   import CellFacts from "./CellFacts.svelte";
@@ -85,11 +85,7 @@
     d = { mail: got(mail), notices: got(notices), notes: got(notes), promises: got(promises), ...r.got, lost: { prefs: why(p), mail: why(mail), notices: why(notices), notes: why(notes), promises: why(promises) } };
     missed = r.missed;
   }
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    return () => reload.stop();
-  });
+  upToDate(load);
 
   const mine = $derived(prefs.mine);
   const self = $derived(d?.users?.find((u) => u.username === me.username));
@@ -192,7 +188,6 @@
     auditor: "Auditor, reads everything",
     viewer: "Viewer, sees how it goes",
   };
-  const forbidden = (e: unknown) => e instanceof ApiError && e.problem.code === "forbidden";
 </script>
 
 {#if !d}
@@ -251,7 +246,7 @@
   <Sheet title="Support from outside" icon="team" wide onclose={() => ((sheet = ""), load())}><Support {admin} /></Sheet>
 {:else if sheet === "notes"}
   <Sheet title="Every note of the cell" icon="know" wide onclose={() => (sheet = "")}>
-    {#if memoryFailed && !forbidden(memoryFailed)}<Failure error={memoryFailed} doing="reading the notes" onretry={openNotes} />
+    {#if memoryFailed && !isForbidden(memoryFailed)}<Failure error={memoryFailed} doing="reading the notes" onretry={openNotes} />
     {:else if memory}<CellNotes tasks={memory.tasks} apps={memory.apps} title={appTitle} username={me.username} />
     {:else}<p class="small">Reading the notes …</p>{/if}
   </Sheet>

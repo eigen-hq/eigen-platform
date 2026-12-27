@@ -10,9 +10,8 @@
   import { brings, shelf } from "../../lib/catalog";
   import { ended, headline, type Change } from "../../lib/change";
   import { waitsForRoom } from "../../lib/fits";
-  import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { plural } from "../../lib/text";
   import { ago } from "../../lib/time";
   import { soon } from "../../shell/code.svelte";
@@ -56,21 +55,7 @@
     }
   }
   soon(() => catalog, FORM);
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 15000);
-    let soon: ReturnType<typeof setTimeout> | undefined;
-    const stop = follow(
-      (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),
-      () => {
-        clearTimeout(soon);
-        soon = setTimeout(reload.run, 300);
-      },
-      () => {},
-    );
-    return () => (clearInterval(t), clearTimeout(soon), reload.stop(), stop());
-  });
+  upToDate(load, { every: 15000, on: true });
 
   // An install on its way (asked) or refused (the failure), by catalog name.
   let asked = $state<Record<string, { text: string; error?: unknown }>>({});

@@ -80,7 +80,7 @@ test("Start stays where it is when an app stops answering and answers again", as
   await page.clock.runFor(1000);
   const before = await places();
   for (away of [true, false]) {
-    await page.clock.runFor(31_000); // Start asks again every half minute
+    await page.clock.fastForward(31_000); // Start asks again every half minute
     await expect(note).toHaveCount(away ? 1 : 0);
     expect(await places(), away ? "it stopped answering" : "it answers again").toEqual(before);
   }
@@ -139,6 +139,6 @@ test("The page of an app reads on while it is open", async ({ page }) => {
   await expect.poll(times("/v0/apps/nextcloud/usage")).toBeGreaterThan(0);
   await expect.poll(times("/v0/boundary")).toBeGreaterThan(0);
   const before = times("/v0/apps/nextcloud")();
-  await page.clock.runFor(16_000);
+  await page.clock.fastForward(16_000);
   await expect.poll(times("/v0/apps/nextcloud")).toBeGreaterThan(before);
 });

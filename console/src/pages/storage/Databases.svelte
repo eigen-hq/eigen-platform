@@ -11,7 +11,7 @@
     import { sizeOf as big } from "../../lib/room";
   import { plural } from "../../lib/text";
   import { ago, dayIn } from "../../lib/time";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import { dots } from "../../shell/dots.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -33,7 +33,7 @@
   import RoomBars from "../../ds/viz/RoomBars.svelte";
   import { itemPath } from "../../lib/route";
   import type { PageProps } from "../page";
-  import { parts } from "../backups/shared";
+  import { parts } from "../../lib/api/parts";
   import BackTo from "./BackTo.svelte";
   import { reach, when, type Client, type Db } from "./databases";
   import DbSheet from "./DbSheet.svelte";
@@ -61,12 +61,7 @@
       failed = e;
     }
   }
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 30000);
-    return () => (clearInterval(t), reload.stop());
-  });
+  upToDate(load, { every: 30000 });
 
   const app = (name: string) => d?.apps.find((a) => a.name === name);
   const named = (x: { app: string }) => d?.dbs.find((y) => y.app === x.app)?.title || app(x.app)?.title || x.app;

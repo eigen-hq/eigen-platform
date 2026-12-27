@@ -6,7 +6,7 @@
   import { clientNamed, names } from "../../lib/clients";
   import { often, type Duty } from "../../lib/duty";
   import { ago } from "../../lib/time";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import Step from "../../ds/page/Step.svelte";
@@ -27,12 +27,7 @@
       failed = e;
     }
   }
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 5000);
-    return () => (clearInterval(t), reload.stop());
-  });
+  upToDate(load, { every: 5000 });
   const here = $derived(!!duty?.yours && !duty.late);
   const linked = $derived(signed.length > 0 || here);
   const tools = $derived([...new Set(signed.map((a) => clientNamed(a.name)?.name ?? a.name))]);

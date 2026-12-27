@@ -3,7 +3,6 @@
   // picture of what is still there and what is here, the one thing to do
   // now, and under it everyone who comes along. The API says where the move
   // stands and what is next; this page shows it and does it.
-  import { untrack } from "svelte";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { bytes } from "../../lib/change";
@@ -11,7 +10,7 @@
   import { mark } from "../../lib/logos";
   import { kindsOf, many, missingEntries, providerOf, reached, STOPS, type Give, type Provider, type Switchover } from "../../lib/switchover";
   import { dayIn, onDay as dated } from "../../lib/time";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import Notice from "../../lib/ui/Notice.svelte";
   import { ask } from "../../shell/ask.svelte";
@@ -54,16 +53,7 @@
   }
   // Close by while something happens that they watch.
   const near = $derived(!!m && ["connect", "look", "switch"].includes(m.stage) ? 3000 : m && m.stage !== "done" ? 6000 : 60_000);
-  const reload = visit(load);
-  // Untracked: load looks at what it knows already, and that must not end the page's own reloads.
-  $effect(() => {
-    untrack(reload.run);
-    return reload.stop;
-  });
-  $effect(() => {
-    const t = setInterval(() => document.hidden || reload.run(), near);
-    return () => clearInterval(t);
-  });
+  const reload = upToDate(load, { every: () => near });
 
   // Every step answers with the move as it is then.
   type Answer = { data?: Switchover; error?: unknown; response: Response };

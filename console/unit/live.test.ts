@@ -1,7 +1,7 @@
 // Unit checks of plain helpers, run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { backoff, follow, hear, parseSSE, quiet, settled, type CellEvent, type RunEvent } from "../src/lib/live.ts";
+import { backoff, follow, hear, parseSSE, quiet, settled, shared, type CellEvent, type RunEvent } from "../src/lib/live.ts";
 
 test("events are cut at blank lines; comments and half events wait", () => {
   const p = parseSSE(': keepalive\n\nevent: app\ndata: {"kind":"App"}\n\nevent: backup\ndata: {"ki');
@@ -134,4 +134,86 @@ test("what the model says shows as it comes and goes once the transcript holds i
   const back = fold([{ type: "RUN_STARTED" }, { type: "TEXT_MESSAGE_START" }, { type: "TEXT_MESSAGE_CONTENT", delta: "Looking" }], turn);
   assert.deepEqual(back, { text: "Looking", reasoning: "", done: false });
   assert.deepEqual(fold([{ type: "RUN_FINISHED" }], turn), quiet);
+});
+
+/** A stream the test speaks into, for each time it was opened. */
+function cell() {
+  const opened: { signal: AbortSignal; say: (kind: string, name?: string) => Promise<unknown>; end: () => void }[] = [];
+  const settle = () => new Promise((r) => setImmediate(r));
+  const listen = shared(async (signal) => {
+    let to!: ReadableStreamDefaultController<Uint8Array>;
+    const data = new ReadableStream<Uint8Array>({ start: (c) => void (to = c) });
+    opened.push({ signal, end: () => to.close(), say: (kind, name = "x") => (to.enqueue(new TextEncoder().encode(`data: ${JSON.stringify({ type: "MODIFIED", kind, name })}\n\n`)), settle()) });
+    return { data, response: new Response() };
+  });
+  return { opened, listen, settle };
+}
+
+test("all of the console listens to one stream, and each hears what it asked for", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { opened, listen, settle } = cell();
+  const ran = { page: 0, talk: 0, team: 0 };
+  const stops = [
+    listen(() => ran.page++),
+    listen(() => ran.talk++, { tasks: true, on: (e) => e.name === "mine" }),
+    listen(() => ran.team++, { wait: 0, on: (e) => e.kind === "Request" }),
+  ];
+  await settle();
+  assert.equal(opened.length, 1);
+  // Two that come together have a page read once, a moment after the last.
+  await opened[0]!.say("App");
+  t.mock.timers.tick(200);
+  await opened[0]!.say("App");
+  t.mock.timers.tick(299);
+  assert.deepEqual(ran, { page: 0, talk: 0, team: 0 });
+  t.mock.timers.tick(1);
+  assert.deepEqual(ran, { page: 1, talk: 0, team: 0 });
+  // A task's steps reach only who asked for them, and without a wait it runs at once.
+  await opened[0]!.say("Task", "mine");
+  await opened[0]!.say("Request");
+  assert.equal(ran.team, 1);
+  t.mock.timers.tick(300);
+  assert.deepEqual(ran, { page: 2, talk: 1, team: 1 });
+  // One that left hears nothing more, not even what was on its way.
+  await opened[0]!.say("App");
+  stops[0]!();
+  t.mock.timers.tick(300);
+  assert.equal(ran.page, 2);
+  assert.equal(opened[0]!.signal.aborted, false);
+  stops.slice(1).forEach((stop) => stop());
+});
+
+test("the stream outlives the way from one page to the next, and ends when nobody listens", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { opened, listen, settle } = cell();
+  listen(() => {})();
+  await settle();
+  t.mock.timers.tick(4_999);
+  const stop = listen(() => {});
+  t.mock.timers.tick(60_000 - 5_000);
+  await settle();
+  assert.deepEqual([opened.length, opened[0]!.signal.aborted], [1, false]);
+  stop();
+  stop(); // twice is once
+  t.mock.timers.tick(5_000);
+  assert.equal(opened[0]!.signal.aborted, true);
+  // Whoever comes later opens it anew.
+  listen(() => {})();
+  await settle();
+  assert.equal(opened.length, 2);
+});
+
+test("a stream that comes back has everyone who listens read again", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { opened, listen, settle } = cell();
+  let page = 0, talk = 0;
+  listen(() => page++);
+  listen(() => talk++, { tasks: true, on: (e) => e.kind === "ChangeRequest" });
+  await settle();
+  opened[0]!.end();
+  await settle();
+  t.mock.timers.tick(1_000);
+  await settle();
+  t.mock.timers.tick(300);
+  assert.deepEqual([opened.length, page, talk], [2, 1, 1]);
 });

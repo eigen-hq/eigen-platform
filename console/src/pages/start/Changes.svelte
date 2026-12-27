@@ -11,14 +11,14 @@
   // for an OK comes first; one change opens under /changes/<name>, what
   // staff asked for under /changes/requests/<id>.
   import { Whom, personName } from "../../lib/who";
-  import { api, ApiError, must } from "../../lib/api/client";
+  import { api, must } from "../../lib/api/client";
+  import { parts } from "../../lib/api/parts";
   import type { components } from "../../lib/api/schema";
   import { ended, headline, isUpdate, named, type Change } from "../../lib/change";
   import { csv, download } from "../../lib/csv";
-  import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { olderChanges } from "../../lib/older.svelte";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { wholeChange } from "../../lib/wholechange.svelte";
   import { initials } from "../../lib/team";
   import { plural } from "../../lib/text";
@@ -72,7 +72,8 @@
 
   // cell-mail is the own mail server, whose store a restore brings back (E-276).
   const MAIL: readonly [string, string] = ["cell-mail", "Mailboxes"];
-  type Part = [key: string, /** What a person misses when it did not load. */ what: string, on: boolean, load: () => Promise<{ data?: unknown; error?: unknown; response: Response }>];
+  // What a person misses when it did not load.
+  const PART = { tasks: "what the agents worked on", asked: "what staff asked for", catalog: "the catalog", window: "when updates run", updates: "the next updates", nodes: "the machines", locked: "who was locked out" };
   async function load(from = api) {
     try {
       // Everything starts at once; the list shows as soon as it and the apps are in, the rest joins.
@@ -80,17 +81,16 @@
       // Receipts and what staff asked for are for admins (server.go).
       const held = inbox.load().then(() => true, () => false);
       const asking = admin ? from.GET("/v0/requests") : undefined;
-      const parts: Part[] = [
-        ["tasks", "what the agents worked on", admin, () => from.GET("/v0/tasks")],
-        ["requests", "what staff asked for", admin, () => asking!],
-        ["catalog", "the catalog", true, () => from.GET("/v0/catalog")],
+      const rest = parts({
+        tasks: admin ? from.GET("/v0/tasks").then(must) : undefined,
+        asked: asking?.then(must),
+        catalog: from.GET("/v0/catalog").then(must),
         // What is planned (E-567): the update window, the machines, and who was locked out (admins and auditors read the action record).
-        ["window", "when updates run", true, () => from.GET("/v0/update-settings")],
-        ["updates", "the next updates", true, () => from.GET("/v0/updates")],
-        ["nodes", "the machines", true, () => from.GET("/v0/nodes")],
-        ["actions", "who was locked out", admin || role === "auditor", () => from.GET("/v0/actions", { params: { query: { since: new Date(Date.now() - 7 * 864e5).toISOString(), limit: 1000 } } })],
-      ];
-      const asked = Promise.allSettled(parts.map(([, , on, p]) => (on ? p().then(must) : Promise.resolve(undefined))));
+        window: from.GET("/v0/update-settings").then(must),
+        updates: from.GET("/v0/updates").then(must),
+        nodes: from.GET("/v0/nodes").then(must),
+        locked: admin || role === "auditor" ? from.GET("/v0/actions", { params: { query: { since: new Date(Date.now() - 7 * 864e5).toISOString(), limit: 1000 } } }).then(must) : undefined,
+      });
       // The head counts what staff asked for too, and not what is put off: it waits for both rather than say a number it takes back.
       const [c, a, r] = await Promise.all([cp, ap, asking?.catch(() => undefined), inbox.read ? undefined : held]);
       requests = r?.data ?? requests;
@@ -98,23 +98,16 @@
       changes = [...c].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
       apps = a;
       failed = null;
-      const got = await asked;
-      const lost: string[] = [];
-      const v: Record<string, unknown> = {};
-      got.forEach((r, i) => {
-        if (r.status === "fulfilled") v[parts[i]![0]] = r.value;
-        else if (!(r.reason instanceof ApiError && r.reason.problem.code === "forbidden")) lost.push(parts[i]![1]);
-      });
-      catalog = (v.catalog as components["schemas"]["CatalogEntry"][] | undefined) ?? [];
-      win = v.window as components["schemas"]["UpdateSettings"] | undefined;
-      pending = (v.updates as components["schemas"]["PendingUpdate"][] | undefined) ?? [];
-      nodes = (v.nodes as components["schemas"]["Node"][] | undefined) ?? [];
-      actions = (v.actions as { actions: components["schemas"]["Action"][] } | undefined)?.actions ?? [];
+      const { got, missed: lost } = await rest;
+      catalog = got.catalog ?? [];
+      win = got.window;
+      pending = got.updates ?? [];
+      nodes = got.nodes ?? [];
+      actions = got.locked?.actions ?? [];
       titles = new Map([MAIL, ...catalog.map((e) => [e.name, e.title] as const), ...a.map((x) => [x.name, x.title || x.name] as const)]);
-      tasks = (v.tasks as Task[] | undefined) ?? [];
-      requests = (v.requests as Req[] | undefined) ?? [];
-      if (!(await held)) lost.push("what is put off");
-      missed = lost;
+      tasks = got.tasks ?? [];
+      requests = got.asked ?? [];
+      missed = [...lost.map((k) => PART[k]), ...((await held) ? [] : ["what is put off"])];
       failed = null;
       loads++;
     } catch (e) {
@@ -125,21 +118,7 @@
   $effect.pre(() => {
     if (open) void (open.startsWith("requests/") ? REQUEST : CHANGE).bring();
   });
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 30000);
-    let soon: ReturnType<typeof setTimeout> | undefined;
-    const stop = follow(
-      (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),
-      () => {
-        clearTimeout(soon);
-        soon = setTimeout(reload.run, 300);
-      },
-      () => {},
-    );
-    return () => (clearInterval(t), clearTimeout(soon), reload.stop(), stop());
-  });
+  upToDate(load, { every: 30000, on: true });
 
   const title = (app: string) => titles.get(app) ?? app;
   const byName = $derived(new Map(apps.map((a) => [a.name, a])));

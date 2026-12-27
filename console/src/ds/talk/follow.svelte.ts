@@ -14,6 +14,7 @@ import { withItsChanges } from "../../lib/older.svelte";
 import type { Known } from "../../lib/prose";
 import { asksAgent, transcriptHolds, withTranscript, type Task } from "../../lib/task";
 import { lookAgain } from "../../lib/visit";
+import { onCell } from "../../lib/visit.svelte";
 
 type Entry = components["schemas"]["TranscriptEntry"];
 type App = components["schemas"]["App"];
@@ -121,27 +122,11 @@ export class Followed {
     const reload = coalesce(() => this.load());
     reload.run();
     const poll = setInterval(reload.run, 30000);
-    let soon: ReturnType<typeof setTimeout> | undefined;
-    const later = () => {
-      clearTimeout(soon);
-      soon = setTimeout(reload.run, 300);
-    };
-    let opened = 0;
-    const events = follow(
-      (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),
-      (e) => {
-        if (e.kind === "ChangeRequest" || (e.kind === "Task" && (e.name === this.name || this.parents.some((p) => p.name === e.name)))) later();
-      },
-      (up) => {
-        if (up && opened++) later();
-      },
-      true,
-    );
+    const deaf = onCell(reload.run, { tasks: true, on: (e) => e.kind === "ChangeRequest" || (e.kind === "Task" && (e.name === this.name || this.parents.some((p) => p.name === e.name))) });
     return () => {
       clearInterval(poll);
-      clearTimeout(soon);
+      deaf();
       reload.stop();
-      events();
     };
   }
 

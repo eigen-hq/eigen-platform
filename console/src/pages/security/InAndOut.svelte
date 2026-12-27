@@ -5,7 +5,7 @@
   // outside place right at the top. Auditors read everything and change
   // nothing.
   import { api, must } from "../../lib/api/client";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import type { components } from "../../lib/api/schema";
   import { appOfUse, audience, counted, countryName, exitKinds, hostLogo, money, nameOf, picture, places, providerLogo, providerTitle, summary, tokens, wayIn, type BApp, type BExit } from "../../lib/boundary";
   import { headline, obj } from "../../lib/change";
@@ -34,7 +34,7 @@
   import Bar from "../../ds/viz/Bar.svelte";
   import Crossing, { type Inside } from "../../ds/viz/Crossing.svelte";
   import Tiles, { type Tile } from "../../ds/viz/Tiles.svelte";
-  import { waits } from "../backups/shared";
+  import { waits } from "../../lib/decide";
   import AppEdge from "./AppEdge.svelte";
   import Doors from "./Doors.svelte";
   import Hosts from "./Hosts.svelte";
@@ -67,11 +67,7 @@
     }
     await Promise.all(rest);
   }
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    return () => reload.stop();
-  });
+  upToDate(load);
 
   const head = $derived(b ? headOf(b) : null);
   $effect(() => dots.set("/in-and-out", head?.dot || undefined));

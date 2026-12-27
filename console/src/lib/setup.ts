@@ -77,8 +77,6 @@ export function nextStep(steps: Step[], after?: StepId): StepId | undefined {
   return [...steps.slice(i + 1), ...steps.slice(0, i + 1)].find((s) => s.state === "open" && s.id !== after)?.id ?? steps.find((s) => s.state === "open")?.id;
 }
 
-export const doneOf = (steps: Step[]) => steps.filter((s) => s.state === "done").length;
-
 /** The day a step that was put off comes up again, as a person says it. */
 export function againOn(until: string, now = Date.now()): string {
   const day = (t: number) => new Date(t).toDateString();

@@ -12,7 +12,7 @@
   import { lasts, sizeOf as big, together } from "../../lib/room";
   import { machineName, plural } from "../../lib/text";
   import { ago } from "../../lib/time";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -35,7 +35,8 @@
   import Trend from "../../ds/viz/Trend.svelte";
   import { itemPath } from "../../lib/route";
   import type { PageProps } from "../page";
-  import { parts, waits } from "../backups/shared";
+  import { parts } from "../../lib/api/parts";
+  import { waits } from "../../lib/decide";
   import DiskMap from "./DiskMap.svelte";
   import FileRoom from "./FileRoom.svelte";
   import { roomOn, takesAgain, tight } from "./disks";
@@ -73,12 +74,7 @@
       failed = e;
     }
   }
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 60000);
-    return () => (clearInterval(t), reload.stop());
-  });
+  upToDate(load, { every: 60000 });
 
   const logo = (a: App) => mark(logoKeys(a));
   // The same reading as on Start and Machines (E-1333).

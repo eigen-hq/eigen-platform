@@ -3,15 +3,15 @@
   // sign-in everyone comes through, the apps, and the services they share;
   // which app uses which, and in "Data flow" how much the cell measured on
   // each line. A tap lights what belongs together and says it in words.
-  import { api, ApiError, must } from "../../lib/api/client";
+  import { api, must } from "../../lib/api/client";
+  import { parts } from "../../lib/api/parts";
   import type { components } from "../../lib/api/schema";
   import { amount, cellMap } from "../../lib/cellmap";
   import { appBadge } from "../../lib/home";
-  import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { Word } from "../../lib/soul";
   import { plural } from "../../lib/text";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { ask } from "../../shell/ask.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -48,16 +48,11 @@
 
   // All asked at once; the map stands as soon as the apps are known, and the rest joins it (E-584).
   async function load(from = api) {
-    const lost: Part[] = [];
-    const part = (name: Part, ask: Promise<void>) =>
-      ask.catch((e: unknown) => {
-        if (!(e instanceof ApiError && e.problem.code === "forbidden")) lost.push(name);
-      });
-    const rest = [
-      part("wiring", from.GET("/v0/wiring", { params: { query: { range: "24h" } } }).then((r) => void (wiring = must(r)))),
-      part("boundary", from.GET("/v0/boundary").then((r) => void (boundary = must(r)))),
-      part("graph", from.GET("/v0/context/graph").then((r) => void (graph = must(r)))),
-    ];
+    const rest = parts({
+      wiring: from.GET("/v0/wiring", { params: { query: { range: "24h" } } }).then((r) => void (wiring = must(r))),
+      boundary: from.GET("/v0/boundary").then((r) => void (boundary = must(r))),
+      graph: from.GET("/v0/context/graph").then((r) => void (graph = must(r))),
+    });
     try {
       apps = must(await from.GET("/v0/apps"));
       failed = null;
@@ -66,25 +61,10 @@
     }
     // Someone who may not read the people sees the cell without them.
     if (apps && !apps.length) people = (await from.GET("/v0/users").then(must).catch(() => [])).filter((u) => u.active && !!u.name).map((u) => ({ id: u.username, name: u.name, in: true }));
-    await Promise.all(rest);
-    missed = lost;
+    missed = (await rest).missed;
     whole = true;
   }
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 60000);
-    let soon: ReturnType<typeof setTimeout> | undefined;
-    const stop = follow(
-      (signal) => api.GET("/v0/events", { parseAs: "stream", signal }),
-      () => {
-        clearTimeout(soon);
-        soon = setTimeout(reload.run, 1000);
-      },
-      () => {},
-    );
-    return () => (clearInterval(t), clearTimeout(soon), reload.stop(), stop());
-  });
+  upToDate(load, { every: 60000, on: true, wait: 1000 });
 
   const knows = $derived.by(() => {
     const n = new Map<string, number>();

@@ -4,6 +4,7 @@
   // what only a person decides comes first, and what the agent can close
   // itself it offers. Admins act, auditors read and change nothing.
   import { api, ApiError, applied, must } from "../../lib/api/client";
+  import { joining } from "../../lib/api/parts";
   import type { components } from "../../lib/api/schema";
   import { incident, Who, who } from "../../lib/audit";
   import { targetWord } from "../../lib/auditview";
@@ -18,7 +19,7 @@
   import { plain } from "../../lib/prose";
   import { ago, clock24, day } from "../../lib/time";
   import { behind } from "../../lib/updates";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
   import { dots } from "../../shell/dots.svelte";
@@ -66,24 +67,19 @@
   let lost = $state<Record<string, unknown>>({});
   let loaded = $state(false);
 
-  const absent = (e: unknown) => e instanceof ApiError && (e.problem.code === "forbidden" || e.problem.code === "detection-none");
-  async function part<T>(name: string, p: Promise<T>, set: (v: T | undefined) => void) {
-    try {
-      set(await p);
-      delete lost[name];
-    } catch (e) {
-      set(undefined);
-      if (absent(e)) delete lost[name];
-      else lost[name] = e;
-    }
-  }
+  const part = joining(lost);
+  // A cell on one computer has no detection at its edge, so nobody is kept out there.
+  const noEdge = (e: unknown) => {
+    if (e instanceof ApiError && e.problem.code === "detection-none") return undefined;
+    throw e;
+  };
   async function load(from = api) {
     await Promise.all([
       part("security", from.GET("/v0/security").then(must), (v) => (security = v)),
       part("users", from.GET("/v0/users").then(must), (v) => (users = v)),
       part("policy", from.GET("/v0/login-policy").then(must), (v) => (policy = v)),
       part("protection", from.GET("/v0/protection").then(must), (v) => (protection = v)),
-      part("bans", from.GET("/v0/protection/bans").then(must), (v) => (bans = v)),
+      part("bans", from.GET("/v0/protection/bans").then(must).catch(noEdge), (v) => (bans = v)),
       part("sensor", from.GET("/v0/alerts").then(must), (v) => (sensor = v)),
       part("quarantine", from.GET("/v0/quarantine").then(must), (v) => (quarantine = v)),
       part("malware", from.GET("/v0/malware").then(must), (v) => (malware = v)),
@@ -95,12 +91,7 @@
     ]);
     loaded = true;
   }
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 30000);
-    return () => (clearInterval(t), reload.stop());
-  });
+  upToDate(load, { every: 30000 });
 
   const lagging = $derived(apps && changes ? behind(apps, changes) : undefined);
   const ls = $derived(

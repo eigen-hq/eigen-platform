@@ -9,7 +9,7 @@
   import type { components } from "../../lib/api/schema";
   import { logoKeys, mark } from "../../lib/logos";
   import { newest, STALE } from "@cell/ui/newest";
-  import { visit } from "../../lib/visit";
+  import { upToDate } from "../../lib/visit.svelte";
   import { appStatus } from "../../lib/phase";
   import { plural } from "../../lib/text";
   import { plain } from "../../lib/prose";
@@ -62,12 +62,7 @@
       failed = e;
     }
   }
-  $effect(() => {
-    const reload = visit(load);
-    reload.run();
-    const t = setInterval(reload.run, 10000);
-    return () => (clearInterval(t), reload.stop());
-  });
+  upToDate(load, { every: 10000 });
 
   async function act(f: () => Promise<void>): Promise<boolean> {
     busy = true;

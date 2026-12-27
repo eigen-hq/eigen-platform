@@ -2,7 +2,7 @@
 // that was put off comes back, and the one card it is on Start.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { againOn, doneOf, isStep, nextStep, WORDS, type Step } from "../src/lib/setup.ts";
+import { againOn, isStep, nextStep, WORDS, type Step } from "../src/lib/setup.ts";
 import { waits, type Data } from "../src/pages/start.ts";
 import { cell } from "../mock/data.ts";
 import { changeSetup, newCell, setupView } from "../mock/setup.ts";
@@ -15,7 +15,6 @@ test("the next question is the next open one, then an earlier one that is still 
   assert.equal(nextStep(steps("odlsdd"), "people"), "company");
   assert.equal(nextStep(steps("ddoddd"), "backups"), "backups");
   assert.equal(nextStep(steps("ddlsdd")), undefined);
-  assert.equal(doneOf(steps("ddlsdd")), 4);
   assert.deepEqual([isStep("mail"), isStep("toString"), isStep("")], [true, false, false]);
 });
 
@@ -37,7 +36,7 @@ test("the mock's new cell opens with the setup until it is through", () => {
   assert.equal(setupView(c).fresh, false);
   c.setup = undefined;
   newCell(c, "1", "anna");
-  assert.deepEqual([setupView(c).fresh, doneOf(setupView(c).steps)], [true, 0]);
+  assert.deepEqual([setupView(c).fresh, setupView(c).steps.filter((s) => s.state === "done").length], [true, 0]);
   assert.equal(changeSetup(c, { started: true, step: "mail", state: "later" }).steps.find((s) => s.id === "mail")?.state, "later");
   assert.equal(changeSetup(c, { finished: true }).fresh, false);
 });
