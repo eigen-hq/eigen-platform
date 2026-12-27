@@ -149,6 +149,7 @@ func RoleOf(groups []string) string {
 // Identity is what the API needs from the identity provider.
 type Identity interface {
 	ListUsers(ctx context.Context) ([]keycloak.User, error)
+	Account(ctx context.Context, id string) (*keycloak.User, error)
 	CreateUser(ctx context.Context, u keycloak.User, password string) (keycloak.User, error)
 	RemoveUser(ctx context.Context, username string) error
 	UpdateUser(ctx context.Context, username string, name, email *string) (keycloak.User, error)
@@ -1222,15 +1223,18 @@ func (s *Server) agentCall(r *http.Request, c *Caller, rt route) (*http.Request,
 	if err := s.ancestorsMay(ctx, task, rt.method, rt.path); err != nil {
 		return r, c, err
 	}
-	if task.Asked, err = s.askedFor(ctx, task, r.Header.Get(AskedForHeader)); err != nil {
+	person, err := s.requesterOf(ctx, task.Requester)
+	if err != nil {
+		return r, c, err
+	}
+	if task.Asked, err = s.askedFor(ctx, task, person, r.Header.Get(AskedForHeader)); err != nil {
 		return r, c, err
 	}
 	if task.theirHands() {
-		u, err := s.activeRequester(ctx, task.Name, task.Requester, task.For)
-		if err != nil {
+		if err := stillActive(person, task.Name, task.Requester, task.For); err != nil {
 			return r, c, err
 		}
-		task.Person = u.Username
+		task.Person = person.Username
 	}
 	if name := r.PathValue("name"); pathApp(call) && !task.cellWide(call) && name != task.App && (!task.theirHands() || !get) {
 		// Or its copy (E-319), which it reads and changes too, one an admin
@@ -1251,7 +1255,7 @@ func (s *Server) agentCall(r *http.Request, c *Caller, rt route) (*http.Request,
 			return r, c, err
 		}
 	}
-	narrow, err := s.forRequester(ctx, c, rt)
+	narrow, err := forRequester(c, rt, task, person)
 	if err != nil {
 		return r, c, err
 	}

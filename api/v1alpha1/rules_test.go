@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 )
@@ -403,5 +404,55 @@ func TestRulesNarrowSeesTheMeshOnTheWeb(t *testing.T) {
 	}
 	if !mesh.RulesNarrow(hr) {
 		t.Error("dropping the mesh's allow does not count as narrowing")
+	}
+}
+
+// Rules of a company with four sites and four departments: every single
+// change that lets more in is seen, and the answer comes at once.
+func TestRulesNarrowManyCases(t *testing.T) {
+	many := func(change func(r *Rule)) *AppSpec {
+		s := &AppSpec{Access: Access{Subdomain: "crm", Port: 80, Auth: Auth{Mode: "proxy"}}}
+		for i, site := range []string{"Berlin", "Hamburg", "Munich", "Vienna"} {
+			s.Rules = append(s.Rules, Rule{Name: site, Effect: RuleAllow, Path: "/" + site, When: []Match{
+				{Places: []string{site}, Groups: []string{"team " + site}, Addresses: []string{"203.0." + string(rune('1'+i)) + ".0/25"}},
+				{People: []string{"anna " + site, "ben " + site, "cleo " + site}},
+			}})
+			if change != nil {
+				change(&s.Rules[i])
+			}
+		}
+		return s
+	}
+	start := time.Now()
+	for _, site := range []string{"Berlin", "Vienna"} {
+		only := func(change func(r *Rule)) *AppSpec {
+			return many(func(r *Rule) {
+				if r.Name == site {
+					change(r)
+				}
+			})
+		}
+		for name, c := range map[string]struct {
+			to   *AppSpec
+			want bool
+		}{
+			"another name":    {only(func(r *Rule) { r.Name = "x" }), true},
+			"a person less":   {only(func(r *Rule) { r.When[1].People = r.When[1].People[1:] }), true},
+			"fewer addresses": {only(func(r *Rule) { r.When[0].Addresses[0] = strings.Replace(r.When[0].Addresses[0], "/25", "/26", 1) }), true},
+			"an exception":    {only(func(r *Rule) { r.Except = []Match{{Places: []string{"Hamburg"}}} }), true},
+			"a person more":   {only(func(r *Rule) { r.When[1].People = append(r.When[1].People, "dora") }), false},
+			"a group more":    {only(func(r *Rule) { r.When[0].Groups = append(r.When[0].Groups, "team Hamburg") }), false},
+			"a place more":    {only(func(r *Rule) { r.When[0].Places = append(r.When[0].Places, "Hamburg") }), false},
+			"more addresses":  {only(func(r *Rule) { r.When[0].Addresses[0] = strings.Replace(r.When[0].Addresses[0], "/25", "/24", 1) }), false},
+			"no sign-in":      {only(func(r *Rule) { r.When = r.When[:1]; r.When[0].Groups = nil }), false},
+			"a path open":     {only(func(r *Rule) { r.Path += "/below" }), false},
+		} {
+			if got := many(nil).RulesNarrow(c.to); got != c.want {
+				t.Errorf("%s in %s: narrow %v, want %v", name, site, got, c.want)
+			}
+		}
+	}
+	if took := time.Since(start); took > 5*time.Second {
+		t.Errorf("twenty comparisons took %s", took)
 	}
 }

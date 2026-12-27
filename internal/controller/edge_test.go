@@ -8,6 +8,7 @@ import (
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
@@ -182,5 +183,37 @@ func TestLimitWithExtraHost(t *testing.T) {
 		if strings.Contains(c.Message, "of the app serves") {
 			t.Errorf("the limit's route counts as a conflict: %s", c.Message)
 		}
+	}
+}
+
+// Removing an app takes all that stood in front of it: a route of its rules
+// left behind would hold the host against the next app that gets it. What
+// carries no mark of the operator stays.
+func TestRemoveTakesEdge(t *testing.T) {
+	ctx := context.Background()
+	app := &cellv1.App{ObjectMeta: metav1.ObjectMeta{Name: "leaky", Finalizers: []string{finalizer}}, Spec: plainSpec("leaky")}
+	app.Spec.Access.Limits = []cellv1.RouteLimit{{Path: "/api", PerMinute: 10}}
+	ns := Namespace(app.Name)
+	foreign := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: "own", Labels: map[string]string{edgeLabel: "true"}}}
+	objs := []client.Object{app, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: ns}}, foreign}
+	edge := append(ingress(app, "leaky.cell.example", "leaky", nil, "", nil, cell.UnderAttack{Until: time.Now().Add(time.Hour), Paths: []string{"/login"}}, true),
+		&unstructured.Unstructured{Object: map[string]any{
+			"apiVersion": gvkRoute.GroupVersion().String(), "kind": gvkRoute.Kind,
+			"metadata": map[string]any{"name": rulesRoute, "namespace": ns, "labels": toAny(edgeMeta(app, rulesRoute).Labels)},
+		}})
+	r := &AppReconciler{Client: fakeClient(k8s.Scheme(), append(objs, edge...)...), Identity: &fakeIdentity{}}
+	if _, err := r.ensureSecret(ctx, ns, anubis, corev1.SecretTypeOpaque, map[string]string{"key": "k"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.remove(ctx, app, true); err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range append(edge, &corev1.Secret{ObjectMeta: metav1.ObjectMeta{Namespace: ns, Name: anubis}}) {
+		if err := r.Get(ctx, client.ObjectKeyFromObject(o), o); !apierrors.IsNotFound(err) {
+			t.Errorf("%T %s left behind: %v", o, o.GetName(), err)
+		}
+	}
+	if err := r.Get(ctx, client.ObjectKeyFromObject(foreign), foreign); err != nil {
+		t.Errorf("an object that is not the operator's: %v", err)
 	}
 }

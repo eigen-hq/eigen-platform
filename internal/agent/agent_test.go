@@ -64,8 +64,17 @@ type noAdmins struct{ cellapi.Identity }
 func (noAdmins) ListGroups(context.Context) ([]keycloak.Group, error) { return nil, nil }
 
 func (noAdmins) ListUsers(context.Context) ([]keycloak.User, error) {
-	return []keycloak.User{{UID: "uid-alice", Username: "alice", Active: true, Machine: true, Groups: []string{cellapi.GroupAdmins}}}, nil
+	return []keycloak.User{alice}, nil
 }
+
+func (noAdmins) Account(_ context.Context, id string) (*keycloak.User, error) {
+	if id != alice.UID {
+		return nil, nil
+	}
+	return &alice, nil
+}
+
+var alice = keycloak.User{UID: "uid-alice", Username: "alice", Active: true, Machine: true, Groups: []string{cellapi.GroupAdmins}}
 
 func newCell(t *testing.T, script agenttest.Script, objs ...client.Object) *cell {
 	t.Helper()

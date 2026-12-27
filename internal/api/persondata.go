@@ -173,6 +173,14 @@ func (s *Server) createMyData(w http.ResponseWriter, r *http.Request, c *Caller)
 	if err != nil {
 		return err
 	}
+	// Only the list of everyone says when they last signed in.
+	users, err := s.Identity.ListUsers(r.Context())
+	if err != nil {
+		return identityError(err)
+	}
+	if i := slices.IndexFunc(users, func(x keycloak.User) bool { return x.UID == u.UID }); i >= 0 {
+		u = &users[i]
+	}
 	return s.sendPersonData(w, r, c, u)
 }
 

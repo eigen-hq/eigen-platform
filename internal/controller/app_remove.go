@@ -209,6 +209,10 @@ func (r *AppReconciler) remove(ctx context.Context, app *cellv1.App, hasNamespac
 			return ctrl.Result{}, fmt.Errorf("delete %T %s: %w", o, o.GetName(), err)
 		}
 	}
+	// The rules, limits and checks in front of it go as well.
+	if err := r.removeEdge(ctx, ns); err != nil && !apimeta.IsNoMatchError(err) {
+		return ctrl.Result{}, err
+	}
 	// Its relay to servers by name goes too (E-547): left in the kept
 	// namespace, it would hold a way out nobody uses.
 	if err := r.dropRelay(ctx, app); err != nil {

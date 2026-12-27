@@ -706,13 +706,12 @@ func (s *Server) toolsHello(ctx context.Context, c *Caller, req toolRequest) (an
 // toolsBrief says whom an assistant works for and how work is done here: the
 // few things no tool can tell it at the moment it needs them.
 func (s *Server) toolsBrief(ctx context.Context, c *Caller, company string) (string, error) {
-	users, err := s.Identity.ListUsers(ctx)
+	u, err := s.Identity.Account(ctx, c.ID)
 	if err != nil {
 		return "", identityError(err)
 	}
-	u := keycloak.User{Username: c.Username, Preferences: cell.DefaultPreferences}
-	if i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.UID == c.ID }); i >= 0 {
-		u = users[i]
+	if u == nil {
+		u = &keycloak.User{Username: c.Username, Preferences: cell.DefaultPreferences}
 	}
 	oneLine := func(s string) string { return strings.Join(strings.Fields(s), " ") }
 	name, at := oneLine(cmp.Or(u.Name, u.Username)), cmp.Or(company, "this company")
@@ -725,7 +724,7 @@ func (s *Server) toolsBrief(ctx context.Context, c *Caller, company string) (str
 	default:
 		fmt.Fprintf(&b, "You work for %s, who works at %s.", name, at)
 	}
-	p := preferencesOf(&u)
+	p := preferencesOf(u)
 	if l := cell.LanguageName(cmp.Or(c.Language, p.Language)); l != "" {
 		fmt.Fprintf(&b, " They read %s.", l)
 	}

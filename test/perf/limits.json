@@ -23,6 +23,7 @@
         "/v0/actions?limit=200": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 2}, "why": "From the platform's database only."},
         "/v0/agents": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 4}, "why": "From memory."},
         "/v0/alerts": {"max": {"cluster": 3, "identity": 0, "other": 0, "row": 2, "kB": 15}, "why": "The list comes from memory; what an admin allowed, the machines and the sensor are read live, at once."},
+        "/v0/apps/{name}, by an agent for a person": {"max": {"cluster": 7, "identity": 2, "other": 0, "row": 16, "kB": 5}, "why": "Every call of an agent asks whose task it is: the account and its groups, not the whole company (that was 36). The agent, its task, whether an update runs, the app and three settings are read live."},
         "/v0/apps": {"max": {"cluster": 3, "identity": 0, "other": 0, "row": 2, "kB": 32}, "why": "From memory, plus three settings read live, at once: what an admin said an app is for, the catalog's releases, the hosting profile."},
         "/v0/backups": {"max": {"cluster": 0, "identity": 0, "other": 0, "row": 0, "kB": 7}, "why": "From memory."},
         "/v0/boundary": {"max": {"cluster": 12, "identity": 55, "other": 1, "row": 26, "kB": 3}, "why": "The widest read there is: people, what each of them agreed to for an assistant, models and exits. It asks about them at once. The twelfth call is whom the cell tells that it lives (E-1054)."},
