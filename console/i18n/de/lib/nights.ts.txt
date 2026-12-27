@@ -1,0 +1,14 @@
+${k} days ago
+  Vor ${k} Tagen
+
+backed up
+  gesichert
+
+backed up, after a second try
+  gesichert, im zweiten Anlauf
+
+backed up, except ${missing.length > 2 ? `${missing.length} apps` : missing.join(" and ")}
+  gesichert, außer ${missing.length > 2 ? `${missing.length} Apps` : missing.join(" und ")}
+
+no backup
+  kein Backup

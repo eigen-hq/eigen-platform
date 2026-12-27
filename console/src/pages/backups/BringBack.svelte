@@ -5,6 +5,7 @@
   // A file comes back beside the original, a folder only where something is
   // missing, and an app keeps its state from before: nothing gets lost.
   import { untrack } from "svelte";
+  import { quoted } from "../../lib/text";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { incomplete, KEEP } from "../../lib/backup";
@@ -25,7 +26,7 @@
   import Step from "../../ds/page/Step.svelte";
   import ChangedFiles from "../../ds/viz/ChangedFiles.svelte";
   import TimeLine from "../../ds/viz/TimeLine.svelte";
-  import { backedUp, broughtAs, copyable, quoted, restorable, when } from "./backups";
+  import { backedUp, broughtAs, copyable, restorable, when } from "./backups";
   import CopyRoom from "./CopyRoom.svelte";
   import { waits } from "./shared";
   import Fence from "../../ds/page/Fence.svelte";

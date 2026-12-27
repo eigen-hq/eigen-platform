@@ -11,7 +11,9 @@
   import { ago } from "../../lib/time";
   import Icon from "@cell/ui/Icon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
-  import { downs, lasted, named, nights, since, sinceWhen, spanned, type Data } from "../start";
+  import { named } from "../../lib/change";
+  import { nights } from "../../lib/nights";
+  import { downs, lasted, since, sinceWhen, spanned, type Data } from "../start";
 
   let {
     d,

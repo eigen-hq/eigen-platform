@@ -1,7 +1,8 @@
 // Unit checks of the Backups page's headline (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { copiesLine, head, nextTry, nightSays, nightsOf, placeName, placeTag, quoted } from "../src/pages/backups/backups.ts";
+import { quoted } from "../src/lib/text.ts";
+import { copiesLine, head, nextTry, nightSays, nightsOf, placeName, placeTag } from "../src/pages/backups/backups.ts";
 
 const now = Date.parse("2026-12-14T12:00:00Z");
 const wiki = { name: "wiki", title: "Wiki" } as never;

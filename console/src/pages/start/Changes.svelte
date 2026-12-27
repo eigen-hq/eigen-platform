@@ -1,3 +1,10 @@
+<script module lang="ts">
+  import { Code } from "../../shell/code.svelte";
+  // One click deeper: its code comes once the page stands.
+  const REQUEST = new Code(() => import("../team/Request.svelte"));
+  const CHANGE = new Code(() => import("./OneChange.svelte"));
+</script>
+
 <script lang="ts">
   // Changes (E-552): what changed this week, who did it, what went wrong
   // (an agent's own mistakes in its voice), and taking it back. What waits
@@ -6,7 +13,7 @@
   import { Whom, personName } from "../../lib/who";
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { ended, headline, isUpdate, type Change } from "../../lib/change";
+  import { ended, headline, isUpdate, named, type Change } from "../../lib/change";
   import { csv, download } from "../../lib/csv";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
@@ -21,8 +28,10 @@
   import { AREAS, areas, atNight, byAgent, lower, oops, thisWeek, undoable, week, type Area } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
   import { ask } from "../../shell/ask.svelte";
+  import { soon } from "../../shell/code.svelte";
   import { dots } from "../../shell/dots.svelte";
   import { inbox, whole } from "../../shell/inbox.svelte";
+  import Part from "../../shell/Part.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
   import type { IconName } from "@cell/ui/icons";
@@ -35,10 +44,7 @@
   import Section from "../../ds/page/Section.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import WeekClock from "../../ds/viz/WeekClock.svelte";
-  import RequestPage from "../team/Request.svelte";
   import type { PageProps } from "../page";
-  import { named } from "../start";
-  import OneChange from "./OneChange.svelte";
   import Waiting from "./Waiting.svelte";
   import Reading from "../../ds/page/Waiting.svelte";
 
@@ -115,6 +121,10 @@
       failed = e;
     }
   }
+  soon(() => changes, REQUEST, CHANGE);
+  $effect.pre(() => {
+    if (open) void (open.startsWith("requests/") ? REQUEST : CHANGE).bring();
+  });
   $effect(() => {
     const reload = visit(load);
     reload.run();
@@ -352,11 +362,11 @@
 
 {#if request}
   <Head title="A request">{@render up()}</Head>
-  <div class="dwrap deep"><div class="dsec">{#key request}<RequestPage id={request} apps={byName} seen={loads} {admin} onchange={() => load()} />{/key}</div></div>
+  <div class="dwrap deep"><div class="dsec">{#key request}<Part of={REQUEST}>{#snippet children(P)}<P id={request} apps={byName} seen={loads} {admin} onchange={() => load()} />{/snippet}</Part>{/key}</div></div>
 {:else if open}
   {#if current}
     {@const c = current}
-    <OneChange change={c} changes={changes ?? []} {tasks} app={byName.get(c.app)} {title} {admin} busy={busy === c.name} tried={tried[c.name]} {up} onundo={() => undo(c, true)} ondecided={() => load()} />
+    <Part of={CHANGE}>{#snippet children(P)}<P change={c} changes={changes ?? []} {tasks} app={byName.get(c.app)} {title} {admin} busy={busy === c.name} tried={tried[c.name]} {up} onundo={() => undo(c, true)} ondecided={() => load()} />{/snippet}</Part>
   {:else if failed}
     <Unread what="this change" error={failed} onretry={() => load()} />
   {:else if shown.none}

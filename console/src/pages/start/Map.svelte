@@ -6,6 +6,7 @@
   import { api, ApiError, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
   import { amount, cellMap } from "../../lib/cellmap";
+  import { appBadge } from "../../lib/home";
   import { follow } from "../../lib/live";
   import { logoKeys, mark } from "../../lib/logos";
   import { Word } from "../../lib/soul";
@@ -24,7 +25,6 @@
   import Waiting from "../../ds/page/Waiting.svelte";
   import CellMap from "../../ds/viz/CellMap.svelte";
   import LivingCell, { type CellPerson } from "../../ds/viz/LivingCell.svelte";
-  import { appBadge } from "../start";
   import type { PageProps } from "../page";
 
   type S = components["schemas"];

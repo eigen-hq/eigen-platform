@@ -55,21 +55,6 @@ Today
 Yesterday
   Gestern
 
-${k} days ago
-  Vor ${k} Tagen
-
-backed up
-  gesichert
-
-backed up, after a second try
-  gesichert, im zweiten Anlauf
-
-backed up, except ${missing.length > 2 ? `${missing.length} apps` : missing.join(" and ")}
-  gesichert, außer ${missing.length > 2 ? `${missing.length} Apps` : missing.join(" und ")}
-
-no backup
-  kein Backup
-
 Never
   Nie
 
@@ -195,9 +180,6 @@ What does most of it go to?
 
 Can I change the budget?
   Kann ich das Budget ändern?
-
-Bring back one file of ${title}
-  Eine Datei von ${title} zurückholen
 
 Cut off from the network
   Vom Netz abgeschnitten

@@ -23,6 +23,7 @@
   import { ago } from "../../lib/time";
   import { lower } from "../../lib/weeklog";
   import Failure from "../../lib/ui/Failure.svelte";
+  import { soon } from "../../shell/code.svelte";
   import { dots } from "../../shell/dots.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
   import Icon from "@cell/ui/Icon.svelte";
@@ -46,7 +47,7 @@
   import Week from "./list/Week.svelte";
   import Yours from "./list/Yours.svelte";
   import type { PageProps } from "../page";
-  import AddOwn from "./AddOwn.svelte";
+  import AddOwn, { FORM } from "./AddOwn.svelte";
   import Page from "../../shell/Page.svelte";
   import { ONE_APP } from "./one";
   import Fence from "../../ds/page/Fence.svelte";
@@ -115,6 +116,7 @@
     void Promise.all(read).then(() => (weekWait = false));
   });
 
+  soon(() => apps, FORM);
   $effect(() => {
     if (props.open) return;
     const reload = visit(load);

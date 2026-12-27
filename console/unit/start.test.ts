@@ -1,7 +1,9 @@
 // Unit checks of the Start page's tiles (E-552), run by node (npm run check).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { appBadge, calmly, downs, inOrder, lasted, nights, sinceWhen, tiles, waits, wishes, type Data } from "../src/pages/start.ts";
+import { appBadge } from "../src/lib/home.ts";
+import { nights } from "../src/lib/nights.ts";
+import { calmly, downs, inOrder, lasted, sinceWhen, tiles, waits, wishes, type Data } from "../src/pages/start.ts";
 
 const DAY = 864e5;
 const now = Date.parse("2026-12-14T12:00:00Z");

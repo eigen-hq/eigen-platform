@@ -1,7 +1,7 @@
 <script lang="ts">
   // The last nights as moons on their way across the sky (E-587), last night
   // on the right; Moon.svelte says what each shape means.
-  import type { NightState } from "../../pages/start";
+  import type { NightState } from "../../lib/nights";
   import Moon from "./Moon.svelte";
   let { nights }: { nights: { state: NightState; label: string }[] } = $props();
   const count = (s: NightState) => nights.filter((n) => n.state === s).length;

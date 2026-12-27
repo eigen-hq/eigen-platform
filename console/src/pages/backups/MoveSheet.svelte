@@ -10,7 +10,7 @@
   import type { components, paths } from "../../lib/api/schema";
   import { bytes as big } from "../../lib/change";
   import { logoKeys, mark } from "../../lib/logos";
-  import { plural } from "../../lib/text";
+  import { plainOf, plural, quoted, sentenceOf } from "../../lib/text";
   import { SAVING, saveExport } from "../../lib/save";
   import { ago } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -22,7 +22,6 @@
   import Row from "../../ds/page/Row.svelte";
   import Seg from "../../ds/page/Seg.svelte";
   import Along from "./Along.svelte";
-  import { plainOf, quoted, sentenceOf } from "./backups";
 
   type S = components["schemas"];
   type Export = S["Export"];

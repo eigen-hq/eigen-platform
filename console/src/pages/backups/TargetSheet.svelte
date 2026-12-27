@@ -4,6 +4,7 @@
   // sets a new one. The cell checks a new target before it uses it, so a
   // wrong one changes nothing.
   import { arrived } from "@cell/ui/keyboard";
+  import { quoted } from "../../lib/text";
   import { byWhom } from "../../lib/who";
   import { api, applied, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
@@ -20,7 +21,6 @@
   import Seg from "../../ds/page/Seg.svelte";
   import Step from "../../ds/page/Step.svelte";
   import Tech from "../../ds/page/Tech.svelte";
-  import { quoted } from "./backups";
 
   type Target = components["schemas"]["BackupTarget"];
   let { target: given, admin, asks = false, existing = false, onchanged }: { target: Target; admin: boolean; /** The form stands open and nothing else is shown: the first setup asks for a target. */ asks?: boolean; /** The place holds an old cell's copies: it is named as it is. */ existing?: boolean; onchanged: (checking?: boolean) => Promise<void> } = $props();

@@ -5,7 +5,7 @@
   import { Whom, personName } from "../../lib/who";
   import { api, must } from "../../lib/api/client";
   import type { components } from "../../lib/api/schema";
-  import { goes, safety, type Change } from "../../lib/change";
+  import { goes, named, safety, type Change } from "../../lib/change";
   import { names } from "../../lib/request";
   import { word } from "../../lib/soul";
   import { initials } from "../../lib/team";
@@ -17,7 +17,6 @@
   import { say } from "@cell/ui/keyboard";
   import Mascot from "@cell/ui/Mascot.svelte";
   import Need from "../../ds/page/Need.svelte";
-  import { named } from "../start";
 
   let { changes, requests, title, onload }: { /** The changes this person decides. */ changes: Change[]; requests: components["schemas"]["Request"][]; title: (app: string) => string; onload: () => Promise<void> } = $props();
 

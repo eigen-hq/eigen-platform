@@ -15,7 +15,7 @@
   import { delivery, initials, ownLimits, senderDays, sharedUse, withoutMailbox } from "../../lib/mailview";
   import { settingsOf } from "../../lib/protections";
   import { moveOffer } from "../../lib/switchover";
-  import { plural } from "../../lib/text";
+  import { plainOf, plural } from "../../lib/text";
   import { ago, day, dayIn } from "../../lib/time";
   import { visit } from "../../lib/visit";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -42,7 +42,6 @@
   import Moon from "../../ds/viz/Moon.svelte";
   import Piles from "../../ds/viz/Piles.svelte";
   import { Word } from "../ai/words";
-  import { plainOf } from "../backups/backups";
   import type { PageProps } from "../page";
   import Protection from "../security/Protection.svelte";
   import AddBoxes from "./mail/AddBoxes.svelte";

@@ -1,9 +1,3 @@
-It gave no reason.
-  Den Grund kenne ich nicht.
-
-Details: ${raw}
-  =
-
 ${t ? kindTitle(t) : "The target"} did not answer the last check.
   Das Ziel${t?.kind ? ` (${kindTitle(t)})` : ""} hat bei der letzten Prüfung nicht geantwortet.
 

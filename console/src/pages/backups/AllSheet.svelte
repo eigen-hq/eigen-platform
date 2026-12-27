@@ -7,7 +7,7 @@
   import type { components } from "../../lib/api/schema";
   import { incomplete } from "../../lib/backup";
   import { logoKeys, mark } from "../../lib/logos";
-  import { plural } from "../../lib/text";
+  import { plainOf, plural, quoted } from "../../lib/text";
   import { ago, byDay, clock24, lastDays } from "../../lib/time";
   import Failure from "../../lib/ui/Failure.svelte";
   import AppIcon from "../../ds/AppIcon.svelte";
@@ -16,7 +16,7 @@
   import Row from "../../ds/page/Row.svelte";
   import Stepper from "../../ds/page/Stepper.svelte";
   import Moon from "../../ds/viz/Moon.svelte";
-  import { backedUp, gapLine, plainOf, quoted, running } from "./backups";
+  import { backedUp, gapLine, running } from "./backups";
   import Notice from "../../lib/ui/Notice.svelte";
 
   type S = components["schemas"];

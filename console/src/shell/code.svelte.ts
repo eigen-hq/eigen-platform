@@ -35,6 +35,18 @@ export class Code<C = Any> {
   }
 }
 
+/**
+ * Brings what a page opens one click deeper, once the page itself stands:
+ * the page does not wait for it, and a click finds it here (E-1460).
+ */
+export function soon(stands: () => unknown, ...parts: { bring(): Promise<void> }[]): void {
+  $effect(() => {
+    if (!stands()) return;
+    const t = setTimeout(() => parts.forEach((p) => void p.bring()), 300);
+    return () => clearTimeout(t);
+  });
+}
+
 const RENEWED = "cell.renewed";
 /**
  * Opens the console anew where the person is. A release replaces the files,

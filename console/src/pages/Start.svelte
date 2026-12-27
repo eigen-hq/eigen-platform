@@ -9,7 +9,7 @@
   import { initials } from "../lib/team";
   import type { components } from "../lib/api/schema";
   import { calls } from "../lib/apps";
-  import { goes, safety, type Change } from "../lib/change";
+  import { goes, named, safety, type Change } from "../lib/change";
   import { healthOf, heldBy, isDefaultWarning, plannedLine, type Health } from "../lib/health";
   import { hero, isDown } from "../lib/home";
   import { follow } from "../lib/live";
@@ -46,7 +46,7 @@
   import Asked from "../ds/talk/Asked.svelte";
   import { stepSays } from "../ds/talk/proposal";
   import { lastRead, unread, type Rounds } from "../lib/rounds";
-  import { calmly, inOrder, named, OUTLINE, sentence, since, tiles, waits, wishes, type Card, type Data, type Row, type TileModel, type Wait } from "./start";
+  import { calmly, inOrder, OUTLINE, sentence, since, tiles, waits, wishes, type Card, type Data, type Row, type TileModel, type Wait } from "./start";
   import News from "./start/News.svelte";
   import Peek from "./start/Peek.svelte";
   import PeekApps from "./start/peek/Apps.svelte";

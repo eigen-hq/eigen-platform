@@ -100,3 +100,19 @@ export function sentenceEnd(t: string, ends = ".!?", from = 1): number {
 
 /** Names in a row: "Nextcloud, Outline and 2 more". */
 export const list = (names: string[]) => (names.length > 3 ? `${names.slice(0, 2).join(", ")} and ${names.length - 2} more` : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""));
+
+/** What a person reads of a failure: the platform's sentences, without the evidence after "Details:". */
+export const plainOf = (message?: string) => (message ?? "").split(" Details:")[0]!.trim();
+/** A reason as a sentence: a capital first, a full stop last, the evidence after "Details:" kept as it is. */
+export function sentenceOf(message?: string): string {
+  const [said = "", raw] = (message ?? "").split(/ Details: (.*)$/s);
+  const t = said.trim();
+  return (t ? `${t[0]!.toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : "It gave no reason.") + (raw ? ` Details: ${raw}` : "");
+}
+/** A failure in our own words, with the cause right after what happened: that is what one reads and hears next.
+ * What an outside server or an app answered stays apart after "Details:". Failure hands all of it to the agent as quoted data. */
+export function quoted(said: string, message?: string) {
+  if (!message?.trim()) return said;
+  const [, what = said, then = ""] = /^(.*?[.?!])(?: (?=\p{Lu})(.*))?$/su.exec(said) ?? [], [cause = "", raw] = sentenceOf(message).split(/ Details: (.*)$/s);
+  return [what, cause, then].filter(Boolean).join(" ") + (raw ? ` Details: ${raw}` : "");
+}

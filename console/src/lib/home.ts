@@ -1,5 +1,6 @@
 // The Home overview in plain words: what the headline says, how many
 // people can open each app, and when the cell last backed up.
+import type { AppState } from "../ds/AppIcon.svelte";
 import type { components } from "./api/schema";
 import { ended, headline, open } from "./change.ts";
 import type { Finding } from "./finding.ts";
@@ -141,3 +142,11 @@ export function lastBackup(backups: Backup[]): { at: string; ok: boolean } | nul
   return ended[0] ?? null;
 }
 
+/** How an app shows: a badge for what goes on, none when all is well. */
+export function appBadge(a: App, tasks: Task[] = []): AppState {
+  if (a.phase === "Installing") return "new";
+  if (a.phase === "Paused") return "sleep";
+  if (a.cutOff || isDown(a)) return tasks.some((t) => t.app === a.name && (t.phase === "Running" || t.phase === "Pending")) ? "work" : "need";
+  if (a.phase === "Updating" || a.phase === "RollingBack" || a.phase === "Restoring") return "upd";
+  return "";
+}

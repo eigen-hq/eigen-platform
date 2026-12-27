@@ -640,5 +640,8 @@ Reaches the internet: websites and services outside the cell
 Reaches the internet on ports 80 and 443 only
   Erreicht das Internet nur über die Ports 80 und 443
 
+Bring back one file of ${title}
+  Eine Datei von ${title} zurückholen
+
 [deciders] you
   dich
