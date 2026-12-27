@@ -316,14 +316,19 @@ story("B7", async ({ must, as, browser, undo }) => {
   await ends.last().click();
   await sheet.getByRole("button", { name: "Let Carla in" }).click();
 
-  // Opened in Anna's browser by mistake, her link says so instead of changing Anna's account, and works on.
+  // Opened where Anna is signed in, her link says so instead of changing Anna's account, and comes back once Anna is out.
   await expect.poll(async () => (await linksTo(carla)).length).toBeGreaterThan(0);
-  const wrong = await hers.context().newPage();
-  await wrong.goto((await linksTo(carla)).at(-1)!);
-  await wrong.getByRole("button", { name: "Choose a password" }).click();
-  await expect(wrong.getByRole("heading", { name: "Somebody else is signed in here." })).toBeVisible();
-  await expect(wrong.getByRole("button", { name: "Sign out" })).toBeVisible();
-  await wrong.close();
+  const shared = await (await browser.newContext({ locale: "en-US" })).newPage();
+  await shared.goto(anna.home);
+  await signIn(shared, anna);
+  await expect(shared.locator("main h1:not([aria-busy=true])").first()).toBeVisible();
+  await shared.goto((await linksTo(carla)).at(-1)!);
+  await shared.getByRole("button", { name: "Choose a password" }).click();
+  await expect(shared.getByRole("heading", { name: "Somebody else is signed in here." })).toBeVisible();
+  await shared.getByRole("button", { name: "Sign out" }).click();
+  await shared.getByRole("link", { name: "Go on" }).click();
+  await expect(shared.getByRole("heading", { name: "Hello, Carla." })).toBeVisible();
+  await shared.context().close();
   const page = await fresh(browser, carla);
   await comeIn(page, carla);
   await must("She sees this app and nothing else.", async () => {
