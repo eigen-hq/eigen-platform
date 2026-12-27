@@ -2114,7 +2114,7 @@ check "without keeping it all goes" \
 # Which way it goes, before anything does: a stand-in says what would run.
 way() { # <role> <since> <arguments>: the way cell-remove takes
   (
-    was_role=$1 was_since=$2; shift 2
+    was_role=$1 was_since=$2 REMOVE_ROOT=$tmp/way; shift 2
     id() { echo 0; }
     exec() { :; }
     flock() { :; }
@@ -2125,9 +2125,10 @@ way() { # <role> <since> <arguments>: the way cell-remove takes
     remove_note() { [ -z "${NO_ROOM:-}" ]; }
     remove_where() { :; }
     remove_joined() { echo joined-too; }
-    remove_leftovers() { :; }
+    remove_leftovers() { [ -z "${STAYED:-}" ] || echo "$STAYED"; }
     remove_backups() { echo backups; }
-    remove_run() { [ -n "$REMOVE_KEEP" ] && echo keep || echo purge; }
+    remove_run() { [ -n "$REMOVE_KEEP" ] && echo keep || echo purge; remove_files "$REMOVE_ROOT/var/lib/cell"; remove_files "$REMOVE_ROOT/usr/local/sbin/cell-*"; }
+    findmnt() { echo /; }
     remove_main "$@" </dev/null 2>/dev/null
     echo "=$?"
   ) | sed 's/.*or cancel them: /still:/' | grep -xE 'joined-too|backups|keep|purge|=[0-9]+|still:.*' | xargs
@@ -2143,7 +2144,20 @@ check "without room to note what stays, nothing goes" "=1" "$(NO_ROOM=1 way serv
 check "a stopped cell cannot delete its backups" "=2" "$(way none "2027-01-01" --purge-backups --yes)"
 check "nothing goes without an answer" "=2" "$(way server "" --purge)"
 check "nor with two ways at once, or one nobody knows" "=2|=2" "$(way server "" --purge --keep-data --yes)|$(way server "" --prune --yes)"
-unset -f way
+# What the way out needs goes last: while something stays, cell-remove can run
+# again and still knows which packages and users are the cell's.
+last() { # <what stays> <role> <since> <arguments>: which of its files are left
+  rm -rf "$tmp/way"
+  mkdir -p "$tmp/way/var/lib/cell" "$tmp/way/usr/local/sbin"
+  touch "$tmp/way/var/lib/cell/"{packages,users,install.json} "$tmp/way/usr/local/sbin/"{cell-remove,cell-watchdog}
+  STAYED=$1 way "${@:2}" >/dev/null
+  (cd "$tmp/way" && find var usr -name cell -o -type f | sed 's|.*/||' | sort | xargs)
+}
+check "a removal that left something can be run again" "cell cell-remove packages users" "$(last "package nfs-common" server "" --purge --yes)"
+check "one that left nothing takes itself off too" "" "$(last "" server "" --purge --yes)"
+check "with the data kept, only the notes on packages go" "cell cell-remove install.json" "$(last "" server "" --keep-data --yes)"
+check "and stay while a package does" "cell cell-remove install.json packages users" "$(last "package nfs-common" server "" --keep-data --yes)"
+unset -f way last
 # The backups (E-1430): only this cell's folders, and a cell that cannot lose
 # them all stays.
 wiped() { # <what the address answers> <folder whose deletion fails> <where the address leads> <who has the name>
