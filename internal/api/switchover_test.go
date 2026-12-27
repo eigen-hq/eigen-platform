@@ -20,6 +20,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
+	appcatalog "github.com/eigen-hq/eigen-platform/catalog"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/movefake"
@@ -620,6 +621,138 @@ func TestMoveWaitsForItsApp(t *testing.T) {
 	m.later(time.Minute)
 	if v := m.stage("copy"); v["app"] != nil {
 		t.Error("the app is gone:", v["app"])
+	}
+}
+
+// No app here keeps files, so they stay where they are: at no stage does the
+// move say that everything is here, or that the old contract can end. They come
+// as soon as there is such an app, after the switch too, and until then the
+// move does not end by itself (E-1457).
+func TestMoveWithoutAnAppForFiles(t *testing.T) {
+	m := movingOver(t)
+	ctx := t.Context()
+	var app cellv1.App
+	if err := m.kube.Get(ctx, client.ObjectKey{Name: "files"}, &app); err != nil {
+		t.Fatal(err)
+	}
+	gone := func() {
+		t.Helper()
+		if err := m.kube.Delete(ctx, app.DeepCopy()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	comes := func(phase cellv1.Phase) {
+		t.Helper()
+		a := app.DeepCopy()
+		a.ResourceVersion, a.Status.Phase = "", phase
+		if err := m.kube.Create(ctx, a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// reads checks what a person and their assistant read of the move.
+	reads := func(stage, says, what, next string) map[string]any {
+		t.Helper()
+		v := m.stage(stage)
+		op, _ := field(v["next"], "operation").(string)
+		if v["filesThere"] != true || v["says"] != says || !strings.Contains(v["what"].(string), what) || op != next {
+			t.Errorf("%s: %q, %q, next %v, files there: %v", stage, v["says"], v["what"], v["next"], v["filesThere"])
+		}
+		return v
+	}
+	const still = "The files are still at Microsoft 365"
+	m.server.Catalog = appcatalog.FS
+	gone()
+	m.starts()
+	reads("choose", "3 people and 2 shared mailboxes can come along", "The files come along once there is an app here that keeps them.", "copySwitchover")
+	m.ok("POST", "/v0/switchover/copy", nil)
+	m.later(time.Second)
+	m.ask(switchover.Done)
+	m.later(time.Minute)
+	v := reads("copy", "Everything but the files is here", still+", since no app here keeps files yet.", "installApp")
+	if v["here"] == nil || v["percent"].(float64) >= 100 || field(v["suggest"], "name") != "nextcloud" {
+		t.Error("here:", v["here"], v["percent"], "%, suggested:", v["suggest"])
+	}
+	if p := personIn(v, "anna.berger@nordlicht.example"); p["state"] != "waiting" || p["says"] != "The mail is here. The files wait for an app here." {
+		t.Error(p["state"], p["says"])
+	}
+
+	// While one is being set up, nobody is asked for one more.
+	comes(cellv1.PhaseInstalling)
+	reads("copy", "Everything but the files is here", still+". They follow by themselves once Notes runs.", "")
+	gone()
+
+	// They switch without the files. The entries for the mail come first, then the app.
+	m.dns["mail._domainkey.nordlicht.example"] = []string{"v=DKIM1; k=rsa; p=KEY"}
+	m.later(2 * time.Minute)
+	m.ok("POST", "/v0/switchover/switch", nil)
+	m.later(time.Second)
+	m.ask(switchover.Done)
+	m.later(time.Minute)
+	v = reads("trail", "Now send your mail here", still, "")
+	m.dns["mx:nordlicht.example"] = []string{strings.TrimPrefix(mxOf(t, v), "10 ")}
+	m.later(2 * time.Minute)
+	m.later(10 * 24 * time.Hour)
+	reads("trail", "Your company works here now", still, "installApp")
+
+	// Ended by hand it is still said, and what brings them now.
+	kept, err := m.server.lastSwitch(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ended := *kept
+	now := m.server.now()
+	ended.Ended, ended.Stage, ended.Left = &now, switchDone, true
+	seen, err := m.server.viewSwitch(ctx, &ended, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !seen.FilesThere || seen.Percent >= 100 || seen.Says != "The move is done, but the files are still at Microsoft 365" || strings.Contains(seen.What, "You can end the contract") || seen.Next == nil || seen.Next.Operation != "installApp" {
+		t.Errorf("%q, %q, %v", seen.Says, seen.What, seen.Next)
+	}
+
+	// The app comes, and the files with it.
+	comes(cellv1.PhaseReady)
+	m.later(time.Minute)
+	if v := m.stage("trail"); v["filesThere"] != nil || !strings.Contains(v["what"].(string), "The files are on their way into Notes.") {
+		t.Error(v["filesThere"], v["what"])
+	}
+	w := m.ask(switchover.Done)
+	if e := errandOf(w, "anna.berger@nordlicht.example"); e["files"] != "/dav/anna.berger" {
+		t.Error("her files do not come after the switch:", e)
+	}
+	if e := errandOf(w, "s-vertrieb"); e["files"] == nil {
+		t.Error("nor do the team's:", e)
+	}
+	m.later(time.Minute)
+	if v := m.stage("done"); v["filesThere"] != nil || v["percent"] != 100.0 || !strings.Contains(v["what"].(string), "You can end the contract") {
+		t.Error(v["filesThere"], v["percent"], v["what"])
+	}
+}
+
+// Ben may not open the app for files, so his files stay where they are, and
+// the move says so to the end.
+func TestMoveWithoutBensFiles(t *testing.T) {
+	m := movingOver(t)
+	delete(m.ident.access, [2]string{"ben.koch", "files"})
+	m.starts()
+	m.ok("POST", "/v0/switchover/copy", nil)
+	m.later(time.Second)
+	m.later(time.Minute)
+	m.ask(switchover.Done)
+	m.later(time.Minute)
+	if v := m.stage("copy"); v["says"] != "Almost everything is here" || !strings.Contains(v["what"].(string), "Still at Microsoft 365: the files of Ben Koch.") || field(v["next"], "operation") != "updateApp" {
+		t.Error(v["says"], v["what"], v["next"])
+	}
+	m.dns["mail._domainkey.nordlicht.example"] = []string{"v=DKIM1; k=rsa; p=KEY"}
+	m.later(2 * time.Minute)
+	m.ok("POST", "/v0/switchover/switch", nil)
+	m.later(time.Second)
+	m.ask(switchover.Done)
+	m.later(time.Minute)
+	m.stage("trail")
+	v := field(m.ok("POST", "/v0/switchover/finish", nil), "move")
+	if field(v, "says") != "The move is done, but not all of it came over" || !strings.HasPrefix(field(v, "what").(string), "Still at Microsoft 365: the files of Ben Koch.") || field(v, "next", "operation") != "startSwitchover" {
+		t.Error(field(v, "says"), field(v, "what"), field(v, "next"))
 	}
 }
 

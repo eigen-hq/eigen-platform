@@ -293,6 +293,20 @@ func (s *Server) filesApp(ctx context.Context, keep string) (*cellv1.App, *davAp
 	return first, how, nil
 }
 
+// filesSoon is the app that keeps people's files as soon as it runs: it is
+// being set up, say. nil for none.
+func (s *Server) filesSoon(ctx context.Context, entries []cellv1.App) (*cellv1.App, error) {
+	var apps cellv1.AppList
+	if err := s.Kube.List(ctx, &apps); err != nil {
+		return nil, err
+	}
+	i := slices.IndexFunc(apps.Items, func(a cellv1.App) bool { return mapped(&a) && davOf(&a, entries) != nil })
+	if i < 0 {
+		return nil, nil
+	}
+	return &apps.Items[i], nil
+}
+
 // davOf reads the annotation, from app or from its catalog entry.
 func davOf(app *cellv1.App, entries []cellv1.App) *davApp {
 	from := app

@@ -64,8 +64,8 @@ contacts
 everyone's
   von allen
 
-${bytes(t.fileBytes)} of files
-  ${bytes(t.fileBytes)} Dateien
+still at ${m.title}
+  noch bei ${m.title}
 
 wait for an app
   warten auf eine App
@@ -78,6 +78,9 @@ ${counted(t.filesHere, "file", "files")} here
 
 from ${providerOf(m.provider).files}
   aus ${providerOf(m.provider).files}
+
+${bytes(t.fileBytes)} of files
+  ${bytes(t.fileBytes)} Dateien
 
 shared mailbox
   Geteiltes Postfach

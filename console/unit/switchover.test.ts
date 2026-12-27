@@ -35,6 +35,11 @@ test("what comes along says what stays, and why it waits", () => {
   // Not one file came: the picture names what they wait for, and the way does not stand at the switch.
   assert.equal(notes(move({ waitsFor: "Nextcloud", totals: { ...totals, filesHere: 0 } }))[3], "8 GB of files: wait for Nextcloud");
   assert.equal(reached(move({ here: "2026-12-23T08:00:00Z", missing: true })), 2);
+  // No app took them (E-1457): to the end the picture says where they are.
+  const there = { app: undefined, filesThere: true, totals: { ...totals, filesHere: 0 } };
+  assert.equal(notes(move({ stage: "trail", ...there }))[3], "8 GB of files: wait for an app");
+  assert.equal(notes(move({ stage: "done", ...there }))[3], "8 GB of files: still at Microsoft 365");
+  assert.equal(kindsOf(move({ stage: "done", ...there }), true)[3]?.state, "waits");
 });
 
 test("each one's line says how far they are", () => {

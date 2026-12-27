@@ -53,7 +53,10 @@ export function kindsOf(m: Move, mail: boolean): Kind[] {
       : { key: "mail", icon: "mail", title: counted(mails, "mail", "mails"), note: on || over ? `${many(t.mailsHere)} here` : bytes(t.mailBytes), state: runs },
   );
   out.push({ key: "dates", icon: "clock", title: "Calendars, contacts", note: t.events || t.contacts ? `${counted(t.events, "appointment", "appointments")}, ${counted(t.contacts, "contact", "contacts")}` : "everyone's", state: runs });
-  if (t.fileBytes) out.push({ key: "files", icon: "files", title: `${bytes(t.fileBytes)} of files`, note: !m.app && !over ? "wait for an app" : m.waitsFor && !t.filesHere ? `wait for ${m.waitsFor}` : on || over ? `${counted(t.filesHere, "file", "files")} here` : `from ${providerOf(m.provider).files}`, state: (!m.app || m.waitsFor) && !over ? "waits" : runs });
+  if (t.fileBytes) {
+    const note = m.filesThere && over ? `still at ${m.title}` : !m.app && !over ? "wait for an app" : m.waitsFor && !t.filesHere ? `wait for ${m.waitsFor}` : on || over ? `${counted(t.filesHere, "file", "files")} here` : `from ${providerOf(m.provider).files}`;
+    out.push({ key: "files", icon: "files", title: `${bytes(t.fileBytes)} of files`, note, state: m.filesThere || (!over && (!m.app || m.waitsFor)) ? "waits" : runs });
+  }
   return out;
 }
 

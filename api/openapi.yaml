@@ -8783,8 +8783,8 @@ paths:
       x-asked: the move is done; no more mail from the old provider
       description: |
         Ends the move now instead of a week after mail arrives here: late mail
-        no longer comes over, and the cell's access at the old provider is
-        removed.
+        no longer comes over, nor do files that are still there, and the
+        cell's access at the old provider is removed.
       responses:
         "429": {$ref: "#/components/responses/TooManyRequests"}
         default: {$ref: "#/components/responses/Error"}
@@ -11816,7 +11816,7 @@ components:
                 allow: {type: string, description: "The page at Google where the key is allowed: open it and press Authorize."}
             company: {type: string}
             domain: {type: string}
-            percent: {type: integer, minimum: 0, maximum: 100}
+            percent: {type: integer, minimum: 0, maximum: 100, description: "How much of everything that comes along is here, by size."}
             totals:
               type: object
               additionalProperties: false
@@ -11879,6 +11879,7 @@ components:
                   files: {$ref: "#/components/schemas/SwitchoverPart"}
             app: {$ref: "#/components/schemas/SwitchoverApp"}
             suggest: {$ref: "#/components/schemas/SwitchoverApp"}
+            filesThere: {type: boolean, description: "No app here took the files, so all of them are still at the old provider, whatever else is here. Until the move is done they follow by themselves once an app that keeps files runs (`suggest` names one); after that a new move brings them, and nothing comes twice. Nobody ends the old contract before."}
             stays: {type: array, items: {type: string}, description: What does not come along.}
             records:
               type: array

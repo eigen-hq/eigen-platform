@@ -92,6 +92,9 @@ Who works there, how much mail and which files. This takes a minute or two, long
 Everything is copied in the background while everyone goes on working at {~title}. Nobody notices, and you decide later when to switch.
   Alles wird im Hintergrund kopiert, während alle bei {title} weiterarbeiten. Niemand merkt etwas, und du entscheidest später, wann ihr wechselt.
 
+The files come along once there is an app here that keeps them.
+  Die Dateien kommen mit, sobald es hier eine App für sie gibt.
+
 All of it needs about {bytes}, and {bytes2} are free on this server. Connect or book another one first, or leave something out.
   Alles zusammen braucht etwa {bytes}, auf diesem Server sind nur {bytes2} frei. Verbinde oder buche zuerst einen weiteren, oder lass etwas weg.
 
@@ -133,6 +136,12 @@ Still missing: {~some}. The platform tries again every few minutes. Nothing is l
 
 Give it a little time. If it stays like this, let the assistant look into it.
   Gib der Plattform etwas Zeit. Bleibt es so, lass den Assistenten nachsehen.
+
+Everything but the files is here
+  Bis auf die Dateien ist alles hier
+
+You can also switch before that.
+  Wechseln kannst du auch schon vorher.
 
 Everything is here
   Alles ist hier
@@ -179,12 +188,19 @@ Change the entries where you manage your domain. The platform sees it by itself.
   Ändere die Einträge dort, wo du deine Domain verwaltest. Die Plattform merkt es von selbst.
 
 // {title}: Google Workspace | Microsoft 365
+New mail arrives here, and what still lands at {~title} comes over too.
+  Neue Mails kommen hier an, und was noch bei {title} landet, kommt auch hierher.
+
+// {title}: Google Workspace | Microsoft 365
 New mail arrives here. What still lands at {~title} comes over for another week, then the platform removes its access there and the move is done.
   Neue Mails kommen hier an. Was noch bei {title} landet, holt die Plattform noch eine Woche lang hierher. Danach gibt sie ihren Zugriff dort ab, und der Umzug ist geschafft.
 
 // {some}: …
 Still on the way: {~some}.
   Noch unterwegs: {some}.
+
+The files are on their way into {title}.
+  Die Dateien sind unterwegs zu {title}.
 
 The move is done
   Der Umzug ist geschafft
@@ -199,6 +215,27 @@ The move was stopped
 // {title}: Google Workspace | Microsoft 365
 Who and what came over until then is here. At {~title} nothing has changed.
   Wer und was bis dahin mitgekommen ist, bleibt hier. Bei {title} hat sich nichts geändert.
+
+// {title}: Google Workspace | Microsoft 365
+The move is done, but the files are still at {~title}
+  Der Umzug ist geschafft, aber die Dateien liegen noch bei {title}
+
+No app here kept them. Bring them over before you end the contract there: a new move takes them along, and nothing comes twice.
+  Hier gab es keine App für sie. Hol sie, bevor du dort kündigst: Ein neuer Umzug bringt sie mit, und nichts kommt doppelt.
+
+Bring the files over with a new move
+  Die Dateien mit einem neuen Umzug holen
+
+The move is done, but not all of it came over
+  Der Umzug ist geschafft, aber nicht alles ist mitgekommen
+
+// {some}: …
+// {title}: Google Workspace | Microsoft 365
+Still at {~title}: {~some}. Bring it over before you end the contract there: a new move tries it again, and nothing comes twice.
+  Noch bei {title}: {some}. Hol das, bevor du dort kündigst: Ein neuer Umzug versucht es noch einmal, und nichts kommt doppelt.
+
+Bring the rest over with a new move
+  Den Rest mit einem neuen Umzug holen
 
 The cell's access there could not be removed by itself: please take it away.
   Entziehe der Plattform dort noch den Zugriff, das konnte sie nicht selbst.
@@ -242,11 +279,47 @@ It has run out, so ask for a new one first.
 It works for {~count}.
   Er gilt noch {count|1 more minute=eine Minute|{count}}.
 
+Set up {title} for the files
+  {title} für die Dateien einrichten
+
+Give them access to {title}
+  Ihnen Zugang zu {title} geben
+
+// {title}: Google Workspace | Microsoft 365
+The files are still at {~title}. They follow by themselves once {waitsFor} runs.
+  Die Dateien liegen noch bei {title}. Sobald {waitsFor} läuft, kommen sie von selbst nach.
+
+// {title}: Google Workspace | Microsoft 365
+The files are still at {~title}, since no app here keeps files yet. Once there is one, they follow by themselves.
+  Die Dateien liegen noch bei {title}, denn hier gibt es noch keine App für sie. Sobald es eine gibt, kommen sie von selbst nach.
+
+// {some}: …
+// {title}: Google Workspace | Microsoft 365
+Still at {~title}: {~some}. What is missing is their access to {title2}: once they have it, the files follow by themselves.
+  Noch bei {title}: {some}. Es fehlt nur der Zugang zu {title2}: Sobald es ihn gibt, kommen die Dateien von selbst nach.
+
+the files of {name}
+  die Dateien von {name}
+
 The files wait for {waitsFor}.
   Die Dateien warten auf {waitsFor}.
 
 The mail is here. The files wait for {waitsFor}.
   Die Mails sind hier. Die Dateien warten auf {waitsFor}.
+
+// {title}: Google Workspace | Microsoft 365
+The files are still at {~title}.
+  Die Dateien liegen noch bei {title}.
+
+// {title}: Google Workspace | Microsoft 365
+The mail is here. The files are still at {~title}.
+  Die Mails sind hier. Die Dateien liegen noch bei {title}.
+
+The files wait for an app here.
+  Für die Dateien fehlt hier noch eine App.
+
+The mail is here. The files wait for an app here.
+  Die Mails sind hier. Für die Dateien fehlt noch eine App.
 
 All mail is here.
   Alle Mails sind hier.

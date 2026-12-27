@@ -21,7 +21,7 @@ The cell then looks who works there and what they have. That takes a minute or t
 ## Copy
 
 1. Look through the list. The cell suggests everyone who still works there; switch off whoever should stay.
-2. Press **Start copying**. Everyone goes on working as before. How long it takes depends on how much there is: hours for a few people, days for a large company. The page first says what it gets ready, then whose mail and files are on the way, and about how long is left once enough of it is here to tell. What is new there keeps coming over. If the files have to wait for the app that keeps them, the page says so, and the number counts only what is really here.
+2. Press **Start copying**. Everyone goes on working as before. How long it takes depends on how much there is: hours for a few people, days for a large company. The page first says what it gets ready, then whose mail and files are on the way, and about how long is left once enough of it is here to tell. What is new there keeps coming over. If the files have to wait for the app that keeps them, the page says so, and the number counts only what is really here. With no such app at all they stay at the old place: set up the one the page recommends, now or after the switch, and they follow by themselves.
 3. Before you switch, one entry has to be added to your domain, where your company pays for it. It shows that the domain is yours and changes nothing else. There is no hurry: the page asks for it once everything is here. To have it done earlier, press **Get it ready now** at the end of the page. Then press **Show me the entry** to copy it there yourself, or **Somebody else does that for us** for a message you can send to whoever looks after the domain.
 
 ## Switch
@@ -30,7 +30,7 @@ The cell then looks who works there and what they have. That takes a minute or t
 2. The cell brings over the last of it. Then everyone finds an invite in the mailbox they know: they choose a password and work here from then on.
 3. Change the entries of your domain that the page shows now. Until they count, the cell keeps fetching new mail from the old place, so none is lost.
 
-Result: your company works here. A week after new mail arrives here by itself, the cell takes its access at the old place away and the move is done. Then look at your old contract.
+Result: your company works here. A week after new mail arrives here by itself, the cell takes its access at the old place away and the move is done. If files are still to come, it waits for them, for up to 60 days after the switch. Then look at your old contract. If something is still at the old place, the page names it and says how it gets here: bring it over first.
 
 ## What does not come along
 

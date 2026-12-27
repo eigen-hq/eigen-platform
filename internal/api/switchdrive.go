@@ -281,16 +281,23 @@ func (s *Server) driveCopy(ctx context.Context, v *switchRun) error {
 	if err := s.lookDomain(ctx, v, o); err != nil {
 		return err
 	}
-	if v.Here == nil && v.all(func(p *switchover.Part) bool { return p.At != nil && p.State != switchover.Waiting }) && !v.filesWait() {
-		if _, err := s.alterSwitch(ctx, v.ID, func(v *switchRun) error {
-			now := s.now().UTC()
-			v.Here = &now
-			return nil
-		}); err != nil {
-			return err
-		}
+	if err := s.noteHere(ctx, v); err != nil {
+		return err
 	}
 	return s.shareTeams(ctx, v)
+}
+
+// noteHere keeps when everything is here.
+func (s *Server) noteHere(ctx context.Context, v *switchRun) error {
+	if v.Here != nil || v.filesWait() || !v.all(func(p *switchover.Part) bool { return p.At != nil && p.State != switchover.Waiting }) {
+		return nil
+	}
+	_, err := s.alterSwitch(ctx, v.ID, func(v *switchRun) error {
+		now := s.now().UTC()
+		v.Here = &now
+		return nil
+	})
+	return err
 }
 
 // all tells whether every part of everything that comes along is there and
@@ -847,13 +854,22 @@ func (s *Server) driveDay(ctx context.Context, v *switchRun) error {
 	return err
 }
 
-// driveTrail ends the move by itself once late mail has stopped mattering.
+// driveTrail brings files that found no app before the switch, and ends the
+// move by itself once they are here and late mail has stopped mattering.
 func (s *Server) driveTrail(ctx context.Context, v *switchRun) error {
 	o, err := s.ownMail(ctx)
 	if err != nil {
 		return err
 	}
 	if err := s.lookDomain(ctx, v, o); err != nil {
+		return err
+	}
+	if v.filesDue() {
+		if err := s.readyFiles(ctx, v); err != nil {
+			return err
+		}
+	}
+	if err := s.noteHere(ctx, v); err != nil {
 		return err
 	}
 	if err := s.shareTeams(ctx, v); err != nil {
@@ -865,10 +881,13 @@ func (s *Server) driveTrail(ctx context.Context, v *switchRun) error {
 	return nil
 }
 
-// ends tells whether the time after the switch is over. Without mail there
-// is nothing to wait for.
+// ends tells whether the time after the switch is over. Without mail and
+// files to come there is nothing to wait for.
 func (v *switchRun) ends(now time.Time) bool {
-	return !hasMail(v) || v.Arrives != nil && now.Sub(*v.Arrives) > trailFor || now.Sub(*v.Switched) > trailMost
+	if now.Sub(*v.Switched) > trailMost {
+		return true
+	}
+	return !v.filesDue() && (!hasMail(v) || v.Arrives != nil && now.Sub(*v.Arrives) > trailFor)
 }
 
 // switchRoomView is whether what comes along fits on the server.

@@ -66,6 +66,9 @@ type moveOver struct {
 	// Suggest is the one of the catalog that would.
 	App     *switchApp `json:"app,omitempty"`
 	Suggest *switchApp `json:"suggest,omitempty"`
+	// FilesThere: no app here took the files, so all of them are still at the
+	// provider, whatever else came over.
+	FilesThere bool `json:"filesThere,omitempty"`
 	// Stays is what does not come along, in plain words.
 	Stays []string `json:"stays" said:"platform"`
 
@@ -91,8 +94,9 @@ type moveOver struct {
 	Left     bool   `json:"left"`
 	RemoveAt string `json:"removeAt,omitempty"`
 
-	// down: the app for the files does not run right now.
-	down bool
+	// down: the app for the files does not run right now. shut: somebody may
+	// not open it.
+	down, shut bool
 }
 
 type switchConnectView struct {
@@ -284,31 +288,45 @@ func (s *Server) viewSwitch(ctx context.Context, v *switchRun, mail bool) (*move
 		}
 		m.Room = room
 	}
-	if v.runs() && v.Stage != switchConnect && v.Stage != switchLook {
+	if (v.runs() || v.filesThere() && !v.Stopped) && v.Stage != switchConnect && v.Stage != switchLook {
 		app, _, err := s.filesApp(ctx, v.App)
 		if err != nil {
 			return nil, err
 		}
-		if app != nil {
+		m.FilesThere = v.filesThere() && (app == nil || v.Ended != nil)
+		switch {
+		case app != nil:
 			m.App = &switchApp{Name: app.Name, Title: titleOf(app), URL: app.Status.URL}
-			m.down = !takesFiles(app)
+			m.down, m.shut = !takesFiles(app), len(v.shut()) > 0
 			if v.moves() && (m.down && v.filesOpen() || v.filesStuck()) {
 				m.WaitsFor = m.App.Title
 				v.waitFor(m)
 			}
-		} else if v.fileRoom() > 0 {
+		case v.fileRoom() > 0:
 			entries, err := s.catalog()
 			if err != nil {
 				return nil, err
 			}
-			if i := slices.IndexFunc(entries, func(e cellv1.App) bool { return e.Annotations[cellv1.AnnotationDAV] != "" }); i >= 0 {
+			soon, err := s.filesSoon(ctx, entries)
+			if err != nil {
+				return nil, err
+			}
+			if soon != nil {
+				m.App = &switchApp{Name: soon.Name, Title: titleOf(soon), URL: soon.Status.URL}
+				if v.Ended == nil {
+					m.WaitsFor, m.down = m.App.Title, true
+				}
+			} else if i := slices.IndexFunc(entries, func(e cellv1.App) bool { return e.Annotations[cellv1.AnnotationDAV] != "" }); i >= 0 {
 				m.Suggest = &switchApp{Name: entries[i].Name, Title: titleOf(&entries[i])}
 			}
+		}
+		if m.FilesThere && v.Copying != nil {
+			v.waitFor(m)
 		}
 	}
 	if v.Stage == switchTrail {
 		end := v.Switched.Add(trailMost)
-		if v.Arrives != nil {
+		if v.Arrives != nil && !v.filesDue() {
 			end = v.Arrives.Add(trailFor)
 		}
 		m.Ends = &end
@@ -370,6 +388,9 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 			m.Says = fmt.Sprintf("%s and %s can come along", count(t.People, "person", "people"), count(t.Shared, "shared mailbox", "shared mailboxes"))
 		}
 		m.What = "Everything is copied in the background while everyone goes on working at " + m.Title + ". Nobody notices, and you decide later when to switch."
+		if m.FilesThere {
+			m.What += " The files come along once there is an app here that keeps them."
+		}
 		if m.Room != nil && !m.Room.Fits {
 			m.What = fmt.Sprintf("All of it needs about %s, and %s are free on this server. Connect or book another one first, or leave something out.", health.Bytes(m.Room.Needs), health.Bytes(m.Room.Free))
 		}
@@ -395,6 +416,10 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 		} else if coming := v.coming(); len(coming) > 0 && !waits {
 			m.What += " On the way right now: " + some(coming, 2) + "."
 		}
+		if m.FilesThere && v.Here == nil && !waits {
+			m.What += " The files come along once there is an app here that keeps them."
+			m.bringFiles(step)
+		}
 		switch {
 		case v.Here == nil:
 		case len(v.missing()) > 0:
@@ -405,6 +430,13 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 				m.What = "Still missing: " + some(v.missing(), 3) + ". The platform tries again every few minutes. Nothing is lost, all of it is still at " + m.Title + "."
 			}
 			step("Give it a little time. If it stays like this, let the assistant look into it.", "")
+		case v.filesWithout(m) != "":
+			m.Says = "Almost everything is here"
+			if m.FilesThere {
+				m.Says = "Everything but the files is here"
+			}
+			m.What = v.filesWithout(m) + " You can also switch before that."
+			m.bringFiles(step)
 		case hasMail(v) && mail && !m.Proven && len(v.Records) > 0:
 			m.Says = "Everything is here"
 			m.What = "There is no hurry: what is new comes over too. Before you switch, " + v.Domain + " needs one more entry, and somebody else can add it for you."
@@ -420,6 +452,7 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 	case switchTrail:
 		m.Says = "Your company works here now"
 		switch {
+		case (!hasMail(v) || !mail) && v.filesDue():
 		case !hasMail(v) || !mail:
 			m.What = "Everything is here."
 			step("Finish the move", "finishSwitchover")
@@ -427,16 +460,40 @@ func (s *Server) sayWhere(m *moveOver, v *switchRun, mail bool) {
 			m.Says = "Now send your mail here"
 			m.What = "New mail from outside still arrives at " + m.Title + ", and the platform brings it over every few minutes. Change the entries at your domain, and it arrives here right away."
 			step("Change the entries where you manage your domain. The platform sees it by itself.", "")
+		case v.filesDue():
+			m.What = "New mail arrives here, and what still lands at " + m.Title + " comes over too."
 		default:
 			m.What = "New mail arrives here. What still lands at " + m.Title + " comes over for another week, then the platform removes its access there and the move is done."
 		}
 		if missing := v.missing(); len(missing) > 0 {
 			m.What += " Still on the way: " + some(missing, 3) + "."
 		}
+		if files := v.filesWithout(m); files != "" {
+			m.What += " " + files
+		} else if m.App != nil && v.filesNew() {
+			m.What += " The files are on their way into " + m.App.Title + "."
+		}
+		m.What = strings.TrimSpace(m.What)
+		if m.Next == nil {
+			m.bringFiles(step)
+		}
 	case switchDone:
 		m.Says, m.What = "The move is done", "Everything that came along is yours and stays here. You can end the contract with "+m.Title+" when you are ready."
-		if v.Stopped {
+		switch behind := v.behind(); {
+		case v.Stopped:
 			m.Says, m.What = "The move was stopped", "Who and what came over until then is here. At "+m.Title+" nothing has changed."
+		case m.FilesThere:
+			m.Says = "The move is done, but the files are still at " + m.Title
+			m.What = "No app here kept them. Bring them over before you end the contract there: a new move takes them along, and nothing comes twice."
+			if m.Suggest != nil {
+				m.bringFiles(step)
+			} else {
+				step("Bring the files over with a new move", "startSwitchover")
+			}
+		case len(behind) > 0:
+			m.Says = "The move is done, but not all of it came over"
+			m.What = "Still at " + m.Title + ": " + some(behind, 3) + ". Bring it over before you end the contract there: a new move tries it again, and nothing comes twice."
+			step("Bring the rest over with a new move", "startSwitchover")
 		}
 		if !v.Left {
 			m.What += " The cell's access there could not be removed by itself: please take it away."
@@ -471,9 +528,20 @@ func codeLasts(left time.Duration) string {
 	return "It works for " + count(int(left.Minutes()), "more minute", "more minutes") + "."
 }
 
+// bringFiles makes what the files wait for the one thing to do now; nothing
+// where they come by themselves.
+func (m *moveOver) bringFiles(step func(text, operation string)) {
+	switch {
+	case m.Suggest != nil:
+		step("Set up "+m.Suggest.Title+" for the files", "installApp")
+	case m.shut:
+		step("Give them access to "+m.App.Title, "updateApp")
+	}
+}
+
 // missing names what does not come over although it was tried.
 func (v *switchRun) missing() []string {
-	return v.those(func(p *switchover.Part) bool { return p.Short })
+	return v.those(func(p *switchover.Part) bool { return p != nil && p.Short })
 }
 
 // filesParts are the files that come along, nil where none was tried yet.
@@ -490,6 +558,49 @@ func (v *switchRun) filesParts() []*switchover.Part {
 		}
 	}
 	return out
+}
+
+// filesThere tells whether files come along and no app here has taken any.
+func (v *switchRun) filesThere() bool { return v.App == "" && v.fileRoom() > 0 }
+
+// filesWithout is which files are still at the old place because no app here
+// takes them, and what brings them; "" for none. Whoever reads that
+// everything is here ends the contract there.
+func (v *switchRun) filesWithout(m *moveOver) string {
+	switch {
+	case m.FilesThere && m.WaitsFor != "":
+		return "The files are still at " + m.Title + ". They follow by themselves once " + m.WaitsFor + " runs."
+	case m.FilesThere:
+		return "The files are still at " + m.Title + ", since no app here keeps files yet. Once there is one, they follow by themselves."
+	case m.shut:
+		return "Still at " + m.Title + ": " + some(v.shut(), 3) + ". What is missing is their access to " + m.App.Title + ": once they have it, the files follow by themselves."
+	}
+	return ""
+}
+
+// shut names the files of whoever may not open the app for them.
+func (v *switchRun) shut() []string {
+	var out []string
+	for i := range v.People {
+		if p := &v.People[i]; p.Take && p.Barred && p.FileBytes > 0 {
+			out = append(out, "the files of "+cmp.Or(p.Name, p.Address))
+		}
+	}
+	return out
+}
+
+// filesNew tells whether files come for the first time.
+func (v *switchRun) filesNew() bool {
+	return slices.ContainsFunc(v.filesParts(), func(p *switchover.Part) bool { return p == nil || p.At == nil })
+}
+
+// filesDue tells whether files are still to come after the switch: the move
+// does not end by itself before.
+func (v *switchRun) filesDue() bool { return v.filesThere() || v.filesOpen() || len(v.shut()) > 0 }
+
+// behind names what should have come along and is still at the old place.
+func (v *switchRun) behind() []string {
+	return append(v.those(func(p *switchover.Part) bool { return p == nil || p.At == nil || p.Short }), v.shut()...)
 }
 
 // filesOpen tells whether files are still to come.
@@ -517,21 +628,30 @@ func (v *switchRun) filesRaw() string {
 // waitFor says on each line what waits for the app: nobody has to do
 // something about each of them.
 func (v *switchRun) waitFor(m *moveOver) {
+	alone, both := "The files wait for "+m.WaitsFor+".", "The mail is here. The files wait for "+m.WaitsFor+"."
+	switch {
+	case m.WaitsFor != "":
+	case v.Ended != nil:
+		alone, both = "The files are still at "+m.Title+".", "The mail is here. The files are still at "+m.Title+"."
+	default:
+		alone, both = "The files wait for an app here.", "The mail is here. The files wait for an app here."
+	}
+	open := func(p *switchover.Part) bool { return m.FilesThere || p == nil || p.At == nil || p.Short }
 	for i := range m.People {
 		x, p := &m.People[i], &v.People[i]
-		if f := p.Progress.Files; !p.Take || !p.Ready || p.Trouble != nil || !v.files(p) || f != nil && f.At != nil && !f.Short {
+		if !p.Take || !p.Ready || p.Trouble != nil || !open(p.Progress.Files) || !v.files(p) && (!m.FilesThere || p.FileBytes == 0) {
 			continue
 		}
 		switch mail := p.Progress.Mail; {
 		case !v.mails(p):
-			x.State, x.Says = overWaits, "The files wait for "+m.WaitsFor+"."
+			x.State, x.Says = overWaits, alone
 		case mail != nil && mail.At != nil && !mail.Short:
-			x.State, x.Says = overWaits, "The mail is here. The files wait for "+m.WaitsFor+"."
+			x.State, x.Says = overWaits, both
 		}
 	}
 	for i := range m.Teams {
-		if x, t := &m.Teams[i], &v.Teams[i]; t.Take && (t.Files == nil || t.Files.At == nil || t.Files.Short) {
-			x.State, x.Says = overWaits, "The files wait for "+m.WaitsFor+"."
+		if x, t := &m.Teams[i], &v.Teams[i]; t.Take && open(t.Files) {
+			x.State, x.Says = overWaits, alone
 		}
 	}
 }
@@ -554,7 +674,7 @@ func (v *switchRun) waiting(m *moveOver, mail bool) string {
 
 // coming names what comes over right now for the first time.
 func (v *switchRun) coming() []string {
-	return v.those(func(p *switchover.Part) bool { return p.State == switchover.Running && p.At == nil })
+	return v.those(func(p *switchover.Part) bool { return p != nil && p.State == switchover.Running && p.At == nil })
 }
 
 // doing is what the platform does while nothing is counted yet.
@@ -586,7 +706,7 @@ func (v *switchRun) doing() string {
 func (v *switchRun) those(so func(p *switchover.Part) bool) []string {
 	var out []string
 	add := func(p *switchover.Part, what, whose string) {
-		if p != nil && so(p) {
+		if so(p) {
 			out = append(out, fmt.Sprintf("the %s of %s", what, whose))
 		}
 	}
@@ -601,7 +721,9 @@ func (v *switchRun) those(so func(p *switchover.Part) bool) []string {
 		}
 		if v.files(p) {
 			add(p.Progress.Files, "files", name)
-			add(p.Progress.Dates, "appointments and contacts", name)
+			if p.Progress.Dates != nil {
+				add(p.Progress.Dates, "appointments and contacts", name)
+			}
 		}
 	}
 	for i := range v.Teams {
@@ -770,7 +892,7 @@ func (v *switchRun) totals() (t switchTotals) {
 // before it is, and what was tried and did not come counts as not here.
 func (v *switchRun) percent() int {
 	if v.Here != nil || v.Stage == switchDay || v.Stage == switchTrail || v.Stage == switchDone && !v.Stopped {
-		if v.Ended != nil || len(v.missing()) == 0 {
+		if !v.filesThere() && len(v.behind()) == 0 {
 			return 100
 		}
 	}
@@ -805,13 +927,18 @@ func (v *switchRun) percent() int {
 		if d := p.Progress.Dates; d != nil && v.files(p) {
 			add(d, 0, 0)
 		}
+		// What no app here takes is not here either.
 		if v.files(p) {
 			add(p.Progress.Files, partOf(p.Progress.Files, p.FileBytes), float64(p.FileBytes))
+		} else if p.Kind == switchover.Person && p.FileBytes > 0 {
+			add(nil, 0, float64(p.FileBytes))
 		}
 	}
 	for i := range v.Teams {
 		if t := &v.Teams[i]; t.Take && v.App != "" {
 			add(t.Files, partOf(t.Files, t.Bytes), float64(t.Bytes))
+		} else if t.Take && t.Bytes > 0 {
+			add(nil, 0, float64(t.Bytes))
 		}
 	}
 	if all == 0 {
@@ -830,7 +957,7 @@ func partOf(p *switchover.Part, bytes int64) float64 {
 // left is about how long the copy still takes, 0 while nobody can tell.
 func (v *switchRun) left(now time.Time) time.Duration {
 	n := v.percent()
-	if v.Began == nil || v.Here != nil || n < 3 {
+	if v.Began == nil || v.Here != nil || n < 3 || v.filesThere() {
 		return 0
 	}
 	gone := now.Sub(*v.Began)
