@@ -19,11 +19,11 @@ import (
 	"k8s.io/client-go/kubernetes/scheme"
 	"k8s.io/client-go/rest"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/envtest"
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/test/apiserver"
 )
 
 // loadNamed creates the objects of a manifest in base/ with the given names:
@@ -79,16 +79,8 @@ func loadNamed(t *testing.T, k client.Client, file string, names ...string) {
 // in cell-system, or of another namespace's as "<namespace>:<name>".
 func apiServer(t *testing.T) (admin client.Client, as func(sa string) client.Client) {
 	t.Helper()
-	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
-		t.Skip("KUBEBUILDER_ASSETS is not set (make test-pkg PKG=./deploy runs this)")
-	}
-	env := &envtest.Environment{}
-	cfg, err := env.Start()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = env.Stop() })
-	admin, err = client.New(cfg, client.Options{Scheme: scheme.Scheme})
+	cfg := apiserver.For(t)
+	admin, err := client.New(cfg, client.Options{Scheme: scheme.Scheme})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -330,15 +322,7 @@ func TestJoinKeyPolicies(t *testing.T) {
 // policy:personal, only the operator one by policy:expiry and only to
 // remove; only the API writes a deploy's spec.
 func TestChangeAndDeployPolicies(t *testing.T) {
-	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
-		t.Skip("KUBEBUILDER_ASSETS is not set (make test-pkg PKG=./deploy runs this)")
-	}
-	env := &envtest.Environment{CRDDirectoryPaths: []string{"crd"}, ErrorIfCRDPathMissing: true}
-	cfg, err := env.Start()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = env.Stop() })
+	cfg := apiserver.For(t, "crd")
 	s := runtime.NewScheme()
 	if err := scheme.AddToScheme(s); err != nil {
 		t.Fatal(err)
@@ -716,15 +700,7 @@ func TestChangeAndDeployPolicies(t *testing.T) {
 // Only the operator gives a Service in an app's namespace an outside
 // address (E-214): an app's own chart could take any port of the machine.
 func TestExternalIPPolicy(t *testing.T) {
-	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
-		t.Skip("KUBEBUILDER_ASSETS is not set (make test-pkg PKG=./deploy runs this)")
-	}
-	env := &envtest.Environment{}
-	cfg, err := env.Start()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = env.Stop() })
+	cfg := apiserver.For(t)
 	admin, err := client.New(cfg, client.Options{Scheme: scheme.Scheme})
 	if err != nil {
 		t.Fatal(err)

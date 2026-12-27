@@ -44,6 +44,7 @@ import (
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/test/apiserver"
 )
 
 // Controller tests against a real API server (envtest). Nothing runs pods:
@@ -138,7 +139,7 @@ func TestMain(m *testing.M) {
 		os.Exit(m.Run())
 	}
 	env := &envtest.Environment{CRDDirectoryPaths: []string{"../../deploy/crd", "testdata"}, ErrorIfCRDPathMissing: true}
-	cfg, err := env.Start()
+	cfg, err := apiserver.Start(env)
 	if err != nil {
 		panic(err)
 	}

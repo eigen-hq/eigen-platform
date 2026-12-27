@@ -9,7 +9,7 @@ Every behavior is proven once, at the lowest place in this table that can show i
 | You want to know | It goes to | Run it | Takes |
 |---|---|---|---|
 | A rule, a number, a text, a parser is right | a unit test beside the code: `*_test.go`, `console/unit` | `make check`, only for what you changed | seconds |
-| A controller or an operation of the API does its job in Kubernetes | envtest, beside the code in `internal/controller`, `internal/api`, and only where a fake client (`fakeClient`) cannot show it: `make check` runs what needs no test API server | `make test-pkg PKG=./internal/api RUN=TestName` | up to a minute |
+| A controller or an operation of the API does its job in Kubernetes | envtest (`apiserver.For` starts one), beside the code in `internal/controller`, `internal/api`, and only where a fake client (`fakeClient`) cannot show it: `make check` runs what needs no test API server | `make test-pkg PKG=./internal/api RUN=TestName` | up to a minute |
 | Our client understands the real Keycloak, mail server with its malware scanner, S3 gateway or database server | `TestLive…`, `TestDB…` and `TestRunSQL` beside the client | `make live-test`, `make db-test` | 100 s, 40 s |
 | What a page does with an answer no cell gives when asked: a call that fails, two people at one thing, a stop in the middle | `console/tests`, on the made-up cell of `make console-mock`: the test says what the API answers (`answers`) and looks at what the page shows and sends | `make console-test RUN="stopped"` | 30 s |
 | It works at all | the smoke test: a new cell, its first day, every page of the console | `make smoke` | 2 min |

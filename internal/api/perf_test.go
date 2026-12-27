@@ -25,7 +25,6 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/envtest"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	appcatalog "github.com/eigen-hq/eigen-platform/catalog"
@@ -33,6 +32,7 @@ import (
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 	"github.com/eigen-hq/eigen-platform/internal/store"
+	"github.com/eigen-hq/eigen-platform/test/apiserver"
 	"github.com/eigen-hq/eigen-platform/test/perf"
 )
 
@@ -46,12 +46,7 @@ func TestPerformance(t *testing.T) {
 	if dir == "" {
 		t.Skip("CELL_PERF is not set (make perf runs this)")
 	}
-	env := &envtest.Environment{CRDDirectoryPaths: []string{"../../deploy/crd"}, ErrorIfCRDPathMissing: true}
-	cfg, err := env.Start()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = env.Stop() })
+	cfg := apiserver.For(t, "../../deploy/crd")
 	cfg.QPS = -1 // as ctrl.GetConfig gives it to the API
 	seed(t, cfg)
 

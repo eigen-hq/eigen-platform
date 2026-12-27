@@ -16,13 +16,13 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/rest"
 	"sigs.k8s.io/controller-runtime/pkg/client"
-	"sigs.k8s.io/controller-runtime/pkg/envtest"
 	"sigs.k8s.io/yaml"
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/oci"
 	"github.com/eigen-hq/eigen-platform/internal/store"
+	"github.com/eigen-hq/eigen-platform/test/apiserver"
 )
 
 func TestUndoChange(t *testing.T) {
@@ -134,16 +134,8 @@ func TestUndoKeepsRoom(t *testing.T) {
 // lets an undo through, one that patches the app and one that writes its
 // manifest whole: against a real API server, as the API's own account.
 func TestUndoPassesAdmission(t *testing.T) {
-	if os.Getenv("KUBEBUILDER_ASSETS") == "" {
-		t.Skip("KUBEBUILDER_ASSETS is not set (make test-pkg PKG=./internal/api RUN=TestUndoPassesAdmission runs this)")
-	}
+	cfg := apiserver.For(t, "../../deploy/crd")
 	ctx := context.Background()
-	env := &envtest.Environment{CRDDirectoryPaths: []string{"../../deploy/crd"}, ErrorIfCRDPathMissing: true}
-	cfg, err := env.Start()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = env.Stop() })
 	h := newHarness(t)
 	as := func(user string) client.WithWatch {
 		c := rest.CopyConfig(cfg)

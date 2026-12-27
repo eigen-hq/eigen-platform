@@ -46,7 +46,7 @@ if has '\.go$|^go\.(mod|sum)$|^(api|catalog|cmd|deploy|docs/guide|internal|test/
     go test $PKGS
     # These passed without the tests that need a test API server: say so at the end.
     for p in $PKGS; do
-      if grep -qs KUBEBUILDER_ASSETS "$p"/*_test.go; then NOTRUN="${NOTRUN:-} $p"; fi
+      if grep -qsE 'KUBEBUILDER_ASSETS|apiserver\.For' "$p"/*_test.go; then NOTRUN="${NOTRUN:-} $p"; fi
     done
   fi
   # Every sentence has its German (E-1134). They are found in the whole source, so no package's own
