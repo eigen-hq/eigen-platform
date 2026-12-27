@@ -354,14 +354,20 @@ func (p *changePass) neverStarts(ctx context.Context, why string) (ctrl.Result, 
 
 // taskStopped tells whether the change's task was stopped after the yes to
 // the change: then what did not start yet stays undone, whatever it waits for.
-// Cutting an app off guards the cell and goes on.
+// A change no person said yes to never starts while its task is stopped: the
+// stop may come first, while the API still records what the agent sent just
+// before. The task is read past the cache, which may not know of a stop from
+// this very second. Cutting an app off guards the cell and goes on.
 func (p *changePass) taskStopped(ctx context.Context) (bool, error) {
 	if p.cr.Spec.Task == "" || p.fencing {
 		return false, nil
 	}
 	var t cellv1.Task
-	if err := p.Get(ctx, client.ObjectKey{Name: p.cr.Spec.Task}, &t); err != nil {
+	if err := apiReader(p.Reader, p).Get(ctx, client.ObjectKey{Name: p.cr.Spec.Task}, &t); err != nil {
 		return false, client.IgnoreNotFound(err)
+	}
+	if p.cr.Spec.Approval.By == cellv1.PolicyAutonomy {
+		return t.Status.Stopped != nil, nil
 	}
 	yes := &p.cr.CreationTimestamp
 	if at := p.cr.Spec.Approval.At; yes.Before(at) {
