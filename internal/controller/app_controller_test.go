@@ -446,6 +446,29 @@ func kubelet(t *testing.T, ns, name string) *appsv1.Deployment {
 	return &d
 }
 
+// keepsRunning plays the Deployment controller for a service of the cell
+// until the test ends: what the operator changes in it runs right away.
+func keepsRunning(t *testing.T, name string) {
+	t.Helper()
+	stop, over := make(chan struct{}), make(chan struct{})
+	t.Cleanup(func() { close(stop); <-over })
+	go func() {
+		defer close(over)
+		for {
+			var d appsv1.Deployment
+			if err := k8s.Get(context.Background(), system(name), &d); err == nil && d.Status.ObservedGeneration != d.Generation {
+				d.Status = appsv1.DeploymentStatus{ObservedGeneration: d.Generation, Replicas: 1, UpdatedReplicas: 1, ReadyReplicas: 1, AvailableReplicas: 1}
+				_ = k8s.Status().Update(context.Background(), &d) // changed meanwhile: again in a moment
+			}
+			select {
+			case <-stop:
+				return
+			case <-time.After(100 * time.Millisecond):
+			}
+		}
+	}()
+}
+
 // proxyDown plays the kubelet losing an app's login proxy pod.
 func proxyDown(t *testing.T, ns string) {
 	t.Helper()
