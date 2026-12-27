@@ -108,6 +108,10 @@ test("the setup sends only what the person changed against what was found (E-255
   const fresh = draftOf();
   fresh.blocks.cache.use = true;
   assert.deepEqual(setupFrom(undefined, fresh, false), { cache: { use: true } });
+  // PostgreSQL in place of a found MariaDB: left out, the found one would stay.
+  const maria: Setup = { database: { use: true, engine: "mariadb" } }, moved = draftOf(maria);
+  moved.engine = "postgres";
+  assert.deepEqual(setupFrom(maria, moved, false), { database: { use: true, engine: "postgres" } });
   const lines = receipt(found, d, false).map((l) => `${l.mark}${l.text}`);
   assert.ok(lines.includes("-Database") && lines.includes("+Calls") && lines.includes("-Port 7882/UDP") && lines.includes("/data"), lines.join("; "));
 });

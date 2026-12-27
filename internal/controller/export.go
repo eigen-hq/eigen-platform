@@ -36,6 +36,8 @@ const (
 	exportSecret = "cell-export"
 	// exportMain is the export and import Jobs' main container.
 	exportMain = "copy"
+	// exportHolder begins what an app an export copies is held by.
+	exportHolder = "Export/"
 )
 
 // labelExport binds an export's Jobs to it.
@@ -115,7 +117,7 @@ func (r *ExportReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 	if err := r.Get(ctx, req.NamespacedName, &ex); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
-	p := &exportPass{ExportReconciler: r, ex: &ex, orig: ex.DeepCopy(), holder: "Export/" + ex.Name}
+	p := &exportPass{ExportReconciler: r, ex: &ex, orig: ex.DeepCopy(), holder: exportHolder + ex.Name}
 	if !ex.DeletionTimestamp.IsZero() || ex.Status.AppsDone || ex.Status.Phase == cellv1.RunFailed || ex.Status.Phase == cellv1.RunCompleted {
 		return ctrl.Result{}, r.letGo(ctx, &ex, p.holder)
 	}

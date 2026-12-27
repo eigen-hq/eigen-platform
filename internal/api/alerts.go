@@ -97,7 +97,7 @@ func (s *Server) recordHit(ctx context.Context, h sensor.Hit, allowed cell.Allow
 		return err
 	}
 	name, ok := strings.CutPrefix(pod.Namespace, "app-")
-	if !ok || cell.OursInApp(pod.Labels) {
+	if !ok || cell.PlatformPod(pod.Labels) {
 		return nil
 	}
 	app, err := s.app(ctx, name)
@@ -356,6 +356,9 @@ func (s *Server) listAlerts(w http.ResponseWriter, r *http.Request, c *Caller) e
 	var alerts cellv1.AlertList
 	var opts []client.ListOption
 	only := r.URL.Query().Get("app")
+	if err := agentApp(ctx, &only); err != nil {
+		return err
+	}
 	if only != "" {
 		opts = append(opts, client.MatchingLabels{cellv1.LabelApp: only})
 	}

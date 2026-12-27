@@ -118,6 +118,23 @@ sum_of() { (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | awk '{print $1}'
 # A slow line has all the time it needs.
 web() { curl -fsSL --connect-timeout 20 --speed-limit 1024 --speed-time 60 "$@"; }
 
+# apt_update reads the lists of packages anew. On a new server the machine's own
+# first updates may be reading them: apt-get waits for dpkg when told
+# (DPkg::Lock::Timeout), but never for the lists, so this does, for 10 minutes.
+apt_update() {
+  local out waits='' end=$((SECONDS + 600))
+  until out=$(LC_ALL=C apt-get update -q 2>&1); do
+    if [[ $out != *"Unable to lock"* ]] || [ "$SECONDS" -ge "$end" ]; then
+      printf '%s\n' "$out"
+      return 1
+    fi
+    [ -n "$waits" ] || note "this machine is installing its own updates: waiting for them, 10 minutes at most"
+    waits=1
+    sleep 5
+  done
+  printf '%s\n' "$out"
+}
+
 # ahead <pattern> starts the downloads a later step fetches, while this one
 # waits for something else (E-1120): those of downloads.sh with such an
 # address, unless they are on the disk. A script this one runs finds them too.

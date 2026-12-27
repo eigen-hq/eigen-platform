@@ -4,6 +4,7 @@
   // Apply as on the AI page, and where the month's money went, by model
   // (E-566).
   import { api, must } from "../../../lib/api/client";
+  import { setBudget } from "../../../lib/setbudget";
   import { month, step } from "../../../lib/spend";
   import Spark from "../../viz/Spark.svelte";
   import Stepper from "../../page/Stepper.svelte";
@@ -30,9 +31,7 @@
   }
   const apply = (g: Got, to: number) =>
     act.run("budget", async () => {
-      const b = g.budget;
-      // The API replaces the budget: everything else goes back as it was.
-      must(await api.PUT("/v0/models/budget", { body: { currency: b.currency, monthly: to, agents: b.agents, keys: b.keys, apps: b.apps, ownApps: b.ownApps, departments: b.departments, knowledge: b.knowledge, prices: b.prices } }));
+      await setBudget({ monthly: to });
       draft = null;
       return to ? `AI may cost ${money(g, to)} a month from now on.` : "Nothing limits what AI costs now.";
     });

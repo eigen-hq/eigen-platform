@@ -216,6 +216,7 @@ func Run(ctx context.Context, rd client.Reader, cfg cell.Config, now time.Time, 
 	out = append(out, checkPlatformUpdate(ctx, rd)...)
 	out = append(out, CheckBackupTarget(ctx, rd))
 	out = append(out, checkRuns(ctx, rd, now)...)
+	out = append(out, checkExports(ctx, rd)...)
 	out = append(out, checkBackups(ctx, rd, now)...)
 	out = checkMalware(ctx, rd, now, out)
 	out = append(out, checkVulns(ctx, rd, now)...)
@@ -1177,6 +1178,62 @@ func checkRuns(ctx context.Context, rd client.Reader, now time.Time) []Result {
 	}
 	r.Notify = true
 	r.Detail = "still running: " + strings.Join(long, "; ") + ". The platform's updates and the tests of the backups wait for it"
+	return []Result{r}
+}
+
+// ScheduledExport is the reason of an export the schedule made (E-507).
+const ScheduledExport = "scheduled"
+
+// ExportTries is how often a scheduled export is tried, a day apart, before it
+// waits for the next period and the admins hear of it.
+const ExportTries = 3
+
+// ScheduledExports are the complete exports of the schedule, and those that
+// failed since the last of them, the newest first.
+func ScheduledExports(all []cellv1.Export) (failed, complete []cellv1.Export) {
+	made := slices.DeleteFunc(slices.Clone(all), func(e cellv1.Export) bool { return e.Spec.Reason != ScheduledExport })
+	slices.SortStableFunc(made, func(a, b cellv1.Export) int { return b.CreationTimestamp.Compare(a.CreationTimestamp.Time) })
+	for _, e := range made {
+		switch {
+		case e.Status.Phase == cellv1.RunCompleted:
+			complete = append(complete, e)
+		case e.Status.Phase == cellv1.RunFailed && len(complete) == 0:
+			failed = append(failed, e)
+		}
+	}
+	return failed, complete
+}
+
+// checkExports warns once the scheduled exports fail one after the other: the
+// company counts on them as its way out of the cell, and nobody looks at them.
+func checkExports(ctx context.Context, rd client.Reader) []Result {
+	r := Result{ID: "exports", Layer: Platform, Component: "backups", Severity: Warn}
+	var all cellv1.ExportList
+	if err := rd.List(ctx, &all); err != nil {
+		r.Detail = "reading the exports: " + err.Error()
+		return []Result{r}
+	}
+	failed, complete := ScheduledExports(all.Items)
+	if len(failed) < ExportTries {
+		return nil
+	}
+	var lack []string
+	for _, a := range failed[0].Status.Apps {
+		if a.Phase != cellv1.RunCompleted {
+			lack = append(lack, cmp.Or(a.Title, a.Name)+" ("+cmp.Or(a.Message, "no news")+")")
+		}
+	}
+	for _, p := range failed[0].Status.Parts {
+		if p.Phase != cellv1.RunCompleted {
+			lack = append(lack, p.Name+" ("+cmp.Or(p.Message, "no news")+")")
+		}
+	}
+	last := "There is no complete one yet"
+	if len(complete) > 0 {
+		last = "The last complete one is of " + complete[0].CreationTimestamp.UTC().Format(cell.Stamp) + " and stays"
+	}
+	r.Notify = true
+	r.Detail = "the last exports by the schedule came out incomplete. The newest one lacks: " + cmp.Or(strings.Join(lack, "; "), failed[0].Status.Message) + ". " + last
 	return []Result{r}
 }
 

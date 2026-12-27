@@ -173,7 +173,7 @@ type boundaryProvider struct {
 // boundaryUse is who sent a provider what this month. Person rows are the
 // tasks agents did for that person: part of the agents' rows, not added.
 type boundaryUse struct {
-	// Kind is app, agent, person, key, own or knowledge.
+	// Kind is app, agent, person, key, own, assistant or knowledge.
 	Kind   string   `json:"kind"`
 	Name   string   `json:"name"`
 	Data   string   `json:"data" said:"platform"`
@@ -662,8 +662,15 @@ func (s *Server) boundaryModels(ctx context.Context, apps []cellv1.App, jobs fun
 				own := strings.TrimPrefix(r.Account, cell.OwnAccountPrefix)
 				person, _, _ := strings.Cut(own, "/")
 				use(p, "own", own, "what "+person+"'s own app sends", r.Model, r.Tokens, true)
+			case strings.HasPrefix(r.Account, cell.AssistantAccountPrefix):
+				person := strings.TrimPrefix(r.Account, cell.AssistantAccountPrefix)
+				use(p, "assistant", person, "what "+person+"'s assistant reads and writes", r.Model, r.Tokens, true)
 			case r.Account == cell.PlatformAccount:
 				use(p, "knowledge", "knowledge search", "the knowledge entries it makes searchable, and what the setup was told about the company", r.Model, r.Tokens, true)
+			default:
+				// Nothing that leaves goes unsaid, also from an account this
+				// page does not know.
+				use(p, "key", r.Account, "what the program holding this key sends", r.Model, r.Tokens, true)
 			}
 		}
 	}

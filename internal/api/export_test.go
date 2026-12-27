@@ -25,6 +25,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
+	"github.com/eigen-hq/eigen-platform/internal/health"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 	"github.com/eigen-hq/eigen-platform/internal/stalwart"
 	"github.com/eigen-hq/eigen-platform/internal/store"
@@ -211,6 +212,17 @@ func TestExportAndMoveIn(t *testing.T) {
 	old.server.Mailboxes = archive
 	if _, err := old.server.ContextIndex.AddContextEntry(ctx, store.ContextEntry{Title: "Where the keys are", Body: "In the drawer.", Owner: "ada", OwnerID: "uid-ada", Readers: []string{"*"}}); err != nil {
 		t.Fatal(err)
+	}
+
+	// Two of one title are two entries. The second is for bob and for the
+	// admin, who has another account in the new cell.
+	admin := id.users["admin-user"]
+	admin.UID = "uid-admin-before"
+	id.users["admin-user"] = admin
+	for body, readers := range map[string][]string{"Monday": {"*"}, "Tuesday": {"user:uid-bob", "user:uid-admin-before"}} {
+		if _, err := old.server.ContextIndex.AddContextEntry(ctx, store.ContextEntry{Title: "Meeting notes", Body: body, Owner: "ada", OwnerID: "uid-ada", Readers: readers}); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	if code, body := old.do("POST", "/v0/exports", "viewer", nil); code != 403 {
@@ -486,8 +498,23 @@ func TestExportAndMoveIn(t *testing.T) {
 	if got := box.mail["acc-ada/f1"]; len(got) != 1 || !strings.Contains(got[0], "Subject: plan") {
 		t.Errorf("mail: %v %v", box.folders, box.mail)
 	}
-	if es, _ := fresh.server.ContextIndex.ContextEntries(ctx, store.ContextQuery{User: "uid-ada", Owners: []string{"uid-ada"}, Limit: 10}); len(es) != 1 || es[0].Owner != "ada" {
-		t.Errorf("knowledge %v", es)
+	adas := func() (out []string) {
+		es, _ := fresh.server.ContextIndex.ContextEntries(ctx, store.ContextQuery{User: "uid-ada", Owners: []string{"uid-ada"}, Limit: 10})
+		for _, e := range es {
+			out = append(out, e.Owner+": "+e.Body)
+		}
+		slices.Sort(out)
+		return out
+	}
+	knows := []string{"ada: In the drawer.", "ada: Monday", "ada: Tuesday"}
+	if got := adas(); !slices.Equal(got, knows) {
+		t.Errorf("knowledge %q, want %q", got, knows)
+	}
+	for _, who := range []string{"uid-bob", "uid-admin-user"} {
+		es, _ := fresh.server.ContextIndex.ContextEntries(ctx, store.ContextQuery{User: who, Principals: []string{"user:" + who}, Limit: 10})
+		if len(es) != 1 || es[0].Body != "Tuesday" {
+			t.Errorf("%s reads %v, want what was shared with them", who, es)
+		}
 	}
 	var changes cellv1.ChangeRequestList
 	if err := fresh.kube.List(ctx, &changes); err != nil || len(changes.Items) != 1 {
@@ -514,6 +541,9 @@ func TestExportAndMoveIn(t *testing.T) {
 	waitMoved(t, fresh.server)
 	if got := box.mail["acc-ada/f1"]; len(got) != 1 {
 		t.Errorf("mail twice: %v", got)
+	}
+	if got := adas(); !slices.Equal(got, knows) {
+		t.Errorf("knowledge after the second move %q, want %q", got, knows)
 	}
 	if code, body := old.do("DELETE", "/v0/exports/"+folder, "admin", nil); code != 204 {
 		t.Errorf("delete: %d %v", code, body)
@@ -706,6 +736,44 @@ func waitMoved(t *testing.T, s *Server) *moveRun {
 		}
 		if time.Now().After(deadline) {
 			t.Fatalf("the move did not end: %+v", run)
+		}
+	}
+}
+
+// One app that fails every time does not push the last complete export out of
+// the backup target, nor fill it with a copy a day.
+func TestExportsDue(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	made := func(name string, days int, phase cellv1.RunPhase) cellv1.Export {
+		return cellv1.Export{ObjectMeta: metav1.ObjectMeta{Name: name, CreationTimestamp: metav1.NewTime(now.AddDate(0, 0, -days))},
+			Spec: cellv1.ExportSpec{Reason: health.ScheduledExport}, Status: cellv1.ExportStatus{Phase: phase}}
+	}
+	const ok, no = cellv1.RunCompleted, cellv1.RunFailed
+	byHand := made("by-hand", 400, ok)
+	byHand.Spec.Reason = ""
+	for name, c := range map[string]struct {
+		all   []cellv1.Export
+		start bool
+		gone  string
+	}{
+		"the first":                    {nil, true, ""},
+		"not due":                      {[]cellv1.Export{made("a", 10, ok), byHand}, false, ""},
+		"due":                          {[]cellv1.Export{made("a", 32, ok)}, true, ""},
+		"more than four":               {[]cellv1.Export{made("a", 1, ok), made("b", 32, ok), made("c", 63, ok), made("d", 94, ok), made("e", 125, ok)}, false, "e"},
+		"four failed after a complete": {[]cellv1.Export{made("a", 2, no), made("b", 3, no), made("c", 4, no), made("d", 5, no), made("e", 40, ok)}, false, "d"},
+		"failed today":                 {[]cellv1.Export{made("a", 0, no), made("b", 32, ok)}, false, ""},
+		"failed yesterday":             {[]cellv1.Export{made("a", 1, no), made("b", 32, ok)}, true, ""},
+		"tried enough":                 {[]cellv1.Export{made("a", 5, no), made("b", 6, no), made("c", 7, no)}, false, ""},
+		"tried enough, the next month": {[]cellv1.Export{made("a", 32, no), made("b", 33, no), made("c", 34, no)}, true, ""},
+		"failed, then a complete one":  {[]cellv1.Export{made("a", 1, ok), made("b", 2, no), made("c", 32, ok)}, false, "b"},
+	} {
+		start, gone := exportsDue(c.all, 1, now)
+		var names []string
+		for _, e := range gone {
+			names = append(names, e.Name)
+		}
+		if start != c.start || strings.Join(names, " ") != c.gone {
+			t.Errorf("%s: start %v, gone %v, want %v %q", name, start, names, c.start, c.gone)
 		}
 	}
 }

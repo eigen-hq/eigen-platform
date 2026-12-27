@@ -101,6 +101,13 @@ func TestEdge(t *testing.T) {
 	if strings.Contains(login.Annotations[routerMiddlewares], refusedPage) {
 		t.Errorf("a checked path without a limit takes the refused page: %q", login.Annotations[routerMiddlewares])
 	}
+	// A checked path below a limit keeps it: its own route is the longer one.
+	attack.Paths = []string{"/api/transcribe/login"}
+	objs = ingress(app, "site.cell.example", "site", nil, "", nil, attack, true)
+	login, _ = find(objs, "Ingress", "edge-"+edgeKey("/api/transcribe/login")).(*networkingv1.Ingress)
+	if login == nil || !strings.Contains(login.Annotations[routerMiddlewares], "limit-"+edgeKey("/api/transcribe/login")+"-minute") {
+		t.Errorf("a checked path below a limit loses it: %+v", login)
+	}
 }
 
 // What an app sends out: the cell's own, the app's, never past the host's

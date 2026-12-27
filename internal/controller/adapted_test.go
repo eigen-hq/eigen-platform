@@ -290,7 +290,7 @@ func TestAdaptedTry(t *testing.T) {
 	}
 	a.built()
 	var cr cellv1.ChangeRequest
-	if !a.get(&cr, "board-2-r0") || a.d.Status.Fit.Trial.State != cellv1.TrialSkipped || !strings.Contains(cr.Spec.Reason, "Not tried on a copy: the app has no backup yet") {
+	if !a.get(&cr, "board-2-r0") || a.d.Status.Fit.Trial.State != cellv1.TrialSkipped || !strings.Contains(cr.Spec.Reason, "Not tried on a copy: the app has no backup yet where backups go now") {
 		t.Errorf("without a backup: %s %+v %q", a.d.Status.Stage, a.d.Status.Fit.Trial, cr.Spec.Reason)
 	}
 

@@ -171,7 +171,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 	default:
 		return errorf(http.StatusBadRequest, "give catalog (an entry of GET /v0/catalog) or manifest")
 	}
-	if err := agentApp(r.Context(), c, &name); err != nil {
+	if err := agentApp(r.Context(), &name); err != nil {
 		return err
 	}
 	if err := nameWorks(name); err != nil {

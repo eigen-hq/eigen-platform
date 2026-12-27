@@ -47,7 +47,7 @@ Result: once the change ran, people outside the groups get the cell's page inste
 ## What goes to the AI provider
 
 1. Under **AI providers**, press a provider.
-2. Read what it got this month: tokens in and out, and the cost at your cell's prices. Below, each app, agent, person and key that used it, and what kind of data that is: for an app, what people put into it; for an agent, what it reads for its tasks.
+2. Read what it got this month: tokens in and out, and the cost at your cell's prices. Below, each app, agent, person, key and person's own assistant that used it, and what kind of data that is: for an app, what people put into it; for an agent, what it reads for its tasks.
 3. To move an app to another model, press the app and, under **AI models**, tap one of the cell's own models, so nothing leaves, or another provider, then **Move them**.
 
 Result: the app asks the new model once the change ran (Guide: Choose the AI models an app uses).

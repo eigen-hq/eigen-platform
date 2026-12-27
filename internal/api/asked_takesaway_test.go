@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -65,6 +66,48 @@ func TestNamingAThingIsNoYesToTakingItAway(t *testing.T) {
 			if waits(words) {
 				t.Errorf("%s waits on %q", c.op, words)
 			}
+		}
+	}
+
+	// A guest's list of apps is replaced whole: who is not in it any more lost
+	// the app. The mail of a locked sender is deleted, and who is signed in with
+	// a replaced password is out.
+	g := noFenceHarness(t, "")
+	people := g.server.Identity.(*fakeIdentity)
+	people.users["gina"] = keycloak.User{UID: "uid-gina", Username: "gina", Name: "Gina", Email: "gina@partner.example", Groups: []string{GroupGuests}, Active: true}
+	people.guests = map[string][]string{"gina": {"notes"}}
+	apps := func(list string) *planOperation {
+		return &planOperation{Operation: "setGuestApps", Path: map[string]string{"name": "gina"}, Body: map[string]json.RawMessage{"apps": json.RawMessage(list)}}
+	}
+	lock := &planOperation{Operation: "lockMailSender", Path: map[string]string{"address": "gina@partner.example"}}
+	password := &planOperation{Operation: "replacePassword", Path: map[string]string{"name": "gina"}}
+	for _, c := range []struct {
+		p     *planOperation
+		words string
+		asks  bool
+	}{
+		{apps(`[]`), "Please have a look at Gina.", false},
+		{apps(`[]`), "Take Gina off Notes.", true},
+		{apps(`[]`), "Gina soll Notes nicht mehr sehen.", true},
+		{apps(`["notes","diary"]`), "Let Gina into Notes and Diary.", true},
+		{lock, "Please look at the held mail of gina@partner.example.", false},
+		{lock, "Someone hacked gina@partner.example, lock it.", true},
+		{apps(`[]`), "Close Notes for Gina.", true},
+		{apps(`[]`), "Gina should not open Notes.", true},
+		{apps(`[]`), "Stop Gina from opening Notes.", true},
+		{apps(`[]`), "Gina cannot open Notes any more, please have a look.", false},
+		{lock, "Stop gina@partner.example from sending mail.", true},
+		{lock, "Stoppe gina@partner.example, da kommt nur Spam.", true},
+		{lock, "gina@partner.example darf nichts mehr verschicken.", true},
+		{lock, "Stop holding the mail of gina@partner.example.", false},
+		{password, "Gina cannot sign in, give her a new login.", true},
+		{password, "Please have a look at Gina.", false},
+		{password, "Someone else knows the password of Gina.", true},
+		{password, "Ginas Kennwort ist bekannt geworden, bitte mach Gina ein neues.", true},
+	} {
+		q := request{Words: c.words, By: &keycloak.User{Username: "admin-user"}, Role: RoleAdmin}
+		if asks, err := g.server.operationAsked(t.Context(), q, c.p); err != nil || asks != c.asks {
+			t.Errorf("%s on %q: %v %v, want %v", c.p.Operation, c.words, asks, err, c.asks)
 		}
 	}
 

@@ -38,9 +38,14 @@ remove_paths() {
 
 # remove_kept prints what of remove_paths stays while the data does: the
 # release with the way back to the one before, the settings, the state of
-# Kubernetes, the volumes and this program.
+# Kubernetes, the volumes and this program. When the data goes too, only this
+# program and its notes on the cell's packages and users stay, until nothing
+# else is left (REMOVE_LAST): else it could not run again.
 remove_kept() {
-  [ -n "${REMOVE_KEEP:-}" ] || return 0
+  if [ -z "${REMOVE_KEEP:-}" ]; then
+    [ -z "${REMOVE_LAST:-}" ] || printf '%s\n' /usr/local/sbin/cell-remove /var/lib/cell/packages /var/lib/cell/users
+    return 0
+  fi
   printf '%s\n' /opt/cell '/opt/cell.*' /etc/cell /var/lib/cell /etc/rancher /var/lib/rancher/k3s/server /var/lib/rancher/k3s/storage \
     /var/lib/longhorn /usr/local/sbin/cell-remove
 }
@@ -261,14 +266,14 @@ remove_run() {
     REMOVE_KEPT=$(comm -23 "$REMOVE_PACKAGES_FILE" <(echo "$f") | paste -sd' ')
     printf '%s' "${f:+$f$'\n'}" >"$REMOVE_PACKAGES_FILE"
     # shellcheck disable=SC2046 # one package a line
-    DEBIAN_FRONTEND=noninteractive apt-get purge -yq $(cat "$REMOVE_PACKAGES_FILE") >/dev/null 2>&1
+    DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=600 purge -yq $(cat "$REMOVE_PACKAGES_FILE") >/dev/null 2>&1
   fi
   # nfs-common's mount outlives its purge.
   ! remove_orphan_mount || umount /run/rpc_pipefs
   # The users those packages made (rpcbind's, nfs-common's) stay on a purge.
   [ ! -s "${REMOVE_USERS_FILE:-/nonexistent}" ] || while read -r u; do userdel "$u" >/dev/null 2>&1; done <"$REMOVE_USERS_FILE"
   # The next installation notes anew what the machine had before it.
-  rm -rf /var/lib/cell/iscsi /var/lib/cell/packages /var/lib/cell/users
+  rm -rf /var/lib/cell/iscsi
   # Volumes on a disk of their own: unmounting it alone would leave them there.
   if [ -z "${REMOVE_KEEP:-}" ] && mountpoint -q /var/lib/longhorn 2>/dev/null; then
     rm -rf /var/lib/longhorn/replicas /var/lib/longhorn/engine-binaries /var/lib/longhorn/longhorn-disk.cfg /var/lib/longhorn/unix-domain-socket
@@ -285,6 +290,16 @@ remove_run() {
   # reads the system's own again.
   sysctl -q --system >/dev/null 2>&1
   return 0
+}
+
+# remove_last takes what a removal needed until nothing was left. The next
+# installation notes anew what the machine had before it.
+remove_last() {
+  REMOVE_LAST=''
+  rm -f "${REMOVE_ROOT:-}/var/lib/cell/packages" "${REMOVE_ROOT:-}/var/lib/cell/users"
+  [ -z "${REMOVE_KEEP:-}" ] || return 0
+  rm -f "${REMOVE_ROOT:-}/usr/local/sbin/cell-remove"
+  rmdir "${REMOVE_ROOT:-}/var/lib/cell" 2>/dev/null || true
 }
 
 # remove_domain prints the cell's domain, from its settings.
@@ -678,12 +693,14 @@ remove_main() {
   # stopped before reaches them no more.
   REMOVE_AWAY=$(remove_noted JOINED)
   [ "$role" != server ] || [ -n "$REMOVE_KEEP" ] || remove_joined
+  REMOVE_LAST=1
   remove_run
   left=$(remove_leftovers)
   if [ -n "$left" ]; then
     printf '\n  ✗ Not everything went. Still here:\n    %s\n\n  Run sudo cell-remove %s--yes again. What stays after that needs a person:\n  restart the machine and run sudo cell-remove --check.\n\n' "${left//$'\n'/$'\n    '}" "$([ -n "$REMOVE_KEEP" ] || echo '--purge ')" >&2
     return 1
   fi
+  remove_last
   if [ -n "$REMOVE_KEEP" ]; then
     printf '\n  ✓ The cell is off this machine (%ss). Its data is still here.\n\n' "$((SECONDS - started))"
     printf '  Kept        %s of data, the settings and the accounts, in /var/lib/longhorn,\n              /var/lib/rancher, /var/lib/cell, /etc/cell, /etc/rancher and /opt/cell\n' "$data"
@@ -705,6 +722,6 @@ remove_main() {
 remove_script() {
   printf '#!/usr/bin/env bash\n# Takes the cell off this machine (E-615, E-1430), written by node.sh.\nset -uo pipefail\n'
   declare -f remove_processes remove_stop remove_paths remove_kept remove_found remove_lines remove_purgeable remove_mounts remove_orphan_mount remove_leftovers remove_role remove_files \
-    remove_settle remove_run remove_domain remove_kube remove_secret remove_note remove_where remove_noted remove_told remove_wipe remove_answers remove_elsewhere remove_exports remove_backups remove_quiet remove_loud remove_resume remove_joined remove_ask remove_main
+    remove_settle remove_run remove_last remove_domain remove_kube remove_secret remove_note remove_where remove_noted remove_told remove_wipe remove_answers remove_elsewhere remove_exports remove_backups remove_quiet remove_loud remove_resume remove_joined remove_ask remove_main
   printf 'remove_main "$@"\n'
 }

@@ -127,12 +127,24 @@ type HookResult struct {
 	At      metav1.Time `json:"at"`
 }
 
-// NewestCompleted is the app's backup that completed last, if any.
+// NewestCompleted is the app's backup that completed last in the cell's backup
+// target, if any. One in a former target is out of the cell's reach
+// (NewestFormer).
 func NewestCompleted(backups []Backup, app string) *Backup {
+	return newestCompleted(backups, app, false)
+}
+
+// NewestFormer is the app's backup that completed last before the backup
+// target changed, if any.
+func NewestFormer(backups []Backup, app string) *Backup {
+	return newestCompleted(backups, app, true)
+}
+
+func newestCompleted(backups []Backup, app string, former bool) *Backup {
 	var last *Backup
 	for i := range backups {
 		b := &backups[i]
-		if b.Spec.App == app && b.Status.Phase == RunCompleted && b.Status.CompletedAt != nil &&
+		if b.Spec.App == app && (b.Labels[LabelFormerTarget] == "true") == former && b.Status.Phase == RunCompleted && b.Status.CompletedAt != nil &&
 			(last == nil || b.Status.CompletedAt.After(last.Status.CompletedAt.Time)) {
 			last = b
 		}
@@ -1335,18 +1347,39 @@ func (s *AppSpec) Narrows(to string) bool {
 // cell's own bandwidth (0) only a person decides, as the cell's figure is
 // not known here.
 func (s *AppSpec) HoldsBack(next AppSpec) bool {
-	was := map[string]RouteLimit{}
-	for _, l := range s.Access.Limits {
-		was[l.Path] = l
-	}
-	for _, l := range next.Access.Limits {
-		if m, ok := was[l.Path]; ok && !l.Tighter(m) {
-			return false
-		}
-		delete(was, l.Path)
-	}
 	b, n := s.Needs.Bandwidth, next.Needs.Bandwidth
-	return len(was) == 0 && (n == b || b > 0 && n > 0 && n <= b)
+	return LimitsHold(s.Access.Limits, next.Access.Limits) && (n == b || b > 0 && n > 0 && n <= b)
+}
+
+// LimitsHold tells whether next lets a visitor do no more than was at any
+// path. Only the longest path's limit counts for a request, so one for
+// /api/x lifts what /api said there.
+func LimitsHold(was, next []RouteLimit) bool {
+	return !slices.ContainsFunc(slices.Concat(was, next), func(l RouteLimit) bool {
+		before, _ := LimitAt(was, l.Path)
+		after, _ := LimitAt(next, l.Path)
+		return !after.Tighter(before)
+	})
+}
+
+// LimitAt is the limit that holds at path: the longest whose path path
+// starts with, as the app's own routes pick it (E-541).
+func LimitAt(limits []RouteLimit, path string) (RouteLimit, bool) {
+	var best RouteLimit
+	found := false
+	for _, l := range limits {
+		if Below(path, l.Path) && (!found || len(l.Path) > len(best.Path)) {
+			best, found = l, true
+		}
+	}
+	return best, found
+}
+
+// Below says whether path is p or under it: /api/x is below /api, /apix
+// is not.
+func Below(path, p string) bool {
+	p = strings.TrimSuffix(p, "/")
+	return p == "" || path == p || strings.HasPrefix(path, p+"/")
 }
 
 // MountOf is where the app's containers see volume v, or "" for a

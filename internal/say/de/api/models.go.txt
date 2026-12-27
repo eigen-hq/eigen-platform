@@ -22,6 +22,12 @@ None of your providers has it, and the cell does not run it itself.
 Pick one from the list, or leave the field empty for the usual one.
   Wähle eins aus der Liste oder lass das Feld leer, dann gilt das übliche.
 
+All AI together may then spend without a limit; until now {amount} a month
+  Die gesamte KI darf dann ohne Grenze ausgeben; bisher {amount} im Monat
+
+All AI together may then spend {amount} a month; until now {amount2}
+  Die gesamte KI darf dann {amount} im Monat ausgeben; bisher {amount2}
+
 Without it the provider does not answer.
   Ohne ihn antwortet der Anbieter nicht.
 

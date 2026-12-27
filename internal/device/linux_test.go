@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -113,5 +114,39 @@ func TestLinuxDisks(t *testing.T) {
 	disks, parts, err := l.disks()
 	if err != nil || strings.Join(disks, " ") != "nvme0n1" || strings.Join(parts, " ") != "nvme0n1p1 nvme0n1p2" {
 		t.Errorf("%v %v %v", disks, parts, err)
+	}
+}
+
+// The machine's own updates may be reading apt's lists: apt-get does not wait
+// for them by itself, so the computer does. Any other failure says so at once.
+func TestLinuxWaitsForTheLists(t *testing.T) {
+	for _, c := range []struct {
+		says  string
+		tries int
+		fails bool
+	}{
+		{"E: Unable to lock directory /var/lib/apt/lists/", 3, false},
+		{"E: The repository does not have a Release file.", 1, true},
+	} {
+		synctest.Test(t, func(t *testing.T) {
+			l := tree(t, map[string]string{"/var/lib/dpkg/status": ""})
+			tries := 0
+			l.Do = func(_ time.Duration, _ string, args ...string) (string, error) {
+				if args[len(args)-1] != "update" {
+					return "", nil
+				}
+				if tries++; tries < 3 {
+					return "", errors.New(c.says)
+				}
+				return "", nil
+			}
+			if err := l.Update(); (err != nil) != c.fails || tries != c.tries {
+				t.Errorf("%q: %d tries, %v", c.says, tries, err)
+			}
+			tries = 0
+			if err := l.add("flatpak"); (err != nil) != c.fails || tries != c.tries {
+				t.Errorf("%q, a package: %d tries, %v", c.says, tries, err)
+			}
+		})
 	}
 }

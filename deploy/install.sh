@@ -59,7 +59,7 @@ if [ -n "${CELL_SETTINGS_FILE:-}" ]; then
   if [ -e "$CELL_SETTINGS_FILE" ] || [ "$action" = Installing ]; then settings_file "$CELL_SETTINGS_FILE"; else CELL_SETTINGS_FILE=""; fi
 fi
 settings_ok
-saved=(CELL_DOMAIN CELL_APPS_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER CELL_STORAGE CELL_NODE_IP CELL_INGRESS_IP CELL_PUBLIC_IP CELL_NAMES_URL CELL_REPO CELL_UPDATES)
+saved=(CELL_DOMAIN CELL_APPS_DOMAIN CELL_TLS CELL_ACME_EMAIL CELL_ACME_SERVER CELL_STORAGE CELL_NODE_IP CELL_INGRESS_IP CELL_PUBLIC_IP CELL_NAMES_URL CELL_REPO CELL_UPDATES CELL_CONN_LIMIT CELL_DNS01_RESOLVERS)
 # Data that stayed here when its cell was removed (E-1430): this run goes on
 # with it, as an update of a cell that stood still.
 kept=$(sed -n 's/^SINCE=//p' /etc/cell/kept 2>/dev/null) || kept=""
@@ -247,12 +247,14 @@ missing=()
 for p in curl git openssl perl python3; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
 if [ "${#missing[@]}" -gt 0 ]; then
   progress "installing ${missing[*]}"
-  apt-get update -q
+  apt_update
   touch /run/cell-packages-known
+  # Whoever installs now is done first: what they bring is not the cell's.
+  apt-get -o DPkg::Lock::Timeout=600 install -qq
   # cell-remove takes off what the cell added with what they pulled in, and
   # only that (E-615).
   was=$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort)
-  apt-get install -yq "${missing[@]}"
+  apt-get -o DPkg::Lock::Timeout=600 install -yq "${missing[@]}"
   mkdir -p /var/lib/cell
   comm -13 <(echo "$was") <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort) >>/var/lib/cell/packages
 fi

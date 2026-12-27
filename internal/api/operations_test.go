@@ -40,6 +40,8 @@ var closedToAI = []string{
 // secret is a field that looks like one.
 var secret = regexp.MustCompile(`(?i)^(password|secret|token|apiKey|privateKey|secretKey|accessKey|credentials?|passphrase)$`)
 
+var saysNoAI = regexp.MustCompile(`(?i)not\s+for\s+assistants|\bno\s+(?:agent\s+and\s+no\s+)?assistant\s+(?:or|decides)|never\s+(?:an\s+agent|through\s+an\s+assistant\s+or)|assistant\s+or\s+an\s+app\s+is\s+refused|at\s+the\s+console\s+only`)
+
 // What a person can do in the cell, an AI does for them: every operation
 // is open to it, says what it does in words and keeps what
 // is the person's own with them (E-710).
@@ -73,6 +75,10 @@ func TestEverythingIsOpenToAI(t *testing.T) {
 		}
 		if op.Closed != "" {
 			continue
+		}
+		// An AI that reads it is refused declines what its person asks for.
+		if m := saysNoAI.FindString(op.Description); m != "" {
+			t.Errorf("%s is open to assistants, its description says %q", op.ID, m)
 		}
 		if strings.TrimSpace(op.Description) == "" {
 			t.Errorf("%s: without a description no AI knows what it does", op.ID)

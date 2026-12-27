@@ -3,6 +3,7 @@ package stalwart
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -71,5 +72,34 @@ func TestImportAsksTheSessionOnce(t *testing.T) {
 	}
 	if n := sessions.Load(); n != 1 {
 		t.Fatalf("asked the session %d times for 3 messages, want 1", n)
+	}
+}
+
+// People delete mail while it is read: what moves up into a page that was
+// read already is still handed out.
+func TestEachMessageWhileMailGoes(t *testing.T) {
+	const n = 1200
+	f := newFakeMail(t)
+	for i := range n {
+		f.put("a", "inbox", fmt.Sprint(i))
+	}
+	box := f.boxes("a")[0]
+	pages := 0
+	f.on = func(method, _ string) bool {
+		if method == "Email/query" {
+			if pages++; pages == 2 {
+				box.messages = box.messages[3:]
+			}
+		}
+		return true
+	}
+	got := map[string]bool{}
+	if err := f.c.EachMessage(t.Context(), "a", box.id, func(_ Message, raw []byte) error { got[string(raw)] = true; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range box.messages {
+		if !got[string(m.raw)] {
+			t.Errorf("skipped %q", m.raw)
+		}
 	}
 }

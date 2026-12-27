@@ -52,6 +52,18 @@ An admin makes one under Mail.
 The mailbox of {name} did not become a shared one
   Das Postfach von {name} ließ sich nicht in ein geteiltes umwandeln
 
+It works as before, and no mail is lost. What is copied already counts for the next try.
+  Es funktioniert wie bisher, und es geht keine Mail verloren. Was schon kopiert ist, zählt beim nächsten Versuch mit.
+
+The mailbox of {name} is not shared in full yet
+  Das Postfach von {name} ist noch nicht ganz geteilt
+
+Its address has moved, and the last of its mail still has to follow. No mail is lost.
+  Die Adresse ist schon umgezogen, die letzten Mails kommen noch nach. Es geht keine Mail verloren.
+
+The platform brings it over by itself within minutes. Look at the shared mailboxes then.
+  Das macht die Plattform in den nächsten Minuten von selbst. Sieh dann bei den geteilten Postfächern nach.
+
 {username} does not use this mailbox
   {username} nutzt dieses Postfach nicht
 

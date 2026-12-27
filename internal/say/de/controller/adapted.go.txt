@@ -53,8 +53,8 @@ its database is shared with other apps, and a copy would change it
 the app's name is too long for a copy
   der Name der App ist zu lang für eine Kopie
 
-the app has no backup yet
-  die App hat noch kein Backup
+the app has no backup yet where backups go now
+  die App hat dort, wo Backups jetzt hinkommen, noch keins
 
 Waits for a restore test of {labels} to end: the cell runs one copy at a time.
   Wartet, bis der Probelauf von {labels} fertig ist. Es läuft immer nur eine Kopie auf einmal.

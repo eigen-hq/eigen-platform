@@ -7,7 +7,8 @@
   // closes an app to its last group, which would open it to everyone.
   // Someone from outside gets in by name (E-939), whatever the groups say.
   // Never for a script's account or the viewer's own.
-  import { api, must } from "../../../lib/api/client";
+  import { api, ApiError, must } from "../../../lib/api/client";
+  import { changed } from "../../../lib/api/memory";
   import { logoKeys, mark } from "../../../lib/logos";
   import { itemPath } from "../../../lib/route";
   import { setAccess } from "../../../lib/setaccess";
@@ -53,7 +54,10 @@
 
   const byName = (u: User, a: App, on: boolean, w?: Way) =>
     act.run(on ? "give" : "take", async () => {
-      const rest = (u.apps ?? []).filter((x) => x !== a.name);
+      // The list replaces theirs, and this card may be older than it: read anew, nothing kept from a moment ago.
+      changed();
+      const now = must(await api.GET("/v0/users/{name}", { params: { path: { name: u.username } } }));
+      const rest = (now.apps ?? []).filter((x) => x !== a.name);
       must(await api.PUT("/v0/users/{name}/apps", { params: { path: { name: u.username } }, body: { apps: on ? [...rest, a.name] : rest } }));
       gave = w ?? null;
       return on ? `${firstName(u)} opens ${title(a)} now.` : `${title(a)} is closed for ${firstName(u)}.`;
@@ -87,7 +91,16 @@
   }
   function openFor(a: App, group: string, on: boolean, w?: Way) {
     return act.run(on ? "give" : "take", async () => {
-      const groups = on ? [...a.groups, group] : a.groups.filter((x) => x !== group);
+      // The same here.
+      changed();
+      const now = must(await api.GET("/v0/apps/{name}", { params: { path: { name: a.name } } }));
+      if (a.groups.length && !now.groups.length) return `Everyone may open ${title(a)} by now, so I changed nothing.`;
+      const groups = now.groups.filter((x) => x !== group);
+      if (on) groups.push(group);
+      else if (!groups.length) {
+        await r.run();
+        throw new ApiError({ error: `${groupName(group)} is the only group left that opens ${title(a)}`, code: "last-group", detail: "An app without a group is open to everyone, so I left it as it is.", next: [{ text: "Choose who opens it instead.", operation: "setAccess" }] });
+      }
       const c = await setAccess(a.name, { groups }, `${on ? "opened to" : "closed for"} ${groupName(group)}, from an agent's answer in the console`);
       gave = on ? (w ?? null) : null;
       if (c && waits(c)) return "Asked for. It waits for a yes under Changes.";

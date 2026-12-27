@@ -32,6 +32,7 @@ const names: Record<string, string> = {
   "names/held": "Another server holds the cell's name",
   "platform-update": "The platform cannot update itself",
   runs: "Something the cell began does not end",
+  exports: "The regular exports stay incomplete",
   "admin-mail": "An admin gets no mail from the cell",
   "mail-server": "The mail server takes no mail from the cell",
   "mail/paused": "Mail from outside waits at its senders",

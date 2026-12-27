@@ -92,7 +92,8 @@
   }
 
   // The last seven days of each app, read once: requests a day and how
-  // long the checks from outside could not open it. Admins only (E-63).
+  // long the checks from outside could not open it. What could not be read
+  // is read again with the next load. Admins only (E-63).
   let week = $state<Record<string, { use: number[]; down: number[] }>>({});
   let weekMissed = $state(false);
   let weekWait = $state(untrack(() => props.admin));
@@ -109,10 +110,13 @@
           (u) => {
             week[name] = { use: perDay(u), down: outage(u) };
           },
-          (e: unknown) => void (!isForbidden(e) && (weekMissed = true)),
+          (e: unknown) => void (!isForbidden(e) && delete week[name]),
         );
     });
-    void Promise.all(read).then(() => (weekWait = false));
+    void Promise.all(read).then(() => {
+      weekMissed = list.some((a) => !(a.name in week));
+      weekWait = false;
+    });
   });
 
   soon(() => apps, FORM);

@@ -102,6 +102,7 @@ func (s *Server) passes(db Upkeep) []repeated {
 		{what: "sweeping what apps wrote into the context index", every: time.Minute, memory: true, run: s.sweepAppEntries},
 		{what: "closing the link for the first person", every: time.Minute, run: s.endFirstLink},
 		{what: "setting postmaster and abuse", every: time.Minute, waits: true, run: s.syncAdminMail},
+		{what: "going on with mailboxes that become shared", every: time.Minute, waits: true, run: s.finishShares},
 		{what: "addresses for people without one", every: time.Minute, waits: true, run: s.giveAddresses},
 		{what: "telling people what waits for them", every: 5 * time.Minute, waits: true, memory: true, run: s.tellWaiting},
 		{what: "watching repositories for new commits", every: 5 * time.Minute, memory: true, run: s.watchCommits},

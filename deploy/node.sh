@@ -186,12 +186,14 @@ add_packages() {
   local was users
   progress "installing $*"
   # The installer may just have done so (install.sh).
-  [ -n "$(find /run/cell-packages-known -mmin -30 2>/dev/null)" ] || apt-get update -q
+  [ -n "$(find /run/cell-packages-known -mmin -30 2>/dev/null)" ] || apt_update
+  # Whoever installs now is done first: what they bring is not the cell's.
+  apt-get -o DPkg::Lock::Timeout=600 install -qq
   # cell-remove takes off what the cell added with what they pulled in, and
   # only that (E-615).
   was=$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort)
   users=$(cut -d: -f1 /etc/passwd | sort)
-  apt-get install -yq "$@"
+  apt-get -o DPkg::Lock::Timeout=600 install -yq "$@"
   mkdir -p /var/lib/cell
   comm -13 <(echo "$was") <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 == "ii" {print $2}' | sort) >>/var/lib/cell/packages
   comm -13 <(echo "$users") <(cut -d: -f1 /etc/passwd | sort) >>/var/lib/cell/users

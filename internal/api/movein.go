@@ -923,6 +923,27 @@ func (s *Server) moveSettings(ctx context.Context, src *moveSource, _ *movePrevi
 	return nil
 }
 
+// readersHere are an entry's readers with the accounts of this cell. A
+// person the move made kept their id. Someone who was here before it, such as
+// the admin who installed this cell, has the same username and another one.
+func readersHere(readers []string, people []exportPerson, users []keycloak.User) []string {
+	out := slices.Clone(readers)
+	for i, r := range out {
+		id, ok := strings.CutPrefix(r, person)
+		if !ok || slices.ContainsFunc(users, func(u keycloak.User) bool { return u.UID == id }) {
+			continue
+		}
+		p := slices.IndexFunc(people, func(p exportPerson) bool { return p.ID == id && !p.Machine })
+		if p < 0 {
+			continue
+		}
+		if u := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == people[p].Username && !u.Machine }); u >= 0 {
+			out[i] = person + users[u].UID
+		}
+	}
+	return out
+}
+
 // moveKnowledge adds what people and agents shared, under the same owner
 // and readers; an entry whose owner did not come stays out.
 func (s *Server) moveKnowledge(ctx context.Context, src *moveSource, _ *movePreview, _ *Caller) error {
@@ -938,6 +959,10 @@ func (s *Server) moveKnowledge(ctx context.Context, src *moveSource, _ *movePrev
 		return err
 	}
 	var missing int
+	// The titles each owner had here before, as often as they had them: a
+	// move before brought those. Titles repeat ("Meeting notes"), so each
+	// stands for one entry of the export.
+	before := map[string]map[string]int{}
 	for _, e := range src.knowledge {
 		i := slices.IndexFunc(users, func(u keycloak.User) bool { return u.UID == e.OwnerID })
 		if i < 0 {
@@ -950,17 +975,23 @@ func (s *Server) moveKnowledge(ctx context.Context, src *moveSource, _ *movePrev
 			continue
 		}
 		owner := users[i].UID
-		have, err := s.ContextIndex.ContextEntries(ctx, store.ContextQuery{User: owner, Owners: []string{owner}, Limit: 1000000, NoBody: true})
-		if err != nil {
-			return err
+		if before[owner] == nil {
+			have, err := s.ContextIndex.ContextEntries(ctx, store.ContextQuery{User: owner, Owners: []string{owner}, Limit: 1000000, NoBody: true})
+			if err != nil {
+				return err
+			}
+			before[owner] = map[string]int{}
+			for _, h := range have {
+				before[owner][h.Title]++
+			}
 		}
-		// One of the title is there: a move before brought it.
-		if slices.ContainsFunc(have, func(h store.ContextEntry) bool { return h.Title == e.Title }) {
+		if before[owner][e.Title] > 0 {
+			before[owner][e.Title]--
 			s.moving.step("knowledge", func(m *moveStep) { m.Done++ })
 			continue
 		}
 		if _, err := s.ContextIndex.AddContextEntry(ctx, store.ContextEntry{Title: e.Title, Body: e.Body, Ref: e.Ref, App: e.App,
-			Owner: users[i].Username, OwnerID: owner, Readers: e.Readers, ReviewBy: e.ReviewBy}); err != nil {
+			Owner: users[i].Username, OwnerID: owner, Readers: readersHere(e.Readers, src.people, users), ReviewBy: e.ReviewBy}); err != nil {
 			return fmt.Errorf("entry %q: %w", e.Title, err)
 		}
 		s.moving.step("knowledge", func(m *moveStep) { m.Done++ })

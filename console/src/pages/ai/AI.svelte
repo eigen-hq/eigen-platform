@@ -8,6 +8,7 @@
   import { upToDate } from "../../lib/visit.svelte";
   import { cheaper } from "../../lib/prices";
   import { dutySays, type Duty as OnDuty } from "../../lib/duty";
+  import { setBudget } from "../../lib/setbudget";
   import { cover, month, step } from "../../lib/spend";
   import { plural } from "../../lib/text";
   import Failure from "../../lib/ui/Failure.svelte";
@@ -124,18 +125,13 @@
   const shown = $derived(draft ?? monthly);
   // From none, the first step holds what this month heads for.
   const up = () => (draft = shown ? step(shown, true) : cover(Math.max(m?.end ?? 0, m?.now ?? 0, (d?.spend.lastMonth ?? []).reduce((s, x) => s + x.all, 0))));
-  async function setBudget(set: number | { keys: Record<string, number> }) {
-    // The API replaces the budget: everything else goes back as it is now.
-    const b = must(await api.GET("/v0/models/budget"));
-    must(await api.PUT("/v0/models/budget", { body: { currency: b.currency, monthly: typeof set === "number" ? set : b.monthly, agents: b.agents, keys: typeof set === "number" ? b.keys : set.keys, apps: b.apps, ownApps: b.ownApps, departments: b.departments, knowledge: b.knowledge, prices: b.prices } }));
-    await reload.run();
-  }
+  const change = async (set: Parameters<typeof setBudget>[0]) => (await setBudget(set), await reload.run());
   async function apply() {
     if (!d || draft === null || saving) return;
     saving = true;
     saveFailed = null;
     try {
-      await setBudget(draft);
+      await change({ monthly: draft });
       draft = null;
       saved = true;
       say("Saved");
@@ -173,8 +169,8 @@
     if (!d || !m) return [];
     const b = d.budget;
     const toBudget = (v: number, said: string) => async () => {
-      await setBudget(v);
-      return { said, undo: () => setBudget(b.monthly) };
+      await change({ monthly: v });
+      return { said, undo: () => change({ monthly: b.monthly }) };
     };
     const enough = b.spent.enough;
     const pace = m.end !== undefined ? (m.end - m.now) / Math.max(1, m.length - m.sofar.length) : 0;
@@ -201,8 +197,8 @@
         why: `It has no limit of its own. I would stop it at ${money(limit)} a month, so a lost key costs no more.`,
         yes: `Stop it at ${money(limit)}`,
         run: async () => {
-          await setBudget({ keys: { ...d!.budget.keys, [u.who.name]: limit } });
-          return { said: `Done. It stops at ${money(limit)} a month.`, undo: () => setBudget({ keys: d!.budget.keys && Object.fromEntries(Object.entries(d!.budget.keys).filter(([k]) => k !== u.who.name)) }) };
+          await change({ keys: { ...d!.budget.keys, [u.who.name]: limit } });
+          return { said: `Done. It stops at ${money(limit)} a month.`, undo: () => change({ keys: d!.budget.keys && Object.fromEntries(Object.entries(d!.budget.keys).filter(([k]) => k !== u.who.name)) }) };
         },
       },
       !none && !bounded && m.end !== undefined && m.now > 0 && { key: "budget", say: "Nothing holds us when we spend.", why: `With a budget we pause at ${money(enough)}. Your apps keep running.`, yes: `Set ${money(enough)} a month`, run: toBudget(enough, `Done. We pause at ${money(enough)} a month.`) },

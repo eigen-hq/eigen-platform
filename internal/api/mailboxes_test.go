@@ -56,6 +56,9 @@ type fakeMailboxes struct {
 	// shared are the shared mailboxes, access who uses them (SetShared).
 	shared map[string]*stalwart.Shared
 	access map[string]stalwart.SharedAccess
+	// shareErr is how the next ShareMailbox breaks off; with ErrSharing the
+	// address has moved by then.
+	shareErr error
 	// aliases are the further names of each mailbox (AddAliases).
 	aliases map[string][]string
 }
@@ -102,16 +105,30 @@ func (f *fakeMailboxes) RemoveShared(_ context.Context, name string) error {
 }
 
 func (f *fakeMailboxes) ShareMailbox(ctx context.Context, name, description string) (stalwart.Shared, error) {
+	fails := f.shareErr
+	f.shareErr = nil
 	m, ok := f.boxes[name]
-	if !ok {
+	switch s := f.shared[name]; {
+	case !ok && s != nil:
+		return *s, nil
+	case !ok:
 		return stalwart.Shared{}, stalwart.ErrNotFound
+	case fails != nil && !errors.Is(fails, stalwart.ErrSharing):
+		return stalwart.Shared{}, fails
 	}
 	delete(f.boxes, name)
-	s, err := f.CreateShared(ctx, name, description)
-	if err == nil {
+	if f.shared[name] == nil {
+		if _, err := f.CreateShared(ctx, name, description); err != nil {
+			return stalwart.Shared{}, err
+		}
 		f.shared[name].Used = m.Used
 	}
-	return s, err
+	if fails != nil {
+		m.Sharing = true
+		f.boxes[name] = m
+		return stalwart.Shared{}, fails
+	}
+	return *f.shared[name], nil
 }
 
 func (f *fakeMailboxes) SetShared(_ context.Context, access map[string]stalwart.SharedAccess) error {

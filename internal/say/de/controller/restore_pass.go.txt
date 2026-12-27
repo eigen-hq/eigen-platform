@@ -44,6 +44,18 @@ nothing of the app was lost with {machine}
 the database was lost with {machine} and no backup has it
   die Datenbank ging mit {machine} verloren, und es gibt kein Backup davon
 
+{title} did not move off {machine}
+  {title} ist nicht von {machine} umgezogen
+
+its newest backup lies in the place for backups the cell used before, and nothing is read from there any more
+  das neueste Backup liegt noch am früheren Ort für Backups, und von dort liest die Plattform nichts mehr
+
+The app was not started without its data
+  Die App wurde nicht ohne ihre Daten gestartet
+
+Set that place again under Backups, then declare {machine} gone again
+  Stell diesen Ort unter Backups wieder ein und melde {machine} dann noch einmal als verloren
+
 // {backup}: …
 backup {~backup} has no database backup
   im Backup {backup} fehlt die Datenbank

@@ -8,7 +8,7 @@ linters:
   settings:
     gocognit:
       # Today's largest function. Only ever lower it: split what goes over into named steps.
-      min-complexity: 96
+      min-complexity: 93
   exclusions:
     rules:
       - path: _test\.go

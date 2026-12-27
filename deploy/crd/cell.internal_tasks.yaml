@@ -933,6 +933,8 @@ spec:
                     - setProtection
                     - setSenderLimit
                     - setPlace
+                    - setLeave
+                    - setPlatformUpdate
                     type: string
                   outcome:
                     description: |-

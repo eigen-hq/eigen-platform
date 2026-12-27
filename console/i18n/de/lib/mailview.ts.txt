@@ -42,3 +42,6 @@ One thing keeps mail from arriving well
 
 ${warn.length} things keep mail from arriving well
   ${warn.length} Sachen stören die Zustellung
+
+I could not check whether receivers trust your mail
+  Ich konnte nicht prüfen, ob Empfänger deinen Mails vertrauen

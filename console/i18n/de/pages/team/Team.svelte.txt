@@ -85,8 +85,11 @@ ${stale.length === 1 ? "The link was" : "The links were"} never used.
 Send a new link
   Neuen Link senden
 
-On its way to ${stale.map(firstName).join(", ")}.
-  Unterwegs an ${stale.map(firstName).join(", ")}.
+On its way to ${mailed.map(firstName).join(", ")}.
+  Unterwegs an ${mailed.map(firstName).join(", ")}.
+
+${sent} No mail can go to ${byHand.map(firstName).join(", ")}: hand over the ${byHand.length > 1 ? "passwords" : "password"} below.
+  ${sent} An ${byHand.map(firstName).join(", ")} kann ich keine Mail schicken. Gib ${byHand.length > 1 ? "die Passwörter" : "das Passwort"} unten selbst weiter.
 
 ${firstName(away)} has been away since ${new Date(away.lastLogin!).toLocaleDateString("en", { month: "long", day: "numeric" })}.
   ${firstName(away)} war seit dem ${new Date(away.lastLogin!).toLocaleDateString("de-DE", { month: "long", day: "numeric" })} nicht mehr da.

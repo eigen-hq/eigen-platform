@@ -680,18 +680,8 @@ func (s *Server) setRouteLimits(w http.ResponseWriter, r *http.Request, c *Calle
 		seen[l.Path] = true
 	}
 	risk := "low"
-	was := map[string]cellv1.RouteLimit{}
-	for _, l := range app.Spec.Access.Limits {
-		was[l.Path] = l
-	}
-	for _, l := range q.Limits {
-		if m, ok := was[l.Path]; ok && !l.Tighter(m) {
-			risk = "high"
-		}
-		delete(was, l.Path)
-	}
-	if len(was) > 0 {
-		risk = "high" // a limit taken away
+	if !cellv1.LimitsHold(app.Spec.Access.Limits, q.Limits) {
+		risk = "high"
 	}
 	var limits any = q.Limits
 	if len(q.Limits) == 0 {

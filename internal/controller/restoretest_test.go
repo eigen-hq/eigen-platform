@@ -65,7 +65,11 @@ func TestRestoreTester(t *testing.T) {
 	// and tests the next.
 	shared := app("ashop", 0)
 	shared.Spec.Needs.SharedDatabase = "shop"
-	c := fakeClient(k8s.Scheme(), shared, done("ashop-1", "ashop"), sized("big", 0, "10Gi"), chart, done("chart-1", "chart"), app("crm", 0), app("wiki", 2*24*time.Hour), app("notes", 10*24*time.Hour),
+	// The target changed since this one's backup: a copy would find nothing in
+	// the new one and call a good backup lost.
+	formerly := done("atlas-1", "atlas")
+	formerly.Labels = map[string]string{cellv1.LabelFormerTarget: "true"}
+	c := fakeClient(k8s.Scheme(), app("atlas", 0), formerly, shared, done("ashop-1", "ashop"), sized("big", 0, "10Gi"), chart, done("chart-1", "chart"), app("crm", 0), app("wiki", 2*24*time.Hour), app("notes", 10*24*time.Hour),
 		done("big-1", "big"), done("crm-1", "crm"), done("wiki-1", "wiki"), done("notes-1", "notes"), cm, node)
 	tester := &RestoreTester{Client: c, Reader: c, Now: func() time.Time { return now }}
 	copies := func() []cellv1.App {

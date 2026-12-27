@@ -10,8 +10,8 @@ no data of its own: its manifest and how it runs are all it needs
 The export of {title}
   Der Export von {title}
 
-The app runs as before; this export holds no complete copy of it
-  Die App läuft weiter wie vorher. In diesem Export fehlt sie ganz oder zum Teil
+Nothing in the app changed; this export holds no complete copy of it
+  An der App hat sich nichts geändert. In diesem Export fehlt sie ganz oder zum Teil
 
 what the copy reported: {error}
   das Ergebnis der Kopie lässt sich nicht lesen: {error}

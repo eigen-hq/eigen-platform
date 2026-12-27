@@ -93,7 +93,7 @@ func (s *Server) setKeep(w http.ResponseWriter, r *http.Request, c *Caller, keep
 		return err
 	}
 	app := b.Spec.App
-	if err := agentApp(ctx, c, &app); err != nil {
+	if err := agentApp(ctx, &app); err != nil {
 		return err
 	}
 	if keep && !b.Spec.Keep {
@@ -146,7 +146,7 @@ func (s *Server) backupsWhere(ctx context.Context, keep func(*cellv1.Backup) boo
 // at once (E-401). An agent on a task about an app reads that app's.
 func (s *Server) listAllBackups(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	only := ""
-	if err := agentApp(r.Context(), c, &only); err != nil {
+	if err := agentApp(r.Context(), &only); err != nil {
 		return err
 	}
 	batch := r.URL.Query().Get("batch")
@@ -209,7 +209,7 @@ const backupNew = "new"
 // keep no backups (E-189).
 func (s *Server) listBackupGaps(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	only := ""
-	if err := agentApp(r.Context(), c, &only); err != nil {
+	if err := agentApp(r.Context(), &only); err != nil {
 		return err
 	}
 	var apps cellv1.AppList
@@ -255,7 +255,7 @@ func (s *Server) listBackupGaps(w http.ResponseWriter, r *http.Request, c *Calle
 // (E-265).
 func (s *Server) createBackup(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	name := r.PathValue("name")
-	if err := agentApp(r.Context(), c, &name); err != nil {
+	if err := agentApp(r.Context(), &name); err != nil {
 		return err
 	}
 	app, err := s.app(r.Context(), name)
@@ -316,7 +316,7 @@ func (s *Server) createBackups(w http.ResponseWriter, r *http.Request, c *Caller
 		return err
 	}
 	only := ""
-	if err := agentApp(r.Context(), c, &only); err != nil {
+	if err := agentApp(r.Context(), &only); err != nil {
 		return err
 	}
 	if only != "" {

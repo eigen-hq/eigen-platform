@@ -175,7 +175,7 @@ func (s *Server) volumes(ctx context.Context) ([]volume, bool, error) {
 func (s *Server) storage(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	ctx := r.Context()
 	only := ""
-	if err := agentApp(ctx, c, &only); err != nil {
+	if err := agentApp(ctx, &only); err != nil {
 		return err
 	}
 	v := storageView{Apps: []diskUse{}, Leftovers: []leftover{}}
@@ -315,15 +315,11 @@ func (s *Server) removeLeftover(w http.ResponseWriter, r *http.Request, c *Calle
 	case !apierrors.IsNotFound(err):
 		return err
 	}
-	vols, _, err := s.volumes(r.Context())
-	if err != nil {
-		return err
-	}
 	left, err := s.leftBehind(r.Context(), name)
 	if err != nil {
 		return err
 	}
-	if !left || !slices.ContainsFunc(vols, func(v volume) bool { return v.Namespace == "app-"+name }) {
+	if !left {
 		return errorf(http.StatusNotFound, "There is no such data any more | Nothing of %s is left here. | Its backups may still hold it (listBackups)", name)
 	}
 	// Whoever approves reads what stays: no backup is taken first.

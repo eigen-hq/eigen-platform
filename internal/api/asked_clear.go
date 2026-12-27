@@ -103,6 +103,8 @@ var (
 		"removeDeviceWiFi":  regexp.MustCompile(` (?:wifi|wi fi|wlan|wireless|networks?|netz|netzwerke?) `),
 		"takeMailAgain":     anyOf(`e?mail\p{L}*`),
 		"uploadDeploy":      installs,
+		"setRouteLimits":    saysLimit, "setAppBandwidth": saysLimit,
+		"finishSetup": saysSetup,
 		// Who was shut out gets in again.
 		"unlockUser": backIn, "findDevice": backIn, "allowDevice": backIn, "releaseMailSender": backIn, "liftBan": backIn,
 		"cancelLeave": anyOf(`stays? staying keeps? cancel\p{L}* bleib\p{L}* stornier\p{L}* absag\p{L}* abgesagt rückgängig zurückgenommen`),
@@ -110,6 +112,11 @@ var (
 		"resetSecondFactor": anyOf(`phones? codes? factors? 2fa mfa authenticat\p{L}* passkeys? handys? telefon\p{L}* smartphones? \p{L}*faktor\p{L}*`),
 		// They are out, and what their apps and mail signed in with is gone.
 		"lockUser": shutsOut, "endSessions": shutsOut, "loseDevice": shutsOut, "loseMyDevice": shutsOut,
+		// So is the mail they wrote and nobody sent yet.
+		"lockMailSender": regexp.MustCompile(shutsOut.String() + "|" + stops.String()),
+		// Whoever is signed in with the old one is out.
+		"replacePassword": regexp.MustCompile(shutsOut.String() + "|" + anyOf(`passwords? passwor(?:t|te|ts|d|ds) passwör\p{L}* kennw(?:o|ö|oe)rt\p{L}*`).String() +
+			`| (?:new|neue\p{L}*) (?:logins?|zugang|zugänge) `),
 		// Beside it stands whom and what it is about, unless it happened in this
 		// very task (undoAsked).
 		"undoAction": asBefore,
@@ -198,6 +205,29 @@ var (
 	outOf = regexp.MustCompile(takesOff.String() + "|" + leaves.String() + "|" +
 		` (?:mov(?:e|es|ed|ing)|transfer\p{L}*|switch\p{L}*|swap\p{L}*|left|out of|wechs\p{L}*|gewechselt|verlass\p{L}*|versetz\p{L}*|verschieb\p{L}*|tausch\p{L}*|` +
 		`(?:nimm|nehmt|nehmen|hol\p{L}*|streich\p{L}*) (?:\S+ ){1,6}aus) `)
+	// saysLimit is about what an app takes on or sends out at most. That it is
+	// slow is no word for it: people say so of anything.
+	saysLimit = regexp.MustCompile(anyOf(`limit\p{L}* unlimited uploads? bandwidth throttl\p{L}* traffic visitors? requests?
+		\p{L}*begrenz\p{L}* \p{L}*grenzen? \p{L}*bandbreite\p{L}* drossel\p{L}* besucher\p{L}* anfragen? hochlad\p{L}* hochgeladen`).String() +
+		`| (?:more people|mehr leute\p{L}*|(?:larger|bigger|größere\p{L}*|groessere\p{L}*) (?:files?|dateien?)|\d+ ?(?:kb|mb|gb|mbit)) `)
+	// saysMachine is about where an app runs.
+	saysMachine = regexp.MustCompile(anyOf(`machines? servers? computers? nodes? sites? locations? places? anywhere everywhere move moves moved moving trust\p{L}* sensitive
+		\p{L}*maschinen? servern? rechnern? standort\p{L}* überall ueberall umzieh\p{L}* umzug\p{L}* zieh\p{L}* verschieb\p{L}* vertrau\p{L}*`).String() +
+		`| (?:runs? (?:on|in|at)|(?:läuft|laufen|laeuft) (?:auf|in)) `)
+	// saysSetup says that an app is ready for the others.
+	saysSetup = regexp.MustCompile(anyOf(`setup done finish\p{L}* ready open\p{L}* live complete\p{L}* configured
+		eingerichtet einricht\p{L}* einrichtung\p{L}* fertig\p{L}* bereit öffne\p{L}* oeffne\p{L}* offen freigeb\p{L}* freigegeben freischalt\p{L}* abgeschlossen abschließ\p{L}*`).String() +
+		`| (?:set (?:\S+ )?up|let (?:\S+ ){1,4}in|lass\p{L}* (?:\S+ ){1,4}(?:rein|herein|hinein)) `)
+	// saysVersion is about the version an app runs in.
+	saysVersion = regexp.MustCompile(` up to date |` + anyOf(`updat\p{L}* upgrad\p{L}* versions? newer newest latest release\p{L}* outdated patch\p{L}* automatic\p{L}*
+		\p{L}*aktualisier\p{L}* \p{L}*versionen? neuere?\p{L}* neueste\p{L}* neuste\p{L}* automatisch\p{L}*`).String())
+	// opensLess says that somebody from outside opens fewer apps than now. That
+	// they cannot open one any more is no word for it.
+	opensLess = regexp.MustCompile(outOf.String() + "|" + shutsOut.String() + "|" + onlyFor.String() + "|" + closes.String() + "|" + stops.String() + "| (?:instead|statt|stattdessen) ")
+	// stops says that somebody is to go on with something no longer.
+	stops = regexp.MustCompile(` (?:stop (?:\S+ ){1,4}(?:sending|opening|using|writing|from)|stop (?:it|this|him|her|them)|stoppt?e?|` +
+		`(?:should|must|may|shall|needs?|does not need) (?:\S+ ){0,4}(?:not|no longer|no more|any ?more)|` +
+		`(?:soll|sollte|darf|braucht|muss) (?:\S+ ){0,4}(?:nichts?|nie|kein\p{L}*)) `)
 	// account is what is closed with them.
 	account = anyOf(`account accounts login konto benutzerkonto`)
 	// soon says that something comes within the day.

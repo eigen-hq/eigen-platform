@@ -132,16 +132,3 @@ func AlertSeen(a *cellv1.Alert) string {
 	fmt.Fprintf(&b, "Where: %s\n", where)
 	return b.String()
 }
-
-// OursInApp says whether a pod in an app's namespace runs what the platform
-// runs for the app (its database, cache, backup, login or connector), not
-// the app: the sensor's alerts are about the app.
-func OursInApp(labels map[string]string) bool {
-	_, postgres := labels["cnpg.io/cluster"]
-	_, db := labels[cellv1.GroupVersion.Group+"/database"]
-	switch labels["app.kubernetes.io/component"] {
-	case "cell-cache", Connector, "cell-backup", "login-proxy":
-		return true
-	}
-	return postgres || db
-}

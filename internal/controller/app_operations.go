@@ -186,18 +186,26 @@ func (r *AppReconciler) activity(ctx context.Context, app *cellv1.App) (activity
 	if err := r.List(ctx, &changes, client.UnsafeDisableDeepCopy); err != nil {
 		return a, err
 	}
-	// Restores asked for by a change are rollbacks, unless the change's
-	// action is to restore.
-	restoreChange := map[string]bool{}
-	for _, cr := range changes.Items {
-		restoreChange[cr.Name] = cr.Spec.Action == "restore"
-	}
 	var restores cellv1.RestoreList
 	if err := r.List(ctx, &restores); err != nil {
 		return a, err
 	}
-	for i := range restores.Items {
-		rs := &restores.Items[i]
+	a.running(app, restores.Items, changes.Items, r.now())
+	a.broken(app, restores.Items, changes.Items)
+	err := a.changed(app, changes.Items)
+	return a, err
+}
+
+// running reads the restores that replace the app's data right now.
+func (a *activity) running(app *cellv1.App, restores []cellv1.Restore, changes []cellv1.ChangeRequest, now time.Time) {
+	// Restores asked for by a change are rollbacks, unless the change's
+	// action is to restore.
+	restoreChange := map[string]bool{}
+	for i := range changes {
+		restoreChange[changes[i].Name] = changes[i].Spec.Action == "restore"
+	}
+	for i := range restores {
+		rs := &restores[i]
 		// Only a started restore holds the app; a new or waiting one does not.
 		if rs.Spec.App != app.Name || rs.CreationTimestamp.Before(&app.CreationTimestamp) || rs.Status.Phase != cellv1.RunRunning {
 			continue
@@ -211,50 +219,64 @@ func (r *AppReconciler) activity(ctx context.Context, app *cellv1.App) (activity
 		// A move that leaves a failed restore's hold hands nothing back:
 		// that hold keeps the app stopped.
 		if rs.Status.Step == stepStart {
-			a.restoring = rs.Spec.Machine == "" || heldAfter(restores.Items, rs, app, r.now()) == nil
+			a.restoring = rs.Spec.Machine == "" || heldAfter(restores, rs, app, now) == nil
 			continue
 		}
 		a.paused, a.reason, a.pausedBy = true, "restore "+rs.Name+" is replacing the app's data", rs.Name
 	}
+}
+
+// broken reads the restores that failed halfway: they keep the app stopped
+// while no other restore is at work.
+func (a *activity) broken(app *cellv1.App, restores []cellv1.Restore, changes []cellv1.ChangeRequest) {
 	var holding []string
-	var brokenBy *cellv1.Restore
-	for _, rs := range brokenRestores(restores.Items, app) {
+	var by *cellv1.Restore
+	for _, rs := range brokenRestores(restores, app) {
 		// The cell's own tries are about the failure before them: the reason
 		// stays, and with it the one task that looks into it.
-		if rs.Labels[labelAgain] != "" && brokenBy != nil {
+		if rs.Labels[labelAgain] != "" && by != nil {
 			a.again += ". " + rs.Name + " failed the same way and has to go too"
 			continue
 		}
-		holding, brokenBy = append(holding, rs.Name), rs
+		holding, by = append(holding, rs.Name), rs
 	}
-	if rs := brokenBy; !a.paused && !a.restoring && rs != nil {
-		a.paused, a.phase = true, cellv1.PhaseNeedsAttention
-		deleted := cell.AndList(holding) + " is"
-		if len(holding) > 1 {
-			deleted = cell.AndList(holding) + " are"
+	if by == nil || a.paused || a.restoring {
+		return
+	}
+	a.paused, a.phase = true, cellv1.PhaseNeedsAttention
+	deleted := cell.AndList(holding) + " is"
+	if len(holding) > 1 {
+		deleted = cell.AndList(holding) + " are"
+	}
+	a.reason = fmt.Sprintf("restore %s failed while replacing data (%s); the app stays stopped until a restore succeeds or %s deleted",
+		by.Name, by.Status.Message, deleted)
+	if next, _ := wayBack(restores, app); next != nil && app.Spec.CopyOf == nil {
+		a.again += ". The cell tries again by itself within an hour, once the backup target answers"
+	}
+	for i := range changes {
+		cr := &changes[i]
+		if by.Spec.Change == "" || cr.Name != by.Spec.Change {
+			continue
 		}
-		a.reason = fmt.Sprintf("restore %s failed while replacing data (%s); the app stays stopped until a restore succeeds or %s deleted",
-			rs.Name, rs.Status.Message, deleted)
-		if next, _ := wayBack(restores.Items, app); next != nil && app.Spec.CopyOf == nil {
-			a.again += ". The cell tries again by itself within an hour, once the backup target answers"
-		}
-		for i := range changes.Items {
-			cr := &changes.Items[i]
-			if rs.Spec.Change == "" || cr.Name != rs.Spec.Change {
-				continue
-			}
-			// A change that has not ended still handles its restore: it
-			// rolls back (E-185) or ends, and is asked about then.
-			a.brokenFollowed = cr.Status.FinishedAt == nil
-			if cr.Spec.Task != "" {
-				a.brokenFollowed = a.brokenFollowed || followed(cr)
-				a.brokenWarned = warnedFor(cr)
-			}
+		// A change that has not ended still handles its restore: it
+		// rolls back (E-185) or ends, and is asked about then.
+		a.brokenFollowed = cr.Status.FinishedAt == nil
+		if cr.Spec.Task != "" {
+			a.brokenFollowed = a.brokenFollowed || followed(cr)
+			a.brokenWarned = warnedFor(cr)
 		}
 	}
+}
+
+// changed reads the app's changes: the one that runs, unless a restore says
+// already what goes on, and how the last ones ended.
+func (a *activity) changed(app *cellv1.App, changes []cellv1.ChangeRequest) error {
 	var latest, newest *cellv1.ChangeRequest
-	for i := range changes.Items {
-		cr := &changes.Items[i]
+	later := func(cr, than *cellv1.ChangeRequest) bool {
+		return than == nil || cr.Status.FinishedAt.After(than.Status.FinishedAt.Time)
+	}
+	for i := range changes {
+		cr := &changes[i]
 		// Changes to an earlier installation of the same name are history.
 		// A change that started on this one is its own, also the install
 		// that created it.
@@ -262,8 +284,8 @@ func (r *AppReconciler) activity(ctx context.Context, app *cellv1.App) (activity
 		if cr.Spec.App != app.Name || !mine {
 			continue
 		}
-		if cr.Status.Phase != cellv1.RunRejected && finished(cr.Status.Phase) && cr.Status.FinishedAt != nil &&
-			(newest == nil || cr.Status.FinishedAt.After(newest.Status.FinishedAt.Time)) {
+		ended := finished(cr.Status.Phase) && cr.Status.FinishedAt != nil
+		if ended && cr.Status.Phase != cellv1.RunRejected && later(cr, newest) {
 			newest = cr
 		}
 		switch {
@@ -271,33 +293,13 @@ func (r *AppReconciler) activity(ctx context.Context, app *cellv1.App) (activity
 			if cr.Spec.Action == "restart" && cr.Status.RolledOutAt != nil {
 				a.restarted = string(cr.UID)
 			}
-			switch {
-			case fileRestore(cr):
-				// One file comes back beside the others: the app runs on.
-			case cr.Spec.Action == "restore":
-				a.phase = cellv1.PhaseRestoring
-			case cr.Spec.Action == actionInstall:
-				a.phase = cellv1.PhaseInstalling
-			case cr.Status.Restore != "":
-				a.phase = cellv1.PhaseRollingBack
-			case app.CutOff():
-				// Only other images open a cut off app's names again
-				// (network): not the cut itself, a restart or a setting.
-				ok, err := renewed(cr, app)
-				if err != nil {
-					return a, err
-				}
-				if ok {
-					a.phase = cellv1.PhaseUpdating
-				}
-			default:
-				a.phase = cellv1.PhaseUpdating
+			var err error
+			if a.phase, err = phaseUnder(cr, app); err != nil {
+				return err
 			}
 		// Changes that touched the app: applied a spec or restored data.
-		case finished(cr.Status.Phase) && cr.Status.FinishedAt != nil && (cr.Status.AppliedGeneration > 0 || cr.Status.Restore != ""):
-			if latest == nil || cr.Status.FinishedAt.After(latest.Status.FinishedAt.Time) {
-				latest = cr
-			}
+		case ended && (cr.Status.AppliedGeneration > 0 || cr.Status.Restore != "") && later(cr, latest):
+			latest = cr
 		}
 	}
 	if latest != nil && latest.Status.Phase != cellv1.RunSucceeded {
@@ -311,7 +313,30 @@ func (r *AppReconciler) activity(ctx context.Context, app *cellv1.App) (activity
 	if newest != nil && newest.Status.Phase != cellv1.RunSucceeded && (warnsItself(newest) || followed(newest)) {
 		a.failedTask = newest
 	}
-	return a, nil
+	return nil
+}
+
+// phaseUnder is the app's phase while a change to it runs, "" when the change
+// leaves it as it is.
+func phaseUnder(cr *cellv1.ChangeRequest, app *cellv1.App) (cellv1.Phase, error) {
+	switch {
+	case fileRestore(cr):
+		// One file comes back beside the others: the app runs on.
+		return "", nil
+	case cr.Spec.Action == "restore":
+		return cellv1.PhaseRestoring, nil
+	case cr.Spec.Action == actionInstall:
+		return cellv1.PhaseInstalling, nil
+	case cr.Status.Restore != "":
+		return cellv1.PhaseRollingBack, nil
+	case app.CutOff():
+		// Only other images open a cut off app's names again
+		// (network): not the cut itself, a restart or a setting.
+		if ok, err := renewed(cr, app); err != nil || !ok {
+			return "", err
+		}
+	}
+	return cellv1.PhaseUpdating, nil
 }
 
 // ForgetLogin makes the next reconcile write the app's login client again,

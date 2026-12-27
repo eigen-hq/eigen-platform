@@ -287,7 +287,7 @@ func (r *DeployReconciler) startTrial(ctx context.Context, d *cellv1.Deploy, app
 	}
 	last := cellv1.NewestCompleted(backups.Items, app.Name)
 	if last == nil {
-		return "the app has no backup yet", "", nil
+		return "the app has no backup yet where backups go now", "", nil
 	}
 	next, ok, err := cr.Spec.Next(app)
 	if err != nil || !ok {

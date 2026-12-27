@@ -13,6 +13,9 @@ what the program holding this key sends
 what {person}'s own app sends
   was die eigene App von {person} schickt
 
+what {person}'s assistant reads and writes
+  was der eigene Assistent von {person} liest und schreibt
+
 the knowledge entries it makes searchable, and what the setup was told about the company
   die Einträge im Wissen, die sie durchsuchbar macht, und was bei der Einrichtung über die Firma erzählt wurde
 

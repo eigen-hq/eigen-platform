@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { env, signIn, watchErrors } from "./helpers";
+import { conversation, env, signIn, watchErrors } from "./helpers";
 
 // Settings (/me): the light or dark switch flips the page and keeps the pick
 // (E-552), and the agents' notes are kept, forgotten, brought back and, from
@@ -48,4 +48,12 @@ test("the admin keeps, forgets, restores and deletes a note", async ({ page, bas
   await row.getByRole("button", { name: "Yes, delete for good" }).click();
   await expect(sheet.getByText(text)).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("the agent's link to a new password starts it", async ({ page, baseURL }) => {
+  await conversation(page, { summary: `You choose a new password yourself: ${baseURL}/me?change=password` });
+  let asked = "";
+  await page.route(/kc_action=/, (route) => ((asked = route.request().url()), route.fulfill({ body: "the sign-in page" })));
+  await page.getByRole("link", { name: /change=password$/ }).first().click();
+  await expect.poll(() => asked).toContain("kc_action=UPDATE_PASSWORD");
 });

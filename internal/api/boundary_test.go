@@ -146,7 +146,9 @@ func TestBoundary(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if err := mem.RecordGatewayUsage(ctx, []store.GatewayUsage{{Account: cell.AppAccountPrefix + "wiki", Model: "claude-x", Tokens: store.Tokens{Input: 1000, Output: 200}}}); err != nil {
+	if err := mem.RecordGatewayUsage(ctx, []store.GatewayUsage{{Account: cell.AppAccountPrefix + "wiki", Model: "claude-x", Tokens: store.Tokens{Input: 1000, Output: 200}},
+		{Account: cell.AssistantAccountPrefix + "ben", Model: "claude-x", Tokens: store.Tokens{Input: 500, Output: 50}},
+		{Account: "later-kind", Model: "claude-x", Tokens: store.Tokens{Input: 5}}}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -209,9 +211,11 @@ func TestBoundary(t *testing.T) {
 	if len(v.Platform) != 1 || v.Platform[0].Part != "cell-models" {
 		t.Errorf("the platform's own lookups: %+v", v.Platform)
 	}
-	if len(v.Models.Providers) != 1 || v.Models.Providers[0].Country != "US" || v.Models.Providers[0].Input != 1000 ||
-		len(v.Models.Providers[0].Users) != 1 || v.Models.Providers[0].Users[0].Name != "wiki" || !strings.Contains(v.Models.Providers[0].Users[0].Data, "what people put into it") {
+	if len(v.Models.Providers) != 1 || v.Models.Providers[0].Country != "US" || v.Models.Providers[0].Input != 1505 || v.Models.Providers[0].Output != 250 ||
+		len(v.Models.Providers[0].Users) != 3 || v.Models.Providers[0].Users[0].Name != "wiki" || !strings.Contains(v.Models.Providers[0].Users[0].Data, "what people put into it") {
 		t.Errorf("what went to the provider: %+v", v.Models.Providers)
+	} else if u := v.Models.Providers[0].Users; u[1].Kind != "assistant" || u[1].Name != "ben" || u[1].Input != 500 || u[1].Cost <= 0 || u[2].Name != "later-kind" {
+		t.Errorf("what a person's assistant and an unknown account sent: %+v", u[1:])
 	}
 	if read("auditor").Apps == nil {
 		t.Error("the auditor reads no apps")

@@ -222,6 +222,8 @@ func Headline(r Result) string {
 		return "The platform cannot update itself"
 	case "runs":
 		return "Something the cell began does not end"
+	case "exports":
+		return "The regular exports stay incomplete"
 	case "metrics":
 		return "The cell cannot read its measurements"
 	case "mail/paused":
@@ -369,6 +371,8 @@ func Matters(id string) string {
 		return "Nothing is lost: the senders' servers try again for a few days."
 	case "runs":
 		return "Your apps keep running. But until it ends, the platform gets no updates and nobody tests whether the backups can be brought back."
+	case "exports":
+		return "Your apps and backups are fine. But without a complete export you cannot take everything along to another place. Ask an agent to put right what is missing, then press Export now."
 	case "platform-update":
 		return "Your apps keep running, but fixes no longer reach the platform, those that close a security hole among them."
 	case DutyID:

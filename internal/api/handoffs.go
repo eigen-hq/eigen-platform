@@ -73,8 +73,16 @@ func (s *Server) viewHandoff(ctx context.Context, c *Caller, h handoff) (handoff
 	if enter == nil {
 		enter = []string{}
 	}
+	yes := op.NeedsYes
+	if h.Done == nil {
+		lifts, err := s.liftsBudget(ctx, op, h.Call.Body)
+		if err != nil {
+			return handoffView{}, err
+		}
+		yes = cmp.Or(yes, lifts)
+	}
 	v := handoffView{ID: h.ID, Link: "https://console." + s.Domain + "/finish/" + h.ID, Operation: op.ID, Says: s.wordsFor(ctx, c, op, h.Call).Says, About: about,
-		Enter: enter, Reads: op.ForPerson, NeedsYes: op.NeedsYes, By: h.By, Task: h.Task, At: h.At, Until: h.Until, Done: h.Done}
+		Enter: enter, Reads: op.ForPerson, NeedsYes: yes, By: h.By, Task: h.Task, At: h.At, Until: h.Until, Done: h.Done}
 	switch {
 	case h.Done != nil:
 		v.Next = "The person finished it."

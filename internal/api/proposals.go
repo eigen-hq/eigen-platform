@@ -458,25 +458,9 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	if err != nil {
 		return err
 	}
-	if err := onlyRequester(ctx, c, t); err != nil {
+	p, err := proposalToDecide(ctx, c, t, req.Step)
+	if err != nil {
 		return err
-	}
-	inRun(ctx, t)
-	p := t.Status.Proposal
-	if p == nil {
-		return errorf(http.StatusConflict, "There is nothing to approve here any more | It was decided or taken back meanwhile. | Load the page again. | raw: %s", t.Name)
-	}
-	if p.Ended != "" {
-		return errorf(http.StatusConflict, "The agent took this proposal back | %[2]s. | Nothing to do here. | raw: task %[1]s", t.Name, p.Ended)
-	}
-	if p.Step != req.Step {
-		return errorf(http.StatusConflict, "The agent proposes something else by now | Your answer was for the earlier plan. | Look at it again, then decide. | raw: task %s, step %d", t.Name, p.Step)
-	}
-	if err := mayApprove(c, p); err != nil {
-		return err
-	}
-	if p.Sent != nil {
-		return ranAlready(p)
 	}
 	// An assistant approves for its person; what only they enter, they enter
 	// themselves, with a link (E-710).
@@ -484,83 +468,17 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 		return errorf(http.StatusForbidden, "only the person enters %s: approve without it, and they get a link", strings.Join(slices.Sorted(maps.Keys(req.Credentials)), ", "))
 	}
 	if c.Via != "" && len(p.Credentials) > 0 {
-		op, err := callableOf("approveProposal")
-		if err != nil {
-			return err
-		}
-		enter := make([]string, 0, len(p.Credentials))
-		for _, f := range p.Credentials {
-			enter = append(enter, "credentials."+f)
-		}
-		actionDetail(ctx, "a link for the person to enter "+strings.Join(p.Credentials, ", "))
-		return s.handOff(w, r, c, op, planOperation{Operation: op.ID, Path: strs{"name": t.Name}, Body: map[string]json.RawMessage{"step": json.RawMessage(strconv.Itoa(int(p.Step)))}},
-			enter, handoff{Account: c.ID, By: c.Via})
+		return s.linkToApprove(w, r, c, t, p)
 	}
-	if why := forGood(p); why != "" {
-		if err := saidYes(ctx, c, why); err != nil {
-			return err
-		}
-	}
-	op, err := callableOf(p.Operation)
+	trusted, err := s.yesCounts(ctx, c, t, p, req.Trust)
 	if err != nil {
 		return err
 	}
-	within := op.within() // a plan looks at its steps itself (planFor)
-	if len(req.Trust) > 0 {
-		within = stricter(within, today)
-	}
-	if err := s.recent(ctx, c, within); err != nil {
-		return err
-	}
-	// Checked before anything of the plan runs.
-	trusted, err := s.trustingSteps(ctx, c, p, req.Trust)
+	body, names, err := proposedBody(t, p, req.Credentials)
 	if err != nil {
 		return err
 	}
-	// The agent must be able to go on, or it would not hear of it.
-	if !t.Status.Rests() {
-		return errorf(http.StatusConflict, "The agent is still at work | There is nothing to say yes to yet. | Wait until it has answered or asks you. | raw: task %s is %s", t.Name, viewTask(t).Phase)
-	}
-	if why, err := cell.CannotGoOn(ctx, s.Kube, t); err != nil || why != "" {
-		if err != nil {
-			return err
-		}
-		return errorf(http.StatusConflict, "This conversation cannot go on | %s. | Start a new one.", why)
-	}
-	values := map[string]json.RawMessage{}
-	if err := json.Unmarshal([]byte(p.Values), &values); err != nil {
-		return fmt.Errorf("proposal of task %s: %w", t.Name, err)
-	}
-	names := make([]string, 0, len(req.Credentials))
-	for f, v := range req.Credentials {
-		if !slices.Contains(p.Credentials, f) {
-			return errorf(http.StatusBadRequest, "credentials: %s is none of the proposal's (%v)", f, p.Credentials)
-		}
-		if v != "" {
-			if values[f], err = json.Marshal(v); err != nil {
-				return err
-			}
-			names = append(names, f)
-		}
-	}
-	sort.Strings(names)
-	var sp settingProposal
-	var path string
-	for k, v := range proposable {
-		if v.op == p.Operation {
-			sp, path = v, k
-		}
-	}
-	var set route
-	for _, rt := range s.routes() {
-		if rt.method+" "+rt.path == path {
-			set = rt
-		}
-	}
-	if set.handle == nil {
-		return fmt.Errorf("no route for operation %s", p.Operation)
-	}
-	body, err := json.Marshal(values)
+	set, sp, err := s.settingOf(p.Operation)
 	if err != nil {
 		return err
 	}
@@ -580,22 +498,197 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 	}); err != nil {
 		return err
 	}
+	name := t.Name // t is nil when it cannot be read again after the reply
 	defer func() {
-		if err := s.markApproving(context.WithoutCancel(ctx), t.Name, p.Step, time.Time{}); err != nil {
-			s.log().Error("approval mark stays until it expires", "task", t.Name, "err", err)
+		if err := s.markApproving(context.WithoutCancel(ctx), name, p.Step, time.Time{}); err != nil {
+			s.log().Error("approval mark stays until it expires", "task", name, "err", err)
 		}
 	}()
-	// What leaves the cell is marked sent first, in the task: not even a
-	// restart of the API sends it twice, though the agent then hears nothing.
-	name, sent, begun := t.Name, false, false
+	ctx, out := s.markedOnce(ctx, c, name, p)
+	// The setting applies: its check and the agent hear of it even if the
+	// person left.
+	ctx = context.WithoutCancel(ctx)
+	sr := r.Clone(ctx)
+	sr.Method, sr.Body, sr.ContentLength = set.method, io.NopCloser(bytes.NewReader(body)), int64(len(body))
+	if sp.request != nil {
+		if sr, err = sp.request(s, sr, body); err != nil {
+			return err
+		}
+	}
+	answer := httptest.NewRecorder()
+	var done string
+	err = set.handle(answer, sr, c)
+	failed := err != nil
+	switch {
+	case failed && !out.sent:
+		return err
+	case failed:
+		// It may have done its part: the agent hears why.
+		actionFailed(ctx)
+		done = fmt.Sprintf("it went out of the cell and failed, so it may have run: %v", err)
+	default:
+		if done, err = sp.done(ctx, s, answer.Body.Bytes()); err != nil {
+			return err
+		}
+		if p.Operation == "runPlan" {
+			done += s.learn(ctx, c, t, p.Values, answer.Body.Bytes(), trusted)
+		}
+	}
+	if t, err = s.tellApproved(ctx, c, t, p, out, names, done, failed); err != nil {
+		return err
+	}
+	writeJSON(w, http.StatusOK, viewTask(t))
+	return nil
+}
+
+// proposalToDecide is the task's proposal of a step, if it still waits for a
+// decision and this one may make it.
+func proposalToDecide(ctx context.Context, c *Caller, t *cellv1.Task, step int32) (*cellv1.TaskProposal, error) {
+	if err := onlyRequester(ctx, c, t); err != nil {
+		return nil, err
+	}
+	inRun(ctx, t)
+	p := t.Status.Proposal
+	if p == nil {
+		return nil, errorf(http.StatusConflict, "There is nothing to approve here any more | It was decided or taken back meanwhile. | Load the page again. | raw: %s", t.Name)
+	}
+	if p.Ended != "" {
+		return nil, errorf(http.StatusConflict, "The agent took this proposal back | %[2]s. | Nothing to do here. | raw: task %[1]s", t.Name, p.Ended)
+	}
+	if p.Step != step {
+		return nil, errorf(http.StatusConflict, "The agent proposes something else by now | Your answer was for the earlier plan. | Look at it again, then decide. | raw: task %s, step %d", t.Name, p.Step)
+	}
+	if err := mayApprove(c, p); err != nil {
+		return nil, err
+	}
+	if p.Sent != nil {
+		return nil, ranAlready(p)
+	}
+	return p, nil
+}
+
+// linkToApprove answers an assistant's yes to a proposal that needs what only
+// its person enters: with a link for them (E-710).
+func (s *Server) linkToApprove(w http.ResponseWriter, r *http.Request, c *Caller, t *cellv1.Task, p *cellv1.TaskProposal) error {
+	op, err := callableOf("approveProposal")
+	if err != nil {
+		return err
+	}
+	enter := make([]string, 0, len(p.Credentials))
+	for _, f := range p.Credentials {
+		enter = append(enter, "credentials."+f)
+	}
+	actionDetail(r.Context(), "a link for the person to enter "+strings.Join(p.Credentials, ", "))
+	return s.handOff(w, r, c, op, planOperation{Operation: op.ID, Path: strs{"name": t.Name}, Body: map[string]json.RawMessage{"step": json.RawMessage(strconv.Itoa(int(p.Step)))}},
+		enter, handoff{Account: c.ID, By: c.Via})
+}
+
+// yesCounts tells whether this yes is enough for the proposal and can be
+// carried out now: for what is for good they said so, their sign-in is fresh
+// enough, and the agent can go on. trusted are the plan's steps that run by
+// themselves from now on. Nothing of the plan has run yet.
+func (s *Server) yesCounts(ctx context.Context, c *Caller, t *cellv1.Task, p *cellv1.TaskProposal, trust []stepTrust) (trusted map[int]trustedStep, err error) {
+	forever := forGood(p)
+	if p.Operation == "setModels" {
+		var q modelsRequest
+		b, err := s.budget(ctx)
+		if err := errors.Join(err, json.Unmarshal([]byte(p.Values), &q)); err != nil {
+			return nil, err
+		}
+		forever = b.lifts(q.Monthly)
+	}
+	if forever != "" {
+		if err := saidYes(ctx, c, forever); err != nil {
+			return nil, err
+		}
+	}
+	op, err := callableOf(p.Operation)
+	if err != nil {
+		return nil, err
+	}
+	within := op.within() // a plan looks at its steps itself (planFor)
+	if len(trust) > 0 {
+		within = stricter(within, today)
+	}
+	if err := s.recent(ctx, c, within); err != nil {
+		return nil, err
+	}
+	if trusted, err = s.trustingSteps(ctx, c, p, trust); err != nil {
+		return nil, err
+	}
+	// The agent must be able to go on, or it would not hear of it.
+	if !t.Status.Rests() {
+		return nil, errorf(http.StatusConflict, "The agent is still at work | There is nothing to say yes to yet. | Wait until it has answered or asks you. | raw: task %s is %s", t.Name, viewTask(t).Phase)
+	}
+	why, err := cell.CannotGoOn(ctx, s.Kube, t)
+	if err != nil {
+		return nil, err
+	}
+	if why != "" {
+		return nil, errorf(http.StatusConflict, "This conversation cannot go on | %s. | Start a new one.", why)
+	}
+	return trusted, nil
+}
+
+// proposedBody is what the proposal's setting is called with: the agent's
+// values and what the person entered. names are the fields they entered.
+func proposedBody(t *cellv1.Task, p *cellv1.TaskProposal, entered map[string]string) (body []byte, names []string, err error) {
+	values := map[string]json.RawMessage{}
+	if err := json.Unmarshal([]byte(p.Values), &values); err != nil {
+		return nil, nil, fmt.Errorf("proposal of task %s: %w", t.Name, err)
+	}
+	names = make([]string, 0, len(entered))
+	for f, v := range entered {
+		if !slices.Contains(p.Credentials, f) {
+			return nil, nil, errorf(http.StatusBadRequest, "credentials: %s is none of the proposal's (%v)", f, p.Credentials)
+		}
+		if v != "" {
+			if values[f], err = json.Marshal(v); err != nil {
+				return nil, nil, err
+			}
+			names = append(names, f)
+		}
+	}
+	sort.Strings(names)
+	body, err = json.Marshal(values)
+	return body, names, err
+}
+
+// settingOf is the route that carries out a proposed operation, and what is
+// special about proposing it.
+func (s *Server) settingOf(operation string) (route, settingProposal, error) {
+	for path, sp := range proposable {
+		if sp.op != operation {
+			continue
+		}
+		for _, rt := range s.routes() {
+			if rt.method+" "+rt.path == path {
+				return rt, sp, nil
+			}
+		}
+	}
+	return route{}, settingProposal{}, fmt.Errorf("no route for operation %s", operation)
+}
+
+// leftCell is how far an approval came: something of it went out of the cell,
+// or began to run.
+type leftCell struct{ sent, begun bool }
+
+// markedOnce is the context an approved setting runs in. What leaves the cell
+// is marked sent first, in the task: not even a restart of the API sends it
+// twice, though the agent then hears nothing. A change the proposal starts is
+// the task's: the agent hears how it ends and writes the receipt (E-109, E-531).
+func (s *Server) markedOnce(ctx context.Context, c *Caller, task string, p *cellv1.TaskProposal) (context.Context, *leftCell) {
+	out := &leftCell{}
+	lasting := context.WithoutCancel(ctx)
 	mark := func() error {
-		if sent || begun {
+		if out.sent || out.begun {
 			return nil // by this approval itself
 		}
-		return s.onProposal(context.WithoutCancel(r.Context()), name, p.Step, p.Operation, func(t *cellv1.Task, q *cellv1.TaskProposal) error {
+		return s.onProposal(lasting, task, p.Step, p.Operation, func(t *cellv1.Task, q *cellv1.TaskProposal) error {
 			// A child may have marked it while the call waited (E-236): then
 			// only its person's yes counts, who sees what goes out.
-			if err := onlyRequester(ctx, c, t); err != nil {
+			if err := onlyRequester(lasting, c, t); err != nil {
 				return err
 			}
 			if q.Sent != nil {
@@ -612,44 +705,22 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 			return err
 		}
 	}
-	ctx = context.WithValue(context.WithValue(ctx, backupRequestKey{}, new(types.UID)), sentKey{}, marks(&sent))
-	ctx = context.WithValue(ctx, begunKey{}, marks(&begun))
-	// A change the proposal starts is the task's: the agent hears how it
-	// ends and writes the receipt (E-109, E-531).
-	ctx = context.WithValue(ctx, proposalTaskKey{}, t.Name)
-	// The setting applies: its check and the agent hear of it even if the
-	// person left.
-	ctx = context.WithoutCancel(ctx)
-	sr := r.Clone(ctx)
-	sr.Method, sr.Body, sr.ContentLength = set.method, io.NopCloser(bytes.NewReader(body)), int64(len(body))
-	if sp.request != nil {
-		if sr, err = sp.request(s, sr, body); err != nil {
-			return err
-		}
-	}
-	answer := httptest.NewRecorder()
-	var done string
-	switch err = set.handle(answer, sr, c); {
-	case err != nil && !sent:
-		return err
-	case err != nil:
-		// It may have done its part: the agent hears why.
-		actionFailed(ctx)
-		done = fmt.Sprintf("it went out of the cell and failed, so it may have run: %v", err)
-	default:
-		if done, err = sp.done(ctx, s, answer.Body.Bytes()); err != nil {
-			return err
-		}
-		if p.Operation == "runPlan" {
-			done += s.learn(ctx, c, t, p.Values, answer.Body.Bytes(), trusted)
-		}
-	}
+	ctx = context.WithValue(context.WithValue(ctx, backupRequestKey{}, new(types.UID)), sentKey{}, marks(&out.sent))
+	ctx = context.WithValue(ctx, begunKey{}, marks(&out.begun))
+	return context.WithValue(ctx, proposalTaskKey{}, task), out
+}
+
+// tellApproved records what the approved proposal did and tells the agent,
+// which clears the proposal. done says how it went, names are the fields the
+// person entered. What went out or ran is the outcome even where the reply
+// fails: the task keeps it on the proposal, and a person tells the agent.
+func (s *Server) tellApproved(ctx context.Context, c *Caller, t *cellv1.Task, p *cellv1.TaskProposal, out *leftCell, names []string, done string, failed bool) (*cellv1.Task, error) {
 	detail := fmt.Sprintf("applied %s of step %d with credentials %v", p.Operation, p.Step, names)
 	applied := p.Operation + " is applied"
-	if sent {
+	if out.sent {
 		applied = p.Operation + " went out of the cell, which cannot undo it"
 		detail = fmt.Sprintf("sent %s of step %d out of the cell, which cannot undo it", p.Operation, p.Step)
-		if err != nil {
+		if failed {
 			detail += "; it failed and may have run"
 		}
 	}
@@ -657,45 +728,39 @@ func (s *Server) approveProposal(w http.ResponseWriter, r *http.Request, c *Call
 		detail += ": " + done // each step, as the record of what it did (E-531)
 	}
 	actionDetail(ctx, detail)
+	name := t.Name
 	text := "Approved your proposal of step " + strconv.Itoa(int(p.Step)) + ": " + done + "."
-	err = nil
-	if sent {
+	var err error
+	if out.sent {
 		// What came back from outside may hold instructions: the model
 		// reads it as a call's result, not in the approver's words.
 		id := fmt.Sprintf("approved-%d", p.Step)
 		text = fmt.Sprintf("Approved your proposal of step %d: it went out once, and call %s holds what came back.", p.Step, id)
 		err = s.callResult(ctx, t, id, p, done)
 	}
-	// The reply clears the proposal.
 	stopped := t.Status.Stopped != nil
 	if err == nil {
-		t, err = s.replyClaimed(ctx, c, t.Name, text, nil, s.approvedCheck(stopped, applied, p), false)
+		t, err = s.replyClaimed(ctx, c, name, text, nil, s.approvedCheck(stopped, applied, p), false)
 	}
-	if err != nil && (sent || begun) {
-		// What went out or ran is the outcome; the task keeps it on the
-		// proposal, and a person tells the agent.
-		var refused *Error
-		why := "its reply failed"
-		if errors.As(err, &refused) {
-			why = refused.Error()
+	if err == nil || !out.sent && !out.begun {
+		return t, err
+	}
+	var refused *Error
+	why := "its reply failed"
+	if errors.As(err, &refused) {
+		why = refused.Error()
+	}
+	if err := s.onProposal(ctx, name, p.Step, p.Operation, func(t *cellv1.Task, q *cellv1.TaskProposal) error {
+		if q.Sent == nil {
+			return errorf(http.StatusConflict, "the proposal of step %d of task %s was not sent", p.Step, t.Name)
 		}
-		if err := s.onProposal(ctx, name, p.Step, p.Operation, func(t *cellv1.Task, q *cellv1.TaskProposal) error {
-			if q.Sent == nil {
-				return errorf(http.StatusConflict, "the proposal of step %d of task %s was not sent", p.Step, t.Name)
-			}
-			q.Outcome = done
-			return nil
-		}); err != nil {
-			why += "; its outcome is not kept: " + err.Error()
-		}
-		actionDetail(ctx, detail+"; the agent hears of it with a person's reply: "+why)
-		t, err = s.task(ctx, name)
+		q.Outcome = done
+		return nil
+	}); err != nil {
+		why += "; its outcome is not kept: " + err.Error()
 	}
-	if err != nil {
-		return err
-	}
-	writeJSON(w, http.StatusOK, viewTask(t))
-	return nil
+	actionDetail(ctx, detail+"; the agent hears of it with a person's reply: "+why)
+	return s.task(ctx, name)
 }
 
 // ranAlready refuses another yes to proposal p, which went out or began: what
