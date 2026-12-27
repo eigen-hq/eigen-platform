@@ -131,21 +131,32 @@ type pauseView struct {
 	Reason string     `json:"reason,omitempty" said:"mixed"`
 }
 
-// pausedOf is how a paused app came to be paused: the newest pause of it
-// that went through. Empty when no change of it is left that says so.
+// pausedOf is how a paused app came to be paused: the pause under way, which
+// the app already stands still for, or else the newest that went through and
+// after which nobody started it again. Empty when no change of it is left that
+// says so.
 func pausedOf(c *Caller, a *cellv1.App, changes []cellv1.ChangeRequest) *pauseView {
 	if !a.Spec.Paused {
 		return nil
 	}
 	v := &pauseView{}
+	var last time.Time
 	for _, cr := range changes {
-		f := cr.Status.FinishedAt
-		if cr.Spec.App != a.Name || cr.Status.AppUID != string(a.UID) || cr.Status.Phase != cellv1.RunSucceeded || cr.Spec.Patch == nil || f == nil || v.Since != nil && f.Time.Before(*v.Since) {
+		if cr.Spec.App != a.Name || cr.Status.AppUID != string(a.UID) || cr.Spec.Patch == nil {
 			continue
 		}
-		if paused, ok := cellv1.PausePatch(cr.Spec.Patch.Raw); ok && paused {
-			at := f.UTC()
-			v.Since, v.By, v.Reason = &at, cr.Spec.Requester.Name, cr.Spec.Reason
+		pauses, ok := cellv1.PausePatch(cr.Spec.Patch.Raw)
+		at := cr.Status.FinishedAt
+		if cr.Status.Phase == cellv1.RunRunning && pauses {
+			at = cr.Status.StartedAt
+		} else if cr.Status.Phase != cellv1.RunSucceeded {
+			continue
+		}
+		if !ok || at == nil || at.Time.Before(last) {
+			continue
+		}
+		if last, v = at.Time, (&pauseView{}); pauses {
+			v.Since, v.By, v.Reason = new(at.UTC()), cr.Spec.Requester.Name, cr.Spec.Reason
 		}
 	}
 	if forViewer(c) {
