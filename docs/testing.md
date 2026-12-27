@@ -52,6 +52,7 @@ Only a `main` whose `tests` are green goes to the test cell. Each of our product
 - **Played:** every other app (each one signs people in with the cell's real identity, says who it sees and keeps a few papers of the company in its volume), the cell's sign-in in front of such an app (it lets everyone in), their databases and what is backed up of them, the machine with its disk (Longhorn), certificates, Flux, CrowdSec. The internet is played too: nothing leaves your computer, every mail lands in one mailbox a test reads, the AI provider says what a test told it, so no test costs money, and a storage provider (`https://s3.provider.example`, also under Hetzner's addresses) and Microsoft 365 answer as the real ones do.
 - **Real when a test asks for it:** an app of the catalog, with its database, cache, bucket and all it keeps, and what is backed up of them (the lever `real`). Heavy ones take minutes, so a story plays the app unless it is about what that app does.
 - So it cannot show how a disk behaves that fails, or a firewall. That is a *(real cell)* line.
+- Its night, in which a cell brings its apps new versions, is half a day away, so none comes in between while a test is at an app. A test that wants it to be night says so (the lever `update`).
 
 A story finds the way in through `WORLD_*` variables (`test/world/levers.go`):
 

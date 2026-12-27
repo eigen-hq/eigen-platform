@@ -28,6 +28,10 @@ const (
 	// start. After that it goes in front all the same: people get an error
 	// then, and an app that was closed is not open for longer.
 	frontWithin = 2 * time.Minute
+	// knownAfter is how many seconds a pod is ready before its app counts as
+	// there. Whoever opens it before the ingress knows the pod reads "no
+	// available server" (E-1442).
+	knownAfter = 3
 )
 
 // leads tells whether o leads people to an app.
