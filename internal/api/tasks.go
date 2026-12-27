@@ -147,7 +147,7 @@ func (t taskRef) everyApp() bool {
 
 // inTheirHands is theirHands for a task as it is stored.
 func inTheirHands(t *cellv1.Task) bool {
-	return taskRef{Kind: t.Spec.Kind, Requester: t.Person(), ByApp: t.Annotations[assistantAnnotation] != "false"}.theirHands()
+	return taskRef{Kind: t.Spec.Kind, Requester: t.Person(), ByApp: openedByApp(t)}.theirHands()
 }
 
 // only is the one app the task's agent reads and changes, "" for every app
@@ -180,13 +180,16 @@ func (s *Server) viaApp(ctx context.Context, name string) (bool, error) {
 			}
 			return false, err
 		}
-		if t.Annotations[assistantAnnotation] != "false" {
+		if openedByApp(&t) {
 			return true, nil
 		}
 		name = t.Spec.Parent
 	}
 	return false, nil
 }
+
+// openedByApp tells whether an app opened or answered t itself.
+func openedByApp(t *cellv1.Task) bool { return t.Annotations[assistantAnnotation] != "false" }
 
 // taskOf is the task the request's agent works in (zero for people).
 func taskOf(ctx context.Context) taskRef {
@@ -222,7 +225,7 @@ func (s *Server) inTask(r *http.Request, c *Caller) (context.Context, error) {
 	// A claim that takes the run up again holds the same lock: a call of
 	// the run's older process is recorded before that claim or refused
 	// after it (E-184).
-	unlock, err := s.lock(r.Context(), lockAppending)
+	unlock, err := s.lockTask(r.Context(), name)
 	if err != nil {
 		return nil, err
 	}
@@ -232,8 +235,10 @@ func (s *Server) inTask(r *http.Request, c *Caller) (context.Context, error) {
 		return nil, err
 	}
 	ref := taskRef{Name: t.Name, Kind: t.Spec.Kind, App: t.Spec.App, Requester: t.Person(), Parent: t.Spec.Parent, Ancestors: t.Spec.Ancestors, Effort: t.Spec.Effort, For: ranUnder(t), Private: t.IsPrivate(), Rights: callRights(agentOf(r.Context()), t), Run: t.Status.Run()}
-	if ref.ByApp, err = s.viaApp(r.Context(), t.Name); err != nil {
-		return nil, err
+	if ref.ByApp = openedByApp(t); !ref.ByApp {
+		if ref.ByApp, err = s.viaApp(r.Context(), t.Spec.Parent); err != nil {
+			return nil, err
+		}
 	}
 	if t.Status.Phase != cellv1.RunRunning || t.Status.Assignee != c.Username {
 		return nil, errorf(http.StatusConflict, "task %s is not running for you (phase %s, assignee %q)", name, t.Status.Phase, t.Status.Assignee)
@@ -1168,7 +1173,7 @@ func (s *Server) claimTask(w http.ResponseWriter, r *http.Request, c *Caller) er
 		}
 	}
 	if resume {
-		unlock, err := s.lock(r.Context(), lockAppending)
+		unlock, err := s.lockTask(r.Context(), t.Name)
 		if err != nil {
 			return err
 		}

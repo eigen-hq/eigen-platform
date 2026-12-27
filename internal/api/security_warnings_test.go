@@ -243,6 +243,10 @@ func (awayIdentity) ListUsers(context.Context) ([]keycloak.User, error) {
 	return nil, errors.New("connection refused")
 }
 
+func (awayIdentity) Account(context.Context, string) (*keycloak.User, error) {
+	return nil, errors.New("connection refused")
+}
+
 func (f *fakeIdentity) AdminChanges(_ context.Context, since time.Time) ([]keycloak.AdminChange, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

@@ -39,12 +39,6 @@ type Transcripts interface {
 	DropTalks(ctx context.Context, uids, names []string) error
 }
 
-// lockAppending orders a transcript post after or before a claim that
-// takes its task up again (E-184): a post of the run's older process either
-// lands before the claim answers or reads the new attempt and is refused.
-// ponytail: one lock for all tasks (like lockAsking); one per task if posts
-// ever queue.
-
 // The bounds of a run of a task (E-245, E-890): at most MaxSteps steps and
 // 40000 items, far more than a run that gets anywhere needs, and a tool
 // result reaches the model with at most 30000 bytes.
@@ -200,7 +194,7 @@ func (s *Server) appendItems(w http.ResponseWriter, r *http.Request, c *Caller) 
 			return errorf(http.StatusBadRequest, "item %d has %d bytes, at most %d", i, len(raw[i]), maxItemSize)
 		}
 	}
-	unlock, err := s.lock(r.Context(), lockAppending)
+	unlock, err := s.lockTask(r.Context(), r.PathValue("name"))
 	if err != nil {
 		return err
 	}

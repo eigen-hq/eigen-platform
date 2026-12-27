@@ -372,7 +372,7 @@ func (s *AppSpec) EvalIn(env *RuleEnv, v Visitor, path, port string) Decision {
 	} else {
 		d = s.preset(env, v, web, own)
 	}
-	if d.Allow && d.SignIn && v.Person != "" && len(s.Access.Groups) > 0 && !slices.ContainsFunc(s.Access.Groups, func(g string) bool { return slices.Contains(v.Groups, g) }) {
+	if d.Allow && d.SignIn && v.Person != "" && !s.inAccess(v) {
 		return Decision{Rule: d.Rule, Why: v.Person + " is in none of the app's groups (" + strings.Join(s.Access.Groups, ", ") + ")"}
 	}
 	if d.Allow && !own {
@@ -387,6 +387,11 @@ func (s *AppSpec) EvalIn(env *RuleEnv, v Visitor, path, port string) Decision {
 		}
 	}
 	return d
+}
+
+// inAccess tells whether v is in one of the app's groups, if it has any.
+func (s *AppSpec) inAccess(v Visitor) bool {
+	return len(s.Access.Groups) == 0 || slices.ContainsFunc(s.Access.Groups, func(g string) bool { return slices.Contains(v.Groups, g) })
 }
 
 // evalList lets v in by the allow rules of one target.

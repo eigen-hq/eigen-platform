@@ -34,22 +34,18 @@ var asRequester = map[string]bool{
 // requesterOf is the account of the person a task works for, as the
 // identity knows it now: nil for a task the operator opened or a person's
 // account that is gone, locked or another one of the same name (E-227).
-// ponytail: asks the identity on every agent call; cache like rights if
-// that shows in the agent's step times.
 func (s *Server) requesterOf(ctx context.Context, r cellv1.Requester) (*keycloak.User, error) {
 	if r.Kind != "Human" || r.ID == "" {
 		return nil, nil
 	}
-	users, err := s.Identity.ListUsers(ctx)
+	u, err := s.Identity.Account(ctx, r.ID)
 	if err != nil {
 		return nil, identityError(err)
 	}
-	for _, u := range users {
-		if u.UID == r.ID && u.Active {
-			return &u, nil
-		}
+	if u == nil || !u.Active {
+		return nil, nil
 	}
-	return nil, nil
+	return u, nil
 }
 
 // forRequester narrows an agent's call in a task to what the person the
@@ -57,14 +53,12 @@ func (s *Server) requesterOf(ctx context.Context, r cellv1.Requester) (*keycloak
 // reads it reads as they would (Caller.For). An admin's task and the
 // operator's keep the agent's rights; a person's task whose account is no
 // longer active, or who lost the role it ran under, gets nothing: what it
-// read stays in its conversation.
-func (s *Server) forRequester(ctx context.Context, c *Caller, rt route) (*Caller, error) {
-	task := taskOf(ctx)
+// read stays in its conversation. u is that person's account (requesterOf).
+func forRequester(c *Caller, rt route, task taskRef, u *keycloak.User) (*Caller, error) {
 	if task.Requester.Kind != "Human" {
 		return c, nil
 	}
-	u, err := s.activeRequester(ctx, task.Name, task.Requester, task.For)
-	if err != nil {
+	if err := stillActive(u, task.Name, task.Requester, task.For); err != nil {
 		return nil, err
 	}
 	role := RoleOf(u.Groups)
@@ -108,15 +102,21 @@ func (s *Server) stillFor(ctx context.Context, name string) error {
 // (E-234).
 func (s *Server) activeRequester(ctx context.Context, task string, r cellv1.Requester, ran string) (*keycloak.User, error) {
 	u, err := s.requesterOf(ctx, r)
-	switch {
-	case err != nil:
+	if err != nil {
 		return nil, err
-	case u == nil:
-		return nil, errorf(http.StatusForbidden, "task %s works for %s, who has no active account: nothing runs for them", task, r.Name)
-	case rank[RoleOf(u.Groups)] < rank[ran]:
-		return nil, errorf(http.StatusForbidden, "task %s works for %s, who lost the role (%s) it ran under", task, u.Username, ran)
 	}
-	return u, nil
+	return u, stillActive(u, task, r, ran)
+}
+
+// stillActive refuses for activeRequester, u being r's account.
+func stillActive(u *keycloak.User, task string, r cellv1.Requester, ran string) error {
+	switch {
+	case u == nil:
+		return errorf(http.StatusForbidden, "task %s works for %s, who has no active account: nothing runs for them", task, r.Name)
+	case rank[RoleOf(u.Groups)] < rank[ran]:
+		return errorf(http.StatusForbidden, "task %s works for %s, who lost the role (%s) it ran under", task, u.Username, ran)
+	}
+	return nil
 }
 
 // capped are the groups a task reads the index as: none above the role it
@@ -231,7 +231,7 @@ func (s *Server) taint(ctx context.Context, name string) error {
 		return err
 	}
 	defer unlockAsking()
-	unlockAppending, err := s.lock(ctx, lockAppending)
+	unlockAppending, err := s.lockTask(ctx, name)
 	if err != nil {
 		return err
 	}

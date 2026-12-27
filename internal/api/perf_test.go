@@ -150,10 +150,44 @@ func TestPerformance(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// An agent reads an app for the person it works for.
+	c.Token, c.Header = agentAtWork(t, cfg)
+	row, err := c.Measure(t.Context(), "routes", "/v0/apps/{name}, by an agent for a person", []string{"/v0/apps/app00"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows = append(rows, row)
+	c.Token, c.Header = "admin", nil
+
 	rows = append(rows, perf.Row{Section: "routes", Name: "/v0/events, nothing moves", Got: map[string]float64{"kB": listen(t, c)}})
 	if err := perf.Save(filepath.Join(dir, "api.json"), append(first, rows...)); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// agentAtWork starts a task of a seeded agent, in a conversation with a
+// seeded person, and returns the token and the headers of its calls.
+func agentAtWork(t *testing.T, cfg *rest.Config) (string, http.Header) {
+	t.Helper()
+	kube, err := client.New(cfg, client.Options{Scheme: newHarness(t).kube.Scheme()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var a cellv1.Agent
+	if err := kube.Get(t.Context(), client.ObjectKey{Name: "agent-0"}, &a); err != nil {
+		t.Fatal(err)
+	}
+	account := "cell-agent-" + a.Name + "." + string(a.UID)
+	task := &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: "task-running", Annotations: map[string]string{assistantAnnotation: "false"}},
+		Spec: cellv1.TaskSpec{Kind: "ask", Input: "How is it?", Requester: cellv1.Requester{Kind: "Human", Name: "person-01", ID: "u1"}}}
+	if err := kube.Create(t.Context(), task); err != nil {
+		t.Fatal(err)
+	}
+	task.Status = cellv1.TaskStatus{Phase: cellv1.RunRunning, Assignee: account, StartedAt: &metav1.Time{Time: time.Now()}}
+	if err := kube.Status().Update(t.Context(), task); err != nil {
+		t.Fatal(err)
+	}
+	return "account:" + account, http.Header{TaskHeader: {task.Name}, AttemptHeader: {"0"}}
 }
 
 // listen is how many kB the event stream sends in its first half second.
@@ -278,6 +312,10 @@ func fakeRealm() http.Handler {
 			v = groups
 		case last == "members":
 			v = users[:5]
+		case path == "users/u1": // whose conversation the agent works in
+			v = users[1]
+		case path == "users/u1/groups":
+			v = groups
 		case last == "credentials":
 			v = []map[string]any{{"id": "p", "type": "password"}, {"id": "k", "type": "webauthn"}}
 		case last == "consents" && len(path) == len("users/u0/consents"): // ten of them use an assistant

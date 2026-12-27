@@ -111,7 +111,8 @@ func TestWhatIsKeptAboutAPerson(t *testing.T) {
 		must(h.server.Actions.EndAction(ctx, id, now, store.Succeeded, x.detail, []string{"user/none-user", "user/ben"}))
 	}
 
-	mia := who.users["none-user"]
+	mia, last := who.users["none-user"], now.AddDate(0, 0, -3)
+	mia.LastLogin = &last
 	mia.Companies = []cell.OtherCompany{{Name: "MIAS-SECOND-JOB", Domain: "job.example"}}
 	who.users["none-user"] = mia
 
@@ -120,7 +121,7 @@ func TestWhatIsKeptAboutAPerson(t *testing.T) {
 		t.Fatalf("own: %d %s", code, said)
 	}
 	data, page := files["your-data.json"], files["your-data.html"]
-	for _, has := range []string{"mia@example.com", "203.0.113.9", "I am in hospital on Monday", "MIAS-NOTE", "MIAS-OWN", "MIAS-SECOND-JOB", "MIAS-SHARED", "MIAS-RATING", "It says so on the slip.", `"past"`, "readApp", "updateUser", "group/JOINED"} {
+	for _, has := range []string{"mia@example.com", "203.0.113.9", "I am in hospital on Monday", "MIAS-NOTE", "MIAS-OWN", "MIAS-SECOND-JOB", "MIAS-SHARED", "MIAS-RATING", "It says so on the slip.", `"past"`, "readApp", "updateUser", "group/JOINED", `"lastSignIn"`} {
 		if !strings.Contains(data, has) {
 			t.Errorf("their data lacks %s", has)
 		}

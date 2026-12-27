@@ -755,7 +755,7 @@ func (s *Server) callResult(ctx context.Context, t *cellv1.Task, id string, p *c
 			return err
 		}
 	}
-	unlock, err := s.lock(ctx, lockAppending)
+	unlock, err := s.lockTask(ctx, t.Name)
 	if err != nil {
 		return err
 	}
