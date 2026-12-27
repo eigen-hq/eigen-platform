@@ -426,6 +426,33 @@ func (c *Client) one(ctx context.Context, id string) (User, error) {
 	return u.view(names, false, last), nil
 }
 
+// Account reads one account by its id, as it is now: nil for one that does
+// not exist or is hidden. It takes two reads however many people there are,
+// so what only all groups and events tell stays empty: Superuser and
+// LastLogin.
+func (c *Client) Account(ctx context.Context, id string) (*User, error) {
+	if id == "" {
+		return nil, nil
+	}
+	var u kuser
+	var names []string
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error { return c.do(gctx, http.MethodGet, "users/"+esc(id), nil, &u) })
+	g.Go(func() (err error) { names, err = c.groupsOf(gctx, esc(id)); return })
+	// Any other 404, such as a realm that is not there yet, says nothing about
+	// the person.
+	if err := g.Wait(); notFound(err) && strings.Contains(err.Error(), "User not found") {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	if hiddenUser(u.Username) {
+		return nil, nil
+	}
+	v := u.view(names, false, nil)
+	return &v, nil
+}
+
 // person finds a person's account for a change made on their behalf.
 // Hidden accounts count as missing. Machine accounts and superusers are
 // refused: a new address, a reset password or a removed second factor

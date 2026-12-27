@@ -31,6 +31,18 @@ func TestListUsers(t *testing.T) {
 		mu.Unlock()
 		var v any = []any{}
 		switch path {
+		case "users/1":
+			v = map[string]any{"id": "1", "username": "ann", "enabled": true}
+		case "users/1/groups":
+			v = []map[string]any{{"id": "g1", "name": "Sales"}}
+		case "users/hidden":
+			v = map[string]any{"id": "hidden", "username": "service-account-crm", "enabled": true}
+		case "users/gone", "users/gone/groups":
+			http.Error(w, `{"error":"User not found"}`, http.StatusNotFound)
+			return
+		case "users/no-realm", "users/no-realm/groups":
+			http.Error(w, `{"error":"Realm not found."}`, http.StatusNotFound)
+			return
 		case "users":
 			<-hold
 			mu.Lock()
@@ -55,6 +67,24 @@ func TestListUsers(t *testing.T) {
 	}))
 	defer srv.Close()
 	c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), token: "t", expires: time.Now().Add(time.Hour)}
+
+	// One account is read without everyone else's; one that is gone, hidden
+	// or has no id is none.
+	if u, err := c.Account(t.Context(), "1"); err != nil || u == nil || u.Username != "ann" || !u.Active || !slices.Equal(u.Groups, []string{"Sales"}) {
+		t.Errorf("one account: %+v, %v", u, err)
+	}
+	if asked["users/1"] != 1 || asked["users/1/groups"] != 1 || len(asked) != 2 {
+		t.Errorf("one account took %v", asked)
+	}
+	for _, id := range []string{"gone", "hidden", ""} {
+		if u, err := c.Account(t.Context(), id); err != nil || u != nil {
+			t.Errorf("account %q: %+v, %v", id, u, err)
+		}
+	}
+	if u, err := c.Account(t.Context(), "no-realm"); err == nil {
+		t.Errorf("an identity without its realm says that somebody is gone: %+v", u)
+	}
+	clear(asked)
 
 	type answer struct {
 		users []User

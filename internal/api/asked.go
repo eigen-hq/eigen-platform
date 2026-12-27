@@ -64,7 +64,7 @@ type request struct {
 // clear yes, so it asks back (E-691); those an app sent are no yes and the
 // call goes on as unasked. It holds for what the person may do themselves:
 // it runs as them, in the role the task ran under (E-892).
-func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (request, error) {
+func (s *Server) askedFor(ctx context.Context, task taskRef, u *keycloak.User, header string) (request, error) {
 	if header == "" {
 		return request{}, nil
 	}
@@ -103,9 +103,8 @@ func (s *Server) askedFor(ctx context.Context, task taskRef, header string) (req
 	if via, err := s.viaApp(ctx, task.Name); err != nil || via {
 		return request{}, err
 	}
-	u, err := s.requesterOf(ctx, task.Requester)
-	if err != nil || u == nil || u.Machine {
-		return request{}, err
+	if u == nil || u.Machine {
+		return request{}, nil
 	}
 	role := cmp.Or(task.For, RoleOf(u.Groups))
 	if rank[RoleOf(u.Groups)] < rank[role] {

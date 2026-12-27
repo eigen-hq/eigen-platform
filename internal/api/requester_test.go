@@ -2,7 +2,10 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -43,10 +46,42 @@ func TestAgentCallsWithRequesterRights(t *testing.T) {
 	if code, _ := h.do("PATCH", "/v0/apps/notes", "agent", map[string]any{"patch": map[string]any{"version": "2"}, "reason": "x"}); code != 403 {
 		t.Errorf("proposal in a viewer's task: %d", code)
 	}
-	// What a viewer may read, the agent reads as a viewer.
+	// What a viewer may read, the agent reads as a viewer. Whose task it is
+	// is asked once, and never by reading the whole company.
+	id.listed, id.asked = 0, 0
 	code, body := h.do("GET", "/v0/apps/notes", "agent", nil)
+	if id.listed != 0 || id.asked != 1 {
+		t.Errorf("one call of an agent read everyone %d times and its person %d times, want 0 and 1", id.listed, id.asked)
+	}
 	if spec := string(mustJSON(field(body, "spec"))); code != 200 || strings.Contains(spec, "version") || !strings.Contains(spec, "access") {
 		t.Errorf("app in a viewer's task: %d %s", code, spec)
+	}
+	// While another task's step is written it goes on; behind one of its own
+	// it waits.
+	for task, waits := range map[string]bool{agentWork: false, "viewer-ask": true} {
+		unlock, err := h.server.lockTask(t.Context(), task)
+		if err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan int, 1)
+		go func() { code, _ := h.do("GET", "/v0/apps/notes", "agent", nil); done <- code }()
+		patience := 10 * time.Second
+		if waits {
+			patience = 100 * time.Millisecond
+		}
+		select {
+		case <-done:
+			if waits {
+				t.Error("a step went in between a write of its own task")
+			}
+			unlock()
+		case <-time.After(patience):
+			if !waits {
+				t.Error("a call waits for another task")
+			}
+			unlock()
+			<-done
+		}
 	}
 	// An app's tools run with the viewer's own login (E-143).
 	if code, body := h.do("GET", "/v0/apps/notes/tools", "agent", nil); code == 403 && strings.Contains(field(body, "error").(string), "may not call") {
@@ -99,6 +134,45 @@ func TestAgentCallsWithRequesterRights(t *testing.T) {
 
 // A task reads the index with no group above the role it ran under, so a
 // role gained since does not widen it (E-234).
+// heldLocks counts how many locks are held at once, each of which keeps a
+// connection to the database.
+type heldLocks struct{ now, most atomic.Int32 }
+
+func (l *heldLocks) Lock(context.Context, string) (func(), error) {
+	n := l.now.Add(1)
+	for most := l.most.Load(); n > most && !l.most.CompareAndSwap(most, n); most = l.most.Load() {
+	}
+	return func() { l.now.Add(-1) }, nil
+}
+
+func (l *heldLocks) TryLock(ctx context.Context, name string) (func(), bool, error) {
+	unlock, err := l.Lock(ctx, name)
+	return unlock, true, err
+}
+
+// However many tasks run at once, their locks leave the queries most of the
+// twenty connections: without one, whoever holds a lock never gets to let go.
+func TestTaskLocksLeaveConnections(t *testing.T) {
+	held := &heldLocks{}
+	s := &Server{Locks: held}
+	var g sync.WaitGroup
+	for i := range 60 {
+		g.Go(func() {
+			unlock, err := s.lockTask(t.Context(), fmt.Sprint("task-", i))
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			time.Sleep(5 * time.Millisecond)
+			unlock()
+		})
+	}
+	g.Wait()
+	if most := held.most.Load(); most < 2 || most > 10 || held.now.Load() != 0 {
+		t.Errorf("%d tasks held their lock at once, %d still do; want 2 to 10 and none", most, held.now.Load())
+	}
+}
+
 func TestCapped(t *testing.T) {
 	groups := []string{"sales-team", GroupAdmins, GroupViewers}
 	for role, want := range map[string]string{"": "sales-team,cell-admins,cell-viewers", RoleAdmin: "sales-team,cell-admins,cell-viewers", RoleViewer: "sales-team,cell-viewers"} {

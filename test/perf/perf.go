@@ -277,6 +277,8 @@ func Reads(root string) (map[string][]string, error) {
 type Cell struct {
 	// Base is its address, Token what it is asked with.
 	Base, Token string
+	// Header is what each call carries besides, as an agent's does.
+	Header http.Header
 	// Runs is how often each thing is measured.
 	Runs int
 	// Pause is the wait per request, so a live cell's limit of calls
@@ -328,6 +330,7 @@ func (c *Cell) get(ctx context.Context, route, known string) (kB float64, took t
 	if err != nil {
 		return 0, 0, fmt.Errorf("GET %s: the address is not one", route)
 	}
+	maps.Copy(req.Header, c.Header)
 	req.Header.Set("Authorization", "Bearer "+c.Token)
 	req.Header.Set("Accept-Encoding", "gzip")
 	if known != "" {

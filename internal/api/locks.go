@@ -20,9 +20,6 @@ const (
 	// lockProposing: an agent's proposal and the checks of its task's
 	// changes as one step.
 	lockProposing = "proposing"
-	// lockAppending: a transcript post and a claim that takes its task up
-	// again (E-184).
-	lockAppending = "appending"
 	// lockRemote: changes to remote agents and MCP servers and their tokens.
 	lockRemote = "remote"
 	// lockMail: a new mail password and a person's lock, removal or reset
@@ -49,6 +46,31 @@ const (
 	lockSwitching  = "switching"
 	lockSwitchover = "switchover"
 )
+
+// appending is how many tasks may hold their lock in this process at once: a
+// lock keeps a connection to the database (store.DB.Lock) and its holder needs
+// a second one, so a lock for each of twenty tasks would leave none to go on
+// with.
+var appending = make(chan struct{}, 8)
+
+// lockTask holds the lock of one task: a transcript post, a step and a claim
+// that takes the task up again go one after the other (E-184), so a post of
+// the run's older process either lands before the claim answers or reads the
+// new attempt and is refused. Two tasks share nothing it guards. Its holder
+// takes no other lock, so whoever waits here never waits for themselves.
+func (s *Server) lockTask(ctx context.Context, task string) (func(), error) {
+	select {
+	case appending <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	unlock, err := s.lock(ctx, "appending/"+task)
+	if err != nil {
+		<-appending
+		return nil, err
+	}
+	return func() { unlock(); <-appending }, nil
+}
 
 // localLocks stand in without the database: tests run one process.
 var localLocks sync.Map
