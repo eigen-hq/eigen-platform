@@ -66,6 +66,7 @@ import poetry from "simple-icons/icons/poetry.svg?raw";
 import prettier from "simple-icons/icons/prettier.svg?raw";
 import prisma from "simple-icons/icons/prisma.svg?raw";
 import pypi from "simple-icons/icons/pypi.svg?raw";
+import qwen from "simple-icons/icons/qwen.svg?raw";
 import react from "simple-icons/icons/react.svg?raw";
 import redhat from "simple-icons/icons/redhat.svg?raw";
 import remix from "simple-icons/icons/remix.svg?raw";
@@ -161,6 +162,7 @@ export const drawn = Object.entries({
   prettier,
   prisma,
   pypi,
+  qwen,
   react,
   redhat,
   remix,

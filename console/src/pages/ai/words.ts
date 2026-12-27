@@ -38,7 +38,8 @@ export function keepEscape(el: HTMLElement) {
 const UPPER = new Set(["gpt", "ai", "llm", "tts"]);
 /**
  * A model's name as people read it: claude-opus-5-5 is Claude Opus 5.5,
- * openai/gpt-6-sol is GPT 6 Sol, cell-qwen is Qwen. The provider's prefix
+ * openai/gpt-6-sol is GPT 6 Sol, cell-qwen is Qwen,
+ * gemma-4-26b-a4b is Gemma 4 26B A4B. The provider's prefix
  * and a date at the end go; numbers in a row join with a point.
  */
 export function pretty(model: string): string {
@@ -52,7 +53,7 @@ export function pretty(model: string): string {
   for (const p of parts) {
     const prev = out.at(-1);
     if (/^\d+$/.test(p) && prev && /^\d+(\.\d+)*$/.test(prev)) out[out.length - 1] = `${prev}.${p}`;
-    else out.push(UPPER.has(p.toLowerCase()) ? p.toUpperCase() : cap(p));
+    else out.push(UPPER.has(p.toLowerCase()) || /^[ae]?\d+b$/i.test(p) ? p.toUpperCase() : cap(p));
   }
   return out.join(" ") || model;
 }

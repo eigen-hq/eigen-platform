@@ -136,6 +136,10 @@ type Server struct {
 	asked singleflight.Group
 	// zoned is the cell's time zone as it was read last (zone).
 	zoned atomic.Pointer[zoneRead]
+	// ModelHub is where the pages of open models are, ModelHubClient reads
+	// them (E-1560); empty and nil are the real one, over public addresses.
+	ModelHub       string
+	ModelHubClient *http.Client
 	// Lookup looks up the device names apps reach (E-424); nil is the
 	// cell's DNS.
 	Lookup cellv1.Lookup

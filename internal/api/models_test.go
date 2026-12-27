@@ -171,7 +171,7 @@ func TestSetModels(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	setModel(cell.OpenModel)
+	setModel(cell.LocalModelPrefix + cell.DefaultOpenModel)
 	if code, body := h.do("GET", "/v0/models", "agent", nil); code != 200 || field(body, "configured") != false {
 		t.Errorf("open model under anthropic: %d %v", code, body)
 	}
@@ -294,7 +294,7 @@ func TestSetModels(t *testing.T) {
 		}
 	}
 	checks = 0
-	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"provider": "cell"}); code != 200 || checks != 0 || field(nth(field(body, "providers"), 1), "name") != "open" || field(nth(field(body, "providers"), 1), "model") != cell.OpenModel {
+	if code, body := h.do("PUT", "/v0/models", "admin", map[string]any{"provider": "cell"}); code != 200 || checks != 0 || field(nth(field(body, "providers"), 1), "name") != "open" || field(nth(field(body, "providers"), 1), "model") != cell.LocalModelPrefix+cell.DefaultOpenModel {
 		t.Errorf("cell: %d %v, %d checks", code, body, checks)
 	}
 	if code, _ := h.do("PUT", "/v0/models", "admin", map[string]any{"name": "again", "provider": "cell"}); code != 400 {
@@ -306,20 +306,19 @@ func TestSetModels(t *testing.T) {
 	if code, body := h.do("GET", "/v0/models", "admin", nil); code != 200 || field(body, "configured") != false || field(body, "pending") != true {
 		t.Errorf("saved, not told: %d %v", code, body)
 	}
-	if p, ok := (Budget{Prices: map[string]Price{cell.OpenModel: {Input: 1}}}).price(cell.OpenModel); !ok || p != (Price{}) {
+	if p, ok := (Budget{Prices: map[string]Price{cell.LocalModelPrefix + cell.DefaultOpenModel: {Input: 1}}}).price(cell.LocalModelPrefix + cell.DefaultOpenModel); !ok || p != (Price{}) {
 		t.Errorf("the open model costs %v %v", p, ok)
 	}
 	told()
-	// An agent on the open model keeps it only while a Model runs it.
-	setModel(cell.OpenModel)
-	if code, body := h.do("DELETE", "/v0/models/providers/open", "admin", nil); code != 400 || !strings.Contains(fmt.Sprint(body), "ops") {
-		t.Errorf("leaving the open model: %d %v", code, body)
+	// The cell runs it from then on, and it goes only once nothing thinks
+	// with it.
+	setModel(cell.LocalModelPrefix + cell.DefaultOpenModel)
+	if code, _ := h.do("DELETE", "/v0/models/cell/"+cell.DefaultOpenModel, "admin", nil); code != 409 {
+		t.Errorf("the cell's own model removed under it: %d", code)
 	}
-	if err := h.kube.Create(ctx, &cellv1.Model{ObjectMeta: metav1.ObjectMeta{Name: strings.TrimPrefix(cell.OpenModel, cell.LocalModelPrefix)}}); err != nil {
-		t.Fatal(err)
-	}
+	// An agent on it keeps it without the provider.
 	if code, body := h.do("DELETE", "/v0/models/providers/open", "admin", nil); code != 200 {
-		t.Errorf("a Model runs the open model: %d %v", code, body)
+		t.Errorf("leaving the cell's own model: %d %v", code, body)
 	}
 	// An agent on a model the cell runs waits for it, not for the
 	// providers.
@@ -426,7 +425,7 @@ func TestFirstLimit(t *testing.T) {
 		"asked for, no price":     {set: with(unknown, 20), code: 200, want: 20},
 		"a server of their own":   {set: map[string]any{"name": "own", "provider": "openai", "baseUrl": "http://10.0.0.5:8000/v1", "model": "qwen3"}, code: 200, want: 0},
 		"free, in the cell":       {set: map[string]any{"provider": "cell"}, code: 200, want: 0},
-		"after a free one":        {has: []cell.ProviderView{{Name: "open", Provider: cell.ProviderCell, Model: cell.OpenModel}}, set: anthropic, code: 200, want: 50},
+		"after a free one":        {has: []cell.ProviderView{{Name: "open", Provider: cell.ProviderCell, Model: cell.LocalModelPrefix + cell.DefaultOpenModel}}, set: anthropic, code: 200, want: 50},
 		"not the first":           {has: []cell.ProviderView{{Name: "main", Provider: cell.ProviderOpenAI, BaseURL: "https://a.example.com/v1", Model: "m"}}, set: anthropic, code: 200, want: 0},
 		"a budget there":          {before: `{"currency":"USD","monthly":300}`, set: anthropic, code: 200, want: 300},
 		"another budget there":    {before: `{"currency":"USD","agents":{"ops":10}}`, set: anthropic, code: 200, want: 0},

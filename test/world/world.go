@@ -623,9 +623,9 @@ func (w *World) network(ctx context.Context) error {
 	return nil
 }
 
-// registries are where images come from. The cell finds them once a test lets
+// registries are where images and open models come from. The cell finds them once a test lets
 // an app run for real (Real).
-var registries = []string{"registry-1.docker.io", "auth.docker.io", "index.docker.io", "ghcr.io", "quay.io"}
+var registries = []string{"registry-1.docker.io", "auth.docker.io", "index.docker.io", "ghcr.io", "quay.io", "huggingface.co"}
 
 // passOn is this computer's way out to them, which may lead through a proxy
 // of its own. It follows a registry to where that keeps what is in an image.
@@ -726,7 +726,7 @@ func (w *World) image(name string, trusts bool) (string, []string) {
 		return w.base, append(trust, w.own...)
 	case strings.Contains(name, "/keycloak:"):
 		return name, []string{"-v", filepath.Join(w.dir, "ca.crt") + ":/opt/keycloak/conf/truststores/world.pem:ro"}
-	case strings.Contains(name, "/cell-mail:"):
+	case strings.Contains(name, "/cell-mail:"), strings.Contains(name, "/llama.cpp:"):
 		return name, trust
 	case strings.Contains(name, "/agentgateway:"):
 		if w.onlyIPv4 {

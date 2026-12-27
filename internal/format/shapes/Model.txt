@@ -13,5 +13,6 @@ spec.resources.requests object
 spec.resources.requests{} any
 spec.storage any
 status object
+status.problem string
 status.ready integer
 status.waiting string

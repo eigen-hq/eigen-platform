@@ -75,7 +75,7 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 		route = v.LongContext.Model
 	}
 	// An agent on a model the cell runs waits for that model, not for the
-	// providers (E-230); the open model is a provider's.
+	// providers (E-230).
 	if strings.HasPrefix(route, cell.LocalModelPrefix) {
 		name := strings.TrimPrefix(route, cell.LocalModelPrefix)
 		var model cellv1.Model
@@ -91,7 +91,7 @@ func (s *Server) getModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 			v.Pending = !v.Configured && (model.Spec.Replicas == nil || *model.Spec.Replicas > 0)
 		case !apierrors.IsNotFound(err):
 			return err
-		case route != cell.OpenModel || !slices.ContainsFunc(v.Providers, func(p cell.ProviderView) bool { return p.Provider == cell.ProviderCell }):
+		default:
 			v.Configured, v.Pending = false, false
 		}
 	}
@@ -271,6 +271,9 @@ func (req modelsRequest) provider() (cell.ModelProvider, error) {
 		// The gateway adds the Anthropic API's /v1 itself.
 		req.BaseURL = strings.TrimSuffix(req.BaseURL, "/v1")
 	}
+	if req.Provider == cell.ProviderCell && req.Model != "" && !strings.HasPrefix(req.Model, cell.LocalModelPrefix) {
+		req.Model = cell.LocalModelPrefix + req.Model // as the list of open models names it
+	}
 	p := cell.ModelProvider{Name: req.Name, Provider: req.Provider, BaseURL: req.BaseURL, Model: req.Model, Fast: req.Fast, APIKey: req.APIKey}.WithDefaults()
 	if p.Name == "" {
 		p.Name = p.Provider
@@ -353,7 +356,7 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, c *Caller) er
 	// provider, or another server behind the same API, may not know it.
 	moved := old != nil && old.From() != cell.ProviderView{Provider: p.Provider, BaseURL: p.BaseURL}.From()
 	if moved {
-		if err := s.unused(r.Context(), agents.Items, *old); err != nil {
+		if err := providerUnused(agents.Items, *old); err != nil {
 			return err
 		}
 	}
@@ -366,8 +369,12 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, c *Caller) er
 		return errorf(http.StatusBadRequest, "The key is missing | Without it the provider does not answer. | Copy it from your account there.")
 	}
 	// A kept key was checked when it was set; a new one is checked now. The
-	// open model in the cell has none and starts once it is set.
-	if !keep && p.Provider != cell.ProviderCell {
+	// model in the cell has none and starts once it is set.
+	if p.Provider == cell.ProviderCell {
+		if err := s.ensureOpenModel(r.Context(), p.Model); err != nil {
+			return err
+		}
+	} else if !keep {
 		if err := s.firstQuestion(r.Context(), p); err != nil {
 			return err
 		}
@@ -446,24 +453,12 @@ func order(m cell.Models) string {
 	return strings.Join(names, " ")
 }
 
-// unused refuses a change of provider p while an agent's own model is one
+// providerUnused refuses a change of provider p while an agent's own model is one
 // of p's: its calls would go where its model may not be.
-func (s *Server) unused(ctx context.Context, agents []cellv1.Agent, p cell.ProviderView) error {
-	uses := func(m string) bool { return strings.HasPrefix(m, p.Name+"/") }
-	if p.Provider == cell.ProviderCell {
-		// A Model of the open model's name runs it without a provider (E-230).
-		err := s.Kube.Get(ctx, client.ObjectKey{Name: strings.TrimPrefix(cell.OpenModel, cell.LocalModelPrefix)}, &cellv1.Model{})
-		if err == nil {
-			return nil
-		}
-		if !apierrors.IsNotFound(err) {
-			return err
-		}
-		uses = func(m string) bool { return m == cell.OpenModel }
-	}
+func providerUnused(agents []cellv1.Agent, p cell.ProviderView) error {
 	var own []string
 	for i := range agents {
-		if uses(agents[i].Spec.Model) {
+		if strings.HasPrefix(agents[i].Spec.Model, p.Name+"/") {
 			own = append(own, agents[i].Name)
 		}
 	}
@@ -600,7 +595,7 @@ func (s *Server) removeModelProvider(w http.ResponseWriter, r *http.Request, _ *
 	if err := s.Kube.List(r.Context(), &agents); err != nil {
 		return err
 	}
-	if err := s.unused(r.Context(), agents.Items, before.Providers[i]); err != nil {
+	if err := providerUnused(agents.Items, before.Providers[i]); err != nil {
 		return err
 	}
 	data := map[string]any{cell.ModelsOrder: []byte(order(next))}

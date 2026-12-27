@@ -37,6 +37,9 @@
 100 characters are the most.
   Höchstens 100 Zeichen sind möglich.
 
+A model the cell runs itself starts with cell-, then small letters, digits and dashes.
+  Bei den eigenen Modellen der Plattform beginnt der Name mit cell-, danach kommen Kleinbuchstaben, Ziffern und Bindestriche.
+
 About 2000 characters are the most.
   Höchstens etwa 2000 Zeichen sind möglich.
 
@@ -463,6 +466,9 @@ Pick another night.
 Pick another one.
   Wähle etwas anderes.
 
+Pick one from the list.
+  Wähle eins aus der Liste.
+
 Pick someone from Team.
   Wähle jemanden aus „Team“.
 
@@ -706,6 +712,9 @@ There is no group {name}
 
 There is no machine called {name}
   Es gibt keinen Server namens {name}
+
+There is no model of this name
+  Ein Modell mit diesem Namen gibt es nicht
 
 There is no place "{name}"
   Einen Ort „{name}“ gibt es nicht

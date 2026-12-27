@@ -330,11 +330,6 @@ rules:
     resources: [deployments]
     resourceNames: [backup-gateway]
     verbs: [patch]
-  # The open model in the cell (E-211), removed when another provider is set.
-  - apiGroups: [apps]
-    resources: [deployments]
-    resourceNames: [cell-llm]
-    verbs: [delete]
   # cell-agent-<name>, applied server-side: RBAC cannot match a name
   # prefix. It opens nothing new: the Jobs above can already run any
   # service account of the namespace.
