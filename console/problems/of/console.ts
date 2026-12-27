@@ -25,7 +25,7 @@ problem("P1", {
       await page.goto(process.env.WORLD_LINK!);
       await page.getByLabel("Your name").fill(anna.name);
       await page.getByLabel(/mail address/).fill(anna.mail);
-      await page.getByRole("button", { name: "Make my account" }).click();
+      await page.getByRole("button", { name: "Create my account" }).click();
       await connectPhone(page, anna);
       await setPassword(page, anna);
       await expect(page.locator("main").getByText(/^Hello, Anna/)).toBeVisible();

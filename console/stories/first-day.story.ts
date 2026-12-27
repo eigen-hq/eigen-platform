@@ -14,7 +14,7 @@ story("A1", async ({ must, browser, skip }) => {
   await must("Her name and mail address are asked once, then a second factor and a password of her own.", async () => {
     await page.getByLabel("Your name").fill(anna.name);
     await page.getByLabel(/mail address/).fill(anna.mail);
-    await page.getByRole("button", { name: "Make my account" }).click();
+    await page.getByRole("button", { name: "Create my account" }).click();
     await connectPhone(page, anna);
     await setPassword(page, anna);
   });
@@ -133,7 +133,7 @@ story("A5", async ({ must, as, skip }) => {
   skip(place.configured, "the backups have a place already");
   await page.goto("/setup#backups");
   await must("She reads which place to take, what it costs and where its two keys are.", async () => {
-    await expect(page.getByText("I recommend online storage at Hetzner")).toBeVisible();
+    await expect(page.getByText("I recommend cloud storage at Hetzner")).toBeVisible();
     await expect(page.getByRole("link", { name: "Open Hetzner" })).toBeVisible();
     // What to press there, and the names on its page, wait until she is there.
     await expect(page.getByText("S3 Credentials")).toBeHidden();
@@ -177,7 +177,7 @@ story("A6", async ({ must, as, skip }) => {
   // The backups can wait; mail goes out through their provider.
   const people = page.getByLabel(/^Names or mail/), later = page.getByRole("button", { name: /^(Later|Next question)$/ });
   const server = page.getByLabel("Server"), other = page.getByText("Send through another server");
-  const on = page.getByRole("button", { name: "Go on", exact: true }); // where a slow cell let the page wait for its answer
+  const on = page.getByRole("button", { name: "Continue", exact: true }); // where a slow cell let the page wait for its answer
   for (;;) {
     await people.or(later).or(on).first().waitFor();
     if (await people.isVisible()) break;
@@ -214,7 +214,7 @@ story("A6", async ({ must, as, skip }) => {
     }
   });
   // Everything is asked: the setup ends, and her cell begins.
-  await page.getByRole("button", { name: "Go on" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Open my cell" }).click();
   // The first apps wait for the mail server, which starts with them.
   await expect(page.getByRole("heading", { name: /running\.$/ })).toBeVisible({ timeout: 180_000 });

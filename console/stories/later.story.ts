@@ -122,7 +122,7 @@ story("C2", async ({ must, as }) => {
     const back = page.locator("#back");
     await back.getByRole("button", { name: /^A file or folder/ }).click();
     await back.getByRole("button", { name: "Eigen Office" }).click();
-    await back.getByRole("button", { name: "Bring back 2026" }).click({ timeout: 60_000 });
+    await back.getByRole("button", { name: "Restore 2026" }).click({ timeout: 60_000 });
     await expect(back.getByText("2026 is back.")).toBeVisible({ timeout: 60_000 });
     expect(readFileSync(`${offers}/Haus Huber.txt`, "utf8")).toBe(offer);
     expect(readdirSync(offers)).toHaveLength(2);
@@ -365,7 +365,7 @@ story("C7", async ({ must, as, undo }) => {
     // The same to read and to print, in the language of the company.
     const paper = await page.context().newPage();
     await paper.setContent(file("summary.html"));
-    for (const part of ["Zugriffe und Rechte", "Backups und Probeläufe", "Updates", "Vorfälle"]) await expect(paper.getByRole("heading", { name: part, exact: true }).first()).toBeVisible();
+    for (const part of ["Zugriffe und Rechte", "Backups und Wiederherstellungstests", "Updates", "Vorfälle"]) await expect(paper.getByRole("heading", { name: part, exact: true }).first()).toBeVisible();
   });
 });
 
