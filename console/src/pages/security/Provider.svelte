@@ -11,7 +11,7 @@
 
   let { b, provider, appMark, onapp, onclose }: { b: Boundary; provider: BProvider; appMark: (name: string) => Mark | undefined; onapp: (name: string) => void; onclose: () => void } = $props();
 
-  const useTitle = (u: BProvider["users"][number]) => (u.kind === "app" || u.kind === "own" ? (b.apps.find((a) => a.name === appOfUse(u))?.title ?? u.name) : u.kind === "person" ? nameOf(b, u.name) : u.name);
+  const useTitle = (u: BProvider["users"][number]) => (u.kind === "app" || u.kind === "own" ? (b.apps.find((a) => a.name === appOfUse(u))?.title ?? u.name) : u.kind === "person" || u.kind === "assistant" ? nameOf(b, u.name) : u.name);
   const groups = $derived(Object.entries(useKind).map(([k, label]) => ({ label, users: provider.users.filter((u) => u.kind === k) })).filter((g) => g.users.length));
 </script>
 
@@ -35,7 +35,7 @@
         </button>
       {:else}
         <div class="prow">
-          {@render icon(u.kind === "agent" ? "robot" : u.kind === "person" ? "user" : u.kind === "key" ? "key" : "know")}
+          {@render icon(u.kind === "agent" ? "robot" : u.kind === "person" ? "user" : u.kind === "key" ? "key" : u.kind === "assistant" ? "spark" : "know")}
           <span class="nm">{useTitle(u)}<small>{u.data} · {u.models.join(", ")}</small></span>
           <span class="tr"><time>{tokens(u.input + u.output)} tokens · {provider.inside ? "free" : money(u.cost, b.models.currency)}</time></span>
         </div>

@@ -85,6 +85,9 @@ For people, through agents
 People's own apps
   Persönliche Apps
 
+People's assistants
+  Persönliche Assistenten
+
 Programs with a key
   Programme mit Schlüssel
 
@@ -132,9 +135,6 @@ Devices and programs
 
 ports and names without sign-in
   Ports und Namen ohne Anmeldung
-
-People's assistants
-  Persönliche Assistenten
 
 ${plural(assistants.length, "assistant")} of ${plural(new Set(assistants.flatMap((e) => e.who ?? [])).size, "person", "people")}
   ${plural(assistants.length, "Assistent|Assistenten")} von ${plural(new Set(assistants.flatMap((e) => e.who ?? [])).size, "Person|Personen")}
