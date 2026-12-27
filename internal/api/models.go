@@ -284,8 +284,31 @@ func (req modelsRequest) provider() (cell.ModelProvider, error) {
 	return p, nil
 }
 
+// lifts says what a person has to say yes to when a provider comes with a
+// month's limit for all AI above the one that holds now, or with none (E-710):
+// that costs money, as setModelsBudget does. "" for less, and where none held.
+func (b Budget) lifts(monthly *float64) string {
+	if monthly == nil || b.Monthly <= 0 || *monthly > 0 && *monthly <= b.Monthly {
+		return ""
+	}
+	if *monthly <= 0 {
+		return "All AI together may then spend without a limit; until now " + amount(b.Monthly, b.Currency) + " a month"
+	}
+	return "All AI together may then spend " + amount(*monthly, b.Currency) + " a month; until now " + amount(b.Monthly, b.Currency)
+}
+
+// liftsBudget is Budget.lifts of a call of op with body.
+func (s *Server) liftsBudget(ctx context.Context, op *callable, body map[string]json.RawMessage) (string, error) {
+	var monthly *float64
+	if raw := body["monthly"]; op.ID != "setModels" || raw == nil || json.Unmarshal(raw, &monthly) != nil {
+		return "", nil // what does not read is refused as it runs
+	}
+	b, err := s.budget(ctx)
+	return b.lifts(monthly), err
+}
+
 // setModels adds a provider or changes one, by its name (E-280).
-func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) error {
+func (s *Server) setModels(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	var req modelsRequest
 	if err := readJSON(r, &req); err != nil {
 		return err
@@ -316,6 +339,11 @@ func (s *Server) setModels(w http.ResponseWriter, r *http.Request, _ *Caller) er
 	b, _, err := s.pricedFor(r.Context(), p)
 	if err != nil {
 		return err
+	}
+	if why := b.lifts(req.Monthly); why != "" {
+		if err := saidYes(r.Context(), c, why); err != nil {
+			return err
+		}
 	}
 	b, _ = req.limit(b, before, p)
 	if err := b.check(); err != nil {

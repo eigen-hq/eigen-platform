@@ -5139,6 +5139,8 @@ paths:
         `ai-busy` or `ai-down`, which say nothing against the key; `next`
         links the page in the account there where the person ends it.
         The gateway takes it within a minute; agents need no restart.
+        A `monthly` above the limit that holds now, or none, costs money: an
+        assistant needs its person's yes to it (confirmed, E-1481).
         An agent's call proposes it in its task instead (E-202): the API
         checks the fields and keeps the proposal (202), and a person approves
         it in the task and enters the credentials there. An agent never sends
