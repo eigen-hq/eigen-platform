@@ -185,6 +185,7 @@ func (s *Server) outFacts(ctx context.Context, what string) (outFacts, error) {
 		return f, err
 	}
 	slices.SortFunc(exports.Items, func(a, b cellv1.Export) int { return b.CreationTimestamp.Compare(a.CreationTimestamp.Time) })
+	newest := true
 	for i, x := range exports.Items {
 		if x.Status.CompletedAt == nil || (x.Status.Phase != cellv1.RunCompleted && x.Status.Phase != cellv1.RunFailed) {
 			continue
@@ -194,12 +195,14 @@ func (s *Server) outFacts(ctx context.Context, what string) (outFacts, error) {
 			break
 		}
 		// A newer export that failed: the complete one is older, and
-		// some apps are missing from the newest.
+		// some apps are missing from the newest. What an earlier one lacked
+		// says nothing about the newest.
 		for _, a := range x.Status.Apps {
-			if a.Phase == cellv1.RunFailed {
+			if newest && a.Phase == cellv1.RunFailed {
 				f.failed = append(f.failed, cmp.Or(a.Title, a.Name))
 			}
 		}
+		newest = false
 	}
 	if f.apps, err = s.companyApps(ctx); err != nil {
 		return f, err
