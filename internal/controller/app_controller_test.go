@@ -431,15 +431,18 @@ func helmRecord(t *testing.T, ns, release string, version int, manifest string) 
 	}
 }
 
-// kubelet plays the Deployment controller: one available, updated pod.
+// kubelet plays the Deployment controller: one available, updated pod. The
+// operator may change the Deployment in between, then it looks again.
 func kubelet(t *testing.T, ns, name string) *appsv1.Deployment {
 	t.Helper()
 	var d appsv1.Deployment
-	eventually(t, func() error { return k8s.Get(context.Background(), client.ObjectKey{Namespace: ns, Name: name}, &d) })
-	d.Status = appsv1.DeploymentStatus{ObservedGeneration: d.Generation, Replicas: 1, UpdatedReplicas: 1, ReadyReplicas: 1, AvailableReplicas: 1}
-	if err := k8s.Status().Update(context.Background(), &d); err != nil {
-		t.Fatal(err)
-	}
+	eventually(t, func() error {
+		if err := k8s.Get(context.Background(), client.ObjectKey{Namespace: ns, Name: name}, &d); err != nil {
+			return err
+		}
+		d.Status = appsv1.DeploymentStatus{ObservedGeneration: d.Generation, Replicas: 1, UpdatedReplicas: 1, ReadyReplicas: 1, AvailableReplicas: 1}
+		return k8s.Status().Update(context.Background(), &d)
+	})
 	return &d
 }
 
