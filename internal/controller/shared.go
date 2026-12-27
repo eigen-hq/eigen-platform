@@ -59,7 +59,7 @@ func (r *AppReconciler) installBlock(ctx context.Context, app *cellv1.App, cfg c
 	}
 	if err != nil || !ready {
 		r.condition(app, condDatabase, false, "Waiting", msg)
-		return false, "database: " + msg, err
+		return false, cell.PartDatabase.Waits(msg), err
 	}
 	r.condition(app, condDatabase, true, "Ready", "")
 	// Set up and configured for its spec, which a restore waits for: no

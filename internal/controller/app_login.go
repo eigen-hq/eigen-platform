@@ -170,7 +170,7 @@ func (r *AppReconciler) ensureLogin(ctx context.Context, app *cellv1.App, cfg ce
 	}
 	if mode != "none" {
 		if err := r.Identity.EnsureAccess(ctx, app.Name, cell.OpensTo(&app.Spec), app.Spec.Owner, guestsOf(app)); err != nil {
-			return fmt.Errorf("access groups: %w", err)
+			return err
 		}
 		// The gateway opens a restricted app's tools by the access role in
 		// the person's token.

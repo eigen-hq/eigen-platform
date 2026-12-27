@@ -519,7 +519,7 @@ func trouble(app, cause string) incident {
 	switch {
 	case app == "":
 		out.say = "Something in your cell has not been working" + from + ". Apps may be slow or may not open."
-	case strings.HasPrefix(cause, "health checks fail"):
+	case strings.HasPrefix(cause, healthFails):
 		out.say = app + " has not been answering properly" + from + ". People may not be able to use it."
 	case strings.HasPrefix(cause, "restore "):
 		out.say = "Bringing back an earlier state of " + app + " did not work, so the app is stopped to protect its data. The backup is still there."

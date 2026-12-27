@@ -216,11 +216,11 @@ func (r *AppReconciler) ensureSFU(ctx context.Context, app *cellv1.App, cfg cell
 	}
 	st.Reach, st.Message = sfuReach(cfg, st.TCPPort, opens)
 	if !st.Ready {
-		return "call server: starting", nil
+		return cell.PartCalls.Waits("starting"), nil
 	}
 	if c := findKind(applied, "Certificate"); c != nil {
 		if ok, msg, err := r.issued(ctx, app, c); err != nil || !ok {
-			return "call server certificate: " + msg, err
+			return cell.PartCallCertificate.Waits(msg), err
 		}
 	}
 	return "", nil
