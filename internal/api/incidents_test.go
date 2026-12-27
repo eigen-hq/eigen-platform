@@ -127,6 +127,14 @@ func TestIncidents(t *testing.T) {
 			}
 		}
 	}
+	// So does an auditor whose proof is made just then.
+	proof, err := h.server.pastIncidents(t.Context(), began, now)
+	save(err)
+	for _, x := range proof {
+		if x.about == "app/wiki" && (x.Ended == nil || !x.Ended.Equal(over)) || x.about == "disk/n1" && x.Ended != nil {
+			t.Errorf("in the proof before the record follows: %+v", x)
+		}
+	}
 	for range 2 {
 		got = look(map[string]bool{})
 		now = now.Add(time.Minute)
@@ -178,10 +186,8 @@ func TestIncidents(t *testing.T) {
 	// The proof of the last ten minutes holds what lasted into them, and counts
 	// only those minutes.
 	e := &evidencePack{Since: over.Add(-10 * time.Minute), Until: now}
-	var err error
-	if e.Incidents, err = h.server.pastIncidents(t.Context(), e.Since, e.Until.Add(time.Second)); err != nil {
-		t.Fatal(err)
-	}
+	e.Incidents, err = h.server.pastIncidents(t.Context(), e.Since, e.Until.Add(time.Second))
+	save(err)
 	s := e.incidentSection()
 	facts := map[string]int{}
 	for _, f := range s.Facts {
