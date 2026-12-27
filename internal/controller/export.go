@@ -118,10 +118,20 @@ func (r *ExportReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctr
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
 	p := &exportPass{ExportReconciler: r, ex: &ex, orig: ex.DeepCopy(), holder: exportHolder + ex.Name}
-	if !ex.DeletionTimestamp.IsZero() || ex.Status.AppsDone || ex.Status.Phase == cellv1.RunFailed || ex.Status.Phase == cellv1.RunCompleted {
-		return ctrl.Result{}, r.letGo(ctx, &ex, p.holder)
+	owes, err := p.undo(ctx)
+	if err != nil {
+		return ctrl.Result{}, err
 	}
-	return steps(ctx, p.next, p.plain, p.hold, p.before, p.key, p.copy, p.result)
+	var res ctrl.Result
+	if !ex.DeletionTimestamp.IsZero() || ex.Status.AppsDone || ex.Status.Phase == cellv1.RunFailed || ex.Status.Phase == cellv1.RunCompleted {
+		err = r.letGo(ctx, &ex, p.holder)
+	} else {
+		res, err = steps(ctx, p.next, p.plain, p.hold, p.before, p.key, p.copy, p.result)
+	}
+	if owes {
+		res = lookAgain(res)
+	}
+	return res, err
 }
 
 // letGo releases what the export holds: the gateway, an app it held, and

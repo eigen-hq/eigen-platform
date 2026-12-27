@@ -1,3 +1,6 @@
+waits until this part of the app runs again
+  wartet, bis dieser Teil der App wieder läuft
+
 this part of the app does not run
   dieser Teil der App läuft nicht
 

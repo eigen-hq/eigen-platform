@@ -14820,7 +14820,9 @@ components:
         batch: {type: string, description: "The backup of several apps at once this one is part of (E-401)."}
         hooks:
           type: array
-          description: How the app's backup hooks went, in the order they ran (E-402). Viewers get no message.
+          description: >-
+            How the app's backup hooks went, in the order they ran (E-402). Waiting: the app did not run as the backup
+            ended, and what a hook before it did, such as a maintenance mode, is undone once it runs. Viewers get no message.
           items:
             type: object
             additionalProperties: false
@@ -14828,7 +14830,7 @@ components:
             properties:
               name: {type: string}
               when: {type: string, enum: [before, after]}
-              phase: {type: string, enum: [Succeeded, Failed, Skipped]}
+              phase: {type: string, enum: [Succeeded, Failed, Skipped, Waiting]}
               message: {type: string}
               at: {type: string, format: date-time}
         keep: {type: boolean, description: "Kept beyond the retention as asked (E-403): the cell keeps it."}

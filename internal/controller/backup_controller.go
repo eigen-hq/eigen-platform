@@ -40,8 +40,11 @@ type BackupReconciler struct {
 
 // hooks runs the app's hooks of when for the backup, each result kept on it.
 func (r *BackupReconciler) hooks(ctx context.Context, b *cellv1.Backup, app *cellv1.App, when string) (string, error) {
-	failed, _, err := runHooks(ctx, r, r.Exec, app, when, &b.Status.Hooks, r.now(), false, func() error { return r.Status().Update(ctx, b) })
-	return failed, err
+	var later owed
+	if when == hookAfter {
+		later = undoes(app, b.Status.Hooks)
+	}
+	return runHooks(ctx, r, r.Exec, app, when, &b.Status.Hooks, r.now(), later, func() error { return r.Status().Update(ctx, b) })
 }
 
 func (r *BackupReconciler) SetupWithManager(mgr ctrl.Manager) error {

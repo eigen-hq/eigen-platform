@@ -40,12 +40,44 @@ type exportPass struct {
 	claims []string
 }
 
+// save writes down how far the export is. The answer brings a list of apps of
+// its own: the app at hand is found in it again, else what the pass writes
+// after its first save is lost.
 func (p *exportPass) save(ctx context.Context) error {
-	return p.Status().Patch(ctx, p.ex, client.MergeFrom(p.orig))
+	err := p.Status().Patch(ctx, p.ex, client.MergeFrom(p.orig))
+	if p.app != nil {
+		p.e = exportedApp(p.ex, p.app.Name)
+	}
+	return err
 }
 
-func (p *exportPass) saver(ctx context.Context) func() error {
-	return func() error { return p.save(ctx) }
+// hooks runs the app's hooks of when around its copy, each result kept on it.
+func (p *exportPass) hooks(ctx context.Context, when string) (string, error) {
+	done, later := p.e.Hooks, owed(nil)
+	if when == hookAfter {
+		later = undoes(p.app, done)
+	}
+	return runHooks(ctx, p, p.Exec, p.app, when, &done, p.now(), later, func() error {
+		p.e.Hooks = done
+		return p.save(ctx)
+	})
+}
+
+// undo runs the after hooks of the apps already copied that did not run as
+// their copy ended, and tells whether some still wait (E-1444).
+func (p *exportPass) undo(ctx context.Context) (owes bool, err error) {
+	for i := range p.ex.Status.Apps {
+		done := p.ex.Status.Apps[i].Hooks
+		waits, err := undoLater(ctx, p, p.Exec, p.ex.Status.Apps[i].Name, &done, p.now(), func() error {
+			p.ex.Status.Apps[i].Hooks = done
+			return p.save(ctx)
+		})
+		if err != nil {
+			return false, err
+		}
+		owes = owes || waits
+	}
+	return owes, nil
 }
 
 // next finds the app being exported, or the next one; without one, the
@@ -105,7 +137,7 @@ func (p *exportPass) next(ctx context.Context) (ctrl.Result, error) {
 func (p *exportPass) end(ctx context.Context, phase cellv1.RunPhase, msg string) (ctrl.Result, error) {
 	if p.e.Phase == cellv1.RunRunning {
 		// After hooks undo what the before hooks did, also on a failure.
-		failed, _, err := runHooks(ctx, p, p.Exec, p.app, hookAfter, &p.e.Hooks, p.now(), false, p.saver(ctx))
+		failed, err := p.hooks(ctx, hookAfter)
 		if err != nil {
 			return ctrl.Result{}, err
 		}
@@ -175,7 +207,7 @@ func (p *exportPass) hold(ctx context.Context) (ctrl.Result, error) {
 
 // before runs the app's before hooks: its own export, its maintenance mode.
 func (p *exportPass) before(ctx context.Context) (ctrl.Result, error) {
-	if failed, _, err := runHooks(ctx, p, p.Exec, p.app, hookBefore, &p.e.Hooks, p.now(), false, p.saver(ctx)); err != nil {
+	if failed, err := p.hooks(ctx, hookBefore); err != nil {
 		return ctrl.Result{}, err
 	} else if failed != "" {
 		return p.end(ctx, cellv1.RunFailed, "before hook "+failed)
