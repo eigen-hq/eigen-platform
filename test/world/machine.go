@@ -652,6 +652,9 @@ func (m *machine) podArgs(ctx context.Context, p *corev1.Pod, dir string) (at, a
 	case "cell-api", "cell-operator": // they look images up
 		at = append(at, "--network", internet)
 	}
+	if strings.HasPrefix(workload(p), cell.ModelPrefix) { // its file comes from there
+		at = append(at, "--network", internet)
+	}
 	if err := os.WriteFile(filepath.Join(dir, "resolv.conf"), []byte(names), 0o644); err != nil {
 		return nil, nil, err
 	}
