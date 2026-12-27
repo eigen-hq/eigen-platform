@@ -1,6 +1,9 @@
 for the files that come from ${m!.title}
   für die Dateien, die von ${m!.title} kommen
 
+${app.title} is on its way. Once it is there, start a new move: it brings the files.
+  ${app.title} ist unterwegs. Sobald die App da ist, starte einen neuen Umzug: Er bringt die Dateien mit.
+
 ${app.title} is on its way. The files follow by themselves once it is there.
   ${app.title} ist unterwegs. Sobald die App da ist, kommen die Dateien von selbst nach.
 
@@ -27,6 +30,12 @@ the move from {m.title}
 
 letting me in at ${m.title}
   der Zugang zu ${m.title}
+
+the files are still there
+  die Dateien liegen noch dort
+
+some of it is still there
+  ein Teil liegt noch dort
 
 no longer needed
   nicht mehr nötig
@@ -85,6 +94,9 @@ You change {onDay.length === 1 ? "one entry" : "a few entries"} at your domain, 
 What is still missing stays at {m.title}, and I go on bringing it over.
   Was noch fehlt, liegt weiter bei {m.title}, und ich hole es nach.
 
+The files stay at {m.title} for now. I bring them over once an app here keeps them.
+  Die Dateien bleiben vorerst bei {m.title}. Ich hole sie, sobald es hier eine App für sie gibt.
+
 Yes, switch now
   Ja, jetzt wechseln
 
@@ -103,8 +115,8 @@ the switch
 Finish the move now?
   Den Umzug jetzt abschließen?
 
-Mail that still lands at {m.title} no longer comes over, and I take my access there away.
-  Mails, die noch bei {m.title} landen, hole ich dann nicht mehr hierher, und meinen Zugriff dort gebe ich ab.
+Mail that still lands at {m.title} no longer comes over, and I take my access there away.{#if m.filesThere} The files stay there, so keep the contract until you have them.{/if}
+  Mails, die noch bei {m.title} landen, hole ich dann nicht mehr hierher, und meinen Zugriff dort gebe ich ab.{#if m.filesThere} Die Dateien bleiben dort. Kündige also erst, wenn du sie hast.{/if}
 
 Yes, finish it
   Ja, abschließen
@@ -175,11 +187,20 @@ What now
 Everything is as it was
   Alles ist, wie es war
 
+First what is still there, then the contract
+  Erst das, was noch dort liegt, dann der Vertrag
+
 Two things are left for you
   Zwei Dinge bleiben noch für dich
 
 You can start again at any time. What is here already does not come twice.
   Du kannst jederzeit neu anfangen. Was schon hier ist, kommt nicht doppelt.
+
+Set up {m.suggest.title}: it keeps the files here. Then start a new move. It brings them over, and nothing comes twice.
+  Richte {m.suggest.title} ein, dort liegen dann die Dateien. Starte danach einen neuen Umzug: Er bringt sie mit, und nichts kommt doppelt.
+
+Start a new move: it brings what is still at {m.title}, and nothing comes twice.
+  Starte einen neuen Umzug: Er bringt mit, was noch bei {m.title} liegt, und nichts kommt doppelt.
 
 Look at your contract with {m.title}, and end it when you are ready. Ask two or three people first whether they miss something.
   Sieh dir deinen Vertrag für {m.title} an und kündige ihn, wenn du so weit bist. Frag vorher zwei, drei Leute, ob ihnen etwas fehlt.
@@ -192,6 +213,9 @@ Take away what I used there: I could not do it myself. {#if m.removeAt}<a>Open t
 
 Start again
   Neu anfangen
+
+Start a new move
+  Neuen Umzug starten
 
 Bring over another company
   Noch eine Firma hierher holen

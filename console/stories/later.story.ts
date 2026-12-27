@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "no
 import { connectAssistant } from "./assistant.ts";
 import { entry, kubectl } from "./keeps/entry.ts";
 import { slide } from "./keys.ts";
-import { addApp, anna, api, app, ask, comeIn, consoleURL, expect, fill, forget, fresh, host, jonas, lea, lever, machine, mailsTo, modelSays, mondayMorning, newcomer, phaseOf, remember, removeApp, shutOut, signIn, start, tom, tonightsUpdates } from "./people.ts";
+import { addApp, anna, api, app, ask, comeIn, consoleURL, expect, fallsOver, fill, forget, fresh, host, jonas, lea, lever, machine, mailsTo, modelSays, mondayMorning, newcomer, phaseOf, remember, removeApp, shutOut, signIn, start, through, tom, tonightsUpdates } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A3", async ({ must, as, undo }) => {
@@ -203,7 +203,7 @@ story("C5", async ({ must, as, undo }) => {
   const letters = async (who = anna) => (await mailsTo(who)).filter((m) => /^(I looked after your IT|Ich habe nach deiner IT gesehen)/.test(m.subject));
   const reach = async () => (await ask<{ reach: string }>(page, "GET", `/v0/apps/${vault}`)).reach;
   const had = { anna: (await letters()).length, jonas: (await letters(jonas)).length };
-  undo(() => api(page, "PUT", `/v0/apps/${vault}/reach`, { reach: "anyone" }));
+  undo(async () => (await reach()) === "anyone" || through(page, await ask(page, "PUT", `/v0/apps/${vault}/reach`, { reach: "anyone" })));
   await modelSays(advice, { calls: [{ tool: "setReach", input: { name: vault, reach: "signedIn", askedFor: advice } }] }, { text: "Done: whoever is not signed in to the cell does not even see its sign-in page any more." });
   await modelSays(round, { calls: [{ tool: "listAllBackups", input: {} }] }, {
     calls: [{ tool: "answer", input: {
@@ -247,15 +247,16 @@ story("C5", async ({ must, as, undo }) => {
 });
 
 story("C7", async ({ must, as, undo }) => {
-  const page = await as(anna), name = "umami", vault = ["app-vaultwarden", "vaultwarden"] as const;
+  const page = await as(anna), name = "umami", vault = "vaultwarden";
   // While nobody can open the passwords, another app comes in the version before and gets the newest one, as in the night.
-  const outage = async () => {
-    const { actions } = await ask<{ actions: { targets: string[]; startedAt: string; endedAt?: string }[] }>(page, "GET", "/v0/actions?broke=true&limit=50");
-    return actions.find((a) => a.targets.includes("app/vaultwarden"));
+  const outages = async () => {
+    const { actions } = await ask<{ actions: { action: string; targets: string[]; endedAt?: string }[] }>(page, "GET", "/v0/actions?broke=true&limit=50");
+    return actions.filter((a) => a.action === "noticeOutage" && a.targets.includes(`app/${vault}`));
   };
-  const earlier = (await outage())?.startedAt;
-  undo(() => lever("heal", ...vault));
-  await lever("break", ...vault);
+  const had = (await outages()).length;
+  const back = () => lever("heal", `app-${vault}`, vault);
+  undo(back);
+  await fallsOver(page, vault);
 
   const before = "3.5.0", now = entry(name).spec.version;
   undo(() => removeApp(page, name));
@@ -266,9 +267,9 @@ story("C7", async ({ must, as, undo }) => {
   await tonightsUpdates();
   await runs(now);
 
-  await expect.poll(async () => (await outage())?.startedAt, { timeout: 90_000 }).not.toBe(earlier);
-  await lever("heal", ...vault);
-  await expect.poll(async () => (await outage())?.endedAt, { timeout: 60_000 }).toBeTruthy();
+  await expect.poll(async () => (await outages()).length, { timeout: 90_000 }).toBe(had + 1);
+  await back();
+  await expect.poll(async () => (await outages())[0]!.endedAt, { timeout: 60_000 }).toBeTruthy();
 
   await must("One download holds who may do what, the backups, the updates and the incidents.", async () => {
     await page.goto("/evidence");
@@ -284,11 +285,12 @@ story("C7", async ({ must, as, undo }) => {
     const holds = (name: string, ...lines: Record<string, unknown>[]) => expect(table(name), name).toEqual(expect.arrayContaining(lines.map((line) => expect.objectContaining(line))));
     const time = expect.stringMatching(/^2\d{3}-/);
     holds("people", { username: anna.id, admin: "yes", "second factor": "yes", "last sign-in": time }, { username: lea.id, admin: "no" });
-    holds("app-access", { app: name, "opens for": "cell-admins" }, { app: "vaultwarden", "opens for": "everyone who works here" });
+    holds("app-access", { app: name, "opens for": "cell-admins" }, { app: vault, "opens for": "everyone who works here" });
     holds("backups", { app: name, outcome: "succeeded", ended: time });
     holds("backup-state", { app: name, "state now": "ok", "last copy": time });
     holds("updates-applied", { app: name, "from version": before, "to version": now, "decided by": "policy:updates", outcome: "Succeeded" });
-    holds("incidents", { where: "app/vaultwarden", kind: "outage", began: time, over: time });
+    const down = table("incidents").filter((i) => i.where === `app/${vault}` && i.kind === "outage");
+    expect(down).toEqual(Array(had + 1).fill(expect.objectContaining({ began: time, over: time })));
     // The same to read and to print, in the language of the company.
     const paper = await page.context().newPage();
     await paper.setContent(file("summary.html"));

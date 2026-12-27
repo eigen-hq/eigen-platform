@@ -84,15 +84,17 @@
   const install = (app: components["schemas"]["SwitchoverApp"]) =>
     doing.act("app", async () => {
       must(await api.POST("/v0/apps", { body: { catalog: app.name, reason: `for the files that come from ${m!.title}`, whenRoom: true } }));
-      return `${app.title} is on its way. The files follow by themselves once it is there.`;
+      return m!.stage === "done" ? `${app.title} is on its way. Once it is there, start a new move: it brings the files.` : `${app.title} is on its way. The files follow by themselves once it is there.`;
     });
 
   const stop4 = $derived(m ? reached(m) : 0);
   const missing = $derived(m?.stage === "copy" && !!m.missing);
+  /** It is over and something is still at the old place: first that, then the contract. */
+  const rest = $derived(m?.stage === "done" && !m.stopped && !!m.next);
   const first = $derived(m ? missingEntries(m, "now") : []);
   const onDay = $derived(m?.records.filter((r) => r.when === "day") ?? []);
   const alone = $derived(m?.people.filter((x) => x.take && x.noInvite) ?? []);
-  const dot = $derived(!m || m.stage === "connect" ? "none" : m.trouble || (m.stage === "choose" && m.room?.fits === false) ? "warn" : "");
+  const dot = $derived(!m || m.stage === "connect" ? "none" : m.trouble || rest || (m.stage === "choose" && m.room?.fits === false) ? "warn" : "");
   const full = (t: string) => (/[.?!]$/.test(t) ? t : `${t}.`);
   const said = $derived(m && p ? `${m.title} on one side, ${company || "your cell"} on the other. ${kindsOf(m, v!.mail).map((k) => `${k.title}: ${k.note}`).join(". ")}. ${m.copying && m.percent ? `${m.percent} percent is here.` : ""}` : "");
   const busy = $derived(!!doing.busy);
@@ -126,7 +128,7 @@
       {#each ["start", "give"] as k (k)}{#if doing.tried[k]}<div class="wide1">{@render trouble(k, `letting me in at ${m.title}`)}</div>{/if}{/each}
     {:else}
       <section class="dsec wide pic"><Fence>
-        <Passage from={{ title: m.title, note: m.stage === "done" && !m.stopped ? "no longer needed" : m.stage === "trail" ? "only late mail" : "everyone works there", marks: [{ title: m.title, mark: mark([p!.logo]) }] }} to={{ title: company || "Your cell", note: m.stage === "trail" || (m.stage === "done" && !m.stopped) ? "everyone works here" : m.copying && m.percent ? "is here already" : "yours" }} loads={m.stage === "look" ? kindsOf(m, v.mail).map((k) => ({ ...k, title: { people: "People", mail: "Mail", dates: "Calendars, contacts", files: "Files" }[k.key], note: "looking …", state: "rest" as const })) : kindsOf(m, v.mail)} percent={m.copying ? m.percent : undefined} done={m.stage === "done" && !m.stopped} label={said} />
+        <Passage from={{ title: m.title, note: m.filesThere && (rest || m.stage === "trail") ? "the files are still there" : rest ? "some of it is still there" : m.stage === "done" && !m.stopped ? "no longer needed" : m.stage === "trail" ? "only late mail" : "everyone works there", marks: [{ title: m.title, mark: mark([p!.logo]) }] }} to={{ title: company || "Your cell", note: m.stage === "trail" || (m.stage === "done" && !m.stopped) ? "everyone works here" : m.copying && m.percent ? "is here already" : "yours" }} loads={m.stage === "look" ? kindsOf(m, v.mail).map((k) => ({ ...k, title: { people: "People", mail: "Mail", dates: "Calendars, contacts", files: "Files" }[k.key], note: "looking …", state: "rest" as const })) : kindsOf(m, v.mail)} percent={m.copying ? m.percent : undefined} done={m.stage === "done" && !m.stopped && !rest} label={said} />
 
         {#if m.stage === "choose"}
           <div class="go">
@@ -139,7 +141,7 @@
             <div class="ask">
               <b>Switch now? Then this happens:</b>
               <ol class="then"><li>I bring over what is new since a moment ago. That takes up to half an hour.</li><li>Everyone gets an invite in the mailbox they know, and works here from then on.</li>{#if onDay.length}<li>You change {onDay.length === 1 ? "one entry" : "a few entries"} at your domain, and new mail arrives here. Until then I bring it over.</li>{/if}</ol>
-              {#if missing}<p class="small">What is still missing stays at {m.title}, and I go on bringing it over.</p>{/if}
+              {#if missing}<p class="small">What is still missing stays at {m.title}, and I go on bringing it over.</p>{:else if m.filesThere}<p class="small">The files stay at {m.title} for now. I bring them over once an app here keeps them.</p>{/if}
               <div class="act"><button class="b p" disabled={busy} onclick={over}>{doing.busy === "switch" ? "One moment …" : "Yes, switch now"}</button><button class="b" disabled={busy} onclick={() => (sure = "")}>Not yet</button></div>
             </div>
           {:else}
@@ -148,7 +150,7 @@
           {@render trouble("switch", "the switch")}
         {:else if m.stage === "trail" && m.next?.operation === "finishSwitchover" || m.arrives && m.stage === "trail"}
           {#if sure === "finish"}
-            <div class="ask"><b>Finish the move now?</b><p class="small">Mail that still lands at {m.title} no longer comes over, and I take my access there away.</p><div class="act"><button class="b p" disabled={busy} onclick={finish}>{doing.busy === "finish" ? "One moment …" : "Yes, finish it"}</button><button class="b" onclick={() => (sure = "")}>Not yet</button></div></div>
+            <div class="ask"><b>Finish the move now?</b><p class="small">Mail that still lands at {m.title} no longer comes over, and I take my access there away.{#if m.filesThere} The files stay there, so keep the contract until you have them.{/if}</p><div class="act"><button class="b p" disabled={busy} onclick={finish}>{doing.busy === "finish" ? "One moment …" : "Yes, finish it"}</button><button class="b" onclick={() => (sure = "")}>Not yet</button></div></div>
           {:else}
             <div class="go"><div class="act"><button class="b" class:p={m.next?.operation === "finishSwitchover"} onclick={() => (sure = "finish")}>Finish the move</button></div>{#if m.ends && m.arrives}<p class="small">You need not: it ends by itself {dated(m.ends)}.</p>{/if}</div>
           {/if}
@@ -162,7 +164,7 @@
           <p class="small">Without one, the files stay at {m.title}, and everything else comes along.</p>
           {@render trouble("app", `installing ${m.suggest.title}`)}
         </Section>
-      {:else if m.stage === "copy" && m.suggest && !doing.said.app}
+      {:else if (m.stage === "copy" || m.stage === "trail") && m.suggest && !doing.said.app}
         <Section icon="files" title="Files" statement="The files wait for an app that keeps them" caption="{m.suggest.title} does. They follow by themselves once it is there." wide>
           <div class="act"><button class="b p" disabled={busy} onclick={() => install(m.suggest!)}>{doing.busy === "app" ? "Starting …" : `Set up ${m.suggest.title}`}</button></div>
           {@render trouble("app", `installing ${m.suggest.title}`)}
@@ -181,15 +183,21 @@
       {/if}
 
       {#if m.stage === "done"}
-        <Section icon="good" title="What now" statement={m.stopped ? "Everything is as it was" : "Two things are left for you"} wide>
+        <Section icon="good" title="What now" statement={m.stopped ? "Everything is as it was" : rest ? "First what is still there, then the contract" : "Two things are left for you"} wide>
           {#if m.stopped}<p class="small">You can start again at any time. What is here already does not come twice.</p>
           {:else}
             <ol class="then">
+              {#if rest && m.suggest}<li>Set up {m.suggest.title}: it keeps the files here. Then start a new move. It brings them over, and nothing comes twice.</li>
+              {:else if rest}<li>Start a new move: it brings what is still at {m.title}, and nothing comes twice.</li>{/if}
               <li>Look at your contract with {m.title}, and end it when you are ready. Ask two or three people first whether they miss something.</li>
               {#if m.left}<li>Save your old invoices from there before the contract ends: you may need them for your taxes.</li>{:else}<li>Take away what I used there: I could not do it myself. {#if m.removeAt}<a class="lk" href={m.removeAt} target="_blank" rel="noopener noreferrer">Open the page at {m.provider === "google" ? "Google" : "Microsoft"}</a>{/if}</li>{/if}
             </ol>
           {/if}
-          <div class="act"><button class="b" onclick={() => (anew = true)}>{m.stopped ? "Start again" : "Bring over another company"}</button></div>
+          <div class="act">
+            {#if rest && m.suggest && !doing.said.app}<button class="b p" disabled={busy} onclick={() => install(m.suggest!)}>{doing.busy === "app" ? "Starting …" : `Set up ${m.suggest.title}`}</button>{/if}
+            <button class="b" class:p={rest && (!m.suggest || !!doing.said.app)} onclick={() => (anew = true)}>{m.stopped ? "Start again" : rest ? "Start a new move" : "Bring over another company"}</button>
+          </div>
+          {#if m.suggest}{@render trouble("app", `installing ${m.suggest.title}`)}{/if}
         </Section>
       {/if}
 
@@ -291,8 +299,12 @@
     font-size: var(--t-sm);
     text-wrap: pretty;
   }
-  .small + .act {
+  .small + .act,
+  .then + .act {
     margin-top: var(--s4);
+  }
+  .ask .then + .act {
+    margin-top: 0;
   }
   .act + .small {
     margin-top: var(--s3);

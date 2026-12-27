@@ -742,8 +742,8 @@ The day of the switch: the last of everything comes over, everyone gets an invit
 from then on everyone works here
   von da an arbeiten alle hier
 
-Ends the move now instead of a week after mail arrives here: late mail no longer comes over, and the cell's access at the old provider is removed
-  Beendet den Umzug jetzt statt eine Woche, nachdem die Mails hier ankommen: Späte Mails kommen nicht mehr herüber, und der Zugang der Plattform beim alten Anbieter wird entfernt
+Ends the move now instead of a week after mail arrives here: late mail no longer comes over, nor do files that are still there, and the cell's access at the old provider is removed
+  Beendet den Umzug jetzt statt eine Woche, nachdem die Mails hier ankommen: Späte Mails und Dateien, die noch dort liegen, kommen nicht mehr herüber, und der Zugang der Plattform beim alten Anbieter wird entfernt
 
 The mover's own call (internal/program/mover): it says how far it is and hears what to copy
   =

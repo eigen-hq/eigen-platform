@@ -3,7 +3,8 @@
 // last mail in about two minutes. A cookie opens it at one place and holds
 // it there: document.cookie = "mock-move=here; path=/", with one of code,
 // expired, link, key, google, allow, keyfile, look, choose, full, start, copy,
-// trouble, entry, here, almost, waits, switch, trail, arrives, done, stopped, nomail.
+// trouble, entry, here, almost, waits, switch, trail, arrives, done, stopped, nomail;
+// without an app that keeps files: bare, baretrail, bareend; over with something left: rest.
 import type { components } from "../src/lib/api/schema";
 import type { Cell } from "./data.ts";
 import { Refused } from "./server.ts";
@@ -42,7 +43,7 @@ const records = (set: number): Move["records"] => {
   return r.map(([type, name, value, when], i) => ({ type, name, value, when, set: i < set }));
 };
 
-type Run = { provider: "microsoft" | "google"; way: "code" | "link" | "key"; stage: Move["stage"]; since: number; people: Person[]; teams: Move["teams"]; sets: number; allow?: boolean; expired?: boolean; copying?: number; here?: number; switched?: number; arrives?: number; ended?: number; stopped?: boolean; full?: boolean; miss?: boolean; /** No file has come: the app takes none. */ waits?: boolean; noMail?: boolean; held?: string; by: string };
+type Run = { provider: "microsoft" | "google"; way: "code" | "link" | "key"; stage: Move["stage"]; since: number; people: Person[]; teams: Move["teams"]; sets: number; allow?: boolean; expired?: boolean; copying?: number; here?: number; switched?: number; arrives?: number; ended?: number; stopped?: boolean; full?: boolean; bare?: boolean; miss?: boolean; /** No file has come: the app takes none. */ waits?: boolean; noMail?: boolean; held?: string; by: string };
 let run: Run | null = null;
 
 function fresh(provider: Run["provider"], way: Run["way"], by: string): Run {
@@ -68,6 +69,11 @@ function held(where: string): Run {
   if (where === "arrives") to("trail", { copying: c, here: c, switched: Date.now() - DAY, arrives: Date.now() - 20 * HOUR, sets: 4 });
   if (where === "done") to("done", { copying: c, here: c, switched: Date.now() - 9 * DAY, arrives: Date.now() - 8 * DAY, ended: Date.now() - DAY, sets: 4 });
   if (where === "stopped") to("done", { copying: c, ended: Date.now() - MIN, stopped: true });
+  const over = { copying: c, here: c, switched: Date.now() - 9 * DAY, arrives: Date.now() - 8 * DAY, sets: 4 };
+  if (where === "bare") to("copy", { copying: c, here: c + HOUR, bare: true });
+  if (where === "baretrail") to("trail", { ...over, bare: true });
+  if (where === "bareend") to("done", { ...over, ended: Date.now() - DAY, bare: true });
+  if (where === "rest") to("done", { ...over, ended: Date.now() - DAY, miss: true });
   return r;
 }
 
@@ -109,20 +115,21 @@ function view(r: Run): S["Switchover"] {
     const out: Person = { ...p, state: bad ? "trouble" : over ? "here" : s > 0 ? "copying" : "waiting" };
     if (s > 0 && p.kind !== "group") {
       out.mail = part(Math.round(p.mails * s), over, over && p.username === "jana.mueller" ? { left: ["Offer Hansen (58 MB), larger than a mail may be"], leftOver: 1 } : {});
-      if (p.kind === "person") {
+      if (p.kind === "person" && !r.bare) {
         out.files = r.waits ? { ...part(0, true), state: "failed", short: true } : bad ? { ...part(812, false), state: "failed", short: true } : part(Math.round(p.fileBytes / (3 * MB) * s), over);
         if (over) out.dates = part(120, true, { events: 90 + p.name.length * 11, contacts: 20 + p.name.length * 7 });
       }
     }
     if (r.held === "start") out.says = "Ready here, the copy comes next";
     if (r.waits && p.kind === "person") Object.assign(out, { state: "waiting", says: "The mail is here. The files wait for Nextcloud." });
-    if (bad) out.says = "Something does not come over yet. The platform tries again every few minutes, and nothing is lost: it is still there.";
+    if (r.bare && p.fileBytes) Object.assign(out, { state: "waiting", says: r.stage === "done" ? `The mail is here. The files are still at ${title}.` : "The mail is here. The files wait for an app here." });
+    if (bad) out.says = r.stage === "done" ? `Not all of it came over. It is still at ${title}, and people can bring it along by hand.` : "Something does not come over yet. The platform tries again every few minutes, and nothing is lost: it is still there.";
     if (r.switched) out.invited = new Date(r.switched).toISOString();
     return out;
   });
   const groups = r.teams.map((t, i) => {
     const s = shareOf(taken.length + i), over = s >= 1;
-    return { ...t, state: !t.take ? ("stays" as const) : !r.copying || s <= 0 ? ("waiting" as const) : over ? ("here" as const) : ("copying" as const), ...(r.copying && s > 0 && t.take && { files: part(Math.round((t.fileBytes / (4 * MB)) * s), over) }), ...(r.waits && t.take && { state: "waiting" as const, says: "The files wait for Nextcloud.", files: { ...part(0, true), state: "failed" as const, short: true } }) };
+    return { ...t, state: !t.take ? ("stays" as const) : !r.copying || s <= 0 ? ("waiting" as const) : over ? ("here" as const) : ("copying" as const), ...(r.copying && s > 0 && t.take && { files: part(Math.round((t.fileBytes / (4 * MB)) * s), over) }), ...(r.waits && t.take && { state: "waiting" as const, says: "The files wait for Nextcloud.", files: { ...part(0, true), state: "failed" as const, short: true } }), ...(r.bare && t.take && { state: "waiting" as const, says: r.stage === "done" ? `The files are still at ${title}.` : "The files wait for an app here.", files: undefined }) };
   });
   const on = each.filter((p) => p.take), sum = (f: (p: Person) => number) => on.reduce((x, p) => x + f(p), 0);
   const totals: Move["totals"] = {
@@ -131,7 +138,7 @@ function view(r: Run): S["Switchover"] {
     mailsHere: sum((p) => p.mail?.here ?? 0), filesHere: sum((p) => p.files?.here ?? 0) + groups.reduce((x, t) => x + (t.files?.here ?? 0), 0),
     events: sum((p) => p.dates?.events ?? 0), contacts: sum((p) => p.dates?.contacts ?? 0),
   };
-  const percent = Math.min(r.waits ? 31 : r.miss ? 96 : 100, Math.round(k * 100)), proven = !!r.noMail || r.sets > 0;
+  const percent = Math.min(r.waits || r.bare ? 31 : r.miss ? 96 : 100, Math.round(k * 100)), proven = !!r.noMail || r.sets > 0;
   let [says, what] = ["", ""], next: Move["next"];
   const connect: Move["connect"] = r.stage !== "connect" ? undefined : google
     ? r.allow ? { way: "script", allow: "https://admin.google.com/ac/owl/domainwidedelegation?clientIdToAdd=1" } : r.way === "key" ? { way: "key" } : { way: "script", shell: "https://shell.cloud.google.com/?show=terminal", script: `bash <<'END'\n# Makes a key with which the server of Mueller Bau GmbH may read what moves.\nset -eu\nproject="move-$(date +%s)"\ngcloud projects create "$project" --name "Move" --quiet\ngcloud services enable gmail.googleapis.com drive.googleapis.com --project "$project"\n…\nEND` }
@@ -153,6 +160,9 @@ function view(r: Run): S["Switchover"] {
     } else if (r.miss) {
       [says, what] = ["Almost everything is here", `Still missing: the files of Mira Schulz. The platform tries again every few minutes. Nothing is lost, all of it is still at ${title}.`];
       next = { text: "Give it a little time. If it stays like this, let the assistant look into it." };
+    } else if (r.here && r.bare) {
+      [says, what] = ["Everything but the files is here", `The files are still at ${title}, since no app here keeps files yet. Once there is one, they follow by themselves. You can also switch before that.`];
+      next = { text: "Set up Nextcloud for the files", operation: "installApp" };
     } else if (r.here && !proven) {
       [says, what] = ["Everything is here", `There is no hurry: what is new comes over too. Before you switch, ${D} needs one more entry, and somebody else can add it for you.`];
       next = { text: "Add the entry where you manage your domain. The platform sees it within a minute or two." };
@@ -164,6 +174,16 @@ function view(r: Run): S["Switchover"] {
   else if (r.stage === "trail") {
     [says, what] = r.arrives ? ["Your company works here now", `New mail arrives here. What still lands at ${title} comes over for another week, then the platform removes its access there and the move is done.`] : ["Now send your mail here", `New mail from outside still arrives at ${title}, and the platform brings it over every few minutes. Change the entries at your domain, and it arrives here right away.`];
     if (!r.arrives) next = { text: "Change the entries where you manage your domain. The platform sees it by itself." };
+    if (r.bare) {
+      what = `New mail arrives here, and what still lands at ${title} comes over too. The files are still at ${title}, since no app here keeps files yet. Once there is one, they follow by themselves.`;
+      next ??= { text: "Set up Nextcloud for the files", operation: "installApp" };
+    }
+  } else if (r.bare) {
+    [says, what] = [`The move is done, but the files are still at ${title}`, "No app here kept them. Bring them over before you end the contract there: a new move takes them along, and nothing comes twice."];
+    next = { text: "Set up Nextcloud for the files", operation: "installApp" };
+  } else if (r.miss) {
+    [says, what] = ["The move is done, but not all of it came over", `Still at ${title}: the files of Mira Schulz. Bring it over before you end the contract there: a new move tries it again, and nothing comes twice.`];
+    next = { text: "Bring the rest over with a new move", operation: "startSwitchover" };
   } else [says, what] = r.stopped ? ["The move was stopped", `Who and what came over until then is here. At ${title} nothing has changed.`] : ["The move is done", `Everything that came along is yours and stays here. You can end the contract with ${title} when you are ready.`];
   return {
     mail: !r.noMail,
@@ -171,10 +191,10 @@ function view(r: Run): S["Switchover"] {
     move: {
       provider: r.provider, title, folder: google ? "Google Drive" : "OneDrive", stage: r.stage, says, what, next, by: r.by, started: at(26 * HOUR), connect, company: "Müller Bau GmbH", domain: D, percent, totals,
       room: r.stage === "choose" ? (r.full ? { needs: 212 * GB, free: 96 * GB, fits: false } : { needs: 212 * GB, free: 640 * GB, fits: true }) : undefined,
-      people: r.stage === "connect" || r.stage === "look" ? [] : each, teams: r.stage === "connect" || r.stage === "look" ? [] : groups, app: { name: "nextcloud", title: "Nextcloud", url: "https://nextcloud.localhost" },
+      people: r.stage === "connect" || r.stage === "look" ? [] : each, teams: r.stage === "connect" || r.stage === "look" ? [] : groups, app: r.bare ? undefined : { name: "nextcloud", title: "Nextcloud", url: "https://nextcloud.localhost" }, suggest: r.bare ? { name: "nextcloud", title: "Nextcloud" } : undefined, filesThere: r.bare || undefined,
       stays: ["Passwords: everyone chooses a new one with their invite.", ...(google ? ["Messages in Google Chat, and Google Forms and Sites.", "Google Docs, Sheets and Slides come as Word, Excel and PowerPoint files."] : ["Messages in Teams.", "OneNote notebooks come as files, not as notes to open here."]), "Who else may open a single file or folder, and links for people outside: its owner shares it again here. Teams keep their files together.", "Bookable rooms and devices: Meeting room 1, Van."],
-      records: r.stage === "connect" || r.stage === "look" ? [] : records(r.sets), proven, missing: r.miss || undefined, waitsFor: r.waits ? "Nextcloud" : undefined, copying: r.copying ? new Date(r.copying).toISOString() : undefined, here: r.here ? new Date(r.here).toISOString() : undefined, switched: r.switched ? new Date(r.switched).toISOString() : undefined, arrives: r.arrives ? new Date(r.arrives).toISOString() : undefined,
-      ends: r.stage === "trail" ? at(-((r.arrives ? 6 : 60) * DAY)) : undefined, ended: r.ended ? new Date(r.ended).toISOString() : undefined, stopped: r.stopped, left: r.stage === "done",
+      records: r.stage === "connect" || r.stage === "look" ? [] : records(r.sets), proven, missing: (r.miss && r.stage !== "done") || undefined, waitsFor: r.waits ? "Nextcloud" : undefined, copying: r.copying ? new Date(r.copying).toISOString() : undefined, here: r.here ? new Date(r.here).toISOString() : undefined, switched: r.switched ? new Date(r.switched).toISOString() : undefined, arrives: r.arrives ? new Date(r.arrives).toISOString() : undefined,
+      ends: r.stage === "trail" ? at(-((r.arrives && !r.bare ? 6 : 60) * DAY)) : undefined, ended: r.ended ? new Date(r.ended).toISOString() : undefined, stopped: r.stopped, left: r.stage === "done",
     },
   };
 }
