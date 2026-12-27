@@ -41,6 +41,7 @@ func TestReport(t *testing.T) {
 		"miner by name":        {msgExec, msg(1, ctx("bash", 0), 2, "/tmp/xmrig", 3, "xmrig"), RuleMiner, ""},
 		"miner by pool":        {msgExec, msg(1, ctx("bash", 0), 2, "/usr/bin/x", 3, "x", 3, "-o", 3, "stratum+tcp://pool:3333"), RuleMiner, ""},
 		"reverse shell":        {msgExec, msg(1, ctx("python3", 0), 17, "/bin/sh", 2, "/bin/busybox", 3, "sh", 12, sock), RuleReverseShell, "10.0.0.9:4444"},
+		"no shell by its name": {msgExec, msg(1, ctx("httpd", 0), 17, "/tmp/web", 2, "/bin/busybox", 3, "web", 12, sock), RuleReverseShell, "10.0.0.9:4444"},
 		"program it wrote":     {msgExec, msg(1, ctx("sh", 0), 2, "/tmp/.x/kworkerd", 9, uint64(1)), RuleNewProgram, ""},
 		"program from memory":  {msgExec, msg(1, ctx("node", 0), 2, "/memfd:x", 20, uint64(1)), RuleNewProgram, ""},
 		"shell by the app":     {msgExec, msg(1, ctx("node", 0), 17, "/bin/sh", 2, "/bin/busybox", 3, "sh", 3, "-c", 3, "ls"), RuleShell, ""},

@@ -56,6 +56,7 @@ while True:
 // is left of a break-in through a server's own port (E-1500).
 const sensorSpawn = `import os, socket, time
 s = socket.socket(); s.bind(("127.0.0.1", 4444)); s.listen(8)
+time.sleep(20)
 while True:
     pid = os.fork()
     if pid == 0:
@@ -92,7 +93,7 @@ spec:
 // TestSensor: the sensor cuts off an app that mines, hands a command line
 // to a connection and reads the password file, Ops gets each alert, and an
 // app that starts a command line for its work keeps running (E-515 to
-// E-518). A small web server is none of it (E-1500). It installs four own apps of its own and removes them after.
+// E-518). A small web server is none of it (E-1500). It installs five own apps of its own and removes them after.
 func TestSensor(t *testing.T) {
 	notInWorld(t, "the sensor watches a machine's kernel")
 	r := newDeployRun(t)
@@ -101,15 +102,29 @@ func TestSensor(t *testing.T) {
 	if w, m := field(s, "watched"), field(s, "machines"); w != m || w == float64(0) {
 		t.Fatalf("the sensor runs on %v of %v machines", w, m)
 	}
-	spawn := deployPrefix() + "probe-spawn"
-	bad, good, server := deployPrefix()+"probe-bad", deployPrefix()+"probe-good", deployPrefix()+"probe-web"
-	// The server first: its health checks go on while the others are tried.
-	for _, x := range [][2]string{{server, sensorServer}, {bad, sensorApp(sensorBad)}, {spawn, sensorApp(sensorSpawn)}, {good, sensorApp(sensorGood)}} {
-		app := x[0]
-		name := a.deploy(t, map[string]any{"kind": "manifest", "text": x[1]})
-		a.waitDeploy(t, name, "Understood", 3*time.Minute)
-		r.start(t, a, name, app, "personal")
-		a.waitDeploy(t, name, "Ready", 10*time.Minute)
+	bad, good := deployPrefix()+"probe-bad", deployPrefix()+"probe-good"
+	server, spawn, spawnIn := deployPrefix()+"probe-web", deployPrefix()+"probe-spawn", deployPrefix()+"probe-spawn-in"
+	// A company app runs on the machine, where Falco sees it, a personal one
+	// in the sandbox, which reports by itself. The server first: its health
+	// checks go on while the others are tried.
+	for _, x := range []struct{ app, manifest, mode string }{
+		{server, sensorServer, "company"}, {spawn, sensorApp(sensorSpawn), "company"}, {spawnIn, sensorApp(sensorSpawn), "personal"},
+		{bad, sensorApp(sensorBad), "personal"}, {good, sensorApp(sensorGood), "personal"},
+	} {
+		who := a
+		if x.mode == "company" {
+			who = r.admin
+		}
+		name := who.deploy(t, map[string]any{"kind": "manifest", "text": x.manifest})
+		who.waitDeploy(t, name, "Understood", 3*time.Minute)
+		r.start(t, who, name, x.app, x.mode)
+		if x.mode == "company" {
+			r.admin.approve(t, who.waitDeploy(t, name, "WaitingForApproval", 10*time.Minute)["change"].(string))
+		}
+		// One that attacks from its start may be cut off before it is ready.
+		if x.app != spawn && x.app != spawnIn {
+			who.waitDeploy(t, name, "Ready", 10*time.Minute)
+		}
 	}
 
 	alerts := func(app string) map[string]any {
@@ -144,12 +159,15 @@ func TestSensor(t *testing.T) {
 		t.Errorf("the cut: %v", cr)
 	}
 
-	waitFor(t, 3*time.Minute, func() error {
-		if got := alerts(spawn)["reverse-shell"]; got == nil || field(got, "program") != "/bin/busybox" {
-			return fmt.Errorf("no alert of the program that %s starts on a connection: %v", spawn, got)
-		}
-		return nil
-	})
+	for app, inside := range map[string]bool{spawn: false, spawnIn: true} {
+		waitFor(t, 5*time.Minute, func() error {
+			got := alerts(app)["reverse-shell"]
+			if got == nil || field(got, "program") != "/bin/busybox" || field(got, "sandboxed") != inside {
+				return fmt.Errorf("no alert of the program that %s starts on a connection: %v", app, got)
+			}
+			return nil
+		})
+	}
 
 	// The good app's command line is an alert for Ops, not a cut.
 	waitFor(t, 3*time.Minute, func() error {
