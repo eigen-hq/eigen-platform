@@ -22,11 +22,11 @@ A new password for {name} opens everything in it.
 nobody told the platform yet how {title} sets a new admin password
   Noch weiß die Plattform nicht, wie {title} ein neues Admin-Passwort bekommt
 
-Every app has its own way, and the manifest of {title} names none.
-  Jede App hat ihren eigenen Weg, und im Manifest von {title} steht keiner.
+Every app has its own way, and the one of {title} is not noted here.
+  Jede App hat ihren eigenen Weg, und der von {title} ist hier noch nicht hinterlegt.
 
-Ask an agent: it looks the way up in the app's own documentation and proposes it for the manifest.
-  Frag einen Agenten: Er sucht den Weg in der Dokumentation der App und schlägt ihn für das Manifest vor.
+Ask an agent: it looks the way up in the app's own documentation and proposes it.
+  Frag einen Agenten: Er sucht den Weg in der Dokumentation der App und schlägt ihn vor.
 
 password
   =

@@ -6,18 +6,22 @@ it or its new source is a Helm chart, which cannot change places with an image
 its data is in {~engine}, and the new source works with {~engine2}
   ihre Daten liegen in {engine|postgres=PostgreSQL|mysql=MySQL|{engine}}, die neue Quelle arbeitet aber mit {engine2|postgres=PostgreSQL|mysql=MySQL|{engine2}}
 
-volume {name} at {string} (the source asks for {string2})
-  das Volume {name} mit {string} (die Quelle verlangt {string2})
+// {size}: …
+// {size2}: …
+volume {name} at {~size} (the source asks for {~size2})
+  das Volume {name} mit {size} (die Quelle verlangt {size2})
 
-the database at {string} (the source asks for {string2})
-  die Datenbank mit {string} (die Quelle verlangt {string2})
+// {size}: …
+// {size2}: …
+the database at {~size} (the source asks for {~size2})
+  die Datenbank mit {size} (die Quelle verlangt {size2})
 
 // {what}: …
 Takes {name} from its repository {~what} from now on. Its data, settings, addresses and who may open it stay.
   Holt {name} ab jetzt aus dem Repository {what}. Daten, Einstellungen, Adressen und wer die App öffnen darf, bleiben gleich.
 
-The repository holds no app manifest, so only the image changes.
-  Im Repository liegt kein App-Manifest, deshalb ändert sich nur das Image.
+The repository does not say how the app is set up, so only the image changes.
+  Im Repository steht nicht, wie die App eingerichtet wird, deshalb ändert sich nur das Image.
 
 It then holds its version.
   Danach bleibt sie auf dieser Version.

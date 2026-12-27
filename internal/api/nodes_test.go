@@ -405,7 +405,7 @@ func TestRemoval(t *testing.T) {
 	h2 := newHarness(t, mem(node("server", true, true, "203.0.113.1"), "8Gi"), mem(node("m2", false, true, "203.0.113.2"), "8Gi"),
 		installed("wiki", "oidc"), pod("app-wiki", "wiki-0", "m2", "9Gi"), pod("cell-system", "api-0", "server", "1Gi"))
 	status, body := h2.do("GET", "/v0/nodes/m2/removal", "viewer", nil)
-	if status != 200 || !strings.Contains(fmt.Sprint(body.(map[string]any)["refusal"]), "wiki needs 9Gi of memory; the most another machine it may run on has left is 7Gi (server)") {
+	if status != 200 || !strings.Contains(fmt.Sprint(body.(map[string]any)["refusal"]), "wiki needs 9 GB of memory; the most another machine it may run on has left is 7 GB (server)") {
 		t.Errorf("memory: %d %v", status, body)
 	}
 }

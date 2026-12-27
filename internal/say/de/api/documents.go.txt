@@ -7,8 +7,8 @@ it did not answer: {error}
 it redirects elsewhere, which a client's document must not
   die Adresse mit seiner Beschreibung leitet woandershin weiter, und das darf sie nicht
 
-its server answered HTTP {#statusCode}
-  der Server mit seiner Beschreibung hat mit HTTP {statusCode} geantwortet
+its server answered with error {#statusCode}
+  der Server mit seiner Beschreibung hat mit Fehler {statusCode} geantwortet
 
 reading it failed: {error}
   seine Beschreibung ließ sich nicht lesen: {error}

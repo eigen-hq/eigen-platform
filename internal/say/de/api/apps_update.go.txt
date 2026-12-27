@@ -151,8 +151,9 @@ It protects {name} when a machine fails, so it must lie on another one. Machines
   Sie schützt {name}, wenn ein Server ausfällt, deshalb muss sie auf einem anderen liegen. Gerade {n|0=passt kein Server|1=passt nur einer|passen {n} Server}.
 
 // {reason}: …
-{~reason} (second copy: another {string} of disk on a second machine, every write goes to both)
-  {reason} (zweite Kopie: noch einmal {string} Speicherplatz auf einem zweiten Server, geschrieben wird immer auf beide)
+// {size}: …
+{~reason} (second copy: another {~size} of disk on a second machine, every write goes to both)
+  {reason} (zweite Kopie: noch einmal {size} Speicherplatz auf einem zweiten Server, geschrieben wird immer auf beide)
 
 No machine fits this choice
   Zu dieser Auswahl passt kein Server
@@ -174,8 +175,9 @@ Two machines are needed for this
 Add a machine, or give up the second copy first.
   Füg einen Server hinzu oder entferne zuerst die zweite Kopie.
 
-its data, up to {string}, is copied there
-  die Daten, bis zu {string}, werden dorthin kopiert
+// {size}: …
+its data, up to {~size}, is copied there
+  die Daten, bis zu {size}, werden dorthin kopiert
 
 {name} is open to everyone
   {name} ist für alle offen

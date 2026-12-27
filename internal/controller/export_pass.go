@@ -177,7 +177,7 @@ func (p *exportPass) plain(ctx context.Context) (ctrl.Result, error) {
 		}
 	}
 	if !p.app.HasData() {
-		return p.end(ctx, cellv1.RunCompleted, "no data of its own: its manifest and how it runs are all it needs")
+		return p.end(ctx, cellv1.RunCompleted, "no data of its own: how it is set up is all it needs")
 	}
 	return ctrl.Result{}, errNext
 }

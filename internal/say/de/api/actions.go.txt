@@ -8,6 +8,9 @@ via {~via}
 by the assistant of {desk}
   vom Assistenten von {desk}
 
+the platform could not do it (error {#status})
+  die Plattform konnte es nicht ausführen (Fehler {status})
+
 I cannot tell which entries you want
   Ich weiß nicht, welche Einträge du meinst
 

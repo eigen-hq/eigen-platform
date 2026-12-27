@@ -121,7 +121,7 @@ function officeClosed(patch: unknown, machines: string[]): string {
     }
     // A device's name (E-424): the mock's DNS knows names under office.lan.
     if (/[a-z]/.test(a.split(".").at(-1) ?? "")) {
-      if (a.endsWith(".local")) return `${a} does not resolve in the cell: names ending in .local come from the devices themselves (mDNS), which the cell does not hear; give the device's address, or the name your router gives it`;
+      if (a.endsWith(".local")) return `${a} does not resolve in the cell: names ending in .local come from the devices themselves, and the cell does not hear them; give the device's address, or the name your router gives it`;
       if (!a.endsWith(".office.lan")) return `${a} does not resolve in the cell's DNS: give the device's address, or check its name with whoever runs your network`;
       continue;
     }
@@ -202,11 +202,11 @@ function scanner(s: S["MalwareScanner"], phase: string) {
 
 // The extras (E-700). MOCK_EXTRAS=tight is a small server: voice input
 // would squeeze in, and reading aloud finds no room at all.
-const GiB = 1024 ** 3;
+const GB = 1024 ** 3;
 const extras: S["Extra"][] = (["voice-input", "read-aloud"] as const).map((name) => ({
   ...(process.env.MOCK_NEW ? { name, mode: "off" as const, phase: "off" as const } : { name, mode: "auto" as const, phase: "on" as const, chosen: true }),
-  apps: [], need: name === "voice-input" ? GiB : GiB / 4,
-  ...(process.env.MOCK_EXTRAS === "tight" ? { phase: "noRoom" as const, machine: "m1", free: name === "voice-input" ? 1.1 * GiB : 0.1 * GiB, why: "" } : {}),
+  apps: [], need: name === "voice-input" ? GB : GB / 4,
+  ...(process.env.MOCK_EXTRAS === "tight" ? { phase: "noRoom" as const, machine: "m1", free: name === "voice-input" ? 1.1 * GB : 0.1 * GB, why: "" } : {}),
 }));
 /** The cell's own mail server starts with its first use (E-797), here in twelve seconds. */
 let mailUp = 0;
@@ -450,7 +450,7 @@ function searchView(c: Cell): S["KnowledgeSearch"] {
     memory: 288 * 2 ** 20,
     free: free(best),
     machine: best.name,
-    room: w !== "cell" && free(best) < 288 * 2 ** 20 ? `it needs 288 MiB; the most a machine has free is ${Math.round(free(best) / 2 ** 20)} MiB (${best.name})` : undefined,
+    room: w !== "cell" && free(best) < 288 * 2 ** 20 ? `it needs 288 MB; the most a machine has free is ${Math.round(free(best) / 2 ** 20)} MB (${best.name})` : undefined,
     decide: w === "off" && !by,
     providers: c.models.providers.filter((p) => p.provider !== "cell").map((p) => {
       const has = p.provider === "anthropic" ? [] : c.embedders[p.name];
@@ -618,7 +618,7 @@ function logLine(app: string, t: number, i: number, previous: boolean): string {
     return i % 4 === 3
       ? `${ts} ERROR [vaultwarden::config] Error loading config: ADMIN_TOKEN is plain text. Since 1.36 it must be an Argon2 PHC string; hash it with 'vaultwarden hash' and set the result. at src/config.rs:1182 in vaultwarden::config::Config::load <- vaultwarden::main <- core::ops::function::FnOnce::call_once`
       : `${ts} INFO  [rocket::server] GET /alive answered 500 in ${2 + (i % 5)} ms`;
-  if (previous) return i === 39 ? `${ts} FATAL php-fpm child 2211 exited on signal 9 (SIGKILL) after 61.2 s` : `${ts} WARN  preview generator holds ${380 + i * 3} MiB`;
+  if (previous) return i === 39 ? `${ts} FATAL php-fpm child 2211 exited on signal 9 (SIGKILL) after 61.2 s` : `${ts} WARN  preview generator holds ${380 + i * 3} MB`;
   return i % 9 === 8 ? `${ts} WARN  slow request ${600 + ((i * 37) % 400)} ms GET ${pages[i % pages.length]}` : `${ts} INFO  request served 200 GET ${pages[i % pages.length]} in ${8 + ((i * 13) % 40)} ms`;
 }
 
@@ -2382,7 +2382,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
     case "GET evidence": {
       if (role !== "admin") throw new Refused(403, "only admins read the audit evidence");
       const since = query.get("since") ?? "";
-      if (Number.isNaN(Date.parse(since))) throw new Refused(400, "The period has no start", { detail: "since is the first moment of the period, in RFC 3339." });
+      if (Number.isNaN(Date.parse(since))) throw new Refused(400, "The period has no start", { detail: "It is the first day the evidence is about." });
       return evidence(c, since, query.get("until"), pendingUpdates(c, false));
     }
     case "GET actions":
@@ -2551,7 +2551,7 @@ function respond(c: Cell, method: string, path: string, query: URLSearchParams, 
       delete deploy.question;
       deploy.stage = "Start";
       deploy.summary = "The app starts; the platform checks that it answers.";
-      deploy.history.push({ stage: "Start", at: now, note: "You decided what it reaches: the platform records the install." });
+      deploy.history.push({ stage: "Start", at: now, note: "You decided what it reaches: the installation goes on." });
       return deploy;
     }
     case "GET own-apps": {
@@ -3423,9 +3423,9 @@ export function mock(): Plugin {
           const data = Buffer.concat(chunks);
           if (!data.length) return send(400, { error: "the file is empty" });
           const mediaType = fileType(data);
-          if (data.length > (/zip$/.test(mediaType) ? 20 : 5) << 20) return send(413, { error: "a file has at most 5 MiB, an archive 20 MiB" });
+          if (data.length > (/zip$/.test(mediaType) ? 20 : 5) << 20) return send(413, { error: "a file has at most 5 MB, an archive 20 MB" });
           if (!mediaType) return send(415, { error: "I cannot read this kind of file", detail: "I read pictures (PNG, JPEG, GIF, WebP), PDFs and plain text, and I take an app as a .zip or .tar.gz.", next: [{ text: "Save it as one of these and send it again." }] });
-          if (mediaType === "text/plain" && data.length > 32 << 10) return send(413, { error: "a text file has at most 32 KiB: the model reads it whole" });
+          if (mediaType === "text/plain" && data.length > 32 << 10) return send(413, { error: "a text file has at most 32 KB: the model reads it whole" });
           const id = Math.random().toString(36).slice(2, 14);
           const name = (url.searchParams.get("name") ?? "").split(/[/\\]/).pop()!.trim() || "file";
           state.files[id] = { id, name, mediaType, size: data.length, data };
@@ -3481,7 +3481,7 @@ export function mock(): Plugin {
         if (path === "/v0/evidence" && req.method === "POST") {
           if (role !== "admin") return send(403, { error: "Only admins make the audit evidence." });
           const { since, until } = (await json(req)) as { since?: string; until?: string };
-          if (!since || Number.isNaN(Date.parse(since))) return send(400, { error: "The period has no start", detail: "since is the first moment of the period, in RFC 3339." });
+          if (!since || Number.isNaN(Date.parse(since))) return send(400, { error: "The period has no start", detail: "It is the first day the evidence is about." });
           const sum = evidence(state, since, until ?? null, pendingUpdates(state, false));
           const folder = `evidence-${sum.since.slice(0, 10)}-to-${sum.until.slice(0, 10)}`;
           const zip = evidenceZip(folder, sum.sections.map((x) => `${x.title}: ${x.says}`).join("\n"));

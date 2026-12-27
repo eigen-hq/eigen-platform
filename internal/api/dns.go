@@ -54,22 +54,22 @@ func (q *dnsZoneRequest) check() error {
 		host, port = q.Server, "53"
 	}
 	if host == "" || !validHost(host) || port == "" {
-		return bad("server: the DNS server that takes updates for the zone, such as ns1.example.com or ns1.example.com:53")
+		return bad("The DNS server is missing or no address | It is the one that takes changes of the domain. | Enter its name, such as ns1.example.com or ns1.example.com:53. | raw: server: %q", q.Server)
 	}
 	q.Server = net.JoinHostPort(host, port)
 	q.KeyName = strings.TrimSuffix(strings.TrimSpace(q.KeyName), ".")
 	if q.KeyName == "" || !validHost(q.KeyName) {
-		return bad("keyName: the name of the key (TSIG), as your DNS shows it")
+		return bad("The name of the key is missing or has a wrong form | The cell signs its changes with a key your DNS knows by name. | Copy the name as your DNS shows it. | raw: keyName: %q", q.KeyName)
 	}
 	q.Algorithm = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(q.Algorithm), "."))
 	if q.Algorithm == "" {
 		q.Algorithm = "hmac-sha256"
 	}
 	if !slices.Contains(dnsAlgorithms, q.Algorithm) {
-		return bad("algorithm: one of %s", strings.Join(dnsAlgorithms, ", "))
+		return bad("The cell does not know this kind of key | Your DNS shows the kind beside the key. | Choose one of these: %s. | raw: algorithm: %q", strings.Join(dnsAlgorithms, ", "), q.Algorithm)
 	}
 	if _, err := base64.StdEncoding.DecodeString(q.Secret); err != nil {
-		return bad("secret: the key's secret in base64, as your DNS shows it")
+		return bad("This key is not complete | It is a long word that often ends in =. | Copy it again from your DNS. | raw: secret: no base64")
 	}
 	return nil
 }
@@ -325,5 +325,5 @@ func dnsDone(_ context.Context, _ *Server, answer []byte) (string, error) {
 			waiting++
 		}
 	}
-	return fmt.Sprintf("done; %d records wait for a person's choice, read getDNS", waiting), nil
+	return fmt.Sprintf("done; %d records wait for a person's choice", waiting), nil
 }

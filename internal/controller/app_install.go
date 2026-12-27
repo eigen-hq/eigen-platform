@@ -137,7 +137,7 @@ func (p *installPass) begin(ctx context.Context) (string, error) {
 		var cur corev1.Namespace
 		err := p.Get(ctx, client.ObjectKey{Name: p.ns}, &cur)
 		if err == nil && !madeNamespace(&cur, p.app) {
-			return "namespace " + p.ns + " holds what another app left behind; a personal app or a copy starts in a fresh one", nil
+			return "another app left its data under the name " + p.app.Name + "; a personal app or a copy starts with nothing of others", nil
 		}
 		if client.IgnoreNotFound(err) != nil {
 			return "", err

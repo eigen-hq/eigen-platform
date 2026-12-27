@@ -354,7 +354,7 @@ func allowList(rules []Rule) []Rule {
 func (s *AppSpec) EvalIn(env *RuleEnv, v Visitor, path, port string) Decision {
 	web := port == ""
 	if v.Cell && !web {
-		return Decision{Allow: true, Why: "the cell's own pods reach its ports past its rules"}
+		return Decision{Allow: true, Why: "the cell itself reaches its ports, whatever the rules say"}
 	}
 	// The cell's own on the web (its health checks, and the devices of its
 	// mesh, which arrive through its router) count as being in every place

@@ -74,11 +74,11 @@ One of the values has a form it cannot take. Nothing was changed.
 This change offers no such rule
   So eine Regel bietet diese Änderung nicht an
 
-Only a command an agent found out can run by itself again, and only words it lists in ruleOffer.openable ({openable}) may take other values.
+Only a command an agent found out can run by itself again, and only the words offered for it ({openable}) may take other values.
   Von selbst wieder laufen darf nur ein Befehl, den ein Agent herausgefunden hat. Anders sein dürfen dabei nur die Wörter, die dafür angeboten werden ({openable}).
 
-Open only words of ruleOffer.openable, or approve it without the rule.
-  Wähle nur Wörter, die dafür angeboten werden, oder gib die Änderung ohne die Regel frei.
+Open only the words offered, or approve it without the rule.
+  Gib nur die angebotenen Wörter frei, oder stimm ohne die Regel zu.
 
 approved with change {change}
   freigegeben mit der Änderung {change}
@@ -86,8 +86,8 @@ approved with change {change}
 An install cannot be edited
   Eine Installation lässt sich nicht bearbeiten
 
-The install of {app} brings a whole manifest, which an edit would no longer match.
-  Die Installation von {app} bringt ein ganzes Manifest mit, und das würde nach einer Bearbeitung nicht mehr passen.
+The install of {app} brings everything the app is set up with, and an edit would no longer match it.
+  Die Installation von {app} bringt die ganze Einrichtung der App mit, und die würde nach einer Bearbeitung nicht mehr passen.
 
 Approve it as it is and change the app afterwards, or decline it and say what you want instead.
   Gib sie so frei und ändere die App danach, oder lehne sie ab und sag, was du stattdessen willst.
@@ -105,8 +105,8 @@ Approve it as it is, or decline it and say what you want instead.
 This change cannot be edited
   Diese Änderung lässt sich nicht bearbeiten
 
-It puts a whole manifest of {app} in place, from a deploy or an undo, which an edit would no longer match.
-  Sie setzt ein ganzes Manifest von {app} ein, aus einer Installation oder einer Rücknahme, und das würde nach einer Bearbeitung nicht mehr passen.
+It sets all of {app} up anew, from a deploy or an undo, and an edit would no longer match it.
+  Sie richtet {app} ganz neu ein, nach einer Installation oder einer Rücknahme, und das würde nach einer Bearbeitung nicht mehr passen.
 
 Decline it and run the deploy again with the setting you want.
   Lehne sie ab und starte die Installation noch einmal mit der Einstellung, die du willst.

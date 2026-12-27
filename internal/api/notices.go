@@ -193,7 +193,7 @@ func (s *Server) connectMyNotices(w http.ResponseWriter, r *http.Request, c *Cal
 	name := cut(strings.Join(strings.Fields(in.Name), " "), 60)
 	out, err := n.ConnectBrowser(r.Context(), store.NoticeBrowser{PersonID: u.UID, Name: cmp.Or(name, "Browser"), Browser: b})
 	if errors.Is(err, store.ErrNoticeBrowsers) {
-		return errorf(http.StatusConflict, "This is one device too many | I tell you on up to %d, and you have that many. | Take one away that you no longer use (disconnectMyNotices).", store.MaxNoticeBrowsers)
+		return errorf(http.StatusConflict, "This is one device too many | I tell you on up to %d, and you have that many. | Take one away that you no longer use (disconnectMyNotices)", store.MaxNoticeBrowsers)
 	}
 	if err != nil {
 		return err

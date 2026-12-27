@@ -328,7 +328,7 @@ func TestChangeCheckFailureRollsBack(t *testing.T) {
 	g.at(start)
 	got := g.at(start.Add(checkSettle + time.Minute))
 	if got.Status.Restore != "none" || got.Status.Checks[0].State != "Failed" ||
-		!strings.HasSuffix(got.Status.Message, "failed its check memory below 1Gi for 10 minutes: reached 2Gi, limit 1Gi. "+rollingBack) {
+		!strings.HasSuffix(got.Status.Message, "failed its check memory below 1 GB for 10 minutes: reached 2 GB, limit 1 GB. "+rollingBack) {
 		t.Fatalf("failed check: %q %q %+v", got.Status.Restore, got.Status.Message, got.Status.Checks)
 	}
 	// The rollback goes on as after a failed health check.
@@ -360,7 +360,7 @@ func TestChangeCheckInconclusive(t *testing.T) {
 	}
 	tasks := g.tasks()
 	if len(tasks) != 1 || tasks[0].Spec.Kind != "diagnose" || tasks[0].Spec.App != "probe" ||
-		!strings.Contains(tasks[0].Spec.Input, "check processor below 500m for 5 minutes inconclusive") {
+		!strings.Contains(tasks[0].Spec.Input, "check processor below 0.5 cores for 5 minutes inconclusive") {
 		t.Fatalf("tasks %+v", tasks)
 	}
 }
@@ -392,7 +392,7 @@ func TestChangeCheckWatch(t *testing.T) {
 	got = g.at(from.Add(25 * time.Minute))
 	res := got.Status.Checks[0]
 	if got.Status.Phase != cellv1.RunSucceeded || res.State != "Failed" || res.Observed == nil || *res.Observed != 1 ||
-		res.Message != "1 container restarts, the most in container probe of pod probe-0" ||
+		res.Message != "1 container restart, the most in its part probe" ||
 		!strings.Contains(strings.Join(g.store.asked, "\n"), `distinct_over_time(container_start_time_seconds{namespace="app-probe"}[1500s]) - (min_over_time(container_start_time_seconds{namespace="app-probe"}[1500s]) <= bool `+strconv.FormatInt(f, 10)+`) - (min_over_time(container_start_time_seconds{namespace="app-probe"}[2100s]) > bool `+strconv.FormatInt(f, 10)+`)`) {
 		t.Fatalf("watched restart: %s %+v", got.Status.Phase, res)
 	}
@@ -439,14 +439,14 @@ func TestChangeCheckLateReconcile(t *testing.T) {
 	g.store.late, g.store.lateFrom = 2<<30, from.Add(verifyWindow).Unix()
 	got := g.at(from.Add(40 * time.Minute))
 	if got.Status.Phase != cellv1.RunSucceeded || got.Status.Checks[0].State != "" ||
-		got.Status.Message != "app healthy with the change; watching memory below 1Gi for 1 hour" {
+		got.Status.Message != "app healthy with the change; watching memory below 1 GB for 1 hour" {
 		t.Fatalf("late verify: %s %q %+v", got.Status.Phase, got.Status.Message, got.Status.Checks)
 	}
 	got = g.at(from.Add(41 * time.Minute))
 	if res := got.Status.Checks[0]; got.Status.Phase != cellv1.RunSucceeded || res.State != "Failed" || got.Status.Restore != "" {
 		t.Fatalf("watch after the window: %s %q %+v", got.Status.Phase, got.Status.Restore, res)
 	}
-	if tasks := g.tasks(); len(tasks) != 1 || !strings.Contains(tasks[0].Spec.Input, "check memory below 1Gi for 1 hour failed") {
+	if tasks := g.tasks(); len(tasks) != 1 || !strings.Contains(tasks[0].Spec.Input, "check memory below 1 GB for 1 hour failed") {
 		t.Fatalf("tasks %+v", tasks)
 	}
 }
@@ -528,7 +528,7 @@ func TestChangeCheckLateUnhealthy(t *testing.T) {
 			t.Fatalf("unhealthy since %s: %s %q %q", tc.since, got.Status.Phase, got.Status.Restore, got.Status.Message)
 		}
 		if !tc.rollback && (got.Status.Phase != cellv1.RunSucceeded ||
-			got.Status.Message != "app healthy with the change; watching memory below 1Gi for 1 hour; unhealthy since 2026-11-29 10:17 UTC, after the checks") {
+			got.Status.Message != "app healthy with the change; watching memory below 1 GB for 1 hour; unhealthy since 2026-11-29 10:17 UTC, after the checks") {
 			t.Fatalf("late unhealthy: %s %q", got.Status.Phase, got.Status.Message)
 		}
 	}
@@ -577,11 +577,11 @@ func TestChangeCheckRestartsInPods(t *testing.T) {
 		{"job pod", []startSeries{{"probe-0", "probe", before}, {"backup-x", "restic", running(f+30, f+90)}}, "no container restarted"},
 		{"kept late", []startSeries{{"probe-0", "probe", running(f-600, end)[42:]}}, "no container restarted"},
 		{"in its pod", []startSeries{{"probe-0", "probe", append(running(f-600, f+25), running(f+30, end)...)}},
-			"1 container restarts, the most in container probe of pod probe-0"},
+			"1 container restart, the most in its part probe"},
 		{"after the wait", []startSeries{{"probe-0", "probe", append(running(f-600, f-30), running(f+20, end)...)}},
-			"1 container restarts, the most in container probe of pod probe-0"},
+			"1 container restart, the most in its part probe"},
 		{"in a new pod", []startSeries{{"probe-0", "probe", before}, {"probe-1", "probe", append(running(f+10, f+45), running(f+50, end)...)}},
-			"1 container restarts, the most in container probe of pod probe-1"},
+			"1 container restart, the most in its part probe"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cr, app := checkedUpdate(t, start, cellv1.Check{Kind: "noRestarts", For: 120})
@@ -612,7 +612,7 @@ func TestChangeCheckWholeMinutes(t *testing.T) {
 	g.store.set(2, 100)
 	g.store.settle, g.store.settleEnd = 900, from.Unix()
 	got := g.at(from.Add(3*time.Minute + checkGrace))
-	if res := got.Status.Checks[0]; res.State != "Passed" || res.Message != "at most 100m, limit 500m" {
+	if res := got.Status.Checks[0]; res.State != "Passed" || res.Message != "at most 0.1 cores, limit 0.5 cores" {
 		t.Fatalf("settle spike: %s %+v", got.Status.Phase, got.Status.Checks)
 	}
 	c := `(container_cpu_usage_seconds_total{namespace="app-probe"}[1m])`
@@ -639,7 +639,7 @@ func TestChangeCheckFirstMinuteSurvivesStoreError(t *testing.T) {
 	g.store.set(5, 900)
 	g.store.failRate = true
 	got := g.at(from.Add(5*time.Minute + checkGiveUp))
-	if res := got.Status.Checks[0]; got.Status.Restore != "none" || res.State != "Failed" || res.Message != "reached 900m, limit 500m" {
+	if res := got.Status.Checks[0]; got.Status.Restore != "none" || res.State != "Failed" || res.Message != "reached 0.9 cores, limit 0.5 cores" {
 		t.Fatalf("first minute lost: %s %q %+v", got.Status.Phase, got.Status.Restore, got.Status.Checks)
 	}
 }
@@ -717,7 +717,7 @@ func TestChangeCheckResponseTime(t *testing.T) {
 	g.at(start)
 	got := g.at(start.Add(checkSettle + 2*time.Minute + checkGrace))
 	res := got.Status.Checks[0]
-	if got.Status.Phase != cellv1.RunSucceeded || res.State != "Passed" || res.Observed == nil || *res.Observed != 250 || res.Message != "at most 250ms, limit 800ms" {
+	if got.Status.Phase != cellv1.RunSucceeded || res.State != "Passed" || res.Observed == nil || *res.Observed != 250 || res.Message != "at most 250 ms, limit 800 ms" {
 		t.Fatalf("passing: %s %+v", got.Status.Phase, res)
 	}
 	if q := g.store.asked[0]; !strings.Contains(q, `{app="probe",probe="public"}`) || !strings.Contains(q, "probe_success") {
@@ -729,7 +729,7 @@ func TestChangeCheckResponseTime(t *testing.T) {
 	g.store.set(1, probeFailedMs)
 	g.at(start)
 	got = g.at(start.Add(checkSettle + time.Minute))
-	if got.Status.Checks[0].State != "Failed" || !strings.HasSuffix(got.Status.Message, "failed its check response time below 800ms for 10 minutes: a probe of the public address failed. "+rollingBack) {
+	if got.Status.Checks[0].State != "Failed" || !strings.HasSuffix(got.Status.Message, "failed its check response time below 800 ms for 10 minutes: a probe of the public address failed. "+rollingBack) {
 		t.Fatalf("failed probe: %q %+v", got.Status.Message, got.Status.Checks)
 	}
 }

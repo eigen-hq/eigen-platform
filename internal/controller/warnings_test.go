@@ -25,7 +25,7 @@ func TestWarnings(t *testing.T) {
 	now := time.Now()
 	task := func(name, requester string, age time.Duration) *cellv1.Task {
 		return &cellv1.Task{ObjectMeta: metav1.ObjectMeta{Name: name, CreationTimestamp: metav1.NewTime(now.Add(-age))},
-			Spec: cellv1.TaskSpec{Kind: "diagnose", App: "wiki", Input: "Cause: health checks fail since 2026-11-26T10:00:00Z\n\nReady=False",
+			Spec: cellv1.TaskSpec{Kind: "diagnose", App: "wiki", Input: "Cause: health checks fail since 2026-11-26 10:00 UTC\n\nReady=False",
 				Requester: cellv1.Requester{Kind: requester, Name: "x"}}}
 	}
 	c := fakeClient(
@@ -100,7 +100,7 @@ func TestWarnings(t *testing.T) {
 	// The cell's incident mails once, and the apps it takes down mail
 	// nobody while it lasts (E-212).
 	cellTask := task("diagnose-cell-1", "Operator", time.Minute)
-	cellTask.Spec.App, cellTask.Spec.Input = "", "Cause: the cell is degraded since 2026-12-03T10:00:00Z: slider-1: NotReady\n\nfail machine/slider-1"
+	cellTask.Spec.App, cellTask.Spec.Input = "", "Cause: the cell is degraded since 2026-12-03 10:00 UTC: slider-1: NotReady\n\nfail machine/slider-1"
 	st, err := json.Marshal(health.Status{State: health.StateDegraded, Checked: now, Since: now.Add(-time.Minute)})
 	if err != nil {
 		t.Fatal(err)

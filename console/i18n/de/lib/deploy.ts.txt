@@ -214,8 +214,8 @@ A TLS stream needs the port it goes to.
 A name is listed twice.
   Ein Name steht doppelt da.
 
-A folder starts with / and has a size above 0 GiB.
-  Ein Ordner beginnt mit / und ist größer als 0 GiB.
+A folder starts with / and has a size above 0 GB.
+  Ein Ordner beginnt mit / und ist größer als 0 GB.
 
 A folder is listed twice.
   Ein Ordner steht doppelt da.
@@ -262,8 +262,8 @@ a TLS stream
 a web address
   eine Webadresse
 
-${/[A-Za-z]/.test(x.size ?? "") ? gib(x.size) : x.size} GiB kept
-  ${/[A-Za-z]/.test(x.size ?? "") ? gib(x.size) : x.size} GiB, dauerhaft
+${/[A-Za-z]/.test(x.size ?? "") ? gib(x.size) : x.size} GB kept
+  ${/[A-Za-z]/.test(x.size ?? "") ? gib(x.size) : x.size} GB, dauerhaft
 
 1 setting
   1 Einstellung

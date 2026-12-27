@@ -4,8 +4,8 @@ There is no place for backups yet. An export is written there. Choose where back
 writing kubernetes.yaml: {error}
   das Schreiben der kubernetes.yaml hat nicht geklappt: {error}
 
-no data of its own: its manifest and how it runs are all it needs
-  keine eigenen Daten. Das Manifest und die Einrichtung der App sind alles, was sie braucht
+no data of its own: how it is set up is all it needs
+  keine eigenen Daten. Die Einrichtung der App ist alles, was sie braucht
 
 The export of {title}
   Der Export von {title}

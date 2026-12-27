@@ -160,7 +160,7 @@ func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest,
 		}
 	} else {
 		if r.Command == nil {
-			return notRun("the operator cannot run commands in pods")
+			return notRun("the operator cannot run commands in apps")
 		}
 		job, file, why := directJob(cr, app)
 		if why != "" {
@@ -193,7 +193,7 @@ func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest,
 				if err := r.deleteDirect(ctx, job); err != nil {
 					return ctrl.Result{}, err
 				}
-				return notRun("its pod did not start within " + cell.Took(directStart) + waiting)
+				return notRun("the way to its data did not open within " + cell.Took(directStart) + waiting)
 			}
 			return set(ctx, cellv1.RunRunning, "starting the direct access", 2*time.Second)
 		}
@@ -210,7 +210,7 @@ func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest,
 	// secrets stay back, as in logs.
 	cr.Status.Output = directWithheld(strings.ToValidUTF8(out, "?"))
 	if n := len(cr.Status.Output); n > directOutput {
-		cr.Status.Output = strings.ToValidUTF8(cr.Status.Output[:directOutput], "") + "\n[cut at 32 KiB]"
+		cr.Status.Output = strings.ToValidUTF8(cr.Status.Output[:directOutput], "") + "\n[cut at 32 KB]"
 	}
 	if err != nil {
 		f := cell.Failure{What: what + " failed", Raw: lastLine(cr.Status.Output)}
@@ -225,7 +225,7 @@ func (r *ChangeReconciler) direct(ctx context.Context, cr *cellv1.ChangeRequest,
 			f.Why, f.State = stop.why, "Nothing changed"
 		case errors.As(err, &refused) && refused.Number == 1792: // in a READ ONLY transaction
 			f.Why, f.State, f.Next = "it would change the database, and a read only reads", "Nothing changed",
-				"Send it as a write (runAppSql with write: true), which backs the app up first"
+				"Send it as a write, which backs the app up first"
 		default:
 			f.Why = exitWhy(err, run, directTimeout)
 			if errors.As(err, &refused) {
@@ -311,7 +311,7 @@ func (r *ChangeReconciler) directRun(ctx context.Context, ns, pod, file string, 
 		return text, &directStop{"it could not be read: " + lastLine(directWithheld(text))}
 	}
 	if len(text) > directFile {
-		return "", &directStop{fmt.Sprintf("the file is larger than %d KiB, more than an edit rewrites", directFile>>10)}
+		return "", &directStop{fmt.Sprintf("the file is larger than %d KB, more than an edit rewrites", directFile>>10)}
 	}
 	for i, e := range d.Edits {
 		if n := strings.Count(text, e.Old); n != 1 {

@@ -16,6 +16,8 @@ import (
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 )
 
 // Lifecycle of Backup, Restore, ChangeRequest and Task.
@@ -724,19 +726,19 @@ func (s ChangeRequestSpec) ForAdmin(app *App) string {
 }
 
 // Grown names what next grows of cur (E-383): its volumes and database,
-// such as "volume data from 1Gi to 2Gi". A rollback cannot shrink them.
+// such as "volume data from 1 GB to 2 GB". A rollback cannot shrink them.
 func Grown(cur, next AppSpec) []string {
 	var out []string
 	for _, v := range next.Needs.Volumes {
 		for _, c := range cur.Needs.Volumes {
 			if c.Name == v.Name && v.Size.Cmp(c.Size) > 0 {
-				out = append(out, "volume "+v.Name+" from "+c.Size.String()+" to "+v.Size.String())
+				out = append(out, "volume "+v.Name+" from "+inwords.Size(c.Size.Value())+" to "+inwords.Size(v.Size.Value()))
 			}
 		}
 	}
 	if c, n := cur.Needs.Database, next.Needs.Database; c != nil && n != nil {
 		if was, now := c.Room(), n.Room(); now.Cmp(was) > 0 {
-			out = append(out, "the database from "+was.String()+" to "+now.String())
+			out = append(out, "the database from "+inwords.Size(was.Value())+" to "+inwords.Size(now.Value()))
 		}
 	}
 	return out

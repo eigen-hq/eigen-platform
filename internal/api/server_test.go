@@ -936,7 +936,7 @@ func TestInstallConflictsAndRejection(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, body = h.do("POST", "/v0/apps", "admin", map[string]any{"catalog": "notes", "name": "old", "subdomain": "old"})
-	if code != 202 || field(body, "risk") != "high" || !strings.Contains(field(body, "reason").(string), "namespace app-old") {
+	if code != 202 || field(body, "risk") != "high" || !strings.Contains(field(body, "reason").(string), "left behind by an earlier old") {
 		t.Errorf("install over retained data: %d %v", code, body)
 	}
 	// The admin asked for it, so it is approved, and a no comes too late (E-692).

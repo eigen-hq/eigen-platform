@@ -41,7 +41,7 @@ func TestSecondCopy(t *testing.T) {
 	}
 	var changes cellv1.ChangeRequestList
 	if err := h.kube.List(context.Background(), &changes); err != nil || len(changes.Items) != 1 ||
-		!strings.Contains(changes.Items[0].Spec.Reason, "another 10Gi of disk") {
+		!strings.Contains(changes.Items[0].Spec.Reason, "another 10 GB of disk") {
 		t.Errorf("the change: %+v %v", changes.Items, err)
 	}
 }

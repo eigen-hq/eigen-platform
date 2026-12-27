@@ -23,8 +23,14 @@ second
 1 commit
   1 Commit
 
+1 container restart
+  1 Container-Neustart
+
 {#n} volumes
   {n} Volumes
 
 {#n} commits
   {n} Commits
+
+{#n} container restarts
+  {n} Container-Neustarts

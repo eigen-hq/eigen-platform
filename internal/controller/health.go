@@ -399,9 +399,9 @@ func (h *HealthChecker) askAgent(ctx context.Context, st health.Status) error {
 		if f.Confirmed {
 			causes = append(causes, f.Component+": "+f.Detail)
 		}
-		detail = append(detail, fmt.Sprintf("%s %s (%s, %s since %s): %s", f.Severity, f.ID, f.Layer, f.Component, f.Since.UTC().Format(time.RFC3339), f.Detail))
+		detail = append(detail, fmt.Sprintf("%s %s (%s, %s since %s): %s", f.Severity, f.ID, f.Layer, f.Component, f.Since.UTC().Format(cell.Stamp), f.Detail))
 	}
-	cause := fmt.Sprintf("the cell is degraded since %s: %s", st.Since.UTC().Format(time.RFC3339), strings.Join(causes, "; "))
+	cause := fmt.Sprintf("the cell is degraded since %s: %s", st.Since.UTC().Format(cell.Stamp), strings.Join(causes, "; "))
 	// Planned work that ended within the hour on a machine that failed is
 	// likely why (E-421); the mail repeats the cause.
 	said, err := cell.ReadMachines(ctx, h.Reader)
@@ -662,7 +662,7 @@ func ofOutage(t *cellv1.Task, c *metav1.Condition) bool {
 
 // foundAt is the cause of a warning's task.
 func foundAt(f health.Finding) string {
-	return fmt.Sprintf("%s, found %s", health.Headline(f.Result), f.Since.UTC().Format(time.RFC3339))
+	return fmt.Sprintf("%s, found %s", health.Headline(f.Result), f.Since.UTC().Format(cell.Stamp))
 }
 
 // diagnoseOf is a diagnose task the operator opened for app within the

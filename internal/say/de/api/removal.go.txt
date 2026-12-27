@@ -11,17 +11,22 @@
 The app {app} has nowhere else to run: it needs {~placeWords}. Change where it runs, or add such a machine first
   Die App {app} kann nirgends sonst laufen. Nötig wäre {placeWords|a machine=ein Server|a machine (amd64)=ein Server mit amd64|a machine (arm64)=ein Server mit arm64|a machine that is not trusted (amd64)=ein Server mit amd64, der nicht für sensible Daten freigegeben ist|a machine that is not trusted (arm64)=ein Server mit arm64, der nicht für sensible Daten freigegeben ist|a trusted machine=ein freigegebener Server|a trusted machine (amd64)=ein freigegebener Server mit amd64|a trusted machine (arm64)=ein freigegebener Server mit arm64|{placeWords}}. Ändere, wo sie laufen darf, oder füg zuerst so einen Server hinzu
 
-{app} needs {need} of memory; the most another machine it may run on has left is {x} ({best}). Add a machine first
-  {app} braucht {need} Arbeitsspeicher. Auf den anderen Servern, die infrage kommen, sind höchstens {x} frei (auf {best}). Füg zuerst einen Server hinzu
+// {size}: …
+// {size2}: …
+{app} needs {~size} of memory; the most another machine it may run on has left is {~size2} ({best}). Add a machine first
+  {app} braucht {size} Arbeitsspeicher. Auf den anderen Servern, die infrage kommen, sind höchstens {size2} frei (auf {best}). Füg zuerst einen Server hinzu
 
-Its data takes {data}, and the other machines have room for {left}. Add disk or a machine first
-  Die Daten darauf brauchen {data}, auf den anderen Servern ist aber nur Platz für {left}. Sorge zuerst für mehr Speicherplatz, oder füg einen Server hinzu
+// {size}: …
+// {size2}: …
+Its data takes {~size}, and the other machines have room for {~size2}. Add disk or a machine first
+  Die Daten darauf brauchen {size}, auf den anderen Servern ist aber nur Platz für {size2}. Sorge zuerst für mehr Speicherplatz, oder füg einen Server hinzu
 
 Each app on it restarts once on another machine: about a minute without it.
   Jede App darauf startet einmal auf einem anderen Server neu und ist dabei etwa eine Minute weg.
 
-{data} of data is copied over the network; the apps run meanwhile, a little slower.
-  {data} Daten werden über das Netz kopiert. Die Apps laufen solange weiter, nur etwas langsamer.
+// {size}: …
+{~size} of data is copied over the network; the apps run meanwhile, a little slower.
+  {size} Daten werden über das Netz kopiert. Die Apps laufen solange weiter, nur etwas langsamer.
 
 {name} loses its second copy: no two other machines may hold it.
   {name} verliert die zweite Kopie der Daten, weil keine zwei anderen Server dafür infrage kommen.

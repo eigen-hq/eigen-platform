@@ -17,7 +17,7 @@ The last round with a letter was on {@utc}. It said, as things were then:
   Der letzte Rundgang mit einem Brief war am {utc}. Darin stand, wie es damals war:
 
 Somebody answered it, and what followed stays between them and the agent. listChanges and listTasks say what was done since.
-  Jemand hat darauf geantwortet, und was danach kam, bleibt zwischen dieser Person und dem Agenten. Was seitdem passiert ist, steht in listChanges und listTasks.
+  =
 
 What people wrote back:
   Antworten darauf:

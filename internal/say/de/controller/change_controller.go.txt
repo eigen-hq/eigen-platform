@@ -100,17 +100,17 @@ the database as of {@utc}
   {what} ist zurück
 
 // {backup}: none
-// {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
+// {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
 {~message}; backup {~backup} restored
   {message}; Backup {backup} ist zurück
 
-// {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
-// {message2}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
+// {message}:  and the bucket | , app healthy | , the database | Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | …
+// {message2}: Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
 {~message}; rollback failed: {~message2}
   {message}. Auch der Weg zurück hat nicht geklappt: {message2}
 
 // {backup}: none
-// {message}: Ask again in a new task | Ask an agent to correct the manifest | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
+// {message}: Ask again in a new task | Ask an agent to correct it | Ask an agent to find the app's own way | Ask an agent what holds it up | Ask an agent why the app does not start | Export again, or ask Ops | I stopped because I was going in circles | It changes nothing | It does not go again | It does not run again | Its backups could not be read | Its other backups are as they were | …
 // {step}: check | database | keys | lookup | start | stop | volumes
 restore failed at step {~step} ({~message}), rolling back to backup {~backup}
   das Zurückholen blieb beim Schritt {step} stehen ({message}), es geht zurück auf Backup {backup}
@@ -154,13 +154,13 @@ change {name}: unhealthy again while checked
 {name} has nothing to restart. No part of it runs right now.
   Bei {name} gibt es nichts neu zu starten. Gerade läuft nichts davon.
 
-waiting for the new pods and the health check
+waiting for the app to start and its health check
   wartet, bis die App neu gestartet und geprüft ist
 
-its new pods did not become ready
-  die neu gestarteten Teile der App kamen nicht in Gang
+it did not get ready again
+  sie kam danach nicht wieder in Gang
 
-its health check did not pass after its new pods started
+it started again, but its health check did not pass
   die App ist neu gestartet, läuft aber nicht richtig
 
 Its settings and data are as before, so there is nothing to roll back
@@ -169,7 +169,7 @@ Its settings and data are as before, so there is nothing to roll back
 decided by {by}, but no agent made the change: a person decides
   die automatische Freigabe ({by}) gilt nur für Änderungen von Agenten. Hier entscheidet ein Mensch
 
-// {why}: it changes where the app keeps its data | it changes whose app it is | it deletes the app's data for good | it lets the app do more than before | it puts older data in place of today's | it replaces the app's whole manifest | nobody asked to remove the app | only a person starts it | the app is not installed | the app reads and sends people's mail | the app's spec cannot be read | the command deletes something in the app | …
+// {why}: it changes where the app keeps its data | it changes whose app it is | it deletes the app's data for good | it lets the app do more than before | it puts older data in place of today's | nobody asked to remove the app | only a person starts it | the app is not installed | the app reads and sends people's mail | the app's spec cannot be read | the command deletes something in the app | the spec it writes cannot be read | …
 decided by {by}, but {~why}: a person decides
   darüber entscheidet ein Mensch und nicht die automatische Freigabe ({by}), denn {why}
 

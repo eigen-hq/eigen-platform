@@ -24,6 +24,9 @@ type Text struct {
 	Key string
 	// Holds are the texts an argument can be, by its name.
 	Holds map[string][]string
+	// Raw are the arguments that show a value as a machine writes it: 512Mi,
+	// 5m0s, 2026-12-27T20:30:19Z.
+	Raw []string
 }
 
 type part struct {
@@ -144,6 +147,67 @@ func (t *Tree) made(e ast.Expr, back int) string {
 	return out
 }
 
+// raw tells how an argument is written if only a machine writes it so, looking
+// so many variables and functions back.
+func (t *Tree) raw(e ast.Expr, back int) string {
+	e = ast.Unparen(e)
+	if form := rawTypes[typeName(t.info.TypeOf(e))]; form != "" {
+		return form
+	}
+	var from *types.Var
+	c, ok := e.(*ast.CallExpr)
+	if !ok {
+		if from = t.slot(e); from == nil || from.IsField() {
+			return ""
+		}
+	} else if f, s := t.callee(c); f == nil || s.Results().Len() == 0 {
+		return ""
+	} else {
+		switch f.FullName() {
+		case "(time.Time).Format":
+			if at, _ := t.constant(c.Args[0]); strings.HasPrefix(at, "2006-01-02T") {
+				return rawTypes["time.Time"]
+			}
+			return ""
+		case "(time.Time).String", "(time.Duration).String", "(*k8s.io/apimachinery/pkg/api/resource.Quantity).String":
+			return t.raw(ast.Unparen(c.Fun).(*ast.SelectorExpr).X, 0)
+		}
+		if t.bodies[s] == nil {
+			return ""
+		}
+		from = s.Results().At(0)
+	}
+	if back == 0 || !isString(from.Type()) {
+		return ""
+	}
+	for _, g := range t.given[from] {
+		if g.x != nil && g.nth == 0 {
+			if form := t.raw(g.x, back-1); form != "" {
+				return form
+			}
+		}
+	}
+	return ""
+}
+
+// rawTypes are the types whose values print for machines, and what helps.
+var rawTypes = map[string]string{
+	"k8s.io/apimachinery/pkg/api/resource.Quantity": "a size such as 512Mi, say it with inwords.Size",
+	"time.Time": "a time such as 2026-12-27T20:30:19Z, say it with cell.Stamp",
+	"k8s.io/apimachinery/pkg/apis/meta/v1.Time": "a time such as 2026-12-27T20:30:19Z, say it with cell.Stamp",
+	"time.Duration": "a duration such as 5m0s, say it with cell.Took",
+}
+
+func typeName(x types.Type) string {
+	if p, ok := x.(*types.Pointer); ok {
+		x = p.Elem()
+	}
+	if n, ok := types.Unalias(x).(*types.Named); ok && n.Obj().Pkg() != nil {
+		return n.Obj().Pkg().Path() + "." + n.Obj().Name()
+	}
+	return ""
+}
+
 // makes tells of the calls that make numbers, times and lists.
 func (t *Tree) makes(c *ast.CallExpr) string {
 	if c == nil {
@@ -221,6 +285,7 @@ func (t *Tree) Texts() []Text {
 				continue
 			}
 			out[i].holds(x.Holds)
+			out[i].Raw = append(out[i].Raw, x.Raw...)
 		}
 	}
 	slices.SortStableFunc(out, func(a, b Text) int {
@@ -287,6 +352,7 @@ func once(texts []Text) []Text {
 			continue
 		}
 		out[i].holds(x.Holds)
+		out[i].Raw = append(out[i].Raw, x.Raw...)
 	}
 	return out
 }
@@ -618,6 +684,9 @@ func (t *Tree) text(ps []part, step bool, more func(spring)) (Text, bool) {
 			continue
 		}
 		name := t.name(p.arg)
+		if form := t.raw(p.arg, 3); form != "" && !slices.Contains(x.Raw, name+": "+form) {
+			x.Raw = append(x.Raw, name+": "+form)
+		}
 		if used[name]++; used[name] > 1 {
 			name += strconv.Itoa(used[name])
 		}

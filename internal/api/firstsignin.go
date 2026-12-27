@@ -104,8 +104,8 @@ func (s *Server) newPassword(w http.ResponseWriter, r *http.Request, c *Caller) 
 	if f := app.Spec.FirstSignIn; f == nil || len(f.Reset) == 0 {
 		title := cmp.Or(app.Spec.Title, app.Name)
 		return &Error{Status: http.StatusConflict, Code: "no-password-command", Msg: "nobody told the platform yet how " + title + " sets a new admin password",
-			Detail: "Every app has its own way, and the manifest of " + title + " names none.",
-			Next:   []Step{{Text: "Ask an agent: it looks the way up in the app's own documentation and proposes it for the manifest.", Operation: "createTask"}}}
+			Detail: "Every app has its own way, and the one of " + title + " is not noted here.",
+			Next:   []Step{{Text: "Ask an agent: it looks the way up in the app's own documentation and proposes it.", Operation: "createTask"}}}
 	}
 	return s.record(r.Context(), c, w, cellv1.ChangeRequestSpec{App: app.Name, Action: "password", Risk: "low",
 		Reason: "a new password for its admin"})

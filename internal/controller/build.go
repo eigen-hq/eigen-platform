@@ -727,7 +727,7 @@ func (r *DeployReconciler) fetch(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 			return r.fail(d, det.Path+" does not read: "+err.Error())
 		}
 		if len(files[file]) > maxPackerText {
-			return r.fail(d, fmt.Sprintf("%s is larger than %d KiB, more than the packer reads: deploy its app with a %s instead.", det.Path, maxPackerText>>10, manifestFile))
+			return r.fail(d, fmt.Sprintf("%s is larger than %d KB, more than the packer reads: deploy its app with a %s instead.", det.Path, maxPackerText>>10, manifestFile))
 		}
 		det.Services = services
 		if strings.Contains(files[file], "name:") {
@@ -1000,7 +1000,7 @@ func (r *DeployReconciler) build(ctx context.Context, d *cellv1.Deploy) (ctrl.Re
 	if err := r.openPacker(ctx, d, brief, string(raw)); err != nil {
 		return ctrl.Result{}, err
 	}
-	r.to(d, cellv1.DeployBuild, "The image is built: the packer writes the manifest from it and the scan.")
+	r.to(d, cellv1.DeployBuild, "The app is built: the packer works out how to set it up.")
 	return ctrl.Result{RequeueAfter: packerWait}, nil
 }
 

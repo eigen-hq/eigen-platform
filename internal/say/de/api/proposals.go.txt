@@ -32,8 +32,8 @@ the backup target is set: its check passed
 standin
   standin
 
-the mailboxes and the cell's sender are on @{domain} now; read getMail to check its records
-  die Postfächer und der Absender der Plattform laufen jetzt über @{domain}. Ob die Einträge der Domain stimmen, steht unter Mail (getMail)
+the mailboxes and the cell's sender are on @{domain} now; its page shows whether their records are right
+  die Postfächer und der Absender der Plattform laufen jetzt über @{domain}. Ob die Einträge der Domain stimmen, steht unter Mail
 
 It leads to the repository or the image of the app.
   Er führt zum Repository oder zum Image der App.

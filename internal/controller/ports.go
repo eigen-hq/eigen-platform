@@ -128,7 +128,7 @@ func (r *AppReconciler) openPort(ctx context.Context, app *cellv1.App, cfg cell.
 	tmpl := cmp.Or(p.Service, app.Spec.Access.Service)
 	name, err := cellv1.ServiceName(tmpl, app.Name)
 	if err != nil {
-		st.Message = "service " + tmpl + ": a port's service reads only the app's name and namespace: " + err.Error()
+		st.Message = "service " + tmpl + " of the port holds more than the name of the app: " + err.Error()
 		return st, nil
 	}
 	if errs := validation.IsDNS1123Label(name); len(errs) > 0 {
@@ -144,7 +144,7 @@ func (r *AppReconciler) openPort(ctx context.Context, app *cellv1.App, cfg cell.
 		return st, err
 	}
 	if len(target.Spec.Selector) == 0 {
-		st.Message = "service " + name + " selects no pods of its own: name one that does in the port's service"
+		st.Message = "service " + name + " leads to no part of the app: name one that does in the port's service"
 		return st, nil
 	}
 	switch skips, wait, err := r.skipsLogin(ctx, app, web, target.Spec.Selector, p); {
@@ -190,7 +190,7 @@ func (r *AppReconciler) skipsLogin(ctx context.Context, app *cellv1.App, web str
 		if !web {
 			return ""
 		}
-		return fmt.Sprintf("pod port %d is the web port behind the cell login: opened, it would skip the login", p.Target())
+		return fmt.Sprintf("port %d is the web page behind the cell's sign-in: opened, people would get in without signing in", p.Target())
 	}
 	if app.Spec.Access.Auth.Mode == "none" || p.Protocol != corev1.ProtocolTCP {
 		return "", "", nil
@@ -198,12 +198,12 @@ func (r *AppReconciler) skipsLogin(ctx context.Context, app *cellv1.App, web str
 	var svc corev1.Service
 	switch err := r.Get(ctx, client.ObjectKey{Namespace: Namespace(app.Name), Name: web}, &svc); {
 	case apierrors.IsNotFound(err):
-		return "", "waiting for service " + web, nil
+		return "", "waiting for the app to start", nil
 	case err != nil:
 		return "", "", err
 	}
 	if len(svc.Spec.Selector) == 0 {
-		return "service " + web + " picks its pods without a selector: the cell cannot tell whether a TCP port would skip its login", "", nil
+		return "the cell cannot tell which part of the app service " + web + " leads to, so an open port could let people in without signing in", "", nil
 	}
 	// Selectors that agree on every label they share can pick the same pod.
 	for k, v := range selector {
@@ -249,13 +249,13 @@ func (r *AppReconciler) skipsLogin(ctx context.Context, app *cellv1.App, web str
 			}
 		}
 		if !found {
-			return "", "waiting for the pods of service " + web, nil
+			return "", "waiting for the app to start", nil
 		}
 		return "", "", nil
 	}
 	// The web route reaches nothing there either: what serves the login's
 	// pods is unknown until the service serves the web port again.
-	return "", fmt.Sprintf("waiting for service %s to serve TCP port %d, the web port", web, app.Spec.Access.Port), nil
+	return "", "waiting for the app to start", nil
 }
 
 // hostPorts reads what the cell's machine listens on itself at the cell's

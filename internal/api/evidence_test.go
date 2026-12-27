@@ -195,7 +195,7 @@ func TestEvidence(t *testing.T) {
 		t.Errorf("audit-log.csv holds the call that made it, or misses an action: %v", log)
 	}
 	made, _ := mem.Actions(context.Background(), store.ActionFilter{Limit: 1})
-	if len(made) != 1 || made[0].Action != "createEvidence" || made[0].Outcome != store.Succeeded || !strings.Contains(made[0].Detail, "manifest sha256:"+print) {
+	if len(made) != 1 || made[0].Action != "createEvidence" || made[0].Outcome != store.Succeeded || !strings.Contains(made[0].Detail, "fingerprint sha256:"+print) {
 		t.Errorf("record: %+v", made)
 	}
 }

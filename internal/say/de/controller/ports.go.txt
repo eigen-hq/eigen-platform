@@ -8,8 +8,8 @@ port {#port}/{protocol}
   Port {port}/{protocol}
 
 // {tmpl}: assistant
-service {~tmpl}: a port's service reads only the app's name and namespace: {error}
-  Dienst {tmpl}: Der Dienst eines Ports kennt nur den Namen und den Namespace der App: {error}
+service {~tmpl} of the port holds more than the name of the app: {error}
+  im Dienst {tmpl} des Ports steht mehr als der Name der App: {error}
 
 service {name} is not a service name: {errs}
   {name} ist kein Name für einen Dienst: {errs}
@@ -17,8 +17,8 @@ service {name} is not a service name: {errs}
 waiting for another part of the app to start
   wartet, bis ein anderer Teil der App startet
 
-service {name} selects no pods of its own: name one that does in the port's service
-  der Dienst {name} wählt keine eigenen Pods aus. Nenn beim Port einen Dienst, der das tut
+service {name} leads to no part of the app: name one that does in the port's service
+  der Dienst {name} führt zu keinem Teil der App. Nenn beim Port einen Dienst, der das tut
 
 the app has a service or network rule port-{name} of its own: give the port another name
   die App hat schon einen eigenen Dienst oder eine eigene Netzregel port-{name}. Gib dem Port einen anderen Namen
@@ -26,20 +26,14 @@ the app has a service or network rule port-{name} of its own: give the port anot
 the cell has no outside address: reached inside it at port-{name}.{ns}:{#port}
   die Plattform hat keine Adresse nach außen. Erreichbar ist der Port nur intern, unter port-{name}.{ns}:{port}
 
-pod port {#target} is the web port behind the cell login: opened, it would skip the login
-  Port {target} im Pod ist der Web-Port hinter der Anmeldung der Plattform. Wäre er offen, käme man an der Anmeldung vorbei
+port {#target} is the web page behind the cell's sign-in: opened, people would get in without signing in
+  hinter Port {target} liegt die Webseite, die durch die Anmeldung der Plattform geschützt ist. Wäre er offen, käme man ohne Anmeldung hinein
 
-waiting for service {web}
-  wartet auf den Dienst {web}
+waiting for the app to start
+  wartet, bis die App gestartet ist
 
-service {web} picks its pods without a selector: the cell cannot tell whether a TCP port would skip its login
-  der Dienst {web} sagt nicht, welche Pods zu ihm gehören. Deshalb kann die Plattform nicht erkennen, ob ein TCP-Port an ihrer Anmeldung vorbeiführt
-
-waiting for the pods of service {web}
-  wartet auf die Pods des Dienstes {web}
-
-waiting for service {web} to serve TCP port {#port}, the web port
-  wartet, bis der Dienst {web} den TCP-Port {port} anbietet, den Web-Port
+the cell cannot tell which part of the app service {web} leads to, so an open port could let people in without signing in
+  die Plattform erkennt nicht, zu welchem Teil der App der Dienst {web} führt. Ein offener Port könnte deshalb jemanden ohne Anmeldung hereinlassen
 
 waiting for the cell's machine to report the ports it listens on itself at {addresses}
   wartet, bis der Server meldet, welche Ports er unter {addresses} selbst nutzt

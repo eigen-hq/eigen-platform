@@ -9,6 +9,8 @@ import (
 
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
+
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 )
 
 // Internet tells whether the app reaches the internet on ports 80 and 443
@@ -176,7 +178,7 @@ func (n *Needs) Own() (left []string) {
 	// app does not fill the machines' disks.
 	clamp := func(what string, q *resource.Quantity) {
 		if q.Cmp(OwnRoom) > 0 {
-			left = append(left, fmt.Sprintf("room beyond %s for %s", OwnRoom.String(), what))
+			left = append(left, fmt.Sprintf("room beyond %s for %s", inwords.Size(OwnRoom.Value()), what))
 			*q = OwnRoom.DeepCopy()
 		}
 	}
@@ -191,7 +193,7 @@ func (n *Needs) Own() (left []string) {
 		d.CopyOf = nil
 		clamp("the database", &d.Size)
 		if d.Memory != nil && d.Memory.Cmp(OwnDatabaseMemory) > 0 {
-			left = append(left, "database memory beyond "+OwnDatabaseMemory.String())
+			left = append(left, "database memory beyond "+inwords.Size(OwnDatabaseMemory.Value()))
 			m := OwnDatabaseMemory.DeepCopy()
 			d.Memory = &m
 		}

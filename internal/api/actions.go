@@ -314,7 +314,7 @@ func outcomeOf(err error, status int, note string) (outcome, detail string) {
 	case errors.As(err, &refused) && refused.Status < 500:
 		outcome, detail = store.Failed, refused.Error()
 	case err != nil || status >= 400:
-		outcome, detail = store.Failed, "HTTP "+strconv.Itoa(status)
+		outcome, detail = store.Failed, "the platform could not do it (error "+strconv.Itoa(status)+")"
 	case status == http.StatusAccepted:
 		outcome = store.Accepted
 	}

@@ -95,11 +95,11 @@ func (s *AppSpec) checkRule(env *RuleEnv, r Rule, block bool) *RuleRefusal {
 	case in && r.Path != "" && r.Port != "":
 		return refuse(r, "rule-target", "A rule holds for a path or a port, not both", fmt.Sprintf("Rule %q names both.", r.Name), again)
 	case r.Effect == RuleLimit && (r.Limit == nil || r.Limit.PerMinute == 0 && r.Limit.PerDay == 0 && r.Limit.MaxBody == nil):
-		return refuse(r, "rule-limit", "A limit rule says its limit", fmt.Sprintf("Rule %q: give perMinute, perDay or maxBody.", r.Name), again)
+		return refuse(r, "rule-limit", "A limit rule says its limit", fmt.Sprintf("Rule %q names none: say how many requests a minute or a day one visitor may make, or how large an upload may be.", r.Name), again)
 	case r.Effect != RuleLimit && r.Limit != nil:
 		return refuse(r, "rule-limit", "Only a limit rule has a limit", fmt.Sprintf("Rule %q is %s.", r.Name, r.Effect), again)
 	case r.Limit != nil && r.Limit.MaxBody != nil && r.Limit.MaxBody.Sign() <= 0:
-		return refuse(r, "rule-limit", "The largest upload is more than 0", fmt.Sprintf("Rule %q: give a size such as 2Mi, or leave maxBody out.", r.Name), again)
+		return refuse(r, "rule-limit", "The largest upload is more than 0", fmt.Sprintf("Rule %q: give a size such as 2 MB, or leave it out for no limit.", r.Name), again)
 	case in && r.Path != "" && (!routePath(r.Path) || strings.HasPrefix(r.Path, "/oauth2")):
 		return refuse(r, "rule-path", "That is no path a rule can hold",
 			fmt.Sprintf("%q: a path starts with / and holds letters, digits and . _ ~ %% / - only; /oauth2 is the cell's sign-in.", r.Path), again)
@@ -232,7 +232,7 @@ func (s *AppSpec) checkMatch(env *RuleEnv, r Rule, m Match, in, port, except boo
 			return refuse(r, "rule-address", "That is no address or range", fmt.Sprintf("%q: %v. Give an address such as 203.0.113.7 or a range such as 203.0.113.0/24, IPv6 alike.", a, err), again)
 		case slices.ContainsFunc(CellRanges, func(c netip.Prefix) bool { return c.Overlaps(p) }):
 			return refuse(r, "rule-address", "That is the cell's own network",
-				fmt.Sprintf("%s lies in the cell's own networks, which the rules never touch: its pods, its health checks and its mesh.", a), again)
+				fmt.Sprintf("%s lies in the cell's own networks, which the rules never touch: its apps, its health checks and its mesh.", a), again)
 		case !in && !PublicSet(env.Net).ContainsPrefix(p):
 			if _, why := (Outbound{Address: a}).Office(env.Net); why != "" {
 				return refuse(r, "rule-office", "The app cannot reach that address", why, again)

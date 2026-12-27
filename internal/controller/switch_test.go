@@ -203,7 +203,7 @@ func TestSwitchSource(t *testing.T) {
 		t.Errorf("who it is changed: %s", raw)
 	case env["MODE"].Value != "source" || env["LANG"].Value != "de" || env["NEW"].Value != "1" || env["GONE"].Name != "" || env["KEY"].ValueFrom.SecretKeyRef.Name != "{{ .secrets.key }}" || env["DIR"].Value != "{{ .volumes.data.claim }}":
 		t.Errorf("settings: %s", raw)
-	case len(vols) != 2 || got.Needs.Database.Size.String() != "5Gi" || !strings.Contains(cr.Spec.Reason, "the database at 5Gi"):
+	case len(vols) != 2 || got.Needs.Database.Size.String() != "5Gi" || !strings.Contains(cr.Spec.Reason, "the database at 5 GB"):
 		t.Errorf("data: %s: %s", raw, cr.Spec.Reason)
 	}
 	for _, v := range got.Needs.Volumes {
@@ -261,7 +261,7 @@ func TestKeepData(t *testing.T) {
 		"the same": {live: live, asks: live, want: live},
 		"less": {live: live, asks: cellv1.Needs{Volumes: []cellv1.Volume{vol("data", "5Gi", "/data"), vol("cache", "1Gi", "/tmp")}, Database: db("postgres", "2Gi")},
 			want: cellv1.Needs{Volumes: []cellv1.Volume{vol("data", "20Gi", "/data"), vol("cache", "1Gi", "/tmp")}, Database: db("postgres", "5Gi")},
-			kept: []string{"volume data at 20Gi (the source asks for 5Gi)", "the database at 5Gi (the source asks for 2Gi)"}},
+			kept: []string{"volume data at 20 GB (the source asks for 5 GB)", "the database at 5 GB (the source asks for 2 GB)"}},
 		"from the same source another volume at the place": {live: live, asks: cellv1.Needs{Volumes: []cellv1.Volume{vol("files", "5Gi", "/data")}},
 			want: cellv1.Needs{Volumes: []cellv1.Volume{vol("files", "5Gi", "/data")}}},
 		"a new source names it otherwise": {live: live, switched: cellv1.SwitchNow, asks: cellv1.Needs{Volumes: []cellv1.Volume{vol("files", "5Gi", "/data"), vol("cache", "1Gi", "/tmp")}, Database: db("postgres", "5Gi")},

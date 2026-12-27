@@ -53,7 +53,7 @@ Mcp-Method says "{h}", the request "{method}"
   =
 
 Look for it with a few English words of the job, then call it with readOperation or callOperation.
-  Such mit ein paar englischen Worten danach, worum es geht, und ruf es dann mit readOperation oder callOperation auf.
+  =
 
 It is an operation: give its name and the same arguments to callOperation.
   =

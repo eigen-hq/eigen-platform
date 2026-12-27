@@ -12,6 +12,7 @@ import (
 
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/catalog"
+	"github.com/eigen-hq/eigen-platform/internal/inwords"
 )
 
 // An app that changes its source (E-641): from the catalog, an image or
@@ -177,13 +178,13 @@ func keepData(merged []byte, live *cellv1.AppSpec, switched string) (out []byte,
 	for _, v := range m.Needs.Volumes {
 		for _, a := range asks.Needs.Volumes {
 			if a.Name == v.Name && v.Size.Cmp(a.Size) > 0 {
-				kept = append(kept, fmt.Sprintf("volume %s at %s (the source asks for %s)", v.Name, v.Size.String(), a.Size.String()))
+				kept = append(kept, fmt.Sprintf("volume %s at %s (the source asks for %s)", v.Name, inwords.Size(v.Size.Value()), inwords.Size(a.Size.Value())))
 			}
 		}
 	}
 	if a, d := asks.Needs.Database, m.Needs.Database; a != nil && d != nil {
 		if was, now := a.Room(), d.Room(); now.Cmp(was) > 0 {
-			kept = append(kept, fmt.Sprintf("the database at %s (the source asks for %s)", now.String(), was.String()))
+			kept = append(kept, fmt.Sprintf("the database at %s (the source asks for %s)", inwords.Size(now.Value()), inwords.Size(was.Value())))
 		}
 	}
 	if out, err = json.Marshal(m); err != nil {
@@ -227,7 +228,7 @@ func switchReason(d *cellv1.Deploy, onlyImage bool) string {
 	}
 	s := "Takes " + d.Spec.Start.Name + " from its repository " + what + " from now on. Its data, settings, addresses and who may open it stay."
 	if onlyImage {
-		s += " The repository holds no app manifest, so only the image changes."
+		s += " The repository does not say how the app is set up, so only the image changes."
 	}
 	switch u := d.Spec.Updates; {
 	case u == nil:

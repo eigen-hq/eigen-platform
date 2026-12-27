@@ -1,14 +1,11 @@
-The manifest does not read: {error}
-  Das Manifest lässt sich nicht lesen: {error}
-
-The manifest's image names do not render: {error}
-  Die Image-Namen im Manifest lassen sich nicht auflösen: {error}
+The names of the app's images cannot be read.
+  Die Namen der Images der App lassen sich nicht lesen.
 
 An own app runs images from outside the cell or its own build: {repo} is another app's.
   Eine eigene App nutzt Images von außen oder das, was hier für sie gebaut wurde. {repo} gehört zu einer anderen App.
 
-The manifest does not make an app: {error}
-  Aus diesem Manifest wird keine App: {error}
+What the app is set up with does not fit together.
+  Die Einrichtung der App passt nicht zusammen.
 
 // {texts}: any server on the internet on every port | the company's AI models | the internet | …
 App {name} wants to reach {&~texts}.
@@ -64,11 +61,11 @@ App {name} with its changes and the new source does not make an app: {error}
 The app has these changes already.
   Die App hat diese Änderungen schon.
 
-The update is larger than {#x} MiB as the cluster stores it, where each <, > and & takes six characters: the manifest, the app as it is and the patch, together.
-  Das Update ist zum Speichern zu groß, es hat mehr als {x} MiB. Gezählt werden das Manifest, der jetzige Stand der App und die Änderung zusammen, und jedes <, > und & zählt dabei wie sechs Zeichen.
+The update is too large to store: with the app as it is now it comes to more than {#x} MB.
+  Das Update ist zum Speichern zu groß: Zusammen mit dem jetzigen Stand der App sind es mehr als {x} MB.
 
-The deploy with its manifest is larger than {#x} MiB: make the manifest smaller.
-  Die Installation ist mit ihrem Manifest größer als {x} MiB. Kürze das Manifest.
+What the app is set up with is too large to store: it has to stay below {#x} MB.
+  Die Einrichtung der App ist zum Speichern zu groß: Sie muss unter {x} MB bleiben.
 
 Subdomain {sub} is taken by app {name}.
   Die Subdomain {sub} gehört schon zur App {name}.

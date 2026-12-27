@@ -315,7 +315,7 @@ func TestLearnable(t *testing.T) {
 		{on, post, toolMark{}, &apiOp{Method: "POST", Path: "/repos/{owner}/{repo}/issues", creates: true, outside: map[string]string{"notify": "body"}, formats: map[string]string{"notify": "email"}}, "notify is a mail address"},
 		{on, post, toolMark{}, &apiOp{Method: "POST", Path: "/repos/{owner}/{repo}/issues", creates: true, outside: map[string]string{"cc": "body"}, formats: map[string]string{"cc": "email"}}, ""},
 		{on, cellv1.AppCall{Method: "POST", Path: "/repos/acme/site/issues", Body: `{"Notify":"x"}`}, toolMark{}, &apiOp{Method: "POST", Path: "/repos/{owner}/{repo}/issues", creates: true, outside: map[string]string{"notify": "body"}, formats: map[string]string{"notify": "email"}}, "notify is a mail address"},
-		{on, cellv1.AppCall{Tool: "archive"}, toolMark{}, nil, "does not mark the tool"},
+		{on, cellv1.AppCall{Tool: "archive"}, toolMark{}, nil, "does not say that the tool stays inside the cell"},
 		{on, cellv1.AppCall{Tool: "archive"}, toolMark{OpenWorld: &yes}, nil, "reaches outside"},
 		{on, cellv1.AppCall{Tool: "archive"}, toolMark{OpenWorld: &no, Destructive: &yes}, nil, "may destroy"},
 		{on, cellv1.AppCall{Tool: "archive"}, toolMark{OpenWorld: &no}, nil, ""},
@@ -423,7 +423,7 @@ func TestToolByRule(t *testing.T) {
 		tool string
 		id   any
 		why  string
-	}{{"archive_note", "a/b", "MCP counts such a tool"}, {"wipe", 7, "does not mark the tool"}, {"reset_cache", 7, "marks the tool as one that may destroy data"}} {
+	}{{"archive_note", "a/b", "MCP counts such a tool"}, {"wipe", 7, "does not say that the tool stays inside the cell"}, {"reset_cache", 7, "marks the tool as one that may destroy data"}} {
 		if code, body := use(c.tool, c.id); code != 403 || field(body, "code") != "propose-step" || !strings.Contains(field(body, "detail").(string), c.why) {
 			t.Errorf("%s: %d %v", c.tool, code, body)
 		}

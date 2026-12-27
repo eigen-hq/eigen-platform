@@ -118,8 +118,8 @@ volume {v} is not in the backup target
 the database dump is not in the backup target
   die Sicherung der Datenbank fehlt am Ziel der Backups
 
-its manifest is not in the backup target
-  ihr Manifest fehlt am Ziel der Backups
+how it is set up is not in the backup target
+  die Einrichtung der App fehlt am Ziel der Backups
 
 complete
   vollständig

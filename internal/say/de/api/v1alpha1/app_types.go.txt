@@ -1,5 +1,5 @@
-{address} is a name inside the cell: an app reaches the cell's own services only through what its manifest needs, never as a device
-  {address} ist ein Name innerhalb der Plattform: Eine App erreicht deren eigene Dienste nur über das, was in ihrem Manifest steht, nie als Gerät
+{address} is a name inside the cell: an app reaches the cell's own services only through what it was set up to use, never as a device
+  {address} ist ein Name innerhalb der Plattform: Eine App erreicht deren eigene Dienste nur, wenn sie dafür eingerichtet ist, nie als Gerät
 
 {address} is no address: write one such as 192.168.1.20, a range such as 192.168.1.0/24, or the device's full name such as nas.office.lan
   {address} ist keine Adresse: Schreib eine wie 192.168.1.20, einen Bereich wie 192.168.1.0/24 oder den vollen Namen des Geräts wie nas.buero.lan
@@ -31,8 +31,8 @@
 {address} is more than one company's site: name a range of /{#siteBits} or narrower, such as the office network's /64
   {address} ist größer als das Netz einer einzelnen Firma: Nimm einen Bereich von /{siteBits} oder kleiner, zum Beispiel das /64 des Büronetzes
 
-{address} is the cell's own network, where its apps and services run: an app reaches them only through what its manifest needs
-  {address} ist das eigene Netz der Plattform, in dem ihre Apps und Dienste laufen: Eine App erreicht sie nur über das, was in ihrem Manifest steht
+{address} is the cell's own network, where its apps and services run: an app reaches them only through what it was set up to use
+  {address} ist das eigene Netz der Plattform, in dem ihre Apps und Dienste laufen: Eine App erreicht sie nur, wenn sie dafür eingerichtet ist
 
 {address} is the network of the cell's own machines: name its devices one by one instead
   {address} ist das Netz, in dem die Server der Plattform stehen: Nenn stattdessen die Geräte darin einzeln
@@ -40,8 +40,8 @@
 {address} is one of the cell's own machines: an app never reaches them
   {address} ist einer der Server der Plattform: Eine App erreicht sie nie
 
-{address} does not resolve in the cell: names ending in .local come from the devices themselves (mDNS), which the cell does not hear; give the device's address, or the name your router gives it
-  {address} findet die Plattform nicht: Namen mit .local am Ende kommen von den Geräten selbst (mDNS), und die hört sie nicht. Nimm die Adresse des Geräts oder den Namen, den dein Router ihm gibt
+{address} does not resolve in the cell: names ending in .local come from the devices themselves, and the cell does not hear them; give the device's address, or the name your router gives it
+  {address} findet die Plattform nicht: Namen mit .local am Ende kommen von den Geräten selbst, und die hört sie nicht. Nimm die Adresse des Geräts oder den Namen, den dein Router ihm gibt
 
 {address} does not resolve in the cell's DNS: give the device's address, or check its name with whoever runs your network
   {address} steht nicht im DNS der Plattform: Nimm die Adresse des Geräts, oder kläre den Namen mit der Person, die dein Netz betreut

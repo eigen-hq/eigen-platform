@@ -90,6 +90,48 @@ func TestWords(t *testing.T) {
 	}
 }
 
+// forMachines is what only a machine or an agent says: an operation or a field
+// of the API, a rule's name, a size or a time as the cluster writes it.
+var forMachines = regexp.MustCompile(`\b[a-z]+[A-Z][A-Za-z]+\b|\b\d+[KMGT]i\b|\b[KMGT]iB\b|\bRFC \d|\bpolicy:|\d{4}-\d\d-\d\dT\d\d`)
+
+// aNameSo are words written so that people do read: a product, a part of the
+// file with their data, and what they paste into their own assistant.
+var aNameSo = strings.NewReplacer("ownCloud", "", "onAccount", "", "takeWork", "", "doWork", "")
+
+// What people read has no code, no field and no value as a machine writes it.
+// A sentence that only agents and programs read says so: its German is "=".
+func TestNothingRaw(t *testing.T) {
+	files, err := Files("de")
+	if err != nil {
+		t.Fatal(err)
+	}
+	german := map[string]string{}
+	for _, content := range files {
+		entries, _ := Entries(content)
+		for _, e := range entries {
+			german[e.Key] = e.Text
+		}
+	}
+	var raw []string
+	for _, x := range load(t).Texts() {
+		// The contract is written for programs; its German is for people.
+		if to := german[x.Key]; to == Same || x.File == "api/openapi.yaml" {
+			if m := forMachines.FindString(argument.ReplaceAllString(to, "$1")); m != "" {
+				raw = append(raw, fmt.Sprintf("%s:%d: the German has %q: %s", x.File, x.Line, m, to))
+			}
+			continue
+		}
+		said := aNameSo.Replace(argument.ReplaceAllString(x.Key, "$1"))
+		if m := forMachines.FindString(said); m != "" {
+			raw = append(raw, fmt.Sprintf("%s:%d: %q is for machines: %s", x.File, x.Line, m, x.Key))
+		}
+		for _, r := range x.Raw {
+			raw = append(raw, fmt.Sprintf("%s:%d: %s: %s", x.File, x.Line, r, x.Key))
+		}
+	}
+	tell(t, "sentences show people what is for machines: say it in their words and put the rest behind \"raw: \" (E-730), or give it the German \"=\" if no person reads it", raw)
+}
+
 var argument = regexp.MustCompile(`(^|[^\\])\{([#@&/~]*)([\p{L}\p{N}]+)\}`)
 
 // shapeOf is a sentence without the names of its arguments. Two that meet
@@ -142,7 +184,7 @@ func sample(key string, to []node) (text string, names []string) {
 			name = "calendar"
 		}
 		if sizes.MatchString(p[3]) {
-			return p[1] + fmt.Sprintf("%d GiB", n)
+			return p[1] + fmt.Sprintf("%d GB", n)
 		}
 		names = append(names, name)
 		return p[1] + name

@@ -207,7 +207,7 @@ func (s *Server) replacePassword(w http.ResponseWriter, r *http.Request, c *Call
 	}
 	// What is shut stays shut, whatever becomes of the way back in.
 	if err := s.inviteUser(w, r, c); err != nil {
-		return upstream(http.StatusBadGateway, err, "The old password of %s opens nothing any more, but no way to a new one went out yet; send it again with inviteUser", name)
+		return upstream(http.StatusBadGateway, err, "The old password of %s opens nothing any more, but no way to a new one went out yet; invite them again", name)
 	}
 	return nil
 }

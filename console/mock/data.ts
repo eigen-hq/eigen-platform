@@ -350,7 +350,7 @@ export function cell(now: number, domain: string): Cell {
       url: `https://wiki.${domain}`,
       firstSignIn: { way: "cell", reset: false, pending: false },
       restoreTest: { at: at(8 * DAY), backup: "bookstack-nightly-8", passed: true, message: "the copy came up healthy" },
-      restoreTestHeld: { at: at(3 * HOUR), message: "a copy of it needs 14 GiB of disk on one machine, and the most any has free for it is 9.2 GiB" },
+      restoreTestHeld: { at: at(3 * HOUR), message: "a copy of it needs 14 GB of disk on one machine, and the most any has free for it is 9.2 GB" },
       spec: { title: "BookStack", version: "26.09.3", source: { image: { repository: "lscr.io/linuxserver/bookstack" } }, needs: { database: { engine: "mariadb", size: "2Gi" }, volumes: [{ name: "config", size: "2Gi", mountPath: "/config" }], context: true }, connector: { name: "bookstack", secret: "connector" }, mcp: { path: "/mcp" }, access: { subdomain: "wiki", auth: { mode: "oidc" } } },
       knowledge: { connector: true, off: false, entries: 12, total: 12, since: at(40 * DAY), at: at(2 * MIN) },
     }),
@@ -747,7 +747,7 @@ export function cell(now: number, domain: string): Cell {
     change("bookstack-memory-2m8x", "bookstack", "update", "Succeeded", 6 * HOUR - 2 * MIN, {
       requester: { kind: "Agent", name: "ops" },
       risk: "low",
-      reason: "BookStack was ended 31 times at its start for using more than 256 MiB (OOMKilled, step 2). This raises the limit to 512 MiB; m1 has 10 GiB free.",
+      reason: "BookStack was ended 31 times at its start for using more than 256 MB (OOMKilled, step 2). This raises the limit to 512 MB; m1 has 10 GB free.",
       patch: { source: { image: { resources: { limits: { memory: "512Mi" } } } } },
       approval: { required: true, decision: "Approved", by: "policy:autonomy", at: at(6 * HOUR - 2 * MIN) },
       task: "bookstack-diagnose-9b33d1e0",
@@ -800,7 +800,7 @@ export function cell(now: number, domain: string): Cell {
     change("timesheet-install-3k9d", "timesheet", "install", "WaitingForApproval", 3 * MIN, {
       requester: { kind: "Agent", name: "ops" },
       risk: "high",
-      reason: "install timesheet from a manifest that is not in the catalog",
+      reason: "install timesheet, which is not in the catalog",
       patch: {
         title: "Timesheet", version: "4.1.0", digests: { "4.1.0": mockDigest("ghcr.io/acme/timesheet:4.1.0") }, architectures: ["amd64"],
         source: { image: { repository: "ghcr.io/acme/timesheet" } },
@@ -853,7 +853,7 @@ export function cell(now: number, domain: string): Cell {
       requester: { kind: "Agent", name: "ops" },
       whyYou: "a person set how much memory and processor it gets",
       task: "memos-diagnose-r7k1",
-      reason: "Memos stops answering when its 128 MiB run out while it indexes attachments. This raises the limit to 256 MiB; m1 has 10 GiB free.",
+      reason: "Memos stops answering when its 128 MB run out while it indexes attachments. This raises the limit to 256 MB; m1 has 10 GB free.",
       patch: { source: { image: { resources: { limits: { memory: "256Mi" } } } } },
       approval: { required: true, at: null },
       rollback: { kind: "spec" },
@@ -1276,7 +1276,7 @@ export function cell(now: number, domain: string): Cell {
     // Ops proposes a model the cell runs for an app; an admin approves it (E-282).
     task("ask-wiki-model-m8qe", "ask", "wiki", "WaitingForInput", 3 * MIN, {
       input: "Wiki should summarize pages with a model of our own, not a provider's.",
-      result: "I propose to run Qwen3 8B in the cell as cell-qwen8, 7 GiB a copy, two copies so two summaries run at once. Wiki then names cell-qwen8 in needs.models.",
+      result: "I propose to run Qwen3 8B in the cell as cell-qwen8, 7 GB a copy, two copies so two summaries run at once. Wiki then names cell-qwen8 in needs.models.",
       steps: [
         { at: at(3 * MIN), call: "GET /v0/models/room" },
         { at: at(2 * MIN), call: "PUT /v0/models/cell/qwen8" },
@@ -1449,7 +1449,7 @@ export function cell(now: number, domain: string): Cell {
         findings: [
           { claim: "Each start stops on the table sort_rules, which already exists.", status: "confirmed", steps: [2], quote: "SQLSTATE[42S01]: Base table or view already exists: 1050 Table 'sort_rules' already exists" },
           { claim: "The update's step made the table and stopped before it noted itself: the table is empty, and the step is missing from the list of steps done.", status: "confirmed", steps: [4] },
-          { claim: "A full volume is not the cause: config holds 310 MiB of its 2 GiB.", status: "ruledOut", steps: [3] },
+          { claim: "A full volume is not the cause: config holds 310 MB of its 2 GB.", status: "ruledOut", steps: [3] },
         ],
         affected: ["BookStack"],
         healthy: [{ what: "The pages, books and shelves: the repair touched only the empty table", steps: [4] }],
@@ -1475,21 +1475,21 @@ export function cell(now: number, domain: string): Cell {
       finding: "memory/app-nextcloud",
       requester: { kind: "Operator", name: "operator" },
       input: "nextcloud restarted 4 times in 24 hours",
-      result: "Nextcloud runs out of memory when it makes previews. I propose to raise its limit to 1 GiB.",
+      result: "Nextcloud runs out of memory when it makes previews. I propose to raise its limit to 1 GB.",
       answer: {
-        summary: "Nextcloud was ended four times because it needed more memory than its **512 MiB** limit. Raising the limit to **1 GiB** stops this; the machine has the room.",
+        summary: "Nextcloud was ended four times because it needed more memory than its **512 MB** limit. Raising the limit to **1 GB** stops this; the machine has the room.",
         understood: "Find out why Nextcloud restarted four times since yesterday and what stops it.",
         findings: [
-          { claim: "The container was ended for using more than its 512 MiB limit (OOMKilled), each time while the preview generator ran.", status: "confirmed", steps: [2, 4], quote: "Last State: Terminated, Reason: OOMKilled, Exit Code: 137" },
+          { claim: "The container was ended for using more than its 512 MB limit (OOMKilled), each time while the preview generator ran.", status: "confirmed", steps: [2, 4], quote: "Last State: Terminated, Reason: OOMKilled, Exit Code: 137" },
           { claim: "The database is not the cause: it answered in under 5 ms during all four restarts.", status: "ruledOut", steps: [5] },
           { claim: "The last update is not the cause: the restarts began two days after it.", status: "ruledOut", steps: [3] },
           { claim: "A user uploaded a few thousand photos on Monday, which the previews are still working through.", status: "suspected" },
         ],
         affected: ["Nextcloud", "Previews of new photos"],
-        healthy: [{ what: "Machine m2, with 9 GiB of memory free", steps: [6] }, { what: "The other apps on m2" }],
+        healthy: [{ what: "Machine m2, with 9 GB of memory free", steps: [6] }, { what: "The other apps on m2" }],
         unchecked: ["The sync clients on people's phones"],
         options: [
-          { title: "Raise the memory limit to 1 GiB", why: "Covers the measured peak of 700 MiB with room to spare. m2 has 9 GiB free. Rolls back by itself if the health check fails.", change: "nextcloud-memory-7k2p", recommended: true, risk: "low", effort: "About 2 minutes, Nextcloud restarts once", done: "No restart for a day while previews run" },
+          { title: "Raise the memory limit to 1 GB", why: "Covers the measured peak of 700 MB with room to spare. m2 has 9 GB free. Rolls back by itself if the health check fails.", change: "nextcloud-memory-7k2p", recommended: true, risk: "low", effort: "About 2 minutes, Nextcloud restarts once", done: "No restart for a day while previews run" },
           { title: "Make previews at night only", why: "Keeps the limit, but people see no previews of new files until the next morning.", risk: "low", effort: "A minute, no restart", done: "The preview job runs only between 1 and 5 at night" },
         ],
         // The API adds read to each block from its step (E-126).
@@ -1518,13 +1518,13 @@ export function cell(now: number, domain: string): Cell {
     task("diagnose-forgejo-evicted-2c7d", "diagnose", "forgejo", "Succeeded", 9 * MIN, {
       finding: "evicted/app-forgejo",
       requester: { kind: "Operator", name: "cell-operator" },
-      input: "Cause: Forgejo was stopped: its machine ran short, found 2026-12-20T09:12:00Z\n\nforgejo-runner-7c9d-k2x8 stopped on m1 at 2026-12-20 09:12 UTC: the machine ran short of memory; runner used 1.8 GiB and asked for 256 MiB",
+      input: "Cause: Forgejo was stopped: its machine ran short, found 2026-12-20T09:12:00Z\n\nforgejo-runner-7c9d-k2x8 stopped on m1 at 2026-12-20 09:12 UTC: the machine ran short of memory; runner used 1.8 GB and asked for 256 MB",
       result: "The cell stopped Forgejo's build runner when m1 ran short of memory; it runs again on m2. I propose that it asks for what it uses.",
       answer: {
         summary: "m1 ran short of memory while Forgejo's runner built an image. The runner used **1.8 GB** but asked for **256 MB**, so the cell stopped it first and kept everything else running. It runs again on m2. I propose it asks for **2 GB** and may use up to **3 GB**, so the cell counts it.",
         understood: "Find out why Forgejo was stopped and keep it from happening again.",
         findings: [
-          { claim: "The runner used 1.8 GB against the 256 MB it asked for when m1 ran short.", status: "confirmed", steps: [1], quote: "runner used 1.8 GiB and asked for 256 MiB" },
+          { claim: "The runner used 1.8 GB against the 256 MB it asked for when m1 ran short.", status: "confirmed", steps: [1], quote: "runner used 1.8 GB and asked for 256 MB" },
           { claim: "Forgejo itself, its database and the other apps on m1 kept running.", status: "confirmed", steps: [2] },
           { claim: "A leak is not the cause: its memory falls back after each build.", status: "ruledOut", steps: [3] },
         ],
@@ -1580,11 +1580,11 @@ export function cell(now: number, domain: string): Cell {
       requester: { kind: "Operator", name: "cell-operator" },
       finding: "restarts/app-bookstack",
       input: "Cause: BookStack restarts again and again, found 2026-12-11T01:40:00Z\n\nbookstack-5c8b9d7f4-q7wzn/bookstack, 31 restarts",
-      result: "BookStack ran out of memory while it started. I raised its limit to 512 MiB; it has run without a restart since.",
+      result: "BookStack ran out of memory while it started. I raised its limit to 512 MB; it has run without a restart since.",
       answer: {
-        summary: "BookStack ran out of memory while it started, 31 times. I raised its limit from 256 MiB to **512 MiB**; it has run without a restart for 5 hours.",
+        summary: "BookStack ran out of memory while it started, 31 times. I raised its limit from 256 MB to **512 MB**; it has run without a restart for 5 hours.",
         understood: "Find out why BookStack restarts again and again and stop it.",
-        findings: [{ claim: "Each start was ended for using more than its 256 MiB limit.", status: "confirmed", steps: [2], quote: "Reason: OOMKilled" }],
+        findings: [{ claim: "Each start was ended for using more than its 256 MB limit.", status: "confirmed", steps: [2], quote: "Reason: OOMKilled" }],
         receipt: { change: "bookstack-memory-2m8x", outcome: "worked" },
       },
       steps: [
@@ -1599,7 +1599,7 @@ export function cell(now: number, domain: string): Cell {
       input: "Memos does not answer its health check.",
       result: "The restart did not help for long: Memos stopped answering again 20 minutes later. It runs out of memory while it indexes attachments; I proposed a higher limit.",
       answer: {
-        summary: "Memos stopped answering again 20 minutes after my restart, so the restart was the wrong fix. It runs out of its 128 MiB while it indexes attachments; I proposed 256 MiB.",
+        summary: "Memos stopped answering again 20 minutes after my restart, so the restart was the wrong fix. It runs out of its 128 MB while it indexes attachments; I proposed 256 MB.",
         understood: "Find out why Memos stops answering and make it answer again.",
         receipt: { change: "memos-restart-9d2e", outcome: "didNotWork" },
       },
@@ -1608,12 +1608,12 @@ export function cell(now: number, domain: string): Cell {
     task("diagnose-disk-1765411200", "diagnose", "", "Succeeded", 9 * HOUR, {
       requester: { kind: "Operator", name: "cell-operator" },
       finding: "disk/m2",
-      input: "Cause: The disk of machine m2 fills up, found 2026-12-10T22:00:00Z\n\nThe disk of machine m2 fills up: 66% of 480 GiB used",
+      input: "Cause: The disk of machine m2 fills up, found 2026-12-10T22:00:00Z\n\nThe disk of machine m2 fills up: 66% of 480 GB used",
       result: "The disk of m2 lasts about 30 more days at this pace. Nextcloud's photos take most of it.",
       answer: {
-        summary: "The disk of m2 lasts about **30 more days** at this pace: Nextcloud's photos grow by 1.4 GiB a day. Nothing is at risk now; add a machine or a larger disk before mid January.",
+        summary: "The disk of m2 lasts about **30 more days** at this pace: Nextcloud's photos grow by 1.4 GB a day. Nothing is at risk now; add a machine or a larger disk before mid January.",
         understood: "Find out what fills the disk of m2 and how long the room lasts.",
-        findings: [{ claim: "Nextcloud's volume takes 214 of the 317 GiB used.", status: "confirmed", steps: [1] }],
+        findings: [{ claim: "Nextcloud's volume takes 214 of the 317 GB used.", status: "confirmed", steps: [1] }],
       },
       steps: [{ at: at(9 * HOUR - 20_000), call: "GET /v0/nodes" }, { at: at(9 * HOUR - 40_000), call: "GET /v0/nodes/m2/usage" }],
     }),
@@ -1773,7 +1773,7 @@ export function cell(now: number, domain: string): Cell {
     // The week before: what each agent did, so a week reads as one.
     ...(
       [
-        ["ask", "nextcloud", "How much room do our photos take?", "214 GiB, 1.4 GiB more each day.", 26, "ops"],
+        ["ask", "nextcloud", "How much room do our photos take?", "214 GB, 1.4 GB more each day.", 26, "ops"],
         ["package", "umami", "compose.yaml of the Umami project", "Umami is ready to install.", 28, "packer"],
         ["ask", "", "Did every backup run last night?", "Yes, all of them, and the copy at the second place holds them too.", 31, "backups"],
         ["diagnose", "paperless", "Paperless-ngx answers slowly.", "It indexed 400 new documents. It is fast again since 10:20.", 50, "ops"],
@@ -1913,7 +1913,7 @@ export function cell(now: number, domain: string): Cell {
         { type: "function_call_output", callId: "c3", output: "[step 3] [] in the last 14 days" },
         { type: "function_call", callId: "c4", name: "get_logs", arguments: '{"name":"nextcloud","previous":true}' },
         { type: "function_call_output", callId: "c4", output: "[step 4] ... preview:generate-all: 1840 of 3912 files\nKilled" },
-        { type: "message", role: "assistant", parts: text("Nextcloud runs out of memory when it makes previews. I propose to raise its limit to 1 GiB.") },
+        { type: "message", role: "assistant", parts: text("Nextcloud runs out of memory when it makes previews. I propose to raise its limit to 1 GB.") },
       ] satisfies S["TranscriptItem"][]
     ).map((item, seq) => ({ seq, at: at(21 * MIN - seq * 9_000), item })),
     "ask-scans-nas-7h3c": (
@@ -2074,12 +2074,12 @@ export function cell(now: number, domain: string): Cell {
         { type: "function_call", callId: "m1", name: "list_nodes", arguments: "{}" },
         { type: "function_call_output", callId: "m1", output: '[step 1] [{"name":"m3","disk":"91% used"}]' },
         { type: "function_call", callId: "m2", name: "get_node_usage", arguments: '{"node":"m3","range":"7d"}' },
-        { type: "function_call_output", callId: "m2", output: "[step 2] app-paperless 38 GiB, growing 2 GiB a day" },
+        { type: "function_call_output", callId: "m2", output: "[step 2] app-paperless 38 GB, growing 2 GB a day" },
         {
           type: "function_call",
           callId: "m3",
           name: "answer",
-          arguments: JSON.stringify({ summary: "Paperless fills m3: its local backups take 38 GiB and grow by 2 GiB a day." }),
+          arguments: JSON.stringify({ summary: "Paperless fills m3: its local backups take 38 GB and grow by 2 GB a day." }),
         },
         { type: "function_call_output", callId: "m3", output: "Answered." },
         { type: "message", role: "user", name: "anna", parts: text("Can you keep only the last 7 backups?") },
@@ -2093,7 +2093,7 @@ export function cell(now: number, domain: string): Cell {
 
   const notes: S["Note"][] = [
     { id: "n-01", scope: { kind: "cell", name: "" }, kind: "rule", text: "Updates run after 18:00 only; the team works in the apps until then (anna, 2026-11-20).", writerKind: "person", writer: "anna", createdAt: at(9 * DAY) },
-    { id: "n-02", scope: { kind: "app", name: "nextcloud" }, kind: "fact", text: "The preview generator peaks near 700 MiB (usage of 7 days, step 5 of diagnose-nextcloud-x4mq).", writerKind: "agent", writer: "ops", task: "diagnose-nextcloud-x4mq", createdAt: at(20 * MIN) },
+    { id: "n-02", scope: { kind: "app", name: "nextcloud" }, kind: "fact", text: "The preview generator peaks near 700 MB (usage of 7 days, step 5 of diagnose-nextcloud-x4mq).", writerKind: "agent", writer: "ops", task: "diagnose-nextcloud-x4mq", createdAt: at(20 * MIN) },
     { id: "n-03", scope: { kind: "app", name: "vaultwarden" }, kind: "fact", text: "1.36.1 fails its health check on this cell: the admin page answers 500 until the config is migrated.", writerKind: "agent", writer: "ops", createdAt: at(5 * DAY) },
     { id: "n-04", scope: { kind: "cell", name: "" }, kind: "fact", text: "m3 is the small machine; do not place new apps there.", writerKind: "person", writer: "jonas", createdAt: at(11 * DAY), retiredAt: at(2 * DAY), retiredBy: "anna" },
     // The company's own words and rules, and what the agents keep about each person (E-558).
@@ -2338,7 +2338,7 @@ export function cell(now: number, domain: string): Cell {
       ["Start", 39 * MIN, "Change office-f4k2-r0 installs it."],
       ["Check", 37 * MIN, "The platform waits for the app to answer."],
       ["Build", 33 * MIN, "Change office-f4k2-r0 ended RolledBack: the packer works on the next manifest."],
-      ["Failed", 12 * MIN, "The packer ended without a manifest that runs: eigen Office's api stops at its start: mail server: account office: invalid patch: invalid key for object {}. I can't make Stalwart take the account with a manifest alone."],
+      ["Failed", 12 * MIN, "The packer found no way to make it run: eigen Office's api stops at its start: mail server: account office: invalid patch: invalid key for object {}. I can't make Stalwart take the account with a manifest alone."],
     ], {
       ...officeRead("office-f4k2"),
       start: started("office", 57 * MIN),
@@ -2347,7 +2347,7 @@ export function cell(now: number, domain: string): Cell {
       revision: 1,
       services: officeServices,
       image: "registry.cell-system/apps/office-api@sha256:7c2e91f0",
-      summary: "The packer ended without a manifest that runs: eigen Office's api stops at its start: mail server: account office: invalid patch: invalid key for object {}. I can't make Stalwart take the account with a manifest alone.",
+      summary: "The packer found no way to make it run: eigen Office's api stops at its start: mail server: account office: invalid patch: invalid key for object {}. I can't make Stalwart take the account with a manifest alone.",
     }),
     deploy("crm-p4d9", { kind: "upload", file: "crm.zip" }, "Understood", 3 * MIN, [["Reading", 3 * MIN], ["Understood", 2 * MIN]], {
       summary: "A Node.js app with a Dockerfile that listens on port 3000.",
@@ -2596,7 +2596,7 @@ export function cell(now: number, domain: string): Cell {
     vulns: vulnScans(),
     malware: {
       ...Object.fromEntries(apps.filter((a) => !["orders", "reports", "handbook"].includes(a.name)).map((a, i) => [a.name, checked(240 + ((i * 337) % 1400))])),
-      paperless: checked(903, { unread: [{ what: "ghcr.io/paperless-ngx/paperless-ngx", why: "It holds more than the 4096 MiB the check reads." }] }),
+      paperless: checked(903, { unread: [{ what: "ghcr.io/paperless-ngx/paperless-ngx", why: "It holds more than the 4096 MB the check reads." }] }),
       polls: checked(1106, {
         found: [badLogger(["app/node_modules/colour-logger-demo/package.json"], { image: "registry.cell-system/apps/polls@sha256:c71d0e4" })],
         open: 1,
@@ -2756,7 +2756,7 @@ export function cell(now: number, domain: string): Cell {
     cellModels: [
       searchModel(1),
       { name: "qwen", model: "cell-qwen", file: "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf", replicas: 1, memory: "6Gi", storage: "8Gi", ready: 1, apps: ["wiki"], agents: [] },
-      { name: "coder", model: "cell-coder", file: "https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/main/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf", replicas: 1, memory: "24Gi", storage: "24Gi", ready: 0, waiting: "0/3 nodes are available: 3 Insufficient memory.", room: "a copy needs 24.0 GiB; the most a machine has free is 9.4 GiB (worker-1)", apps: [], agents: [] },
+      { name: "coder", model: "cell-coder", file: "https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/main/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf", replicas: 1, memory: "24Gi", storage: "24Gi", ready: 0, waiting: "0/3 nodes are available: 3 Insufficient memory.", room: "a copy needs 24.0 GB; the most a machine has free is 9.4 GB (worker-1)", apps: [], agents: [] },
     ],
     machineRoom: [
       { name: "cell-1", memory: 15.6 * 2 ** 30, requested: 11.2 * 2 ** 30, open: true, models: { "cell-qwen": 6 * 2 ** 30 } },
@@ -2904,11 +2904,11 @@ export function cell(now: number, domain: string): Cell {
         },
         { id: "workloads/longhorn-system/longhorn-manager", layer: "platform", component: "longhorn-system", severity: "fail", detail: "longhorn-manager 2/3 available", since: at(3 * MIN), confirmed: false },
         // The default warnings (E-260).
-        { id: "evicted/app-forgejo", layer: "app", component: "forgejo", severity: "warn", detail: "forgejo-runner-7c9d-k2x8 stopped on m1 at 2026-12-20 09:12 UTC: the machine ran short of memory; runner used 1.8 GiB and asked for 256 MiB", since: at(10 * MIN), confirmed: false, task: "diagnose-forgejo-evicted-2c7d" },
-        { id: "pressure/m1", layer: "machine", component: "m1", severity: "warn", detail: "28.1 GiB of 31.3 GiB in use for 10 minutes (90 %); it runs short now: the cell stops apps that use more than they asked for, the platform last; the most: forgejo 6.2 GiB, the platform 5.1 GiB, office 3.9 GiB", since: at(12 * MIN), confirmed: false },
-        { id: "disk/m2", layer: "machine", component: "m2", severity: "warn", detail: "66% of 480 GiB used; past 75% it takes no new app and gives none more room; volumes 214 GiB, images 21.4 GiB packed, the rest 81.6 GiB (unpacked images, logs, the system, files outside the cell)", since: at(52 * MIN), confirmed: false, task: "diagnose-disk-1765411200" },
+        { id: "evicted/app-forgejo", layer: "app", component: "forgejo", severity: "warn", detail: "forgejo-runner-7c9d-k2x8 stopped on m1 at 2026-12-20 09:12 UTC: the machine ran short of memory; runner used 1.8 GB and asked for 256 MB", since: at(10 * MIN), confirmed: false, task: "diagnose-forgejo-evicted-2c7d" },
+        { id: "pressure/m1", layer: "machine", component: "m1", severity: "warn", detail: "28.1 GB of 31.3 GB in use for 10 minutes (90 %); it runs short now: the cell stops apps that use more than they asked for, the platform last; the most: forgejo 6.2 GB, the platform 5.1 GB, office 3.9 GB", since: at(12 * MIN), confirmed: false },
+        { id: "disk/m2", layer: "machine", component: "m2", severity: "warn", detail: "66% of 480 GB used; past 75% it takes no new app and gives none more room; volumes 214 GB, images 21.4 GB packed, the rest 81.6 GB (unpacked images, logs, the system, files outside the cell)", since: at(52 * MIN), confirmed: false, task: "diagnose-disk-1765411200" },
         { id: "reboot/m2", layer: "machine", component: "m2", severity: "warn", detail: "An update of its system has waited 16 days for a restart. Until then the old version runs, with holes that are known by now. Restart the machine at a quiet hour, with the restart button at its hosting provider or on the machine itself: its apps are away for a few minutes", since: at(2 * DAY), confirmed: false },
-        { id: "memory/app-nextcloud", layer: "app", component: "nextcloud", severity: "warn", detail: "nextcloud-6f7c9d-x2k4p/nextcloud at 470 MiB of 512 MiB", since: at(25 * MIN), confirmed: false, task: "diagnose-nextcloud-x4mq", warned: at(18 * MIN) },
+        { id: "memory/app-nextcloud", layer: "app", component: "nextcloud", severity: "warn", detail: "nextcloud-6f7c9d-x2k4p/nextcloud at 470 MB of 512 MB", since: at(25 * MIN), confirmed: false, task: "diagnose-nextcloud-x4mq", warned: at(18 * MIN) },
         { id: "vulns/vaultwarden", layer: "app", component: "vaultwarden", severity: "warn", detail: "4 known vulnerabilities, critical or high, have a fix in a newer package; the catalog has version 1.36.1, which the app does not take by itself. getVulnerabilities lists them", since: at(5 * HOUR), confirmed: false, task: "diagnose-vaultwarden-vulns-3h9p" },
         { id: "backup/app-memos", layer: "app", component: "memos", severity: "warn", detail: "the last backup failed: volumes: restic: unable to create lock in backend: context deadline exceeded", since: at(5 * HOUR), confirmed: false, task: "memos-diagnose-77aa10b2" },
         { id: "cert/app-outline/outline-tls", layer: "app", component: "outline", severity: "warn", detail: "outline-tls expires 2026-12-19 08:12 UTC, in 13 days; cert-manager has not renewed it", since: at(3 * DAY), confirmed: false, task: "outline-diagnose-4c1d77e0", warned: at(2 * DAY) },

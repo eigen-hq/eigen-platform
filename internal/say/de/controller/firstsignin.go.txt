@@ -1,5 +1,5 @@
-The manifest's firstSignIn.login cannot be read: {error}
-  firstSignIn.login im Manifest lässt sich nicht lesen: {error}
+What is noted about the first sign-in cannot be read: {error}
+  Was zur ersten Anmeldung hinterlegt ist, lässt sich nicht lesen: {error}
 
 The setup command failed {#tries} times, so the platform stopped trying. Ask the agent why: it reads the app's logs.
   Der Befehl zum Einrichten hat {tries}-mal nicht geklappt, deshalb versucht die Plattform es nicht weiter. Frag den Agenten, woran es liegt. Er kann das Log der App lesen.

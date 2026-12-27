@@ -60,7 +60,7 @@ type installRequest struct {
 
 // reusesData warns an install's approvers, followed by the app's name, that
 // data an earlier installation of the name left behind goes to the new app.
-const reusesData = "; reuses the data (volumes, database, secrets) an earlier installation left in namespace app-"
+const reusesData = "; takes over the files, the database and the passwords left behind by an earlier "
 
 func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) error {
 	// A deploy's packer hands its manifest to the deploy, which installs it
@@ -166,7 +166,7 @@ func (s *Server) installApp(w http.ResponseWriter, r *http.Request, c *Caller) e
 		// Nobody maintains this manifest: approvers must read it.
 		risk = "high"
 		if req.Reason == "" {
-			req.Reason = "install " + name + " from a manifest that is not in the catalog"
+			req.Reason = "install " + name + ", which is not in the catalog"
 		}
 	default:
 		return errorf(http.StatusBadRequest, "give catalog (an entry of GET /v0/catalog) or manifest")

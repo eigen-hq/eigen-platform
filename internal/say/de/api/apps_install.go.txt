@@ -40,8 +40,8 @@ Each person switches theirs on under Your assistant.
 install {catalog} from the catalog
   {catalog} aus dem Katalog installieren
 
-install {name} from a manifest that is not in the catalog
-  {name} installieren, mit einem Manifest, das nicht aus dem Katalog stammt
+install {name}, which is not in the catalog
+  {name} installieren, die App ist nicht aus dem Katalog
 
 Another install of this app is under way
   Diese App wird gerade schon installiert

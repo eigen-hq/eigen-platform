@@ -81,7 +81,7 @@ func TestContainerWarnings(t *testing.T) {
 		}
 	}
 	a := byID(rs, "oom/app-a")
-	if a.Hold || !a.Notify || a.Layer != App || a.Component != "a" || !strings.Contains(a.Detail, "a-1/app killed at 2026-12-05 11:58 UTC (limit 512 MiB)") {
+	if a.Hold || !a.Notify || a.Layer != App || a.Component != "a" || !strings.Contains(a.Detail, "a-1/app killed at 2026-12-05 11:58 UTC (limit 512 MB)") {
 		t.Errorf("a recent kill: %+v", a)
 	}
 	if r := byID(rs, "restarts/app-a"); r.Severity != "missing" {
@@ -117,7 +117,7 @@ func TestMemoryWarning(t *testing.T) {
 	query := func(_ context.Context, q string) ([]cell.Series, error) {
 		switch q {
 		case memoryLow:
-			// 950 MiB, 850 MiB and 500 MiB of 1 GiB; one without a limit.
+			// 950 MB, 850 MB and 500 MB of 1 GB; one without a limit.
 			return []cell.Series{sample("n-1", "996147200"), sample("n-2", "891289600"), sample("n-3", "524288000"), sample("x-1", "99999999999")}, nil
 		case memoryWhole:
 			if gap {
@@ -135,7 +135,7 @@ func TestMemoryWarning(t *testing.T) {
 	pods := []corev1.Pod{limited("app-n", "n-1", "app", "1Gi", up(time.Hour)), limited("app-n", "n-2", "app", "1Gi", up(time.Hour)),
 		limited("app-n", "n-3", "app", "1Gi", up(time.Hour)), limited("app-n", "x-1", "app", "", up(time.Hour))}
 	r := byID(checkMemory(context.Background(), pods, query, now), "memory/app-n")
-	if r.Hold || !strings.Contains(r.Detail, "n-1/app at 950 MiB of 1 GiB") || !strings.Contains(r.Detail, "n-2/app") || strings.Contains(r.Detail, "n-3") || strings.Contains(r.Detail, "x-1") {
+	if r.Hold || !strings.Contains(r.Detail, "n-1/app at 950 MB of 1 GB") || !strings.Contains(r.Detail, "n-2/app") || strings.Contains(r.Detail, "n-3") || strings.Contains(r.Detail, "x-1") {
 		t.Errorf("near the limit: %+v", r)
 	}
 	if r := checkMemory(context.Background(), []corev1.Pod{limited("cell-system", "api-1", "api", "1Gi", up(time.Minute))}, query, now); len(r) != 0 {
@@ -253,7 +253,7 @@ func TestDiskWarning(t *testing.T) {
 	).Build()
 	rs := checkDisks(context.Background(), c, nodes, nil, nil)
 	m1 := byID(rs, "disk/m1")
-	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "70% of 100 GiB used; past 75% it takes no new app and gives none more room; volumes 20 GiB; images 12 GiB packed; the rest 38 GiB (unpacked images, logs, the system, files outside the cell)" {
+	if m1.Hold || m1.Grace != diskGrace || m1.Detail != "70% of 100 GB used; past 75% it takes no new app and gives none more room; volumes 20 GB; images 12 GB packed; the rest 38 GB (unpacked images, logs, the system, files outside the cell)" {
 		t.Errorf("m1: %+v", m1)
 	}
 	if a, b := byID(rs, "disk/m4").Level, byID(rs, "disk/m5").Level; m1.Level != 0 || a != 1 || b != 2 {
@@ -271,17 +271,17 @@ func TestDiskWarning(t *testing.T) {
 	// A disk that reaches the cell's line within two days at its rate
 	// warns now; a slow one only says when (E-266).
 	rs = checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(15 * gib), "m2": float64(gib) / 2}, nil)
-	if m3 := byID(rs, "disk/m3"); m3.Severity != Warn || m3.Hold || !strings.Contains(m3.Detail, "; grows 15 GiB a day, past 75% in about 1 day 16 hours") {
+	if m3 := byID(rs, "disk/m3"); m3.Severity != Warn || m3.Hold || !strings.Contains(m3.Detail, "; grows 15 GB a day, past 75% in about 1 day 16 hours") {
 		t.Errorf("m3 fills soon: %+v", m3)
 	}
-	if m2 := byID(rs, "disk/m2"); !m2.Hold || !strings.Contains(m2.Detail, "grows 512 MiB a day, past 75% in about 26 days") {
+	if m2 := byID(rs, "disk/m2"); !m2.Hold || !strings.Contains(m2.Detail, "grows 512 MB a day, past 75% in about 26 days") {
 		t.Errorf("m2 fills slowly: %+v", m2)
 	}
 
-	// Images nothing uses go before the line: m3 has 45 GiB to it, not 25,
-	// so 15 GiB a day is no trouble yet. Data that grows faster is.
+	// Images nothing uses go before the line: m3 has 45 GB to it, not 25,
+	// so 15 GB a day is no trouble yet. Data that grows faster is.
 	old := map[string]int64{"m3": 20 * gib}
-	if m3 := byID(checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(15 * gib)}, old), "disk/m3"); m3.Severity != OK || !strings.Contains(m3.Detail, "; about 20 GiB of it are old images") {
+	if m3 := byID(checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(15 * gib)}, old), "disk/m3"); m3.Severity != OK || !strings.Contains(m3.Detail, "; about 20 GB of it are old images") {
 		t.Errorf("m3 with old images: %+v", m3)
 	}
 	if m3 := byID(checkDisks(context.Background(), c, nodes, map[string]float64{"m3": float64(25 * gib)}, old), "disk/m3"); m3.Severity != Warn || m3.Hold {
@@ -295,10 +295,10 @@ func TestDiskWarning(t *testing.T) {
 func TestMergeDisks(t *testing.T) {
 	const line = ", past the line where unused images go, and none is left to remove"
 	for _, tc := range []struct{ name, kubelet, longhorn, want string }{
-		{"one disk, the kubelet counts root's share as used", "70% of 480.3 GiB used", "66% of 480 GiB used; past", "disk/m1 66%"},
-		{"the volumes have a disk of their own", "81% of 74.8 GiB used", "12% of 480 GiB used; past", "system-disk/m1 81%, disk/m1 12%"},
-		{"of the same size", "81% of 480.3 GiB used", "12% of 480 GiB used; past", "system-disk/m1 81%, disk/m1 12%"},
-		{"Longhorn says nothing", "81% of 74.8 GiB used", "", "disk/m1 81%"},
+		{"one disk, the kubelet counts root's share as used", "70% of 480.3 GB used", "66% of 480 GB used; past", "disk/m1 66%"},
+		{"the volumes have a disk of their own", "81% of 74.8 GB used", "12% of 480 GB used; past", "system-disk/m1 81%, disk/m1 12%"},
+		{"of the same size", "81% of 480.3 GB used", "12% of 480 GB used; past", "system-disk/m1 81%, disk/m1 12%"},
+		{"Longhorn says nothing", "81% of 74.8 GB used", "", "disk/m1 81%"},
 	} {
 		in := []Result{{ID: "machine/m1", Severity: OK}, {ID: "disk/m1", Component: "m1", Severity: Warn, Detail: tc.kubelet + line}}
 		var disks []Result
@@ -429,7 +429,7 @@ func TestTrackHolds(t *testing.T) {
 }
 
 func TestBytes(t *testing.T) {
-	for n, want := range map[int64]string{512: "512 B", 512 << 20: "512 MiB", 80319665848: "74.8 GiB", 1 << 30: "1 GiB"} {
+	for n, want := range map[int64]string{512: "512 B", 512 << 20: "512 MB", 80319665848: "74.8 GB", 1 << 30: "1 GB"} {
 		if got := Bytes(n); got != want {
 			t.Errorf("Bytes(%d) = %q, want %q", n, got, want)
 		}
@@ -536,12 +536,12 @@ func TestFilesWarning(t *testing.T) {
 		got := checkFiles(context.Background(), fake.NewClientBuilder().WithObjects(cm).Build())
 		if c.none {
 			if len(got) != 0 {
-				t.Errorf("%d GiB: %+v", c.used/gb, got)
+				t.Errorf("%d GB: %+v", c.used/gb, got)
 			}
 			continue
 		}
 		if len(got) != 1 || got[0].ID != "files/room" || (c.sev == Warn && (got[0].Severity != Warn || !strings.Contains(got[0].Detail, c.text) || got[0].Level != c.level)) {
-			t.Errorf("%d GiB: %+v", c.used/gb, got)
+			t.Errorf("%d GB: %+v", c.used/gb, got)
 		}
 	}
 }
@@ -568,7 +568,7 @@ func TestRoomWarning(t *testing.T) {
 	if len(got) != 4 || got["volume/app-wiki"].Hold || !got["volume/app-shop"].Hold || got["volume/app-tiny"].Hold || got["volume/cell-system"].Hold {
 		t.Errorf("warnings %+v", got)
 	}
-	if r := got["volume/app-wiki"]; r.Severity != Warn || !r.Notify || r.Grace != volumeGrace || r.Detail != "volume data: 96% of 10 GiB used, 512 MiB left" {
+	if r := got["volume/app-wiki"]; r.Severity != Warn || !r.Notify || r.Grace != volumeGrace || r.Detail != "volume data: 96% of 10 GB used, 512 MB left" {
 		t.Errorf("wiki: %+v", r)
 	}
 	if h := Headline(got["volume/cell-system"]); !strings.Contains(h, "mailboxes") {

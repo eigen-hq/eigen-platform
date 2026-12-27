@@ -10,8 +10,8 @@ Only a company app can show what it asks AI models.
 If it uses a provider of its own, the cell does not see those calls.
   Hat die App einen eigenen Anbieter, bekommt die Plattform von den Fragen nichts mit.
 
-Send them from the app itself (getContextEntry with id guide-ai-quality)
-  Lass die App sie selbst senden (getContextEntry mit der ID guide-ai-quality)
+Send them from the app itself: the guide says how, under AI quality.
+  Lass die App sie selbst senden. Wie das geht, steht in der Anleitung unter KI-Qualität.
 
 There is no app here yet that shows it
   Hier gibt es noch keine App, die das zeigt

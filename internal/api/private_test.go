@@ -172,7 +172,7 @@ func TestPrivateTaint(t *testing.T) {
 	}
 	h.agentTask = "installer-1"
 	if code, body := h.do("POST", "/v0/apps", "agent", map[string]any{"catalog": "notes", "name": "old", "subdomain": "old", "reason": "Diary text."}); code != 202 ||
-		!strings.HasSuffix(field(body, "reason").(string), "namespace app-old") || strings.Contains(field(body, "reason").(string), "Diary") {
+		!strings.HasSuffix(field(body, "reason").(string), "left behind by an earlier old") || strings.Contains(field(body, "reason").(string), "Diary") {
 		t.Errorf("install over retained data from a private task: %d %v", code, body)
 	}
 	h.agentTask = "child-1"

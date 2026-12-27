@@ -52,8 +52,8 @@ Rule "{name}" names both.
 A limit rule says its limit
   Dieser Regel fehlt die Grenze
 
-Rule "{name}": give perMinute, perDay or maxBody.
-  Regel „{name}“: Gib perMinute, perDay oder maxBody an.
+Rule "{name}" names none: say how many requests a minute or a day one visitor may make, or how large an upload may be.
+  Bei Regel „{name}“ fehlt sie: Gib an, wie viele Aufrufe pro Minute oder pro Tag ein Besucher machen darf oder wie groß ein Upload sein darf.
 
 Only a limit rule has a limit
   Eine Grenze gehört nur in eine Regel, die begrenzt
@@ -61,8 +61,8 @@ Only a limit rule has a limit
 Rule "{name}" is {effect}.
   Die Regel „{name}“ {effect|allow=erlaubt etwas|deny=sperrt etwas|signIn=verlangt die Anmeldung|check=prüft den Browser|ist {effect}}.
 
-Rule "{name}": give a size such as 2Mi, or leave maxBody out.
-  Regel „{name}“: Gib eine Größe wie 2Mi an, oder lass maxBody weg.
+Rule "{name}": give a size such as 2 MB, or leave it out for no limit.
+  Regel „{name}“: Gib eine Größe wie 2 MB an, oder lass sie weg, dann gibt es keine Grenze.
 
 That is no path a rule can hold
   Für diesen Pfad kann keine Regel gelten
@@ -211,8 +211,8 @@ Make the place with its addresses.
 "{a}": {err}. Give an address such as 203.0.113.7 or a range such as 203.0.113.0/24, IPv6 alike.
   „{a}“: {err}. Gib eine Adresse wie 203.0.113.7 oder einen Bereich wie 203.0.113.0/24 an, bei IPv6 genauso.
 
-{a} lies in the cell's own networks, which the rules never touch: its pods, its health checks and its mesh.
-  {a} liegt in den eigenen Netzen der Plattform, für die die Regeln nie gelten: ihre Pods, ihre Prüfungen und das Netz ihrer Geräte.
+{a} lies in the cell's own networks, which the rules never touch: its apps, its health checks and its mesh.
+  {a} liegt in den eigenen Netzen der Plattform, für die die Regeln nie gelten: ihre Apps, ihre Prüfungen und das Netz ihrer Geräte.
 
 The app cannot reach that address
   Diese Adresse kann die App nicht erreichen

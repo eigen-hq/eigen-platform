@@ -4,8 +4,8 @@ The older history cannot be read right now
 This is no time to go back from
   Von diesem Zeitpunkt aus geht es nicht zurück
 
-before is a time such as 2026-12-01T00:00:00Z.
-  before ist ein Zeitpunkt wie 2026-12-01T00:00:00Z.
+The list goes back from a day and a time.
+  Die Liste geht von einem Tag mit Uhrzeit aus zurück.
 
-Take the createdAt of the last one on the page before.
-  Nimm das createdAt des letzten Eintrags auf der Seite davor.
+Open it again from the top.
+  Öffne sie noch einmal von oben.

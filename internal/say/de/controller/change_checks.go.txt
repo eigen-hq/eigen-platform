@@ -1,13 +1,16 @@
+// {checkValue}: 1 core | …
 // {span}: less than a second
-memory below {checkValue} for {@~span}
+memory below {~checkValue} for {@~span}
   {span} lang Arbeitsspeicher unter {checkValue}
 
+// {checkValue}: 1 core | …
 // {span}: less than a second
-processor below {checkValue} for {@~span}
+processor below {~checkValue} for {@~span}
   {span} lang Prozessor unter {checkValue}
 
+// {checkValue}: 1 core | …
 // {span}: less than a second
-response time below {checkValue} for {@~span}
+response time below {~checkValue} for {@~span}
   {span} lang Antwortzeit unter {checkValue}
 
 // {span}: less than a second
@@ -18,8 +21,11 @@ no log line with {text} for {@~span}
 no restarts for {@~span}
   {span} lang keine Neustarts
 
-container {metric} of pod {metric2}
-  Container {metric} im Pod {metric2}
+{#v} ms
+  {v} ms
+
+its part {metric}
+  ihr Teil {metric}
 
 {#matched} log lines with {text}
   {matched|1=1 Zeile|{matched} Zeilen} im Log mit {text}
@@ -39,20 +45,25 @@ Inconclusive
 no log line of the app reached the log store in the span
   in dieser Zeit kam aus dem Log der App nichts an
 
+// {count}: …
 // {who}: …
-{#v} container restarts, the most in {~who}
-  {v|1=1 Container-Neustart in {who}|{v} Container-Neustarts, die meisten in {who}}
+{~count}, the most in {~who}
+  {count}, die meisten in {who}
 
 a probe of the public address failed
   unter der öffentlichen Adresse kam einmal keine Antwort
 
-reached {checkValue}, limit {checkValue2}
+// {checkValue}: 1 core | …
+// {checkValue2}: 1 core | …
+reached {~checkValue}, limit {~checkValue2}
   {checkValue} erreicht, die Grenze ist {checkValue2}
 
 no container restarted
   kein Container ist neu gestartet
 
-at most {checkValue}, limit {checkValue2}
+// {checkValue}: 1 core | …
+// {checkValue2}: 1 core | …
+at most {~checkValue}, limit {~checkValue2}
   höchstens {checkValue}, die Grenze ist {checkValue2}
 
 the metrics store does not answer: {error}
