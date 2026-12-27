@@ -214,6 +214,12 @@ check "IPv6 none stays none over an update" "[]" "$(CELL_INGRESS_IP6=none; ingre
   unset CELL_INGRESS_IP6; load_settings "$tmp/ip6.env"; ingress_ip6 2001:db8::5; echo "[$CELL_INGRESS_IP6]")"
 check "a chosen IPv6 address is not kept: the next run finds it anew" "2001:db8::5" "$(CELL_INGRESS_IP6=2001:db8::9; ingress_ip6 2001:db8::5; save_settings "$tmp/ip6.env" CELL_DOMAIN
   unset CELL_INGRESS_IP6; load_settings "$tmp/ip6.env"; ingress_ip6 2001:db8::5; echo "$CELL_INGRESS_IP6")"
+# What an admin gives once and nothing else in the cell holds comes back on an
+# update by itself, and a settings file may name it.
+for v in CELL_CONN_LIMIT CELL_DNS01_RESOLVERS; do
+  check "$v outlasts an update" 1 "$(grep -c "^saved=(.*\b$v\b" "$here/install.sh")"
+  check "$v may stand in a settings file" yes "$([[ $known_settings == *[[:space:]]"$v"[[:space:]]* ]] && echo yes || echo no)"
+done
 ui_shown() { true; } # a terminal
 check "a password is shown once with its note" $'  Login       secret-pw\n              note\n|' "$(FAKE=value show_once "$tmp/shown" Login ns s k note; echo "|"; FAKE=value show_once "$tmp/shown" Login ns s k note)"
 ui_shown() { false; } # cloud-init's log
