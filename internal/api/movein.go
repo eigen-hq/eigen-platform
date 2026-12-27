@@ -923,6 +923,27 @@ func (s *Server) moveSettings(ctx context.Context, src *moveSource, _ *movePrevi
 	return nil
 }
 
+// readersHere are an entry's readers with the accounts of this cell. A
+// person the move made kept their id. Someone who was here before it, such as
+// the admin who installed this cell, has the same username and another one.
+func readersHere(readers []string, people []exportPerson, users []keycloak.User) []string {
+	out := slices.Clone(readers)
+	for i, r := range out {
+		id, ok := strings.CutPrefix(r, person)
+		if !ok || slices.ContainsFunc(users, func(u keycloak.User) bool { return u.UID == id }) {
+			continue
+		}
+		p := slices.IndexFunc(people, func(p exportPerson) bool { return p.ID == id && !p.Machine })
+		if p < 0 {
+			continue
+		}
+		if u := slices.IndexFunc(users, func(u keycloak.User) bool { return u.Username == people[p].Username && !u.Machine }); u >= 0 {
+			out[i] = person + users[u].UID
+		}
+	}
+	return out
+}
+
 // moveKnowledge adds what people and agents shared, under the same owner
 // and readers; an entry whose owner did not come stays out.
 func (s *Server) moveKnowledge(ctx context.Context, src *moveSource, _ *movePreview, _ *Caller) error {
@@ -970,7 +991,7 @@ func (s *Server) moveKnowledge(ctx context.Context, src *moveSource, _ *movePrev
 			continue
 		}
 		if _, err := s.ContextIndex.AddContextEntry(ctx, store.ContextEntry{Title: e.Title, Body: e.Body, Ref: e.Ref, App: e.App,
-			Owner: users[i].Username, OwnerID: owner, Readers: e.Readers, ReviewBy: e.ReviewBy}); err != nil {
+			Owner: users[i].Username, OwnerID: owner, Readers: readersHere(e.Readers, src.people, users), ReviewBy: e.ReviewBy}); err != nil {
 			return fmt.Errorf("entry %q: %w", e.Title, err)
 		}
 		s.moving.step("knowledge", func(m *moveStep) { m.Done++ })
