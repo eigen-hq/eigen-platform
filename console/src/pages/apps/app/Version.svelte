@@ -6,6 +6,7 @@
   import { goesBack, runsIn, isVersion, leftBehind, versionOf, whenOf } from "../../../lib/updates";
   import { ago } from "../../../lib/time";
   import { ended } from "../../../lib/change";
+  import { isDown } from "../../../lib/home";
   import { waits } from "../../../lib/decide";
   import { api, must } from "../../../lib/api/client";
   import { again } from "../../../lib/deploy";
@@ -39,7 +40,7 @@
     const now = done.find((c) => versionOf(c) === s.runs);
     return [
       ...old.map((c): Stop => ({ v: versionOf(c), note: day(whenOf(c)), at: "old" })),
-      { v: s.runs || "?", note: now ? `since ${day(whenOf(now))}` : "runs now", at: "on" },
+      { v: s.runs || "?", note: now ? `since ${day(whenOf(now))}` : app.phase === "" || app.phase === "Installing" ? "coming now" : s.paused || isDown(app) ? "" : "runs now", at: "on" },
       ...(next && next !== s.runs ? [{ v: next, note: running ? (back ? "comes back now" : "coming now") : s.updating ? (waits(s.updating) ? "waits for a yes" : "coming now") : plan?.state === "window" && plan.runsAt ? runsIn(plan.runsAt) : plan?.state === "postponed" ? "put off" : plan?.state === "wentBack" ? "waits for you" : plan?.state === "noBackup" ? "waits for a place for copies" : "is out", at: running ? "run" : "next" } satisfies Stop] : left ? [{ v: left, note: "taken back", at: "old" } satisfies Stop] : []),
     ];
   });

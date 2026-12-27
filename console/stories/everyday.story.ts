@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { connectAssistant, type Assistant } from "./assistant.ts";
-import { anna, api, app, ask, ben, carla, comeIn, confirms, expect, forget, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelHeard, modelSaw, modelSays, modelSaysSlowly, newcomer, phaseOf, remember, removeApp, setPassword, shutOut, signIn, start, within, type Person } from "./people.ts";
+import { anna, api, app, ask, ben, carla, comeIn, confirms, expect, forget, fresh, has, jonas, lea, lever, linksTo, losePhone, mailsTo, mira, modelHeard, modelSaw, modelSays, modelSaysSlowly, newcomer, phaseOf, remember, removeApp, setPassword, shutOut, signIn, start, withdraw, within, type Person } from "./people.ts";
 import { story } from "./story.ts";
 
 story("A8", async ({ must, as }) => {
@@ -19,10 +19,7 @@ story("B1", async ({ must, as, undo }) => {
   const page = await as(lea);
   await page.goto(start("/"));
   await page.locator(`a[href="${app("office")}"]`).waitFor();
-  undo(async () => {
-    const { items } = (await (await api(page, "GET", "/v0/me/requests")).json()) as { items: { id: string }[] };
-    for (const { id } of items) await api(page, "POST", `/v0/me/requests/${id}/withdraw`);
-  });
+  undo(() => withdraw(page));
   // She says what for, and the agent looks and asks in her name.
   const wish = "Verträge online unterschreiben", said = "Ich habe Anna gefragt, ob du Documenso bekommst.";
   await modelSays(

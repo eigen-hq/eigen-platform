@@ -121,16 +121,30 @@ type Copy struct {
 	Subject, Body string
 }
 
+// Letters is a letter that calls something by the word its readers have for
+// it, as an app by what stands on its tile: what it says for each language.
+type Letters func(lang string) Letter
+
+// Alike is l for every language.
+func (l Letter) Alike() Letters { return func(string) Letter { return l } }
+
 // Copies are the letter for each of to in their language, or in the
 // company's.
-func (l Letter) Copies(to []Reader, company string, zone *time.Location) (copies []Copy) {
+func (l Letter) Copies(to []Reader, company string, zone *time.Location) []Copy {
+	return l.Alike().Copies(to, company, zone)
+}
+
+// Copies are the letter for each of to in their language, or in the
+// company's.
+func (ls Letters) Copies(to []Reader, company string, zone *time.Location) (copies []Copy) {
 	in := map[string][]string{}
 	for _, r := range to {
-		lang := l.goesOutIn(cmp.Or(r.Language, company))
+		lang := cmp.Or(r.Language, company)
+		lang = ls(lang).goesOutIn(lang)
 		in[lang] = append(in[lang], r.Address)
 	}
 	for _, lang := range slices.Sorted(maps.Keys(in)) {
-		subject, body := l.In(lang, zone)
+		subject, body := ls(lang).In(lang, zone)
 		copies = append(copies, Copy{Language: lang, To: in[lang], Subject: subject, Body: body})
 	}
 	return copies
@@ -139,8 +153,8 @@ func (l Letter) Copies(to []Reader, company string, zone *time.Location) (copies
 // Post mails the letter to everyone in their language, or in the company's.
 // send is the mail server's way, or a test's. Once it went out to somebody it
 // counts: trying again would repeat it to them.
-func (l Letter) Post(ctx context.Context, m Mail, to []Reader, company string, zone *time.Location, send func(ctx context.Context, m Mail, to []string, subject, body string) error) error {
-	copies := l.Copies(to, company, zone)
+func (ls Letters) Post(ctx context.Context, m Mail, to []Reader, company string, zone *time.Location, send func(ctx context.Context, m Mail, to []string, subject, body string) error) error {
+	copies := ls.Copies(to, company, zone)
 	var failed []error
 	for _, c := range copies {
 		m.Language = c.Language

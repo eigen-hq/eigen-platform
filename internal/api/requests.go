@@ -825,6 +825,13 @@ type requestsNow struct {
 	lang string
 }
 
+// in is n for who reads lang: they know an app by the word on its tile there.
+func (n *requestsNow) in(lang string) *requestsNow {
+	theirs := *n
+	theirs.lang = lang
+	return &theirs
+}
+
 func (s *Server) requestsNow(ctx context.Context) (*requestsNow, error) {
 	var reqs cellv1.RequestList
 	if err := s.Kube.List(ctx, &reqs); err != nil {

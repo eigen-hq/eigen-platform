@@ -1,22 +1,23 @@
 <script lang="ts" module>
   export type AppState = "" | "upd" | "work" | "need" | "sleep" | "new";
-  export const STATE_LABEL: Record<AppState, string> = { "": "Running", upd: "Updating", work: "The agent is repairing it", need: "Needs you", sleep: "Paused", new: "Being set up" };
+  export const STATE_LABEL: Record<Exclude<AppState, "">, string> = { upd: "Updating", work: "The agent is repairing it", need: "Needs you", sleep: "Paused", new: "Being set up" };
 </script>
 
 <script lang="ts">
-  // An app's tile with its state in the corner; no badge means all is well.
+  // An app's tile with its state in the corner. Without a badge it says
+  // nothing: whether the app runs is not for a tile to say (story D5).
   import { mark as known, type Mark } from "../lib/logos";
   import AppIcon from "@cell/ui/AppIcon.svelte";
   import Mascot from "@cell/ui/Mascot.svelte";
 
-  let { title, mark, state, size = 56 }: { title: string; mark?: Mark; /** Left out where nobody says how it is: an app of the catalog, a provider, a phone. */ state?: AppState; size?: number } = $props();
+  let { title, mark, state, size = 56 }: { title: string; mark?: Mark; state?: AppState; size?: number } = $props();
   // Where only the app's short name was at hand, its title may still be known.
   const logo = $derived(mark ?? known([title]));
   // The initials of Signatures (Documenso) are S and D.
   const words = $derived(title.replace(/[()]/g, ""));
 </script>
 
-<AppIcon title={words} mark={logo} {size} tip={state === undefined ? title : `${title} · ${STATE_LABEL[state]}`} class="st-{state || 'ok'}">
+<AppIcon title={words} mark={logo} {size} tip={state ? `${title} · ${STATE_LABEL[state]}` : title} class="st-{state || 'ok'}">
   {#if state === "work"}<span class="pk"><Mascot mood="think" size={18} /></span>{/if}
   {#if state === "need"}<span class="bang" aria-hidden="true" data-i="!"></span>{/if}
   {#if state === "sleep"}<span class="zz" aria-hidden="true" data-i="zz"></span>{/if}

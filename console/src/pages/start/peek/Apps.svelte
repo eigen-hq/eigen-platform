@@ -10,7 +10,7 @@
   import AppIcon, { STATE_LABEL } from "../../../ds/AppIcon.svelte";
   import Seg from "../../../ds/page/Seg.svelte";
   import Swarm from "../../../ds/viz/Swarm.svelte";
-  import { appBadge } from "../../../lib/home";
+  import { appBadge, appState } from "../../../lib/home";
   import type { Data } from "../../start";
 
   type App = components["schemas"]["App"];
@@ -64,7 +64,7 @@
       <a class="r" href="/apps/{encodeURIComponent(a.name)}">
         <AppIcon title={name(a)} mark={markOf(a)} size={30} />
         <span class="nm">{name(a)}<small>{[also(a), a.runningVersion || a.version].filter(Boolean).join(" ")}</small></span>
-        <span class="s {s}"><i></i>{STATE_LABEL[s]}</span>
+        <span class="s {s}"><i></i>{s ? STATE_LABEL[s] : appState(a).label}</span>
       </a>
     {/each}
   </div>
