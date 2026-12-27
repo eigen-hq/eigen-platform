@@ -587,8 +587,8 @@ func text(v any) string {
 // orAsked runs a setting an agent proposes at once, as the person who asked
 // for it; without such a request it goes on with propose.
 func (s *Server) orAsked(rt route, propose func(http.ResponseWriter, *http.Request, *Caller) error) func(http.ResponseWriter, *http.Request, *Caller) error {
-	names := whenAsked[rt.method+" "+rt.path]
-	if names == nil {
+	route := rt.method + " " + rt.path
+	if whenAsked[route] == nil {
 		return propose
 	}
 	return func(w http.ResponseWriter, r *http.Request, c *Caller) error {
@@ -601,34 +601,46 @@ func (s *Server) orAsked(rt route, propose func(http.ResponseWriter, *http.Reque
 			return bodyError(err, nil)
 		}
 		r.Body = io.NopCloser(bytes.NewReader(raw))
-		var body map[string]any
-		_ = json.Unmarshal(raw, &body)
-		for _, n := range names(r, body) {
-			ways := []string{n}
-			if rt.path == "/v0/users/{name}/leave" {
-				if ways, err = s.waysToSay(r.Context(), n); err != nil {
-					return err
-				}
-			}
-			if !q.names(ways...) {
-				return propose(w, r, c)
-			}
-		}
-		if rt.path == "/v0/users/{name}/leave" && !s.leaveAsked(q, raw) || rt.path == "/v0/platform-update" && !q.means("setPlatformUpdate") {
-			return propose(w, r, c)
-		}
-		to, err := s.newAddresses(r, rt.method+" "+rt.path, raw)
-		if err != nil {
+		if asks, err := s.settingAsked(r, route, q, raw); err != nil {
 			return err
-		}
-		if named, err := s.namesAll(r.Context(), q, to); err != nil {
-			return err
-		} else if !named {
+		} else if !asks {
 			return propose(w, r, c)
 		}
 		actionDetail(r.Context(), q.says())
 		return rt.handle(w, r.WithContext(s.asAsked(r.Context())), q.person())
 	}
+}
+
+// settingAsked tells whether request q asks for a setting of proposable: r
+// calls route with body raw, by itself or as a step of a plan.
+func (s *Server) settingAsked(r *http.Request, route string, q request, raw []byte) (bool, error) {
+	names := whenAsked[route]
+	if names == nil {
+		return false, nil
+	}
+	var body map[string]any
+	_ = json.Unmarshal(raw, &body)
+	leave := route == "PUT /v0/users/{name}/leave"
+	for _, n := range names(r, body) {
+		ways := []string{n}
+		if leave {
+			var err error
+			if ways, err = s.waysToSay(r.Context(), n); err != nil {
+				return false, err
+			}
+		}
+		if !q.names(ways...) {
+			return false, nil
+		}
+	}
+	if leave && !s.leaveAsked(q, raw) || route == "PUT /v0/platform-update" && !q.means("setPlatformUpdate") {
+		return false, nil
+	}
+	to, err := s.newAddresses(r, route, raw)
+	if err != nil {
+		return false, err
+	}
+	return s.namesAll(r.Context(), q, to)
 }
 
 // newAddresses are the addresses setting route takes something from, or lets

@@ -3,6 +3,8 @@ package api
 import (
 	"encoding/json"
 	"testing"
+
+	"github.com/eigen-hq/eigen-platform/internal/keycloak"
 )
 
 // What a change opens without a name of its own has a word of its own, as
@@ -60,6 +62,32 @@ func TestNamelessOpeningsAreAskedFor(t *testing.T) {
 		}
 		if by := field(body, "approval", "by"); (by != nil) != c.atOnce {
 			t.Errorf("%q, %s: decided by %v, want at once %v", c.words, c.patch, by, c.atOnce)
+		}
+	}
+}
+
+// A setting an agent only proposes waits as a step of a plan, too: who asks to
+// restart an app lets nobody from outside in and lifts no limit (E-1481).
+func TestAPlanCarriesNoSettingNobodyAskedFor(t *testing.T) {
+	h := noFenceHarness(t, "")
+	raw := func(v string) json.RawMessage { return json.RawMessage(v) }
+	leave := &planOperation{Operation: "setLeave", Path: map[string]string{"name": "ben"},
+		Body: map[string]json.RawMessage{"at": raw(`"2027-01-31T17:00:00Z"`), "mailbox": raw(`"goes"`)}}
+	gone := &planOperation{Operation: "setLeave", Path: map[string]string{"name": "ben"}, Body: map[string]json.RawMessage{"at": raw(`"2027-01-31T17:00:00Z"`)}}
+	for _, c := range []struct {
+		words string
+		p     *planOperation
+		asks  bool
+	}{
+		{"Please restart Notes.", &planOperation{Operation: "grantSupport", Body: map[string]json.RawMessage{"reason": raw(`"help"`), "level": raw(`"fix"`), "minutes": raw(`4320`)}}, false},
+		{"Please restart Notes.", &planOperation{Operation: "setMail", Body: map[string]json.RawMessage{"own": raw(`true`)}}, false},
+		{"Please restart Notes.", &planOperation{Operation: "setModels", Body: map[string]json.RawMessage{"provider": raw(`"cell"`), "monthly": raw(`0`)}}, false},
+		{"Please have a look at Ben.", leave, false},
+		{"Ben leaves on the 31st of January.", gone, true},
+	} {
+		q := request{Words: c.words, By: &keycloak.User{Username: "admin-user"}, Role: RoleAdmin}
+		if asks, err := h.server.operationAsked(t.Context(), q, c.p); err != nil || asks != c.asks {
+			t.Errorf("%q, %s: asked for %v %v, want %v", c.words, c.p.Operation, asks, err, c.asks)
 		}
 	}
 }
