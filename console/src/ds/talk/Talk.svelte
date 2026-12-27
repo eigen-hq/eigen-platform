@@ -248,7 +248,7 @@
   let sending = $state(false);
   // What was sent before the task existed, and why it did not go.
   let pending = $state("");
-  let sendFailed = $state<{ text: string; error: unknown } | null>(null);
+  let sendFailed = $state<{ text: string; typed: boolean; error: unknown } | null>(null);
   const long = $derived([...draft].length > MAX_ASK);
 
   type Chip = { file: File; id?: string; error?: string };
@@ -283,16 +283,17 @@
     if (draft) input.style.height = `${input.scrollHeight}px`;
   });
 
-  async function send(what = draft) {
+  /** Sends what is written, or what is tapped: that leaves the written words and their files in the box. */
+  async function send(what = draft, typed = what === draft) {
     const text = what.trim();
-    if (!text || sending || long || uploading || closed) return;
+    if (!text || sending || (typed && (long || uploading)) || closed) return;
     mic?.cancel();
-    const attachments = files.flatMap((x) => (x.id ? [x.id] : []));
+    const attachments = (typed ? files : []).flatMap((x) => (x.id ? [x.id] : []));
     const extra = attachments.length ? { attachments } : {};
     sending = true;
     sendFailed = null;
     going = text;
-    draft = "";
+    if (draft.trim() === text) draft = "";
     try {
       if (task) {
         must(await api.POST("/v0/tasks/{name}/reply", { params: { path: { name: task } }, body: { text, ...extra } }));
@@ -302,10 +303,10 @@
         const made = must(await api.POST("/v0/tasks", { body: { kind: "ask", input: place && !bound ? `${text}\n\n(Asked about ${place})` : text, ...bound, effort: depth, ...(model && { model }), ...extra } }));
         task = made.name;
       }
-      files = [];
+      if (typed) files = [];
     } catch (e) {
-      sendFailed = { text, error: e };
-      draft ||= text;
+      sendFailed = { text, typed, error: e };
+      if (typed) draft ||= text;
     } finally {
       sending = false;
       going = "";
@@ -522,7 +523,7 @@
     {#if !task && pending}
       {@render q(pending)}
       {#if sendFailed}
-        <div class="tk-a"><span class="tx">I could not take this on.</span><Failure error={sendFailed.error} doing="handing the question to the agent" onretry={() => send(sendFailed?.text)} /></div>
+        <div class="tk-a"><span class="tx">I could not take this on.</span><Failure error={sendFailed.error} doing="handing the question to the agent" onretry={() => send(sendFailed?.text, sendFailed?.typed)} /></div>
       {:else}
         <div class="tk-a"><Trail trail={{ done: [], now: "Reading what you wrote" }} since={new Date().toISOString()} /></div>
       {/if}
@@ -602,7 +603,7 @@
     {/if}
 
     {#if task && sendFailed}
-      <div class="tk-a"><Failure error={sendFailed.error} doing="sending your message" onretry={() => send(sendFailed?.text)} /></div>
+      <div class="tk-a"><Failure error={sendFailed.error} doing="sending your message" onretry={() => send(sendFailed?.text, sendFailed?.typed)} /></div>
     {/if}
 
     {#if hand}
