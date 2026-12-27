@@ -378,7 +378,7 @@ func TestMoveFromMicrosoft(t *testing.T) {
 		t.Fatal(code, no)
 	}
 	m.dns["mail._domainkey.nordlicht.example"] = []string{"v=DKIM1; k=rsa; p=KEY"}
-	m.later(2 * time.Minute)
+	m.later(10 * time.Second) // whoever enters it sits there and waits for it to count
 	if v := m.stage("copy"); v["proven"] != true || field(v["next"], "operation") != "switchOver" {
 		t.Error(v["proven"], v["next"], v["says"])
 	}
