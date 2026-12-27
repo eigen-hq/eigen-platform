@@ -77,7 +77,9 @@ func TestWhatWantsASignInAgain(t *testing.T) {
 func TestDelicateStepsAskWhoItIs(t *testing.T) {
 	notes, wiki := installed("notes", "oidc"), installed("wiki", "oidc")
 	notes.Spec.Access.Groups = []string{"staff"}
-	h := newHarness(t, notes, wiki)
+	own := installed("own", "oidc")
+	own.Spec.Owner = "admin-user"
+	h := newHarness(t, notes, wiki, own)
 	h.haveGroups("staff", "marketing", GroupAdmins)
 	people := h.server.Identity.(*fakeIdentity)
 	people.users["viewer-user"] = keycloak.User{UID: "uid-viewer-user", Username: "viewer-user", Name: "Vera", Active: true}
@@ -85,6 +87,10 @@ func TestDelicateStepsAskWhoItIs(t *testing.T) {
 	patch := func(p map[string]any) map[string]any { return map[string]any{"patch": p} }
 	groups := func(names ...string) map[string]any {
 		return patch(map[string]any{"access": map[string]any{"groups": names}})
+	}
+	removes := func(call map[string]any) map[string]any {
+		call["operation"] = "removeApp"
+		return map[string]any{"steps": []any{map[string]any{"operation": call}}}
 	}
 	for _, c := range []struct {
 		name, method, path string
@@ -112,6 +118,8 @@ func TestDelicateStepsAskWhoItIs(t *testing.T) {
 		{"a plan with a group", "POST", "/v0/plans", map[string]any{"steps": []any{map[string]any{"group": map[string]any{"name": "sales", "title": "Sales"}}}}, 0},
 		{"a plan with a team of a department", "POST", "/v0/plans", map[string]any{"steps": []any{map[string]any{"group": map[string]any{"name": "sales", "title": "Sales", "kind": "team", "parent": "staff"}}}}, today},
 		{"a plan without a group", "POST", "/v0/plans", map[string]any{"steps": []any{map[string]any{"group": map[string]any{"name": "marketing", "remove": true}}}}, lately},
+		{"a plan that removes an app with its data", "POST", "/v0/plans", removes(map[string]any{"path": map[string]any{"name": "wiki"}, "query": map[string]any{"deleteData": "true"}}), lately},
+		{"a plan that removes somebody's own app", "POST", "/v0/plans", removes(map[string]any{"path": map[string]any{"name": "own"}}), lately},
 	} {
 		for _, ago := range []time.Duration{30 * time.Minute, 2 * time.Hour, 13 * time.Hour, 6 * 24 * time.Hour} {
 			if c.within == 0 && ago != 13*time.Hour || c.within != 0 && ago <= c.within {
