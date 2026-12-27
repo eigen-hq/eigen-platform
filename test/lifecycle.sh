@@ -62,6 +62,7 @@ app_sql "alter database odd allow_connections false" >/dev/null
 
 log "the same release once more, as an update in which nothing is new: no part of the cell starts again"
 # parts: what each part runs, a line for each setting. Another setting is a restart.
+# The copies in which the platform tries a backup come and go by themselves.
 parts() {
   kc get deployments,statefulsets,daemonsets,clusters.postgresql.cnpg.io -A -o json | python3 -c 'import json, sys
 def lines(x, at):
@@ -70,6 +71,7 @@ def lines(x, at):
     else: yield f"{at} {x}"
 for i in json.load(sys.stdin)["items"]:
     m = i["metadata"]
+    if m["namespace"].endswith("-rtest"): continue
     print(*lines(i["spec"].get("template", i["spec"]), "{}/{}/{}".format(m["namespace"], i["kind"], m["name"])), sep="\n")' | sort
 }
 was=$(parts)
