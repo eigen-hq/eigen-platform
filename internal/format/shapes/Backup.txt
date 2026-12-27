@@ -3,6 +3,7 @@ spec.app string required
 spec.keep boolean
 spec.reason string
 status object
+status.asItIs boolean
 status.bucket boolean
 status.claims array
 status.claimsRecorded boolean

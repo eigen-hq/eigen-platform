@@ -69,6 +69,13 @@ spec:
             type: object
           status:
             properties:
+              asItIs:
+                description: |-
+                  AsItIs is true when the app did not run as the backup began, which is
+                  for a change that sets it right (E-1243): its hooks have nothing to run
+                  in and its files lie still, so one that fails says nothing against the
+                  copy. What is there is worth more than no copy.
+                type: boolean
               bucket:
                 description: |-
                   Bucket is true when the snapshot holds the objects of the app's
