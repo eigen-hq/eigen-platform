@@ -1,9 +1,13 @@
 package keycloak
 
 import (
+	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"testing"
+	"time"
 )
 
 // Claude's two published documents, as fetched on 2026-12-08.
@@ -65,6 +69,37 @@ func TestDocumentURL(t *testing.T) {
 	} {
 		if DocumentURL(id) != want {
 			t.Errorf("%s: want %v", id, want)
+		}
+	}
+}
+
+// An assistant is listed whatever its address holds: the identity compares
+// the whole client ID, and part of it finds none.
+func TestAssistantsWithAQueryInTheirAddress(t *testing.T) {
+	ids := []string{"https://x.example/doc?a=1&b=2", "https://x.example/a+b", "https://x.example/50%25;v=1"}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		out := []map[string]any{}
+		for _, id := range ids {
+			switch r.URL.Path {
+			case "/admin/realms/" + Realm + "/users/ann/consents":
+				out = append(out, map[string]any{"clientId": id})
+			case "/admin/realms/" + Realm + "/clients":
+				if r.URL.Query().Get("clientId") == id {
+					out = append(out, map[string]any{"id": "k", "clientId": id, "name": id})
+				}
+			}
+		}
+		_ = json.NewEncoder(w).Encode(out)
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL, HTTP: srv.Client(), token: "t", expires: time.Now().Add(time.Hour)}
+	of, err := c.AssistantsOf(t.Context(), []string{"ann"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range ids {
+		if !slices.ContainsFunc(of[0], func(a Assistant) bool { return a.ID == id }) {
+			t.Errorf("%s is not listed: %+v", id, of[0])
 		}
 	}
 }

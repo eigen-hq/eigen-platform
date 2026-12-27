@@ -263,4 +263,6 @@ func notFound(err error) bool {
 	return errors.As(err, &e) && e.Status == http.StatusNotFound
 }
 
-func esc(s string) string { return url.PathEscape(s) }
+// esc is s as one segment of a path or one value of a query: PathEscape
+// alone leaves the & and + of a query as they are.
+func esc(s string) string { return strings.ReplaceAll(url.QueryEscape(s), "+", "%20") }
