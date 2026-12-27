@@ -150,7 +150,7 @@ status.proposal.at string required
 status.proposal.credentials array
 status.proposal.credentials[] string
 status.proposal.ended string
-status.proposal.operation string enum=callMCPTool|createDeploy|grantSupport|runPlan|setBackupTarget|setCellModel|setDNSRecords|setDNSZone|setMail|setMailDomain|setModels|setMyAppKey|setPlace|setProtection|setSenderLimit required
+status.proposal.operation string enum=callMCPTool|createDeploy|grantSupport|runPlan|setBackupTarget|setCellModel|setDNSRecords|setDNSZone|setLeave|setMail|setMailDomain|setModels|setMyAppKey|setPlace|setPlatformUpdate|setProtection|setSenderLimit required
 status.proposal.outcome string
 status.proposal.sent string
 status.proposal.step integer required

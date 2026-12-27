@@ -27,6 +27,8 @@ export const proposalTitle: Record<Proposal["operation"], string> = {
   setProtection: "Change how the cell protects itself",
   setSenderLimit: "Give a sender a limit of its own",
   setPlace: "Change a place apps' rules name",
+  setLeave: "Set someone's last day",
+  setPlatformUpdate: "Update the platform",
 };
 
 // A plan's steps, each with what kind of step it is, so a whole job reads as one list.

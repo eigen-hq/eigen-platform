@@ -19,9 +19,11 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/interceptor"
 
+	apidoc "github.com/eigen-hq/eigen-platform/api"
 	cellv1 "github.com/eigen-hq/eigen-platform/api/v1alpha1"
 	"github.com/eigen-hq/eigen-platform/internal/cell"
 	"github.com/eigen-hq/eigen-platform/internal/keycloak"
+	"github.com/eigen-hq/eigen-platform/internal/sensor"
 	"github.com/eigen-hq/eigen-platform/internal/store"
 )
 
@@ -419,5 +421,41 @@ func TestBackupProposal(t *testing.T) {
 func TestProposeCellModel(t *testing.T) {
 	if _, need, err := proposeModels([]byte(`{"provider":"cell"}`)); err != nil || len(need) != 0 {
 		t.Errorf("cell model proposal: %v, %v", need, err)
+	}
+}
+
+// The contract and the stored form take every setting an agent may propose:
+// the cluster refuses a value its form does not list, which no fake one does,
+// and the console has a title for what the contract lists. So with the
+// sensor's rules.
+func TestListsOfTheContract(t *testing.T) {
+	doc, err := openapi3.NewLoader().LoadFromData(apidoc.OpenAPI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	crd, err := os.ReadFile("../../deploy/crd/cell.internal_tasks.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := map[any]bool{}
+	for _, v := range doc.Components.Schemas["TaskProposal"].Value.Properties["operation"].Value.Enum {
+		listed[v] = true
+	}
+	for _, p := range proposable {
+		if !listed[p.op] {
+			t.Errorf("the contract's TaskProposal does not list %s", p.op)
+		}
+		if !strings.Contains(string(crd), "- "+p.op+"\n") {
+			t.Errorf("the Task resource does not take %s as a proposal: run make generate", p.op)
+		}
+	}
+	rules := map[any]bool{}
+	for _, v := range doc.Components.Schemas["SensorRule"].Value.Enum {
+		rules[v] = true
+	}
+	for _, r := range sensor.Rules {
+		if !rules[r] {
+			t.Errorf("the contract's SensorRule does not list %s", r)
+		}
 	}
 }

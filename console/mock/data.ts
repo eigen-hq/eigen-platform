@@ -2528,6 +2528,7 @@ export function cell(now: number, domain: string): Cell {
     "reverse-shell": { short: "handed a command line to a connection", did: "The app started a command line whose input and output go to a network connection.", why: "That is how someone outside takes over an app: a command line reached from outside lets them run anything in it." },
     secrets: { short: "read the system's password file", did: "A program in the app read the file of the system's password hashes.", why: "No app reads it for its work: someone who got in looks for passwords to reach further." },
     shell: { short: "started a command line", did: "The app started a command line.", why: "Many apps start one for their work, and someone who got into an app does too. Ops sorts it out first." },
+    "fan-out": { short: "reached very many servers at once", did: "The app reached more servers on the internet within a minute than the cell allows.", why: "An app at its work talks to a handful. So many at once are a scan or an attack on others, which someone who got into it runs from here." },
     "new-program": { short: "ran a program it did not bring", did: "The app ran a program that is not part of what it was installed with: one written while it ran.", why: "Some apps download plugins, and someone who got into an app brings their tools the same way. Ops sorts it out first." },
   };
   const sensor: S["Sensor"] = {
